@@ -253,18 +253,34 @@ export async function consumeSmsCode(input: {
   const code = String(input.code || "").replace(/\s/g, "");
   if (!/^\d{4,8}$/.test(code)) throw new SmsError("请填写短信验证码");
   const row = await prisma.smsChallenge.findFirst({
-    where: { phone, purpose: input.purpose, consumedAt: null },
-    orderBy: { createdAt: "desc" },
+    where: { phone, purpose: input.purpose },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
   });
-  if (!row) throw new SmsError("请先获取验证码");
+  if (!row || row.consumedAt) throw new SmsError("请先获取验证码");
   if (row.expiresAt.getTime() <= Date.now()) throw new SmsError("验证码已过期");
   if (row.attempts >= MAX_ATTEMPTS) throw new SmsError("验证码尝试次数过多，请重新获取", 429);
   const expected = Buffer.from(row.codeHash);
   const actual = Buffer.from(hashSmsCode(phone, input.purpose, code));
   const ok = expected.length === actual.length && timingSafeEqual(expected, actual);
-  await prisma.smsChallenge.update({
-    where: { id: row.id },
-    data: { attempts: { increment: 1 }, consumedAt: ok ? new Date() : undefined },
+  await prisma.$transaction(async (tx) => {
+    // SQLite takes the write lock on this first statement. Both correct and
+    // incorrect attempts are fenced against consumption, expiry and the limit.
+    const changed = await tx.smsChallenge.updateMany({
+      where: { id: row.id, codeHash: row.codeHash, consumedAt: null, attempts: { lt: MAX_ATTEMPTS }, expiresAt: { gt: new Date() } },
+      data: { attempts: { increment: 1 } },
+    });
+    if (changed.count !== 1) throw new SmsError("验证码已失效，请重新获取");
+
+    // A newer code may have been issued after the initial read. Recheck under
+    // the write lock, including consumed challenges so old codes cannot revive.
+    const latest = await tx.smsChallenge.findFirst({
+      where: { phone, purpose: input.purpose },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    });
+    if (!latest || latest.id !== row.id || latest.consumedAt) throw new SmsError("验证码已失效，请重新获取");
+    const acceptedAt = new Date();
+    if (latest.expiresAt.getTime() <= acceptedAt.getTime()) throw new SmsError("验证码已过期");
+    if (ok) await tx.smsChallenge.update({ where: { id: row.id }, data: { consumedAt: acceptedAt } });
   });
   if (!ok) throw new SmsError("验证码错误");
 }
