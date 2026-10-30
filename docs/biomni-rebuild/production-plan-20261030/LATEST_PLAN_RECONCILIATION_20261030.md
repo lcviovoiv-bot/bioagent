@@ -134,12 +134,15 @@ fatal: git upload-pack: not our ref d1bb9a8d...
   - 第一次 run `40992930288`：失败
   - 失败原因：`test_rpc.py::test_authenticated_delete_cancels_inflight_execution` 网络 flake（`entered.wait` 超时），不是 A1 撤权代码失败
   - 本地同文件 `test_rpc` **23/23 pass**
-  - 已重跑 run `40993973819`，状态 in_progress
-- 该 run 与 main 是同一 commit，可作为 exact-head 代码证据；但仍需最终 main 分支检查。
+  - 重跑 run `40993973819`：**Succeeded**（exact SHA `1b22ab67`）
+- 该 run 与 main 是同一 commit，可作为 exact-head guard 证据；但 `public-brand` / `sku-matrix` / `ci` / `biomni-integration` 仍需在同 SHA 上通过。
 
 因此：
 
-- **exact-head CI 仍未返回通过结果**
+- **exact-head `agent-guards` 已通过**
+- 其余 exact-head workflows 未全部通过
+- 不能把 #361 合并状态或旧的 bff7cbd9 guard 当完整 exact-head 证据
+- 生产仍 **NO-GO**
 - 不能把 #361 合并或旧的 bff7cbd9 guard 当 1b22ab67 的通过证据
 - 生产仍 **NO-GO**
 
