@@ -1,0 +1,145 @@
+# 最新计划对账（2026-10-30）
+
+## 1. 规范来源
+
+以 `production-plan-20261030/` 下的最新文件为准：
+
+- `execution-backlog.json`
+- `section-task-links.json`
+- `asset-task-links.json`
+- `task-contracts.json`
+- `frozen-acceptance-contracts.json`
+- `validation-result.json`
+
+## 2. 最新规模
+
+| 项 | 数量 |
+|---|---:|
+| 资产 | 750 |
+| Markdown 文档 | 143 |
+| 正文分段 | 2,415 |
+| 其中原 86 份报告 | 1,415 |
+| 其中 57 份 Markdown 附件 | 1,000 |
+| 任务 | 41 |
+| 工作项 | 1,686 |
+| 已映射分段 | 2,415 |
+
+`validation-result.json` 为 `pass`，但明确 `not_validated`：
+- application behavior
+- scientific correctness
+- production readiness
+
+## 3. 工作项状态
+
+全部 1,686 项：
+
+- `implementation_status = not_adjudicated`
+- 发布状态：`NO_GO_until_implementation_and_candidate_validation_complete`
+
+按处置：
+
+| disposition | 数量 |
+|---|---:|
+| implement | 840 |
+| reference | 328 |
+| correction | 325 |
+| verification | 193 |
+
+优先级：
+
+- P0：757
+- P1：929
+
+## 4. 执行顺序 W0–W12
+
+| Wave | 任务 |
+|---|---|
+| W0 | T00 |
+| W1 | T01, T02 |
+| W2 | T03, T11, T30 |
+| W3 | T04, T05, T08, T31, T36 |
+| W4 | T06, T07, T09, T10, T14 |
+| W5 | T12, T13, T15, T16, T17 |
+| W6 | T18, T19, T23 |
+| W7 | T20, T25, T33, T37 |
+| W8 | T21, T35 |
+| W9 | T22, T24, T26, T34 |
+| W10 | T27, T28, T32 |
+| W11 | N01, N02, T38 |
+| W12 | T29 |
+
+## 5. 下一批派发
+
+### NEXT-01（T00/T01/T28/T29）
+
+- 固定候选 SHA
+- 检查 exact-head CI：失败、cancelled、skipped 都不能当通过
+- 归档 T17 证据、版本化附件、hash 与修正链
+
+### NEXT-02（T05/T07/T15/T26）
+
+- 真实 broker 注册、run/revision 回执持久化
+- model/config 快照绑定
+- 派发前撤权、终止后关闭
+- 注册失败/重复请求/重启/取消并发/额度守恒/凭据不泄漏
+
+### NEXT-03（T08/T09/T19/T22/T37）
+
+- Linux 隔离、cgroup/权限/设备/进程树
+- 真实执行与超时/取消/失败收敛
+- 没有目标运行环境证明不打开生产 A1
+
+### NEXT-04（T16/T17/T18/T25/T28）
+
+- Airway 输入、CSV/TSV 转换、统计差异裁决
+- 823/790 等不同口径不能混算
+- 真实科研闭环 + 产物可追溯
+
+### NEXT-05（T29）
+
+- 隔离数据库迁移、备份、恢复、灰度、回滚
+- 生产 GO/NO-GO
+
+## 6. 旧 1,415 队列的处理
+
+本地 `section-mapping.json`（1,415 段、169 decided）是早期工作队列：
+
+- 不是最新计划的全集（缺 1,000 个附件分段）
+- 不能当 41 任务/1,686 工作项的实现或验收状态
+- 作为历史审读证据保留，不再作为主队列
+- 最新主队列是 `section-task-links.json` + `execution-backlog.json`
+
+## 7. 当前候选与 CI
+
+- 研究基线：`bff7cbd9`
+- main 观察：`1b22ab67`
+- `remote-progress.json` 显示 #361 的 exact-head checks 存在失败/排队。
+
+已定位 #361 `agent-guards` 失败日志：
+
+```text
+git fetch ... +d1bb9a8d92e66f362eb6b9991cc06d4150329d6e:refs/remotes/pull/361/merge
+fatal: git upload-pack: not our ref d1bb9a8d...
+```
+
+原因：本地 mirror 缺 PR #361 的 merge ref；PR 合并后远端 `refs/pull/361/merge` 已删除，无法补取。这是 checkout/infra 失败，不是代码测试失败。
+
+处理：
+- 不在 PR merge ref 上继续重跑；
+- 直接在 main `1b22ab67` 上 workflow_dispatch 新 CI：
+  - `agent-guards` run `40992603610`
+  - `public-brand` run `40992607056`
+- 结果尚未返回，exact-head CI **仍未通过**。
+
+因此：
+
+- 不能把 #361 合并或旧的 bff7cbd9 guard 当 1b22ab67 的通过证据
+- 生产仍 **NO-GO**
+
+## 8. 调整后的目标
+
+1. 不再以 1,415 段映射为完成条件；
+2. 以 41 任务 / 1,686 工作项为执行单位；
+3. 先做 NEXT-01：固定候选 SHA、exact-head CI、T17 证据归档；
+4. 再按 W3/W4/W5 推进 A1/隔离/科研；
+5. 最后做 NEXT-05 迁移/备份/回滚/灰度与用户 GO/NO-GO。

@@ -1,4 +1,8 @@
-# 逐段语义映射工作队列
+# 逐段语义映射工作队列（历史 1,415 子集）
+
+> **已升级：** 最新计划是 750 资产 / 143 文档 / **2,415 分段** / **41 任务** / **1,686 工作项**。  
+> 主队列改为 `section-task-links.json` + `execution-backlog.json`；本文件及 `section-mapping.json` 只是原 86 份报告的 1,415 段历史子集，不能当最新计划的完成状态。  
+> 对账见 [LATEST_PLAN_RECONCILIATION_20261030.md](LATEST_PLAN_RECONCILIATION_20261030.md)。
 
 本文件把 `research-coverage.json` 的 1,415 个正文分段变成可追踪的工作队列。**清单覆盖不等于语义裁决，也不等于实现或验收。**
 
