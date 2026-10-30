@@ -5,19 +5,20 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
-import { prisma as appPrisma } from "../src/lib/db";
-import { createUserSession } from "../src/lib/auth";
-import { POST as createRun, GET as listRuns } from "../src/app/api/agent-runs/route";
-import { GET as getRun } from "../src/app/api/agent-runs/[id]/route";
-import { POST as approvePlan } from "../src/app/api/agent-runs/[id]/plans/[revision]/approve/route";
-import { POST as cancelRun } from "../src/app/api/agent-runs/[id]/cancel/route";
-import { GET as streamEvents } from "../src/app/api/agent-runs/[id]/events/route";
-import { runAgentWorker } from "../services/biomni-worker/worker";
-import { agentRuntimeAdapter } from "../src/lib/hpc/agent-runtime";
-
 const dbFile = join(mkdtempSync(join(tmpdir(), "biomni-runtime-")), "runtime.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
+
+let appPrisma: typeof import("../src/lib/db").prisma;
+let createUserSession: typeof import("../src/lib/auth").createUserSession;
+let createRun: typeof import("../src/app/api/agent-runs/route").POST;
+let listRuns: typeof import("../src/app/api/agent-runs/route").GET;
+let getRun: typeof import("../src/app/api/agent-runs/[id]/route").GET;
+let approvePlan: typeof import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route").POST;
+let cancelRun: typeof import("../src/app/api/agent-runs/[id]/cancel/route").POST;
+let streamEvents: typeof import("../src/app/api/agent-runs/[id]/events/route").GET;
+let runAgentWorker: typeof import("../services/biomni-worker/worker").runAgentWorker;
+let agentRuntimeAdapter: typeof import("../src/lib/hpc/agent-runtime").agentRuntimeAdapter;
 
 before(async () => {
   const sqlite = await import("node:sqlite");
@@ -25,10 +26,24 @@ before(async () => {
   rawDb.exec("PRAGMA user_version=0");
   rawDb.close();
   execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], { env: { ...process.env, DATABASE_URL: dbUrl }, stdio: "pipe" });
+  // The application client captures DATABASE_URL on import. Import only after
+  // the isolated database has been configured, even when the parent process
+  // starts with a different DATABASE_URL (as on CI and Tianhe).
+  ({ prisma: appPrisma } = await import("../src/lib/db"));
+  ({ createUserSession } = await import("../src/lib/auth"));
+  ({ POST: createRun, GET: listRuns } = await import("../src/app/api/agent-runs/route"));
+  ({ GET: getRun } = await import("../src/app/api/agent-runs/[id]/route"));
+  ({ POST: approvePlan } = await import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route"));
+  ({ POST: cancelRun } = await import("../src/app/api/agent-runs/[id]/cancel/route"));
+  ({ GET: streamEvents } = await import("../src/app/api/agent-runs/[id]/events/route"));
+  ({ runAgentWorker } = await import("../services/biomni-worker/worker"));
+  ({ agentRuntimeAdapter } = await import("../src/lib/hpc/agent-runtime"));
+  const location = await appPrisma.$queryRawUnsafe<Array<{ file: string }>>("PRAGMA database_list");
+  assert.equal(resolve(location[0].file), resolve(dbFile), "application client must use the isolated test database");
 });
 
 after(async () => {
-  await appPrisma.$disconnect().catch(() => undefined);
+  await appPrisma?.$disconnect().catch(() => undefined);
   const fs = await import("node:fs/promises");
   await fs.rm(dbFile, { force: true });
   await fs.rm(`${dbFile}-journal`, { force: true });
@@ -37,7 +52,7 @@ after(async () => {
 let testUser = 0;
 async function seed() {
   testUser += 1;
-  const db = new PrismaClient();
+  const db = new PrismaClient({ datasources: { db: { url: dbUrl } } });
   const userId = `runtime-user-${process.pid}-${testUser}`;
   await db.user.create({ data: { id: userId, nickname: "runtime", orgName: "test", phone: `139${String(process.pid).padStart(8, "0").slice(-8)}${testUser}`, wallet: { create: { availableFen: 50000, frozenFen: 0 } } } });
   const project = await db.project.create({ data: { userId, name: "runtime test" } });
