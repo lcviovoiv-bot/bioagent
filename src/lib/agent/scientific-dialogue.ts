@@ -1,5 +1,5 @@
 import { CLARIFICATION_VERSION, parseClarificationCard, type ClarificationAnswer, type ClarificationCard } from "./clarification-contract";
-import { chatCompletion, type LlmMessage } from "./llm-client";
+import { chatCompletion, type LlmConfig, type LlmMessage } from "./llm-client";
 import { dataToolSchemas } from "./data-tools";
 import { biomniTool, biomniToolSchemas } from "./biomni/registry";
 import type { HistoryTurn } from "./history";
@@ -62,6 +62,7 @@ export type ResearchAnswer = ClarificationAnswer & {
 export type ScientificDialogueInput = {
   query: string; history: HistoryTurn[]; context: Record<string, unknown>; mode?: string;
   signal?: AbortSignal;
+  config?: LlmConfig;
   runTool: (name: string, argumentsJson: string) => Promise<string>;
   onProgress?: (event: { phase: string; label: string; detail?: string }) => void;
   onUsage?: (totalTokens: number) => void;
@@ -87,7 +88,7 @@ export async function runScientificDialogue(input: ScientificDialogueInput): Pro
   for (let round = 0; round <= 12; round++) {
     input.signal?.throwIfAborted();
     input.onProgress?.({ phase: "model", label: "正在结合研究问题与真实数据推理" });
-    const result = await chatCompletion({ messages, tools, signal: input.signal });
+    const result = await chatCompletion({ messages, tools, signal: input.signal, config: input.config });
     totalTokens += result.totalTokens;
     input.onUsage?.(totalTokens);
     const message = result.message;

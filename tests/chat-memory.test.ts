@@ -243,6 +243,38 @@ describe("conversation memory (DB)", () => {
       await prisma.$disconnect();
     }
   });
+  it("persists the effective scientific model snapshot before dispatch", async () => {
+    const prisma = new PrismaClient();
+    await prisma.user.create({ data: { id: "u-model-snapshot", nickname: "snapshot", orgName: "x", phone: "13900000703", wallet: { create: { availableFen: 20000, frozenFen: 0 } } } });
+    const savedEnv = { ...process.env };
+    const realFetch = globalThis.fetch;
+    let persistedPayload = "";
+    let requestModel = "";
+    try {
+      for (const key of Object.keys(process.env)) if (/^(BIOMNI_|LLM_|DEEPSEEK_|ANTHROPIC_|OPENAI_)/.test(key)) delete process.env[key];
+      Object.assign(process.env, { BIOGENIUS_CHAT_LLM: "1", BIOMNI_SOURCE: "Custom", BIOMNI_LLM: "snapshot-model", BIOMNI_CUSTOM_BASE_URL: "https://model.invalid/v1", BIOMNI_CUSTOM_API_KEY: "snapshot-private-key", LLM_MAX_OUTPUT_TOKENS: "1024" });
+      globalThis.fetch = (async (_url, init) => {
+        requestModel = JSON.parse(String(init?.body)).model;
+        const message = await prisma.message.findFirst({ where: { role: "user", conversation: { userId: "u-model-snapshot" } }, orderBy: { createdAt: "desc" } });
+        persistedPayload = message?.payload ?? "";
+        return new Response(JSON.stringify({ choices: [{ message: { role: "assistant", content: "Observed answer." } }], usage: { total_tokens: 10 } }), { status: 200 });
+      }) as typeof fetch;
+      const { runZhisheng } = await import("../src/lib/agent/engine");
+      const result = await runZhisheng({ query: "Explain this research concept", userId: "u-model-snapshot" });
+      const stored = await prisma.message.findFirstOrThrow({ where: { role: "user", conversationId: result.conversationId } });
+      assert.equal(stored.payload, persistedPayload, "the snapshot was durable before fetch");
+      const snapshot = JSON.parse(persistedPayload).dialogueModelSnapshot;
+      assert.equal(snapshot.model, requestModel);
+      assert.equal(snapshot.provider, "openai-compatible");
+      assert.equal(snapshot.maxOutputTokens, 1024);
+      assert.match(snapshot.snapshotHash, /^[a-f0-9]{64}$/);
+      assert.doesNotMatch(persistedPayload, /snapshot-private-key|model\.invalid|Authorization/);
+    } finally {
+      globalThis.fetch = realFetch;
+      process.env = savedEnv;
+      await prisma.$disconnect();
+    }
+  });
 });
 
 describe("ChatPane remembers the thread", () => {
