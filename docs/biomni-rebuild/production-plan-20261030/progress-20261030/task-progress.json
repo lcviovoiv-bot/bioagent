@@ -802,10 +802,12 @@
     {
       "id": "T07",
       "status": "blocked",
-      "implemented": "注册/撤权/receipt、绑定 v2、KMS 与离线 WIF adapter 已合并。",
+      "implemented": "注册/撤权/receipt、绑定 v2、KMS 与离线 WIF adapter 已合并。 新增归档记录用户 ADC 直接 KMS 签名；本轮已离线复验归档公钥/输入/DER 签名有效，但未独立重跑云调用。",
       "evidence": [
         "src/lib/agent/runtime/a1-model-registration.ts",
-        "docs/biomni-rebuild/next/WIF_STS_KMS_OFFLINE_PLAN_20261030.md"
+        "docs/biomni-rebuild/next/WIF_STS_KMS_OFFLINE_PLAN_20261030.md",
+        "../next/KMS_REAL_SIGN_EVIDENCE_20261030.md (plan branch 78e6121d; not main runtime evidence)",
+        "kms-artifact-verification.json"
       ],
       "remaining": "外部可信 OIDC→STS→真实 KMS、kid 分发、provider/region 能力及真实 usage；离线模拟不算接入。",
       "title": "模型路由与可选ReAct引擎适配",

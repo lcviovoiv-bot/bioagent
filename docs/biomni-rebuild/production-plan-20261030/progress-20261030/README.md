@@ -18,6 +18,8 @@ Airway 790/436/354 是一条已有重算证据的基线；823/454/369 是 Round4
 
 ## 当前 CI
 
+后续补充：计划分支 `78e6121d` 新增 [KMS 签名记录](../next/KMS_REAL_SIGN_EVIDENCE_20261030.md)，报告使用用户 ADC 直接 KMS 签名。主控已离线复验归档公钥、原始输入和 71-byte DER 签名，结果 true，输入/签名 SHA-256 与报告一致，见 [本轮复验](kms-artifact-verification.json)。这是新的局部证据；主控未重跑云调用，验签本身不独立证明调用来源。仍非 WIF→STS→KMS 或 broker 联调通过，T07 继续 blocked。该证据在计划分支，不能表述为候选 main 的运行测试。
+
 五个 run 均绑定上述候选 SHA。public-brand `41021394512`、agent-guards `41021394436`、sku-matrix `41021394411`、ci `41021394508` 在 checkout 失败（`git upload-pack: not our ref`，exit 128），后续测试跳过。biomni-integration `41021394497` 两个 job 未启动，annotation 指向账户付款/额度限制。不能称为代码测试失败或同 SHA 全绿。
 
 随后只读确认 GitHub main 仍指向该 SHA，且本地能解析对应 tree。下一步 CI 维护应核查 runner 的 Git URL 重写/镜像/代理与实际远端可达性，保持凭据权限与全局配置不变；不能因旧 checkout 失败便强推/改写 main。Linux 账单限制需管理员处理，未经授权不增加额度。
