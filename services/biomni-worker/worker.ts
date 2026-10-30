@@ -16,6 +16,7 @@ import { executeApprovedPlan, getApprovedRunStatus, isRpcPreExecutionFailureCode
 import { assertRuntimeFunded, closeRuntimeBilling, reconcileRuntimeBilling } from "@/lib/agent/runtime/billing";
 import { approveStagedInputsOrThrow, hasStagedInputs, parseStagedInputs, stageApprovedInputs, StagedInputError, type StagedInputsSnapshot } from "@/lib/agent/runtime/input-staging";
 import { verifyA1ModelPolicy } from "@/lib/agent/runtime/a1-model-policy";
+import { readRegistrationEvidence, verifyRegistrationReceipt } from "@/lib/agent/runtime/a1-model-registration";
 import { collectScientificOutputs, safeScientificReceiptIdentity, scientificDataPolicyEnabled, scientificWireRequestDigest, type ScientificWireExtras } from "./scientific-data-adapter";
 
 const LEASE_MS = 60_000;
@@ -102,8 +103,18 @@ export async function workOneAgentRun(
     if (params.execution === "a1") {
       const modelApproval = await prisma.agentModelApproval.findUnique({ where: { runId: candidate.id } });
       verifyA1ModelPolicy(modelApproval, { runId: candidate.id, revisionId: revision.id, revision: revision.revision, userId: candidate.userId, projectId: candidate.projectId, inputHash: candidate.inputHash });
-      // No trusted registration acknowledgement exists yet. Never dispatch on a snapshot alone.
-      throw new Error("a1_model_registration_unconfirmed");
+      // A verified frozen policy is not yet a registration. Dispatch needs a
+      // broker receipt bound to this run, revision and policy; missing evidence
+      // keeps the run blocked, and every rejection collapses into the same
+      // code so no failure mode can widen the gate.
+      const registration = readRegistrationEvidence();
+      const policyHash = modelApproval?.policyHash;
+      if (!registration || !policyHash) throw new Error("a1_model_registration_unconfirmed");
+      try {
+        verifyRegistrationReceipt(registration.receipt, { runId: candidate.id, revisionId: revision.id, policyHash }, registration.secret);
+      } catch {
+        throw new Error("a1_model_registration_unconfirmed");
+      }
     }
     const snapshotHash = await hashPlanInputs({ ...approvedPlan, pipelineId: String(plan.pipelineId), paramsJson: JSON.stringify(params), cpus: Number(plan.cpus), memMb: Number(plan.memMb), timeSec: Number(plan.timeSec) });
     if (snapshotHash !== candidate.inputHash) throw new Error("approved_snapshot_changed");
