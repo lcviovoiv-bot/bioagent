@@ -6,7 +6,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
  * identity that the dispatch gate must match before it lets work leave the
  * control plane.
  */
-export type RegistrationReceiptPayload = {
+export type RegistrationReceiptPayloadV1 = {
   schemaVersion: 1;
   runId: string;
   revisionId: string;
@@ -18,11 +18,34 @@ export type RegistrationReceiptPayload = {
   receiptId: string;
 };
 
+/**
+ * Schema 2 adds the routing facts an approval froze: which signing key made the
+ * receipt, and the provider, region, lock flag, organisation and credential
+ * scope the dispatch must still match. Nothing here is a credential.
+ */
+export type RegistrationReceiptPayloadV2 = RegistrationReceiptPayloadV1 & {
+  schemaVersion: 2;
+  keyId: string;
+  provider: string;
+  region: string;
+  locked: true;
+  organizationId: string;
+  credentialScope: string;
+};
+
+export type RegistrationReceiptPayload = RegistrationReceiptPayloadV1 | RegistrationReceiptPayloadV2;
+
 /** The exact run, revision and frozen policy a receipt may authorise. */
 export type RegistrationBinding = {
   runId: string;
   revisionId: string;
   policyHash: string;
+  /** Required by schema 2: the receipt must restate the same routing facts. */
+  provider?: string;
+  region?: string;
+  locked?: true;
+  organizationId?: string;
+  credentialScope?: string;
 };
 
 /** The signed evidence this deployment is configured to present, if any. */
@@ -47,6 +70,10 @@ const payloadFields = [
   "schemaVersion", "runId", "revisionId", "policyHash", "model",
   "configVersion", "issuedAt", "validUntil", "receiptId",
 ] as const;
+const payloadFieldsV2 = [
+  ...payloadFields, "keyId", "provider", "region", "locked", "organizationId", "credentialScope",
+] as const;
+const IDENTITY = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const ISO_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const BASE64URL = /^[A-Za-z0-9_-]+$/;
 const POLICY_HASH = /^[a-f0-9]{64}$/;
@@ -212,9 +239,11 @@ export function verifyRegistrationReceipt(token: string, binding: RegistrationBi
   }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error(INVALID);
   const payload = parsed as Record<string, unknown>;
-  if (Object.keys(payload).length !== payloadFields.length) throw new Error(INVALID);
-  for (const field of payloadFields) if (!(field in payload)) throw new Error(INVALID);
-  if (payload.schemaVersion !== 1) throw new Error(INVALID);
+  const version = payload.schemaVersion;
+  if (version !== 1 && version !== 2) throw new Error(INVALID);
+  const expectedFields = version === 2 ? payloadFieldsV2 : payloadFields;
+  if (Object.keys(payload).length !== expectedFields.length) throw new Error(INVALID);
+  for (const field of expectedFields) if (!(field in payload)) throw new Error(INVALID);
 
   if (typeof payload.model !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(payload.model)) throw new Error(INVALID);
   if (!Number.isSafeInteger(payload.configVersion) || Number(payload.configVersion) < 1) throw new Error(INVALID);
@@ -226,6 +255,19 @@ export function verifyRegistrationReceipt(token: string, binding: RegistrationBi
     typeof payload.revisionId !== "string" || payload.revisionId !== binding.revisionId ||
     typeof payload.policyHash !== "string" || !POLICY_HASH.test(payload.policyHash) || payload.policyHash !== binding.policyHash) {
     throw new Error("a1_model_registration_receipt_mismatch");
+  }
+  if (version === 2) {
+    // Schema 2 restates the frozen routing facts. Any missing or different
+    // value is a binding mismatch, never a default.
+    if (typeof payload.keyId !== "string" || !IDENTITY.test(payload.keyId)) throw new Error(INVALID);
+    if (typeof payload.provider !== "string" || !IDENTITY.test(payload.provider)) throw new Error(INVALID);
+    if (typeof payload.region !== "string" || !IDENTITY.test(payload.region)) throw new Error(INVALID);
+    if (typeof payload.organizationId !== "string" || !IDENTITY.test(payload.organizationId)) throw new Error(INVALID);
+    if (typeof payload.credentialScope !== "string" || payload.credentialScope.length < 1 || payload.credentialScope.length > 128) throw new Error(INVALID);
+    if (payload.locked !== true) throw new Error(INVALID);
+    for (const field of ["provider", "region", "locked", "organizationId", "credentialScope"] as const) {
+      if (payload[field] !== binding[field]) throw new Error("a1_model_registration_receipt_mismatch");
+    }
   }
   // The window is checked only after the signature and binding hold, so an
   // attacker cannot use expiry to probe which runs exist.
@@ -391,4 +433,71 @@ export async function consumeReceipt(
   // row stopped being claimable in between: both must refuse, never retry-open.
   if (claim.count !== 1) return { ok: false, code: "a1_model_registration_receipt_claimed" };
   return { ok: true, payload, reclaimed: row.status === "reserved" };
+}
+export type RegistrationKey = { secret: string; retiredAt?: Date };
+export type RegistrationKeys = ReadonlyMap<string, RegistrationKey>;
+
+/** Parse the rotation map: `{ keyId: secret }` or `{ keyId: { secret, retiredAt } }`. */
+export function parseRegistrationKeys(valueJson: string): RegistrationKeys | null {
+  let parsed: unknown;
+  try { parsed = JSON.parse(valueJson); } catch { return null; }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+  const entries = Object.entries(parsed as Record<string, unknown>);
+  if (entries.length === 0) return null;
+  const keys = new Map<string, RegistrationKey>();
+  for (const [keyId, raw] of entries) {
+    if (!IDENTITY.test(keyId) || keyId.length > 64) return null;
+    const value = typeof raw === "string" ? { secret: raw } : raw as { secret?: unknown; retiredAt?: unknown };
+    if (!value || typeof value !== "object" || typeof value.secret !== "string" || value.secret.trim().length < MIN_SECRET_LENGTH) return null;
+    let retiredAt: Date | undefined;
+    if (value.retiredAt !== undefined) {
+      const millis = typeof value.retiredAt === "string" ? Date.parse(value.retiredAt) : Number.NaN;
+      if (!Number.isFinite(millis)) return null;
+      retiredAt = new Date(millis);
+    }
+    keys.set(keyId, { secret: value.secret.trim(), ...(retiredAt === undefined ? {} : { retiredAt }) });
+  }
+  return keys;
+}
+
+/** Rotation map from `PlatformConfig`, or null when this deployment has none. */
+export async function loadRegistrationKeys(
+  config: { findUnique(args: unknown): Promise<unknown | null> } | undefined,
+): Promise<RegistrationKeys | null> {
+  if (!config || typeof config.findUnique !== "function") return null;
+  const row = await config.findUnique({ where: { namespace_key: { namespace: "model-routing", key: "a1-registration-keys" } } });
+  if (!row || typeof row !== "object" || Array.isArray(row)) return null;
+  const valueJson = (row as { valueJson?: unknown }).valueJson;
+  return typeof valueJson === "string" ? parseRegistrationKeys(valueJson) : null;
+}
+
+/** Key id from an unverified envelope: used only to choose a key, never trusted. */
+export function receiptKeyId(token: string): string | null {
+  const parts = token.split(".");
+  if (parts.length !== 2 || !BASE64URL.test(parts[0])) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8")) as Record<string, unknown>;
+    return typeof parsed.keyId === "string" && IDENTITY.test(parsed.keyId) ? parsed.keyId : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Pick the signing key. With a rotation map configured, a receipt must name a
+ * live key: unknown or retired ids refuse, and the fallback secret is never
+ * used to paper over a missing key id. Without a map the single secret stands.
+ */
+export function selectRegistrationKey(
+  keys: RegistrationKeys | null,
+  keyId: string | null,
+  fallbackSecret: string | null,
+  now = new Date(),
+): string | null {
+  if (!keys) return fallbackSecret !== null && fallbackSecret.trim().length >= MIN_SECRET_LENGTH ? fallbackSecret.trim() : null;
+  if (keyId === null) return null;
+  const key = keys.get(keyId);
+  if (!key) return null;
+  if (key.retiredAt !== undefined && key.retiredAt.getTime() <= now.getTime()) return null;
+  return key.secret;
 }

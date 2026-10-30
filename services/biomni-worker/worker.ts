@@ -17,7 +17,7 @@ import { assertRuntimeFunded, closeRuntimeBilling, reconcileRuntimeBilling } fro
 import { recordModelCloseAfterTerminal } from "@/lib/agent/runtime/a1-model-close";
 import { approveStagedInputsOrThrow, hasStagedInputs, parseStagedInputs, stageApprovedInputs, StagedInputError, type StagedInputsSnapshot } from "@/lib/agent/runtime/input-staging";
 import { verifyA1ModelPolicy } from "@/lib/agent/runtime/a1-model-policy";
-import { assertRegistrationNotRevoked, consumeReceipt, loadStoredReceipt, readRegistrationEvidence, readRegistrationRevocation, registrationSecret, verifyRegistrationReceipt, type ReceiptTable } from "@/lib/agent/runtime/a1-model-registration";
+import { assertRegistrationNotRevoked, consumeReceipt, loadRegistrationKeys, loadStoredReceipt, readRegistrationEvidence, readRegistrationRevocation, receiptKeyId, registrationSecret, selectRegistrationKey, verifyRegistrationReceipt, type ReceiptTable } from "@/lib/agent/runtime/a1-model-registration";
 import { collectScientificOutputs, safeScientificReceiptIdentity, scientificDataPolicyEnabled, scientificWireRequestDigest, type ScientificWireExtras } from "./scientific-data-adapter";
 
 const LEASE_MS = 60_000;
@@ -124,12 +124,20 @@ export async function workOneAgentRun(
         const receiptTable = (prisma as unknown as { agentModelRegistrationReceipt?: ReceiptTable }).agentModelRegistrationReceipt;
         const stored = await loadStoredReceipt(receiptTable, binding);
         if (stored) {
-          const claim = await consumeReceipt(receiptTable, { binding, secret, revocation, workerLeaseToken: leaseToken });
+          // Schema 2 names its signing key; an unknown or retired id refuses
+          // instead of falling back to the single configured secret.
+          const keys = await loadRegistrationKeys((prisma as unknown as { platformConfig?: { findUnique(args: unknown): Promise<unknown | null> } }).platformConfig);
+          const signingSecret = selectRegistrationKey(keys, receiptKeyId(stored.receiptToken), secret);
+          if (!signingSecret) throw new Error("a1_model_registration_unconfirmed");
+          const claim = await consumeReceipt(receiptTable, { binding, secret: signingSecret, revocation, workerLeaseToken: leaseToken });
           if (!claim.ok) throw new Error(claim.code);
         } else {
           const evidence = readRegistrationEvidence();
           if (!evidence) throw new Error("a1_model_registration_unconfirmed");
-          const payload = verifyRegistrationReceipt(evidence.receipt, binding, evidence.secret);
+          const keys = await loadRegistrationKeys((prisma as unknown as { platformConfig?: { findUnique(args: unknown): Promise<unknown | null> } }).platformConfig);
+          const signingSecret = selectRegistrationKey(keys, receiptKeyId(evidence.receipt), secret);
+          if (!signingSecret) throw new Error("a1_model_registration_unconfirmed");
+          const payload = verifyRegistrationReceipt(evidence.receipt, binding, signingSecret);
           await assertRegistrationNotRevoked(payload, evidence);
         }
       } catch {
