@@ -1,9 +1,11 @@
-import { after, before, it } from "node:test";
+import { after, before, it as nodeIt } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { DatabaseSync } from "node:sqlite";
 import { rm } from "node:fs/promises";
-import { PrismaClient } from "@prisma/client";
+import { lstatSync, realpathSync, statfsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import type { PrismaClient } from "@prisma/client";
 import { createNotificationMigrationFixture } from "./helpers/notification-migration-fixture";
 
 const fixture = createNotificationMigrationFixture("organization-races-");
@@ -15,13 +17,23 @@ let usage: typeof import("../src/lib/organizations/usage");
 let auth: typeof import("../src/lib/auth");
 let getMembers: typeof import("../src/app/api/organizations/[organizationId]/members/route").GET;
 const clients: PrismaClient[] = [];
+let Client: typeof import("@prisma/client").PrismaClient;
+let auditReady: typeof import("../src/lib/organizations/audit-schema").assertOrganizationAuditReady;
+const fixtureIdentity = lstatSync(fixture.path, { bigint: true });
 let sequence = 0;
 let revokeAfterMembershipRead: { org: string; user: string } | undefined;
 let readRevocation: "none" | "committed" | "busy" = "none";
 const transactions: Array<{ connection: number; sql: string }> = [];
+let initialized = false;
+let failed = false;
+function it(name: string, run: () => unknown) {
+  return nodeIt(name, async () => {
+    try { await run(); } catch (error) { failed = true; throw error; }
+  });
+}
 
 function connection() {
-  const db = new PrismaClient({ datasources: { db: { url } }, log: [{ emit: "event", level: "query" }] });
+  const db = new Client({ datasources: { db: { url } }, log: [{ emit: "event", level: "query" }] });
   const id = clients.length;
   db.$on("query", (event) => {
     if (/^(BEGIN|COMMIT|ROLLBACK)/i.test(event.query)) transactions.push({ connection: id, sql: event.query });
@@ -30,14 +42,60 @@ function connection() {
   return db;
 }
 function revoke(row: { org: string; user: string }) {
-  const writer = new DatabaseSync(fixture.path);
-  try {
-    assert.equal(writer.prepare("UPDATE OrganizationMember SET status='revoked' WHERE organizationId=? AND userId=?")
-      .run(row.org, row.user).changes, 1);
-  } finally { writer.close(); }
+  // A second SQLite library in this PID can bypass/release POSIX file locks.
+  // Use a separate OS process, a fixed statement, and this fixture only.
+  const result = JSON.parse(execFileSync("python", ["-I", "-c", String.raw`
+import json, os, pathlib, sqlite3, stat, sys
+path, dev, ino, org, user = sys.argv[1:]
+def device_id(info):
+    return info.st_dev & 0xffffffff if os.name == "nt" else info.st_dev
+info = os.lstat(path)
+if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+    or os.path.realpath(path) != path or str(device_id(info)) != dev or str(info.st_ino) != ino):
+    raise RuntimeError("fixture_identity_changed")
+db = sqlite3.connect(pathlib.Path(path).as_uri() + "?mode=rw", uri=True, timeout=0)
+try:
+    db.enable_load_extension(False)
+    def authorize(action, arg1, arg2, database, source):
+        if action in (sqlite3.SQLITE_ATTACH, sqlite3.SQLITE_DETACH): return sqlite3.SQLITE_DENY
+        if action == sqlite3.SQLITE_PRAGMA and arg1 not in ("busy_timeout", "database_list"): return sqlite3.SQLITE_DENY
+        if action == sqlite3.SQLITE_FUNCTION and arg2 == "load_extension": return sqlite3.SQLITE_DENY
+        return sqlite3.SQLITE_OK
+    db.set_authorizer(authorize)
+    db.execute("PRAGMA busy_timeout=0")
+    databases = db.execute("PRAGMA database_list").fetchall()
+    if len(databases) != 1 or databases[0][1] != "main" or os.path.realpath(databases[0][2]) != path:
+        raise RuntimeError("unexpected_database")
+    current = os.lstat(path)
+    if device_id(current) != device_id(info) or current.st_ino != info.st_ino:
+        raise RuntimeError("fixture_identity_changed_after_open")
+    try:
+        count = db.execute("UPDATE OrganizationMember SET status='revoked' WHERE organizationId=? AND userId=?", (org, user)).rowcount
+        if count != 1: raise RuntimeError("unexpected_revocation_count")
+        db.commit()
+        result = {"outcome": "committed", "changes": count}
+    except sqlite3.Error as error:
+        code = getattr(error, "sqlite_errorcode", None)
+        if code is None or (code & 255) != sqlite3.SQLITE_BUSY: raise
+        db.rollback()
+        result = {"outcome": "busy", "code": code, "name": error.sqlite_errorname}
+    result.update(pid=os.getpid(), sqliteVersion=sqlite3.sqlite_version)
+finally:
+    db.close()
+print(json.dumps(result))
+`, realpathSync(fixture.path), fixtureIdentity.dev.toString(), fixtureIdentity.ino.toString(), row.org, row.user],
+  { encoding: "utf8", timeout: 5_000, maxBuffer: 16_384, windowsHide: true }).trim());
+  assert.ok(Number.isInteger(result.pid) && result.pid > 0 && result.pid !== process.pid);
+  console.log(JSON.stringify({ scenario: "revocation-peer", parentPid: process.pid, ...result }));
+  if (result.outcome === "busy") {
+    assert.equal(result.code & 255, 5);
+    throw Object.assign(new Error("independent_peer_busy"), { errcode: result.code });
+  }
+  assert.equal(result.outcome, "committed");
+  assert.equal(result.changes, 1);
 }
 function isBusy(error: unknown) {
-  return error instanceof Error && "errcode" in error && [5, 6, 517].includes(Number(error.errcode));
+  return error instanceof Error && "errcode" in error && (Number(error.errcode) & 255) === 5;
 }
 before(async () => {
   execFileSync(process.execPath, ["node_modules/prisma/build/index.js", "db", "push", "--skip-generate"], { env: process.env, stdio: "pipe" });
@@ -45,8 +103,19 @@ before(async () => {
   execFileSync("python", ["scripts/apply-biomni-schema.py", fixture.path, "--apply"], { stdio: "pipe" });
   const sqlite = new DatabaseSync(fixture.path);
   assert.equal(sqlite.prepare("PRAGMA journal_mode=WAL").get()?.journal_mode, "wal");
+  const bootstrapVersion = sqlite.prepare("SELECT sqlite_version() AS version").get();
   sqlite.close();
+  // Bootstrap has closed every node:sqlite handle before loading Prisma.
+  Client = (await import("@prisma/client")).PrismaClient;
   app = (await import("../src/lib/db")).prisma;
+  auditReady = (await import("../src/lib/organizations/audit-schema")).assertOrganizationAuditReady;
+  console.log(JSON.stringify({ scenario: "fixture-environment", pid: process.pid, node: process.version,
+    path: realpathSync(fixture.path), tmpdir: tmpdir(), tmpdirConfigured: Boolean(process.env.TMPDIR),
+    device: fixtureIdentity.dev.toString(), inode: fixtureIdentity.ino.toString(),
+    filesystemType: statfsSync(fixture.path).type.toString(16), bootstrapVersion,
+    prismaVersion: await app.$queryRaw`SELECT sqlite_version() AS version`,
+    journal: await app.$queryRaw`PRAGMA journal_mode`, databases: await app.$queryRaw`PRAGMA database_list` },
+    (_key, value) => typeof value === "bigint" ? value.toString() : value));
   usage = await import("../src/lib/organizations/usage");
   auth = await import("../src/lib/auth");
   getMembers = (await import("../src/app/api/organizations/[organizationId]/members/route")).GET;
@@ -60,11 +129,13 @@ before(async () => {
     }
     return result;
   });
+  initialized = true;
 });
 after(async () => {
   await Promise.all(clients.map((db) => db.$disconnect()));
   await app?.$disconnect();
-  await rm(fixture.root, { recursive: true, force: true });
+  if (initialized && !failed) await rm(fixture.root, { recursive: true, force: true });
+  console.log(JSON.stringify({ scenario: "fixture-cleanup", retained: !initialized || failed, path: fixture.root }));
 });
 async function seed(limit = 100, concurrent = 2) {
   const id = `race-${++sequence}`;
@@ -216,17 +287,23 @@ it("member responses are private for anonymous, allowed, forbidden and unavailab
 
 it("missing audit migration refuses member data without a success event", async () => {
   const s = await seed();
-  const sqlite = new DatabaseSync(fixture.path);
-  const row = sqlite.prepare("SELECT sql FROM sqlite_master WHERE name='OrganizationAuditEvent_no_update'").get();
+  await auditReady(app);
+  const [row] = await app.$queryRaw<Array<{ sql: string }>>`SELECT sql FROM sqlite_master WHERE type='trigger' AND name='OrganizationAuditEvent_no_update'`;
   assert.ok(row && typeof row.sql === "string");
-  sqlite.exec('DROP TRIGGER "OrganizationAuditEvent_no_update"');
+  await app.$executeRawUnsafe('DROP TRIGGER "OrganizationAuditEvent_no_update"');
   try {
+    assert.deepEqual(await app.$queryRaw`SELECT name FROM sqlite_master WHERE type='trigger' AND name='OrganizationAuditEvent_no_update'`, []);
+    await assert.rejects(auditReady(app), /organization_audit_migration_required/);
     const response = await getMembers(request(s.id, s.token), context(s.id));
     assert.equal(response.status, 503);
     assert.equal(response.headers.get("cache-control"), "private, no-store");
     assert.deepEqual(await response.json(), { error: "audit_unavailable" });
     assert.equal(await app.organizationAuditEvent.count({ where: { organizationId: s.id, outcome: "success" } }), 0);
-  } finally { sqlite.exec(String(row.sql)); sqlite.close(); }
+  } finally { await app.$executeRawUnsafe(row.sql); }
+  assert.deepEqual(await app.$queryRaw`SELECT sql FROM sqlite_master WHERE type='trigger' AND name='OrganizationAuditEvent_no_update'`, [row]);
+  await auditReady(app);
+  assert.equal((await getMembers(request(s.id, s.token), context(s.id))).status, 200);
+  assert.equal(await app.organizationAuditEvent.count({ where: { organizationId: s.id, outcome: "success" } }), 1);
 });
 
 it("member pagination uses a stable tie-breaker when creation timestamps are identical", async () => {
