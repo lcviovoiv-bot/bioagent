@@ -149,7 +149,7 @@ export function readRegistrationEvidence(env: NodeJS.ProcessEnv = process.env): 
  */
 export async function assertRegistrationNotRevoked(
   payload: Pick<RegistrationReceiptPayload, "receiptId" | "runId" | "revisionId" | "policyHash">,
-  evidence: RegistrationEvidence,
+  evidence: RegistrationRevocation,
   fetchImpl: typeof fetch = fetch,
 ): Promise<void> {
   if (evidence.revokedReceiptIds.has(payload.receiptId)) throw new Error(REVOKED);
