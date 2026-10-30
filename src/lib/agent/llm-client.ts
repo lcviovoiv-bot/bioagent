@@ -219,12 +219,26 @@ function normalizeAnthropic(data: unknown): LlmCompletion {
   return { message: { role: "assistant", content: text.join("") || null, ...(toolCalls.length ? { tool_calls: toolCalls } : {}) }, totalTokens };
 }
 
+/** The exact credential-free JSON body used by transport and context accounting. */
+export function buildLlmRequestBody(config: LlmConfig, messages: LlmMessage[], tools?: LlmToolSchema[]): Record<string, unknown> {
+  validateGenerationParameters(config);
+  if (config.provider === "openai-compatible") return {
+    model: config.model, temperature: config.temperature,
+    ...(config.maxOutputTokens !== undefined ? { max_tokens: config.maxOutputTokens } : {}),
+    ...(config.reasoningEffort !== undefined ? { reasoning_effort: config.reasoningEffort } : {}),
+    ...agentChatMode(config.baseUrl), messages, ...openAiTools(tools),
+  };
+  return { model: config.model, temperature: config.temperature, max_tokens: config.maxOutputTokens ?? 8192,
+    ...anthropicMessages(messages), ...anthropicTools(tools) };
+}
+
 export async function chatCompletion(input: {
   messages: LlmMessage[]; tools?: LlmToolSchema[]; signal?: AbortSignal; config?: LlmConfig; fetchImpl?: typeof fetch;
 }): Promise<LlmCompletion> {
   if (input.signal?.aborted) throw new LlmRequestError("request_aborted");
   const config = input.config ?? resolveLlmConfig();
   validateGenerationParameters(config);
+  const body = buildLlmRequestBody(config, input.messages, input.tools);
   const controller = new AbortController();
   let timedOut = false;
   let rejectStop: (reason: unknown) => void = () => {};
@@ -235,12 +249,7 @@ export async function chatCompletion(input: {
   try {
     const send = async (): Promise<LlmCompletion> => {
       if (config.provider === "openai-compatible") {
-        const data = await postAgentModel(config.baseUrl, config.apiKey, {
-          model: config.model, temperature: config.temperature,
-          ...(config.maxOutputTokens !== undefined ? { max_tokens: config.maxOutputTokens } : {}),
-          ...(config.reasoningEffort !== undefined ? { reasoning_effort: config.reasoningEffort } : {}),
-          ...agentChatMode(config.baseUrl), messages: input.messages, ...openAiTools(input.tools),
-        }, controller.signal, input.fetchImpl ?? fetch);
+        const data = await postAgentModel(config.baseUrl, config.apiKey, body, controller.signal, input.fetchImpl ?? fetch);
         const message = data.choices[0].message;
         return { message: { role: "assistant", content: message.content,
           ...(message.tool_calls?.length ? { tool_calls: message.tool_calls.map(call => ({ id: call.id, type: "function" as const, function: { name: call.function.name, arguments: call.function.arguments ?? "{}" } })) } : {}) },
@@ -249,7 +258,7 @@ export async function chatCompletion(input: {
       const response = await (input.fetchImpl ?? fetch)(config.baseUrl, {
         method: "POST", redirect: "error", signal: controller.signal,
         headers: { "x-api-key": config.apiKey, "anthropic-version": config.anthropicVersion, "Content-Type": "application/json" },
-        body: JSON.stringify({ model: config.model, temperature: config.temperature, max_tokens: config.maxOutputTokens ?? 8192, ...anthropicMessages(input.messages), ...anthropicTools(input.tools) }),
+        body: JSON.stringify(body),
       });
       if (!response.ok) throw new LlmRequestError("provider_rejected", response.status);
       return normalizeAnthropic(await response.json());

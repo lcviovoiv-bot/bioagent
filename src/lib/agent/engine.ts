@@ -1,3 +1,4 @@
+import { resolveContextCompactionConfig, describeContextCompactionPolicy, type CompactionAudit } from "./context-compaction";
 import { runScientificDialogue } from "@/lib/agent/scientific-dialogue";
 import { resolveLlmConfig } from "@/lib/agent/llm-client";
 import { dialogueModelSnapshot } from "@/lib/agent/dialogue-model-snapshot";
@@ -411,11 +412,21 @@ export async function runZhisheng(input: {
       const modelConfig = resolveLlmConfig();
       const modelSnapshot = dialogueModelSnapshot(modelConfig);
       const userPayload = userMessage.payload ? JSON.parse(userMessage.payload) : {};
+      const contextCompaction = resolveContextCompactionConfig();
+      const contextCompactionPolicy = describeContextCompactionPolicy(contextCompaction);
+      const contextCompactionEvents: Array<CompactionAudit & { round: number }> = [];
       await prisma.message.update({ where: { id: userMessage.id }, data: {
-        payload: JSON.stringify({ ...userPayload, dialogueModelSnapshot: modelSnapshot }),
+        payload: JSON.stringify({ ...userPayload, dialogueModelSnapshot: modelSnapshot, contextCompactionPolicy, contextCompactionEvents }),
       } });
       const scientific = await runScientificDialogue({
         query: q, history, mode, signal: input.signal, onProgress: input.onProgress, config: modelConfig,
+        contextCompaction,
+        onCompaction: async audit => {
+          contextCompactionEvents.push({ ...audit, round: contextCompactionEvents.length });
+          await prisma.message.update({ where: { id: userMessage.id }, data: {
+            payload: JSON.stringify({ ...userPayload, dialogueModelSnapshot: modelSnapshot, contextCompactionPolicy, contextCompactionEvents }),
+          } });
+        },
         onUsage: totalTokens => { tokenFen = totalTokens > 0 ? Math.ceil(totalTokens / 200) : 0; },
         context: {
           ...a1ResearchContext,
