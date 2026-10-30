@@ -82,3 +82,9 @@ and send the digest to `asymmetricSign`, validate the returned key version and
 integrity fields, and keep private keys inside KMS. No transport or cloud call is
 claimed by these offline tests. Long-lived receipt policy must be bounded by the
 issuer's approved lease policy; this adapter does not invent a deployment TTL.
+
+## WIF/STS transport preparation
+
+The explicit, offline-tested `createWifKmsSigner` helper now composes with this
+adapter. See [runtime evidence, identity decision and remaining gates](WIF_STS_KMS_OFFLINE_PLAN_20261030.md).
+It does not wire this adapter into the deployed Python broker or Worker gate.

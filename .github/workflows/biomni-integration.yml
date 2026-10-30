@@ -70,6 +70,7 @@ jobs:
         run: >-
           node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts
           --test --test-concurrency=1
+          tests/a1-gcp-kms-signer.test.ts tests/a1-kms-receipt.test.ts
           tests/agent-runtime-reconcile.test.ts tests/biomni-adapter-outcome.test.ts
           tests/approved-input-evidence.test.ts tests/approved-a1-input-staging.test.ts
           tests/scientific-data-adapter.test.ts tests/airway-freeze.test.ts
