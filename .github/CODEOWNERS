@@ -1,0 +1,28 @@
+# Security-sensitive paths.
+#
+# IMPORTANT: this currently points at the repository maintainer because no
+# independent security reviewer has been named yet. It is NOT sufficient for
+# the KMS/broker production gate. Replace the owner below with the named
+# independent security reviewer (or a security team) before real KMS/broker
+# integration, and enable "Require review from Code Owners" in branch
+# protection.
+*
+  @lcviovoiv-bot
+
+/src/lib/agent/runtime/
+  @lcviovoiv-bot
+
+/services/biomni-worker/
+  @lcviovoiv-bot
+
+/prisma/
+  @lcviovoiv-bot
+
+/deploy/broker/
+  @lcviovoiv-bot
+
+/.github/workflows/
+  @lcviovoiv-bot
+
+/SECURITY.md
+  @lcviovoiv-bot
