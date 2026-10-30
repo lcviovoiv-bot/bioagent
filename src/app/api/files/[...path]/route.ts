@@ -70,7 +70,11 @@ export async function GET(req: Request, ctx: { params: Promise<{ path: string[] 
     const inline = new URL(req.url).searchParams.get("inline") === "1" && type.startsWith("image/");
     // Stored volcano SVGs may still have the matplotlib prologue. Rewrite on
     // the way out so an `<img>` thumbnail paints without re-running the job.
-    const body = type === "image/svg+xml" ? browserSvg(buf.toString("utf8")) : buf;
+    // Expose only the file bytes as a Web Response-compatible view, without
+    // copying ordinary filesystem buffers or exposing their pooled backing bytes.
+    const body = type === "image/svg+xml" ? browserSvg(buf.toString("utf8"))
+      : buf.buffer instanceof ArrayBuffer ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+      : Uint8Array.from(buf);
     return new NextResponse(body, {
       headers: {
         "Content-Type": type,

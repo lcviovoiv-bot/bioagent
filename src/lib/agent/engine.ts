@@ -1,4 +1,7 @@
+import { resolveContextCompactionConfig, describeContextCompactionPolicy, type CompactionAudit } from "./context-compaction";
 import { runScientificDialogue } from "@/lib/agent/scientific-dialogue";
+import { resolveLlmConfig } from "@/lib/agent/llm-client";
+import { dialogueModelSnapshot } from "@/lib/agent/dialogue-model-snapshot";
 import { researchAnswersForTurn } from "@/lib/agent/clarification-context";
 import { classifyProjectFile } from "@/lib/agent/project-file-kind";
 import { createA1Proposal } from "@/lib/agent/runtime/a1-proposal";
@@ -337,7 +340,7 @@ export async function runZhisheng(input: {
     ? previousResearchCard?.record.contextGoal || input.query : input.query;
   input.onProgress?.({ phase: "intent", label: modelDriven ? "正在理解研究目标与上下文" : "已判定本轮是回答、查看还是起草", detail: decision.reason });
 
-  await prisma.message.create({
+  const userMessage = await prisma.message.create({
     data: {
       conversationId: conv.id,
       role: "user",
@@ -405,8 +408,25 @@ export async function runZhisheng(input: {
     modelHandled = true;
     try {
       const inventory = await loadProjectFilesForChat(project.id);
+      // Persist before dispatch, and use the same resolved config for every round.
+      const modelConfig = resolveLlmConfig();
+      const modelSnapshot = dialogueModelSnapshot(modelConfig);
+      const userPayload = userMessage.payload ? JSON.parse(userMessage.payload) : {};
+      const contextCompaction = resolveContextCompactionConfig();
+      const contextCompactionPolicy = describeContextCompactionPolicy(contextCompaction);
+      const contextCompactionEvents: Array<CompactionAudit & { round: number }> = [];
+      await prisma.message.update({ where: { id: userMessage.id }, data: {
+        payload: JSON.stringify({ ...userPayload, dialogueModelSnapshot: modelSnapshot, contextCompactionPolicy, contextCompactionEvents }),
+      } });
       const scientific = await runScientificDialogue({
-        query: q, history, mode, signal: input.signal, onProgress: input.onProgress,
+        query: q, history, mode, signal: input.signal, onProgress: input.onProgress, config: modelConfig,
+        contextCompaction,
+        onCompaction: async audit => {
+          contextCompactionEvents.push({ ...audit, round: contextCompactionEvents.length });
+          await prisma.message.update({ where: { id: userMessage.id }, data: {
+            payload: JSON.stringify({ ...userPayload, dialogueModelSnapshot: modelSnapshot, contextCompactionPolicy, contextCompactionEvents }),
+          } });
+        },
         onUsage: totalTokens => { tokenFen = totalTokens > 0 ? Math.ceil(totalTokens / 200) : 0; },
         context: {
           ...a1ResearchContext,

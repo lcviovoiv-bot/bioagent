@@ -1,6 +1,73 @@
 import { it } from "node:test";
 import assert from "node:assert/strict";
-import { chatCompletion, resolveLlmConfig } from "../src/lib/agent/llm-client";
+import { chatCompletion, resolveLlmConfig, type LlmConfig } from "../src/lib/agent/llm-client";
+
+const parameterEnv = { LLM_MODEL: "test-model", LLM_SOURCE: "Custom", LLM_BASE_URL: "https://model.invalid/v1", LLM_API_KEY: "synthetic" };
+const completionResponse = () => new Response(JSON.stringify({ choices: [{ message: { role: "assistant", content: "done" } }] }));
+
+it("sends explicitly configured output and effort parameters without changing defaults", async () => {
+  for (const configured of [false, true]) {
+    const config = resolveLlmConfig({ ...parameterEnv, ...(configured ? { LLM_MAX_OUTPUT_TOKENS: "32768", LLM_REASONING_EFFORT: "high", BIOMNI_TEMPERATURE: "0.1" } : {}) });
+    await chatCompletion({ config, messages: [], fetchImpl: async (_url, init) => {
+      const body = JSON.parse(String(init?.body));
+      assert.equal(body.max_tokens, configured ? 32768 : undefined);
+      assert.equal(body.reasoning_effort, configured ? "high" : undefined);
+      assert.equal(body.temperature, configured ? 0.1 : 0.7);
+      assert.equal(body.effort, undefined);
+      return completionResponse();
+    } });
+  }
+});
+
+it("validates generation settings before sending, including untyped direct configs", async () => {
+  const base = resolveLlmConfig(parameterEnv);
+  let calls = 0;
+  const fetchImpl: typeof fetch = async () => { calls++; return completionResponse(); };
+  for (const value of [null, NaN, Infinity, 0, -1, 1.5, 131073, true, "32768", [], {}]) {
+    await assert.rejects(chatCompletion({ config: { ...base, maxOutputTokens: value } as LlmConfig, messages: [], fetchImpl }), /llm_config_invalid_max_output_tokens/);
+  }
+  for (const value of [null, true, 2, "HIGH", [], {}, "secret-invalid-value"]) {
+    await assert.rejects(chatCompletion({ config: { ...base, maxOutputTokens: 32768, reasoningEffort: value } as LlmConfig, messages: [], fetchImpl }), error => error instanceof Error && error.message === "llm_config_invalid_reasoning_effort");
+  }
+  for (const value of ["0", "-1", "1.5", "Infinity", "invalid-secret", "131073"]) {
+    assert.throws(() => resolveLlmConfig({ ...parameterEnv, LLM_MAX_OUTPUT_TOKENS: value }), /llm_config_invalid_max_output_tokens/);
+  }
+  for (const effort of ["none", "low", "medium", "high"]) {
+    assert.throws(() => resolveLlmConfig({ ...parameterEnv, LLM_REASONING_EFFORT: effort }), /llm_config_reasoning_output_limit_required/);
+    assert.equal(resolveLlmConfig({ ...parameterEnv, LLM_MAX_OUTPUT_TOKENS: "1", LLM_REASONING_EFFORT: effort }).reasoningEffort, effort);
+  }
+  assert.equal(resolveLlmConfig({ ...parameterEnv, LLM_MAX_OUTPUT_TOKENS: "131072" }).maxOutputTokens, 131072);
+  assert.equal(calls, 0);
+});
+
+it("rejects effort for Anthropic and the content-only official DeepSeek transport", async () => {
+  for (const env of [{ ANTHROPIC_API_KEY: "synthetic" }, { DEEPSEEK_API_KEY: "synthetic" }, { ...parameterEnv, LLM_BASE_URL: "https://api.deepseek.com/v1/" }]) {
+    for (const effort of ["none", "high"]) {
+      assert.throws(() => resolveLlmConfig({ ...env, LLM_MAX_OUTPUT_TOKENS: "32768", LLM_REASONING_EFFORT: effort }), /llm_config_unsupported_reasoning_effort/);
+      await assert.rejects(chatCompletion({ config: { ...resolveLlmConfig(env), maxOutputTokens: 32768, reasoningEffort: effort as "none" | "high" }, messages: [], fetchImpl: async () => { assert.fail("must reject before network"); } }), /llm_config_unsupported_reasoning_effort/);
+    }
+  }
+});
+
+it("preserves the Anthropic default output limit and supports an explicit override", async () => {
+  for (const maxOutputTokens of [undefined, 32768]) {
+    await chatCompletion({ config: { ...resolveLlmConfig({ ANTHROPIC_API_KEY: "synthetic" }), maxOutputTokens }, messages: [], fetchImpl: async (_url, init) => {
+      const body = JSON.parse(String(init?.body));
+      assert.equal(body.max_tokens, maxOutputTokens ?? 8192);
+      assert.equal(body.reasoning_effort, undefined);
+      return new Response(JSON.stringify({ content: [{ type: "text", text: "done" }] }));
+    } });
+  }
+});
+
+it("does not silently retry or downgrade rejected generation parameters", async () => {
+  let calls = 0;
+  await assert.rejects(chatCompletion({ config: resolveLlmConfig({ ...parameterEnv, LLM_MAX_OUTPUT_TOKENS: "32768", LLM_REASONING_EFFORT: "high" }), messages: [], fetchImpl: async () => {
+    calls++;
+    return new Response(JSON.stringify({ error: { message: "secret-provider-detail", param: "reasoning_effort" } }), { status: 400 });
+  } }), error => error instanceof Error && error.message === "llm_provider_rejected");
+  assert.equal(calls, 1);
+});
 
 it("keeps the legacy DeepSeek credential/model/endpoint tuple together", () => {
   for (const env of [{ DEEPSEEK_API_KEY: "synthetic-old" }, { LLM_API_KEY: "synthetic-alias" }]) {

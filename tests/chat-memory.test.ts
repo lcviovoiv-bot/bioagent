@@ -194,27 +194,24 @@ describe("conversation memory (DB)", () => {
     globalThis.fetch = (async (url: RequestInfo | URL, init?: RequestInit) => {
       const body = init?.body ? JSON.parse(String(init.body)) : {};
       if (String(url).includes("/chat/completions")) calls.push(body);
-      return {
-        ok: true,
-        json: async () => ({
-          choices: [{ message: { content: "好的，我先起草计划。" } }],
-          usage: { total_tokens: 20 },
-        }),
-      } as unknown as Response;
+      const message = calls.length === 1 ? { role: "assistant", content: null, tool_calls: [{
+        id: "history-clarification", type: "function", function: { name: "ask_clarification", arguments: JSON.stringify({
+          title: "研究设计", description: "请补充样本信息。", questions: [{ id: "sample_count", title: "样本数量是多少？", type: "single", required: true,
+            allowCustomAnswer: true, options: [{ id: "three", label: "3 个样本" }, { id: "other", label: "其他数量" }] }],
+        }) },
+      }] } : { role: "assistant", content: "好的，我先起草计划。" };
+      return new Response(JSON.stringify({ choices: [{ message }], usage: { total_tokens: 20 } }), { status: 200 });
     }) as typeof globalThis.fetch;
 
     try {
       const { runZhisheng } = await import("../src/lib/agent/engine");
-      // The turn planner is a structured call (JSON mode); the answer call is the
-      // one that must replay the transcript, so the two are separated here.
-      const answerCalls = () => calls.filter((call) => !call.response_format);
-
       const first = await runZhisheng({ query: "做单细胞 RNA-Seq 分析", userId: "u-mem-llm" });
-      assert.equal(answerCalls().length, 0, "a clarifying turn asks before it answers");
+      assert.equal(calls.length, 1, "the model emits one dynamic clarification");
+      assert.ok(first.cards.some(card => card.kind === "clarification"));
       // A fresh conversation has nothing to replay.
       assert.deepEqual(
         calls[0].messages.map((m) => m.role),
-        ["system", "user"],
+        ["system", "user", "user"],
       );
 
       await runZhisheng({
@@ -222,11 +219,11 @@ describe("conversation memory (DB)", () => {
         userId: "u-mem-llm",
         conversationId: first.conversationId,
       });
-      assert.equal(answerCalls().length, 1);
-      const second = answerCalls()[0].messages;
+      assert.equal(calls.length, 2);
+      const second = calls[1].messages;
       assert.deepEqual(
         second.map((m) => m.role),
-        ["system", "user", "assistant", "user"],
+        ["system", "user", "assistant", "user", "user"],
       );
       // The earlier user turn and the assistant reply are both replayed, and
       // the current query is not duplicated into them.
@@ -234,13 +231,135 @@ describe("conversation memory (DB)", () => {
       assert.ok(second[2].content.startsWith(first.reply), "the stored reply is replayed verbatim");
       assert.match(second[2].content, /信息|补充|澄清/);
       assert.match(second[2].content, /本轮结果：发起了澄清/, "the card digest rides along");
-      assert.equal(second[3].content, "样本数改成 3");
+      assert.match(second[3].content, /Project observations/);
+      assert.equal(second[4].content, "样本数改成 3");
       assert.doesNotMatch(second[0].content, /做单细胞 RNA-Seq 分析/);
     } finally {
       globalThis.fetch = realFetch;
       process.env.BIOGENIUS_CHAT_LLM = "0";
       delete process.env.DEEPSEEK_API_KEY;
       await prisma.$disconnect();
+    }
+  });
+  it("persists the effective scientific model snapshot before dispatch", async () => {
+    const prisma = new PrismaClient();
+    await prisma.user.create({ data: { id: "u-model-snapshot", nickname: "snapshot", orgName: "x", phone: "13900000703", wallet: { create: { availableFen: 20000, frozenFen: 0 } } } });
+    const savedEnv = { ...process.env };
+    const realFetch = globalThis.fetch;
+    let persistedPayload = "";
+    let requestModel = "";
+    try {
+      for (const key of Object.keys(process.env)) if (/^(BIOMNI_|LLM_|DEEPSEEK_|ANTHROPIC_|OPENAI_)/.test(key)) delete process.env[key];
+      Object.assign(process.env, { BIOGENIUS_CHAT_LLM: "1", BIOMNI_SOURCE: "Custom", BIOMNI_LLM: "snapshot-model", BIOMNI_CUSTOM_BASE_URL: "https://model.invalid/v1", BIOMNI_CUSTOM_API_KEY: "snapshot-private-key", LLM_MAX_OUTPUT_TOKENS: "1024" });
+      globalThis.fetch = (async (_url, init) => {
+        requestModel = JSON.parse(String(init?.body)).model;
+        const message = await prisma.message.findFirst({ where: { role: "user", conversation: { userId: "u-model-snapshot" } }, orderBy: { createdAt: "desc" } });
+        persistedPayload = message?.payload ?? "";
+        return new Response(JSON.stringify({ choices: [{ message: { role: "assistant", content: "Observed answer." } }], usage: { total_tokens: 10 } }), { status: 200 });
+      }) as typeof fetch;
+      const { runZhisheng } = await import("../src/lib/agent/engine");
+      const result = await runZhisheng({ query: "Explain this research concept", userId: "u-model-snapshot" });
+      const stored = await prisma.message.findFirstOrThrow({ where: { role: "user", conversationId: result.conversationId } });
+      assert.equal(stored.payload, persistedPayload, "the snapshot was durable before fetch");
+      const snapshot = JSON.parse(persistedPayload).dialogueModelSnapshot;
+      assert.equal(snapshot.model, requestModel);
+      assert.equal(snapshot.provider, "openai-compatible");
+      assert.equal(snapshot.maxOutputTokens, 1024);
+      assert.match(snapshot.snapshotHash, /^[a-f0-9]{64}$/);
+      assert.doesNotMatch(persistedPayload, /snapshot-private-key|model\.invalid|Authorization/);
+    } finally {
+      globalThis.fetch = realFetch;
+      process.env = savedEnv;
+      await prisma.$disconnect();
+    }
+  });
+  it("does not dispatch when the snapshot database write fails", async () => {
+    const client = new PrismaClient();
+    const { prisma: enginePrisma } = await import("../src/lib/db");
+    await client.user.create({ data: { id: "u-model-snapshot-write-fail", nickname: "snapshot-fail", orgName: "x", phone: "13900000704", wallet: { create: { availableFen: 20000, frozenFen: 0 } } } });
+    const savedEnv = { ...process.env };
+    const realFetch = globalThis.fetch;
+    let inject = true, injected = 0, dispatched = 0;
+    // Prisma 5 middleware is scoped by a flag because it cannot be unregistered.
+    enginePrisma.$use(async (params, next) => {
+      if (inject && params.model === "Message" && params.action === "update" && typeof params.args?.data?.payload === "string" && params.args.data.payload.includes('"dialogueModelSnapshot"')) {
+        injected++;
+        throw new Error("synthetic snapshot write failure");
+      }
+      return next(params);
+    });
+    try {
+      for (const key of Object.keys(process.env)) if (/^(BIOMNI_|LLM_|DEEPSEEK_|ANTHROPIC_|OPENAI_)/.test(key)) delete process.env[key];
+      Object.assign(process.env, { BIOGENIUS_CHAT_LLM: "1", BIOMNI_SOURCE: "Custom", BIOMNI_LLM: "failure-test-model", BIOMNI_CUSTOM_BASE_URL: "https://model.invalid/v1", BIOMNI_CUSTOM_API_KEY: "failure-test-private-key" });
+      globalThis.fetch = (async () => { dispatched++; throw new Error("model dispatch must not occur"); }) as typeof fetch;
+      const { runZhisheng } = await import("../src/lib/agent/engine");
+      const result = await runZhisheng({ query: "Explain a research concept", userId: "u-model-snapshot-write-fail" });
+      assert.equal(injected, 1, "the actual snapshot write was interrupted");
+      assert.equal(dispatched, 0, "model transport must not run after a failed snapshot write");
+      const message = await client.message.findFirstOrThrow({ where: { role: "user", conversationId: result.conversationId } });
+      assert.equal(JSON.parse(message.payload).dialogueModelSnapshot, undefined);
+    } finally {
+      inject = false;
+      globalThis.fetch = realFetch;
+      process.env = savedEnv;
+      await client.$disconnect();
+    }
+  });
+
+  it("keeps simultaneous turns and their independently resolved snapshots associated", async () => {
+    const client = new PrismaClient();
+    await client.user.create({ data: { id: "u-model-snapshot-concurrent", nickname: "snapshot-race", orgName: "x", phone: "13900000705", wallet: { create: { availableFen: 20000, frozenFen: 0 } } } });
+    const project = await client.project.create({ data: { userId: "u-model-snapshot-concurrent", name: "snapshot-race" } });
+    const conversation = await client.conversation.create({ data: { userId: "u-model-snapshot-concurrent", projectId: project.id } });
+    const savedEnv = { ...process.env };
+    const realFetch = globalThis.fetch;
+    let unblockFirst!: () => void, enteredFirst!: () => void;
+    const firstBlocked = new Promise<void>(resolve => { unblockFirst = resolve; });
+    const firstEntered = new Promise<void>(resolve => { enteredFirst = resolve; });
+    const observed: Array<{ model: string; query: string; payload: string; id: string }> = [];
+    const abort = new AbortController();
+    let first: Promise<unknown> | undefined;
+    try {
+      for (const key of Object.keys(process.env)) if (/^(BIOMNI_|LLM_|DEEPSEEK_|ANTHROPIC_|OPENAI_)/.test(key)) delete process.env[key];
+      Object.assign(process.env, { BIOGENIUS_CHAT_LLM: "1", BIOMNI_SOURCE: "Custom", BIOMNI_LLM: "concurrent-model-one", BIOMNI_CUSTOM_BASE_URL: "https://model.invalid/v1", BIOMNI_CUSTOM_API_KEY: "concurrent-private-key" });
+      globalThis.fetch = (async (_url, init) => {
+        const body = JSON.parse(String(init?.body));
+        const query = body.messages.at(-1).content as string;
+        const message = await client.message.findFirstOrThrow({ where: { conversationId: conversation.id, role: "user", content: query } });
+        observed.push({ model: body.model, query, payload: message.payload, id: message.id });
+        if (query === "Explain concept alpha") { enteredFirst(); await firstBlocked; }
+        return new Response(JSON.stringify({ choices: [{ message: { role: "assistant", content: "Observed answer." } }], usage: { total_tokens: 10 } }), { status: 200 });
+      }) as typeof fetch;
+      const { runZhisheng } = await import("../src/lib/agent/engine");
+      first = runZhisheng({ query: "Explain concept alpha", userId: "u-model-snapshot-concurrent", conversationId: conversation.id, signal: abort.signal });
+      void first.catch(() => undefined);
+      let timeout: ReturnType<typeof setTimeout> | undefined;
+      try {
+        await Promise.race([firstEntered, new Promise<never>((_, reject) => { timeout = setTimeout(() => reject(new Error("first model request was not reached")), 15000); })]);
+      } finally { if (timeout) clearTimeout(timeout); }
+      process.env.BIOMNI_LLM = "concurrent-model-two";
+      await runZhisheng({ query: "Explain concept beta", userId: "u-model-snapshot-concurrent", conversationId: conversation.id, signal: abort.signal });
+      unblockFirst();
+      await first;
+      assert.equal(observed.length, 2);
+      assert.notEqual(observed[0].id, observed[1].id);
+      for (const [index, item] of observed.entries()) {
+        const snapshot = JSON.parse(item.payload).dialogueModelSnapshot;
+        assert.equal(item.model, index === 0 ? "concurrent-model-one" : "concurrent-model-two");
+        assert.equal(snapshot.model, item.model);
+        assert.equal(snapshot.provider, "openai-compatible");
+        assert.doesNotMatch(item.payload, /concurrent-private-key|model\.invalid|Authorization/);
+        const saved = await client.message.findUniqueOrThrow({ where: { id: item.id } });
+        assert.equal(saved.conversationId, conversation.id);
+        assert.equal(saved.payload, item.payload);
+      }
+    } finally {
+      abort.abort();
+      unblockFirst();
+      if (first) await first.catch(() => undefined);
+      globalThis.fetch = realFetch;
+      process.env = savedEnv;
+      await client.$disconnect();
     }
   });
 });
