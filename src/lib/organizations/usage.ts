@@ -42,6 +42,9 @@ export async function requireOrganizationMember(
   if (!organization || organization.status !== "active" || !membership || membership.status !== "active") {
     throw new OrganizationPolicyError("organization_access_denied");
   }
+  if (membership.role !== "owner" && membership.role !== "member") {
+    throw new OrganizationPolicyError("invalid_membership_role");
+  }
   return { organization, membership };
 }
 
