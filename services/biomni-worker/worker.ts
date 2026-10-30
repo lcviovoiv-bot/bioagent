@@ -185,7 +185,12 @@ export async function workOneAgentRun(
     // handing the A1 bare file names.
     let stagedInputs: StagedInputsSnapshot | undefined;
     const scientificDataSelected = params.execution === "a1" && scientificDataPolicyEnabled();
-    if (hasStagedInputs(params) || scientificDataSelected) {
+    // The reviewed in-process tool reads the owned upload itself through
+    // readReviewedSequence(); staging is only required for the isolated
+    // sandbox/RPC consumer. Do not stage bytes the in-process path refuses.
+    const reviewedInProcess = params.execution === "reviewed-upstream-tool" &&
+      process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY?.trim() !== "bwrap-cgroup-v2-deny-v1";
+    if ((hasStagedInputs(params) && !reviewedInProcess) || scientificDataSelected) {
       stagedInputs = (await stageApprovedInputs({
         runId: candidate.id, ownerId: candidate.userId, projectId: candidate.projectId,
         inputHash: candidate.inputHash, revision: revision.revision, params,
