@@ -1,6 +1,7 @@
 import {
   preflightNextflowBundle,
   PROTECTED_USER_CONFIG_KEYS,
+  validateBundleAlias,
   type NextflowBundleFile,
   type NextflowPreflightResult,
 } from "./preflight";
@@ -214,6 +215,11 @@ function isValidSubmitBundle(value: SubmitBundle | null | undefined): value is S
   if (!value || !isSha256(value.bundleHash) || !isSha256(value.portableConfigHash)) return false;
   if (!value.fileHashes || typeof value.fileHashes !== "object" || Array.isArray(value.fileHashes)) return false;
   if (!Array.isArray(value.submissionFiles) || value.submissionFiles.length === 0) return false;
+  const paths = value.submissionFiles;
+  if (!paths.every((path) => typeof path === "string" && validateBundleAlias(path) === null)) return false;
+  const pathSet = new Set(paths);
+  const hashPaths = Object.keys(value.fileHashes);
+  if (pathSet.size !== paths.length || hashPaths.length !== pathSet.size || hashPaths.some((path) => !pathSet.has(path))) return false;
   const hashes = Object.values(value.fileHashes);
   return hashes.length > 0 && hashes.every(isSha256);
 }
