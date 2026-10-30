@@ -208,3 +208,13 @@ fatal: git upload-pack: not our ref d1bb9a8d...
 证据：`next/LINUX_CGROUP_PROBE_20261030.md`、`linux-evidence-20261030/`
 
 边界：容器级探针，不是 A1 Worker 的隔离实现；未验证整树终止/逃逸/工具执行，不改变 T08/T09/T19/T37 状态。
+
+## 13. A1 close/usage 与最新 main
+
+- **#364 已合并**：`feat(a1): close model ledger after terminal runs and record usage drift`
+- main：`c6216dfd`
+- 默认关：`BIOGENIUS_A1_MODEL_CLOSE` 未配置时行为不变
+- 终态后 close（completed/cancelled/reconcile/finalize/fail）；`execution_unknown` 故意不 close
+- 测试：close 6/6、adapter 8/8、Python controller 1/1
+- `710b2891` 的 exact guard `40997658744`：**失败，仍卡在 checkout**；不是测试失败
+- `c6216dfd` 的 exact guard 尚未运行
