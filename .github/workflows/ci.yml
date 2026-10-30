@@ -47,7 +47,10 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.24.4"
-          cache-dependency-path: control/go.sum
+          check-latest: false
+          # The Actions cache save hangs on this self-hosted Windows runner.
+          # Use the pre-populated _tool/go cache; no post-run cache upload.
+          cache: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
