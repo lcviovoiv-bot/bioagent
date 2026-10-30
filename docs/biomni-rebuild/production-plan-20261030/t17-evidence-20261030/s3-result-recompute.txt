@@ -1,0 +1,19 @@
+== source result ==
+4a4a3abb98ad227470131a3c627b6d284556cc6671d74fc382d87b1dc1af3b27  /vol8/home/hnyy_lc/v4-final-20261030/airway-independent-cn6162/airway_baseline_results.tsv
+== recompute ==
+n=790 up=436 down=354
+== summary ==
+tool=airway-baseline
+status=ok
+design=~ cell + dex
+reference_level=untrt
+contrast=trt_vs_untrt
+shrinkage=apeglm
+transform=rlog
+n_genes=63677
+n_samples=8
+n_significant=790
+n_up=436
+n_down=354
+n_padj_na=46895
+criterion=padj < 0.05 AND abs(shrunken log2FC) > 1

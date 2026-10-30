@@ -131,7 +131,10 @@ fatal: git upload-pack: not our ref d1bb9a8d...
   - `public-brand` run `40992607056`
 - main workflow_dispatch 被旧 run 的 concurrency 卡住；旧 run `40989331774` 长时间 `in_progress`，已取消但仍未收敛。
 - 绕过方式：在**同一 SHA** `1b22ab67` 建临时分支 `ci/main-1b22ab67`，dispatch `agent-guards`：
-  - run `40992930288`，状态 in_progress
+  - 第一次 run `40992930288`：失败
+  - 失败原因：`test_rpc.py::test_authenticated_delete_cancels_inflight_execution` 网络 flake（`entered.wait` 超时），不是 A1 撤权代码失败
+  - 本地同文件 `test_rpc` **23/23 pass**
+  - 已重跑 run `40993973819`，状态 in_progress
 - 该 run 与 main 是同一 commit，可作为 exact-head 代码证据；但仍需最终 main 分支检查。
 
 因此：
@@ -147,3 +150,17 @@ fatal: git upload-pack: not our ref d1bb9a8d...
 3. 先做 NEXT-01：固定候选 SHA、exact-head CI、T17 证据归档；
 4. 再按 W3/W4/W5 推进 A1/隔离/科研；
 5. 最后做 NEXT-05 迁移/备份/回滚/灰度与用户 GO/NO-GO。
+
+## 9. 本轮新增证据
+
+- **SRC-90 已关闭**：`execution-backlog.json` 的 `blocking_unknowns = []`；第 90 轮身份由用户确认，保留首次交付版/仓库更新版的区分。
+- **NEXT-02 规划**：`next/NEXT02_A1_IMPLEMENTATION_PLAN.md`（T05/T07/T15/T26，173 项收敛到 65 项、3 个最小切片）。
+- **NEXT-04 规划**：`next/NEXT04_AIRWAY_IMPLEMENTATION_PLAN.md`（T16/T17/T18/T25/T28，55 个核心工作项）。
+- **T17 S1/S3 执行证据**：`next/T17_S1_S3_EVIDENCE_20261030.md` 与 `t17-evidence-20261030/`：
+  - counts TSV `407b9f8d…` 与旧 `export-contract/counts.tsv` 一致
+  - counts 63,678×9，metadata 前 3 列 diff 为空
+  - cn6162 结果表 `4a4a3abb…`
+  - 从结果表重算 `790 / 436 / 354`，与 summary 一致
+- 823 与 790 仍不可混算；823 的 R 4.4.2/dds/预过滤规则仍缺。
+
+以上仍不改变任何工作项的 `not_adjudicated` 状态。
