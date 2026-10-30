@@ -16,7 +16,7 @@ import { executeApprovedPlan, getApprovedRunStatus, isRpcPreExecutionFailureCode
 import { assertRuntimeFunded, closeRuntimeBilling, reconcileRuntimeBilling } from "@/lib/agent/runtime/billing";
 import { approveStagedInputsOrThrow, hasStagedInputs, parseStagedInputs, stageApprovedInputs, StagedInputError, type StagedInputsSnapshot } from "@/lib/agent/runtime/input-staging";
 import { verifyA1ModelPolicy } from "@/lib/agent/runtime/a1-model-policy";
-import { readRegistrationEvidence, verifyRegistrationReceipt } from "@/lib/agent/runtime/a1-model-registration";
+import { assertRegistrationNotRevoked, readRegistrationEvidence, verifyRegistrationReceipt } from "@/lib/agent/runtime/a1-model-registration";
 import { collectScientificOutputs, safeScientificReceiptIdentity, scientificDataPolicyEnabled, scientificWireRequestDigest, type ScientificWireExtras } from "./scientific-data-adapter";
 
 const LEASE_MS = 60_000;
@@ -104,14 +104,16 @@ export async function workOneAgentRun(
       const modelApproval = await prisma.agentModelApproval.findUnique({ where: { runId: candidate.id } });
       verifyA1ModelPolicy(modelApproval, { runId: candidate.id, revisionId: revision.id, revision: revision.revision, userId: candidate.userId, projectId: candidate.projectId, inputHash: candidate.inputHash });
       // A verified frozen policy is not yet a registration. Dispatch needs a
-      // broker receipt bound to this run, revision and policy; missing evidence
-      // keeps the run blocked, and every rejection collapses into the same
-      // code so no failure mode can widen the gate.
+      // broker receipt bound to this run, revision and policy, and that receipt
+      // must still be unrevoked; missing evidence keeps the run blocked, and
+      // every rejection collapses into the same code so no failure mode can
+      // widen the gate.
       const registration = readRegistrationEvidence();
       const policyHash = modelApproval?.policyHash;
       if (!registration || !policyHash) throw new Error("a1_model_registration_unconfirmed");
       try {
-        verifyRegistrationReceipt(registration.receipt, { runId: candidate.id, revisionId: revision.id, policyHash }, registration.secret);
+        const payload = verifyRegistrationReceipt(registration.receipt, { runId: candidate.id, revisionId: revision.id, policyHash }, registration.secret);
+        await assertRegistrationNotRevoked(payload, registration);
       } catch {
         throw new Error("a1_model_registration_unconfirmed");
       }

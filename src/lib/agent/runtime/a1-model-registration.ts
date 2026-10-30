@@ -29,6 +29,11 @@ export type RegistrationBinding = {
 export type RegistrationEvidence = {
   receipt: string;
   secret: string;
+  /** Receipt ids this deployment already knows are withdrawn. */
+  revokedReceiptIds: ReadonlySet<string>;
+  /** Broker endpoint asked about receipts the static list does not cover. */
+  revocationUrl?: string;
+  revocationToken?: string;
 };
 
 const payloadFields = [
@@ -43,6 +48,10 @@ const POLICY_HASH = /^[a-f0-9]{64}$/;
 const MIN_SECRET_LENGTH = 32;
 
 const INVALID = "a1_model_registration_receipt_invalid";
+const REVOKED = "a1_model_registration_receipt_revoked";
+const REVOCATION_UNAVAILABLE = "a1_model_registration_revocation_unavailable";
+/** The broker must answer inside this window or the dispatch stays blocked. */
+const REVOCATION_TIMEOUT_MS = 3_000;
 
 function signature(secret: string, body: string) {
   return createHmac("sha256", secret).update(body, "utf8").digest();
@@ -55,15 +64,106 @@ export function signRegistrationReceipt(payload: RegistrationReceiptPayload, sec
 }
 
 /**
- * Receipt and secret this process may present, or null when either is missing,
- * blank or too short. Null is the normal state until a broker integration and
- * its deployment wiring exist, so callers must treat it as "still blocked".
+ * Parse the withdrawn receipt ids: a comma list or a JSON array. Returns null
+ * for anything malformed so the caller can stay blocked instead of guessing.
+ */
+function parseRevokedIds(raw: string | undefined): ReadonlySet<string> | null {
+  const value = raw?.trim();
+  if (!value) return new Set();
+  let ids: string[];
+  if (value.startsWith("[")) {
+    let parsed: unknown;
+    try { parsed = JSON.parse(value); } catch { return null; }
+    if (!Array.isArray(parsed) || parsed.some((id) => typeof id !== "string")) return null;
+    ids = parsed as string[];
+  } else {
+    ids = value.split(",");
+  }
+  const cleaned = ids.map((id) => id.trim());
+  if (cleaned.some((id) => id.length < 1 || id.length > 128)) return null;
+  return new Set(cleaned);
+}
+
+/**
+ * Receipt, key and revocation sources this process may present, or null when
+ * any of them is missing, blank, malformed or too weak. A configured receipt
+ * with no revocation source also reads as null: this deployment cannot show
+ * the registration is still live, so callers must keep the run blocked.
  */
 export function readRegistrationEvidence(env: NodeJS.ProcessEnv = process.env): RegistrationEvidence | null {
   const receipt = env.BIOGENIUS_A1_MODEL_REGISTRATION_RECEIPT?.trim();
   const secret = env.BIOGENIUS_A1_MODEL_REGISTRATION_SECRET?.trim();
   if (!receipt || !secret || secret.length < MIN_SECRET_LENGTH) return null;
-  return { receipt, secret };
+  const revokedReceiptIds = parseRevokedIds(env.BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS);
+  if (revokedReceiptIds === null) return null;
+  const revocationUrl = env.BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL?.trim() || undefined;
+  if (revocationUrl !== undefined) {
+    try {
+      const parsed = new URL(revocationUrl);
+      const loopback = parsed.hostname === "127.0.0.1" || parsed.hostname === "::1" || parsed.hostname === "localhost";
+      // Production revocation must be TLS. Plain HTTP is accepted only for a
+      // loopback test endpoint, never for a remote broker.
+      if (parsed.protocol !== "https:" && !(parsed.protocol === "http:" && loopback)) return null;
+    } catch {
+      return null;
+    }
+  }
+  // A receipt without any revocation source is not evidence of a live
+  // registration: the process must not dispatch on an unfalsifiable claim.
+  if (revokedReceiptIds.size === 0 && revocationUrl === undefined) return null;
+  const revocationToken = env.BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_TOKEN?.trim() || undefined;
+  return {
+    receipt, secret, revokedReceiptIds,
+    ...(revocationUrl === undefined ? {} : { revocationUrl }),
+    ...(revocationToken === undefined ? {} : { revocationToken }),
+  };
+}
+
+/**
+ * Refuse a receipt the deployment knows is withdrawn. A static list answers
+ * without I/O; when a broker endpoint is configured it must return a 2xx
+ * `{revoked: boolean}` inside the timeout, and anything else keeps the run
+ * blocked. Only a definite "not revoked" lets the caller continue.
+ */
+export async function assertRegistrationNotRevoked(
+  payload: Pick<RegistrationReceiptPayload, "receiptId" | "runId" | "revisionId" | "policyHash">,
+  evidence: RegistrationEvidence,
+  fetchImpl: typeof fetch = fetch,
+): Promise<void> {
+  if (evidence.revokedReceiptIds.has(payload.receiptId)) throw new Error(REVOKED);
+  const url = evidence.revocationUrl;
+  if (url === undefined) return;
+  if (typeof fetchImpl !== "function") throw new Error(REVOCATION_UNAVAILABLE);
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REVOCATION_TIMEOUT_MS);
+  let revoked: boolean;
+  try {
+    const response = await fetchImpl(url, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        ...(evidence.revocationToken === undefined ? {} : { authorization: `Bearer ${evidence.revocationToken}` }),
+      },
+      body: JSON.stringify({ receiptId: payload.receiptId, runId: payload.runId, revisionId: payload.revisionId, policyHash: payload.policyHash }),
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error(REVOCATION_UNAVAILABLE);
+    let body: unknown;
+    try { body = await response.json(); } catch { throw new Error(REVOCATION_UNAVAILABLE); }
+    if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error(REVOCATION_UNAVAILABLE);
+    const value = (body as { revoked?: unknown }).revoked;
+    if (typeof value !== "boolean") throw new Error(REVOCATION_UNAVAILABLE);
+    revoked = value;
+  } catch (error) {
+    // Timeouts, network faults and malformed answers are indistinguishable
+    // from "cannot prove it is live", so they all refuse.
+    if (error instanceof Error && error.message === REVOCATION_UNAVAILABLE) throw error;
+    throw new Error(REVOCATION_UNAVAILABLE);
+  } finally {
+    clearTimeout(timer);
+  }
+  if (revoked) throw new Error(REVOKED);
 }
 
 /**
