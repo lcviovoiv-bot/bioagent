@@ -689,6 +689,33 @@ model AgentModelApproval {
   createdAt      DateTime @default(now())
 }
 
+// One broker-issued model registration receipt per approved run. Identity is
+// immutable; dispatch consumes it through a conditional lease so a replayed or
+// concurrent claim can never succeed twice, while an abandoned reservation
+// becomes reclaimable instead of blocking the run forever.
+model AgentModelRegistrationReceipt {
+  receiptId          String    @id
+  runId              String
+  revisionId         String
+  policyHash         String
+  model              String
+  configVersion      Int
+  receiptToken       String
+  payloadJson        String
+  issuedAt           DateTime
+  validUntil         DateTime
+  status             String    @default("issued")
+  consumedAt         DateTime?
+  workerLeaseToken   String?
+  reservedUntil      DateTime?
+  revokedAt          DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([runId, status])
+  @@index([status, reservedUntil])
+}
+
 model AgentArtifact {
   id           String   @id @default(cuid())
   runId        String
