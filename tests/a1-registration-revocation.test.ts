@@ -116,6 +116,10 @@ test("a configured receipt without any revocation source stays blocked", () => {
   assert.equal(readRegistrationEvidence({ ...configured, BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS: "[]" }), null);
   assert.equal(readRegistrationEvidence({ ...configured, BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL: "not-a-url" }), null);
   assert.equal(readRegistrationEvidence({ ...configured, BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL: "ftp://broker.test/revoke" }), null);
+  assert.equal(readRegistrationEvidence({ ...configured, BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL: "http://broker.test/revoke" }), null);
+  const https = readRegistrationEvidence({ ...configured, BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL: "https://broker.test/revoke" });
+  assert.ok(https);
+  assert.equal(https.revocationUrl, "https://broker.test/revoke");
   assert.equal(readRegistrationEvidence({ ...configured, BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS: "[\"ok\",1]" }), null);
 });
 

@@ -100,7 +100,10 @@ export function readRegistrationEvidence(env: NodeJS.ProcessEnv = process.env): 
   if (revocationUrl !== undefined) {
     try {
       const parsed = new URL(revocationUrl);
-      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+      const loopback = parsed.hostname === "127.0.0.1" || parsed.hostname === "::1" || parsed.hostname === "localhost";
+      // Production revocation must be TLS. Plain HTTP is accepted only for a
+      // loopback test endpoint, never for a remote broker.
+      if (parsed.protocol !== "https:" && !(parsed.protocol === "http:" && loopback)) return null;
     } catch {
       return null;
     }
