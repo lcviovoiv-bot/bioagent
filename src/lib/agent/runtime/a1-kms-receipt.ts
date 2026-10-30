@@ -1,4 +1,4 @@
-import { verify as cryptoVerify } from "node:crypto";
+import { createPublicKey, verify as cryptoVerify } from "node:crypto";
 
 /**
  * KMS-backed receipt adapter (protocol `bga1k1`).
@@ -45,6 +45,8 @@ export type KmsReceiptBinding = {
   runId: string;
   revisionId: string;
   policyHash: string;
+  model: string;
+  configVersion: number;
   provider: string;
   region: string;
   locked: true;
@@ -72,6 +74,8 @@ const POLICY_HASH = /^[a-f0-9]{64}$/;
 const ISO_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const CANONICAL_ORDER = KMS_FIELDS.join(",");
 const MAX_SIGNATURE_BYTES = 512;
+const MAX_RECEIPT_CHARS = 8192;
+const KEY_VERSION = /^projects\/[A-Za-z0-9._-]+\/locations\/[A-Za-z0-9_-]+\/keyRings\/[A-Za-z0-9_-]+\/cryptoKeys\/[A-Za-z0-9_-]+\/cryptoKeyVersions\/[1-9][0-9]*$/;
 
 const FORMAT = "a1_kms_receipt_format_invalid";
 const PAYLOAD = "a1_kms_receipt_payload_invalid";
@@ -88,16 +92,20 @@ function signingInput(body: string): Buffer {
 }
 
 function isDate(value: unknown): value is string {
-  return typeof value === "string" && ISO_TIMESTAMP.test(value) && Number.isFinite(Date.parse(value));
+  return typeof value === "string" && ISO_TIMESTAMP.test(value) && Number.isFinite(Date.parse(value))
+    && new Date(value).toISOString() === value;
 }
 
 /** Rebuild the payload in contract order so the signed bytes never depend on caller key order. */
 function canonical(payload: KmsReceiptPayload): KmsReceiptPayload {
   const value = payload as unknown as Record<string, unknown>;
-  for (const field of KMS_FIELDS) if (!(field in value)) throw new Error(PAYLOAD);
+  if (!value || typeof value !== "object" || Array.isArray(value)
+    || Object.keys(value).length !== KMS_FIELDS.length) throw new Error(PAYLOAD);
+  for (const field of KMS_FIELDS) if (!Object.hasOwn(value, field)) throw new Error(PAYLOAD);
   if (value.schemaVersion !== 2) throw new Error(PAYLOAD);
   if (value.alg !== "ES256") throw new Error(ALG);
-  for (const field of ["kid", "runId", "revisionId", "model", "provider", "region", "organizationId"] as const) {
+  if (typeof value.kid !== "string" || value.kid.length > 512 || !KEY_VERSION.test(value.kid)) throw new Error(PAYLOAD);
+  for (const field of ["runId", "revisionId", "model", "provider", "region", "organizationId"] as const) {
     if (typeof value[field] !== "string" || !IDENTITY.test(value[field] as string)) throw new Error(PAYLOAD);
   }
   if (typeof value.policyHash !== "string" || !POLICY_HASH.test(value.policyHash)) throw new Error(PAYLOAD);
@@ -105,6 +113,7 @@ function canonical(payload: KmsReceiptPayload): KmsReceiptPayload {
   if (value.locked !== true) throw new Error(PAYLOAD);
   if (typeof value.credentialScope !== "string" || value.credentialScope.length < 1 || value.credentialScope.length > 128) throw new Error(PAYLOAD);
   if (!isDate(value.issuedAt) || !isDate(value.validUntil)) throw new Error(PAYLOAD);
+  if (Date.parse(value.issuedAt) >= Date.parse(value.validUntil)) throw new Error(PAYLOAD);
   if (typeof value.receiptId !== "string" || value.receiptId.length < 1 || value.receiptId.length > 128) throw new Error(PAYLOAD);
   const ordered = {} as Record<string, unknown>;
   for (const field of KMS_FIELDS) ordered[field] = value[field];
@@ -117,9 +126,13 @@ function canonical(payload: KmsReceiptPayload): KmsReceiptPayload {
  * the algorithm fixed at ES256.
  */
 export async function signKmsReceipt(payload: KmsReceiptPayload, kid: string, signer: KmsSigner): Promise<string> {
-  if (payload.kid !== kid) throw new Error(PAYLOAD);
-  const body = Buffer.from(JSON.stringify(canonical(payload)), "utf8").toString("base64url");
-  const signature = await signer(signingInput(body));
+  const checked = canonical(payload);
+  if (checked.kid !== kid) throw new Error(PAYLOAD);
+  const body = Buffer.from(JSON.stringify(checked), "utf8").toString("base64url");
+  if (body.length + KMS_RECEIPT_PROTOCOL.length + 2 + Math.ceil(MAX_SIGNATURE_BYTES * 4 / 3) > MAX_RECEIPT_CHARS) throw new Error(FORMAT);
+  let signature: Buffer;
+  try { signature = await signer(signingInput(body)); }
+  catch { throw new Error("a1_kms_receipt_signing_failed"); }
   // A P-256 DER signature is ~70 bytes; anything near a kilobyte is not one.
   if (!Buffer.isBuffer(signature) || signature.length === 0 || signature.length > MAX_SIGNATURE_BYTES) throw new Error(SIGNATURE);
   return `${KMS_RECEIPT_PROTOCOL}.${body}.${signature.toString("base64url")}`;
@@ -135,12 +148,14 @@ export function verifyKmsReceipt(
   keys: KmsKeyRegistry,
   now: Date = new Date(),
 ): KmsReceiptPayload {
-  if (typeof receipt !== "string") throw new Error(FORMAT);
+  if (typeof receipt !== "string" || receipt.length > MAX_RECEIPT_CHARS) throw new Error(FORMAT);
+  if (!(now instanceof Date) || !Number.isFinite(now.getTime())) throw new Error(PAYLOAD);
   const parts = receipt.split(".");
   if (parts.length !== 3 || parts[0] !== KMS_RECEIPT_PROTOCOL || !BASE64URL.test(parts[1]) || !BASE64URL.test(parts[2])) {
     throw new Error(FORMAT);
   }
   const body = parts[1];
+  if (Buffer.from(body, "base64url").toString("base64url") !== body) throw new Error(FORMAT);
   let parsed: unknown;
   try {
     parsed = JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
@@ -148,25 +163,18 @@ export function verifyKmsReceipt(
     throw new Error(FORMAT);
   }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error(PAYLOAD);
-  const payload = parsed as Record<string, unknown>;
-  if (Object.keys(payload).join(",") !== CANONICAL_ORDER) throw new Error(PAYLOAD);
-  if (payload.schemaVersion !== 2) throw new Error(PAYLOAD);
-  // Algorithm is fixed: an absent or different value is a refusal, never a
-  // reason to try another mechanism such as HMAC.
-  if (payload.alg !== "ES256") throw new Error(ALG);
-  if (typeof payload.kid !== "string" || payload.kid.length < 1 || payload.kid.length > 512) throw new Error(PAYLOAD);
-  for (const field of ["runId", "revisionId", "model", "provider", "region", "organizationId"] as const) {
-    if (typeof payload[field] !== "string" || !IDENTITY.test(payload[field] as string)) throw new Error(PAYLOAD);
-  }
-  if (typeof payload.policyHash !== "string" || !POLICY_HASH.test(payload.policyHash)) throw new Error(PAYLOAD);
-  if (!Number.isSafeInteger(payload.configVersion) || Number(payload.configVersion) < 1) throw new Error(PAYLOAD);
-  if (payload.locked !== true) throw new Error(PAYLOAD);
-  if (typeof payload.credentialScope !== "string" || payload.credentialScope.length < 1 || payload.credentialScope.length > 128) throw new Error(PAYLOAD);
-  if (!isDate(payload.issuedAt) || !isDate(payload.validUntil)) throw new Error(PAYLOAD);
-  if (typeof payload.receiptId !== "string" || payload.receiptId.length < 1 || payload.receiptId.length > 128) throw new Error(PAYLOAD);
+  const payload = canonical(parsed as KmsReceiptPayload);
+  if (Object.keys(parsed).join(",") !== CANONICAL_ORDER
+    || Buffer.from(JSON.stringify(payload), "utf8").toString("base64url") !== body) throw new Error(PAYLOAD);
 
   const key = keys.get(payload.kid);
   if (!key) throw new Error(KEY_UNKNOWN);
+  if (key.status !== "active" && key.status !== "retired") throw new Error(KEY_INACTIVE);
+  for (const date of [key.notBefore, key.notAfter]) {
+    if (date !== undefined && (!(date instanceof Date) || !Number.isFinite(date.getTime()))) throw new Error(KEY_INACTIVE);
+  }
+  if (key.notBefore && key.notAfter && key.notBefore >= key.notAfter) throw new Error(KEY_INACTIVE);
+  if (key.notBefore && Date.parse(payload.issuedAt) < key.notBefore.getTime()) throw new Error(KEY_INACTIVE);
   if (key.notBefore !== undefined && now.getTime() < key.notBefore.getTime()) throw new Error(KEY_INACTIVE);
   if (key.notAfter !== undefined && now.getTime() >= key.notAfter.getTime()) throw new Error(KEY_EXPIRED);
   // A retired key stays usable only inside the rotation window its notAfter
@@ -174,10 +182,12 @@ export function verifyKmsReceipt(
   if (key.status === "retired" && key.notAfter === undefined) throw new Error(KEY_INACTIVE);
 
   const signature = Buffer.from(parts[2], "base64url");
-  if (signature.length === 0 || signature.length > MAX_SIGNATURE_BYTES) throw new Error(SIGNATURE);
+  if (signature.length === 0 || signature.length > MAX_SIGNATURE_BYTES || signature.toString("base64url") !== parts[2]) throw new Error(SIGNATURE);
   let ok = false;
   try {
-    ok = cryptoVerify("sha256", signingInput(body), { key: key.pem, dsaEncoding: "der" }, signature);
+    const publicKey = createPublicKey(key.pem);
+    if (publicKey.asymmetricKeyType !== "ec" || publicKey.asymmetricKeyDetails?.namedCurve !== "prime256v1") throw new Error(SIGNATURE);
+    ok = cryptoVerify("sha256", signingInput(body), { key: publicKey, dsaEncoding: "der" }, signature);
   } catch {
     // A malformed DER signature must read as an invalid signature, not as a
     // different failure that could be used to probe the key.
@@ -185,10 +195,12 @@ export function verifyKmsReceipt(
   }
   if (!ok) throw new Error(SIGNATURE);
 
-  for (const field of ["runId", "revisionId", "policyHash", "provider", "region", "locked", "organizationId", "credentialScope"] as const) {
+  if (!binding || typeof binding !== "object") throw new Error(BINDING);
+  for (const field of ["runId", "revisionId", "policyHash", "model", "configVersion", "provider", "region", "locked", "organizationId", "credentialScope"] as const) {
     if (payload[field] !== binding[field]) throw new Error(BINDING);
   }
   // The window is checked last, so an attacker cannot use it to probe binding.
+  if (Date.parse(payload.issuedAt) > now.getTime()) throw new Error("a1_kms_receipt_not_yet_valid");
   if (Date.parse(payload.validUntil as string) <= now.getTime()) throw new Error(EXPIRED);
   return payload as unknown as KmsReceiptPayload;
 }

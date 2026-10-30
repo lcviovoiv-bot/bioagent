@@ -7,7 +7,7 @@ Applies to `bga1k1` and any real KMS/broker integration.
 - Adapter merged in #370: `5826dbc1`
 - Tests: 9/9 KMS, 14/14 registration/revocation, `tsc --noEmit` exit 0
 - **No named independent security reviewer**
-- **No recorded security approval**
+- Offline independent automated review and repair evidence: [2026-10-30 receipt](KMS_OFFLINE_REVIEW_20261030.md). This is not human CODEOWNER approval or production authorization.
 - Adapter is not wired into the worker gate and must not be connected to real KMS until this review is complete
 
 ## Reviewer assignment

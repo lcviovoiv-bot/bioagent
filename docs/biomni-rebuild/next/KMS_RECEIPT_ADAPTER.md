@@ -58,3 +58,27 @@ has expired, then drop it.
   deploy PR), no rotation automation.
 - No worker gate integration: that also needs the receipt table to store the
   `bga1k1` token and the key registry to be loaded from a trusted source.
+## Offline hardening after independent review (2026-10-30)
+
+The `bga1k1` verifier now checks the actual public key is EC P-256, not just
+an `ES256` payload label. Dispatch binding also requires `model` and
+`configVersion`. It refuses future issue times, invalid calendar timestamps,
+non-increasing validity windows, invalid clocks, unknown key states and invalid
+rotation dates. A receipt cannot predate the key's `notBefore`.
+
+`kid` must name a numbered CryptoKeyVersion. Signing rejects extra payload
+fields; verification requires exact canonical JSON and base64url. Token size is
+bounded to 8,192 characters before parsing. Injected signer failures return only
+a stable error code. New mandatory binding fields affect this additive adapter
+only; the legacy HMAC path and Worker gate remain unchanged.
+
+This module verifies signatures and binding, not receipt consumption or live
+revocation. Integration must retain the database replay/lease gate and revocation
+checks. The registry is trusted configuration; never construct it from a receipt
+or an untrusted key endpoint. CryptoKeyVersion-to-public-key provenance still
+requires controlled KMS discovery before real integration. `signer(data)` receives
+raw domain-separated bytes: a future KMS transport must SHA-256 them exactly once
+and send the digest to `asymmetricSign`, validate the returned key version and
+integrity fields, and keep private keys inside KMS. No transport or cloud call is
+claimed by these offline tests. Long-lived receipt policy must be bounded by the
+issuer's approved lease policy; this adapter does not invent a deployment TTL.
