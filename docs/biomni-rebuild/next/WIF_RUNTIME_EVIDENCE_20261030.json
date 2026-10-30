@@ -1,0 +1,72 @@
+{
+  "observed_date": "2026-10-30",
+  "timezone": "Asia/Shanghai",
+  "method": "Read-only SSH via existing biogenius alias; public HTTPS GET probes; no restart, config mutation, token read or cloud API call.",
+  "repository_baseline": "f9764eb6bf090e2d01607d3f0b7ef37e3e5aa460",
+  "host": {
+    "cloud_vendor": "Tencent Cloud",
+    "product": "CVM",
+    "os": "Ubuntu 24.04.4 LTS",
+    "kernel": "6.8.0-124-generic",
+    "architecture": "x86_64"
+  },
+  "broker": {
+    "service": "biogenius-broker",
+    "active_state": "active",
+    "sub_state": "running",
+    "user": "biogenius-broker",
+    "pid": 21109,
+    "started_at_host": "2026-10-30 14:44:17 CST",
+    "executable": "/usr/bin/python3.12",
+    "working_directory": "/opt/biogenius/app/services/biomni-worker",
+    "upstream": "127.0.0.1:18791",
+    "gateway": "127.0.0.1:8443",
+    "public_tls_port": 443,
+    "NoNewPrivileges": true,
+    "ProtectSystem": "strict",
+    "ProtectHome": true,
+    "disk_checkout_sha": "6d29754f42c7b006c6556f412e7ac9221e6344ef",
+    "disk_ledgered_broker_http_sha256": "8edd9b1d88fdf11f3a9faf88ce22524f08f2ef11a322c8044c6cd707503912de",
+    "loaded_process_revision": "not_proven_by_disk_checkout_sha"
+  },
+  "https_probes": {
+    "https://broker-preprod.bioagent.cloud/healthz": 200,
+    "https://broker-preprod.bioagent.cloud/.well-known/openid-configuration": 404,
+    "https://broker-preprod.bioagent.cloud/.well-known/jwks.json": 404
+  },
+  "identity_observations": {
+    "commands_not_found_on_PATH": [
+      "gcloud",
+      "kubelet",
+      "spire-agent",
+      "vault"
+    ],
+    "inactive_named_services": [
+      "spire-agent",
+      "vault",
+      "keycloak"
+    ],
+    "process_environment_names_absent": [
+      "GOOGLE_APPLICATION_CREDENTIALS",
+      "GOOGLE_CLOUD_PROJECT",
+      "GCP_WIF_CREDENTIAL_CONFIG",
+      "WIF_SUBJECT_TOKEN_FILE",
+      "SPIFFE_ENDPOINT_SOCKET",
+      "KUBERNETES_SERVICE_HOST"
+    ],
+    "scope_limit": "These checks do not prove absence of credentials or identity services at other paths, other hosts or control planes. No secret values or private files were read/output."
+  },
+  "decision": {
+    "route": "External trusted OIDC issuer -> controlled short-lived subject-token source -> Google STS direct resource access -> pinned-version KMS signing",
+    "currently_available_live_identity": false,
+    "reason": "Tencent CVM is not a GCP attached-service-account environment; configured business-domain issuer has no discovery/JWKS. No trusted signing source was identified in this bounded inspection.",
+    "not_selected": [
+      "invented OIDC issuer on broker business URL",
+      "using KMS receipt key to bootstrap the identity required to access the same KMS",
+      "exported long-lived GCP service-account key",
+      "GitHub Actions OIDC token as daemon runtime identity"
+    ]
+  },
+  "production_switch": false,
+  "release_status": "NO_GO"
+}
