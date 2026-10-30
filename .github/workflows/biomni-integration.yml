@@ -23,7 +23,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install Python test dependencies
-        run: python -m pip install --disable-pip-version-check -r services/biomni-worker/requirements-reviewed.txt
+        run: python -m pip install --disable-pip-version-check -r services/biomni-worker/requirements-reviewed.txt -r services/biomni-worker/requirements-broker-oidc.txt
       - name: Broker, custody, ledger and scientific contracts
         shell: python
         run: |
@@ -34,7 +34,7 @@ jobs:
               'test_a1_artifact_export.py', 'test_a1_r_runtime_config.py',
               'test_v49_model_credential.py', 'test_model_broker*.py',
               'test_model_request_journal.py', 'test_biomni_isolation_check.py',
-              'test_ledgered_model_broker.py', 'test_ledgered_broker_http.py', 'test_model_ledger.py',
+              'test_ledgered_model_broker.py', 'test_ledgered_broker_http.py', 'test_broker_oidc.py', 'test_model_ledger.py',
               'test_input_vault.py', 'test_scientific*.py', 'test_airway*.py',
               'test_biomni_migration.py', 'test_organization_reservation_migration.py',
               'test_official_source_projection.py',

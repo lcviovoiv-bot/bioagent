@@ -4,6 +4,7 @@ No public approval/price registration endpoint exists. A trusted operator must
 register immutable approvals in ModelLedger and deliver their capabilities.
 This module does not debit the application wallet or claim provider-invoice
 pricing. Its run receipts are the input to that separate reconciliation step.
+Optional OIDC discovery for workload identity is default-off; see broker_oidc.py.
 """
 from __future__ import annotations
 
@@ -16,6 +17,7 @@ from pathlib import Path
 import re
 from typing import Callable
 
+import broker_oidc
 import model_broker
 from model_ledger import ModelLedger, Approval, PromptTokenCeiling, LedgerError
 from ledgered_model_broker import LedgeredModelBroker
@@ -92,6 +94,8 @@ class LedgeredService:
 
 class _Handler(model_broker._Handler):
     def _request(self, method: str) -> None:
+        if broker_oidc.handle_http(self, method):
+            return
         controller = _is_controller(self.headers)
         close_match = _CLOSE_ROUTE.fullmatch(self.path)
         if close_match is not None:

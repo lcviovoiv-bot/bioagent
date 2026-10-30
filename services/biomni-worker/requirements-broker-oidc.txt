@@ -1,0 +1,2 @@
+# ES256 signing for the broker OIDC issuer. Imported only when that issuer is configured.
+cryptography==45.0.5

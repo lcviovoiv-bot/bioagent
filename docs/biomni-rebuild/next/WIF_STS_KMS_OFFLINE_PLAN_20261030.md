@@ -4,6 +4,19 @@ Date: 2026-10-30 (Asia/Shanghai). Base `f9764eb6`. Production unchanged, A1
 remains default-off. Raw non-secret observations are retained in
 [WIF_RUNTIME_EVIDENCE_20261030.json](WIF_RUNTIME_EVIDENCE_20261030.json).
 
+## Decision update (2026-10-30)
+
+Product owner 刘畅 decided the broker itself is the OIDC issuer for the
+provider that is already configured with `issuerUri`
+`https://broker-preprod.bioagent.cloud`. The external-IdP preference in the
+sections below is superseded for that provider. The security constraints are
+not: no public mint, no caller-selected `sub`, no use of the receipt KMS key
+to mint identity, no IAM binding in the issuer change, and A1 stays
+default-off. Operator steps and the threat model are in
+[BROKER_OIDC_ISSUER_20261030.md](BROKER_OIDC_ISSUER_20261030.md). The JSON
+evidence file remains the record of the earlier inspection, including the 404s
+observed before this issuer existed.
+
 ## Actual environment and selected route
 
 Read-only SSH confirmed Tencent CVM, Ubuntu 24.04.4, Python 3.12 and a running

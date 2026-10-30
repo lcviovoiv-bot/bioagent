@@ -180,6 +180,14 @@ a smaller approved prompt cap refuses execution instead of shrinking the quote.
 No default verified profile or prices ship with this service. The operator must
 establish the model limit and rate provenance before enabling it.
 
+OIDC discovery for GCP Workload Identity Federation is default-off on this
+same loopback process. With an owner-only P-256 key it serves
+`GET /.well-known/openid-configuration` and `GET /.well-known/jwks.json`.
+`POST /internal/oidc/token` mints one configured subject only for a direct
+loopback client that presents a separate mint-token file. The public nginx
+gateway does not proxy that path. See
+`docs/biomni-rebuild/next/BROKER_OIDC_ISSUER_20261030.md`.
+
 Endpoints (default loopback port 18791):
 
 - `POST /v1/approved-runs/{run}/revisions/{revision}/chat/completions` uses the

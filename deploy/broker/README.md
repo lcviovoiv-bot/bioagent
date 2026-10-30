@@ -37,6 +37,14 @@ The broker is the separate service that owns provider credentials, signs A1 regi
    - `kid` metadata is versioned and signed
    - close/usage routes are disabled until the controller token is configured
 
+## OIDC issuer (preprod, default-off)
+
+The preprod gateway can publish OIDC discovery and JWKS for the existing
+Workload Identity Federation provider
+(`https://broker-preprod.bioagent.cloud`). Nothing is served until an
+owner-only P-256 key is installed. Subject-token mint is not on the public
+nginx routes. See `docs/biomni-rebuild/next/BROKER_OIDC_ISSUER_20261030.md`.
+
 ## Contract
 
 The canonical API contract and gap matrix is `docs/biomni-rebuild/production-plan-20261030/next/BROKER_INTERFACE_CONTRACT_20261030.md`. This template does not claim that any endpoint exists.
