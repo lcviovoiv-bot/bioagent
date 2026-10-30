@@ -193,3 +193,18 @@ fatal: git upload-pack: not our ref d1bb9a8d...
 - 证据：`next/POSTGRES_DRILL_20261030.md`、`postgres-evidence-20261030/`
 
 边界：本地一次性容器，不是生产 HA；无 WAL/PITR、无并发写入、不证明 RPO/RTO。
+
+## 12. Linux cgroup v2 隔离探针
+
+在 Docker Desktop Linux VM（kernel `7.0.12-linuxkit`，cgroup v2）上运行：
+
+- `--network none`：外连失败
+- `--memory=256m`：`memory.max=268435456`
+- `--pids-limit=64`：第 64 个进程被阻塞
+- `--read-only`：rootfs 写失败；tmpfs `/tmp` 可写
+- `--cap-drop=ALL` + `no-new-privileges`：`CapEff=0`、`NoNewPrivs=1`、seccomp 2
+- 128m 容器分配 256MB：exit 137（OOM）
+
+证据：`next/LINUX_CGROUP_PROBE_20261030.md`、`linux-evidence-20261030/`
+
+边界：容器级探针，不是 A1 Worker 的隔离实现；未验证整树终止/逃逸/工具执行，不改变 T08/T09/T19/T37 状态。
