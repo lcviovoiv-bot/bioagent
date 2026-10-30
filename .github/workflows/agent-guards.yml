@@ -36,6 +36,9 @@ jobs:
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/agent-runtime.test.ts tests/agent-runtime-billing.test.ts tests/agent-runtime-reconcile.test.ts tests/agent-worker-lease.test.ts tests/biomni-adapter-outcome.test.ts tests/organization-usage.test.ts tests/biomni-admin.test.ts tests/biomni-admin-entitlements.test.ts tests/reference-registry.test.ts tests/reference-nextflow.test.ts
     - name: Biomni RPC protocol tests
       run: python -B -S services/biomni-worker/test_rpc.py
+    - name: Frozen Nextflow approval and organization revocation regressions
+      timeout-minutes: 15
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/nextflow-approval-integration.test.ts tests/nextflow-freeze-runtime-integration.test.ts tests/organization-rbac-quota-races.test.ts tests/admin-entry-reality-20261030.test.ts
     - name: Biomni additive migration tests
       run: python -B -m unittest discover -s tests -p test_biomni_migration.py -v
     - name: Reviewed upstream tool dependencies

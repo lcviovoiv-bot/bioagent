@@ -22,6 +22,10 @@ export const WORKFLOWS = [
 ];
 
 export const REVIEWED_TESTS = [
+  { file: "tests/nextflow-approval-integration.test.ts", packages: ["batch2-nextflow"], status: "merged" },
+  { file: "tests/nextflow-freeze-runtime-integration.test.ts", packages: ["batch2-nextflow"], status: "merged" },
+  { file: "tests/organization-rbac-quota-races.test.ts", packages: ["batch2-authorization"], status: "merged" },
+  { file: "tests/admin-entry-reality-20261030.test.ts", packages: ["batch2-administration"], status: "merged" },
   { file: "tests/official-source-reuse.test.ts", packages: ["controller-source-reuse"], status: "merged" },
   { file: "tests/test_official_source_projection.py", packages: ["controller-source-reuse"], status: "merged" },
   { file: "tests/approved-a1-proposal-flow.test.ts", packages: ["controller-A1-routing"], status: "merged" },
