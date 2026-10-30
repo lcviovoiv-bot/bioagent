@@ -112,8 +112,9 @@
 ## 7. 当前候选与 CI
 
 - 研究基线：`bff7cbd9`
-- main 观察：`1b22ab67`
-- `remote-progress.json` 显示 #361 的 exact-head checks 存在失败/排队。
+- main 观察：`710b2891`（#363 receipt store 已合并）
+- exact-head `agent-guards`：`1b22ab67` 的 run `40993973819` **Succeeded**
+- 新 main `710b2891` 的 exact guard：run `40996003231` queued
 
 已定位 #361 `agent-guards` 失败日志：
 
@@ -167,3 +168,14 @@ fatal: git upload-pack: not our ref d1bb9a8d...
 - 823 与 790 仍不可混算；823 的 R 4.4.2/dds/预过滤规则仍缺。
 
 以上仍不改变任何工作项的 `not_adjudicated` 状态。
+
+## 10. 本轮代码进展
+
+- **#363 已合并**：`feat(a1): persist registration receipts and claim each once`
+- main 新 SHA：`710b2891`
+- 新增 `AgentModelRegistrationReceipt` additive 表与 SQL
+- `loadStoredReceipt` / `consumeReceipt`：撤销、绑定、HMAC、签名有效期、撤权、条件 UPDATE 抢占
+- 崩溃窗口：10 分钟租约；未到期他人 `receipt_claimed`，到期可回收，同租约幂等
+- 测试：新 11/11；registration+revocation 14/14；adapter 8/8；scientific 9/9；`prisma validate` exit 0
+- 仍未验证：真实 Prisma/Postgres 路径、broker 签发/kid 轮换/撤权推送、终态 consumed 写入
+- 新 exact guard `40996003231` queued；未通过前不把 `710b2891` 当 exact-head 绿
