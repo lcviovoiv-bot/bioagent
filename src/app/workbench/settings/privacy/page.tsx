@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { BioAgentShell } from "@/components/workbench/biomni/BiomniShell";
 import { SettingsLayout } from "@/components/workbench/biomni/SettingsLayout";
 import { PrivacyPanel } from "@/components/workbench/biomni/settings-panels";
@@ -13,6 +14,14 @@ export default function SettingsPrivacyPage() {
     <BioAgentShell activeRail="projects">
       <SettingsLayout>
         <PrivacyPanel />
+        <div className="mt-4 flex flex-wrap gap-4 text-sm">
+          <Link href="/privacy" className="text-primary underline-offset-4 hover:underline">
+            隐私政策
+          </Link>
+          <Link href="/account/delete" className="text-destructive underline-offset-4 hover:underline">
+            账户注销与数据删除
+          </Link>
+        </div>
       </SettingsLayout>
     </BioAgentShell>
   );
