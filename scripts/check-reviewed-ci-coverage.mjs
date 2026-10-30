@@ -22,6 +22,8 @@ export const WORKFLOWS = [
 ];
 
 export const REVIEWED_TESTS = [
+  { file: "tests/a1-registration-receipt-prisma-races.test.ts", packages: ["batch2-receipt"], status: "merged" },
+  { file: "tests/a1-registration-receipt-store.test.ts", packages: ["batch2-receipt"], status: "merged" },
   { file: "tests/nextflow-approval-integration.test.ts", packages: ["batch2-nextflow"], status: "merged" },
   { file: "tests/nextflow-freeze-runtime-integration.test.ts", packages: ["batch2-nextflow"], status: "merged" },
   { file: "tests/organization-rbac-quota-races.test.ts", packages: ["batch2-authorization"], status: "merged" },
