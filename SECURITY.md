@@ -35,4 +35,6 @@ Changes to these areas require an independent security review before merge:
 
 ## Current gap
 
-No named independent security reviewer has been provided yet. `CODEOWNERS` currently points at the maintainer as a temporary fallback. The KMS adapter (#370) has tests but **no independent security approval**; it must not be connected to real KMS until that review exists.
+Named reviewer: **刘畅** (GitHub handle pending). `CODEOWNERS` still points at the maintainer as a temporary fallback because the handle is unknown.
+
+The KMS adapter (#370/#372) has tests but **no recorded independent human security approval**. It must not be connected to real KMS until the named reviewer records findings and the handle is added to `CODEOWNERS`.
