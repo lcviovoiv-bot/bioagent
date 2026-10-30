@@ -27,3 +27,11 @@ PR #400 已正常 squash 合并，无 admin 绕过：main c34cb44e0ea82cf8ed7b9a
 5. 新候选真实最小业务闭环、适用 CI/发布检查和监控回滚满足后，按已获授权执行切换并基于证据更新 GO，无需重复索要同一授权。
 
 SSM/KMS 产品采购不是关闭 A1 的受限首版必选项；但本次要求启用 A1，不能继续援引“首版不启用 A1”来豁免执行隔离及 broker 真实闭环。
+
+## 发布溯源补充
+
+继续实查发现运行目录 Git HEAD 实为 252dfada7fa54a3ce8274fd1cc6b724602ca6ec0，VERSION 文件仍为 3a130943；因此此前 VERSION 观测不能升级为“完整实际运行 SHA”。唯一已跟踪修改 services/biomni-worker/worker.ts 为 6 加/1 删，服务器文件 SHA256 d000013ed7a16a3dee431b87bb3889c808e14396eda325bcffe26911da7ec381，与新候选同文件 LF 字节哈希一致。回滚必须保存实际运行目录，不可直接 checkout VERSION 所列提交冒充恢复。
+
+生产目录测量：blobs 2500 KiB、prisma 2564 KiB、.next 16664 KiB、node_modules 1155824 KiB、旧 releases 3683080 KiB、backups 185836 KiB。目录大小是空间输入，不是备份一致性验证。
+
+本机 Docker 为 Linux x86_64，有既有 Node22.22.2 构建镜像；daemon 约 1.92 GiB RAM、2 GiB swap。正在准备独立容器受限构建（2CPU/1536MiB RAM/3GiB含swap，Node heap1152，限时15分钟），不改 daemon 全局配置或线上服务。不将容器命令已发出误记为构建成功；需要实际产物和日志。
