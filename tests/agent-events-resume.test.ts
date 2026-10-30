@@ -454,6 +454,26 @@ describe("events route", () => {
     await c.$disconnect();
   });
 
+  it("reconnects after a live run finishes and drains the terminal event once", async () => {
+    const owner = "events-owner-finish-reconnect";
+    const runId = "run-finish-reconnect";
+    const c = await seed(owner, runId, "running", 2);
+    const token = await createUserSession(owner);
+    const first = new SseReader(await GET(request(`/api/agent-runs/${runId}/events`, token), { params: Promise.resolve({ id: runId }) }));
+    await readUntil(first, (frames) => eventFrames(frames).length >= 2);
+    const firstIds = eventFrames(first.frames).map((frame) => Number(frame.id));
+    assert.deepEqual(firstIds, [1, 2]);
+    await first.cancel();
+    await appendEvents(c, runId, 3, 1, "completed");
+    await c.agentRun.update({ where: { id: runId }, data: { status: "completed" } });
+    const second = await GET(request(`/api/agent-runs/${runId}/events`, token, "2"), { params: Promise.resolve({ id: runId }) });
+    const frames = eventFrames(await readSse(second));
+    assert.deepEqual(frames.map((frame) => [Number(frame.id), frame.event]), [[3, "completed"]]);
+    const final = await GET(request(`/api/agent-runs/${runId}/events`, token, "3"), { params: Promise.resolve({ id: runId }) });
+    assert.deepEqual(eventFrames(await readSse(final)), []);
+    await c.$disconnect();
+  });
+
   it("appends events to a running run are streamed live in order", async () => {
     const owner = "events-owner-8";
     const c = await seed(owner, "run-live", "running", 2);
