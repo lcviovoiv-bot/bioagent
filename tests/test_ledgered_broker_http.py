@@ -104,6 +104,28 @@ class LedgeredHttpTests(unittest.TestCase):
         self.assertEqual(status, 200)
         return json.loads(raw)
 
+    def run_close(self, body='{"revisionId":"rev-1"}', token='x' * 32, run='run-a'):
+        connection = http.client.HTTPConnection(*self.server.server_address, timeout=5)
+        headers = {'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'}
+        connection.request('POST', f'/v1/runs/{run}/close', body, headers)
+        response = connection.getresponse()
+        result = response.status, response.read()
+        connection.close()
+        return result
+
+    def test_run_close_alias_requires_controller_token_and_revision(self):
+        self.assertEqual(self.run_close()[0], 404)
+        with patch.dict(os.environ, {ledgered_broker_http._CONTROLLER_ENV: 'x' * 32}, clear=False):
+            self.assertEqual(self.run_close(token='wrong-token')[0], 403)
+            self.assertEqual(self.run_close(body='{}')[0], 400)
+            self.assertEqual(self.run_close(body='{"revisionId":"rev-1","extra":1}')[0], 400)
+            self.assertEqual(self.run_close(body='{"revisionId":"../rev"}')[0], 400)
+            first = self.run_close()
+            self.assertEqual(first[0], 200)
+            self.assertEqual(json.loads(first[1]), {'closed': True})
+            self.assertEqual(self.run_close()[0], 200)
+            self.assertTrue(self.receipt()['runClosed'])
+
     def test_run_capabilities_and_budgets_are_independent(self):
         self.assertEqual(self.request()[0], 200)
         self.assertEqual(self.request(run='run-b', token=self.tokens['run-a'])[0], 403)
