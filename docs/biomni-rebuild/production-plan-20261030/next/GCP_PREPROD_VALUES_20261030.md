@@ -6,10 +6,12 @@
 |---|---|---|
 | PROJECT_ID | `biogenius-preprod` | 已核 |
 | PROJECT_NUMBER | `81413412308` | 已核 |
-| WIF pool | `biogenius-preprod` | 名称已定，未创建 |
-| provider | `broker-runtime` | 名称已定，未创建 |
-| OIDC aud（池建好后） | `https://iam.googleapis.com/projects/81413412308/locations/global/workloadIdentityPools/biogenius-preprod/providers/broker-runtime` | 推算值 |
-| STS audience | `//iam.googleapis.com/projects/81413412308/locations/global/workloadIdentityPools/biogenius-preprod/providers/broker-runtime` | 推算值 |
+| WIF pool | `biogenius-preprod` | **已创建** |
+| provider | `broker-runtime` | **已创建** |
+| OIDC issuer | `https://broker-preprod.bioagent.cloud` | 已配置（端点未实现） |
+| OIDC aud | `https://iam.googleapis.com/projects/81413412308/locations/global/workloadIdentityPools/biogenius-preprod/providers/broker-runtime` | 已配置 |
+| attribute mapping | `google.subject = assertion.sub` | 已配置 |
+| STS audience | `//iam.googleapis.com/projects/81413412308/locations/global/workloadIdentityPools/biogenius-preprod/providers/broker-runtime` | 已配置 |
 | 安全审查人 | 刘畅 | 已定，GitHub handle 待提供 |
 
 ## 仍缺
@@ -17,19 +19,19 @@
 | 项 | 影响 |
 |---|---|
 | KMS region | 不能创建 key ring / CryptoKey |
-| 外部 OIDC issuer | 不能创建 WIF provider |
-| 可信 issuer / 精确 subject | 不能完成 WIF 绑定 |
-| GCP 调用身份 | 本机无 gcloud/服务账号，不能创建 pool/key/secret |
+| OIDC discovery / JWKS / token 端点 | issuer 目前只是约定 URL；不能签发可验证 OIDC token |
+| GCP 调用身份 | 本机无 gcloud/服务账号，不能创建 key/secret/IAM binding |
+| 服务账号/IAM | 未建服务账号/密钥；WIF principalSet 尚未绑定 KMS/Secret |
 | 刘畅 GitHub handle | CODEOWNERS 仍只能指向维护者，不能要求其 review |
 | Secret Manager 版本/轮换 | controller token 无法注入 |
 
 ## 不能做的事
 
-- 不能只凭 PROJECT_ID/NUMBER 创建 WIF pool；issuer 缺失
+- 不能把已创建的 WIF provider 当可用：issuer 没有发现文档/JWKS/token 端点
 - 不能创建 KMS key；region 缺失
-- 不能把推算 audience 当已存在的 provider
+- 不能把推算 audience 当已存在的 KMS/Secret 绑定
 - 不能把“刘畅”写成 GitHub reviewer，除非提供 handle
-- 不能在没有 GCP 调用身份时声称资源已创建
+- 不能在没有 GCP 调用身份时声称 key/secret 已创建
 
 ## 下一步
 
