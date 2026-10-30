@@ -79,3 +79,26 @@ TLS 证书 CN=`broker-preprod.bioagent.cloud`，TrustAsia，至 2027-01-28。
 3. 接 KMS 公钥/签名
 4. 用真实 run 做注册→签发→消费→执行→撤权/终止→close→usage
 5. 记录 run URL、SHA、响应、幂等键和错误码
+
+## 2026-10-30 更新
+
+已实现并合并：
+
+- PR #376，main `02087696`
+- `POST /v1/runs/{runId}/close` alias
+- body：`revisionId` 必填，`policyHash`/`reason` 可选
+- controller token 必填
+- 映射到既有 `close_run_controller`
+- 测试：`tests/test_ledgered_broker_http.py` 14/14 pass
+
+仍未实现：
+
+- `POST /v1/runs/{runId}/usage`
+- `GET /v1/keys`
+- `POST /v1/receipts/issue`
+- `POST /v1/receipts/revocation`
+
+部署注意：
+
+- 当前运行的 broker 仍是旧代码；拉取/重启 `biogenius-broker` 后 close alias 才生效。
+- 其余四个接口未实现前，不能声称五接口联调完成。
