@@ -179,3 +179,17 @@ fatal: git upload-pack: not our ref d1bb9a8d...
 - 测试：新 11/11；registration+revocation 14/14；adapter 8/8；scientific 9/9；`prisma validate` exit 0
 - 仍未验证：真实 Prisma/Postgres 路径、broker 签发/kid 轮换/撤权推送、终态 consumed 写入
 - 新 exact guard `40996003231` queued；未通过前不把 `710b2891` 当 exact-head 绿
+
+## 11. PostgreSQL 演练
+
+在一次性 `postgres:16-alpine`（PostgreSQL 16.15）上完成：
+
+- `biogeniusd migrate` 成功，生成 9 张表，连续执行两次幂等
+- `pg_dump -Fc` / `-Fp`：
+  - dump 16,584 B，SHA-256 `de5964e9…`
+  - SQL 12,327 B，SHA-256 `b87d111b…`
+- 恢复到 `biogenius_restore`：users=2 / jobs=1 / wallet 10000+250
+- 回滚到 `biogenius_rollback`：恢复耗时 0.46s，数据一致
+- 证据：`next/POSTGRES_DRILL_20261030.md`、`postgres-evidence-20261030/`
+
+边界：本地一次性容器，不是生产 HA；无 WAL/PITR、无并发写入、不证明 RPO/RTO。
