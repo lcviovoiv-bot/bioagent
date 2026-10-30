@@ -91,3 +91,7 @@ issuer发现文档/JWKS测试路径404。服务器磁盘SHA为`6d29754f`，不�
 待完成：真实issuer与最小IAM、受控token来源、真实KMS版本/公钥来源、Python broker
 签发桥接和完整生命周期联调、人工CODEOWNER及同SHA CI。既有任务整体状态仍为
 not_adjudicated。生产未切换，A1默认关闭，保持NO-GO。
+
+## 2026-10-30 LLM 运行记录与上下文压缩
+
+最新批次见 [第二批执行与验收记录](next/LLM_ALIGNMENT_PHASE2_20261030.md)，补充 [第一批参数记录](next/LLM_ALIGNMENT_PHASE1_20261030.md)。第二批区分 main 已整合结果、新候选代码、天河验证和剩余上线缺口；不覆盖历史状态或把局部实现提升为全项验收。生产保持不切换。
