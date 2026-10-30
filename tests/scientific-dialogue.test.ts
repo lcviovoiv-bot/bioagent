@@ -116,3 +116,19 @@ it("retains usage from completed model rounds when a later provider request fail
   assert.equal(usage, 75);
   assert.equal(requests, 2);
 });
+
+it("keeps the supplied configuration fixed across all model rounds", async () => {
+  const { resolveLlmConfig } = await import("../src/lib/agent/llm-client");
+  const config = resolveLlmConfig();
+  const models: string[] = [];
+  globalThis.fetch = (async (_url, init) => {
+    models.push(JSON.parse(String(init?.body)).model);
+    if (models.length === 1) {
+      process.env.BIOMNI_LLM = "changed-during-turn";
+      return completion({ tool_calls: [call("list_uploaded_files", {})] });
+    }
+    return completion({ content: "Done." });
+  }) as typeof fetch;
+  await runScientificDialogue({ query: "Inspect files", history: [], context: {}, config, runTool: async () => "no files" });
+  assert.deepEqual(models, ["synthetic-research", "synthetic-research"]);
+});
