@@ -22,7 +22,7 @@
 
 ## 会话检查与下一批所有权
 
-- A1 会话已交付 #399，纳入本批。运行记录/压缩由主控整合，避免重复修改 engine。
+- A1 会话已交付 #399，纳入本批。运行记录/压缩由主控整合，避免重复修改 engine。下一批独占新测试文件，补开启压缩后的真实 DB 逐轮持久化、第二轮写失败阻断及并发审计隔离；当前逐轮回调失败证据仍以 mock 为主，不能宣称该 DB 故障矩阵已验收。
 - 工作台会话已交付 #390 生命周期测试；下一批独占 SMS/账户路径，实现和验证验证码并发一次性消费。模拟短信不代表真实送达，注销、浏览器/签名会话仍未验收。
 - 文件会话 #392/#393 首轮保护已整合；继续处理 multipart 提前限额和 profiling 对象膨胀两个 P1。2GiB 公开服务容量未经压力验收，备份仍缺 blobs/artifact 成套离机恢复。
 - 工具会话先只读核对 Nextflow 临时拒绝与获批快照运行门禁差距，提交文件所有权和验收用例，暂不并发改 runtime。
@@ -35,3 +35,17 @@
 计划校验器返回 pass：750 资产 / 143 文档 / 2415 分段全部映射 / 41 任务 / 1686 工作项；该校验不验证行为或生产就绪。GitHub run 41067050229（#400 精确候选 3cd76d22）的 Linux 两项 job 无执行步骤，annotation 明确因付款失败或 spending limit 未启动；其余 workflow 排队。天河结果不能替代 GitHub 同 SHA 全绿，也不授权新增付费额度。
 
 本机 Runner.Listener 与 Runner.Worker 进程仍在运行，未重启或改凭据；排队不等于 runner 停止。
+
+## 首轮天河与修正关系
+
+首轮作业 7277478，候选 3cd76d22，Slurm FAILED 1:0，耗时 1:57，最大 RSS 603820K。8 项输入哈希和下载的 6 份 suite 日志哈希均核对一致。离线安装/Prisma 生成通过；LLM 回归 53/53 通过。chat-memory 13/14：旧断言仍按两阶段 planner 预期，未匹配当前动态澄清。公开账户生命周期 2 项、公开短信登录安全 3 项通过；旧 sms.test 静态导入早于 DATABASE_URL 配置导致错库、SmsChallenge 缺表。全仓 tsc 发现 main 已有下载路由 Buffer 不满足 BodyInit。首轮不算整体通过。
+
+修正提交 a6eec6e363f0e3e422cf654ce573d5697d0c13c3：仅修改两个测试夹具及下载响应字节类型。记忆测试仍核对真实历史/卡摘要/项目事实/当前问题；短信测试先初始化独立绝对路径数据库再导入应用。下载使用精确 offset/length Uint8Array 视图，普通 Buffer 无额外复制且不暴露池内其他字节。独立审查未发现可操作问题，等待同提交天河复测。
+
+## 最终候选天河结果
+
+第二轮作业 **7277483**，精确候选 **a6eec6e363f0e3e422cf654ce573d5697d0c13c3**，COMPLETED / exit 0，耗时 2:03，MaxRSS 1,029,008K。离线安装和私有 Prisma 生成通过；LLM 53/53、chat-memory DB 14/14、account/SMS 17/17、file-download-boundary 12/12，合计 96/96，通过且无跳过；完整 TypeScript `tsc --noEmit --incremental false` exit 0。7 份下载日志的 SHA256 与 summary 一致，详见 [第二轮证据](llm-phase2-evidence-20261030/run2/results/summary.json)。
+
+[首轮失败证据](llm-phase2-evidence-20261030/run1/results/summary.json)保留。第二轮以校验后的 3cd76d22 源码包加仅含三处修正的 a6eec6e3 overlay 构建；差异路径核对一致。首轮 manifest 的 source_files 误记为全树跟踪文件数；第二轮更正记录为归档 1646 entries / 1297 files，不覆盖首轮原始文件。测试源码、依赖缓存和 engine 二进制只记录哈希，不把大包或凭据提交到计划仓库。
+
+本批状态更新为：实现、独立自动审查与上述离线/合成验收通过；尚未合并主分支、尚未真实 provider/生产验收。GitHub CI 仍须单独满足，ARM64 天河通过不等同 x86_64 发布验收。既有 41 个整项任务验收状态不因此自动提升。生产保持不切换，A1 和压缩默认关闭。

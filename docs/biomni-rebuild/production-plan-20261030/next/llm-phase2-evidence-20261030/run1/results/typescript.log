@@ -1,0 +1,3 @@
+src/app/api/files/[...path]/route.ts(74,29): error TS2345: Argument of type 'string | Buffer<ArrayBufferLike>' is not assignable to parameter of type 'BodyInit | null | undefined'.
+  Type 'Buffer<ArrayBufferLike>' is not assignable to type 'BodyInit | null | undefined'.
+    Type 'Buffer<ArrayBufferLike>' is missing the following properties from type 'URLSearchParams': size, append, delete, get, and 2 more.

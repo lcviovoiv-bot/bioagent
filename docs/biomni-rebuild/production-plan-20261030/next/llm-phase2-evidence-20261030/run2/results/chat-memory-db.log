@@ -1,0 +1,35 @@
+▶ windowHistory
+  ✔ keeps the newest turns and never opens on an assistant line (35.543019ms)
+  ✔ drops a leading assistant turn so the transcript is not half a turn (5.946547ms)
+  ✔ honours the total character budget by shedding the oldest first (3.016883ms)
+  ✔ clips an oversized message instead of dropping it (3.141305ms)
+✔ windowHistory (49.995452ms)
+▶ renderCardsDigest
+  ✔ summarises what a turn actually produced, not just what it said (5.04242ms)
+  ✔ counts a catalog card so 「刚才那些流程」 stays answerable (21.416168ms)
+  ✔ returns empty for a payload with no cards or invalid JSON (6.524511ms)
+✔ renderCardsDigest (33.817346ms)
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": SQLite database "chat-memory.db" at "file:/vol8/home/hnyy_lc/llm-phase2-20261030-a6eec6e3-run2/source/prisma/chat-memory.db"
+
+🚀  Your database is now in sync with your Prisma schema. Done in 2.38s
+
+▶ conversation memory (DB)
+  ✔ replays the stored transcript and is scoped to its owner (126.014968ms)
+  ✔ sends prior turns as real messages on the next LLM call (4269.843307ms)
+  ✔ persists the effective scientific model snapshot before dispatch (149.418932ms)
+  ✔ does not dispatch when the snapshot database write fails (129.742177ms)
+  ✔ keeps simultaneous turns and their independently resolved snapshots associated (209.985547ms)
+✔ conversation memory (DB) (9291.611452ms)
+▶ ChatPane remembers the thread
+  ✔ persists the conversation id per account and replays it on mount (2.321738ms)
+  ✔ serves history from the stored transcript (1.416152ms)
+✔ ChatPane remembers the thread (3.962411ms)
+ℹ tests 14
+ℹ suites 4
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10184.704756

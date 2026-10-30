@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "candidate_sha": "3cd76d22fc56a17b4b3e9ea5cf50615f28307e2e",
+  "candidate_sha": "a6eec6e363f0e3e422cf654ce573d5697d0c13c3",
   "base_main_sha": "8420fb5597db510843b4868ed897eec3aa92b348",
   "pull_request": 400,
-  "status": "implemented_pending_tianhe",
+  "status": "implemented_reviewed_offline_validation_passed",
   "production_switch": false,
   "a1_enabled": false,
   "integrated_original_commits": [
@@ -22,10 +22,33 @@
       "failed": 0
     },
     "independent_review": "no_actionable_defects",
-    "tianhe": "pending",
+    "tianhe": {
+      "run1": {
+        "job_id": 7277478,
+        "sha": "3cd76d22fc56a17b4b3e9ea5cf50615f28307e2e",
+        "status": "failed",
+        "llm_passed": 53,
+        "chat_memory_passed": 13,
+        "chat_memory_total": 14,
+        "typescript_exit": 2
+      },
+      "run2": {
+        "job_id": 7277483,
+        "sha": "a6eec6e363f0e3e422cf654ce573d5697d0c13c3",
+        "status": "passed",
+        "llm": 53,
+        "chat_memory": 14,
+        "account_sms": 17,
+        "file_download_boundary": 12,
+        "passed_total": 96,
+        "typescript_exit": 0,
+        "verified_log_hashes": 7
+      }
+    },
     "plan_integrity": "pass"
   },
   "remaining": [
+    "enabled_compaction_database_fault_and_concurrency_matrix",
     "provider_tokenizer_and_context_window",
     "semantic_summary_and_history_retention",
     "live_provider_capabilities_usage_and_quality",
