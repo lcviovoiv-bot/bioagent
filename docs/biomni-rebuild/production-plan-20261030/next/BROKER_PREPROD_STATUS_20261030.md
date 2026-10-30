@@ -63,3 +63,11 @@ HTTPS 访问 `https://broker-preprod.bioagent.cloud/healthz`：
 6. 注入控制器 token（Secret Manager 或只读内存文件）
 
 在证书安装、网关启动、真实 KMS/secret 注入前，broker-preprod **不可用**，不能算真实联调。
+
+## KMS adapter
+
+- PR #370 已合并：`feat(a1): add a bga1k1 KMS receipt signing adapter`
+- main：`5826dbc1`
+- 测试：KMS 9/9、registration+revocation 14/14、`tsc --noEmit` exit 0
+- 仅协议/adapter；未接 worker 门禁，未调用 KMS，未产生云费用
+- 接真实 KMS 前仍需：key discovery、IAM/WIF、轮换自动化、门禁集成、独立安全审查
