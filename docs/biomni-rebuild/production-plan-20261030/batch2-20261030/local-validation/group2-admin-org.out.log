@@ -1,0 +1,211 @@
+INVENTORY_RESULT {"kind":"one console GET, synthetic SQLite direct handler","engine":[{"version":"3.45.0"}],"sections":[{"id":"dashboard","roles":{"anonymous":401,"ordinary":403,"revoked":401,"super":200},"availability":"partial","total":1,"rowCount":1,"source":"User, Job, Organization, AgentToolInvocation, TaskBill","window":{"kind":"utc-day-range","days":2,"label":"近 2 个 UTC 自然日（含今日）","timezone":"UTC","definition":"趋势按 Job.createdAt 落在 [UTC 当日 00:00, +1 天) 内计数；卡片里的用户/任务/组织/工具调用/扣款为全量累计，不受 days 约束。"},"readAudit":true,"noStore":true},{"id":"dashboard/legacy","roles":{"anonymous":401,"ordinary":403,"revoked":401,"super":200},"availability":"partial","total":1,"rowCount":1,"source":"User, Job, Organization, AgentToolInvocation, TaskBill","window":{"kind":"utc-day-range","days":2,"label":"近 2 个 UTC 自然日（含今日）","timezone":"UTC","definition":"趋势按 Job.createdAt 落在 [UTC 当日 00:00, +1 天) 内计数；卡片里的用户/任务/组织/工具调用/扣款为全量累计，不受 days 约束。"},"readAudit":true,"noStore":true},{"id":"insights","roles":{"anonymous":401,"ordinary":403,"revoked":401,"super":200},"availability":"partial","total":1,"rowCount":1,"source":"User, Job, Organization, AgentToolInvocation, TaskBill","window":{"kind":"utc-day-range","days":2,"label":"近 2 个 UTC 自然日（含今日）","timezone":"UTC","definition":"趋势按 Job.createdAt 落在 [UTC 当日 00:00, +1 天) 内计数；卡片里的用户/任务/组织/工具调用/扣款为全量累计，不受 days 约束。"},"readAudit":true,"noStore":true},{"id":"llm-metrics","roles":{"anonymous":401,"ordinary":403,"revoked":401,"super":200},"availability":"unavailable","total":0,"rowCount":0,"source":"未配置持久化数据源","window":{"kind":"all-time","label":"无时间窗口","timezone":"UTC","definition":"该入口没有可查询的持久化数据源，因此不产出任何统计口径。"},"readAudit":true,"noStore":true},{"id":"query-analytics","roles":{"anonymous":401,"ordinary":403,"revoked":401,"super":200},"availability":"partial","total":1,"rowCount":1,"source":"Conversation.count + Message.groupBy(role)","window":{"kind":"all-time","label":"全量累计（无时间筛选）","timezone":"UTC","definition":"Conversation/Message 全量计数，role 聚合按 role 升序分页；不受 days 约束，不读取正文。"},"readAudit":true,"noStore":true},{"id":"tool-calls","roles":{"anonymous":401,"ordinary":403,"revoked":401,"super":200},"availability":"available","total":1,"rowCount":1,"source":"AgentToolInvocation (arguments/results omitted)","window":{"kind":"all-time","label":"全量累计（无时间筛选）","timezone":"UTC","definition":"AgentToolInvocation 全量分页，按 startedAt 倒序、id 倒序；分面计数排除 status 筛选但保留搜索范围。"},"readAudit":true,"noStore":true},{"id":"compactions","roles":{"anonymous":401,"ordinary":403,"revoked":401,"super":200},"availability":"unavailable","total":0,"rowCount":0,"source":"未配置持久化数据源","window":{"kind":"all-time","label":"无时间窗口","timezone":"UTC","definition":"该入口没有可查询的持久化数据源，因此不产出任何统计口径。"},"readAudit":true,"noStore":true},{"id":"queue","roles":{"anonymous":401,"ordinary":403,"revoked":401,"super":200},"availability":"available","total":1,"rowCount":1,"source":"Job (lease tokens and workflow payloads omitted)","window":{"kind":"all-time","label":"全量累计（无时间筛选）","timezone":"UTC","definition":"Job 全量分页（默认仅 queued/planning/running），按 createdAt 升序、id 升序；不读取租约令牌。"},"readAudit":true,"noStore":true},{"id":"reports","roles":{"anonymous":401,"ordinary":403,"revoked":401,"super":200},"availability":"partial","total":1,"rowCount":1,"source":"AgentArtifact metadata (URI, name, content, and manifest omitted)","window":{"kind":"all-time","label":"全量累计（无时间筛选）","timezone":"UTC","definition":"AgentArtifact 全量分页，按 createdAt 倒序、id 倒序；仅元数据，不含 URI 与正文。"},"readAudit":true,"noStore":true},{"id":"users","roles":{"anonymous":401,"ordinary":403,"revoked":401,"super":200},"availability":"available","total":1,"rowCount":1,"source":"User (phone, department, and authentication fields omitted)","window":{"kind":"all-time","label":"全量累计（无时间筛选）","timezone":"UTC","definition":"User 全量分页，按 createdAt 倒序、id 倒序；手机号/部门/认证字段不投影。"},"readAudit":true,"noStore":true},{"id":"invitations","roles":{"anonymous":401,"ordinary":403,"revoked":401,"super":200},"availability":"unavailable","total":0,"rowCount":0,"source":"未配置持久化数据源","window":{"kind":"all-time","label":"无时间窗口","timezone":"UTC","definition":"该入口没有可查询的持久化数据源，因此不产出任何统计口径。"},"readAudit":true,"noStore":true},{"id":"enterprise-orgs","roles":{"anonymous":401,"ordinary":403,"revoked":401,"super":200},"availability":"available","total":1,"rowCount":1,"source":"Organization + active OrganizationMember","window":{"kind":"all-time","label":"全量累计（无时间筛选）","timezone":"UTC","definition":"Organization 全量分页，按 createdAt 倒序、id 倒序；成员数只统计 active 成员。"},"readAudit":true,"noStore":true},{"id":"organization-plans","roles":{"anonymous":401,"ordinary":403,"revoked":401,"super":200},"availability":"available","total":1,"rowCount":1,"source":"OrganizationEntitlement + OrganizationUsageWindow","window":{"kind":"all-time","label":"全量累计（无时间筛选）","timezone":"UTC","definition":"OrganizationEntitlement 按 updatedAt 倒序；用量为该组织全部历史窗口累计，不是当日可用额度。"},"readAudit":true,"noStore":true},{"id":"shared-drives","roles":{"anonymous":401,"ordinary":403,"revoked":401,"super":200},"availability":"unavailable","total":0,"rowCount":0,"source":"未配置持久化数据源","window":{"kind":"all-time","label":"无时间窗口","timezone":"UTC","definition":"该入口没有可查询的持久化数据源，因此不产出任何统计口径。"},"readAudit":true,"noStore":true},{"id":"skills","roles":{"anonymous":401,"ordinary":403,"revoked":401,"super":200},"availability":"partial","total":91,"rowCount":1,"source":"Local BioAgent skill index","window":{"kind":"all-time","label":"全量累计（无时间筛选）","timezone":"UTC","definition":"本地技能索引全量过滤后分页，按索引顺序；不受 days 约束。"},"readAudit":true,"noStore":true},{"id":"capabilities","roles":{"anonymous":401,"ordinary":403,"revoked":401,"super":200},"availability":"partial","total":31,"rowCount":1,"source":"Local callable tool registry","window":{"kind":"all-time","label":"全量累计（无时间筛选）","timezone":"UTC","definition":"本地可调用工具注册表全量过滤后分页，按注册顺序；不受 days 约束。"},"readAudit":true,"noStore":true},{"id":"changelogs","roles":{"anonymous":401,"ordinary":403,"revoked":401,"super":200},"availability":"partial","total":1,"rowCount":1,"source":"PlatformConfigChange metadata (keys and configuration values omitted)","window":{"kind":"all-time","label":"全量累计（无时间筛选）","timezone":"UTC","definition":"PlatformConfigChange 全量分页，按 createdAt 倒序、id 倒序；不投影配置键与正文。"},"readAudit":true,"noStore":true},{"id":"notifications","roles":{"anonymous":401,"ordinary":403,"revoked":401,"super":200},"availability":"partial","total":1,"rowCount":1,"source":"NotificationTemplate, NotificationDelivery","window":{"kind":"all-time","label":"全量累计（无时间筛选）","timezone":"UTC","definition":"按记录创建时间分页，不做时间范围过滤；金额一律为整数分。"},"readAudit":true,"noStore":true},{"id":"apps","roles":{"anonymous":401,"ordinary":403,"revoked":401,"super":200},"availability":"unavailable","total":0,"rowCount":0,"source":"未配置持久化数据源","window":{"kind":"all-time","label":"无时间窗口","timezone":"UTC","definition":"该入口没有可查询的持久化数据源，因此不产出任何统计口径。"},"readAudit":true,"noStore":true},{"id":"integrations","roles":{"anonymous":401,"ordinary":403,"revoked":401,"super":200},"availability":"partial","total":8,"rowCount":1,"source":"BioAgent local tool registry","window":{"kind":"all-time","label":"全量累计（无时间筛选）","timezone":"UTC","definition":"由本地工具注册表按 module 聚合后分页，全量过滤；不代表远端连通性。"},"readAudit":true,"noStore":true},{"id":"credits","roles":{"anonymous":401,"ordinary":403,"revoked":401,"super":200},"availability":"available","total":1,"rowCount":1,"source":"WalletLedger (note and identifiers omitted)","window":{"kind":"all-time","label":"全量累计（无时间筛选）","timezone":"UTC","definition":"WalletLedger 全量分页，按 createdAt 倒序、id 倒序；分面按 kind 汇总，保留搜索范围。"},"readAudit":true,"noStore":true},{"id":"coupons","roles":{"anonymous":401,"ordinary":403,"revoked":401,"super":200},"availability":"unavailable","total":0,"rowCount":0,"source":"未配置持久化数据源","window":{"kind":"all-time","label":"无时间窗口","timezone":"UTC","definition":"该入口没有可查询的持久化数据源，因此不产出任何统计口径。"},"readAudit":true,"noStore":true},{"id":"billing-usage","roles":{"anonymous":401,"ordinary":403,"revoked":401,"super":200},"availability":"available","total":1,"rowCount":1,"source":"TaskBill","window":{"kind":"all-time","label":"全量累计（无时间筛选）","timezone":"UTC","definition":"TaskBill 全量分页，按 createdAt 倒序、id 倒序；分面按 status 汇总实扣分。"},"readAudit":true,"noStore":true},{"id":"prompt-debug","roles":{"anonymous":401,"ordinary":403,"revoked":401,"super":200},"availability":"unavailable","total":0,"rowCount":0,"source":"未配置持久化数据源","window":{"kind":"all-time","label":"无时间窗口","timezone":"UTC","definition":"该入口没有可查询的持久化数据源，因此不产出任何统计口径。"},"readAudit":true,"noStore":true},{"id":"model-routing","roles":{"anonymous":401,"ordinary":403,"revoked":401,"super":200},"availability":"partial","total":1,"rowCount":1,"source":"PlatformConfigChange metadata (keys and configuration values omitted)","window":{"kind":"all-time","label":"全量累计（无时间筛选）","timezone":"UTC","definition":"PlatformConfigChange（model-routing/flags）全量分页，按 createdAt 倒序、id 倒序。"},"readAudit":true,"noStore":true},{"id":"evaluations","roles":{"anonymous":401,"ordinary":403,"revoked":401,"super":200},"availability":"unavailable","total":0,"rowCount":0,"source":"未配置持久化数据源","window":{"kind":"all-time","label":"无时间窗口","timezone":"UTC","definition":"该入口没有可查询的持久化数据源，因此不产出任何统计口径。"},"readAudit":true,"noStore":true},{"id":"enterprise-signal","roles":{"anonymous":401,"ordinary":403,"revoked":401,"super":200},"availability":"unavailable","total":0,"rowCount":0,"source":"未配置持久化数据源","window":{"kind":"all-time","label":"无时间窗口","timezone":"UTC","definition":"该入口没有可查询的持久化数据源，因此不产出任何统计口径。"},"readAudit":true,"noStore":true},{"id":"bms-signal","roles":{"anonymous":401,"ordinary":403,"revoked":401,"super":200},"availability":"unavailable","total":0,"rowCount":0,"source":"未配置持久化数据源","window":{"kind":"all-time","label":"无时间窗口","timezone":"UTC","definition":"该入口没有可查询的持久化数据源，因此不产出任何统计口径。"},"readAudit":true,"noStore":true}],"errorResponses":[{"section":"dashboard","role":"anonymous","status":401,"cacheControl":"private, no-store"},{"section":"dashboard","role":"ordinary","status":403,"cacheControl":"private, no-store"},{"section":"dashboard","role":"revoked","status":401,"cacheControl":"private, no-store"},{"section":"dashboard/legacy","role":"anonymous","status":401,"cacheControl":"private, no-store"},{"section":"dashboard/legacy","role":"ordinary","status":403,"cacheControl":"private, no-store"},{"section":"dashboard/legacy","role":"revoked","status":401,"cacheControl":"private, no-store"},{"section":"insights","role":"anonymous","status":401,"cacheControl":"private, no-store"},{"section":"insights","role":"ordinary","status":403,"cacheControl":"private, no-store"},{"section":"insights","role":"revoked","status":401,"cacheControl":"private, no-store"},{"section":"llm-metrics","role":"anonymous","status":401,"cacheControl":"private, no-store"},{"section":"llm-metrics","role":"ordinary","status":403,"cacheControl":"private, no-store"},{"section":"llm-metrics","role":"revoked","status":401,"cacheControl":"private, no-store"},{"section":"query-analytics","role":"anonymous","status":401,"cacheControl":"private, no-store"},{"section":"query-analytics","role":"ordinary","status":403,"cacheControl":"private, no-store"},{"section":"query-analytics","role":"revoked","status":401,"cacheControl":"private, no-store"},{"section":"tool-calls","role":"anonymous","status":401,"cacheControl":"private, no-store"},{"section":"tool-calls","role":"ordinary","status":403,"cacheControl":"private, no-store"},{"section":"tool-calls","role":"revoked","status":401,"cacheControl":"private, no-store"},{"section":"compactions","role":"anonymous","status":401,"cacheControl":"private, no-store"},{"section":"compactions","role":"ordinary","status":403,"cacheControl":"private, no-store"},{"section":"compactions","role":"revoked","status":401,"cacheControl":"private, no-store"},{"section":"queue","role":"anonymous","status":401,"cacheControl":"private, no-store"},{"section":"queue","role":"ordinary","status":403,"cacheControl":"private, no-store"},{"section":"queue","role":"revoked","status":401,"cacheControl":"private, no-store"},{"section":"reports","role":"anonymous","status":401,"cacheControl":"private, no-store"},{"section":"reports","role":"ordinary","status":403,"cacheControl":"private, no-store"},{"section":"reports","role":"revoked","status":401,"cacheControl":"private, no-store"},{"section":"users","role":"anonymous","status":401,"cacheControl":"private, no-store"},{"section":"users","role":"ordinary","status":403,"cacheControl":"private, no-store"},{"section":"users","role":"revoked","status":401,"cacheControl":"private, no-store"},{"section":"invitations","role":"anonymous","status":401,"cacheControl":"private, no-store"},{"section":"invitations","role":"ordinary","status":403,"cacheControl":"private, no-store"},{"section":"invitations","role":"revoked","status":401,"cacheControl":"private, no-store"},{"section":"enterprise-orgs","role":"anonymous","status":401,"cacheControl":"private, no-store"},{"section":"enterprise-orgs","role":"ordinary","status":403,"cacheControl":"private, no-store"},{"section":"enterprise-orgs","role":"revoked","status":401,"cacheControl":"private, no-store"},{"section":"organization-plans","role":"anonymous","status":401,"cacheControl":"private, no-store"},{"section":"organization-plans","role":"ordinary","status":403,"cacheControl":"private, no-store"},{"section":"organization-plans","role":"revoked","status":401,"cacheControl":"private, no-store"},{"section":"shared-drives","role":"anonymous","status":401,"cacheControl":"private, no-store"},{"section":"shared-drives","role":"ordinary","status":403,"cacheControl":"private, no-store"},{"section":"shared-drives","role":"revoked","status":401,"cacheControl":"private, no-store"},{"section":"skills","role":"anonymous","status":401,"cacheControl":"private, no-store"},{"section":"skills","role":"ordinary","status":403,"cacheControl":"private, no-store"},{"section":"skills","role":"revoked","status":401,"cacheControl":"private, no-store"},{"section":"capabilities","role":"anonymous","status":401,"cacheControl":"private, no-store"},{"section":"capabilities","role":"ordinary","status":403,"cacheControl":"private, no-store"},{"section":"capabilities","role":"revoked","status":401,"cacheControl":"private, no-store"},{"section":"changelogs","role":"anonymous","status":401,"cacheControl":"private, no-store"},{"section":"changelogs","role":"ordinary","status":403,"cacheControl":"private, no-store"},{"section":"changelogs","role":"revoked","status":401,"cacheControl":"private, no-store"},{"section":"notifications","role":"anonymous","status":401,"cacheControl":"private, no-store"},{"section":"notifications","role":"ordinary","status":403,"cacheControl":"private, no-store"},{"section":"notifications","role":"revoked","status":401,"cacheControl":"private, no-store"},{"section":"apps","role":"anonymous","status":401,"cacheControl":"private, no-store"},{"section":"apps","role":"ordinary","status":403,"cacheControl":"private, no-store"},{"section":"apps","role":"revoked","status":401,"cacheControl":"private, no-store"},{"section":"integrations","role":"anonymous","status":401,"cacheControl":"private, no-store"},{"section":"integrations","role":"ordinary","status":403,"cacheControl":"private, no-store"},{"section":"integrations","role":"revoked","status":401,"cacheControl":"private, no-store"},{"section":"credits","role":"anonymous","status":401,"cacheControl":"private, no-store"},{"section":"credits","role":"ordinary","status":403,"cacheControl":"private, no-store"},{"section":"credits","role":"revoked","status":401,"cacheControl":"private, no-store"},{"section":"coupons","role":"anonymous","status":401,"cacheControl":"private, no-store"},{"section":"coupons","role":"ordinary","status":403,"cacheControl":"private, no-store"},{"section":"coupons","role":"revoked","status":401,"cacheControl":"private, no-store"},{"section":"billing-usage","role":"anonymous","status":401,"cacheControl":"private, no-store"},{"section":"billing-usage","role":"ordinary","status":403,"cacheControl":"private, no-store"},{"section":"billing-usage","role":"revoked","status":401,"cacheControl":"private, no-store"},{"section":"prompt-debug","role":"anonymous","status":401,"cacheControl":"private, no-store"},{"section":"prompt-debug","role":"ordinary","status":403,"cacheControl":"private, no-store"},{"section":"prompt-debug","role":"revoked","status":401,"cacheControl":"private, no-store"},{"section":"model-routing","role":"anonymous","status":401,"cacheControl":"private, no-store"},{"section":"model-routing","role":"ordinary","status":403,"cacheControl":"private, no-store"},{"section":"model-routing","role":"revoked","status":401,"cacheControl":"private, no-store"},{"section":"evaluations","role":"anonymous","status":401,"cacheControl":"private, no-store"},{"section":"evaluations","role":"ordinary","status":403,"cacheControl":"private, no-store"},{"section":"evaluations","role":"revoked","status":401,"cacheControl":"private, no-store"},{"section":"enterprise-signal","role":"anonymous","status":401,"cacheControl":"private, no-store"},{"section":"enterprise-signal","role":"ordinary","status":403,"cacheControl":"private, no-store"},{"section":"enterprise-signal","role":"revoked","status":401,"cacheControl":"private, no-store"},{"section":"bms-signal","role":"anonymous","status":401,"cacheControl":"private, no-store"},{"section":"bms-signal","role":"ordinary","status":403,"cacheControl":"private, no-store"},{"section":"bms-signal","role":"revoked","status":401,"cacheControl":"private, no-store"},{"section":"users","role":"oversized-query","status":400,"cacheControl":"private, no-store"},{"section":"invalid-section","role":"invalid-query","status":400,"cacheControl":"private, no-store"},{"section":"users","role":"invalid-query","status":400,"cacheControl":"private, no-store"},{"section":"users","role":"invalid-query","status":400,"cacheControl":"private, no-store"},{"section":"users","role":"invalid-query","status":400,"cacheControl":"private, no-store"},{"section":"users","role":"invalid-query","status":400,"cacheControl":"private, no-store"},{"section":"users","role":"invalid-query","status":400,"cacheControl":"private, no-store"},{"section":"users","role":"auth-failure","status":503,"cacheControl":"private, no-store"},{"section":"queue","role":"data-failure","status":503,"cacheControl":"private, no-store"},{"section":"users","role":"audit-failure","status":503,"cacheControl":"private, no-store"}],"requests":137,"unauthorizedChecks":84,"authorizedSectionChecks":28,"auditFailureAndRecoveryCheck":true,"scopeChecks":7,"notificationSearchNotice":"仅站内 in-app recorded 记录；列表与匹配投递按搜索条件过滤，未读与模板为全量统计。不包含邮件/短信送达证据，运维 Feishu 通知不代表用户送达。","oversizedQueryCheck":true,"generatedSchemaMatchesFixture":true,"productionVerified":false,"browserVerified":false}
+
+✔ one console GET: 28 sections with private SQLite/client and role matrix (173983.6908ms)
+✖ cross-organization identity cannot read members or allocate a foreign allowance (0.718ms)
+✖ member GET refuses disclosure if revocation commits between authorization and member query (0.087ms)
+✖ quota admission serializes before blocked revocation and rechecks after revocation commits (0.0573ms)
+✖ two independently connected admissions cannot overspend the daily allowance (0.078ms)
+✖ two independently connected admissions cannot exceed a single concurrency slot (0.0735ms)
+✖ reservation insert failure rolls back policy CAS, window counters and allocation (0.0514ms)
+✖ member responses are private for anonymous, allowed, forbidden and unavailable reads (0.0561ms)
+✖ missing audit migration refuses member data without a success event (0.0457ms)
+✖ member pagination uses a stable tie-breaker when creation timestamps are identical (0.063ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 1
+ℹ fail 9
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 201891.729
+
+✖ failing tests:
+
+test at tests\organization-rbac-quota-races.test.ts:2:5487
+✖ cross-organization identity cannot read members or allocate a foreign allowance (0.718ms)
+  Error: Command failed: python scripts/apply-biomni-schema.py C:\Users\LC\AppData\Local\Temp\organization-races-qcolkx\fixture.db --apply
+      at genericNodeError (node:internal/errors:985:15)
+      at wrappedFn (node:internal/errors:539:14)
+      at checkExecSyncError (node:child_process:942:11)
+      at execFileSync (node:child_process:978:15)
+      at TestContext.<anonymous> (E:\ResDomain\_tmp\biomni-batch2-integration-20261030\tests\organization-rbac-quota-races.test.ts:45:3)
+      at TestHook.runInAsyncScope (node:async_hooks:227:14)
+      at TestHook.run (node:internal/test_runner/test:1382:25)
+      at TestHook.run (node:internal/test_runner/test:1726:18)
+      at TestHook.run (node:internal/util:581:20)
+      at Test.createHook (node:internal/test_runner/test:1103:33) {
+    status: 9009,
+    signal: null,
+    output: [ null, <Buffer >, <Buffer > ],
+    pid: 39808,
+    stdout: <Buffer >,
+    stderr: <Buffer >
+  }
+
+test at tests\organization-rbac-quota-races.test.ts:2:6102
+✖ member GET refuses disclosure if revocation commits between authorization and member query (0.087ms)
+  Error: Command failed: python scripts/apply-biomni-schema.py C:\Users\LC\AppData\Local\Temp\organization-races-qcolkx\fixture.db --apply
+      at genericNodeError (node:internal/errors:985:15)
+      at wrappedFn (node:internal/errors:539:14)
+      at checkExecSyncError (node:child_process:942:11)
+      at execFileSync (node:child_process:978:15)
+      at TestContext.<anonymous> (E:\ResDomain\_tmp\biomni-batch2-integration-20261030\tests\organization-rbac-quota-races.test.ts:45:3)
+      at TestHook.runInAsyncScope (node:async_hooks:227:14)
+      at TestHook.run (node:internal/test_runner/test:1382:25)
+      at TestHook.run (node:internal/test_runner/test:1726:18)
+      at TestHook.run (node:internal/util:581:20)
+      at Test.createHook (node:internal/test_runner/test:1103:33) {
+    status: 9009,
+    signal: null,
+    output: [ null, <Buffer >, <Buffer > ],
+    pid: 39808,
+    stdout: <Buffer >,
+    stderr: <Buffer >
+  }
+
+test at tests\organization-rbac-quota-races.test.ts:2:7422
+✖ quota admission serializes before blocked revocation and rechecks after revocation commits (0.0573ms)
+  Error: Command failed: python scripts/apply-biomni-schema.py C:\Users\LC\AppData\Local\Temp\organization-races-qcolkx\fixture.db --apply
+      at genericNodeError (node:internal/errors:985:15)
+      at wrappedFn (node:internal/errors:539:14)
+      at checkExecSyncError (node:child_process:942:11)
+      at execFileSync (node:child_process:978:15)
+      at TestContext.<anonymous> (E:\ResDomain\_tmp\biomni-batch2-integration-20261030\tests\organization-rbac-quota-races.test.ts:45:3)
+      at TestHook.runInAsyncScope (node:async_hooks:227:14)
+      at TestHook.run (node:internal/test_runner/test:1382:25)
+      at TestHook.run (node:internal/test_runner/test:1726:18)
+      at TestHook.run (node:internal/util:581:20)
+      at Test.createHook (node:internal/test_runner/test:1103:33) {
+    status: 9009,
+    signal: null,
+    output: [ null, <Buffer >, <Buffer > ],
+    pid: 39808,
+    stdout: <Buffer >,
+    stderr: <Buffer >
+  }
+
+test at tests\organization-rbac-quota-races.test.ts:2:10783
+✖ two independently connected admissions cannot overspend the daily allowance (0.078ms)
+  Error: Command failed: python scripts/apply-biomni-schema.py C:\Users\LC\AppData\Local\Temp\organization-races-qcolkx\fixture.db --apply
+      at genericNodeError (node:internal/errors:985:15)
+      at wrappedFn (node:internal/errors:539:14)
+      at checkExecSyncError (node:child_process:942:11)
+      at execFileSync (node:child_process:978:15)
+      at TestContext.<anonymous> (E:\ResDomain\_tmp\biomni-batch2-integration-20261030\tests\organization-rbac-quota-races.test.ts:45:3)
+      at TestHook.runInAsyncScope (node:async_hooks:227:14)
+      at TestHook.run (node:internal/test_runner/test:1382:25)
+      at TestHook.run (node:internal/test_runner/test:1726:18)
+      at TestHook.run (node:internal/util:581:20)
+      at Test.createHook (node:internal/test_runner/test:1103:33) {
+    status: 9009,
+    signal: null,
+    output: [ null, <Buffer >, <Buffer > ],
+    pid: 39808,
+    stdout: <Buffer >,
+    stderr: <Buffer >
+  }
+
+test at tests\organization-rbac-quota-races.test.ts:2:10932
+✖ two independently connected admissions cannot exceed a single concurrency slot (0.0735ms)
+  Error: Command failed: python scripts/apply-biomni-schema.py C:\Users\LC\AppData\Local\Temp\organization-races-qcolkx\fixture.db --apply
+      at genericNodeError (node:internal/errors:985:15)
+      at wrappedFn (node:internal/errors:539:14)
+      at checkExecSyncError (node:child_process:942:11)
+      at execFileSync (node:child_process:978:15)
+      at TestContext.<anonymous> (E:\ResDomain\_tmp\biomni-batch2-integration-20261030\tests\organization-rbac-quota-races.test.ts:45:3)
+      at TestHook.runInAsyncScope (node:async_hooks:227:14)
+      at TestHook.run (node:internal/test_runner/test:1382:25)
+      at TestHook.run (node:internal/test_runner/test:1726:18)
+      at TestHook.run (node:internal/util:581:20)
+      at Test.createHook (node:internal/test_runner/test:1103:33) {
+    status: 9009,
+    signal: null,
+    output: [ null, <Buffer >, <Buffer > ],
+    pid: 39808,
+    stdout: <Buffer >,
+    stderr: <Buffer >
+  }
+
+test at tests\organization-rbac-quota-races.test.ts:2:11090
+✖ reservation insert failure rolls back policy CAS, window counters and allocation (0.0514ms)
+  Error: Command failed: python scripts/apply-biomni-schema.py C:\Users\LC\AppData\Local\Temp\organization-races-qcolkx\fixture.db --apply
+      at genericNodeError (node:internal/errors:985:15)
+      at wrappedFn (node:internal/errors:539:14)
+      at checkExecSyncError (node:child_process:942:11)
+      at execFileSync (node:child_process:978:15)
+      at TestContext.<anonymous> (E:\ResDomain\_tmp\biomni-batch2-integration-20261030\tests\organization-rbac-quota-races.test.ts:45:3)
+      at TestHook.runInAsyncScope (node:async_hooks:227:14)
+      at TestHook.run (node:internal/test_runner/test:1382:25)
+      at TestHook.run (node:internal/test_runner/test:1726:18)
+      at TestHook.run (node:internal/util:581:20)
+      at Test.createHook (node:internal/test_runner/test:1103:33) {
+    status: 9009,
+    signal: null,
+    output: [ null, <Buffer >, <Buffer > ],
+    pid: 39808,
+    stdout: <Buffer >,
+    stderr: <Buffer >
+  }
+
+test at tests\organization-rbac-quota-races.test.ts:2:12510
+✖ member responses are private for anonymous, allowed, forbidden and unavailable reads (0.0561ms)
+  Error: Command failed: python scripts/apply-biomni-schema.py C:\Users\LC\AppData\Local\Temp\organization-races-qcolkx\fixture.db --apply
+      at genericNodeError (node:internal/errors:985:15)
+      at wrappedFn (node:internal/errors:539:14)
+      at checkExecSyncError (node:child_process:942:11)
+      at execFileSync (node:child_process:978:15)
+      at TestContext.<anonymous> (E:\ResDomain\_tmp\biomni-batch2-integration-20261030\tests\organization-rbac-quota-races.test.ts:45:3)
+      at TestHook.runInAsyncScope (node:async_hooks:227:14)
+      at TestHook.run (node:internal/test_runner/test:1382:25)
+      at TestHook.run (node:internal/test_runner/test:1726:18)
+      at TestHook.run (node:internal/util:581:20)
+      at Test.createHook (node:internal/test_runner/test:1103:33) {
+    status: 9009,
+    signal: null,
+    output: [ null, <Buffer >, <Buffer > ],
+    pid: 39808,
+    stdout: <Buffer >,
+    stderr: <Buffer >
+  }
+
+test at tests\organization-rbac-quota-races.test.ts:2:13863
+✖ missing audit migration refuses member data without a success event (0.0457ms)
+  Error: Command failed: python scripts/apply-biomni-schema.py C:\Users\LC\AppData\Local\Temp\organization-races-qcolkx\fixture.db --apply
+      at genericNodeError (node:internal/errors:985:15)
+      at wrappedFn (node:internal/errors:539:14)
+      at checkExecSyncError (node:child_process:942:11)
+      at execFileSync (node:child_process:978:15)
+      at TestContext.<anonymous> (E:\ResDomain\_tmp\biomni-batch2-integration-20261030\tests\organization-rbac-quota-races.test.ts:45:3)
+      at TestHook.runInAsyncScope (node:async_hooks:227:14)
+      at TestHook.run (node:internal/test_runner/test:1382:25)
+      at TestHook.run (node:internal/test_runner/test:1726:18)
+      at TestHook.run (node:internal/util:581:20)
+      at Test.createHook (node:internal/test_runner/test:1103:33) {
+    status: 9009,
+    signal: null,
+    output: [ null, <Buffer >, <Buffer > ],
+    pid: 39808,
+    stdout: <Buffer >,
+    stderr: <Buffer >
+  }
+
+test at tests\organization-rbac-quota-races.test.ts:2:14747
+✖ member pagination uses a stable tie-breaker when creation timestamps are identical (0.063ms)
+  Error: Command failed: python scripts/apply-biomni-schema.py C:\Users\LC\AppData\Local\Temp\organization-races-qcolkx\fixture.db --apply
+      at genericNodeError (node:internal/errors:985:15)
+      at wrappedFn (node:internal/errors:539:14)
+      at checkExecSyncError (node:child_process:942:11)
+      at execFileSync (node:child_process:978:15)
+      at TestContext.<anonymous> (E:\ResDomain\_tmp\biomni-batch2-integration-20261030\tests\organization-rbac-quota-races.test.ts:45:3)
+      at TestHook.runInAsyncScope (node:async_hooks:227:14)
+      at TestHook.run (node:internal/test_runner/test:1382:25)
+      at TestHook.run (node:internal/test_runner/test:1726:18)
+      at TestHook.run (node:internal/util:581:20)
+      at Test.createHook (node:internal/test_runner/test:1103:33) {
+    status: 9009,
+    signal: null,
+    output: [ null, <Buffer >, <Buffer > ],
+    pid: 39808,
+    stdout: <Buffer >,
+    stderr: <Buffer >
+  }

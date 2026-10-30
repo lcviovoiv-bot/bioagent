@@ -1,0 +1,180 @@
+{
+  "schema_version": 1,
+  "observed_at": "2026-10-30T09:33:13.299Z",
+  "production": {
+    "decision": "NO_GO",
+    "cutover": false,
+    "a1_enabled": false
+  },
+  "main_baseline": "252dfada7fa54a3ce8274fd1cc6b724602ca6ec0",
+  "integration": {
+    "pr": 383,
+    "head": "0ae087a7490d191ef7de3bfb8c30dfd3b1f25ed6",
+    "merged_locally": [
+      {
+        "pr": 379,
+        "head": "87a5d0e2cb14ad2090ac0db4e9d54bcf770046e1"
+      },
+      {
+        "pr": 381,
+        "head": "d1eb5598e2148a14f16e2f9cb640d4b0dd8fcc0b"
+      },
+      {
+        "pr": 382,
+        "head": "b9ac88d56938da40439d690c5acf37740e971caf"
+      },
+      {
+        "pr": 384,
+        "head": "90c2d7a1d72c91783e171cc854517fe72af713a6"
+      },
+      {
+        "pr": 385,
+        "head": "cc29b461b7d2a30e10e4133a4b9c958c24ccf937"
+      }
+    ],
+    "merged_to_main": false
+  },
+  "components": [
+    {
+      "task_ids": [
+        "T05",
+        "T07",
+        "T15"
+      ],
+      "change": "receipt revokedAt predicate and atomic same-lease revalidation",
+      "pr": 384,
+      "reported_tests": {
+        "prisma_sqlite": 10,
+        "receipt_store": 11
+      },
+      "independent_review": "passed",
+      "scope": "stored receipt helper; no production consumeReceipt call site found in src/scripts; dispatch revocation gap remains"
+    },
+    {
+      "task_ids": [
+        "T02",
+        "T04",
+        "T06"
+      ],
+      "change": "latest runtime revision refusal in approval transaction and SSE reconnect regression",
+      "pr": 385,
+      "reported_tests": {
+        "runtime": 6,
+        "sse": 24,
+        "retrieval": 9
+      },
+      "remaining": [
+        "full clarification-to-revision-to-approval E2E",
+        "complete four-source retrieval provenance persistence"
+      ]
+    },
+    {
+      "task_ids": [
+        "T19",
+        "T20"
+      ],
+      "change": "frozen Nextflow submission list integrity",
+      "pr": 379,
+      "remaining": [
+        "real Nextflow execution",
+        "ordinary HPC approved bundle consumer"
+      ]
+    },
+    {
+      "task_ids": [
+        "T27",
+        "T30",
+        "T31",
+        "T32",
+        "T33"
+      ],
+      "change": "member-read transaction/revocation and cache response hardening",
+      "pr": 381,
+      "remaining": [
+        "real HTTP/browser and non-SQLite verification",
+        "10 unavailable sections",
+        "Atlas/T2T licensing and implementation"
+      ]
+    },
+    {
+      "task_ids": [
+        "T16",
+        "T25"
+      ],
+      "change": "artifact ownership regression and download evidence",
+      "pr": 382,
+      "remaining": [
+        "initial timeout/503 root cause",
+        "genuine scientific replay"
+      ]
+    }
+  ],
+  "local_integration": {
+    "tested_application_commit": "9c310cd1092425a0f63596b5abb18ce3766aac96",
+    "same_application_tree_after_ci_only_commit": "d088e210f9358a210c1f0979e827836f8d5d161f",
+    "nextflow": {
+      "passed": 39,
+      "failed": 0,
+      "skipped": 0
+    },
+    "admin": {
+      "passed_parent_tests": 1,
+      "handler_calls": 137
+    },
+    "organization": {
+      "failed_setup_tests": 9,
+      "reason": "Windows python command returned status 9009; assertions not executed"
+    },
+    "not_executed_after_tianhe_instruction": [
+      "artifact group",
+      "full application tsc"
+    ],
+    "not_current_candidate_proof": "These tests predate PR384/385 integration; do not promote them to 0ae087a7 passes."
+  },
+  "ci": {
+    "required_new_tests": 6,
+    "coverage_structure": {
+      "covered": 38,
+      "pending": 0
+    },
+    "checker_tests": "7/7 before final two required-list additions; final strict structure pass",
+    "mirror": "updated main and PR383 head/merge refs without global config change",
+    "runner7": "cancelled run41025174990 and restarted only runner7; online/busy afterwards",
+    "runner8": "untouched",
+    "linux": "hosted jobs cannot start because billing/spending-limit gating; no payment or limit changes",
+    "exact_candidate_all_green": false
+  },
+  "wif": {
+    "new_source": "../next/WIF_LIVE_EVIDENCE_20261030.md",
+    "reported_progress": "workstation OIDC token→STS→KMS signing succeeded; issuer/JWKS now 200",
+    "remaining": "broker host Google egress timeout; in-broker signer/Secret Manager/runtime lifecycle still unverified",
+    "supersedes": "Earlier source/issuer absent observations are historical, not current blockers."
+  },
+  "task_acceptance": {
+    "full_task_status_counts": {
+      "accepted": 0,
+      "partial": 31,
+      "not_completed": 2,
+      "blocked": 8
+    },
+    "work_items_pending_item_specific_evidence": 1686,
+    "unchanged": "No automatic promotion from merged draft code or local component tests."
+  },
+  "hpc": {
+    "candidate": "0ae087a7490d191ef7de3bfb8c30dfd3b1f25ed6",
+    "remote_directory": "/vol8/home/hnyy_lc/batch2-ci-20261030-0ae087a7",
+    "status": "completed_with_failures",
+    "manifest": "hpc/manifest.json",
+    "resources": {
+      "partition": "ft_test",
+      "nodes": 1,
+      "cpus": 4,
+      "memory": "24G",
+      "walltime": "00:45:00"
+    },
+    "scope": "isolated synthetic integration; not production, provider usage, or Worker OS isolation acceptance",
+    "job_id": "7276775",
+    "remote_sha256_checks": "8/8 passed before submission",
+    "result_summary": "hpc/results/summary.json"
+  }
+}
