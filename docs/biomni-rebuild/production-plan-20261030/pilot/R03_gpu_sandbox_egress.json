@@ -1,0 +1,408 @@
+{
+  "report_path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU模型路由与沙箱外联_第28轮_20261020.md",
+  "report_sha256": "c9fbf78c05aa02a0b54f4b285fd5ef59ca5e7e5f6003f24e559183264c6e47b7",
+  "revision": "bff7cbd9",
+  "sections": [
+    {
+      "id": "R-b4244264db581217",
+      "start_line": 1,
+      "end_line": 7,
+      "text_sha256": "76f4b44f9e4df6ab25d787bca6fdd142a982775115663dc3552f99624e474501",
+      "decision": "out_of_scope",
+      "task_ids": [],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU模型路由与沙箱外联_第28轮_20261020.md#L1-L7",
+        "docs/biomni-rebuild/03_报告阅读与订正索引.md#L32"
+      ],
+      "correction_of": [],
+      "notes": "抓证头：仅记录生成时间与「纯静态分析（allsrc.js 逆向）、零额度」方法，未提出本项目需求，也不构成 GPU 计算或隔离证据；03 索引已定性第 28 轮为「机器/模型/egress 字段，非真实 GPU 计算成功证据」。"
+    },
+    {
+      "id": "R-6bc385f6589b8659",
+      "start_line": 8,
+      "end_line": 9,
+      "text_sha256": "b5a2a066168c82dc912ae436b54c14aeac81e9ab9fc9f1bec84801a71f8898d1",
+      "decision": "out_of_scope",
+      "task_ids": [],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU模型路由与沙箱外联_第28轮_20261020.md#L8-L9",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/07_GPU模型沙箱三通道/evidence.json#L1-L11"
+      ],
+      "correction_of": [],
+      "notes": "纯章节标题「C7—GPU 与机器层」，无独立语义；实质内容在 L10–L40，统一按 GPU 资源/配额/展示字段裁决。"
+    },
+    {
+      "id": "R-9448c50a734cf7f1",
+      "start_line": 10,
+      "end_line": 19,
+      "text_sha256": "9160be52d20dc8dd2d4619783ceed64be74e9af482b23b3d8809fb4aedab80a6",
+      "decision": "corrected",
+      "task_ids": [
+        "T35",
+        "T32",
+        "T37"
+      ],
+      "acceptance_ids": [
+        "A16",
+        "A15",
+        "A17"
+      ],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU模型路由与沙箱外联_第28轮_20261020.md#L10-L19",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/07_GPU模型沙箱三通道/evidence.json#L2-L6",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU契约与Grafana细节_第40轮_20261020.md#L11-L19",
+        "docs/biomni-rebuild/reverse-20261028/Biomni第64轮_phylodevmodel溯源与GPU通道featureflags_20261028.md#L31-L40",
+        "docs/biomni-rebuild/reverse-20261028/Biomni第79轮_GPU任务提交端到端验证与gpuaccess语义澄清_20261028.md#L54-L72"
+      ],
+      "correction_of": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU契约与Grafana细节_第40轮_20261020.md#L11-L19",
+        "docs/biomni-rebuild/reverse-20261028/Biomni第64轮_phylodevmodel溯源与GPU通道featureflags_20261028.md#L31-L40",
+        "docs/biomni-rebuild/reverse-20261028/Biomni第79轮_GPU任务提交端到端验证与gpuaccess语义澄清_20261028.md#L54-L72"
+      ],
+      "notes": "第三方前端双通道合同：`gpu_via_manage_machine` 与 `gpu_access && !gpu_via_manage_machine`。R28 写当前账号 flag=false，但第 40 轮实测为 true（走 machines 接口）；第 64 轮实测 `gpu_access=false`、`hpc_pipeline_access=true`；第 79 轮进一步证明 `gpu_access=false` 不阻断 HPC API 提交，真正 gating 在服务端调度。故不能把该静态通道当作本项目 GPU 能力或隔离证据；我方只取「GPU 能力须服务端授权 + 真实设备/配额（T32、G2-sandbox）与 GPU 权重（T37）分别验证」语义，不以复制 manage_machine/legacy 通道为实现。R28 与 R40 的 flag 值相反、R40 自称引自第 28 轮，来源仍存疑；无论 flag 取值，`gpu_access=false` 已足以否定「当前 GPU 可用」。"
+    },
+    {
+      "id": "R-ed4de973d5978a23",
+      "start_line": 20,
+      "end_line": 30,
+      "text_sha256": "253c7936e08580601f53dd127beac5910448f3c3dd799a6c4d6f930803b5b7c2",
+      "decision": "mapped",
+      "task_ids": [
+        "T04",
+        "T34"
+      ],
+      "acceptance_ids": [
+        "A08",
+        "A16"
+      ],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU模型路由与沙箱外联_第28轮_20261020.md#L20-L30",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/07_GPU模型沙箱三通道/evidence.json#L12-L19",
+        "docs/biomni-rebuild/plan-20261022/08_最新执行总计划.md#L262-L278",
+        "docs/biomni-rebuild/plan-20261022/08_最新执行总计划.md#L805-L821",
+        "tests/admin-metric-window.test.tsx",
+        "tests/agent-events-resume.test.ts"
+      ],
+      "correction_of": [],
+      "notes": "第三方 SSE 会话状态字段（活跃机器/GPU 沙箱/后台活动/运行秒数/任务开始/分离停止）。字段名与结构不复用；SSE 状态投递/断线恢复语义落 T04 与 A08，机器、GPU、后台活动与运行时长落 T34 的真实指标事件与窗口；未持久数据不得估算。T24 的机器/额度视图可复用同一真实来源，但不能用静态数组伪造。"
+    },
+    {
+      "id": "R-bcafa724b04daf14",
+      "start_line": 31,
+      "end_line": 34,
+      "text_sha256": "7604f82bad48c6d4beaa69b1ee0d7616190902f08e4f764f1eabd5aa52e4045a",
+      "decision": "mapped",
+      "task_ids": [
+        "T32"
+      ],
+      "acceptance_ids": [
+        "A15"
+      ],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU模型路由与沙箱外联_第28轮_20261020.md#L31-L34",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/07_GPU模型沙箱三通道/evidence.json#L7-L11",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU契约与Grafana细节_第40轮_20261020.md#L47-L63",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU机器规格与模型路由运行时全解_第46轮_20261020.md#L28-L33",
+        "src/lib/organizations/usage.ts#L100-L125",
+        "prisma/schema.prisma#L88-L93"
+      ],
+      "correction_of": [],
+      "notes": "第三方 Free 档 `machine_limits`：2 机/8 核/32GB。第 40 轮确认其来自 `/billing/balance`（非独立端点），并给出前端兜底 1/1/16；第 46 轮另测 `hpc-limits` CPU 3/GPU 1。该数值是第三方账户配额，不是我方套餐合同；T32 必须用自有配置/组织授权在调度前原子预留，禁止硬编码 2/8/32 或原平台 75 额度。当前 schema 只有 maxConcurrent/maxCpuCores/maxMemoryMb，缺 GPU 维度，属 T32 未完成项，G2-sandbox 的资源限制亦未取证。"
+    },
+    {
+      "id": "R-4d2b1e8cd7371988",
+      "start_line": 35,
+      "end_line": 40,
+      "text_sha256": "090f4ad7ce8b88e9048b223efac6e6960bb32ce1c4f0c56ca6b50c34f09ee5e3",
+      "decision": "mapped",
+      "task_ids": [
+        "T32",
+        "T24"
+      ],
+      "acceptance_ids": [
+        "A15",
+        "A13"
+      ],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU模型路由与沙箱外联_第28轮_20261020.md#L35-L40",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/07_GPU模型沙箱三通道/evidence.json#L20-L28",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU契约与Grafana细节_第40轮_20261020.md#L65-L76",
+        "src/lib/references/mount-preflight.ts#L120-L129",
+        "tests/mount-preflight.test.ts#L70-L85"
+      ],
+      "correction_of": [],
+      "notes": "第三方 GPU 展示字段（count/sandboxes/access/available/concurrency/timeout/age/process labels）。只取配额与能力展示语义：concurrency/timeout/age 归 T32 的资源上限与 T24 的机器视图，且 `gpuAvailable` 必须来自真实设备/配额验证（计算 GPU 归 T32/G2-sandbox）或 GPU 权重验证（T37 的权重上线门禁），不得用前端字段或 `gpu_access` 布尔值伪造可用；其余标签是第三方 UI，不入我方合同。G5-resources 的 available 仍不能凭字段宣称。"
+    },
+    {
+      "id": "R-2bfe3f4cab3bcb77",
+      "start_line": 41,
+      "end_line": 42,
+      "text_sha256": "912659418e0fc8ad022d76103ef3f0055abb274be5eb4df268081d5b53abb065",
+      "decision": "out_of_scope",
+      "task_ids": [],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU模型路由与沙箱外联_第28轮_20261020.md#L41-L42",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/11_配置层与环境构建/model_profiles_实测.json"
+      ],
+      "correction_of": [],
+      "notes": "纯章节标题「C8—模型路由体系」，无独立语义；实质内容在 L43–L79，统一按模型 profile/常量/端点/清单裁决。"
+    },
+    {
+      "id": "R-7418b2d8ffa4c0b6",
+      "start_line": 43,
+      "end_line": 50,
+      "text_sha256": "bf274b736ec9d92185780a97293ae7be9e4918190823daac88338ab55519c384",
+      "decision": "mapped",
+      "task_ids": [
+        "T07",
+        "T35"
+      ],
+      "acceptance_ids": [
+        "A02",
+        "A16"
+      ],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU模型路由与沙箱外联_第28轮_20261020.md#L43-L50",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/07_GPU模型沙箱三通道/evidence.json#L30-L50",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/11_配置层与环境构建/model_profiles_实测.json",
+        "docs/biomni-rebuild/reverse-20261028/Biomni第62轮_本地归档比对与沙箱egress契约_20261028.md#L34-L42",
+        "docs/biomni-rebuild/plan-20261022/08_最新执行总计划.md#L316-L331",
+        "docs/biomni-rebuild/plan-20261022/08_最新执行总计划.md#L823-L839"
+      ],
+      "correction_of": [],
+      "notes": "第三方三档 profile（standard/fast/premium）。第 62 轮解明 fast 不是独立模型，而是 standard 的 `:speed` 变体；第 64 轮进一步说明 profile 仅前端标签、真实路由由 `standard-profile-model` flag 决定。故只取「分档 + 多模态 + 额度差异」的产品语义，落 T07 的显式 provider/fallback 与 T35 的 effective 配置/发布治理；不照搬 label、desc 或额度比例。G5-config 的 region/fallback 尚未取证。"
+    },
+    {
+      "id": "R-0273832a35a191b7",
+      "start_line": 51,
+      "end_line": 59,
+      "text_sha256": "ab10b5a8d6ad792630491fa25fccee83b0b5c9af781bd886ffd9956bf302d2be",
+      "decision": "corrected",
+      "task_ids": [
+        "T07",
+        "T35"
+      ],
+      "acceptance_ids": [
+        "A02",
+        "A16"
+      ],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU模型路由与沙箱外联_第28轮_20261020.md#L51-L59",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/07_GPU模型沙箱三通道/evidence.json#L51-L54",
+        "docs/biomni-rebuild/reverse-20261028/Biomni第64轮_phylodevmodel溯源与GPU通道featureflags_20261028.md#L12-L29",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU机器规格与模型路由运行时全解_第46轮_20261020.md#L84-L107",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/11_配置层与环境构建/model_profiles_实测.json"
+      ],
+      "correction_of": [
+        "docs/biomni-rebuild/reverse-20261028/Biomni第64轮_phylodevmodel溯源与GPU通道featureflags_20261028.md#L12-L29",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU机器规格与模型路由运行时全解_第46轮_20261020.md#L84-L107"
+      ],
+      "notes": "R28 把 `fireworks/glm-5p3` 当默认模型、把 `phylo-dev-model` 当平台自研模型。第 64 轮订正：`phylo-dev-model` 是纯前端 fallback 常量，API 不返回、无后端实体；真实路由由 `standard-profile-model` flag=`fireworks/glm-5p3-flash-high` 决定。第 46 轮实测会话 `llm/registry_model_id/standard_profile_model_id` 均为 `fireworks/glm-5p3-flash-high`，并含 temperature=0.1、effort=high、compaction 12000 tokens。故不得实现 `phylo-dev-model` 或把前端常量当默认；T07 需快照实际 provider/model，T35 管 region/fallback。"
+    },
+    {
+      "id": "R-2dd37f54ae768adb",
+      "start_line": 60,
+      "end_line": 63,
+      "text_sha256": "c02151cd6f3e8f10ac78957dd69b27c804d91d87ed258676fe237eda5c1799a0",
+      "decision": "mapped",
+      "task_ids": [
+        "T07",
+        "T35"
+      ],
+      "acceptance_ids": [
+        "A02",
+        "A16"
+      ],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU模型路由与沙箱外联_第28轮_20261020.md#L60-L63",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU机器规格与模型路由运行时全解_第46轮_20261020.md#L69-L73",
+        "docs/biomni-rebuild/reverse-20261028/Biomni第64轮_phylodevmodel溯源与GPU通道featureflags_20261028.md#L25-L29",
+        "docs/biomni-rebuild/rea-20261020/03_证据数据/api-pull-json/v2_agent_model_profiles_existing_session_true.json",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/11_配置层与环境构建/model_profiles_实测.json"
+      ],
+      "correction_of": [],
+      "notes": "第三方 `GET /v2/agent/model-profiles?existing_session=true` 返回 profiles[] + disabled_models{}。第 46 轮确认正确端点是不带 sid 的 `/v2/agent/model-profiles`（带 sid 已 404），第 64 轮确认 `existing_session` 参数存在但无额外字段。该响应形状不是我方 API 合同；T07/T35 需自建模型目录与 effective flags，不能把第三方端点当实现或验收。"
+    },
+    {
+      "id": "R-2e7523e2c3befc08",
+      "start_line": 64,
+      "end_line": 79,
+      "text_sha256": "9c0f3cecc20182cde251cfa5a22ff5e91e4f0812108930ba2a16cc9a5434b452",
+      "decision": "corrected",
+      "task_ids": [
+        "T07",
+        "T35",
+        "T34"
+      ],
+      "acceptance_ids": [
+        "A02",
+        "A16"
+      ],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU模型路由与沙箱外联_第28轮_20261020.md#L64-L79",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/07_GPU模型沙箱三通道/evidence.json#L55-L95",
+        "docs/biomni-rebuild/reverse-20261028/Biomni第62轮_本地归档比对与沙箱egress契约_20261028.md#L62-L73",
+        "docs/biomni-rebuild/reverse-20261028/Biomni第63轮_模型家族交叉与egress开关实测_20261028.md#L12-L41",
+        "docs/biomni-rebuild/reverse-20261028/Biomni第64轮_phylodevmodel溯源与GPU通道featureflags_20261028.md#L25-L29"
+      ],
+      "correction_of": [
+        "docs/biomni-rebuild/reverse-20261028/Biomni第63轮_模型家族交叉与egress开关实测_20261028.md#L12-L41",
+        "docs/biomni-rebuild/reverse-20261028/Biomni第64轮_phylodevmodel溯源与GPU通道featureflags_20261028.md#L25-L29"
+      ],
+      "notes": "30+ 模型清单是第三方前端硬编码目录（第 62 轮精确为 32 个家族/第 63 轮去重 31 个）。第 63 轮交叉实测：24/31 被 region 禁用，仅 7 个可访问，`gpt-6-astra` 基座可用而其变体全禁用；第 64 轮订正默认路由为 `fireworks/glm-5p3-flash-high`。故 R28 的「premium 切 Claude Opus-5/GPT-6」与 default 描述不能照采；`model_switched/fallback/recovery` 事件语义归 T34，region 限制与 fallback 出口归 T35，provider 适配归 T07。"
+    },
+    {
+      "id": "R-eb0e20199f07a5a3",
+      "start_line": 80,
+      "end_line": 81,
+      "text_sha256": "fe9c4b8d5725374abab347978bf7b53b2802cdf61b478c252d0fe5ec7da3b734",
+      "decision": "out_of_scope",
+      "task_ids": [],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU模型路由与沙箱外联_第28轮_20261020.md#L80-L81",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/09_沙箱安全与逃逸面/egress_sandbox_evidence.json#L1-L16"
+      ],
+      "correction_of": [],
+      "notes": "纯章节标题「C9—沙箱外联（egress）过滤机制」，无独立语义；实质内容在 L82–L106，统一按 egress 配置/开关/语义裁决。"
+    },
+    {
+      "id": "R-da98870846986f72",
+      "start_line": 82,
+      "end_line": 92,
+      "text_sha256": "2cb1c55aba71e1b747836aeebb75a2d62e71b313754e9d73ec3c9ce105a9baab",
+      "decision": "mapped",
+      "task_ids": [
+        "T08",
+        "T09"
+      ],
+      "acceptance_ids": [
+        "A10"
+      ],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU模型路由与沙箱外联_第28轮_20261020.md#L82-L92",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/09_沙箱安全与逃逸面/egress_sandbox_evidence.json#L2-L16",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/09_沙箱安全与逃逸面/沙箱安全与逃逸面_第30轮静态_20261020.md#L9-L46",
+        "docs/biomni-rebuild/reverse-20261028/Biomni第62轮_本地归档比对与沙箱egress契约_20261028.md#L44-L59",
+        "docs/biomni-rebuild/reverse-20261028/Biomni第63轮_模型家族交叉与egress开关实测_20261028.md#L43-L58",
+        "docs/biomni-rebuild/rea-20261020/03_证据数据/api-pull-json/v2_organizations.json"
+      ],
+      "correction_of": [],
+      "notes": "第三方组织级 egress schema：allowed/restricted 域名、allow_all、restricted_session 四字段。第 62 轮实测当前个人 org `settings={}`，四字段只存在于前端/schema，未在当前部署启用；第 63 轮 PUT 返回 400（非 403），说明开关未启用时连权限校验都不到。故该段只能作「egress 需要组织级策略」的语义来源，落 T08 的服务端网络策略与 T09 的 R/Bash 继承；不落 T37（参考库只读挂载/GPU 权重 preflight）也不落 T10（signature 绑定），更不得把字段存在当成已实施。"
+    },
+    {
+      "id": "R-74452432b3b591e1",
+      "start_line": 93,
+      "end_line": 97,
+      "text_sha256": "be81ac5baf2bf415753f0e2453b338c993d795d6bd42e04916cf956397c7bc46",
+      "decision": "corrected",
+      "task_ids": [
+        "T08",
+        "T09",
+        "T35"
+      ],
+      "acceptance_ids": [
+        "A10",
+        "A16"
+      ],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU模型路由与沙箱外联_第28轮_20261020.md#L93-L97",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/09_沙箱安全与逃逸面/egress_sandbox_evidence.json#L2-L16",
+        "docs/biomni-rebuild/rea-20261020/03_证据数据/api-pull-json/v2_organizations.json",
+        "docs/biomni-rebuild/reverse-20261028/Biomni第62轮_本地归档比对与沙箱egress契约_20261028.md#L44-L59",
+        "docs/biomni-rebuild/reverse-20261028/Biomni第63轮_模型家族交叉与egress开关实测_20261028.md#L43-L58",
+        "docs/biomni-rebuild/reverse-20261028/Biomni第64轮_phylodevmodel溯源与GPU通道featureflags_20261028.md#L42-L60"
+      ],
+      "correction_of": [
+        "docs/biomni-rebuild/reverse-20261028/Biomni第62轮_本地归档比对与沙箱egress契约_20261028.md#L44-L59",
+        "docs/biomni-rebuild/reverse-20261028/Biomni第63轮_模型家族交叉与egress开关实测_20261028.md#L43-L58",
+        "docs/biomni-rebuild/reverse-20261028/Biomni第64轮_phylodevmodel溯源与GPU通道featureflags_20261028.md#L42-L60"
+      ],
+      "notes": "R28 称 `sandbox_egress_filter_enabled` 是用户级 flag，且组织 settings 里「完整存在」三件套。第 62 轮实测 org settings={}，订正「完整存在」；第 63 轮先判为部署级开关并报 400，第 64 轮再订正为 per-user `feature_flags`（当前 false），并揭示全局 `/v2/flags` 与 per-user 两套体系。最终结论：过滤未对该用户启用。落 T08/T09 的服务端强制与 T35 的 flag 治理；客户端/用户 flag 不能代替服务端授权，「未开启过滤」不等于可外联，也不等于隔离通过。"
+    },
+    {
+      "id": "R-c042b1d87ca5d4af",
+      "start_line": 98,
+      "end_line": 106,
+      "text_sha256": "c384445e9c448914a9e4e0ade57a3b7582f503138e0c545319710abc395b58c2",
+      "decision": "mapped",
+      "task_ids": [
+        "T08",
+        "T09"
+      ],
+      "acceptance_ids": [
+        "A10"
+      ],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU模型路由与沙箱外联_第28轮_20261020.md#L98-L106",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/09_沙箱安全与逃逸面/沙箱安全与逃逸面_第30轮静态_20261020.md#L41-L46",
+        "services/biomni-worker/rpc_server.py#L337-L386",
+        "src/lib/agent/runtime/isolated-session.ts#L30-L79",
+        "tests/test_sandbox_rpc.py#L49-L59",
+        "tests/test_a1_execution_limits.py#L257-L259"
+      ],
+      "correction_of": [],
+      "notes": "R28 由字段推断三种模式（全开/白名单/黑名单+受限会话）并称是逃逸面核心。该推断与第 30 轮静态契约一致，但第 62–64 轮实测显示当前部署未启用。只取「egress 必须由服务端按 run/组织策略强制」语义，落 T08/T09 + A10/G2-sandbox；我方实现是 deny-all / allowlisted-proxy / broker-only 的 fail-closed 策略（rpc_server.py preflight），而非复制 allow_all_egress。「可外联」或白名单配置存在都不是隔离通过；A10 仍需真实 OS/网络证据，mock/合同测试不算。"
+    },
+    {
+      "id": "R-794fcc6ed605d53b",
+      "start_line": 107,
+      "end_line": 112,
+      "text_sha256": "4bfe599d4f7be64042bf88dd759a808443467bc747547054d77ac337e57ebd4b",
+      "decision": "out_of_scope",
+      "task_ids": [],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU模型路由与沙箱外联_第28轮_20261020.md#L107-L112",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/07_GPU模型沙箱三通道/evidence.json",
+        "docs/biomni-rebuild/03_报告阅读与订正索引.md#L32"
+      ],
+      "correction_of": [],
+      "notes": "本章只是归档说明：报告路径、前端 allsrc.js 存放于 `D:/Bioserver/_rea_web/`、桌面归档目录。allsrc.js 不在仓库内，无法独立复核；仓库内 `07_GPU模型沙箱三通道/evidence.json` 是整理后的摘要，不是原始 bundle。属证据溯源，不是需求，也不构成验收。"
+    },
+    {
+      "id": "R-6a43c589218d4e40",
+      "start_line": 113,
+      "end_line": 117,
+      "text_sha256": "d00796c6e7021647fdec020deaec03ebf971af67d304a4eec363cf19d0759cd7",
+      "decision": "duplicate",
+      "task_ids": [
+        "T37",
+        "T32",
+        "T07",
+        "T35",
+        "T08",
+        "T09"
+      ],
+      "acceptance_ids": [
+        "A17",
+        "A15",
+        "A02",
+        "A16",
+        "A10"
+      ],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU模型路由与沙箱外联_第28轮_20261020.md#L113-L117",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU模型路由与沙箱外联_第28轮_20261020.md#L10-L40",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU模型路由与沙箱外联_第28轮_20261020.md#L43-L79",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU模型路由与沙箱外联_第28轮_20261020.md#L82-L106",
+        "docs/biomni-rebuild/03_报告阅读与订正索引.md#L32"
+      ],
+      "correction_of": [],
+      "notes": "总结复述 C7/C8/C9 三块，无新增语义；「C 类本轮完成」仅指静态逆向完成，不是实现/验收完成。任务/验收沿用 L10–L106 的实质分段，不重复计为新增映射；N01/N02（Target Atlas、MJFF T2T）与本报告无关。"
+    }
+  ],
+  "counts": {
+    "sections": 17,
+    "pending": 0,
+    "decided": 17,
+    "mapped": 7,
+    "corrected": 4,
+    "duplicate": 1,
+    "out_of_scope": 5,
+    "needs_confirmation": 0
+  }
+}

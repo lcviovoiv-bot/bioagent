@@ -1,0 +1,604 @@
+{
+  "schema_version": 1,
+  "kind": "section_semantic_mapping_pilot",
+  "revision": "bff7cbd92dd6b0d412fc23de3a2c0865a8b1e739",
+  "generated_at": "2026-10-30T02:05:00+00:00",
+  "generated_by": "R29 逐段语义映射审查（只读；未改产品代码；未 commit/push）",
+  "source_of_sections": "docs/biomni-rebuild/production-plan-20261030/section-mapping.json",
+  "report_path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_领域知识库任务评测与推理循环_第29轮_20261020.md",
+  "report_sha256": "4c95c0103daa98dd15b9536fbf5c91dfd6f471d86ecfc724c3502e95d801b867",
+  "scope_note": "R29 是对上游开源 Biomni（归档快照 Biomni-main）的纯静态源码逆向，不是本项目运行证据。本文件把 27 段的语义逐段裁决到 T00–T38 / N01–N02 任务与 A01–A17 验收口径；映射完成 ≠ 实现 ≠ 验收。",
+  "conventions": {
+    "decision_values": [
+      "mapped：段内要求可落到本项目既有任务+验收，且已在源码/归档核对。",
+      "corrected：段的断言经源码复核对不上（含计数、能力声明、因果推断），已给出订正后的口径。",
+      "duplicate：标题/分隔行或被他段完全覆盖，不新增语义，映射沿用被覆盖段。",
+      "needs_confirmation：静态不可证实也不可否证，需固定版本数据/联网或产品决策才能定。",
+      "out_of_scope：研究计划/归档元信息，不含可转成本项目的能力断言。"
+    ],
+    "correction_of": "指向被本裁决推翻或收紧的原断言所在 section id。同一 section 自我订正时填自身 id（self-correction），并在 notes 给源码行；跨报告订正时填报告路径或 section id。",
+    "evidence_format": "路径:起行-止行，路径相对仓库根；E:/ResDomain/audit_20261029 下为审查侧文件。",
+    "mapped_rule": "mapped 必须同时有 task_ids、acceptance_ids、evidence；duplicate/out_of_scope 可为空，duplicate 沿用被覆盖段的 id 以便校验器通过。",
+    "static_only": "本报告全部段落均为静态观察；任何'平台行为'表述都只对归档快照成立，不对本项目 main 或生产成立。"
+  },
+  "baseline_refs": {
+    "master_plan": "E:/ResDomain/audit_20261029/BIOAGENT_V4_MASTER_PLAN.md",
+    "task_registry": "E:/ResDomain/audit_20261029/plan_summary.md:13-51（T00–T38）",
+    "acceptance_registry": "E:/ResDomain/audit_20261029/plan_summary.md:89-105（A01–A17）",
+    "gates": "E:/ResDomain/audit_20261029/plan_summary.md:57-83（G0–G7 等 27 项）",
+    "new_scope_n01_n02": "E:/ResDomain/audit_20261029/RECONCILED_PLAN_20261030.md:46（N01 Target Atlas、N02 MJFF T2T）；E盘盘点_BioAgent改造_Codex进度_20261029.md:111-111",
+    "readme_rules": "docs/biomni-rebuild/production-plan-20261030/README.md:15-21（逐节裁决、旧结论不静默覆盖）",
+    "execution_plan": "docs/biomni-rebuild/production-plan-20261030/EXECUTION_PLAN_20261030.md:14-21（清单覆盖≠语义映射≠实现≠验收）",
+    "correction_index": "docs/biomni-rebuild/03_报告阅读与订正索引.md:33（第29轮定位：需核对真实公开入口）",
+    "source_snapshot": "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main（非本项目 main bff7cbd9）"
+  },
+  "counts": {
+    "sections": 27,
+    "pending": 0,
+    "decided": 27,
+    "decision_counts": {
+      "mapped": 13,
+      "corrected": 6,
+      "duplicate": 5,
+      "needs_confirmation": 1,
+      "out_of_scope": 2
+    },
+    "truly_mapped": 13,
+    "duplicate_with_inherited_ids": 5,
+    "sections_with_task_anchor": 18,
+    "sections_needing_confirmation": 1,
+    "new_acceptance_ids": 3,
+    "new_task_ids": 0
+  },
+  "new_ids": {
+    "ACC-NEW-EVAL-INTEGRITY": "评测/基准必须使用本地固定版本+hash 的数据集与评分实现，开发集与 held-out 分离、评分可离线复算；引用第三方基准（HLE/Lab-Bench/BiomniEval1）须登记来源、许可与版本，禁止运行期从第三方 HF 直读。缺口依据：A06 只覆盖工具分母，A02 只要求每步有观测来源，现有 A01–A17 无'评测数据集与评分实现固定化'一条。",
+    "ACC-NEW-CALIBRATION-ABSTENTION": "在信息不足时必须弃答而不是编造：以固定评测集真实统计 refrain/coverage/precision 并归档原始响应；弃答不得被计为'完成'，也不得用上游指标代替本项目实测。缺口依据：A02 只要求'真实失败后修正'，未量化弃答/校准；A06 是工具分母。",
+    "ACC-NEW-KNOWHOW-PROVENANCE": "领域知识/整理资产的注入必须记录 doc_id、版本、许可证、来源，并在事件与报告中可追溯；非商业过滤只能按 run 计算许可视图，不得原地删除共享注册表、不得静默丢文档，不得依赖不可复现的运行时状态修改。缺口依据：A02 的'来源'只指执行观测，A17 只覆盖 10 类参考库，均不含 SOP 文本层许可与版本治理。"
+  },
+  "verification_performed": [
+    "报告 SHA-256 复核：4c95c010…b867 与 section-mapping 登记一致；27 段行范围连续覆盖 1-230 行。",
+    "归档源码行数复核：a1.py 3001、loader.py 348、sgRNA_design_guide.md 419、single_cell_annotation.md 223、addgene_grna_sequences.csv 322（321 数据行）、CRISPick_download_links.txt 238 条 URL（均唯一）。",
+    "a1.py 方法行号复核：add_tool 225、add_mcp 350、add_data 676、add_software 777、_filter_know_how_for_commercial_mode 876、_generate_system_prompt 898、configure 1289、execute_self_critic 1579、_prepare_resources_for_retrieval 1646、go 1759、go_stream 1791、create_mcp_server 1995。",
+    "调用链复核：know_how 在 __init__ 加载并过滤（a1.py:213-219）；检索受 use_tool_retriever 控制（config.py:40）；go/go_stream 硬编码 thread_id=42（a1.py:1774/1811/2700）。",
+    "归档路径复核：05_源码与平台内容/08_领域知识库与任务评测/ 下四份资产存在，且与源码树 SHA-256 一致（single_cell 7419B、sgRNA 14698B、addgene CSV 54648B、CRISPick 38053B）。",
+    "证据引用自检：106 条 evidence 全部可解析到实际文件，89 条带行范围的引用均在文件行数内；27 段的 id/起止行/text_sha256 与 section-mapping 逐项相等。"
+  ],
+  "not_performed": [
+    "未联网读取 HuggingFace biomni/Eval1 数据集，未统计真实 task_name 数量。",
+    "未运行任何 Python/R/Bash 代码，未复现 evaluate() 的 AttributeError（仅静态确认 refrain_label 未赋值）。",
+    "未核验上游托管版商业过滤的真实删除数量（第 27 轮的 35/2 不在本次证据范围）。",
+    "未修改产品代码，未产生 commit/push，未宣称任何科研闭环通过。"
+  ],
+  "sections": [
+    {
+      "id": "R-f48d3fbccbebf919",
+      "start_line": 1,
+      "end_line": 8,
+      "text_sha256": "3bd075174d3b2554f4b6cfebcaad4007e469b6457c40093f08d2a4c72bf0ed78",
+      "decision": "mapped",
+      "task_ids": ["T01"],
+      "acceptance_ids": ["A06"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_领域知识库任务评测与推理循环_第29轮_20261020.md:1-8",
+        "E:/ResDomain/audit_20261029/plan_summary.md:14-14",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/agent/a1.py:1-3001"
+      ],
+      "correction_of": [],
+      "notes": "报告级范围声明：纯静态源码逆向（零额度）、覆盖 know_how/task/agent/eval/biorxiv_scripts 五个目录。五个目录与 a1.py（3001 行）均在归档快照中存在，但快照是 Biomni-main，不是本项目 main bff7cbd9。按 T01 口径（静态存在不计 runnable/validated，A06 无假 validated），本报告 27 段只能作为上游能力线索，不能作为本项目运行或验收证据。"
+    },
+    {
+      "id": "R-49ec7adc43e1c0ce",
+      "start_line": 9,
+      "end_line": 10,
+      "text_sha256": "e715a3142aa4f4fddfecddc2784564baa1c00de44d3c9c810d25ebe74e1e188b",
+      "decision": "duplicate",
+      "task_ids": ["T12"],
+      "acceptance_ids": ["A02"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_领域知识库任务评测与推理循环_第29轮_20261020.md:9-10"
+      ],
+      "correction_of": [],
+      "notes": "纯标题行（一级章节 know_how），无独立断言，不新增语义。映射沿用其子段 R-4d139080e353075b、R-32f6b48efc403662、R-0b2711b195d48ef0、R-6cfecfc3c8889c99 的裁决。"
+    },
+    {
+      "id": "R-4d139080e353075b",
+      "start_line": 11,
+      "end_line": 22,
+      "text_sha256": "18e668dba1d17d0308afa6b9914e3943543c02415043a53d4d5590bb0c79a024",
+      "decision": "mapped",
+      "task_ids": ["T12", "T06"],
+      "acceptance_ids": ["A02"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_领域知识库任务评测与推理循环_第29轮_20261020.md:11-22",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/know_how/loader.py:1-348",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/know_how/sgRNA_design_guide.md:1-419",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/know_how/single_cell_annotation.md:1-223",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/know_how/resource/addgene_grna_sequences.csv:1-322",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/know_how/resource/CRISPick_download_links.txt:1-238",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/08_领域知识库与任务评测/README.md"
+      ],
+      "correction_of": [],
+      "notes": "上游 know_how 目录清单，逐项复核与报告一致（348/419/223/322/238 行；CSV 321 数据行；238 条 URL 全部唯一）；08_领域知识库与任务评测/ 四份归档副本与源码树 SHA-256 一致。'300+ 验证 sgRNA'的'验证'只是文档自称，未做序列合法性或实验验证。本项目若移植，须按 T12 登记为带来源/许可/版本的领域知识资产，由 T06 负责注入与上下文预算，不能把'目录里有文件'当已核验数据。"
+    },
+    {
+      "id": "R-32f6b48efc403662",
+      "start_line": 23,
+      "end_line": 29,
+      "text_sha256": "44ae24b98d8607477b727a7f088cbb2fd883bdc0bc9b1f8388f82b6fddd9665a",
+      "decision": "mapped",
+      "task_ids": ["T12", "T06"],
+      "acceptance_ids": ["A02"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_领域知识库任务评测与推理循环_第29轮_20261020.md:23-29",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/know_how/loader.py:28-62",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/know_how/loader.py:64-128",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/know_how/loader.py:165-224",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/know_how/loader.py:258-279"
+      ],
+      "correction_of": [],
+      "notes": "机制描述与 loader.py 一致（扫描 *.md、跳过全大写文件名、## Metadata 结构化、_strip_metadata）。复核发现三处本项目必须规避的缺陷：(1) metadata 只识别 ASCII '**:'（loader.py:101/106），报告写的'**字段**：值'全角冒号不会命中；(2) 读文件未指定 encoding（loader.py:42），非 UTF-8 默认 locale 下会损坏元数据/正文；(3) add_custom_document 不写 content_without_metadata（loader.py:258-279），自定义文档走注入路径会缺键。接入须固定 schema、显式 UTF-8、缺字段降级。"
+    },
+    {
+      "id": "R-0b2711b195d48ef0",
+      "start_line": 30,
+      "end_line": 38,
+      "text_sha256": "a63c5f0352f6ddab61e41002331783c9c3ba1ef87da7008329df3b9e889ab198",
+      "decision": "mapped",
+      "task_ids": ["T11", "T35"],
+      "acceptance_ids": ["A06", "ACC-NEW-KNOWHOW-PROVENANCE"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_领域知识库任务评测与推理循环_第29轮_20261020.md:30-38",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/agent/a1.py:100-108",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/agent/a1.py:215-217",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/agent/a1.py:876-896",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/config.py:40-43",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/config.py:65-68",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/know_how/single_cell_annotation.md:5-23"
+      ],
+      "correction_of": [],
+      "notes": "代码核实成立：过滤在 __init__ 调用（a1.py:215-217）并原地 remove_document（882-895），仅匹配 '❌/Not Allowed/Non-Commercial'；现存两篇文档均为 CC BY 4.0 '✅ Allowed'（single_cell_annotation.md:17-19、sgRNA_design_guide.md:15-17），故实际删除 0 篇——该路径未被真实内容触发，'商业版阉割'在本快照内不可观测。报告引用的第 27 轮'35 项数据集/2 项软件库'是上游托管版观察，不是本项目数字，禁止写入本项目验收。本项目要求：许可视图按 run 计算、可审计，不得原地改共享注册表（T11/T35）。"
+    },
+    {
+      "id": "R-6d8c15a2081bae34",
+      "start_line": 39,
+      "end_line": 44,
+      "text_sha256": "7f72a2b2d9481ee028663bd77bd8dbea052cf8baaade37620d05f702d5c6c42c",
+      "decision": "corrected",
+      "task_ids": ["T12"],
+      "acceptance_ids": ["A02"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_领域知识库任务评测与推理循环_第29轮_20261020.md:39-44",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/know_how/single_cell_annotation.md:31-113",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/know_how/single_cell_annotation.md:131-186",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/know_how/sgRNA_design_guide.md:19-32",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/know_how/sgRNA_design_guide.md:336-372"
+      ],
+      "correction_of": ["R-6d8c15a2081bae34"],
+      "notes": "订正一处事实：'5 类常见陷阱'与源文不符——single_cell_annotation.md:131-149 只有 4 类（Doublet、Ambient RNA、小簇过度解读、Reference Mismatch）。其余属实：三方法（31-50）、四步流程（51-113）、Do/Don't（114-130）、工具选择表（149-158）、marker 表（160-178）、Validation Checklist（180-186）、sgRNA 三段式 Option1/2/3（40/146/336）。阈值 '>80% 纯度 / >70% 迁移率' 属上游 SOP 建议值，不得直接写成本项目 A03/A04 的科学验收阈值。"
+    },
+    {
+      "id": "R-6cfecfc3c8889c99",
+      "start_line": 45,
+      "end_line": 53,
+      "text_sha256": "76c00b108fabd7837791cdbe8fd267bcb6d1b86903a8536ed6df6bbf0852e6e6",
+      "decision": "corrected",
+      "task_ids": ["T12", "T11"],
+      "acceptance_ids": ["ACC-NEW-KNOWHOW-PROVENANCE"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_领域知识库任务评测与推理循环_第29轮_20261020.md:45-53",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/know_how/loader.py:28-62",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/biorxiv_scripts/extract_biorxiv_tasks.py:292-367",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/know_how/resource/addgene_grna_sequences.csv:1-2",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/know_how/sgRNA_design_guide.md:19-32"
+      ],
+      "correction_of": ["R-6cfecfc3c8889c99"],
+      "notes": "订正结论：resource/ 不是'数据飞轮落地实证'。(1) KnowHowLoader 只 glob 顶层 *.md（loader.py:30-31），resource/ 下 CSV/TXT 从不被加载器读取，是供指南脚本手工打开的静态资产；(2) 飞轮只产出 tasks/databases/software_summary.csv 与 frequency_summary.json（extract_biorxiv_tasks.py:292-367），与本目录无生成关系；(3) 两个文件是 Addgene/CRISPick 的整理结果，来源与引用写在指南头部（sgRNA_design_guide.md:19-32）。'知识库+数据库双驱动'属推断。应按'外部来源整理资产'登记来源/许可/版本，而不是当飞轮产物。"
+    },
+    {
+      "id": "R-7fc56268d18b1534",
+      "start_line": 54,
+      "end_line": 55,
+      "text_sha256": "8fb5461a0c13027bea432b15832f24e857ccef5271c25b20c6423900e8509ae7",
+      "decision": "duplicate",
+      "task_ids": ["T28"],
+      "acceptance_ids": ["ACC-NEW-EVAL-INTEGRITY"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_领域知识库任务评测与推理循环_第29轮_20261020.md:54-55"
+      ],
+      "correction_of": [],
+      "notes": "纯标题行（二级章节 task，评测基准抽象），无独立断言。映射沿用 R-cd8bce61edc03b02 / R-c15c29f695a9dd9c / R-131aa16f95dfbaf5 / R-19fdad2c6c64fbc9。"
+    },
+    {
+      "id": "R-cd8bce61edc03b02",
+      "start_line": 56,
+      "end_line": 60,
+      "text_sha256": "18ebe599aa85ef615635365e2fd340213f32586a294c542cb96900ee55718241",
+      "decision": "corrected",
+      "task_ids": ["T28"],
+      "acceptance_ids": ["ACC-NEW-EVAL-INTEGRITY", "A02"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_领域知识库任务评测与推理循环_第29轮_20261020.md:56-60",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/task/base_task.py:1-18",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/task/hle.py:14-14",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/task/lab_bench.py:14-14"
+      ],
+      "correction_of": ["R-cd8bce61edc03b02"],
+      "notes": "订正三点：(1) base_task.py 共 18 行、5 个方法（get_example/get_iterator/evaluate/output_class/get_prompt_from_input），报告写'6 个抽象方法'但只列出 5 个；(2) 它不是抽象基类——无 abc.ABC/abstractmethod，方法体均为 pass；(3) 只有 get_prompt_from_input 有实现。若本项目复用统一评测接口（T28），须显式抽象、类型约束与缺失实现即失败，不能把'存在方法名'当合同。"
+    },
+    {
+      "id": "R-c15c29f695a9dd9c",
+      "start_line": 61,
+      "end_line": 72,
+      "text_sha256": "9dca41c6d7c5302ff06b9c278d971415e4053a0c722b6c6b6fbecaafa281774e",
+      "decision": "corrected",
+      "task_ids": ["T28"],
+      "acceptance_ids": ["ACC-NEW-EVAL-INTEGRITY"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_领域知识库任务评测与推理循环_第29轮_20261020.md:61-72",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/task/hle.py:15-34",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/task/hle.py:37-99",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/task/hle.py:119-134"
+      ],
+      "correction_of": ["R-c15c29f695a9dd9c"],
+      "notes": "订正：'支持 2 种 answer_type'只是形参校验（hle.py:29-30），92-99 行无条件筛 answer_type=='multipleChoice'，exactMatch 不会生效。另外 37-86 行的 A-Z 选项解析函数定义后从未被调用（options 在 98/110 行被注释），prompt 只含题干（101 行），选项依赖题干自带文本。数据 parquet（./data/hle/…）不在归档快照内，无法离线运行。本项目若引入 HLE，必须固定数据集版本+hash、明确 answer_type 语义、保留离线复算能力。"
+    },
+    {
+      "id": "R-131aa16f95dfbaf5",
+      "start_line": 73,
+      "end_line": 84,
+      "text_sha256": "514b5dc6b8fa89bc797f947cf4346010698763e85bfed7ad6a713dbd25bed1c5",
+      "decision": "mapped",
+      "task_ids": ["T28"],
+      "acceptance_ids": ["ACC-NEW-EVAL-INTEGRITY"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_领域知识库任务评测与推理循环_第29轮_20261020.md:73-84",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/task/lab_bench.py:15-63",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/task/lab_bench.py:65-103"
+      ],
+      "correction_of": [],
+      "notes": "内容与源码一致：DbQA/SeqQA 校验（15-20）、每题追加 'Insufficient information to answer the question.' 干扰项（37-42）、[ANSWER] 标签（29-33）、四维指标（95-103）。复核两点：(1) get_example 有 ProtocolQA 分支（69），但构造函数只允许 DbQA/SeqQA，该分支不可达（死代码）；(2) 数据 parquet 不在归档内。评测实现若移植，须删死分支并固定数据版本+hash。"
+    },
+    {
+      "id": "R-19fdad2c6c64fbc9",
+      "start_line": 85,
+      "end_line": 97,
+      "text_sha256": "a2492ef95b6a14e18a6924b2000f90575e5c4f5418fe3c5107e60ddbe2299636",
+      "decision": "corrected",
+      "task_ids": ["T28"],
+      "acceptance_ids": ["ACC-NEW-CALIBRATION-ABSTENTION"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_领域知识库任务评测与推理循环_第29轮_20261020.md:85-97",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/task/hle.py:126-134",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/task/lab_bench.py:50-60",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/task/lab_bench.py:95-103",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/task/base_task.py:1-18"
+      ],
+      "correction_of": ["R-19fdad2c6c64fbc9"],
+      "notes": "订正：'两个 task 的 evaluate() 都计算 refrain_ratio'在文本上成立，但 HLE 路径运行时会崩——hle.py 从未给 self.refrain_label 赋值（全仓仅 lab_bench.py:50-60 赋值），hle.py:128-133 直接读该属性，base_task 也未定义，调用即 AttributeError。因此'诚实校准'目前只有 Lab-Bench 一侧可实测。'平台核心评测哲学'是对作者意图的推断，不能当已验证的产品行为。弃答/校准作为本项目新验收点登记，须在自建评测上真实统计原始响应，不得引用上游指标为已完成。"
+    },
+    {
+      "id": "R-1ac106fabc074d5e",
+      "start_line": 98,
+      "end_line": 99,
+      "text_sha256": "51e7b413c6709141aae1cfb45decabf078e569ae7a6ec70a98e788a2ebb3b433",
+      "decision": "duplicate",
+      "task_ids": ["T05"],
+      "acceptance_ids": ["A02"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_领域知识库任务评测与推理循环_第29轮_20261020.md:98-99",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/agent/a1.py:1-3001"
+      ],
+      "correction_of": [],
+      "notes": "纯标题行（agent/a1.py，3001 行）。行数与源码一致（3001），无独立断言；映射沿用 R-9d78f63a139b143b 及 3.2–3.5 各段。"
+    },
+    {
+      "id": "R-9d78f63a139b143b",
+      "start_line": 100,
+      "end_line": 110,
+      "text_sha256": "6bd080aedfef8d5ef5e1da3628f7e94600613aead01f850a795202ce75963cf0",
+      "decision": "mapped",
+      "task_ids": ["T05", "T02"],
+      "acceptance_ids": ["A02"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_领域知识库任务评测与推理循环_第29轮_20261020.md:100-110",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/agent/a1.py:876-876",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/agent/a1.py:898-898",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/agent/a1.py:1289-1289",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/agent/a1.py:1646-1646",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/agent/a1.py:1759-1759",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/agent/a1.py:1791-1791",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/agent/a1.py:1995-1995",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/agent/a1.py:1774-1774"
+      ],
+      "correction_of": [],
+      "notes": "8 个方法行号与 3001 行总数逐项核对一致（add_tool 225、add_mcp 350、add_data 676、add_software 777、_filter_know_how 876、_generate_system_prompt 898、configure 1289、_prepare_resources_for_retrieval 1646、go 1759、go_stream 1791、create_mcp_server 1995）。行号属于归档快照 Biomni-main，不得当作本项目 bff7cbd9 的实现位置。另发现：go/go_stream/新入口把 LangGraph thread_id 硬编码为 42（1774/1811/2700），多会话并发会共享线程——本项目 T02/T07 的会话 namespace 必须另行设计，不能照抄。"
+    },
+    {
+      "id": "R-1dd1456fbee32366",
+      "start_line": 111,
+      "end_line": 122,
+      "text_sha256": "4811e2dac1b73d4008799a35ac0cd47a83e67ce3cb34941cb7f46ae53fef34cf",
+      "decision": "mapped",
+      "task_ids": ["T11", "T35"],
+      "acceptance_ids": ["A06", "ACC-NEW-KNOWHOW-PROVENANCE"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_领域知识库任务评测与推理循环_第29轮_20261020.md:111-122",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/agent/a1.py:100-108",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/agent/a1.py:215-217",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/agent/a1.py:876-896"
+      ],
+      "correction_of": [],
+      "notes": "代码级核实成立：__init__ 依 commercial_mode 选择 env_desc/env_desc_cm（100-108），并在 215-217 调过滤；'不只是 env_desc 静态差异'的结论正确。但报告代码块是重写近似、不是原文：原文先收集 docs_to_remove 再删除（882-895），照报告的'迭代中删除'写法会运行时错误。过滤为原地修改共享 loader，本项目须改为按 run 计算许可视图，并把'哪些文档因何被排除'写入事件（T11/T35）。"
+    },
+    {
+      "id": "R-9fadf06c76f289b4",
+      "start_line": 123,
+      "end_line": 134,
+      "text_sha256": "7a0000429af2053dfde431acefd7e18f9745f67ae785796637d42c1e26cfe00b",
+      "decision": "mapped",
+      "task_ids": ["T05", "T09"],
+      "acceptance_ids": ["A02", "A05"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_领域知识库任务评测与推理循环_第29轮_20261020.md:123-134",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/agent/a1.py:1120-1145",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/agent/a1.py:1387-1387",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/agent/a1.py:1413-1469"
+      ],
+      "correction_of": [],
+      "notes": "三标签协议与容错逐条核实：prompt 约束（1120-1145）、GPT 强制 XML 提示（1387）、不完整标签自动补全（1415-1420）、代码块 fallback（1428-1433）、think→generate（1442）。报告漏掉关键失败路径：连续两次解析失败即终止会话并返回 'Execution terminated due to repeated parsing errors'（1444-1468）——这是'无解也结束'的静默失败。本项目必须把它映射为失败终态，不得显示完成（A08），并把每种标签/语言（Python/R/Bash 的 #!R、#!BASH）作为 A05 的真实用例。"
+    },
+    {
+      "id": "R-fa3754859c55c1f2",
+      "start_line": 135,
+      "end_line": 161,
+      "text_sha256": "34fa8853f5a44527fe289a755449a1d820f9cea0ac99caafae7b034effa5959a",
+      "decision": "mapped",
+      "task_ids": ["T05"],
+      "acceptance_ids": ["A02"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_领域知识库任务评测与推理循环_第29轮_20261020.md:135-161",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/agent/a1.py:1289-1300",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/agent/a1.py:1568-1638",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/agent/a1.py:1599-1599",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/agent/a1.py:1774-1774"
+      ],
+      "correction_of": [],
+      "notes": "机制核实：configure 的 self_critic/test_time_scale_round（1289-1300）、条件边 generate→self_critic（1613-1629）、execute_self_critic 的批判提示与 critic_count 递增（1579-1604）、recursion_limit=500（1774/1811/2700），状态图与报告基本一致。'OpenAI o1/o3 风格的开源实现'属作者解读；'与 SSE reasoning_effort 呼应'来自其他报告，本段未核验。本项目若启用 test-time scaling，须把轮数、每轮预算、终止条件绑定到 run（T05 管循环，T15/T26 管预算与账本），否则多轮批判只放大成本、没有验收阈值。"
+    },
+    {
+      "id": "R-83743948aadd50d2",
+      "start_line": 162,
+      "end_line": 167,
+      "text_sha256": "59b27952de21b2272fd73e5b2d7cbf70cc41e58c461f07a5a6fc9fa5f6a4d5f6",
+      "decision": "mapped",
+      "task_ids": ["T06", "T07"],
+      "acceptance_ids": ["A02"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_领域知识库任务评测与推理循环_第29轮_20261020.md:162-167",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/agent/a1.py:1646-1757",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/model/retriever.py:14-133",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/model/retriever.py:89-99",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/config.py:40-40"
+      ],
+      "correction_of": [],
+      "notes": "检索机制核实为 LLM 提示词选索引（retriever.py:14-133），非向量；know_how 走 summaries→按 id 取 content_without_metadata（a1.py:1728-1744），与报告一致。补充两个报告未写的前提：(1) 检索受 use_tool_retriever 控制，默认 True（config.py:40/65-68）；关闭时 go() 会把全部 know_how 灌入系统提示（a1.py:1351-1366），token 成本与检索路径完全不同；(2) retriever 未传 llm 时自建 ChatOpenAI gpt-4o（retriever.py:92-93），是隐藏的 provider/model 依赖，必须纳入 T07 模型路由与账本。检索选择必须是可观测事件，不能只当提示词文本。"
+    },
+    {
+      "id": "R-11d183aa0ed42261",
+      "start_line": 168,
+      "end_line": 169,
+      "text_sha256": "6cae3406ab5261bd4ed4e6c7df56ca567e2a26ecb2d811391a2eda6c07300b1b",
+      "decision": "duplicate",
+      "task_ids": ["T28"],
+      "acceptance_ids": ["ACC-NEW-EVAL-INTEGRITY"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_领域知识库任务评测与推理循环_第29轮_20261020.md:168-169"
+      ],
+      "correction_of": [],
+      "notes": "纯标题行（四级章节 eval / BiomniEval1），无独立断言。映射沿用 R-f670976c53dfa2a2 / R-4e87779f4cf47d64 / R-50a1fab0218d6104。"
+    },
+    {
+      "id": "R-f670976c53dfa2a2",
+      "start_line": 170,
+      "end_line": 173,
+      "text_sha256": "3b61e0dda7e34b2a6d69efbe4a4914aa795eccb6c451bb34e3053b5c2bb49299",
+      "decision": "mapped",
+      "task_ids": ["T28", "T11"],
+      "acceptance_ids": ["ACC-NEW-EVAL-INTEGRITY"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_领域知识库任务评测与推理循环_第29轮_20261020.md:170-173",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/eval/biomni_eval1.py:23-39"
+      ],
+      "correction_of": [],
+      "notes": "数据集路径属实（biomni_eval1.py:31 直接 pd.read_parquet('hf://datasets/biomni/Eval1/biomni_eval1_dataset.parquet')）。风险：构造即联网直读第三方 HF，无版本/哈希/缓存/许可登记，离线不可复现。本项目 T28 必须使用本地固定快照+hash+许可（按 T11 口径），禁止运行时依赖第三方 HF；'公开可下载'不等于'可作为本项目评测基线'。"
+    },
+    {
+      "id": "R-4e87779f4cf47d64",
+      "start_line": 174,
+      "end_line": 186,
+      "text_sha256": "a6b344e75dcad3eac5ea6da447259dd7a0a52b681e29dd854f2f6c4790c02eaf",
+      "decision": "needs_confirmation",
+      "task_ids": ["T28"],
+      "acceptance_ids": ["ACC-NEW-EVAL-INTEGRITY"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_领域知识库任务评测与推理循环_第29轮_20261020.md:174-186",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/eval/biomni_eval1.py:71-158",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/eval/biomni_eval1.py:187-189"
+      ],
+      "correction_of": [],
+      "notes": "待确认项：'9 类任务'静态既不能证实也不能否证。评分代码只有 8 个分支（biomni_eval1.py:71-158），其中 gwas_causal_gene* 与 lab_bench* 是前缀通配，真实 task_name 取值需读固定版本数据集（list_tasks，187-189）才知道；表内也只有 8 行，与'9 类'不一致。评分口径本身与代码一致（字母匹配、基因名大小写不敏感、变异精确、rare_disease 取 JSON OMIM_ID、patient_gene 取 causal_gene 交集）。须先在 T28 落地本地快照，再以 task_name 去重计数为准；本审查不联网取证。"
+    },
+    {
+      "id": "R-50a1fab0218d6104",
+      "start_line": 187,
+      "end_line": 193,
+      "text_sha256": "b373671f97d81836c614ba420ad5498364f2e38825cc4bb1969ed5fe7ffc3393",
+      "decision": "corrected",
+      "task_ids": ["T28", "T13"],
+      "acceptance_ids": ["ACC-NEW-EVAL-INTEGRITY"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_领域知识库任务评测与推理循环_第29轮_20261020.md:187-193",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/eval/biomni_eval1.py:14-31",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/biorxiv_scripts/extract_biorxiv_tasks.py:292-367",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/biorxiv_scripts/generate_function.py:44-66"
+      ],
+      "correction_of": ["R-50a1fab0218d6104"],
+      "notes": "订正两点：(1) '数据飞轮与 Eval1 形成闭环（飞轮产工具→工具做任务→Eval1 评分）'无代码路径——extract_biorxiv_tasks.py 只产出 CSV/JSON 汇总（292-367），generate_function.py 只把 task 列表喂给 FunctionGenerator 写文件（44-66），仓内没有任何模块引用 eval/ 或把生成函数接进 Eval1；(2) '整合了外部基准'在代码层只是评分分支按名字前缀匹配（90-92），并不 import task/hle.py 或 task/lab_bench.py。闭环属规划意图，不能当既有事实；本项目若要打通'飞轮→候选工具→评测'，是 T13+T28 的新建链路，须先有隔离验证与审批再谈闭环。"
+    },
+    {
+      "id": "R-97a066199baaab6d",
+      "start_line": 194,
+      "end_line": 195,
+      "text_sha256": "d412ce685334873ddbd0e867dcaba65c50a15b5f0365c2c20eb1f2e96e209c0f",
+      "decision": "duplicate",
+      "task_ids": ["T13"],
+      "acceptance_ids": ["A06"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_领域知识库任务评测与推理循环_第29轮_20261020.md:194-195"
+      ],
+      "correction_of": [],
+      "notes": "纯标题行（五级章节 biorxiv_scripts），无独立断言。映射沿用 R-991dc3cf1a02d7e8 / R-bb46bca669ccc3fc。"
+    },
+    {
+      "id": "R-991dc3cf1a02d7e8",
+      "start_line": 196,
+      "end_line": 205,
+      "text_sha256": "78b3fbb8b124897c71d90a899f9550764487cca3f634d5f57e2b0ebec98dfb66",
+      "decision": "mapped",
+      "task_ids": ["T13"],
+      "acceptance_ids": ["A06"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_领域知识库任务评测与推理循环_第29轮_20261020.md:196-205",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/biorxiv_scripts/extract_biorxiv_tasks.py:25-84",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/biorxiv_scripts/extract_biorxiv_tasks.py:85-160",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/biorxiv_scripts/extract_biorxiv_tasks.py:181-291",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/biorxiv_scripts/extract_biorxiv_tasks.py:292-367"
+      ],
+      "correction_of": [],
+      "notes": "流水线步骤与源码一致（load_papers_from_csv 85、download_pdf 122 含 1-3s 随机延迟 138、extract_text_from_pdf 159、truncate_text 181 默认 200000 字符 73-74、process_papers 211 默认 claude-3-haiku 55、generate_summary 292）。小差异：文件实际 404 行，报告写 400 行，不影响语义。该链路依赖外网下载、PyPDF2 与第三方 LLM 抽取，且无重试/限流/来源许可合同；本项目复用前须做成离线可复现的候选工具生成，并遵守 T13'候选先隔离验证与审批再注册'。"
+    },
+    {
+      "id": "R-bb46bca669ccc3fc",
+      "start_line": 206,
+      "end_line": 219,
+      "text_sha256": "1cb785009729a32839e91f9f58f048ec98973d3691984f1846fffa18ef1a0d85",
+      "decision": "mapped",
+      "task_ids": ["T13", "T10"],
+      "acceptance_ids": ["A06"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_领域知识库任务评测与推理循环_第29轮_20261020.md:206-219",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/biorxiv_scripts/extract_biorxiv_tasks.py:292-367",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/biorxiv_scripts/process_all_subjects.py:200-277",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/biorxiv_scripts/generate_function.py:44-66",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/tool/tool_registry.py:6-30",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/agent/a1.py:209-225"
+      ],
+      "correction_of": [],
+      "notes": "闭环图中的 ToolRegistry 真实存在（tool_registry.py、a1.py:209/225），但飞轮脚本与注册之间没有代码连线：generate_function.py 只写文件（44-66），注册靠人工 add_tool。图中 'frequency_summary → 高频任务' 缺选择步骤——脚本只统计并排序（process_all_subjects.py:200-277），无任何频次阈值或自动挑选逻辑。与第 34 轮结论一致（生成函数不是可直接上线的正式工具）。本项目须把'候选→隔离验证→审批→注册'显式建模（T13），并要求 schema/signature 与来源、失败、token 留痕（T10/A06）。"
+    },
+    {
+      "id": "R-70485cd7117066c1",
+      "start_line": 220,
+      "end_line": 225,
+      "text_sha256": "26b2cef6f5887c01a01ee4d27dd11c9a321953bbf46f199b4027e4659c797913",
+      "decision": "out_of_scope",
+      "task_ids": [],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_领域知识库任务评测与推理循环_第29轮_20261020.md:220-225",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/08_领域知识库与任务评测/",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/01_开源Biomni源码/Biomni-main/biomni/know_how/loader.py:1-348"
+      ],
+      "correction_of": [],
+      "notes": "归档与来源记录，不含能力断言，故不入任务映射。已核验：05_源码与平台内容/08_领域知识库与任务评测/ 下确有 sgRNA_design_guide.md、single_cell_annotation.md、resource/addgene_grna_sequences.csv、resource/CRISPick_download_links.txt（四份与源码树 SHA-256 一致），01_开源Biomni源码/Biomni-main/biomni/{know_how,task,agent,eval,biorxiv_scripts} 齐备；本报告各段 evidence 均取自这些路径。归档完成 ≠ 语义映射完成 ≠ 实现 ≠ 验收。"
+    },
+    {
+      "id": "R-c47d5ffd241dee4f",
+      "start_line": 226,
+      "end_line": 230,
+      "text_sha256": "6f598d7882e2c5a947e2f2ad3bed4acf7e9ffdbb4435d90c37d772d3f23bf6b8",
+      "decision": "out_of_scope",
+      "task_ids": [],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_领域知识库任务评测与推理循环_第29轮_20261020.md:226-230",
+        "E:/ResDomain/audit_20261029/plan_summary.md:13-51"
+      ],
+      "correction_of": [],
+      "notes": "'剩余方向'是该轮研究计划的元信息（第一/二/三梯队、24:05 定时任务），不是本项目任务，故 out_of_scope。'第一梯队全部完成'只表示该研究计划的目录覆盖完成，不能作为本项目能力或验收证据；第二/三梯队（tooluniverse、HPC 回调、MCP、沙箱逃逸、GPU 通道）在本项目侧已由 T13/T19–T22/T10 与 A07/A10/A17 承接，须走各自任务与门禁，不能靠该清单勾选。"
+    }
+  ],
+  "open_items": [
+    {
+      "id": "OI-1",
+      "from_sections": ["R-4e87779f4cf47d64"],
+      "question": "BiomniEval1 到底有几类任务（报告写 9 类，代码只有 8 个评分分支、2 个是前缀通配）？",
+      "why_open": "需读固定版本数据集的 task_name 去重计数；该数据集当前是构造时从 hf:// 直读，本地无快照，本审查不联网。",
+      "owner": "T28",
+      "next_step": "先在 T28 内落地数据集本地快照+hash，再用 list_tasks() 计数并把结果写回本段 decision。"
+    },
+    {
+      "id": "OI-2",
+      "from_sections": ["R-4d139080e353075b", "R-32f6b48efc403662", "R-6d8c15a2081bae34"],
+      "question": "本项目是否移植 know_how 领域知识层？移植哪几篇、以何种许可与语言（中文文档全角冒号/编码解析）？",
+      "why_open": "属产品范围决策（T12），且上游两篇文档是英文 CC BY 4.0，本项目自有 SOP 的来源与许可尚未确定。",
+      "owner": "T12 + T06",
+      "next_step": "由 T12 出接入清单（文件、来源、许可、版本），T06 出注入与 token 预算方案；中文文档先过 ASCII '**:' 解析回归。"
+    },
+    {
+      "id": "OI-3",
+      "from_sections": ["R-0b2711b195d48ef0", "R-1dd1456fbee32366"],
+      "question": "非商业/许可过滤在本项目是'删除资源'还是'按 run 计算许可视图'？是否沿用 upstream 的 commercial_use 字段名？",
+      "why_open": "上游实现是原地改共享 loader，且当前删除数为 0，无法作为本项目行为参考；需产品与合规共同定口径。",
+      "owner": "T11 + T35",
+      "next_step": "定字段 schema 与 run 级许可视图，补'被排除资源及原因'事件与负例（含许可不明→blocked）。"
+    },
+    {
+      "id": "OI-4",
+      "from_sections": ["R-c15c29f695a9dd9c", "R-131aa16f95dfbaf5", "R-f670976c53dfa2a2"],
+      "question": "HLE / Lab-Bench / BiomniEval1 是否引入？引入后的数据许可、本地化与评分复算如何保证？",
+      "why_open": "三份数据均不在归档快照内，BiomniEval1 运行期还依赖第三方 HF；许可与 held-out 划分未定。",
+      "owner": "T28",
+      "next_step": "登记来源/许可/版本/hash，做离线复算 harness，再决定是否作为本项目评测基线。"
+    },
+    {
+      "id": "OI-5",
+      "from_sections": ["R-fa3754859c55c1f2"],
+      "question": "是否把 self-critic / test-time scaling 纳入生产 A1 循环？轮数与预算上限多少？",
+      "why_open": "上游无预算与终止验收阈值，纯静态观察无法评估成本；本项目 T15/T26 尚未定每轮预算合同。",
+      "owner": "T05 + T15/T26",
+      "next_step": "先在合同测试里限定轮数/预算/终止条件，再在批准的测试环境做真实多轮闭环取证（A02）。"
+    },
+    {
+      "id": "OI-6",
+      "from_sections": ["R-9d78f63a139b143b"],
+      "question": "会话/线程隔离：上游 go/go_stream 硬编码 thread_id=42，本项目多会话并发如何避免共享 LangGraph 线程？",
+      "why_open": "属实现设计问题，需 T02 的 Run 合同给出 thread/checkpoint 归属，不能照抄上游。",
+      "owner": "T02 + T07",
+      "next_step": "在 Run 合同里绑定 run_id→thread/checkpoint，补并发跨会话负例（禁止串 run）。"
+    }
+  ],
+  "receipt": {
+    "decision_counts": {
+      "mapped": 13,
+      "corrected": 6,
+      "duplicate": 5,
+      "needs_confirmation": 1,
+      "out_of_scope": 2
+    },
+    "truly_mapped": 13,
+    "sections_total": 27,
+    "pending": 0,
+    "still_need_confirmation": 1,
+    "open_items": 6,
+    "statements": [
+      "27 段全部有裁决，0 段 pending；13 段为真正 mapped（有任务+验收+可核验路径）。",
+      "6 段为 corrected：均依据归档源码实核（陷阱计数、base_task 方法数/抽象性、hle answer_type 与 refrain_label、resource 与飞轮关系、飞轮-Eval1 闭环），不是引用后续报告。",
+      "5 段为 duplicate（纯标题行），映射沿用相邻内容段，不新增语义。",
+      "1 段 needs_confirmation：评测任务类别数（需固定版本数据集，本审查不联网）。",
+      "2 段 out_of_scope：归档记录、研究计划元信息。",
+      "本文件是语义映射，不是实现或验收；没有任何科研闭环、工具验证、隔离或 HPC 结论被宣称通过。",
+      "未使用 candidate_task_ids（本报告为空），未修改产品代码，未 commit/push。"
+    ]
+  }
+}
