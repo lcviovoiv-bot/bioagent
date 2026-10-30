@@ -207,7 +207,7 @@ export async function loadBioAgentAdminConsole(db: Db, query: ConsoleQuery): Pro
         total,
         availability: "partial",
         source: "NotificationTemplate, NotificationDelivery",
-        notice: "仅站内 in-app recorded 记录；不包含邮件/短信送达证据，运维 Feishu 通知不代表用户送达。",
+        notice: "仅站内 in-app recorded 记录；列表与匹配投递按搜索条件过滤，未读与模板为全量统计。不包含邮件/短信送达证据，运维 Feishu 通知不代表用户送达。",
         metrics: [
           { label: "匹配投递", value: total },
           { label: "未读", value: unread },
@@ -364,7 +364,7 @@ export async function loadBioAgentAdminConsole(db: Db, query: ConsoleQuery): Pro
   result.window = windowFor(query.section, query.days);
   if (!result.description) result.description = entry.note;
   const statusSupported = ["tool-calls", "queue", "enterprise-orgs", "credits", "billing-usage", "skills", "capabilities"].includes(query.section);
-  const searchSupported = ["users", "tool-calls", "queue", "enterprise-orgs", "organization-plans", "credits", "changelogs", "model-routing", "reports", "skills", "capabilities", "integrations"].includes(query.section);
+  const searchSupported = ["users", "tool-calls", "queue", "enterprise-orgs", "organization-plans", "credits", "changelogs", "model-routing", "reports", "skills", "capabilities", "integrations", "notifications"].includes(query.section);
   if (query.status && !statusSupported) result.notice = [result.notice, "本入口不支持状态筛选，已忽略该筛选条件。"].filter(Boolean).join(" ");
   if (query.q && !searchSupported) result.notice = [result.notice, "本入口不支持文本搜索，已忽略该搜索条件。"].filter(Boolean).join(" ");
   return result;
