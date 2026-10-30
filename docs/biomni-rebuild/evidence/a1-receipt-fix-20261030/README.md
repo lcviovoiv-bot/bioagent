@@ -1,0 +1,9 @@
+# Receipt claim race fix — verification 2026-10-30
+
+Base: main 252dfada7fa54a3ce8274fd1cc6b724602ca6ec0, tree d1347383da3be246acc19aced018864bdd2f07c4. Modified Git blobs: a1-model-registration.ts af011719a1accb924a46188a4d1a1208e8ca4d12; a1-registration-receipt-store.test.ts b2905ef0c81b4c0d324aa419c5ad4594d36d4b67; a1-registration-receipt-prisma-races.test.ts ffca1b8936e990a5039e16a3546b7b42c575a556.
+
+Command: Node v24.19.0 with tsx loader and `--test --test-concurrency=1 tests/a1-registration-receipt-prisma-races.test.ts`. Result 10/10 passed using two distinct Prisma 5.22.0 clients on newly created disk SQLite database, Prisma SQLite engine 3.45.0 and candidate SQL migration. Client was generated in a separate validation directory using the candidate schema's identical data models, with only native binary target/output changed. The prior candidate d2bebf3c showed 2 failures on the two revocation interleavings; they now pass. Remote revocation response is a local synthetic callback to control real database interleaving. Time-crossing tests use a mocked clock around real Prisma operations, not real database-lock pressure.
+
+Command: same Node/tsx loader with `--test --test-concurrency=1 tests/a1-registration-receipt-store.test.ts`. Result 11/11 passed using the existing file-backed SQLite contract fixture. Its small SQL adapter is a test double; the distinct Prisma-client test above is the authoritative database evidence.
+
+The conditional update is the local linearization point. This does not prove that a subsequent remote revocation between claim and dispatch stops execution, nor does it establish real broker/provider revocation, PostgreSQL concurrency, or production A1 acceptance. No production, credentials, or paid services were used. Same-lease validation may update Prisma updatedAt but does not extend reservedUntil or alter lease owner/consumedAt.

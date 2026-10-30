@@ -8,6 +8,11 @@ import type { AdminConsoleSection, ConsoleQuery } from "@/lib/ops/biomni/console
 export const dynamic = "force-dynamic";
 
 const SECTIONS = new Set(BIOAGENT_ADMIN_CATALOG.map((entry) => entry.id));
+const PRIVATE_NO_STORE = { "Cache-Control": "private, no-store" };
+
+function errorResponse(error: string, status: number) {
+  return NextResponse.json({ error }, { status, headers: PRIVATE_NO_STORE });
+}
 
 function boundedInteger(raw: string | null, fallback: number, min: number, max: number): number | null {
   if (raw === null || raw === "") return fallback;
@@ -29,19 +34,27 @@ function boundedText(raw: string | null, max: number): string | null {
 }
 
 export async function GET(req: Request) {
-  const gate = await requireSuperAdmin(req);
-  if (gate instanceof NextResponse) return gate;
+  let gate;
+  try {
+    gate = await requireSuperAdmin(req);
+  } catch {
+    return errorResponse("admin_console_unavailable", 503);
+  }
+  if (gate instanceof NextResponse) {
+    gate.headers.set("Cache-Control", "private, no-store");
+    return gate;
+  }
 
   const url = new URL(req.url);
   const section = url.searchParams.get("section");
-  if (!section || !SECTIONS.has(section)) return NextResponse.json({ error: "unsupported_console_section" }, { status: 400 });
+  if (!section || !SECTIONS.has(section)) return errorResponse("unsupported_console_section", 400);
   const take = boundedInteger(url.searchParams.get("take"), 25, 1, 100);
   const skip = boundedInteger(url.searchParams.get("skip"), 0, 0, 100_000);
   const days = boundedInteger(url.searchParams.get("days"), 7, 1, 31);
-  if (take === null || skip === null || days === null) return NextResponse.json({ error: "invalid_console_paging" }, { status: 400 });
+  if (take === null || skip === null || days === null) return errorResponse("invalid_console_paging", 400);
   const q = boundedText(url.searchParams.get("q"), 120);
   const status = boundedText(url.searchParams.get("status"), 40);
-  if (q === null || status === null) return NextResponse.json({ error: "invalid_console_query" }, { status: 400 });
+  if (q === null || status === null) return errorResponse("invalid_console_query", 400);
 
   const query: ConsoleQuery = {
     section: section as AdminConsoleSection,
@@ -61,8 +74,8 @@ export async function GET(req: Request) {
         note: `section=${query.section}; take=${take}; skip=${skip}`,
       },
     });
-    return NextResponse.json({ ...data, admin: gate.admin.username }, { headers: { "Cache-Control": "private, no-store" } });
+    return NextResponse.json({ ...data, admin: gate.admin.username }, { headers: PRIVATE_NO_STORE });
   } catch {
-    return NextResponse.json({ error: "admin_console_unavailable" }, { status: 503 });
+    return errorResponse("admin_console_unavailable", 503);
   }
 }

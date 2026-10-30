@@ -82,7 +82,7 @@ const ogImages = [OG_IMAGE];
 export function publicPageMetadata(input: {
   title: string;
   description: string;
-  path: "/about" | "/pricing" | "/faq" | "/capabilities";
+  path: "/about" | "/pricing" | "/faq" | "/capabilities" | "/privacy" | "/terms";
 }): Metadata {
   const url = `${SITE_ORIGIN}${input.path}`;
   const fullTitle = `${input.title} · 智生云算 ${PRODUCT_NAME_EN}`;

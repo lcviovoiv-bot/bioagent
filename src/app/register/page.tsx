@@ -134,6 +134,17 @@ export default function RegisterPage() {
             onChange={(e) => setOrgName(e.target.value)}
           />
           {error && <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
+          <p className="text-xs leading-5 text-muted-foreground">
+            注册即表示你已阅读并同意
+            <Link href="/terms" className="mx-1 text-sky-700 underline-offset-4 hover:underline dark:text-sky-300">
+              服务条款
+            </Link>
+            和
+            <Link href="/privacy" className="mx-1 text-sky-700 underline-offset-4 hover:underline dark:text-sky-300">
+              隐私政策
+            </Link>
+            。
+          </p>
           <button className="w-full rounded-lg bg-sky-600 py-2 text-white hover:bg-sky-500">创建账号</button>
         </form>
         <Link href="/login" className="mt-4 text-sm text-sky-700 dark:text-sky-400">

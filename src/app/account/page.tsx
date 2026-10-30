@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { PageNav } from "@/components/page-nav";
 import { authHeaders } from "@/lib/client-auth";
 
@@ -92,6 +93,17 @@ export default function AccountPage() {
         <p className="mt-5 text-xs text-muted-foreground">
           如需修改账号或单位信息，请联系平台管理员。
         </p>
+        <div className="mt-4 flex flex-wrap gap-4 text-sm">
+          <Link href="/privacy" className="text-primary underline-offset-4 hover:underline">
+            隐私政策
+          </Link>
+          <Link href="/terms" className="text-primary underline-offset-4 hover:underline">
+            服务条款
+          </Link>
+          <Link href="/account/delete" className="text-destructive underline-offset-4 hover:underline">
+            账户注销与数据删除
+          </Link>
+        </div>
       </div>
     </div>
   );
