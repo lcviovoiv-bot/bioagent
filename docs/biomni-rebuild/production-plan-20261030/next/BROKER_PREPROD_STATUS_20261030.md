@@ -27,47 +27,45 @@ TTL -> 476（缓存递减）
 - 域名：`broker-preprod.bioagent.cloud`
 - 有效期：2026-10-30 ～ 2027-01-28（北京时间）
 
-但当前 443 实际返回的是：
+当前 443 已安装 `broker-preprod` 证书：
 
 ```text
-subject=CN=bioagent.cloud
-issuer=Let's Encrypt
-NotBefore=Oct 16 03:55:54 2026 GMT
-NotAfter=Jan 14 03:55:53 2027 GMT
+subject=CN=broker-preprod.bioagent.cloud
+issuer=C=CN, O=TrustAsia Technologies, Inc., CN=TrustAsia DV TLS RSA CA 2024
+NotBefore=Oct 30 05:00:00 2026 GMT
+NotAfter=Jan 28 04:59:59 2027 GMT
 ```
 
-不是 `broker-preprod.bioagent.cloud` 的腾讯云证书。
-
-HTTPS 访问 `https://broker-preprod.bioagent.cloud/healthz`：
+`https://broker-preprod.bioagent.cloud/healthz`：
 
 ```text
-基础连接已经关闭: 未能为 SSL/TLS 安全通道建立信任关系。
+200 ok
 ```
+
+8443 仅本机回环；外网连接 8443 失败，符合“仅网关”。
 
 ## 结论
 
 - DNS 已生效
-- 证书已签发，但**未安装到 broker-preprod 的 443/8443 网关**
-- 443 目前落到现有 Web 应用证书
-- 没有 `broker-preprod` 专属 TLS
-- 后端 8443 网关/18791 broker 尚未部署
-- GCP PROJECT_ID/NUMBER/region/OIDC issuer、KMS/WIF、Secret Manager token 仍未提供
+- `broker-preprod` TLS 已安装，证书 CN 正确
+- healthz 200
+- 8443 仅回环，外网不可达
+- 上游 `127.0.0.1:18791` broker 进程尚未启动
+- GCP KMS/WIF、Secret Manager token、provider 配置仍未就绪
 
 ## 需要的基础设施动作
 
-1. 通过受控渠道交付证书私钥/证书链（不进聊天/仓库）
-2. 在 broker-preprod 网关安装 `byRBmbNY`
-3. 配置 443 → 8443 → 127.0.0.1:18791
-4. 限制 8443 只接受网关/负载均衡
-5. 提供 GCP 项目号/区域/OIDC issuer，绑定 WIF
-6. 注入控制器 token（Secret Manager 或只读内存文件）
+1. 启动 `ledgered_broker_http.py` 在 `127.0.0.1:18791`
+2. 注入 provider.json（KMS/受控身份）
+3. 注入控制器 token（Secret Manager 或只读内存文件）
+4. 验证五个接口
+5. 接真实 KMS 签名
 
-在证书安装、网关启动、真实 KMS/secret 注入前，broker-preprod **不可用**，不能算真实联调。
+在 broker 进程、provider 配置、KMS/secret 注入前，healthz 只能说明网关存活，不能算真实联调。
 
 ## KMS adapter
 
-- PR #370 已合并：`feat(a1): add a bga1k1 KMS receipt signing adapter`
-- main：`5826dbc1`
-- 测试：KMS 9/9、registration+revocation 14/14、`tsc --noEmit` exit 0
+- PR #370/#372 已合并；main `bcd0e415`
+- 合入后本地复核：`tsc --noEmit` exit 0；KMS+registration+revocation 30/30 pass
 - 仅协议/adapter；未接 worker 门禁，未调用 KMS，未产生云费用
-- 接真实 KMS 前仍需：key discovery、IAM/WIF、轮换自动化、门禁集成、独立安全审查
+- 接真实 KMS 前仍需：key discovery、IAM/WIF、轮换自动化、门禁集成、具名独立安全审查记录
