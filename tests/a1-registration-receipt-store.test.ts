@@ -57,20 +57,25 @@ function openStore(): Store {
     },
     updateMany: async (args) => {
       const { where, data } = args as {
-        where?: { receiptId?: unknown; OR?: Array<{ status?: string; reservedUntil?: { lte?: Date } }> };
+        where?: { receiptId?: unknown; runId?: string; revisionId?: string; policyHash?: string; receiptToken?: string; consumedAt?: Date | null; revokedAt?: null; status?: string; workerLeaseToken?: string; reservedUntil?: { equals?: Date; gt?: Date }; OR?: Array<{ status?: string; reservedUntil?: { lte?: Date } }> };
         data?: { status?: string; workerLeaseToken?: string; reservedUntil?: Date; consumedAt?: Date };
       };
-      if (!where || typeof where.receiptId !== "string" || !Array.isArray(where.OR) || !data?.reservedUntil) throw new Error("unsupported updateMany");
+      if (!where || typeof where.receiptId !== "string" || where.revokedAt !== null || !where.runId || !where.revisionId || !where.policyHash || !where.receiptToken) throw new Error("unsupported updateMany");
+      if (where.status === "reserved" && typeof where.workerLeaseToken === "string" && where.reservedUntil?.gt instanceof Date && where.reservedUntil.equals instanceof Date && data?.status === "reserved") {
+        const result = db.prepare(`UPDATE AgentModelRegistrationReceipt SET status='reserved' WHERE receiptId=? AND runId=? AND revisionId=? AND policyHash=? AND receiptToken=? AND status='reserved' AND workerLeaseToken=? AND reservedUntil = ? AND reservedUntil > ? AND revokedAt IS NULL`).run(where.receiptId, where.runId, where.revisionId, where.policyHash, where.receiptToken, where.workerLeaseToken, iso(where.reservedUntil.equals), iso(where.reservedUntil.gt)) as { changes: number | bigint };
+        return { count: Number(result.changes) };
+      }
+      if (!Array.isArray(where.OR) || !data?.reservedUntil) throw new Error("unsupported updateMany");
       const issued = where.OR.some((clause) => clause.status === "issued");
       const reclaimable = where.OR.some((clause) => clause.status === "reserved" && clause.reservedUntil?.lte instanceof Date);
       if (!issued || !reclaimable) throw new Error("unsupported updateMany predicates");
       const lapsed = where.OR.find((clause) => clause.status === "reserved" && clause.reservedUntil?.lte instanceof Date)!.reservedUntil!.lte!;
       const result = db.prepare(
         `UPDATE AgentModelRegistrationReceipt SET status=?, workerLeaseToken=?, reservedUntil=?, consumedAt=?, updatedAt=?
-         WHERE receiptId=? AND (status='issued' OR (status='reserved' AND reservedUntil IS NOT NULL AND reservedUntil <= ?))`,
+         WHERE receiptId=? AND runId=? AND revisionId=? AND policyHash=? AND receiptToken=? AND revokedAt IS NULL AND consumedAt IS ? AND (status='issued' OR (status='reserved' AND reservedUntil IS NOT NULL AND reservedUntil <= ?))`,
       ).run(
         data.status ?? "reserved", data.workerLeaseToken ?? null, iso(data.reservedUntil), iso(data.consumedAt ?? data.reservedUntil), iso(new Date()),
-        where.receiptId, iso(lapsed),
+        where.receiptId, where.runId, where.revisionId, where.policyHash, where.receiptToken, where.consumedAt ? iso(where.consumedAt) : null, iso(lapsed),
       ) as { changes: number | bigint };
       return { count: Number(result.changes) };
     },

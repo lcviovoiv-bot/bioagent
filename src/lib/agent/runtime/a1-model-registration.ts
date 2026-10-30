@@ -387,6 +387,7 @@ export async function consumeReceipt(
   }
   const now = input.now ?? new Date();
   const leaseMs = input.leaseMs === undefined ? RECEIPT_LEASE_MS : input.leaseMs;
+  if (!(now instanceof Date) || !Number.isFinite(now.getTime()) || !Number.isSafeInteger(leaseMs) || leaseMs < 1 || leaseMs > 86_400_000) return { ok: false, code: "a1_model_registration_receipt_invalid" };
   const row = await loadStoredReceipt(table, input.binding);
   if (!row) return { ok: false, code: "a1_model_registration_receipt_missing" };
   if (row.status === "revoked" || row.revokedAt !== null) return { ok: false, code: "a1_model_registration_receipt_revoked" };
@@ -406,32 +407,57 @@ export async function consumeReceipt(
   } catch (error) {
     return { ok: false, code: error instanceof Error ? error.message : "a1_model_registration_revocation_unavailable" };
   }
+  // A remote check may take time. Never claim a receipt that expired while it
+  // was in flight; injected `now` remains deterministic for callers/tests.
+  const claimNow = input.now ?? new Date();
+  if (Date.parse(payload.validUntil) <= claimNow.getTime()) return { ok: false, code: "a1_model_registration_receipt_expired" };
   if (row.status === "consumed") return { ok: false, code: "a1_model_registration_receipt_consumed" };
 
   // A worker retrying inside its own lease is idempotent; a different worker
   // must wait until the lease lapses.
   const heldByThisLease = row.status === "reserved" && row.workerLeaseToken === input.workerLeaseToken &&
-    row.reservedUntil !== null && row.reservedUntil.getTime() > now.getTime();
-  if (heldByThisLease) return { ok: true, payload, reclaimed: false };
+    row.reservedUntil !== null && row.reservedUntil.getTime() > claimNow.getTime();
+  if (heldByThisLease) {
+    // Revalidate the live row atomically: the snapshot read before the remote
+    // check may have been revoked or reassigned while that check was pending.
+    const sameLease = await table.updateMany({
+      where: { receiptId: row.receiptId, runId: row.runId, revisionId: row.revisionId, policyHash: row.policyHash, receiptToken: row.receiptToken,
+        status: "reserved", workerLeaseToken: input.workerLeaseToken,
+        reservedUntil: { equals: row.reservedUntil, gt: claimNow }, revokedAt: null },
+      data: { status: "reserved" },
+    });
+    if (sameLease.count !== 1) return { ok: false, code: "a1_model_registration_receipt_claimed" };
+    const checkedAt = input.now ?? new Date();
+    if (Date.parse(payload.validUntil) <= checkedAt.getTime()) return { ok: false, code: "a1_model_registration_receipt_expired" };
+    if (row.reservedUntil!.getTime() <= checkedAt.getTime()) return { ok: false, code: "a1_model_registration_receipt_claimed" };
+    return { ok: true, payload, reclaimed: false };
+  }
 
+  const leaseUntil = Math.min(claimNow.getTime() + leaseMs, Date.parse(payload.validUntil));
   const claim = await table.updateMany({
     where: {
       receiptId: row.receiptId,
+      runId: row.runId, revisionId: row.revisionId, policyHash: row.policyHash, receiptToken: row.receiptToken,
+      revokedAt: null,
+      consumedAt: row.consumedAt,
       OR: [
         { status: "issued" },
-        { status: "reserved", reservedUntil: { lte: now } },
+        { status: "reserved", reservedUntil: { lte: claimNow } },
       ],
     },
     data: {
       status: "reserved",
       workerLeaseToken: input.workerLeaseToken,
-      reservedUntil: new Date(now.getTime() + leaseMs),
-      consumedAt: row.consumedAt ?? now,
+      reservedUntil: new Date(leaseUntil),
+      consumedAt: row.consumedAt ?? claimNow,
     },
   });
   // Losing the conditional update means another worker claimed first, or the
   // row stopped being claimable in between: both must refuse, never retry-open.
   if (claim.count !== 1) return { ok: false, code: "a1_model_registration_receipt_claimed" };
+  const checkedAt = input.now ?? new Date();
+  if (Date.parse(payload.validUntil) <= checkedAt.getTime()) return { ok: false, code: "a1_model_registration_receipt_expired" };
+  if (leaseUntil <= checkedAt.getTime()) return { ok: false, code: "a1_model_registration_receipt_claimed" };
   return { ok: true, payload, reclaimed: row.status === "reserved" };
 }
 export type RegistrationKey = { secret: string; retiredAt?: Date };
