@@ -1,0 +1,5807 @@
+[
+  {
+    "section_id": "R-a4e1d1c4c85b22ab",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-4fd73763afcac8af",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-60ed4d63f5267574",
+    "task_ids": [
+      "T23",
+      "T33"
+    ],
+    "disposition": "implement",
+    "action": "实现项目/任务/技能/流水线/结果/设置导航与桌面移动端视觉和交互状态",
+    "acceptance": [
+      "导航均接真实数据；空态、加载、错误、执行和完成态可达；键盘操作和窄屏无阻断"
+    ],
+    "evidence_required": [
+      "浏览器场景、截图、关联run及commit"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-8aea270c95f94187",
+    "task_ids": [
+      "T23",
+      "T33"
+    ],
+    "disposition": "implement",
+    "action": "实现项目/任务/技能/流水线/结果/设置导航与桌面移动端视觉和交互状态",
+    "acceptance": [
+      "导航均接真实数据；空态、加载、错误、执行和完成态可达；键盘操作和窄屏无阻断"
+    ],
+    "evidence_required": [
+      "浏览器场景、截图、关联run及commit"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-08d103ebcb42ab54",
+    "task_ids": [
+      "N01",
+      "N02",
+      "T27"
+    ],
+    "disposition": "implement",
+    "action": "实现应用入口和嵌入视图状态协议，限制postMessage来源、窗口与frameSessionId",
+    "acceptance": [
+      "两个应用各有入口；伪造来源/旧会话/未授权operation拒绝；导航和恢复状态可回放；跨组织数据不泄露"
+    ],
+    "evidence_required": [
+      "协议schema、恶意消息反例、嵌入浏览器验收"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-3e1b8bc70e72ee28",
+    "task_ids": [
+      "N01"
+    ],
+    "disposition": "implement",
+    "action": "实现Target Atlas疾病/靶点目录、可配置多维权重、排序及九板块引用报告",
+    "acceptance": [
+      "数据来源版本及许可可追溯；权重变更可复算排序；缺失项不填造数；每项引用可定位，跨组织访问拒绝"
+    ],
+    "evidence_required": [
+      "固定数据集、评分实现与黄金结果、引用和权限E2E"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-84fa276afd2f8cc2",
+    "task_ids": [
+      "N02"
+    ],
+    "disposition": "implement",
+    "action": "实现独立T2T帕金森靶点证据/评分与通路、基因变异、药物类别和方向组合筛选",
+    "acceptance": [
+      "评分定义与来源授权明确；同输入权重重现排名；空结果/缺证据展示；不冒称MJFF官方合作"
+    ],
+    "evidence_required": [
+      "来源许可、评分版本、筛选黄金结果、授权E2E"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-7d5738443f320839",
+    "task_ids": [
+      "T06",
+      "T13",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "实现系统/用户技能版本、检索加载、fork/分享/发布/审核和权限边界",
+    "acceptance": [
+      "inactive技能不可误执行；加载版本固定；跨组织编辑发布拒绝；升级后旧run仍引用旧版本；系统和用户技能分别统计"
+    ],
+    "evidence_required": [
+      "技能manifest、权限与版本测试、加载事件"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-92f3aff35129073f",
+    "task_ids": [
+      "T26",
+      "T32"
+    ],
+    "disposition": "implement",
+    "action": "建立本产品配置化套餐、日额度/run预算与机器限额，计量采集和结算分开审计",
+    "acceptance": [
+      "并发预留不超额；重试不重复收费；终态补偿守恒；未配置额度用显式默认；不得复制第三方价格当本产品合同"
+    ],
+    "evidence_required": [
+      "账本对账、并发/失败测试、运营价格版本"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-1986ddc621ca37bc",
+    "task_ids": [
+      "T23",
+      "T33"
+    ],
+    "disposition": "implement",
+    "action": "实现项目/任务/技能/流水线/结果/设置导航与桌面移动端视觉和交互状态",
+    "acceptance": [
+      "导航均接真实数据；空态、加载、错误、执行和完成态可达；键盘操作和窄屏无阻断"
+    ],
+    "evidence_required": [
+      "浏览器场景、截图、关联run及commit"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-045027dadc646415",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-ab7b5f1eb9b560bf",
+    "task_ids": [
+      "T19",
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "实现compose编排与八类检查，冻结检查产物、提交bundle及容器/模块版本",
+    "acceptance": [
+      "逐类正例和负例覆盖preflight/lint/scripts/ext_args/wiring/serialization/gzip/data参数；检查和提交字节哈希一致；退出码非零不派发"
+    ],
+    "evidence_required": [
+      "构建检查报告、bundle哈希、故障注入"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-051bd4837bcdcc53",
+    "task_ids": [
+      "T20",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "建立DAG节点→模块/子工作流→容器digest映射和镜像替换表版本，支持跨流水线工具族复用",
+    "acceptance": [
+      "每节点可解析或明确阻塞；共享镜像去重；缺失模块不推断容器来源；许可/架构/digest校验通过才运行"
+    ],
+    "evidence_required": [
+      "全流程映射、锁定manifest、容器加载及版本验证"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-1291c7d53c1a3315",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-ee266413859231dd",
+    "task_ids": [
+      "N01",
+      "N02",
+      "T27"
+    ],
+    "disposition": "implement",
+    "action": "实现应用入口和嵌入视图状态协议，限制postMessage来源、窗口与frameSessionId",
+    "acceptance": [
+      "两个应用各有入口；伪造来源/旧会话/未授权operation拒绝；导航和恢复状态可回放；跨组织数据不泄露"
+    ],
+    "evidence_required": [
+      "协议schema、恶意消息反例、嵌入浏览器验收"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-97dd7f2b21135de7",
+    "task_ids": [
+      "T02",
+      "T30",
+      "T31"
+    ],
+    "disposition": "verification",
+    "action": "建立项目/会话/消息/资源API契约与角色矩阵，以本项目真实入口复验报告端点语义",
+    "acceptance": [
+      "逐操作覆盖有效资源成功、未登录、跨租户、无效ID、错误方法；404/405/422不能代替真实成功证据"
+    ],
+    "evidence_required": [
+      "路由清单、角色测试、脱敏HTTP回执"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-f9b222cd3c43ad4b",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "建立版本化能力/技能目录，保存卡片ID与skillID独立映射、学科阶段标签和真实可用状态",
+    "acceptance": [
+      "逐卡片记录registered/discoverable/runnable/validated/blocked；空skillID区分pipeline、平台能力与未实现；NEW/available不得冒充验收"
+    ],
+    "evidence_required": [
+      "逐能力清单、引用完整性检查、每能力执行或阻塞证据"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-4db3e887ebf64c17",
+    "task_ids": [
+      "T31",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "定义全局配置、组织权益与用户门控分层的有效值和原因，并绑定权限与审计版本",
+    "acceptance": [
+      "优先级可测试；default_fallback/evaluated/configured明确；用户不可提升全局权益；关闭后运行入口也拒绝，不仅隐藏UI"
+    ],
+    "evidence_required": [
+      "flag优先级矩阵、变更审计、UI/API一致性测试"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-77276d7e054678f3",
+    "task_ids": [
+      "T07",
+      "T15",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "冻结模型profile、实际provider/model、配置版本、区域/锁定状态及参数覆盖，接可信broker回执",
+    "acceptance": [
+      "配置/权限变化不篡改已批准快照；禁用/锁定/未知模型拒绝；fast真实路由以运行回执确认，不从名字或缺flag推断"
+    ],
+    "evidence_required": [
+      "审批快照、模型路由测试、broker绑定与撤权回执"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-2a746dfde3047e76",
+    "task_ids": [
+      "T12",
+      "T13",
+      "T27"
+    ],
+    "disposition": "implement",
+    "action": "为报告七类外部供应商建立可选连接器与服务端凭据保管、验证、撤销和费用归属",
+    "acceptance": [
+      "无key时明确不可运行；密钥不入浏览器/报告/日志；撤销后下一请求拒绝；超时/限流有界且不重复付费请求"
+    ],
+    "evidence_required": [
+      "连接器矩阵、凭据泄漏检查、撤销/限流测试"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-f9eb346421b00978",
+    "task_ids": [
+      "T31",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "定义全局配置、组织权益与用户门控分层的有效值和原因，并绑定权限与审计版本",
+    "acceptance": [
+      "优先级可测试；default_fallback/evaluated/configured明确；用户不可提升全局权益；关闭后运行入口也拒绝，不仅隐藏UI"
+    ],
+    "evidence_required": [
+      "flag优先级矩阵、变更审计、UI/API一致性测试"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-bb385f6c1d0664eb",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "建立版本化能力/技能目录，保存卡片ID与skillID独立映射、学科阶段标签和真实可用状态",
+    "acceptance": [
+      "逐卡片记录registered/discoverable/runnable/validated/blocked；空skillID区分pipeline、平台能力与未实现；NEW/available不得冒充验收"
+    ],
+    "evidence_required": [
+      "逐能力清单、引用完整性检查、每能力执行或阻塞证据"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-40060962c617c7f8",
+    "task_ids": [
+      "T19",
+      "T20",
+      "T21",
+      "T24"
+    ],
+    "disposition": "implement",
+    "action": "纳入10类nf-core流程，冻结版本、samplesheet/输入类型、参考库、DAG与预期产物",
+    "acceptance": [
+      "每流程具独立输入输出合同；缺对照/家系/参考库等负例拒绝；图节点与运行任务对齐，组合节点不假装单一工具"
+    ],
+    "evidence_required": [
+      "10流程合同、DAG对照、样本校验测试与运行ID"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-c89febad63723c1a",
+    "task_ids": [
+      "T02",
+      "T30",
+      "T31"
+    ],
+    "disposition": "verification",
+    "action": "建立项目/会话/消息/资源API契约与角色矩阵，以本项目真实入口复验报告端点语义",
+    "acceptance": [
+      "逐操作覆盖有效资源成功、未登录、跨租户、无效ID、错误方法；404/405/422不能代替真实成功证据"
+    ],
+    "evidence_required": [
+      "路由清单、角色测试、脱敏HTTP回执"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-6baf58092b290fae",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-53459d4c44764fb8",
+    "task_ids": [
+      "T21",
+      "T22",
+      "T24",
+      "T26"
+    ],
+    "disposition": "implement",
+    "action": "接通HPC搜索/预检/提交/轮询/日志/结果/取消/续跑，保留新旧run与输入谱系",
+    "acceptance": [
+      "提交只记queued；成功必须终态+退出码+产物；取消必须进程停止/无后续写入；续跑ID和缓存命中有证据；预算守恒"
+    ],
+    "evidence_required": [
+      "真实成功/失败/取消/续跑矩阵、日志、产物哈希与账本"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-de6f0327294dba42",
+    "task_ids": [
+      "T11",
+      "T36",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "将文档参考库路径与DAG推断线索转换为有版本/许可/物种/索引参数的注册清单并只读挂载",
+    "acceptance": [
+      "逐库记录文档线索或实盘验证级别；缺文件、错误版本、物种不符、写入尝试均拒绝；不用第三方路径作为本地存在证明"
+    ],
+    "evidence_required": [
+      "逐库manifest、校验值、目标机器挂载和preflight回执"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-6f297f2e1cbe8746",
+    "task_ids": [
+      "N01",
+      "N02",
+      "T27"
+    ],
+    "disposition": "implement",
+    "action": "实现应用入口和嵌入视图状态协议，限制postMessage来源、窗口与frameSessionId",
+    "acceptance": [
+      "两个应用各有入口；伪造来源/旧会话/未授权operation拒绝；导航和恢复状态可回放；跨组织数据不泄露"
+    ],
+    "evidence_required": [
+      "协议schema、恶意消息反例、嵌入浏览器验收"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-ba662c9e3f8e89c9",
+    "task_ids": [
+      "T23",
+      "T33"
+    ],
+    "disposition": "implement",
+    "action": "实现项目/任务/技能/流水线/结果/设置导航与桌面移动端视觉和交互状态",
+    "acceptance": [
+      "导航均接真实数据；空态、加载、错误、执行和完成态可达；键盘操作和窄屏无阻断"
+    ],
+    "evidence_required": [
+      "浏览器场景、截图、关联run及commit"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-e918d36e2797b858",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-0245c22ea5097a9d",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-0bac0c9da9873e2b",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "建立版本化能力/技能目录，保存卡片ID与skillID独立映射、学科阶段标签和真实可用状态",
+    "acceptance": [
+      "逐卡片记录registered/discoverable/runnable/validated/blocked；空skillID区分pipeline、平台能力与未实现；NEW/available不得冒充验收"
+    ],
+    "evidence_required": [
+      "逐能力清单、引用完整性检查、每能力执行或阻塞证据"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-a7c470607aa0a038",
+    "task_ids": [
+      "T21",
+      "T22",
+      "T24",
+      "T26"
+    ],
+    "disposition": "implement",
+    "action": "接通HPC搜索/预检/提交/轮询/日志/结果/取消/续跑，保留新旧run与输入谱系",
+    "acceptance": [
+      "提交只记queued；成功必须终态+退出码+产物；取消必须进程停止/无后续写入；续跑ID和缓存命中有证据；预算守恒"
+    ],
+    "evidence_required": [
+      "真实成功/失败/取消/续跑矩阵、日志、产物哈希与账本"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-b2f879e5eb4052d2",
+    "task_ids": [
+      "T11",
+      "T36",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "将文档参考库路径与DAG推断线索转换为有版本/许可/物种/索引参数的注册清单并只读挂载",
+    "acceptance": [
+      "逐库记录文档线索或实盘验证级别；缺文件、错误版本、物种不符、写入尝试均拒绝；不用第三方路径作为本地存在证明"
+    ],
+    "evidence_required": [
+      "逐库manifest、校验值、目标机器挂载和preflight回执"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-17d5642c2049bb48",
+    "task_ids": [
+      "T19",
+      "T20",
+      "T21",
+      "T24"
+    ],
+    "disposition": "implement",
+    "action": "纳入10类nf-core流程，冻结版本、samplesheet/输入类型、参考库、DAG与预期产物",
+    "acceptance": [
+      "每流程具独立输入输出合同；缺对照/家系/参考库等负例拒绝；图节点与运行任务对齐，组合节点不假装单一工具"
+    ],
+    "evidence_required": [
+      "10流程合同、DAG对照、样本校验测试与运行ID"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-6cab82ff74be51a8",
+    "task_ids": [
+      "T20",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "建立DAG节点→模块/子工作流→容器digest映射和镜像替换表版本，支持跨流水线工具族复用",
+    "acceptance": [
+      "每节点可解析或明确阻塞；共享镜像去重；缺失模块不推断容器来源；许可/架构/digest校验通过才运行"
+    ],
+    "evidence_required": [
+      "全流程映射、锁定manifest、容器加载及版本验证"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-adbc048795e68578",
+    "task_ids": [
+      "T20",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "建立DAG节点→模块/子工作流→容器digest映射和镜像替换表版本，支持跨流水线工具族复用",
+    "acceptance": [
+      "每节点可解析或明确阻塞；共享镜像去重；缺失模块不推断容器来源；许可/架构/digest校验通过才运行"
+    ],
+    "evidence_required": [
+      "全流程映射、锁定manifest、容器加载及版本验证"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-d7b5a86471f30da8",
+    "task_ids": [
+      "T02",
+      "T07",
+      "T10",
+      "T15",
+      "T19",
+      "T20",
+      "T21",
+      "T24",
+      "T28",
+      "T30",
+      "T31",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "建立项目/会话/消息/资源API契约与角色矩阵，以本项目真实入口复验报告端点语义；纳入10类nf-core流程，冻结版本、samplesheet/输入类型、参考库、DAG与预期产物；冻结模型profile、实际provider/model、配置版本、区域/锁定状态及参数覆盖，接可信broker回执；建立版本化能力/技能目录，保存卡片ID与skillID独立映射、学科阶段标签和真实可用状态",
+    "acceptance": [
+      "逐操作覆盖有效资源成功、未登录、跨租户、无效ID、错误方法；404/405/422不能代替真实成功证据",
+      "每流程具独立输入输出合同；缺对照/家系/参考库等负例拒绝；图节点与运行任务对齐，组合节点不假装单一工具",
+      "配置/权限变化不篡改已批准快照；禁用/锁定/未知模型拒绝；fast真实路由以运行回执确认，不从名字或缺flag推断",
+      "逐卡片记录registered/discoverable/runnable/validated/blocked；空skillID区分pipeline、平台能力与未实现；NEW/available不得冒充验收"
+    ],
+    "evidence_required": [
+      "路由清单、角色测试、脱敏HTTP回执",
+      "10流程合同、DAG对照、样本校验测试与运行ID",
+      "审批快照、模型路由测试、broker绑定与撤权回执",
+      "逐能力清单、引用完整性检查、每能力执行或阻塞证据"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-462d4ef50af25bbf",
+    "task_ids": [
+      "T20",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "建立DAG节点→模块/子工作流→容器digest映射和镜像替换表版本，支持跨流水线工具族复用",
+    "acceptance": [
+      "每节点可解析或明确阻塞；共享镜像去重；缺失模块不推断容器来源；许可/架构/digest校验通过才运行"
+    ],
+    "evidence_required": [
+      "全流程映射、锁定manifest、容器加载及版本验证"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-4026fb6934b2393d",
+    "task_ids": [
+      "T07",
+      "T15",
+      "T20",
+      "T23",
+      "T27",
+      "T32",
+      "T35",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "建立DAG节点→模块/子工作流→容器digest映射和镜像替换表版本，支持跨流水线工具族复用；实现消息点赞/点踩及可选评语反馈，明确schema、消息所有权和持久化读取；冻结模型profile、实际provider/model、配置版本、区域/锁定状态及参数覆盖，接可信broker回执",
+    "acceptance": [
+      "每节点可解析或明确阻塞；共享镜像去重；缺失模块不推断容器来源；许可/架构/digest校验通过才运行",
+      "真实消息提交后可读取；无效枚举、跨组织消息拒绝；未知字段不以未报错当支持；重复请求幂等",
+      "配置/权限变化不篡改已批准快照；禁用/锁定/未知模型拒绝；fast真实路由以运行回执确认，不从名字或缺flag推断"
+    ],
+    "evidence_required": [
+      "全流程映射、锁定manifest、容器加载及版本验证",
+      "反馈API正反例、存储读取和浏览器验收",
+      "审批快照、模型路由测试、broker绑定与撤权回执"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-d102967e16b2f406",
+    "task_ids": [
+      "T05",
+      "T06",
+      "T07",
+      "T15",
+      "T20",
+      "T26",
+      "T32",
+      "T35",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "建立DAG节点→模块/子工作流→容器digest映射和镜像替换表版本，支持跨流水线工具族复用；冻结模型profile、实际provider/model、配置版本、区域/锁定状态及参数覆盖，接可信broker回执；实现持久推理循环、上下文压缩预算、输出/迭代上限及计费归属",
+    "acceptance": [
+      "每节点可解析或明确阻塞；共享镜像去重；缺失模块不推断容器来源；许可/架构/digest校验通过才运行",
+      "配置/权限变化不篡改已批准快照；禁用/锁定/未知模型拒绝；fast真实路由以运行回执确认，不从名字或缺flag推断",
+      "压缩保留批准版本、来源和未完成步骤；越界输入/输出在provider前拒绝；计费与实际请求ID可对账"
+    ],
+    "evidence_required": [
+      "全流程映射、锁定manifest、容器加载及版本验证",
+      "审批快照、模型路由测试、broker绑定与撤权回执",
+      "长会话回放、上限负例、脱敏usage和prompt摘要"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-2cd31d0c7f113b28",
+    "task_ids": [
+      "T01",
+      "T07",
+      "T08",
+      "T15",
+      "T27",
+      "T31",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付；冻结模型profile、实际provider/model、配置版本、区域/锁定状态及参数覆盖，接可信broker回执；实现会话网络白名单/阻断策略及组织管理员变更权限，在执行层防止SSRF和外泄",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证",
+      "配置/权限变化不篡改已批准快照；禁用/锁定/未知模型拒绝；fast真实路由以运行回执确认，不从名字或缺flag推断",
+      "外联默认与覆盖规则明确；元数据/内网/重定向绕过均拒绝；撤权对新请求生效；空settings不推断默认全开"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链",
+      "审批快照、模型路由测试、broker绑定与撤权回执",
+      "隔离网络测试、策略快照、权限与撤权日志"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-7418e54d6c14d1d1",
+    "task_ids": [
+      "T07",
+      "T08",
+      "T15",
+      "T27",
+      "T31",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "冻结模型profile、实际provider/model、配置版本、区域/锁定状态及参数覆盖，接可信broker回执；实现会话网络白名单/阻断策略及组织管理员变更权限，在执行层防止SSRF和外泄；定义全局配置、组织权益与用户门控分层的有效值和原因，并绑定权限与审计版本",
+    "acceptance": [
+      "配置/权限变化不篡改已批准快照；禁用/锁定/未知模型拒绝；fast真实路由以运行回执确认，不从名字或缺flag推断",
+      "外联默认与覆盖规则明确；元数据/内网/重定向绕过均拒绝；撤权对新请求生效；空settings不推断默认全开",
+      "优先级可测试；default_fallback/evaluated/configured明确；用户不可提升全局权益；关闭后运行入口也拒绝，不仅隐藏UI"
+    ],
+    "evidence_required": [
+      "审批快照、模型路由测试、broker绑定与撤权回执",
+      "隔离网络测试、策略快照、权限与撤权日志",
+      "flag优先级矩阵、变更审计、UI/API一致性测试"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-ba46a1cdf8b85cb5",
+    "task_ids": [
+      "T07",
+      "T15",
+      "T21",
+      "T22",
+      "T31",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "冻结模型profile、实际provider/model、配置版本、区域/锁定状态及参数覆盖，接可信broker回执；分开验证GPU沙箱、程序化提交和服务端调度权限，做设备及最小计算验收；定义全局配置、组织权益与用户门控分层的有效值和原因，并绑定权限与审计版本",
+    "acceptance": [
+      "配置/权限变化不篡改已批准快照；禁用/锁定/未知模型拒绝；fast真实路由以运行回执确认，不从名字或缺flag推断",
+      "gpu_count或jobID不计成功；无权不得消耗计算；有权须设备型号/驱动/实际输出和费用回执；pending不能判通过",
+      "优先级可测试；default_fallback/evaluated/configured明确；用户不可提升全局权益；关闭后运行入口也拒绝，不仅隐藏UI"
+    ],
+    "evidence_required": [
+      "审批快照、模型路由测试、broker绑定与撤权回执",
+      "权限正反例、设备探针、最小计算输出和终态",
+      "flag优先级矩阵、变更审计、UI/API一致性测试"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-dbef5e1af8e6b570",
+    "task_ids": [
+      "N01",
+      "N02",
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "实现Target Atlas疾病/靶点目录、可配置多维权重、排序及九板块引用报告；实现独立T2T帕金森靶点证据/评分与通路、基因变异、药物类别和方向组合筛选；建立版本化能力/技能目录，保存卡片ID与skillID独立映射、学科阶段标签和真实可用状态",
+    "acceptance": [
+      "数据来源版本及许可可追溯；权重变更可复算排序；缺失项不填造数；每项引用可定位，跨组织访问拒绝",
+      "评分定义与来源授权明确；同输入权重重现排名；空结果/缺证据展示；不冒称MJFF官方合作",
+      "逐卡片记录registered/discoverable/runnable/validated/blocked；空skillID区分pipeline、平台能力与未实现；NEW/available不得冒充验收"
+    ],
+    "evidence_required": [
+      "固定数据集、评分实现与黄金结果、引用和权限E2E",
+      "来源许可、评分版本、筛选黄金结果、授权E2E",
+      "逐能力清单、引用完整性检查、每能力执行或阻塞证据"
+    ],
+    "correction_note": "早期总览中的404付费专属、参考库全量、仅rnaseq私有镜像均不作事实采纳；分别按真实权限、实盘与第60轮共享映射验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-9e4a2d116d3859a1",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "第80轮白皮书已确认；占位组装、静默None、NC_非NM_记录必须负例验收；jobID不是GPU执行证明。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-bcc0e32d8c3b94fc",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "第80轮白皮书已确认；占位组装、静默None、NC_非NM_记录必须负例验收；jobID不是GPU执行证明。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-8c4464405e1f9d51",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T21",
+      "T22",
+      "T24",
+      "T26",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "登记ToolUniverse及分子/数据库工具的schema、函数签名和运行adapter，做语义正确性验证；接通HPC搜索/预检/提交/轮询/日志/结果/取消/续跑，保留新旧run与输入谱系",
+    "acceptance": [
+      "逐工具参数类型/required/空properties/别名策略明确；Finish/RAG/CallAgent独立控制语义；缺实现/stub不能报成功",
+      "提交只记queued；成功必须终态+退出码+产物；取消必须进程停止/无后续写入；续跑ID和缓存命中有证据；预算守恒"
+    ],
+    "evidence_required": [
+      "工具矩阵、schema对照、科学黄金样本与错误负例",
+      "真实成功/失败/取消/续跑矩阵、日志、产物哈希与账本"
+    ],
+    "correction_note": "第80轮白皮书已确认；占位组装、静默None、NC_非NM_记录必须负例验收；jobID不是GPU执行证明。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-e0d3c1bf615a22b1",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "第80轮白皮书已确认；占位组装、静默None、NC_非NM_记录必须负例验收；jobID不是GPU执行证明。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-337715d47445f28c",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "登记ToolUniverse及分子/数据库工具的schema、函数签名和运行adapter，做语义正确性验证",
+    "acceptance": [
+      "逐工具参数类型/required/空properties/别名策略明确；Finish/RAG/CallAgent独立控制语义；缺实现/stub不能报成功"
+    ],
+    "evidence_required": [
+      "工具矩阵、schema对照、科学黄金样本与错误负例"
+    ],
+    "correction_note": "第80轮白皮书已确认；占位组装、静默None、NC_非NM_记录必须负例验收；jobID不是GPU执行证明。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-1ce86f1fc0d67bbe",
+    "task_ids": [
+      "T01",
+      "T08",
+      "T09"
+    ],
+    "disposition": "implement",
+    "action": "按锁定公开来源和实际功能需求构建可复现Python/R/CLI运行镜像及SBOM",
+    "acceptance": [
+      "命名空间包与发行包名称对应；每依赖版本/许可/镜像digest可溯源；装包不证明功能；空环境重建和核心import通过"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、镜像digest、重建/import日志"
+    ],
+    "correction_note": "第80轮白皮书已确认；占位组装、静默None、NC_非NM_记录必须负例验收；jobID不是GPU执行证明。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-313e4ea13c9cdd4a",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "第80轮白皮书已确认；占位组装、静默None、NC_非NM_记录必须负例验收；jobID不是GPU执行证明。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-97df81228ef506af",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "登记ToolUniverse及分子/数据库工具的schema、函数签名和运行adapter，做语义正确性验证",
+    "acceptance": [
+      "逐工具参数类型/required/空properties/别名策略明确；Finish/RAG/CallAgent独立控制语义；缺实现/stub不能报成功"
+    ],
+    "evidence_required": [
+      "工具矩阵、schema对照、科学黄金样本与错误负例"
+    ],
+    "correction_note": "第80轮白皮书已确认；占位组装、静默None、NC_非NM_记录必须负例验收；jobID不是GPU执行证明。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-4ce112704820ad6c",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "建立版本化ADMET模型/端点合同和结构化预测结果，隔离模型下载和依赖安装",
+    "acceptance": [
+      "端点数由实际模型清单重算；固定SMILES/权重/随机种子重现输出与误差范围；无效输入拒绝；合理趋势不代替数值验收"
+    ],
+    "evidence_required": [
+      "模型来源/许可/hash、黄金预测、依赖锁和失败测试"
+    ],
+    "correction_note": "第80轮白皮书已确认；占位组装、静默None、NC_非NM_记录必须负例验收；jobID不是GPU执行证明。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-4fe436f4186cd962",
+    "task_ids": [
+      "T21",
+      "T22",
+      "T24",
+      "T26"
+    ],
+    "disposition": "implement",
+    "action": "接通HPC搜索/预检/提交/轮询/日志/结果/取消/续跑，保留新旧run与输入谱系",
+    "acceptance": [
+      "提交只记queued；成功必须终态+退出码+产物；取消必须进程停止/无后续写入；续跑ID和缓存命中有证据；预算守恒"
+    ],
+    "evidence_required": [
+      "真实成功/失败/取消/续跑矩阵、日志、产物哈希与账本"
+    ],
+    "correction_note": "第80轮白皮书已确认；占位组装、静默None、NC_非NM_记录必须负例验收；jobID不是GPU执行证明。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-60ebca235746ed96",
+    "task_ids": [
+      "T16",
+      "T25",
+      "T27"
+    ],
+    "disposition": "implement",
+    "action": "实现项目历史、原子JSONL导出、产物树/预览/下载和带方法图表引用的复现报告",
+    "acceptance": [
+      "断电/失败不留半包；cursor错误明确；撤权即时拒绝下载；manifest绑定run/输入/脚本/环境与内容哈希；PDF可打开"
+    ],
+    "evidence_required": [
+      "归档恢复测试、下载权限、manifest、渲染与复现记录"
+    ],
+    "correction_note": "第80轮白皮书已确认；占位组装、静默None、NC_非NM_记录必须负例验收；jobID不是GPU执行证明。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-36ea45e0aaa23be9",
+    "task_ids": [
+      "T13",
+      "T27"
+    ],
+    "disposition": "implement",
+    "action": "按锁定版本实现MCP/SMCP工具与prompts暴露、连接预检、预算和取消/重连",
+    "acceptance": [
+      "import和协议握手真实通过；409重连有界、429不盲重试；schema oneOf/空对象通过契约；token/origin/authority边界拒绝绕过"
+    ],
+    "evidence_required": [
+      "依赖矩阵、协议正反例、撤销与成本测试"
+    ],
+    "correction_note": "第80轮白皮书已确认；占位组装、静默None、NC_非NM_记录必须负例验收；jobID不是GPU执行证明。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-af1d8928917d343b",
+    "task_ids": [
+      "T19",
+      "T20",
+      "T21",
+      "T24"
+    ],
+    "disposition": "implement",
+    "action": "纳入10类nf-core流程，冻结版本、samplesheet/输入类型、参考库、DAG与预期产物",
+    "acceptance": [
+      "每流程具独立输入输出合同；缺对照/家系/参考库等负例拒绝；图节点与运行任务对齐，组合节点不假装单一工具"
+    ],
+    "evidence_required": [
+      "10流程合同、DAG对照、样本校验测试与运行ID"
+    ],
+    "correction_note": "第80轮白皮书已确认；占位组装、静默None、NC_非NM_记录必须负例验收；jobID不是GPU执行证明。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-74902c9dca51275c",
+    "task_ids": [
+      "T02",
+      "T08",
+      "T27",
+      "T30",
+      "T31"
+    ],
+    "disposition": "implement",
+    "action": "建立项目/会话/消息/资源API契约与角色矩阵，以本项目真实入口复验报告端点语义；实现会话网络白名单/阻断策略及组织管理员变更权限，在执行层防止SSRF和外泄",
+    "acceptance": [
+      "逐操作覆盖有效资源成功、未登录、跨租户、无效ID、错误方法；404/405/422不能代替真实成功证据",
+      "外联默认与覆盖规则明确；元数据/内网/重定向绕过均拒绝；撤权对新请求生效；空settings不推断默认全开"
+    ],
+    "evidence_required": [
+      "路由清单、角色测试、脱敏HTTP回执",
+      "隔离网络测试、策略快照、权限与撤权日志"
+    ],
+    "correction_note": "第80轮白皮书已确认；占位组装、静默None、NC_非NM_记录必须负例验收；jobID不是GPU执行证明。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-8daf6c62fe99c2d3",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T21",
+      "T22",
+      "T28",
+      "T32"
+    ],
+    "disposition": "implement",
+    "action": "登记ToolUniverse及分子/数据库工具的schema、函数签名和运行adapter，做语义正确性验证；建立版本化ADMET模型/端点合同和结构化预测结果，隔离模型下载和依赖安装；分开验证GPU沙箱、程序化提交和服务端调度权限，做设备及最小计算验收",
+    "acceptance": [
+      "逐工具参数类型/required/空properties/别名策略明确；Finish/RAG/CallAgent独立控制语义；缺实现/stub不能报成功",
+      "端点数由实际模型清单重算；固定SMILES/权重/随机种子重现输出与误差范围；无效输入拒绝；合理趋势不代替数值验收",
+      "gpu_count或jobID不计成功；无权不得消耗计算；有权须设备型号/驱动/实际输出和费用回执；pending不能判通过"
+    ],
+    "evidence_required": [
+      "工具矩阵、schema对照、科学黄金样本与错误负例",
+      "模型来源/许可/hash、黄金预测、依赖锁和失败测试",
+      "权限正反例、设备探针、最小计算输出和终态"
+    ],
+    "correction_note": "第80轮白皮书已确认；占位组装、静默None、NC_非NM_记录必须负例验收；jobID不是GPU执行证明。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-5bfbcc541bfae0cd",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T21",
+      "T22",
+      "T28",
+      "T32"
+    ],
+    "disposition": "implement",
+    "action": "分开验证GPU沙箱、程序化提交和服务端调度权限，做设备及最小计算验收；登记ToolUniverse及分子/数据库工具的schema、函数签名和运行adapter，做语义正确性验证",
+    "acceptance": [
+      "gpu_count或jobID不计成功；无权不得消耗计算；有权须设备型号/驱动/实际输出和费用回执；pending不能判通过",
+      "逐工具参数类型/required/空properties/别名策略明确；Finish/RAG/CallAgent独立控制语义；缺实现/stub不能报成功"
+    ],
+    "evidence_required": [
+      "权限正反例、设备探针、最小计算输出和终态",
+      "工具矩阵、schema对照、科学黄金样本与错误负例"
+    ],
+    "correction_note": "第80轮白皮书已确认；占位组装、静默None、NC_非NM_记录必须负例验收；jobID不是GPU执行证明。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-39065bffebf29a4c",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T17",
+      "T18",
+      "T25",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "登记ToolUniverse及分子/数据库工具的schema、函数签名和运行adapter，做语义正确性验证；冻结Airway输入/设计/过滤/版本/种子和统计容差，复验真实科研生成及全套产物",
+    "acceptance": [
+      "逐工具参数类型/required/空properties/别名策略明确；Finish/RAG/CallAgent独立控制语义；缺实现/stub不能报成功",
+      "CSV/TSV对应关系可校验；823与790不同实验分开；结果逐列对照锁定基线；报告结论可由代码/输入重算"
+    ],
+    "evidence_required": [
+      "工具矩阵、schema对照、科学黄金样本与错误负例",
+      "输入hash、R脚本与sessionInfo、数值diff、图表及run谱系"
+    ],
+    "correction_note": "第80轮白皮书已确认；占位组装、静默None、NC_非NM_记录必须负例验收；jobID不是GPU执行证明。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-8b746eff219d4b1d",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "第80轮白皮书已确认；占位组装、静默None、NC_非NM_记录必须负例验收；jobID不是GPU执行证明。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-9ae0283648be9626",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "第80轮白皮书已确认；占位组装、静默None、NC_非NM_记录必须负例验收；jobID不是GPU执行证明。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-dbc010e47fdb7ce6",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "第90轮虽被手册称汇总文档但来源未确认；版本0.2.0缺陷不能外推1.5.7；商业动机为作者推断。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-71153b443f45c579",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "第90轮虽被手册称汇总文档但来源未确认；版本0.2.0缺陷不能外推1.5.7；商业动机为作者推断。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-fb40daa0d61aa17c",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "第90轮虽被手册称汇总文档但来源未确认；版本0.2.0缺陷不能外推1.5.7；商业动机为作者推断。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-2c69678b2534825e",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "第90轮虽被手册称汇总文档但来源未确认；版本0.2.0缺陷不能外推1.5.7；商业动机为作者推断。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-9ee08d28fc8bb407",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "第90轮虽被手册称汇总文档但来源未确认；版本0.2.0缺陷不能外推1.5.7；商业动机为作者推断。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-ce904759a8484902",
+    "task_ids": [
+      "T02",
+      "T10",
+      "T12",
+      "T28",
+      "T30",
+      "T31"
+    ],
+    "disposition": "implement",
+    "action": "建立项目/会话/消息/资源API契约与角色矩阵，以本项目真实入口复验报告端点语义；登记ToolUniverse及分子/数据库工具的schema、函数签名和运行adapter，做语义正确性验证",
+    "acceptance": [
+      "逐操作覆盖有效资源成功、未登录、跨租户、无效ID、错误方法；404/405/422不能代替真实成功证据",
+      "逐工具参数类型/required/空properties/别名策略明确；Finish/RAG/CallAgent独立控制语义；缺实现/stub不能报成功"
+    ],
+    "evidence_required": [
+      "路由清单、角色测试、脱敏HTTP回执",
+      "工具矩阵、schema对照、科学黄金样本与错误负例"
+    ],
+    "correction_note": "第90轮虽被手册称汇总文档但来源未确认；版本0.2.0缺陷不能外推1.5.7；商业动机为作者推断。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-e3cfc167ed3b8c8c",
+    "task_ids": [
+      "T02",
+      "T30",
+      "T31"
+    ],
+    "disposition": "verification",
+    "action": "建立项目/会话/消息/资源API契约与角色矩阵，以本项目真实入口复验报告端点语义",
+    "acceptance": [
+      "逐操作覆盖有效资源成功、未登录、跨租户、无效ID、错误方法；404/405/422不能代替真实成功证据"
+    ],
+    "evidence_required": [
+      "路由清单、角色测试、脱敏HTTP回执"
+    ],
+    "correction_note": "第90轮虽被手册称汇总文档但来源未确认；版本0.2.0缺陷不能外推1.5.7；商业动机为作者推断。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-9f3d0e0054a948a8",
+    "task_ids": [
+      "T01",
+      "T08",
+      "T09"
+    ],
+    "disposition": "implement",
+    "action": "按锁定公开来源和实际功能需求构建可复现Python/R/CLI运行镜像及SBOM",
+    "acceptance": [
+      "命名空间包与发行包名称对应；每依赖版本/许可/镜像digest可溯源；装包不证明功能；空环境重建和核心import通过"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、镜像digest、重建/import日志"
+    ],
+    "correction_note": "第90轮虽被手册称汇总文档但来源未确认；版本0.2.0缺陷不能外推1.5.7；商业动机为作者推断。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-90217880a98797c3",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "登记ToolUniverse及分子/数据库工具的schema、函数签名和运行adapter，做语义正确性验证",
+    "acceptance": [
+      "逐工具参数类型/required/空properties/别名策略明确；Finish/RAG/CallAgent独立控制语义；缺实现/stub不能报成功"
+    ],
+    "evidence_required": [
+      "工具矩阵、schema对照、科学黄金样本与错误负例"
+    ],
+    "correction_note": "第90轮虽被手册称汇总文档但来源未确认；版本0.2.0缺陷不能外推1.5.7；商业动机为作者推断。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-479a12403cdc6a0e",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "登记ToolUniverse及分子/数据库工具的schema、函数签名和运行adapter，做语义正确性验证",
+    "acceptance": [
+      "逐工具参数类型/required/空properties/别名策略明确；Finish/RAG/CallAgent独立控制语义；缺实现/stub不能报成功"
+    ],
+    "evidence_required": [
+      "工具矩阵、schema对照、科学黄金样本与错误负例"
+    ],
+    "correction_note": "第90轮虽被手册称汇总文档但来源未确认；版本0.2.0缺陷不能外推1.5.7；商业动机为作者推断。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-9297e4f4e3b2e0cf",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "登记ToolUniverse及分子/数据库工具的schema、函数签名和运行adapter，做语义正确性验证",
+    "acceptance": [
+      "逐工具参数类型/required/空properties/别名策略明确；Finish/RAG/CallAgent独立控制语义；缺实现/stub不能报成功"
+    ],
+    "evidence_required": [
+      "工具矩阵、schema对照、科学黄金样本与错误负例"
+    ],
+    "correction_note": "第90轮虽被手册称汇总文档但来源未确认；版本0.2.0缺陷不能外推1.5.7；商业动机为作者推断。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-10ccf4f05edc5f68",
+    "task_ids": [
+      "T01",
+      "T08",
+      "T09"
+    ],
+    "disposition": "implement",
+    "action": "按锁定公开来源和实际功能需求构建可复现Python/R/CLI运行镜像及SBOM",
+    "acceptance": [
+      "命名空间包与发行包名称对应；每依赖版本/许可/镜像digest可溯源；装包不证明功能；空环境重建和核心import通过"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、镜像digest、重建/import日志"
+    ],
+    "correction_note": "第90轮虽被手册称汇总文档但来源未确认；版本0.2.0缺陷不能外推1.5.7；商业动机为作者推断。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-dd85fb30cb35f9f8",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "登记ToolUniverse及分子/数据库工具的schema、函数签名和运行adapter，做语义正确性验证",
+    "acceptance": [
+      "逐工具参数类型/required/空properties/别名策略明确；Finish/RAG/CallAgent独立控制语义；缺实现/stub不能报成功"
+    ],
+    "evidence_required": [
+      "工具矩阵、schema对照、科学黄金样本与错误负例"
+    ],
+    "correction_note": "第90轮虽被手册称汇总文档但来源未确认；版本0.2.0缺陷不能外推1.5.7；商业动机为作者推断。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-adca6e30af868a39",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "登记ToolUniverse及分子/数据库工具的schema、函数签名和运行adapter，做语义正确性验证",
+    "acceptance": [
+      "逐工具参数类型/required/空properties/别名策略明确；Finish/RAG/CallAgent独立控制语义；缺实现/stub不能报成功"
+    ],
+    "evidence_required": [
+      "工具矩阵、schema对照、科学黄金样本与错误负例"
+    ],
+    "correction_note": "第90轮虽被手册称汇总文档但来源未确认；版本0.2.0缺陷不能外推1.5.7；商业动机为作者推断。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-faa80440bb148eb9",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "登记ToolUniverse及分子/数据库工具的schema、函数签名和运行adapter，做语义正确性验证",
+    "acceptance": [
+      "逐工具参数类型/required/空properties/别名策略明确；Finish/RAG/CallAgent独立控制语义；缺实现/stub不能报成功"
+    ],
+    "evidence_required": [
+      "工具矩阵、schema对照、科学黄金样本与错误负例"
+    ],
+    "correction_note": "第90轮虽被手册称汇总文档但来源未确认；版本0.2.0缺陷不能外推1.5.7；商业动机为作者推断。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-82ccbdc5b8ed22eb",
+    "task_ids": [
+      "T13",
+      "T27"
+    ],
+    "disposition": "implement",
+    "action": "按锁定版本实现MCP/SMCP工具与prompts暴露、连接预检、预算和取消/重连",
+    "acceptance": [
+      "import和协议握手真实通过；409重连有界、429不盲重试；schema oneOf/空对象通过契约；token/origin/authority边界拒绝绕过"
+    ],
+    "evidence_required": [
+      "依赖矩阵、协议正反例、撤销与成本测试"
+    ],
+    "correction_note": "第90轮虽被手册称汇总文档但来源未确认；版本0.2.0缺陷不能外推1.5.7；商业动机为作者推断。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-937ca805e7367bd5",
+    "task_ids": [
+      "T21",
+      "T22",
+      "T24",
+      "T26"
+    ],
+    "disposition": "implement",
+    "action": "接通HPC搜索/预检/提交/轮询/日志/结果/取消/续跑，保留新旧run与输入谱系",
+    "acceptance": [
+      "提交只记queued；成功必须终态+退出码+产物；取消必须进程停止/无后续写入；续跑ID和缓存命中有证据；预算守恒"
+    ],
+    "evidence_required": [
+      "真实成功/失败/取消/续跑矩阵、日志、产物哈希与账本"
+    ],
+    "correction_note": "第90轮虽被手册称汇总文档但来源未确认；版本0.2.0缺陷不能外推1.5.7；商业动机为作者推断。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-56b7bad24d2e8d84",
+    "task_ids": [
+      "T21",
+      "T22",
+      "T32"
+    ],
+    "disposition": "verification",
+    "action": "分开验证GPU沙箱、程序化提交和服务端调度权限，做设备及最小计算验收",
+    "acceptance": [
+      "gpu_count或jobID不计成功；无权不得消耗计算；有权须设备型号/驱动/实际输出和费用回执；pending不能判通过"
+    ],
+    "evidence_required": [
+      "权限正反例、设备探针、最小计算输出和终态"
+    ],
+    "correction_note": "第90轮虽被手册称汇总文档但来源未确认；版本0.2.0缺陷不能外推1.5.7；商业动机为作者推断。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-9a719f768f5da7d0",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "登记ToolUniverse及分子/数据库工具的schema、函数签名和运行adapter，做语义正确性验证",
+    "acceptance": [
+      "逐工具参数类型/required/空properties/别名策略明确；Finish/RAG/CallAgent独立控制语义；缺实现/stub不能报成功"
+    ],
+    "evidence_required": [
+      "工具矩阵、schema对照、科学黄金样本与错误负例"
+    ],
+    "correction_note": "第90轮虽被手册称汇总文档但来源未确认；版本0.2.0缺陷不能外推1.5.7；商业动机为作者推断。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-69dbec5b0c299df1",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T17",
+      "T18",
+      "T25",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "登记ToolUniverse及分子/数据库工具的schema、函数签名和运行adapter，做语义正确性验证；冻结Airway输入/设计/过滤/版本/种子和统计容差，复验真实科研生成及全套产物",
+    "acceptance": [
+      "逐工具参数类型/required/空properties/别名策略明确；Finish/RAG/CallAgent独立控制语义；缺实现/stub不能报成功",
+      "CSV/TSV对应关系可校验；823与790不同实验分开；结果逐列对照锁定基线；报告结论可由代码/输入重算"
+    ],
+    "evidence_required": [
+      "工具矩阵、schema对照、科学黄金样本与错误负例",
+      "输入hash、R脚本与sessionInfo、数值diff、图表及run谱系"
+    ],
+    "correction_note": "第90轮虽被手册称汇总文档但来源未确认；版本0.2.0缺陷不能外推1.5.7；商业动机为作者推断。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-be335a01930a734f",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "第90轮虽被手册称汇总文档但来源未确认；版本0.2.0缺陷不能外推1.5.7；商业动机为作者推断。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-d9fdbc37a3f15258",
+    "task_ids": [
+      "T01",
+      "T08",
+      "T09"
+    ],
+    "disposition": "implement",
+    "action": "按锁定公开来源和实际功能需求构建可复现Python/R/CLI运行镜像及SBOM",
+    "acceptance": [
+      "命名空间包与发行包名称对应；每依赖版本/许可/镜像digest可溯源；装包不证明功能；空环境重建和核心import通过"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、镜像digest、重建/import日志"
+    ],
+    "correction_note": "第90轮虽被手册称汇总文档但来源未确认；版本0.2.0缺陷不能外推1.5.7；商业动机为作者推断。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-b685740dbf5299e6",
+    "task_ids": [
+      "T01",
+      "T08",
+      "T09"
+    ],
+    "disposition": "implement",
+    "action": "按锁定公开来源和实际功能需求构建可复现Python/R/CLI运行镜像及SBOM",
+    "acceptance": [
+      "命名空间包与发行包名称对应；每依赖版本/许可/镜像digest可溯源；装包不证明功能；空环境重建和核心import通过"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、镜像digest、重建/import日志"
+    ],
+    "correction_note": "第90轮虽被手册称汇总文档但来源未确认；版本0.2.0缺陷不能外推1.5.7；商业动机为作者推断。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-416832738edd1c5e",
+    "task_ids": [
+      "T13",
+      "T27"
+    ],
+    "disposition": "implement",
+    "action": "按锁定版本实现MCP/SMCP工具与prompts暴露、连接预检、预算和取消/重连",
+    "acceptance": [
+      "import和协议握手真实通过；409重连有界、429不盲重试；schema oneOf/空对象通过契约；token/origin/authority边界拒绝绕过"
+    ],
+    "evidence_required": [
+      "依赖矩阵、协议正反例、撤销与成本测试"
+    ],
+    "correction_note": "第90轮虽被手册称汇总文档但来源未确认；版本0.2.0缺陷不能外推1.5.7；商业动机为作者推断。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-996c9a763f2c7e07",
+    "task_ids": [
+      "T13",
+      "T27"
+    ],
+    "disposition": "implement",
+    "action": "按锁定版本实现MCP/SMCP工具与prompts暴露、连接预检、预算和取消/重连",
+    "acceptance": [
+      "import和协议握手真实通过；409重连有界、429不盲重试；schema oneOf/空对象通过契约；token/origin/authority边界拒绝绕过"
+    ],
+    "evidence_required": [
+      "依赖矩阵、协议正反例、撤销与成本测试"
+    ],
+    "correction_note": "第90轮虽被手册称汇总文档但来源未确认；版本0.2.0缺陷不能外推1.5.7；商业动机为作者推断。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-e03742053ee348bf",
+    "task_ids": [
+      "T05",
+      "T06",
+      "T07",
+      "T13",
+      "T26",
+      "T27"
+    ],
+    "disposition": "implement",
+    "action": "实现持久推理循环、上下文压缩预算、输出/迭代上限及计费归属；按锁定版本实现MCP/SMCP工具与prompts暴露、连接预检、预算和取消/重连",
+    "acceptance": [
+      "压缩保留批准版本、来源和未完成步骤；越界输入/输出在provider前拒绝；计费与实际请求ID可对账",
+      "import和协议握手真实通过；409重连有界、429不盲重试；schema oneOf/空对象通过契约；token/origin/authority边界拒绝绕过"
+    ],
+    "evidence_required": [
+      "长会话回放、上限负例、脱敏usage和prompt摘要",
+      "依赖矩阵、协议正反例、撤销与成本测试"
+    ],
+    "correction_note": "第90轮虽被手册称汇总文档但来源未确认；版本0.2.0缺陷不能外推1.5.7；商业动机为作者推断。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-540864452c3240ff",
+    "task_ids": [
+      "T21",
+      "T22",
+      "T32"
+    ],
+    "disposition": "verification",
+    "action": "分开验证GPU沙箱、程序化提交和服务端调度权限，做设备及最小计算验收",
+    "acceptance": [
+      "gpu_count或jobID不计成功；无权不得消耗计算；有权须设备型号/驱动/实际输出和费用回执；pending不能判通过"
+    ],
+    "evidence_required": [
+      "权限正反例、设备探针、最小计算输出和终态"
+    ],
+    "correction_note": "第90轮虽被手册称汇总文档但来源未确认；版本0.2.0缺陷不能外推1.5.7；商业动机为作者推断。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-f72dbdb0c1692d71",
+    "task_ids": [
+      "T02",
+      "T21",
+      "T22",
+      "T30",
+      "T31",
+      "T32"
+    ],
+    "disposition": "verification",
+    "action": "建立项目/会话/消息/资源API契约与角色矩阵，以本项目真实入口复验报告端点语义；分开验证GPU沙箱、程序化提交和服务端调度权限，做设备及最小计算验收",
+    "acceptance": [
+      "逐操作覆盖有效资源成功、未登录、跨租户、无效ID、错误方法；404/405/422不能代替真实成功证据",
+      "gpu_count或jobID不计成功；无权不得消耗计算；有权须设备型号/驱动/实际输出和费用回执；pending不能判通过"
+    ],
+    "evidence_required": [
+      "路由清单、角色测试、脱敏HTTP回执",
+      "权限正反例、设备探针、最小计算输出和终态"
+    ],
+    "correction_note": "第90轮虽被手册称汇总文档但来源未确认；版本0.2.0缺陷不能外推1.5.7；商业动机为作者推断。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-680612003be2057d",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "第90轮虽被手册称汇总文档但来源未确认；版本0.2.0缺陷不能外推1.5.7；商业动机为作者推断。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-f8ecb6f7206f1e5c",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "第90轮虽被手册称汇总文档但来源未确认；版本0.2.0缺陷不能外推1.5.7；商业动机为作者推断。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-6046003b7dd5a4e4",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "第90轮虽被手册称汇总文档但来源未确认；版本0.2.0缺陷不能外推1.5.7；商业动机为作者推断。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-8d07f09d7e28b6fe",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "第90轮虽被手册称汇总文档但来源未确认；版本0.2.0缺陷不能外推1.5.7；商业动机为作者推断。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-2d99677c231a4da1",
+    "task_ids": [
+      "T01",
+      "T05",
+      "T06",
+      "T07",
+      "T08",
+      "T09",
+      "T26"
+    ],
+    "disposition": "implement",
+    "action": "实现持久推理循环、上下文压缩预算、输出/迭代上限及计费归属；按锁定公开来源和实际功能需求构建可复现Python/R/CLI运行镜像及SBOM",
+    "acceptance": [
+      "压缩保留批准版本、来源和未完成步骤；越界输入/输出在provider前拒绝；计费与实际请求ID可对账",
+      "命名空间包与发行包名称对应；每依赖版本/许可/镜像digest可溯源；装包不证明功能；空环境重建和核心import通过"
+    ],
+    "evidence_required": [
+      "长会话回放、上限负例、脱敏usage和prompt摘要",
+      "锁文件、SBOM、镜像digest、重建/import日志"
+    ],
+    "correction_note": "第90轮虽被手册称汇总文档但来源未确认；版本0.2.0缺陷不能外推1.5.7；商业动机为作者推断。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-dae21f232d914a4c",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "mirror标签、命名或未搜索到commit不证明镜像私有性质/授权；依赖裁剪、Sentieon许可需独立证据。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-7b18cb53d09dca13",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "mirror标签、命名或未搜索到commit不证明镜像私有性质/授权；依赖裁剪、Sentieon许可需独立证据。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-e5672b71fa2f25f6",
+    "task_ids": [
+      "T20",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "建立DAG节点→模块/子工作流→容器digest映射和镜像替换表版本，支持跨流水线工具族复用",
+    "acceptance": [
+      "每节点可解析或明确阻塞；共享镜像去重；缺失模块不推断容器来源；许可/架构/digest校验通过才运行"
+    ],
+    "evidence_required": [
+      "全流程映射、锁定manifest、容器加载及版本验证"
+    ],
+    "correction_note": "mirror标签、命名或未搜索到commit不证明镜像私有性质/授权；依赖裁剪、Sentieon许可需独立证据。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-8722388cb6885a91",
+    "task_ids": [
+      "T20",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "建立DAG节点→模块/子工作流→容器digest映射和镜像替换表版本，支持跨流水线工具族复用",
+    "acceptance": [
+      "每节点可解析或明确阻塞；共享镜像去重；缺失模块不推断容器来源；许可/架构/digest校验通过才运行"
+    ],
+    "evidence_required": [
+      "全流程映射、锁定manifest、容器加载及版本验证"
+    ],
+    "correction_note": "mirror标签、命名或未搜索到commit不证明镜像私有性质/授权；依赖裁剪、Sentieon许可需独立证据。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-33a29ae2b617f5f8",
+    "task_ids": [
+      "T20",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "建立DAG节点→模块/子工作流→容器digest映射和镜像替换表版本，支持跨流水线工具族复用",
+    "acceptance": [
+      "每节点可解析或明确阻塞；共享镜像去重；缺失模块不推断容器来源；许可/架构/digest校验通过才运行"
+    ],
+    "evidence_required": [
+      "全流程映射、锁定manifest、容器加载及版本验证"
+    ],
+    "correction_note": "mirror标签、命名或未搜索到commit不证明镜像私有性质/授权；依赖裁剪、Sentieon许可需独立证据。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-af59706ee3f78fb5",
+    "task_ids": [
+      "T20",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "建立DAG节点→模块/子工作流→容器digest映射和镜像替换表版本，支持跨流水线工具族复用",
+    "acceptance": [
+      "每节点可解析或明确阻塞；共享镜像去重；缺失模块不推断容器来源；许可/架构/digest校验通过才运行"
+    ],
+    "evidence_required": [
+      "全流程映射、锁定manifest、容器加载及版本验证"
+    ],
+    "correction_note": "mirror标签、命名或未搜索到commit不证明镜像私有性质/授权；依赖裁剪、Sentieon许可需独立证据。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-6181a8b31434d58c",
+    "task_ids": [
+      "T20",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "建立DAG节点→模块/子工作流→容器digest映射和镜像替换表版本，支持跨流水线工具族复用",
+    "acceptance": [
+      "每节点可解析或明确阻塞；共享镜像去重；缺失模块不推断容器来源；许可/架构/digest校验通过才运行"
+    ],
+    "evidence_required": [
+      "全流程映射、锁定manifest、容器加载及版本验证"
+    ],
+    "correction_note": "mirror标签、命名或未搜索到commit不证明镜像私有性质/授权；依赖裁剪、Sentieon许可需独立证据。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-e54dd16ffd845e4b",
+    "task_ids": [
+      "T11",
+      "T36",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "将文档参考库路径与DAG推断线索转换为有版本/许可/物种/索引参数的注册清单并只读挂载",
+    "acceptance": [
+      "逐库记录文档线索或实盘验证级别；缺文件、错误版本、物种不符、写入尝试均拒绝；不用第三方路径作为本地存在证明"
+    ],
+    "evidence_required": [
+      "逐库manifest、校验值、目标机器挂载和preflight回执"
+    ],
+    "correction_note": "mirror标签、命名或未搜索到commit不证明镜像私有性质/授权；依赖裁剪、Sentieon许可需独立证据。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-0d175ba1a14ec0e1",
+    "task_ids": [
+      "T06",
+      "T13",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "实现系统/用户技能版本、检索加载、fork/分享/发布/审核和权限边界",
+    "acceptance": [
+      "inactive技能不可误执行；加载版本固定；跨组织编辑发布拒绝；升级后旧run仍引用旧版本；系统和用户技能分别统计"
+    ],
+    "evidence_required": [
+      "技能manifest、权限与版本测试、加载事件"
+    ],
+    "correction_note": "mirror标签、命名或未搜索到commit不证明镜像私有性质/授权；依赖裁剪、Sentieon许可需独立证据。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-4d26e26633c2e351",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "mirror标签、命名或未搜索到commit不证明镜像私有性质/授权；依赖裁剪、Sentieon许可需独立证据。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-2c1006b8dcc07763",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "404不证明免费档无功能；模型代号/提示文字不证明厂商政策或实际可用；目录DAG不等于运行图。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-f94b45aa765bed9f",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "404不证明免费档无功能；模型代号/提示文字不证明厂商政策或实际可用；目录DAG不等于运行图。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-067f789a7634c525",
+    "task_ids": [
+      "T02",
+      "T30",
+      "T31"
+    ],
+    "disposition": "verification",
+    "action": "建立项目/会话/消息/资源API契约与角色矩阵，以本项目真实入口复验报告端点语义",
+    "acceptance": [
+      "逐操作覆盖有效资源成功、未登录、跨租户、无效ID、错误方法；404/405/422不能代替真实成功证据"
+    ],
+    "evidence_required": [
+      "路由清单、角色测试、脱敏HTTP回执"
+    ],
+    "correction_note": "404不证明免费档无功能；模型代号/提示文字不证明厂商政策或实际可用；目录DAG不等于运行图。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-72c0bb83f3956eb0",
+    "task_ids": [
+      "T02",
+      "T30",
+      "T31"
+    ],
+    "disposition": "verification",
+    "action": "建立项目/会话/消息/资源API契约与角色矩阵，以本项目真实入口复验报告端点语义",
+    "acceptance": [
+      "逐操作覆盖有效资源成功、未登录、跨租户、无效ID、错误方法；404/405/422不能代替真实成功证据"
+    ],
+    "evidence_required": [
+      "路由清单、角色测试、脱敏HTTP回执"
+    ],
+    "correction_note": "404不证明免费档无功能；模型代号/提示文字不证明厂商政策或实际可用；目录DAG不等于运行图。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-15aff21bdb2cdb79",
+    "task_ids": [
+      "T23",
+      "T27"
+    ],
+    "disposition": "implement",
+    "action": "实现消息点赞/点踩及可选评语反馈，明确schema、消息所有权和持久化读取",
+    "acceptance": [
+      "真实消息提交后可读取；无效枚举、跨组织消息拒绝；未知字段不以未报错当支持；重复请求幂等"
+    ],
+    "evidence_required": [
+      "反馈API正反例、存储读取和浏览器验收"
+    ],
+    "correction_note": "404不证明免费档无功能；模型代号/提示文字不证明厂商政策或实际可用；目录DAG不等于运行图。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-f8e65f2de0bf462c",
+    "task_ids": [
+      "T02",
+      "T30",
+      "T31"
+    ],
+    "disposition": "verification",
+    "action": "建立项目/会话/消息/资源API契约与角色矩阵，以本项目真实入口复验报告端点语义",
+    "acceptance": [
+      "逐操作覆盖有效资源成功、未登录、跨租户、无效ID、错误方法；404/405/422不能代替真实成功证据"
+    ],
+    "evidence_required": [
+      "路由清单、角色测试、脱敏HTTP回执"
+    ],
+    "correction_note": "404不证明免费档无功能；模型代号/提示文字不证明厂商政策或实际可用；目录DAG不等于运行图。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-bdd4534a03f3ac32",
+    "task_ids": [
+      "T19",
+      "T20",
+      "T21",
+      "T24"
+    ],
+    "disposition": "implement",
+    "action": "纳入10类nf-core流程，冻结版本、samplesheet/输入类型、参考库、DAG与预期产物",
+    "acceptance": [
+      "每流程具独立输入输出合同；缺对照/家系/参考库等负例拒绝；图节点与运行任务对齐，组合节点不假装单一工具"
+    ],
+    "evidence_required": [
+      "10流程合同、DAG对照、样本校验测试与运行ID"
+    ],
+    "correction_note": "404不证明免费档无功能；模型代号/提示文字不证明厂商政策或实际可用；目录DAG不等于运行图。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-c6dee8e1682badaf",
+    "task_ids": [
+      "T20",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "建立DAG节点→模块/子工作流→容器digest映射和镜像替换表版本，支持跨流水线工具族复用",
+    "acceptance": [
+      "每节点可解析或明确阻塞；共享镜像去重；缺失模块不推断容器来源；许可/架构/digest校验通过才运行"
+    ],
+    "evidence_required": [
+      "全流程映射、锁定manifest、容器加载及版本验证"
+    ],
+    "correction_note": "404不证明免费档无功能；模型代号/提示文字不证明厂商政策或实际可用；目录DAG不等于运行图。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-08be7e470e0c9350",
+    "task_ids": [
+      "T07",
+      "T15",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "冻结模型profile、实际provider/model、配置版本、区域/锁定状态及参数覆盖，接可信broker回执",
+    "acceptance": [
+      "配置/权限变化不篡改已批准快照；禁用/锁定/未知模型拒绝；fast真实路由以运行回执确认，不从名字或缺flag推断"
+    ],
+    "evidence_required": [
+      "审批快照、模型路由测试、broker绑定与撤权回执"
+    ],
+    "correction_note": "404不证明免费档无功能；模型代号/提示文字不证明厂商政策或实际可用；目录DAG不等于运行图。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-e66675f97be18855",
+    "task_ids": [
+      "T07",
+      "T15",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "冻结模型profile、实际provider/model、配置版本、区域/锁定状态及参数覆盖，接可信broker回执",
+    "acceptance": [
+      "配置/权限变化不篡改已批准快照；禁用/锁定/未知模型拒绝；fast真实路由以运行回执确认，不从名字或缺flag推断"
+    ],
+    "evidence_required": [
+      "审批快照、模型路由测试、broker绑定与撤权回执"
+    ],
+    "correction_note": "404不证明免费档无功能；模型代号/提示文字不证明厂商政策或实际可用；目录DAG不等于运行图。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-635d176184ff8c73",
+    "task_ids": [
+      "T07",
+      "T15",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "冻结模型profile、实际provider/model、配置版本、区域/锁定状态及参数覆盖，接可信broker回执",
+    "acceptance": [
+      "配置/权限变化不篡改已批准快照；禁用/锁定/未知模型拒绝；fast真实路由以运行回执确认，不从名字或缺flag推断"
+    ],
+    "evidence_required": [
+      "审批快照、模型路由测试、broker绑定与撤权回执"
+    ],
+    "correction_note": "404不证明免费档无功能；模型代号/提示文字不证明厂商政策或实际可用；目录DAG不等于运行图。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-3bfc7f27e23a0401",
+    "task_ids": [
+      "T07",
+      "T15",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "冻结模型profile、实际provider/model、配置版本、区域/锁定状态及参数覆盖，接可信broker回执",
+    "acceptance": [
+      "配置/权限变化不篡改已批准快照；禁用/锁定/未知模型拒绝；fast真实路由以运行回执确认，不从名字或缺flag推断"
+    ],
+    "evidence_required": [
+      "审批快照、模型路由测试、broker绑定与撤权回执"
+    ],
+    "correction_note": "404不证明免费档无功能；模型代号/提示文字不证明厂商政策或实际可用；目录DAG不等于运行图。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-d69a0b5c6edea651",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "建立版本化能力/技能目录，保存卡片ID与skillID独立映射、学科阶段标签和真实可用状态",
+    "acceptance": [
+      "逐卡片记录registered/discoverable/runnable/validated/blocked；空skillID区分pipeline、平台能力与未实现；NEW/available不得冒充验收"
+    ],
+    "evidence_required": [
+      "逐能力清单、引用完整性检查、每能力执行或阻塞证据"
+    ],
+    "correction_note": "404不证明免费档无功能；模型代号/提示文字不证明厂商政策或实际可用；目录DAG不等于运行图。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-15523d6938ef0909",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "建立版本化能力/技能目录，保存卡片ID与skillID独立映射、学科阶段标签和真实可用状态",
+    "acceptance": [
+      "逐卡片记录registered/discoverable/runnable/validated/blocked；空skillID区分pipeline、平台能力与未实现；NEW/available不得冒充验收"
+    ],
+    "evidence_required": [
+      "逐能力清单、引用完整性检查、每能力执行或阻塞证据"
+    ],
+    "correction_note": "404不证明免费档无功能；模型代号/提示文字不证明厂商政策或实际可用；目录DAG不等于运行图。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-e2734f8b37756fd9",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "建立版本化能力/技能目录，保存卡片ID与skillID独立映射、学科阶段标签和真实可用状态",
+    "acceptance": [
+      "逐卡片记录registered/discoverable/runnable/validated/blocked；空skillID区分pipeline、平台能力与未实现；NEW/available不得冒充验收"
+    ],
+    "evidence_required": [
+      "逐能力清单、引用完整性检查、每能力执行或阻塞证据"
+    ],
+    "correction_note": "404不证明免费档无功能；模型代号/提示文字不证明厂商政策或实际可用；目录DAG不等于运行图。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-4632b8a100cac0b8",
+    "task_ids": [
+      "T19",
+      "T20",
+      "T21",
+      "T24"
+    ],
+    "disposition": "implement",
+    "action": "纳入10类nf-core流程，冻结版本、samplesheet/输入类型、参考库、DAG与预期产物",
+    "acceptance": [
+      "每流程具独立输入输出合同；缺对照/家系/参考库等负例拒绝；图节点与运行任务对齐，组合节点不假装单一工具"
+    ],
+    "evidence_required": [
+      "10流程合同、DAG对照、样本校验测试与运行ID"
+    ],
+    "correction_note": "404不证明免费档无功能；模型代号/提示文字不证明厂商政策或实际可用；目录DAG不等于运行图。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-56720d7444ab03a8",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "建立版本化能力/技能目录，保存卡片ID与skillID独立映射、学科阶段标签和真实可用状态",
+    "acceptance": [
+      "逐卡片记录registered/discoverable/runnable/validated/blocked；空skillID区分pipeline、平台能力与未实现；NEW/available不得冒充验收"
+    ],
+    "evidence_required": [
+      "逐能力清单、引用完整性检查、每能力执行或阻塞证据"
+    ],
+    "correction_note": "404不证明免费档无功能；模型代号/提示文字不证明厂商政策或实际可用；目录DAG不等于运行图。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-e231a3d556c3dc22",
+    "task_ids": [
+      "T12",
+      "T13",
+      "T27"
+    ],
+    "disposition": "implement",
+    "action": "为报告七类外部供应商建立可选连接器与服务端凭据保管、验证、撤销和费用归属",
+    "acceptance": [
+      "无key时明确不可运行；密钥不入浏览器/报告/日志；撤销后下一请求拒绝；超时/限流有界且不重复付费请求"
+    ],
+    "evidence_required": [
+      "连接器矩阵、凭据泄漏检查、撤销/限流测试"
+    ],
+    "correction_note": "404不证明免费档无功能；模型代号/提示文字不证明厂商政策或实际可用；目录DAG不等于运行图。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-5b878b7718ced6ab",
+    "task_ids": [
+      "T02",
+      "T30",
+      "T31"
+    ],
+    "disposition": "verification",
+    "action": "建立项目/会话/消息/资源API契约与角色矩阵，以本项目真实入口复验报告端点语义",
+    "acceptance": [
+      "逐操作覆盖有效资源成功、未登录、跨租户、无效ID、错误方法；404/405/422不能代替真实成功证据"
+    ],
+    "evidence_required": [
+      "路由清单、角色测试、脱敏HTTP回执"
+    ],
+    "correction_note": "404不证明免费档无功能；模型代号/提示文字不证明厂商政策或实际可用；目录DAG不等于运行图。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-fb7ade6a4506fa00",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "404不证明免费档无功能；模型代号/提示文字不证明厂商政策或实际可用；目录DAG不等于运行图。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-197c7c37faf83bbb",
+    "task_ids": [
+      "T07",
+      "T15",
+      "T20",
+      "T23",
+      "T27",
+      "T32",
+      "T35",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "建立DAG节点→模块/子工作流→容器digest映射和镜像替换表版本，支持跨流水线工具族复用；实现消息点赞/点踩及可选评语反馈，明确schema、消息所有权和持久化读取；冻结模型profile、实际provider/model、配置版本、区域/锁定状态及参数覆盖，接可信broker回执",
+    "acceptance": [
+      "每节点可解析或明确阻塞；共享镜像去重；缺失模块不推断容器来源；许可/架构/digest校验通过才运行",
+      "真实消息提交后可读取；无效枚举、跨组织消息拒绝；未知字段不以未报错当支持；重复请求幂等",
+      "配置/权限变化不篡改已批准快照；禁用/锁定/未知模型拒绝；fast真实路由以运行回执确认，不从名字或缺flag推断"
+    ],
+    "evidence_required": [
+      "全流程映射、锁定manifest、容器加载及版本验证",
+      "反馈API正反例、存储读取和浏览器验收",
+      "审批快照、模型路由测试、broker绑定与撤权回执"
+    ],
+    "correction_note": "404不证明免费档无功能；模型代号/提示文字不证明厂商政策或实际可用；目录DAG不等于运行图。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-9ddc79fdcd1c4d0b",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "第60轮已订正仅rnaseq复用结论；未命中索引不能证明其它流程用官方镜像。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-55ac12f692377010",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "第60轮已订正仅rnaseq复用结论；未命中索引不能证明其它流程用官方镜像。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-023cf7e2dd7e9a77",
+    "task_ids": [
+      "T20",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "建立DAG节点→模块/子工作流→容器digest映射和镜像替换表版本，支持跨流水线工具族复用",
+    "acceptance": [
+      "每节点可解析或明确阻塞；共享镜像去重；缺失模块不推断容器来源；许可/架构/digest校验通过才运行"
+    ],
+    "evidence_required": [
+      "全流程映射、锁定manifest、容器加载及版本验证"
+    ],
+    "correction_note": "第60轮已订正仅rnaseq复用结论；未命中索引不能证明其它流程用官方镜像。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-8ec9bb06780013ae",
+    "task_ids": [
+      "T20",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "建立DAG节点→模块/子工作流→容器digest映射和镜像替换表版本，支持跨流水线工具族复用",
+    "acceptance": [
+      "每节点可解析或明确阻塞；共享镜像去重；缺失模块不推断容器来源；许可/架构/digest校验通过才运行"
+    ],
+    "evidence_required": [
+      "全流程映射、锁定manifest、容器加载及版本验证"
+    ],
+    "correction_note": "第60轮已订正仅rnaseq复用结论；未命中索引不能证明其它流程用官方镜像。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-9afa5c99573f8729",
+    "task_ids": [
+      "T20",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "建立DAG节点→模块/子工作流→容器digest映射和镜像替换表版本，支持跨流水线工具族复用",
+    "acceptance": [
+      "每节点可解析或明确阻塞；共享镜像去重；缺失模块不推断容器来源；许可/架构/digest校验通过才运行"
+    ],
+    "evidence_required": [
+      "全流程映射、锁定manifest、容器加载及版本验证"
+    ],
+    "correction_note": "第60轮已订正仅rnaseq复用结论；未命中索引不能证明其它流程用官方镜像。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-f7373383bc57f9bf",
+    "task_ids": [
+      "T20",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "建立DAG节点→模块/子工作流→容器digest映射和镜像替换表版本，支持跨流水线工具族复用",
+    "acceptance": [
+      "每节点可解析或明确阻塞；共享镜像去重；缺失模块不推断容器来源；许可/架构/digest校验通过才运行"
+    ],
+    "evidence_required": [
+      "全流程映射、锁定manifest、容器加载及版本验证"
+    ],
+    "correction_note": "第60轮已订正仅rnaseq复用结论；未命中索引不能证明其它流程用官方镜像。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-ea00d0ad88baeeba",
+    "task_ids": [
+      "T20",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "建立DAG节点→模块/子工作流→容器digest映射和镜像替换表版本，支持跨流水线工具族复用",
+    "acceptance": [
+      "每节点可解析或明确阻塞；共享镜像去重；缺失模块不推断容器来源；许可/架构/digest校验通过才运行"
+    ],
+    "evidence_required": [
+      "全流程映射、锁定manifest、容器加载及版本验证"
+    ],
+    "correction_note": "第60轮已订正仅rnaseq复用结论；未命中索引不能证明其它流程用官方镜像。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-22178723101ba2bc",
+    "task_ids": [
+      "T07",
+      "T15",
+      "T20",
+      "T23",
+      "T27",
+      "T32",
+      "T35",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "建立DAG节点→模块/子工作流→容器digest映射和镜像替换表版本，支持跨流水线工具族复用；实现消息点赞/点踩及可选评语反馈，明确schema、消息所有权和持久化读取；冻结模型profile、实际provider/model、配置版本、区域/锁定状态及参数覆盖，接可信broker回执",
+    "acceptance": [
+      "每节点可解析或明确阻塞；共享镜像去重；缺失模块不推断容器来源；许可/架构/digest校验通过才运行",
+      "真实消息提交后可读取；无效枚举、跨组织消息拒绝；未知字段不以未报错当支持；重复请求幂等",
+      "配置/权限变化不篡改已批准快照；禁用/锁定/未知模型拒绝；fast真实路由以运行回执确认，不从名字或缺flag推断"
+    ],
+    "evidence_required": [
+      "全流程映射、锁定manifest、容器加载及版本验证",
+      "反馈API正反例、存储读取和浏览器验收",
+      "审批快照、模型路由测试、broker绑定与撤权回执"
+    ],
+    "correction_note": "第60轮已订正仅rnaseq复用结论；未命中索引不能证明其它流程用官方镜像。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-21b381c1a6ede914",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "修正第59轮共享镜像；额外字段未报错不证明保存；fast路由和收费档位仍需实际请求验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-2a24c9e8ba86e1e0",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "修正第59轮共享镜像；额外字段未报错不证明保存；fast路由和收费档位仍需实际请求验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-8585d14060f1ad52",
+    "task_ids": [
+      "T20",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "建立DAG节点→模块/子工作流→容器digest映射和镜像替换表版本，支持跨流水线工具族复用",
+    "acceptance": [
+      "每节点可解析或明确阻塞；共享镜像去重；缺失模块不推断容器来源；许可/架构/digest校验通过才运行"
+    ],
+    "evidence_required": [
+      "全流程映射、锁定manifest、容器加载及版本验证"
+    ],
+    "correction_note": "修正第59轮共享镜像；额外字段未报错不证明保存；fast路由和收费档位仍需实际请求验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-216b0353eb7bb701",
+    "task_ids": [
+      "T20",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "建立DAG节点→模块/子工作流→容器digest映射和镜像替换表版本，支持跨流水线工具族复用",
+    "acceptance": [
+      "每节点可解析或明确阻塞；共享镜像去重；缺失模块不推断容器来源；许可/架构/digest校验通过才运行"
+    ],
+    "evidence_required": [
+      "全流程映射、锁定manifest、容器加载及版本验证"
+    ],
+    "correction_note": "修正第59轮共享镜像；额外字段未报错不证明保存；fast路由和收费档位仍需实际请求验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-e6c14d1fb0e33778",
+    "task_ids": [
+      "T20",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "建立DAG节点→模块/子工作流→容器digest映射和镜像替换表版本，支持跨流水线工具族复用",
+    "acceptance": [
+      "每节点可解析或明确阻塞；共享镜像去重；缺失模块不推断容器来源；许可/架构/digest校验通过才运行"
+    ],
+    "evidence_required": [
+      "全流程映射、锁定manifest、容器加载及版本验证"
+    ],
+    "correction_note": "修正第59轮共享镜像；额外字段未报错不证明保存；fast路由和收费档位仍需实际请求验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-16752cdffde68ea4",
+    "task_ids": [
+      "T20",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "建立DAG节点→模块/子工作流→容器digest映射和镜像替换表版本，支持跨流水线工具族复用",
+    "acceptance": [
+      "每节点可解析或明确阻塞；共享镜像去重；缺失模块不推断容器来源；许可/架构/digest校验通过才运行"
+    ],
+    "evidence_required": [
+      "全流程映射、锁定manifest、容器加载及版本验证"
+    ],
+    "correction_note": "修正第59轮共享镜像；额外字段未报错不证明保存；fast路由和收费档位仍需实际请求验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-8984c8a04669515c",
+    "task_ids": [
+      "T23",
+      "T27"
+    ],
+    "disposition": "implement",
+    "action": "实现消息点赞/点踩及可选评语反馈，明确schema、消息所有权和持久化读取",
+    "acceptance": [
+      "真实消息提交后可读取；无效枚举、跨组织消息拒绝；未知字段不以未报错当支持；重复请求幂等"
+    ],
+    "evidence_required": [
+      "反馈API正反例、存储读取和浏览器验收"
+    ],
+    "correction_note": "修正第59轮共享镜像；额外字段未报错不证明保存；fast路由和收费档位仍需实际请求验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-83d93f853c5b4c10",
+    "task_ids": [
+      "T07",
+      "T15",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "冻结模型profile、实际provider/model、配置版本、区域/锁定状态及参数覆盖，接可信broker回执",
+    "acceptance": [
+      "配置/权限变化不篡改已批准快照；禁用/锁定/未知模型拒绝；fast真实路由以运行回执确认，不从名字或缺flag推断"
+    ],
+    "evidence_required": [
+      "审批快照、模型路由测试、broker绑定与撤权回执"
+    ],
+    "correction_note": "修正第59轮共享镜像；额外字段未报错不证明保存；fast路由和收费档位仍需实际请求验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-a08a0073843f94e3",
+    "task_ids": [
+      "T07",
+      "T15",
+      "T20",
+      "T23",
+      "T27",
+      "T32",
+      "T35",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "建立DAG节点→模块/子工作流→容器digest映射和镜像替换表版本，支持跨流水线工具族复用；实现消息点赞/点踩及可选评语反馈，明确schema、消息所有权和持久化读取；冻结模型profile、实际provider/model、配置版本、区域/锁定状态及参数覆盖，接可信broker回执",
+    "acceptance": [
+      "每节点可解析或明确阻塞；共享镜像去重；缺失模块不推断容器来源；许可/架构/digest校验通过才运行",
+      "真实消息提交后可读取；无效枚举、跨组织消息拒绝；未知字段不以未报错当支持；重复请求幂等",
+      "配置/权限变化不篡改已批准快照；禁用/锁定/未知模型拒绝；fast真实路由以运行回执确认，不从名字或缺flag推断"
+    ],
+    "evidence_required": [
+      "全流程映射、锁定manifest、容器加载及版本验证",
+      "反馈API正反例、存储读取和浏览器验收",
+      "审批快照、模型路由测试、broker绑定与撤权回执"
+    ],
+    "correction_note": "修正第59轮共享镜像；额外字段未报错不证明保存；fast路由和收费档位仍需实际请求验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-18a854b9e5065aea",
+    "task_ids": [
+      "T07",
+      "T15",
+      "T20",
+      "T23",
+      "T27",
+      "T32",
+      "T35",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "建立DAG节点→模块/子工作流→容器digest映射和镜像替换表版本，支持跨流水线工具族复用；实现消息点赞/点踩及可选评语反馈，明确schema、消息所有权和持久化读取；冻结模型profile、实际provider/model、配置版本、区域/锁定状态及参数覆盖，接可信broker回执",
+    "acceptance": [
+      "每节点可解析或明确阻塞；共享镜像去重；缺失模块不推断容器来源；许可/架构/digest校验通过才运行",
+      "真实消息提交后可读取；无效枚举、跨组织消息拒绝；未知字段不以未报错当支持；重复请求幂等",
+      "配置/权限变化不篡改已批准快照；禁用/锁定/未知模型拒绝；fast真实路由以运行回执确认，不从名字或缺flag推断"
+    ],
+    "evidence_required": [
+      "全流程映射、锁定manifest、容器加载及版本验证",
+      "反馈API正反例、存储读取和浏览器验收",
+      "审批快照、模型路由测试、broker绑定与撤权回执"
+    ],
+    "correction_note": "修正第59轮共享镜像；额外字段未报错不证明保存；fast路由和收费档位仍需实际请求验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-2890ed4c6346e592",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "本报告再次声称仅rnaseq私有化与第60轮矛盾，采用显式共享映射；路由改变原因、fast配置均未被因果验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-038fb7139b72beee",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "本报告再次声称仅rnaseq私有化与第60轮矛盾，采用显式共享映射；路由改变原因、fast配置均未被因果验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-f32154da233c3a01",
+    "task_ids": [
+      "T11",
+      "T20",
+      "T36",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "建立DAG节点→模块/子工作流→容器digest映射和镜像替换表版本，支持跨流水线工具族复用；将文档参考库路径与DAG推断线索转换为有版本/许可/物种/索引参数的注册清单并只读挂载",
+    "acceptance": [
+      "每节点可解析或明确阻塞；共享镜像去重；缺失模块不推断容器来源；许可/架构/digest校验通过才运行",
+      "逐库记录文档线索或实盘验证级别；缺文件、错误版本、物种不符、写入尝试均拒绝；不用第三方路径作为本地存在证明"
+    ],
+    "evidence_required": [
+      "全流程映射、锁定manifest、容器加载及版本验证",
+      "逐库manifest、校验值、目标机器挂载和preflight回执"
+    ],
+    "correction_note": "本报告再次声称仅rnaseq私有化与第60轮矛盾，采用显式共享映射；路由改变原因、fast配置均未被因果验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-4df0014ae0f8605a",
+    "task_ids": [
+      "T07",
+      "T15",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "冻结模型profile、实际provider/model、配置版本、区域/锁定状态及参数覆盖，接可信broker回执",
+    "acceptance": [
+      "配置/权限变化不篡改已批准快照；禁用/锁定/未知模型拒绝；fast真实路由以运行回执确认，不从名字或缺flag推断"
+    ],
+    "evidence_required": [
+      "审批快照、模型路由测试、broker绑定与撤权回执"
+    ],
+    "correction_note": "本报告再次声称仅rnaseq私有化与第60轮矛盾，采用显式共享映射；路由改变原因、fast配置均未被因果验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-1461ac03b8327089",
+    "task_ids": [
+      "T07",
+      "T15",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "冻结模型profile、实际provider/model、配置版本、区域/锁定状态及参数覆盖，接可信broker回执",
+    "acceptance": [
+      "配置/权限变化不篡改已批准快照；禁用/锁定/未知模型拒绝；fast真实路由以运行回执确认，不从名字或缺flag推断"
+    ],
+    "evidence_required": [
+      "审批快照、模型路由测试、broker绑定与撤权回执"
+    ],
+    "correction_note": "本报告再次声称仅rnaseq私有化与第60轮矛盾，采用显式共享映射；路由改变原因、fast配置均未被因果验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-406700dfc9b84e25",
+    "task_ids": [
+      "T05",
+      "T06",
+      "T07",
+      "T26"
+    ],
+    "disposition": "implement",
+    "action": "实现持久推理循环、上下文压缩预算、输出/迭代上限及计费归属",
+    "acceptance": [
+      "压缩保留批准版本、来源和未完成步骤；越界输入/输出在provider前拒绝；计费与实际请求ID可对账"
+    ],
+    "evidence_required": [
+      "长会话回放、上限负例、脱敏usage和prompt摘要"
+    ],
+    "correction_note": "本报告再次声称仅rnaseq私有化与第60轮矛盾，采用显式共享映射；路由改变原因、fast配置均未被因果验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-21acbffe2742aa22",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "本报告再次声称仅rnaseq私有化与第60轮矛盾，采用显式共享映射；路由改变原因、fast配置均未被因果验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-696a0df9baf738ee",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "本报告再次声称仅rnaseq私有化与第60轮矛盾，采用显式共享映射；路由改变原因、fast配置均未被因果验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-cdd56cf0a597932c",
+    "task_ids": [
+      "T07",
+      "T15",
+      "T20",
+      "T32",
+      "T35",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "建立DAG节点→模块/子工作流→容器digest映射和镜像替换表版本，支持跨流水线工具族复用；冻结模型profile、实际provider/model、配置版本、区域/锁定状态及参数覆盖，接可信broker回执",
+    "acceptance": [
+      "每节点可解析或明确阻塞；共享镜像去重；缺失模块不推断容器来源；许可/架构/digest校验通过才运行",
+      "配置/权限变化不篡改已批准快照；禁用/锁定/未知模型拒绝；fast真实路由以运行回执确认，不从名字或缺flag推断"
+    ],
+    "evidence_required": [
+      "全流程映射、锁定manifest、容器加载及版本验证",
+      "审批快照、模型路由测试、broker绑定与撤权回执"
+    ],
+    "correction_note": "本报告再次声称仅rnaseq私有化与第60轮矛盾，采用显式共享映射；路由改变原因、fast配置均未被因果验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-e618d9af88bf2e22",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "fast描述与正则不能证明实际speed路由；settings为空不证明网络全开；第63/64轮继续修正egress。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-d1e352c1a7e415cc",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "fast描述与正则不能证明实际speed路由；settings为空不证明网络全开；第63/64轮继续修正egress。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-c6b0b6824ae838ee",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "fast描述与正则不能证明实际speed路由；settings为空不证明网络全开；第63/64轮继续修正egress。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-3a9894d2fbd8518a",
+    "task_ids": [
+      "T11",
+      "T20",
+      "T36",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "建立DAG节点→模块/子工作流→容器digest映射和镜像替换表版本，支持跨流水线工具族复用；将文档参考库路径与DAG推断线索转换为有版本/许可/物种/索引参数的注册清单并只读挂载",
+    "acceptance": [
+      "每节点可解析或明确阻塞；共享镜像去重；缺失模块不推断容器来源；许可/架构/digest校验通过才运行",
+      "逐库记录文档线索或实盘验证级别；缺文件、错误版本、物种不符、写入尝试均拒绝；不用第三方路径作为本地存在证明"
+    ],
+    "evidence_required": [
+      "全流程映射、锁定manifest、容器加载及版本验证",
+      "逐库manifest、校验值、目标机器挂载和preflight回执"
+    ],
+    "correction_note": "fast描述与正则不能证明实际speed路由；settings为空不证明网络全开；第63/64轮继续修正egress。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-cad7d50266c177f6",
+    "task_ids": [
+      "T07",
+      "T15",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "冻结模型profile、实际provider/model、配置版本、区域/锁定状态及参数覆盖，接可信broker回执",
+    "acceptance": [
+      "配置/权限变化不篡改已批准快照；禁用/锁定/未知模型拒绝；fast真实路由以运行回执确认，不从名字或缺flag推断"
+    ],
+    "evidence_required": [
+      "审批快照、模型路由测试、broker绑定与撤权回执"
+    ],
+    "correction_note": "fast描述与正则不能证明实际speed路由；settings为空不证明网络全开；第63/64轮继续修正egress。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-34dd8b22a8345867",
+    "task_ids": [
+      "T03",
+      "T08",
+      "T09",
+      "T27",
+      "T31",
+      "T34"
+    ],
+    "disposition": "implement",
+    "action": "实现会话网络白名单/阻断策略及组织管理员变更权限，在执行层防止SSRF和外泄；建立隔离Python/R/Bash运行、会话目录和只读资源挂载、休眠恢复及整树回收",
+    "acceptance": [
+      "外联默认与覆盖规则明确；元数据/内网/重定向绕过均拒绝；撤权对新请求生效；空settings不推断默认全开",
+      "跨会话文件/进程不可访问；取消/超时后无存活后代；休眠恢复目录哈希一致；监控URL有授权；凭据不暴露"
+    ],
+    "evidence_required": [
+      "隔离网络测试、策略快照、权限与撤权日志",
+      "目标Linux探针、恢复/取消实测、监控授权测试"
+    ],
+    "correction_note": "fast描述与正则不能证明实际speed路由；settings为空不证明网络全开；第63/64轮继续修正egress。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-d38afe6f178f876e",
+    "task_ids": [
+      "T07",
+      "T15",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "冻结模型profile、实际provider/model、配置版本、区域/锁定状态及参数覆盖，接可信broker回执",
+    "acceptance": [
+      "配置/权限变化不篡改已批准快照；禁用/锁定/未知模型拒绝；fast真实路由以运行回执确认，不从名字或缺flag推断"
+    ],
+    "evidence_required": [
+      "审批快照、模型路由测试、broker绑定与撤权回执"
+    ],
+    "correction_note": "fast描述与正则不能证明实际speed路由；settings为空不证明网络全开；第63/64轮继续修正egress。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-db595840ea370471",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "fast描述与正则不能证明实际speed路由；settings为空不证明网络全开；第63/64轮继续修正egress。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-de0dbf2293a2e104",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "fast描述与正则不能证明实际speed路由；settings为空不证明网络全开；第63/64轮继续修正egress。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-960f9cbf768e6295",
+    "task_ids": [
+      "T03",
+      "T07",
+      "T08",
+      "T09",
+      "T15",
+      "T27",
+      "T31",
+      "T32",
+      "T34",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "实现会话网络白名单/阻断策略及组织管理员变更权限，在执行层防止SSRF和外泄；冻结模型profile、实际provider/model、配置版本、区域/锁定状态及参数覆盖，接可信broker回执；建立隔离Python/R/Bash运行、会话目录和只读资源挂载、休眠恢复及整树回收",
+    "acceptance": [
+      "外联默认与覆盖规则明确；元数据/内网/重定向绕过均拒绝；撤权对新请求生效；空settings不推断默认全开",
+      "配置/权限变化不篡改已批准快照；禁用/锁定/未知模型拒绝；fast真实路由以运行回执确认，不从名字或缺flag推断",
+      "跨会话文件/进程不可访问；取消/超时后无存活后代；休眠恢复目录哈希一致；监控URL有授权；凭据不暴露"
+    ],
+    "evidence_required": [
+      "隔离网络测试、策略快照、权限与撤权日志",
+      "审批快照、模型路由测试、broker绑定与撤权回执",
+      "目标Linux探针、恢复/取消实测、监控授权测试"
+    ],
+    "correction_note": "fast描述与正则不能证明实际speed路由；settings为空不证明网络全开；第63/64轮继续修正egress。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-b6561fdc11fe4794",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "第64轮在用户feature_flags发现egress值，不能用400文案认定仅部署级；未在禁用列表不等于可调用。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-112bb5bf3c93144b",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "第64轮在用户feature_flags发现egress值，不能用400文案认定仅部署级；未在禁用列表不等于可调用。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-e55147c1ef0c8b7e",
+    "task_ids": [
+      "T07",
+      "T15",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "冻结模型profile、实际provider/model、配置版本、区域/锁定状态及参数覆盖，接可信broker回执",
+    "acceptance": [
+      "配置/权限变化不篡改已批准快照；禁用/锁定/未知模型拒绝；fast真实路由以运行回执确认，不从名字或缺flag推断"
+    ],
+    "evidence_required": [
+      "审批快照、模型路由测试、broker绑定与撤权回执"
+    ],
+    "correction_note": "第64轮在用户feature_flags发现egress值，不能用400文案认定仅部署级；未在禁用列表不等于可调用。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-aff8dece17d0f219",
+    "task_ids": [
+      "T07",
+      "T15",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "冻结模型profile、实际provider/model、配置版本、区域/锁定状态及参数覆盖，接可信broker回执",
+    "acceptance": [
+      "配置/权限变化不篡改已批准快照；禁用/锁定/未知模型拒绝；fast真实路由以运行回执确认，不从名字或缺flag推断"
+    ],
+    "evidence_required": [
+      "审批快照、模型路由测试、broker绑定与撤权回执"
+    ],
+    "correction_note": "第64轮在用户feature_flags发现egress值，不能用400文案认定仅部署级；未在禁用列表不等于可调用。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-59c2edd1d9a1c743",
+    "task_ids": [
+      "T08",
+      "T27",
+      "T31",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "实现会话网络白名单/阻断策略及组织管理员变更权限，在执行层防止SSRF和外泄；定义全局配置、组织权益与用户门控分层的有效值和原因，并绑定权限与审计版本",
+    "acceptance": [
+      "外联默认与覆盖规则明确；元数据/内网/重定向绕过均拒绝；撤权对新请求生效；空settings不推断默认全开",
+      "优先级可测试；default_fallback/evaluated/configured明确；用户不可提升全局权益；关闭后运行入口也拒绝，不仅隐藏UI"
+    ],
+    "evidence_required": [
+      "隔离网络测试、策略快照、权限与撤权日志",
+      "flag优先级矩阵、变更审计、UI/API一致性测试"
+    ],
+    "correction_note": "第64轮在用户feature_flags发现egress值，不能用400文案认定仅部署级；未在禁用列表不等于可调用。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-85050aa59c612458",
+    "task_ids": [
+      "T31",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "定义全局配置、组织权益与用户门控分层的有效值和原因，并绑定权限与审计版本",
+    "acceptance": [
+      "优先级可测试；default_fallback/evaluated/configured明确；用户不可提升全局权益；关闭后运行入口也拒绝，不仅隐藏UI"
+    ],
+    "evidence_required": [
+      "flag优先级矩阵、变更审计、UI/API一致性测试"
+    ],
+    "correction_note": "第64轮在用户feature_flags发现egress值，不能用400文案认定仅部署级；未在禁用列表不等于可调用。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-601eee61118cad88",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "第64轮在用户feature_flags发现egress值，不能用400文案认定仅部署级；未在禁用列表不等于可调用。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-241c64316065098a",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "第64轮在用户feature_flags发现egress值，不能用400文案认定仅部署级；未在禁用列表不等于可调用。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-fd9d773eb5bbda00",
+    "task_ids": [
+      "T07",
+      "T15",
+      "T21",
+      "T22",
+      "T31",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "冻结模型profile、实际provider/model、配置版本、区域/锁定状态及参数覆盖，接可信broker回执；定义全局配置、组织权益与用户门控分层的有效值和原因，并绑定权限与审计版本；分开验证GPU沙箱、程序化提交和服务端调度权限，做设备及最小计算验收",
+    "acceptance": [
+      "配置/权限变化不篡改已批准快照；禁用/锁定/未知模型拒绝；fast真实路由以运行回执确认，不从名字或缺flag推断",
+      "优先级可测试；default_fallback/evaluated/configured明确；用户不可提升全局权益；关闭后运行入口也拒绝，不仅隐藏UI",
+      "gpu_count或jobID不计成功；无权不得消耗计算；有权须设备型号/驱动/实际输出和费用回执；pending不能判通过"
+    ],
+    "evidence_required": [
+      "审批快照、模型路由测试、broker绑定与撤权回执",
+      "flag优先级矩阵、变更审计、UI/API一致性测试",
+      "权限正反例、设备探针、最小计算输出和终态"
+    ],
+    "correction_note": "第64轮在用户feature_flags发现egress值，不能用400文案认定仅部署级；未在禁用列表不等于可调用。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-99056f8ec4c4250a",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "前端fallback常量不证明不存在后端实体；用户可见flag不证明内部求值完全per-user；GPU边界按第79轮分阶段。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-f44d0c2e96e94e1a",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "前端fallback常量不证明不存在后端实体；用户可见flag不证明内部求值完全per-user；GPU边界按第79轮分阶段。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-cd292d9e285182b5",
+    "task_ids": [
+      "T07",
+      "T15",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "冻结模型profile、实际provider/model、配置版本、区域/锁定状态及参数覆盖，接可信broker回执",
+    "acceptance": [
+      "配置/权限变化不篡改已批准快照；禁用/锁定/未知模型拒绝；fast真实路由以运行回执确认，不从名字或缺flag推断"
+    ],
+    "evidence_required": [
+      "审批快照、模型路由测试、broker绑定与撤权回执"
+    ],
+    "correction_note": "前端fallback常量不证明不存在后端实体；用户可见flag不证明内部求值完全per-user；GPU边界按第79轮分阶段。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-e74d165245434c14",
+    "task_ids": [
+      "T21",
+      "T22",
+      "T32"
+    ],
+    "disposition": "verification",
+    "action": "分开验证GPU沙箱、程序化提交和服务端调度权限，做设备及最小计算验收",
+    "acceptance": [
+      "gpu_count或jobID不计成功；无权不得消耗计算；有权须设备型号/驱动/实际输出和费用回执；pending不能判通过"
+    ],
+    "evidence_required": [
+      "权限正反例、设备探针、最小计算输出和终态"
+    ],
+    "correction_note": "前端fallback常量不证明不存在后端实体；用户可见flag不证明内部求值完全per-user；GPU边界按第79轮分阶段。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-2eb279e7c427d41d",
+    "task_ids": [
+      "T08",
+      "T27",
+      "T31",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "实现会话网络白名单/阻断策略及组织管理员变更权限，在执行层防止SSRF和外泄；定义全局配置、组织权益与用户门控分层的有效值和原因，并绑定权限与审计版本",
+    "acceptance": [
+      "外联默认与覆盖规则明确；元数据/内网/重定向绕过均拒绝；撤权对新请求生效；空settings不推断默认全开",
+      "优先级可测试；default_fallback/evaluated/configured明确；用户不可提升全局权益；关闭后运行入口也拒绝，不仅隐藏UI"
+    ],
+    "evidence_required": [
+      "隔离网络测试、策略快照、权限与撤权日志",
+      "flag优先级矩阵、变更审计、UI/API一致性测试"
+    ],
+    "correction_note": "前端fallback常量不证明不存在后端实体；用户可见flag不证明内部求值完全per-user；GPU边界按第79轮分阶段。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-097d6697f347d065",
+    "task_ids": [
+      "T02",
+      "T30",
+      "T31",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "建立项目/会话/消息/资源API契约与角色矩阵，以本项目真实入口复验报告端点语义；定义全局配置、组织权益与用户门控分层的有效值和原因，并绑定权限与审计版本",
+    "acceptance": [
+      "逐操作覆盖有效资源成功、未登录、跨租户、无效ID、错误方法；404/405/422不能代替真实成功证据",
+      "优先级可测试；default_fallback/evaluated/configured明确；用户不可提升全局权益；关闭后运行入口也拒绝，不仅隐藏UI"
+    ],
+    "evidence_required": [
+      "路由清单、角色测试、脱敏HTTP回执",
+      "flag优先级矩阵、变更审计、UI/API一致性测试"
+    ],
+    "correction_note": "前端fallback常量不证明不存在后端实体；用户可见flag不证明内部求值完全per-user；GPU边界按第79轮分阶段。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-06374cd0fd7a07a4",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "前端fallback常量不证明不存在后端实体；用户可见flag不证明内部求值完全per-user；GPU边界按第79轮分阶段。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-c495eca80669bca5",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "前端fallback常量不证明不存在后端实体；用户可见flag不证明内部求值完全per-user；GPU边界按第79轮分阶段。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-b5e55ad1a5a66951",
+    "task_ids": [
+      "T02",
+      "T03",
+      "T04",
+      "T23",
+      "T31",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "定义全局配置、组织权益与用户门控分层的有效值和原因，并绑定权限与审计版本；接通项目内创建/列表/消息发送/后台运行/取消与事件恢复，绑定父子run和generation",
+    "acceptance": [
+      "优先级可测试；default_fallback/evaluated/configured明确；用户不可提升全局权益；关闭后运行入口也拒绝，不仅隐藏UI",
+      "重复创建不重复计费；SSE断线重连不丢不重；子任务写入范围明确；跨项目访问拒绝；状态与运行回执一致"
+    ],
+    "evidence_required": [
+      "flag优先级矩阵、变更审计、UI/API一致性测试",
+      "创建到终态E2E、事件序列、重连/权限负例"
+    ],
+    "correction_note": "前端fallback常量不证明不存在后端实体；用户可见flag不证明内部求值完全per-user；GPU边界按第79轮分阶段。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-b0b18f6091d3a4ad",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "两套字段零交集仅适用该快照；个人字段不进入本项目fixture；None额度不等于无限。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-7455a5f61cbddc35",
+    "task_ids": [
+      "T31",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "定义全局配置、组织权益与用户门控分层的有效值和原因，并绑定权限与审计版本",
+    "acceptance": [
+      "优先级可测试；default_fallback/evaluated/configured明确；用户不可提升全局权益；关闭后运行入口也拒绝，不仅隐藏UI"
+    ],
+    "evidence_required": [
+      "flag优先级矩阵、变更审计、UI/API一致性测试"
+    ],
+    "correction_note": "两套字段零交集仅适用该快照；个人字段不进入本项目fixture；None额度不等于无限。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-41fa8828bf4bdf94",
+    "task_ids": [
+      "T31",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "定义全局配置、组织权益与用户门控分层的有效值和原因，并绑定权限与审计版本",
+    "acceptance": [
+      "优先级可测试；default_fallback/evaluated/configured明确；用户不可提升全局权益；关闭后运行入口也拒绝，不仅隐藏UI"
+    ],
+    "evidence_required": [
+      "flag优先级矩阵、变更审计、UI/API一致性测试"
+    ],
+    "correction_note": "两套字段零交集仅适用该快照；个人字段不进入本项目fixture；None额度不等于无限。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-6d3bbe4a3d7fc89c",
+    "task_ids": [
+      "T31",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "定义全局配置、组织权益与用户门控分层的有效值和原因，并绑定权限与审计版本",
+    "acceptance": [
+      "优先级可测试；default_fallback/evaluated/configured明确；用户不可提升全局权益；关闭后运行入口也拒绝，不仅隐藏UI"
+    ],
+    "evidence_required": [
+      "flag优先级矩阵、变更审计、UI/API一致性测试"
+    ],
+    "correction_note": "两套字段零交集仅适用该快照；个人字段不进入本项目fixture；None额度不等于无限。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-cbdf166c45431e76",
+    "task_ids": [
+      "T31",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "定义全局配置、组织权益与用户门控分层的有效值和原因，并绑定权限与审计版本",
+    "acceptance": [
+      "优先级可测试；default_fallback/evaluated/configured明确；用户不可提升全局权益；关闭后运行入口也拒绝，不仅隐藏UI"
+    ],
+    "evidence_required": [
+      "flag优先级矩阵、变更审计、UI/API一致性测试"
+    ],
+    "correction_note": "两套字段零交集仅适用该快照；个人字段不进入本项目fixture；None额度不等于无限。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-a9af790bb910eaad",
+    "task_ids": [
+      "T07",
+      "T15",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "冻结模型profile、实际provider/model、配置版本、区域/锁定状态及参数覆盖，接可信broker回执",
+    "acceptance": [
+      "配置/权限变化不篡改已批准快照；禁用/锁定/未知模型拒绝；fast真实路由以运行回执确认，不从名字或缺flag推断"
+    ],
+    "evidence_required": [
+      "审批快照、模型路由测试、broker绑定与撤权回执"
+    ],
+    "correction_note": "两套字段零交集仅适用该快照；个人字段不进入本项目fixture；None额度不等于无限。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-0cba0fcda58e2ef2",
+    "task_ids": [
+      "T31",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "定义全局配置、组织权益与用户门控分层的有效值和原因，并绑定权限与审计版本",
+    "acceptance": [
+      "优先级可测试；default_fallback/evaluated/configured明确；用户不可提升全局权益；关闭后运行入口也拒绝，不仅隐藏UI"
+    ],
+    "evidence_required": [
+      "flag优先级矩阵、变更审计、UI/API一致性测试"
+    ],
+    "correction_note": "两套字段零交集仅适用该快照；个人字段不进入本项目fixture；None额度不等于无限。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-bd0fcedff70b610c",
+    "task_ids": [
+      "T31",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "定义全局配置、组织权益与用户门控分层的有效值和原因，并绑定权限与审计版本",
+    "acceptance": [
+      "优先级可测试；default_fallback/evaluated/configured明确；用户不可提升全局权益；关闭后运行入口也拒绝，不仅隐藏UI"
+    ],
+    "evidence_required": [
+      "flag优先级矩阵、变更审计、UI/API一致性测试"
+    ],
+    "correction_note": "两套字段零交集仅适用该快照；个人字段不进入本项目fixture；None额度不等于无限。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-11be9cb8691b6e22",
+    "task_ids": [
+      "T31",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "定义全局配置、组织权益与用户门控分层的有效值和原因，并绑定权限与审计版本",
+    "acceptance": [
+      "优先级可测试；default_fallback/evaluated/configured明确；用户不可提升全局权益；关闭后运行入口也拒绝，不仅隐藏UI"
+    ],
+    "evidence_required": [
+      "flag优先级矩阵、变更审计、UI/API一致性测试"
+    ],
+    "correction_note": "两套字段零交集仅适用该快照；个人字段不进入本项目fixture；None额度不等于无限。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-01122512379d40dd",
+    "task_ids": [
+      "T07",
+      "T15",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "冻结模型profile、实际provider/model、配置版本、区域/锁定状态及参数覆盖，接可信broker回执",
+    "acceptance": [
+      "配置/权限变化不篡改已批准快照；禁用/锁定/未知模型拒绝；fast真实路由以运行回执确认，不从名字或缺flag推断"
+    ],
+    "evidence_required": [
+      "审批快照、模型路由测试、broker绑定与撤权回执"
+    ],
+    "correction_note": "两套字段零交集仅适用该快照；个人字段不进入本项目fixture；None额度不等于无限。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-8393c2e16a2f23da",
+    "task_ids": [
+      "T07",
+      "T15",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "冻结模型profile、实际provider/model、配置版本、区域/锁定状态及参数覆盖，接可信broker回执",
+    "acceptance": [
+      "配置/权限变化不篡改已批准快照；禁用/锁定/未知模型拒绝；fast真实路由以运行回执确认，不从名字或缺flag推断"
+    ],
+    "evidence_required": [
+      "审批快照、模型路由测试、broker绑定与撤权回执"
+    ],
+    "correction_note": "两套字段零交集仅适用该快照；个人字段不进入本项目fixture；None额度不等于无限。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-bd5198a2c9c7fa22",
+    "task_ids": [
+      "T07",
+      "T15",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "冻结模型profile、实际provider/model、配置版本、区域/锁定状态及参数覆盖，接可信broker回执",
+    "acceptance": [
+      "配置/权限变化不篡改已批准快照；禁用/锁定/未知模型拒绝；fast真实路由以运行回执确认，不从名字或缺flag推断"
+    ],
+    "evidence_required": [
+      "审批快照、模型路由测试、broker绑定与撤权回执"
+    ],
+    "correction_note": "两套字段零交集仅适用该快照；个人字段不进入本项目fixture；None额度不等于无限。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-604aaf4964bcc137",
+    "task_ids": [
+      "T07",
+      "T15",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "冻结模型profile、实际provider/model、配置版本、区域/锁定状态及参数覆盖，接可信broker回执",
+    "acceptance": [
+      "配置/权限变化不篡改已批准快照；禁用/锁定/未知模型拒绝；fast真实路由以运行回执确认，不从名字或缺flag推断"
+    ],
+    "evidence_required": [
+      "审批快照、模型路由测试、broker绑定与撤权回执"
+    ],
+    "correction_note": "两套字段零交集仅适用该快照；个人字段不进入本项目fixture；None额度不等于无限。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-254d9b502364bddc",
+    "task_ids": [
+      "T26",
+      "T32"
+    ],
+    "disposition": "implement",
+    "action": "建立本产品配置化套餐、日额度/run预算与机器限额，计量采集和结算分开审计",
+    "acceptance": [
+      "并发预留不超额；重试不重复收费；终态补偿守恒；未配置额度用显式默认；不得复制第三方价格当本产品合同"
+    ],
+    "evidence_required": [
+      "账本对账、并发/失败测试、运营价格版本"
+    ],
+    "correction_note": "两套字段零交集仅适用该快照；个人字段不进入本项目fixture；None额度不等于无限。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-2ab87819cd08e13a",
+    "task_ids": [
+      "T02",
+      "T30",
+      "T31"
+    ],
+    "disposition": "verification",
+    "action": "建立项目/会话/消息/资源API契约与角色矩阵，以本项目真实入口复验报告端点语义",
+    "acceptance": [
+      "逐操作覆盖有效资源成功、未登录、跨租户、无效ID、错误方法；404/405/422不能代替真实成功证据"
+    ],
+    "evidence_required": [
+      "路由清单、角色测试、脱敏HTTP回执"
+    ],
+    "correction_note": "两套字段零交集仅适用该快照；个人字段不进入本项目fixture；None额度不等于无限。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-eec62c9a417ce7dd",
+    "task_ids": [
+      "T26",
+      "T32"
+    ],
+    "disposition": "implement",
+    "action": "建立本产品配置化套餐、日额度/run预算与机器限额，计量采集和结算分开审计",
+    "acceptance": [
+      "并发预留不超额；重试不重复收费；终态补偿守恒；未配置额度用显式默认；不得复制第三方价格当本产品合同"
+    ],
+    "evidence_required": [
+      "账本对账、并发/失败测试、运营价格版本"
+    ],
+    "correction_note": "两套字段零交集仅适用该快照；个人字段不进入本项目fixture；None额度不等于无限。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-401b5bde2cfe4348",
+    "task_ids": [
+      "T02",
+      "T30",
+      "T31"
+    ],
+    "disposition": "verification",
+    "action": "建立项目/会话/消息/资源API契约与角色矩阵，以本项目真实入口复验报告端点语义",
+    "acceptance": [
+      "逐操作覆盖有效资源成功、未登录、跨租户、无效ID、错误方法；404/405/422不能代替真实成功证据"
+    ],
+    "evidence_required": [
+      "路由清单、角色测试、脱敏HTTP回执"
+    ],
+    "correction_note": "两套字段零交集仅适用该快照；个人字段不进入本项目fixture；None额度不等于无限。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-2eb5601e9a4a0259",
+    "task_ids": [
+      "T02",
+      "T30",
+      "T31"
+    ],
+    "disposition": "verification",
+    "action": "建立项目/会话/消息/资源API契约与角色矩阵，以本项目真实入口复验报告端点语义",
+    "acceptance": [
+      "逐操作覆盖有效资源成功、未登录、跨租户、无效ID、错误方法；404/405/422不能代替真实成功证据"
+    ],
+    "evidence_required": [
+      "路由清单、角色测试、脱敏HTTP回执"
+    ],
+    "correction_note": "两套字段零交集仅适用该快照；个人字段不进入本项目fixture；None额度不等于无限。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-0befcd31c4bfb592",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "两套字段零交集仅适用该快照；个人字段不进入本项目fixture；None额度不等于无限。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-4fb2c189af660a82",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "第71轮证明skills真实嵌套入口存在；卡片/prompt/包安装均不能证明执行方式或已运行，subagent关联待接线实测。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-b2b206c31faa1aa4",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "建立版本化能力/技能目录，保存卡片ID与skillID独立映射、学科阶段标签和真实可用状态",
+    "acceptance": [
+      "逐卡片记录registered/discoverable/runnable/validated/blocked；空skillID区分pipeline、平台能力与未实现；NEW/available不得冒充验收"
+    ],
+    "evidence_required": [
+      "逐能力清单、引用完整性检查、每能力执行或阻塞证据"
+    ],
+    "correction_note": "第71轮证明skills真实嵌套入口存在；卡片/prompt/包安装均不能证明执行方式或已运行，subagent关联待接线实测。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-0b8c7ce33eb0e6ee",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "建立版本化能力/技能目录，保存卡片ID与skillID独立映射、学科阶段标签和真实可用状态",
+    "acceptance": [
+      "逐卡片记录registered/discoverable/runnable/validated/blocked；空skillID区分pipeline、平台能力与未实现；NEW/available不得冒充验收"
+    ],
+    "evidence_required": [
+      "逐能力清单、引用完整性检查、每能力执行或阻塞证据"
+    ],
+    "correction_note": "第71轮证明skills真实嵌套入口存在；卡片/prompt/包安装均不能证明执行方式或已运行，subagent关联待接线实测。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-b4da1e3380a47293",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "建立版本化能力/技能目录，保存卡片ID与skillID独立映射、学科阶段标签和真实可用状态",
+    "acceptance": [
+      "逐卡片记录registered/discoverable/runnable/validated/blocked；空skillID区分pipeline、平台能力与未实现；NEW/available不得冒充验收"
+    ],
+    "evidence_required": [
+      "逐能力清单、引用完整性检查、每能力执行或阻塞证据"
+    ],
+    "correction_note": "第71轮证明skills真实嵌套入口存在；卡片/prompt/包安装均不能证明执行方式或已运行，subagent关联待接线实测。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-9b060c120740bb2f",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "建立版本化能力/技能目录，保存卡片ID与skillID独立映射、学科阶段标签和真实可用状态",
+    "acceptance": [
+      "逐卡片记录registered/discoverable/runnable/validated/blocked；空skillID区分pipeline、平台能力与未实现；NEW/available不得冒充验收"
+    ],
+    "evidence_required": [
+      "逐能力清单、引用完整性检查、每能力执行或阻塞证据"
+    ],
+    "correction_note": "第71轮证明skills真实嵌套入口存在；卡片/prompt/包安装均不能证明执行方式或已运行，subagent关联待接线实测。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-c52a8a373b474e49",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "建立版本化能力/技能目录，保存卡片ID与skillID独立映射、学科阶段标签和真实可用状态",
+    "acceptance": [
+      "逐卡片记录registered/discoverable/runnable/validated/blocked；空skillID区分pipeline、平台能力与未实现；NEW/available不得冒充验收"
+    ],
+    "evidence_required": [
+      "逐能力清单、引用完整性检查、每能力执行或阻塞证据"
+    ],
+    "correction_note": "第71轮证明skills真实嵌套入口存在；卡片/prompt/包安装均不能证明执行方式或已运行，subagent关联待接线实测。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-fee70fbcb0d57e79",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "建立版本化能力/技能目录，保存卡片ID与skillID独立映射、学科阶段标签和真实可用状态",
+    "acceptance": [
+      "逐卡片记录registered/discoverable/runnable/validated/blocked；空skillID区分pipeline、平台能力与未实现；NEW/available不得冒充验收"
+    ],
+    "evidence_required": [
+      "逐能力清单、引用完整性检查、每能力执行或阻塞证据"
+    ],
+    "correction_note": "第71轮证明skills真实嵌套入口存在；卡片/prompt/包安装均不能证明执行方式或已运行，subagent关联待接线实测。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-b124fb25547ebaaf",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "建立版本化能力/技能目录，保存卡片ID与skillID独立映射、学科阶段标签和真实可用状态",
+    "acceptance": [
+      "逐卡片记录registered/discoverable/runnable/validated/blocked；空skillID区分pipeline、平台能力与未实现；NEW/available不得冒充验收"
+    ],
+    "evidence_required": [
+      "逐能力清单、引用完整性检查、每能力执行或阻塞证据"
+    ],
+    "correction_note": "第71轮证明skills真实嵌套入口存在；卡片/prompt/包安装均不能证明执行方式或已运行，subagent关联待接线实测。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-a3c440ce957ea5ce",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "建立版本化能力/技能目录，保存卡片ID与skillID独立映射、学科阶段标签和真实可用状态",
+    "acceptance": [
+      "逐卡片记录registered/discoverable/runnable/validated/blocked；空skillID区分pipeline、平台能力与未实现；NEW/available不得冒充验收"
+    ],
+    "evidence_required": [
+      "逐能力清单、引用完整性检查、每能力执行或阻塞证据"
+    ],
+    "correction_note": "第71轮证明skills真实嵌套入口存在；卡片/prompt/包安装均不能证明执行方式或已运行，subagent关联待接线实测。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-06329960acff07a5",
+    "task_ids": [
+      "T14",
+      "T15",
+      "T19",
+      "T20",
+      "T21",
+      "T24",
+      "T27"
+    ],
+    "disposition": "implement",
+    "action": "将数据分级、技能加载和后台作业确认绑定run/revision/message/用户；审批前不执行；纳入10类nf-core流程，冻结版本、samplesheet/输入类型、参考库、DAG与预期产物",
+    "acceptance": [
+      "陈旧/重放/跨会话确认拒绝；重复点击只执行一次；start-anyway不能越过权限、预算或隔离硬门禁",
+      "每流程具独立输入输出合同；缺对照/家系/参考库等负例拒绝；图节点与运行任务对齐，组合节点不假装单一工具"
+    ],
+    "evidence_required": [
+      "状态机测试、真实UI确认与并发回执",
+      "10流程合同、DAG对照、样本校验测试与运行ID"
+    ],
+    "correction_note": "第71轮证明skills真实嵌套入口存在；卡片/prompt/包安装均不能证明执行方式或已运行，subagent关联待接线实测。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-b4ecb4eff5fec492",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "建立版本化能力/技能目录，保存卡片ID与skillID独立映射、学科阶段标签和真实可用状态",
+    "acceptance": [
+      "逐卡片记录registered/discoverable/runnable/validated/blocked；空skillID区分pipeline、平台能力与未实现；NEW/available不得冒充验收"
+    ],
+    "evidence_required": [
+      "逐能力清单、引用完整性检查、每能力执行或阻塞证据"
+    ],
+    "correction_note": "第71轮证明skills真实嵌套入口存在；卡片/prompt/包安装均不能证明执行方式或已运行，subagent关联待接线实测。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-82d016561376b665",
+    "task_ids": [
+      "T02",
+      "T30",
+      "T31"
+    ],
+    "disposition": "verification",
+    "action": "建立项目/会话/消息/资源API契约与角色矩阵，以本项目真实入口复验报告端点语义",
+    "acceptance": [
+      "逐操作覆盖有效资源成功、未登录、跨租户、无效ID、错误方法；404/405/422不能代替真实成功证据"
+    ],
+    "evidence_required": [
+      "路由清单、角色测试、脱敏HTTP回执"
+    ],
+    "correction_note": "第71轮证明skills真实嵌套入口存在；卡片/prompt/包安装均不能证明执行方式或已运行，subagent关联待接线实测。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-2181607b30e8a1fa",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "第71轮证明skills真实嵌套入口存在；卡片/prompt/包安装均不能证明执行方式或已运行，subagent关联待接线实测。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-3d1d86c722467e42",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "目录节点/边数和MULTIQC覆盖要从冻结数据重算；说明中的4层与所列6层冲突，以DAG拓扑为准。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-73a6a17afbef1dd5",
+    "task_ids": [
+      "T19",
+      "T20",
+      "T21",
+      "T24"
+    ],
+    "disposition": "implement",
+    "action": "纳入10类nf-core流程，冻结版本、samplesheet/输入类型、参考库、DAG与预期产物",
+    "acceptance": [
+      "每流程具独立输入输出合同；缺对照/家系/参考库等负例拒绝；图节点与运行任务对齐，组合节点不假装单一工具"
+    ],
+    "evidence_required": [
+      "10流程合同、DAG对照、样本校验测试与运行ID"
+    ],
+    "correction_note": "目录节点/边数和MULTIQC覆盖要从冻结数据重算；说明中的4层与所列6层冲突，以DAG拓扑为准。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-c8d77c927a3858e0",
+    "task_ids": [
+      "T19",
+      "T20",
+      "T21",
+      "T24"
+    ],
+    "disposition": "implement",
+    "action": "纳入10类nf-core流程，冻结版本、samplesheet/输入类型、参考库、DAG与预期产物",
+    "acceptance": [
+      "每流程具独立输入输出合同；缺对照/家系/参考库等负例拒绝；图节点与运行任务对齐，组合节点不假装单一工具"
+    ],
+    "evidence_required": [
+      "10流程合同、DAG对照、样本校验测试与运行ID"
+    ],
+    "correction_note": "目录节点/边数和MULTIQC覆盖要从冻结数据重算；说明中的4层与所列6层冲突，以DAG拓扑为准。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-61af4d399ed4f3d8",
+    "task_ids": [
+      "T19",
+      "T20",
+      "T21",
+      "T24"
+    ],
+    "disposition": "implement",
+    "action": "纳入10类nf-core流程，冻结版本、samplesheet/输入类型、参考库、DAG与预期产物",
+    "acceptance": [
+      "每流程具独立输入输出合同；缺对照/家系/参考库等负例拒绝；图节点与运行任务对齐，组合节点不假装单一工具"
+    ],
+    "evidence_required": [
+      "10流程合同、DAG对照、样本校验测试与运行ID"
+    ],
+    "correction_note": "目录节点/边数和MULTIQC覆盖要从冻结数据重算；说明中的4层与所列6层冲突，以DAG拓扑为准。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-17698ffe7206f376",
+    "task_ids": [
+      "T19",
+      "T20",
+      "T21",
+      "T24"
+    ],
+    "disposition": "implement",
+    "action": "纳入10类nf-core流程，冻结版本、samplesheet/输入类型、参考库、DAG与预期产物",
+    "acceptance": [
+      "每流程具独立输入输出合同；缺对照/家系/参考库等负例拒绝；图节点与运行任务对齐，组合节点不假装单一工具"
+    ],
+    "evidence_required": [
+      "10流程合同、DAG对照、样本校验测试与运行ID"
+    ],
+    "correction_note": "目录节点/边数和MULTIQC覆盖要从冻结数据重算；说明中的4层与所列6层冲突，以DAG拓扑为准。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-260fed0c9fc8b39c",
+    "task_ids": [
+      "T16",
+      "T25",
+      "T27"
+    ],
+    "disposition": "implement",
+    "action": "实现项目历史、原子JSONL导出、产物树/预览/下载和带方法图表引用的复现报告",
+    "acceptance": [
+      "断电/失败不留半包；cursor错误明确；撤权即时拒绝下载；manifest绑定run/输入/脚本/环境与内容哈希；PDF可打开"
+    ],
+    "evidence_required": [
+      "归档恢复测试、下载权限、manifest、渲染与复现记录"
+    ],
+    "correction_note": "目录节点/边数和MULTIQC覆盖要从冻结数据重算；说明中的4层与所列6层冲突，以DAG拓扑为准。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-d5e37acf31aa7fc9",
+    "task_ids": [
+      "T11",
+      "T19",
+      "T20",
+      "T21",
+      "T24",
+      "T36",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "纳入10类nf-core流程，冻结版本、samplesheet/输入类型、参考库、DAG与预期产物；将文档参考库路径与DAG推断线索转换为有版本/许可/物种/索引参数的注册清单并只读挂载",
+    "acceptance": [
+      "每流程具独立输入输出合同；缺对照/家系/参考库等负例拒绝；图节点与运行任务对齐，组合节点不假装单一工具",
+      "逐库记录文档线索或实盘验证级别；缺文件、错误版本、物种不符、写入尝试均拒绝；不用第三方路径作为本地存在证明"
+    ],
+    "evidence_required": [
+      "10流程合同、DAG对照、样本校验测试与运行ID",
+      "逐库manifest、校验值、目标机器挂载和preflight回执"
+    ],
+    "correction_note": "目录节点/边数和MULTIQC覆盖要从冻结数据重算；说明中的4层与所列6层冲突，以DAG拓扑为准。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-b202ee66ff7550ae",
+    "task_ids": [
+      "T19",
+      "T20",
+      "T21",
+      "T24"
+    ],
+    "disposition": "implement",
+    "action": "纳入10类nf-core流程，冻结版本、samplesheet/输入类型、参考库、DAG与预期产物",
+    "acceptance": [
+      "每流程具独立输入输出合同；缺对照/家系/参考库等负例拒绝；图节点与运行任务对齐，组合节点不假装单一工具"
+    ],
+    "evidence_required": [
+      "10流程合同、DAG对照、样本校验测试与运行ID"
+    ],
+    "correction_note": "目录节点/边数和MULTIQC覆盖要从冻结数据重算；说明中的4层与所列6层冲突，以DAG拓扑为准。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-f10c89cda49abf6e",
+    "task_ids": [
+      "T20",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "建立DAG节点→模块/子工作流→容器digest映射和镜像替换表版本，支持跨流水线工具族复用",
+    "acceptance": [
+      "每节点可解析或明确阻塞；共享镜像去重；缺失模块不推断容器来源；许可/架构/digest校验通过才运行"
+    ],
+    "evidence_required": [
+      "全流程映射、锁定manifest、容器加载及版本验证"
+    ],
+    "correction_note": "目录节点/边数和MULTIQC覆盖要从冻结数据重算；说明中的4层与所列6层冲突，以DAG拓扑为准。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-ed0c447ed9ed9f27",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "目录节点/边数和MULTIQC覆盖要从冻结数据重算；说明中的4层与所列6层冲突，以DAG拓扑为准。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-2fc4435b472d9132",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "available和prompt模板不能证明25能力全部执行或必产PDF；每项以输入/输出/验收证据分开登记。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-d0f9a72a091d1ecb",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "建立版本化能力/技能目录，保存卡片ID与skillID独立映射、学科阶段标签和真实可用状态",
+    "acceptance": [
+      "逐卡片记录registered/discoverable/runnable/validated/blocked；空skillID区分pipeline、平台能力与未实现；NEW/available不得冒充验收"
+    ],
+    "evidence_required": [
+      "逐能力清单、引用完整性检查、每能力执行或阻塞证据"
+    ],
+    "correction_note": "available和prompt模板不能证明25能力全部执行或必产PDF；每项以输入/输出/验收证据分开登记。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-0fa696433f0b886a",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "建立版本化能力/技能目录，保存卡片ID与skillID独立映射、学科阶段标签和真实可用状态",
+    "acceptance": [
+      "逐卡片记录registered/discoverable/runnable/validated/blocked；空skillID区分pipeline、平台能力与未实现；NEW/available不得冒充验收"
+    ],
+    "evidence_required": [
+      "逐能力清单、引用完整性检查、每能力执行或阻塞证据"
+    ],
+    "correction_note": "available和prompt模板不能证明25能力全部执行或必产PDF；每项以输入/输出/验收证据分开登记。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-8f0cfeca47502458",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "建立版本化能力/技能目录，保存卡片ID与skillID独立映射、学科阶段标签和真实可用状态",
+    "acceptance": [
+      "逐卡片记录registered/discoverable/runnable/validated/blocked；空skillID区分pipeline、平台能力与未实现；NEW/available不得冒充验收"
+    ],
+    "evidence_required": [
+      "逐能力清单、引用完整性检查、每能力执行或阻塞证据"
+    ],
+    "correction_note": "available和prompt模板不能证明25能力全部执行或必产PDF；每项以输入/输出/验收证据分开登记。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-7a8ed69c2b3553b5",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "建立版本化能力/技能目录，保存卡片ID与skillID独立映射、学科阶段标签和真实可用状态",
+    "acceptance": [
+      "逐卡片记录registered/discoverable/runnable/validated/blocked；空skillID区分pipeline、平台能力与未实现；NEW/available不得冒充验收"
+    ],
+    "evidence_required": [
+      "逐能力清单、引用完整性检查、每能力执行或阻塞证据"
+    ],
+    "correction_note": "available和prompt模板不能证明25能力全部执行或必产PDF；每项以输入/输出/验收证据分开登记。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-aecd16ef484fcf31",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "建立版本化能力/技能目录，保存卡片ID与skillID独立映射、学科阶段标签和真实可用状态",
+    "acceptance": [
+      "逐卡片记录registered/discoverable/runnable/validated/blocked；空skillID区分pipeline、平台能力与未实现；NEW/available不得冒充验收"
+    ],
+    "evidence_required": [
+      "逐能力清单、引用完整性检查、每能力执行或阻塞证据"
+    ],
+    "correction_note": "available和prompt模板不能证明25能力全部执行或必产PDF；每项以输入/输出/验收证据分开登记。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-8ac08719c150ef49",
+    "task_ids": [
+      "T14",
+      "T15",
+      "T16",
+      "T25",
+      "T27"
+    ],
+    "disposition": "implement",
+    "action": "实现项目历史、原子JSONL导出、产物树/预览/下载和带方法图表引用的复现报告；将数据分级、技能加载和后台作业确认绑定run/revision/message/用户；审批前不执行",
+    "acceptance": [
+      "断电/失败不留半包；cursor错误明确；撤权即时拒绝下载；manifest绑定run/输入/脚本/环境与内容哈希；PDF可打开",
+      "陈旧/重放/跨会话确认拒绝；重复点击只执行一次；start-anyway不能越过权限、预算或隔离硬门禁"
+    ],
+    "evidence_required": [
+      "归档恢复测试、下载权限、manifest、渲染与复现记录",
+      "状态机测试、真实UI确认与并发回执"
+    ],
+    "correction_note": "available和prompt模板不能证明25能力全部执行或必产PDF；每项以输入/输出/验收证据分开登记。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-ac41ee3a4cfd0f44",
+    "task_ids": [
+      "T14",
+      "T15",
+      "T16",
+      "T25",
+      "T27"
+    ],
+    "disposition": "implement",
+    "action": "实现项目历史、原子JSONL导出、产物树/预览/下载和带方法图表引用的复现报告；将数据分级、技能加载和后台作业确认绑定run/revision/message/用户；审批前不执行",
+    "acceptance": [
+      "断电/失败不留半包；cursor错误明确；撤权即时拒绝下载；manifest绑定run/输入/脚本/环境与内容哈希；PDF可打开",
+      "陈旧/重放/跨会话确认拒绝；重复点击只执行一次；start-anyway不能越过权限、预算或隔离硬门禁"
+    ],
+    "evidence_required": [
+      "归档恢复测试、下载权限、manifest、渲染与复现记录",
+      "状态机测试、真实UI确认与并发回执"
+    ],
+    "correction_note": "available和prompt模板不能证明25能力全部执行或必产PDF；每项以输入/输出/验收证据分开登记。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-d27c98f3f92e4c0a",
+    "task_ids": [
+      "T14",
+      "T15",
+      "T16",
+      "T25",
+      "T27"
+    ],
+    "disposition": "implement",
+    "action": "实现项目历史、原子JSONL导出、产物树/预览/下载和带方法图表引用的复现报告；将数据分级、技能加载和后台作业确认绑定run/revision/message/用户；审批前不执行",
+    "acceptance": [
+      "断电/失败不留半包；cursor错误明确；撤权即时拒绝下载；manifest绑定run/输入/脚本/环境与内容哈希；PDF可打开",
+      "陈旧/重放/跨会话确认拒绝；重复点击只执行一次；start-anyway不能越过权限、预算或隔离硬门禁"
+    ],
+    "evidence_required": [
+      "归档恢复测试、下载权限、manifest、渲染与复现记录",
+      "状态机测试、真实UI确认与并发回执"
+    ],
+    "correction_note": "available和prompt模板不能证明25能力全部执行或必产PDF；每项以输入/输出/验收证据分开登记。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-3dd0e50814a95363",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T13",
+      "T27",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "为报告七类外部供应商建立可选连接器与服务端凭据保管、验证、撤销和费用归属；登记ToolUniverse及分子/数据库工具的schema、函数签名和运行adapter，做语义正确性验证",
+    "acceptance": [
+      "无key时明确不可运行；密钥不入浏览器/报告/日志；撤销后下一请求拒绝；超时/限流有界且不重复付费请求",
+      "逐工具参数类型/required/空properties/别名策略明确；Finish/RAG/CallAgent独立控制语义；缺实现/stub不能报成功"
+    ],
+    "evidence_required": [
+      "连接器矩阵、凭据泄漏检查、撤销/限流测试",
+      "工具矩阵、schema对照、科学黄金样本与错误负例"
+    ],
+    "correction_note": "available和prompt模板不能证明25能力全部执行或必产PDF；每项以输入/输出/验收证据分开登记。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-79b9a95edf2435a1",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "建立版本化能力/技能目录，保存卡片ID与skillID独立映射、学科阶段标签和真实可用状态",
+    "acceptance": [
+      "逐卡片记录registered/discoverable/runnable/validated/blocked；空skillID区分pipeline、平台能力与未实现；NEW/available不得冒充验收"
+    ],
+    "evidence_required": [
+      "逐能力清单、引用完整性检查、每能力执行或阻塞证据"
+    ],
+    "correction_note": "available和prompt模板不能证明25能力全部执行或必产PDF；每项以输入/输出/验收证据分开登记。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-2f36d00c0875ea7a",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "available和prompt模板不能证明25能力全部执行或必产PDF；每项以输入/输出/验收证据分开登记。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-25a674f073a68355",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "422只能说明请求校验；四值枚举不证明两个独立维度已组合；第71/73轮纠正会话格式/列表/创建入口。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-296b08b844b7f424",
+    "task_ids": [
+      "T14",
+      "T15",
+      "T27"
+    ],
+    "disposition": "implement",
+    "action": "将数据分级、技能加载和后台作业确认绑定run/revision/message/用户；审批前不执行",
+    "acceptance": [
+      "陈旧/重放/跨会话确认拒绝；重复点击只执行一次；start-anyway不能越过权限、预算或隔离硬门禁"
+    ],
+    "evidence_required": [
+      "状态机测试、真实UI确认与并发回执"
+    ],
+    "correction_note": "422只能说明请求校验；四值枚举不证明两个独立维度已组合；第71/73轮纠正会话格式/列表/创建入口。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-20d62a4224ce126c",
+    "task_ids": [
+      "T14",
+      "T15",
+      "T27"
+    ],
+    "disposition": "implement",
+    "action": "将数据分级、技能加载和后台作业确认绑定run/revision/message/用户；审批前不执行",
+    "acceptance": [
+      "陈旧/重放/跨会话确认拒绝；重复点击只执行一次；start-anyway不能越过权限、预算或隔离硬门禁"
+    ],
+    "evidence_required": [
+      "状态机测试、真实UI确认与并发回执"
+    ],
+    "correction_note": "422只能说明请求校验；四值枚举不证明两个独立维度已组合；第71/73轮纠正会话格式/列表/创建入口。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-215b565be6eb1cfa",
+    "task_ids": [
+      "T14",
+      "T15",
+      "T27"
+    ],
+    "disposition": "implement",
+    "action": "将数据分级、技能加载和后台作业确认绑定run/revision/message/用户；审批前不执行",
+    "acceptance": [
+      "陈旧/重放/跨会话确认拒绝；重复点击只执行一次；start-anyway不能越过权限、预算或隔离硬门禁"
+    ],
+    "evidence_required": [
+      "状态机测试、真实UI确认与并发回执"
+    ],
+    "correction_note": "422只能说明请求校验；四值枚举不证明两个独立维度已组合；第71/73轮纠正会话格式/列表/创建入口。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-6eaacd7241fcd116",
+    "task_ids": [
+      "T14",
+      "T15",
+      "T27"
+    ],
+    "disposition": "implement",
+    "action": "将数据分级、技能加载和后台作业确认绑定run/revision/message/用户；审批前不执行",
+    "acceptance": [
+      "陈旧/重放/跨会话确认拒绝；重复点击只执行一次；start-anyway不能越过权限、预算或隔离硬门禁"
+    ],
+    "evidence_required": [
+      "状态机测试、真实UI确认与并发回执"
+    ],
+    "correction_note": "422只能说明请求校验；四值枚举不证明两个独立维度已组合；第71/73轮纠正会话格式/列表/创建入口。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-e2b060cd323b838b",
+    "task_ids": [
+      "T02",
+      "T30",
+      "T31"
+    ],
+    "disposition": "verification",
+    "action": "建立项目/会话/消息/资源API契约与角色矩阵，以本项目真实入口复验报告端点语义",
+    "acceptance": [
+      "逐操作覆盖有效资源成功、未登录、跨租户、无效ID、错误方法；404/405/422不能代替真实成功证据"
+    ],
+    "evidence_required": [
+      "路由清单、角色测试、脱敏HTTP回执"
+    ],
+    "correction_note": "422只能说明请求校验；四值枚举不证明两个独立维度已组合；第71/73轮纠正会话格式/列表/创建入口。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-226847756100dad6",
+    "task_ids": [
+      "T02",
+      "T30",
+      "T31"
+    ],
+    "disposition": "verification",
+    "action": "建立项目/会话/消息/资源API契约与角色矩阵，以本项目真实入口复验报告端点语义",
+    "acceptance": [
+      "逐操作覆盖有效资源成功、未登录、跨租户、无效ID、错误方法；404/405/422不能代替真实成功证据"
+    ],
+    "evidence_required": [
+      "路由清单、角色测试、脱敏HTTP回执"
+    ],
+    "correction_note": "422只能说明请求校验；四值枚举不证明两个独立维度已组合；第71/73轮纠正会话格式/列表/创建入口。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-e3764d75a8f8c854",
+    "task_ids": [
+      "T21",
+      "T22",
+      "T32"
+    ],
+    "disposition": "verification",
+    "action": "分开验证GPU沙箱、程序化提交和服务端调度权限，做设备及最小计算验收",
+    "acceptance": [
+      "gpu_count或jobID不计成功；无权不得消耗计算；有权须设备型号/驱动/实际输出和费用回执；pending不能判通过"
+    ],
+    "evidence_required": [
+      "权限正反例、设备探针、最小计算输出和终态"
+    ],
+    "correction_note": "422只能说明请求校验；四值枚举不证明两个独立维度已组合；第71/73轮纠正会话格式/列表/创建入口。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-43582de2d47ae216",
+    "task_ids": [
+      "T02",
+      "T30",
+      "T31"
+    ],
+    "disposition": "verification",
+    "action": "建立项目/会话/消息/资源API契约与角色矩阵，以本项目真实入口复验报告端点语义",
+    "acceptance": [
+      "逐操作覆盖有效资源成功、未登录、跨租户、无效ID、错误方法；404/405/422不能代替真实成功证据"
+    ],
+    "evidence_required": [
+      "路由清单、角色测试、脱敏HTTP回执"
+    ],
+    "correction_note": "422只能说明请求校验；四值枚举不证明两个独立维度已组合；第71/73轮纠正会话格式/列表/创建入口。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-ee6d40b41857bd3c",
+    "task_ids": [
+      "T02",
+      "T03",
+      "T04",
+      "T23"
+    ],
+    "disposition": "implement",
+    "action": "接通项目内创建/列表/消息发送/后台运行/取消与事件恢复，绑定父子run和generation",
+    "acceptance": [
+      "重复创建不重复计费；SSE断线重连不丢不重；子任务写入范围明确；跨项目访问拒绝；状态与运行回执一致"
+    ],
+    "evidence_required": [
+      "创建到终态E2E、事件序列、重连/权限负例"
+    ],
+    "correction_note": "422只能说明请求校验；四值枚举不证明两个独立维度已组合；第71/73轮纠正会话格式/列表/创建入口。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-9ee3fde33b9203b1",
+    "task_ids": [
+      "T02",
+      "T30",
+      "T31"
+    ],
+    "disposition": "verification",
+    "action": "建立项目/会话/消息/资源API契约与角色矩阵，以本项目真实入口复验报告端点语义",
+    "acceptance": [
+      "逐操作覆盖有效资源成功、未登录、跨租户、无效ID、错误方法；404/405/422不能代替真实成功证据"
+    ],
+    "evidence_required": [
+      "路由清单、角色测试、脱敏HTTP回执"
+    ],
+    "correction_note": "422只能说明请求校验；四值枚举不证明两个独立维度已组合；第71/73轮纠正会话格式/列表/创建入口。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-39f9d3b6bb0c55c4",
+    "task_ids": [
+      "T02",
+      "T30",
+      "T31"
+    ],
+    "disposition": "verification",
+    "action": "建立项目/会话/消息/资源API契约与角色矩阵，以本项目真实入口复验报告端点语义",
+    "acceptance": [
+      "逐操作覆盖有效资源成功、未登录、跨租户、无效ID、错误方法；404/405/422不能代替真实成功证据"
+    ],
+    "evidence_required": [
+      "路由清单、角色测试、脱敏HTTP回执"
+    ],
+    "correction_note": "422只能说明请求校验；四值枚举不证明两个独立维度已组合；第71/73轮纠正会话格式/列表/创建入口。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-7f9bb7d1c6550d7a",
+    "task_ids": [
+      "T02",
+      "T30",
+      "T31"
+    ],
+    "disposition": "verification",
+    "action": "建立项目/会话/消息/资源API契约与角色矩阵，以本项目真实入口复验报告端点语义",
+    "acceptance": [
+      "逐操作覆盖有效资源成功、未登录、跨租户、无效ID、错误方法；404/405/422不能代替真实成功证据"
+    ],
+    "evidence_required": [
+      "路由清单、角色测试、脱敏HTTP回执"
+    ],
+    "correction_note": "422只能说明请求校验；四值枚举不证明两个独立维度已组合；第71/73轮纠正会话格式/列表/创建入口。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-9c94c0d91b8a5142",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "422只能说明请求校验；四值枚举不证明两个独立维度已组合；第71/73轮纠正会话格式/列表/创建入口。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-a669587025306469",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "禁止将start-anyway解释为绕过权限或预算；第71/73轮已证实会话列表和REST创建，不能采纳本轮无创建端点结论。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-9d3eb5c627cd0bf6",
+    "task_ids": [
+      "T14",
+      "T15",
+      "T27"
+    ],
+    "disposition": "implement",
+    "action": "将数据分级、技能加载和后台作业确认绑定run/revision/message/用户；审批前不执行",
+    "acceptance": [
+      "陈旧/重放/跨会话确认拒绝；重复点击只执行一次；start-anyway不能越过权限、预算或隔离硬门禁"
+    ],
+    "evidence_required": [
+      "状态机测试、真实UI确认与并发回执"
+    ],
+    "correction_note": "禁止将start-anyway解释为绕过权限或预算；第71/73轮已证实会话列表和REST创建，不能采纳本轮无创建端点结论。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-efed6b4b6deae849",
+    "task_ids": [
+      "T14",
+      "T15",
+      "T27"
+    ],
+    "disposition": "implement",
+    "action": "将数据分级、技能加载和后台作业确认绑定run/revision/message/用户；审批前不执行",
+    "acceptance": [
+      "陈旧/重放/跨会话确认拒绝；重复点击只执行一次；start-anyway不能越过权限、预算或隔离硬门禁"
+    ],
+    "evidence_required": [
+      "状态机测试、真实UI确认与并发回执"
+    ],
+    "correction_note": "禁止将start-anyway解释为绕过权限或预算；第71/73轮已证实会话列表和REST创建，不能采纳本轮无创建端点结论。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-23470f7bb2134c3a",
+    "task_ids": [
+      "T14",
+      "T15",
+      "T27"
+    ],
+    "disposition": "implement",
+    "action": "将数据分级、技能加载和后台作业确认绑定run/revision/message/用户；审批前不执行",
+    "acceptance": [
+      "陈旧/重放/跨会话确认拒绝；重复点击只执行一次；start-anyway不能越过权限、预算或隔离硬门禁"
+    ],
+    "evidence_required": [
+      "状态机测试、真实UI确认与并发回执"
+    ],
+    "correction_note": "禁止将start-anyway解释为绕过权限或预算；第71/73轮已证实会话列表和REST创建，不能采纳本轮无创建端点结论。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-c431ee03882b20b6",
+    "task_ids": [
+      "T14",
+      "T15",
+      "T27"
+    ],
+    "disposition": "implement",
+    "action": "将数据分级、技能加载和后台作业确认绑定run/revision/message/用户；审批前不执行",
+    "acceptance": [
+      "陈旧/重放/跨会话确认拒绝；重复点击只执行一次；start-anyway不能越过权限、预算或隔离硬门禁"
+    ],
+    "evidence_required": [
+      "状态机测试、真实UI确认与并发回执"
+    ],
+    "correction_note": "禁止将start-anyway解释为绕过权限或预算；第71/73轮已证实会话列表和REST创建，不能采纳本轮无创建端点结论。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-ebc0412c94241a8f",
+    "task_ids": [
+      "T02",
+      "T30",
+      "T31"
+    ],
+    "disposition": "verification",
+    "action": "建立项目/会话/消息/资源API契约与角色矩阵，以本项目真实入口复验报告端点语义",
+    "acceptance": [
+      "逐操作覆盖有效资源成功、未登录、跨租户、无效ID、错误方法；404/405/422不能代替真实成功证据"
+    ],
+    "evidence_required": [
+      "路由清单、角色测试、脱敏HTTP回执"
+    ],
+    "correction_note": "禁止将start-anyway解释为绕过权限或预算；第71/73轮已证实会话列表和REST创建，不能采纳本轮无创建端点结论。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-72f714e4fd4eabb2",
+    "task_ids": [
+      "T02",
+      "T30",
+      "T31"
+    ],
+    "disposition": "verification",
+    "action": "建立项目/会话/消息/资源API契约与角色矩阵，以本项目真实入口复验报告端点语义",
+    "acceptance": [
+      "逐操作覆盖有效资源成功、未登录、跨租户、无效ID、错误方法；404/405/422不能代替真实成功证据"
+    ],
+    "evidence_required": [
+      "路由清单、角色测试、脱敏HTTP回执"
+    ],
+    "correction_note": "禁止将start-anyway解释为绕过权限或预算；第71/73轮已证实会话列表和REST创建，不能采纳本轮无创建端点结论。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-7fa6828914f57b8d",
+    "task_ids": [
+      "T02",
+      "T30",
+      "T31"
+    ],
+    "disposition": "verification",
+    "action": "建立项目/会话/消息/资源API契约与角色矩阵，以本项目真实入口复验报告端点语义",
+    "acceptance": [
+      "逐操作覆盖有效资源成功、未登录、跨租户、无效ID、错误方法；404/405/422不能代替真实成功证据"
+    ],
+    "evidence_required": [
+      "路由清单、角色测试、脱敏HTTP回执"
+    ],
+    "correction_note": "禁止将start-anyway解释为绕过权限或预算；第71/73轮已证实会话列表和REST创建，不能采纳本轮无创建端点结论。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-269b03d0bc7dc80a",
+    "task_ids": [
+      "T02",
+      "T30",
+      "T31"
+    ],
+    "disposition": "verification",
+    "action": "建立项目/会话/消息/资源API契约与角色矩阵，以本项目真实入口复验报告端点语义",
+    "acceptance": [
+      "逐操作覆盖有效资源成功、未登录、跨租户、无效ID、错误方法；404/405/422不能代替真实成功证据"
+    ],
+    "evidence_required": [
+      "路由清单、角色测试、脱敏HTTP回执"
+    ],
+    "correction_note": "禁止将start-anyway解释为绕过权限或预算；第71/73轮已证实会话列表和REST创建，不能采纳本轮无创建端点结论。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-5770de33e6fc73a6",
+    "task_ids": [
+      "T02",
+      "T03",
+      "T04",
+      "T23"
+    ],
+    "disposition": "implement",
+    "action": "接通项目内创建/列表/消息发送/后台运行/取消与事件恢复，绑定父子run和generation",
+    "acceptance": [
+      "重复创建不重复计费；SSE断线重连不丢不重；子任务写入范围明确；跨项目访问拒绝；状态与运行回执一致"
+    ],
+    "evidence_required": [
+      "创建到终态E2E、事件序列、重连/权限负例"
+    ],
+    "correction_note": "禁止将start-anyway解释为绕过权限或预算；第71/73轮已证实会话列表和REST创建，不能采纳本轮无创建端点结论。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-ece0c32969cb7972",
+    "task_ids": [
+      "T02",
+      "T03",
+      "T04",
+      "T23"
+    ],
+    "disposition": "implement",
+    "action": "接通项目内创建/列表/消息发送/后台运行/取消与事件恢复，绑定父子run和generation",
+    "acceptance": [
+      "重复创建不重复计费；SSE断线重连不丢不重；子任务写入范围明确；跨项目访问拒绝；状态与运行回执一致"
+    ],
+    "evidence_required": [
+      "创建到终态E2E、事件序列、重连/权限负例"
+    ],
+    "correction_note": "禁止将start-anyway解释为绕过权限或预算；第71/73轮已证实会话列表和REST创建，不能采纳本轮无创建端点结论。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-2c7ad476035199f5",
+    "task_ids": [
+      "T02",
+      "T03",
+      "T04",
+      "T23"
+    ],
+    "disposition": "implement",
+    "action": "接通项目内创建/列表/消息发送/后台运行/取消与事件恢复，绑定父子run和generation",
+    "acceptance": [
+      "重复创建不重复计费；SSE断线重连不丢不重；子任务写入范围明确；跨项目访问拒绝；状态与运行回执一致"
+    ],
+    "evidence_required": [
+      "创建到终态E2E、事件序列、重连/权限负例"
+    ],
+    "correction_note": "禁止将start-anyway解释为绕过权限或预算；第71/73轮已证实会话列表和REST创建，不能采纳本轮无创建端点结论。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-f12226413f818031",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "禁止将start-anyway解释为绕过权限或预算；第71/73轮已证实会话列表和REST创建，不能采纳本轮无创建端点结论。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-6a8b49abb8153853",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "自有账户历史消息可读不能推为任意会话可读；字段/ID前缀不能证明底层框架或子代理实际执行；个人标识不迁移。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-66fa31a9b2870449",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "自有账户历史消息可读不能推为任意会话可读；字段/ID前缀不能证明底层框架或子代理实际执行；个人标识不迁移。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-ee4e763d74a101c6",
+    "task_ids": [
+      "T02",
+      "T30",
+      "T31"
+    ],
+    "disposition": "verification",
+    "action": "建立项目/会话/消息/资源API契约与角色矩阵，以本项目真实入口复验报告端点语义",
+    "acceptance": [
+      "逐操作覆盖有效资源成功、未登录、跨租户、无效ID、错误方法；404/405/422不能代替真实成功证据"
+    ],
+    "evidence_required": [
+      "路由清单、角色测试、脱敏HTTP回执"
+    ],
+    "correction_note": "自有账户历史消息可读不能推为任意会话可读；字段/ID前缀不能证明底层框架或子代理实际执行；个人标识不迁移。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-a58d787e115eba43",
+    "task_ids": [
+      "T02",
+      "T03",
+      "T04",
+      "T23"
+    ],
+    "disposition": "implement",
+    "action": "接通项目内创建/列表/消息发送/后台运行/取消与事件恢复，绑定父子run和generation",
+    "acceptance": [
+      "重复创建不重复计费；SSE断线重连不丢不重；子任务写入范围明确；跨项目访问拒绝；状态与运行回执一致"
+    ],
+    "evidence_required": [
+      "创建到终态E2E、事件序列、重连/权限负例"
+    ],
+    "correction_note": "自有账户历史消息可读不能推为任意会话可读；字段/ID前缀不能证明底层框架或子代理实际执行；个人标识不迁移。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-abb9ac7fcf63016e",
+    "task_ids": [
+      "T02",
+      "T03",
+      "T04",
+      "T23"
+    ],
+    "disposition": "implement",
+    "action": "接通项目内创建/列表/消息发送/后台运行/取消与事件恢复，绑定父子run和generation",
+    "acceptance": [
+      "重复创建不重复计费；SSE断线重连不丢不重；子任务写入范围明确；跨项目访问拒绝；状态与运行回执一致"
+    ],
+    "evidence_required": [
+      "创建到终态E2E、事件序列、重连/权限负例"
+    ],
+    "correction_note": "自有账户历史消息可读不能推为任意会话可读；字段/ID前缀不能证明底层框架或子代理实际执行；个人标识不迁移。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-b9875cdb24da6da5",
+    "task_ids": [
+      "T02",
+      "T03",
+      "T04",
+      "T23"
+    ],
+    "disposition": "implement",
+    "action": "接通项目内创建/列表/消息发送/后台运行/取消与事件恢复，绑定父子run和generation",
+    "acceptance": [
+      "重复创建不重复计费；SSE断线重连不丢不重；子任务写入范围明确；跨项目访问拒绝；状态与运行回执一致"
+    ],
+    "evidence_required": [
+      "创建到终态E2E、事件序列、重连/权限负例"
+    ],
+    "correction_note": "自有账户历史消息可读不能推为任意会话可读；字段/ID前缀不能证明底层框架或子代理实际执行；个人标识不迁移。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-35f7791f4bc20c78",
+    "task_ids": [
+      "T02",
+      "T03",
+      "T04",
+      "T23"
+    ],
+    "disposition": "implement",
+    "action": "接通项目内创建/列表/消息发送/后台运行/取消与事件恢复，绑定父子run和generation",
+    "acceptance": [
+      "重复创建不重复计费；SSE断线重连不丢不重；子任务写入范围明确；跨项目访问拒绝；状态与运行回执一致"
+    ],
+    "evidence_required": [
+      "创建到终态E2E、事件序列、重连/权限负例"
+    ],
+    "correction_note": "自有账户历史消息可读不能推为任意会话可读；字段/ID前缀不能证明底层框架或子代理实际执行；个人标识不迁移。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-cc2444dde8f1a7c3",
+    "task_ids": [
+      "T02",
+      "T03",
+      "T04",
+      "T23"
+    ],
+    "disposition": "implement",
+    "action": "接通项目内创建/列表/消息发送/后台运行/取消与事件恢复，绑定父子run和generation",
+    "acceptance": [
+      "重复创建不重复计费；SSE断线重连不丢不重；子任务写入范围明确；跨项目访问拒绝；状态与运行回执一致"
+    ],
+    "evidence_required": [
+      "创建到终态E2E、事件序列、重连/权限负例"
+    ],
+    "correction_note": "自有账户历史消息可读不能推为任意会话可读；字段/ID前缀不能证明底层框架或子代理实际执行；个人标识不迁移。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-89cee23a3b785475",
+    "task_ids": [
+      "T26",
+      "T32"
+    ],
+    "disposition": "implement",
+    "action": "建立本产品配置化套餐、日额度/run预算与机器限额，计量采集和结算分开审计",
+    "acceptance": [
+      "并发预留不超额；重试不重复收费；终态补偿守恒；未配置额度用显式默认；不得复制第三方价格当本产品合同"
+    ],
+    "evidence_required": [
+      "账本对账、并发/失败测试、运营价格版本"
+    ],
+    "correction_note": "自有账户历史消息可读不能推为任意会话可读；字段/ID前缀不能证明底层框架或子代理实际执行；个人标识不迁移。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-9f532e74303db641",
+    "task_ids": [
+      "T06",
+      "T13",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "实现系统/用户技能版本、检索加载、fork/分享/发布/审核和权限边界",
+    "acceptance": [
+      "inactive技能不可误执行；加载版本固定；跨组织编辑发布拒绝；升级后旧run仍引用旧版本；系统和用户技能分别统计"
+    ],
+    "evidence_required": [
+      "技能manifest、权限与版本测试、加载事件"
+    ],
+    "correction_note": "自有账户历史消息可读不能推为任意会话可读；字段/ID前缀不能证明底层框架或子代理实际执行；个人标识不迁移。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-25d8cad9ef2d1eab",
+    "task_ids": [
+      "T06",
+      "T13",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "实现系统/用户技能版本、检索加载、fork/分享/发布/审核和权限边界",
+    "acceptance": [
+      "inactive技能不可误执行；加载版本固定；跨组织编辑发布拒绝；升级后旧run仍引用旧版本；系统和用户技能分别统计"
+    ],
+    "evidence_required": [
+      "技能manifest、权限与版本测试、加载事件"
+    ],
+    "correction_note": "自有账户历史消息可读不能推为任意会话可读；字段/ID前缀不能证明底层框架或子代理实际执行；个人标识不迁移。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-c2c973ea26e80fee",
+    "task_ids": [
+      "T06",
+      "T13",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "实现系统/用户技能版本、检索加载、fork/分享/发布/审核和权限边界",
+    "acceptance": [
+      "inactive技能不可误执行；加载版本固定；跨组织编辑发布拒绝；升级后旧run仍引用旧版本；系统和用户技能分别统计"
+    ],
+    "evidence_required": [
+      "技能manifest、权限与版本测试、加载事件"
+    ],
+    "correction_note": "自有账户历史消息可读不能推为任意会话可读；字段/ID前缀不能证明底层框架或子代理实际执行；个人标识不迁移。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-83813cc019dcf477",
+    "task_ids": [
+      "T06",
+      "T13",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "实现系统/用户技能版本、检索加载、fork/分享/发布/审核和权限边界",
+    "acceptance": [
+      "inactive技能不可误执行；加载版本固定；跨组织编辑发布拒绝；升级后旧run仍引用旧版本；系统和用户技能分别统计"
+    ],
+    "evidence_required": [
+      "技能manifest、权限与版本测试、加载事件"
+    ],
+    "correction_note": "自有账户历史消息可读不能推为任意会话可读；字段/ID前缀不能证明底层框架或子代理实际执行；个人标识不迁移。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-3e51475c35960c92",
+    "task_ids": [
+      "T06",
+      "T13",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "实现系统/用户技能版本、检索加载、fork/分享/发布/审核和权限边界",
+    "acceptance": [
+      "inactive技能不可误执行；加载版本固定；跨组织编辑发布拒绝；升级后旧run仍引用旧版本；系统和用户技能分别统计"
+    ],
+    "evidence_required": [
+      "技能manifest、权限与版本测试、加载事件"
+    ],
+    "correction_note": "自有账户历史消息可读不能推为任意会话可读；字段/ID前缀不能证明底层框架或子代理实际执行；个人标识不迁移。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-437a40a9e6a6e023",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "登记ToolUniverse及分子/数据库工具的schema、函数签名和运行adapter，做语义正确性验证",
+    "acceptance": [
+      "逐工具参数类型/required/空properties/别名策略明确；Finish/RAG/CallAgent独立控制语义；缺实现/stub不能报成功"
+    ],
+    "evidence_required": [
+      "工具矩阵、schema对照、科学黄金样本与错误负例"
+    ],
+    "correction_note": "自有账户历史消息可读不能推为任意会话可读；字段/ID前缀不能证明底层框架或子代理实际执行；个人标识不迁移。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-e6a7bab5897cb223",
+    "task_ids": [
+      "T19",
+      "T20",
+      "T21",
+      "T24"
+    ],
+    "disposition": "implement",
+    "action": "纳入10类nf-core流程，冻结版本、samplesheet/输入类型、参考库、DAG与预期产物",
+    "acceptance": [
+      "每流程具独立输入输出合同；缺对照/家系/参考库等负例拒绝；图节点与运行任务对齐，组合节点不假装单一工具"
+    ],
+    "evidence_required": [
+      "10流程合同、DAG对照、样本校验测试与运行ID"
+    ],
+    "correction_note": "自有账户历史消息可读不能推为任意会话可读；字段/ID前缀不能证明底层框架或子代理实际执行；个人标识不迁移。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-30ccb9a4bffd292a",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "自有账户历史消息可读不能推为任意会话可读；字段/ID前缀不能证明底层框架或子代理实际执行；个人标识不迁移。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-1c0a3a9503fce626",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "CallAgent定义不证明真实子代理链；第三方823基因结果不可替代本项目T17基线；S3路径不替代服务端鉴权。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-69bf26d9158b17db",
+    "task_ids": [
+      "T17",
+      "T18",
+      "T25",
+      "T28"
+    ],
+    "disposition": "verification",
+    "action": "冻结Airway输入/设计/过滤/版本/种子和统计容差，复验真实科研生成及全套产物",
+    "acceptance": [
+      "CSV/TSV对应关系可校验；823与790不同实验分开；结果逐列对照锁定基线；报告结论可由代码/输入重算"
+    ],
+    "evidence_required": [
+      "输入hash、R脚本与sessionInfo、数值diff、图表及run谱系"
+    ],
+    "correction_note": "CallAgent定义不证明真实子代理链；第三方823基因结果不可替代本项目T17基线；S3路径不替代服务端鉴权。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-f2eb92a78f095019",
+    "task_ids": [
+      "T17",
+      "T18",
+      "T25",
+      "T28"
+    ],
+    "disposition": "verification",
+    "action": "冻结Airway输入/设计/过滤/版本/种子和统计容差，复验真实科研生成及全套产物",
+    "acceptance": [
+      "CSV/TSV对应关系可校验；823与790不同实验分开；结果逐列对照锁定基线；报告结论可由代码/输入重算"
+    ],
+    "evidence_required": [
+      "输入hash、R脚本与sessionInfo、数值diff、图表及run谱系"
+    ],
+    "correction_note": "CallAgent定义不证明真实子代理链；第三方823基因结果不可替代本项目T17基线；S3路径不替代服务端鉴权。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-cdc887421e85fb88",
+    "task_ids": [
+      "T02",
+      "T03",
+      "T04",
+      "T23"
+    ],
+    "disposition": "implement",
+    "action": "接通项目内创建/列表/消息发送/后台运行/取消与事件恢复，绑定父子run和generation",
+    "acceptance": [
+      "重复创建不重复计费；SSE断线重连不丢不重；子任务写入范围明确；跨项目访问拒绝；状态与运行回执一致"
+    ],
+    "evidence_required": [
+      "创建到终态E2E、事件序列、重连/权限负例"
+    ],
+    "correction_note": "CallAgent定义不证明真实子代理链；第三方823基因结果不可替代本项目T17基线；S3路径不替代服务端鉴权。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-2f51bf3c1df0af19",
+    "task_ids": [
+      "T14",
+      "T15",
+      "T27"
+    ],
+    "disposition": "implement",
+    "action": "将数据分级、技能加载和后台作业确认绑定run/revision/message/用户；审批前不执行",
+    "acceptance": [
+      "陈旧/重放/跨会话确认拒绝；重复点击只执行一次；start-anyway不能越过权限、预算或隔离硬门禁"
+    ],
+    "evidence_required": [
+      "状态机测试、真实UI确认与并发回执"
+    ],
+    "correction_note": "CallAgent定义不证明真实子代理链；第三方823基因结果不可替代本项目T17基线；S3路径不替代服务端鉴权。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-1111b19282de2fe8",
+    "task_ids": [
+      "T06",
+      "T13",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "实现系统/用户技能版本、检索加载、fork/分享/发布/审核和权限边界",
+    "acceptance": [
+      "inactive技能不可误执行；加载版本固定；跨组织编辑发布拒绝；升级后旧run仍引用旧版本；系统和用户技能分别统计"
+    ],
+    "evidence_required": [
+      "技能manifest、权限与版本测试、加载事件"
+    ],
+    "correction_note": "CallAgent定义不证明真实子代理链；第三方823基因结果不可替代本项目T17基线；S3路径不替代服务端鉴权。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-ea46c6ff24a52d85",
+    "task_ids": [
+      "T06",
+      "T13",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "实现系统/用户技能版本、检索加载、fork/分享/发布/审核和权限边界",
+    "acceptance": [
+      "inactive技能不可误执行；加载版本固定；跨组织编辑发布拒绝；升级后旧run仍引用旧版本；系统和用户技能分别统计"
+    ],
+    "evidence_required": [
+      "技能manifest、权限与版本测试、加载事件"
+    ],
+    "correction_note": "CallAgent定义不证明真实子代理链；第三方823基因结果不可替代本项目T17基线；S3路径不替代服务端鉴权。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-36e6c567ad719b69",
+    "task_ids": [
+      "T17",
+      "T18",
+      "T25",
+      "T28"
+    ],
+    "disposition": "verification",
+    "action": "冻结Airway输入/设计/过滤/版本/种子和统计容差，复验真实科研生成及全套产物",
+    "acceptance": [
+      "CSV/TSV对应关系可校验；823与790不同实验分开；结果逐列对照锁定基线；报告结论可由代码/输入重算"
+    ],
+    "evidence_required": [
+      "输入hash、R脚本与sessionInfo、数值diff、图表及run谱系"
+    ],
+    "correction_note": "CallAgent定义不证明真实子代理链；第三方823基因结果不可替代本项目T17基线；S3路径不替代服务端鉴权。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-639e92a000867c29",
+    "task_ids": [
+      "T06",
+      "T13",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "实现系统/用户技能版本、检索加载、fork/分享/发布/审核和权限边界",
+    "acceptance": [
+      "inactive技能不可误执行；加载版本固定；跨组织编辑发布拒绝；升级后旧run仍引用旧版本；系统和用户技能分别统计"
+    ],
+    "evidence_required": [
+      "技能manifest、权限与版本测试、加载事件"
+    ],
+    "correction_note": "CallAgent定义不证明真实子代理链；第三方823基因结果不可替代本项目T17基线；S3路径不替代服务端鉴权。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-c32859bfc985994e",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "登记ToolUniverse及分子/数据库工具的schema、函数签名和运行adapter，做语义正确性验证",
+    "acceptance": [
+      "逐工具参数类型/required/空properties/别名策略明确；Finish/RAG/CallAgent独立控制语义；缺实现/stub不能报成功"
+    ],
+    "evidence_required": [
+      "工具矩阵、schema对照、科学黄金样本与错误负例"
+    ],
+    "correction_note": "CallAgent定义不证明真实子代理链；第三方823基因结果不可替代本项目T17基线；S3路径不替代服务端鉴权。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-5e6e6101b934bcd8",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "登记ToolUniverse及分子/数据库工具的schema、函数签名和运行adapter，做语义正确性验证",
+    "acceptance": [
+      "逐工具参数类型/required/空properties/别名策略明确；Finish/RAG/CallAgent独立控制语义；缺实现/stub不能报成功"
+    ],
+    "evidence_required": [
+      "工具矩阵、schema对照、科学黄金样本与错误负例"
+    ],
+    "correction_note": "CallAgent定义不证明真实子代理链；第三方823基因结果不可替代本项目T17基线；S3路径不替代服务端鉴权。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-409b3c90fe04c5cb",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "登记ToolUniverse及分子/数据库工具的schema、函数签名和运行adapter，做语义正确性验证",
+    "acceptance": [
+      "逐工具参数类型/required/空properties/别名策略明确；Finish/RAG/CallAgent独立控制语义；缺实现/stub不能报成功"
+    ],
+    "evidence_required": [
+      "工具矩阵、schema对照、科学黄金样本与错误负例"
+    ],
+    "correction_note": "CallAgent定义不证明真实子代理链；第三方823基因结果不可替代本项目T17基线；S3路径不替代服务端鉴权。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-cc166ea260aac192",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "登记ToolUniverse及分子/数据库工具的schema、函数签名和运行adapter，做语义正确性验证",
+    "acceptance": [
+      "逐工具参数类型/required/空properties/别名策略明确；Finish/RAG/CallAgent独立控制语义；缺实现/stub不能报成功"
+    ],
+    "evidence_required": [
+      "工具矩阵、schema对照、科学黄金样本与错误负例"
+    ],
+    "correction_note": "CallAgent定义不证明真实子代理链；第三方823基因结果不可替代本项目T17基线；S3路径不替代服务端鉴权。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-ce18b5e2c53f4f5a",
+    "task_ids": [
+      "T01",
+      "T08",
+      "T09"
+    ],
+    "disposition": "implement",
+    "action": "按锁定公开来源和实际功能需求构建可复现Python/R/CLI运行镜像及SBOM",
+    "acceptance": [
+      "命名空间包与发行包名称对应；每依赖版本/许可/镜像digest可溯源；装包不证明功能；空环境重建和核心import通过"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、镜像digest、重建/import日志"
+    ],
+    "correction_note": "CallAgent定义不证明真实子代理链；第三方823基因结果不可替代本项目T17基线；S3路径不替代服务端鉴权。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-79bdbd52bbfc0b6a",
+    "task_ids": [
+      "T03",
+      "T08",
+      "T09",
+      "T34"
+    ],
+    "disposition": "implement",
+    "action": "建立隔离Python/R/Bash运行、会话目录和只读资源挂载、休眠恢复及整树回收",
+    "acceptance": [
+      "跨会话文件/进程不可访问；取消/超时后无存活后代；休眠恢复目录哈希一致；监控URL有授权；凭据不暴露"
+    ],
+    "evidence_required": [
+      "目标Linux探针、恢复/取消实测、监控授权测试"
+    ],
+    "correction_note": "CallAgent定义不证明真实子代理链；第三方823基因结果不可替代本项目T17基线；S3路径不替代服务端鉴权。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-3bf08554da3f6fd0",
+    "task_ids": [
+      "T03",
+      "T08",
+      "T09",
+      "T34"
+    ],
+    "disposition": "implement",
+    "action": "建立隔离Python/R/Bash运行、会话目录和只读资源挂载、休眠恢复及整树回收",
+    "acceptance": [
+      "跨会话文件/进程不可访问；取消/超时后无存活后代；休眠恢复目录哈希一致；监控URL有授权；凭据不暴露"
+    ],
+    "evidence_required": [
+      "目标Linux探针、恢复/取消实测、监控授权测试"
+    ],
+    "correction_note": "CallAgent定义不证明真实子代理链；第三方823基因结果不可替代本项目T17基线；S3路径不替代服务端鉴权。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-4214f166feef381f",
+    "task_ids": [
+      "T03",
+      "T08",
+      "T09",
+      "T34"
+    ],
+    "disposition": "implement",
+    "action": "建立隔离Python/R/Bash运行、会话目录和只读资源挂载、休眠恢复及整树回收",
+    "acceptance": [
+      "跨会话文件/进程不可访问；取消/超时后无存活后代；休眠恢复目录哈希一致；监控URL有授权；凭据不暴露"
+    ],
+    "evidence_required": [
+      "目标Linux探针、恢复/取消实测、监控授权测试"
+    ],
+    "correction_note": "CallAgent定义不证明真实子代理链；第三方823基因结果不可替代本项目T17基线；S3路径不替代服务端鉴权。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-4af2c0b32c7f1968",
+    "task_ids": [
+      "T16",
+      "T25",
+      "T27"
+    ],
+    "disposition": "implement",
+    "action": "实现项目历史、原子JSONL导出、产物树/预览/下载和带方法图表引用的复现报告",
+    "acceptance": [
+      "断电/失败不留半包；cursor错误明确；撤权即时拒绝下载；manifest绑定run/输入/脚本/环境与内容哈希；PDF可打开"
+    ],
+    "evidence_required": [
+      "归档恢复测试、下载权限、manifest、渲染与复现记录"
+    ],
+    "correction_note": "CallAgent定义不证明真实子代理链；第三方823基因结果不可替代本项目T17基线；S3路径不替代服务端鉴权。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-061fb0b1498e0017",
+    "task_ids": [
+      "T16",
+      "T25",
+      "T27"
+    ],
+    "disposition": "implement",
+    "action": "实现项目历史、原子JSONL导出、产物树/预览/下载和带方法图表引用的复现报告",
+    "acceptance": [
+      "断电/失败不留半包；cursor错误明确；撤权即时拒绝下载；manifest绑定run/输入/脚本/环境与内容哈希；PDF可打开"
+    ],
+    "evidence_required": [
+      "归档恢复测试、下载权限、manifest、渲染与复现记录"
+    ],
+    "correction_note": "CallAgent定义不证明真实子代理链；第三方823基因结果不可替代本项目T17基线；S3路径不替代服务端鉴权。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-f82756e21f785cff",
+    "task_ids": [
+      "T17",
+      "T18",
+      "T25",
+      "T28"
+    ],
+    "disposition": "verification",
+    "action": "冻结Airway输入/设计/过滤/版本/种子和统计容差，复验真实科研生成及全套产物",
+    "acceptance": [
+      "CSV/TSV对应关系可校验；823与790不同实验分开；结果逐列对照锁定基线；报告结论可由代码/输入重算"
+    ],
+    "evidence_required": [
+      "输入hash、R脚本与sessionInfo、数值diff、图表及run谱系"
+    ],
+    "correction_note": "CallAgent定义不证明真实子代理链；第三方823基因结果不可替代本项目T17基线；S3路径不替代服务端鉴权。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-686840f272485373",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "CallAgent定义不证明真实子代理链；第三方823基因结果不可替代本项目T17基线；S3路径不替代服务端鉴权。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-22dd9ca5a136e225",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "响应auth_token不写入新计划或日志；type=cpu且gpu_count=1不证明GPU可用；安装LangGraph/MCP不证明真实使用。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-3f57a9baaf891521",
+    "task_ids": [
+      "T02",
+      "T03",
+      "T04",
+      "T23"
+    ],
+    "disposition": "implement",
+    "action": "接通项目内创建/列表/消息发送/后台运行/取消与事件恢复，绑定父子run和generation",
+    "acceptance": [
+      "重复创建不重复计费；SSE断线重连不丢不重；子任务写入范围明确；跨项目访问拒绝；状态与运行回执一致"
+    ],
+    "evidence_required": [
+      "创建到终态E2E、事件序列、重连/权限负例"
+    ],
+    "correction_note": "响应auth_token不写入新计划或日志；type=cpu且gpu_count=1不证明GPU可用；安装LangGraph/MCP不证明真实使用。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-3a7adde504e856cb",
+    "task_ids": [
+      "T02",
+      "T03",
+      "T04",
+      "T23"
+    ],
+    "disposition": "implement",
+    "action": "接通项目内创建/列表/消息发送/后台运行/取消与事件恢复，绑定父子run和generation",
+    "acceptance": [
+      "重复创建不重复计费；SSE断线重连不丢不重；子任务写入范围明确；跨项目访问拒绝；状态与运行回执一致"
+    ],
+    "evidence_required": [
+      "创建到终态E2E、事件序列、重连/权限负例"
+    ],
+    "correction_note": "响应auth_token不写入新计划或日志；type=cpu且gpu_count=1不证明GPU可用；安装LangGraph/MCP不证明真实使用。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-7f6fb1a9b361a84c",
+    "task_ids": [
+      "T02",
+      "T03",
+      "T04",
+      "T23"
+    ],
+    "disposition": "implement",
+    "action": "接通项目内创建/列表/消息发送/后台运行/取消与事件恢复，绑定父子run和generation",
+    "acceptance": [
+      "重复创建不重复计费；SSE断线重连不丢不重；子任务写入范围明确；跨项目访问拒绝；状态与运行回执一致"
+    ],
+    "evidence_required": [
+      "创建到终态E2E、事件序列、重连/权限负例"
+    ],
+    "correction_note": "响应auth_token不写入新计划或日志；type=cpu且gpu_count=1不证明GPU可用；安装LangGraph/MCP不证明真实使用。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-04427282789674ef",
+    "task_ids": [
+      "T02",
+      "T03",
+      "T04",
+      "T23"
+    ],
+    "disposition": "implement",
+    "action": "接通项目内创建/列表/消息发送/后台运行/取消与事件恢复，绑定父子run和generation",
+    "acceptance": [
+      "重复创建不重复计费；SSE断线重连不丢不重；子任务写入范围明确；跨项目访问拒绝；状态与运行回执一致"
+    ],
+    "evidence_required": [
+      "创建到终态E2E、事件序列、重连/权限负例"
+    ],
+    "correction_note": "响应auth_token不写入新计划或日志；type=cpu且gpu_count=1不证明GPU可用；安装LangGraph/MCP不证明真实使用。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-778cf92be8e3be97",
+    "task_ids": [
+      "T05",
+      "T06",
+      "T07",
+      "T26"
+    ],
+    "disposition": "implement",
+    "action": "实现持久推理循环、上下文压缩预算、输出/迭代上限及计费归属",
+    "acceptance": [
+      "压缩保留批准版本、来源和未完成步骤；越界输入/输出在provider前拒绝；计费与实际请求ID可对账"
+    ],
+    "evidence_required": [
+      "长会话回放、上限负例、脱敏usage和prompt摘要"
+    ],
+    "correction_note": "响应auth_token不写入新计划或日志；type=cpu且gpu_count=1不证明GPU可用；安装LangGraph/MCP不证明真实使用。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-adb8ba7924444bb3",
+    "task_ids": [
+      "T03",
+      "T08",
+      "T09",
+      "T34"
+    ],
+    "disposition": "implement",
+    "action": "建立隔离Python/R/Bash运行、会话目录和只读资源挂载、休眠恢复及整树回收",
+    "acceptance": [
+      "跨会话文件/进程不可访问；取消/超时后无存活后代；休眠恢复目录哈希一致；监控URL有授权；凭据不暴露"
+    ],
+    "evidence_required": [
+      "目标Linux探针、恢复/取消实测、监控授权测试"
+    ],
+    "correction_note": "响应auth_token不写入新计划或日志；type=cpu且gpu_count=1不证明GPU可用；安装LangGraph/MCP不证明真实使用。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-bd0d1a7e7247119c",
+    "task_ids": [
+      "T01",
+      "T08",
+      "T09"
+    ],
+    "disposition": "implement",
+    "action": "按锁定公开来源和实际功能需求构建可复现Python/R/CLI运行镜像及SBOM",
+    "acceptance": [
+      "命名空间包与发行包名称对应；每依赖版本/许可/镜像digest可溯源；装包不证明功能；空环境重建和核心import通过"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、镜像digest、重建/import日志"
+    ],
+    "correction_note": "响应auth_token不写入新计划或日志；type=cpu且gpu_count=1不证明GPU可用；安装LangGraph/MCP不证明真实使用。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-dbbf352ad5741083",
+    "task_ids": [
+      "T01",
+      "T08",
+      "T09"
+    ],
+    "disposition": "implement",
+    "action": "按锁定公开来源和实际功能需求构建可复现Python/R/CLI运行镜像及SBOM",
+    "acceptance": [
+      "命名空间包与发行包名称对应；每依赖版本/许可/镜像digest可溯源；装包不证明功能；空环境重建和核心import通过"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、镜像digest、重建/import日志"
+    ],
+    "correction_note": "响应auth_token不写入新计划或日志；type=cpu且gpu_count=1不证明GPU可用；安装LangGraph/MCP不证明真实使用。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-30be785424565a14",
+    "task_ids": [
+      "T01",
+      "T08",
+      "T09"
+    ],
+    "disposition": "implement",
+    "action": "按锁定公开来源和实际功能需求构建可复现Python/R/CLI运行镜像及SBOM",
+    "acceptance": [
+      "命名空间包与发行包名称对应；每依赖版本/许可/镜像digest可溯源；装包不证明功能；空环境重建和核心import通过"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、镜像digest、重建/import日志"
+    ],
+    "correction_note": "响应auth_token不写入新计划或日志；type=cpu且gpu_count=1不证明GPU可用；安装LangGraph/MCP不证明真实使用。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-6b14fcca113b4799",
+    "task_ids": [
+      "T02",
+      "T30",
+      "T31"
+    ],
+    "disposition": "verification",
+    "action": "建立项目/会话/消息/资源API契约与角色矩阵，以本项目真实入口复验报告端点语义",
+    "acceptance": [
+      "逐操作覆盖有效资源成功、未登录、跨租户、无效ID、错误方法；404/405/422不能代替真实成功证据"
+    ],
+    "evidence_required": [
+      "路由清单、角色测试、脱敏HTTP回执"
+    ],
+    "correction_note": "响应auth_token不写入新计划或日志；type=cpu且gpu_count=1不证明GPU可用；安装LangGraph/MCP不证明真实使用。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-7b3c2f7709061f12",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "维护锁定版本的来源/能力/实现/验证四栏差异台账，保留原文与修正，不把调研收官当交付",
+    "acceptance": [
+      "每项结论可回到原文行号和版本；不确定项单列；无来源条目不得记已验证"
+    ],
+    "evidence_required": [
+      "来源哈希清单、差异台账、修正链"
+    ],
+    "correction_note": "响应auth_token不写入新计划或日志；type=cpu且gpu_count=1不证明GPU可用；安装LangGraph/MCP不证明真实使用。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-478bf746e2894fce",
+    "task_ids": [
+      "T02",
+      "T03",
+      "T04",
+      "T06",
+      "T10",
+      "T12",
+      "T13",
+      "T21",
+      "T22",
+      "T23",
+      "T26",
+      "T28",
+      "T32",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "登记ToolUniverse及分子/数据库工具的schema、函数签名和运行adapter，做语义正确性验证；实现系统/用户技能版本、检索加载、fork/分享/发布/审核和权限边界；分开验证GPU沙箱、程序化提交和服务端调度权限，做设备及最小计算验收；建立本产品配置化套餐、日额度/run预算与机器限额，计量采集和结算分开审计；接通项目内创建/列表/消息发送/后台运行/取消与事件恢复，绑定父子run和generation",
+    "acceptance": [
+      "逐工具参数类型/required/空properties/别名策略明确；Finish/RAG/CallAgent独立控制语义；缺实现/stub不能报成功",
+      "inactive技能不可误执行；加载版本固定；跨组织编辑发布拒绝；升级后旧run仍引用旧版本；系统和用户技能分别统计",
+      "gpu_count或jobID不计成功；无权不得消耗计算；有权须设备型号/驱动/实际输出和费用回执；pending不能判通过",
+      "并发预留不超额；重试不重复收费；终态补偿守恒；未配置额度用显式默认；不得复制第三方价格当本产品合同",
+      "重复创建不重复计费；SSE断线重连不丢不重；子任务写入范围明确；跨项目访问拒绝；状态与运行回执一致"
+    ],
+    "evidence_required": [
+      "工具矩阵、schema对照、科学黄金样本与错误负例",
+      "技能manifest、权限与版本测试、加载事件",
+      "权限正反例、设备探针、最小计算输出和终态",
+      "账本对账、并发/失败测试、运营价格版本",
+      "创建到终态E2E、事件序列、重连/权限负例"
+    ],
+    "correction_note": "响应auth_token不写入新计划或日志；type=cpu且gpu_count=1不证明GPU可用；安装LangGraph/MCP不证明真实使用。",
+    "implementation_status": "not_adjudicated"
+  }
+]

@@ -1,0 +1,28 @@
+{
+  "status": "pass",
+  "baseline_revision": "bff7cbd92dd6b0d412fc23de3a2c0865a8b1e739",
+  "assets": 750,
+  "markdown_documents": 143,
+  "sections": 2415,
+  "mapped_sections": 2415,
+  "tasks": 41,
+  "work_items": 1686,
+  "checks": [
+    "exact Git tree asset inventory",
+    "all source SHA-256 and blob identities",
+    "all Markdown lines covered contiguously",
+    "section hashes",
+    "one task/acceptance decision per section",
+    "all T00-T38/N01/N02 retained",
+    "original A01-A17/gates/admin/resource contracts retained",
+    "748 legacy IDs/hashes and exact report associations",
+    "acyclic prerequisite-ordered waves",
+    "compiled task/section/asset referential integrity",
+    "no copied captured credentials"
+  ],
+  "not_validated": [
+    "application behavior",
+    "scientific correctness",
+    "production readiness"
+  ]
+}

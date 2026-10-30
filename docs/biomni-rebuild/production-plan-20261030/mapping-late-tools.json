@@ -1,0 +1,5436 @@
+[
+  {
+    "section_id": "R-2ae8ffb5645f78ba",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「Biomni 第74轮深挖：商业包源码还原与 ToolUniverse 引擎架构」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第74轮_商业包源码还原与ToolUniverse引擎架构_20261028.md:1-8（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-6be44a23da45dc37",
+    "task_ids": [
+      "T02",
+      "T04",
+      "T23"
+    ],
+    "disposition": "implement",
+    "action": "针对「一、本轮方法突破：追加消息链路完整还原」：实现create/user_message/start_processing/streaming/messages链路，以消息ID和run/attempt持久绑定并支持断线续流",
+    "acceptance": [
+      "追加同一消息重复触发不重复执行；SSE重连不丢事件，results与鉴权仅可读取所属项目",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "端到端请求和事件序列、断线重连与跨项目拒绝测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第74轮_商业包源码还原与ToolUniverse引擎架构_20261028.md:9-36（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-f20d6d389ccc2b5e",
+    "task_ids": [
+      "T01",
+      "T10"
+    ],
+    "disposition": "implement",
+    "action": "针对「二、商业包 `phylo-biomni-tool` 完整还原」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第74轮_商业包源码还原与ToolUniverse引擎架构_20261028.md:37-38（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-22e9ae50373fbcca",
+    "task_ids": [
+      "T01",
+      "T10"
+    ],
+    "disposition": "correction",
+    "action": "针对「2.1 包元数据」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第74轮_商业包源码还原与ToolUniverse引擎架构_20261028.md:39-51（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "仅.pyc不能证明Cython编译；按分发元数据及可读源码分别登记。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-ef1461113a2d512f",
+    "task_ids": [
+      "T01",
+      "T10"
+    ],
+    "disposition": "implement",
+    "action": "针对「2.2 模块结构（RECORD 全量）」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第74轮_商业包源码还原与ToolUniverse引擎架构_20261028.md:52-63（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-2da386cd6ac95938",
+    "task_ids": [
+      "T19",
+      "T21",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "针对「2.3 HPC 客户端 builders（GPU 结构预测工具）」：为AlphaFold/Chai/Boltz/ImmuneBuilder/ThermoMPNN等逐一实现版本锁定的builder，绑定输入输出目录、参数及只读参考库；受限工具独立授权",
+    "acceptance": [
+      "每个builder有有效输入命令与非法参数负例；无数据库/权重/GPU即preflight blocked，不将六个builder视为完整53工具覆盖",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "builder命令快照、镜像摘要、资源manifest和实际运行记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第74轮_商业包源码还原与ToolUniverse引擎架构_20261028.md:64-80（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-06c1c4876b40f883",
+    "task_ids": [
+      "T12",
+      "T27"
+    ],
+    "disposition": "implement",
+    "action": "针对「2.4 Integrations」：接自有Addgene代理/直连适配器，明确两版本过滤字段差异及分页、序列文件与服务端凭据边界 专项交付：按Addgene与内部代理分别登记上游许可、搜索/序列接口和凭据作用域，代理由自有后端实现。",
+    "acceptance": [
+      "搜索/get/序列下载逐项真实或blocked；无权限不返回受限序列，代理不能访问任意上游URL",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "接口schema、上游许可、真实响应与分页/SSRF/权限负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第74轮_商业包源码还原与ToolUniverse引擎架构_20261028.md:81-87（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-f0e17ab0ec33213d",
+    "task_ids": [
+      "T01",
+      "T10"
+    ],
+    "disposition": "implement",
+    "action": "针对「三、ToolUniverse 引擎完整源码还原（开源部分）」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第74轮_商业包源码还原与ToolUniverse引擎架构_20261028.md:88-91（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-b77510939de22b2d",
+    "task_ids": [
+      "T01",
+      "T10"
+    ],
+    "disposition": "implement",
+    "action": "针对「3.1 包结构」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第74轮_商业包源码还原与ToolUniverse引擎架构_20261028.md:92-111（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-a7e899218f78f06d",
+    "task_ids": [
+      "T10",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「3.2 工具类型映射（9 种）」：实现版本化工具注册、按name去重、type分派、缓存失效与signature绑定；输入校验通过后才执行并统一错误结构",
+    "acceptance": [
+      "未知工具/type、缺参、多参、bool冒充integer、无效类型均可判定拒绝；native/Python同输入有差异报告",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁定schema、分派测试、调用账本与逐工具执行证据",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第74轮_商业包源码还原与ToolUniverse引擎架构_20261028.md:112-127（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-09f2592ecf59a641",
+    "task_ids": [
+      "T10",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「3.3 引擎执行流程」：实现版本化工具注册、按name去重、type分派、缓存失效与signature绑定；输入校验通过后才执行并统一错误结构",
+    "acceptance": [
+      "未知工具/type、缺参、多参、bool冒充integer、无效类型均可判定拒绝；native/Python同输入有差异报告",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁定schema、分派测试、调用账本与逐工具执行证据",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第74轮_商业包源码还原与ToolUniverse引擎架构_20261028.md:128-147（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-99794d9336e39c78",
+    "task_ids": [
+      "T10",
+      "T13"
+    ],
+    "disposition": "correction",
+    "action": "针对「3.4 MCP Server 架构」：实现并验证自有MCP消费/暴露适配器、白名单及schema转换；锁定FastMCP依赖，分别验证stdio与HTTP的启动/list/call",
+    "acceptance": [
+      "不能由源码无stateless关键词判兼容；所选版本真实启动且可调用；生成工具经审核验证才注册，空schema受控",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "依赖锁、transport集成日志、生成器diff及schema正负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第74轮_商业包源码还原与ToolUniverse引擎架构_20261028.md:148-168（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "215定义与212包装器不是同一分母；以实际生成结果和运行白名单核对。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-103a27ecc55434b6",
+    "task_ids": [
+      "T01",
+      "T10"
+    ],
+    "disposition": "implement",
+    "action": "针对「四、商业架构全景总结」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第74轮_商业包源码还原与ToolUniverse引擎架构_20261028.md:169-213（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-b9f100696b9c38f7",
+    "task_ids": [
+      "T01",
+      "T28"
+    ],
+    "disposition": "reference",
+    "action": "针对「五、后续候选方向」：把本节后续方向逐项链接至已有实施任务及独立验证队列，记录已被后轮回答的问题和仍缺证据项；不重复逆向或自动调用原平台",
+    "acceptance": [
+      "每个候选有任务、范围、证据缺口及完成条件；任何费用/原平台mutation不由候选清单自动触发",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "候选去重清单、后轮证据链接与待验证任务索引",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第74轮_商业包源码还原与ToolUniverse引擎架构_20261028.md:214-220（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-637d2d686a4ad0dc",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「Biomni 第75轮深挖：端到端数据流验证与商业 API 全景还原」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第75轮_端到端数据流验证与商业API全景_20261028.md:1-8（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-6db0ef8c9ff29a35",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「一、端到端数据流验证（关键突破）」：为外部REST/GraphQL实现超时、HTTP状态和API errors校验、可重试错误与空结果区分，保留合法0/false/空列表",
+    "acceptance": [
+      "4xx/5xx/非JSON/GraphQL errors不伪成功；重试有上限；数据记录来源版本、请求参数与时间",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "脱敏请求响应、错误注入测试、来源manifest和真实调用日志",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第75轮_端到端数据流验证与商业API全景_20261028.md:9-10（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-c1770a264c8d8279",
+    "task_ids": [
+      "T01",
+      "T10"
+    ],
+    "disposition": "implement",
+    "action": "针对「1.1 ToolUniverse 引擎真实运行」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第75轮_端到端数据流验证与商业API全景_20261028.md:11-19（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-e76b216cd7fe1fd1",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「1.2 实际调用 OpenTargets 查询真实靶点」：为外部REST/GraphQL实现超时、HTTP状态和API errors校验、可重试错误与空结果区分，保留合法0/false/空列表",
+    "acceptance": [
+      "4xx/5xx/非JSON/GraphQL errors不伪成功；重试有上限；数据记录来源版本、请求参数与时间",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "脱敏请求响应、错误注入测试、来源manifest和真实调用日志",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第75轮_端到端数据流验证与商业API全景_20261028.md:20-43（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-b57c2d662b942858",
+    "task_ids": [
+      "T01",
+      "T10"
+    ],
+    "disposition": "implement",
+    "action": "针对「二、商业包全部模块 API 还原（marshal 反编译）」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第75轮_端到端数据流验证与商业API全景_20261028.md:44-47（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-c7bb6bf82d9b21c2",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T28"
+    ],
+    "disposition": "correction",
+    "action": "针对「2.1 `molecular_biology.pyc`（97KB，核心模块，50+ API）」：将28个分子工具按序列计算、引物、组装和协议分类绑定自有实现；协议注明来源版本，计算工具给可核验序列产物",
+    "acceptance": [
+      "符号数不作函数数；每个计算工具有基准输入/期望输出及错误样例，模板协议不得冒充计算结果",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "逐函数signature/实现/许可矩阵和独立序列测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第75轮_端到端数据流验证与商业API全景_20261028.md:48-63（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "第77轮28函数订正本节50+ API推断；co_names包含依赖/符号，非可执行API计数。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-da1f4cb35a2bd7f2",
+    "task_ids": [
+      "T19",
+      "T21",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "针对「2.2 `hpc_api.pyc` — 6 个 GPU 工具精确 ID」：为AlphaFold/Chai/Boltz/ImmuneBuilder/ThermoMPNN等逐一实现版本锁定的builder，绑定输入输出目录、参数及只读参考库；受限工具独立授权",
+    "acceptance": [
+      "每个builder有有效输入命令与非法参数负例；无数据库/权重/GPU即preflight blocked，不将六个builder视为完整53工具覆盖",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "builder命令快照、镜像摘要、资源manifest和实际运行记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第75轮_端到端数据流验证与商业API全景_20261028.md:64-73（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-f3de7688b6f7c134",
+    "task_ids": [
+      "T19",
+      "T21",
+      "T22",
+      "T32"
+    ],
+    "disposition": "verification",
+    "action": "针对「2.3 `hpc_tools.pyc`（24.8KB）— HPC 平台机制」：在自有HPC验证目录发现、配置、提交、调度、运行、产物与取消终态分层；服务端校验工具许可/预算/机器授权",
+    "acceptance": [
+      "job_id或pending不计成功；cancel_requested不计cancelled；仅实际终态及可读产物可通过，缺GPU标blocked",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "自有job状态序列、调度与设备日志、退出码、产物摘要、取消终态",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第75轮_端到端数据流验证与商业API全景_20261028.md:74-85（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-af36edc82a41c155",
+    "task_ids": [
+      "T19",
+      "T20",
+      "T21",
+      "T26"
+    ],
+    "disposition": "implement",
+    "action": "针对「2.4 `hpc_pipelines.pyc`（39 names）」：接通流水线发现/run/status/logs/cancel/resume/resubmit及镜像build/status/logs；执行前统一能力、预算与自定义镜像门控",
+    "acceptance": [
+      "恢复保留检查点和批准版本，resubmit产生新attempt；禁用镜像构建在服务端拒绝；预算耗尽可取消并结算",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "真实流水线状态日志、恢复/resubmit链路、镜像构建与权限负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第75轮_端到端数据流验证与商业API全景_20261028.md:86-91（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-fc1df1a6a4cc2cea",
+    "task_ids": [
+      "T10",
+      "T13",
+      "T16",
+      "T23",
+      "T24",
+      "T26"
+    ],
+    "disposition": "implement",
+    "action": "针对「2.5 其他模块」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由 专项交付：分别实现ADMET预测、项目历史/时间线导出、MCP list/call与预算错误、机器管理和HPC错误归一化；每条路径独立保留实现与执行证据。",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第75轮_端到端数据流验证与商业API全景_20261028.md:92-101（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-4ad028625e1665ae",
+    "task_ids": [
+      "T13",
+      "T21",
+      "T23",
+      "T26",
+      "T35"
+    ],
+    "disposition": "correction",
+    "action": "针对「三、关键新发现汇总」：将本节可靠/全部live/完整还原结论拆成逐能力待验证项；修复占位返回、静默None与错误吞并后，用自有实现独立评测 专项交付：将MCP预算、平台工具屏蔽、CLIENT_PLATFORM差异、自定义镜像和文件历史五项分别接入自有配置/授权及账本，禁止以异常名称推断限额数值。",
+    "acceptance": [
+      "PLACEHOLDER不能标成功；仅模块枚举/单个例子不关闭完整能力；每项有validated/rejected/inconclusive/blocked及理由",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "逐工具自有代码、正负例、科学基准和失败/成本账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第75轮_端到端数据流验证与商业API全景_20261028.md:102-111（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "预算异常不证明150就是MCP限额；屏蔽与平台差异须服务端实测。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-3ef847edd658047f",
+    "task_ids": [
+      "T01",
+      "T10"
+    ],
+    "disposition": "implement",
+    "action": "针对「四、商业 API 全景图（最终版）」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第75轮_端到端数据流验证与商业API全景_20261028.md:112-127（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-3a612df3ff43ee26",
+    "task_ids": [
+      "T01",
+      "T28"
+    ],
+    "disposition": "reference",
+    "action": "针对「五、后续候选方向」：把本节后续方向逐项链接至已有实施任务及独立验证队列，记录已被后轮回答的问题和仍缺证据项；不重复逆向或自动调用原平台",
+    "acceptance": [
+      "每个候选有任务、范围、证据缺口及完成条件；任何费用/原平台mutation不由候选清单自动触发",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "候选去重清单、后轮证据链接与待验证任务索引",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第75轮_端到端数据流验证与商业API全景_20261028.md:128-134（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-f7ee4c35b3b410ac",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「Biomni 第76轮：ADMET 预测端到端验证 + HPC 客户端源码还原 + GPU 工具可用性矛盾解答」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第76轮_ADMET端到端验证与HPC源码还原_20261028.md:1-8（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-afe751597d9d47b0",
+    "task_ids": [
+      "T10",
+      "T11",
+      "T28"
+    ],
+    "disposition": "verification",
+    "action": "针对「一、核心突破：ADMET 预测功能端到端跑通」：以自有ADMET实现固定模型/权重/数据集/单位和SMILES输入，分开预测数值与LLM解释，输出结构化端点和原始结果",
+    "acceptance": [
+      "无效SMILES及模型类型明确失败；禁止运行时自动pip安装；端点数量按实现清单实算；独立留出集指标达到预设门槛，三药直觉不算科学验收",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "模型及权重hash、环境锁、逐端点单位/误差报告、真实运行日志",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第76轮_ADMET端到端验证与HPC源码还原_20261028.md:9-10（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-0f351c3decdadab2",
+    "task_ids": [
+      "T01",
+      "T10"
+    ],
+    "disposition": "correction",
+    "action": "针对「1.1 导入路径修正（关键纠错）」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第76轮_ADMET端到端验证与HPC源码还原_20261028.md:11-21（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "分发phylo-biomni-tool与import biomni.tool.pharmacology分开，不能照抄错误导入名。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-1c2b2e81392912c1",
+    "task_ids": [
+      "T10",
+      "T11",
+      "T28"
+    ],
+    "disposition": "verification",
+    "action": "针对「1.2 函数签名」：以自有ADMET实现固定模型/权重/数据集/单位和SMILES输入，分开预测数值与LLM解释，输出结构化端点和原始结果",
+    "acceptance": [
+      "无效SMILES及模型类型明确失败；禁止运行时自动pip安装；端点数量按实现清单实算；独立留出集指标达到预设门槛，三药直觉不算科学验收",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "模型及权重hash、环境锁、逐端点单位/误差报告、真实运行日志",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第76轮_ADMET端到端验证与HPC源码还原_20261028.md:22-30（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-d552843294ede1b9",
+    "task_ids": [
+      "T10",
+      "T11",
+      "T28"
+    ],
+    "disposition": "correction",
+    "action": "针对「1.3 真实预测结果（3 个已知药物）」：以自有ADMET实现固定模型/权重/数据集/单位和SMILES输入，分开预测数值与LLM解释，输出结构化端点和原始结果",
+    "acceptance": [
+      "无效SMILES及模型类型明确失败；禁止运行时自动pip安装；端点数量按实现清单实算；独立留出集指标达到预设门槛，三药直觉不算科学验收",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "模型及权重hash、环境锁、逐端点单位/误差报告、真实运行日志",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第76轮_ADMET端到端验证与HPC源码还原_20261028.md:31-60（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "正文声称15端点但表格列出16项；数值合理性不证明预测有效，按模型清单与独立指标核对。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-9d249866bc6b78de",
+    "task_ids": [
+      "T10",
+      "T11",
+      "T28"
+    ],
+    "disposition": "correction",
+    "action": "针对「1.4 底层引擎还原（字节码反编译）」：以自有ADMET实现固定模型/权重/数据集/单位和SMILES输入，分开预测数值与LLM解释，输出结构化端点和原始结果",
+    "acceptance": [
+      "无效SMILES及模型类型明确失败；禁止运行时自动pip安装；端点数量按实现清单实算；独立留出集指标达到预设门槛，三药直觉不算科学验收",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "模型及权重hash、环境锁、逐端点单位/误差报告、真实运行日志",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第76轮_ADMET端到端验证与HPC源码还原_20261028.md:61-72（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "数据集列表为16项，与15表述冲突；运行时pip安装改为镜像预装和锁定权重。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-8ec865891ffb4ca8",
+    "task_ids": [
+      "T19",
+      "T21",
+      "T22",
+      "T32"
+    ],
+    "disposition": "verification",
+    "action": "针对「二、HPC 客户端完整源码还原（17 函数）」：在自有HPC验证目录发现、配置、提交、调度、运行、产物与取消终态分层；服务端校验工具许可/预算/机器授权",
+    "acceptance": [
+      "job_id或pending不计成功；cancel_requested不计cancelled；仅实际终态及可读产物可通过，缺GPU标blocked",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "自有job状态序列、调度与设备日志、退出码、产物摘要、取消终态",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第76轮_ADMET端到端验证与HPC源码还原_20261028.md:73-76（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-f5f414fe137b7875",
+    "task_ids": [
+      "T21",
+      "T22"
+    ],
+    "disposition": "verification",
+    "action": "针对「2.1 异常体系」：在自有HPC验证目录发现、配置、提交、调度、运行、产物与取消终态分层；服务端校验工具许可/预算/机器授权 专项交付：区分配置/传输、作业失败、等待超时和cancelled终态，错误保留job/attempt与脱敏日志，禁止超时转成功。",
+    "acceptance": [
+      "job_id或pending不计成功；cancel_requested不计cancelled；仅实际终态及可读产物可通过，缺GPU标blocked",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "自有job状态序列、调度与设备日志、退出码、产物摘要、取消终态",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第76轮_ADMET端到端验证与HPC源码还原_20261028.md:77-79（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-6f491bef861600ad",
+    "task_ids": [
+      "T27",
+      "T31",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "针对「2.2 配置与环境变量」：实现自有沙箱到网关的短期服务身份及项目/组织作用域校验；配置缺失失败关闭，日志和报告不记录凭据",
+    "acceptance": [
+      "过期、错项目、错组织或缺身份均拒绝；客户端flag无法越过服务端策略；审计中无token明文",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "自有鉴权代码、作用域负例、脱敏审计和凭据扫描结果",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第76轮_ADMET端到端验证与HPC源码还原_20261028.md:80-85（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-e03e026a3256cc17",
+    "task_ids": [
+      "T19",
+      "T21",
+      "T22",
+      "T32"
+    ],
+    "disposition": "verification",
+    "action": "针对「2.3 REST API 端点（`api.phylo.bio`）」：在自有HPC验证目录发现、配置、提交、调度、运行、产物与取消终态分层；服务端校验工具许可/预算/机器授权",
+    "acceptance": [
+      "job_id或pending不计成功；cancel_requested不计cancelled；仅实际终态及可读产物可通过，缺GPU标blocked",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "自有job状态序列、调度与设备日志、退出码、产物摘要、取消终态",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第76轮_ADMET端到端验证与HPC源码还原_20261028.md:86-98（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-6250ca0efeaf03f4",
+    "task_ids": [
+      "T16",
+      "T19",
+      "T21"
+    ],
+    "disposition": "implement",
+    "action": "针对「2.4 关键实现细节」：实现单工具与pipeline产物接线、只读输出manifest、原子发布及完成回调顺序；从自有系统验证路径与所有权 专项交付：实现1MiB内联边界、允许目录mount引用、base64/URL下载、425未完成与有界轮询；所有输入输出路径规范化并校验所属项目。",
+    "acceptance": [
+      "成功回调前所有声明产物可读取且hash一致；下载425、失败或取消不发布伪完整产物；跨项目和路径穿越拒绝",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "自有完成事件/文件时间线、manifest及缺失/越权下载测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第76轮_ADMET端到端验证与HPC源码还原_20261028.md:99-104（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-5b98fc66dc38d6be",
+    "task_ids": [
+      "T01",
+      "T10"
+    ],
+    "disposition": "implement",
+    "action": "针对「2.5 完整函数清单」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第76轮_ADMET端到端验证与HPC源码还原_20261028.md:105-118（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-d3f75046105c63ca",
+    "task_ids": [
+      "T19",
+      "T21",
+      "T22",
+      "T32"
+    ],
+    "disposition": "verification",
+    "action": "针对「三、GPU 工具可用性矛盾 —— 解答」：在自有HPC验证目录发现、配置、提交、调度、运行、产物与取消终态分层；服务端校验工具许可/预算/机器授权",
+    "acceptance": [
+      "job_id或pending不计成功；cancel_requested不计cancelled；仅实际终态及可读产物可通过，缺GPU标blocked",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "自有job状态序列、调度与设备日志、退出码、产物摘要、取消终态",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第76轮_ADMET端到端验证与HPC源码还原_20261028.md:119-120（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-9cd0bf229466c139",
+    "task_ids": [
+      "T19",
+      "T21",
+      "T22",
+      "T32"
+    ],
+    "disposition": "verification",
+    "action": "针对「3.1 矛盾现象」：在自有HPC验证目录发现、配置、提交、调度、运行、产物与取消终态分层；服务端校验工具许可/预算/机器授权",
+    "acceptance": [
+      "job_id或pending不计成功；cancel_requested不计cancelled；仅实际终态及可读产物可通过，缺GPU标blocked",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "自有job状态序列、调度与设备日志、退出码、产物摘要、取消终态",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第76轮_ADMET端到端验证与HPC源码还原_20261028.md:121-125（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-4108c63e7da76c01",
+    "task_ids": [
+      "T19",
+      "T21",
+      "T22",
+      "T32"
+    ],
+    "disposition": "correction",
+    "action": "针对「3.2 本轮实锤」：在自有HPC验证目录发现、配置、提交、调度、运行、产物与取消终态分层；服务端校验工具许可/预算/机器授权",
+    "acceptance": [
+      "job_id或pending不计成功；cancel_requested不计cancelled；仅实际终态及可读产物可通过，缺GPU标blocked",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "自有job状态序列、调度与设备日志、退出码、产物摘要、取消终态",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第76轮_ADMET端到端验证与HPC源码还原_20261028.md:126-142（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "第78轮已纠正网络/配置未注入，第79轮已证明提交成功；本节Failed to fetch不能推断稳定权限语义。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-33afc05f14b1c69c",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「四、本轮新增证据文件」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第76轮_ADMET端到端验证与HPC源码还原_20261028.md:143-150（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-a6d59b1661a76c25",
+    "task_ids": [
+      "T01",
+      "T28"
+    ],
+    "disposition": "reference",
+    "action": "针对「五、未闭环 / 下一轮候选方向」：把本节后续方向逐项链接至已有实施任务及独立验证队列，记录已被后轮回答的问题和仍缺证据项；不重复逆向或自动调用原平台",
+    "acceptance": [
+      "每个候选有任务、范围、证据缺口及完成条件；任何费用/原平台mutation不由候选清单自动触发",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "候选去重清单、后轮证据链接与待验证任务索引",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第76轮_ADMET端到端验证与HPC源码还原_20261028.md:151-157（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-6c3424eb9bfeabd8",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「Biomni 第77轮：molecular_biology 商业模块完整还原（28 函数全谱 + 真实实现质量评估）」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第77轮_molecularbiology商业模块完整还原_20261028.md:1-9（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-e049a4617ed280a0",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「一、模块全景：28 个函数，覆盖分子生物学完整实验工作流」：将28个分子工具按序列计算、引物、组装和协议分类绑定自有实现；协议注明来源版本，计算工具给可核验序列产物",
+    "acceptance": [
+      "符号数不作函数数；每个计算工具有基准输入/期望输出及错误样例，模板协议不得冒充计算结果",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "逐函数signature/实现/许可矩阵和独立序列测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第77轮_molecularbiology商业模块完整还原_20261028.md:10-13（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-67b0861520372991",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「1.1 函数清单（按功能域分组）」：将28个分子工具按序列计算、引物、组装和协议分类绑定自有实现；协议注明来源版本，计算工具给可核验序列产物",
+    "acceptance": [
+      "符号数不作函数数；每个计算工具有基准输入/期望输出及错误样例，模板协议不得冒充计算结果",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "逐函数signature/实现/许可矩阵和独立序列测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第77轮_molecularbiology商业模块完整还原_20261028.md:14-48（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-6c9a5ba81988961a",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「二、核心算法还原（常量级）」：将28个分子工具按序列计算、引物、组装和协议分类绑定自有实现；协议注明来源版本，计算工具给可核验序列产物",
+    "acceptance": [
+      "符号数不作函数数；每个计算工具有基准输入/期望输出及错误样例，模板协议不得冒充计算结果",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "逐函数signature/实现/许可矩阵和独立序列测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第77轮_molecularbiology商业模块完整还原_20261028.md:49-50（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-4679bdef66dc7d00",
+    "task_ids": [
+      "T10",
+      "T28"
+    ],
+    "disposition": "correction",
+    "action": "针对「2.1 Golden Gate 组装（真实现）」：为Golden Gate/Gibson组装替换占位分支，重新核对限制酶识别序列、切口方向和环状/反向片段；未实现时明确blocked",
+    "acceptance": [
+      "任何成功结果无PLACEHOLDER且序列可由片段/切口重建；报告酶表须与锁定可信参考一致",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "校正酶表及来源、组装输入/产物/比对、占位分支回归",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第77轮_molecularbiology商业模块完整还原_20261028.md:51-64（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "酶表名称/识别位点/偏移存在疑点；不得复制为科学真值，锁定可信参考逐酶比对。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-8e59f70ca0d72e85",
+    "task_ids": [
+      "T10",
+      "T28"
+    ],
+    "disposition": "correction",
+    "action": "针对「2.2 Gibson 组装（占位符/stub）」：为Golden Gate/Gibson组装替换占位分支，重新核对限制酶识别序列、切口方向和环状/反向片段；未实现时明确blocked",
+    "acceptance": [
+      "任何成功结果无PLACEHOLDER且序列可由片段/切口重建；报告酶表须与锁定可信参考一致",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "校正酶表及来源、组装输入/产物/比对、占位分支回归",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第77轮_molecularbiology商业模块完整还原_20261028.md:65-67（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-e32cb750ce15b753",
+    "task_ids": [
+      "T10",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「2.3 引物设计（双算法真实现）」：实现Wallace与最近邻模型的明确选择、GC/Tm/窗口约束及无可行解错误；保存盐浓度等计算条件",
+    "acceptance": [
+      "无可行解返回结构化原因而非静默None；同模型参数结果在预设容差内且方向/overhang正确",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "引物基准、计算条件、约束失败/方向负例和差异报告",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第77轮_molecularbiology商业模块完整还原_20261028.md:68-71（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-d1210e1044f06d86",
+    "task_ids": [
+      "T12",
+      "T28"
+    ],
+    "disposition": "correction",
+    "action": "针对「2.4 基因序列获取（真实现）」：按物种、稳定gene/transcript accession和版本获取NCBI序列，区分基因组、mRNA和CDS并验证来源和翻译",
+    "acceptance": [
+      "请求mRNA不得静默返回NC_基因组记录；多转录本明确选择规则；错误/空结果可判定",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "NCBI来源响应、固定accession基准、CDS/转录本比对和网络失败测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第77轮_molecularbiology商业模块完整还原_20261028.md:72-76（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-f83a7849c87d6620",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "correction",
+    "action": "针对「三、端到端调用验证（区分真实 vs 占位符）」：将本节可靠/全部live/完整还原结论拆成逐能力待验证项；修复占位返回、静默None与错误吞并后，用自有实现独立评测",
+    "acceptance": [
+      "PLACEHOLDER不能标成功；仅模块枚举/单个例子不关闭完整能力；每项有validated/rejected/inconclusive/blocked及理由",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "逐工具自有代码、正负例、科学基准和失败/成本账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第77轮_molecularbiology商业模块完整还原_20261028.md:77-80（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-a5d1164f81156a72",
+    "task_ids": [
+      "T10",
+      "T28"
+    ],
+    "disposition": "verification",
+    "action": "针对「3.1 `run_pcr_reaction` ✓ 可靠」：以独立合成序列验证PCR产物、坐标、反向互补及错配报告，增加多结合位点/无产物/环状序列样例",
+    "acceptance": [
+      "给定输入产物长度、序列、引物位置和错配与独立预期一致；单144bp例不能证明全部PCR可靠",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "冻结输入与预期序列、实际输出、边界回归",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第77轮_molecularbiology商业模块完整还原_20261028.md:81-85（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-1808da452e3f615d",
+    "task_ids": [
+      "T10",
+      "T28"
+    ],
+    "disposition": "verification",
+    "action": "针对「3.2 `find_open_reading_frames` ✓ 严格正确」：明确完整start-stop ORF语义并验证正负链、frame、嵌套过滤、长度边界和无终止情况",
+    "acceptance": [
+      "无终止序列按合同返回零完整ORF；各链坐标和氨基酸序列与独立翻译一致",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "ORF基准序列、翻译比对和边界测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第77轮_molecularbiology商业模块完整还原_20261028.md:86-90（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-78afcb4e506bd733",
+    "task_ids": [
+      "T10",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「3.3 `design_simple_primer` ⚠ 有缺陷」：实现Wallace与最近邻模型的明确选择、GC/Tm/窗口约束及无可行解错误；保存盐浓度等计算条件",
+    "acceptance": [
+      "无可行解返回结构化原因而非静默None；同模型参数结果在预设容差内且方向/overhang正确",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "引物基准、计算条件、约束失败/方向负例和差异报告",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第77轮_molecularbiology商业模块完整还原_20261028.md:91-96（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-81fb5a678115cf0d",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "correction",
+    "action": "针对「四、实现质量评估矩阵」：将本节可靠/全部live/完整还原结论拆成逐能力待验证项；修复占位返回、静默None与错误吞并后，用自有实现独立评测",
+    "acceptance": [
+      "PLACEHOLDER不能标成功；仅模块枚举/单个例子不关闭完整能力；每项有validated/rejected/inconclusive/blocked及理由",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "逐工具自有代码、正负例、科学基准和失败/成本账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第77轮_molecularbiology商业模块完整还原_20261028.md:97-114（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-443e57e0e8dccf93",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「五、本轮新增证据文件」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第77轮_molecularbiology商业模块完整还原_20261028.md:115-120（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-51f627eecd2ebf9f",
+    "task_ids": [
+      "T01",
+      "T28"
+    ],
+    "disposition": "reference",
+    "action": "针对「六、下一轮候选方向」：把本节后续方向逐项链接至已有实施任务及独立验证队列，记录已被后轮回答的问题和仍缺证据项；不重复逆向或自动调用原平台",
+    "acceptance": [
+      "每个候选有任务、范围、证据缺口及完成条件；任何费用/原平台mutation不由候选清单自动触发",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "候选去重清单、后轮证据链接与待验证任务索引",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第77轮_molecularbiology商业模块完整还原_20261028.md:121-127（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-296a1d375a5d7002",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「Biomni 第78轮：剩余 3 商业模块还原 + 内部网关架构揭示 + GPU 矛盾结论修正」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第78轮_剩余3商业模块还原与内部网关架构_20261028.md:1-8（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-ed25a16dc0699746",
+    "task_ids": [
+      "T01",
+      "T10"
+    ],
+    "disposition": "implement",
+    "action": "针对「一、三个模块完整还原」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第78轮_剩余3商业模块还原与内部网关架构_20261028.md:9-10（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-2966c097b49706f9",
+    "task_ids": [
+      "T16",
+      "T23",
+      "T27"
+    ],
+    "disposition": "implement",
+    "action": "针对「1.1 `project_files.pyc`（26KB，最防御性模块）」：实现项目timeline/history/export的路径/ref二选一、cursor、schema校验和分页JSONL原子写入，保留删除/移动历史",
+    "acceptance": [
+      "401/403、无效cursor、循环cursor和中断导出均有确定错误；导出失败不替换原文件，跨项目不可读",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "项目历史样例、分页/断点/原子写测试及权限审计",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第78轮_剩余3商业模块还原与内部网关架构_20261028.md:11-38（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-3e6a25a22f11b209",
+    "task_ids": [
+      "T13",
+      "T26"
+    ],
+    "disposition": "implement",
+    "action": "针对「1.2 `mcp_relay.pyc`（5.9KB，最简模块）」：实现MCP list/call中继及部署开关，将不可用、需重连、预算耗尽、工具错误归一化并写调用账本",
+    "acceptance": [
+      "409触发重连且不重放有副作用调用；429计预算耗尽；禁用返回可解释不可用，不把404当工具不存在",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "真实MCP传输记录、409/429/断网负例、usage账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第78轮_剩余3商业模块还原与内部网关架构_20261028.md:39-53（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-7767f472e16e1221",
+    "task_ids": [
+      "T19",
+      "T20",
+      "T21",
+      "T26"
+    ],
+    "disposition": "implement",
+    "action": "针对「1.3 `hpc_pipelines.pyc`（8KB，纯守卫层）」：接通流水线发现/run/status/logs/cancel/resume/resubmit及镜像build/status/logs；执行前统一能力、预算与自定义镜像门控",
+    "acceptance": [
+      "恢复保留检查点和批准版本，resubmit产生新attempt；禁用镜像构建在服务端拒绝；预算耗尽可取消并结算",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "真实流水线状态日志、恢复/resubmit链路、镜像构建与权限负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第78轮_剩余3商业模块还原与内部网关架构_20261028.md:54-69（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-911320059ceb8c0a",
+    "task_ids": [
+      "T27",
+      "T31",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "针对「二、内部网关架构揭示（统一认证模式）」：实现自有沙箱到网关的短期服务身份及项目/组织作用域校验；配置缺失失败关闭，日志和报告不记录凭据",
+    "acceptance": [
+      "过期、错项目、错组织或缺身份均拒绝；客户端flag无法越过服务端策略；审计中无token明文",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "自有鉴权代码、作用域负例、脱敏审计和凭据扫描结果",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第78轮_剩余3商业模块还原与内部网关架构_20261028.md:70-82（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-101c63111d372903",
+    "task_ids": [
+      "T19",
+      "T21",
+      "T22",
+      "T32"
+    ],
+    "disposition": "verification",
+    "action": "针对「三、GPU 工具矛盾结论修正（重要）」：在自有HPC验证目录发现、配置、提交、调度、运行、产物与取消终态分层；服务端校验工具许可/预算/机器授权",
+    "acceptance": [
+      "job_id或pending不计成功；cancel_requested不计cancelled；仅实际终态及可读产物可通过，缺GPU标blocked",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "自有job状态序列、调度与设备日志、退出码、产物摘要、取消终态",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第78轮_剩余3商业模块还原与内部网关架构_20261028.md:83-84（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-2884a311c12cc749",
+    "task_ids": [
+      "T19",
+      "T21",
+      "T22",
+      "T32"
+    ],
+    "disposition": "correction",
+    "action": "针对「第76轮结论（错误）」：在自有HPC验证目录发现、配置、提交、调度、运行、产物与取消终态分层；服务端校验工具许可/预算/机器授权",
+    "acceptance": [
+      "job_id或pending不计成功；cancel_requested不计cancelled；仅实际终态及可读产物可通过，缺GPU标blocked",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "自有job状态序列、调度与设备日志、退出码、产物摘要、取消终态",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第78轮_剩余3商业模块还原与内部网关架构_20261028.md:85-87（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "此处明确为被否定旧结论，仅保留纠错链，不能进入新实现前提。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-9cec0ef16dd8dbb4",
+    "task_ids": [
+      "T19",
+      "T21",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "针对「本轮实测（修正）」：为AlphaFold/Chai/Boltz/ImmuneBuilder/ThermoMPNN等逐一实现版本锁定的builder，绑定输入输出目录、参数及只读参考库；受限工具独立授权",
+    "acceptance": [
+      "每个builder有有效输入命令与非法参数负例；无数据库/权重/GPU即preflight blocked，不将六个builder视为完整53工具覆盖",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "builder命令快照、镜像摘要、资源manifest和实际运行记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第78轮_剩余3商业模块还原与内部网关架构_20261028.md:88-108（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-ff25678bfd64e51d",
+    "task_ids": [
+      "T19",
+      "T21",
+      "T22",
+      "T32"
+    ],
+    "disposition": "correction",
+    "action": "针对「修正后的分层结论」：在自有HPC验证目录发现、配置、提交、调度、运行、产物与取消终态分层；服务端校验工具许可/预算/机器授权",
+    "acceptance": [
+      "job_id或pending不计成功；cancel_requested不计cancelled；仅实际终态及可读产物可通过，缺GPU标blocked",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "自有job状态序列、调度与设备日志、退出码、产物摘要、取消终态",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第78轮_剩余3商业模块还原与内部网关架构_20261028.md:109-121（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "第79轮进一步否定gpu_access=False阻断API提交；调度层含义仍未证实。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-2f2cb5ec1e1c9dcd",
+    "task_ids": [
+      "T13",
+      "T23",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "针对「四、附带发现」：实现MCP list/call中继及部署开关，将不可用、需重连、预算耗尽、工具错误归一化并写调用账本 专项交付：分别验证timeline空结果/422、MCP部署关闭的404语义和HPC配置tuple适配，避免把部署关闭误报工具缺失。",
+    "acceptance": [
+      "409触发重连且不重放有副作用调用；429计预算耗尽；禁用返回可解释不可用，不把404当工具不存在",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "真实MCP传输记录、409/429/断网负例、usage账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第78轮_剩余3商业模块还原与内部网关架构_20261028.md:122-129（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-4a1709061b660bd7",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「五、本轮新增证据文件」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第78轮_剩余3商业模块还原与内部网关架构_20261028.md:130-135（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-5b402ed88f5c9043",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "correction",
+    "action": "针对「六、商业包 7 模块还原完成度」：将本节可靠/全部live/完整还原结论拆成逐能力待验证项；修复占位返回、静默None与错误吞并后，用自有实现独立评测",
+    "acceptance": [
+      "PLACEHOLDER不能标成功；仅模块枚举/单个例子不关闭完整能力；每项有validated/rejected/inconclusive/blocked及理由",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "逐工具自有代码、正负例、科学基准和失败/成本账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第78轮_剩余3商业模块还原与内部网关架构_20261028.md:136-149（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "还原度100%仅报告自述，不代表本项目完成实现或科学验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-ca9cba88e268a065",
+    "task_ids": [
+      "T01",
+      "T28"
+    ],
+    "disposition": "reference",
+    "action": "针对「七、下一轮候选方向」：把本节后续方向逐项链接至已有实施任务及独立验证队列，记录已被后轮回答的问题和仍缺证据项；不重复逆向或自动调用原平台",
+    "acceptance": [
+      "每个候选有任务、范围、证据缺口及完成条件；任何费用/原平台mutation不由候选清单自动触发",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "候选去重清单、后轮证据链接与待验证任务索引",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第78轮_剩余3商业模块还原与内部网关架构_20261028.md:150-155（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-fc8facadc39f91fe",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「Biomni 第79轮：GPU 任务提交端到端验证 + NCBI egress + gpu_access 语义最终澄清」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第79轮_GPU任务提交端到端验证与gpuaccess语义澄清_20261028.md:1-8（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-d005edbc1109a6cf",
+    "task_ids": [
+      "T19",
+      "T21",
+      "T22",
+      "T32"
+    ],
+    "disposition": "correction",
+    "action": "针对「一、HPC 任务生命周期端到端验证（核心突破）」：在自有HPC验证目录发现、配置、提交、调度、运行、产物与取消终态分层；服务端校验工具许可/预算/机器授权",
+    "acceptance": [
+      "job_id或pending不计成功；cancel_requested不计cancelled；仅实际终态及可读产物可通过，缺GPU标blocked",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "自有job状态序列、调度与设备日志、退出码、产物摘要、取消终态",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第79轮_GPU任务提交端到端验证与gpuaccess语义澄清_20261028.md:9-18（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "实际只有提交/pending/取消请求，未运行、无结果、无取消终态；不能称生命周期全闭环。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-a3b7010892dc85bd",
+    "task_ids": [
+      "T19",
+      "T21",
+      "T22",
+      "T32"
+    ],
+    "disposition": "verification",
+    "action": "针对「1.1 create（提交）」：在自有HPC验证目录发现、配置、提交、调度、运行、产物与取消终态分层；服务端校验工具许可/预算/机器授权",
+    "acceptance": [
+      "job_id或pending不计成功；cancel_requested不计cancelled；仅实际终态及可读产物可通过，缺GPU标blocked",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "自有job状态序列、调度与设备日志、退出码、产物摘要、取消终态",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第79轮_GPU任务提交端到端验证与gpuaccess语义澄清_20261028.md:19-22（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-81e0bbaf6c79a892",
+    "task_ids": [
+      "T21",
+      "T22"
+    ],
+    "disposition": "verification",
+    "action": "针对「1.2 status（查询）」：在自有HPC验证目录发现、配置、提交、调度、运行、产物与取消终态分层；服务端校验工具许可/预算/机器授权 专项交付：持久记录pending/running/终态、创建/完成时间与error_code/error_logs，补乱序回调和重启轮询恢复验证。",
+    "acceptance": [
+      "job_id或pending不计成功；cancel_requested不计cancelled；仅实际终态及可读产物可通过，缺GPU标blocked",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "自有job状态序列、调度与设备日志、退出码、产物摘要、取消终态",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第79轮_GPU任务提交端到端验证与gpuaccess语义澄清_20261028.md:23-37（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-76e12e87b09177a0",
+    "task_ids": [
+      "T19",
+      "T21",
+      "T22",
+      "T32"
+    ],
+    "disposition": "correction",
+    "action": "针对「1.3 cancel（取消）」：在自有HPC验证目录发现、配置、提交、调度、运行、产物与取消终态分层；服务端校验工具许可/预算/机器授权",
+    "acceptance": [
+      "job_id或pending不计成功；cancel_requested不计cancelled；仅实际终态及可读产物可通过，缺GPU标blocked",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "自有job状态序列、调度与设备日志、退出码、产物摘要、取消终态",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第79轮_GPU任务提交端到端验证与gpuaccess语义澄清_20261028.md:38-48（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "cancel_requested=true只是接受请求，须轮询cancelled并验证资源释放。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-02516b6d5dc7b90b",
+    "task_ids": [
+      "T19",
+      "T21",
+      "T22",
+      "T32"
+    ],
+    "disposition": "correction",
+    "action": "针对「1.4 list（列出）」：在自有HPC验证目录发现、配置、提交、调度、运行、产物与取消终态分层；服务端校验工具许可/预算/机器授权",
+    "acceptance": [
+      "job_id或pending不计成功；cancel_requested不计cancelled；仅实际终态及可读产物可通过，缺GPU标blocked",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "自有job状态序列、调度与设备日志、退出码、产物摘要、取消终态",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第79轮_GPU任务提交端到端验证与gpuaccess语义澄清_20261028.md:49-53（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "list含1个任务不证明队列清理，需终态和资源释放证据。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-9e182e8d90ff62c9",
+    "task_ids": [
+      "T19",
+      "T21",
+      "T22",
+      "T32"
+    ],
+    "disposition": "verification",
+    "action": "针对「二、`gpu_access=False` 语义最终澄清（重要修正链）」：在自有HPC验证目录发现、配置、提交、调度、运行、产物与取消终态分层；服务端校验工具许可/预算/机器授权",
+    "acceptance": [
+      "job_id或pending不计成功；cancel_requested不计cancelled；仅实际终态及可读产物可通过，缺GPU标blocked",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "自有job状态序列、调度与设备日志、退出码、产物摘要、取消终态",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第79轮_GPU任务提交端到端验证与gpuaccess语义澄清_20261028.md:54-55（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-80f4848f652f9baa",
+    "task_ids": [
+      "T19",
+      "T21",
+      "T22",
+      "T32"
+    ],
+    "disposition": "verification",
+    "action": "针对「前几轮理解演进」：在自有HPC验证目录发现、配置、提交、调度、运行、产物与取消终态分层；服务端校验工具许可/预算/机器授权",
+    "acceptance": [
+      "job_id或pending不计成功；cancel_requested不计cancelled；仅实际终态及可读产物可通过，缺GPU标blocked",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "自有job状态序列、调度与设备日志、退出码、产物摘要、取消终态",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第79轮_GPU任务提交端到端验证与gpuaccess语义澄清_20261028.md:56-63（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-73c381a087d8c25c",
+    "task_ids": [
+      "T19",
+      "T21",
+      "T22",
+      "T32"
+    ],
+    "disposition": "correction",
+    "action": "针对「最终结论」：在自有HPC验证目录发现、配置、提交、调度、运行、产物与取消终态分层；服务端校验工具许可/预算/机器授权",
+    "acceptance": [
+      "job_id或pending不计成功；cancel_requested不计cancelled；仅实际终态及可读产物可通过，缺GPU标blocked",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "自有job状态序列、调度与设备日志、退出码、产物摘要、取消终态",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第79轮_GPU任务提交端到端验证与gpuaccess语义澄清_20261028.md:64-75（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "free配额导致pending及服务端调度gating均是推测；不同权限/资源组合实测前不定论。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-f5c278c34e52d025",
+    "task_ids": [
+      "T12",
+      "T28"
+    ],
+    "disposition": "correction",
+    "action": "针对「三、NCBI egress 验证 + 发现 bug」：按物种、稳定gene/transcript accession和版本获取NCBI序列，区分基因组、mRNA和CDS并验证来源和翻译",
+    "acceptance": [
+      "请求mRNA不得静默返回NC_基因组记录；多转录本明确选择规则；错误/空结果可判定",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "NCBI来源响应、固定accession基准、CDS/转录本比对和网络失败测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第79轮_GPU任务提交端到端验证与gpuaccess语义澄清_20261028.md:76-90（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-bf0612979e3f9a56",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「四、本轮新增证据文件」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第79轮_GPU任务提交端到端验证与gpuaccess语义澄清_20261028.md:91-95（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-1e92181b5b9295ef",
+    "task_ids": [
+      "T19",
+      "T21",
+      "T22",
+      "T32"
+    ],
+    "disposition": "correction",
+    "action": "针对「五、HPC 客户端 7 端点全验证状态」：在自有HPC验证目录发现、配置、提交、调度、运行、产物与取消终态分层；服务端校验工具许可/预算/机器授权",
+    "acceptance": [
+      "job_id或pending不计成功；cancel_requested不计cancelled；仅实际终态及可读产物可通过，缺GPU标blocked",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "自有job状态序列、调度与设备日志、退出码、产物摘要、取消终态",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第79轮_GPU任务提交端到端验证与gpuaccess语义澄清_20261028.md:96-111（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "表内5个已测端点、2个未测，原文6/7计算错误；logs/results必须补实际执行证据。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-d19d870fb6c019d8",
+    "task_ids": [
+      "T01",
+      "T28"
+    ],
+    "disposition": "reference",
+    "action": "针对「六、下一轮候选方向」：把本节后续方向逐项链接至已有实施任务及独立验证队列，记录已被后轮回答的问题和仍缺证据项；不重复逆向或自动调用原平台",
+    "acceptance": [
+      "每个候选有任务、范围、证据缺口及完成条件；任何费用/原平台mutation不由候选清单自动触发",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "候选去重清单、后轮证据链接与待验证任务索引",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第79轮_GPU任务提交端到端验证与gpuaccess语义澄清_20261028.md:112-117（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-9411af6ed9c5f3bd",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「Biomni 第81轮：ToolUniverse 引擎完整拆解（9 种工具类型 + 执行引擎 + 3 种函数调用解析格式）」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第81轮_ToolUniverse引擎完整拆解_20261028.md:1-8（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-106d18aa731567e0",
+    "task_ids": [
+      "T01",
+      "T10"
+    ],
+    "disposition": "implement",
+    "action": "针对「一、关键前提：tooluniverse 是开源 .py，非编译」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第81轮_ToolUniverse引擎完整拆解_20261028.md:9-19（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-cb063918d445709e",
+    "task_ids": [
+      "T01",
+      "T10"
+    ],
+    "disposition": "implement",
+    "action": "针对「二、包结构全景（~7MB，代码 50KB + 数据 6.5MB）」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第81轮_ToolUniverse引擎完整拆解_20261028.md:20-21（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-b3358ca5a981a8f9",
+    "task_ids": [
+      "T01",
+      "T10"
+    ],
+    "disposition": "implement",
+    "action": "针对「2.1 代码层（全部 .py）」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第81轮_ToolUniverse引擎完整拆解_20261028.md:22-33（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-ee75f747346c29dc",
+    "task_ids": [
+      "T01",
+      "T11",
+      "T12"
+    ],
+    "disposition": "implement",
+    "action": "针对「2.2 数据层（工具配置 + 查询表）」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由 专项交付：对FDA药名映射表和四份工具定义冻结来源、hash、许可与更新时间，禁止把数据文件大小当能力覆盖证明。",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第81轮_ToolUniverse引擎完整拆解_20261028.md:34-44（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-657f426f9c5ab59c",
+    "task_ids": [
+      "T10",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「三、9 种 tool_type_mapping（引擎核心）」：实现版本化工具注册、按name去重、type分派、缓存失效与signature绑定；输入校验通过后才执行并统一错误结构",
+    "acceptance": [
+      "未知工具/type、缺参、多参、bool冒充integer、无效类型均可判定拒绝；native/Python同输入有差异报告",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁定schema、分派测试、调用账本与逐工具执行证据",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第81轮_ToolUniverse引擎完整拆解_20261028.md:45-67（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-ec186938e53a24e6",
+    "task_ids": [
+      "T10",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「四、执行引擎核心逻辑」：实现版本化工具注册、按name去重、type分派、缓存失效与signature绑定；输入校验通过后才执行并统一错误结构",
+    "acceptance": [
+      "未知工具/type、缺参、多参、bool冒充integer、无效类型均可判定拒绝；native/Python同输入有差异报告",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁定schema、分派测试、调用账本与逐工具执行证据",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第81轮_ToolUniverse引擎完整拆解_20261028.md:68-69（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-44f152669086e29c",
+    "task_ids": [
+      "T10",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「4.1 BaseTool（1.1KB）」：实现版本化工具注册、按name去重、type分派、缓存失效与signature绑定；输入校验通过后才执行并统一错误结构",
+    "acceptance": [
+      "未知工具/type、缺参、多参、bool冒充integer、无效类型均可判定拒绝；native/Python同输入有差异报告",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁定schema、分派测试、调用账本与逐工具执行证据",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第81轮_ToolUniverse引擎完整拆解_20261028.md:70-79（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-ca86a2dd6a02d4e7",
+    "task_ids": [
+      "T10",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「4.2 evaluate_function_call（参数校验引擎）」：实现版本化工具注册、按name去重、type分派、缓存失效与signature绑定；输入校验通过后才执行并统一错误结构",
+    "acceptance": [
+      "未知工具/type、缺参、多参、bool冒充integer、无效类型均可判定拒绝；native/Python同输入有差异报告",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁定schema、分派测试、调用账本与逐工具执行证据",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第81轮_ToolUniverse引擎完整拆解_20261028.md:80-88（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-676bb4be7e69096c",
+    "task_ids": [
+      "T07",
+      "T10"
+    ],
+    "disposition": "implement",
+    "action": "针对「4.3 extract_function_call_json（3 种 LLM 输出格式）」：为纯JSON、TOOL_CALLS及functioncall三种格式实现有界解析，统一单调用和多调用消息关联",
+    "acceptance": [
+      "格式损坏/多余文本拒绝且不执行；每个多调用结果对应唯一持久call_id，部分失败保留其他结果",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "解析正负例、多调用关联与重放测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第81轮_ToolUniverse引擎完整拆解_20261028.md:89-100（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-366cd7436952b218",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「4.4 RESTfulTool 执行（弱错误处理）」：为外部REST/GraphQL实现超时、HTTP状态和API errors校验、可重试错误与空结果区分，保留合法0/false/空列表",
+    "acceptance": [
+      "4xx/5xx/非JSON/GraphQL errors不伪成功；重试有上限；数据记录来源版本、请求参数与时间",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "脱敏请求响应、错误注入测试、来源manifest和真实调用日志",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第81轮_ToolUniverse引擎完整拆解_20261028.md:101-106（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-00089b862de1e096",
+    "task_ids": [
+      "T12",
+      "T28"
+    ],
+    "disposition": "verification",
+    "action": "针对「4.5 MonarchTool 细节（有损处理）」：用HPO稳定ID验证Monarch多表型扇出与疾病ID交集，补分页和同名疾病/零值/空结果测试",
+    "acceptance": [
+      "交集按疾病ID而非label；超过500条时分页或明确截断；真实外部返回仅算连通性，临床正确性需独立标注评测",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "冻结HPO/疾病基准、原始响应、分页覆盖及独立评分",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第81轮_ToolUniverse引擎完整拆解_20261028.md:107-115（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-acdbc8ed259cf2da",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「五、GraphQL 工具（OpenTargets 等）」：为外部REST/GraphQL实现超时、HTTP状态和API errors校验、可重试错误与空结果区分，保留合法0/false/空列表",
+    "acceptance": [
+      "4xx/5xx/非JSON/GraphQL errors不伪成功；重试有上限；数据记录来源版本、请求参数与时间",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "脱敏请求响应、错误注入测试、来源manifest和真实调用日志",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第81轮_ToolUniverse引擎完整拆解_20261028.md:116-124（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-8b48593cea3e0e47",
+    "task_ids": [
+      "T01",
+      "T10"
+    ],
+    "disposition": "implement",
+    "action": "针对「六、215 工具的数据来源架构」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第81轮_ToolUniverse引擎完整拆解_20261028.md:125-137（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-a956a0bfa3ae7e89",
+    "task_ids": [
+      "T01",
+      "T10"
+    ],
+    "disposition": "implement",
+    "action": "针对「七、与 biomni 商业模块的关系（分层架构最终定论）」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第81轮_ToolUniverse引擎完整拆解_20261028.md:138-160（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-1665deb341b902b8",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「八、本轮新增证据文件」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第81轮_ToolUniverse引擎完整拆解_20261028.md:161-167（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-6acfa255d9bec5f8",
+    "task_ids": [
+      "T01",
+      "T28"
+    ],
+    "disposition": "reference",
+    "action": "针对「九、下一轮候选方向」：把本节后续方向逐项链接至已有实施任务及独立验证队列，记录已被后轮回答的问题和仍缺证据项；不重复逆向或自动调用原平台",
+    "acceptance": [
+      "每个候选有任务、范围、证据缺口及完成条件；任何费用/原平台mutation不由候选清单自动触发",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "候选去重清单、后轮证据链接与待验证任务索引",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第81轮_ToolUniverse引擎完整拆解_20261028.md:168-173（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-4a14fb18a59e879d",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「Biomni 第82轮：ToolUniverse 主类源码 + FDA 工具层次 + 215 工具精确类型统计」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第82轮_ToolUniverse主类源码与FDA工具层次_20261028.md:1-8（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-ade8474b7c805dc3",
+    "task_ids": [
+      "T10",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「一、ToolUniverse 主类完整还原（execute_function.py）」：实现版本化工具注册、按name去重、type分派、缓存失效与signature绑定；输入校验通过后才执行并统一错误结构",
+    "acceptance": [
+      "未知工具/type、缺参、多参、bool冒充integer、无效类型均可判定拒绝；native/Python同输入有差异报告",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁定schema、分派测试、调用账本与逐工具执行证据",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第82轮_ToolUniverse主类源码与FDA工具层次_20261028.md:9-10（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-00bfdb1095fbc590",
+    "task_ids": [
+      "T06",
+      "T10"
+    ],
+    "disposition": "implement",
+    "action": "针对「1.1 核心方法清单」：实现版本化工具注册、按name去重、type分派、缓存失效与signature绑定；输入校验通过后才执行并统一错误结构 专项交付：实现load去重、深拷贝返回、name映射刷新、prompt字段裁剪和工具实例缓存；修改返回列表不能污染注册表。",
+    "acceptance": [
+      "未知工具/type、缺参、多参、bool冒充integer、无效类型均可判定拒绝；native/Python同输入有差异报告",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁定schema、分派测试、调用账本与逐工具执行证据",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第82轮_ToolUniverse主类源码与FDA工具层次_20261028.md:11-27（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-3eec88ff395a64ab",
+    "task_ids": [
+      "T07",
+      "T10"
+    ],
+    "disposition": "implement",
+    "action": "针对「1.2 `run()` 多函数调用支持（关键）」：为纯JSON、TOOL_CALLS及functioncall三种格式实现有界解析，统一单调用和多调用消息关联",
+    "acceptance": [
+      "格式损坏/多余文本拒绝且不执行；每个多调用结果对应唯一持久call_id，部分失败保留其他结果",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "解析正负例、多调用关联与重放测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第82轮_ToolUniverse主类源码与FDA工具层次_20261028.md:28-43（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-61211e4cfac1962f",
+    "task_ids": [
+      "T10",
+      "T12"
+    ],
+    "disposition": "verification",
+    "action": "针对「1.3 `init_tool` 特殊处理」：验证FDA字段/setid/NDC查询和OpenTargets药名解析；区分类名helper与可调用工具名，用强制首跳无命中夹具覆盖品牌fallback 专项交付：实现OpenTargets药名工具共享FDA helper的懒加载与配置版本隔离，缓存复用不能串租户凭据或旧schema。",
+    "acceptance": [
+      "Tylenol直接命中不算fallback已测；类名不可被误暴露；品牌多成分结果保留稳定ID和来源",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "真实FDA/OT调用、直达和fallback双路径trace、名称/参数负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第82轮_ToolUniverse主类源码与FDA工具层次_20261028.md:44-56（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-2bc67721dedf3055",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T28"
+    ],
+    "disposition": "verification",
+    "action": "针对「二、FDA 工具类层次（openfda_tool.py，21KB）」：验证FDA字段/setid/NDC查询和OpenTargets药名解析；区分类名helper与可调用工具名，用强制首跳无命中夹具覆盖品牌fallback",
+    "acceptance": [
+      "Tylenol直接命中不算fallback已测；类名不可被误暴露；品牌多成分结果保留稳定ID和来源",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "真实FDA/OT调用、直达和fallback双路径trace、名称/参数负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第82轮_ToolUniverse主类源码与FDA工具层次_20261028.md:57-71（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-3e5cc9883e67315f",
+    "task_ids": [
+      "T01",
+      "T10"
+    ],
+    "disposition": "implement",
+    "action": "针对「三、215 工具精确类型统计（端到端实测）」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第82轮_ToolUniverse主类源码与FDA工具层次_20261028.md:72-87（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-61f864efe92fc71a",
+    "task_ids": [
+      "T05",
+      "T06",
+      "T13",
+      "T15"
+    ],
+    "disposition": "correction",
+    "action": "针对「3.1 三个 typeless 特殊工具（关键发现）」：将Finish、Tool_RAG、CallAgent作为宿主控制能力显式注册，处理null参数schema并限制子任务深度/预算/证据边界",
+    "acceptance": [
+      "Finish无参正常结束不抛AttributeError；无type不进入普通dispatcher；RAG结果有权限过滤，子代理只接方案且结果需证据",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "控制工具回归、预算/递归负例、检索来源与宿主执行轨迹",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第82轮_ToolUniverse主类源码与FDA工具层次_20261028.md:88-99（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "宿主会拦截仅是报告推断，自有宿主必须显式实现并证明控制工具不会进入type分派。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-fca1f89db0b3d923",
+    "task_ids": [
+      "T10",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「3.2 工具命名规律」：实现版本化工具注册、按name去重、type分派、缓存失效与signature绑定；输入校验通过后才执行并统一错误结构",
+    "acceptance": [
+      "未知工具/type、缺参、多参、bool冒充integer、无效类型均可判定拒绝；native/Python同输入有差异报告",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁定schema、分派测试、调用账本与逐工具执行证据",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第82轮_ToolUniverse主类源码与FDA工具层次_20261028.md:100-105（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-3dbc5d77e5c62591",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T28"
+    ],
+    "disposition": "verification",
+    "action": "针对「四、端到端实测发现」：验证FDA字段/setid/NDC查询和OpenTargets药名解析；区分类名helper与可调用工具名，用强制首跳无命中夹具覆盖品牌fallback",
+    "acceptance": [
+      "Tylenol直接命中不算fallback已测；类名不可被误暴露；品牌多成分结果保留稳定ID和来源",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "真实FDA/OT调用、直达和fallback双路径trace、名称/参数负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第82轮_ToolUniverse主类源码与FDA工具层次_20261028.md:106-107（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-14e887918ac6cea7",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T28"
+    ],
+    "disposition": "verification",
+    "action": "针对「4.1 FDA helper 工具的调用边界」：验证FDA字段/setid/NDC查询和OpenTargets药名解析；区分类名helper与可调用工具名，用强制首跳无命中夹具覆盖品牌fallback",
+    "acceptance": [
+      "Tylenol直接命中不算fallback已测；类名不可被误暴露；品牌多成分结果保留稳定ID和来源",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "真实FDA/OT调用、直达和fallback双路径trace、名称/参数负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第82轮_ToolUniverse主类源码与FDA工具层次_20261028.md:108-118（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-6db673b52ae10fba",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "correction",
+    "action": "针对「五、tooluniverse 全模块审计完成度」：将本节可靠/全部live/完整还原结论拆成逐能力待验证项；修复占位返回、静默None与错误吞并后，用自有实现独立评测",
+    "acceptance": [
+      "PLACEHOLDER不能标成功；仅模块枚举/单个例子不关闭完整能力；每项有validated/rejected/inconclusive/blocked及理由",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "逐工具自有代码、正负例、科学基准和失败/成本账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第82轮_ToolUniverse主类源码与FDA工具层次_20261028.md:119-136（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-937e535c05bc5dbe",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「六、本轮新增证据文件」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第82轮_ToolUniverse主类源码与FDA工具层次_20261028.md:137-142（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-43efcf8b64ce4dbd",
+    "task_ids": [
+      "T01",
+      "T28"
+    ],
+    "disposition": "reference",
+    "action": "针对「七、下一轮候选方向」：把本节后续方向逐项链接至已有实施任务及独立验证队列，记录已被后轮回答的问题和仍缺证据项；不重复逆向或自动调用原平台",
+    "acceptance": [
+      "每个候选有任务、范围、证据缺口及完成条件；任何费用/原平台mutation不由候选清单自动触发",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "候选去重清单、后轮证据链接与待验证任务索引",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第82轮_ToolUniverse主类源码与FDA工具层次_20261028.md:143-148（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-27a531648f93a0c4",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「Biomni 第83轮深挖报告：MCP 生成器还原 + OpenTargets fallback 链 + 3 个特殊工具」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第83轮_MCP生成器还原与特殊工具_20261028.md:1-8（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-f7c9f857a63f230b",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T28"
+    ],
+    "disposition": "verification",
+    "action": "针对「一、OpenTargets 品牌名 fallback 链实测」：验证FDA字段/setid/NDC查询和OpenTargets药名解析；区分类名helper与可调用工具名，用强制首跳无命中夹具覆盖品牌fallback",
+    "acceptance": [
+      "Tylenol直接命中不算fallback已测；类名不可被误暴露；品牌多成分结果保留稳定ID和来源",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "真实FDA/OT调用、直达和fallback双路径trace、名称/参数负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第83轮_MCP生成器还原与特殊工具_20261028.md:9-10（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-c1b321080c140e5e",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T28"
+    ],
+    "disposition": "verification",
+    "action": "针对「实测结果」：验证FDA字段/setid/NDC查询和OpenTargets药名解析；区分类名helper与可调用工具名，用强制首跳无命中夹具覆盖品牌fallback",
+    "acceptance": [
+      "Tylenol直接命中不算fallback已测；类名不可被误暴露；品牌多成分结果保留稳定ID和来源",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "真实FDA/OT调用、直达和fallback双路径trace、名称/参数负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第83轮_MCP生成器还原与特殊工具_20261028.md:11-26（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-4342085268fa3b2a",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T28"
+    ],
+    "disposition": "verification",
+    "action": "针对「关键发现」：验证FDA字段/setid/NDC查询和OpenTargets药名解析；区分类名helper与可调用工具名，用强制首跳无命中夹具覆盖品牌fallback",
+    "acceptance": [
+      "Tylenol直接命中不算fallback已测；类名不可被误暴露；品牌多成分结果保留稳定ID和来源",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "真实FDA/OT调用、直达和fallback双路径trace、名称/参数负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第83轮_MCP生成器还原与特殊工具_20261028.md:27-32（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-28232d30fe24db84",
+    "task_ids": [
+      "T10",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「参数校验严格性」：实现版本化工具注册、按name去重、type分派、缓存失效与signature绑定；输入校验通过后才执行并统一错误结构",
+    "acceptance": [
+      "未知工具/type、缺参、多参、bool冒充integer、无效类型均可判定拒绝；native/Python同输入有差异报告",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁定schema、分派测试、调用账本与逐工具执行证据",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第83轮_MCP生成器还原与特殊工具_20261028.md:33-39（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-3194d437c080d754",
+    "task_ids": [
+      "T10",
+      "T13"
+    ],
+    "disposition": "implement",
+    "action": "针对「二、mcp_server.py 生成机制完整还原」：实现并验证自有MCP消费/暴露适配器、白名单及schema转换；锁定FastMCP依赖，分别验证stdio与HTTP的启动/list/call",
+    "acceptance": [
+      "不能由源码无stateless关键词判兼容；所选版本真实启动且可调用；生成工具经审核验证才注册，空schema受控",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "依赖锁、transport集成日志、生成器diff及schema正负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第83轮_MCP生成器还原与特殊工具_20261028.md:40-41（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-1a761d79c36238b3",
+    "task_ids": [
+      "T10",
+      "T13"
+    ],
+    "disposition": "implement",
+    "action": "针对「代码生成器 `generate_mcp_tools.py`（3167 字符）完整源码拿到」：实现并验证自有MCP消费/暴露适配器、白名单及schema转换；锁定FastMCP依赖，分别验证stdio与HTTP的启动/list/call",
+    "acceptance": [
+      "不能由源码无stateless关键词判兼容；所选版本真实启动且可调用；生成工具经审核验证才注册，空schema受控",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "依赖锁、transport集成日志、生成器diff及schema正负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第83轮_MCP生成器还原与特殊工具_20261028.md:42-52（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-e864c2e24c98ba7b",
+    "task_ids": [
+      "T10",
+      "T13"
+    ],
+    "disposition": "implement",
+    "action": "针对「关键函数」：实现并验证自有MCP消费/暴露适配器、白名单及schema转换；锁定FastMCP依赖，分别验证stdio与HTTP的启动/list/call 专项交付：生成器须保留array元素类型、required/optional、默认值、对象嵌套和无参工具；不得一律array→List[str]或未知类型默认为str。",
+    "acceptance": [
+      "不能由源码无stateless关键词判兼容；所选版本真实启动且可调用；生成工具经审核验证才注册，空schema受控",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "依赖锁、transport集成日志、生成器diff及schema正负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第83轮_MCP生成器还原与特殊工具_20261028.md:53-63（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-3238ebdacd3eaeaf",
+    "task_ids": [
+      "T10",
+      "T13"
+    ],
+    "disposition": "implement",
+    "action": "针对「硬编码 header（baked-in bug 根源）」：实现并验证自有MCP消费/暴露适配器、白名单及schema转换；锁定FastMCP依赖，分别验证stdio与HTTP的启动/list/call",
+    "acceptance": [
+      "不能由源码无stateless关键词判兼容；所选版本真实启动且可调用；生成工具经审核验证才注册，空schema受控",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "依赖锁、transport集成日志、生成器diff及schema正负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第83轮_MCP生成器还原与特殊工具_20261028.md:64-70（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-c83390ade544f0fd",
+    "task_ids": [
+      "T10",
+      "T13"
+    ],
+    "disposition": "implement",
+    "action": "针对「两个入口」：实现并验证自有MCP消费/暴露适配器、白名单及schema转换；锁定FastMCP依赖，分别验证stdio与HTTP的启动/list/call",
+    "acceptance": [
+      "不能由源码无stateless关键词判兼容；所选版本真实启动且可调用；生成工具经审核验证才注册，空schema受控",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "依赖锁、transport集成日志、生成器diff及schema正负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第83轮_MCP生成器还原与特殊工具_20261028.md:71-74（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-0b1a935d7bcd9992",
+    "task_ids": [
+      "T10",
+      "T13"
+    ],
+    "disposition": "correction",
+    "action": "针对「212 = 215 - 3 的精确解释」：实现并验证自有MCP消费/暴露适配器、白名单及schema转换；锁定FastMCP依赖，分别验证stdio与HTTP的启动/list/call",
+    "acceptance": [
+      "不能由源码无stateless关键词判兼容；所选版本真实启动且可调用；生成工具经审核验证才注册，空schema受控",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "依赖锁、transport集成日志、生成器diff及schema正负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第83轮_MCP生成器还原与特殊工具_20261028.md:75-77（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "跳过三个特殊工具的具体条件需生成器实测；不能仅用215-3推导兼容性。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-53752e0c57b17c9a",
+    "task_ids": [
+      "T10",
+      "T13"
+    ],
+    "disposition": "implement",
+    "action": "针对「关键结论」：实现并验证自有MCP消费/暴露适配器、白名单及schema转换；锁定FastMCP依赖，分别验证stdio与HTTP的启动/list/call",
+    "acceptance": [
+      "不能由源码无stateless关键词判兼容；所选版本真实启动且可调用；生成工具经审核验证才注册，空schema受控",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "依赖锁、transport集成日志、生成器diff及schema正负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第83轮_MCP生成器还原与特殊工具_20261028.md:78-84（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-7c33e80ade02df40",
+    "task_ids": [
+      "T05",
+      "T06",
+      "T13",
+      "T15"
+    ],
+    "disposition": "implement",
+    "action": "针对「三、3 个 agent-control 特殊工具完整还原（来自 `special_tools.json`）」：将Finish、Tool_RAG、CallAgent作为宿主控制能力显式注册，处理null参数schema并限制子任务深度/预算/证据边界",
+    "acceptance": [
+      "Finish无参正常结束不抛AttributeError；无type不进入普通dispatcher；RAG结果有权限过滤，子代理只接方案且结果需证据",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "控制工具回归、预算/递归负例、检索来源与宿主执行轨迹",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第83轮_MCP生成器还原与特殊工具_20261028.md:85-92（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-17302a1e05420ef7",
+    "task_ids": [
+      "T05",
+      "T06",
+      "T13",
+      "T15"
+    ],
+    "disposition": "implement",
+    "action": "针对「CallAgent 描述（完整语义）」：将Finish、Tool_RAG、CallAgent作为宿主控制能力显式注册，处理null参数schema并限制子任务深度/预算/证据边界",
+    "acceptance": [
+      "Finish无参正常结束不抛AttributeError；无type不进入普通dispatcher；RAG结果有权限过滤，子代理只接方案且结果需证据",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "控制工具回归、预算/递归负例、检索来源与宿主执行轨迹",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第83轮_MCP生成器还原与特殊工具_20261028.md:93-97（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-bff1969eaadfda2e",
+    "task_ids": [
+      "T05",
+      "T06",
+      "T13",
+      "T15"
+    ],
+    "disposition": "implement",
+    "action": "针对「两个结构性隐患」：将Finish、Tool_RAG、CallAgent作为宿主控制能力显式注册，处理null参数schema并限制子任务深度/预算/证据边界",
+    "acceptance": [
+      "Finish无参正常结束不抛AttributeError；无type不进入普通dispatcher；RAG结果有权限过滤，子代理只接方案且结果需证据",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "控制工具回归、预算/递归负例、检索来源与宿主执行轨迹",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第83轮_MCP生成器还原与特殊工具_20261028.md:98-106（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-9db5e51af1dc94ed",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "correction",
+    "action": "针对「四、ToolUniverse 审计最终状态」：将本节可靠/全部live/完整还原结论拆成逐能力待验证项；修复占位返回、静默None与错误吞并后，用自有实现独立评测",
+    "acceptance": [
+      "PLACEHOLDER不能标成功；仅模块枚举/单个例子不关闭完整能力；每项有validated/rejected/inconclusive/blocked及理由",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "逐工具自有代码、正负例、科学基准和失败/成本账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第83轮_MCP生成器还原与特殊工具_20261028.md:107-118（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "并未逐个证明所有REST/FDA/Monarch工具live，回退为按工具验证矩阵。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-dbe60d6e9ad0b012",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「五、本轮新增探测脚本」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第83轮_MCP生成器还原与特殊工具_20261028.md:119-127（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-aecfac2a7f311846",
+    "task_ids": [
+      "T01",
+      "T28"
+    ],
+    "disposition": "reference",
+    "action": "针对「六、后续候选方向」：把本节后续方向逐项链接至已有实施任务及独立验证队列，记录已被后轮回答的问题和仍缺证据项；不重复逆向或自动调用原平台",
+    "acceptance": [
+      "每个候选有任务、范围、证据缺口及完成条件；任何费用/原平台mutation不由候选清单自动触发",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "候选去重清单、后轮证据链接与待验证任务索引",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第83轮_MCP生成器还原与特殊工具_20261028.md:128-134（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-957cf652e7248143",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「Biomni 第84轮深挖报告：命名空间包机制 + 版本清单 + manage_biomnis 模块收官」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第84轮_命名空间包与版本清单_20261028.md:1-8（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-d0076c8dc622a989",
+    "task_ids": [
+      "T01",
+      "T10"
+    ],
+    "disposition": "implement",
+    "action": "针对「一、`biomni.__file__ is None` 之谜彻底解密」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第84轮_命名空间包与版本清单_20261028.md:9-10（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-36470d00ecd59dc7",
+    "task_ids": [
+      "T01",
+      "T10"
+    ],
+    "disposition": "implement",
+    "action": "针对「结论：`biomni` 是 PEP 420 隐式命名空间包」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由 专项交付：按namespace __path__和distribution元数据解析模块位置，允许__file__为None；不得把私有biomni命名空间视作已安装开源Biomni。",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第84轮_命名空间包与版本清单_20261028.md:11-19（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-fb05a8ce00865f11",
+    "task_ids": [
+      "T01",
+      "T10"
+    ],
+    "disposition": "implement",
+    "action": "针对「机制说明」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第84轮_命名空间包与版本清单_20261028.md:20-23（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-dc9039951cf78372",
+    "task_ids": [
+      "T01",
+      "T10"
+    ],
+    "disposition": "implement",
+    "action": "针对「Distribution ↔ import 映射（精确确认）」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第84轮_命名空间包与版本清单_20261028.md:24-33（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-b4fb194f9969bf13",
+    "task_ids": [
+      "T01",
+      "T10",
+      "T13",
+      "T29"
+    ],
+    "disposition": "correction",
+    "action": "针对「二、精确版本清单」：将沙箱0.2.0、下载1.5.7和私有phylo包分列比较；固定依赖hash并为选择的版本执行schema、import、transport和回滚验证",
+    "acceptance": [
+      "1.5.7能力不得计入原沙箱或本项目已实现；升级前后差异可复算且回滚成功；发布时间记录为历史快照",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "双版本锁文件、schema差异、兼容矩阵与升级/回滚测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第84轮_命名空间包与版本清单_20261028.md:34-49（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-145949db480533db",
+    "task_ids": [
+      "T10",
+      "T13"
+    ],
+    "disposition": "implement",
+    "action": "针对「三、依赖冲突根因（mcp_server.py 断裂的最终解释）」：实现并验证自有MCP消费/暴露适配器、白名单及schema转换；锁定FastMCP依赖，分别验证stdio与HTTP的启动/list/call",
+    "acceptance": [
+      "不能由源码无stateless关键词判兼容；所选版本真实启动且可调用；生成工具经审核验证才注册，空schema受控",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "依赖锁、transport集成日志、生成器diff及schema正负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第84轮_命名空间包与版本清单_20261028.md:50-51（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-0841c563e59a3f3f",
+    "task_ids": [
+      "T10",
+      "T13"
+    ],
+    "disposition": "implement",
+    "action": "针对「fastmcp 3.2.4 的 `__init__` 签名」：实现并验证自有MCP消费/暴露适配器、白名单及schema转换；锁定FastMCP依赖，分别验证stdio与HTTP的启动/list/call",
+    "acceptance": [
+      "不能由源码无stateless关键词判兼容；所选版本真实启动且可调用；生成工具经审核验证才注册，空schema受控",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "依赖锁、transport集成日志、生成器diff及schema正负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第84轮_命名空间包与版本清单_20261028.md:52-60（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-47d956f775ac65ff",
+    "task_ids": [
+      "T01",
+      "T10",
+      "T13",
+      "T29"
+    ],
+    "disposition": "correction",
+    "action": "针对「断裂机制」：将沙箱0.2.0、下载1.5.7和私有phylo包分列比较；固定依赖hash并为选择的版本执行schema、import、transport和回滚验证",
+    "acceptance": [
+      "1.5.7能力不得计入原沙箱或本项目已实现；升级前后差异可复算且回滚成功；发布时间记录为历史快照",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "双版本锁文件、schema差异、兼容矩阵与升级/回滚测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第84轮_命名空间包与版本清单_20261028.md:61-65（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "fastmcp<2建议不是已验证兼容范围；以实际版本矩阵确认，不盲降级。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-913ad4134e45b605",
+    "task_ids": [
+      "T01",
+      "T10",
+      "T13",
+      "T29"
+    ],
+    "disposition": "correction",
+    "action": "针对「修复路径（二选一）」：将沙箱0.2.0、下载1.5.7和私有phylo包分列比较；固定依赖hash并为选择的版本执行schema、import、transport和回滚验证",
+    "acceptance": [
+      "1.5.7能力不得计入原沙箱或本项目已实现；升级前后差异可复算且回滚成功；发布时间记录为历史快照",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "双版本锁文件、schema差异、兼容矩阵与升级/回滚测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第84轮_命名空间包与版本清单_20261028.md:66-71（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-fc68c3d3fa9ca5ab",
+    "task_ids": [
+      "T01",
+      "T10"
+    ],
+    "disposition": "implement",
+    "action": "针对「四、`biomni.tool` 8 模块完整清单（全部 .pyc 字节码）」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第84轮_命名空间包与版本清单_20261028.md:72-88（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-982186a051516918",
+    "task_ids": [
+      "T24",
+      "T31",
+      "T32"
+    ],
+    "disposition": "implement",
+    "action": "针对「五、`manage_biomnis.pyc` 完整还原（最后一块拼图）」：将机器管理RPC映射到自有明确动作白名单，校验机器额度、组织归属和操作幂等性；分离传输与业务错误",
+    "acceptance": [
+      "未知动作、越权机器、超额度操作在服务端拒绝且不创建资源；重试不重复计费",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "机器管理请求/审计、额度与RBAC负例、幂等测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第84轮_命名空间包与版本清单_20261028.md:89-90（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-82fcf48d5127014b",
+    "task_ids": [
+      "T24",
+      "T31",
+      "T32"
+    ],
+    "disposition": "implement",
+    "action": "针对「4 个成员」：将机器管理RPC映射到自有明确动作白名单，校验机器额度、组织归属和操作幂等性；分离传输与业务错误",
+    "acceptance": [
+      "未知动作、越权机器、超额度操作在服务端拒绝且不创建资源；重试不重复计费",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "机器管理请求/审计、额度与RBAC负例、幂等测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第84轮_命名空间包与版本清单_20261028.md:91-99（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-2a6b5d673d4899bf",
+    "task_ids": [
+      "T24",
+      "T31",
+      "T32"
+    ],
+    "disposition": "implement",
+    "action": "针对「本质：最小单端点 RPC 客户端」：将机器管理RPC映射到自有明确动作白名单，校验机器额度、组织归属和操作幂等性；分离传输与业务错误",
+    "acceptance": [
+      "未知动作、越权机器、超额度操作在服务端拒绝且不创建资源；重试不重复计费",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "机器管理请求/审计、额度与RBAC负例、幂等测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第84轮_命名空间包与版本清单_20261028.md:100-107（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-737bb81f869ab42c",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "correction",
+    "action": "针对「六、审计最终状态（结构层面完全完成）」：将本节可靠/全部live/完整还原结论拆成逐能力待验证项；修复占位返回、静默None与错误吞并后，用自有实现独立评测",
+    "acceptance": [
+      "PLACEHOLDER不能标成功；仅模块枚举/单个例子不关闭完整能力；每项有validated/rejected/inconclusive/blocked及理由",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "逐工具自有代码、正负例、科学基准和失败/成本账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第84轮_命名空间包与版本清单_20261028.md:108-109（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-a34844a1e3172046",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "correction",
+    "action": "针对「两个包全部审计完毕」：将本节可靠/全部live/完整还原结论拆成逐能力待验证项；修复占位返回、静默None与错误吞并后，用自有实现独立评测",
+    "acceptance": [
+      "PLACEHOLDER不能标成功；仅模块枚举/单个例子不关闭完整能力；每项有validated/rejected/inconclusive/blocked及理由",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "逐工具自有代码、正负例、科学基准和失败/成本账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第84轮_命名空间包与版本清单_20261028.md:110-113（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-4babe5fc50ee6d7e",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "correction",
+    "action": "针对「端到端已验证的集成」：将本节可靠/全部live/完整还原结论拆成逐能力待验证项；修复占位返回、静默None与错误吞并后，用自有实现独立评测",
+    "acceptance": [
+      "PLACEHOLDER不能标成功；仅模块枚举/单个例子不关闭完整能力；每项有validated/rejected/inconclusive/blocked及理由",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "逐工具自有代码、正负例、科学基准和失败/成本账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第84轮_命名空间包与版本清单_20261028.md:114-126（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "历史HPC未终态、FDA helper失败、MCP import失败不能汇总为全量live。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-82a3ebf911b42805",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「七、本轮新增探测脚本」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第84轮_命名空间包与版本清单_20261028.md:127-134（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-c830578975618593",
+    "task_ids": [
+      "T01",
+      "T28"
+    ],
+    "disposition": "reference",
+    "action": "针对「八、后续候选方向」：把本节后续方向逐项链接至已有实施任务及独立验证队列，记录已被后轮回答的问题和仍缺证据项；不重复逆向或自动调用原平台",
+    "acceptance": [
+      "每个候选有任务、范围、证据缺口及完成条件；任何费用/原平台mutation不由候选清单自动触发",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "候选去重清单、后轮证据链接与待验证任务索引",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第84轮_命名空间包与版本清单_20261028.md:135-140（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-d15abb16e1ac56e9",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「Biomni 第85轮深挖报告：完整目录树 + integrations 子包收官」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第85轮_完整目录树与integrations集成_20261028.md:1-8（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-b234465190e24f68",
+    "task_ids": [
+      "T01",
+      "T10"
+    ],
+    "disposition": "implement",
+    "action": "针对「一、biomni.tool 完整目录树（22 个 .pyc，~215KB，三层）」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第85轮_完整目录树与integrations集成_20261028.md:9-43（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-065e160a597a45ae",
+    "task_ids": [
+      "T01",
+      "T10"
+    ],
+    "disposition": "implement",
+    "action": "针对「二、`__init__.pyc` 顶层导出」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第85轮_完整目录树与integrations集成_20261028.md:44-45（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-3a2fae84de1ddb6f",
+    "task_ids": [
+      "T01",
+      "T10",
+      "T13",
+      "T29"
+    ],
+    "disposition": "correction",
+    "action": "针对「版本不一致（重要发现）」：将沙箱0.2.0、下载1.5.7和私有phylo包分列比较；固定依赖hash并为选择的版本执行schema、import、transport和回滚验证",
+    "acceptance": [
+      "1.5.7能力不得计入原沙箱或本项目已实现；升级前后差异可复算且回滚成功；发布时间记录为历史快照",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "双版本锁文件、schema差异、兼容矩阵与升级/回滚测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第85轮_完整目录树与integrations集成_20261028.md:46-50（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "代码版本与distribution不一致是观测；不据此认定独立管理的设计意图。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-88ffe0a908da85ed",
+    "task_ids": [
+      "T01",
+      "T10"
+    ],
+    "disposition": "implement",
+    "action": "针对「显式 re-export（完整 HPC 表面）」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第85轮_完整目录树与integrations集成_20261028.md:51-54（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-699f7483d477822a",
+    "task_ids": [
+      "T10",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「模块级 `__getattr__`（懒加载）」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由 专项交付：验证懒加载首访/重复访问/缺子模块的行为与ImportError，注册时只公开实际可导入模块，避免隐藏模块在调用时突发崩溃。",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第85轮_完整目录树与integrations集成_20261028.md:55-58（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-257c3d07da618ef2",
+    "task_ids": [
+      "T01",
+      "T10"
+    ],
+    "disposition": "implement",
+    "action": "针对「未导出的模块」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第85轮_完整目录树与integrations集成_20261028.md:59-63（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-ff6d3c0bfeed90c7",
+    "task_ids": [
+      "T12",
+      "T27",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「三、integrations/ 子包完整还原（本轮核心突破）」：接自有Addgene代理/直连适配器，明确两版本过滤字段差异及分页、序列文件与服务端凭据边界",
+    "acceptance": [
+      "搜索/get/序列下载逐项真实或blocked；无权限不返回受限序列，代理不能访问任意上游URL",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "接口schema、上游许可、真实响应与分页/SSRF/权限负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第85轮_完整目录树与integrations集成_20261028.md:64-65（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-d0e260c376bbb0ee",
+    "task_ids": [
+      "T12",
+      "T27",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「1. `addgene.pyc`（Addgene 质粒库客户端，4 函数）」：接自有Addgene代理/直连适配器，明确两版本过滤字段差异及分页、序列文件与服务端凭据边界",
+    "acceptance": [
+      "搜索/get/序列下载逐项真实或blocked；无权限不返回受限序列，代理不能访问任意上游URL",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "接口schema、上游许可、真实响应与分页/SSRF/权限负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第85轮_完整目录树与integrations集成_20261028.md:66-75（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-d06777f29b326d4f",
+    "task_ids": [
+      "T27",
+      "T31",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "针对「2. `_api_internal.pyc`（共享代理传输层）」：实现自有沙箱到网关的短期服务身份及项目/组织作用域校验；配置缺失失败关闭，日志和报告不记录凭据",
+    "acceptance": [
+      "过期、错项目、错组织或缺身份均拒绝；客户端flag无法越过服务端策略；审计中无token明文",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "自有鉴权代码、作用域负例、脱敏审计和凭据扫描结果",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第85轮_完整目录树与integrations集成_20261028.md:76-79（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-41cfe7099aff2951",
+    "task_ids": [
+      "T01",
+      "T12",
+      "T35"
+    ],
+    "disposition": "correction",
+    "action": "针对「3. `integrations/__init__.pyc` 重大发现——adaptyv 模块」：将缺失Adaptyv模块与可选凭据/产品开关分开登记；实现时仅在模块、授权和服务均就绪后公开相应能力",
+    "acceptance": [
+      "ImportError不据此推断API-key门控；缺模块显示blocked；创建/确认实验等有费用动作必须绑定批准和预算",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "模块探测、能力状态、授权/报价/确认合同与负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第85轮_完整目录树与integrations集成_20261028.md:80-91（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "未发布adaptyv模块只证明部署缺失，不证明API-key gated。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-1f4adb7b19997537",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "correction",
+    "action": "针对「四、审计终极状态（两个包每个文件均已枚举检查）」：将本节可靠/全部live/完整还原结论拆成逐能力待验证项；修复占位返回、静默None与错误吞并后，用自有实现独立评测",
+    "acceptance": [
+      "PLACEHOLDER不能标成功；仅模块枚举/单个例子不关闭完整能力；每项有validated/rejected/inconclusive/blocked及理由",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "逐工具自有代码、正负例、科学基准和失败/成本账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第85轮_完整目录树与integrations集成_20261028.md:92-93（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-c2437f389d8e12b7",
+    "task_ids": [
+      "T01",
+      "T10"
+    ],
+    "disposition": "implement",
+    "action": "针对「biomni（22 文件，全部 .pyc 字节码级还原）」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第85轮_完整目录树与integrations集成_20261028.md:94-96（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-ef590bdbfb98f36a",
+    "task_ids": [
+      "T01",
+      "T10"
+    ],
+    "disposition": "implement",
+    "action": "针对「tooluniverse（9 文件，全部 .py 源码逐行审计）」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第85轮_完整目录树与integrations集成_20261028.md:97-99（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-5e75599c0c217e6e",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "correction",
+    "action": "针对「端到端验证清单（累计）」：将本节可靠/全部live/完整还原结论拆成逐能力待验证项；修复占位返回、静默None与错误吞并后，用自有实现独立评测",
+    "acceptance": [
+      "PLACEHOLDER不能标成功；仅模块枚举/单个例子不关闭完整能力；每项有validated/rejected/inconclusive/blocked及理由",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "逐工具自有代码、正负例、科学基准和失败/成本账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第85轮_完整目录树与integrations集成_20261028.md:100-114（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-ccc4916b55454dd5",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「五、本轮新增探测脚本」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第85轮_完整目录树与integrations集成_20261028.md:115-120（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-6ecda10c2138d5e6",
+    "task_ids": [
+      "T01",
+      "T28"
+    ],
+    "disposition": "reference",
+    "action": "针对「六、后续候选方向」：把本节后续方向逐项链接至已有实施任务及独立验证队列，记录已被后轮回答的问题和仍缺证据项；不重复逆向或自动调用原平台",
+    "acceptance": [
+      "每个候选有任务、范围、证据缺口及完成条件；任何费用/原平台mutation不由候选清单自动触发",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "候选去重清单、后轮证据链接与待验证任务索引",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第85轮_完整目录树与integrations集成_20261028.md:121-125（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-aa6fac2b4492ed6e",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「Biomni 第86轮深挖报告：Monarch 实测 + HPC Pipeline 编排 + 调研收官」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第86轮_Monarch实测与调研收官总结_20261028.md:1-8（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-c52fe8c14578e34d",
+    "task_ids": [
+      "T12",
+      "T28"
+    ],
+    "disposition": "verification",
+    "action": "针对「一、Monarch 多表型疾病交集实测（最后一个未测工具类型）」：用HPO稳定ID验证Monarch多表型扇出与疾病ID交集，补分页和同名疾病/零值/空结果测试",
+    "acceptance": [
+      "交集按疾病ID而非label；超过500条时分页或明确截断；真实外部返回仅算连通性，临床正确性需独立标注评测",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "冻结HPO/疾病基准、原始响应、分页覆盖及独立评分",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第86轮_Monarch实测与调研收官总结_20261028.md:9-10（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-bf47b12b4a9950cd",
+    "task_ids": [
+      "T12",
+      "T28"
+    ],
+    "disposition": "verification",
+    "action": "针对「实测结果」：用HPO稳定ID验证Monarch多表型扇出与疾病ID交集，补分页和同名疾病/零值/空结果测试",
+    "acceptance": [
+      "交集按疾病ID而非label；超过500条时分页或明确截断；真实外部返回仅算连通性，临床正确性需独立标注评测",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "冻结HPO/疾病基准、原始响应、分页覆盖及独立评分",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第86轮_Monarch实测与调研收官总结_20261028.md:11-30（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-b36da47a9568b612",
+    "task_ids": [
+      "T12",
+      "T28"
+    ],
+    "disposition": "correction",
+    "action": "针对「关键验证」：用HPO稳定ID验证Monarch多表型扇出与疾病ID交集，补分页和同名疾病/零值/空结果测试",
+    "acceptance": [
+      "交集按疾病ID而非label；超过500条时分页或明确截断；真实外部返回仅算连通性，临床正确性需独立标注评测",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "冻结HPO/疾病基准、原始响应、分页覆盖及独立评分",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第86轮_Monarch实测与调研收官总结_20261028.md:31-36（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "疾病名称看似合理不能证明临床表型完全正确；按稳定ID、注释来源和独立样本验收。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-6178b37f5a3449fe",
+    "task_ids": [
+      "T19",
+      "T20",
+      "T21",
+      "T26"
+    ],
+    "disposition": "implement",
+    "action": "针对「二、`hpc_client/hpc_pipelines.pyc`（17517B）编排逻辑还原」：接通流水线发现/run/status/logs/cancel/resume/resubmit及镜像build/status/logs；执行前统一能力、预算与自定义镜像门控",
+    "acceptance": [
+      "恢复保留检查点和批准版本，resubmit产生新attempt；禁用镜像构建在服务端拒绝；预算耗尽可取消并结算",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "真实流水线状态日志、恢复/resubmit链路、镜像构建与权限负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第86轮_Monarch实测与调研收官总结_20261028.md:37-38（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-3f261f34b0dde501",
+    "task_ids": [
+      "T19",
+      "T20",
+      "T21",
+      "T26"
+    ],
+    "disposition": "implement",
+    "action": "针对「12 函数 = raw API 层（完整 pipeline 生命周期）」：接通流水线发现/run/status/logs/cancel/resume/resubmit及镜像build/status/logs；执行前统一能力、预算与自定义镜像门控",
+    "acceptance": [
+      "恢复保留检查点和批准版本，resubmit产生新attempt；禁用镜像构建在服务端拒绝；预算耗尽可取消并结算",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "真实流水线状态日志、恢复/resubmit链路、镜像构建与权限负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第86轮_Monarch实测与调研收官总结_20261028.md:39-47（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-8ccc8cbe2f69cdd1",
+    "task_ids": [
+      "T16",
+      "T21",
+      "T22"
+    ],
+    "disposition": "correction",
+    "action": "针对「重要发现：results 检索的接线差异」：实现单工具与pipeline产物接线、只读输出manifest、原子发布及完成回调顺序；从自有系统验证路径与所有权",
+    "acceptance": [
+      "成功回调前所有声明产物可读取且hash一致；下载425、失败或取消不发布伪完整产物；跨项目和路径穿越拒绝",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "自有完成事件/文件时间线、manifest及缺失/越权下载测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第86轮_Monarch实测与调研收官总结_20261028.md:48-54（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "results经S3接线在此仅推测；第87轮说明仍需自有产物与回调实证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-edb20d9cb313c795",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「三、完整逆向调研最终总结（第57-86轮）」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第86轮_Monarch实测与调研收官总结_20261028.md:55-56（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-83b2acc113ae0adc",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「调研规模」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第86轮_Monarch实测与调研收官总结_20261028.md:57-60（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-481a78a451a78cd7",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「方法论演进（三层突破）」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第86轮_Monarch实测与调研收官总结_20261028.md:61-67（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-e82cdee64e04be17",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "correction",
+    "action": "针对「核心成果矩阵」：将本节可靠/全部live/完整还原结论拆成逐能力待验证项；修复占位返回、静默None与错误吞并后，用自有实现独立评测",
+    "acceptance": [
+      "PLACEHOLDER不能标成功；仅模块枚举/单个例子不关闭完整能力；每项有validated/rejected/inconclusive/blocked及理由",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "逐工具自有代码、正负例、科学基准和失败/成本账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第86轮_Monarch实测与调研收官总结_20261028.md:68-78（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-e78e6fbb8af90487",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "correction",
+    "action": "针对「实现质量分层（关键结论）」：将本节可靠/全部live/完整还原结论拆成逐能力待验证项；修复占位返回、静默None与错误吞并后，用自有实现独立评测",
+    "acceptance": [
+      "PLACEHOLDER不能标成功；仅模块枚举/单个例子不关闭完整能力；每项有validated/rejected/inconclusive/blocked及理由",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "逐工具自有代码、正负例、科学基准和失败/成本账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第86轮_Monarch实测与调研收官总结_20261028.md:79-86（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-0c0b82d2ca88de87",
+    "task_ids": [
+      "T19",
+      "T21",
+      "T22",
+      "T32"
+    ],
+    "disposition": "correction",
+    "action": "针对「安全发现」：在自有HPC验证目录发现、配置、提交、调度、运行、产物与取消终态分层；服务端校验工具许可/预算/机器授权",
+    "acceptance": [
+      "job_id或pending不计成功；cancel_requested不计cancelled；仅实际终态及可读产物可通过，缺GPU标blocked",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "自有job状态序列、调度与设备日志、退出码、产物摘要、取消终态",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第86轮_Monarch实测与调研收官总结_20261028.md:87-91（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "权限检查缺失及调度gating未被单次pending证明；对自有服务施加完整授权而非复制推断。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-cccdc96bbd56f3f3",
+    "task_ids": [
+      "T01",
+      "T28",
+      "T35"
+    ],
+    "disposition": "correction",
+    "action": "针对「商业化成熟度排序」：将本节可靠/全部live/完整还原结论拆成逐能力待验证项；修复占位返回、静默None与错误吞并后，用自有实现独立评测 专项交付：把成熟度排序替换为逐项证据等级、科学效果和可用性记录，不按报告主观排名优先发布尚未验证能力。",
+    "acceptance": [
+      "PLACEHOLDER不能标成功；仅模块枚举/单个例子不关闭完整能力；每项有validated/rejected/inconclusive/blocked及理由",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "逐工具自有代码、正负例、科学基准和失败/成本账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第86轮_Monarch实测与调研收官总结_20261028.md:92-96（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-31e20980bb4d44cc",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「四、本轮新增探测脚本」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第86轮_Monarch实测与调研收官总结_20261028.md:97-101（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-05937638f9b17ba2",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「五、完整报告链（32 份交付物）」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第86轮_Monarch实测与调研收官总结_20261028.md:102-103（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-325a2c9db621d787",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「第57-86轮（30 份）」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第86轮_Monarch实测与调研收官总结_20261028.md:104-106（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-bc2b5ed479488633",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「汇总文档（2 份）」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第86轮_Monarch实测与调研收官总结_20261028.md:107-112（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-41eda7674b09c9a6",
+    "task_ids": [
+      "T01",
+      "T28"
+    ],
+    "disposition": "reference",
+    "action": "针对「六、后续可选方向（非主线）」：把本节后续方向逐项链接至已有实施任务及独立验证队列，记录已被后轮回答的问题和仍缺证据项；不重复逆向或自动调用原平台",
+    "acceptance": [
+      "每个候选有任务、范围、证据缺口及完成条件；任何费用/原平台mutation不由候选清单自动触发",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "候选去重清单、后轮证据链接与待验证任务索引",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第86轮_Monarch实测与调研收官总结_20261028.md:113-117（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-430870c5a8b5ed92",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「Biomni 第87轮深挖报告：三层 HPC 架构还原 + PyPI 版本对比」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第87轮_三层HPC架构与PyPI版本对比_20261028.md:1-8（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-fec85e966f075f70",
+    "task_ids": [
+      "T19",
+      "T20",
+      "T21",
+      "T26"
+    ],
+    "disposition": "implement",
+    "action": "针对「一、三层 HPC 架构完整还原（解答第86轮 results 疑问）」：接通流水线发现/run/status/logs/cancel/resume/resubmit及镜像build/status/logs；执行前统一能力、预算与自定义镜像门控",
+    "acceptance": [
+      "恢复保留检查点和批准版本，resubmit产生新attempt；禁用镜像构建在服务端拒绝；预算耗尽可取消并结算",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "真实流水线状态日志、恢复/resubmit链路、镜像构建与权限负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第87轮_三层HPC架构与PyPI版本对比_20261028.md:9-10（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-8d243f5bba82595b",
+    "task_ids": [
+      "T01",
+      "T10"
+    ],
+    "disposition": "correction",
+    "action": "针对「顶层模块对比（marshal 反编译）」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第87轮_三层HPC架构与PyPI版本对比_20261028.md:11-24（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "所列单工具函数是6项而非7；按实际export清单计数。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-d7fcf746c57fe480",
+    "task_ids": [
+      "T16",
+      "T21",
+      "T22"
+    ],
+    "disposition": "correction",
+    "action": "针对「results 接线解密（第86轮疑问的答案）」：实现单工具与pipeline产物接线、只读输出manifest、原子发布及完成回调顺序；从自有系统验证路径与所有权",
+    "acceptance": [
+      "成功回调前所有声明产物可读取且hash一致；下载425、失败或取消不发布伪完整产物；跨项目和路径穿越拒绝",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "自有完成事件/文件时间线、manifest及缺失/越权下载测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第87轮_三层HPC架构与PyPI版本对比_20261028.md:25-29（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "平台复制先于完成回调是待验证合同，不能把文字描述当运行证据。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-9699daa23210aef1",
+    "task_ids": [
+      "T19",
+      "T20",
+      "T21",
+      "T26"
+    ],
+    "disposition": "implement",
+    "action": "针对「三层架构最终映射」：接通流水线发现/run/status/logs/cancel/resume/resubmit及镜像build/status/logs；执行前统一能力、预算与自定义镜像门控",
+    "acceptance": [
+      "恢复保留检查点和批准版本，resubmit产生新attempt；禁用镜像构建在服务端拒绝；预算耗尽可取消并结算",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "真实流水线状态日志、恢复/resubmit链路、镜像构建与权限负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第87轮_三层HPC架构与PyPI版本对比_20261028.md:30-36（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-7b591efe40a41bce",
+    "task_ids": [
+      "T27",
+      "T31",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "针对「统一 guard-then-delegate 模式」：实现自有沙箱到网关的短期服务身份及项目/组织作用域校验；配置缺失失败关闭，日志和报告不记录凭据",
+    "acceptance": [
+      "过期、错项目、错组织或缺身份均拒绝；客户端flag无法越过服务端策略；审计中无token明文",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "自有鉴权代码、作用域负例、脱敏审计和凭据扫描结果",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第87轮_三层HPC架构与PyPI版本对比_20261028.md:37-41（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-7fe143becb506353",
+    "task_ids": [
+      "T01",
+      "T10",
+      "T13",
+      "T29"
+    ],
+    "disposition": "correction",
+    "action": "针对「二、PyPI 版本对比（pip index 实测）」：将沙箱0.2.0、下载1.5.7和私有phylo包分列比较；固定依赖hash并为选择的版本执行schema、import、transport和回滚验证",
+    "acceptance": [
+      "1.5.7能力不得计入原沙箱或本项目已实现；升级前后差异可复算且回滚成功；发布时间记录为历史快照",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "双版本锁文件、schema差异、兼容矩阵与升级/回滚测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第87轮_三层HPC架构与PyPI版本对比_20261028.md:42-50（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-46f971e3ffe4b35a",
+    "task_ids": [
+      "T01",
+      "T10",
+      "T13",
+      "T29"
+    ],
+    "disposition": "correction",
+    "action": "针对「关键洞察」：将沙箱0.2.0、下载1.5.7和私有phylo包分列比较；固定依赖hash并为选择的版本执行schema、import、transport和回滚验证",
+    "acceptance": [
+      "1.5.7能力不得计入原沙箱或本项目已实现；升级前后差异可复算且回滚成功；发布时间记录为历史快照",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "双版本锁文件、schema差异、兼容矩阵与升级/回滚测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第87轮_三层HPC架构与PyPI版本对比_20261028.md:51-62（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "版本pin动机属推断；依赖升级须自有兼容矩阵，不引用历史PyPI版本为当前事实。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-91b24fbf420b2d60",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「三、本轮新增探测脚本」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第87轮_三层HPC架构与PyPI版本对比_20261028.md:63-68（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-b7fda00d65a753fe",
+    "task_ids": [
+      "T01",
+      "T28"
+    ],
+    "disposition": "reference",
+    "action": "针对「四、后续候选方向」：把本节后续方向逐项链接至已有实施任务及独立验证队列，记录已被后轮回答的问题和仍缺证据项；不重复逆向或自动调用原平台",
+    "acceptance": [
+      "每个候选有任务、范围、证据缺口及完成条件；任何费用/原平台mutation不由候选清单自动触发",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "候选去重清单、后轮证据链接与待验证任务索引",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第87轮_三层HPC架构与PyPI版本对比_20261028.md:69-72（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-4bd96c3d96ce0b6b",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「Biomni 第88轮深挖报告：tooluniverse 0.2.0 → 1.5.7 演进对比」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第88轮_tooluniverse版本演进对比_20261028.md:1-8（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-df51dcacc3740249",
+    "task_ids": [
+      "T01",
+      "T10",
+      "T13",
+      "T29"
+    ],
+    "disposition": "correction",
+    "action": "针对「一、规模对比（重磅发现）」：将沙箱0.2.0、下载1.5.7和私有phylo包分列比较；固定依赖hash并为选择的版本执行schema、import、transport和回滚验证",
+    "acceptance": [
+      "1.5.7能力不得计入原沙箱或本项目已实现；升级前后差异可复算且回滚成功；发布时间记录为历史快照",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "双版本锁文件、schema差异、兼容矩阵与升级/回滚测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第88轮_tooluniverse版本演进对比_20261028.md:9-19（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-d89c0ee7be0e464a",
+    "task_ids": [
+      "T01",
+      "T10",
+      "T13",
+      "T29"
+    ],
+    "disposition": "correction",
+    "action": "针对「二、1.5.7 新增架构组件」：将沙箱0.2.0、下载1.5.7和私有phylo包分列比较；固定依赖hash并为选择的版本执行schema、import、transport和回滚验证",
+    "acceptance": [
+      "1.5.7能力不得计入原沙箱或本项目已实现；升级前后差异可复算且回滚成功；发布时间记录为历史快照",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "双版本锁文件、schema差异、兼容矩阵与升级/回滚测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第88轮_tooluniverse版本演进对比_20261028.md:20-21（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-34457e0385ee7536",
+    "task_ids": [
+      "T01",
+      "T10",
+      "T13",
+      "T29"
+    ],
+    "disposition": "correction",
+    "action": "针对「新增模块（0.2.0 完全没有）」：将沙箱0.2.0、下载1.5.7和私有phylo包分列比较；固定依赖hash并为选择的版本执行schema、import、transport和回滚验证",
+    "acceptance": [
+      "1.5.7能力不得计入原沙箱或本项目已实现；升级前后差异可复算且回滚成功；发布时间记录为历史快照",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "双版本锁文件、schema差异、兼容矩阵与升级/回滚测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第88轮_tooluniverse版本演进对比_20261028.md:22-29（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-c50e21e43e95afe3",
+    "task_ids": [
+      "T01",
+      "T10"
+    ],
+    "disposition": "implement",
+    "action": "针对「tools/ 子包（数千个工具脚本）」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第88轮_tooluniverse版本演进对比_20261028.md:30-34（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-63bc38fd5c4f9deb",
+    "task_ids": [
+      "T01",
+      "T10"
+    ],
+    "disposition": "implement",
+    "action": "针对「per-database 工具模块（数百个）」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第88轮_tooluniverse版本演进对比_20261028.md:35-39（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-a05e6efa66244d17",
+    "task_ids": [
+      "T01",
+      "T10",
+      "T13",
+      "T29"
+    ],
+    "disposition": "correction",
+    "action": "针对「三、fastmcp 修复已合入（关键结论）」：将沙箱0.2.0、下载1.5.7和私有phylo包分列比较；固定依赖hash并为选择的版本执行schema、import、transport和回滚验证",
+    "acceptance": [
+      "1.5.7能力不得计入原沙箱或本项目已实现；升级前后差异可复算且回滚成功；发布时间记录为历史快照",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "双版本锁文件、schema差异、兼容矩阵与升级/回滚测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第88轮_tooluniverse版本演进对比_20261028.md:40-41（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-02e97fbf8332575b",
+    "task_ids": [
+      "T01",
+      "T10",
+      "T13",
+      "T29"
+    ],
+    "disposition": "correction",
+    "action": "针对「证据链」：将沙箱0.2.0、下载1.5.7和私有phylo包分列比较；固定依赖hash并为选择的版本执行schema、import、transport和回滚验证",
+    "acceptance": [
+      "1.5.7能力不得计入原沙箱或本项目已实现；升级前后差异可复算且回滚成功；发布时间记录为历史快照",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "双版本锁文件、schema差异、兼容矩阵与升级/回滚测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第88轮_tooluniverse版本演进对比_20261028.md:42-46（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "三个文件无FastMCP/stateless命中不证明全包修复；93/94提供SMCP方向但仍需运行验收。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-71ac85c9a796dd64",
+    "task_ids": [
+      "T01",
+      "T10",
+      "T13",
+      "T29"
+    ],
+    "disposition": "correction",
+    "action": "针对「结论」：将沙箱0.2.0、下载1.5.7和私有phylo包分列比较；固定依赖hash并为选择的版本执行schema、import、transport和回滚验证",
+    "acceptance": [
+      "1.5.7能力不得计入原沙箱或本项目已实现；升级前后差异可复算且回滚成功；发布时间记录为历史快照",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "双版本锁文件、schema差异、兼容矩阵与升级/回滚测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第88轮_tooluniverse版本演进对比_20261028.md:47-53（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "唯一原因和上游已修复均过强；0.2.0与1.5.7分别验证，保留SMCP及HTTP并存。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-e0540283cc3aa2f6",
+    "task_ids": [
+      "T01",
+      "T10",
+      "T13",
+      "T29"
+    ],
+    "disposition": "correction",
+    "action": "针对「四、核心洞察：同一项目两个世代」：将沙箱0.2.0、下载1.5.7和私有phylo包分列比较；固定依赖hash并为选择的版本执行schema、import、transport和回滚验证",
+    "acceptance": [
+      "1.5.7能力不得计入原沙箱或本项目已实现；升级前后差异可复算且回滚成功；发布时间记录为历史快照",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "双版本锁文件、schema差异、兼容矩阵与升级/回滚测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第88轮_tooluniverse版本演进对比_20261028.md:54-69（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "Phylo pin稳定性动机没有实证，不作为升级或拒绝升级的决策事实。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-d1bd9c0c60a429a0",
+    "task_ids": [
+      "T08",
+      "T11",
+      "T27"
+    ],
+    "disposition": "implement",
+    "action": "针对「五、PyPI egress 确认」：为外部REST/GraphQL实现超时、HTTP状态和API errors校验、可重试错误与空结果区分，保留合法0/false/空列表 专项交付：验证自有沙箱到依赖源的许可化外联及有界重试；构建期下载锁定包，运行期禁止自由升级，保留失败而非推断普遍egress开放。",
+    "acceptance": [
+      "4xx/5xx/非JSON/GraphQL errors不伪成功；重试有上限；数据记录来源版本、请求参数与时间",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "脱敏请求响应、错误注入测试、来源manifest和真实调用日志",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第88轮_tooluniverse版本演进对比_20261028.md:70-74（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-8d9929252680f593",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「六、本轮新增探测脚本」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第88轮_tooluniverse版本演进对比_20261028.md:75-79（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-4a4377bdc442ee49",
+    "task_ids": [
+      "T01",
+      "T28"
+    ],
+    "disposition": "reference",
+    "action": "针对「七、后续候选方向」：把本节后续方向逐项链接至已有实施任务及独立验证队列，记录已被后轮回答的问题和仍缺证据项；不重复逆向或自动调用原平台",
+    "acceptance": [
+      "每个候选有任务、范围、证据缺口及完成条件；任何费用/原平台mutation不由候选清单自动触发",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "候选去重清单、后轮证据链接与待验证任务索引",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第88轮_tooluniverse版本演进对比_20261028.md:80-84（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-26f8fd371c4c8344",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「Biomni 第89轮深挖报告：1.5.7 三大工具家族 + 注册表架构演进」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第89轮_三大工具家族与注册表演进_20261028.md:1-8（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-f4d03d11fc2a2493",
+    "task_ids": [
+      "T10",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「一、tool_type_mapping 架构根本性变化（25 处引用上下文还原）」：实现版本化工具注册、按name去重、type分派、缓存失效与signature绑定；输入校验通过后才执行并统一错误结构",
+    "acceptance": [
+      "未知工具/type、缺参、多参、bool冒充integer、无效类型均可判定拒绝；native/Python同输入有差异报告",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁定schema、分派测试、调用账本与逐工具执行证据",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第89轮_三大工具家族与注册表演进_20261028.md:9-10（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-5e09dadb3b5ffb6d",
+    "task_ids": [
+      "T10",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「0.2.0 → 1.5.7 的注册表演进」：实现版本化工具注册、按name去重、type分派、缓存失效与signature绑定；输入校验通过后才执行并统一错误结构",
+    "acceptance": [
+      "未知工具/type、缺参、多参、bool冒充integer、无效类型均可判定拒绝；native/Python同输入有差异报告",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁定schema、分派测试、调用账本与逐工具执行证据",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第89轮_三大工具家族与注册表演进_20261028.md:11-21（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-ac6829ca78e4c2e3",
+    "task_ids": [
+      "T10",
+      "T12",
+      "T28"
+    ],
+    "disposition": "verification",
+    "action": "针对「关键遗留」：验证FDA字段/setid/NDC查询和OpenTargets药名解析；区分类名helper与可调用工具名，用强制首跳无命中夹具覆盖品牌fallback",
+    "acceptance": [
+      "Tylenol直接命中不算fallback已测；类名不可被误暴露；品牌多成分结果保留稳定ID和来源",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "真实FDA/OT调用、直达和fallback双路径trace、名称/参数负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第89轮_三大工具家族与注册表演进_20261028.md:22-26（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-3834cec5e1e88ff9",
+    "task_ids": [
+      "T01",
+      "T10"
+    ],
+    "disposition": "implement",
+    "action": "针对「二、三大工具家族完整还原（17 文件）」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第89轮_三大工具家族与注册表演进_20261028.md:27-28（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-362f309023622281",
+    "task_ids": [
+      "T01",
+      "T10"
+    ],
+    "disposition": "implement",
+    "action": "针对「文件清单」：冻结本节模块/函数/工具目录及版本、分发名、导入名、许可和依赖；将每项绑定自有实现或明确blocked理由",
+    "acceptance": [
+      "逐项分开registered/discoverable/runnable/validated；目录数量由锁定包实算，私有字节码不作为自有可交付实现",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁文件、SBOM、逐项能力矩阵与自有代码路径",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第89轮_三大工具家族与注册表演进_20261028.md:29-39（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-efb622e5a9da06cf",
+    "task_ids": [
+      "T10",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「1.5.7 用户面统一模式（重要）」：实现版本化工具注册、按name去重、type分派、缓存失效与signature绑定；输入校验通过后才执行并统一错误结构 专项交付：统一shared client包装器的参数schema、stream_callback事件、use_cache缓存键/租户隔离和validate开关策略；生产不可关闭关键校验。",
+    "acceptance": [
+      "未知工具/type、缺参、多参、bool冒充integer、无效类型均可判定拒绝；native/Python同输入有差异报告",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "锁定schema、分派测试、调用账本与逐工具执行证据",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第89轮_三大工具家族与注册表演进_20261028.md:40-51（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-9fa8815f85fb55f9",
+    "task_ids": [
+      "T01",
+      "T10",
+      "T13",
+      "T29"
+    ],
+    "disposition": "correction",
+    "action": "针对「三、三大家族与 Phylo 内部实现的对照（核心洞察）」：将沙箱0.2.0、下载1.5.7和私有phylo包分列比较；固定依赖hash并为选择的版本执行schema、import、transport和回滚验证",
+    "acceptance": [
+      "1.5.7能力不得计入原沙箱或本项目已实现；升级前后差异可复算且回滚成功；发布时间记录为历史快照",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "双版本锁文件、schema差异、兼容矩阵与升级/回滚测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第89轮_三大工具家族与注册表演进_20261028.md:52-53（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-3dab387c78988fd7",
+    "task_ids": [
+      "T10",
+      "T11",
+      "T28"
+    ],
+    "disposition": "verification",
+    "action": "针对「1. ADMET-AI 家族（9 端点 + Agent）」：以自有ADMET实现固定模型/权重/数据集/单位和SMILES输入，分开预测数值与LLM解释，输出结构化端点和原始结果",
+    "acceptance": [
+      "无效SMILES及模型类型明确失败；禁止运行时自动pip安装；端点数量按实现清单实算；独立留出集指标达到预设门槛，三药直觉不算科学验收",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "模型及权重hash、环境锁、逐端点单位/误差报告、真实运行日志",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第89轮_三大工具家族与注册表演进_20261028.md:54-61（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-fc87d1469b30c27d",
+    "task_ids": [
+      "T12",
+      "T27",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「2. Addgene 家族（3 函数）」：接自有Addgene代理/直连适配器，明确两版本过滤字段差异及分页、序列文件与服务端凭据边界",
+    "acceptance": [
+      "搜索/get/序列下载逐项真实或blocked；无权限不返回受限序列，代理不能访问任意上游URL",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "接口schema、上游许可、真实响应与分页/SSRF/权限负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第89轮_三大工具家族与注册表演进_20261028.md:62-67（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-5f4dd9e6e33a9717",
+    "task_ids": [
+      "T07",
+      "T15",
+      "T26",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "针对「3. agentic 家族」：将agentic提供商选择纳入自有模型路由和批准预算，显式记录fallback、区域约束、凭据作用域及费用",
+    "acceptance": [
+      "无可用凭据明确blocked；fallback不得越区域/预算；声明optional keys不意味着工具不需要凭据",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "脱敏路由trace、区域/费用负例、配置版本与调用账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第89轮_三大工具家族与注册表演进_20261028.md:68-74（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-ff4ecc9817777d14",
+    "task_ids": [
+      "T01",
+      "T10",
+      "T13",
+      "T29"
+    ],
+    "disposition": "correction",
+    "action": "针对「四、核心结论：同一引擎三个世代」：将沙箱0.2.0、下载1.5.7和私有phylo包分列比较；固定依赖hash并为选择的版本执行schema、import、transport和回滚验证",
+    "acceptance": [
+      "1.5.7能力不得计入原沙箱或本项目已实现；升级前后差异可复算且回滚成功；发布时间记录为历史快照",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "双版本锁文件、schema差异、兼容矩阵与升级/回滚测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第89轮_三大工具家族与注册表演进_20261028.md:75-86（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "Phylo私有模块不是ToolUniverse另一版本；ADMET单体属于私有包，不属于0.2.0引擎。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-8824d2981abf29ff",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「五、本轮新增探测脚本」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第89轮_三大工具家族与注册表演进_20261028.md:87-92（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-2ed2259a708b1076",
+    "task_ids": [
+      "T01",
+      "T28"
+    ],
+    "disposition": "reference",
+    "action": "针对「六、后续候选方向」：把本节后续方向逐项链接至已有实施任务及独立验证队列，记录已被后轮回答的问题和仍缺证据项；不重复逆向或自动调用原平台",
+    "acceptance": [
+      "每个候选有任务、范围、证据缺口及完成条件；任何费用/原平台mutation不由候选清单自动触发",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "候选去重清单、后轮证据链接与待验证任务索引",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第89轮_三大工具家族与注册表演进_20261028.md:93-97（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-d8f607ee82bd81a6",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「Biomni 第91轮：agentic_tools.json 完整还原（23 个 AgenticTool）」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第91轮_agentic工具完整还原_20261028.md:1-2（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-ca70da7e5ec9d5fe",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「一、本轮目标」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第91轮_agentic工具完整还原_20261028.md:3-6（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-16dc1adf5efed910",
+    "task_ids": [
+      "T05",
+      "T07",
+      "T13",
+      "T14",
+      "T28"
+    ],
+    "disposition": "correction",
+    "action": "针对「二、核心结论：23 个 AgenticTool 完整清单」：按本节agentic角色建立版本化提示词和明确输入/输出schema，设调用预算、上下文长度与来源引用；输出经过确定性结构校验和独立评测",
+    "acceptance": [
+      "低温不等于确定或正确；无效JSON/超长输入/缺来源拒绝或标不确定；评审分数和假设不冒充实证结论",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "角色配置、结构校验、留出样本评测、模型/usage/失败账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第91轮_agentic工具完整还原_20261028.md:7-15（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "本节声称每工具11字段与后文22项缺optional keys冲突，按锁定JSON逐项统计。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-30887fb060bcd2e4",
+    "task_ids": [
+      "T05",
+      "T07",
+      "T13",
+      "T14",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「完整清单（name | temp | return_json）」：按本节agentic角色建立版本化提示词和明确输入/输出schema，设调用预算、上下文长度与来源引用；输出经过确定性结构校验和独立评测",
+    "acceptance": [
+      "低温不等于确定或正确；无效JSON/超长输入/缺来源拒绝或标不确定；评审分数和假设不冒充实证结论",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "角色配置、结构校验、留出样本评测、模型/usage/失败账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第91轮_agentic工具完整还原_20261028.md:16-43（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-16f7a109c3aa088d",
+    "task_ids": [
+      "T05",
+      "T07",
+      "T13",
+      "T14",
+      "T28"
+    ],
+    "disposition": "correction",
+    "action": "针对「统计」：按本节agentic角色建立版本化提示词和明确输入/输出schema，设调用预算、上下文长度与来源引用；输出经过确定性结构校验和独立评测",
+    "acceptance": [
+      "低温不等于确定或正确；无效JSON/超长输入/缺来源拒绝或标不确定；评审分数和假设不冒充实证结论",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "角色配置、结构校验、留出样本评测、模型/usage/失败账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第91轮_agentic工具完整还原_20261028.md:44-48（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "23总数、10 JSON与13 prose须以文件实算，后文功能分类数量亦不一致。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-b6981673cb9a90b2",
+    "task_ids": [
+      "T05",
+      "T07",
+      "T13",
+      "T14",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「三、温度/return_json 配对机制（关键设计）」：按本节agentic角色建立版本化提示词和明确输入/输出schema，设调用预算、上下文长度与来源引用；输出经过确定性结构校验和独立评测",
+    "acceptance": [
+      "低温不等于确定或正确；无效JSON/超长输入/缺来源拒绝或标不确定；评审分数和假设不冒充实证结论",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "角色配置、结构校验、留出样本评测、模型/usage/失败账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第91轮_agentic工具完整还原_20261028.md:49-55（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-ec4ae55157275a0c",
+    "task_ids": [
+      "T05",
+      "T07",
+      "T13",
+      "T14",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「四、三大功能族」：按本节agentic角色建立版本化提示词和明确输入/输出schema，设调用预算、上下文长度与来源引用；输出经过确定性结构校验和独立评测",
+    "acceptance": [
+      "低温不等于确定或正确；无效JSON/超长输入/缺来源拒绝或标不确定；评审分数和假设不冒充实证结论",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "角色配置、结构校验、留出样本评测、模型/usage/失败账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第91轮_agentic工具完整还原_20261028.md:56-57（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-ae0d66e191bca648",
+    "task_ids": [
+      "T05",
+      "T14",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「1. 同行评审面板（9 角色，全 temp=0.2）」：按本节agentic角色建立版本化提示词和明确输入/输出schema，设调用预算、上下文长度与来源引用；输出经过确定性结构校验和独立评测 专项交付：为九评审角色分别建立rubric、来源与分数范围，独立评分基准测一致性；多角色意见不等于独立科研实证或人类同行评审。",
+    "acceptance": [
+      "低温不等于确定或正确；无效JSON/超长输入/缺来源拒绝或标不确定；评审分数和假设不冒充实证结论",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "角色配置、结构校验、留出样本评测、模型/usage/失败账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第91轮_agentic工具完整还原_20261028.md:58-60（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-60c2fe0bac7fec54",
+    "task_ids": [
+      "T05",
+      "T07",
+      "T13",
+      "T14",
+      "T28"
+    ],
+    "disposition": "correction",
+    "action": "针对「2. 结构化/提取工具（10 个，temp 0.0–0.1）」：按本节agentic角色建立版本化提示词和明确输入/输出schema，设调用预算、上下文长度与来源引用；输出经过确定性结构校验和独立评测",
+    "acceptance": [
+      "低温不等于确定或正确；无效JSON/超长输入/缺来源拒绝或标不确定；评审分数和假设不冒充实证结论",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "角色配置、结构校验、留出样本评测、模型/usage/失败账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第91轮_agentic工具完整还原_20261028.md:61-63（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "本节标10个但列9名；不能直接复制数量，角色/输出字段逐项核对。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-b8421a97cbce44be",
+    "task_ids": [
+      "T05",
+      "T07",
+      "T13",
+      "T14",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「3. 创意/规划（5 个，temp 0.2–0.8）」：按本节agentic角色建立版本化提示词和明确输入/输出schema，设调用预算、上下文长度与来源引用；输出经过确定性结构校验和独立评测",
+    "acceptance": [
+      "低温不等于确定或正确；无效JSON/超长输入/缺来源拒绝或标不确定；评审分数和假设不冒充实证结论",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "角色配置、结构校验、留出样本评测、模型/usage/失败账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第91轮_agentic工具完整还原_20261028.md:64-66（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-9a976b04f53ece09",
+    "task_ids": [
+      "T07",
+      "T15",
+      "T26",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "针对「五、credentials 声明式机制」：将agentic提供商选择纳入自有模型路由和批准预算，显式记录fallback、区域约束、凭据作用域及费用",
+    "acceptance": [
+      "无可用凭据明确blocked；fallback不得越区域/预算；声明optional keys不意味着工具不需要凭据",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "脱敏路由trace、区域/费用负例、配置版本与调用账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第91轮_agentic工具完整还原_20261028.md:67-72（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-2440b0d5e9916039",
+    "task_ids": [
+      "T01",
+      "T10",
+      "T13",
+      "T29"
+    ],
+    "disposition": "correction",
+    "action": "针对「六、与 Biomni 现状的对照（关键洞察）」：将沙箱0.2.0、下载1.5.7和私有phylo包分列比较；固定依赖hash并为选择的版本执行schema、import、transport和回滚验证",
+    "acceptance": [
+      "1.5.7能力不得计入原沙箱或本项目已实现；升级前后差异可复算且回滚成功；发布时间记录为历史快照",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "双版本锁文件、schema差异、兼容矩阵与升级/回滚测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第91轮_agentic工具完整还原_20261028.md:73-82（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "将来会采用评审面板及刻意避成本属于推断；只作为可选自有设计，非原平台已启用。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-a54d33f2609be103",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「七、落盘」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第91轮_agentic工具完整还原_20261028.md:83-86（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-76f4de472979d812",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「Biomni 第92轮：http_api_server 还原与 agentic prompt 工程分析」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第92轮_HTTP服务还原与agentic提示词工程_20261028.md:1-2（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-8c59b666a34e8b91",
+    "task_ids": [
+      "T13",
+      "T27",
+      "T31"
+    ],
+    "disposition": "correction",
+    "action": "针对「一、http_api_server.py（MCP 重构去向，最后一个架构组件收官）」：为HTTP/SMCP入口实现token头认证、非loopback绑定守卫、origin/authority校验及方法白名单，限制内省暴露范围",
+    "acceptance": [
+      "无token禁止公网绑定；恶意Host/Origin及正文token绕过失败；未授权类方法不可通过内省调用",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "绑定/鉴权/DNS rebinding负例、端点白名单及审计",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第92轮_HTTP服务还原与agentic提示词工程_20261028.md:3-4（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "第93轮纠正MCP去向：FastAPI是并存服务，不是MCP替代。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-ae047e328cbfd5bf",
+    "task_ids": [
+      "T13",
+      "T27",
+      "T31"
+    ],
+    "disposition": "implement",
+    "action": "针对「完整还原（15.5KB，FastAPI 方案）」：为HTTP/SMCP入口实现token头认证、非loopback绑定守卫、origin/authority校验及方法白名单，限制内省暴露范围",
+    "acceptance": [
+      "无token禁止公网绑定；恶意Host/Origin及正文token绕过失败；未授权类方法不可通过内省调用",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "绑定/鉴权/DNS rebinding负例、端点白名单及审计",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第92轮_HTTP服务还原与agentic提示词工程_20261028.md:5-8（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-e06ab2db076b88f7",
+    "task_ids": [
+      "T01",
+      "T10",
+      "T13",
+      "T29"
+    ],
+    "disposition": "correction",
+    "action": "针对「关键结论：MCP 方案被完全废弃」：将沙箱0.2.0、下载1.5.7和私有phylo包分列比较；固定依赖hash并为选择的版本执行schema、import、transport和回滚验证",
+    "acceptance": [
+      "1.5.7能力不得计入原沙箱或本项目已实现；升级前后差异可复算且回滚成功；发布时间记录为历史快照",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "双版本锁文件、schema差异、兼容矩阵与升级/回滚测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第92轮_HTTP服务还原与agentic提示词工程_20261028.md:9-16（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "被第93轮明确推翻：1.5.7存在SMCP核心、FastAPI和remote MCP；不得据本节弃用MCP。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-b0c7c4b176c92ea2",
+    "task_ids": [
+      "T13",
+      "T27",
+      "T31"
+    ],
+    "disposition": "implement",
+    "action": "针对「安全显著硬化（重要演进）」：为HTTP/SMCP入口实现token头认证、非loopback绑定守卫、origin/authority校验及方法白名单，限制内省暴露范围",
+    "acceptance": [
+      "无token禁止公网绑定；恶意Host/Origin及正文token绕过失败；未授权类方法不可通过内省调用",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "绑定/鉴权/DNS rebinding负例、端点白名单及审计",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第92轮_HTTP服务还原与agentic提示词工程_20261028.md:17-21（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-0fb5d4c4901c0642",
+    "task_ids": [
+      "T01",
+      "T10",
+      "T13",
+      "T29"
+    ],
+    "disposition": "correction",
+    "action": "针对「最终定论」：将沙箱0.2.0、下载1.5.7和私有phylo包分列比较；固定依赖hash并为选择的版本执行schema、import、transport和回滚验证",
+    "acceptance": [
+      "1.5.7能力不得计入原沙箱或本项目已实现；升级前后差异可复算且回滚成功；发布时间记录为历史快照",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "双版本锁文件、schema差异、兼容矩阵与升级/回滚测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第92轮_HTTP服务还原与agentic提示词工程_20261028.md:22-24（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "迁移只能到FastAPI的结论撤回；对选定SMCP/HTTP各自验证依赖和真实传输。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-97c422845463c988",
+    "task_ids": [
+      "T05",
+      "T07",
+      "T13",
+      "T14",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「二、agentic prompt 模板工程分析（3 工具抽样）」：按本节agentic角色建立版本化提示词和明确输入/输出schema，设调用预算、上下文长度与来源引用；输出经过确定性结构校验和独立评测",
+    "acceptance": [
+      "低温不等于确定或正确；无效JSON/超长输入/缺来源拒绝或标不确定；评审分数和假设不冒充实证结论",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "角色配置、结构校验、留出样本评测、模型/usage/失败账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第92轮_HTTP服务还原与agentic提示词工程_20261028.md:25-26（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-6d0bb451ee92ec42",
+    "task_ids": [
+      "T05",
+      "T07",
+      "T13",
+      "T14",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「1. MedicalTermNormalizer（temp 0.0，JSON out）」：按本节agentic角色建立版本化提示词和明确输入/输出schema，设调用预算、上下文长度与来源引用；输出经过确定性结构校验和独立评测",
+    "acceptance": [
+      "低温不等于确定或正确；无效JSON/超长输入/缺来源拒绝或标不确定；评审分数和假设不冒充实证结论",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "角色配置、结构校验、留出样本评测、模型/usage/失败账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第92轮_HTTP服务还原与agentic提示词工程_20261028.md:27-30（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-651d365f46c1e084",
+    "task_ids": [
+      "T05",
+      "T14",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「2. NoveltySignificanceReviewer（temp 0.2，prose）」：按本节agentic角色建立版本化提示词和明确输入/输出schema，设调用预算、上下文长度与来源引用；输出经过确定性结构校验和独立评测 专项交付：实现全文长度预检、受控分段和rubric评分结构，要求1–5分及理由对应来源片段；超长不得静默截断后声称全稿评审。",
+    "acceptance": [
+      "低温不等于确定或正确；无效JSON/超长输入/缺来源拒绝或标不确定；评审分数和假设不冒充实证结论",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "角色配置、结构校验、留出样本评测、模型/usage/失败账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第92轮_HTTP服务还原与agentic提示词工程_20261028.md:31-34（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-db3e85e4833a36e8",
+    "task_ids": [
+      "T05",
+      "T07",
+      "T13",
+      "T14",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「3. HypothesisGenerator（temp 0.8，prose）」：按本节agentic角色建立版本化提示词和明确输入/输出schema，设调用预算、上下文长度与来源引用；输出经过确定性结构校验和独立评测",
+    "acceptance": [
+      "低温不等于确定或正确；无效JSON/超长输入/缺来源拒绝或标不确定；评审分数和假设不冒充实证结论",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "角色配置、结构校验、留出样本评测、模型/usage/失败账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第92轮_HTTP服务还原与agentic提示词工程_20261028.md:35-38（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-33d700cdd803b050",
+    "task_ids": [
+      "T05",
+      "T07",
+      "T13",
+      "T14",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "针对「温度-模板严格对应规律」：按本节agentic角色建立版本化提示词和明确输入/输出schema，设调用预算、上下文长度与来源引用；输出经过确定性结构校验和独立评测",
+    "acceptance": [
+      "低温不等于确定或正确；无效JSON/超长输入/缺来源拒绝或标不确定；评审分数和假设不冒充实证结论",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "角色配置、结构校验、留出样本评测、模型/usage/失败账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第92轮_HTTP服务还原与agentic提示词工程_20261028.md:39-45（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-80f97c02e9feb045",
+    "task_ids": [
+      "T05",
+      "T07",
+      "T13",
+      "T14",
+      "T28"
+    ],
+    "disposition": "correction",
+    "action": "针对「三、发现的缺陷：return_schema 空壳」：按本节agentic角色建立版本化提示词和明确输入/输出schema，设调用预算、上下文长度与来源引用；输出经过确定性结构校验和独立评测",
+    "acceptance": [
+      "低温不等于确定或正确；无效JSON/超长输入/缺来源拒绝或标不确定；评审分数和假设不冒充实证结论",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "角色配置、结构校验、留出样本评测、模型/usage/失败账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第92轮_HTTP服务还原与agentic提示词工程_20261028.md:46-53（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "三例return_schema空壳不能外推所有工具；逐项补结构化schema并验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-b02bd63de1f866cd",
+    "task_ids": [
+      "T01",
+      "T10",
+      "T13",
+      "T29"
+    ],
+    "disposition": "correction",
+    "action": "针对「四、收官意义」：将沙箱0.2.0、下载1.5.7和私有phylo包分列比较；固定依赖hash并为选择的版本执行schema、import、transport和回滚验证",
+    "acceptance": [
+      "1.5.7能力不得计入原沙箱或本项目已实现；升级前后差异可复算且回滚成功；发布时间记录为历史快照",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "双版本锁文件、schema差异、兼容矩阵与升级/回滚测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第92轮_HTTP服务还原与agentic提示词工程_20261028.md:54-59（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "无死角/100%自述被93新增组件否定；不记完成。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-f31389083c24791f",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「五、落盘」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第92轮_HTTP服务还原与agentic提示词工程_20261028.md:60-62（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-da23a2e6d5dc6885",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「Biomni 第93轮：SMCP 框架还原与第92轮结论修正」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第93轮_SMCP框架还原与结论修正_20261028.md:1-2（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-027baa0dcf44f3d1",
+    "task_ids": [
+      "T01",
+      "T10",
+      "T13",
+      "T29"
+    ],
+    "disposition": "correction",
+    "action": "针对「一、重大修正：MCP 未被废弃，而是升级为核心（SMCP）」：将沙箱0.2.0、下载1.5.7和私有phylo包分列比较；固定依赖hash并为选择的版本执行schema、import、transport和回滚验证",
+    "acceptance": [
+      "1.5.7能力不得计入原沙箱或本项目已实现；升级前后差异可复算且回滚成功；发布时间记录为历史快照",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "双版本锁文件、schema差异、兼容矩阵与升级/回滚测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第93轮_SMCP框架还原与结论修正_20261028.md:3-6（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-a64616711157ce15",
+    "task_ids": [
+      "T10",
+      "T13"
+    ],
+    "disposition": "implement",
+    "action": "针对「SMCP（Scientific Model Context Protocol）旗舰服务器」：实现并验证自有MCP消费/暴露适配器、白名单及schema转换；锁定FastMCP依赖，分别验证stdio与HTTP的启动/list/call",
+    "acceptance": [
+      "不能由源码无stateless关键词判兼容；所选版本真实启动且可调用；生成工具经审核验证才注册，空schema受控",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "依赖锁、transport集成日志、生成器diff及schema正负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第93轮_SMCP框架还原与结论修正_20261028.md:7-11（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-275b0315a002f397",
+    "task_ids": [
+      "T01",
+      "T10",
+      "T13",
+      "T29"
+    ],
+    "disposition": "correction",
+    "action": "针对「关键证据：`stateless` 引用为 0」：将沙箱0.2.0、下载1.5.7和私有phylo包分列比较；固定依赖hash并为选择的版本执行schema、import、transport和回滚验证",
+    "acceptance": [
+      "1.5.7能力不得计入原沙箱或本项目已实现；升级前后差异可复算且回滚成功；发布时间记录为历史快照",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "双版本锁文件、schema差异、兼容矩阵与升级/回滚测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第93轮_SMCP框架还原与结论修正_20261028.md:12-15（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "无stateless引用只是静态证据，不等于实际FastMCP依赖组合兼容。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-5c1d13899580204b",
+    "task_ids": [
+      "T01",
+      "T10",
+      "T13",
+      "T29"
+    ],
+    "disposition": "correction",
+    "action": "针对「三代 MCP 演进完整图景」：将沙箱0.2.0、下载1.5.7和私有phylo包分列比较；固定依赖hash并为选择的版本执行schema、import、transport和回滚验证",
+    "acceptance": [
+      "1.5.7能力不得计入原沙箱或本项目已实现；升级前后差异可复算且回滚成功；发布时间记录为历史快照",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "双版本锁文件、schema差异、兼容矩阵与升级/回滚测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第93轮_SMCP框架还原与结论修正_20261028.md:16-21（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-e2ff803e60d8fe35",
+    "task_ids": [
+      "T10",
+      "T11",
+      "T28"
+    ],
+    "disposition": "correction",
+    "action": "针对「二、admetai_tools.json（9 工具，纯本地 ML 预测）」：以自有ADMET实现固定模型/权重/数据集/单位和SMILES输入，分开预测数值与LLM解释，输出结构化端点和原始结果",
+    "acceptance": [
+      "无效SMILES及模型类型明确失败；禁止运行时自动pip安装；端点数量按实现清单实算；独立留出集指标达到预设门槛，三药直觉不算科学验收",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "模型及权重hash、环境锁、逐端点单位/误差报告、真实运行日志",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第93轮_SMCP框架还原与结论修正_20261028.md:22-28（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "本地ML不等于跨设备/随机种子确定性；ADMETAnalyzerAgent来源应对锁定配置实算。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-9573d81709c95e3c",
+    "task_ids": [
+      "T13",
+      "T27",
+      "T31"
+    ],
+    "disposition": "implement",
+    "action": "针对「三、server_security.py（6.6KB，8 函数，深思熟虑的安全模块）」：为HTTP/SMCP入口实现token头认证、非loopback绑定守卫、origin/authority校验及方法白名单，限制内省暴露范围",
+    "acceptance": [
+      "无token禁止公网绑定；恶意Host/Origin及正文token绕过失败；未授权类方法不可通过内省调用",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "绑定/鉴权/DNS rebinding负例、端点白名单及审计",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第93轮_SMCP框架还原与结论修正_20261028.md:29-30（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-ac9121614007fc1a",
+    "task_ids": [
+      "T13",
+      "T27",
+      "T31"
+    ],
+    "disposition": "implement",
+    "action": "针对「三层控制（所有服务入口共用）」：为HTTP/SMCP入口实现token头认证、非loopback绑定守卫、origin/authority校验及方法白名单，限制内省暴露范围",
+    "acceptance": [
+      "无token禁止公网绑定；恶意Host/Origin及正文token绕过失败；未授权类方法不可通过内省调用",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "绑定/鉴权/DNS rebinding负例、端点白名单及审计",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第93轮_SMCP框架还原与结论修正_20261028.md:31-35（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-0d06c89e96393df9",
+    "task_ids": [
+      "T13",
+      "T27",
+      "T31"
+    ],
+    "disposition": "implement",
+    "action": "针对「关键安全洞察：防 DNS rebinding」：为HTTP/SMCP入口实现token头认证、非loopback绑定守卫、origin/authority校验及方法白名单，限制内省暴露范围",
+    "acceptance": [
+      "无token禁止公网绑定；恶意Host/Origin及正文token绕过失败；未授权类方法不可通过内省调用",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "绑定/鉴权/DNS rebinding负例、端点白名单及审计",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第93轮_SMCP框架还原与结论修正_20261028.md:36-38（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-0840852149381483",
+    "task_ids": [
+      "T10",
+      "T13"
+    ],
+    "disposition": "implement",
+    "action": "针对「四、服务端家族全景（比预期更大）」：实现并验证自有MCP消费/暴露适配器、白名单及schema转换；锁定FastMCP依赖，分别验证stdio与HTTP的启动/list/call",
+    "acceptance": [
+      "不能由源码无stateless关键词判兼容；所选版本真实启动且可调用；生成工具经审核验证才注册，空schema受控",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "依赖锁、transport集成日志、生成器diff及schema正负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第93轮_SMCP框架还原与结论修正_20261028.md:39-50（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-c84e061bff0e0ab6",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "correction",
+    "action": "针对「五、收官意义」：将本节可靠/全部live/完整还原结论拆成逐能力待验证项；修复占位返回、静默None与错误吞并后，用自有实现独立评测",
+    "acceptance": [
+      "PLACEHOLDER不能标成功；仅模块枚举/单个例子不关闭完整能力；每项有validated/rejected/inconclusive/blocked及理由",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "逐工具自有代码、正负例、科学基准和失败/成本账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第93轮_SMCP框架还原与结论修正_20261028.md:51-57（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-9b70e0d3575a3b5d",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「六、落盘」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第93轮_SMCP框架还原与结论修正_20261028.md:58-60（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-6c1ed28446d485bf",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「Biomni 第94轮：SMCP 类完整还原（107KB 旗舰服务器）」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第94轮_SMCP类完整还原_20261028.md:1-2（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-4444d76b5a228f2a",
+    "task_ids": [
+      "T10",
+      "T13"
+    ],
+    "disposition": "implement",
+    "action": "针对「一、核心结论：单类 SMCP，28 方法，五大功能域」：实现并验证自有MCP消费/暴露适配器、白名单及schema转换；锁定FastMCP依赖，分别验证stdio与HTTP的启动/list/call",
+    "acceptance": [
+      "不能由源码无stateless关键词判兼容；所选版本真实启动且可调用；生成工具经审核验证才注册，空schema受控",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "依赖锁、transport集成日志、生成器diff及schema正负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第94轮_SMCP类完整还原_20261028.md:3-6（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-93da53ca4b2f4fee",
+    "task_ids": [
+      "T10",
+      "T13"
+    ],
+    "disposition": "implement",
+    "action": "针对「完整方法清单（28 个）」：实现并验证自有MCP消费/暴露适配器、白名单及schema转换；锁定FastMCP依赖，分别验证stdio与HTTP的启动/list/call",
+    "acceptance": [
+      "不能由源码无stateless关键词判兼容；所选版本真实启动且可调用；生成工具经审核验证才注册，空schema受控",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "依赖锁、transport集成日志、生成器diff及schema正负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第94轮_SMCP类完整还原_20261028.md:7-20（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-661c6b9712a0a551",
+    "task_ids": [
+      "T10",
+      "T13"
+    ],
+    "disposition": "implement",
+    "action": "针对「二、五大功能域」：实现并验证自有MCP消费/暴露适配器、白名单及schema转换；锁定FastMCP依赖，分别验证stdio与HTTP的启动/list/call",
+    "acceptance": [
+      "不能由源码无stateless关键词判兼容；所选版本真实启动且可调用；生成工具经审核验证才注册，空schema受控",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "依赖锁、transport集成日志、生成器diff及schema正负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第94轮_SMCP类完整还原_20261028.md:21-22（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-c71f29c704b37ab3",
+    "task_ids": [
+      "T06",
+      "T10",
+      "T13"
+    ],
+    "disposition": "implement",
+    "action": "针对「1. 工具加载与过滤」：实现类别/profile/compact过滤、工具发现及工具RAG，将注册与可发现/可执行状态分离",
+    "acceptance": [
+      "过滤后只展示允许工具；搜索结果带schema版本与来源；未加载/无权限工具不可通过搜索绕过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "类别过滤快照、检索基准、权限与缓存失效回归",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第94轮_SMCP类完整还原_20261028.md:23-27（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-b26d1b32fa53cb1d",
+    "task_ids": [
+      "T10",
+      "T13"
+    ],
+    "disposition": "implement",
+    "action": "针对「2. MCP surface 构建（最精妙）」：实现并验证自有MCP消费/暴露适配器、白名单及schema转换；锁定FastMCP依赖，分别验证stdio与HTTP的启动/list/call 专项交付：实现oneOf、必填/可选、严格类型、数值/字符串约束至MCP schema转换，使用正负例比较源schema与暴露schema接受集合。",
+    "acceptance": [
+      "不能由源码无stateless关键词判兼容；所选版本真实启动且可调用；生成工具经审核验证才注册，空schema受控",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "依赖锁、transport集成日志、生成器diff及schema正负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第94轮_SMCP类完整还原_20261028.md:28-34（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-4d3eaf10504aadd8",
+    "task_ids": [
+      "T05",
+      "T13",
+      "T26"
+    ],
+    "disposition": "implement",
+    "action": "针对「3. Agentic prompts 作为 MCP prompts（关键发现）」：按本节agentic角色建立版本化提示词和明确输入/输出schema，设调用预算、上下文长度与来源引用；输出经过确定性结构校验和独立评测 专项交付：分别暴露agentic MCP prompts与可执行tools；prompts渲染不得触发LLM计费，实际执行必须通过批准模型路由和usage账本。",
+    "acceptance": [
+      "低温不等于确定或正确；无效JSON/超长输入/缺来源拒绝或标不确定；评审分数和假设不冒充实证结论",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "角色配置、结构校验、留出样本评测、模型/usage/失败账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第94轮_SMCP类完整还原_20261028.md:35-39（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-b2e8b21ee7ebaa62",
+    "task_ids": [
+      "T06",
+      "T10",
+      "T13"
+    ],
+    "disposition": "implement",
+    "action": "针对「4. 发现与搜索（内建）」：实现类别/profile/compact过滤、工具发现及工具RAG，将注册与可发现/可执行状态分离",
+    "acceptance": [
+      "过滤后只展示允许工具；搜索结果带schema版本与来源；未加载/无权限工具不可通过搜索绕过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "类别过滤快照、检索基准、权限与缓存失效回归",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第94轮_SMCP类完整还原_20261028.md:40-43（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-70515366923f27d9",
+    "task_ids": [
+      "T10",
+      "T13"
+    ],
+    "disposition": "implement",
+    "action": "针对「5. 生命周期」：实现并验证自有MCP消费/暴露适配器、白名单及schema转换；锁定FastMCP依赖，分别验证stdio与HTTP的启动/list/call",
+    "acceptance": [
+      "不能由源码无stateless关键词判兼容；所选版本真实启动且可调用；生成工具经审核验证才注册，空schema受控",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "依赖锁、transport集成日志、生成器diff及schema正负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第94轮_SMCP类完整还原_20261028.md:44-46（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-41700c2730f33b9c",
+    "task_ids": [
+      "T13",
+      "T35"
+    ],
+    "disposition": "correction",
+    "action": "针对「三、优雅降级（关键设计改进）」：实现并验证自有MCP消费/暴露适配器、白名单及schema转换；锁定FastMCP依赖，分别验证stdio与HTTP的启动/list/call 专项交付：分别验证fastmcp缺失与版本不兼容的降级，保持非MCP工具可用并在能力页显示不可用理由；无依赖不得伪报MCP ready。",
+    "acceptance": [
+      "不能由源码无stateless关键词判兼容；所选版本真实启动且可调用；生成工具经审核验证才注册，空schema受控",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "依赖锁、transport集成日志、生成器diff及schema正负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第94轮_SMCP类完整还原_20261028.md:47-52（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "FASTMCP_AVAILABLE只能说明缺依赖路径，不保证错误版本也优雅降级，需两种负例。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-d60694b9d8a4a672",
+    "task_ids": [
+      "T01",
+      "T10",
+      "T13",
+      "T29"
+    ],
+    "disposition": "correction",
+    "action": "针对「四、完整演进闭环（三代 MCP 终局）」：将沙箱0.2.0、下载1.5.7和私有phylo包分列比较；固定依赖hash并为选择的版本执行schema、import、transport和回滚验证",
+    "acceptance": [
+      "1.5.7能力不得计入原沙箱或本项目已实现；升级前后差异可复算且回滚成功；发布时间记录为历史快照",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "双版本锁文件、schema差异、兼容矩阵与升级/回滚测试",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第94轮_SMCP类完整还原_20261028.md:53-63（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-85ad88aea681dc9d",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "correction",
+    "action": "针对「五、收官意义」：将本节可靠/全部live/完整还原结论拆成逐能力待验证项；修复占位返回、静默None与错误吞并后，用自有实现独立评测",
+    "acceptance": [
+      "PLACEHOLDER不能标成功；仅模块枚举/单个例子不关闭完整能力；每项有validated/rejected/inconclusive/blocked及理由",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "逐工具自有代码、正负例、科学基准和失败/成本账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第94轮_SMCP类完整还原_20261028.md:64-70（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-3ad4d2479b327fbd",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「六、落盘」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第94轮_SMCP类完整还原_20261028.md:71-73（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-45cd97c0e8a8ef0b",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「Biomni 第95轮：remote/ 子包还原与 Phylo HPC 最终对照」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第95轮_remote子包还原与HPC对照_20261028.md:1-2（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-76ccc614a579dfa7",
+    "task_ids": [
+      "T10",
+      "T19",
+      "T21",
+      "T22"
+    ],
+    "disposition": "verification",
+    "action": "针对「一、remote/ 子包 = ToolUniverse 的托管 GPU 模型层」：对remote模型目录逐项核对输入schema、模型/权重/镜像及CPU/GPU需求，将MCP同步调用与HPC异步批任务分别适配",
+    "acceptance": [
+      "相同默认参数不代表算法/版本/科学结果相同；每个暴露模型须真实产物与独立指标或明确blocked",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "逐模型能力矩阵、两路径参数diff、实际GPU运行和产物评测",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第95轮_remote子包还原与HPC对照_20261028.md:3-6（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-6b517e2cac7ec9d4",
+    "task_ids": [
+      "T10",
+      "T19",
+      "T21",
+      "T22"
+    ],
+    "disposition": "verification",
+    "action": "针对「完整工具谱（按领域）」：对remote模型目录逐项核对输入schema、模型/权重/镜像及CPU/GPU需求，将MCP同步调用与HPC异步批任务分别适配",
+    "acceptance": [
+      "相同默认参数不代表算法/版本/科学结果相同；每个暴露模型须真实产物与独立指标或明确blocked",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "逐模型能力矩阵、两路径参数diff、实际GPU运行和产物评测",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第95轮_remote子包还原与HPC对照_20261028.md:7-17（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-b8ddda8e55e6f4cb",
+    "task_ids": [
+      "T10",
+      "T13"
+    ],
+    "disposition": "implement",
+    "action": "针对「二、boltz_mcp_server.py 完整还原（2.9KB）」：实现并验证自有MCP消费/暴露适配器、白名单及schema转换；锁定FastMCP依赖，分别验证stdio与HTTP的启动/list/call",
+    "acceptance": [
+      "不能由源码无stateless关键词判兼容；所选版本真实启动且可调用；生成工具经审核验证才注册，空schema受控",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "依赖锁、transport集成日志、生成器diff及schema正负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第95轮_remote子包还原与HPC对照_20261028.md:18-19（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-d33ac0ba321a87e5",
+    "task_ids": [
+      "T10",
+      "T13"
+    ],
+    "disposition": "implement",
+    "action": "针对「关键代码结构」：实现并验证自有MCP消费/暴露适配器、白名单及schema转换；锁定FastMCP依赖，分别验证stdio与HTTP的启动/list/call",
+    "acceptance": [
+      "不能由源码无stateless关键词判兼容；所选版本真实启动且可调用；生成工具经审核验证才注册，空schema受控",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "依赖锁、transport集成日志、生成器diff及schema正负例",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第95轮_remote子包还原与HPC对照_20261028.md:20-35（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-66f26827e0883ce9",
+    "task_ids": [
+      "T13",
+      "T21",
+      "T22"
+    ],
+    "disposition": "correction",
+    "action": "针对「三个关键印证」：对Boltz服务实现有界并发、GPU资源锁和取消/超时释放；同一资源的MCP与批任务共享配额",
+    "acceptance": [
+      "并发请求不超显存配额；异常/取消释放锁且后续请求可执行；仅threading.Lock不足跨进程保护",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "并发/超时/异常测试、资源使用曲线和真实结果",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第95轮_remote子包还原与HPC对照_20261028.md:36-40（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "threading.Lock不保护多进程GPU，也不证明FastMCP全部兼容。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-f9f8890dd0409638",
+    "task_ids": [
+      "T10",
+      "T19",
+      "T21",
+      "T22"
+    ],
+    "disposition": "correction",
+    "action": "针对「三、核心对照：同一 Boltz-2 能力的两种部署形态」：对remote模型目录逐项核对输入schema、模型/权重/镜像及CPU/GPU需求，将MCP同步调用与HPC异步批任务分别适配",
+    "acceptance": [
+      "相同默认参数不代表算法/版本/科学结果相同；每个暴露模型须真实产物与独立指标或明确blocked",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "逐模型能力矩阵、两路径参数diff、实际GPU运行和产物评测",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第95轮_remote子包还原与HPC对照_20261028.md:41-51（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "默认值相同不能证明同一权重/算法/科学结果，必须逐版本/种子/产物比较。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-d130eb0ace54f861",
+    "task_ids": [
+      "T10",
+      "T19",
+      "T21",
+      "T22"
+    ],
+    "disposition": "correction",
+    "action": "针对「四、与 Phylo HPC 工具目录的完整映射」：对remote模型目录逐项核对输入schema、模型/权重/镜像及CPU/GPU需求，将MCP同步调用与HPC异步批任务分别适配",
+    "acceptance": [
+      "相同默认参数不代表算法/版本/科学结果相同；每个暴露模型须真实产物与独立指标或明确blocked",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "逐模型能力矩阵、两路径参数diff、实际GPU运行和产物评测",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第95轮_remote子包还原与HPC对照_20261028.md:52-60（来源引用；报告本身不计实现证据）"
+    ],
+    "correction_note": "rfdiffusion2与rfdiffusion/rfantibody不能凭名称等同屏蔽；为各ID独立核实目录与政策。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-4f75f610a59bd94c",
+    "task_ids": [
+      "T10",
+      "T28",
+      "T35"
+    ],
+    "disposition": "correction",
+    "action": "针对「五、收官意义」：将本节可靠/全部live/完整还原结论拆成逐能力待验证项；修复占位返回、静默None与错误吞并后，用自有实现独立评测",
+    "acceptance": [
+      "PLACEHOLDER不能标成功；仅模块枚举/单个例子不关闭完整能力；每项有validated/rejected/inconclusive/blocked及理由",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "逐工具自有代码、正负例、科学基准和失败/成本账本",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第95轮_remote子包还原与HPC对照_20261028.md:61-66（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "R-9baeb1c3122c9589",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "针对「六、落盘」：保存本节日期、范围与原文定位，链接相应任务的证据索引；只作历史来源，不计实现或验证完成",
+    "acceptance": [
+      "来源路径、行号、摘要和后续纠错链接可回溯；不得把标题、脚本文件名或收官自述计为通过",
+      "仅以本项目锁定修订的自有实现与可复现实验证据验收；历史报告不替代本项目交付。"
+    ],
+    "evidence_required": [
+      "来源清单、行级引用与修订记录",
+      "docs/biomni-rebuild/reverse-20261028/Biomni第95轮_remote子包还原与HPC对照_20261028.md:67-69（来源引用；报告本身不计实现证据）"
+    ],
+    "implementation_status": "not_adjudicated"
+  }
+]
