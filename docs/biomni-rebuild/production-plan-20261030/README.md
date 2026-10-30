@@ -72,3 +72,18 @@ main 更新至 `1b22ab67b12fcabd59c4c9d842231a20ad3fa76e`（[PR #361](https://gi
 
 41 任务/1,686 工作项的整体实现状态保持 not_adjudicated；仅增加上述子任务证据。
 真实云接入、Worker 隔离及完整科研链路仍须验收。生产不切换，保持 NO-GO。
+
+## 2026-10-30 WIF → STS → KMS 与实际运行环境
+
+[PR #378](https://github.com/lcviovoiv-bot/BioGenius/pull/378) / `91759bac` 提交
+离线传输适配、37项通过测试、严格专项类型检查和独立自动安全审查记录。
+[结构化进展及五项联调缺口](wif-sts-kms-progress-20261030.json) 逐项给出责任领域与验收标准。
+
+只读实查：broker 位于腾讯云 CVM，Python3.12/systemd，服务 active，18791仅回环；
+issuer发现文档/JWKS测试路径404。服务器磁盘SHA为`6d29754f`，不能由此断言
+运行进程加载版本，也不能把最新main当已部署。选择受信外部OIDC短期身份注入方案，
+目前未找到可用live issuer；不创建伪身份服务或长期云密钥替代。
+
+待完成：真实issuer与最小IAM、受控token来源、真实KMS版本/公钥来源、Python broker
+签发桥接和完整生命周期联调、人工CODEOWNER及同SHA CI。既有任务整体状态仍为
+not_adjudicated。生产未切换，A1默认关闭，保持NO-GO。
