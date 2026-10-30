@@ -4,7 +4,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { execFile, execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { createServer } from "node:net";
 import { request as httpRequest } from "node:http";
-import { mkdirSync, writeFileSync, appendFileSync, realpathSync, readFileSync, existsSync } from "node:fs";
+import { mkdirSync, writeFileSync, appendFileSync, realpathSync, readFileSync, existsSync, readdirSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { resolve, join, sep } from "node:path";
 import { promisify } from "node:util";
@@ -29,6 +29,15 @@ test("real local Next HTTP member authorization, revocation and cache boundary",
   const evidence = resolve(process.env.BIOGENIUS_ORG_HTTP_EVIDENCE || `outputs/organization-members-http-${Date.now()}`);
   mkdirSync(evidence, { recursive: true });
   assert.equal(existsSync(join(evidence, "http-results.json")), false, "use a fresh evidence directory; never overwrite a failed attempt");
+  // Next and Prisma can load dotenv files independently of the child env.
+  // Check names only, including symlinks and directories, before creating the
+  // fixture or starting either tool. This is not a defense against concurrent
+  // replacement by another process after the check.
+  for (const [dir, allowTemplate] of [[process.cwd(), true], [resolve("prisma"), false], [evidence, false]] as const) {
+    assert.equal(readdirSync(dir).some((name) => name.toLowerCase().startsWith(".env") &&
+      !(allowTemplate && name === ".env.example")), false,
+      "dotenv entries are forbidden in the project, Prisma schema, and evidence directories");
+  }
   const fixture = createNotificationMigrationFixture("organization-http-");
   const databaseUrl = `file:${fixture.path.replaceAll("\\", "/")}`;
   const events: unknown[] = [];
@@ -260,12 +269,16 @@ test("real local Next HTTP member authorization, revocation and cache boundary",
     }
     try { await db?.$disconnect(); }
     catch (error) { cleanupError ||= error; record({ stage: "disconnect-failed", error: String(error) }); }
-    // Retain the private DB if shutdown is unconfirmed; do not delete live data.
-    if (!cleanupError) {
+    // Keep the fixture after a failed test or unconfirmed cleanup for diagnosis.
+    // A failed recursive removal itself may have already removed some entries.
+    let removed = false;
+    if (!primaryError && !cleanupError) {
       try { await rm(fixture.root, { recursive: true, force: true }); }
       catch (error) { cleanupError = error; record({ stage: "database-cleanup-failed", error: String(error) }); }
+      if (!cleanupError) removed = true;
     }
-    record({ stage: "database-cleanup", removed: !cleanupError });
+    record({ stage: "database-cleanup", removed, fixturePath: fixture.root,
+      reason: primaryError ? "test-failed" : cleanupError ? "cleanup-failed" : "success" });
     t.signal.removeEventListener("abort", abort);
     if (cleanupError && !primaryError) throw cleanupError;
   }
