@@ -40,15 +40,30 @@ export async function GET(
   req: Request,
   ctx: { params: Promise<{ organizationId: string }> },
 ) {
+  let response: NextResponse;
+  try { response = await scopedMembersGET(req, ctx); }
+  catch { response = NextResponse.json({ error: "unavailable" }, { status: 503 }); }
+  response.headers.set("Cache-Control", "private, no-store");
+  return response;
+}
+
+async function scopedMembersGET(
+  req: Request,
+  ctx: { params: Promise<{ organizationId: string }> },
+) {
   const { organizationId } = await ctx.params;
   const userId = await requireLinkedUser(req);
   if (userId instanceof NextResponse) return userId;
 
   try {
-    const access = await resolveOrganizationAccess(organizationId, userId);
+    // Session resolution retains its existing contract outside this transaction.
+    // Membership authorization, rows/count and success audit share one snapshot;
+    // SQLite serializes this operation with revocation and conflicts fail closed.
+    return await prisma.$transaction(async (tx) => {
+    const access = await resolveOrganizationAccess(organizationId, userId, tx);
     // member（非 org-admin）读成员列表 → denied（身份可信，权限不足）。
     if (!access.isOrgAdmin) {
-      await writeOrganizationAuditEvent(prisma, {
+      await writeOrganizationAuditEvent(tx, {
         organizationId: access.organizationId,
         eventKey: newAuditEventKey(),
         actor: { kind: "user", id: userId, role: access.rbacRole },
@@ -66,18 +81,18 @@ export async function GET(
     // 查询、count、分页均使用服务端解析出的 organizationId（与成员关系一致），
     // 不用 URL 原始参数作授权范围，杜绝任何路径参数与成员关系错位的可能。
     const [members, total] = await Promise.all([
-      prisma.organizationMember.findMany({
+      tx.organizationMember.findMany({
         where: { organizationId: access.organizationId },
-        orderBy: { createdAt: "asc" },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         take,
         skip,
         select: { userId: true, role: true, status: true },
       }),
-      prisma.organizationMember.count({ where: { organizationId: access.organizationId } }),
+      tx.organizationMember.count({ where: { organizationId: access.organizationId } }),
     ]);
 
     // 成功响应前先持久成功事件；审计不可用不能返回已审计的 200。
-    const audit = await writeOrganizationAuditEvent(prisma, {
+    const audit = await writeOrganizationAuditEvent(tx, {
       organizationId: access.organizationId,
       eventKey: newAuditEventKey(),
       actor: { kind: "user", id: userId, role: access.rbacRole },
@@ -93,6 +108,7 @@ export async function GET(
     }
 
     return NextResponse.json({ members, total, take, skip });
+    }, { isolationLevel: "Serializable", maxWait: 5_000, timeout: 15_000 });
   } catch (error) {
     if (error instanceof OrganizationPolicyError) {
       await writeOrganizationAuditEvent(prisma, {
