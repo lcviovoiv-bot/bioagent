@@ -232,3 +232,14 @@ exact-head 过程：
   - 全部 agent-guards 步骤通过
 
 仍待：public-brand / sku-matrix / ci / biomni-integration 在同一 SHA 上通过；A1 真实 broker/Worker 隔离/823 复现仍未完成。
+
+## 14. 绑定 v2 与 ae612 exact-head
+
+- **#366 已合并**：schema v2 绑定（keyId/provider/region/locked/org/credentialScope）+ key rotation
+- main：`ae612e88`
+- `ae612e88` exact guard `41001549900`：**Succeeded**
+- `public-brand`：
+  - `3b989abc` workflow run：Succeeded
+  - `ae612e88` 本地 `node scripts/check-public-brand.mjs`：`public brand copy ok (516 files)`，exit 0
+  - `ae612e88` 的 public-brand workflow dispatch 因 push/runner 卡住未完成
+- 仍未同 SHA 绿：`sku-matrix` / `ci` / `biomni-integration`
