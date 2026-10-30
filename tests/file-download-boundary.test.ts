@@ -1,0 +1,333 @@
+import { after, before, describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { constants, mkdtempSync, realpathSync } from "node:fs";
+import { mkdir, open, rm, symlink, unlink, writeFile } from "node:fs/promises";
+import { createRequire, syncBuiltinESMExports } from "node:module";
+import { dirname, join } from "node:path";
+import { tmpdir } from "node:os";
+
+const repoRoot = process.cwd();
+const tempParent = realpathSync(tmpdir());
+const temp = mkdtempSync(join(tempParent, "file-download-boundary-"));
+const dbPath = join(temp, "fixture.db");
+process.env.NODE_ENV = "test";
+process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOGENIUS_CONTROL_PROXY = "0";
+process.env.DATABASE_URL = `file:${dbPath.replaceAll("\\", "/")}`;
+process.env.SESSION_SECRET = "file-download-boundary-fixture";
+
+let prisma: typeof import("../src/lib/db").prisma;
+let createUserSession: typeof import("../src/lib/auth").createUserSession;
+let SESSION_COOKIE: typeof import("../src/lib/auth").SESSION_COOKIE;
+let GET: typeof import("../src/app/api/files/[...path]/route").GET;
+let sequence = 0;
+
+before(async () => {
+  const sqlite = await import("node:sqlite");
+  const db = new sqlite.DatabaseSync(dbPath);
+  db.close();
+  execFileSync(process.execPath, [join(repoRoot, "node_modules/prisma/build/index.js"), "db", "push", "--skip-generate", "--schema", join(repoRoot, "prisma/schema.prisma")], {
+    cwd: temp, env: { ...process.env, DATABASE_URL: process.env.DATABASE_URL }, stdio: "pipe", timeout: 60_000,
+  });
+  ({ prisma } = await import("../src/lib/db"));
+  ({ createUserSession, SESSION_COOKIE } = await import("../src/lib/auth"));
+  ({ GET } = await import("../src/app/api/files/[...path]/route"));
+  process.chdir(temp);
+});
+
+after(async () => {
+  try { await prisma?.$disconnect(); }
+  finally {
+    process.chdir(repoRoot);
+    const resolved = realpathSync(temp);
+    assert.equal(resolved, temp);
+    assert.equal(dirname(resolved), tempParent);
+    await rm(resolved, { recursive: true, force: true });
+  }
+});
+
+async function owner() {
+  const n = ++sequence;
+  const id = `download-boundary-${n}`;
+  await prisma.user.create({ data: { id, nickname: "fixture", orgName: "local", phone: `137${String(n).padStart(8, "0")}` } });
+  const project = await prisma.project.create({ data: { userId: id, name: "fixture" } });
+  return { id, projectId: project.id, token: await createUserSession(id) };
+}
+
+async function register(projectId: string, parts: string[], contents: Buffer, storedPath = parts.join("/")) {
+  return prisma.projectFile.create({ data: { projectId, relPath: storedPath, name: parts.at(-1)!, kind: "output", size: BigInt(contents.length), sha256: createHash("sha256").update(contents).digest("hex") } });
+}
+
+async function download(parts: string[], token: string, inline = false) {
+  const request = new Request(`http://localhost/api/files/fixture${inline ? "?inline=1" : ""}`, {
+    headers: { cookie: `${SESSION_COOKIE}=${encodeURIComponent(token)}` },
+  });
+  return GET(request, { params: Promise.resolve({ path: parts }) });
+}
+
+function unavailableSymlink(error: unknown): boolean {
+  return ["EPERM", "EACCES", "ENOSYS", "ENOTSUP"].includes((error as NodeJS.ErrnoException).code ?? "");
+}
+
+describe("registered file download boundary", () => {
+  it("serves registered inputs and job outputs, including Windows-separator records on any platform", async () => {
+    const user = await owner();
+    for (const parts of [[user.id, user.projectId, "in", "input.tsv"], [user.id, user.projectId, "job", "out", "result.txt"]]) {
+      const bytes = Buffer.from(`fixture:${parts.at(-1)}`);
+      const file = join(temp, "blobs", ...parts);
+      await mkdir(dirname(file), { recursive: true });
+      await writeFile(file, bytes);
+      await register(user.projectId, parts, bytes, parts.at(-1) === "result.txt" ? parts.join("\\") : parts.join("/"));
+      const response = await download(parts, user.token);
+      assert.equal(response.status, 200);
+      assert.deepEqual(Buffer.from(await response.arrayBuffer()), bytes);
+    }
+  });
+
+  it("keeps the registered SVG inline response and browser rewrite", async () => {
+    const user = await owner();
+    const parts = [user.id, user.projectId, "out", "figure.svg"];
+    const bytes = Buffer.from('<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">\n<svg xmlns="http://www.w3.org/2000/svg"><text>x</text></svg>');
+    const file = join(temp, "blobs", ...parts);
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, bytes);
+    await register(user.projectId, parts, bytes);
+    const response = await download(parts, user.token, true);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("content-type"), "image/svg+xml");
+    assert.match(response.headers.get("content-disposition") ?? "", /^inline;/);
+    const rendered = await response.text();
+    assert.match(rendered, /^<svg/);
+    assert.doesNotMatch(rendered, /<\?xml|<!DOCTYPE/i);
+  });
+
+  it("accepts duplicate owned registrations without weakening the user prefix", async () => {
+    const user = await owner();
+    const parts = [user.id, user.projectId, "in", "duplicate.txt"];
+    const file = join(temp, "blobs", ...parts);
+    const bytes = Buffer.from("duplicate metadata");
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, bytes);
+    await register(user.projectId, parts, bytes);
+    await register(user.projectId, parts, bytes);
+    assert.equal((await download(parts, user.token)).status, 200);
+    assert.equal((await download([user.id.toUpperCase(), ...parts.slice(1)], user.token)).status, 403);
+  });
+
+  it("does not decode literal percent sequences a second time", async () => {
+    const user = await owner();
+    const parts = [user.id, user.projectId, "%2e%2e", "literal.txt"];
+    const file = join(temp, "blobs", ...parts);
+    const bytes = Buffer.from("literal directory name");
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, bytes);
+    await register(user.projectId, parts, bytes);
+    const response = await download(parts, user.token);
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), bytes.toString());
+  });
+
+  it("rejects other owners and files without an owned registration", async () => {
+    const user = await owner();
+    const other = await owner();
+    const foreign = [other.id, other.projectId, "out", "foreign.txt"];
+    const bytes = Buffer.from("not yours");
+    const foreignFile = join(temp, "blobs", ...foreign);
+    await mkdir(dirname(foreignFile), { recursive: true });
+    await writeFile(foreignFile, bytes);
+    await register(other.projectId, foreign, bytes);
+    assert.equal((await download(foreign, user.token)).status, 403);
+    const unregistered = [user.id, user.projectId, "out", "unregistered.txt"];
+    const file = join(temp, "blobs", ...unregistered);
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, bytes);
+    assert.equal((await download(unregistered, user.token)).status, 404);
+    await register(other.projectId, unregistered, bytes);
+    assert.equal((await download(unregistered, user.token)).status, 404);
+  });
+
+  it("rejects dot segments, decoded separators, drive paths, NUL and empty components", async () => {
+    const user = await owner();
+    // Next passes decoded catch-all components; these exercise that contract
+    // directly and do not claim to run a full Next HTTP server.
+    for (const segment of ["", ".", "..", decodeURIComponent("%2e%2e"), decodeURIComponent("%2F"), decodeURIComponent("%5C"), "C:", "name:stream", "\0"]) {
+      assert.equal((await download([user.id, segment, "file.txt"], user.token)).status, 404, JSON.stringify(segment));
+    }
+    assert.equal((await download([], user.token)).status, 404);
+  });
+
+  it("rejects an owned registered file symlink to another user's bytes", async (t) => {
+    const user = await owner();
+    const other = await owner();
+    const victim = join(temp, "blobs", other.id, other.projectId, "secret.txt");
+    const parts = [user.id, user.projectId, "out", "linked.txt"];
+    const link = join(temp, "blobs", ...parts);
+    await mkdir(dirname(victim), { recursive: true });
+    await mkdir(dirname(link), { recursive: true });
+    await writeFile(victim, "other user's secret");
+    try { await symlink(victim, link, "file"); }
+    catch (error) { if (unavailableSymlink(error)) return t.skip("file symlinks unavailable"); throw error; }
+    await register(user.projectId, parts, Buffer.from("owned metadata"));
+    assert.equal((await download(parts, user.token)).status, 404);
+  });
+
+  it("rejects a final file replaced by a symlink after realpath validation", async (t) => {
+    const nofollow = constants.O_NOFOLLOW;
+    if (!nofollow) return t.skip("O_NOFOLLOW is not available on this platform");
+    const user = await owner();
+    const other = await owner();
+    const victim = join(temp, "blobs", other.id, other.projectId, "secret.txt");
+    const parts = [user.id, user.projectId, "out", "race.txt"];
+    const target = join(temp, "blobs", ...parts);
+    const probe = join(dirname(target), "nofollow-probe");
+    const safeBytes = Buffer.from("owned content");
+    await mkdir(dirname(victim), { recursive: true });
+    await mkdir(dirname(target), { recursive: true });
+    await writeFile(victim, "other user's secret");
+    await writeFile(target, safeBytes);
+    await register(user.projectId, parts, safeBytes);
+    try { await symlink(victim, probe, "file"); }
+    catch (error) { if (unavailableSymlink(error)) return t.skip("file symlinks unavailable"); throw error; }
+    let supported = false;
+    try {
+      const handle = await open(probe, constants.O_RDONLY | nofollow);
+      await handle.close();
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ELOOP") supported = true;
+      else if (!["EINVAL", "ENOTSUP", "ENOSYS"].includes((error as NodeJS.ErrnoException).code ?? "")) throw error;
+    } finally { await unlink(probe); }
+    if (!supported) return t.skip("O_NOFOLLOW does not reject a final symlink on this platform");
+
+    const requireFromRepo = createRequire(join(repoRoot, "package.json"));
+    const fsPromises: typeof import("node:fs/promises") = requireFromRepo("node:fs/promises");
+    const descriptor = Object.getOwnPropertyDescriptor(fsPromises, "open");
+    assert.ok(descriptor);
+    const original = fsPromises.open;
+    let swapped = false;
+    const restore = () => {
+      Object.defineProperty(fsPromises, "open", descriptor);
+      syncBuiltinESMExports();
+    };
+    t.after(restore);
+    try {
+      Object.defineProperty(fsPromises, "open", { ...descriptor, value: async (filename: Parameters<typeof original>[0], flags: Parameters<typeof original>[1], mode?: Parameters<typeof original>[2]) => {
+        if (String(filename) === target) {
+          swapped = true;
+          await unlink(target);
+          await symlink(victim, target, "file");
+        }
+        return original(filename, flags, mode);
+      } });
+      syncBuiltinESMExports();
+      const response = await download(parts, user.token);
+      assert.equal(swapped, true, "the swap must occur at the actual open boundary");
+      assert.equal(response.status, 404);
+    } finally { restore(); }
+  });
+
+  it("rejects a final symlink swapped in after lstat and before final realpath", async (t) => {
+    const nofollow = constants.O_NOFOLLOW;
+    if (!nofollow) return t.skip("O_NOFOLLOW is not available on this platform");
+    const user = await owner();
+    const parts = [user.id, user.projectId, "out", "race-before-realpath.txt"];
+    const target = join(temp, "blobs", ...parts);
+    // A real file inside the same user's root, intentionally not registered.
+    // Thus realpath containment alone would pass and opening the resolved path
+    // would incorrectly return this unregistered file's contents.
+    const victim = join(temp, "blobs", user.id, user.projectId, "unregistered-secret.txt");
+    const probe = join(dirname(target), "nofollow-before-realpath-probe");
+    const safeBytes = Buffer.from("registered original");
+    await mkdir(dirname(target), { recursive: true });
+    await writeFile(target, safeBytes);
+    await writeFile(victim, "same user unregistered content");
+    await register(user.projectId, parts, safeBytes);
+    try { await symlink(victim, probe, "file"); }
+    catch (error) { if (unavailableSymlink(error)) return t.skip("file symlinks unavailable"); throw error; }
+    let supported = false;
+    try {
+      const handle = await open(probe, constants.O_RDONLY | nofollow);
+      await handle.close();
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ELOOP") supported = true;
+      else if (!["EINVAL", "ENOTSUP", "ENOSYS"].includes((error as NodeJS.ErrnoException).code ?? "")) throw error;
+    } finally { await unlink(probe); }
+    if (!supported) return t.skip("O_NOFOLLOW does not reject a final symlink on this platform");
+
+    const requireFromRepo = createRequire(join(repoRoot, "package.json"));
+    const fsPromises: typeof import("node:fs/promises") = requireFromRepo("node:fs/promises");
+    const descriptor = Object.getOwnPropertyDescriptor(fsPromises, "realpath");
+    assert.ok(descriptor);
+    const original = fsPromises.realpath;
+    let swapped = false;
+    const restore = () => {
+      Object.defineProperty(fsPromises, "realpath", descriptor);
+      syncBuiltinESMExports();
+    };
+    t.after(restore);
+    try {
+      Object.defineProperty(fsPromises, "realpath", { ...descriptor, value: async (...args: unknown[]) => {
+        if (String(args[0]) === target) {
+          await unlink(target);
+          await symlink(victim, target, "file");
+          const actual = await Reflect.apply(original, fsPromises, args);
+          assert.equal(actual, await original(victim));
+          swapped = true;
+          return actual;
+        }
+        return Reflect.apply(original, fsPromises, args);
+      } });
+      syncBuiltinESMExports();
+      const response = await download(parts, user.token);
+      assert.equal(swapped, true, "the swap must occur at the final realpath boundary");
+      assert.equal(response.status, 404);
+    } finally { restore(); }
+  });
+
+  it("rejects an intermediate directory link to another user's bytes", async (t) => {
+    const user = await owner();
+    const other = await owner();
+    const victimRoot = join(temp, "blobs", other.id, other.projectId);
+    const link = join(temp, "blobs", user.id, user.projectId, "out", "linked-directory");
+    const parts = [user.id, user.projectId, "out", "linked-directory", "secret.txt"];
+    await mkdir(victimRoot, { recursive: true });
+    await mkdir(dirname(link), { recursive: true });
+    await writeFile(join(victimRoot, "secret.txt"), "other user's secret");
+    try { await symlink(victimRoot, link, process.platform === "win32" ? "junction" : "dir"); }
+    catch (error) { if (unavailableSymlink(error)) return t.skip("directory symlinks unavailable"); throw error; }
+    await register(user.projectId, parts, Buffer.from("owned metadata"));
+    assert.equal((await download(parts, user.token)).status, 404);
+  });
+
+  it("rejects a linked blobs root", async (t) => {
+    const user = await owner();
+    const parts = [user.id, user.projectId, "in", "input.txt"];
+    const bytes = Buffer.from("registered file");
+    const file = join(temp, "blobs", ...parts);
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, bytes);
+    await register(user.projectId, parts, bytes);
+    const alternate = join(temp, "linked-root-case");
+    await mkdir(alternate);
+    try { await symlink(join(temp, "blobs"), join(alternate, "blobs"), process.platform === "win32" ? "junction" : "dir"); }
+    catch (error) { if (unavailableSymlink(error)) return t.skip("directory symlinks unavailable"); throw error; }
+    try {
+      process.chdir(alternate);
+      assert.equal((await download(parts, user.token)).status, 404);
+    } finally { process.chdir(temp); }
+  });
+
+  it("rejects a user directory symlink or junction to another user", async (t) => {
+    const user = await owner();
+    const other = await owner();
+    const victimRoot = join(temp, "blobs", other.id);
+    const parts = [user.id, other.projectId, "secret.txt"];
+    await mkdir(join(victimRoot, other.projectId), { recursive: true });
+    await writeFile(join(victimRoot, other.projectId, "secret.txt"), "other user's secret");
+    try { await symlink(victimRoot, join(temp, "blobs", user.id), process.platform === "win32" ? "junction" : "dir"); }
+    catch (error) { if (unavailableSymlink(error)) return t.skip("directory symlinks unavailable"); throw error; }
+    await register(user.projectId, parts, Buffer.from("owned metadata"));
+    assert.equal((await download(parts, user.token)).status, 404);
+  });
+});
