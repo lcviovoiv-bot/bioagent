@@ -65,5 +65,9 @@
     "tasks": 41,
     "work_items": 1686
   },
-  "whole_task_acceptance_changed": false
+  "whole_task_acceptance_changed": false,
+  "merged_main_sha": "c34cb44e0ea82cf8ed7b9ac3f6135dd44d61a0ff",
+  "tree_sha": "70d24020159c46c7aa1e1145310d451434240c6d",
+  "release_authorized": true,
+  "release_status": "no_go_missing_release_and_a1_evidence"
 }
