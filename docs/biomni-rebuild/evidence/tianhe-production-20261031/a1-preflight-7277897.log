@@ -1,0 +1,48 @@
+{
+  "architecture": "aarch64",
+  "blockedReasons": [
+    "cgroupDelegateCandidate",
+    "gatewayTlsReachable"
+  ],
+  "capabilityPreflightPassed": false,
+  "cgroup": {
+    "configured": true,
+    "controllers": [],
+    "killInterfacePresent": false,
+    "ownedByCurrentUid": false,
+    "requiredFilesWritable": false,
+    "staticDelegateCandidate": false
+  },
+  "executionVerified": false,
+  "facts": {
+    "arm64": true,
+    "bwrapInstalled": true,
+    "cgroupDelegateCandidate": false,
+    "gatewayTlsReachable": false,
+    "linuxNonRoot": true,
+    "python311Plus": true,
+    "slurmComputeAllocation": true
+  },
+  "gateway": {
+    "error": "gateway_tls_or_network_unavailable",
+    "reachable": false,
+    "scope": "unauthenticated_tls_reachability_only"
+  },
+  "probeSha256": "140f76ee256554c03329b45990191136e5ba96df01e74491feed813322d5115a",
+  "productionEnabled": false,
+  "pythonVersion": "3.11.16",
+  "schema": 1,
+  "scope": "read-only-static-compute-inventory",
+  "slurmJobId": "7277897",
+  "unverifiedProductionGates": [
+    "arm64_dependency_artifact_lock_and_source_verification",
+    "slurm_worker_same_candidate_sha",
+    "real_cpu_memory_pids_pressure_and_whole_tree_cleanup",
+    "bwrap_file_network_and_credential_isolation",
+    "authenticated_broker_compute_node_roundtrip",
+    "real_receipt_issue_verify_replay_and_revocation",
+    "provider_usage_durable_platform_cost_settlement_and_unknown_recovery",
+    "authenticated_production_scientific_e2e",
+    "rollback_no_new_admissions_running_job_cleanup_and_cost_reconciliation"
+  ]
+}

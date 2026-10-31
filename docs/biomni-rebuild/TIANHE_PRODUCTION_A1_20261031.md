@@ -41,3 +41,21 @@ sbatch --partition=SITE_PARTITION scripts/biomni-audit/tianhe-a1-preflight.slurm
 ## 本地检查
 
 `python -B -m unittest discover -s tests -p test_tianhe_a1_preflight.py -v` 最终5/5通过。首次检查发现 Windows 没有 os.getuid 的分支错误，已修复并重跑。这些测试只验证探针的拒绝行为，不证明 Linux 隔离、ARM 依赖、真实网络、receipt 或生产 E2E。
+
+## 同日 VPN 恢复后的真实节点结果（取代上文连接阻塞）
+
+用户补充连接信息后，本机 VPN 网卡已 Up，既有 SSH 密钥认证成功；没有把任何凭据写入代码、日志或仓库。随后在账号私有目录 `~/a1-prod-20261031` 执行了七个限时、单任务检查作业。没有启动生产 Worker 或发出模型请求。
+
+- `7277886`：真实计算节点静态探针以退出2拒绝。ARM64、非root、Slurm allocation、私有 Python **3.11.16** 均满足；系统默认 Python3.8.10 不是该私有环境。无需重装解释器。
+- `7277890`（ft_test/cn6157）与 `7277893`（mt_test/cn128）：两个分区的 cgroup v2 控制器均为空，当前 `/system.slice/slurmd.service` 子树非账号所有且不可写，缺少 cpu.max/memory.max/pids.max。Slurm 实际配置是 task/affinity、proctrack/linuxproc、jobacct_gather/linux。不能推定存在每作业的 cgroup v2 限制或整树终止证明。
+- 已观察依赖版本：langchain0.3.30、langchain-core0.3.86、langchain-openai0.3.35、langgraph0.3.18、openai2.54.0、httpx0.28.1、numpy2.1.0、biopython1.88。仅为安装元数据清单，**不是完整 ARM64 依赖构建锁或源码验收**。
+- `7277892`：登录节点已有 root 安装的 ARM64 bubblewrap0.4.0 被复制到账号私有 bin（无下载、无setuid、无root操作），源/副本 SHA256 均为 `c72c63518906b1ad7a219c9ae063dbe068a26d2f5971c449bf2566eb995918b0`。计算节点的 user namespace 及 private proc/PID/network 最小 bwrap `/bin/true` 执行成功。它只证明该最小用例，不证明完整 A1 文件/凭据/资源隔离。
+- `7277897`：指定实际 cgroup 路径、私有 bwrap PATH 和仓库记载的预生产 gateway 后，探针仍以退出2拒绝，原因是 cgroup 不可用和网关不可达。
+- `7277899`：从计算节点解析 broker-preprod.bioagent.cloud 返回 gaierror(-3)，即临时解析失败，不能断言该公共域名不存在。
+- `7277900`：在本机通过 DNS 得到 1.117.65.211 后，计算节点直连该地址443返回 OSError errno101（Network unreachable），尚未到 TLS 握手。诊断代码保留严格 SNI/证书验证，没有用IP URL绕过校验，也没有修改 hosts/DNS/路由/代理。
+
+所有作业均已终止，状态见 `evidence/tianhe-production-20261031/slurm-accounting.txt`；成功、拒绝和网络失败原始日志及检查脚本均保留。新增私有 bin 没有写入 shell profile 或全局 PATH。
+
+当前剩余基础设施前提：平台提供有真实资源约束/整树终止能力的批准节点或委派资源，以及计算节点到批准 broker 的受控出网/站内网关。当前两个分区的现有配置不能满足现有执行器；普通账号无法自行把空的 cgroup v2 控制器或无路由的出口变成已验证生产能力。不修改公共 Slurm/内核/网络，不采用桌面临时转发冒充生产网络。
+
+**状态仍为生产 A1 未启用**：完整依赖锁、生产 Slurm Worker、资源压力、真实 receipt 签发/撤权、usage/平台结算、生产科学 E2E 和回滚均未通过。恢复 SSH 不等于完成这些门禁。
