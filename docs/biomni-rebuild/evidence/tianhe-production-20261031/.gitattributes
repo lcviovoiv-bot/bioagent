@@ -1,0 +1,4 @@
+# Evidence manifest hashes refer to exact captured bytes, including line endings.
+*.log -text
+*.txt -text
+*.slurm -text
