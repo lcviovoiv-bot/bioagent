@@ -1,8 +1,8 @@
 {
-  "scope": "real Slurm diagnostic evidence, not production acceptance",
-  "probeMatchesCandidateLfNormalized": true,
+  "scope": "real bounded Slurm diagnostics and sanitized public broker observation; not production acceptance",
   "productionEnabled": false,
   "files": {
+    "a1-alternatives-7277919.log": "34cba4375660def4a4692f23d5efb246e96444580c7145a8203505962234d5ad",
     "a1-bwrap-7277892.log": "4df5013484c6608454291fc1e099c0f6ec977d4aecc8637ee5c3df04b729023f",
     "a1-inventory-7277890.log": "2e4267b6a16b30259d0c8658ed010770988337b1b0251fe2eb744389c517d51d",
     "a1-inventory-7277893.log": "b70f566c2cd77b3160e5aabd8285c3ed2b2a4bae93a9262668d7e9ad644dc4eb",
@@ -10,11 +10,17 @@
     "a1-pinned-tls-7277900.log": "1250c86ef3664735c7f90a478725fc0169eda7aba80940394cd6c87e5f1afffc",
     "a1-preflight-7277886.log": "2539dd4c43d3e726f2e10d4ff172c7cd29bf8bb30dfe8fe86b4aa2a475ce21d5",
     "a1-preflight-7277897.log": "a1a7d382a7c2157badbf51c47ee5dc5bb990f7e03b9d59185271fd4c03c473e9",
+    "a1-real-step-7277920.log": "82a14c401c1c3951de395cf666847ad544192306ce3849c460574b083594a6cd",
+    "alternative-job-accounting.txt": "ecc5735850a1d12434c0d8ee9fae7828886e3ee090e03b07011cc0f189d350b3",
+    "alternatives-probe.slurm": "c05525019c811fd59cb518d070efe3c910f234bb7d53923a1cd7f34cd5498f41",
+    "broker-public-observation.json": "36c80d4dd1fa0e0acf5d7feb07a3383074882b7d7448b8a43744d02fd0c9ccf4",
     "bwrap-probe.slurm": "2524d796750abd1a475436f2821606f1a79b06c94bfdafe56c4e6f143c6f3162",
     "network-probe.slurm": "9035dc0d2780d84feb1cd398561f4452337f59ef580e760c94cd86db54bf208c",
     "node-inventory.slurm": "270d2c66afe0f71343a5033c6b2d2839dd47ab3972ad5817c8568fe9ec6cd347",
     "pinned-tls-probe.slurm": "92a902c9ee951143c1dbc9c0cc8cf2c022999c7bdbe7be3e9ac35fa468320d61",
     "slurm-accounting.txt": "7964e963d93cb851392dbfa4a1ef81e47b79fef1061ee659de5c2d32a891dd13",
-    "slurm-isolation-config.txt": "8607dbedc6a3f8ba45a49fd1a0971b6f61c76013cff7e722641b3eabe6080540"
+    "slurm-isolation-config.txt": "8607dbedc6a3f8ba45a49fd1a0971b6f61c76013cff7e722641b3eabe6080540",
+    "step-inventory.py": "9b6dd72890596962e28c35135314b51c44d21dab723197f4700ffb2335ad843f",
+    "step-inventory.slurm": "beab0efbd8ae7d5320d5f705bec1429527f822e2f9bee67f597d8550479c5896"
   }
 }

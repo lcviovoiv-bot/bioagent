@@ -1,0 +1,19 @@
+node=cn6157 job=7277919
+KVM_RW=no
+qemu-system-aarch64=not_installed
+lkvm=not_installed
+crosvm=not_installed
+firecracker=not_installed
+apptainer=not_installed
+singularity=not_installed
+8:memory:/system.slice/slurmd.service
+7:cpuset:/
+6:cpu:/system.slice/slurmd.service
+5:devices:/system.slice/slurmd.service
+4:freezer:/
+3:pids:/system.slice/slurmd.service
+2:perf_event:/
+1:name=systemd:/system.slice/slurmd.service
+0::/system.slice/slurmd.service
+/sys/fs/cgroup/memory/system.slice/slurmd.service/memory.limit_in_bytes=9223372036854771712
+/sys/fs/cgroup/pids/system.slice/slurmd.service/pids.max=max

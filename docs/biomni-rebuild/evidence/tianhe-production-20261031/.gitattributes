@@ -2,3 +2,5 @@
 *.log -text
 *.txt -text
 *.slurm -text
+*.json -text
+*.py -text

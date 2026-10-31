@@ -59,3 +59,22 @@ sbatch --partition=SITE_PARTITION scripts/biomni-audit/tianhe-a1-preflight.slurm
 当前剩余基础设施前提：平台提供有真实资源约束/整树终止能力的批准节点或委派资源，以及计算节点到批准 broker 的受控出网/站内网关。当前两个分区的现有配置不能满足现有执行器；普通账号无法自行把空的 cgroup v2 控制器或无路由的出口变成已验证生产能力。不修改公共 Slurm/内核/网络，不采用桌面临时转发冒充生产网络。
 
 **状态仍为生产 A1 未启用**：完整依赖锁、生产 Slurm Worker、资源压力、真实 receipt 签发/撤权、usage/平台结算、生产科学 E2E 和回滚均未通过。恢复 SSH 不等于完成这些门禁。
+
+## 无管理员权限替代方案的进一步判定
+
+补充只读作业 `7277919`、`7277920` 均完成0:0，没有执行压力负载、创建虚拟机或改变共享设置。
+
+- `7277920.0` 是实际 `srun --mpi=none` step（不是仅 batch shell）。CPU/memory/pids 仍归属共享 `/system.slice/slurmd.service`。可读 `/etc/slurm/cgroup.conf` 的允许字段只有 `ConstrainCores=YES`，这不构成每任务内存/PID或整树终止的证明。
+- `7277919` 读取共享 v1 `memory.limit_in_bytes=9223372036854771712`、`pids.max=max`。这些是共享 daemon 组的读数，不能将 `--mem=256M` 申请值视为已施加的运行时上限。
+- 计算节点 `/dev/kvm` 不具备当前账号读写权限，未发现已安装 qemu-system-aarch64/lkvm/crosvm/firecracker/apptainer/singularity。因此没有可直接使用并获准的虚拟化/容器替代环境；未下载镜像、安装新虚拟化软件或变更设备权限。
+- 独立 advisor 基于已有证据复核：namespace 不会产生缺失的资源控制器；逐进程 rlimit 不能等价提供聚合 CPU/内存/PID 和整树清理；当前未证明存在满足门禁的普通账号替代后端。该结论只覆盖已检查配置，不是断言整个天河没有合格节点。
+- 仓库现有本机 HTTP CONNECT/reverse-tunnel 工具不作为生产替代：不新开任意目的地代理，也不依赖桌面 VPN 常驻来宣称生产受控网络已具备。
+
+与此同时，云端独立只读检查确认：biogenius-broker 服务 active；公开 healthz、OIDC discovery、JWKS 均返回200，issuer匹配配置，JWKS有1把公开OIDC密钥。**这些不是 receipt KMS 签名权限、真实身份令牌签发、撤权或成本结算证据**；没有调用保护端点、供应商或签名服务。网关公开服务在线与天河无路由是两个独立结论。
+
+### 平台需要提供的最小前提
+
+1. 当前账号已获准使用的 ARM64 执行节点/分区/资源服务：能交付按运行隔离、可实测的 CPU/内存/PID 聚合限制与整树终止。优先提供现有可用的委派节点和路径、或已配置相应能力的 Slurm job/step 服务，不需要交付管理员密码。若采用 Slurm 资源后端，仍需独立实现并审查其限额、归属、取消及清理证明，不能直接把当前 v2 后端标成通过。
+2. 计算节点到批准 broker 的站内网关或平台批准的受控出口：明确目的地、TLS 身份、鉴权方式与运维归属。不能通过关闭证书校验、改宿主 hosts/路由或桌面临时中继替代。
+
+上述前提未提供时，剩余生产执行、签发、结算、E2E 和回滚无法在本账号的已验证配置上完成。保持 default-off，保留未通过门禁；不重复提交相同实验，不尝试迁移公共控制器、改 Slurm 配置或绕过设备/网络限制。
