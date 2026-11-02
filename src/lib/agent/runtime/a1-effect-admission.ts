@@ -91,3 +91,6 @@ export async function recordStartedEffect(tx:GrantSql,c:Context,command:DockerCo
  }else await tx.execute("INSERT INTO A1StartedEffect VALUES(?,?,?,?,?,?)",c.dispatchId,command.operationId,command.containerId,command.daemonId,command.payloadDigest,c.now);
  return {schema:1,action:"recorded",dispatchId:c.dispatchId,operationId:command.operationId,observation:"started",containerId:command.containerId};
 }
+
+export { requireBinding as assertEffectContextBinding };
+export type EffectContext = Context;

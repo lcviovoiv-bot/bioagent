@@ -20,8 +20,8 @@ test("adapter protects authority headers and unchanged effect digest; legacy suc
  }) as typeof fetch;
  try{
   await assert.rejects(executeApprovedPlan(input),/dispatch_authority_required/);assert.equal(requests,0);
-  await assert.rejects(executeApprovedPlan({...input,prepareA1Dispatch:async requestDigest=>{
-   observedDigest=requestDigest;return {ticket:"trusted-ticket",dispatchId:"trusted-dispatch",requestDigest,approvedContentDigest:"b".repeat(64),holder:{executionId:"exec",instance:"instance",startNonce:"nonce",epoch:42}};
+  await assert.rejects(executeApprovedPlan({...input,waitA1Completion:async()=>{throw Error("unexpected_monitor_for_legacy_response");},prepareA1Dispatch:async requestDigest=>{
+   observedDigest=requestDigest;return {ticket:"trusted-ticket",dispatchId:"trusted-dispatch",requestDigest,approvedContentDigest:"b".repeat(64),expiresAt:Date.now()+30000,holder:{executionId:"exec",instance:"instance",startNonce:"nonce",epoch:42}};
   }}),/a1_execution_outcome_unknown/);
   assert.equal(requests,1);assert.equal(observedDigest,computeRpcRequestDigest(input));assert.equal(JSON.stringify(input.plan),before);
  }finally{globalThis.fetch=oldFetch;for(const [name,value]of Object.entries({BIOGENIUS_A1_WORKER_URL:oldUrl,BIOGENIUS_A1_WORKER_TOKEN:oldToken,BIOGENIUS_A1_DATA_POLICY:oldPolicy}))if(value===undefined)delete process.env[name];else process.env[name]=value;}
@@ -38,7 +38,7 @@ test("A1 status and cancellation stay in v2 without legacy fallback",async()=>{
   return Response.json({error:"not_found"},{status:404});
  }) as typeof fetch;
  try{
-  await assert.rejects(executeApprovedPlan({...input,signal:controller.signal,prepareA1Dispatch:async requestDigest=>({ticket:"trusted",dispatchId:"dispatch",requestDigest,approvedContentDigest:"b".repeat(64),holder:{executionId:"e",instance:"i",startNonce:"n",epoch:1}})}),/a1_execution_outcome_unknown/);
+  await assert.rejects(executeApprovedPlan({...input,signal:controller.signal,waitA1Completion:async()=>{throw Error("unexpected_monitor_for_failed_response");},prepareA1Dispatch:async requestDigest=>({ticket:"trusted",dispatchId:"dispatch",requestDigest,approvedContentDigest:"b".repeat(64),expiresAt:Date.now()+30000,holder:{executionId:"e",instance:"i",startNonce:"n",epoch:1}})}),/a1_execution_outcome_unknown/);
   assert.equal(await getApprovedRunStatus(input),null);
   assert.deepEqual(calls,[["POST","/v2/authorized-runs/execute"],["DELETE",`/v2/authorized-runs/${input.runId}`],["GET",`/v2/authorized-runs/${input.runId}`]]);
  }finally{globalThis.fetch=saved.fetch;for(const[name,value]of Object.entries({BIOGENIUS_A1_WORKER_URL:saved.url,BIOGENIUS_A1_WORKER_TOKEN:saved.token,BIOGENIUS_A1_DATA_POLICY:saved.policy}))if(value===undefined)delete process.env[name];else process.env[name]=value;}

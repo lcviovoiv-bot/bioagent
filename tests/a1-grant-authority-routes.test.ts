@@ -23,7 +23,7 @@ let model:typeof import("../src/lib/agent/runtime/a1-model-policy");
 let policy:typeof import("../src/lib/agent/runtime/a1-execution-policy-snapshot");
 let hashPlan:typeof import("../src/lib/agent/runtime/store").hashPlanInputRecords;
 let claim:typeof import("../src/app/api/internal/a1/grants/[dispatchId]/claim/route").POST;
-let renew:typeof claim,status:typeof claim,bootstrap:typeof claim,admit:typeof claim,report:typeof claim;
+let renew:typeof claim,status:typeof claim,bootstrap:typeof claim,admit:typeof claim,report:typeof claim,execAdmit:typeof claim,execReport:typeof claim;
 const key=generateKeyPairSync("ec",{namedCurve:"prime256v1"}),pub=key.publicKey.export({type:"spki",format:"pem"}).toString(),priv=key.privateKey.export({type:"pkcs8",format:"pem"}).toString();
 const sha=(s:string)=>createHash("sha256").update(s).digest("hex"),outcomeFingerprint="e".repeat(64);
 const modelConfig={enabled:true,model:"test-model",rateVersion:"v1",rateSource:"synthetic-test",inputMicrofenPerMillion:1,outputMicrofenPerMillion:1,promptValidatorId:"validator1",contextSource:"synthetic-test",validUntil:"2099-01-01T00:00:00.000Z",maxCostMicrofen:2,maxRequests:1,maxPromptTokens:1,maxCompletionTokens:1};
@@ -34,10 +34,11 @@ before(async()=>{
  const db=new DatabaseSync(dbFile);try{
  db.exec("BEGIN IMMEDIATE");
  for(const table of ["AgentExecutionGrant","RuntimeExecutionProvenance","RuntimeBillingCloseEvidence","RuntimeBillingCloseIntent","RuntimeFundingDecision","RuntimeFundingOrigin","RuntimeFundingEpoch"]){assert.equal(Number(db.prepare(`SELECT count(*) AS n FROM ${table}`).get()!.n),0);db.exec(`DROP TABLE ${table}`);}
- for(const file of ["20261102_a1_execution_grant.sql","20261102_runtime_execution_provenance.sql","20261102_runtime_billing_close_intent.sql","20261102_runtime_execution_outcome.sql","20261102_a1_runtime_principal.sql","20261102_a1_guardian_bootstrap.sql","20261102_a1_effect_admission.sql","20261102_a1_started_effect.sql","20261102_runtime_funding_origin.sql"])db.exec(readFileSync(resolve("prisma/sql",file),"utf8"));
+ for(const file of ["20261102_a1_execution_grant.sql","20261102_runtime_execution_provenance.sql","20261102_runtime_billing_close_intent.sql","20261102_runtime_execution_outcome.sql","20261102_a1_runtime_principal.sql","20261102_a1_guardian_bootstrap.sql","20261102_a1_effect_admission.sql","20261102_a1_started_effect.sql","20261102_a1_exec_admission.sql","20261102_runtime_funding_origin.sql"])db.exec(readFileSync(resolve("prisma/sql",file),"utf8"));
  db.exec("COMMIT");}finally{db.close();}
  setFundingFixtureResolverForTests(async identity=>({epochId:`fixture-${identity.userId}`,options:{testOnlyVerifier:fixtureVerifier}}));
  ({prisma}=await import("../src/lib/db"));authority=await import("../src/lib/agent/runtime/a1-grant-authority");model=await import("../src/lib/agent/runtime/a1-model-policy");policy=await import("../src/lib/agent/runtime/a1-execution-policy-snapshot");({hashPlanInputRecords:hashPlan}=await import("../src/lib/agent/runtime/store"));
+ ({POST:execAdmit}=await import("../src/app/api/internal/a1/grants/[dispatchId]/exec-admit/route"));({POST:execReport}=await import("../src/app/api/internal/a1/grants/[dispatchId]/exec-report/route"));
  ({POST:admit}=await import("../src/app/api/internal/a1/grants/[dispatchId]/effect-admit/route"));({POST:report}=await import("../src/app/api/internal/a1/grants/[dispatchId]/fence-report/route"));
  ({POST:bootstrap}=await import("../src/app/api/internal/a1/grants/[dispatchId]/bootstrap/route"));
  ({POST:claim}=await import("../src/app/api/internal/a1/grants/[dispatchId]/claim/route"));({POST:renew}=await import("../src/app/api/internal/a1/grants/[dispatchId]/renew/route"));({POST:status}=await import("../src/app/api/internal/a1/grants/[dispatchId]/status/route"));
@@ -312,6 +313,87 @@ test("production monitor observes real claimed grant then commits cancellation q
  }finally{clearTimeout(timer);}
  assert.equal((await state(f)).state,"unknown");
  assert.equal((await prisma.agentRun.findUniqueOrThrow({where:{id:f.runId}})).status,"execution_unknown");
+});
+
+async function executingFixture(){
+ const f=await seed(),g=generation();await prisma.agentRun.update({where:{id:f.runId},data:{startedAt:new Date()}});
+ assert.equal((await bootstrap(request(f,"bootstrap",g),context(f))).status,200);
+ const create={...g,operationId:sha("exec-create"+f.runId),phase:"docker_create",payloadDigest:sha("create"),containerId:null,daemonId:"4ae420d9-e221-42a2-bb27-d55795e61444"};
+ assert.equal((await admit(request(f,"effect-admit",create),context(f))).status,200);
+ assert.equal((await report(request(f,"fence-report",{...create,containerId:"a".repeat(64),observation:"created"}),context(f))).status,200);
+ const start={...create,phase:"docker_start",operationId:sha("exec-start"+f.runId),containerId:"a".repeat(64)};
+ assert.equal((await admit(request(f,"effect-admit",start),context(f))).status,200);
+ assert.equal((await report(request(f,"fence-report",{...start,observation:"started"}),context(f))).status,200);
+ const payload={language:"python",maxRuntimeMs:100,sourceSha256:sha("print(1)\n")};
+ const cmd={...g,...payload,phase:"docker_exec",slot:"tool:1",sequence:1,operationId:sha("exec1"+f.runId),payloadDigest:sha(JSON.stringify(payload)),containerId:start.containerId,daemonId:start.daemonId};
+ return {f,cmd};
+}
+test("exec admission enforces single send, ordered completion and frozen tool budget",async()=>{
+ const {f,cmd}=await executingFixture();
+ assert.equal((await (await execAdmit(request(f,"exec-admit",cmd),context(f))).json()).action,"admit");
+ assert.equal((await (await execAdmit(request(f,"exec-admit",cmd),context(f))).json()).action,"reconcile");
+ assert.equal((await execAdmit(request(f,"exec-admit",{...cmd,operationId:sha("alternate")}),context(f))).status,409);
+ const second={...cmd,slot:"tool:2",sequence:2,operationId:sha("exec2"+f.runId)};
+ assert.equal((await execAdmit(request(f,"exec-admit",second),context(f))).status,409);
+ assert.equal((await execReport(request(f,"exec-report",{...cmd,observation:"finished",responseDigest:sha("frame-response")}),context(f))).status,200);
+ assert.equal((await execReport(request(f,"exec-report",{...cmd,observation:"finished",responseDigest:sha("frame-response")}),context(f))).status,200);
+ assert.equal((await execReport(request(f,"exec-report",{...cmd,observation:"finished",responseDigest:sha("changed-response")}),context(f))).status,409);
+ assert.equal((await (await execAdmit(request(f,"exec-admit",second),context(f))).json()).action,"admit");
+ assert.equal((await execReport(request(f,"exec-report",{...second,observation:"finished",responseDigest:sha("frame-response2")}),context(f))).status,200);
+ assert.equal((await execAdmit(request(f,"exec-admit",{...cmd,slot:"tool:3",sequence:3,operationId:sha("exec3")}),context(f))).status,409);
+ assert.equal((await state(f)).state,"claimed");
+});
+test("unknown exec response commits session quarantine and cannot mint another slot",async()=>{
+ const {f,cmd}=await executingFixture();assert.equal((await execAdmit(request(f,"exec-admit",cmd),context(f))).status,200);
+ assert.equal((await execReport(request(f,"exec-report",{...cmd,observation:"unknown",responseDigest:null}),context(f))).status,200);
+ assert.equal((await state(f)).state,"unknown");
+ assert.equal((await execReport(request(f,"exec-report",{...cmd,observation:"finished",responseDigest:sha("cannot-reverse-unknown")}),context(f))).status,409);
+ assert.equal((await execAdmit(request(f,"exec-admit",{...cmd,slot:"tool:2",sequence:2,operationId:sha("other")}),context(f))).status,409);
+ await assert.rejects(prisma.$executeRawUnsafe("DELETE FROM A1ExecAdmission WHERE dispatchId=?",f.grant.dispatchId));
+});
+test("exec source digest and remaining wall budget cannot be replaced by caller claims",async()=>{
+ const {f,cmd}=await executingFixture();
+ assert.equal((await execAdmit(request(f,"exec-admit",{...cmd,sourceSha256:sha("different-source")}),context(f))).status,409);
+ const excessive={language:cmd.language,maxRuntimeMs:20000,sourceSha256:cmd.sourceSha256};
+ assert.equal((await execAdmit(request(f,"exec-admit",{...cmd,...excessive,payloadDigest:sha(JSON.stringify(excessive))}),context(f))).status,409);
+ assert.equal((await execAdmit(request(f,"exec-admit",{...cmd,sequence:true}),context(f))).status,400);
+ assert.equal((await prisma.$queryRawUnsafe<unknown[]>("SELECT * FROM A1ExecAdmission WHERE dispatchId=?",f.grant.dispatchId)).length,0);
+});
+
+test("slow frozen-policy reads cannot renew or preserve an expired holder",async()=>{
+ for(const operation of ["renew","holderStatus"] as const){
+  const f=await seed(),g=generation();await bootstrap(request(f,"bootstrap",g),context(f));
+  const expiry=Date.now()+1000;let clock=expiry-1,policyReads=0;
+  await prisma.$executeRawUnsafe("UPDATE AgentExecutionGrant SET leaseUntil=? WHERE dispatchId=?",expiry,f.grant.dispatchId);
+  const result=await prisma.$transaction(async client=>{
+   const tx=closeGrantSql(client);await authority.assertRuntimeGrantFunded(tx,f.runId);
+   const wrapped={execute:tx.execute,query:async<T>(sql:string,...args:(string|number|null)[]):Promise<T[]>=>{
+    const rows=await tx.query<T>(sql,...args);
+    if(sql.includes("AgentRunEvent")&&sql.includes("approval_evidence")){policyReads++;await new Promise(r=>setTimeout(r,10));clock=expiry;}
+    return rows;
+   }};
+   const store=authority.createRuntimeGrantStore({transaction:fn=>fn(wrapped)},()=>clock);
+   const binding={runId:f.runId,revisionId:f.revisionId,userId:f.userId,projectId:f.projectId};
+   return operation==="renew"?store.renew(binding,f.holder,f.grant.dispatchId,30000):store.holderStatus(binding,f.holder,f.grant.dispatchId);
+  });
+  assert.ok(policyReads>0);assert.equal((await state(f)).state,"unknown");
+  if("action" in result)assert.equal(result.action,"stop_required");else assert.equal(result.authority,false);
+  assert.equal((await state(f)).leaseUntil,BigInt(expiry));
+ }
+});
+test("exec persisted ledger rejects NULL finished evidence and invalid numeric types",async()=>{
+ const {f,cmd}=await executingFixture();await execAdmit(request(f,"exec-admit",cmd),context(f));
+ await assert.rejects(prisma.$executeRawUnsafe("UPDATE A1ExecAdmission SET state='finished',responseDigest=NULL WHERE dispatchId=?",f.grant.dispatchId));
+ await assert.rejects(prisma.$executeRawUnsafe("UPDATE A1ExecAdmission SET state='finished',responseDigest=? WHERE dispatchId=?","X".repeat(64),f.grant.dispatchId));
+ const rows=await prisma.$queryRawUnsafe<Array<{state:string}>>("SELECT state FROM A1ExecAdmission WHERE dispatchId=?",f.grant.dispatchId);assert.equal(rows[0].state,"admitted");
+ for(const sequence of [1.5,0,101])await assert.rejects(prisma.$executeRawUnsafe("INSERT INTO A1ExecAdmission VALUES(?,?,?,?,?,?,?,?,?,?,?,?, 'admitted',NULL)",sha(String(sequence)),sequence,sha("op"+sequence),`tool:${sequence}`,cmd.payloadDigest,cmd.containerId,cmd.daemonId,cmd.language,cmd.sourceSha256,100,1000,1100));
+});
+
+test("concurrent same-slot exec requests commit exactly one operation",async()=>{
+ const {f,cmd}=await executingFixture();
+ const statuses=await Promise.all([cmd,{...cmd,operationId:sha("competitor"+f.runId)}].map(async body=>(await execAdmit(request(f,"exec-admit",body),context(f))).status));
+ assert.deepEqual(statuses.sort(),[200,409]);
+ assert.equal((await prisma.$queryRawUnsafe<unknown[]>("SELECT * FROM A1ExecAdmission WHERE dispatchId=?",f.grant.dispatchId)).length,1);
 });
 
 // Destructive schema readiness check is last in this isolated database.
