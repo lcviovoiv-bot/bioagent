@@ -1,0 +1,13 @@
+✔ legacy or missing evidence never becomes proof of local, failed, pending or credited (63.8157ms)
+✔ inventory uses id cursor without phone lookup and discloses incomplete scope (3.2508ms)
+✔ admin inventory route rejects malformed cursor before DB lookup (1.6945ms)
+✔ oversized historical IDs stop pagination explicitly for manual export (4.0949ms)
+✔ versioned cursor preserves empty and Unicode IDs and rejects malformed payloads (4.1474ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 200.3531

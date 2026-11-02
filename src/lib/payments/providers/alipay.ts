@@ -60,6 +60,7 @@ export function signAlipayParams(params: Record<string, string>, privateKeyPem: 
 }
 
 export type AlipayCheckoutInput = {
+  appId?: string;
   /** 站内支付订单号，支付宝侧通过 out_trade_no 回传 */
   orderId: string;
   /** 金额，单位：分 */
@@ -107,7 +108,7 @@ export function returnUrlFor(params: Record<string, string> = {}): string {
  * 真正的入账只看异步 notify（见 notify.ts verifyAlipayRsa2）。
  */
 export function createAlipayCheckout(input: AlipayCheckoutInput): AlipayCheckoutResult {
-  const appId = requiredEnv("ALIPAY_APP_ID");
+  const appId = input.appId ?? requiredEnv("ALIPAY_APP_ID");
   const privateKey = requiredEnv("ALIPAY_PRIVATE_KEY");
 
   const bizContent = JSON.stringify({

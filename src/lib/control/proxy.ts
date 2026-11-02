@@ -126,9 +126,19 @@ type CallInit = {
 };
 
 export async function callControl(req: Request, path: string, init?: CallInit): Promise<ControlUpstream> {
-  if (!path.startsWith("/v1/") || path.includes("..") || path.includes("\\") || path.includes("?")) {
-    return { kind: "bad_base" };
-  }
+  const paymentV2 = new Set([
+    "/v2/internal/wallet/payment-recipient",
+    "/v2/internal/wallet/payment-credit",
+    "/v2/internal/wallet/payment-credit/lookup",
+  ]);
+  // Reject encoded traversal/separators before URL normalization; validate the
+  // final pathname too, so a v1 prefix cannot escape the v2 allowlist.
+  if (path.includes("..") || path.includes("\\") || path.includes("?") || path.includes("#") || /%(?:2e|2f|5c|23|3f|25)/i.test(path)) return { kind: "bad_base" };
+  try {
+    const checked = new URL(path, "http://control.invalid");
+    if (checked.origin !== "http://control.invalid" || checked.pathname !== path || checked.search || checked.hash) return { kind: "bad_base" };
+  } catch { return { kind: "bad_base" }; }
+  if (!path.startsWith("/v1/") && !paymentV2.has(path)) return { kind: "bad_base" };
   const origin = originFromBase(controlBaseUrl());
   if (!origin) return { kind: "bad_base" };
 

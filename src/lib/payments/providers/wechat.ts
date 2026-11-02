@@ -79,6 +79,8 @@ export function buildAuthorization(input: {
 export type WechatTradeType = "native" | "h5" | "jsapi";
 
 export type WechatCheckoutInput = {
+  appId?: string;
+  mchId?: string;
   orderId: string;
   amountFen: number;
   description: string;
@@ -102,8 +104,8 @@ export type WechatCheckoutResult = {
 };
 
 function requestBody(input: WechatCheckoutInput) {
-  const appId = requiredEnv("WECHAT_PAY_APPID");
-  const mchId = requiredEnv("WECHAT_PAY_MCHID");
+  const appId = input.appId ?? requiredEnv("WECHAT_PAY_APPID");
+  const mchId = input.mchId ?? requiredEnv("WECHAT_PAY_MCHID");
   const body: Record<string, unknown> = {
     appid: appId,
     mchid: mchId,
@@ -152,7 +154,7 @@ export async function createWechatCheckout(
   input: WechatCheckoutInput,
   fetchImpl: typeof fetch = fetch,
 ): Promise<WechatCheckoutResult> {
-  const mchId = requiredEnv("WECHAT_PAY_MCHID");
+  const mchId = input.mchId ?? requiredEnv("WECHAT_PAY_MCHID");
   const serialNo = requiredEnv("WECHAT_PAY_SERIAL");
   const privateKey = requiredEnv("WECHAT_PAY_PRIVATE_KEY");
 
