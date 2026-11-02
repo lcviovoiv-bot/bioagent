@@ -35,7 +35,7 @@ const MODES: { id: LoginMode; label: string; hint: string }[] = [
 ];
 
 const INPUT_CLASS =
-  "w-full rounded-md border border-[#d8d7ce] bg-white px-3 py-3 text-sm text-[#25251f] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#817600]";
+  "w-full rounded-md border border-[#d8d7ce] bg-white px-3 py-3 text-sm text-[#25251f] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary";
 
 /**
  * The full sign-in form, free of router context so it renders under plain SSR
@@ -154,7 +154,7 @@ export function NativeLoginForm({ embedded = false, onSignedIn }: { embedded?: b
 
   const cards = (
     <>
-      <section style={{ colorScheme: "light", "--primary": "#00855e", "--background": "#fffefa" } as React.CSSProperties} className="rounded-2xl border border-[#deddd5] bg-[#fffefa] shadow-[0_10px_40px_rgba(60,55,35,0.04)]">
+      <section style={{ colorScheme: "light", "--primary": "hsl(161 93% 30%)", "--primary-foreground": "hsl(0 0% 100%)", "--link": "hsl(161 90% 26%)", "--link-hover": "hsl(161 92% 20%)", "--accent-hover": "hsl(152 44% 84%)", "--background": "#fffefa" } as React.CSSProperties} className="rounded-2xl border border-[#deddd5] bg-[#fffefa] shadow-[0_10px_40px_rgba(60,55,35,0.04)]">
         <div className="flex flex-col gap-1 px-6 pt-7 sm:px-10 sm:pt-9">
           {embedded ? <h2><BrandLogo size={32} wordmark={PRODUCT_NAME_ZH} wordmarkClassName="text-xl" /></h2> : <h1 className="text-xl font-semibold text-[#282820]">欢迎回来</h1>}
           <p className="text-sm text-[#77766d]">{TAGLINE_ZH}</p>
@@ -245,7 +245,7 @@ export function NativeLoginForm({ embedded = false, onSignedIn }: { embedded?: b
                       type="button"
                       onClick={() => void sendSms()}
                       disabled={smsBusy || busy}
-                      className="pressable shrink-0 rounded-md border border-[#a99c20] px-3 py-2 text-sm font-medium text-[#786d00] transition-colors hover:bg-[#f5f2d2]"
+                      className="pressable shrink-0 rounded-md border border-primary px-3 py-2 text-sm font-medium text-[var(--link)] transition-colors hover:bg-[var(--accent-hover)]"
                     >
                       获取验证码
                     </button>
@@ -262,14 +262,14 @@ export function NativeLoginForm({ embedded = false, onSignedIn }: { embedded?: b
             <button
               type="submit"
               disabled={busy}
-              className="pressable w-full rounded-md bg-[#b5a600] px-4 py-3 text-sm font-semibold text-[#22220d] transition-colors hover:bg-[#a49700] disabled:cursor-not-allowed disabled:opacity-60"
+              className="pressable w-full rounded-md bg-[var(--link)] px-4 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-[var(--link-hover)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               登录
             </button>
             {mode === "password" && (
               <Link
                 href="/forgot-password"
-                className="block text-center text-sm text-[#817600] hover:underline"
+                className="block text-center text-sm text-[var(--link)] hover:underline"
               >
                 忘记密码？
               </Link>
@@ -278,7 +278,7 @@ export function NativeLoginForm({ embedded = false, onSignedIn }: { embedded?: b
         </div>
       </section>
 
-      <p className="mt-5 text-center text-sm text-[#77766d]">还没有账号？ <Link href="/register" className="font-medium text-[#817600] hover:underline">免费注册</Link></p>
+      <p className="mt-5 text-center text-sm text-[#77766d]">还没有账号？ <Link href="/register" className="font-medium text-[var(--link)] hover:underline">免费注册</Link></p>
     </>
   );
 

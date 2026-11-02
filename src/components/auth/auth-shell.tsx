@@ -5,7 +5,7 @@ import { SettingsButton } from "@/components/settings/settings-sheet";
 /** A quiet scientific backdrop for the standalone account pages. */
 export function AuthShell({ children }: { children: React.ReactNode }) {
   return (
-    <main style={{ colorScheme: "light", "--primary": "#00855e", "--background": "#f8f7f2" } as React.CSSProperties} className="relative isolate flex min-h-screen flex-col overflow-hidden bg-[#f8f7f2] text-[#25251f]">
+    <main style={{ colorScheme: "light", "--primary": "hsl(161 93% 30%)", "--primary-foreground": "hsl(0 0% 100%)", "--link": "hsl(161 90% 26%)", "--link-hover": "hsl(161 92% 20%)", "--accent-hover": "hsl(152 44% 84%)", "--background": "#f8f7f2" } as React.CSSProperties} className="relative isolate flex min-h-screen flex-col overflow-hidden bg-[#f8f7f2] text-[#25251f]">
       <svg aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 h-full w-full opacity-[0.36]" preserveAspectRatio="xMidYMid slice" viewBox="0 0 1440 900" fill="none">
         <g stroke="#9b9a79" strokeWidth="1.3">
           <path d="M-30 550 C120 525 120 350 280 300 M84 510 L24 455 M124 480 L102 394 M157 431 L225 446 M205 372 L250 390 M215 352 L205 275" />

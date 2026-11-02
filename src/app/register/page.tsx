@@ -85,7 +85,7 @@ export default function RegisterPage() {
           <input
             aria-label="手机号"
             placeholder="手机号"
-            className="w-full rounded-md border border-[#d8d7ce] bg-white px-3 py-3 text-sm text-[#25251f] outline-none focus-visible:ring-2 focus-visible:ring-[#817600]"
+            className="w-full rounded-md border border-[#d8d7ce] bg-white px-3 py-3 text-sm text-[#25251f] outline-none focus-visible:ring-2 focus-visible:ring-primary"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             autoComplete="tel"
@@ -95,14 +95,14 @@ export default function RegisterPage() {
               inputMode="numeric"
               aria-label="短信验证码"
             placeholder="短信验证码"
-              className="w-full rounded-md border border-[#d8d7ce] bg-white px-3 py-3 text-sm text-[#25251f] outline-none focus-visible:ring-2 focus-visible:ring-[#817600]"
+              className="w-full rounded-md border border-[#d8d7ce] bg-white px-3 py-3 text-sm text-[#25251f] outline-none focus-visible:ring-2 focus-visible:ring-primary"
               value={smsCode}
               onChange={(e) => setSmsCode(e.target.value)}
             />
             <button
               type="button"
               onClick={sendSms}
-              className="shrink-0 rounded-md border border-[#a99c20] px-3 text-sm font-medium text-[#786d00] hover:bg-[#f5f2d2]"
+              className="shrink-0 rounded-md border border-primary px-3 text-sm font-medium text-[var(--link)] hover:bg-[var(--accent-hover)]"
             >
               获取验证码
             </button>
@@ -112,7 +112,7 @@ export default function RegisterPage() {
             aria-label="密码"
             placeholder="密码"
             type="password"
-            className="w-full rounded-md border border-[#d8d7ce] bg-white px-3 py-3 text-sm text-[#25251f] outline-none focus-visible:ring-2 focus-visible:ring-[#817600]"
+            className="w-full rounded-md border border-[#d8d7ce] bg-white px-3 py-3 text-sm text-[#25251f] outline-none focus-visible:ring-2 focus-visible:ring-primary"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="new-password"
@@ -120,32 +120,32 @@ export default function RegisterPage() {
           <input
             aria-label="昵称"
             placeholder="昵称"
-            className="w-full rounded-md border border-[#d8d7ce] bg-white px-3 py-3 text-sm text-[#25251f] outline-none focus-visible:ring-2 focus-visible:ring-[#817600]"
+            className="w-full rounded-md border border-[#d8d7ce] bg-white px-3 py-3 text-sm text-[#25251f] outline-none focus-visible:ring-2 focus-visible:ring-primary"
             value={nickname}
             onChange={(e) => setNickname(e.target.value)}
           />
           <input
             aria-label="单位"
             placeholder="单位"
-            className="w-full rounded-md border border-[#d8d7ce] bg-white px-3 py-3 text-sm text-[#25251f] outline-none focus-visible:ring-2 focus-visible:ring-[#817600]"
+            className="w-full rounded-md border border-[#d8d7ce] bg-white px-3 py-3 text-sm text-[#25251f] outline-none focus-visible:ring-2 focus-visible:ring-primary"
             value={orgName}
             onChange={(e) => setOrgName(e.target.value)}
           />
           {error && <p className="text-sm text-rose-600">{error}</p>}
           <p className="text-xs leading-5 text-[#77766d]">
             注册即表示你已阅读并同意
-            <Link href="/terms" className="mx-1 text-[#817600] underline-offset-4 hover:underline">
+            <Link href="/terms" className="mx-1 text-[var(--link)] underline-offset-4 hover:underline">
               服务条款
             </Link>
             和
-            <Link href="/privacy" className="mx-1 text-[#817600] underline-offset-4 hover:underline">
+            <Link href="/privacy" className="mx-1 text-[var(--link)] underline-offset-4 hover:underline">
               隐私政策
             </Link>
             。
           </p>
-          <button className="w-full rounded-md bg-[#b5a600] py-3 text-sm font-semibold text-[#22220d] hover:bg-[#a49700]">创建账号</button>
+          <button className="w-full rounded-md bg-[var(--link)] py-3 text-sm font-semibold text-primary-foreground hover:bg-[var(--link-hover)]">创建账号</button>
         </form>
-        <p className="mt-5 text-center text-sm text-[#77766d]">已有账号？ <Link href="/login" className="font-medium text-[#817600] hover:underline">登录</Link></p>
+        <p className="mt-5 text-center text-sm text-[#77766d]">已有账号？ <Link href="/login" className="font-medium text-[var(--link)] hover:underline">登录</Link></p>
       </section>
     </AuthShell>
   );
