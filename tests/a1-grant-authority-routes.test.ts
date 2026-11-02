@@ -34,7 +34,7 @@ before(async()=>{
  const db=new DatabaseSync(dbFile);try{
  db.exec("BEGIN IMMEDIATE");
  for(const table of ["AgentExecutionGrant","RuntimeExecutionProvenance","RuntimeBillingCloseEvidence","RuntimeBillingCloseIntent","RuntimeFundingDecision","RuntimeFundingOrigin","RuntimeFundingEpoch"]){assert.equal(Number(db.prepare(`SELECT count(*) AS n FROM ${table}`).get()!.n),0);db.exec(`DROP TABLE ${table}`);}
- for(const file of ["20261102_a1_execution_grant.sql","20261102_runtime_execution_provenance.sql","20261102_runtime_billing_close_intent.sql","20261102_runtime_execution_outcome.sql","20261102_a1_runtime_principal.sql","20261102_a1_guardian_bootstrap.sql","20261102_a1_effect_admission.sql","20261102_runtime_funding_origin.sql"])db.exec(readFileSync(resolve("prisma/sql",file),"utf8"));
+ for(const file of ["20261102_a1_execution_grant.sql","20261102_runtime_execution_provenance.sql","20261102_runtime_billing_close_intent.sql","20261102_runtime_execution_outcome.sql","20261102_a1_runtime_principal.sql","20261102_a1_guardian_bootstrap.sql","20261102_a1_effect_admission.sql","20261102_a1_started_effect.sql","20261102_runtime_funding_origin.sql"])db.exec(readFileSync(resolve("prisma/sql",file),"utf8"));
  db.exec("COMMIT");}finally{db.close();}
  setFundingFixtureResolverForTests(async identity=>({epochId:`fixture-${identity.userId}`,options:{testOnlyVerifier:fixtureVerifier}}));
  ({prisma}=await import("../src/lib/db"));authority=await import("../src/lib/agent/runtime/a1-grant-authority");model=await import("../src/lib/agent/runtime/a1-model-policy");policy=await import("../src/lib/agent/runtime/a1-execution-policy-snapshot");({hashPlanInputRecords:hashPlan}=await import("../src/lib/agent/runtime/store"));
@@ -227,6 +227,7 @@ test("Docker semantic slots prevent new-operation replay and enforce observed ex
  const create={...g,operationId:sha("create"+f.runId),phase:"docker_create",payloadDigest:sha("create-payload"),containerId:null,daemonId:"daemon-test"};
  const premature={...create,operationId:sha("start"+f.runId),phase:"docker_start",containerId:"a".repeat(64)};
  assert.equal((await admit(request(f,"effect-admit",premature),context(f))).status,409);
+ assert.equal((await report(request(f,"fence-report",{...premature,observation:"started"}),context(f))).status,409);
  const first=await (await admit(request(f,"effect-admit",create),context(f))).json();assert.equal(first.action,"admit");assert.ok(first.deadlineMs-first.serverNowMs<=2000);
  assert.equal((await (await admit(request(f,"effect-admit",create),context(f))).json()).action,"reconcile");
  assert.equal((await admit(request(f,"effect-admit",{...create,operationId:sha("new-id")}),context(f))).status,409);
@@ -236,6 +237,16 @@ test("Docker semantic slots prevent new-operation replay and enforce observed ex
  assert.equal((await (await admit(request(f,"effect-admit",premature),context(f))).json()).action,"admit");
  assert.equal((await (await admit(request(f,"effect-admit",premature),context(f))).json()).action,"reconcile");
  assert.equal((await admit(request(f,"effect-admit",{...premature,operationId:sha("start2")}),context(f))).status,409);
+ const started={...premature,observation:"started"};
+ assert.equal((await report(request(f,"fence-report",started),context(f))).status,200);
+ assert.equal((await report(request(f,"fence-report",started),context(f))).status,200);
+ for(const changed of [{containerId:"b".repeat(64)},{daemonId:"other-daemon"},{operationId:sha("different-start")},{guardianGeneration:sha("different-guardian")}]){
+  assert.equal((await report(request(f,"fence-report",{...started,...changed}),context(f))).status,409);
+ }
+ const receipt=await prisma.$queryRawUnsafe<Array<{containerId:string}>>("SELECT containerId FROM A1StartedEffect WHERE dispatchId=?",f.grant.dispatchId);
+ assert.equal(receipt.length,1);assert.equal(receipt[0].containerId,premature.containerId);
+ await assert.rejects(prisma.$executeRawUnsafe("DELETE FROM A1StartedEffect WHERE dispatchId=?",f.grant.dispatchId));
+
 });
 test("a legacy claim without durable guardian bootstrap cannot admit effects",async()=>{
  const f=await seed();await claim(request(f,"claim"),context(f));

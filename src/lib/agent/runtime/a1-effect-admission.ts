@@ -64,3 +64,30 @@ export async function recordCreatedEffect(tx:GrantSql,c:Context,command:DockerCo
  await tx.execute("UPDATE A1EffectAdmission SET createdContainerId=? WHERE dispatchId=? AND phase='docker_create' AND createdContainerId IS NULL",command.containerId,c.dispatchId);
  return {schema:1,action:"recorded",dispatchId:c.dispatchId,operationId:command.operationId,observation:"created",containerId:command.containerId};
 }
+
+export const STARTED_EFFECT_DDL = `CREATE TABLE A1StartedEffect (
+ dispatchId TEXT NOT NULL PRIMARY KEY, operationId TEXT NOT NULL UNIQUE,
+ containerId TEXT NOT NULL, daemonId TEXT NOT NULL, payloadDigest TEXT NOT NULL,
+ observedAtMs BIGINT NOT NULL
+)`;
+export const STARTED_EFFECT_TRIGGERS = [
+ `CREATE TRIGGER A1StartedEffect_no_update BEFORE UPDATE ON A1StartedEffect BEGIN SELECT RAISE(ABORT,'started_effect_immutable'); END`,
+ `CREATE TRIGGER A1StartedEffect_no_delete BEFORE DELETE ON A1StartedEffect BEGIN SELECT RAISE(ABORT,'started_effect_immutable'); END`,
+ `CREATE TRIGGER A1StartedEffect_no_replace BEFORE INSERT ON A1StartedEffect WHEN EXISTS(SELECT 1 FROM A1StartedEffect WHERE dispatchId=NEW.dispatchId OR operationId=NEW.operationId) BEGIN SELECT RAISE(ABORT,'started_effect_immutable'); END`,
+] as const;
+/** Authenticated guardian observation opens the exec DAG only, never settlement. */
+export async function recordStartedEffect(tx:GrantSql,c:Context,command:DockerCommand) {
+ commandValid(command);await requireBinding(tx,c);
+ if(command.phase!=="docker_start")throw Error("effect_observation_invalid");
+ for(const [type,name,sql] of [["table","A1StartedEffect",STARTED_EFFECT_DDL],...STARTED_EFFECT_TRIGGERS.map(sql=>["trigger",sql.split(" ")[2],sql])]){
+  const rows=await tx.query<{sql:string}>("SELECT sql FROM sqlite_master WHERE type=? AND name=?",type,name);
+  if(rows.length!==1||normalize(rows[0].sql)!==normalize(sql))throw Error("started_effect_schema_not_ready");
+ }
+ const prior=await tx.query<Record<string,unknown>>("SELECT * FROM A1EffectAdmission WHERE dispatchId=? AND phase='docker_start'",c.dispatchId);
+ if(prior.length!==1||Object.entries(command).some(([key,value])=>prior[0][key]!==value))throw Error("effect_start_unconfirmed");
+ const rows=await tx.query<Record<string,unknown>>("SELECT * FROM A1StartedEffect WHERE dispatchId=?",c.dispatchId);
+ if(rows.length){
+  if(rows.length!==1||["operationId","containerId","daemonId","payloadDigest"].some(key=>rows[0][key]!==command[key as keyof DockerCommand]))throw Error("effect_observation_conflict");
+ }else await tx.execute("INSERT INTO A1StartedEffect VALUES(?,?,?,?,?,?)",c.dispatchId,command.operationId,command.containerId,command.daemonId,command.payloadDigest,c.now);
+ return {schema:1,action:"recorded",dispatchId:c.dispatchId,operationId:command.operationId,observation:"started",containerId:command.containerId};
+}

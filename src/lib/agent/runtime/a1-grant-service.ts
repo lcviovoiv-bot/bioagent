@@ -1,5 +1,5 @@
 import { parseAuthorityJson } from "./a1-strict-json";
-import { admitDockerEffect, recordCreatedEffect, type DockerCommand } from "./a1-effect-admission";
+import { admitDockerEffect, recordCreatedEffect, recordStartedEffect, type DockerCommand } from "./a1-effect-admission";
 import { assertGuardianBootstrapSchema, bindGuardianBootstrap, guardianProjection } from "./a1-guardian-bootstrap";
 import { createHash } from "node:crypto";
 import { withPrismaGrantAuthority, assertRuntimeGrantFunded } from "./a1-grant-authority";
@@ -36,7 +36,7 @@ async function readBody(request:Request,operation:Operation):Promise<Body>{
  if(["bootstrap","effect-admit","fence-report"].includes(operation)&&[v.guardianGeneration,v.storageGeneration].some(x=>typeof x!=="string"||!SHA.test(x)))throw new InvalidRequest();
  if(["effect-admit","fence-report"].includes(operation)){
   if(typeof v.operationId!=="string"||!SHA.test(v.operationId)||typeof v.payloadDigest!=="string"||!SHA.test(v.payloadDigest)||typeof v.daemonId!=="string"||!ID.test(v.daemonId)||!["docker_create","docker_start"].includes(String(v.phase)))throw new InvalidRequest();
-  if(operation==="fence-report"?(v.phase!=="docker_create"||v.observation!=="created"||typeof v.containerId!=="string"||!SHA.test(v.containerId)):(v.phase==="docker_create"?v.containerId!==null:typeof v.containerId!=="string"||!SHA.test(v.containerId)))throw new InvalidRequest();
+  if(operation==="fence-report"?(!((v.phase==="docker_create"&&v.observation==="created")||(v.phase==="docker_start"&&v.observation==="started"))||typeof v.containerId!=="string"||!SHA.test(v.containerId)):(v.phase==="docker_create"?v.containerId!==null:typeof v.containerId!=="string"||!SHA.test(v.containerId)))throw new InvalidRequest();
  }
  return v as Body;
 }
@@ -106,7 +106,7 @@ export async function handleRuntimeGrantRequest(request:Request,dispatchId:strin
     const current=await store.holderStatus(binding,holder,dispatchId);if(!current.authority||current.leaseUntil===null)return {denied:true as const};
     const ctx={...holder,dispatchId,requestDigest:body.requestDigest,guardianGeneration:body.guardianGeneration!,storageGeneration:body.storageGeneration!,leaseUntil:current.leaseUntil,now:Date.now()};
     const command={operationId:body.operationId!,phase:body.phase!,payloadDigest:body.payloadDigest!,containerId:body.containerId!,daemonId:body.daemonId!};
-    return operation==="effect-admit"?admitDockerEffect(tx,ctx,command):recordCreatedEffect(tx,ctx,command);
+    return operation==="effect-admit"?admitDockerEffect(tx,ctx,command):body.observation==="started"?recordStartedEffect(tx,ctx,command):recordCreatedEffect(tx,ctx,command);
    }
    if(operation==="renew"){
     const renewed=await store.renew(binding,holder,dispatchId,RUNTIME_HOLDER_LEASE_MS);
