@@ -1,4 +1,7 @@
+import { resolveContextCompactionConfig, describeContextCompactionPolicy, type CompactionAudit } from "./context-compaction";
 import { runScientificDialogue } from "@/lib/agent/scientific-dialogue";
+import { resolveLlmConfig } from "@/lib/agent/llm-client";
+import { dialogueModelSnapshot } from "@/lib/agent/dialogue-model-snapshot";
 import { researchAnswersForTurn } from "@/lib/agent/clarification-context";
 import { classifyProjectFile } from "@/lib/agent/project-file-kind";
 import { createA1Proposal } from "@/lib/agent/runtime/a1-proposal";
@@ -28,6 +31,7 @@ import {
 } from "@/lib/pipelines/catalog";
 import { hubHierarchyParams } from "@/lib/pipelines/hub-hierarchy";
 import { bioskillsForPipeline } from "@/lib/agent/bioskills-retrieve";
+import { pipelinePlanMetadata } from "@/lib/agent/plan-metadata";
 import { classifyZhishengQuery } from "@/lib/agent/classify";
 import {
   chainStepLabels,
@@ -152,6 +156,8 @@ export type AgentProgress = { phase: string; label: string; detail?: string };
 export type ClarificationTurn = {
   cardId: string;
   submissionId: string;
+  /** Claim generation that authorised this turn; persisted with the result. */
+  claimId: string;
   answers: ClarificationAnswer[];
   canonicalHash: string;
   /** Human-readable rendering of the answers (persisted as the user turn). */
@@ -334,7 +340,7 @@ export async function runZhisheng(input: {
     ? previousResearchCard?.record.contextGoal || input.query : input.query;
   input.onProgress?.({ phase: "intent", label: modelDriven ? "正在理解研究目标与上下文" : "已判定本轮是回答、查看还是起草", detail: decision.reason });
 
-  await prisma.message.create({
+  const userMessage = await prisma.message.create({
     data: {
       conversationId: conv.id,
       role: "user",
@@ -345,6 +351,8 @@ export async function runZhisheng(input: {
               clarificationSubmission: {
                 cardId: input.clarification.cardId,
                 submissionId: input.clarification.submissionId,
+                claimId: input.clarification.claimId,
+                schemaVersion: 2,
                 answers: input.clarification.answers,
                 canonicalHash: input.clarification.canonicalHash,
                 at: new Date().toISOString(),
@@ -400,8 +408,25 @@ export async function runZhisheng(input: {
     modelHandled = true;
     try {
       const inventory = await loadProjectFilesForChat(project.id);
+      // Persist before dispatch, and use the same resolved config for every round.
+      const modelConfig = resolveLlmConfig();
+      const modelSnapshot = dialogueModelSnapshot(modelConfig);
+      const userPayload = userMessage.payload ? JSON.parse(userMessage.payload) : {};
+      const contextCompaction = resolveContextCompactionConfig();
+      const contextCompactionPolicy = describeContextCompactionPolicy(contextCompaction);
+      const contextCompactionEvents: Array<CompactionAudit & { round: number }> = [];
+      await prisma.message.update({ where: { id: userMessage.id }, data: {
+        payload: JSON.stringify({ ...userPayload, dialogueModelSnapshot: modelSnapshot, contextCompactionPolicy, contextCompactionEvents }),
+      } });
       const scientific = await runScientificDialogue({
-        query: q, history, mode, signal: input.signal, onProgress: input.onProgress,
+        query: q, history, mode, signal: input.signal, onProgress: input.onProgress, config: modelConfig,
+        contextCompaction,
+        onCompaction: async audit => {
+          contextCompactionEvents.push({ ...audit, round: contextCompactionEvents.length });
+          await prisma.message.update({ where: { id: userMessage.id }, data: {
+            payload: JSON.stringify({ ...userPayload, dialogueModelSnapshot: modelSnapshot, contextCompactionPolicy, contextCompactionEvents }),
+          } });
+        },
         onUsage: totalTokens => { tokenFen = totalTokens > 0 ? Math.ceil(totalTokens / 200) : 0; },
         context: {
           ...a1ResearchContext,
@@ -451,7 +476,7 @@ export async function runZhisheng(input: {
   if (modelHandled) {
     // The model response/card is authoritative for this dialogue turn.
   } else if (cards.some(card => card.kind === "plan")) {
-    reply ||= "已生成官方 Biomni A1 待批准计划，请核对后锁定并明确批准。";
+    reply ||= "已生成 BioAgent A1 待批准计划，请核对后锁定并明确批准。";
   } else if (!utterance && decision.action === "explain") {
     // Knowledge first: answer, never enter the keyword cascade that can draft.
     reply ||= explainFallback(decision, q);
@@ -790,23 +815,7 @@ export async function runZhisheng(input: {
               ...retrieved.params,
               ...hierarchy,
               workbenchMode: "orchestrate",
-              gpuTier: pipe.gpuTier,
-              gpuHint: pipe.gpuTier ? gpuTierLabel(pipe.gpuTier) : undefined,
-              layerRole: pipe.layerRole,
-              externalDeps: pipe.externalDeps,
-              externalDepBadges: pipe.externalDeps ? externalDepBadges(pipe.externalDeps) : undefined,
-              externalDepNote: externalDepNote(pipe.id),
-              ...(matchedSkills.length
-                ? {
-                    upstreamBioskills: matchedSkills.map((s) => ({
-                      id: s.id,
-                      name: s.name,
-                      role: "index" as const,
-                      executable: false as const,
-                      pipelineId: s.pipelineId,
-                    })),
-                  }
-                : {}),
+              ...pipelinePlanMetadata(pipe, matchedSkills),
             },
             sampleCount: retrieved.sampleCount,
           });
@@ -832,7 +841,7 @@ export async function runZhisheng(input: {
           sampleCount: retrieved?.sampleCount ?? 1,
         });
         cards.push(await planCardWithRun(plan, defaultPlanSteps(pipe)));
-        reply ||= `已生成官方 Biomni A1 待批准计划。请核对后锁定，并在任务卡明确批准此版本与预算。执行环境未就绪时会明确阻断，不使用旧分析网关。`;
+        reply ||= `已生成 BioAgent A1 待批准计划。请核对后锁定，并在任务卡明确批准此版本与预算。执行环境未就绪时会明确阻断，不使用旧分析网关。`;
       } catch (error) {
         reply = error instanceof Error ? error.message : "无法创建 A1 计划";
         cards.push({ kind: "notice", tone: "warn", text: reply });
@@ -856,23 +865,7 @@ export async function runZhisheng(input: {
             params: {
               ...retrievedParams,
               ...hierarchy,
-              gpuTier: pipe.gpuTier,
-              gpuHint: pipe.gpuTier ? gpuTierLabel(pipe.gpuTier) : undefined,
-              layerRole: pipe.layerRole,
-              externalDeps: pipe.externalDeps,
-              externalDepBadges: pipe.externalDeps ? externalDepBadges(pipe.externalDeps) : undefined,
-              externalDepNote: externalDepNote(pipe.id),
-              ...(matchedSkills.length
-                ? {
-                    upstreamBioskills: matchedSkills.map((s) => ({
-                      id: s.id,
-                      name: s.name,
-                      role: "index" as const,
-                      executable: false as const,
-                      pipelineId: s.pipelineId,
-                    })),
-                  }
-                : {}),
+              ...pipelinePlanMetadata(pipe, matchedSkills),
             },
             sampleCount: retrieved?.sampleCount ?? 1,
           });
@@ -966,6 +959,8 @@ export async function runZhisheng(input: {
               clarificationResult: {
                 cardId: input.clarification.cardId,
                 submissionId: input.clarification.submissionId,
+                claimId: input.clarification.claimId,
+                schemaVersion: 2,
                 canonicalHash: input.clarification.canonicalHash,
               },
             }
@@ -1199,13 +1194,14 @@ export async function runClarificationTurn(input: {
       clarification: {
         cardId: claim.card.id,
         submissionId: claim.submissionId,
+        claimId: claim.claimId,
         answers: claim.answers,
         canonicalHash: claim.canonicalHash,
         summary,
         topic: claim.topic,
       },
     });
-    await completeClarificationSubmission({
+    const completed = await completeClarificationSubmission({
       messageId: claim.messageId,
       expectedPayload: claim.expectedPayload,
       submissionId: claim.submissionId,
@@ -1214,6 +1210,10 @@ export async function runClarificationTurn(input: {
       reply: result.reply,
       cards: result.cards,
     });
+    // The response must not claim submission until the durable card CAS has
+    // succeeded (or an identical completion has already won). The catch below
+    // keeps a started turn recoverable instead of running it a second time.
+    if (!completed) throw new Error("clarification_completion_not_persisted");
     return {
       ...result,
       clarificationState: {

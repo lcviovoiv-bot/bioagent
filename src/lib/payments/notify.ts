@@ -1,7 +1,10 @@
-import { createHmac, createVerify, timingSafeEqual } from "crypto";
+import { createHash, createHmac, createVerify, timingSafeEqual } from "crypto";
 import { prisma } from "@/lib/db";
+import type { Prisma } from "@prisma/client";
+import { assertControlOrderReady } from "@/lib/payments/control-order-readiness";
 import { rechargeInTx } from "@/lib/billing/wallet";
 import { sandboxPaymentsEnabled, PaymentError } from "@/lib/payments/orders";
+import { livePaymentCutoverReady } from "@/lib/payments/live-cutover";
 import {
   CHANNEL_LABEL,
   instrumentLabel,
@@ -50,18 +53,85 @@ export type VerifiedNotify = {
   channel: PaymentChannel;
   providerOrderId: string;
   mode: "sandbox" | "live";
+  currency?: "CNY";
+  merchantAppId?: string;
+  merchantId?: string;
+  verifiedKeyVersion?: string;
 };
 
 function asFenFromYuan(value: string | number) {
-  const n = typeof value === "number" ? value : Number(value);
-  if (!Number.isFinite(n)) return null;
-  return Math.round(n * 100);
+  if (typeof value !== "string" || !/^(0|[1-9]\d*)(\.\d{1,2})?$/.test(value)) return null;
+  const [whole, fraction = ""] = value.split(".");
+  const fen = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+  return Number.isSafeInteger(fen) && fen > 0 ? fen : null;
+}
+
+function requiredIdentity(value: unknown): string {
+  if (typeof value !== "string" || !value || value !== value.trim() || value.length > 256) {
+    throw new PaymentError("通知缺少有效交易或商户标识", 400);
+  }
+  return value;
+}
+
+function configuredIdentity(key: string): string {
+  const value = process.env[key];
+  if (!value || value !== value.trim()) throw new PaymentError("支付商户身份未配置", 503);
+  return value;
+}
+
+export type NotifyOrderSnapshot = {
+  id: string; channel: string; amountFen: number; status: string; providerOrderId: string;
+  providerTxnKey: string | null; currency: string | null; quoteVersion: string | null;
+  paymentMode: string | null; merchantAppId: string | null; merchantId: string | null;
+  walletAuthority: string | null;
+};
+
+export function providerTransactionKey(verified: VerifiedNotify): string | null {
+  if (verified.mode !== "live") return null;
+  return JSON.stringify([verified.channel === "wecom" ? "wechat" : verified.channel,
+    requiredIdentity(verified.merchantId), requiredIdentity(verified.providerOrderId)]);
+}
+
+/** Never infer historical currency, mode or merchant identity from today's configuration. */
+export function assertVerifiedNotifyMatchesOrder(order: NotifyOrderSnapshot, verified: VerifiedNotify, expectedAuthority: "local" | "control") {
+  if (order.walletAuthority !== expectedAuthority) throw new PaymentError("订单钱包权威缺失或不匹配，需人工对账", 409);
+  const channel = (value: string) => value === "wecom" ? "wechat" : value;
+  if (order.id !== verified.orderId || channel(order.channel) !== channel(verified.channel)) throw new PaymentError("订单或通道不匹配", 400);
+  if (!Number.isSafeInteger(verified.amountFen) || verified.amountFen <= 0 || order.amountFen !== verified.amountFen) throw new PaymentError("金额不匹配", 400);
+  if (order.currency !== "CNY" || order.quoteVersion !== "CNY_TOPUP_V1" || order.paymentMode !== verified.mode) throw new PaymentError("订单报价或支付模式快照缺失或不匹配，需人工对账", 409);
+  if (verified.mode === "live" && (verified.currency !== "CNY" || !order.merchantAppId || !order.merchantId ||
+      order.merchantAppId !== verified.merchantAppId || order.merchantId !== verified.merchantId)) throw new PaymentError("订单商户或币种不匹配", 409);
+  requiredIdentity(verified.providerOrderId);
+  const key = providerTransactionKey(verified);
+  if ((order.providerOrderId && order.providerOrderId !== verified.providerOrderId) ||
+      (order.providerTxnKey !== null && order.providerTxnKey !== key) ||
+      (order.status === "paid" && (order.providerOrderId !== verified.providerOrderId || order.providerTxnKey !== key))) throw new PaymentError("订单交易绑定不匹配", 409);
+  if (order.status !== "pending" && order.status !== "paid") throw new PaymentError("订单已关闭，无法入账", 409);
+}
+
+/** Caller owns the transaction. Unique providerTxnKey must be installed before enabling live payments. */
+export async function claimVerifiedNotify(tx: Prisma.TransactionClient, verified: VerifiedNotify, expectedAuthority: "local" | "control") {
+  await assertControlOrderReady(tx);
+  const order = await tx.paymentOrder.findUnique({ where: { id: verified.orderId } });
+  if (!order) throw new PaymentError("订单不存在", 404);
+  assertVerifiedNotifyMatchesOrder(order, verified, expectedAuthority);
+  if (order.status === "paid") return order;
+  const key = providerTransactionKey(verified);
+  const claimed = await tx.paymentOrder.updateMany({
+    where: { id: order.id, status: "pending", providerOrderId: order.providerOrderId, providerTxnKey: order.providerTxnKey,
+      amountFen: order.amountFen, currency: order.currency, quoteVersion: order.quoteVersion,
+      paymentMode: order.paymentMode, merchantAppId: order.merchantAppId, merchantId: order.merchantId,
+      walletAuthority: expectedAuthority },
+    data: { providerOrderId: verified.providerOrderId, providerTxnKey: key },
+  });
+  if (claimed.count !== 1) throw new PaymentError("订单交易认领冲突", 409);
+  return { ...order, providerOrderId: verified.providerOrderId, providerTxnKey: key };
 }
 
 function verifyAlipayRsa2(params: Record<string, string>) {
   const sign = params.sign || "";
   const signType = (params.sign_type || "RSA2").toUpperCase();
-  if (!sign) return false;
+  if (!sign || signType !== "RSA2") return false;
   const pub = process.env.ALIPAY_PUBLIC_KEY || "";
   if (!pub) return false;
   const sorted = Object.keys(params)
@@ -69,15 +139,15 @@ function verifyAlipayRsa2(params: Record<string, string>) {
     .sort()
     .map((k) => `${k}=${params[k]}`)
     .join("&");
-  const verifier = createVerify(signType === "RSA" ? "RSA-SHA1" : "RSA-SHA256");
+  const verifier = createVerify("RSA-SHA256");
   verifier.update(sorted, "utf8");
   try {
-    return verifier.verify(wrapPem(pub, "PUBLIC KEY"), sign, "base64");
+    return verifier.verify(wrapPem(pub, "PUBLIC KEY"), sign, "base64") ? `sha256:${createHash("sha256").update(pub).digest("hex")}` : "";
   } catch {
     try {
-      const v2 = createVerify(signType === "RSA" ? "RSA-SHA1" : "RSA-SHA256");
+      const v2 = createVerify("RSA-SHA256");
       v2.update(sorted, "utf8");
-      return v2.verify(wrapPem(pub, "RSA PUBLIC KEY"), sign, "base64");
+      return v2.verify(wrapPem(pub, "RSA PUBLIC KEY"), sign, "base64") ? `sha256:${createHash("sha256").update(pub).digest("hex")}` : "";
     } catch {
       return false;
     }
@@ -113,7 +183,7 @@ function verifyWechatPayV3(headers: Headers, body: string) {
   const message = `${timestamp}\n${nonce}\n${body}\n`;
   for (const key of exact.length > 0 ? exact : keys) {
     const ok = verifyWechatSignature(key.pem, message, signature);
-    if (ok) return true;
+    if (ok) return `sha256:${createHash("sha256").update(key.pem).digest("hex")}`;
   }
   return false;
 }
@@ -124,10 +194,11 @@ async function decryptWechatResource(body: string): Promise<Record<string, unkno
       resource?: { ciphertext?: string; nonce?: string; associated_data?: string };
       out_trade_no?: string;
     };
-    if (json.out_trade_no) return json;
+    // Live APIv3 notifications must carry an authenticated encrypted resource.
+    if (json.out_trade_no) return null;
     const resource = json.resource;
     const key = process.env.WECHAT_PAY_APIV3_KEY || "";
-    if (!resource?.ciphertext || !resource.nonce || key.length !== 32) return json;
+    if (!resource?.ciphertext || !resource.nonce || key.length !== 32) return null;
     const { createDecipheriv } = await import("crypto");
     const buf = Buffer.from(resource.ciphertext, "base64");
     const authTag = buf.subarray(buf.length - 16);
@@ -144,8 +215,11 @@ async function decryptWechatResource(body: string): Promise<Record<string, unkno
 
 function formToRecord(text: string) {
   const params = new URLSearchParams(text);
-  const out: Record<string, string> = {};
-  for (const [k, v] of params.entries()) out[k] = v;
+  const out: Record<string, string> = Object.create(null);
+  for (const [k, v] of params.entries()) {
+    if (Object.prototype.hasOwnProperty.call(out, k)) throw new PaymentError("duplicate notify parameter", 400);
+    out[k] = v;
+  }
   return out;
 }
 
@@ -183,11 +257,12 @@ export async function verifyPaymentNotify(input: {
     if (!safeEqual(sandboxSig, expected)) {
       throw new PaymentError("sandbox signature mismatch", 401);
     }
+    if (!Number.isSafeInteger(amountFen) || amountFen <= 0) throw new PaymentError("金额非法", 400);
     return {
       orderId,
       amountFen,
       channel: input.channel,
-      providerOrderId: String(parsed.providerOrderId || `sandbox-notify_${orderId}`),
+      providerOrderId: `sandbox_${orderId}`,
       mode: "sandbox",
     };
   }
@@ -200,7 +275,8 @@ export async function verifyPaymentNotify(input: {
   }
 
   if (channel === "wechat") {
-    if (!verifyWechatPayV3(input.headers, input.rawBody)) {
+    const verifiedKeyVersion = verifyWechatPayV3(input.headers, input.rawBody);
+    if (!verifiedKeyVersion) {
       throw new PaymentError("wechat signature mismatch", 401);
     }
     const resource = await decryptWechatResource(input.rawBody);
@@ -209,37 +285,46 @@ export async function verifyPaymentNotify(input: {
       transaction_id?: string;
       amount?: { total?: number };
       trade_state?: string;
+      appid?: string; mchid?: string;
     };
-    if (trade.trade_state && trade.trade_state !== "SUCCESS") {
+    if (trade.trade_state !== "SUCCESS") {
       throw new PaymentError("wechat trade not success", 400);
     }
-    const oid = String(trade.out_trade_no || orderId);
-    const amountFen = Number(trade.amount?.total || amountFenRaw || 0);
-    if (!oid || !amountFen) throw new PaymentError("wechat notify missing order", 400);
+    const oid = requiredIdentity(trade.out_trade_no);
+    const amountFen = trade.amount?.total;
+    const currency = (trade.amount as { currency?: unknown } | undefined)?.currency;
+    const merchantAppId = requiredIdentity(trade.appid), merchantId = requiredIdentity(trade.mchid);
+    if (merchantAppId !== configuredIdentity("WECHAT_PAY_APPID") || merchantId !== configuredIdentity("WECHAT_PAY_MCHID")) throw new PaymentError("微信商户不匹配", 400);
+    if (typeof amountFen !== "number" || !Number.isSafeInteger(amountFen) || amountFen <= 0 || currency !== "CNY") throw new PaymentError("微信金额或币种非法", 400);
     return {
       orderId: oid,
       amountFen,
       channel: input.channel,
-      providerOrderId: String(trade.transaction_id || oid),
+      providerOrderId: requiredIdentity(trade.transaction_id),
       mode: "live",
+      currency: "CNY", merchantAppId, merchantId, verifiedKeyVersion,
     };
   }
 
   if (channel === "alipay") {
     const params = parsed as Record<string, string>;
-    if (!verifyAlipayRsa2(params)) throw new PaymentError("alipay signature mismatch", 401);
-    if (params.trade_status && params.trade_status !== "TRADE_SUCCESS" && params.trade_status !== "TRADE_FINISHED") {
+    const verifiedKeyVersion = verifyAlipayRsa2(params);
+    if (!verifiedKeyVersion) throw new PaymentError("alipay signature mismatch", 401);
+    if (params.trade_status !== "TRADE_SUCCESS" && params.trade_status !== "TRADE_FINISHED") {
       throw new PaymentError("alipay trade not success", 400);
     }
-    const oid = String(params.out_trade_no || orderId);
-    const amountFen = asFenFromYuan(params.total_amount) || Number(amountFenRaw || 0);
-    if (!oid || !amountFen) throw new PaymentError("alipay notify missing order", 400);
+    const oid = requiredIdentity(params.out_trade_no);
+    const amountFen = asFenFromYuan(params.total_amount);
+    const merchantAppId = requiredIdentity(params.app_id), merchantId = requiredIdentity(params.seller_id);
+    if (merchantAppId !== configuredIdentity("ALIPAY_APP_ID") || merchantId !== configuredIdentity("ALIPAY_SELLER_ID")) throw new PaymentError("支付宝商户不匹配", 400);
+    if (amountFen === null) throw new PaymentError("支付宝金额非法", 400);
     return {
       orderId: oid,
       amountFen,
       channel: input.channel,
-      providerOrderId: String(params.trade_no || oid),
+      providerOrderId: requiredIdentity(params.trade_no),
       mode: "live",
+      currency: "CNY", merchantAppId, merchantId, verifiedKeyVersion,
     };
   }
 
@@ -301,17 +386,9 @@ function verifyUnionPayRsa(params: Record<string, string>) {
 }
 
 export async function creditVerifiedNotify(verified: VerifiedNotify) {
+  if (verified.mode === "live" && !livePaymentCutoverReady()) throw new PaymentError("payment_live_cutover_not_ready", 503);
   return prisma.$transaction(async (tx) => {
-    const order = await tx.paymentOrder.findUnique({ where: { id: verified.orderId } });
-    if (!order) throw new PaymentError("订单不存在", 404);
-    const expectedChannel = order.channel === "wecom" ? "wechat" : order.channel;
-    const incoming = verified.channel === "wecom" ? "wechat" : verified.channel;
-    if (expectedChannel !== incoming && order.channel !== verified.channel) {
-      throw new PaymentError("通道不匹配", 400);
-    }
-    if (order.amountFen !== verified.amountFen) {
-      throw new PaymentError("金额不匹配", 400);
-    }
+    const order = await claimVerifiedNotify(tx, verified, "local");
     if (order.status === "paid") {
       const wallet = await tx.userWallet.findUniqueOrThrow({ where: { userId: order.userId } });
       return { order, wallet, alreadyPaid: true as const };
@@ -326,8 +403,11 @@ export async function creditVerifiedNotify(verified: VerifiedNotify) {
         ? `沙箱 notify 入账 · ${label}`
         : `${CHANNEL_LABEL[channel]} notify 验签入账 · ${label}`;
     const wallet = await rechargeInTx(tx, order.userId, order.amountFen, note);
-    const paid = await tx.paymentOrder.update({
-      where: { id: order.id },
+    const confirmed = await tx.paymentOrder.updateMany({
+      where: { id: order.id, status: "pending", providerOrderId: verified.providerOrderId,
+        providerTxnKey: providerTransactionKey(verified), walletAuthority: "local",
+        currency: "CNY", quoteVersion: "CNY_TOPUP_V1", paymentMode: verified.mode,
+        amountFen: order.amountFen, merchantAppId: order.merchantAppId, merchantId: order.merchantId },
       data: {
         status: "paid",
         paidAt: new Date(),
@@ -335,6 +415,8 @@ export async function creditVerifiedNotify(verified: VerifiedNotify) {
         note,
       },
     });
+    if (confirmed.count !== 1) throw new PaymentError("订单确认并发冲突", 409);
+    const paid = await tx.paymentOrder.findUniqueOrThrow({ where: { id: order.id } });
     return { order: paid, wallet, alreadyPaid: false as const };
   });
 }

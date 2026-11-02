@@ -674,6 +674,48 @@ model AgentPlanRevision {
   @@index([runId, status])
 }
 
+// Immutable platform-funded model policy for one approved run. No secrets.
+model AgentModelApproval {
+  runId          String   @id
+  revisionId     String   @unique
+  revision       Int
+  userId         String
+  projectId      String
+  inputHash      String
+  configVersion  Int
+  configHash     String
+  policyJson     String
+  policyHash     String
+  createdAt      DateTime @default(now())
+}
+
+// One broker-issued model registration receipt per approved run. Identity is
+// immutable; dispatch consumes it through a conditional lease so a replayed or
+// concurrent claim can never succeed twice, while an abandoned reservation
+// becomes reclaimable instead of blocking the run forever.
+model AgentModelRegistrationReceipt {
+  receiptId          String    @id
+  runId              String
+  revisionId         String
+  policyHash         String
+  model              String
+  configVersion      Int
+  receiptToken       String
+  payloadJson        String
+  issuedAt           DateTime
+  validUntil         DateTime
+  status             String    @default("issued")
+  consumedAt         DateTime?
+  workerLeaseToken   String?
+  reservedUntil      DateTime?
+  revokedAt          DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([runId, status])
+  @@index([status, reservedUntil])
+}
+
 model AgentArtifact {
   id           String   @id @default(cuid())
   runId        String
@@ -739,6 +781,22 @@ model PaymentOrder {
   amountFen       Int
   status          String    @default("pending")
   providerOrderId String    @default("")
+  /// Nullable for legacy orders: unknown is not automatically CNY.
+  currency        String?
+  quoteVersion    String?
+  paymentMode     String?
+  walletAuthority String?
+  /// Trusted Go v2 recipient snapshot; NULL on historical and local orders.
+  controlProtocolVersion Int?
+  controlLedgerInstanceId String?
+  controlRecipientUserId String?
+  controlRecipientSubject String?
+  controlWriterEpoch String?
+  controlReceiptCreatedAt String?
+  merchantAppId   String?
+  merchantId      String?
+  /// Canonical JSON array of provider, merchant and provider transaction id; NULL for old/unclaimed rows.
+  providerTxnKey  String?   @unique
   note            String    @default("")
   paidAt          DateTime?
   /// Go credit for `payment:<id>` when BIOGENIUS_CONTROL_PROXY=1.

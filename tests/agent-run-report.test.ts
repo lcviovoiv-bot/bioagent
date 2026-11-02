@@ -6,11 +6,7 @@ import { writeFile, rm, chmod } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
-import { prisma as appPrisma } from "../src/lib/db";
-import { createUserSession } from "../src/lib/auth";
-import { buildReport, renderReportHtml, type RunReport } from "../src/lib/agent/runtime/run-report";
-import { stageRunArtifact } from "../src/lib/agent/runtime/artifact-storage";
-import { GET as getReport } from "../src/app/api/agent-runs/[id]/report/route";
+import type { RunReport } from "../src/lib/agent/runtime/run-report";
 
 const testRoot = mkdtempSync(join(tmpdir(), "biomni-run-report-"));
 const dbFile = join(testRoot, "report.db");
@@ -19,12 +15,24 @@ process.env.DATABASE_URL = dbUrl;
 const artifactRoot = join(testRoot, "artifacts");
 process.env.BIOGENIUS_ARTIFACT_ROOT = artifactRoot;
 
+let appPrisma: typeof import("../src/lib/db").prisma;
+let createUserSession: typeof import("../src/lib/auth").createUserSession;
+let buildReport: typeof import("../src/lib/agent/runtime/run-report").buildReport;
+let renderReportHtml: typeof import("../src/lib/agent/runtime/run-report").renderReportHtml;
+let stageRunArtifact: typeof import("../src/lib/agent/runtime/artifact-storage").stageRunArtifact;
+let getReport: typeof import("../src/app/api/agent-runs/[id]/report/route").GET;
+
 before(async () => {
   const sqlite = await import("node:sqlite");
   const rawDb = new sqlite.DatabaseSync(dbFile);
   rawDb.exec("PRAGMA user_version=0");
   rawDb.close();
   execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], { env: { ...process.env, DATABASE_URL: dbUrl }, stdio: "pipe" });
+  ({ prisma: appPrisma } = await import("../src/lib/db"));
+  ({ createUserSession } = await import("../src/lib/auth"));
+  ({ buildReport, renderReportHtml } = await import("../src/lib/agent/runtime/run-report"));
+  ({ stageRunArtifact } = await import("../src/lib/agent/runtime/artifact-storage"));
+  ({ GET: getReport } = await import("../src/app/api/agent-runs/[id]/report/route"));
 });
 
 const openClients: PrismaClient[] = [];
@@ -35,10 +43,13 @@ function trackedClient(): PrismaClient {
 }
 
 after(async () => {
-  await appPrisma.$disconnect().catch(() => undefined);
-  await Promise.all(openClients.map((db) => db.$disconnect().catch(() => undefined)));
-  const fs = await import("node:fs/promises");
-  await fs.rm(testRoot, { recursive: true, force: true });
+  try {
+    if (appPrisma) await appPrisma.$disconnect().catch(() => undefined);
+    await Promise.all(openClients.map((db) => db.$disconnect().catch(() => undefined)));
+  } finally {
+    const fs = await import("node:fs/promises");
+    await fs.rm(testRoot, { recursive: true, force: true });
+  }
 });
 
 let seedCounter = 0;
@@ -254,6 +265,40 @@ describe("run report buildReport", () => {
 });
 
 describe("run report route", () => {
+  it("returns an empty report for owned runs regardless of status", async () => {
+    const { db, userId, projectId, token } = await seedUser();
+    for (const status of ["completed", "failed"]) {
+      const run = await db.agentRun.create({ data: {
+        userId, projectId, status, engineVersion: "v1", idempotencyKey: `empty-${seedCounter}-${status}`, inputHash: "a".repeat(64),
+      } });
+      const res = await getReport(new Request(`http://localhost/api/agent-runs/${run.id}/report`, { headers: headers(token) }), ctx(run.id));
+      assert.equal(res.status, 200);
+      const report = await res.json() as RunReport;
+      assert.deepEqual(report.artifacts, []);
+      assert.deepEqual(report.events, []);
+      assert.ok(report.missing.includes("artifacts"));
+    }
+  });
+
+  it("distinguishes a backend failure from an empty report or a missing run", async () => {
+    const { db, userId, projectId, token } = await seedUser();
+    const run = await db.agentRun.create({ data: {
+      userId, projectId, status: "failed", engineVersion: "v1", idempotencyKey: `failure-${seedCounter}`, inputHash: "a".repeat(64),
+    } });
+    const read = () => getReport(new Request(`http://localhost/api/agent-runs/${run.id}/report`, { headers: headers(token) }), ctx(run.id));
+    assert.equal((await read()).status, 200);
+    await db.$executeRawUnsafe('ALTER TABLE "AgentRun" RENAME TO "AgentRun_report_failure_test"');
+    try {
+      const res = await read();
+      assert.equal(res.status, 500);
+      assert.equal(res.headers.get("cache-control"), "private, no-store");
+      assert.deepEqual(await res.json(), { error: "report_unavailable" });
+    } finally {
+      await db.$executeRawUnsafe('ALTER TABLE "AgentRun_report_failure_test" RENAME TO "AgentRun"');
+    }
+    assert.equal((await read()).status, 200);
+  });
+
   it("serves JSON with no-store, nosniff and cross-owner 404 / anonymous 401", async () => {
     const { db, userId, projectId, token } = await seedUser();
     const other = await seedUser();

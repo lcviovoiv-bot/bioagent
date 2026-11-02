@@ -10,6 +10,7 @@ import { closeJobBill, freezeForPlanConfirm } from "@/lib/billing/plan-confirm-f
 import { tickWatchdog } from "@/lib/billing/watchdog";
 import { closeOrganizationUsage, reserveOrganizationUsage } from "@/lib/organizations/usage";
 import { preflightReferenceBindings } from "@/lib/references/registry";
+import { assertLegacyHpcDoesNotSubmitNextflow } from "@/lib/references/nextflow/hpc-gate";
 import { getAdapter } from "@/lib/hpc/adapter";
 import { resolveApproveAdapter } from "@/lib/hpc/approve-adapter";
 import type { AdapterName } from "@/lib/hpc/types";
@@ -611,6 +612,7 @@ export async function confirmAndSubmit(
     ? (planParams.chainSteps as BiogeniusChainStep[])
     : null;
   try {
+    assertLegacyHpcDoesNotSubmitNextflow(planParams);
     const references = await preflightReferenceBindings({
       bindings: planParams.referenceBindings,
       ownerScope: { ownerId: userId, projectId: plan.projectId },

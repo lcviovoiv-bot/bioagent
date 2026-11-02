@@ -281,6 +281,16 @@ class ModelLedger:
                         revision TEXT NOT NULL,
                         closed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
                     );
+                    CREATE TABLE IF NOT EXISTS revoked_capabilities (
+                        run_id TEXT PRIMARY KEY, revision TEXT NOT NULL,
+                        revoked_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        FOREIGN KEY (run_id, revision) REFERENCES approvals(run_id, revision)
+                    );
+                    CREATE TABLE IF NOT EXISTS control_issuance (
+                        run_id TEXT PRIMARY KEY,
+                        capability TEXT NOT NULL,
+                        FOREIGN KEY (run_id) REFERENCES approvals(run_id)
+                    );
                 """)
             except sqlite3.Error:
                 raise LedgerError("ledger_storage_unavailable") from None
@@ -315,6 +325,72 @@ class ModelLedger:
             except sqlite3.Error:
                 db.rollback()
                 raise LedgerError("ledger_storage_unavailable") from None
+
+    def issue_control_approval(self, approval: Approval, rate: RateCard) -> str:
+        """Trusted control plane only: atomically issue or recover a run capability.
+
+        The database contains bearer secrets and must be inaccessible to run
+        processes. Never expose this method through the run-facing broker API.
+        """
+        _validate_approval(approval, rate)
+        expected = (approval.run_id, approval.revision, approval.approved_input_hash,
+                    approval.model, approval.rate_version, rate.input_microfen_per_million,
+                    rate.output_microfen_per_million, approval.max_cost_microfen,
+                    approval.max_requests, approval.max_prompt_tokens,
+                    approval.max_completion_tokens, approval.prompt_validator_id)
+        with self._lock, closing(self._connect()) as db:
+            try:
+                db.execute("BEGIN IMMEDIATE")
+                row = db.execute("""SELECT run_id,revision,approved_input_hash,model,rate_version,
+                    input_rate,output_rate,max_cost,max_requests,max_prompt,max_completion,
+                    prompt_validator_id,capability_hash FROM approvals WHERE run_id=?""",
+                    (approval.run_id,)).fetchone()
+                if row:
+                    if db.execute("SELECT 1 FROM revoked_capabilities WHERE run_id=?", (approval.run_id,)).fetchone():
+                        raise LedgerError("ledger_capability_invalid")
+                    secret = db.execute("SELECT capability FROM control_issuance WHERE run_id=?",
+                                        (approval.run_id,)).fetchone()
+                    if (row[:12] != expected or not secret or
+                            not hmac.compare_digest(row[12], hashlib.sha256(secret[0].encode('ascii')).hexdigest())):
+                        raise LedgerError("ledger_approval_immutable")
+                    db.commit()
+                    return secret[0]
+                token = secrets.token_urlsafe(48)
+                digest = hashlib.sha256(token.encode('ascii')).hexdigest()
+                db.execute("""INSERT INTO approvals (run_id,revision,approved_input_hash,model,rate_version,
+                    input_rate,output_rate,max_cost,max_requests,max_prompt,max_completion,
+                    prompt_validator_id,capability_hash) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""", expected + (digest,))
+                db.execute("INSERT INTO control_issuance(run_id,capability) VALUES (?,?)", (approval.run_id, token))
+                db.commit()
+                return token
+            except LedgerError:
+                db.rollback()
+                raise
+            except (sqlite3.Error, OSError, UnicodeError):
+                db.rollback()
+                raise LedgerError("ledger_storage_unavailable") from None
+
+    def revoke_capability_controller(self, run_id: str, revision: str) -> None:
+        """Permanently revoke; already reserved provider I/O may still complete.
+
+        Revocation cannot cancel a sent request or release its held quote.
+        The trusted caller must authenticate the controller.
+        """
+        _text(run_id); _text(revision)
+        with self._lock, closing(self._connect()) as db:
+            try:
+                db.execute("BEGIN IMMEDIATE")
+                if db.execute("SELECT 1 FROM approvals WHERE run_id=? AND revision=?",
+                              (run_id, revision)).fetchone() is None:
+                    raise LedgerError("ledger_approval_missing")
+                db.execute("INSERT OR IGNORE INTO revoked_capabilities(run_id,revision) VALUES (?,?)",
+                           (run_id, revision))
+                db.execute("DELETE FROM control_issuance WHERE run_id=?", (run_id,))
+                db.commit()
+            except LedgerError:
+                db.rollback(); raise
+            except sqlite3.Error:
+                db.rollback(); raise LedgerError("ledger_storage_unavailable") from None
 
     def acquire_broker_lease(self) -> _BrokerLease:
         """Recover only after exclusive ownership, held until all HTTP work ends."""
@@ -404,6 +480,64 @@ class ModelLedger:
             except sqlite3.Error:
                 db.rollback(); raise LedgerError('ledger_storage_unavailable') from None
 
+    def close_run_controller(self, run_id: str, revision: str) -> None:
+        """Trusted controller seals future spending without a run capability.
+
+        The controller already proved its own authority over the transport; the
+        approval row must still exist, and outstanding reservations still keep
+        the run unresolved. Closing twice is a no-op.
+        """
+        _text(run_id); _text(revision)
+        with self._lock, closing(self._connect()) as db:
+            try:
+                db.execute('BEGIN IMMEDIATE')
+                if db.execute('SELECT 1 FROM approvals WHERE run_id=? AND revision=?',
+                              (run_id, revision)).fetchone() is None:
+                    raise LedgerError('ledger_approval_missing')
+                if db.execute("SELECT 1 FROM calls WHERE run_id=? AND status='reserved'", (run_id,)).fetchone():
+                    raise LedgerError('ledger_run_unresolved')
+                db.execute('INSERT OR IGNORE INTO closed_runs(run_id,revision) VALUES (?,?)', (run_id, revision))
+                db.commit()
+            except LedgerError:
+                db.rollback(); raise
+            except sqlite3.Error:
+                db.rollback(); raise LedgerError('ledger_storage_unavailable') from None
+
+    def usage_summary_controller(self, run_id: str, revision: str) -> dict:
+        """Controller-side cost snapshot without a run capability.
+
+        Same conservative basis as `usage_receipt`, but only the totals a
+        reconciliation pass needs; prompts and response text never appear.
+        """
+        _text(run_id); _text(revision)
+        with self._lock, closing(self._connect()) as db:
+            try:
+                db.execute('BEGIN')
+                row = db.execute('''SELECT model,rate_version,max_cost FROM approvals
+                    WHERE run_id=? AND revision=?''', (run_id, revision)).fetchone()
+                if row is None:
+                    raise LedgerError('ledger_approval_missing')
+                calls = db.execute('''SELECT status,actual_cost,reserved_cost FROM calls
+                    WHERE run_id=? AND revision=?''', (run_id, revision)).fetchall()
+                closed = db.execute('SELECT 1 FROM closed_runs WHERE run_id=? AND revision=?',
+                                    (run_id, revision)).fetchone() is not None
+                db.commit()
+            except LedgerError:
+                raise
+            except sqlite3.Error:
+                raise LedgerError('ledger_storage_unavailable') from None
+        settled = [call for call in calls if call[0] == 'settled']
+        committed = sum(int(call[1] or 0) for call in settled)
+        reserved = sum(int(call[2] or 0) for call in calls if call[0] != 'settled')
+        return {
+            'schema': 1, 'runId': run_id, 'revision': revision, 'model': row[0],
+            'rateVersion': row[1], 'costBasis': 'approved-conservative-rate',
+            'maxCostMicrofen': int(row[2]), 'committedCostMicrofen': committed,
+            'reservedCostMicrofen': reserved, 'calls': len(calls),
+            'runClosed': closed,
+            'reconciliationReady': closed and len(settled) == len(calls),
+        }
+
     def usage_receipt(self, run_id: str, revision: str, capability: str) -> dict:
         """Return an authenticated consistent snapshot, never prompts or cached text.
 
@@ -455,9 +589,7 @@ class ModelLedger:
         with self._lock, closing(self._connect()) as db:
             try:
                 db.execute("BEGIN IMMEDIATE")
-                row = db.execute("SELECT * FROM approvals WHERE run_id=? AND revision=?", (run_id, revision)).fetchone()
-                if not row or not hmac.compare_digest(row[11], hashlib.sha256(capability.encode("ascii")).hexdigest()):
-                    db.rollback(); raise LedgerError("ledger_capability_invalid")
+                row = self._authorized_approval(db, run_id, revision, capability)
                 prior = db.execute("SELECT payload_digest,status,reserved_cost,response,response_sha256 FROM calls WHERE run_id=? AND revision=? AND request_id=?",
                                    (run_id, revision, request_id)).fetchone()
                 if prior:
@@ -520,7 +652,7 @@ class ModelLedger:
         with self._lock, closing(self._connect()) as db:
             try:
                 db.execute("BEGIN IMMEDIATE")
-                approval = self._authorized_approval(db, run_id, revision, capability)
+                approval = self._authorized_approval(db, run_id, revision, capability, allow_revoked=True)
                 call = db.execute("SELECT payload_digest,prompt_ceiling,completion_limit,reserved_cost,status,response_sha256 FROM calls WHERE run_id=? AND revision=? AND request_id=?",
                                   (run_id, revision, request_id)).fetchone()
                 if not call or call[0] != payload_digest:
@@ -560,7 +692,7 @@ class ModelLedger:
         with self._lock, closing(self._connect()) as db:
             try:
                 db.execute("BEGIN IMMEDIATE")
-                self._authorized_approval(db, run_id, revision, capability)
+                self._authorized_approval(db, run_id, revision, capability, allow_revoked=True)
                 call = db.execute("SELECT payload_digest,reserved_cost,status FROM calls WHERE run_id=? AND revision=? AND request_id=?",
                                   (run_id, revision, request_id)).fetchone()
                 if not call or call[0] != payload_digest:
@@ -594,6 +726,7 @@ class ModelLedger:
     def _idempotent_cached(self, run_id: str, revision: str, request_id: str,
                            payload_digest: str, capability: str) -> Reservation:
         with closing(self._connect()) as db:
+            db.execute("BEGIN")
             self._authorized_approval(db, run_id, revision, capability)
             row = db.execute("SELECT payload_digest,status,reserved_cost,response,response_sha256 FROM calls WHERE run_id=? AND revision=? AND request_id=?",
                              (run_id, revision, request_id)).fetchone()
@@ -611,10 +744,12 @@ class ModelLedger:
         if not isinstance(capability, str) or not _TOKEN_RE.fullmatch(capability):
             raise LedgerError("ledger_capability_invalid")
 
-    def _authorized_approval(self, db: sqlite3.Connection, run_id: str, revision: str, capability: str):
+    def _authorized_approval(self, db: sqlite3.Connection, run_id: str, revision: str, capability: str, *, allow_revoked: bool = False):
         self._check_capability_format(capability)
         row = db.execute("SELECT * FROM approvals WHERE run_id=? AND revision=?", (run_id, revision)).fetchone()
         supplied = hashlib.sha256(capability.encode("ascii")).hexdigest()
         if not row or not hmac.compare_digest(row[11], supplied):
+            raise LedgerError("ledger_capability_invalid")
+        if not allow_revoked and db.execute("SELECT 1 FROM revoked_capabilities WHERE run_id=? AND revision=?", (run_id, revision)).fetchone():
             raise LedgerError("ledger_capability_invalid")
         return row

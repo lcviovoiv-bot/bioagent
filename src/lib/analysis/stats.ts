@@ -107,8 +107,29 @@ export function rank(xs: number[]): number[] {
   return out;
 }
 
-/** Two-sided Welch t-test p-value. */
+/** An input for which the requested statistical test cannot be estimated. */
+export class StatisticalInputError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "StatisticalInputError";
+  }
+}
+
+function requireObservations(sample: number[]): void {
+  if (sample.length < 2) throw new StatisticalInputError("每组至少需要 2 个有效观测。");
+  if (!sample.every(Number.isFinite)) throw new StatisticalInputError("统计观测必须全部是有限数值。");
+}
+
+function requireFiniteStatistics(values: number[]): void {
+  if (!values.every(Number.isFinite)) {
+    throw new StatisticalInputError("输入数值超出可计算范围，无法可靠估计检验统计量。");
+  }
+}
+
+/** Two-sided Welch t-test; zero total variance is explicitly not estimable. */
 export function welchP(a: number[], b: number[]): { t: number; df: number; p: number; diff: number } {
+  requireObservations(a);
+  requireObservations(b);
   const n1 = a.length;
   const n2 = b.length;
   const m1 = mean(a);
@@ -116,10 +137,12 @@ export function welchP(a: number[], b: number[]): { t: number; df: number; p: nu
   const v1 = variance(a);
   const v2 = variance(b);
   const se2 = v1 / n1 + v2 / n2;
-  const se = Math.sqrt(se2) || 1e-12;
+  if (se2 === 0) throw new StatisticalInputError("两组均无组内变异（零方差），无法估计 Welch 检验；请检查观测数据。");
+  const se = Math.sqrt(se2);
   const t = (m1 - m2) / se;
   const df = se2 ** 2 / ((v1 / n1) ** 2 / Math.max(1, n1 - 1) + (v2 / n2) ** 2 / Math.max(1, n2 - 1));
   const p = studentTwoSided(t, Math.max(1, df));
+  requireFiniteStatistics([t, df, p, m1 - m2]);
   return { t, df, p, diff: m1 - m2 };
 }
 
@@ -163,24 +186,27 @@ export function hypergeometricSf(k: number, N: number, K: number, n: number): nu
 }
 
 export function oneWayAnova(groups: number[][]): { f: number; df1: number; df2: number; p: number } {
-  const usable = groups.filter((g) => g.length > 0);
-  const k = usable.length;
-  const all = usable.flat();
+  if (groups.length < 2) throw new StatisticalInputError("方差分析至少需要 2 组。");
+  groups.forEach(requireObservations);
+  const k = groups.length;
+  const all = groups.flat();
   const n = all.length;
   const grand = mean(all);
   let ssb = 0;
   let ssw = 0;
-  for (const g of usable) {
+  for (const g of groups) {
     const m = mean(g);
     ssb += g.length * (m - grand) ** 2;
     ssw += g.reduce((acc, v) => acc + (v - m) ** 2, 0);
   }
   const df1 = k - 1;
   const df2 = n - k;
-  const msb = df1 > 0 ? ssb / df1 : 0;
-  const msw = df2 > 0 ? ssw / df2 : 0;
-  const f = msw > 0 ? msb / msw : 0;
-  const p = df1 > 0 && df2 > 0 ? fSurvival(f, df1, df2) : 1;
+  if (ssw === 0) throw new StatisticalInputError("所有组均无组内变异（零方差），无法估计方差分析；请检查观测数据。");
+  const msb = ssb / df1;
+  const msw = ssw / df2;
+  const f = msb / msw;
+  const p = fSurvival(f, df1, df2);
+  requireFiniteStatistics([f, p]);
   return { f, df1, df2, p };
 }
 
@@ -300,7 +326,7 @@ export function nnls(a: number[][], b: number[]): number[] {
   const cols = a[0]?.length ?? 0;
   const rows = a.length;
   if (!cols || !rows) return [];
-  let active = a[0].map(() => true);
+  const active = a[0].map(() => true);
   let x = Array(cols).fill(0);
   for (let round = 0; round < cols + 1; round++) {
     const idx = active.map((on, i) => (on ? i : -1)).filter((i) => i >= 0);

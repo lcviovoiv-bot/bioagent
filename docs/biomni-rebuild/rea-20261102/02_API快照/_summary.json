@@ -1,0 +1,127 @@
+[
+  {
+    "ep": "/v2/auth/me",
+    "status": 200,
+    "len": 1539
+  },
+  {
+    "ep": "/v2/flags",
+    "status": 200,
+    "len": 2498
+  },
+  {
+    "ep": "/v2/capabilities",
+    "status": 200,
+    "len": 56029
+  },
+  {
+    "ep": "/v2/pipelines/catalog",
+    "status": 200,
+    "len": 18011
+  },
+  {
+    "ep": "/v2/apps/available",
+    "status": 200,
+    "len": 51
+  },
+  {
+    "ep": "/v2/changelogs/latest",
+    "status": 200,
+    "len": 3848
+  },
+  {
+    "ep": "/v2/organizations",
+    "status": 200,
+    "len": 406
+  },
+  {
+    "ep": "/v2/users/me",
+    "status": 200,
+    "len": 1772
+  },
+  {
+    "ep": "/v2/users/me/external-api-keys",
+    "status": 200,
+    "len": 1887
+  },
+  {
+    "ep": "/v2/know-how/all-skills?include_user=true",
+    "status": 200,
+    "len": 163951
+  },
+  {
+    "ep": "/v2/queue/status",
+    "status": 200,
+    "len": 60
+  },
+  {
+    "ep": "/v2/notifications",
+    "status": 200,
+    "len": 30
+  },
+  {
+    "ep": "/v2/mcp/servers",
+    "status": 200,
+    "len": 615
+  },
+  {
+    "ep": "/v2/integrations/buckets",
+    "status": 200,
+    "len": 14
+  },
+  {
+    "ep": "/v2/billing/balance",
+    "status": 404,
+    "len": 92
+  },
+  {
+    "ep": "/v2/billing/prepaid-credits",
+    "status": 404,
+    "len": 92
+  },
+  {
+    "ep": "/v2/billing/subscription",
+    "status": 404,
+    "len": 92
+  },
+  {
+    "ep": "/v2/billing/billing-details",
+    "status": 404,
+    "len": 92
+  },
+  {
+    "ep": "/v2/billing/payment-method",
+    "status": 404,
+    "len": 92
+  },
+  {
+    "ep": "/v2/agent/model-profiles?existing_session=true",
+    "status": 200,
+    "len": 1190
+  },
+  {
+    "ep": "/v2/cloud-storage/connections",
+    "status": 200,
+    "len": 2
+  },
+  {
+    "ep": "/v2/cloud-storage/imports/active",
+    "status": 200,
+    "len": 4
+  },
+  {
+    "ep": "/v2/files/tree",
+    "status": 200,
+    "len": 153
+  },
+  {
+    "ep": "/v2/projects",
+    "status": 200,
+    "len": 494
+  },
+  {
+    "ep": "/v2/agent/user-sessions/recent",
+    "status": 404,
+    "len": 92
+  }
+]

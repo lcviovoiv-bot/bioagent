@@ -14,7 +14,10 @@ import {
 } from "@/lib/agent/runtime/reference-mounts";
 import { executeApprovedPlan, getApprovedRunStatus, isRpcPreExecutionFailureCode, type ExecutionResult, type RemoteExecutionStatus } from "./adapter";
 import { assertRuntimeFunded, closeRuntimeBilling, reconcileRuntimeBilling } from "@/lib/agent/runtime/billing";
+import { recordModelCloseAfterTerminal } from "@/lib/agent/runtime/a1-model-close";
 import { approveStagedInputsOrThrow, hasStagedInputs, parseStagedInputs, stageApprovedInputs, StagedInputError, type StagedInputsSnapshot } from "@/lib/agent/runtime/input-staging";
+import { verifyA1ModelPolicy } from "@/lib/agent/runtime/a1-model-policy";
+import { assertRegistrationNotRevoked, consumeReceipt, loadRegistrationKeys, loadStoredReceipt, readRegistrationEvidence, readRegistrationRevocation, receiptKeyId, registrationSecret, selectRegistrationKey, verifyRegistrationReceipt, type ReceiptTable } from "@/lib/agent/runtime/a1-model-registration";
 import { collectScientificOutputs, safeScientificReceiptIdentity, scientificDataPolicyEnabled, scientificWireRequestDigest, type ScientificWireExtras } from "./scientific-data-adapter";
 
 const LEASE_MS = 60_000;
@@ -98,6 +101,49 @@ export async function workOneAgentRun(
     const approvedPlan = candidate.planId ? await prisma.analysisPlan.findFirst({ where: { id: candidate.planId, userId: candidate.userId, projectId: candidate.projectId } }) : null;
     if (!approvedPlan || approvedPlan.status !== "locked" || await hashPlanInputs(approvedPlan) !== candidate.inputHash) throw new Error("approved_plan_inputs_changed");
     const params = plan.params && typeof plan.params === "object" ? plan.params as Record<string, unknown> : {};
+    if (params.execution === "a1") {
+      const modelApproval = await prisma.agentModelApproval.findUnique({ where: { runId: candidate.id } });
+      verifyA1ModelPolicy(modelApproval, { runId: candidate.id, revisionId: revision.id, revision: revision.revision, userId: candidate.userId, projectId: candidate.projectId, inputHash: candidate.inputHash });
+      // A verified frozen policy is not yet a registration. Dispatch needs a
+      // broker receipt bound to this run, revision and policy, and that receipt
+      // must still be unrevoked; missing evidence keeps the run blocked, and
+      // every rejection collapses into the same code so no failure mode can
+      // widen the gate.
+      const policyHash = modelApproval?.policyHash;
+      if (!policyHash) throw new Error("a1_model_registration_unconfirmed");
+      const binding = { runId: candidate.id, revisionId: revision.id, policyHash };
+      const revocation = readRegistrationRevocation();
+      const secret = registrationSecret();
+      if (!revocation || !secret) throw new Error("a1_model_registration_unconfirmed");
+      try {
+        // A stored receipt is the authority once the table exists: one row per
+        // run, claimed under this worker's lease, so a replayed or concurrent
+        // dispatch cannot run twice and an abandoned claim stays reclaimable.
+        // The environment receipt remains the fallback for deployments that
+        // have not migrated the table yet.
+        const receiptTable = (prisma as unknown as { agentModelRegistrationReceipt?: ReceiptTable }).agentModelRegistrationReceipt;
+        const stored = await loadStoredReceipt(receiptTable, binding);
+        if (stored) {
+          // Schema 2 names its signing key; an unknown or retired id refuses
+          // instead of falling back to the single configured secret.
+          const keys = await loadRegistrationKeys((prisma as unknown as { platformConfig?: { findUnique(args: unknown): Promise<unknown | null> } }).platformConfig);
+          const signingSecret = selectRegistrationKey(keys, receiptKeyId(stored.receiptToken), secret);
+          if (!signingSecret) throw new Error("a1_model_registration_unconfirmed");
+          const claim = await consumeReceipt(receiptTable, { binding, secret: signingSecret, revocation, workerLeaseToken: leaseToken });
+          if (!claim.ok) throw new Error(claim.code);
+        } else {
+          const evidence = readRegistrationEvidence();
+          if (!evidence) throw new Error("a1_model_registration_unconfirmed");
+          const keys = await loadRegistrationKeys((prisma as unknown as { platformConfig?: { findUnique(args: unknown): Promise<unknown | null> } }).platformConfig);
+          const signingSecret = selectRegistrationKey(keys, receiptKeyId(evidence.receipt), secret);
+          if (!signingSecret) throw new Error("a1_model_registration_unconfirmed");
+          const payload = verifyRegistrationReceipt(evidence.receipt, binding, signingSecret);
+          await assertRegistrationNotRevoked(payload, evidence);
+        }
+      } catch {
+        throw new Error("a1_model_registration_unconfirmed");
+      }
+    }
     const snapshotHash = await hashPlanInputs({ ...approvedPlan, pipelineId: String(plan.pipelineId), paramsJson: JSON.stringify(params), cpus: Number(plan.cpus), memMb: Number(plan.memMb), timeSec: Number(plan.timeSec) });
     if (snapshotHash !== candidate.inputHash) throw new Error("approved_snapshot_changed");
     verifyRuntimeSubmission(params, plan.submissionBundle);
@@ -139,7 +185,12 @@ export async function workOneAgentRun(
     // handing the A1 bare file names.
     let stagedInputs: StagedInputsSnapshot | undefined;
     const scientificDataSelected = params.execution === "a1" && scientificDataPolicyEnabled();
-    if (hasStagedInputs(params) || scientificDataSelected) {
+    // The reviewed in-process tool reads the owned upload itself through
+    // readReviewedSequence(); staging is only required for the isolated
+    // sandbox/RPC consumer. Do not stage bytes the in-process path refuses.
+    const reviewedInProcess = params.execution === "reviewed-upstream-tool" &&
+      process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY?.trim() !== "bwrap-cgroup-v2-deny-v1";
+    if ((hasStagedInputs(params) && !reviewedInProcess) || scientificDataSelected) {
       stagedInputs = (await stageApprovedInputs({
         runId: candidate.id, ownerId: candidate.userId, projectId: candidate.projectId,
         inputHash: candidate.inputHash, revision: revision.revision, params,
@@ -252,6 +303,9 @@ export async function workOneAgentRun(
     const finalized = await finalizeExecution(candidate.id, leaseToken, candidate.userId, candidate.projectId, result);
     if (finalized === "lost") return false;
     await closeRuntimeBilling(candidate.id, finalized === "completed" ? "completed" : "cancelled");
+    // Ledger closure is observational: it must never change the terminal state
+    // already written above.
+    await recordModelCloseAfterTerminal(candidate.id, finalized === "completed" ? "completed" : "cancelled");
     return true;
   } catch (error) {
     const current = await prisma.agentRun.findFirst({ where: { id: candidate.id }, select: { cancelRequestedAt: true, status: true, workerLeaseToken: true } });
@@ -536,6 +590,7 @@ async function reconcileUnknownExecutions(): Promise<number> {
         resolved += 1;
         try { await closeRuntimeBilling(run.id, outcome.status); }
         catch { /* terminal state is an outbox; the billing reconciler retries */ }
+        await recordModelCloseAfterTerminal(run.id, outcome.status);
       }
     } catch {
       // A bad row or transient DB/RPC failure must not block other unknowns.
@@ -566,7 +621,7 @@ export function terminalRemoteOutcome(remote: RemoteExecutionStatus, startedAt: 
   const reviewedSandbox = options.reviewedSandbox === true;
   const scientificData = options.scientificData === true;
   const locallyCancelled = options.locallyCancelled === true;
-  if (!["completed", "failed", "cancelled"].includes(remote.status) || !remote.endedAt || !startedAt) return null;
+  if (!["completed", "failed", "cancelled", "cancellation_retention_expired"].includes(remote.status) || !remote.endedAt || !startedAt) return null;
   const endedAtMs = Date.parse(remote.endedAt);
   const startedAtMs = startedAt.getTime();
   if (!Number.isFinite(endedAtMs) || endedAtMs > Date.now() + 5 * 60_000 || endedAtMs < startedAtMs - 60_000) return null;
@@ -591,6 +646,16 @@ export function terminalRemoteOutcome(remote: RemoteExecutionStatus, startedAt: 
   // refund a locally running approved job.
   if ((reviewedSandbox || scientificData) && remote.cleanupVerified === true && locallyCancelled && remote.status === "cancelled" && remote.errorCode === "execution_cancelled") {
     return { status: "cancelled", errorCode: "execution_cancelled", endedAt };
+  }
+  // A tombstone past its retention window still refuses the run at claim time,
+  // so it is a terminal refusal rather than an unknown outcome. It needs the
+  // same local cancel request and cleanup proof as a live cancellation, and the
+  // retired code stays on the run so the ledger records why the veto outlived
+  // its window. Without this the only evidence that could ever settle the run
+  // would expire with the tombstone and it would stay unknown for good.
+  if ((reviewedSandbox || scientificData) && remote.cleanupVerified === true && locallyCancelled &&
+    remote.status === "cancellation_retention_expired" && remote.errorCode === "cancellation_retention_expired") {
+    return { status: "cancelled", errorCode: "cancellation_retention_expired", endedAt };
   }
   return null;
 }
@@ -702,6 +767,7 @@ async function finalizeCancelled(runId: string, leaseToken: string): Promise<boo
     return result.count;
   });
   if (changed === 1) await closeRuntimeBilling(runId, "cancelled");
+  if (changed === 1) await recordModelCloseAfterTerminal(runId, "cancelled");
   return changed === 1;
 }
 
@@ -721,6 +787,7 @@ async function failRun(runId: string, leaseToken: string, errorCode: string): Pr
     return result.count;
   });
   if (changed === 1) await closeRuntimeBilling(runId, "failed");
+  if (changed === 1) await recordModelCloseAfterTerminal(runId, "failed");
   return changed === 1;
 }
 

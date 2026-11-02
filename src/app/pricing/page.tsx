@@ -4,11 +4,12 @@ import { PublicSite } from "@/components/layout/public-site";
 import { PRODUCT_NAME_EN } from "@/lib/brand";
 import { publicPageMetadata } from "@/lib/geo/facts";
 import { cn } from "@/lib/utils";
+import { readLocale } from "@/lib/i18n/server";
 
 export const metadata = publicPageMetadata({
   title: "定价",
   description:
-    `智生云算（${PRODUCT_NAME_EN}）定价：免费版开箱即用，Pro 版解锁更高每日限额与 HPC 优先访问，团队版与企业版面向课题组和机构提供集中管理与灵活部署。`,
+    `智生云算（${PRODUCT_NAME_EN}）定价：免费版开箱即用，Pro 与团队订阅尚未开放，企业需求请联系我们。`,
   path: "/pricing",
 });
 
@@ -41,31 +42,28 @@ const TIERS: Tier[] = [
   },
   {
     name: "Pro",
-    price: "$100",
+    price: "¥100",
     period: "/月",
     tagline: "为研究者解锁更高生产力。",
     cta: "立即开始",
     ctaHref: "/register?plan=pro",
     primary: true,
-    badge: "最受欢迎",
     features: [
-      "教育邮箱（.edu）可享 $50/月",
+      "教育邮箱（.edu）规划价格为 ¥50/月",
       "每日用量为免费版的 10 倍",
       "更多并发任务",
       "更高算力与更大内存",
       "HPC 作业优先访问",
-      "随时取消",
       "更多能力即将上线",
     ],
   },
   {
     name: "团队",
-    price: "$100",
+    price: "¥100",
     period: "/席位/月",
     tagline: "为初创公司与学术实验室加速研究。",
     cta: "立即开始",
     ctaHref: "/register?plan=team",
-    badge: "限时折扣",
     features: [
       "集中式管理员工作区与账单",
       "管理团队成员的管理员控制",
@@ -89,16 +87,25 @@ const TIERS: Tier[] = [
   },
 ];
 
-export default function PricingPage() {
+const TIERS_EN: Tier[] = [
+  { ...TIERS[0], name: "Free", tagline: "Explore BioAgent with the free plan.", cta: "Get started", features: ["No credit card required", "Private, secure data workspace", "You retain intellectual property in your content", "Concurrent tasks and scalable computing", "High-performance computing (CPU and GPU jobs)"] },
+  { ...TIERS[1], period: "/month", tagline: "Planned for researchers.", features: ["Planned education price: ¥50/month with an .edu email", "10 times the free daily usage", "More concurrent tasks", "More compute and memory", "Priority access to HPC jobs", "More capabilities planned"] },
+  { ...TIERS[2], name: "Team", period: "/seat/month", tagline: "Planned for startups and academic labs.", features: ["Central administrator workspace and billing", "Administrator controls for team members", "Team collaboration is planned"] },
+  { ...TIERS[3], name: "Enterprise", price: "Custom", tagline: "Secure deployment for your organization.", cta: "Contact our team", features: ["Connect internal data, tools and workflows", "Unlimited daily usage with scalable compute and storage", "Flexible deployment: multi-tenant, single-tenant or customer-hosted VPC", "White-glove onboarding and support", "SSO and role-based access control", "Enterprise-grade encryption and compliance"] },
+];
+
+export default async function PricingPage() {
+  const en = (await readLocale()) === "en";
+  const tiers = en ? TIERS_EN : TIERS;
   return (
     <PublicSite current="pricing">
-      <h1 className="text-3xl font-semibold tracking-tight">定价</h1>
+      <h1 className="text-3xl font-semibold tracking-tight">{en ? "Pricing" : "定价"}</h1>
       <p className="mt-4 leading-relaxed text-muted-foreground">
-        从免费版开始探索，确认方案后再按需升级。Pro、团队与企业版面向研究、协作与机构部署的不同需求。
+        {en ? "Explore the free plan. Pro and Team subscriptions are not yet available; prices and benefits are planned. Contact us about Enterprise." : "从免费版开始探索。Pro 与团队订阅尚未开放，所列价格和权益均为规划内容；企业需求请联系我们。"}
       </p>
 
       <div className="mt-10 grid gap-6 md:grid-cols-2">
-        {TIERS.map((tier) => (
+        {tiers.map((tier, index) => (
           <section
             key={tier.name}
             className={cn(
@@ -132,6 +139,9 @@ export default function PricingPage() {
                 </li>
               ))}
             </ul>
+            {index === 1 || index === 2 ? (
+              <span className="mt-6 inline-flex items-center justify-center rounded-lg border border-input px-4 py-2.5 text-sm text-muted-foreground">{en ? "Subscription not yet available" : "订阅尚未开放"}</span>
+            ) : (
             <Link
               href={tier.ctaHref}
               className={cn(
@@ -143,18 +153,19 @@ export default function PricingPage() {
             >
               {tier.cta}
             </Link>
+            )}
           </section>
         ))}
       </div>
 
       <p className="mt-10 text-sm text-muted-foreground">
-        对定价有疑问？查看{" "}
+        {en ? "Questions about pricing? See " : "对定价有疑问？查看"}{" "}
         <Link href="/faq" className="font-medium underline underline-offset-4 hover:text-foreground">
-          定价常见问题
+          {en ? "pricing FAQ" : "定价常见问题"}
         </Link>
-        ，或联系{" "}
-        <a href="mailto:support@phylo.bio" className="font-medium underline underline-offset-4 hover:text-foreground">
-          support@phylo.bio
+        {en ? ", or contact " : "，或联系"}{" "}
+        <a href="mailto:bioagent@mail.grokbot.com" className="font-medium underline underline-offset-4 hover:text-foreground">
+          bioagent@mail.grokbot.com
         </a>
         。
       </p>

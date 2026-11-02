@@ -16,7 +16,15 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   if (userId instanceof Response) return userId;
 
   const { id } = await ctx.params;
-  const report = await buildReport(userId, id);
+  let report: Awaited<ReturnType<typeof buildReport>>;
+  try {
+    report = await buildReport(userId, id);
+  } catch {
+    return NextResponse.json(
+      { error: "report_unavailable" },
+      { status: 500, headers: { "cache-control": "private, no-store", "x-content-type-options": "nosniff" } },
+    );
+  }
   if (report === null) return NextResponse.json({ error: "run_not_found" }, { status: 404 });
 
   const url = new URL(req.url);

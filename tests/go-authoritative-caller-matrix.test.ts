@@ -239,6 +239,19 @@ async function terminalize(db: import("@prisma/client").PrismaClient, runId: str
 }
 
 describe("WB3R Go-authoritative caller matrix (repaired isolation + current Go contract)", () => {
+  it("sends an explicit zero A1 model estimate to the control boundary", async () => {
+    wallet.reset(); controlOn();
+    const f = await seed();
+    try {
+      f.plan.paramsJson = JSON.stringify({ execution: "a1" });
+      await f.db.analysisPlan.update({ where: { id: f.plan.id }, data: { paramsJson: f.plan.paramsJson } });
+      const jobId = await billing.fundApprovedRuntime({ runId: f.run.id, userId: f.userId, plan: f.plan, request: req() });
+      const { pipelinePriceFen } = await import('../src/lib/pipelines/catalog');
+      const expected = freezeRequestNote({ pipelinePriceFen: pipelinePriceFen(f.plan.pipelineId, f.plan.sampleCount, f.plan.timeSec), cpus: f.plan.cpus, timeSec: f.plan.timeSec, tokenEstimateFen: 0 });
+      assert.equal(wallet.bills.get(jobId)?.note, expected);
+      assert.equal(wallet.freezeCalls, 1);
+    } finally { controlOff(); await f.db.$disconnect(); }
+  });
   it("control freeze: Go is the authority; the Prisma wallet is not moved (no double authority)", async () => {
     wallet.reset();
     controlOn();

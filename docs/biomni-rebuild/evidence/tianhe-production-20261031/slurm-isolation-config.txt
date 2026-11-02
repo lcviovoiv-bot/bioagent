@@ -1,0 +1,4 @@
+JobAcctGatherType       = jobacct_gather/linux
+ProctrackType           = proctrack/linuxproc
+TaskPlugin              = task/affinity
+TaskPluginParam         = (null type)

@@ -4,6 +4,7 @@ import { BioAgentShell } from "@/components/workbench/biomni/BiomniShell";
 import { SkillDetailView } from "@/components/workbench/biomni/SkillDetailView";
 import { getBioAgentSkillMeta } from "@/lib/biomni/skills-index";
 import { getSkillMarkdown } from "@/lib/biomni/skills-content";
+import { adaptSkillBranding, SKILL_BRANDING_NOTICE } from "@/lib/biomni/skill-branding";
 
 export async function generateMetadata({
   params,
@@ -23,11 +24,13 @@ export default async function SkillDetailPage({ params }: { params: Promise<{ id
   const key = decodeURIComponent(id);
   const skill = getBioAgentSkillMeta(key);
   if (!skill) notFound();
+  const adapted = adaptSkillBranding(skill.detailId ? getSkillMarkdown(skill.detailId) : "");
   return (
-    <BioAgentShell activeRail="skills">
+    <BioAgentShell activeRail="skills" compactSidebarOnMobile>
       <SkillDetailView
         skill={skill}
-        markdown={skill.detailId ? getSkillMarkdown(skill.detailId) : ""}
+        markdown={adapted.markdown}
+        brandingNotice={adapted.adapted ? SKILL_BRANDING_NOTICE : undefined}
       />
     </BioAgentShell>
   );

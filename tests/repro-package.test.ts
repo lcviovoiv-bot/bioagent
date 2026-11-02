@@ -10,7 +10,7 @@ import {
   type ReproPackageClaim,
 } from "@/lib/pipelines/repro-package";
 
-/** 测试内 fixture：一份「完整且已 replay 通过」的合法声明（仅测试用，不依赖生产模块默认生成）。 */
+/** 测试内 fixture：调用方声称完整且已 replay 的声明，不能当作可信执行证据。 */
 function fullyReplayedClaim(partial: Partial<ReproPackageClaim> = {}): ReproPackageClaim {
   return {
     manifests: {
@@ -28,9 +28,11 @@ function fullyReplayedClaim(partial: Partial<ReproPackageClaim> = {}): ReproPack
   };
 }
 
-test("完整且已 replay 通过 → 可复现", () => {
+test("调用方声称完整且已 replay 通过仍不可作为可信证据", () => {
   const claim = fullyReplayedClaim();
-  assert.deepEqual(assessReproducibility(claim), { reproducible: true });
+  const verdict = assessReproducibility(claim);
+  assert.equal(verdict.reproducible, false);
+  if (!verdict.reproducible) assert.match(verdict.reasons.join("\n"), /不是可验证执行证据/);
 });
 
 test("缺 output manifest → 不可复现", () => {
@@ -106,6 +108,6 @@ test("多缺陷叠加时全部原因一并返回", () => {
   }
 });
 
-test("replayGate 在 replayed 且显式一致时返回空", () => {
-  assert.deepEqual(replayGate(fullyReplayedClaim()), []);
+test("replayGate 不把调用方布尔值当作真实执行", () => {
+  assert.match(replayGate(fullyReplayedClaim()).join("\n"), /不是可验证执行证据/);
 });

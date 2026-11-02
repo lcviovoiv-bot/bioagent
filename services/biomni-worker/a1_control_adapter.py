@@ -22,6 +22,7 @@ from urllib.parse import urlsplit
 _LANGUAGES = {"run_python_repl": "python", "run_r_code": "r", "run_bash_script": "bash"}
 _MODEL = re.compile(r"deepseek-[a-z0-9][a-z0-9._-]{0,63}\Z")
 _TOKEN = re.compile(r"[!-~]{32,512}\Z")
+_SCOPED_PATH = re.compile(r"/v1/approved-runs/([A-Za-z0-9][A-Za-z0-9_-]{0,127})/revisions/([A-Za-z0-9][A-Za-z0-9_-]{0,127})\Z")
 
 
 class A1ControlError(Exception):
@@ -201,7 +202,8 @@ def load_broker_client_config(path: Path) -> BrokerClientConfig:
         parsed = urlsplit(base_url) if isinstance(base_url, str) else None
         if (parsed is None or parsed.scheme != "http" or parsed.hostname not in {"127.0.0.1", "::1"}
                 or parsed.port is None or parsed.username is not None or parsed.password is not None
-                or parsed.path.rstrip("/") != "/v1" or parsed.query or parsed.fragment):
+                or (parsed.path.rstrip("/") != "/v1" and not _SCOPED_PATH.fullmatch(parsed.path))
+                or parsed.query or parsed.fragment):
             raise ValueError
         if not isinstance(token, str) or not _TOKEN.fullmatch(token):
             raise ValueError
@@ -234,6 +236,11 @@ def _close_broker_clients(clients: dict[str, Any]) -> None:
 def create_broker_llm(config_path: Path, factory: Callable[..., Any] | None = None, *, journal=None) -> Any:
     """Own the lazy broker LLM and its transports for a synchronous controller."""
     config = load_broker_client_config(config_path)
+    scope = _SCOPED_PATH.fullmatch(urlsplit(config.base_url).path)
+    if scope and (journal is None or scope.group(1) != journal.run_id
+                  or scope.group(2) != journal.revision
+                  or journal.endpoint != config.base_url + "/chat/completions"):
+        raise A1ControlError("a1_broker_scope_invalid")
     if factory is None:
         if journal is None:
             raise A1ControlError("a1_broker_request_journal_unavailable")

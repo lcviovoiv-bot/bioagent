@@ -28,6 +28,16 @@ before(async () => {
   new DatabaseSync(join(root, "test.db")).close();
   execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], { env: process.env, stdio: "pipe" });
   ({ prisma } = await import("../src/lib/db"));
+  // Local test authority only; production must still reject a missing policy.
+  await prisma.platformConfig.create({ data: {
+    namespace: "model-routing", key: "a1-platform-model-policy", version: 1,
+    updatedByAdminId: "synthetic-test",
+    valueJson: JSON.stringify({ enabled: true, model: "synthetic-model", rateVersion: "test-v1",
+      rateSource: "synthetic-test", contextSource: "synthetic-test", promptValidatorId: "test-bound-v1",
+      validUntil: new Date(Date.now() + 3_600_000).toISOString(),
+      inputMicrofenPerMillion: 10, outputMicrofenPerMillion: 20,
+      maxCostMicrofen: 100, maxRequests: 2, maxPromptTokens: 1000, maxCompletionTokens: 100 }),
+  } });
   ({ createUserSession: createSession } = await import("../src/lib/auth"));
   ({ POST: post } = await import("../src/app/api/plans/route"));
   ({ lockChatPlan: lock } = await import("../src/lib/plan/lock"));

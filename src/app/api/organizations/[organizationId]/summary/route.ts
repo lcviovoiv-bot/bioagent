@@ -30,35 +30,50 @@ export async function GET(
   req: Request,
   ctx: { params: Promise<{ organizationId: string }> },
 ) {
+  let response: NextResponse;
+  try { response = await scopedSummaryGET(req, ctx); }
+  catch { response = NextResponse.json({ error: "unavailable" }, { status: 503 }); }
+  response.headers.set("Cache-Control", "private, no-store");
+  return response;
+}
+
+async function scopedSummaryGET(
+  req: Request,
+  ctx: { params: Promise<{ organizationId: string }> },
+) {
   const { organizationId } = await ctx.params;
   const userId = await requireLinkedUser(req);
   if (userId instanceof NextResponse) return userId;
 
   try {
-    const access = await resolveOrganizationAccess(organizationId, userId);
-    // 成功响应前先持久成功事件；审计不可用不能返回已审计的 200。
-    const audit = await writeOrganizationAuditEvent(prisma, {
-      organizationId: access.organizationId,
-      eventKey: newAuditEventKey(),
-      actor: { kind: "user", id: userId, role: access.rbacRole },
-      action: "organization.summary.read",
-      resourceType: "organization",
-      resourceId: access.organizationId,
-      outcome: "success",
-      requestId: newAuditRequestId(),
-      detail: {},
-    });
-    if (!audit.ok) {
-      return NextResponse.json({ error: "audit_unavailable" }, { status: 503 });
-    }
-    return NextResponse.json({
-      organization: {
-        id: access.organizationId,
-        name: access.organizationName,
-        slug: access.organizationSlug,
-      },
-      membership: { role: access.rbacRole },
-    });
+    // Session resolution retains its existing contract outside the transaction.
+    // Organization/membership reads and the success audit share one snapshot.
+    return await prisma.$transaction(async (tx) => {
+      const access = await resolveOrganizationAccess(organizationId, userId, tx);
+      // 成功响应前先持久成功事件；审计不可用不能返回已审计的 200。
+      const audit = await writeOrganizationAuditEvent(tx, {
+        organizationId: access.organizationId,
+        eventKey: newAuditEventKey(),
+        actor: { kind: "user", id: userId, role: access.rbacRole },
+        action: "organization.summary.read",
+        resourceType: "organization",
+        resourceId: access.organizationId,
+        outcome: "success",
+        requestId: newAuditRequestId(),
+        detail: {},
+      });
+      if (!audit.ok) {
+        return NextResponse.json({ error: "audit_unavailable" }, { status: 503 });
+      }
+      return NextResponse.json({
+        organization: {
+          id: access.organizationId,
+          name: access.organizationName,
+          slug: access.organizationSlug,
+        },
+        membership: { role: access.rbacRole },
+      });
+    }, { isolationLevel: "Serializable", maxWait: 5_000, timeout: 15_000 });
   } catch (error) {
     if (error instanceof OrganizationPolicyError) {
       // 拒绝：写 denied 事件（role=unverified，errorCode 受控白名单）。审计失败不升级权限。

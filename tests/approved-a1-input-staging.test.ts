@@ -30,6 +30,16 @@ before(async () => {
   new DatabaseSync(join(root, "test.db")).close();
   execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], { env: process.env, stdio: "pipe" });
   ({ prisma } = await import("../src/lib/db"));
+  // Isolated fixture, not a default platform policy or a real broker registration.
+  await prisma.platformConfig.create({ data: {
+    namespace: "model-routing", key: "a1-platform-model-policy", version: 1,
+    updatedByAdminId: "synthetic-test",
+    valueJson: JSON.stringify({ enabled: true, model: "synthetic-model", rateVersion: "test-v1",
+      rateSource: "synthetic-test", contextSource: "synthetic-test", promptValidatorId: "test-bound-v1",
+      validUntil: new Date(Date.now() + 3_600_000).toISOString(),
+      inputMicrofenPerMillion: 10, outputMicrofenPerMillion: 20,
+      maxCostMicrofen: 100, maxRequests: 2, maxPromptTokens: 1000, maxCompletionTokens: 100 }),
+  } });
   auth = await import("../src/lib/auth");
   ({ POST: confirm } = await import("../src/app/api/plans/[id]/confirm/route"));
   ({ lockChatPlan: lock } = await import("../src/lib/plan/lock"));
@@ -254,7 +264,34 @@ test("an approved A1 plan with input files verifies staging then fails closed (n
     const response = await confirm(request(f.token), { params: Promise.resolve({ id: plan.id }) });
     assert.equal(response.status, 200, await response.clone().text());
     const data = await response.json(); assert.equal(data.run.status, "queued");
-    await work();
+    // Supply the preceding registration gate so this case actually exercises
+    // staging. The token is synthetic, local and bound to this approved run.
+    const { signRegistrationReceipt } = await import("../src/lib/agent/runtime/a1-model-registration");
+    const approval = await prisma.agentModelApproval.findUniqueOrThrow({ where: { runId: data.run.id } });
+    const receipt = { schemaVersion: 1 as const, runId: data.run.id,
+      revisionId: approval.revisionId, policyHash: approval.policyHash,
+      model: "synthetic-model", configVersion: 1, receiptId: randomUUID(),
+      issuedAt: new Date(Date.now() - 1000).toISOString(),
+      validUntil: new Date(Date.now() + 600_000).toISOString() };
+    const secret = "synthetic-staging-receipt-secret-not-a-credential";
+    await prisma.agentModelRegistrationReceipt.create({ data: {
+      runId: receipt.runId, revisionId: receipt.revisionId, policyHash: receipt.policyHash,
+      model: receipt.model, configVersion: receipt.configVersion, receiptId: receipt.receiptId,
+      receiptToken: signRegistrationReceipt(receipt, secret), payloadJson: JSON.stringify(receipt),
+      issuedAt: new Date(receipt.issuedAt), validUntil: new Date(receipt.validUntil),
+    } });
+    const keys = ["BIOGENIUS_A1_MODEL_REGISTRATION_SECRET", "BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS", "BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL", "BIOGENIUS_A1_DATA_POLICY", "BIOGENIUS_A1_MODEL_CLOSE"] as const;
+    const saved = keys.map(key => process.env[key]);
+    try {
+      process.env[keys[0]] = secret;
+      process.env[keys[1]] = "unrelated-synthetic-revocation";
+      delete process.env[keys[2]];
+      delete process.env[keys[3]];
+      process.env[keys[4]] = "0";
+      await work();
+    } finally {
+      keys.forEach((key, i) => { if (saved[i] === undefined) delete process.env[key]; else process.env[key] = saved[i]; });
+    }
     assert.equal(received.length, 0, "staging fails closed before any RPC submission");
     const ended = await prisma.agentRun.findUniqueOrThrow({ where: { id: data.run.id } });
     assert.equal(ended.status, "failed");

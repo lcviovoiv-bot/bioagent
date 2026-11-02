@@ -18,7 +18,7 @@ import {
 import { mdComponents } from "@/components/workbench/biomni/BiomniWorkbench";
 import { cn } from "@/lib/utils";
 import type { BioAgentSkillMeta } from "@/lib/biomni/skills-index";
-import { categoryZh, skillDescZh, updatedZh } from "@/lib/biomni/skills-i18n";
+import { categoryZh, skillDescZh, skillDisplayName, updatedZh } from "@/lib/biomni/skills-i18n";
 import {
   SKILL_PACKAGES,
   flattenPackage,
@@ -113,9 +113,11 @@ function PackageTree({
 export function SkillDetailView({
   skill,
   markdown,
+  brandingNotice,
 }: {
   skill: BioAgentSkillMeta;
   markdown: string;
+  brandingNotice?: string;
 }) {
   const [tab, setTab] = useState<"overview" | "files">("overview");
   const [enabled, setEnabled] = useState(skill.enabled);
@@ -163,7 +165,8 @@ export function SkillDetailView({
                     </span>
                   </div>
 
-                  <h2 className="mt-3 text-3xl leading-tight">{skill.name}</h2>
+                  <h2 className="mt-3 text-3xl leading-tight">{skillDisplayName(skill.id, skill.name)}</h2>
+                  {brandingNotice && <p className="mt-3 text-sm text-muted-foreground">{brandingNotice}</p>}
 
                   <div className="mt-4 max-w-4xl">
                     <p className="mb-3 break-words leading-relaxed text-foreground [overflow-wrap:anywhere]">

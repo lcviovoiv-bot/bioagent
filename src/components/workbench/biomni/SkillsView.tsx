@@ -1,23 +1,27 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, ChevronDown, Plus, Search } from "lucide-react";
 import { BIOAGENT_SKILLS, SKILL_CATEGORIES } from "@/lib/biomni/skills-index";
-import { categoryZh, skillDescZh, updatedZh } from "@/lib/biomni/skills-i18n";
+import { categoryZh, skillDescZh, skillDisplayName, updatedZh } from "@/lib/biomni/skills-i18n";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 
 /* 复刻 /skills（Skill Hub）：抬头 + 搜索 + Source 筛选行 + 卡片网格 */
 
 const SOURCES = [
-  { id: "all", label: "全部", count: BIOAGENT_SKILLS.length },
-  { id: "mine", label: "我的", count: 0 },
-  { id: "lab", label: "智生云算", count: BIOAGENT_SKILLS.length },
-  { id: "team", label: "团队", count: 0 },
-  { id: "community", label: "社区", count: 0 },
+  { id: "all", zh: "全部", en: "All", count: BIOAGENT_SKILLS.length },
+  { id: "mine", zh: "我的", en: "Mine", count: 0 },
+  { id: "lab", zh: "智生云算", en: "BioAgent", count: BIOAGENT_SKILLS.length },
+  { id: "team", zh: "团队", en: "Team", count: 0 },
+  { id: "community", zh: "社区", en: "Community", count: 0 },
 ];
 
 export function SkillsView() {
+  const { locale } = useI18n();
+  const menuRef = useRef<HTMLDetailsElement>(null);
+  const summaryRef = useRef<HTMLElement>(null);
   const [q, setQ] = useState("");
   const [source, setSource] = useState("all");
   const [category, setCategory] = useState("");
@@ -30,7 +34,8 @@ export function SkillsView() {
       if (category && s.category !== category) return false;
       if (!k) return true;
       return (
-        s.name.toLowerCase().includes(k) ||
+        skillDisplayName(s.id, s.name).toLowerCase().includes(k) ||
+        s.id.toLowerCase().includes(k) ||
         s.description.toLowerCase().includes(k) ||
         skillDescZh(s.id, s.description).toLowerCase().includes(k) ||
         s.category.toLowerCase().includes(k) ||
@@ -50,18 +55,39 @@ export function SkillsView() {
                 <div className="mb-6 flex items-center gap-4">
                   <div className="flex min-w-0 flex-col">
                     <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                      技能中心
+                      {locale === "en" ? "Skill Hub" : "技能中心"}
                     </span>
-                    <h1 className="truncate text-2xl font-normal leading-tight">技能</h1>
+                    <h1 className="truncate text-2xl font-normal leading-tight">{locale === "en" ? "Skills" : "技能"}</h1>
                   </div>
                   <div className="flex-1" />
-                  <button
-                    type="button"
-                    className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md border border-border bg-background px-3 py-2 text-sm font-medium transition-colors hover:bg-muted"
+                  <details
+                    ref={menuRef}
+                    className="relative shrink-0"
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape" && menuRef.current?.open) {
+                        menuRef.current.open = false;
+                        summaryRef.current?.focus();
+                      }
+                    }}
                   >
-                    <Plus className="h-4 w-4" />
-                    新建技能
-                  </button>
+                    <summary
+                      ref={summaryRef}
+                      className="flex cursor-pointer list-none items-center justify-center gap-2 whitespace-nowrap rounded-md border border-border bg-background px-3 py-2 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden"
+                    >
+                      <Plus className="h-4 w-4" aria-hidden="true" />
+                      {locale === "en" ? "New skill" : "新建技能"}
+                    </summary>
+                    <div className="absolute right-0 z-30 mt-1 w-64 max-w-[calc(100vw-2.5rem)] rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-lg">
+                      <div className="rounded px-3 py-2 text-sm text-muted-foreground">
+                        <div>{locale === "en" ? "Upload skill" : "上传技能"}</div>
+                        <div className="mt-0.5 text-xs">{locale === "en" ? "Not available yet" : "暂不可用"}</div>
+                      </div>
+                      <div className="rounded px-3 py-2 text-sm text-muted-foreground">
+                        <div>{locale === "en" ? "Create with BioAgent Lab" : "使用 BioAgent Lab 创建"}</div>
+                        <div className="mt-0.5 text-xs">{locale === "en" ? "Not available yet" : "暂不可用"}</div>
+                      </div>
+                    </div>
+                  </details>
                 </div>
 
                 {/* 搜索 */}
@@ -70,8 +96,8 @@ export function SkillsView() {
                   <input
                     value={q}
                     onChange={(e) => setQ(e.target.value)}
-                    placeholder="搜索技能名称、描述或分类…"
-                    aria-label="搜索技能"
+                    placeholder={locale === "en" ? "Search skill names, descriptions or categories…" : "搜索技能名称、描述或分类…"}
+                    aria-label={locale === "en" ? "Search skills" : "搜索技能"}
                     className="w-full rounded-full border border-border bg-background py-2.5 pl-12 pr-4 text-sm outline-none transition-colors placeholder:text-muted-foreground"
                   />
                 </div>
@@ -79,7 +105,7 @@ export function SkillsView() {
                 {/* Source 行 */}
                 <div className="mb-8 flex flex-wrap items-center gap-3">
                   <span className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
-                    来源
+                    {locale === "en" ? "Source" : "来源"}
                   </span>
                   <div className="flex flex-wrap gap-2">
                     {SOURCES.map((s) => {
@@ -93,10 +119,10 @@ export function SkillsView() {
                             "inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm transition-colors",
                             active
                               ? "border-primary text-foreground"
-                              : "border-black/10 text-muted-foreground hover:bg-muted",
+                              : "border-border text-muted-foreground hover:bg-muted",
                           )}
                         >
-                          {s.label}
+                          {s[locale]}
                           <span
                             className={cn(
                               "text-xs tabular-nums",
@@ -117,7 +143,7 @@ export function SkillsView() {
                         onClick={() => setCatOpen((v) => !v)}
                         className="flex items-center justify-between gap-2 rounded-md border border-border bg-background px-3 py-2 text-sm transition-colors hover:bg-muted"
                       >
-                        <span>{category ? categoryZh(category) : "全部分类"}</span>
+                        <span>{category ? (locale === "en" ? category : categoryZh(category)) : (locale === "en" ? "All categories" : "全部分类")}</span>
                         <ChevronDown className="h-4 w-4 opacity-50" />
                       </button>
                       {catOpen && (
@@ -130,7 +156,7 @@ export function SkillsView() {
                             }}
                             className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-muted"
                           >
-                            全部分类
+                            {locale === "en" ? "All categories" : "全部分类"}
                             {!category && <Check className="h-3.5 w-3.5" />}
                           </button>
                           {SKILL_CATEGORIES.map((c) => (
@@ -143,7 +169,7 @@ export function SkillsView() {
                               }}
                               className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-muted"
                             >
-                              <span className="truncate">{categoryZh(c)}</span>
+                              <span className="truncate">{locale === "en" ? c : categoryZh(c)}</span>
                               {category === c && <Check className="h-3.5 w-3.5 shrink-0" />}
                             </button>
                           ))}
@@ -156,7 +182,7 @@ export function SkillsView() {
                 {/* 网格 */}
                 {list.length === 0 ? (
                   <div className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
-                    没有匹配的技能。
+                    {locale === "en" ? "No matching skills." : "没有匹配的技能。"}
                   </div>
                 ) : (
                   <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))]">
@@ -165,38 +191,38 @@ export function SkillsView() {
                         <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                           <span className="text-[11px] font-semibold">B</span>
                         </span>
-                        <span className="text-lg">来自智生云算</span>
+                        <span className="text-lg">{locale === "en" ? "From BioAgent" : "来自智生云算"}</span>
                         <span className="text-[11px] text-muted-foreground">
-                          {list.length} 个
+                          {locale === "en" ? `${list.length} skills` : `${list.length} 个`}
                         </span>
-                        <span className="h-px flex-1 bg-black/[0.14]" />
+                        <span className="h-px flex-1 bg-border" />
                       </div>
 
                       {list.map((s) => (
                         <article
                           key={s.id}
-                          className="group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border border-border bg-background p-5 text-left transition-all hover:border-black/20"
+                          className="group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border border-border bg-background p-5 text-left transition-all hover:border-primary/30"
                         >
                           <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0 flex-1">
                               <Link href={`/workbench/skills/${s.id}`}>
                                 <h3 className="truncate text-lg leading-7 hover:underline">
-                                  {s.name}
+                                  {skillDisplayName(s.id, s.name)}
                                 </h3>
                               </Link>
                               <p className="mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-                                {categoryZh(s.category)}
+                                {locale === "en" ? s.category : categoryZh(s.category)}
                               </p>
                             </div>
                             <div className="flex shrink-0 flex-col items-end gap-1.5" />
                           </div>
 
                           <p className="mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground">
-                            {skillDescZh(s.id, s.description)}
+                            {locale === "en" ? (s.id === "phylo-create-skill" ? s.description.replace("Phylo BioAgent skills", "BioAgent skills") : s.description) : skillDescZh(s.id, s.description)}
                           </p>
 
                           <time className="mt-3 text-xs text-muted-foreground">
-                            {updatedZh(s.updated)}
+                            {locale === "en" ? s.updated.replace(/(\d{4})年(\d{1,2})月(\d{1,2})日/, "$1-$2-$3") : updatedZh(s.updated)}
                           </time>
 
                           <div className="mt-auto flex items-center justify-between gap-3 pt-5">
@@ -204,7 +230,7 @@ export function SkillsView() {
                               <span className="flex h-[22px] w-[22px] items-center justify-center rounded-md bg-muted text-[9px] font-semibold">
                                 B
                               </span>
-                              <span className="truncate">智生云算</span>
+                              <span className="truncate">{locale === "en" ? "BioAgent" : "智生云算"}</span>
                             </span>
                             <button
                               type="button"
@@ -218,13 +244,13 @@ export function SkillsView() {
                               {s.enabled ? (
                                 <>
                                   <Check className="h-3.5 w-3.5 text-primary group-hover/ctl:hidden" />
-                                  <span className="group-hover/ctl:hidden">已启用</span>
+                                  <span className="group-hover/ctl:hidden">{locale === "en" ? "Enabled" : "已启用"}</span>
                                   <span className="hidden text-muted-foreground group-hover/ctl:inline">
-                                    停用
+                                    {locale === "en" ? "Disable" : "停用"}
                                   </span>
                                 </>
                               ) : (
-                                "启用"
+                                locale === "en" ? "Enable" : "启用"
                               )}
                             </button>
                           </div>

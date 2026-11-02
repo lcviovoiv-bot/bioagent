@@ -11,7 +11,7 @@ const LINKS = [
   { href: "/faq", id: "faq", label: "常见问题" },
 ] as const;
 
-export type PublicPageId = "home" | (typeof LINKS)[number]["id"];
+export type PublicPageId = "home" | (typeof LINKS)[number]["id"] | "privacy" | "terms";
 
 export function PublicSite({
   current,
@@ -71,6 +71,12 @@ export function PublicSite({
                 {link.label}
               </Link>
             ))}
+            <Link href="/privacy" className="hover:text-foreground">
+              隐私政策
+            </Link>
+            <Link href="/terms" className="hover:text-foreground">
+              服务条款
+            </Link>
           </nav>
           <p>{DISAMBIGUATION_BLOCK}</p>
           <p>© {COMPANY_NAME}</p>

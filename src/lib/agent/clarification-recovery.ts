@@ -114,8 +114,13 @@ function recoveredFromRecord(record: CardRecord, records: CardRecord[]): Recover
  * Find the persisted assistant result for a submission.
  *
  * The result row is the assistant message whose payload carries
- * `clarificationResult` (written by `runZhisheng` on a clarification turn). It
- * is matched on all three structural keys, not on message order or text.
+ * `clarificationResult` (written by `runZhisheng` on a clarification turn).
+ * Candidates are the rows matching the card/submission identity, never message
+ * order or text: exactly one candidate must exist. Zero means the result was
+ * never fully persisted; two or more (including a partial one) means the durable
+ * evidence is ambiguous and must not be replayed. A v2 claim additionally
+ * requires a v2 marker carrying the same claimId, so a marker written by another
+ * generation of the same submission cannot stand in for this one.
  */
 async function findResultMessage(input: {
   userId: string;
@@ -123,6 +128,8 @@ async function findResultMessage(input: {
   cardId: string;
   submissionId: string;
   canonicalHash: string;
+  claimId?: string;
+  resultBindingVersion?: 2;
 }): Promise<{ messageId: string; reply: string; cards: unknown[] } | null> {
   const rows = await prisma.message.findMany({
     where: {
@@ -133,6 +140,7 @@ async function findResultMessage(input: {
     orderBy: { createdAt: "asc" },
     select: { id: true, content: true, payload: true },
   });
+  const candidates: { row: (typeof rows)[number]; record: Record<string, unknown>; marker: Record<string, unknown> }[] = [];
   for (const row of rows) {
     let parsed: unknown;
     try {
@@ -148,14 +156,26 @@ async function findResultMessage(input: {
     if (!marker) continue;
     if (marker.cardId !== input.cardId) continue;
     if (marker.submissionId !== input.submissionId) continue;
-    if (marker.canonicalHash !== input.canonicalHash) continue;
-    // A complete result carries the cards it produced. A marker without a cards
-    // array (or with a non-array) is a partial/unknown side effect, not a
-    // finished turn to replay.
-    if (!Array.isArray(record.cards)) continue;
-    return { messageId: row.id, reply: row.content, cards: record.cards };
+    candidates.push({ row, record, marker });
   }
-  return null;
+  // Never pick arbitrarily: a duplicate identity is a conflict, not a winner.
+  if (candidates.length !== 1) return null;
+  const { row, record, marker } = candidates[0];
+  if (marker.canonicalHash !== input.canonicalHash) return null;
+  // A complete result carries the cards it produced. A marker without a cards
+  // array (or with a non-array) is a partial/unknown side effect, not a
+  // finished turn to replay.
+  if (!Array.isArray(record.cards)) return null;
+  if (input.resultBindingVersion === 2) {
+    // A v2 claim proves its generation only through a v2 marker with the same
+    // claimId; an unversioned or foreign marker keeps the card processing.
+    if (!input.claimId || marker.schemaVersion !== 2 || marker.claimId !== input.claimId) return null;
+  } else if ("schemaVersion" in marker || "claimId" in marker) {
+    // Historical claims may recover only historical markers; a versioned marker
+    // belongs to another generation even if the three structural keys match.
+    return null;
+  }
+  return { messageId: row.id, reply: row.content, cards: record.cards };
 }
 
 /**
@@ -196,6 +216,8 @@ export async function recoverClarificationIfComplete(input: {
     cardId: input.cardId,
     submissionId: input.submissionId,
     canonicalHash: input.canonicalHash,
+    claimId: stored.claimId,
+    resultBindingVersion: stored.resultBindingVersion,
   });
   if (!result) return { kind: "not_recoverable", reason: "result_not_persisted" };
 
@@ -220,7 +242,7 @@ export async function recoverClarificationIfComplete(input: {
     beforeMessageId: result.messageId,
   });
 
-  const completed = await completeClarificationSubmission({
+  await completeClarificationSubmission({
     messageId: record.messageId,
     expectedPayload: record.rawPayload,
     submissionId: input.submissionId,
@@ -238,11 +260,16 @@ export async function recoverClarificationIfComplete(input: {
   });
   const afterRecord = after.find((entry) => entry.card.id === input.cardId);
   if (!afterRecord) return { kind: "not_recoverable", reason: "card_not_found" };
-  if (afterRecord.record.status === "submitted" && afterRecord.record.submissionId === input.submissionId) {
+  // The authoritative reread must confirm this exact claim generation: a
+  // concurrent completion of another generation is not this recovery's result.
+  const sameClaim = afterRecord.record.claimId === stored.claimId && afterRecord.record.resultBindingVersion === stored.resultBindingVersion;
+  const sameOutcome = afterRecord.record.outcome?.reply === result.reply && JSON.stringify(afterRecord.record.outcome.cards) === JSON.stringify(result.cards);
+  if (sameClaim && sameOutcome && afterRecord.record.status === "submitted" && afterRecord.record.submissionId === input.submissionId && afterRecord.record.canonicalHash === input.canonicalHash) {
     return recoveredFromRecord(afterRecord, after);
   }
-  if (!completed) return { kind: "not_recoverable", reason: "cas_failed" };
-  return { kind: "recovered", reply: result.reply, cards: result.cards, state: toClarificationState(afterRecord, after.slice(after.indexOf(afterRecord) + 1)) };
+  // A completed CAS is not enough if the authoritative reread no longer
+  // confirms the same submitted answer (for example, concurrent replacement).
+  return { kind: "not_recoverable", reason: "cas_failed" };
 }
 
 /**

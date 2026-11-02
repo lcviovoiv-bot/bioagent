@@ -138,13 +138,11 @@ describe("chunked assemble", () => {
     assert.equal(disk.length, sizeBytes);
     assert.equal(disk.subarray(0, 3).equals(Buffer.from([1, 1, 1])), true);
 
-    const init = await initUploadSession({
+    await assert.rejects(initUploadSession({
       userId: uid,
       name: "huge.fastq.gz",
       sizeBytes: 80 * 1024 * 1024,
-    });
-    assert.equal(init.strategy.method, "chunked");
-    assert.equal(init.session.partCount, init.strategy.partCount);
+    }), { status: 413 });
 
     await prisma.$disconnect();
   });

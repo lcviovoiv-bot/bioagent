@@ -31,6 +31,19 @@ before(async () => {
   new DatabaseSync(join(root, "test.db")).close();
   execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], { env: process.env, stdio: "pipe" });
   ({ prisma } = await import("../src/lib/db"));
+  // The approval route freezes the A1 model policy into AgentModelApproval.
+  // Seed the operator policy once so these route-flow tests exercise the
+  // approval path instead of failing with a1_model_policy_unavailable.
+  await prisma.platformConfig.create({ data: {
+    namespace: "model-routing", key: "a1-platform-model-policy", version: 1,
+    updatedByAdminId: "approved-a1-flow-test",
+    valueJson: JSON.stringify({
+      enabled: true, model: "deepseek-chat", rateVersion: "v1", rateSource: "operator",
+      inputMicrofenPerMillion: 10, outputMicrofenPerMillion: 20, promptValidatorId: "bound-v1",
+      contextSource: "operator", validUntil: "2099-01-01T00:00:00.000Z",
+      maxCostMicrofen: 100, maxRequests: 2, maxPromptTokens: 1000, maxCompletionTokens: 100,
+    }),
+  } });
   registry = await import("../src/lib/agent/biomni/registry");
   engine = await import("../src/lib/agent/engine");
   auth = await import("../src/lib/auth");
@@ -71,7 +84,7 @@ test("every routed tool creates an owned, visible A1 proposal with no legacy dis
   for (const tool of registry.BIOAGENT_TOOLS.filter(t => t.kind === "routed")) {
     let id = "";
     const result = await engine.dispatchAgentTool(tool.name, JSON.stringify(argsFor(tool)), { projectId: f.project.id, userId: f.user.id, conversationId: f.conversation.id, mayDraft: true, onProposal: async planId => { id = planId; } });
-    assert.match(result, /官方 Biomni A1/); assert.ok(id);
+    assert.match(result, /BioAgent A1/); assert.ok(id);
     const plan = await prisma.analysisPlan.findUniqueOrThrow({ where: { id } });
     assert.equal(plan.status, "draft"); assert.equal(plan.conversationId, f.conversation.id);
     const params = JSON.parse(plan.paramsJson);
@@ -101,7 +114,7 @@ test("clarify/read-only tool turn never creates an A1 proposal; invalid argument
 test("an official source tool outside the curated registry reaches a visible A1 proposal without fake in-process dispatch", async () => {
   const f = await owner(); let id = "";
   const result = await engine.dispatchAgentTool("propose_official_biomni_research", JSON.stringify({ goal: "Annotate the open reading frames in my uploaded sequence", tool_names: ["annotate_open_reading_frames"] }), { projectId:f.project.id, userId:f.user.id, conversationId:f.conversation.id, mayDraft:true, onProposal:async planId=>{id=planId;} });
-  assert.match(result,/官方 Biomni A1/);assert.ok(id);
+  assert.match(result,/BioAgent A1/);assert.ok(id);
   const params = JSON.parse((await prisma.analysisPlan.findUniqueOrThrow({where:{id}})).paramsJson);
   assert.equal(params.execution,"a1");assert.equal(params.biomniTool,undefined);
   assert.deepEqual(params.a1ResearchContext.requestedOfficialTools,["annotate_open_reading_frames"]);
@@ -109,7 +122,7 @@ test("an official source tool outside the curated registry reaches a visible A1 
   assert.equal(await prisma.agentRun.count({where:{planId:id}}),0);
   let emptyId = "";
   const empty = await engine.dispatchAgentTool("propose_official_biomni_research", JSON.stringify({ goal: "Let official A1 select the appropriate tools", tool_names: [] }), { projectId:f.project.id, userId:f.user.id, conversationId:f.conversation.id, mayDraft:true, onProposal:async planId=>{emptyId=planId;} });
-  assert.match(empty,/官方 Biomni A1/);assert.ok(emptyId);
+  assert.match(empty,/BioAgent A1/);assert.ok(emptyId);
   const emptyParams=JSON.parse((await prisma.analysisPlan.findUniqueOrThrow({where:{id:emptyId}})).paramsJson);
   assert.deepEqual(emptyParams.a1ResearchContext.requestedOfficialTools,[]);
 
@@ -120,7 +133,7 @@ async function proposal(f: Awaited<ReturnType<typeof owner>>) {
   return createA1Proposal({ userId: f.user.id, projectId: f.project.id, conversationId: f.conversation.id, pipelineId: "biogenius-v1", cpus: 1, memMb: 512, timeSec: 30, params: { goal: "Explain synthetic test result" } });
 }
 
-test("task-card explicit approval reaches SAME runtime ledger/worker/A1 HTTP branch; pre-execution refusal refunds honestly", async () => {
+test("task-card explicit approval reaches SAME runtime ledger/worker gate; pre-execution refusal refunds honestly", async () => {
   const f = await owner(); const plan = await proposal(f);
   assert.equal((await confirm(request(f.token), { params: Promise.resolve({ id: plan.id }) })).status, 409);
   assert.equal(await prisma.agentRun.count(), 0);
@@ -133,13 +146,15 @@ test("task-card explicit approval reaches SAME runtime ledger/worker/A1 HTTP bra
   assert.equal(await prisma.agentRun.count({ where: { planId: plan.id } }), 1);
   assert.equal(await prisma.taskBill.count({ where: { jobId: data.job.id } }), 1);
   assert.equal(await work(), true);
-  assert.equal(received.length, 1); assert.equal(received[0].plan.params.execution, "a1");
-  assert.equal(received[0].runId, data.run.id); assert.equal(received[0].inputHash, data.run.inputHash);
+  // #345 fail-closed: policy approval is not a model registration acknowledgement,
+  // so the worker must refuse before any A1 HTTP dispatch.
+  assert.equal(received.length, 0, "model registration gate must refuse before A1 HTTP");
   const ended = await prisma.agentRun.findUniqueOrThrow({ where: { id: data.run.id } });
   assert.equal(ended.status, "failed"); assert.notEqual(ended.status, "completed");
+  assert.equal(ended.errorCode, "a1_model_registration_unconfirmed");
   assert.equal((await prisma.userWallet.findUniqueOrThrow({ where: { userId: f.user.id } })).frozenFen, 0);
   assert.equal((await confirm(request(f.token), { params: Promise.resolve({ id: plan.id }) })).status, 409);
-  assert.equal(received.length, 1, "retry never resubmits a failed/unknown run");
+  assert.equal(received.length, 0, "retry never resubmits a failed/unknown run");
 });
 
 test("changed approved input, demo substitution, cross-user and thread overrides never create another execution", async () => {

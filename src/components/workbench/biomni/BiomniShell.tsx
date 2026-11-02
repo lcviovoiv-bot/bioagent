@@ -88,6 +88,7 @@ export function BioAgentShell({
   children,
   variant = "project",
   onOpenFile,
+  compactSidebarOnMobile = false,
 }: {
   activeRail: RailKey;
   children: ReactNode;
@@ -97,10 +98,12 @@ export function BioAgentShell({
    */
   variant?: "project" | "picker";
   onOpenFile?: (name: string) => void;
+  compactSidebarOnMobile?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
   const { t, formatRelative } = useI18n();
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   const [tasks, setTasks] = useState<SidebarTask[]>([]);
   const [files, setFiles] = useState<ListedFile[]>([]);
@@ -276,6 +279,11 @@ export function BioAgentShell({
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-background">
+      {compactSidebarOnMobile && (
+        <button type="button" aria-label={t("sidebar.sidebar")} aria-expanded={mobileSidebarOpen} onClick={() => setMobileSidebarOpen((open) => !open)} className="fixed right-3 top-3 z-50 rounded-md border border-border bg-card p-2 text-foreground shadow-sm md:hidden">
+          <PanelLeft className="h-4 w-4" />
+        </button>
+      )}
       <input
         ref={fileInputRef}
         type="file"
@@ -297,7 +305,7 @@ export function BioAgentShell({
       </div>
 
       <div
-        className="relative flex h-screen shrink-0 flex-col border-r border-sidebar-border bg-sidebar shadow-2xl"
+        className={cn("relative flex h-screen shrink-0 flex-col border-r border-sidebar-border bg-sidebar shadow-2xl", compactSidebarOnMobile && (mobileSidebarOpen ? "absolute left-[60px] top-0 z-40 md:relative md:left-auto" : "hidden md:flex"))}
         style={{ width: sidebar.width }}
       >
         {/* 项目选择器 */}
@@ -566,7 +574,7 @@ export function BioAgentShell({
         />
       </div>
 
-      <div className="flex h-screen min-w-0 flex-1 flex-col overflow-hidden bg-background">
+      <div className={cn("flex h-screen min-w-0 flex-1 flex-col overflow-hidden bg-background", compactSidebarOnMobile && "pt-14 md:pt-0")}>
         {children}
       </div>
 

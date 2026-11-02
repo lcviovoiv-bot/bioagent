@@ -1,118 +1,83 @@
-import { lookupControlCredit } from "@/lib/control/billing";
-import { controlProxyEnabled, controlServiceToken } from "@/lib/control/config";
+import { controlProxyEnabled } from "@/lib/control/config";
 import { prisma } from "@/lib/db";
-import { paymentCreditKey } from "@/lib/payments/control-credit";
 
 export type PaymentAlignment = "aligned" | "mismatch" | "failed" | "pending" | "local" | "unchecked";
-
 export type GoCreditView = "credited" | "missing" | "amount_mismatch" | "unknown";
+const MAX_CURSOR_LENGTH = 8192;
 
-export function classifyPaymentCredit(input: {
+/** A cursor is an opaque, canonical encoding of the exact historical ID. */
+export function decodeReconciliationCursor(cursor: string): string {
+  if (!/^[A-Za-z0-9_-]+$/.test(cursor) || cursor.length > MAX_CURSOR_LENGTH) throw new Error("invalid_reconciliation_cursor");
+  try {
+    const bytes = Buffer.from(cursor, "base64url");
+    const value: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error();
+    const item = value as { v?: unknown; id?: unknown };
+    if (Object.keys(item).length !== 2 || item.v !== 1 || typeof item.id !== "string" ||
+        Buffer.from(JSON.stringify({ v: 1, id: item.id }), "utf8").toString("base64url") !== cursor) throw new Error();
+    return item.id;
+  } catch { throw new Error("invalid_reconciliation_cursor"); }
+}
+
+function encodeReconciliationCursor(id: string): string | null {
+  const cursor = Buffer.from(JSON.stringify({ v: 1, id }), "utf8").toString("base64url");
+  return cursor.length <= MAX_CURSOR_LENGTH ? cursor : null;
+}
+
+/**
+ * Legacy rows have no proven immutable mapping to a specific wallet ledger.
+ * A flag, a phone lookup, a missing v1/v2 receipt or a failed transport cannot
+ * establish the financial authority or prove that credit did not occur.
+ */
+export function classifyPaymentCredit(_input: {
   proxy: boolean;
   prismaStatus: string;
   controlCreditStatus: string;
   go: GoCreditView;
 }): { alignment: PaymentAlignment; detail: string } {
-  const { proxy, prismaStatus, controlCreditStatus, go } = input;
-  if (!proxy) {
-    if (prismaStatus === "paid") return { alignment: "local", detail: "flag off; Prisma wallet owns this payment" };
-    return { alignment: "pending", detail: "flag off; order is not paid" };
-  }
-  if (go === "amount_mismatch") {
-    return { alignment: "mismatch", detail: "Go ledger amount does not match the Prisma order" };
-  }
-  if (go === "credited" && prismaStatus === "paid" && controlCreditStatus === "credited") {
-    return { alignment: "aligned", detail: "Prisma paid and Go ledger has payment:<orderId>" };
-  }
-  if (go === "credited" && prismaStatus !== "paid") {
-    return { alignment: "mismatch", detail: "Go credited the order but Prisma is not paid" };
-  }
-  if (go === "credited" && controlCreditStatus !== "credited") {
-    return { alignment: "mismatch", detail: "Go ledger has the key but the Prisma order is not marked credited" };
-  }
-  if (go === "missing" && controlCreditStatus === "credited") {
-    return { alignment: "mismatch", detail: "Prisma says credited but Go has no ledger row" };
-  }
-  if (go === "missing" && controlCreditStatus === "failed") {
-    return { alignment: "failed", detail: "last Go credit failed and the ledger row is absent" };
-  }
-  if (go === "missing" && prismaStatus === "paid" && controlCreditStatus === "none") {
-    return { alignment: "local", detail: "paid on Prisma; Go has no credit for this order" };
-  }
-  if (go === "missing" && prismaStatus === "pending") {
-    return { alignment: "pending", detail: "order is still pending and Go has no credit" };
-  }
-  if (go === "unknown" && controlCreditStatus === "failed") {
-    return { alignment: "failed", detail: "last Go credit failed; live lookup was unavailable" };
-  }
-  if (go === "unknown") {
-    return { alignment: "unchecked", detail: "Go ledger could not be read" };
-  }
-  return { alignment: "pending", detail: "order is not closed on Go" };
+  return { alignment: "unchecked", detail: "Historical authority and original ledger require independent reconciliation; no credit or absence is inferred." };
 }
 
-export async function listPaymentReconciliation(take: number) {
-  const limit = Math.min(50, Math.max(1, Math.round(take) || 40));
-  const proxy = controlProxyEnabled();
-  const orders = await prisma.paymentOrder.findMany({
-    orderBy: { createdAt: "desc" },
-    take: limit,
+/**
+ * Read-only inventory of legacy PaymentOrder rows, not a complete payment
+ * reconciliation: it excludes ControlPaymentOrder and does not inspect any
+ * ledger or provider. Cursor pagination is stable only during a quiescent
+ * inventory; new/removed rows require a new pass.
+ */
+export async function listPaymentReconciliation(take: number, cursor?: string) {
+  const limit = Number.isFinite(take) ? Math.min(50, Math.max(1, Math.floor(take))) : 40;
+  const afterId = cursor === undefined ? undefined : decodeReconciliationCursor(cursor);
+  const page = await prisma.paymentOrder.findMany({
+    ...(afterId !== undefined ? { where: { id: { gt: afterId } } } : {}),
+    orderBy: { id: "asc" },
+    take: limit + 1,
     include: { user: { select: { phone: true } } },
   });
-  const canReadGo = proxy && controlServiceToken() !== "";
-  const rows = [];
-  for (const order of orders) {
-    const key = order.controlCreditKey || paymentCreditKey(order.id);
-    let go: GoCreditView = "unknown";
-    let goLedgerId = "";
-    let goAmountFen: number | null = null;
-    if (canReadGo) {
-      const looked = await lookupControlCredit(order.user.phone, key);
-      if (looked == null) {
-        go = "unknown";
-      } else if (!looked.found) {
-        go = "missing";
-      } else if (looked.amountFen !== order.amountFen) {
-        go = "amount_mismatch";
-        goLedgerId = looked.ledgerId;
-        goAmountFen = looked.amountFen;
-      } else {
-        go = "credited";
-        goLedgerId = looked.ledgerId;
-        goAmountFen = looked.amountFen;
-      }
-    }
-    const judged = classifyPaymentCredit({
-      proxy,
-      prismaStatus: order.status,
-      controlCreditStatus: order.controlCreditStatus,
-      go: proxy ? go : "missing",
-    });
-    rows.push({
-      orderId: order.id,
-      phone: order.user.phone,
-      channel: order.channel,
-      amountFen: order.amountFen,
-      prismaStatus: order.status,
-      controlCreditStatus: order.controlCreditStatus,
-      controlLedgerId: order.controlLedgerId,
-      controlCreditKey: key,
-      go,
-      goLedgerId,
-      goAmountFen,
-      alignment: judged.alignment,
-      detail: judged.detail,
-      paidAt: order.paidAt,
-    });
-  }
-  const summary = {
-    aligned: 0,
-    mismatch: 0,
-    failed: 0,
-    pending: 0,
-    local: 0,
-    unchecked: 0,
+  const more = page.length > limit;
+  const orders = page.slice(0, limit);
+  const nextCursor = more ? encodeReconciliationCursor(orders[orders.length - 1].id) : null;
+  const rows = orders.map(order => ({
+    orderId: order.id,
+    phone: order.user.phone,
+    channel: order.channel,
+    amountFen: order.amountFen,
+    prismaStatus: order.status,
+    controlCreditStatus: order.controlCreditStatus,
+    controlLedgerId: order.controlLedgerId,
+    controlCreditKey: order.controlCreditKey || null,
+    go: "unknown" as const,
+    goLedgerId: "",
+    goAmountFen: null,
+    ...classifyPaymentCredit({ proxy: false, prismaStatus: order.status, controlCreditStatus: order.controlCreditStatus, go: "unknown" }),
+    paidAt: order.paidAt,
+  }));
+  return {
+    // Retained as configuration information only; it never determines ownership.
+    proxy: controlProxyEnabled(),
+    summary: { aligned: 0, mismatch: 0, failed: 0, pending: 0, local: 0, unchecked: rows.length },
+    orders: rows,
+    nextCursor,
+    coverage: { scope: "legacy_payment_order_inventory", controlSubjectOrdersIncluded: false, ledgerEvidenceIncluded: false,
+      requiresQuiescentInventory: true, hasMore: more, manualExportRequired: more && nextCursor === null },
   };
-  for (const row of rows) summary[row.alignment] += 1;
-  return { proxy, summary, orders: rows };
 }

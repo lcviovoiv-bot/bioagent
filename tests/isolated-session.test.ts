@@ -31,6 +31,11 @@ function fullBoundary(): IsolationBoundary {
   };
 }
 
+/** 完整可信 scope（owner/project/版本齐全）。 */
+function fullScope(sessionId = "s1", projectId: string | null = "p1") {
+  return { sessionId, ownerId: "u1", projectId, schemaVersion: 1 };
+}
+
 test("六项隔离边界全部满足 → 通过", () => {
   assert.equal(assertIsolationBoundary(fullBoundary()).ok, true);
 });
@@ -82,46 +87,109 @@ test("可序列化值判定：JSON 值通过，函数/流/句柄/undefined 拒�
 });
 
 test("含不可序列化变量的 namespace → 拒绝进入检查点", () => {
-  const r = checkpointSessionState("s1", { x: 1, f: () => {} }, 0);
+  const scope = fullScope();
+  const r = checkpointSessionState("s1", { x: 1, f: () => {} }, 0, scope);
   assert.equal(r.ok, false);
   if (!r.ok) assert.match(r.reason, /不可序列化/);
 });
 
 test("可序列化 namespace → 成功构建检查点", () => {
-  const r = checkpointSessionState("s1", { x: 1, y: "a", z: [1, 2] }, 0);
+  const scope = fullScope();
+  const r = checkpointSessionState("s1", { x: 1, y: "a", z: [1, 2] }, 0, scope);
   assert.equal(r.ok, true);
   if (r.ok) {
     assert.equal(r.checkpoint.sessionId, "s1");
+    assert.equal(r.checkpoint.ownerId, "u1");
+    assert.equal(r.checkpoint.projectId, "p1");
+    assert.equal(r.checkpoint.schemaVersion, 1);
     assert.deepEqual(r.checkpoint.persistedNames, ["x", "y", "z"]);
     assert.equal(r.checkpoint.seq, 0);
   }
 });
 
+// CTRL-214-target-scope：省略目标 scope 不得生成「可恢复」检查点（JS 运行时省略也拒绝）。
+test("省略 scope 创建持久检查点 → 拒绝（fail-closed）", () => {
+  // @ts-expect-error 运行时省略 scope 的调用方在 JS 侧必须被拒
+  assert.equal(checkpointSessionState("s1", { x: 1 }, 0).ok, false);
+  // @ts-expect-error 显式传 undefined/null 同样拒绝
+  assert.equal(checkpointSessionState("s1", { x: 1 }, 0, undefined).ok, false);
+  // @ts-expect-error 显式传 undefined/null 同样拒绝
+  assert.equal(checkpointSessionState("s1", { x: 1 }, 0, null).ok, false);
+});
+
+// CTRL-214-checkpoint-creation：不完整 scope 不得生成 restore 必然拒绝的 checkpoint。
+test("不完整 scope 创建持久检查点 → 拒绝", () => {
+  const ns = { x: 1 };
+  assert.equal(checkpointSessionState("s1", ns, 0, { ownerId: "", projectId: "p1", schemaVersion: 1 }).ok, false);
+  // @ts-expect-error projectId 缺失
+  assert.equal(checkpointSessionState("s1", ns, 0, { ownerId: "u1", schemaVersion: 1 }).ok, false);
+  // @ts-expect-error schemaVersion 缺失
+  assert.equal(checkpointSessionState("s1", ns, 0, { ownerId: "u1", projectId: "p1" }).ok, false);
+  assert.equal(checkpointSessionState("s1", ns, 0, { ownerId: "u1", projectId: "p1", schemaVersion: -1 }).ok, false);
+  assert.equal(checkpointSessionState("s1", ns, 0, { ownerId: "u1", projectId: "p1", schemaVersion: 1.5 }).ok, false);
+});
+
+// QC-01R3：projectId/schemaVersion 运行时坏类型必须拒绝（不能只靠 TS 签名）。
+test("projectId 坏类型创建检查点 → 拒绝（运行时类型门禁）", () => {
+  const ns = { x: 1 };
+  // @ts-expect-error projectId 传成数字 42
+  assert.equal(checkpointSessionState("s1", ns, 0, { ownerId: "u1", projectId: 42, schemaVersion: 1 }).ok, false);
+  // @ts-expect-error projectId 传成对象
+  assert.equal(checkpointSessionState("s1", ns, 0, { ownerId: "u1", projectId: {}, schemaVersion: 1 }).ok, false);
+  // @ts-expect-error projectId 传成数组
+  assert.equal(checkpointSessionState("s1", ns, 0, { ownerId: "u1", projectId: ["p1"], schemaVersion: 1 }).ok, false);
+  // @ts-expect-error projectId 传成空串
+  assert.equal(checkpointSessionState("s1", ns, 0, { ownerId: "u1", projectId: "", schemaVersion: 1 }).ok, false);
+  // @ts-expect-error ownerId 传成数字
+  assert.equal(checkpointSessionState("s1", ns, 0, { ownerId: 123, projectId: "p1", schemaVersion: 1 }).ok, false);
+});
+
+// QC-01R3：显式合法 projectId:null 应正常通过。
+test("显式合法 projectId:null 创建检查点 → 通过", () => {
+  const r = checkpointSessionState("s1", { x: 1 }, 0, { ownerId: "u1", projectId: null, schemaVersion: 1 });
+  assert.equal(r.ok, true);
+  if (r.ok) assert.equal(r.checkpoint.projectId, null);
+});
+
 test("非法 seq（NaN/负/小数）→ 拒绝", () => {
-  assert.equal(checkpointSessionState("s1", { x: 1 }, NaN).ok, false);
-  assert.equal(checkpointSessionState("s1", { x: 1 }, -1).ok, false);
-  assert.equal(checkpointSessionState("s1", { x: 1 }, 1.5).ok, false);
+  const scope = fullScope();
+  assert.equal(checkpointSessionState("s1", { x: 1 }, NaN, scope).ok, false);
+  assert.equal(checkpointSessionState("s1", { x: 1 }, -1, scope).ok, false);
+  assert.equal(checkpointSessionState("s1", { x: 1 }, 1.5, scope).ok, false);
 });
 
 test("重启恢复：缺变量 → 拒绝；全变量在快照 → 通过", () => {
+  const scope = fullScope();
   const base = { sessionId: "s1", ownerId: "u1", projectId: "p1" as string | null, schemaVersion: 1 };
   const cp: SessionCheckpoint = { ...base, persistedNames: ["x", "y"], snapshot: { x: 1 }, seq: 3 };
-  const r = assertCheckpointRestorable(cp, ["x", "y"]);
+  const r = assertCheckpointRestorable(cp, ["x", "y"], scope);
   assert.equal(r.ok, false);
   if (!r.ok) assert.match(r.reason, /无法显式恢复/);
 
   const cp2: SessionCheckpoint = { ...cp, snapshot: { x: 1, y: 2 } };
-  assert.equal(assertCheckpointRestorable(cp2, ["x", "y"]).ok, true);
+  assert.equal(assertCheckpointRestorable(cp2, ["x", "y"], scope).ok, true);
+});
+
+// CTRL-214-target-scope：恢复判定必须绑定目标 scope，省略即拒绝（结构检查不得冒充已授权恢复）。
+test("省略目标 scope 判定恢复 → 拒绝（fail-closed）", () => {
+  const ok = { sessionId: "s1", ownerId: "u1", projectId: "p1" as string | null, schemaVersion: 1, persistedNames: ["x"], snapshot: { x: 1 }, seq: 1 };
+  // @ts-expect-error 运行时省略 scope 必须拒绝
+  assert.equal(assertCheckpointRestorable(ok, ["x"]).ok, false);
+  // @ts-expect-error 显式传 undefined/null 同样拒绝
+  assert.equal(assertCheckpointRestorable(ok, ["x"], undefined).ok, false);
+  // @ts-expect-error 显式传 undefined/null 同样拒绝
+  assert.equal(assertCheckpointRestorable(ok, ["x"], null).ok, false);
 });
 
 test("缺身份字段的旧快照 → assertCheckpointRestorable 拒绝（便利入口不可绕过）", () => {
+  const scope = fullScope();
   const ok = { sessionId: "s1", ownerId: "u1", projectId: "p1" as string | null, schemaVersion: 1, persistedNames: ["x"], snapshot: { x: 1 }, seq: 1 };
-  assert.equal(assertCheckpointRestorable({ ...ok, ownerId: undefined }, ["x"]).ok, false);
-  assert.equal(assertCheckpointRestorable({ ...ok, ownerId: "" }, ["x"]).ok, false);
-  assert.equal(assertCheckpointRestorable({ ...ok, projectId: undefined }, ["x"]).ok, false);
-  assert.equal(assertCheckpointRestorable({ ...ok, schemaVersion: undefined }, ["x"]).ok, false);
-  assert.equal(assertCheckpointRestorable({ ...ok, schemaVersion: -1 }, ["x"]).ok, false);
-  assert.equal(assertCheckpointRestorable({ ...ok, schemaVersion: 1.5 }, ["x"]).ok, false);
+  assert.equal(assertCheckpointRestorable({ ...ok, ownerId: undefined }, ["x"], scope).ok, false);
+  assert.equal(assertCheckpointRestorable({ ...ok, ownerId: "" }, ["x"], scope).ok, false);
+  assert.equal(assertCheckpointRestorable({ ...ok, projectId: undefined }, ["x"], scope).ok, false);
+  assert.equal(assertCheckpointRestorable({ ...ok, schemaVersion: undefined }, ["x"], scope).ok, false);
+  assert.equal(assertCheckpointRestorable({ ...ok, schemaVersion: -1 }, ["x"], scope).ok, false);
+  assert.equal(assertCheckpointRestorable({ ...ok, schemaVersion: 1.5 }, ["x"], scope).ok, false);
 });
 
 test("检查点身份完整性：projectId 显式 null 必须与可信 scope 一致", () => {

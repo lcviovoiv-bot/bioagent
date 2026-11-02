@@ -83,6 +83,7 @@ class ModelRequestJournal:
                     raise RequestJournalError("model_request_journal_unavailable") from None
                 self._requests[id(request)] = (request, digest, request_id)
             request.headers["Idempotency-Key"] = request_id
+            request.headers["X-Biogenius-Request-Id"] = request_id
             request.headers["X-Biogenius-Run-Id"] = self.run_id
             request.headers["X-Biogenius-Revision"] = self.revision
 

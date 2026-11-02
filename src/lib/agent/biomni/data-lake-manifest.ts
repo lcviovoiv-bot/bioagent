@@ -154,7 +154,7 @@ export async function classifyDataLakeAccess(fileId: string, resources?: readonl
     return blocked(
       entry,
       "pkl_untrusted",
-      `「${entry.id}」是 pickle 文件，不可信反序列化风险，对话内不直接展开；依赖它的 Biomni 工具会在天河受控环境用 data_lake_path 读取。`,
+      `「${entry.id}」是 pickle 文件，不可信反序列化风险，对话内不直接展开；依赖它的 BioAgent 工具会在天河受控环境用 data_lake_path 读取。`,
     );
   }
 
@@ -240,7 +240,7 @@ export function dataLakeManifestSummary(): string {
   const untrusted = res.filter((r) => r.untrusted).length;
   const mounted = Boolean(resolveBiomniDataLakePath());
   return (
-    `Biomni 数据湖目录 ${res.length} 项（${untrusted} 个 pickle 不可信反序列化、${unverified} 个未锁定 hash）` +
+    `BioAgent 数据湖目录 ${res.length} 项（来源于 Biomni 上游；${untrusted} 个 pickle 不可信反序列化、${unverified} 个未锁定 hash）` +
     (mounted ? `；已挂载，可用 classifyDataLakeAccess 校验访问` : `；未挂载，仅目录元数据可用`)
   );
 }

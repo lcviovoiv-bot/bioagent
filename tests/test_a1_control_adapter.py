@@ -189,8 +189,15 @@ class AdapterTests(unittest.TestCase):
             payload = {"baseUrl": "http://127.0.0.1:18790/v1", "token": TOKEN, "model": MODEL}
             path.write_text(json.dumps(payload)); path.chmod(0o600)
             self.assertEqual(control.load_broker_client_config(path), control.BrokerClientConfig(payload["baseUrl"], TOKEN, MODEL))
+            path.write_text(json.dumps({**payload, "baseUrl": payload["baseUrl"] + "/"})); path.chmod(0o600)
+            self.assertEqual(control.load_broker_client_config(path).base_url, payload["baseUrl"])
+            scoped = {**payload, "baseUrl": "http://[::1]:18790/v1/approved-runs/run-one/revisions/7"}
+            path.write_text(json.dumps(scoped)); path.chmod(0o600)
+            self.assertEqual(control.load_broker_client_config(path).base_url, scoped["baseUrl"])
             for bad in ({**payload, "baseUrl": "https://evil.invalid/v1"},
                         {**payload, "baseUrl": "http://127.0.0.1:18790/v1?redirect=x"},
+                        {**payload, "baseUrl": "http://127.0.0.1:18790/v1/approved-runs/run%2Done/revisions/7"},
+                        {**payload, "baseUrl": "http://127.0.0.1:18790/v1/approved-runs/run-one/revisions/7/extra"},
                         {**payload, "model": "attacker"}, {**payload, "token": "short"}):
                 path.write_text(json.dumps(bad)); path.chmod(0o600)
                 with self.assertRaisesRegex(control.A1ControlError, "a1_broker_client_config_unavailable"):

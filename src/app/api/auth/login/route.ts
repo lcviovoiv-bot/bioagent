@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { attachSessionCookie, createUserSession, normalizePhone, publicUser, verifyPassword } from "@/lib/auth";
 import { controlProxyEnabled } from "@/lib/control/config";
 import { proxyAuthLogin } from "@/lib/control/handlers";
-import { SmsError, consumeSmsCode, smsRequired } from "@/lib/sms";
+import { SmsError, consumeSmsCode } from "@/lib/sms";
 
 /** Two mutually exclusive sign-in paths offered by the login page. */
 type LoginMode = "password" | "sms";
@@ -37,10 +37,9 @@ export async function POST(req: Request) {
     if (!verifyPassword(body.password || "", user.passwordHash)) {
       return NextResponse.json({ error: "手机号或密码错误" }, { status: 401 });
     }
-  } else if (smsRequired("login", phone)) {
-    // SMS sign-in uses the code as its only credential. Skipped for the
-    // sandbox demo account and when SMS_REQUIRED=0, matching the other
-    // login-purpose callers.
+  } else {
+    // SMS sign-in has no password; a code must never be optional, including
+    // when legacy configuration disables an SMS requirement or uses a demo.
     try {
       await consumeSmsCode({ phone, purpose: "login", code: body.smsCode || "" });
     } catch (e) {

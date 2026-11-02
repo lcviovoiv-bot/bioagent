@@ -49,6 +49,37 @@ function partPath(uploadId: string, partNumber: number) {
   return join(root, "blobs", userId, projectId, "staging", uploadId, "parts", String(partNumber));
 }
 
+test("authenticated part route enforces the session limit while reading", async () => {
+  const uploadId = "route-stream-limit";
+  await session(uploadId);
+  const { createUserSession } = await import("../src/lib/auth");
+  const { PUT } = await import("../src/app/api/uploads/[id]/parts/[n]/route");
+  const token = await createUserSession(userId);
+  let cancelled = false;
+  let pulls = 0;
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      pulls++;
+      controller.enqueue(Buffer.from(pulls === 1 ? "abc" : "de"));
+    },
+    cancel() { cancelled = true; },
+  }, { highWaterMark: 0 });
+  const response = await PUT(new Request("http://localhost/upload", {
+    method: "PUT", headers: { authorization: `Bearer ${token}` }, body, duplex: "half",
+  } as RequestInit), { params: Promise.resolve({ id: uploadId, n: "0" }) });
+  assert.equal(response.status, 413, "stream exceeds the frozen per-part byte limit");
+  assert.equal(pulls, 2);
+  assert.equal(cancelled, true);
+  assert.equal((await prisma.uploadSession.findUniqueOrThrow({ where: { id: uploadId } })).receivedJson, "[]");
+  await assert.rejects(() => stat(partPath(uploadId, 0)), { code: "ENOENT" });
+
+  const accepted = await PUT(new Request("http://localhost/upload", {
+    method: "PUT", headers: { authorization: `Bearer ${token}` }, body: Buffer.from("abcd"),
+  }), { params: Promise.resolve({ id: uploadId, n: "0" }) });
+  assert.equal(accepted.status, 200);
+  assert.deepEqual(await readFile(partPath(uploadId, 0)), Buffer.from("abcd"));
+});
+
 test("invalid last-part lengths never mark the part received or write its bytes", async () => {
   for (const length of [0, 1, 3, 4, 5]) {
     const uploadId = `tail-${length}`;

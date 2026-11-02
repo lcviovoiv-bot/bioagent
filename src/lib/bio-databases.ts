@@ -33,10 +33,15 @@ export const BIOMART_SERVICE = "https://www.ensembl.org/biomart/martservice";
 export const GDC_API = "https://api.gdc.cancer.gov";
 export const EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils";
 
-/** NCBI asks API users to identify themselves; falls back to a generic contact. */
+/** NCBI contact for E-utilities requests; deployments can override it. */
+export function ncbiContactEmail(): string {
+  return process.env.NCBI_EMAIL || "bioagent@mail.grokbot.com";
+}
+
+/** NCBI asks API users to identify themselves. */
 function ncbiIdentity(): { email: string; tool: string } {
   return {
-    email: process.env.NCBI_EMAIL || "ops@example.org",
+    email: ncbiContactEmail(),
     tool: process.env.NCBI_TOOL || "biogenius",
   };
 }

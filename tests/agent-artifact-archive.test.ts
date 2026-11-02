@@ -10,10 +10,11 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { execFileSync } from "node:child_process";
-import { mkdtempSync } from "node:fs";
+import { Worker } from "node:worker_threads";
+import { execFileSync, spawn } from "node:child_process";
+import { mkdtempSync, realpathSync } from "node:fs";
 import { chmod, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { PrismaClient } from "@prisma/client";
 import JSZip from "jszip";
@@ -162,6 +163,296 @@ async function getZipEntries(res: Response): Promise<{ files: { [key: string]: J
   const entries = Object.keys(zip.files).filter((path) => !zip.files[path].dir);
   return { files: zip.files, entries };
 }
+
+// Keep global test hooks and potentially slow fixture setup outside this process.
+// Node's test timeout cannot stop a pending promise from installing a late hook.
+async function runIsolatedArchiveChild(args: string[], options: { timeoutMs: number; readyMode?: "before-hook" | "after-hook" }) {
+  const tempParent = realpathSync(tmpdir());
+  const childTemp = mkdtempSync(join(tempParent, "archive-isolated-child-"));
+  const env: NodeJS.ProcessEnv = {
+    NODE_ENV: "test", BIOGENIUS_TEST_MODE: "1", BIOGENIUS_CONTROL_PROXY: "0",
+    TEMP: childTemp, TMP: childTemp, TMPDIR: childTemp,
+  };
+  for (const key of ["SystemRoot", "WINDIR", "PATH", "ComSpec"]) if (process.env[key]) env[key] = process.env[key];
+  let child: ReturnType<typeof spawn>;
+  try {
+    child = spawn(process.execPath, args, {
+      cwd: process.cwd(), env, detached: process.platform !== "win32",
+      stdio: ["ignore", "pipe", "pipe", ...(options.readyMode ? ["ipc" as const] : [])],
+    });
+  } catch (error) {
+    const resolved = realpathSync(childTemp);
+    if (resolved !== childTemp || dirname(resolved) !== tempParent) throw new Error(`Refusing unexpected child temp path: ${resolved}`);
+    await rm(resolved, { recursive: true, force: true });
+    throw error;
+  }
+  let stdout = "";
+  let stderr = "";
+  let spawnError: Error | undefined;
+  let exited = false;
+  let closed = false;
+  let treeConfirmed = true;
+  child.stdout!.setEncoding("utf8");
+  child.stderr!.setEncoding("utf8");
+  child.stdout!.on("data", (chunk: string) => { stdout = (stdout + chunk).slice(-64_000); });
+  child.stderr!.on("data", (chunk: string) => { stderr = (stderr + chunk).slice(-64_000); });
+  child.on("error", (error) => { spawnError = error; });
+  child.once("exit", () => { exited = true; });
+  const close = new Promise<{ code: number | null; signal: NodeJS.Signals | null }>((resolve) => {
+    child.once("close", (code, signal) => { closed = true; resolve({ code, signal }); });
+  });
+  let ready: { ready: boolean; mode: string; hookInstalled: boolean } | undefined;
+  const readySignal = new Promise<void>((resolve) => child.on("message", (message) => {
+    if (message && typeof message === "object" && "ready" in message) {
+      ready = message as typeof ready;
+      resolve();
+    }
+  }));
+  async function bounded<T>(promise: Promise<T>, milliseconds: number, label: string): Promise<T> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([promise, new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`Timed out: ${label}`)), milliseconds);
+      })]);
+    } finally { if (timer) clearTimeout(timer); }
+  }
+  function terminateOwnedTree() {
+    if (!child.pid || (process.platform === "win32" && (exited || !child.kill(0)))) {
+      treeConfirmed = false;
+      throw new Error(`Child exited before process-tree termination; retained ${childTemp}`);
+    }
+    try {
+      if (process.platform === "win32") {
+        const windows = process.env.SystemRoot || process.env.WINDIR;
+        if (!windows) throw new Error("SystemRoot is required for taskkill");
+        execFileSync(join(windows, "System32", "taskkill.exe"), ["/PID", String(child.pid), "/T", "/F"], { stdio: "pipe", timeout: 5_000 });
+      } else {
+        process.kill(-child.pid, "SIGKILL");
+      }
+    } catch (error) {
+      treeConfirmed = false;
+      try { child.kill("SIGKILL"); } catch { /* preserve original failure */ }
+      throw new Error(`Could not confirm process-tree termination; retained ${childTemp}: ${String(error)}`);
+    }
+  }
+  async function confirmGroupGone() {
+    if (process.platform === "win32" || !child.pid) return;
+    const deadline = Date.now() + 5_000;
+    let signalled = false;
+    for (;;) {
+      try { process.kill(-child.pid, 0); }
+      catch (error) {
+        if ((error as NodeJS.ErrnoException).code === "ESRCH") return;
+        treeConfirmed = false;
+        throw error;
+      }
+      if (!signalled) {
+        try { process.kill(-child.pid, "SIGKILL"); }
+        catch (error) {
+          if ((error as NodeJS.ErrnoException).code === "ESRCH") return;
+          treeConfirmed = false;
+          throw error;
+        }
+        signalled = true;
+      }
+      if (Date.now() >= deadline) {
+        treeConfirmed = false;
+        throw new Error(`Child process group still exists; retained ${childTemp}`);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  }
+  let timedOut = false;
+  try {
+    if (options.readyMode) {
+      await bounded(Promise.race([readySignal, close.then(() => { throw new Error("Child exited before ready"); })]), 10_000, "child ready");
+      assert.deepEqual(ready, { ready: true, mode: options.readyMode, hookInstalled: options.readyMode === "after-hook" });
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let outcome: Awaited<typeof close> | "deadline";
+    try {
+      outcome = await Promise.race([close, new Promise<"deadline">((resolve) => { timer = setTimeout(() => resolve("deadline"), options.timeoutMs); })]);
+    } finally { if (timer) clearTimeout(timer); }
+    if (outcome === "deadline") {
+      timedOut = true;
+      terminateOwnedTree();
+      await bounded(close, 10_000, "child close after termination");
+      await confirmGroupGone();
+    }
+    if (spawnError) throw spawnError;
+    const status = await bounded(close, 10_000, "child close");
+    if (!timedOut && status.code !== 0) treeConfirmed = false;
+    await confirmGroupGone();
+    return { ...status, timedOut, stdout, stderr, ready };
+  } finally {
+    if (!closed) {
+      try {
+        if (process.platform !== "win32" || !exited) terminateOwnedTree();
+        else treeConfirmed = false;
+        await bounded(close, 10_000, "child cleanup close");
+        await confirmGroupGone();
+      } catch { treeConfirmed = false; }
+    }
+    if (closed && treeConfirmed) {
+      const resolved = realpathSync(childTemp);
+      if (resolved !== childTemp || dirname(resolved) !== tempParent) throw new Error(`Refusing unexpected child temp path: ${resolved}`);
+      await rm(resolved, { recursive: true, force: true });
+    } else {
+      throw new Error(`Child cleanup could not be confirmed; retained ${childTemp}; stderr: ${stderr}; stdout: ${stdout}`);
+    }
+  }
+}
+
+describe("artifact archive route (Node HTTP disconnect)", () => {
+  it("runs the real TCP compression-disconnect case in an isolated child", async () => {
+    const before = Object.getOwnPropertyDescriptor(Worker.prototype, "postMessage");
+    const pattern = "terminates the real worker after compression has produced an intermediate chunk";
+    const result = await runIsolatedArchiveChild([
+      "--import", "tsx", "--import", "./scripts/test-env.ts", "--test", "--test-concurrency=1",
+      "--test-name-pattern", pattern, "tests/archive-active-disconnect.test.ts",
+    ], { timeoutMs: 120_000 });
+    assert.equal(result.timedOut, false, result.stderr);
+    assert.equal(result.code, 0, result.stderr + result.stdout);
+    assert.match(result.stdout, /ok \d+ - terminates the real worker after compression has produced an intermediate chunk(?:\r?\n|$)/);
+    assert.deepEqual(Object.getOwnPropertyDescriptor(Worker.prototype, "postMessage"), before);
+  });
+
+  for (const mode of ["before-hook", "after-hook"] as const) {
+    it(`keeps parent archives working after a child timeout ${mode}`, async () => {
+      const before = Object.getOwnPropertyDescriptor(Worker.prototype, "postMessage");
+      const result = await runIsolatedArchiveChild([join(process.cwd(), "tests/fixtures/archive-timeout-child.cjs"), mode], { timeoutMs: 50, readyMode: mode });
+      assert.equal(result.timedOut, true);
+      assert.deepEqual(Object.getOwnPropertyDescriptor(Worker.prototype, "postMessage"), before);
+      const fx = await makeOwner(`child-timeout-${mode}`);
+      const art = await addArtifact(fx, "after-timeout.txt", Buffer.from("still available"));
+      const token = await createUserSession(fx.ownerId);
+      const response = await GET(request(`/api/agent-runs/${fx.runId}/artifacts/archive?ids=${art.id}`, token), { params: Promise.resolve({ id: fx.runId }) });
+      const { files } = await getZipEntries(response);
+      const manifest = JSON.parse(await files["manifest.json"].async("string"));
+      assert.equal(await files[manifest.entries[0].entry].async("string"), "still available");
+    });
+  }
+});
+
+describe("cross-organization owners and artifact metadata", () => {
+  it("rejects another organization's user for single downloads and archives", async () => {
+    const owner = await makeOwner("tenant-owner");
+    const outsider = await makeOwner("tenant-outsider");
+    const orgA = await owner.db.organization.create({ data: { name: "Org A", slug: `a-${owner.ownerId}`, ownerUserId: owner.ownerId } });
+    const orgB = await outsider.db.organization.create({ data: { name: "Org B", slug: `b-${outsider.ownerId}`, ownerUserId: outsider.ownerId } });
+    await owner.db.organizationMember.create({ data: { organizationId: orgA.id, userId: owner.ownerId, role: "owner" } });
+    await outsider.db.organizationMember.create({ data: { organizationId: orgB.id, userId: outsider.ownerId, role: "owner" } });
+    const bytes = Buffer.from("tenant-specific input and output bytes");
+    const artifact = await addArtifact(owner, "result.tsv", bytes, "text/tab-separated-values");
+    const ownerToken = await createUserSession(owner.ownerId);
+    const outsiderToken = await createUserSession(outsider.ownerId);
+    const { GET: GET_SINGLE } = await import("../src/app/api/agent-runs/[id]/artifacts/[artifactId]/route");
+    const single = (token: string) => GET_SINGLE(request(`/api/agent-runs/${owner.runId}/artifacts/${artifact.id}`, token), {
+      params: Promise.resolve({ id: owner.runId, artifactId: artifact.id }),
+    });
+    const archive = (token: string) => GET(request(`/api/agent-runs/${owner.runId}/artifacts/archive?ids=${artifact.id}`, token), {
+      params: Promise.resolve({ id: owner.runId }),
+    });
+    const deniedSingle = await single(outsiderToken);
+    const deniedArchive = await archive(outsiderToken);
+    assert.equal(deniedSingle.status, 404);
+    assert.equal(deniedArchive.status, 404);
+    assert.equal((await deniedSingle.json()).error, "artifact_not_found");
+    assert.equal((await deniedArchive.json()).error, "artifact_not_found");
+    const acceptedSingle = await single(ownerToken);
+    assert.equal(acceptedSingle.status, 200);
+    assert.equal(acceptedSingle.headers.get("content-type"), "text/tab-separated-values");
+    assert.equal(acceptedSingle.headers.get("content-length"), String(bytes.length));
+    assert.equal(sha256(Buffer.from(await acceptedSingle.arrayBuffer())), sha256(bytes));
+    const acceptedArchive = await archive(ownerToken);
+    const { files } = await getZipEntries(acceptedArchive);
+    const manifest = JSON.parse(await files["manifest.json"].async("string"));
+    assert.equal(manifest.entries.length, 1);
+    assert.deepEqual({ mediaType: manifest.entries[0].mediaType, bytes: manifest.entries[0].bytes, sha256: manifest.entries[0].sha256 },
+      { mediaType: "text/tab-separated-values", bytes: bytes.length, sha256: sha256(bytes) });
+    assert.equal(sha256(Buffer.from(await files[manifest.entries[0].entry].async("uint8array"))), sha256(bytes));
+  });
+});
+
+describe("cross-organization owners and artifact metadata", () => {
+  it("rejects another organization's user for single downloads and archives", async () => {
+    const owner = await makeOwner("tenant-owner");
+    const outsider = await makeOwner("tenant-outsider");
+    const orgA = await owner.db.organization.create({ data: { name: "Org A", slug: `a-${owner.ownerId}`, ownerUserId: owner.ownerId } });
+    const orgB = await outsider.db.organization.create({ data: { name: "Org B", slug: `b-${outsider.ownerId}`, ownerUserId: outsider.ownerId } });
+    await owner.db.organizationMember.create({ data: { organizationId: orgA.id, userId: owner.ownerId, role: "owner" } });
+    await outsider.db.organizationMember.create({ data: { organizationId: orgB.id, userId: outsider.ownerId, role: "owner" } });
+    const bytes = Buffer.from("tenant-specific input and output bytes");
+    const artifact = await addArtifact(owner, "result.tsv", bytes, "text/tab-separated-values");
+    const ownerToken = await createUserSession(owner.ownerId);
+    const outsiderToken = await createUserSession(outsider.ownerId);
+    const { GET: GET_SINGLE } = await import("../src/app/api/agent-runs/[id]/artifacts/[artifactId]/route");
+    const single = (token: string) => GET_SINGLE(request(`/api/agent-runs/${owner.runId}/artifacts/${artifact.id}`, token), {
+      params: Promise.resolve({ id: owner.runId, artifactId: artifact.id }),
+    });
+    const archive = (token: string) => GET(request(`/api/agent-runs/${owner.runId}/artifacts/archive?ids=${artifact.id}`, token), {
+      params: Promise.resolve({ id: owner.runId }),
+    });
+    const deniedSingle = await single(outsiderToken);
+    const deniedArchive = await archive(outsiderToken);
+    assert.equal(deniedSingle.status, 404);
+    assert.equal(deniedArchive.status, 404);
+    assert.equal((await deniedSingle.json()).error, "artifact_not_found");
+    assert.equal((await deniedArchive.json()).error, "artifact_not_found");
+    const acceptedSingle = await single(ownerToken);
+    assert.equal(acceptedSingle.status, 200);
+    assert.equal(acceptedSingle.headers.get("content-type"), "text/tab-separated-values");
+    assert.equal(acceptedSingle.headers.get("content-length"), String(bytes.length));
+    assert.equal(sha256(Buffer.from(await acceptedSingle.arrayBuffer())), sha256(bytes));
+    const acceptedArchive = await archive(ownerToken);
+    const { files } = await getZipEntries(acceptedArchive);
+    const manifest = JSON.parse(await files["manifest.json"].async("string"));
+    assert.equal(manifest.entries.length, 1);
+    assert.deepEqual({ mediaType: manifest.entries[0].mediaType, bytes: manifest.entries[0].bytes, sha256: manifest.entries[0].sha256 },
+      { mediaType: "text/tab-separated-values", bytes: bytes.length, sha256: sha256(bytes) });
+    assert.equal(sha256(Buffer.from(await files[manifest.entries[0].entry].async("uint8array"))), sha256(bytes));
+  });
+});
+
+describe("cross-organization owners and artifact metadata", () => {
+  it("rejects another organization's user for single downloads and archives", async () => {
+    const owner = await makeOwner("tenant-owner");
+    const outsider = await makeOwner("tenant-outsider");
+    const orgA = await owner.db.organization.create({ data: { name: "Org A", slug: `a-${owner.ownerId}`, ownerUserId: owner.ownerId } });
+    const orgB = await outsider.db.organization.create({ data: { name: "Org B", slug: `b-${outsider.ownerId}`, ownerUserId: outsider.ownerId } });
+    await owner.db.organizationMember.create({ data: { organizationId: orgA.id, userId: owner.ownerId, role: "owner" } });
+    await outsider.db.organizationMember.create({ data: { organizationId: orgB.id, userId: outsider.ownerId, role: "owner" } });
+    const bytes = Buffer.from("tenant-specific input and output bytes");
+    const artifact = await addArtifact(owner, "result.tsv", bytes, "text/tab-separated-values");
+    const ownerToken = await createUserSession(owner.ownerId);
+    const outsiderToken = await createUserSession(outsider.ownerId);
+    const { GET: GET_SINGLE } = await import("../src/app/api/agent-runs/[id]/artifacts/[artifactId]/route");
+    const single = (token: string) => GET_SINGLE(request(`/api/agent-runs/${owner.runId}/artifacts/${artifact.id}`, token), {
+      params: Promise.resolve({ id: owner.runId, artifactId: artifact.id }),
+    });
+    const archive = (token: string) => GET(request(`/api/agent-runs/${owner.runId}/artifacts/archive?ids=${artifact.id}`, token), {
+      params: Promise.resolve({ id: owner.runId }),
+    });
+    const deniedSingle = await single(outsiderToken);
+    const deniedArchive = await archive(outsiderToken);
+    assert.equal(deniedSingle.status, 404);
+    assert.equal(deniedArchive.status, 404);
+    assert.equal((await deniedSingle.json()).error, "artifact_not_found");
+    assert.equal((await deniedArchive.json()).error, "artifact_not_found");
+    const acceptedSingle = await single(ownerToken);
+    assert.equal(acceptedSingle.status, 200);
+    assert.equal(acceptedSingle.headers.get("content-type"), "text/tab-separated-values");
+    assert.equal(acceptedSingle.headers.get("content-length"), String(bytes.length));
+    assert.equal(sha256(Buffer.from(await acceptedSingle.arrayBuffer())), sha256(bytes));
+    const acceptedArchive = await archive(ownerToken);
+    const { files } = await getZipEntries(acceptedArchive);
+    const manifest = JSON.parse(await files["manifest.json"].async("string"));
+    assert.equal(manifest.entries.length, 1);
+    assert.deepEqual({ mediaType: manifest.entries[0].mediaType, bytes: manifest.entries[0].bytes, sha256: manifest.entries[0].sha256 },
+      { mediaType: "text/tab-separated-values", bytes: bytes.length, sha256: sha256(bytes) });
+    assert.equal(sha256(Buffer.from(await files[manifest.entries[0].entry].async("uint8array"))), sha256(bytes));
+  });
+});
 
 describe("parseArchiveIds", () => {
   it("accepts a unique list", () => {
@@ -583,6 +874,202 @@ describe("artifact archive route (negative cases)", () => {
 });
 
 describe("buildArtifactArchive (library-level)", () => {
+  it("keeps the archive slot busy after abort until the worker has exited", async () => {
+    const fx = await makeOwner("owner-archive-exiting");
+    const art = await addArtifact(fx, "a.txt", Buffer.from("a"));
+    const token = await createUserSession(fx.ownerId);
+    const controller = new AbortController();
+    const secondController = new AbortController();
+    let second: Promise<Response> | undefined;
+    const postMessage = Worker.prototype.postMessage;
+    const terminate = Worker.prototype.terminate;
+    let entered!: () => void;
+    let terminating!: () => void;
+    let release!: () => void;
+    const stage = new Promise<void>((resolve) => { entered = resolve; });
+    const terminationStarted = new Promise<void>((resolve) => { terminating = resolve; });
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    async function bounded<T>(promise: Promise<T>, label: string): Promise<T> {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        return await Promise.race([promise, new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error(`Timed out: ${label}`)), 5_000);
+        })]);
+      } finally { if (timer) clearTimeout(timer); }
+    }
+    Object.defineProperty(Worker.prototype, "postMessage", { configurable: true, writable: true, value: () => { entered(); } });
+    Object.defineProperty(Worker.prototype, "terminate", { configurable: true, writable: true,
+      value: function (this: Worker) {
+        terminating();
+        return gate.then(() => Reflect.apply(terminate, this, []));
+      },
+    });
+    const first = buildArtifactArchive(fx.ownerId, fx.runId, [art.id], controller.signal);
+    void first.catch(() => undefined);
+    try {
+      await bounded(stage, "worker stage");
+      controller.abort();
+      await bounded(terminationStarted, "worker termination start");
+      second = GET(new Request(request(`/api/agent-runs/${fx.runId}/artifacts/archive?ids=${art.id}`, token), { signal: secondController.signal }), {
+        params: Promise.resolve({ id: fx.runId }),
+      });
+      void second.catch(() => undefined);
+      const response = await bounded(second, "concurrent archive response");
+      assert.equal(response.status, 503);
+      assert.equal((await response.json()).error, "archive_busy");
+      release();
+      await bounded(assert.rejects(first, (error: unknown) => error instanceof ArchiveError && error.code === "client_disconnect"), "first archive exit");
+    } finally {
+      controller.abort();
+      secondController.abort();
+      release();
+      Object.defineProperty(Worker.prototype, "postMessage", { configurable: true, writable: true, value: postMessage });
+      Object.defineProperty(Worker.prototype, "terminate", { configurable: true, writable: true, value: terminate });
+      await bounded(first.catch(() => undefined), "first archive cleanup");
+      if (second) await bounded(second.catch(() => undefined), "second archive cleanup");
+    }
+  });
+  it("rejects concurrent archives while retaining the slot until the worker exits", async () => {
+    const fx = await makeOwner("owner-archive-busy");
+    const art = await addArtifact(fx, "a.txt", Buffer.from("a"));
+    const token = await createUserSession(fx.ownerId);
+    const controller = new AbortController();
+    const secondController = new AbortController();
+    let second: Promise<Response> | undefined;
+    const postMessage = Worker.prototype.postMessage;
+    let entered!: () => void;
+    const stage = new Promise<void>((resolve) => { entered = resolve; });
+    Object.defineProperty(Worker.prototype, "postMessage", { configurable: true, writable: true,
+      value: () => { entered(); },
+    });
+    const first = buildArtifactArchive(fx.ownerId, fx.runId, [art.id], controller.signal);
+    void first.catch(() => undefined);
+    let stageTimer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([
+        stage,
+        new Promise<never>((_, reject) => { stageTimer = setTimeout(() => reject(new Error("Timed out waiting for archive worker stage")), 5_000); }),
+      ]);
+      second = GET(new Request(request(`/api/agent-runs/${fx.runId}/artifacts/archive?ids=${art.id}`, token), { signal: secondController.signal }), {
+        params: Promise.resolve({ id: fx.runId }),
+      });
+      void second.catch(() => undefined);
+      let responseTimer: ReturnType<typeof setTimeout> | undefined;
+      let response: Response;
+      try {
+        response = await Promise.race([
+          second,
+          new Promise<never>((_, reject) => { responseTimer = setTimeout(() => reject(new Error("Timed out waiting for concurrent archive")), 5_000); }),
+        ]);
+      } finally { if (responseTimer) clearTimeout(responseTimer); }
+      assert.equal(response.status, 503);
+      assert.equal((await response.json()).error, "archive_busy");
+      controller.abort();
+      secondController.abort();
+      let rejectionTimer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        await Promise.race([
+          assert.rejects(first, (error: unknown) => error instanceof ArchiveError && error.code === "client_disconnect"),
+          new Promise<never>((_, reject) => { rejectionTimer = setTimeout(() => reject(new Error("Timed out waiting for archive cancellation")), 5_000); }),
+        ]);
+      } finally {
+        if (rejectionTimer) clearTimeout(rejectionTimer);
+      }
+    } finally {
+      if (stageTimer) clearTimeout(stageTimer);
+      controller.abort();
+      secondController.abort();
+      Object.defineProperty(Worker.prototype, "postMessage", { configurable: true, writable: true, value: postMessage });
+      let cleanupTimer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        await Promise.race([
+          first.catch(() => undefined),
+          new Promise<never>((_, reject) => { cleanupTimer = setTimeout(() => reject(new Error("Timed out waiting for archive cleanup")), 5_000); }),
+        ]);
+      } finally {
+        if (cleanupTimer) clearTimeout(cleanupTimer);
+      }
+      if (second) {
+        let secondTimer: ReturnType<typeof setTimeout> | undefined;
+        try {
+          await Promise.race([second.catch(() => undefined), new Promise<never>((_, reject) => {
+            secondTimer = setTimeout(() => reject(new Error("Timed out waiting for concurrent archive cleanup")), 5_000);
+          })]);
+        } finally { if (secondTimer) clearTimeout(secondTimer); }
+      }
+    }
+    const recovered = await buildArtifactArchive(fx.ownerId, fx.runId, [art.id]);
+    assert.ok(recovered.zipBytes.byteLength > 0);
+  });
+  it("reports client disconnect when ZIP generation fails after cancellation", async () => {
+    const fx = await makeOwner("owner-abort-generate-error");
+    const art = await addArtifact(fx, "a.txt", Buffer.from("a"));
+    const controller = new AbortController();
+    const postMessage = Worker.prototype.postMessage;
+    Object.defineProperty(Worker.prototype, "postMessage", { configurable: true, writable: true,
+      value: function (this: Worker) {
+        controller.abort();
+        this.emit("error", new Error("compression failed"));
+      },
+    });
+    try {
+      await assert.rejects(buildArtifactArchive(fx.ownerId, fx.runId, [art.id], controller.signal),
+        (error: unknown) => error instanceof ArchiveError && error.code === "client_disconnect");
+    } finally {
+      Object.defineProperty(Worker.prototype, "postMessage", { configurable: true, writable: true, value: postMessage });
+    }
+  });
+
+  it("stops after generation when the request disconnects, before ZIP verification", async () => {
+    const fx = await makeOwner("owner-abort-generate");
+    const art = await addArtifact(fx, "a.txt", Buffer.from("a"));
+    const token = await createUserSession(fx.ownerId);
+    const controller = new AbortController();
+    const postMessage = Worker.prototype.postMessage;
+    let stages = 0;
+    Object.defineProperty(Worker.prototype, "postMessage", { configurable: true, writable: true,
+      value: function (this: Worker, ...args: unknown[]) {
+        stages++;
+        if (stages === 2) { controller.abort(); return; }
+        return Reflect.apply(postMessage, this, args);
+      },
+    });
+    try {
+      const req = new Request(`http://localhost/api/agent-runs/${fx.runId}/artifacts/archive?ids=${art.id}`, {
+        headers: { cookie: `${SESSION_COOKIE}=${encodeURIComponent(token)}` }, signal: controller.signal,
+      });
+      const response = await GET(req, { params: Promise.resolve({ id: fx.runId }) });
+      assert.equal(response.status, 499);
+      assert.equal((await response.json()).error, "client_disconnect");
+      assert.equal(stages, 2, "no ZIP loading or entry verification was acknowledged");
+    } finally {
+      Object.defineProperty(Worker.prototype, "postMessage", { configurable: true, writable: true, value: postMessage });
+    }
+  });
+
+  it("stops verifying entries when the request disconnects during decompression", async () => {
+    const fx = await makeOwner("owner-abort-verify");
+    const first = await addArtifact(fx, "a.txt", Buffer.from("a"));
+    const second = await addArtifact(fx, "b.txt", Buffer.from("b"));
+    const controller = new AbortController();
+    const postMessage = Worker.prototype.postMessage;
+    let stages = 0;
+    Object.defineProperty(Worker.prototype, "postMessage", { configurable: true, writable: true,
+      value: function (this: Worker, ...args: unknown[]) {
+        stages++;
+        if (stages === 4) { controller.abort(); return; }
+        return Reflect.apply(postMessage, this, args);
+      },
+    });
+    try {
+      await assert.rejects(buildArtifactArchive(fx.ownerId, fx.runId, [first.id, second.id], controller.signal),
+        (error: unknown) => error instanceof ArchiveError && error.code === "client_disconnect");
+      assert.equal(stages, 4, "the second entry was not decompressed");
+    } finally {
+      Object.defineProperty(Worker.prototype, "postMessage", { configurable: true, writable: true, value: postMessage });
+    }
+  });
+
   it("fails the whole archive when any single artifact is missing", async () => {
     const fx = await makeOwner("owner-lib");
     const art = await addArtifact(fx, "a.txt", Buffer.from("a"));

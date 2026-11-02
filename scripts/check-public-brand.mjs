@@ -3,7 +3,7 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const PATTERN = /BioGenius|biogenius\.online/g;
+const PATTERN = /BioGenius|biogenius\.online|support@phylo\.bio|官方\s*Biomni\s*A1|official\s+Biomni\s+A1/g;
 
 const PROSE_EXT = new Set([".md", ".txt", ".html"]);
 const MARKUP_EXT = new Set([".svg", ".css"]);

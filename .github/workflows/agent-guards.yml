@@ -17,14 +17,20 @@ jobs:
       run: ./scripts/ci-windows-shell-tools.ps1
     - uses: actions/setup-node@v4
       with:
-        node-version: 22
-        cache: npm
+        node-version: 22.23.4
+        check-latest: false
     - uses: actions/setup-python@v5
       with:
         python-version: '3.12'
     - run: npm ci
     - name: Generate Prisma Client before type checking
       run: npm run prisma:generate
+    - name: Public JSX brand identity
+      run: node scripts/check-public-brand-jsx.mjs
+    - name: Public JSX brand regression tests
+      run: node --test tests/public-brand-jsx.test.mjs
+    - name: NCBI contact metadata regression
+      run: node node_modules/tsx/dist/cli.mjs --test tests/ncbi-contact.test.ts
     - run: npx tsc --noEmit
     - name: Dynamic clarification wire contract
       run: node node_modules/tsx/dist/cli.mjs --test tests/clarification-contract.test.ts
@@ -38,6 +44,12 @@ jobs:
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/agent-runtime.test.ts tests/agent-runtime-billing.test.ts tests/agent-runtime-reconcile.test.ts tests/agent-worker-lease.test.ts tests/biomni-adapter-outcome.test.ts tests/organization-usage.test.ts tests/biomni-admin.test.ts tests/biomni-admin-entitlements.test.ts tests/reference-registry.test.ts tests/reference-nextflow.test.ts
     - name: Biomni RPC protocol tests
       run: python -B -S services/biomni-worker/test_rpc.py
+    - name: Frozen Nextflow approval and organization revocation regressions
+      timeout-minutes: 15
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/nextflow-approval-integration.test.ts tests/nextflow-freeze-runtime-integration.test.ts tests/organization-rbac-quota-races.test.ts tests/admin-entry-reality-20261030.test.ts
+    - name: Atomic receipt revocation and lease regressions
+      timeout-minutes: 10
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/a1-registration-receipt-prisma-races.test.ts tests/a1-registration-receipt-store.test.ts
     - name: Biomni additive migration tests
       run: python -B -m unittest discover -s tests -p test_biomni_migration.py -v
     - name: Reviewed upstream tool dependencies
@@ -117,3 +129,5 @@ jobs:
       run: node scripts/ci-browser-owned-fixture.mjs
     - name: Official Biomni source projection tests
       run: python -B -m unittest discover -s tests -p test_official_source_projection.py -v
+    - name: Local replay and approved input regressions
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/local-replay.test.ts tests/approved-local-replay.test.ts

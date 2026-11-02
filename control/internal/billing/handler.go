@@ -18,6 +18,9 @@ type Handler struct {
 }
 
 func (h *Handler) Register(mux *http.ServeMux) {
+	mux.HandleFunc("GET /v2/internal/wallet/payment-recipient", h.PaymentRecipient)
+	mux.HandleFunc("POST /v2/internal/wallet/payment-credit", h.PaymentCredit)
+	mux.HandleFunc("POST /v2/internal/wallet/payment-credit/lookup", h.PaymentLookup)
 	mux.HandleFunc("GET /v1/wallet", auth.RequireUser(h.Get))
 	mux.HandleFunc("POST /v1/wallet/recharge", auth.RequireUser(h.Recharge))
 	mux.HandleFunc("POST /v1/wallet/freeze", auth.RequireUser(h.Freeze))
@@ -51,23 +54,10 @@ type rechargeReq struct {
 }
 
 func (h *Handler) Recharge(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-	u := auth.UserFromContext(r.Context())
-	var req rechargeReq
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeErr(w, http.StatusBadRequest, "invalid body")
-		return
-	}
-	res, err := Credit(r.Context(), h.Pool, u.ID, CreditInput{
-		AmountFen:      req.AmountFen,
-		Note:           req.Note,
-		IdempotencyKey: req.IdempotencyKey,
-	})
-	if err != nil {
-		mapBillingErr(w, err)
-		return
-	}
-	writeCredit(w, res)
+	// A logged-in user is not proof of payment. Only a verified server-side
+	// payment notification may credit the wallet. There is no live-wallet
+	// sandbox override on this public endpoint.
+	writeErr(w, http.StatusForbidden, "verified_payment_required")
 }
 
 type internalCreditReq struct {
@@ -78,34 +68,12 @@ type internalCreditReq struct {
 }
 
 func (h *Handler) InternalCredit(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
 	if !h.allowService(w, r) {
 		return
 	}
-	var req internalCreditReq
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || !phonePattern.MatchString(req.Phone) {
-		writeErr(w, http.StatusBadRequest, "invalid body")
-		return
-	}
-	if req.IdempotencyKey == "" {
-		writeErr(w, http.StatusBadRequest, "idempotencyKey required")
-		return
-	}
-	userID, err := UserIDByPhone(r.Context(), h.Pool, req.Phone)
-	if err != nil {
-		mapBillingErr(w, err)
-		return
-	}
-	res, err := Credit(r.Context(), h.Pool, userID, CreditInput{
-		AmountFen:      req.AmountFen,
-		Note:           req.Note,
-		IdempotencyKey: req.IdempotencyKey,
-	})
-	if err != nil {
-		mapBillingErr(w, err)
-		return
-	}
-	writeCredit(w, res)
+	// This phone-addressed payment API is permanently retired. Removing the
+	// external v2 epoch during recovery must never reopen the legacy writer.
+	writeErr(w, http.StatusGone, "payment_v2_required")
 }
 
 type creditLookupReq struct {

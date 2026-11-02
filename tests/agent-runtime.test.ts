@@ -5,19 +5,20 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
-import { prisma as appPrisma } from "../src/lib/db";
-import { createUserSession } from "../src/lib/auth";
-import { POST as createRun, GET as listRuns } from "../src/app/api/agent-runs/route";
-import { GET as getRun } from "../src/app/api/agent-runs/[id]/route";
-import { POST as approvePlan } from "../src/app/api/agent-runs/[id]/plans/[revision]/approve/route";
-import { POST as cancelRun } from "../src/app/api/agent-runs/[id]/cancel/route";
-import { GET as streamEvents } from "../src/app/api/agent-runs/[id]/events/route";
-import { runAgentWorker } from "../services/biomni-worker/worker";
-import { agentRuntimeAdapter } from "../src/lib/hpc/agent-runtime";
-
 const dbFile = join(mkdtempSync(join(tmpdir(), "biomni-runtime-")), "runtime.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
+
+let appPrisma: typeof import("../src/lib/db").prisma;
+let createUserSession: typeof import("../src/lib/auth").createUserSession;
+let createRun: typeof import("../src/app/api/agent-runs/route").POST;
+let listRuns: typeof import("../src/app/api/agent-runs/route").GET;
+let getRun: typeof import("../src/app/api/agent-runs/[id]/route").GET;
+let approvePlan: typeof import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route").POST;
+let cancelRun: typeof import("../src/app/api/agent-runs/[id]/cancel/route").POST;
+let streamEvents: typeof import("../src/app/api/agent-runs/[id]/events/route").GET;
+let runAgentWorker: typeof import("../services/biomni-worker/worker").runAgentWorker;
+let agentRuntimeAdapter: typeof import("../src/lib/hpc/agent-runtime").agentRuntimeAdapter;
 
 before(async () => {
   const sqlite = await import("node:sqlite");
@@ -25,10 +26,24 @@ before(async () => {
   rawDb.exec("PRAGMA user_version=0");
   rawDb.close();
   execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], { env: { ...process.env, DATABASE_URL: dbUrl }, stdio: "pipe" });
+  // The application client captures DATABASE_URL on import. Import only after
+  // the isolated database has been configured, even when the parent process
+  // starts with a different DATABASE_URL (as on CI and Tianhe).
+  ({ prisma: appPrisma } = await import("../src/lib/db"));
+  ({ createUserSession } = await import("../src/lib/auth"));
+  ({ POST: createRun, GET: listRuns } = await import("../src/app/api/agent-runs/route"));
+  ({ GET: getRun } = await import("../src/app/api/agent-runs/[id]/route"));
+  ({ POST: approvePlan } = await import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route"));
+  ({ POST: cancelRun } = await import("../src/app/api/agent-runs/[id]/cancel/route"));
+  ({ GET: streamEvents } = await import("../src/app/api/agent-runs/[id]/events/route"));
+  ({ runAgentWorker } = await import("../services/biomni-worker/worker"));
+  ({ agentRuntimeAdapter } = await import("../src/lib/hpc/agent-runtime"));
+  const location = await appPrisma.$queryRawUnsafe<Array<{ file: string }>>("PRAGMA database_list");
+  assert.equal(resolve(location[0].file), resolve(dbFile), "application client must use the isolated test database");
 });
 
 after(async () => {
-  await appPrisma.$disconnect().catch(() => undefined);
+  await appPrisma?.$disconnect().catch(() => undefined);
   const fs = await import("node:fs/promises");
   await fs.rm(dbFile, { force: true });
   await fs.rm(`${dbFile}-journal`, { force: true });
@@ -37,7 +52,7 @@ after(async () => {
 let testUser = 0;
 async function seed() {
   testUser += 1;
-  const db = new PrismaClient();
+  const db = new PrismaClient({ datasources: { db: { url: dbUrl } } });
   const userId = `runtime-user-${process.pid}-${testUser}`;
   await db.user.create({ data: { id: userId, nickname: "runtime", orgName: "test", phone: `139${String(process.pid).padStart(8, "0").slice(-8)}${testUser}`, wallet: { create: { availableFen: 50000, frozenFen: 0 } } } });
   const project = await db.project.create({ data: { userId, name: "runtime test" } });
@@ -52,6 +67,74 @@ async function seed() {
 const ctx = (id: string, revision = "1") => ({ params: Promise.resolve({ id, revision }) });
 
 describe("persistent Agent runtime API and worker", () => {
+  it("rejects an older awaiting revision without approving or funding it", async () => {
+    const { db, projectId, planId, token } = await seed();
+    const other = await seed();
+    const created = await createRun(new Request("http://localhost/api/agent-runs", {
+      method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
+      body: JSON.stringify({ projectId, planId, idempotencyKey: "runtime-old-revision-0001" }),
+    }));
+    assert.equal(created.status, 201);
+    const { run, planRevision } = await created.json() as { run: { id: string; inputHash: string }; planRevision: { budget: unknown } };
+    const old = await db.agentPlanRevision.findFirstOrThrow({ where: { runId: run.id, revision: 1 } });
+    // No revision-creation endpoint exists yet: seed a newer snapshot to test
+    // the guard against an older snapshot that remains awaiting approval.
+    const latest = await db.agentPlanRevision.create({ data: { runId: run.id, revision: 2, status: "awaiting_approval", planJson: old.planJson, inputHash: old.inputHash, budgetJson: old.budgetJson } });
+    const request = (auth: string) => new Request("http://localhost/approve", {
+      method: "POST", headers: { "x-auth-token": auth, "content-type": "application/json" },
+      body: JSON.stringify({ inputHash: run.inputHash, budget: planRevision.budget }),
+    });
+    assert.equal((await approvePlan(request(other.token), ctx(run.id))).status, 404);
+    const rejected = await approvePlan(request(token), ctx(run.id));
+    assert.equal(rejected.status, 409);
+    assert.equal((await rejected.json() as { error: string }).error, "revision_superseded");
+    assert.equal((await db.agentPlanRevision.findUniqueOrThrow({ where: { id: old.id } })).status, "awaiting_approval");
+    assert.equal((await db.agentRun.findUniqueOrThrow({ where: { id: run.id } })).status, "waiting_for_approval");
+    assert.equal(await db.agentRunEvent.count({ where: { runId: run.id, type: { in: ["approval_evidence", "plan_approved"] } } }), 0);
+    assert.equal(await db.job.count({ where: { id: `ar_${run.id}` } }), 0);
+    const approved = await approvePlan(request(token), ctx(run.id, "2"));
+    assert.equal(approved.status, 200, await approved.clone().text());
+    assert.equal((await db.agentRun.findUniqueOrThrow({ where: { id: run.id } })).approvedPlanRevisionId, latest.id);
+    assert.equal((await db.agentPlanRevision.findUniqueOrThrow({ where: { id: latest.id } })).status, "approved");
+    assert.equal(await db.agentRunEvent.count({ where: { runId: run.id, type: "plan_approved" } }), 1);
+    // Release this queued run so later worker tests cannot claim it.
+    const cancelled = await cancelRun(new Request("http://localhost/cancel", { method: "POST", headers: { "x-auth-token": token } }), ctx(run.id));
+    assert.equal(cancelled.status, 200);
+    assert.equal((await db.agentRun.findUniqueOrThrow({ where: { id: run.id } })).status, "cancelled");
+    await other.db.$disconnect();
+    await db.$disconnect();
+  });
+
+  it("freezes administrator model policy at A1 approval and blocks unregistered dispatch", async () => {
+    const oldUrl = process.env.BIOGENIUS_A1_WORKER_URL, oldToken = process.env.BIOGENIUS_A1_WORKER_TOKEN;
+    process.env.BIOGENIUS_A1_WORKER_URL = "http://127.0.0.1:39999";
+    process.env.BIOGENIUS_A1_WORKER_TOKEN = "x".repeat(48);
+    const { db, userId, projectId, planId, token } = await seed();
+    try {
+      await db.analysisPlan.update({ where: { id: planId }, data: { paramsJson: JSON.stringify({ execution: "a1", inputFileIds: [] }) } });
+      const created = await createRun(new Request("http://localhost/api/agent-runs", { method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" }, body: JSON.stringify({ projectId, planId, idempotencyKey: "a1-policy-route-test" }) }));
+      assert.equal(created.status, 201, await created.clone().text());
+      const { run, planRevision } = await created.json() as { run: { id: string; inputHash: string }; planRevision: { budget: unknown } };
+      const approve = () => approvePlan(new Request("http://localhost/approve", { method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" }, body: JSON.stringify({ inputHash: run.inputHash, budget: planRevision.budget, modelPrice: 0 }) }), ctx(run.id));
+      assert.equal((await approve()).status, 503);
+      assert.equal((await db.agentRun.findUniqueOrThrow({ where: { id: run.id } })).status, "waiting_for_approval");
+      assert.equal(await db.agentModelApproval.count({ where: { runId: run.id } }), 0);
+      const value = { enabled: true, model: "deepseek-chat", rateVersion: "v1", rateSource: "operator", inputMicrofenPerMillion: 10, outputMicrofenPerMillion: 20, promptValidatorId: "bound-v1", contextSource: "operator", validUntil: "2099-01-01T00:00:00.000Z", maxCostMicrofen: 100, maxRequests: 2, maxPromptTokens: 1000, maxCompletionTokens: 100 };
+      await db.platformConfig.create({ data: { namespace: "model-routing", key: "a1-platform-model-policy", valueJson: JSON.stringify(value), version: 1, updatedByAdminId: "test-admin" } });
+      const result = await approve();
+      assert.equal(result.status, 200, await result.clone().text());
+      const snapshot = await db.agentModelApproval.findUniqueOrThrow({ where: { runId: run.id } });
+      assert.equal(JSON.parse(snapshot.policyJson).policy.inputMicrofenPerMillion, 10);
+      assert.equal(snapshot.userId, userId);
+      await runAgentWorker({ once: true });
+      assert.equal((await db.agentRun.findUniqueOrThrow({ where: { id: run.id } })).errorCode, "a1_model_registration_unconfirmed");
+    } finally {
+      if (oldUrl === undefined) delete process.env.BIOGENIUS_A1_WORKER_URL; else process.env.BIOGENIUS_A1_WORKER_URL = oldUrl;
+      if (oldToken === undefined) delete process.env.BIOGENIUS_A1_WORKER_TOKEN; else process.env.BIOGENIUS_A1_WORKER_TOKEN = oldToken;
+      await db.platformConfig.deleteMany({ where: { namespace: "model-routing", key: "a1-platform-model-policy" } });
+      await db.$disconnect();
+    }
+  });
   it("creates a locked-plan revision idempotently, scopes reads, and persists ordered events", async () => {
     const { db, userId, projectId, planId, token } = await seed();
     const req = () => new Request("http://localhost/api/agent-runs", { method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" }, body: JSON.stringify({ projectId, planId, idempotencyKey: "runtime-idempotency-0001" }) });
@@ -77,6 +160,13 @@ describe("persistent Agent runtime API and worker", () => {
       body: JSON.stringify({ inputHash: firstBody.run.inputHash, budget: firstBody.planRevision.budget }),
     }), ctx(firstBody.run.id));
     assert.equal(approve.status, 200, await approve.text());
+    const replayApproval = await approvePlan(new Request("http://localhost/approve", {
+      method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
+      body: JSON.stringify({ inputHash: firstBody.run.inputHash, budget: firstBody.planRevision.budget }),
+    }), ctx(firstBody.run.id));
+    assert.equal(replayApproval.status, 409);
+    assert.equal((await replayApproval.json() as { error: string }).error, "revision_not_approvable");
+    assert.equal(await db.agentRunEvent.count({ where: { runId: firstBody.run.id, type: "plan_approved" } }), 1);
     const detail = await getRun(new Request("http://localhost/api/agent-runs/x", { headers: { "x-auth-token": token } }), ctx(firstBody.run.id));
     assert.equal(detail.status, 200);
     assert.equal((await detail.json() as { run: { status: string }; revisions: Array<{ status: string }> }).run.status, "queued");

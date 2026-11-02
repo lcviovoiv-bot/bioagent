@@ -1,0 +1,8 @@
+source_manifest=a2f3cc440401f24cd8774158dc34f6538f3b6c58187d1c528f1defa8b847da2a
+go_binary_sha256=110394f41cd6ab0a3da928c16753a1fa7e6d53823684d4240508729c4172c280
+postgres_binary_sha256=299448ccdfb6523a8800469d8e285f027174d7a44f49560aadb6d309d42cbf73
+go version go1.26.10 linux/arm64
+postgres (PostgreSQL) 16.4
+go: github.com/jackc/pgpassfile@v1.0.0 requires
+	github.com/stretchr/testify@v1.3.0: module lookup disabled by GOPROXY=off
+supervisor failed; cleanup status unknown

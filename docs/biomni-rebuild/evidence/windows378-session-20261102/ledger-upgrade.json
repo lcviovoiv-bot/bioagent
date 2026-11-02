@@ -1,0 +1,1 @@
+{"a1CleanupProof": "unknown", "dockerContainerRemoved": true, "fixtureImageId": "sha256:efccaba7d623ef5f0ed6ea6cc8b569ecb73d22a37d820a1911d396b051f13c85", "ledgerUpgradeTestsPassed": true, "probeKey": "ledger-upgrade-19aa42ce20f21b658647", "productionReady": false, "realA1Executed": false, "schemaVersion": 1, "testsRun": 2, "testsSkipped": 0}

@@ -218,23 +218,29 @@ test("非 GPU 任务不受 GPU 队列影响", () => {
   assert.equal(result.admitted, true);
 });
 
-test("resume 需携带旧 externalId，否则降级为 resubmit", () => {
-  const withId = decideResumeOrResubmit("failed", true);
-  assert.equal(withId.operation, "resume");
-  assert.equal(withId.carryExternalId, true);
-
-  const noId = decideResumeOrResubmit("failed", false);
-  assert.equal(noId.operation, "resubmit");
-  assert.equal(noId.carryExternalId, false);
+test("旧调度器 ID 不证明可续跑，也不隐式选择重投", () => {
+  for (const hasId of [false, true]) {
+    const unspecified = decideResumeOrResubmit("failed", hasId);
+    assert.equal(unspecified.allowed, false);
+    assert.equal(unspecified.operation, null);
+    const resume = decideResumeOrResubmit("failed", hasId, "resume");
+    assert.equal(resume.operation, "resume");
+    assert.equal(resume.allowed, false);
+    assert.equal(resume.carryExternalId, false);
+    const resubmit = decideResumeOrResubmit("failed", hasId, "resubmit");
+    assert.equal(resubmit.operation, "resubmit");
+    assert.equal(resubmit.allowed, true);
+    assert.equal(resubmit.carryExternalId, false);
+  }
 });
 
 test("活跃状态不可续跑/重投", () => {
-  const running = decideResumeOrResubmit("running", true);
+  const running = decideResumeOrResubmit("running", true, "resubmit");
   assert.equal(running.allowed, false);
 });
 
 test("completed 可重投以复现", () => {
-  const completed = decideResumeOrResubmit("completed", true);
+  const completed = decideResumeOrResubmit("completed", true, "resubmit");
   assert.equal(completed.operation, "resubmit");
   assert.equal(completed.allowed, true);
 });

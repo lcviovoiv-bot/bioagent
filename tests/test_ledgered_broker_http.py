@@ -18,6 +18,8 @@ import model_ledger as ledger
 from ledgered_broker_http import ContextLimit, LedgeredService, LedgeredHTTPServer
 import ledgered_broker_http
 from ledgered_model_broker import LedgeredModelBroker
+from model_request_journal import ModelRequestJournal
+from types import SimpleNamespace
 
 
 class LedgeredHttpTests(unittest.TestCase):
@@ -102,6 +104,28 @@ class LedgeredHttpTests(unittest.TestCase):
         self.assertEqual(status, 200)
         return json.loads(raw)
 
+    def run_close(self, body='{"revisionId":"rev-1"}', token='x' * 32, run='run-a'):
+        connection = http.client.HTTPConnection(*self.server.server_address, timeout=5)
+        headers = {'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'}
+        connection.request('POST', f'/v1/runs/{run}/close', body, headers)
+        response = connection.getresponse()
+        result = response.status, response.read()
+        connection.close()
+        return result
+
+    def test_run_close_alias_requires_controller_token_and_revision(self):
+        self.assertEqual(self.run_close()[0], 404)
+        with patch.dict(os.environ, {ledgered_broker_http._CONTROLLER_ENV: 'x' * 32}, clear=False):
+            self.assertEqual(self.run_close(token='wrong-token')[0], 403)
+            self.assertEqual(self.run_close(body='{}')[0], 400)
+            self.assertEqual(self.run_close(body='{"revisionId":"rev-1","extra":1}')[0], 400)
+            self.assertEqual(self.run_close(body='{"revisionId":"../rev"}')[0], 400)
+            first = self.run_close()
+            self.assertEqual(first[0], 200)
+            self.assertEqual(json.loads(first[1]), {'closed': True})
+            self.assertEqual(self.run_close()[0], 200)
+            self.assertTrue(self.receipt()['runClosed'])
+
     def test_run_capabilities_and_budgets_are_independent(self):
         self.assertEqual(self.request()[0], 200)
         self.assertEqual(self.request(run='run-b', token=self.tokens['run-a'])[0], 403)
@@ -114,6 +138,30 @@ class LedgeredHttpTests(unittest.TestCase):
             self.assertFalse(receipt['reconciliationReady'], 'an open run can still spend')
             self.assertNotIn('synthetic answer', json.dumps(receipt))
             self.assertNotIn(self.tokens[run], json.dumps(receipt))
+
+    def test_controller_journal_headers_drive_real_scoped_http_replay(self):
+        approval = ledger.Approval('run-c', '7', 'c' * 64, 'deepseek-chat', 'synthetic-v1',
+                                   10_000, 8, 64, 8, 'synthetic-context-v1')
+        token = self.ledger.issue_control_approval(approval, ledger.RateCard('deepseek-chat', 'synthetic-v1', 1_000_000, 2_000_000))
+        host, port = self.server.server_address
+        path = '/v1/approved-runs/run-c/revisions/7/chat/completions'
+        journal = ModelRequestJournal(self.path.parent / 'journal', 'run-c', 7, f'http://{host}:{port}{path}')
+        request = SimpleNamespace(method='POST', url=f'http://{host}:{port}{path}', content=self.body(), headers={})
+        journal.bind(request)
+        def send():
+            conn = http.client.HTTPConnection(host, port, timeout=5)
+            conn.request('POST', path, request.content, {**request.headers, 'Authorization': 'Bearer ' + token})
+            response = conn.getresponse()
+            result = response.status, response.read()
+            conn.close()
+            return result
+        first = send()
+        self.assertEqual(first[0], 200)
+        journal.bind(request)
+        self.assertEqual(first, send())
+        self.assertEqual(len(self.calls), 1)
+        request.content = self.body('changed')
+        with self.assertRaises(Exception): journal.bind(request)
 
     def test_restart_replays_identical_response_without_send_and_conflict_is_refused(self):
         first = self.request()

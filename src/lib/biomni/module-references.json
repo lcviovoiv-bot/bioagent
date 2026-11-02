@@ -1,0 +1,246 @@
+[
+  [
+    {
+      "name": "aardvark/compare",
+      "url": "https://nf-co.re/modules/aardvark_compare"
+    },
+    {
+      "name": "aardvark/merge",
+      "url": "https://nf-co.re/modules/aardvark_merge"
+    },
+    {
+      "name": "abacas",
+      "url": "https://nf-co.re/modules/abacas"
+    },
+    {
+      "name": "abra2",
+      "url": "https://nf-co.re/modules/abra2"
+    },
+    {
+      "name": "abricate/run",
+      "url": "https://nf-co.re/modules/abricate_run"
+    },
+    {
+      "name": "abricate/summary",
+      "url": "https://nf-co.re/modules/abricate_summary"
+    },
+    {
+      "name": "abritamr/run",
+      "url": "https://nf-co.re/modules/abritamr_run"
+    },
+    {
+      "name": "abyss/abysspe",
+      "url": "https://nf-co.re/modules/abyss_abysspe"
+    },
+    {
+      "name": "adapterremoval",
+      "url": "https://nf-co.re/modules/adapterremoval"
+    },
+    {
+      "name": "adapterremovalfixprefix",
+      "url": "https://nf-co.re/modules/adapterremovalfixprefix"
+    },
+    {
+      "name": "admixture",
+      "url": "https://nf-co.re/modules/admixture"
+    },
+    {
+      "name": "affy/justrma",
+      "url": "https://nf-co.re/modules/affy_justrma"
+    },
+    {
+      "name": "agat/convertbed2gff",
+      "url": "https://nf-co.re/modules/agat_convertbed2gff"
+    },
+    {
+      "name": "agat/convertgff2bed",
+      "url": "https://nf-co.re/modules/agat_convertgff2bed"
+    },
+    {
+      "name": "agat/convertspgff2gtf",
+      "url": "https://nf-co.re/modules/agat_convertspgff2gtf"
+    },
+    {
+      "name": "agat/convertspgff2tsv",
+      "url": "https://nf-co.re/modules/agat_convertspgff2tsv"
+    },
+    {
+      "name": "agat/convertspgxf2gxf",
+      "url": "https://nf-co.re/modules/agat_convertspgxf2gxf"
+    },
+    {
+      "name": "agat/spaddintrons",
+      "url": "https://nf-co.re/modules/agat_spaddintrons"
+    },
+    {
+      "name": "agat/spextractsequences",
+      "url": "https://nf-co.re/modules/agat_spextractsequences"
+    },
+    {
+      "name": "agat/spfilterbyorfsize",
+      "url": "https://nf-co.re/modules/agat_spfilterbyorfsize"
+    },
+    {
+      "name": "agat/spfilterfeaturefromkilllist",
+      "url": "https://nf-co.re/modules/agat_spfilterfeaturefromkilllist"
+    },
+    {
+      "name": "agat/spflagshortintrons",
+      "url": "https://nf-co.re/modules/agat_spflagshortintrons"
+    },
+    {
+      "name": "agat/spkeeplongestisoform",
+      "url": "https://nf-co.re/modules/agat_spkeeplongestisoform"
+    },
+    {
+      "name": "agat/spmergeannotations",
+      "url": "https://nf-co.re/modules/agat_spmergeannotations"
+    },
+    {
+      "name": "agat/spstatistics",
+      "url": "https://nf-co.re/modules/agat_spstatistics"
+    },
+    {
+      "name": "agat/sqstatbasic",
+      "url": "https://nf-co.re/modules/agat_sqstatbasic"
+    },
+    {
+      "name": "agrvate",
+      "url": "https://nf-co.re/modules/agrvate"
+    },
+    {
+      "name": "ale",
+      "url": "https://nf-co.re/modules/ale"
+    },
+    {
+      "name": "alignoth",
+      "url": "https://nf-co.re/modules/alignoth"
+    },
+    {
+      "name": "allelecounter",
+      "url": "https://nf-co.re/modules/allelecounter"
+    }
+  ],
+  [
+    {
+      "name": "ampcombi",
+      "url": "https://nf-co.re/modules/ampcombi"
+    },
+    {
+      "name": "ampcombi2/cluster",
+      "url": "https://nf-co.re/modules/ampcombi2_cluster"
+    },
+    {
+      "name": "ampcombi2/complete",
+      "url": "https://nf-co.re/modules/ampcombi2_complete"
+    },
+    {
+      "name": "ampcombi2/parsetables",
+      "url": "https://nf-co.re/modules/ampcombi2_parsetables"
+    },
+    {
+      "name": "ampir",
+      "url": "https://nf-co.re/modules/ampir"
+    },
+    {
+      "name": "amplify/predict",
+      "url": "https://nf-co.re/modules/amplify_predict"
+    },
+    {
+      "name": "amps",
+      "url": "https://nf-co.re/modules/amps"
+    },
+    {
+      "name": "amrfinderplus/run",
+      "url": "https://nf-co.re/modules/amrfinderplus_run"
+    },
+    {
+      "name": "amrfinderplus/update",
+      "url": "https://nf-co.re/modules/amrfinderplus_update"
+    },
+    {
+      "name": "amulety/antiberta2",
+      "url": "https://nf-co.re/modules/amulety_antiberta2"
+    },
+    {
+      "name": "amulety/antiberty",
+      "url": "https://nf-co.re/modules/amulety_antiberty"
+    },
+    {
+      "name": "amulety/balmpaired",
+      "url": "https://nf-co.re/modules/amulety_balmpaired"
+    },
+    {
+      "name": "amulety/embed",
+      "url": "https://nf-co.re/modules/amulety_embed"
+    },
+    {
+      "name": "amulety/esm2",
+      "url": "https://nf-co.re/modules/amulety_esm2"
+    },
+    {
+      "name": "amulety/translate",
+      "url": "https://nf-co.re/modules/amulety_translate"
+    },
+    {
+      "name": "anarcii",
+      "url": "https://nf-co.re/modules/anarcii"
+    },
+    {
+      "name": "angsd/contamination",
+      "url": "https://nf-co.re/modules/angsd_contamination"
+    },
+    {
+      "name": "angsd/docounts",
+      "url": "https://nf-co.re/modules/angsd_docounts"
+    },
+    {
+      "name": "angsd/dosaf",
+      "url": "https://nf-co.re/modules/angsd_dosaf"
+    },
+    {
+      "name": "angsd/gl",
+      "url": "https://nf-co.re/modules/angsd_gl"
+    },
+    {
+      "name": "angsd/realsfs",
+      "url": "https://nf-co.re/modules/angsd_realsfs"
+    },
+    {
+      "name": "angsd/soapsnpcalibration",
+      "url": "https://nf-co.re/modules/angsd_soapsnpcalibration"
+    },
+    {
+      "name": "anndata/barcodes",
+      "url": "https://nf-co.re/modules/anndata_barcodes"
+    },
+    {
+      "name": "anndata/convert",
+      "url": "https://nf-co.re/modules/anndata_convert"
+    },
+    {
+      "name": "anndata/getsize",
+      "url": "https://nf-co.re/modules/anndata_getsize"
+    },
+    {
+      "name": "annosine",
+      "url": "https://nf-co.re/modules/annosine"
+    },
+    {
+      "name": "annotsv/annotsv",
+      "url": "https://nf-co.re/modules/annotsv_annotsv"
+    },
+    {
+      "name": "annotsv/installannotations",
+      "url": "https://nf-co.re/modules/annotsv_installannotations"
+    },
+    {
+      "name": "anota2seq/anota2seqrun",
+      "url": "https://nf-co.re/modules/anota2seq_anota2seqrun"
+    },
+    {
+      "name": "antismash/antismash",
+      "url": "https://nf-co.re/modules/antismash_antismash"
+    }
+  ]
+]
