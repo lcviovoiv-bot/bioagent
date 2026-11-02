@@ -3,9 +3,8 @@
   "candidate": "D:\\BioAgent-funding-origin-20261102",
   "productionChanged": false,
   "productionGo": false,
-  "codePublished": false,
-  "lastVerifiedPlanHead": "c7736f2246e55690fef6c4593ff84c64b6b36991",
-  "publicationFailure": "Credential lookup recovered using process-only configuration and existing OS credential. GitHub transport remains intermittent: blob upload empty reply and ref GET connect timeouts; publication must be verified independently. Default CLI startup root cause remains unconfirmed.",
+  "codePublished": true,
+  "publicationFailure": null,
   "tests": {
     "walletTerminalBilling": {
       "pass": 19,
@@ -106,7 +105,7 @@
     "log": "registration-v3-integrated-test.log",
     "review": "receiptId whitespace revocation bypass fixed; final review no remaining P1/P2 in slice",
     "productionIssuerWired": false,
-    "published": false,
+    "published": true,
     "fullIntegratedValidation": "pending after quota-only integration",
     "integratedRegression": {
       "passed": 32,
@@ -114,7 +113,8 @@
       "log": "registration-v3-integrated-regression.log",
       "logSha256": "6CEF997B9FDA7BE11E5049C440664CC8F9E189A2EE7E3D84B5E29E565331E229",
       "scope": "v3, legacy registration, revocation, receipt store; not production issuer or real guardian integration"
-    }
+    },
+    "pr": 438
   },
   "githubCliDiagnosis": {
     "isolatedConfigVersionProbe": "exit 0 in 81ms",
@@ -191,7 +191,7 @@
     "testsPassed": 7,
     "testsFailed": 0,
     "typecheckExit": 0,
-    "review": "pending final independent review",
+    "review": "Independent safety review passed for fixture-scoped candidate; real production epoch remains unverified",
     "productionEnabled": false,
     "testSha256": "A992EF813E39FA1C315CC57EF0BD92FF7B5668DE6F0CDD8053A9949E0D02EB6F",
     "log": "quota-close-test-final.log",
@@ -214,7 +214,7 @@
     "typecheckExit": 0,
     "productionEnabled": false,
     "oldFlagAuthorizesSuccess": false,
-    "review": "implementation and negative/protocol tests in progress",
+    "review": "Prepared consumption P2 fixed and independently reviewed; 18 targeted tests and 7 runtime tests passed, included in final scoped validation",
     "scope": "Actual fixture API create/approve/freeze/cancel plus worker regression; no real production epoch"
   },
   "finalScopedValidation": {
@@ -271,5 +271,7 @@
     "credentialsOrGlobalConfigChanged": false
   },
   "sourceScope": "PR438 is a reviewed non-deployable candidate with 123 distinct scoped tests. Original failing snapshot and single-test fixture overlay retained. Full repository npm test and real production epoch are not verified.",
-  "currentMainObserved": "67fcbb3fab0d1ff16f48fcde3a855e7012234ff5"
+  "currentMainObserved": "67fcbb3fab0d1ff16f48fcde3a855e7012234ff5",
+  "publicationTransportNote": "Earlier transient failures are preserved in prior reports. PR436 and PR438 have since been created and read back successfully.",
+  "lastVerifiedPlanHeadBeforeThisUpdate": "b47930d4181ac035ccd9e5b028e63cd4b8447d09"
 }
