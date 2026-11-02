@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import ReactMarkdown from "react-markdown";
 import type { Components } from "react-markdown";
 import { useRouter } from "next/navigation";
@@ -723,6 +723,21 @@ function ResultsToolbar({
   );
 }
 
+// localStorage is an external store: the server snapshot stays muted during
+// hydration and subscribers see both same-tab and cross-tab changes.
+let mutedFallback = true;
+let mutedStorageFailed = false;
+function getMuted(): boolean {
+  if (mutedStorageFailed) return mutedFallback;
+  try { const raw = window.localStorage.getItem("bioagent.compute.muted"); return raw === null ? mutedFallback : raw === "1"; }
+  catch { return mutedFallback; }
+}
+function subscribeMuted(notify: () => void): () => void {
+  window.addEventListener("storage", notify);
+  window.addEventListener("bioagent-muted-change", notify);
+  return () => { window.removeEventListener("storage", notify); window.removeEventListener("bioagent-muted-change", notify); };
+}
+
 /**
  * 右侧单个分区 —— 除首个外都可上下拖拽调高（高度记在 localStorage）。
  * 首个分区 flex-1，自动吃掉剩余空间。
@@ -759,25 +774,12 @@ function DockPanel({
 
   // 计算标题旁的「?」说明浮层与「通知」静音开关
   const [helpAnchor, setHelpAnchor] = useState<AnchorBox | null>(null);
-  const [muted, setMuted] = useState(true);
-  useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem("bioagent.compute.muted");
-      if (raw !== null) setMuted(raw === "1");
-    } catch {
-      /* 读不到就保持默认（静音） */
-    }
-  }, []);
+  const muted = useSyncExternalStore(subscribeMuted, getMuted, () => true);
   const toggleMute = () => {
-    setMuted((v) => {
-      const next = !v;
-      try {
-        window.localStorage.setItem("bioagent.compute.muted", next ? "1" : "0");
-      } catch {
-        /* 忽略 */
-      }
-      return next;
-    });
+    const next = !getMuted();
+    mutedFallback = next;
+    try { window.localStorage.setItem("bioagent.compute.muted", next ? "1" : "0"); mutedStorageFailed = false; } catch { mutedStorageFailed = true; }
+    window.dispatchEvent(new window.Event("bioagent-muted-change"));
   };
   const showHelp = (el: HTMLElement) => {
     const r = el.getBoundingClientRect();
@@ -930,8 +932,12 @@ function DockPanel({
  * ---------------------------------------------------------------- */
 
 function clarificationDraftOf(card: ClarificationCard, state?: ClarificationState): ClarificationAnswer[] {
-  // 已提交/处理中的卡只展示服务端规范化 answers；否则从空草稿开始。
-  if (state?.cardId === card.id && (state.status === "submitted" || state.status === "processing")) {
+  // 处理中展示服务端校验过的重试快照，但不作为已完成答案。
+  if (state?.cardId === card.id && state.status === "processing" && state.retrySubmission?.submissionId === state.submissionId) {
+    const validated = validateClarificationSubmission(card, state.retrySubmission);
+    return validated.ok ? validated.submission.answers : [];
+  }
+  if (state?.cardId === card.id && state.status === "submitted") {
     return (state.answers ?? []).filter((answer) => card.questions.some((q) => q.id === answer.questionId));
   }
   return [];
@@ -1053,6 +1059,8 @@ function ClarificationCardForm({
   // Foreign metadata must neither display another card's answers nor reopen a
   // card whose authoritative lifecycle is unknown.
   const status = state && !matchingState ? "superseded" : clarificationUiStatus(matchingState);
+  const retry = matchingState?.retrySubmission?.submissionId === matchingState?.submissionId
+    ? validateClarificationSubmission(card, matchingState?.retrySubmission) : null;
   const [submissionId] = useState(() => newClarificationSubmissionId());
   const [draft, setDraft] = useState<ClarificationAnswer[]>(() => clarificationDraftOf(card, matchingState));
 
@@ -1103,8 +1111,8 @@ function ClarificationCardForm({
         <div className="mb-2 flex flex-wrap items-center gap-2 rounded-md bg-muted/50 px-2.5 py-1.5 text-xs text-muted-foreground">
           <span className="h-1.5 w-1.5 flex-shrink-0 animate-pulse rounded-full bg-primary" />
           回答已接收，正在处理…
-          {matchingState?.retrySubmission && (
-            <button type="button" disabled={disabled} onClick={() => onSubmit(matchingState.retrySubmission!)} className="rounded border border-border px-2 py-1 disabled:opacity-40">重试处理</button>
+          {retry?.ok && (
+            <button type="button" disabled={disabled} onClick={() => onSubmit(retry.submission)} className="rounded border border-border px-2 py-1 disabled:opacity-40">重试处理</button>
           )}
         </div>
       )}
@@ -1168,6 +1176,11 @@ export function ChatView({
   conversationId: string;
   taskTitle: string;
 }) {
+  // Conversation-local drafts, requests and errors must not survive a switch.
+  return <ChatSession key={conversationId} conversationId={conversationId} taskTitle={taskTitle} />;
+}
+
+function ChatSession({ conversationId, taskTitle }: { conversationId: string; taskTitle: string }) {
   const router = useRouter();
   const { t } = useI18n();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -1177,7 +1190,8 @@ export function ChatView({
   const [elapsed, setElapsed] = useState(0);
   const [shareOpen, setShareOpen] = useState(false);
   const [tipIndex, setTipIndex] = useState(0);
-  const [title, setTitle] = useState(taskTitle);
+  const [fetchedTitle, setFetchedTitle] = useState("");
+  const title = taskTitle || fetchedTitle;
   /** 右侧「结果」区的文件列表 —— 与侧栏云盘同源（/api/projects） */
   const [projectFiles, setProjectFiles] = useState<ResultFile[]>([]);
   /** 下载链接要用 /api/files/{userId}/{relPath}，用户 id 从 project 一并取回 */
@@ -1207,10 +1221,7 @@ export function ChatView({
 
   // 顶栏标题：优先用调用方给的，否则从任务列表里按 conversationId 找
   useEffect(() => {
-    if (taskTitle) {
-      setTitle(taskTitle);
-      return;
-    }
+    if (taskTitle) return;
     let alive = true;
     void (async () => {
       try {
@@ -1220,7 +1231,7 @@ export function ChatView({
         const hit = (data.tasks || []).find(
           (t: { conversationId: string; title: string }) => t.conversationId === conversationId,
         );
-        if (alive && hit?.title) setTitle(hit.title);
+        if (alive && hit?.title) setFetchedTitle(hit.title);
       } catch {
         /* 标题取不到就留空 */
       }
@@ -1230,15 +1241,17 @@ export function ChatView({
     };
   }, [conversationId, taskTitle]);
 
-  const loadMessages = useCallback(async (id: string) => {
-    if (!id || conversationRef.current !== id) return;
+  const loadMessages = useCallback((id: string) => {
+    if (!id || conversationRef.current !== id) return Promise.resolve();
     const seq = ++messageLoadSeq.current;
+    let request: Promise<Response>;
     try {
-      const res = await fetch(`/api/chat?conversationId=${encodeURIComponent(id)}`, {
+      request = fetch(`/api/chat?conversationId=${encodeURIComponent(id)}`, {
         headers: authHeaders(),
       });
-      if (!res.ok) return;
-      const data = await res.json();
+    } catch { return Promise.resolve(); }
+    return request.then((res) => res.ok ? res.json() : null).then((data) => {
+      if (!data) return;
       // 只接收当前代际的最新读取；同会话乱序和 A→B→A 都不能回填旧快照。
       if (conversationRef.current !== id || seq !== messageLoadSeq.current) return;
       setMessages(
@@ -1250,18 +1263,15 @@ export function ChatView({
           clarificationState: m.clarificationState,
         })),
       );
-    } catch {
+    }).catch(() => {
       /* 读取失败就先显示空流 */
-    }
+    });
   }, []);
 
   useEffect(() => {
     conversationRef.current = conversationId;
     // 使任何在途澄清提交失效：旧会话的结果/错误都不允许回填到新会话。
     clarificationSeq.current += 1;
-    setClarificationSubmitting(false);
-    setClarificationError(null);
-    setMessages([]);
     void loadMessages(conversationId);
     return () => {
       conversationRef.current = "";
@@ -1270,11 +1280,13 @@ export function ChatView({
     };
   }, [conversationId, loadMessages]);
 
-  const loadFiles = useCallback(async () => {
-    try {
-      const res = await fetch("/api/projects", { headers: authHeaders() });
-      if (!res.ok) return;
-      const data = await res.json();
+  const loadFiles = useCallback(() => {
+    let request: Promise<Response>;
+    try { request = fetch("/api/projects", { headers: authHeaders() }); } catch { return Promise.resolve(); }
+    return request
+      .then((res) => res.ok ? res.json() : null)
+      .then((data) => {
+      if (!data) return;
       if (data?.project?.userId) setUserId(String(data.project.userId));
       setProjectFiles(
         (data.files || []).map(
@@ -1286,9 +1298,9 @@ export function ChatView({
           }),
         ),
       );
-    } catch {
+      }).catch(() => {
       /* 文件列表取不到就保持空，不影响对话 */
-    }
+      });
   }, []);
 
   /** 结果区删除单个文件：走 DELETE /api/files/{id}，随后刷新列表。 */

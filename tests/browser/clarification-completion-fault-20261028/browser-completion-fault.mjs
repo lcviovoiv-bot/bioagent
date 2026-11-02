@@ -47,6 +47,8 @@ const evidence = {
     clarificationState: digest(join(root, "src/lib/agent/clarification-state.ts")),
     clarificationRecovery: digest(join(root, "src/lib/agent/clarification-recovery.ts")),
     clarificationContract: digest(join(root, "src/lib/agent/clarification-contract.ts")),
+    clarificationEvidence: digest(join(root, "src/lib/agent/clarification-evidence.ts")),
+    clarificationEvidenceRoute: digest(join(root, "src/app/api/chat/clarification-evidence/route.ts")),
     eventsRoute: digest(join(root, "src/app/api/agent-runs/[id]/events/route.ts")),
   },
   assertions: [], blockedExternalOrigins: [], pageErrors: [],
@@ -183,6 +185,23 @@ try {
     historyResponse(fixture.ids.conversationA),
     page.goto(`${base}/workbench/t/${fixture.ids.conversationA}`, { waitUntil: "domcontentloaded", timeout: 300000 }),
   ]);
+  // The mute preference is an external store; exercise hydration and persistence
+  // instead of assuming a synchronous render-time localStorage read.
+  const openCompute = async () => {
+    await page.getByRole("button", { name: "布局", exact: true }).click();
+    await page.getByRole("menuitemcheckbox", { name: "计算", exact: true }).click();
+    await page.mouse.click(2, 2); // dismiss the layout overlay
+  };
+  await openCompute();
+  const mutedButton = page.locator('button[data-state="muted"]');
+  await mutedButton.first().click();
+  await page.locator('button[data-state="on"]').first().waitFor();
+  await Promise.all([historyResponse(fixture.ids.conversationA), page.reload({ waitUntil: "domcontentloaded" })]);
+  await openCompute();
+  await page.locator('button[data-state="on"]').first().waitFor();
+  await page.locator('button[data-state="on"]').first().click();
+  await page.locator('button[data-state="muted"]').first().waitFor();
+  mark("notification preference survives browser reload");
   const sendQuestion = async (conversationId) => {
     const composer = page.locator("textarea").first();
     await composer.fill("帮我做个 RNA-seq 差异分析");
@@ -219,6 +238,8 @@ try {
     if (new URL(res.url()).pathname !== "/api/chat" || res.request().method() !== "POST") return false;
     try { return Boolean(res.request().postDataJSON().clarification); } catch { return false; }
   }, { timeout: 180000 });
+  const baseline = await snapshot();
+  const effectTables = ["AnalysisPlan", "AgentRun", "AgentRunEvent", "AgentPlanRevision", "AgentToolInvocation", "Job", "TaskBill", "WalletLedger", "UserWallet", "ExecutionLedger", "OrganizationUsageReservation"];
   for (const [fault, conversationId] of [["IGNORE", fixture.ids.conversationA], ["ABORT", fixture.ids.conversationB]]) {
     if (conversationId !== fixture.ids.conversationA) {
       await Promise.all([historyResponse(conversationId), page.goto(`${base}/workbench/t/${conversationId}`, { waitUntil: "domcontentloaded", timeout: 300000 })]);
@@ -250,6 +271,19 @@ try {
     const processing = JSON.parse(stored.find(m => m.id === row.id).payload).clarification;
     assert.equal(processing.status, "processing");
     assert.equal(processing.submissionId, request.clarification.submissionId);
+    assert.match(processing.canonicalHash, /^[a-f0-9]{64}$/);
+    const evidenceQuery = new URLSearchParams({ conversationId, cardId: card.id, submissionId: processing.submissionId, canonicalHash: processing.canonicalHash });
+    const readEvidence = async (ctx, query, status) => {
+      const beforeRead = await snapshot();
+      const response = await ctx.request.get(`${base}/api/chat/clarification-evidence?${query}`, { timeout: 180000 });
+      assert.equal(response.status(), status);
+      assert.match(response.headers()["cache-control"], /no-store/);
+      const body = await response.json();
+      assert.deepEqual(await snapshot(), beforeRead, `${fault}: evidence GET must not write`);
+      return body;
+    };
+    assert.equal((await readEvidence(context, evidenceQuery, 404)).error, "clarification_evidence_not_found");
+    assert.equal((await readEvidence(otherContext, evidenceQuery, 404)).error, "clarification_evidence_not_found");
     const markers = stored.filter(m => {
       const p = JSON.parse(m.payload || "{}");
       return p.clarificationResult?.cardId === card.id && p.clarificationResult?.submissionId === processing.submissionId && p.clarificationResult?.canonicalHash === processing.canonicalHash && Array.isArray(p.cards);
@@ -305,6 +339,21 @@ try {
     assert.deepEqual(await snapshot(), beforeReplay, "competing and foreign requests must not write");
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.locator(`[data-clarification-card="${card.id}"][data-clarification-status="processing"]`).waitFor({ timeout: 30000 });
+    for (const question of card.questions) {
+      const control = locator.locator("p").filter({ hasText: question.title }).first().locator("..");
+      const answer = request.clarification.answers.find(item => item.questionId === question.id);
+      for (const option of question.options) {
+        const button = control.getByRole("button", { name: option.label, exact: true });
+        assert.equal(await button.getAttribute("aria-pressed"), String(answer?.optionIds.includes(option.id) ?? false), `${fault}: saved selection for ${question.id}/${option.id}`);
+        assert.equal(await button.isDisabled(), true, `${fault}: option must be read-only`);
+      }
+      if (question.type === "text" || question.allowCustomAnswer) {
+        const input = control.locator(question.type === "text" ? "textarea" : "input");
+        assert.equal(await input.inputValue(), answer?.text ?? "", `${fault}: saved text for ${question.id}`);
+        assert.equal(await input.isDisabled(), true, `${fault}: text must be read-only`);
+      }
+    }
+    mark(`${fault} reloaded processing card displays saved answers read-only`);
     await prisma.$executeRawUnsafe("DROP TRIGGER completion_fault");
     let replay;
     let uiRetried = false;
@@ -338,6 +387,23 @@ try {
         assert.deepEqual(state.outcome, { reply: marker.content, cards: JSON.parse(marker.payload).cards });
       }
     }
+    const recoveredState = JSON.parse(recoveredMessages.find(m => m.id === row.id).payload).clarification;
+    const canonicalAnswers = card.questions.flatMap(question => {
+      const answer = request.clarification.answers.find(item => item.questionId === question.id);
+      if (!answer) return [];
+      const text = answer.text?.trim();
+      return [{ questionId: question.id, optionIds: question.options.filter(option => answer.optionIds.includes(option.id)).map(option => option.id), ...(text ? { text } : {}) }];
+    });
+    assert.deepEqual(processing.answers, canonicalAnswers);
+    assert.deepEqual(recoveredState.answers, canonicalAnswers);
+    assert.equal(processing.canonicalHash, createHash("sha256").update(JSON.stringify(canonicalAnswers)).digest("hex"));
+    const historicalEvidence = await readEvidence(context, evidenceQuery, 200);
+    assert.deepEqual(historicalEvidence, { schema: 1, conversationId, cardId: card.id, submissionId: processing.submissionId, canonicalHash: processing.canonicalHash, hashAlgorithm: "sha256-canonical-answers-v1", answers: canonicalAnswers });
+    assert.equal((await readEvidence(otherContext, evidenceQuery, 404)).error, "clarification_evidence_not_found");
+    const otherConversation = new URLSearchParams(evidenceQuery);
+    otherConversation.set("conversationId", conversationId === fixture.ids.conversationA ? fixture.ids.conversationB : fixture.ids.conversationA);
+    assert.equal((await readEvidence(context, otherConversation, 404)).error, "clarification_evidence_not_found");
+    if (uiRetried) mark(`${fault} historical evidence follows real failure and UI recovery`, { processingOwnerStatus: 404, processingForeignStatus: 404, recoveredOwnerStatus: 200, recoveredForeignStatus: 404, otherConversationStatus: 404, canonicalHash: processing.canonicalHash });
     // Race real HTTP retries and a competing answer after completion. The
     // pre-completion conflict checks above are deliberately sequential.
     const stable = await snapshot();
@@ -366,6 +432,12 @@ try {
     await page.screenshot({ path: join(outputDir, `${fault.toLowerCase()}-submitted.png`), fullPage: true });
     mark(`${fault} fault: durable processing, conflicts, owner isolation and real HTTP replay`, { uiRetry: uiRetried });
   }
+  const afterFaults = await snapshot();
+  for (const table of effectTables) {
+    assert.ok(baseline[table] && afterFaults[table], `missing effect table ${table}`);
+    assert.deepEqual(afterFaults[table], baseline[table], `fault scenarios changed ${table}`);
+  }
+  mark("fault scenarios leave execution and billing state unchanged");
   for (const scenario of ["same", "competing"]) {
     const conversationId = `fixture-race-${scenario}-20261028`;
     await prisma.conversation.create({ data: { id: conversationId, userId: fixture.ids.owner, projectId: fixture.ids.project, title: `Race ${scenario}` } });
