@@ -55,6 +55,7 @@ export interface LifecycleAttempt {
   reason: string;
 }
 
+/** Only checks state prerequisites; an allowed result does not establish runtime support. */
 export function checkLifecycleOperation(operation: HpcLifecycleOperation, fromState: HpcJobState): LifecycleAttempt {
   // 枚举合法性门禁：operation 不在六操作枚举内时，查前置状态表会得 undefined 而抛
   // TypeError（崩溃）。这里 fail-closed：非法 operation / fromState 一律返回拒绝，
@@ -71,7 +72,7 @@ export function checkLifecycleOperation(operation: HpcLifecycleOperation, fromSt
     fromState,
     allowed,
     reason: allowed
-      ? `允许 ${operation}（当前 ${fromState}）`
+      ? `${operation} 满足状态前置条件（当前 ${fromState}）；不代表运行时已支持`
       : `拒绝 ${operation}：当前状态 ${fromState} 不在允许的前置状态 [${OPERATION_PREREQUISITE_STATES[operation].join(", ")}]`,
   };
 }
@@ -212,29 +213,26 @@ export function admitGpuRequirement(req: GpuRequirement): GpuAdmissionResult {
  * ------------------------------------------------------------------ */
 
 export interface ResumeDecision {
-  operation: "resume" | "resubmit";
+  operation: "resume" | "resubmit" | null;
   fromState: HpcJobState;
   allowed: boolean;
   reason: string;
-  /** 续跑/重投需要携带的调度器 job id（resume）或全新提交（resubmit）。 */
+  /** 旧调度器 ID 不能作为新提交的 ID 或续跑能力的证明。 */
   carryExternalId: boolean;
 }
 
 /**
- * resume 只在作业已经「提交到调度器且已终止」时才有意义——必须携带旧的
- * externalId 让调度器续跑；resubmit 则基于已终止作业重新提交，不携带旧 id。
+ * 这里只判断合同层面的状态资格，不执行提交，也不证明运行器具备该能力。
+ * 调用方必须显式指定意图；旧调度器 ID 不证明 Nextflow 缓存可恢复。
+ * 真实 resume 接线和缓存验证尚未实现，暂时拒绝该意图。
  */
-export function decideResumeOrResubmit(fromState: HpcJobState, hasExternalId: boolean): ResumeDecision {
-  if (fromState === "failed" || fromState === "cancelled") {
-    if (hasExternalId) {
-      return { operation: "resume", fromState, allowed: true, reason: "已终止且携带调度器 id，可续跑", carryExternalId: true };
-    }
-    return { operation: "resubmit", fromState, allowed: true, reason: "已终止但无调度器 id，需重新提交", carryExternalId: false };
+export function decideResumeOrResubmit(fromState: HpcJobState, _hasExternalId: boolean, operation?: "resume" | "resubmit"): ResumeDecision {
+  if (operation !== "resume" && operation !== "resubmit") return { operation: null, fromState, allowed: false, reason: "必须明确选择续跑或重投", carryExternalId: false };
+  if (operation === "resume") return { operation, fromState, allowed: false, reason: "续跑运行器与缓存验证尚未接入", carryExternalId: false };
+  if (fromState === "failed" || fromState === "cancelled" || fromState === "completed") {
+    return { operation, fromState, allowed: true, reason: "终止作业符合重投状态条件；实际提交仍需独立验证", carryExternalId: false };
   }
-  if (fromState === "completed") {
-    return { operation: "resubmit", fromState, allowed: true, reason: "已完成作业可重投以复现/续算", carryExternalId: false };
-  }
-  return { operation: "resubmit", fromState, allowed: false, reason: `活跃状态 ${fromState} 不可续跑/重投`, carryExternalId: false };
+  return { operation, fromState, allowed: false, reason: `活跃状态 ${fromState} 不可重投`, carryExternalId: false };
 }
 
 /* ------------------------------------------------------------------ *
