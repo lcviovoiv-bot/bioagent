@@ -60,6 +60,8 @@ test('real RSA + AES-GCM WeChat success and signed business-field rejection',asy
 test('signed Alipay decimal/status/merchant checks, no number or fallback amounts',async()=>{
   const s=setup(); const p={out_trade_no:'p1',trade_no:'ali-txn',trade_status:'TRADE_SUCCESS',app_id:'ali-app',seller_id:'seller',total_amount:'20.00'};
   assert.equal((await s.api.verifyPaymentNotify(s.alipay(p))).amountFen,2000);
+  const duplicate=s.alipay(p); duplicate.rawBody+='&trade_no=attacker';
+  await assert.rejects(()=>s.api.verifyPaymentNotify(duplicate),/duplicate notify parameter/);
   for(const change of [{trade_status:''},{trade_status:'WAIT_BUYER_PAY'},{app_id:'wrong'},{seller_id:'wrong'},{trade_no:''},{total_amount:'20.001'},{total_amount:'2e1'},{total_amount:' 20.00'},{total_amount:'-20.00'},{total_amount:'9007199254740993'}]) await assert.rejects(()=>s.api.verifyPaymentNotify(s.alipay({...p,...change})));
   delete s.env.ALIPAY_SELLER_ID; await assert.rejects(()=>s.api.verifyPaymentNotify(s.alipay(p)),/未配置/);
 });

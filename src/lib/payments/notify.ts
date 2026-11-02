@@ -1,4 +1,4 @@
-import { createHmac, createVerify, timingSafeEqual } from "crypto";
+import { createHash, createHmac, createVerify, timingSafeEqual } from "crypto";
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@prisma/client";
 import { assertControlOrderReady } from "@/lib/payments/control-order-readiness";
@@ -56,6 +56,7 @@ export type VerifiedNotify = {
   currency?: "CNY";
   merchantAppId?: string;
   merchantId?: string;
+  verifiedKeyVersion?: string;
 };
 
 function asFenFromYuan(value: string | number) {
@@ -141,12 +142,12 @@ function verifyAlipayRsa2(params: Record<string, string>) {
   const verifier = createVerify("RSA-SHA256");
   verifier.update(sorted, "utf8");
   try {
-    return verifier.verify(wrapPem(pub, "PUBLIC KEY"), sign, "base64");
+    return verifier.verify(wrapPem(pub, "PUBLIC KEY"), sign, "base64") ? `sha256:${createHash("sha256").update(pub).digest("hex")}` : "";
   } catch {
     try {
       const v2 = createVerify("RSA-SHA256");
       v2.update(sorted, "utf8");
-      return v2.verify(wrapPem(pub, "RSA PUBLIC KEY"), sign, "base64");
+      return v2.verify(wrapPem(pub, "RSA PUBLIC KEY"), sign, "base64") ? `sha256:${createHash("sha256").update(pub).digest("hex")}` : "";
     } catch {
       return false;
     }
@@ -182,7 +183,7 @@ function verifyWechatPayV3(headers: Headers, body: string) {
   const message = `${timestamp}\n${nonce}\n${body}\n`;
   for (const key of exact.length > 0 ? exact : keys) {
     const ok = verifyWechatSignature(key.pem, message, signature);
-    if (ok) return true;
+    if (ok) return `sha256:${createHash("sha256").update(key.pem).digest("hex")}`;
   }
   return false;
 }
@@ -214,8 +215,11 @@ async function decryptWechatResource(body: string): Promise<Record<string, unkno
 
 function formToRecord(text: string) {
   const params = new URLSearchParams(text);
-  const out: Record<string, string> = {};
-  for (const [k, v] of params.entries()) out[k] = v;
+  const out: Record<string, string> = Object.create(null);
+  for (const [k, v] of params.entries()) {
+    if (Object.prototype.hasOwnProperty.call(out, k)) throw new PaymentError("duplicate notify parameter", 400);
+    out[k] = v;
+  }
   return out;
 }
 
@@ -271,7 +275,8 @@ export async function verifyPaymentNotify(input: {
   }
 
   if (channel === "wechat") {
-    if (!verifyWechatPayV3(input.headers, input.rawBody)) {
+    const verifiedKeyVersion = verifyWechatPayV3(input.headers, input.rawBody);
+    if (!verifiedKeyVersion) {
       throw new PaymentError("wechat signature mismatch", 401);
     }
     const resource = await decryptWechatResource(input.rawBody);
@@ -297,13 +302,14 @@ export async function verifyPaymentNotify(input: {
       channel: input.channel,
       providerOrderId: requiredIdentity(trade.transaction_id),
       mode: "live",
-      currency: "CNY", merchantAppId, merchantId,
+      currency: "CNY", merchantAppId, merchantId, verifiedKeyVersion,
     };
   }
 
   if (channel === "alipay") {
     const params = parsed as Record<string, string>;
-    if (!verifyAlipayRsa2(params)) throw new PaymentError("alipay signature mismatch", 401);
+    const verifiedKeyVersion = verifyAlipayRsa2(params);
+    if (!verifiedKeyVersion) throw new PaymentError("alipay signature mismatch", 401);
     if (params.trade_status !== "TRADE_SUCCESS" && params.trade_status !== "TRADE_FINISHED") {
       throw new PaymentError("alipay trade not success", 400);
     }
@@ -318,7 +324,7 @@ export async function verifyPaymentNotify(input: {
       channel: input.channel,
       providerOrderId: requiredIdentity(params.trade_no),
       mode: "live",
-      currency: "CNY", merchantAppId, merchantId,
+      currency: "CNY", merchantAppId, merchantId, verifiedKeyVersion,
     };
   }
 

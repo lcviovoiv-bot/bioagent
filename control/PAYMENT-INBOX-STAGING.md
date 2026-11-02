@@ -2,7 +2,7 @@
 
 `src/lib/payments/recovery-inbox.mjs` is an isolated SQLite storage primitive for
 verified-notification quarantine and recovery leases. It is not connected to
-HTTP, an application worker, a provider ACK, or any financial writer. Its
+HTTP, a scheduled application worker, a provider ACK, or any wallet credit. Its
 caller must already have verified the notice and must provide a restricted,
 durable evidence reference; this module neither verifies signatures nor
 protects or stores the referenced evidence. Do not install it on production.
@@ -19,6 +19,21 @@ policy, signature-key rotation or automated recovery process here.
 Actor identity, clock, retry limits and evidence references come from a trusted
 caller. Operation IDs prevent duplicate audit writes; lease and release calls
 do not replay a prior response for a repeated operation ID.
+
+The staged `recovery-callback.mjs` composes an injected real verifier with an
+injected restricted evidence store and the inbox; it does not ACK. The staged
+`recovery-worker.mjs` accepts a case and operation ID, authenticates via an
+injected service authorizer, reads the bound order and claim, and only looks up
+an exact existing receipt. Finalization, unique receipt storage, lease check,
+case transition and audit are one SQLite transaction. A missing receipt goes
+to manual review; no credit or replay is available to this worker. Completed and
+transient outcomes can be re-read with the same operation ID, which is bound to
+the authenticated actor and case. These files are not wired into an HTTP route,
+scheduler, production authorization or production evidence storage.
+The verifier now records the SHA-256 fingerprint of the actual key material
+that verified a notification, not the request's claimed key serial. It still
+uses current configuration; selecting historical frozen merchant/key profiles,
+durable evidence encryption and retention remain unimplemented.
 
 Before activation, implement and review authenticated recovery, exact receipt
 lookup and atomic finalization, durable evidence storage and audited operations,

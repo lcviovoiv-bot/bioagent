@@ -20,6 +20,11 @@ const ddl = [
   `CREATE TABLE PaymentNoticeConflict (operationId TEXT PRIMARY KEY NOT NULL, caseId TEXT NOT NULL, orderId TEXT NOT NULL,
     merchantAppId TEXT NOT NULL, amountFen INTEGER NOT NULL, currency TEXT NOT NULL, keyVersion TEXT NOT NULL,
     evidenceRef TEXT NOT NULL, receivedAt INTEGER NOT NULL, FOREIGN KEY(caseId) REFERENCES PaymentRecoveryCase(id))`,
+  `CREATE TABLE PaymentRecoveryReceipt (caseId TEXT PRIMARY KEY NOT NULL, orderId TEXT NOT NULL UNIQUE, paymentKey TEXT NOT NULL UNIQUE,
+    ledgerInstanceId TEXT NOT NULL, ledgerId TEXT NOT NULL, receiptJson TEXT NOT NULL, UNIQUE(ledgerInstanceId,ledgerId),
+    FOREIGN KEY(caseId) REFERENCES PaymentRecoveryCase(id))`,
+  `CREATE TABLE PaymentRecoveryOperation (operationId TEXT PRIMARY KEY NOT NULL, caseId TEXT NOT NULL, actor TEXT NOT NULL,
+    FOREIGN KEY(caseId) REFERENCES PaymentRecoveryCase(id))`,
   `CREATE TRIGGER payment_inbox_no_update BEFORE UPDATE ON PaymentNoticeInbox BEGIN SELECT RAISE(ABORT,'payment_inbox_immutable'); END`,
   `CREATE TRIGGER payment_inbox_no_delete BEFORE DELETE ON PaymentNoticeInbox BEGIN SELECT RAISE(ABORT,'payment_inbox_immutable'); END`,
   `CREATE TRIGGER payment_inbox_no_replace BEFORE INSERT ON PaymentNoticeInbox WHEN EXISTS(SELECT 1 FROM PaymentNoticeInbox WHERE provider=NEW.provider AND mode=NEW.mode AND merchantId=NEW.merchantId AND transactionId=NEW.transactionId) BEGIN SELECT RAISE(ABORT,'payment_inbox_immutable'); END`,
@@ -29,6 +34,12 @@ const ddl = [
   `CREATE TRIGGER payment_conflict_no_update BEFORE UPDATE ON PaymentNoticeConflict BEGIN SELECT RAISE(ABORT,'payment_conflict_immutable'); END`,
   `CREATE TRIGGER payment_conflict_no_delete BEFORE DELETE ON PaymentNoticeConflict BEGIN SELECT RAISE(ABORT,'payment_conflict_immutable'); END`,
   `CREATE TRIGGER payment_conflict_no_replace BEFORE INSERT ON PaymentNoticeConflict WHEN EXISTS(SELECT 1 FROM PaymentNoticeConflict WHERE operationId=NEW.operationId) BEGIN SELECT RAISE(ABORT,'payment_conflict_immutable'); END`,
+  `CREATE TRIGGER payment_receipt_no_update BEFORE UPDATE ON PaymentRecoveryReceipt BEGIN SELECT RAISE(ABORT,'payment_receipt_immutable'); END`,
+  `CREATE TRIGGER payment_receipt_no_delete BEFORE DELETE ON PaymentRecoveryReceipt BEGIN SELECT RAISE(ABORT,'payment_receipt_immutable'); END`,
+  `CREATE TRIGGER payment_receipt_no_replace BEFORE INSERT ON PaymentRecoveryReceipt WHEN EXISTS(SELECT 1 FROM PaymentRecoveryReceipt WHERE caseId=NEW.caseId OR orderId=NEW.orderId OR paymentKey=NEW.paymentKey OR (ledgerInstanceId=NEW.ledgerInstanceId AND ledgerId=NEW.ledgerId)) BEGIN SELECT RAISE(ABORT,'payment_receipt_immutable'); END`,
+  `CREATE TRIGGER payment_operation_no_update BEFORE UPDATE ON PaymentRecoveryOperation BEGIN SELECT RAISE(ABORT,'payment_operation_immutable'); END`,
+  `CREATE TRIGGER payment_operation_no_delete BEFORE DELETE ON PaymentRecoveryOperation BEGIN SELECT RAISE(ABORT,'payment_operation_immutable'); END`,
+  `CREATE TRIGGER payment_operation_no_replace BEFORE INSERT ON PaymentRecoveryOperation WHEN EXISTS(SELECT 1 FROM PaymentRecoveryOperation WHERE operationId=NEW.operationId) BEGIN SELECT RAISE(ABORT,'payment_operation_immutable'); END`,
   `CREATE TRIGGER payment_case_no_delete BEFORE DELETE ON PaymentRecoveryCase BEGIN SELECT RAISE(ABORT,'payment_case_immutable'); END`,
   `CREATE TRIGGER payment_case_identity BEFORE UPDATE ON PaymentRecoveryCase WHEN NEW.id IS NOT OLD.id OR NEW.provider IS NOT OLD.provider OR NEW.mode IS NOT OLD.mode OR NEW.merchantId IS NOT OLD.merchantId OR NEW.transactionId IS NOT OLD.transactionId OR NEW.deadline IS NOT OLD.deadline BEGIN SELECT RAISE(ABORT,'payment_case_immutable'); END`,
   `CREATE TRIGGER payment_case_no_replace BEFORE INSERT ON PaymentRecoveryCase WHEN EXISTS(SELECT 1 FROM PaymentRecoveryCase WHERE id=NEW.id OR (provider=NEW.provider AND mode=NEW.mode AND merchantId=NEW.merchantId AND transactionId=NEW.transactionId)) BEGIN SELECT RAISE(ABORT,'payment_case_immutable'); END`,
@@ -45,6 +56,14 @@ export function installPaymentInbox(db) {
   transact(db, () => {
     // Explicit installation is intentionally offline and must never overwrite unknown objects.
     for (const sql of ddl) db.exec(sql);
+  });
+}
+export function bindRecoveryOperation(db,caseId,operationId,actor) {
+  if (![caseId,operationId,actor].every(text)) throw Error('invalid_recovery_operation');
+  return transact(db,()=>{
+    const prior=db.prepare('SELECT caseId,actor FROM PaymentRecoveryOperation WHERE operationId=?').get(operationId);
+    if (prior) { if (prior.caseId!==caseId || prior.actor!==actor) throw Error('recovery_operation_conflict'); return; }
+    db.prepare('INSERT INTO PaymentRecoveryOperation VALUES(?,?,?)').run(operationId,caseId,actor);
   });
 }
 export function acceptVerifiedNotice(db, input, now, deadline, operationId, actor) {
@@ -75,30 +94,35 @@ export function acceptVerifiedNotice(db, input, now, deadline, operationId, acto
     return {caseId:id, duplicate:false};
   });
 }
-export function leaseRecoveryCase(db, caseId, operationId, actor, now, leaseMs, maxAttempts) {
-  if (![caseId,operationId,actor].every(text) || !ms(now) || !ms(leaseMs) || leaseMs < 1 || !ms(now+leaseMs) || !Number.isSafeInteger(maxAttempts) || maxAttempts < 1) throw Error('invalid_lease');
+export function leaseRecoveryCase(db, caseId, operationId, actor, now, leaseMs, maxAttempts, exhaustedOperationId=operationId) {
+  const getNow=typeof now==='function'?now:()=>now;
+  if (![caseId,operationId,actor].every(text) || !ms(leaseMs) || leaseMs < 1 || !Number.isSafeInteger(maxAttempts) || maxAttempts < 1) throw Error('invalid_lease');
   return transact(db, () => {
+    const now=getNow(); if (!ms(now) || !ms(now+leaseMs)) throw Error('invalid_lease');
     const row = db.prepare('SELECT * FROM PaymentRecoveryCase WHERE id=?').get(caseId);
     if (!row) throw Error('case_not_found');
     if (!(row.state === 'pending' || (row.state === 'leased' && row.leaseUntil <= now)) || row.nextAttemptAt > now) throw Error('case_not_available');
     if (now >= row.deadline || row.attempts >= maxAttempts) {
       db.prepare("UPDATE PaymentRecoveryCase SET state='dead_letter',version=version+1,leaseToken=NULL,leaseUntil=NULL,lastReason='retry_exhausted' WHERE id=? AND version=?").run(caseId,row.version);
-      audit(db,caseId,operationId,actor,'dead_letter','retry_exhausted',now); return {state:'dead_letter'};
+      audit(db,caseId,exhaustedOperationId,actor,'dead_letter','retry_exhausted',now); return {state:'dead_letter',reason:'retry_exhausted'};
     }
     const token = randomUUID(), version = row.version + 1, leaseUntil = Math.min(now+leaseMs, row.deadline);
     const result = db.prepare("UPDATE PaymentRecoveryCase SET state='leased',version=?,leaseToken=?,leaseUntil=?,attempts=attempts+1 WHERE id=? AND version=?").run(version,token,leaseUntil,caseId,row.version);
     if (Number(result.changes) !== 1) throw Error('lease_conflict');
     audit(db,caseId,operationId,actor,'leased','reconciliation',now);
-    return {state:'leased',caseId,token,version,leaseUntil};
+    return {state:'leased',caseId,token,version,leaseUntil,attempt:row.attempts+1};
   });
 }
 export function releaseRecoveryCase(db, lease, operationId, actor, now, reason, retryAt, permanent=false) {
-  if (![lease?.caseId,lease?.token,operationId,actor,reason].every(text) || !ms(lease.version) || !ms(now) || !ms(retryAt) || retryAt < now || typeof permanent !== 'boolean') throw Error('invalid_release');
+  const getNow=typeof now==='function'?now:()=>now;
+  if (![lease?.caseId,lease?.token,operationId,actor,reason].every(text) || !ms(lease.version) || !ms(retryAt) || typeof permanent !== 'boolean') throw Error('invalid_release');
   return transact(db, () => {
+    const now=getNow(); if (!ms(now)) throw Error('invalid_release');
     const row = db.prepare('SELECT * FROM PaymentRecoveryCase WHERE id=?').get(lease.caseId);
     if (!row || row.state !== 'leased' || row.version !== lease.version || row.leaseToken !== lease.token || row.leaseUntil <= now) throw Error('stale_lease');
-    const state = permanent || retryAt >= row.deadline ? 'dead_letter' : 'pending';
-    const result = db.prepare('UPDATE PaymentRecoveryCase SET state=?,version=version+1,leaseToken=NULL,leaseUntil=NULL,nextAttemptAt=?,lastReason=? WHERE id=? AND version=? AND leaseToken=?').run(state,retryAt,reason,lease.caseId,lease.version,lease.token);
+    const nextAt=permanent?now:Math.max(now,retryAt);
+    const state = permanent || nextAt >= row.deadline ? 'dead_letter' : 'pending';
+    const result = db.prepare('UPDATE PaymentRecoveryCase SET state=?,version=version+1,leaseToken=NULL,leaseUntil=NULL,nextAttemptAt=?,lastReason=? WHERE id=? AND version=? AND leaseToken=?').run(state,nextAt,reason,lease.caseId,lease.version,lease.token);
     if (Number(result.changes) !== 1) throw Error('stale_lease');
     audit(db,lease.caseId,operationId,actor,state,reason,now); return {state};
   });
