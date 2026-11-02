@@ -74,7 +74,7 @@ def payload_create_argv(run_id: str, image: str, budget: ResourceEnvelope) -> li
     budget.validate()
     # Hash the run identifier rather than putting user-controlled content into
     # labels or names; the durable controller must still bind run+revision.
-    name = "biogenius-a1-" + hashlib.sha256(run_id.encode("utf-8")).hexdigest()[:32]
+    name = "bioagent-a1-" + hashlib.sha256(run_id.encode("utf-8")).hexdigest()[:32]
     memory_bytes = budget.payload_memory_mib * 1024 * 1024
     cpu = f"{budget.payload_cpu_millis // 1000}.{budget.payload_cpu_millis % 1000:03d}"
     return [
@@ -84,7 +84,7 @@ def payload_create_argv(run_id: str, image: str, budget: ResourceEnvelope) -> li
         "--memory", str(memory_bytes), "--memory-swap", str(memory_bytes),
         "--cpus", cpu, "--log-driver=none", "--no-healthcheck",
         "--tmpfs", f"/tmp:rw,nosuid,nodev,noexec,size={budget.scratch_mib}m,mode=1777",
-        "--entrypoint", "/opt/biogenius/bin/a1-payload", image,
+        "--entrypoint", "/opt/bioagent/bin/a1-payload", image,
     ]
 
 
