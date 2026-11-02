@@ -7,6 +7,7 @@ import { BrandLogo } from "@/components/brand/brand-mark";
 import { PRODUCT_NAME_ZH, TAGLINE_ZH } from "@/lib/brand";
 import { saveSession } from "@/lib/client-auth";
 import { SettingsButton } from "@/components/settings/settings-sheet";
+import { AuthShell } from "@/components/auth/auth-shell";
 
 /**
  * Native sign-in panel (WB2A): plain HTML elements + the workbench token
@@ -34,7 +35,7 @@ const MODES: { id: LoginMode; label: string; hint: string }[] = [
 ];
 
 const INPUT_CLASS =
-  "w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-sky-500 dark:bg-card";
+  "w-full rounded-md border border-[#d8d7ce] bg-white px-3 py-3 text-sm text-[#25251f] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#817600]";
 
 /**
  * The full sign-in form, free of router context so it renders under plain SSR
@@ -153,19 +154,16 @@ export function NativeLoginForm({ embedded = false, onSignedIn }: { embedded?: b
 
   const cards = (
     <>
-      <section className="rounded-xl border border-border bg-card shadow-sm">
-        <div className="flex flex-col gap-1 px-5 pt-5">
-          <h2>
-            <BrandLogo size={32} wordmark={PRODUCT_NAME_ZH} wordmarkClassName="text-xl" />
-          </h2>
-          <p className="text-sm text-muted-foreground">{TAGLINE_ZH}</p>
-          <p className="text-sm text-muted-foreground">登录后与智生制定分析计划</p>
+      <section style={{ colorScheme: "light", "--primary": "#00855e", "--background": "#fffefa" } as React.CSSProperties} className="rounded-2xl border border-[#deddd5] bg-[#fffefa] shadow-[0_10px_40px_rgba(60,55,35,0.04)]">
+        <div className="flex flex-col gap-1 px-6 pt-7 sm:px-10 sm:pt-9">
+          {embedded ? <h2><BrandLogo size={32} wordmark={PRODUCT_NAME_ZH} wordmarkClassName="text-xl" /></h2> : <h1 className="text-xl font-semibold text-[#282820]">欢迎回来</h1>}
+          <p className="text-sm text-[#77766d]">{TAGLINE_ZH}</p>
         </div>
-        <div className="px-5 pb-5">
+        <div className="px-6 pb-7 sm:px-10 sm:pb-9">
           <div
             role="radiogroup"
             aria-label="登录方式"
-            className="mt-2 grid grid-cols-2 gap-1 rounded-lg bg-muted p-1"
+            className="mt-2 grid grid-cols-2 gap-1 rounded-lg bg-[#efeee8] p-1"
           >
             {MODES.map((m) => {
               const active = m.id === mode;
@@ -178,8 +176,8 @@ export function NativeLoginForm({ embedded = false, onSignedIn }: { embedded?: b
                   onClick={() => switchMode(m.id)}
                   className={
                     active
-                      ? "pressable rounded-md bg-background px-3 py-1.5 text-sm font-medium text-foreground shadow-sm ring-1 ring-border"
-                      : "pressable rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                      ? "pressable rounded-md bg-white px-3 py-1.5 text-sm font-medium text-[#282820] shadow-sm ring-1 ring-[#deddd5]"
+                      : "pressable rounded-md px-3 py-1.5 text-sm font-medium text-[#6a695f] transition-colors hover:text-[#282820]"
                   }
                 >
                   {m.label}
@@ -187,11 +185,11 @@ export function NativeLoginForm({ embedded = false, onSignedIn }: { embedded?: b
               );
             })}
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">{activeHint}</p>
+          <p className="mt-2 text-xs text-[#77766d]">{activeHint}</p>
 
           <form onSubmit={onSubmit} className="mt-3 space-y-3">
             <div className="space-y-1">
-              <label htmlFor="login-phone" className="text-sm font-medium text-foreground">
+              <label htmlFor="login-phone" className="text-sm font-medium text-[#282820]">
                 手机号
               </label>
               <input
@@ -208,7 +206,7 @@ export function NativeLoginForm({ embedded = false, onSignedIn }: { embedded?: b
 
             {mode === "password" && (
               <div className="space-y-1">
-                <label htmlFor="login-password" className="text-sm font-medium text-foreground">
+                <label htmlFor="login-password" className="text-sm font-medium text-[#282820]">
                   密码
                 </label>
                 <input
@@ -229,7 +227,7 @@ export function NativeLoginForm({ embedded = false, onSignedIn }: { embedded?: b
             {showSmsRow && (
               <>
                 <div className="space-y-1">
-                  <label htmlFor="login-sms" className="text-sm font-medium text-foreground">
+                  <label htmlFor="login-sms" className="text-sm font-medium text-[#282820]">
                     短信验证码
                   </label>
                   <div className="flex gap-2">
@@ -247,31 +245,31 @@ export function NativeLoginForm({ embedded = false, onSignedIn }: { embedded?: b
                       type="button"
                       onClick={() => void sendSms()}
                       disabled={smsBusy || busy}
-                      className="pressable shrink-0 rounded-lg border border-sky-600 px-3 py-2 text-sm font-medium text-sky-700 transition-colors hover:bg-sky-50 dark:text-sky-300 dark:hover:bg-sky-950"
+                      className="pressable shrink-0 rounded-md border border-[#a99c20] px-3 py-2 text-sm font-medium text-[#786d00] transition-colors hover:bg-[#f5f2d2]"
                     >
                       获取验证码
                     </button>
                   </div>
                 </div>
-                {smsHint && <p className="text-xs text-muted-foreground">{smsHint}</p>}
+                {smsHint && <p className="text-xs text-[#77766d]">{smsHint}</p>}
               </>
             )}
             {error && (
-              <p id={errorId} role="alert" aria-live="polite" className="text-sm text-rose-600 dark:text-rose-400">
+              <p id={errorId} role="alert" aria-live="polite" className="text-sm text-rose-600">
                 {error}
               </p>
             )}
             <button
               type="submit"
               disabled={busy}
-              className="pressable w-full rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-60"
+              className="pressable w-full rounded-md bg-[#b5a600] px-4 py-3 text-sm font-semibold text-[#22220d] transition-colors hover:bg-[#a49700] disabled:cursor-not-allowed disabled:opacity-60"
             >
               登录
             </button>
             {mode === "password" && (
               <Link
                 href="/forgot-password"
-                className="block text-center text-sm text-sky-700 hover:underline dark:text-sky-400"
+                className="block text-center text-sm text-[#817600] hover:underline"
               >
                 忘记密码？
               </Link>
@@ -280,20 +278,7 @@ export function NativeLoginForm({ embedded = false, onSignedIn }: { embedded?: b
         </div>
       </section>
 
-      <section className="mt-4 rounded-xl border border-border bg-card shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-          <div className="min-w-0">
-            <p className="text-sm font-medium text-foreground">还没有账号？</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">注册后即可提交分析任务、查看作业与账单</p>
-          </div>
-          <Link
-            href="/register"
-            className="pressable shrink-0 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-[var(--accent-hover)]"
-          >
-            免费注册
-          </Link>
-        </div>
-      </section>
+      <p className="mt-5 text-center text-sm text-[#77766d]">还没有账号？ <Link href="/register" className="font-medium text-[#817600] hover:underline">免费注册</Link></p>
     </>
   );
 
@@ -308,14 +293,7 @@ export function NativeLoginForm({ embedded = false, onSignedIn }: { embedded?: b
     );
   }
 
-  return (
-    <div className="relative min-h-screen bg-background">
-      <div className="absolute top-4 right-6 z-10">
-        <SettingsButton className="text-sm" />
-      </div>
-      <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-10">{cards}</div>
-    </div>
-  );
+  return <AuthShell>{cards}</AuthShell>;
 }
 
 /** Standalone/homepage panel: the same native form, redirecting on success. */
