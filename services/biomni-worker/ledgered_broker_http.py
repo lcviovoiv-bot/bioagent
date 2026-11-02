@@ -25,6 +25,8 @@ from ledgered_model_broker import LedgeredModelBroker
 _IDENTITY = r'[A-Za-z0-9][A-Za-z0-9_-]{0,127}'
 _ROUTE = re.compile(rf'/v1/approved-runs/({_IDENTITY})/revisions/({_IDENTITY})/(chat/completions|usage)\Z')
 _CLOSE_ROUTE = re.compile(rf'/v1/approved-runs/({_IDENTITY})/revisions/({_IDENTITY})/close\Z')
+_REVOKE_ROUTE = re.compile(rf'/v1/approved-runs/({_IDENTITY})/revisions/({_IDENTITY})/revoke\Z')
+_REVOKE_ENV = 'BIOGENIUS_A1_BROKER_ENABLE_REVOCATION'
 _RUN_CLOSE_ROUTE = re.compile(rf'/v1/runs/({_IDENTITY})/close\Z')
 _CONTROLLER_ENV = 'BIOGENIUS_A1_BROKER_CONTROLLER_TOKEN'
 _REQUEST_ID = re.compile(_IDENTITY + r'\Z')
@@ -97,6 +99,10 @@ class _Handler(model_broker._Handler):
         if broker_oidc.handle_http(self, method):
             return
         controller = _is_controller(self.headers)
+        revoke_match = _REVOKE_ROUTE.fullmatch(self.path)
+        if revoke_match is not None:
+            self._revoke(method, revoke_match[1], revoke_match[2], controller)
+            return
         close_match = _CLOSE_ROUTE.fullmatch(self.path)
         if close_match is not None:
             self._close(method, close_match[1], close_match[2], controller)
@@ -167,6 +173,33 @@ class _Handler(model_broker._Handler):
             self._reply(mapped.status, {'error': mapped.code})
         except (OSError, ValueError):
             self._reply(400, {'error': 'broker_request_invalid'})
+
+    def _revoke(self, method: str, run: str, revision: str, controller: bool) -> None:
+        """Explicitly enabled, controller-only, revision-bound revocation."""
+        if method != 'POST' or os.environ.get(_REVOKE_ENV) != '1' or not _controller_token():
+            self._reply(404, {'error': 'broker_route_not_found'})
+            return
+        try:
+            if not controller:
+                raise model_broker.BrokerError(403, 'broker_controller_token_invalid')
+            if self.headers.get('Transfer-Encoding') is not None:
+                raise model_broker.BrokerError(400, 'broker_request_invalid')
+            if (self.headers.get_all('Content-Length') or []) not in ([], ['0']):
+                raise model_broker.BrokerError(400, 'broker_request_invalid')
+            self.server.service.ledger.revoke_capability_controller(run, revision)
+            body = b'{"revoked":true}'
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(body)))
+            self.send_header('Connection', 'close')
+            self.end_headers()
+            self.wfile.write(body)
+            self.close_connection = True
+        except model_broker.BrokerError as error:
+            self._reply(error.status, {'error': error.code})
+        except LedgerError as error:
+            mapped = LedgeredModelBroker._public_ledger_error(error)
+            self._reply(mapped.status, {'error': mapped.code})
 
     def _close(self, method: str, run: str, revision: str, controller: bool) -> None:
         """Controller-only close. Idempotent; off unless a controller token is set."""
