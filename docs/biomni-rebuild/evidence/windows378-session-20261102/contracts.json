@@ -1,0 +1,1 @@
+{"a1CleanupProof": "unknown", "contractTestsPassed": true, "dockerContainerRemoved": true, "fixtureImageId": "sha256:efccaba7d623ef5f0ed6ea6cc8b569ecb73d22a37d820a1911d396b051f13c85", "probeKey": "contract-010f5f36967d684c7158", "productionReady": false, "realA1Executed": false, "schemaVersion": 1, "testsRun": 16, "testsSkipped": 0}
