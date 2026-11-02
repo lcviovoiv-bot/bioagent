@@ -2188,12 +2188,37 @@
       "status": "implementation in progress, not production acceptance",
       "pythonOwner": "model_bridge_implementation",
       "nodeOwner": "A1 chat; remaining CI first",
-      "custody": "not yet configured; guard remains"
+      "custody": "not yet configured; guard remains",
+      "contractReview": "../model-bridge-v3-20261103/model-v3-review-20261103.json",
+      "contractStatus": "v3 interface approved, runtime incomplete; stage2 fixes required",
+      "stage1Linux": "preflight only, missing dependency closure/crypto identified; package and isolated environment being completed"
     },
     "productionChanged": false,
     "goNoGo": "NO-GO",
     "nextCandidateHead": "62a95405246fbe4a80111b9c5db8d932a0527afe",
-    "nextCandidateScope": "Scientific empty-input transport fixture only, synthetic funding/monitor explicitly scoped, real grant and v2 ack; new CI required, not financial closure"
+    "nextCandidateScope": "Scientific empty-input transport fixture only, synthetic funding/monitor explicitly scoped, real grant and v2 ack; new CI required, not financial closure",
+    "latestVerifiedCi": {
+      "head": "62a95405246fbe4a80111b9c5db8d932a0527afe",
+      "merge": "f3aa207916c40cc50e89f4781e88c9d321e4ce88",
+      "base": "008836e716c40b9c6f9ef3f85af91e22091a4371",
+      "run": 41489905226,
+      "linux": "success",
+      "node": "failure",
+      "grantTestsPassed": 169,
+      "watchdogTestsPassed": 23,
+      "approvalStep": {
+        "total": 303,
+        "passed": 293,
+        "failed": 10,
+        "skipped": 0,
+        "failures": {
+          "reconciliation": 7,
+          "staging": 1,
+          "scientificSettlement": 2
+        }
+      },
+      "countSource": "A1 owner raw log classification; raw log preserved"
+    }
   },
   "paymentContinuation20261103": {
     "pr": 442,
@@ -2228,5 +2253,12 @@
     "bioagentRangeAccepted": false,
     "numericDiscrepancy": "1975066657 - 1460417303 = 514649354, while report says appended 202312354; preserve and request raw evidence",
     "baselineCountsRecomputed": false
+  },
+  "financialCloseImplementation20261103": {
+    "plan": "../financial-close-20261103/financial-close-implementation-20261103.json",
+    "owner": "financial_close_producer",
+    "status": "implementation in progress; no production proof",
+    "sharedEntryOwner": "root",
+    "productionFundingAuthority": "unimplemented; test flag not acceptable"
   }
 }
