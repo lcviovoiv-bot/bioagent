@@ -1,0 +1,21 @@
+{
+  "publicKey": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE1nytb/O4H3Pzb9vWapUJKdwAHTIR\nJb1n3HzUJm2gvbH4SOcBO7HKUFvS1oSksge01zNOFynKxqYRvJz6W78rFg==\n-----END PUBLIC KEY-----\n",
+  "token": "BAEG1.eyJ2ZXJzaW9uIjoxLCJhY3Rpb24iOiJleGVjdXRlIiwiaXNzdWVyIjoiYmlvYWdlbnQtY29udHJvbCIsImF1ZGllbmNlIjoiYTEtd29ya2VyIiwia2lkIjoicHl0aG9uLWZpeHR1cmUta2V5IiwianRpIjoicHl0aG9uLWZpeHR1cmUtdGlja2V0IiwicnVuSWQiOiJmaXh0dXJlLXJ1biIsInJldmlzaW9uSWQiOiJmaXh0dXJlLXJldiIsInVzZXJJZCI6ImZpeHR1cmUtdXNlciIsInByb2plY3RJZCI6ImZpeHR1cmUtcHJvamVjdCIsImFwcHJvdmVkQ29udGVudERpZ2VzdCI6ImFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWEiLCJpc3N1ZWRBdCI6MTAwMCwibm90QmVmb3JlIjoxMDAwLCJleHBpcmVzQXQiOjIwMDB9.NCWaXGboWvKbu2xFrTG6KAbze-S4BqL3FW3P5I9-LYpNcPf-tBO-KLL5_d0vfGK89GqCtn60xM4VbvpSJzDDpQ",
+  "expected": {
+    "version": 1,
+    "action": "execute",
+    "issuer": "bioagent-control",
+    "audience": "a1-worker",
+    "kid": "python-fixture-key",
+    "jti": "python-fixture-ticket",
+    "runId": "fixture-run",
+    "revisionId": "fixture-rev",
+    "userId": "fixture-user",
+    "projectId": "fixture-project",
+    "approvedContentDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "issuedAt": 1000,
+    "notBefore": 1000,
+    "expiresAt": 2000
+  },
+  "nowMs": 1500
+}
