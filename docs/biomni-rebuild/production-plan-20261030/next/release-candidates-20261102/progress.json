@@ -2260,14 +2260,23 @@
         "sourceChangeFromCandidate1": "only test fixture placeholder key 17 to 49 characters",
         "rootUidIsolationAccepted": false,
         "productionIntegrationAccepted": false,
-        "securityReview": "in progress",
+        "securityReview": "changes required, MODEL-S2-ACK P2",
         "earlierWrapperFailure": {
           "job": 7283311,
           "exitCode": "95:0",
           "testsStarted": false,
           "cause": "wrapper temporary path prefix mismatch",
           "remediation": "corrected wrapper with bounded same-node verified cleanup; original evidence retained"
-        }
+        },
+        "reviewFindings": [
+          "completed ACK returns success before checking conflicting identity/nonce/hash/receipt; validate all fields before idempotent return"
+        ],
+        "validationGaps": [
+          "TLS partial writes/full buffer deny/WANT_READ-WRITE/response-side writes/deadline tests missing",
+          "root distinct UID and FD isolation test skipped",
+          "actual launcher, startup recovery and signer custody not accepted"
+        ],
+        "next": "candidate3 ACK regression fix and bounded fake TLS tests, then independent review and Tianhe validation"
       }
     },
     "productionChanged": false,
@@ -2468,5 +2477,13 @@
       "skipped": 0
     },
     "sameHeadAllGreen": false
+  },
+  "modelReportReviewRestriction20261103": {
+    "source": "authorized chat owner report",
+    "operation": "independent review of report TEMP-trigger write-lock rejection and transaction rollback",
+    "automaticRejection": "This content was flagged for possible cybersecurity risk",
+    "status": "review not completed; replacement reviewer result excluded; no further rerouting of rejected action",
+    "tests": "19 synthetic isolated SQLite tests owner-reported; database rollback only, not external UDF side-effect rollback",
+    "productionAccepted": false
   }
 }
