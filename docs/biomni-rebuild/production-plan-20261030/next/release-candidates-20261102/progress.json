@@ -2153,7 +2153,8 @@
       "staging": 1,
       "scientificDataAdapter": 3,
       "totalFailedSubtests": 11,
-      "source": "owner raw-log classification; suite wrapper not additional failure"
+      "source": "owner raw-log classification; suite wrapper not additional failure",
+      "fixtureExperiment": "Owner installed real prestart fence in isolated reconcile/scientific DBs: original ten failures persist; not just missing fixture. RuntimeBillingCloseEvidence producer remains missing."
     },
     "stagingFinancialGap": "802 frozen versus expected 0; remains genuine trusted closing/financial producer gap, do not change expected value to green",
     "windowsWorkflows": "queued at inspection",
@@ -2165,10 +2166,12 @@
       ],
       "originalResult": "setup failed, no resolution/install/import",
       "newJob": 7283254,
-      "state": "submitted; success not yet verified",
+      "state": "job7283254 failed: compute-node PyPI DNS; private venv/pip/source-lock passed, application dependencies and import not completed",
       "platform": "Python3.11.18 linux aarch64",
       "environment": "new private venv only; shared venv unchanged",
-      "scriptSha256": "0fa956b87809f6b84a4bbde7ccb90a57867fcf625c03b5c75c6fd91d7a1f9ae7"
+      "scriptSha256": "0fa956b87809f6b84a4bbde7ccb90a57867fcf625c03b5c75c6fd91d7a1f9ae7",
+      "next": "prepare Linux aarch64 Python3.11 wheelhouse, target offline resolver and hash-locked install; no DNS/proxy changes",
+      "importReviewCorrection": "verify actual source then import fresh exact frozen source to exclude untracked shared pyc; Python audit events are not OS isolation"
     },
     "modelBridge": {
       "contract": "../model-bridge-contract-20261103/contracts-v2.json",
