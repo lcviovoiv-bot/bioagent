@@ -697,10 +697,28 @@ def execute_a1(plan: dict[str, Any], budget: dict[str, int], config: Config, run
 Executor = Callable[[dict[str, Any], dict[str, int], Config, str, int], dict[str, Any]]
 
 
+def _authorized_dispatch_module():
+    name = 'a1_authorized_dispatch'
+    if name not in sys.modules:
+        spec = importlib.util.spec_from_file_location(name, Path(__file__).with_name('a1_authorized_dispatch.py'))
+        if spec is None or spec.loader is None:
+            raise RpcError(503, 'authorized_dispatch_unavailable')
+        worker_dir = str(Path(__file__).resolve().parent)
+        if worker_dir not in sys.path:
+            sys.path.insert(0, worker_dir)
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
 class RpcApplication:
     def __init__(self, config: Config, executor: Executor = execute_a1, preflight_fn: Callable[[Config], None] = preflight,
-                 cancel_executor: Callable[[str], None] | None = None, *, docker_backend: Any = None):
+                 cancel_executor: Callable[[str], None] | None = None, *, docker_backend: Any = None, authorized_gateway: Any = None):
         self.config = config
+        if authorized_gateway is not None and type(authorized_gateway) is not _authorized_dispatch_module().GuardianAuthorizedGateway:
+            raise ValueError("authorized_gateway_invalid")
+        self.authorized_gateway = authorized_gateway
         if config.sandbox_policy == A1_DOCKER_POLICY:
             # Do not let independent injection replace either mandatory common
             # preflight or one half of the paired Docker backend.
@@ -719,6 +737,41 @@ class RpcApplication:
         self._sweep_lock = threading.Lock()
         self._last_sweep_at = 0.0
         self._init_db()
+
+    def authorized_execute(self, raw, headers, idempotency_key):
+        if self.authorized_gateway is None:
+            raise RpcError(503, 'authorized_dispatch_unavailable')
+        module = _authorized_dispatch_module()
+        try:
+            payload = module.parse_json(raw)
+            if type(payload) is not dict or set(payload) - {'runId','revision','inputHash','plan','budget','stagedInputs','inputReceipts'}:
+                raise RpcError(400, 'authorized_request_invalid')
+            clean = validate_request(payload, idempotency_key, self.config)
+            if (clean['plan'].get('params') or {}).get('execution') != 'a1':
+                raise RpcError(422, 'authorized_execution_type_invalid')
+            envelope = module.envelope_from_headers(headers, clean)
+            # No v1 executor, local running-row claim, projection or Node bearer.
+            result = self.authorized_gateway.execute(envelope, clean)
+            for key, value in {'runId':clean['runId'],'revision':clean['revision'],'requestDigest':envelope['requestDigest'],'dispatchId':envelope['dispatchId']}.items():
+                if result.get(key) != value:
+                    raise RpcError(409, 'authorized_response_mismatch')
+            return 202, result
+        except module.AuthorizedDispatchError as error:
+            raise RpcError(503, error.code) from None
+
+    def authorized_control(self, method, run_id, idempotency_key):
+        if self.authorized_gateway is None:
+            raise RpcError(503, 'authorized_dispatch_unavailable')
+        revision = self._parse_run_revision(run_id, idempotency_key)
+        module = _authorized_dispatch_module()
+        try:
+            locator = {'runId':run_id,'revision':revision}
+            result = getattr(self.authorized_gateway, method)(locator)
+            if result.get('runId') != run_id or result.get('revision') != revision:
+                raise RpcError(409, 'authorized_response_mismatch')
+            return (202 if method == 'stop' else 200), result
+        except module.AuthorizedDispatchError as error:
+            raise RpcError(503, error.code) from None
 
     def _connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.config.db_path, timeout=30, isolation_level=None)
@@ -1170,6 +1223,18 @@ def make_handler(app: RpcApplication) -> type[BaseHTTPRequestHandler]:
             if not app.authenticate(token):
                 self._send(401, {"error": "unauthorized"})
                 return
+            authorized = re.fullmatch(r'/v2/authorized-runs/([0-9a-fA-F-]+)', urlsplit(self.path).path)
+            if authorized:
+                if len(self.headers.get_all('Authorization') or []) != 1 or len(self.headers.get_all('Idempotency-Key') or []) != 1:
+                    self._send(400, {'error':'authorized_request_invalid'})
+                    return
+                try:
+                    status, result = app.authorized_control('status', authorized.group(1), self.headers.get('Idempotency-Key',''))
+                except RpcError as error:
+                    self._send(error.status, {'error':error.code})
+                    return
+                self._send(status, result)
+                return
             artifact_match = re.fullmatch(r"/v1/approved-runs/([0-9a-fA-F-]+)/artifacts/(\d+)/([0-9a-fA-F-]+)", path)
             if artifact_match:
                 digest = self.headers.get("X-Biogenius-Artifact-Digest", "")
@@ -1219,6 +1284,33 @@ def make_handler(app: RpcApplication) -> type[BaseHTTPRequestHandler]:
             token = auth[7:] if auth.startswith("Bearer ") else None
             if not app.authenticate(token):
                 self._send(401, {"error": "unauthorized"})
+                return
+            if path == '/v2/authorized-runs/execute':
+                lengths = self.headers.get_all('Content-Length') or []
+                types = self.headers.get_all('Content-Type') or []
+                if (len(lengths) != 1 or not lengths[0].isdigit() or not 0 < int(lengths[0]) <= MAX_BODY_BYTES
+                        or self.headers.get_all('Transfer-Encoding') or self.headers.get_all('Content-Encoding')
+                        or len(types) != 1 or not re.fullmatch(r'application/json(?:;\s*charset=utf-8)?', types[0], re.I)
+                        or len(self.headers.get_all('Idempotency-Key') or []) != 1
+                        or len(self.headers.get_all('Authorization') or []) != 1):
+                    self.close_connection = True
+                    self._send(400, {'error':'authorized_request_invalid'})
+                    return
+                try:
+                    self.connection.settimeout(5)
+                    raw = self.rfile.read(int(lengths[0]))
+                    if len(raw) != int(lengths[0]):
+                        raise RpcError(400, 'authorized_request_invalid')
+                    status, result = app.authorized_execute(raw, self.headers, self.headers.get('Idempotency-Key', ''))
+                except RpcError as error:
+                    self.close_connection = True
+                    self._send(error.status, {'error':error.code})
+                    return
+                except (OSError, ValueError):
+                    self.close_connection = True
+                    self._send(400, {'error':'authorized_request_invalid'})
+                    return
+                self._send(status, result)
                 return
             upload_match = re.fullmatch(r"/v1/approved-runs/([0-9a-fA-F-]+)/inputs/(\d+)/([A-Za-z0-9_-]{1,62})", path)
             if upload_match:
@@ -1277,6 +1369,18 @@ def make_handler(app: RpcApplication) -> type[BaseHTTPRequestHandler]:
             if not app.authenticate(token):
                 self._send(401, {"error": "unauthorized"})
                 return
+            authorized = re.fullmatch(r'/v2/authorized-runs/([0-9a-fA-F-]+)', urlsplit(self.path).path)
+            if authorized:
+                if len(self.headers.get_all('Authorization') or []) != 1 or len(self.headers.get_all('Idempotency-Key') or []) != 1:
+                    self._send(400, {'error':'authorized_request_invalid'})
+                    return
+                try:
+                    status, result = app.authorized_control('stop', authorized.group(1), self.headers.get('Idempotency-Key',''))
+                except RpcError as error:
+                    self._send(error.status, {'error':error.code})
+                    return
+                self._send(status, result)
+                return
             if len(parts) != 3 or parts[:2] != ["v1", "approved-runs"]:
                 self._send(404, {"error": "not_found"})
                 return
@@ -1300,6 +1404,26 @@ def make_handler(app: RpcApplication) -> type[BaseHTTPRequestHandler]:
     return Handler
 
 
+def configured_application(config: Config) -> RpcApplication:
+    """Install only a server-configured guardian IPC gateway, never Node credentials.
+
+    Absent configuration keeps authorized-v2 unavailable; partial or invalid
+    configuration aborts startup rather than silently falling back to v1.
+    The IPC transport rechecks directory/socket custody and peer UID on every call.
+    """
+    path = os.environ.get("BIOAGENT_AUTHORIZED_GUARDIAN_SOCKET")
+    uid = os.environ.get("BIOAGENT_AUTHORIZED_GUARDIAN_UID")
+    if path is None and uid is None:
+        return RpcApplication(config)
+    if (sys.platform != "linux" or not path or not uid
+            or not path.startswith("/") or os.path.normpath(path) != path
+            or not re.fullmatch(r"[0-9]+", uid)
+            or not 0 < int(uid) <= 2147483647 or int(uid) == os.geteuid()):
+        raise RpcError(503, "authorized_gateway_configuration_invalid")
+    gateway = _authorized_dispatch_module().GuardianAuthorizedGateway(path, int(uid))
+    return RpcApplication(config, authorized_gateway=gateway)
+
+
 def serve() -> None:
     config = Config.from_env()
     if not config.token:
@@ -1313,7 +1437,7 @@ def serve() -> None:
         sandbox_backend().verify_fixed_tool_startup(tool_sandbox_config(config))
     elif config.sandbox_proc_mode != "private":
         raise RpcError(503, "sandbox_proc_mode_policy_invalid")
-    server = ThreadingHTTPServer((host, port), make_handler(RpcApplication(config)))
+    server = ThreadingHTTPServer((host, port), make_handler(configured_application(config)))
     server.daemon_threads = True
     if host not in {"127.0.0.1", "::1", "localhost"}:
         import ssl

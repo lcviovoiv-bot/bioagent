@@ -146,7 +146,13 @@ def install_isolated_execution(a1_module: Any, session: Any, max_calls: int) -> 
 _NAME_BY_LANGUAGE = {language: name for name, language in _LANGUAGES.items()}
 
 
-def configure_agent_execution(agent: Any, session: Any, max_calls: int) -> IsolatedExecution:
+def configure_agent_execution(agent: Any, session: Any, max_calls: int, *, protocol: str = 'legacy') -> IsolatedExecution:
+    if protocol=='guardian-v2':
+        from a1_guardian_execution_session import GuardianExecutionSession
+        if type(session) is not GuardianExecutionSession:
+            raise A1ControlError('guardian_execution_session_required')
+    elif protocol!='legacy':
+        raise A1ControlError('a1_execution_protocol_invalid')
     """Fail closed on parent-executable custom functions and disable injection."""
     custom = getattr(agent, "_custom_functions", {})
     custom_tools = getattr(agent, "_custom_tools", {})

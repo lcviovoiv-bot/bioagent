@@ -1,0 +1,18 @@
+import {approvedContentJson,approvedContentDigest} from '../../src/lib/agent/runtime/a1-approved-content';
+import {approvedRecordDigest} from '../../src/lib/agent/runtime/a1-approved-content-resolver';
+import {computeRpcRequestDigest} from '../../services/biomni-worker/worker';
+import {createHash} from 'node:crypto';
+const hash=(s:string)=>createHash('sha256').update(s).digest('hex');
+const h='a'.repeat(64), plan={planId:'plan',pipelineId:'biogenius-v1',params:{execution:'a1',goal:'测试 compute',inputFileIds:[],outputFiles:[],numericParams:[0.1,1e-7,1e-6,1e20,1e21,-0],unicodeKeys:{'\u{10000}':1,'\ue000':2}},cpus:1,memMb:256,timeSec:10},budget={cpuSeconds:10,memoryMb:256,maxToolCalls:2,maxCostFen:100};
+const approvedPlanJson=JSON.stringify(plan),approvedBudgetJson=JSON.stringify(budget);
+const policy={schema:1,executorSelector:'a1-broker-docker-v1',policyVersion:'a1-docker-policy-candidate-v1',outputPolicyVersion:'a1-output-policy-candidate-v1',image:`fixture.invalid/image@sha256:${h}`,resources:{total_memory_mib:256,controller_memory_mib:32,payload_memory_mib:224,total_cpu_millis:1000,controller_cpu_millis:100,payload_cpu_millis:900,cumulative_cpu_millis:10000,pids:64,scratch_mib:64,wall_seconds:10}};
+const outputLimits={maxFiles:16,maxFileBytes:16777216,maxTotalBytes:33554432,maxNameLength:128};
+const executionPolicy={schema:1,configNamespace:'a1-execution',configKey:'docker-policy',configVersion:1,configHash:hash(JSON.stringify(policy)),policy,outputLimits,planBytesSha256:hash(approvedPlanJson),budgetBytesSha256:hash(approvedBudgetJson)};
+const executionPolicyJson=JSON.stringify(executionPolicy),executionPolicyDigest=approvedRecordDigest(executionPolicy);
+const manifest={schema:1,runId:'4f519a5e-85fb-4ba0-9a7e-10fd2c33dc53',revisionId:'opaque-revision',revision:1,userId:'owner',projectId:'project',inputHash:h,planDigest:approvedRecordDigest(plan),budgetDigest:approvedRecordDigest(budget),modelPolicyDigest:h,executionPolicyDigest,imageDigest:`sha256:${h}`,inputs:[],outputs:[]};
+const request={runId:manifest.runId,revision:1,inputHash:h,plan,budget};const holder={executionId:'exec',instance:'instance',startNonce:'nonce',epoch:1};
+const envelope={ticket:'BAEG2.synthetic.vector',dispatchId:'d'.repeat(64),holder,requestDigest:computeRpcRequestDigest(request)};
+const principal={instance:'instance',deploymentId:'deployment',signerId:'signer',outcomeKid:'outcome',outcomeKeyFingerprint:'e'.repeat(64)};
+const projection={schema:1,runId:manifest.runId,revisionId:manifest.revisionId,revision:1,userId:manifest.userId,projectId:manifest.projectId,dispatchId:envelope.dispatchId,...holder,guardianGeneration:'f'.repeat(64),storageGeneration:'b'.repeat(64),approvedContentDigest:approvedContentDigest(manifest),requestDigest:envelope.requestDigest,manifestJson:approvedContentJson(manifest),executionPolicyJson,executionPolicyDigest,approvedPlanJson,approvedBudgetJson,executionCaps:{image:policy.image,resources:policy.resources,outputLimits,maxToolCalls:budget.maxToolCalls,maxCostFen:budget.maxCostFen},principal,serverNowMs:1000,leaseUntil:31000,leaseDurationMs:30000};
+const records=[{a:0.1,b:1e-7,c:1e-6,d:1e20,e:1e21,f:-0}, {'\u{10000}':1,'\ue000':2,'\u00e9':3,'e\u0301':4}, {'lone':'\ud800','pair':'\ud83d\ude00'}];
+console.log(JSON.stringify({kind:'synthetic-cross-language-parser-vector-not-authority',projection,envelope,request,principal,records:records.map(value=>({value,digest:approvedRecordDigest(value)}))}));
