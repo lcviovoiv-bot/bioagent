@@ -169,10 +169,40 @@
     "tianheAttemptJob": "7282836",
     "tianheAttemptResult": "Observe direct scope FOR UPDATE denied for restricted role; old billing fixtures missing explicit funding install; no production change",
     "productionApproved": false,
-    "repairCheckpoint": "v4",
+    "repairCheckpoint": "v5_in_progress",
     "repairManifestSha256": "d519d2d518b9af5f87deb68bb68635e8705eac9d3ea87f0b25f23a1f096cfd39",
-    "repairReview": "in_progress",
-    "repairTianheRetest": "assigned"
+    "repairReview": "v4_P1_fixture_URL_override",
+    "repairTianheRetest": "assigned",
+    "v4ActualValidation": {
+      "job": "7282849",
+      "sourceManifestSha256": "d519d2d518b9af5f87deb68bb68635e8705eac9d3ea87f0b25f23a1f096cfd39",
+      "sourceHashesMatched": 59,
+      "funding": {
+        "pass": 12,
+        "fail": 0,
+        "skip": 0
+      },
+      "billing": {
+        "pass": 30,
+        "fail": 0,
+        "skip": 0
+      },
+      "jobs": {
+        "pass": 11,
+        "fail": 1,
+        "skip": 0
+      },
+      "auth": {
+        "pass": 1,
+        "fail": 0,
+        "skip": 0
+      },
+      "failure": "TestInsufficientBalanceNoSubmit expected failed job row",
+      "slurmState": "FAILED",
+      "exit": "1:0",
+      "cleanup": "PG_STOP_EXIT=0; RUN_ROOT_REMOVED",
+      "safetyGate": "not_passed: fixture URL query overrides; running PG environment/socket observation unavailable after job expired"
+    }
   },
   "guardianActual": {
     "scope": "real_sender_boundary_only",
@@ -205,7 +235,15 @@
     "design": "reviewed_conditional_implementation_plan",
     "implementationAccepted": false,
     "path": "model-bridge-design-20261102/implementation-plan.md",
-    "implementationStatus": "Python immutable provider bytes and durable ledger seal in progress; full actual controller chain pending"
+    "implementationStatus": "Python immutable provider bytes and durable ledger seal in progress; full actual controller chain pending",
+    "crossLanguageRegistration": {
+      "nodeTestsPass": 4,
+      "tscExit": 0,
+      "fixtureSha256": "9ede0134a0ee7a6aaf83b16f9578129bbc007608cab511b1958aa4063b073385",
+      "status": "local_implementation_pending_independent_review",
+      "routesWired": false,
+      "providerCalled": false
+    }
   },
   "remaining": [
     "Actual Node HTTP authority to guardian to payload; trusted cleanup and settlement (real sender-only slice passed)",
