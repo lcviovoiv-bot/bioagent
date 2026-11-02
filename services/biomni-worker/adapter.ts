@@ -1,3 +1,4 @@
+import type { A1DispatchEnvelope } from "@/lib/agent/runtime/a1-dispatch-authority";
 import { biomniTool, runBiomniTool } from "@/lib/agent/biomni/registry";
 import { computeRpcRequestDigest } from "./worker";
 import { collectReviewedResult, executeReviewedTool, prepareReviewedTool } from "./reviewed-adapter";
@@ -27,6 +28,8 @@ export type ApprovedExecution = {
    * isolated worker mounts the verified bytes into the A1 project-private dir.
    */
   stagedInputs?: StagedInputsSnapshot;
+  /** Node worker closure; never copied from plan/params or sent in the effect body. */
+  prepareA1Dispatch?: (requestDigest: string) => Promise<A1DispatchEnvelope>;
 };
 
 export type ExecutionResult = { text: string; artifacts?: Array<{ name: string; uri: string; mediaType?: string; sizeBytes?: number; sha256: string; metadata?: unknown }> };
@@ -209,9 +212,24 @@ async function executeRemoteApprovedPlan(input: ApprovedExecution, options: { fa
   const key = `${input.runId}:${input.revision}`;
   const requestDigest = computeRpcRequestDigest({ runId: input.runId, inputHash: input.inputHash, revision: input.revision,
     budget: input.budget, plan: input.plan, ...(options.wireExtras ? { wireExtras: options.wireExtras } : {}) });
+  const params = input.plan.params && typeof input.plan.params === "object" ? input.plan.params as Record<string, unknown> : {};
+  const a1 = params.execution !== "reviewed-upstream-tool";
+  // A1 authority transport has a separate route. Legacy v1 executors may ignore
+  // headers and launch a process, so never send A1 execution to v1 or fall back.
+  const executionRoot = a1 ? "/v2/authorized-runs" : "/v1/approved-runs";
+  if (a1 && !input.prepareA1Dispatch) throw new Error("dispatch_authority_required");
+  const envelope = a1 ? await input.prepareA1Dispatch!(requestDigest) : undefined;
+  if (envelope && (envelope.requestDigest !== requestDigest || !envelope.ticket || !envelope.dispatchId)) throw new Error("dispatch_envelope_mismatch");
+  const authorityHeaders: Record<string,string> = envelope ? {
+    "x-biogenius-execution-ticket": envelope.ticket,
+    "x-biogenius-dispatch-id": envelope.dispatchId,
+    "x-biogenius-execution-holder": JSON.stringify(envelope.holder),
+    "x-biogenius-request-digest": requestDigest,
+  } : {};
   const cancelRemote = () => {
-    void fetch(new URL(`/v1/approved-runs/${input.runId}`, base), {
+    void fetch(new URL(`${executionRoot}/${encodeURIComponent(input.runId)}`, base), {
       method: "DELETE",
+      redirect: a1 ? "error" : "follow",
       headers: { authorization: `Bearer ${token}`, "idempotency-key": key, "x-biogenius-request-digest": requestDigest },
     }).catch(() => undefined);
   };
@@ -219,9 +237,10 @@ async function executeRemoteApprovedPlan(input: ApprovedExecution, options: { fa
   input.signal.addEventListener("abort", cancelRemote, { once: true });
   let response: Response;
   try {
-    response = await fetch(new URL("/v1/approved-runs/execute", base), {
+    response = await fetch(new URL(`${executionRoot}/execute`, base), {
     method: "POST",
-    headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "idempotency-key": key },
+    redirect: a1 ? "error" : "follow",
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "idempotency-key": key, ...authorityHeaders },
       body: JSON.stringify({
         runId: input.runId, inputHash: input.inputHash, revision: input.revision, budget: input.budget, plan: input.plan,
         // Readonly mounts travel under their own key: the remote worker mounts
@@ -245,9 +264,12 @@ async function executeRemoteApprovedPlan(input: ApprovedExecution, options: { fa
       const error = await response.json() as { error?: unknown };
       if (typeof error.error === "string" && /^[a-z0-9_]{1,64}$/.test(error.error)) { errorCode = error.error; structured = true; }
     } catch { /* non-JSON error */ }
-    if (options.failClosedHttpOutcomes || !structured || !isRpcPreExecutionFailureCode(errorCode)) throw new Error("a1_execution_outcome_unknown");
+    if (a1 || options.failClosedHttpOutcomes || !structured || !isRpcPreExecutionFailureCode(errorCode)) throw new Error("a1_execution_outcome_unknown");
     throw new Error(errorCode);
   }
+  // Python guardian/online-claim integration is deliberately closed. An old
+  // service may ignore authorization headers; its 200 is not execution authority.
+  if (a1) throw new Error("a1_execution_outcome_unknown");
   const parsedBody = await readJsonLimited(response);
   if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) throw new Error("a1_execution_outcome_unknown");
   const body = parsedBody as { status?: unknown; text?: unknown; artifacts?: unknown };
@@ -264,7 +286,7 @@ async function executeRemoteApprovedPlan(input: ApprovedExecution, options: { fa
  * execution outcome. The caller must still verify requestDigest against the
  * exact approved snapshot before making a terminal transition.
  */
-export async function getApprovedRunStatus(input: Pick<ApprovedExecution, "runId" | "revision">): Promise<RemoteExecutionStatus | null> {
+export async function getApprovedRunStatus(input: Pick<ApprovedExecution, "runId" | "revision"> & { protocol?: "authorized-v2" | "reviewed-v1" }): Promise<RemoteExecutionStatus | null> {
   const base = process.env.BIOGENIUS_A1_WORKER_URL?.trim();
   const token = process.env.BIOGENIUS_A1_WORKER_TOKEN?.trim();
   if (!base || !token) return null;
@@ -278,13 +300,17 @@ export async function getApprovedRunStatus(input: Pick<ApprovedExecution, "runId
   const timeout = setTimeout(() => controller.abort(), STATUS_TIMEOUT_MS);
   timeout.unref?.();
   try {
-    const response = await fetch(new URL(`/v1/approved-runs/${encodeURIComponent(input.runId)}`, base), {
+    const executionRoot = input.protocol === "reviewed-v1" ? "/v1/approved-runs" : "/v2/authorized-runs";
+    const response = await fetch(new URL(`${executionRoot}/${encodeURIComponent(input.runId)}`, base), {
       method: "GET",
+      redirect: input.protocol === "reviewed-v1" ? "follow" : "error",
       headers: { authorization: `Bearer ${token}`, "idempotency-key": idempotencyKey, accept: "application/json" },
       signal: controller.signal,
       cache: "no-store",
     });
     if (!response.ok) return null;
+    // v2 terminal evidence/cleanup verification has not yet been integrated.
+    if (input.protocol !== "reviewed-v1") return null;
     const parsed = await readJsonLimited(response);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
     const raw = parsed as Record<string, unknown>;

@@ -1,3 +1,4 @@
+import { prepareProductionA1Dispatch } from "@/lib/agent/runtime/a1-dispatch-authority";
 import { markRuntimeStarted, assertStartedRecovery } from "@/lib/agent/runtime/runtime-execution-provenance";
 import { closeGrantSql } from "@/lib/agent/runtime/runtime-billing-close-guard";
 import { createHash, randomUUID } from "node:crypto";
@@ -68,10 +69,6 @@ export async function workOneAgentRun(
     data: { status: "running", workerLeaseToken: leaseToken, workerLeaseUntil: new Date(Date.now() + LEASE_MS), attempt: { increment: 1 }, startedAt: candidate.startedAt ?? now },
   });
   if (claimed.count !== 1) return false;
-  // Commit sticky provenance before receipt consumption, staging, or execution.
-  // Any failed or ambiguous commit stops the worker; do not infer success.
-  try { await prisma.$transaction(tx => markRuntimeStarted(closeGrantSql(tx),candidate.id,leaseToken,Date.now())); }
-  catch { return false; }
   try {
     await withLease(candidate.id, leaseToken, async (tx) => appendEventTx(tx, candidate.id, "worker_started", { attempt: candidate.attempt + 1 }));
   } catch (error) {
@@ -108,6 +105,11 @@ export async function workOneAgentRun(
     const approvedPlan = candidate.planId ? await prisma.analysisPlan.findFirst({ where: { id: candidate.planId, userId: candidate.userId, projectId: candidate.projectId } }) : null;
     if (!approvedPlan || approvedPlan.status !== "locked" || await hashPlanInputs(approvedPlan) !== candidate.inputHash) throw new Error("approved_plan_inputs_changed");
     const params = plan.params && typeof plan.params === "object" ? plan.params as Record<string, unknown> : {};
+    const effectiveToolName = typeof plan.biomniTool === "string" ? plan.biomniTool
+      : typeof params.biomniTool === "string" ? params.biomniTool : "";
+    const a1Remote = params.execution !== "reviewed-upstream-tool" && !effectiveToolName;
+    // Only the authenticated online claim commits A1 started provenance.
+    if (!a1Remote) await prisma.$transaction(tx => markRuntimeStarted(closeGrantSql(tx),candidate.id,leaseToken,Date.now()));
     if (params.execution === "a1") {
       const modelApproval = await prisma.agentModelApproval.findUnique({ where: { runId: candidate.id } });
       verifyA1ModelPolicy(modelApproval, { runId: candidate.id, revisionId: revision.id, revision: revision.revision, userId: candidate.userId, projectId: candidate.projectId, inputHash: candidate.inputHash });
@@ -222,6 +224,8 @@ export async function workOneAgentRun(
     const result = await executeAdapter({
       runId: candidate.id, inputHash: candidate.inputHash, revision: revision.revision,
       budget, plan, userId: candidate.userId, projectId: candidate.projectId, signal: controller.signal,
+      prepareA1Dispatch: requestDigest => prepareProductionA1Dispatch({runId:candidate.id,revisionId:revision.id,
+        userId:candidate.userId,projectId:candidate.projectId},leaseToken,requestDigest),
       ...(verifiedReferenceMounts ? { referenceMounts: verifiedReferenceMounts } : {}),
       ...(stagedInputs ? { stagedInputs } : {}),
       onEvent: async (type, payload) => {
@@ -572,7 +576,8 @@ async function reconcileUnknownExecutions(): Promise<number> {
         scientificRecovery = await prepareScientificRecovery({ run, revision, plan: approvedPlan });
         if (!scientificRecovery) continue;
       }
-      const remote = await getApprovedRunStatus({ runId: run.id, revision: revision.revision });
+      const remote = await getApprovedRunStatus({ runId: run.id, revision: revision.revision,
+        protocol: params.execution === "reviewed-upstream-tool" ? "reviewed-v1" : "authorized-v2" });
       const expectedRemoteDigest = reviewedRecovery?.actualWireDigest ?? scientificRecovery?.actualWireDigest ?? expectedDigest;
       if (!remote || remote.runId !== run.id || remote.revision !== revision.revision || remote.requestDigest !== expectedRemoteDigest) continue;
       let outcome = terminalRemoteOutcome(remote, run.startedAt, {

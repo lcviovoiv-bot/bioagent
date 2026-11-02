@@ -987,7 +987,7 @@ model AgentExecutionGrant {
   executionId String?
   instance String?
   startNonce String?
-  epoch Int?
+  epoch BigInt?
   leaseUntil BigInt?
   cancelPending Int @default(0)
   terminalReason String?

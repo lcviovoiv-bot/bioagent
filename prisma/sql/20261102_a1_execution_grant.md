@@ -7,3 +7,7 @@ Apply `prisma/sql/20261102_a1_execution_grant.sql` explicitly to a new, empty gr
 Holder status is observational and cannot authorize a start. HTTP integration must authenticate the requesting instance and bind that identity to the holder before calling the store. Terminal cleanup, reconciliation and fund release are outside this component.
 
 The SQL uses `CREATE TABLE IF NOT EXISTS`: on an old table it can succeed without changing anything. A successful SQL command alone is not a successful migration; the readiness check must pass before enabling the store.
+
+## Safe-integer Prisma storage compatibility
+
+Canonical grant epoch now uses BIGINT (Prisma model BigInt?) rather than INTEGER/Int?, and epoch/leaseUntil retain nullable safe-integer range CHECKs. Existing code reads grants through parameterized raw SQL and checks Number.isSafeInteger before converting Prisma bigint results. No AgentExecutionGrant ORM call sites were found; shared generated clients were not regenerated. Epoch boundaries at 2^31-1, 2^31 and MAX_SAFE_INTEGER and current-millisecond lease values are exercised against real Prisma/SQLite. Old canonical tables fail readiness without losing rows. This change does not rebuild populated tables; deployed-schema migration and deployment need separate reviewed procedures.

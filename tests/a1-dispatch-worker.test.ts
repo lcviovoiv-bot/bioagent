@@ -1,0 +1,197 @@
+import { fundingEpochDigest, type FundingEpochVerifier } from "../src/lib/agent/runtime/runtime-funding-origin";
+import { setFundingFixtureResolverForTests } from "../src/lib/agent/runtime/runtime-funding-context";
+const fixtureEnvNames = ["NODE_ENV", "BIOGENIUS_TEST_MODE", "BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE"] as const;
+const originalFixtureEnv = Object.fromEntries(fixtureEnvNames.map(key => [key, process.env[key]]));
+process.env.NODE_ENV = "test";
+process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
+// Only authorizes synthetic epochs in this newly owned fixture database.
+const fixtureVerifier: FundingEpochVerifier = async claim => ({authorized:true,epochId:claim.epochId,protocol:claim.protocol,authority:claim.authority,scopeJson:claim.scopeJson,evidenceDigest:claim.evidenceDigest});
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { link, mkdir, rm, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+import { createServer, type Server } from "node:http";
+import { randomUUID, createHash, generateKeyPairSync } from "node:crypto";
+
+// Bind a new private database BEFORE loading any application module.
+const root = mkdtempSync(join(tmpdir(), "a1-dispatch-worker-"));
+process.env.DATABASE_URL = `file:${join(root, "test.db").replaceAll("\\", "/")}`;
+process.env.BIOGENIUS_CONTROL_PROXY = "0";
+process.env.BIOGENIUS_CHAT_LLM = "0";
+process.env.BIOGENIUS_POLLER_ENABLED = "0";
+process.env.BIOGENIUS_A1_WORKER_TOKEN = "synthetic-local-test-token-not-a-credential";
+process.env.SESSION_SECRET = "synthetic-a1-staging-session-only";
+let prisma: typeof import("../src/lib/db").prisma;
+let auth: typeof import("../src/lib/auth");
+let confirm: typeof import("../src/app/api/plans/[id]/confirm/route").POST;
+let lock: typeof import("../src/lib/plan/lock").lockChatPlan;
+let work: typeof import("../services/biomni-worker/worker").workOneAgentRun;
+let staging: typeof import("../src/lib/agent/runtime/input-staging");
+let rpc: Server;
+const received: {body:Record<string, any>;headers:Record<string, string | string[] | undefined>}[] = [];
+let legacyExecutorCalls=0;
+let authorityResponseStatus=404;
+
+before(async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  new DatabaseSync(join(root, "test.db")).close();
+  execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], { env: process.env, stdio: "pipe" });
+  // This is the newly owned test DB, before any test data exists. Prisma cannot
+  // express the canonical CHECK constraints or unique-index readiness contract.
+  const migrated = new DatabaseSync(join(root, "test.db"));
+  try {
+    migrated.exec("BEGIN IMMEDIATE");
+    for (const table of ["AgentExecutionGrant", "RuntimeBillingCloseEvidence", "RuntimeBillingCloseIntent", "RuntimeExecutionProvenance", "RuntimeNeverStartedCancelProof", "RuntimeFundingDecision", "RuntimeFundingOrigin", "RuntimeFundingEpoch"]) {
+      const count = migrated.prepare(`SELECT count(*) AS n FROM "${table}"`).get();
+      assert.equal(Number(count?.n),0,`refusing to replace nonempty ${table}`);
+      migrated.exec(`DROP TABLE "${table}"`);
+    }
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_a1_execution_grant.sql"),"utf8"));
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_billing_close_intent.sql"),"utf8"));
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_execution_provenance.sql"),"utf8"));
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_never_started_cancel.sql"),"utf8"));
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_funding_origin.sql"),"utf8"));
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_execution_outcome.sql"),"utf8"));
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_a1_runtime_principal.sql"),"utf8"));
+    migrated.exec("COMMIT");
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_a1_dispatch_epoch.sql"),"utf8"));
+  } catch (error) { migrated.exec("ROLLBACK"); throw error; } finally { migrated.close(); }
+  setFundingFixtureResolverForTests(async identity => ({epochId:`fixture-${identity.userId}`,options:{testOnlyVerifier:fixtureVerifier}}));
+  ({ prisma } = await import("../src/lib/db"));
+  // Isolated fixture, not a default platform policy or a real broker registration.
+  await prisma.platformConfig.create({ data: {
+    namespace: "model-routing", key: "a1-platform-model-policy", version: 1,
+    updatedByAdminId: "synthetic-test",
+    valueJson: JSON.stringify({ enabled: true, model: "synthetic-model", rateVersion: "test-v1",
+      rateSource: "synthetic-test", contextSource: "synthetic-test", promptValidatorId: "test-bound-v1",
+      validUntil: new Date(Date.now() + 3_600_000).toISOString(),
+      inputMicrofenPerMillion: 10, outputMicrofenPerMillion: 20,
+      maxCostMicrofen: 100, maxRequests: 2, maxPromptTokens: 1000, maxCompletionTokens: 100 }),
+  } });
+  // Synthetic operator policy in this private DB only: no image is pulled or
+  // deployed. These caps fit the approved 1 CPU / 512 MiB / 30 s staging plan.
+  await prisma.platformConfig.create({ data: {
+    namespace: "a1-execution", key: "docker-policy", version: 1, updatedByAdminId: "synthetic-test",
+    valueJson: JSON.stringify({ schema: 1, executorSelector: "a1-broker-docker-v1",
+      policyVersion: "a1-docker-policy-candidate-v1", outputPolicyVersion: "a1-output-policy-candidate-v1",
+      image: `fixture.invalid/synthetic-only-not-for-deployment@sha256:${"a".repeat(64)}`,
+      resources: { total_memory_mib: 512, controller_memory_mib: 64, payload_memory_mib: 448,
+        total_cpu_millis: 1000, controller_cpu_millis: 100, payload_cpu_millis: 900,
+        cumulative_cpu_millis: 30000, pids: 64, scratch_mib: 64, wall_seconds: 30 } }),
+  } });
+  auth = await import("../src/lib/auth");
+  ({ POST: confirm } = await import("../src/app/api/plans/[id]/confirm/route"));
+  ({ lockChatPlan: lock } = await import("../src/lib/plan/lock"));
+  ({ workOneAgentRun: work } = await import("../services/biomni-worker/worker"));
+  staging = await import("../src/lib/agent/runtime/input-staging");
+  // REAL loopback HTTP transport; a labeled RPC refusal fixture, NOT A1.
+  rpc = createServer(async (req, res) => {
+    let body = ""; for await (const chunk of req) body += chunk;
+    if(req.url === "/v1/approved-runs/execute") { legacyExecutorCalls++; res.writeHead(200);res.end("legacy effect must never run");return; }
+    assert.equal(req.url, "/v2/authorized-runs/execute");
+    const payload=JSON.parse(body);
+    const liveRun=await prisma.agentRun.findUniqueOrThrow({where:{id:payload.runId}});
+    assert.ok(liveRun.workerLeaseToken);
+    const [persisted]=await prisma.$queryRawUnsafe<Array<{dispatchId:string;nodeLeaseHash:string}>>(
+      "SELECT g.dispatchId,g.nodeLeaseHash FROM AgentExecutionGrant g JOIN RuntimeExecutionOutcomeDispatchBinding b ON b.runId=g.runId AND b.revisionId=g.revisionId AND b.dispatchId=g.dispatchId WHERE g.runId=?",payload.runId);
+    assert.equal(persisted.dispatchId,req.headers["x-biogenius-dispatch-id"],"binding must be committed before HTTP");
+    assert.equal(persisted.nodeLeaseHash,sha(liveRun.workerLeaseToken!),"dispatch holds the actual Node worker lease");
+    received.push({body:payload,headers:req.headers});
+    // Model a legacy server with no authority endpoint, never its v1 executor.
+    res.writeHead(authorityResponseStatus, { "content-type": "application/json",
+      ...(authorityResponseStatus===307 || authorityResponseStatus===308 ? {location:"/v1/approved-runs/execute"} : {}) });
+    res.end(JSON.stringify({ error:"not_found" }));
+  });
+  await new Promise<void>(resolve => rpc.listen(0, "127.0.0.1", resolve));
+  process.env.BIOGENIUS_A1_WORKER_URL = `http://127.0.0.1:${(rpc.address() as { port: number }).port}`;
+});
+after(async () => {
+  setFundingFixtureResolverForTests(undefined);
+  for (const key of fixtureEnvNames) {
+    const previous = originalFixtureEnv[key];
+    if (previous === undefined) delete process.env[key]; else process.env[key] = previous;
+  }
+  if (rpc) await new Promise<void>(resolve => rpc.close(() => resolve()));
+  await prisma?.$disconnect(); await rm(root, { recursive: true, force: true });
+});
+
+
+async function seedFundingEpoch(userId: string, projectId: string) {
+  // Test-only authority; this is not evidence of a production funding epoch.
+  const scopeJson = JSON.stringify({projectId,userId,version:1});
+  const evidenceJson = JSON.stringify({deploymentId:"synthetic-runtime-fixture",inFlightReconciled:true,oldEntrypointsDisabled:true,verificationRecordId:"synthetic-runtime-fixture"});
+  const epoch = {epochId:`fixture-${userId}`,protocol:"local-funding-origin-v1" as const,authority:"local" as const,scopeJson,evidenceJson};
+  await prisma.$executeRawUnsafe("INSERT INTO RuntimeFundingEpoch VALUES(?,?,?,?,?,?,?)",epoch.epochId,epoch.protocol,epoch.authority,scopeJson,evidenceJson,fundingEpochDigest(epoch),"active");
+}
+
+async function owner() {
+  const id = randomUUID();
+  const user = await prisma.user.create({ data: { id, phone: id, nickname: "synthetic", orgName: "test", wallet: { create: { availableFen: 100_000_000 } } } });
+  const project = await prisma.project.create({ data: { userId: id, name: "synthetic" } });
+  await seedFundingEpoch(id, project.id);
+  const conversation = await prisma.conversation.create({ data: { userId: id, projectId: project.id, title: "test" } });
+  return { user, project, conversation, token: await auth.createUserSession(id) };
+}
+function request(token: string, body: unknown = {}) {
+  return new Request("http://localhost/api/plans/test/confirm", { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify(body) });
+}
+const sha = (buf: Buffer | string) => createHash("sha256").update(buf).digest("hex");
+
+
+async function runWorkerCase(quarantine:boolean,redirectStatus?:307|308) {
+ authorityResponseStatus=redirectStatus??404;
+ const priorRequests=received.length;
+ const f=await owner();
+ const {createA1Proposal}=await import("../src/lib/agent/runtime/a1-proposal");
+ const plan=await createA1Proposal({userId:f.user.id,projectId:f.project.id,conversationId:f.conversation.id,pipelineId:"biogenius-v1",cpus:1,memMb:512,timeSec:30,params:{goal:"Explain a synthetic sequence concept",inputFileIds:[]}});
+ await lock(plan.id,f.user.id);const response=await confirm(request(f.token),{params:Promise.resolve({id:plan.id})});
+ assert.equal(response.status,200,await response.clone().text());const data=await response.json();assert.equal(data.run.status,"queued");
+ const {signRegistrationReceipt}=await import("../src/lib/agent/runtime/a1-model-registration");
+ const approval=await prisma.agentModelApproval.findUniqueOrThrow({where:{runId:data.run.id}});
+ const receipt={schemaVersion:1 as const,runId:data.run.id,revisionId:approval.revisionId,policyHash:approval.policyHash,model:"synthetic-model",configVersion:1,receiptId:randomUUID(),issuedAt:new Date(Date.now()-1000).toISOString(),validUntil:new Date(Date.now()+600_000).toISOString()};
+ const secret="synthetic-worker-registration-secret";
+ await prisma.agentModelRegistrationReceipt.create({data:{runId:receipt.runId,revisionId:receipt.revisionId,policyHash:receipt.policyHash,model:receipt.model,configVersion:receipt.configVersion,receiptId:receipt.receiptId,receiptToken:signRegistrationReceipt(receipt,secret),payloadJson:JSON.stringify(receipt),issuedAt:new Date(receipt.issuedAt),validUntil:new Date(receipt.validUntil)}});
+ const key=generateKeyPairSync("ec",{namedCurve:"prime256v1"}),keyPath=join(root,`synthetic-control-${f.user.id}.pem`);
+ await writeFile(keyPath,key.privateKey.export({type:"pkcs8",format:"pem"}));
+ await prisma.$executeRawUnsafe("INSERT INTO A1ExecutionTicketKey VALUES(?,?,?,?,?,?,?)",`control-${f.user.id}`,key.publicKey.export({type:"spki",format:"pem"}).toString(),"node","worker","active",0,Date.now()+3_600_000);
+ await prisma.$executeRawUnsafe("INSERT INTO A1RuntimePrincipal VALUES(?,?,?,?,?,?,?,?)",`principal-${f.user.id}`,sha(`synthetic-dedicated-runtime-bearer-${f.user.id}`),"instance","deployment","signer","outcome","e".repeat(64),"active");
+ const env={BIOGENIUS_A1_MODEL_REGISTRATION_SECRET:secret,BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS:"unrelated",BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL:undefined,BIOGENIUS_A1_DATA_POLICY:undefined,BIOGENIUS_A1_MODEL_CLOSE:"0",BIOGENIUS_A1_RUNTIME_PRINCIPAL_ID:`principal-${f.user.id}`,BIOGENIUS_A1_TICKET_KID:`control-${f.user.id}`,BIOGENIUS_A1_TICKET_PRIVATE_KEY_FILE:keyPath};
+ const saved=Object.fromEntries(Object.keys(env).map(k=>[k,process.env[k]]));
+ try {for(const[k,v]of Object.entries(env))if(v===undefined)delete process.env[k];else process.env[k]=v;
+  if(quarantine) await work(async input=>{
+   // Race after worker preflight/funding read, before the real dispatch writer.
+   await prisma.$executeRawUnsafe("UPDATE RuntimeFundingEpoch SET state='quarantined' WHERE epochId=?",`fixture-${f.user.id}`);
+   const {executeApprovedPlan}=await import("../services/biomni-worker/adapter");return executeApprovedPlan(input);
+  });
+  else await work();
+ }
+ finally {for(const[k,v]of Object.entries(saved))if(v===undefined)delete process.env[k];else process.env[k]=v;}
+ const ended=await prisma.agentRun.findUniqueOrThrow({where:{id:data.run.id}});
+ assert.equal(legacyExecutorCalls,0,"v1 executor is never called");
+ if(quarantine) {
+  assert.equal(received.length,priorRequests,"quarantined funding refuses before any RPC");
+  assert.equal((await prisma.$queryRawUnsafe<any[]>("SELECT * FROM AgentExecutionGrant WHERE runId=?",data.run.id)).length,0);
+  assert.equal((await prisma.$queryRawUnsafe<any[]>("SELECT * FROM RuntimeExecutionOutcomeDispatchBinding WHERE runId=?",data.run.id)).length,0);
+  assert.ok((await prisma.userWallet.findUniqueOrThrow({where:{userId:f.user.id}})).frozenFen>0);return;
+ }
+ assert.equal(received.length,priorRequests+1,JSON.stringify({status:ended.status,error:ended.errorCode}));
+ const {body,headers}=received[priorRequests];
+ const rows=await prisma.$queryRawUnsafe<Array<Record<string,any>>>("SELECT * FROM RuntimeExecutionOutcomeDispatchBinding WHERE runId=?",data.run.id);assert.equal(rows.length,1);
+ const binding=rows[0];assert.equal(headers["x-biogenius-dispatch-id"],binding.dispatchId);assert.match(String(headers["x-biogenius-execution-ticket"]),/^BAEG2\./);
+ assert.deepEqual(JSON.parse(String(headers["x-biogenius-execution-holder"])),{executionId:binding.executionId,instance:binding.instance,startNonce:binding.startNonce,epoch:Number(binding.epoch)});
+ const {computeRpcRequestDigest}=await import("../services/biomni-worker/worker");assert.equal(binding.requestDigest,computeRpcRequestDigest(body as any));
+ assert.equal(binding.userId,f.user.id);assert.equal(binding.projectId,f.project.id);
+ const revision=await prisma.agentPlanRevision.findUniqueOrThrow({where:{id:approval.revisionId}});assert.deepEqual(body.plan,JSON.parse(revision.planJson));assert.equal(body.ticket,undefined);assert.equal(body.holder,undefined);
+ assert.equal(ended.status,"execution_unknown");assert.equal(ended.errorCode,"execution_outcome_unknown");
+ const [grant]=await prisma.$queryRawUnsafe<Array<{state:string;nodeLeaseHash:string}>>("SELECT state,nodeLeaseHash FROM AgentExecutionGrant WHERE runId=?",data.run.id);assert.equal(grant.state,"issued");assert.match(grant.nodeLeaseHash,/^[0-9a-f]{64}$/);
+ const [provenance]=await prisma.$queryRawUnsafe<Array<{state:string}>>("SELECT state FROM RuntimeExecutionProvenance WHERE runId=?",data.run.id);assert.equal(provenance.state,"pristine");
+ assert.ok((await prisma.userWallet.findUniqueOrThrow({where:{userId:f.user.id}})).frozenFen>0,"unknown dispatch cannot refund based on pristine alone");
+}
+test("real worker uses exclusive v2 route; old server 404 never invokes v1 executor",()=>runWorkerCase(false));
+test("funding quarantine after worker preflight refuses inside dispatch writer transaction",()=>runWorkerCase(true));
+test("real worker 307 redirect cannot replay A1 POST into legacy v1 or release funds",()=>runWorkerCase(false,307));
+test("real worker 308 redirect cannot replay A1 POST into legacy v1 or release funds",()=>runWorkerCase(false,308));

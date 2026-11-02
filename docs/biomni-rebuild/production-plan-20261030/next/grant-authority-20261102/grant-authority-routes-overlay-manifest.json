@@ -1,0 +1,109 @@
+{
+  "owner": "ci_provenance_fixtures",
+  "source": "D:/BioAgent-execution-outcome-20261102",
+  "baselineManifestSha256": "6CCFF8665D79F2BCD92AA9A50228A343EE68D2372A5AFBE76F0F46B42CC35093",
+  "scope": "Authority/routes and safe53 schema only; concurrent dispatch worker edits excluded",
+  "files": [
+    {
+      "path": "src/lib/agent/runtime/a1-grant-authority.ts",
+      "change": "added",
+      "sha256": "e8168871b27949e00bd8056a15d0552efd307dc24759aab24950ac0725d81164"
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-runtime-principal.ts",
+      "change": "added",
+      "sha256": "e9e1522930fa93d25fc77caf4c486cb467300731dcae4938d79a64f201a72259"
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-grant-service.ts",
+      "change": "added",
+      "sha256": "dc29566a2a90629dad14ff2fe9817db0106ff5569d43e264535e95b07e39bf41"
+    },
+    {
+      "path": "src/app/api/internal/a1/grants/[dispatchId]/claim/route.ts",
+      "change": "added",
+      "sha256": "4fb06d5da378f6ee01a16c6bc2b0d9df82c5967e25e3ac2f2a7c6d8089ea47f4"
+    },
+    {
+      "path": "src/app/api/internal/a1/grants/[dispatchId]/renew/route.ts",
+      "change": "added",
+      "sha256": "016b5369614707502ad0791bf7ea4a3b1d4bc3d763c77c4c1e52c5ccf68e111b"
+    },
+    {
+      "path": "src/app/api/internal/a1/grants/[dispatchId]/status/route.ts",
+      "change": "added",
+      "sha256": "6abcfed04444a0236e959141a4d4130a765228801514c08a4245f87474fa19c5"
+    },
+    {
+      "path": "prisma/sql/20261102_a1_runtime_principal.sql",
+      "change": "added",
+      "sha256": "bbb9347eb0f216c60fc0a3f219984e5b7ff6a4c975a91403e83186b4fbf6a1e3"
+    },
+    {
+      "path": "prisma/sql/20261102_a1_runtime_principal.md",
+      "change": "added",
+      "sha256": "042c1c6262a4402b313ace17a1afceb05dd6ec364aac3ad8e630e677b1b5f2c1"
+    },
+    {
+      "path": "tests/a1-grant-authority-routes.test.ts",
+      "change": "added",
+      "sha256": "f9166605079c3649dfd895fb23663c178bfd38433cd1eb094154fe7921bf2493"
+    },
+    {
+      "path": "tests/a1-runtime-safe-integers.test.ts",
+      "change": "added",
+      "sha256": "9555184171523bac773b39f86aab82b61ad0a6aba717d4a91306df96d466c1a5"
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-execution-grant-schema.ts",
+      "change": "modified",
+      "sha256": "a23b9dee72d483b68ae8ce80a1724acf211563e1284ec7214678668802faf49d"
+    },
+    {
+      "path": "src/lib/agent/runtime/runtime-execution-outcome-store.ts",
+      "change": "modified",
+      "sha256": "a230eec27fb19c653cb6784ff05d237e2dcf212b3499eaf4e1c5e09e1f417492"
+    },
+    {
+      "path": "prisma/schema.prisma",
+      "change": "modified",
+      "sha256": "e8f3ba141b85c440fde22674006df3f77c828750d446f19145179b4bef16d434"
+    },
+    {
+      "path": "prisma/sql/20261102_a1_execution_grant.sql",
+      "change": "modified",
+      "sha256": "d56ce34098b7569050de4c748e1d445b0211f4d4151de35f266c79c42a6660ed"
+    },
+    {
+      "path": "prisma/sql/20261102_runtime_execution_outcome.sql",
+      "change": "modified",
+      "sha256": "ecb9b1814b3713a5c07a40c5425f5db21588f010f3145f1b8d48c7b8c49ef3fa"
+    },
+    {
+      "path": "prisma/sql/20261102_a1_execution_grant.md",
+      "change": "modified",
+      "sha256": "d8ece4765d0243a48e081336998a9ffd79a4683249ec67ad4fb84d9ed7c8a26b"
+    },
+    {
+      "path": "prisma/sql/20261102_runtime_execution_outcome.md",
+      "change": "modified",
+      "sha256": "5899bd36b9325b2a84e67ee63b30044f1f142f6fffbbcec154f8232b0e93f4fa"
+    }
+  ],
+  "validation": {
+    "tests": 53,
+    "pass": 53,
+    "fail": 0,
+    "skip": 0,
+    "testCommand": "BIOAGENT_PRISMA_CLIENT_PATH=D:\\WorkBuddyCI\\bioagent-login-ui-main-dcb3\\node_modules\\@prisma\\client node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/a1-grant-authority-routes.test.ts tests/a1-runtime-safe-integers.test.ts tests/a1-execution-outcome-receipt.test.ts tests/a1-execution-grant-store.test.ts",
+    "testExitCode": 0,
+    "tscCommand": "node node_modules/typescript/bin/tsc --noEmit --incremental false",
+    "tscExitCode": 0,
+    "limitations": [
+      "No shared dependency install or client generation",
+      "No production DB migration or activation",
+      "No exact remote-head or full CI claim",
+      "AgentPlanRevision remains Prisma Int; protocol safe53 regression uses synthetic BIGINT source table"
+    ]
+  }
+}

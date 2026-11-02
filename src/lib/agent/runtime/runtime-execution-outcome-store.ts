@@ -4,25 +4,25 @@ import { approvedContentDigest, approvedContentJson, validateApprovedContent } f
 import { authenticatedExecutionOutcome, verifyExecutionOutcomeReceipt,
   type VerifiedExecutionOutcome, type ExecutionOutcomeKeyRegistry } from "./a1-execution-outcome-receipt";
 
-/** No production writer exists for this authority table in this batch. Never derive it from an incoming receipt. */
+/** Written only by the Node dispatch authority from current approved grant/principal/request records. Never derive it from an incoming receipt. */
 export const OUTCOME_DISPATCH_DDL = `CREATE TABLE IF NOT EXISTS RuntimeExecutionOutcomeDispatchBinding (
  runId TEXT NOT NULL, revisionId TEXT NOT NULL, dispatchId TEXT NOT NULL,
- revision INTEGER NOT NULL CHECK(typeof(revision)='integer' AND revision BETWEEN 1 AND 9007199254740991),
+ revision BIGINT NOT NULL CHECK(typeof(revision)='integer' AND revision BETWEEN 1 AND 9007199254740991),
  userId TEXT NOT NULL, projectId TEXT NOT NULL, approvedContentDigest TEXT NOT NULL CHECK(length(approvedContentDigest)=64),
  requestDigest TEXT NOT NULL CHECK(length(requestDigest)=64), deploymentId TEXT NOT NULL, signerId TEXT NOT NULL, kid TEXT NOT NULL,
  keyFingerprint TEXT NOT NULL CHECK(length(keyFingerprint)=64),
  executionId TEXT NOT NULL, instance TEXT NOT NULL, startNonce TEXT NOT NULL,
- epoch INTEGER NOT NULL CHECK(typeof(epoch)='integer' AND epoch BETWEEN 1 AND 9007199254740991),
+ epoch BIGINT NOT NULL CHECK(typeof(epoch)='integer' AND epoch BETWEEN 1 AND 9007199254740991),
  PRIMARY KEY(runId,revisionId,dispatchId)
 )`;
 export const OUTCOME_RECEIPT_DDL = `CREATE TABLE IF NOT EXISTS RuntimeExecutionOutcomeReceipt (
  runId TEXT NOT NULL, revisionId TEXT NOT NULL, dispatchId TEXT NOT NULL,
- seq INTEGER NOT NULL CHECK(typeof(seq)='integer' AND seq BETWEEN 1 AND 9007199254740991),
+ seq BIGINT NOT NULL CHECK(typeof(seq)='integer' AND seq BETWEEN 1 AND 9007199254740991),
  terminalStatus TEXT NOT NULL CHECK(terminalStatus IN ('completed','failed','cancelled')),
- issuedAtMs INTEGER NOT NULL CHECK(typeof(issuedAtMs)='integer' AND issuedAtMs BETWEEN 0 AND 9007199254740991),
+ issuedAtMs BIGINT NOT NULL CHECK(typeof(issuedAtMs)='integer' AND issuedAtMs BETWEEN 0 AND 9007199254740991),
  rawToken TEXT NOT NULL, payloadJson TEXT NOT NULL, payloadDigest TEXT NOT NULL CHECK(length(payloadDigest)=64),
  keyFingerprint TEXT NOT NULL CHECK(length(keyFingerprint)=64),
- verifiedAtMs INTEGER NOT NULL CHECK(typeof(verifiedAtMs)='integer' AND verifiedAtMs BETWEEN 0 AND 9007199254740991),
+ verifiedAtMs BIGINT NOT NULL CHECK(typeof(verifiedAtMs)='integer' AND verifiedAtMs BETWEEN 0 AND 9007199254740991),
  verification TEXT NOT NULL CHECK(verification='signature_authenticated_v1'),
  PRIMARY KEY(runId,revisionId,dispatchId,seq),
  FOREIGN KEY(runId,revisionId,dispatchId) REFERENCES RuntimeExecutionOutcomeDispatchBinding(runId,revisionId,dispatchId)

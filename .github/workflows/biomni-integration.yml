@@ -51,6 +51,9 @@ jobs:
           result = subprocess.run([sys.executable, '-B', '-S',
               'services/biomni-worker/test_rpc.py'])
           if result.returncode: failures.append('test_rpc.py')
+          result = subprocess.run([sys.executable, '-B',
+              'services/biomni-worker/test_authorized_route_boundary.py', 'AuthorizedRouteBoundary'])
+          if result.returncode: failures.append('test_authorized_route_boundary.py')
           result = subprocess.run([sys.executable, '-B', 'tests/hpc-agent.test.py'])
           if result.returncode: failures.append('hpc-agent.test.py')
           print('Failed suites:', failures, flush=True)
@@ -72,7 +75,7 @@ jobs:
         env:
           BIOAGENT_PRISMA_CLIENT_PATH: ${{ github.workspace }}/node_modules/@prisma/client
         run: |
-          node node_modules/tsx/dist/cli.mjs --test --test-concurrency=1 tests/a1-approved-content.test.ts tests/a1-execution-grant-store.test.ts tests/a1-execution-outcome-receipt.test.ts tests/a1-execution-ticket.test.ts tests/a1-approved-content-resolver.test.ts tests/a1-execution-policy-snapshot.test.ts tests/agent-runtime.test.ts
+          node node_modules/tsx/dist/cli.mjs --test --test-concurrency=1 tests/a1-approved-content.test.ts tests/a1-execution-grant-store.test.ts tests/a1-grant-authority-routes.test.ts tests/a1-runtime-safe-integers.test.ts tests/a1-dispatch-authority.test.ts tests/a1-dispatch-envelope.test.ts tests/a1-dispatch-worker.test.ts tests/a1-execution-outcome-receipt.test.ts tests/a1-execution-ticket.test.ts tests/a1-approved-content-resolver.test.ts tests/a1-execution-policy-snapshot.test.ts tests/agent-runtime.test.ts
           python3 tests/check-approved-content-vector.py
       - name: Runtime watchdog preserves unsettled execution funds
         env:
