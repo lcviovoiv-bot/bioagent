@@ -322,5 +322,62 @@
         "task": "Fix online-grant cleanup fixture and cross-platform evidence-generator imports; delivery pending chat transport recovery"
       }
     ]
+  },
+  "startedCloseGapCorrection20261102": {
+    "supersedesFinding": "followup20261102ThemeAndCI.ciTriage.pr438: failures are not solely fixture problems",
+    "productionGo": false,
+    "fixtureCommit": "e7d1a97495de47fd38c215b2eef2c881d4afcdee",
+    "localValidation": {
+      "tests": 40,
+      "pass": 30,
+      "fail": 10,
+      "skip": 0,
+      "typecheckExit": 0,
+      "originalRefundAssertionsRetained": true
+    },
+    "finding": "Canonical fixtures expose absent production started-run close evidence writer and auditable actual amount source. Terminal grant completion and backing proof validation also required. Do not replace refund assertions with frozen-money assertions.",
+    "securityReview": "Independent source design review completed; not production validation",
+    "tasks": [
+      {
+        "id": "STARTED-CLOSE-01",
+        "owner": "ci_provenance_fixtures",
+        "status": "assigned",
+        "scope": "Node authenticated execution-outcome receipt verifier and immutable SQLite store; no grant-terminal or billing admission yet",
+        "acceptance": "Real local asymmetric signatures, strict full binding, replay/sequence conflict rejection, durable immutable records, independent security review"
+      },
+      {
+        "id": "STARTED-CLOSE-02",
+        "owner": "A1 Python owner",
+        "status": "pending_owner_coordination",
+        "scope": "Trusted whole-process-tree cleanup and durable signed terminal producer bound to exact holder",
+        "acceptance": "Real isolated worker/guardian cleanup and crash recovery; Docker probe alone insufficient"
+      },
+      {
+        "id": "STARTED-CLOSE-03",
+        "owner": "root",
+        "status": "design_required",
+        "scope": "Seal all model reservations/usage and approved rate snapshots; define existing compute charging source without changing rates",
+        "acceptance": "No unknown/reserved/blocked/overrun usage; deterministic cross-revision accounting/rounding, signed backing source; ceiling is not actual"
+      },
+      {
+        "id": "STARTED-CLOSE-04",
+        "owner": "root",
+        "status": "depends_on_01_02_03",
+        "scope": "Atomic terminal grant validation, proof-backed close writer and repeated consume validation",
+        "acceptance": "No active/unknown grant or started invocation; funding epoch validation; success/failure/cancel/recovery refunds and exact-once ledger; crash and replay tests"
+      },
+      {
+        "id": "STARTED-CLOSE-05",
+        "owner": "root",
+        "status": "depends_on_04",
+        "scope": "Wire execution terminal -> usage seal -> amount proof -> financial close in worker and reconciler",
+        "acceptance": "Full same-head CI plus actual 378 identity/isolation/provider/payment acceptance before GO"
+      }
+    ],
+    "uiResultsToolbar": {
+      "owner": "skills_theme_patch",
+      "status": "implementation_and_browser_validation",
+      "scope": "User image2 compact one-row controls; real refresh wiring; unavailable download-all explicitly disabled; EN/ZH and theme preservation"
+    }
   }
 }
