@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
@@ -30,6 +30,33 @@ test('old, partial and db-push style databases migrate twice without inventing h
     assert.deepEqual({...result}, {currency:null,walletAuthority:null,providerTxnKey:null});
   });
 });
+test('paid historical and new orders cannot be rolled back; null history stays null', () => fixture((db) => {
+  db.exec(old); db.exec("UPDATE PaymentOrder SET status='paid' WHERE id='old'");
+  migratePaymentOrders(db);
+  db.prepare(insert).run(...row('new'));
+  db.exec("UPDATE PaymentOrder SET status='paid' WHERE id='new'");
+  for (const id of ['old', 'new']) {
+    assert.throws(() => db.prepare("UPDATE PaymentOrder SET status='pending' WHERE id=?").run(id), /payment_snapshot_immutable/);
+    assert.equal(db.prepare('SELECT status FROM PaymentOrder WHERE id=?').get(id).status, 'paid');
+  }
+  assert.equal(db.prepare("SELECT currency FROM PaymentOrder WHERE id='old'").get().currency, null);
+}));
+test('only the exact previous v2 trigger set upgrades atomically', () => fixture((db) => {
+  migratePaymentOrders(db);
+  const previous = JSON.parse(readFileSync(new URL('../src/lib/payments/migration-v2-previous-ddl.json', import.meta.url), 'utf8')).triggers;
+  for (const name of Object.keys(previous)) db.exec(`DROP TRIGGER "${name}"`);
+  for (const sql of Object.values(previous)) db.exec(sql);
+  db.prepare(insert).run(...row('prior'));
+  db.exec("UPDATE PaymentOrder SET status='paid' WHERE id='prior'");
+  const v2 = db.prepare(`INSERT INTO PaymentOrder(id,userId,channel,amountFen,currency,quoteVersion,paymentMode,merchantAppId,merchantId,walletAuthority,controlProtocolVersion,controlLedgerInstanceId,controlRecipientUserId,controlRecipientSubject) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
+  for (const id of ['pending-v2','paid-v2']) v2.run(id,'u','wechat',100,'CNY','CNY_TOPUP_V1','live','app','merchant','control',2,'inst','uid','control:inst:uid');
+  db.exec("UPDATE PaymentOrder SET providerTxnKey='txn',providerOrderId='provider',controlCreditKey='payment:paid-v2' WHERE id='paid-v2'");
+  db.exec("UPDATE PaymentOrder SET status='paid',controlCreditStatus='credited',controlLedgerId='ledger',controlWriterEpoch='epoch',controlReceiptCreatedAt='2026-11-02T00:00:00Z' WHERE id='paid-v2'");
+  const before=db.prepare("SELECT * FROM PaymentOrder WHERE id IN ('pending-v2','paid-v2') ORDER BY id").all();
+  migratePaymentOrders(db); migratePaymentOrders(db); assertPaymentMigrationReady(db);
+  assert.deepEqual(db.prepare("SELECT * FROM PaymentOrder WHERE id IN ('pending-v2','paid-v2') ORDER BY id").all(),before);
+  assert.throws(() => db.exec("UPDATE PaymentOrder SET status='pending' WHERE id='prior'"), /payment_snapshot_immutable/);
+}));
 test('new snapshots and bound transaction key are immutable; replace cannot bypass', () => fixture((db) => {
   db.exec(old); db.exec("UPDATE PaymentOrder SET providerOrderId='historical' WHERE id='old'"); migratePaymentOrders(db);
   assert.throws(() => db.exec("UPDATE PaymentOrder SET providerOrderId='changed' WHERE id='old'"));

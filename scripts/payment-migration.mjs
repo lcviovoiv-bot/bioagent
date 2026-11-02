@@ -1,5 +1,9 @@
 // Offline migration: deployment must gate new writes and supply complete snapshots.
 import { paymentTriggerDDL as previousTriggerDDL } from './payment-v1-migration.mjs';
+import { readFileSync } from 'node:fs';
+// Exact v2 definitions previously shipped by this branch. Never accept an
+// arbitrary trigger as an upgrade source.
+const previousV2TriggerDDL = JSON.parse(readFileSync(new URL('../src/lib/payments/migration-v2-previous-ddl.json', import.meta.url), 'utf8')).triggers;
 const fields = ['currency', 'quoteVersion', 'paymentMode', 'merchantAppId', 'merchantId', 'walletAuthority', 'providerTxnKey', 'controlProtocolVersion', 'controlLedgerInstanceId', 'controlRecipientUserId', 'controlRecipientSubject', 'controlWriterEpoch', 'controlReceiptCreatedAt'];
 const quote = (s) => `"${s.replaceAll('"', '""')}"`;
 export const paymentTriggerDDL = Object.freeze({
@@ -26,6 +30,7 @@ export const paymentTriggerDDL = Object.freeze({
   END`,
   payment_snapshot_update: `CREATE TRIGGER payment_snapshot_update BEFORE UPDATE ON PaymentOrder BEGIN
     SELECT CASE WHEN NEW.id COLLATE BINARY IS NOT OLD.id COLLATE BINARY OR NEW.userId COLLATE BINARY IS NOT OLD.userId COLLATE BINARY OR NEW.channel COLLATE BINARY IS NOT OLD.channel COLLATE BINARY
+      OR (OLD.status COLLATE BINARY = 'paid' AND NEW.status COLLATE BINARY IS NOT 'paid')
       OR NEW.instrument COLLATE BINARY IS NOT OLD.instrument COLLATE BINARY OR NEW.amountFen IS NOT OLD.amountFen OR NEW.currency COLLATE BINARY IS NOT OLD.currency COLLATE BINARY
       OR NEW.quoteVersion COLLATE BINARY IS NOT OLD.quoteVersion COLLATE BINARY OR NEW.paymentMode COLLATE BINARY IS NOT OLD.paymentMode COLLATE BINARY
       OR NEW.merchantAppId COLLATE BINARY IS NOT OLD.merchantAppId COLLATE BINARY OR NEW.merchantId COLLATE BINARY IS NOT OLD.merchantId COLLATE BINARY OR NEW.walletAuthority COLLATE BINARY IS NOT OLD.walletAuthority COLLATE BINARY
@@ -97,16 +102,17 @@ export function migratePaymentOrdersInTransaction(db) {
     const installed = Object.keys(paymentTriggerDDL).map((name) => definition(db, 'trigger', name));
     const allAbsent = installed.every((sql) => !sql);
     const allPrevious = installed.every((sql, i) => sql && normalize(sql) === normalize(Object.values(previousTriggerDDL)[i]));
+    const allPreviousV2 = installed.every((sql, i) => sql && normalize(sql) === normalize(Object.values(previousV2TriggerDDL)[i]));
     const allCurrent = installed.every((sql, i) => sql && normalize(sql) === normalize(Object.values(paymentTriggerDDL)[i]));
-    if (!allAbsent && !allPrevious && !allCurrent) throw Error('incompatible_named_trigger');
+    if (!allAbsent && !allPrevious && !allPreviousV2 && !allCurrent) throw Error('incompatible_named_trigger');
     const present = new Set(columns(db).map((c) => c.name));
     for (const field of fields) if (!present.has(field)) db.exec(`ALTER TABLE PaymentOrder ADD COLUMN ${quote(field)} ${field === 'controlProtocolVersion' ? 'INTEGER' : 'TEXT'}`);
-    if (!allCurrent && db.prepare('SELECT 1 FROM PaymentOrder WHERE controlProtocolVersion IS NOT NULL OR controlLedgerInstanceId IS NOT NULL OR controlRecipientUserId IS NOT NULL OR controlRecipientSubject IS NOT NULL OR controlWriterEpoch IS NOT NULL OR controlReceiptCreatedAt IS NOT NULL LIMIT 1').get()) throw Error('untrusted_existing_v2_snapshot');
+    if (!allCurrent && !allPreviousV2 && db.prepare('SELECT 1 FROM PaymentOrder WHERE controlProtocolVersion IS NOT NULL OR controlLedgerInstanceId IS NOT NULL OR controlRecipientUserId IS NOT NULL OR controlRecipientSubject IS NOT NULL OR controlWriterEpoch IS NOT NULL OR controlReceiptCreatedAt IS NOT NULL LIMIT 1').get()) throw Error('untrusted_existing_v2_snapshot');
     if (db.prepare("SELECT 1 FROM PaymentOrder WHERE providerTxnKey = '' OR (providerTxnKey IS NOT NULL AND typeof(providerTxnKey) <> 'text') LIMIT 1").get()) throw Error('invalid_existing_transaction_key');
     const existingIndex = definition(db, 'index', 'payment_provider_txn_key_unique');
     if (existingIndex && normalize(existingIndex) !== normalize(paymentIndexDDL)) throw Error('incompatible_named_index');
     if (!existingIndex) db.exec(paymentIndexDDL);
-    if (allPrevious) for (const name of Object.keys(previousTriggerDDL)) db.exec(`DROP TRIGGER ${quote(name)}`);
+    if (allPrevious || allPreviousV2) for (const name of Object.keys(paymentTriggerDDL)) db.exec(`DROP TRIGGER ${quote(name)}`);
     for (const [name, sql] of Object.entries(paymentTriggerDDL)) {
       const existing = definition(db, 'trigger', name);
       if (existing && normalize(existing) !== normalize(sql)) throw Error('incompatible_named_trigger');
