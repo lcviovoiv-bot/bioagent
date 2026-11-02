@@ -51,25 +51,34 @@ describe("A1 adapter uncertain HTTP outcomes", () => {
       if (oldToken === undefined) delete process.env.BIOGENIUS_A1_WORKER_TOKEN; else process.env.BIOGENIUS_A1_WORKER_TOKEN = oldToken;
     }
   });
-  it("reads a settled cancellation tombstone that retired past its retention window", async () => {
+  it("reads a reviewed-v1 cancellation tombstone and rejects it as authorized-v2 evidence", async () => {
     const previousUrl = process.env.BIOGENIUS_A1_WORKER_URL;
     const previousToken = process.env.BIOGENIUS_A1_WORKER_TOKEN;
     const previousFetch = globalThis.fetch;
     process.env.BIOGENIUS_A1_WORKER_URL = "http://127.0.0.1:4981";
     process.env.BIOGENIUS_A1_WORKER_TOKEN = "test-token";
-    globalThis.fetch = (async () => new Response(JSON.stringify({
+    const requestedPaths: string[] = [];
+    globalThis.fetch = (async (url) => {
+      requestedPaths.push(new URL(String(url)).pathname);
+      return new Response(JSON.stringify({
       runId: input.runId,
       revision: input.revision,
       requestDigest: "c".repeat(64),
       status: "cancellation_retention_expired",
       errorCode: "cancellation_retention_expired",
       endedAt: "2026-10-29T08:00:00.000000Z",
-    }), { status: 200, headers: { "content-type": "application/json" } })) as typeof fetch;
+    }), { status: 200, headers: { "content-type": "application/json" } });
+    }) as typeof fetch;
     try {
-      const status = await getApprovedRunStatus({ runId: input.runId, revision: input.revision });
+      const status = await getApprovedRunStatus({ runId: input.runId, revision: input.revision, protocol: "reviewed-v1" });
       assert.equal(status?.status, "cancellation_retention_expired");
       assert.equal(status?.errorCode, "cancellation_retention_expired");
       assert.equal(status?.endedAt, "2026-10-29T08:00:00.000000Z");
+      assert.equal(await getApprovedRunStatus({ runId: input.runId, revision: input.revision }), null);
+      assert.deepEqual(requestedPaths, [
+        `/v1/approved-runs/${input.runId}`,
+        `/v2/authorized-runs/${input.runId}`,
+      ]);
     } finally {
       globalThis.fetch = previousFetch;
       if (previousUrl === undefined) delete process.env.BIOGENIUS_A1_WORKER_URL;
@@ -91,7 +100,7 @@ describe("A1 adapter uncertain HTTP outcomes", () => {
       status: "cancelled_then_expired_typo",
     }), { status: 200, headers: { "content-type": "application/json" } })) as typeof fetch;
     try {
-      assert.equal(await getApprovedRunStatus({ runId: input.runId, revision: input.revision }), null);
+      assert.equal(await getApprovedRunStatus({ runId: input.runId, revision: input.revision, protocol: "reviewed-v1" }), null);
     } finally {
       globalThis.fetch = previousFetch;
       if (previousUrl === undefined) delete process.env.BIOGENIUS_A1_WORKER_URL;
