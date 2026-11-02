@@ -2167,12 +2167,21 @@
       ],
       "originalResult": "setup failed, no resolution/install/import",
       "newJob": 7283254,
-      "state": "job7283254 failed: compute-node PyPI DNS; private venv/pip/source-lock passed, application dependencies and import not completed",
+      "state": "job7283261 COMPLETED 0:0; native offline resolver, hash-locked51dependencies, pip check and real frozen A1 import passed",
       "platform": "Python3.11.18 linux aarch64",
       "environment": "new private venv only; shared venv unchanged",
       "scriptSha256": "0fa956b87809f6b84a4bbde7ccb90a57867fcf625c03b5c75c6fd91d7a1f9ae7",
       "next": "prepare Linux aarch64 Python3.11 wheelhouse, target offline resolver and hash-locked install; no DNS/proxy changes",
-      "importReviewCorrection": "verify actual source then import fresh exact frozen source to exclude untracked shared pyc; Python audit events are not OS isolation"
+      "importReviewCorrection": "verify actual source then import fresh exact frozen source to exclude untracked shared pyc; Python audit events are not OS isolation",
+      "validatedJob": 7283261,
+      "sourceFiles": 194,
+      "sourceTreeSha256": "7cddddea7dda7f7284dfdcfd58e8592bedaeb4fc9f2809c0589b6459ea7d9f7d",
+      "lockSha256": "e4a1825382ea561134891331f7a91b328aa1223faafaef9b967ebf5bae3f6f79",
+      "osIsolation": false,
+      "agentConstructed": false,
+      "providerCalled": false,
+      "fullTaskAcceptance": false,
+      "evidence": "../linux-controller-import-20261103/RESULTS-v3.md"
     },
     "modelBridge": {
       "contract": "../model-bridge-contract-20261103/contracts-v2.json",
@@ -2182,7 +2191,9 @@
       "custody": "not yet configured; guard remains"
     },
     "productionChanged": false,
-    "goNoGo": "NO-GO"
+    "goNoGo": "NO-GO",
+    "nextCandidateHead": "62a95405246fbe4a80111b9c5db8d932a0527afe",
+    "nextCandidateScope": "Scientific empty-input transport fixture only, synthetic funding/monitor explicitly scoped, real grant and v2 ack; new CI required, not financial closure"
   },
   "paymentContinuation20261103": {
     "pr": 442,
