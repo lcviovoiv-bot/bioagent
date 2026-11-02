@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import test from "node:test";
 import {
   preflightNextflowBundle,
@@ -82,4 +83,77 @@ test("reports missing process containers, accepts a static withName override and
   assert.ok(result.containerErrors.some((error) => error.includes("process NO_CONTAINER has no static container")));
   assert.ok(!result.containerErrors.some((error) => error.includes("process OVERRIDDEN")));
   assert.ok(result.securityErrors.some((error) => error.includes("bin/not-exec.sh")));
+});
+
+test("commented container directives cannot satisfy a process image requirement", () => {
+  for (const comment of ["/*\n container 'fake:1'\n */", "// container 'fake:1'"]) {
+    const files = fixture().map(file => file.path === "main.nf" ? {
+      ...file, content: `process NO_CONTAINER {\n ${comment}\n script:\n 'true'\n}\nworkflow { NO_CONTAINER() }\n`,
+    } : file);
+    const result = preflightNextflowBundle({ files });
+    assert.equal(result.ok, false);
+    assert.deepEqual(result.containerErrors, ["process NO_CONTAINER has no static container image or matching withName override"]);
+  }
+});
+
+test("commented processes and comment-separated tokens do not create phantom processes", () => {
+  const files = fixture().map(file => file.path === "main.nf" ? {
+    ...file, content: `${file.content}\n/*\nprocess COMMENTED {\n script: 'true'\n}\n*/\n// process LINE_COMMENTED {}\npro/* boundary */cess NOT_A_PROCESS {}\n`,
+  } : file);
+  assert.deepEqual(preflightNextflowBundle({ files }).containerErrors, []);
+});
+
+test("comment masking preserves quoted image URLs and literal comment markers", () => {
+  for (const image of ["'https://registry.example/image:1'", '"https://registry.example/image:1"', "'image/*literal*/:1'"]) {
+    const files = fixture().map(file => file.path === "main.nf" ? {
+      ...file, content: `process REAL {\n container ${image}\n script:\n 'true'\n}\nworkflow { REAL() }\n`,
+    } : file);
+    assert.deepEqual(preflightNextflowBundle({ files }).containerErrors, []);
+  }
+});
+
+test("commented containers still allow a real withName override", () => {
+  const files = fixture().map(file => file.path === "main.nf" ? {
+    ...file, content: "process REAL {\n /* container 'fake:1' */\n script:\n 'true'\n}\nworkflow { REAL() }\n",
+  } : file).map(file => file.path === "nextflow.config" ? {
+    ...file, content: "process {\n withName: 'REAL' {\n container = 'https://registry.example/image:1'\n }\n}\n",
+  } : file);
+  assert.equal(preflightNextflowBundle({ files }).ok, true);
+});
+
+test("masking comments preserves include checks without joining directive tokens", () => {
+  const files = fixture().map(file => file.path === "main.nf" ? {
+    ...file, content: `${file.content}\ninclude/* gap */ { OTHER } from './modules/missing'\ninc/* boundary */lude { PHANTOM } from './modules/not-a-directive'\n`,
+  } : file);
+  const result = preflightNextflowBundle({ files });
+  assert.ok(result.compatibilityErrors.some(error => error.includes("modules/missing")));
+  assert.ok(!result.compatibilityErrors.some(error => error.includes("not-a-directive")));
+});
+
+test("triple-quoted script comment markers cannot hide a later uncontained process", () => {
+  for (const quote of ['"""', "'''"]) {
+    const files = fixture().map(file => file.path === "main.nf" ? {
+      ...file, content: `process ONE {\n container 'busybox:1'\n script:\n${quote}\n echo "/*"\n echo '// literal'\n${quote}\n}\nprocess TWO {\n script: 'true'\n}\n/* ordinary trailing comment */\nworkflow { ONE(); TWO() }\n`,
+    } : file);
+    const result = preflightNextflowBundle({ files });
+    assert.equal(result.ok, false);
+    assert.deepEqual(result.containerErrors, ["process TWO has no static container image or matching withName override"]);
+  }
+});
+
+test("unterminated triple literals with long backslash runs finish within a bounded subprocess", () => {
+  const moduleUrl = new URL("../src/lib/references/nextflow/preflight.ts", import.meta.url).href;
+  const script = `import { preflightNextflowBundle } from ${JSON.stringify(moduleUrl)};
+    for (const quote of [String.fromCharCode(34).repeat(3), String.fromCharCode(39).repeat(3)]) {
+      const content = quote + String.fromCharCode(92).repeat(10000) + 'x';
+      preflightNextflowBundle({ files: [
+        { path: 'main.nf', content },
+        { path: 'conf/portable.config', content: '' }
+      ] });
+    }`;
+  const child = spawnSync(process.execPath, [...process.execArgv, "--input-type=module", "-e", script], {
+    encoding: "utf8", timeout: 10000,
+  });
+  assert.equal(child.error, undefined, String(child.error));
+  assert.equal(child.status, 0, child.stderr);
 });
