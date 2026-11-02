@@ -101,7 +101,7 @@ def _post_json_io(origin, bearer, path, body, timeout_seconds):
     """Bounded direct transport. No environment proxy and no redirect handling."""
     parsed=_origin(origin)
     if type(bearer) is not str or not re.fullmatch(r'[A-Za-z0-9_-]{43}',bearer): _deny()
-    if not re.fullmatch(r'/api/internal/a1/grants/[0-9a-f]{64}/(?:claim|bootstrap|renew|status|effect-admit|fence-report|exec-admit|exec-report)',path): _deny()
+    if not re.fullmatch(r'/api/internal/a1/grants/[0-9a-f]{64}/(?:claim|bootstrap|renew|status|effect-admit|fence-report|exec-admit|exec-report|model-bootstrap|model-register)',path): _deny()
     if type(timeout_seconds) not in (int,float) or not 0<timeout_seconds<=2: _deny()
     try: raw=json.dumps(body,ensure_ascii=True,allow_nan=False,separators=(',',':')).encode('ascii')
     except (ValueError,TypeError): _deny()
@@ -197,6 +197,30 @@ class GuardianNodeClient:
         elif reply.get('action')=='reconcile':
             if 'projection' in reply or set(reply)-{'action','state','authority','leaseUntil','cancelPending','serverNowMs','leaseDurationMs'}: _deny()
         else: _deny()
+        return reply
+
+    def model_bootstrap(self, dispatch_id, envelope, expected_binding,
+                        expected_deployment_pin, expected_input_hash):
+        from a1_guardian_model_registration_client import model_common, validate_bootstrap
+        body = model_common(dispatch_id, envelope, expected_binding)
+        started = time.monotonic()
+        reply = self._call('model-bootstrap', dispatch_id, body)
+        return validate_bootstrap(reply, expected_binding, expected_deployment_pin,
+                                  expected_input_hash, started)
+
+    def model_register(self, dispatch_id, envelope, snapshot, ledger):
+        # No arbitrary caller metadata: read back the committed sole-ledger record.
+        from a1_guardian_model_registration_client import registration_body, require_fresh
+        body = registration_body(dispatch_id, envelope, snapshot, ledger)
+        reply = self._call('model-register', dispatch_id, body)
+        expected = {k: body[k] for k in ('ledgerInstanceId', 'registrationDigest',
+                    'modelPolicyHash', 'approvedContentDigest', 'contextRegistryDigest',
+                    'providerProfileDigest')}
+        if (type(reply) is not dict or set(reply) != set(expected) | {'schema','action','dispatchId'}
+                or type(reply['schema']) is not int or reply['schema'] != 1
+                or reply['action'] not in ('registered','reconcile') or reply['dispatchId'] != dispatch_id
+                or any(reply[k] != v for k,v in expected.items())): _deny()
+        require_fresh(snapshot)
         return reply
 
     def claim(self, dispatch_id, envelope):

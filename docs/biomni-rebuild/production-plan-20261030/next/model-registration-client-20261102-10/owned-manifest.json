@@ -1,0 +1,14 @@
+[
+  {
+    "path": "services/biomni-worker/a1_guardian_model_registration_client.py",
+    "sha256": "ba4a250bf4b7cf0be21cbc5081ac8c0442bbf81ba56307dd0329b2f4d07d9595"
+  },
+  {
+    "path": "services/biomni-worker/a1_node_grant_client.py",
+    "sha256": "9c0ada40d9a403db4954b1ee3bc0e2ab1a4e31918392992636efa1cf7d3d7a84"
+  },
+  {
+    "path": "tests/test_a1_model_registration_client.py",
+    "sha256": "e27c8a492a109242353a405c5398dee62c084eee8abe86cbff5963b8b6acfa68"
+  }
+]
