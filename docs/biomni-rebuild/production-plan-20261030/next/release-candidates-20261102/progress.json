@@ -384,5 +384,50 @@
       "validation": "Real component harness: refresh callback once, view toggle, sorting, filter/clear, close, narrow bounds. Real API refresh not E2E verified. Existing ESLint four errors unchanged. No production deployment.",
       "downloadAll": "Explicitly disabled until implemented; single-file download retained"
     }
+  },
+  "productionFollowup20261102": {
+    "observedMain": "6e5d8fe84d929de51571d003badc28b6c1ba4252",
+    "productionGo": false,
+    "executionOutcome": {
+      "pr": 438,
+      "head": "f1b19fe7550430ce0d97621a84255702241c1c2d",
+      "status": "contract_implemented_reviewed_pushed",
+      "independentTestsPassed": 19,
+      "typecheckExit": 0,
+      "limitations": [
+        "no production dispatch authority writer",
+        "no trusted cleanup/metering producer",
+        "no terminal grant transition or billing enablement"
+      ]
+    },
+    "pythonCI": {
+      "pr": 437,
+      "head": "f73a15fd7693d48b4612104fcf96a9c8655fc3e6",
+      "portableImports": "Three absolute Windows imports replaced; local tsc and synthetic generator exit0",
+      "correction": "Sandbox cleanup test failure is NOT merely a fixture issue: RPC online grant gate unconditionally rejects A1; no usable live authority client/endpoint wiring. Positive assertion retained.",
+      "localSandboxTests": {
+        "total": 13,
+        "pass": 12,
+        "fail": 1
+      }
+    },
+    "host378": {
+      "choice": "Conditionally pursue existing Docker Desktop Linux guardian/worker separation",
+      "engineProbe": "Fixed cached image, network none, readonly root, cap drop all; only GET /_ping; HTTP200 OK Linux, exit0 and exact probe container removed",
+      "earlierProbe": "Initial HTTP chunked-body parsing assertion failed; retained and corrected parser in v2",
+      "limits": "Socket reachability only, not worker identity isolation or whole-tree cleanup/A1 production acceptance",
+      "next": "Two-container different UID real guardian IPC smoke; no engine socket/provider keys in either probe container"
+    },
+    "newResearch": {
+      "sourceHead": "6e5d8fe84d929de51571d003badc28b6c1ba4252",
+      "files": 122,
+      "skills": 104,
+      "pipelineReferences": 17,
+      "mappingReports": 1,
+      "registry": "docs/biomni-rebuild/production-plan-20261030/next/research-intake-20261102/source-and-task-register.json",
+      "status": "122 source-review tasks registered, not implementation-adjudicated; 0 complete skill-body adjudications",
+      "preservation": "All sources pinned by original Git blob/head/path; original system/user variants preserved; three principal originals additionally verified locally",
+      "counters": "Existing implementation totals not promoted or relabeled complete"
+    }
   }
 }
