@@ -921,7 +921,7 @@
     "verdict": "NO_GO",
     "integration": {
       "pr": 439,
-      "head": "098e2928f65f6ea823375fcf16d3f0b96b078cab",
+      "head": "6135cec52f103a51becf4e834a01f7308fe41a3f",
       "parents": {
         "node": "f4409cc6195ac201048aed4c8700eb27eda8478a",
         "guardian": "3b1f44b561e9060618f419d887f80157e295e0dd"
@@ -936,7 +936,7 @@
         "outcomeGroup": "failure",
         "linuxContracts": "failure: unavailable-gateway fixture expected obsolete404"
       },
-      "latestFix": "Reviewed authenticated read-only model-bootstrap route; 29 route tests and 4 cross-language tests passed; new exact-head CI pending",
+      "latestFix": "Operator deployment ledger pin and reviewed prepared model bytes/persistent ledger; latest CI pending",
       "outcomeTests": {
         "total": 297,
         "passed": 283,
@@ -1077,7 +1077,7 @@
     },
     "funding": {
       "pr": 440,
-      "head": "c75612829ef0df597a13a1aa4b1f4f941cdd20fc",
+      "head": "c99882d33cd3e338c10ea0348078f853891449e6",
       "sourceReview": "passed_after_three_checkpoints",
       "compiledPackages": 6,
       "testsPassed": 11,
@@ -1125,9 +1125,20 @@
         "sourceFiles": 62,
         "sourceReview": "P1_PG_target_guard_static_closed",
         "lightPackagesPass": 7,
-        "tianhe": "cross_compilation_running_not_yet_submitted",
+        "tianhe": "7282865 PRETEST FAILED92:0: inet address CIDR text mismatch; zero tests/DDL; owned cluster stopped/removed",
         "openP2": "legitimate insufficient-balance failed/no-bill job remains rejected by funding snapshot; new verifiable never-send provenance design pending",
+        "published": true
+      },
+      "v5_1": {
+        "manifestSha256": "498275f87e19ae02350dd87d5b1ee4fcae5413aaf36f106bd36fc88b597524a0",
+        "sourceReview": "two-file host(inet_server_addr()) normalization approved; target protection unchanged",
+        "tianhe": "assigned independent rerun",
         "published": false
+      },
+      "v6": {
+        "designSha256": "36175fe0f7011ccbb014fa74f11ab5740753bfb624961a4d34182c9cf26de733",
+        "status": "conditionally reviewed; implementation assigned",
+        "scope": "fresh failed-only same-transaction never-send provenance; no historical certification"
       }
     },
     "guardianActual": {
@@ -1186,6 +1197,22 @@
         "review": "P1_legacy_constructor_can_bypass_guardian_identity_and_exclusive_lease",
         "published": false,
         "repair": "queued_for_Python_owner"
+      },
+      "deploymentPin": {
+        "head": "83e47437724b3b5d0ad432271aacfb028898138a",
+        "routeTestsPass": 30,
+        "sourceReview": "passed",
+        "scope": "operator metadata read only, no runtime ledger create"
+      },
+      "python09": {
+        "head": "6135cec52f103a51becf4e834a01f7308fe41a3f",
+        "sourceReview": "P1 legacy reopen and P2 unlocked recovery closed",
+        "independentTests": 87,
+        "passed": 84,
+        "skipped": 3,
+        "failed": 0,
+        "providerCalled": false,
+        "finalWriteGateAndActualControllerChain": "not_implemented"
       }
     },
     "remaining": [
