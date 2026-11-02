@@ -389,6 +389,14 @@ async function recoverConfirmingPlan(planId: string, updatedAt: Date, now: numbe
     orderBy: { createdAt: "desc" },
     include: { bill: true, plan: true },
   });
+  // Generic confirmation recovery cannot prove runtime execution has stopped.
+  // Check every sibling, including old terminal jobs, before any mutation.
+  const { runtimeWatchdogIntent, runtimeWatchdogDatabase } = await import("@/lib/billing/runtime-watchdog");
+  for (const job of jobs) {
+    try {
+      if (await runtimeWatchdogIntent(runtimeWatchdogDatabase(prisma), job.id, false) !== "ordinary") return false;
+    } catch { return false; }
+  }
   const ageMs = now - updatedAt.getTime();
   const live = jobs.find((job) =>
     ["queued", "planning", "orchestrating", "running", "staging_out", "needs_review"].includes(job.status),

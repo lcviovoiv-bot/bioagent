@@ -972,3 +972,77 @@ model NotificationDelivery {
   @@unique([recipientUserId, eventKey])
   @@index([recipientUserId, createdAt, id])
 }
+
+// CHECK constraints are installed by prisma/sql/20261102_a1_execution_grant.sql.
+model AgentExecutionGrant {
+  runId String
+  revisionId String
+  userId String
+  projectId String
+  approvedContentDigest String
+  manifestJson String
+  dispatchId String
+  nodeLeaseHash String
+  state String
+  executionId String?
+  instance String?
+  startNonce String?
+  epoch Int?
+  leaseUntil BigInt?
+  cancelPending Int @default(0)
+  terminalReason String?
+  @@id([runId, revisionId])
+}
+
+// Explicit SQL installs CHECK constraints. Evidence has no writer in this component.
+model RuntimeBillingCloseEvidence {
+  runId String @id
+  jobId String @unique
+  billId String @unique
+  protocol String
+  terminalStatus String
+  mode String
+  actualFen Int
+  reason String
+  revisionSetDigest String
+  cleanupDigest String
+  fundingAuthority String
+  fundingControlBillId String
+  amountSourceDigest String
+  proofDigest String
+}
+
+model RuntimeBillingCloseIntent {
+  runId String @id
+  jobId String @unique
+  billId String @unique
+  authority String
+  controlBillId String
+  mode String
+  actualFen Int
+  reason String
+  evidenceDigest String
+  payloadDigest String
+  state String
+}
+
+// Install CHECK and irreversible triggers via explicit SQL migration.
+model RuntimeExecutionProvenance {
+  runId String @id
+  userId String
+  projectId String
+  protocol String
+  state String
+}
+
+// Append-only causal proof; enforcement is installed by explicit SQL.
+model RuntimeNeverStartedCancelProof {
+  runId String @id
+  jobId String @unique
+  billId String @unique
+  userId String
+  projectId String
+  freezeLedgerId String
+  proofJson String
+  proofDigest String
+}

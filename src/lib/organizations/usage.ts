@@ -2,6 +2,7 @@ import { Prisma, type PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { assertReservationSchemaReady } from "./reservation-schema";
 import { OrganizationPolicyError } from "./usage-errors";
+import { assertJobRuntimeFundingOpen, closeGrantSql } from "@/lib/agent/runtime/runtime-billing-close-guard";
 
 export { OrganizationPolicyError };
 
@@ -96,6 +97,7 @@ export async function reserveOrganizationUsage(input: {
       if (!job || job.userId !== input.userId) throw new OrganizationPolicyError("reservation_idempotency_conflict");
       const project = await tx.project.findUnique({ where: { id: job.projectId } });
       if (!project || project.userId !== input.userId) throw new OrganizationPolicyError("reservation_idempotency_conflict");
+      await assertJobRuntimeFundingOpen(closeGrantSql(tx),job.id);
       return existing;
     }
     // 首次预留：两个生产 caller（runtime billing / hpc jobs）都在 reserve 前创建
@@ -109,6 +111,16 @@ export async function reserveOrganizationUsage(input: {
     }
     const project = await tx.project.findUnique({ where: { id: job.projectId } });
     if (!project || project.userId !== input.userId) throw new OrganizationPolicyError("reservation_job_mismatch");
+    const runtime = await assertJobRuntimeFundingOpen(closeGrantSql(tx),job.id);
+    if (runtime) {
+      // The guard takes the SQLite writer lock and validates the persisted
+      // run/job binding. New admission must not race a cancellation or start.
+      // Existing reservations retain their separate idempotency path above.
+      const run = await tx.agentRun.findUnique({ where: { billingJobId: job.id }, select: { status: true, cancelRequestedAt: true, startedAt: true } });
+      if (!run || run.status !== "approving" || run.cancelRequestedAt !== null || run.startedAt !== null) {
+        throw new OrganizationPolicyError("runtime_reservation_not_approving");
+      }
+    }
     const policy = await tx.organizationEntitlement.findUnique({ where: { organizationId: input.organizationId } });
     if (!policy) throw new OrganizationPolicyError("organization_entitlement_missing");
     if (input.cpus > policy.maxCpuCores || input.memMb > policy.maxMemoryMb) throw new OrganizationPolicyError("machine_limit_exceeded");
@@ -140,6 +152,9 @@ export async function closeOrganizationUsage(jobId: string, actualFen: number, d
   return retryTransaction(db, async (tx) => {
     const row = await tx.organizationUsageReservation.findUnique({ where: { jobId } });
     if (!row || row.status !== "reserved") return row;
+    const { closeGrantSql, prepareJobRuntimeClose } = await import("@/lib/agent/runtime/runtime-billing-close-guard");
+    const intent=await prepareJobRuntimeClose(closeGrantSql(tx),jobId);
+    if (intent && (intent.state!=="completed" || intent.actualFen!==actualFen)) throw new OrganizationPolicyError("runtime_close_funds_unconfirmed");
     const consumedFen = Math.min(actualFen, row.reservedFen);
     const closed = await tx.organizationUsageReservation.updateMany({ where: { id: row.id, status: "reserved" }, data: { status: "closed", consumedFen, closedAt: new Date() } });
     if (closed.count !== 1) return tx.organizationUsageReservation.findUnique({ where: { jobId } });

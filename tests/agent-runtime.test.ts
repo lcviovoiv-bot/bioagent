@@ -1,7 +1,7 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
@@ -26,6 +26,20 @@ before(async () => {
   rawDb.exec("PRAGMA user_version=0");
   rawDb.close();
   execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], { env: { ...process.env, DATABASE_URL: dbUrl }, stdio: "pipe" });
+  // This is the newly owned test DB, before any test data exists. Prisma cannot
+  // express the canonical CHECK constraints or unique-index readiness contract.
+  const migrated = new sqlite.DatabaseSync(dbFile);
+  try {
+    migrated.exec("BEGIN IMMEDIATE");
+    for (const table of ["AgentExecutionGrant", "RuntimeBillingCloseEvidence", "RuntimeBillingCloseIntent"]) {
+      const count = migrated.prepare(`SELECT count(*) AS n FROM "${table}"`).get();
+      assert.equal(Number(count?.n),0,`refusing to replace nonempty ${table}`);
+      migrated.exec(`DROP TABLE "${table}"`);
+    }
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_a1_execution_grant.sql"),"utf8"));
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_billing_close_intent.sql"),"utf8"));
+    migrated.exec("COMMIT");
+  } catch (error) { migrated.exec("ROLLBACK"); throw error; } finally { migrated.close(); }
   // The application client captures DATABASE_URL on import. Import only after
   // the isolated database has been configured, even when the parent process
   // starts with a different DATABASE_URL (as on CI and Tianhe).
@@ -121,8 +135,42 @@ describe("persistent Agent runtime API and worker", () => {
       assert.equal(await db.agentModelApproval.count({ where: { runId: run.id } }), 0);
       const value = { enabled: true, model: "deepseek-chat", rateVersion: "v1", rateSource: "operator", inputMicrofenPerMillion: 10, outputMicrofenPerMillion: 20, promptValidatorId: "bound-v1", contextSource: "operator", validUntil: "2099-01-01T00:00:00.000Z", maxCostMicrofen: 100, maxRequests: 2, maxPromptTokens: 1000, maxCompletionTokens: 100 };
       await db.platformConfig.create({ data: { namespace: "model-routing", key: "a1-platform-model-policy", valueJson: JSON.stringify(value), version: 1, updatedByAdminId: "test-admin" } });
+      // A model policy alone cannot authorize an execution. Missing or invalid
+      // execution policy must roll back model freeze, approval and funding.
+      const missing = await approve();
+      assert.equal(missing.status, 503);
+      assert.equal((await missing.json()).error, "a1_execution_policy_config_missing_or_ambiguous");
+      const assertUnfunded = async () => {
+        assert.equal((await db.agentRun.findUniqueOrThrow({ where: { id: run.id } })).status, "waiting_for_approval");
+        assert.equal((await db.agentPlanRevision.findFirstOrThrow({ where: { runId: run.id } })).status, "awaiting_approval");
+        assert.equal(await db.agentModelApproval.count({ where: { runId: run.id } }), 0);
+        assert.equal(await db.agentRunEvent.count({ where: { runId: run.id, type: "approval_evidence" } }), 0);
+        assert.equal(await db.job.count({ where: { id: `ar_${run.id}` } }), 0);
+      };
+      await assertUnfunded();
+      const executionConfig = {
+        schema: 1, executorSelector: "a1-broker-docker-v1", policyVersion: "a1-docker-policy-candidate-v1",
+        outputPolicyVersion: "a1-output-policy-candidate-v1", image: `fixture.invalid/a1@sha256:${"a".repeat(64)}`,
+        resources: { total_memory_mib: 1024, controller_memory_mib: 128, payload_memory_mib: 896,
+          total_cpu_millis: 2000, controller_cpu_millis: 100, payload_cpu_millis: 1900,
+          cumulative_cpu_millis: 60000, pids: 64, scratch_mib: 64, wall_seconds: 30 },
+      };
+      const config = await db.platformConfig.create({ data: { namespace: "a1-execution", key: "docker-policy", version: 1,
+        updatedByAdminId: "test-admin", valueJson: JSON.stringify({ ...executionConfig, image: "fixture.invalid/a1:latest" }) } });
+      const invalid = await approve();
+      assert.equal(invalid.status, 503);
+      assert.equal((await invalid.json()).error, "a1_execution_policy_unsupported");
+      await assertUnfunded();
+      await db.platformConfig.update({ where: { id: config.id }, data: { valueJson: JSON.stringify(executionConfig) } });
       const result = await approve();
       assert.equal(result.status, 200, await result.clone().text());
+      const evidence = await db.agentRunEvent.findFirstOrThrow({ where: { runId: run.id, type: "approval_evidence" } });
+      const frozen = JSON.parse(evidence.payloadJson).executionPolicy;
+      const approved = await db.agentPlanRevision.findFirstOrThrow({ where: { runId: run.id } });
+      assert.equal(frozen.approvedPlanJson, approved.planJson);
+      assert.equal(frozen.approvedBudgetJson, approved.budgetJson);
+      assert.equal(frozen.configVersion, 1);
+      assert.equal(frozen.imageDigest, `sha256:${"a".repeat(64)}`);
       const snapshot = await db.agentModelApproval.findUniqueOrThrow({ where: { runId: run.id } });
       assert.equal(JSON.parse(snapshot.policyJson).policy.inputMicrofenPerMillion, 10);
       assert.equal(snapshot.userId, userId);
@@ -132,6 +180,7 @@ describe("persistent Agent runtime API and worker", () => {
       if (oldUrl === undefined) delete process.env.BIOGENIUS_A1_WORKER_URL; else process.env.BIOGENIUS_A1_WORKER_URL = oldUrl;
       if (oldToken === undefined) delete process.env.BIOGENIUS_A1_WORKER_TOKEN; else process.env.BIOGENIUS_A1_WORKER_TOKEN = oldToken;
       await db.platformConfig.deleteMany({ where: { namespace: "model-routing", key: "a1-platform-model-policy" } });
+      await db.platformConfig.deleteMany({ where: { namespace: "a1-execution", key: "docker-policy" } });
       await db.$disconnect();
     }
   });

@@ -72,8 +72,16 @@ jobs:
         env:
           BIOAGENT_PRISMA_CLIENT_PATH: ${{ github.workspace }}/node_modules/@prisma/client
         run: |
-          node node_modules/tsx/dist/cli.mjs --test --test-concurrency=1 tests/a1-approved-content.test.ts tests/a1-execution-grant-store.test.ts tests/a1-execution-ticket.test.ts tests/a1-approved-content-resolver.test.ts
+          node node_modules/tsx/dist/cli.mjs --test --test-concurrency=1 tests/a1-approved-content.test.ts tests/a1-execution-grant-store.test.ts tests/a1-execution-ticket.test.ts tests/a1-approved-content-resolver.test.ts tests/a1-execution-policy-snapshot.test.ts tests/agent-runtime.test.ts
           python3 tests/check-approved-content-vector.py
+      - name: Runtime watchdog preserves unsettled execution funds
+        env:
+          NODE_ENV: test
+          BIOGENIUS_TEST_MODE: '1'
+        run: >-
+          node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts
+          --test --test-concurrency=1 tests/runtime-watchdog.test.ts
+          tests/job-cancel-reapprove.test.ts tests/control-ledger-loop.test.ts
       - name: Approval, execution outcomes and artifact custody
         run: >-
           node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts

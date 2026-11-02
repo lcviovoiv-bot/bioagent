@@ -2,13 +2,15 @@ import { createHash } from "node:crypto";
 import { prisma } from "@/lib/db";
 import { freezeForPlanConfirm, closeJobBill } from "@/lib/billing/plan-confirm-freeze";
 import { reserveOrganizationUsage } from "@/lib/organizations/usage";
-import { estimateFrozenFen, coreHourFen } from "@/lib/money";
+import { estimateFrozenFen } from "@/lib/money";
 import { pipelinePriceFen } from "@/lib/pipelines/catalog";
 import { reconcileModelLedgerUsage } from "@/lib/agent/runtime/a1-model-close";
 import { parseWorkflowMeta } from "@/lib/workflow/stages";
 import { controlProxyEnabled } from "@/lib/control/config";
 import { InsufficientBalanceError } from "@/lib/billing/wallet";
 import { appendRunEvent } from "@/lib/agent/runtime/store";
+import { closeGrantSql, prepareJobRuntimeClose } from "@/lib/agent/runtime/runtime-billing-close-guard";
+import { assertNoRuntimeCloseIntent } from "@/lib/agent/runtime/runtime-billing-close-intent";
 
 type ApprovedPlan = { id: string; pipelineId: string; projectId: string; cpus: number; memMb: number; timeSec: number; sampleCount: number; paramsJson: string };
 
@@ -36,8 +38,10 @@ export async function fundApprovedRuntime(input: {
   const metadata = { runtimeFundingInputHash, agentRuntimeRunId: input.runId, organizationId, billingAuthority: controlProxyEnabled() ? "control" : "local", runtimeComputeMeter: "wall_time_estimate", falseCompletionGuard: "blocked" };
   let alreadyFunded = false;
   await prisma.$transaction(async (tx) => {
+    await tx.$executeRawUnsafe("UPDATE AgentRun SET id=id WHERE id=?",input.runId);
     const run = await tx.agentRun.findUniqueOrThrow({ where: { id: input.runId } });
     if (run.userId !== input.userId || run.projectId !== input.plan.projectId || run.status !== "approving" || run.cancelRequestedAt) throw new Error("runtime_approval_cancelled");
+    await assertNoRuntimeCloseIntent(closeGrantSql(tx),{runId:run.id,jobId});
     const approvedBudget = JSON.parse(run.budgetJson) as { maxCostFen?: unknown };
     if (!Number.isSafeInteger(approvedBudget.maxCostFen) || Number(approvedBudget.maxCostFen) < estimateFrozenFen(budget)) throw new Error("runtime_cost_ceiling_changed");
     const existing = await tx.job.findUnique({ where: { id: jobId }, include: { bill: true } });
@@ -97,11 +101,12 @@ export async function closeRuntimeBilling(runId: string, status: "completed" | "
   // A control freeze may have succeeded before its local mirror was persisted.
   // Never mark it settled based only on the absence of that mirror.
   if (!job.bill && parseWorkflowMeta(job.workflowMetaJson).billingAuthority === "control" && !JSON.parse(job.workflowMetaJson || "{}").controlFreezeRejected) throw new Error("runtime_control_funding_outcome_unknown");
-  const elapsedSec = run.startedAt ? Math.max(0, Math.ceil(((run.endedAt ?? new Date()).getTime() - run.startedAt.getTime()) / 1000)) : 0;
-  // This is the existing wall-time accounting policy, not measured CPU/token usage.
-  // Adapter startup failures are fully refunded; accurate provider token metering remains separate.
-  const actualFen = status === "completed" ? coreHourFen(job.cpus, elapsedSec) + pipelinePriceFen(job.pipelineId, job.plan?.sampleCount ?? 1, job.timeSec) : 0;
-  if (job.bill) await closeJobBill({ billId: job.bill.id, jobId: job.id, workflowMetaJson: job.workflowMetaJson, actualFen, request, note: status === "completed" ? "科研执行结算（既有墙钟估算口径）" : "科研执行未完成，释放冻结" });
+  // Runtime amounts come from the fixed, trusted close evidence, not a mutable
+  // caller amount or a new wall-time estimate on each reconciliation attempt.
+  const intent = await prisma.$transaction(tx => prepareJobRuntimeClose(closeGrantSql(tx),job.id));
+  if (!intent) throw new Error("runtime_close_binding_required");
+  const actualFen = intent.actualFen;
+  if (job.bill) await closeJobBill({ billId: job.bill.id, jobId: job.id, workflowMetaJson: job.workflowMetaJson, actualFen, mode:intent.mode, request, note:intent.reason });
   if (!job.bill && parseWorkflowMeta(job.workflowMetaJson).organizationId) {
     const { closeOrganizationUsage } = await import("@/lib/organizations/usage");
     await closeOrganizationUsage(job.id, 0);

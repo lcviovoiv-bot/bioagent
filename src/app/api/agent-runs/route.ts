@@ -1,3 +1,5 @@
+import { insertNewRunProvenance } from "@/lib/agent/runtime/runtime-execution-provenance";
+import { closeGrantSql } from "@/lib/agent/runtime/runtime-billing-close-guard";
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { requireLinkedUser } from "@/lib/control/session-user";
@@ -74,6 +76,7 @@ export async function POST(req: Request) {
         planId: plan.id, status: "waiting_for_approval", engineVersion: AGENT_ENGINE_VERSION,
         idempotencyKey: body.idempotencyKey as string, inputHash, budgetJson: JSON.stringify(budget),
       } });
+      await insertNewRunProvenance(closeGrantSql(tx),created);
       await tx.agentPlanRevision.create({ data: {
         id: randomUUID(), runId, revision: 1, status: "awaiting_approval",
         planJson: JSON.stringify({ planId: plan.id, pipelineId: plan.pipelineId, params, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, estimateFen: plan.estimateFen, sampleCount: plan.sampleCount, submissionBundle, scientificReview }),

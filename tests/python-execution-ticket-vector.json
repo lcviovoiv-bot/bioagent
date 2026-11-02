@@ -1,13 +1,14 @@
 {
-  "publicKey": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE1nytb/O4H3Pzb9vWapUJKdwAHTIR\nJb1n3HzUJm2gvbH4SOcBO7HKUFvS1oSksge01zNOFynKxqYRvJz6W78rFg==\n-----END PUBLIC KEY-----\n",
-  "token": "BAEG1.eyJ2ZXJzaW9uIjoxLCJhY3Rpb24iOiJleGVjdXRlIiwiaXNzdWVyIjoiYmlvYWdlbnQtY29udHJvbCIsImF1ZGllbmNlIjoiYTEtd29ya2VyIiwia2lkIjoicHl0aG9uLWZpeHR1cmUta2V5IiwianRpIjoicHl0aG9uLWZpeHR1cmUtdGlja2V0IiwicnVuSWQiOiJmaXh0dXJlLXJ1biIsInJldmlzaW9uSWQiOiJmaXh0dXJlLXJldiIsInVzZXJJZCI6ImZpeHR1cmUtdXNlciIsInByb2plY3RJZCI6ImZpeHR1cmUtcHJvamVjdCIsImFwcHJvdmVkQ29udGVudERpZ2VzdCI6ImFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWEiLCJpc3N1ZWRBdCI6MTAwMCwibm90QmVmb3JlIjoxMDAwLCJleHBpcmVzQXQiOjIwMDB9.NCWaXGboWvKbu2xFrTG6KAbze-S4BqL3FW3P5I9-LYpNcPf-tBO-KLL5_d0vfGK89GqCtn60xM4VbvpSJzDDpQ",
+  "publicKey": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEYTkk1h2jl15jy6qHpCJ5x58x9b2s\nMjS9kIMAK1h/7QV7hq+EDUelWg4B7JpUjM81qKTO5XazH186bc1U7qbuJg==\n-----END PUBLIC KEY-----\n",
+  "token": "BAEG2.eyJ2ZXJzaW9uIjoyLCJhY3Rpb24iOiJleGVjdXRlIiwiaXNzdWVyIjoiYmlvYWdlbnQtY29udHJvbCIsImF1ZGllbmNlIjoiYTEtd29ya2VyIiwia2lkIjoicHl0aG9uLWZpeHR1cmUta2V5IiwianRpIjoicHl0aG9uLWZpeHR1cmUtdGlja2V0IiwiZGlzcGF0Y2hJZCI6ImZpeHR1cmUtZGlzcGF0Y2giLCJydW5JZCI6ImZpeHR1cmUtcnVuIiwicmV2aXNpb25JZCI6ImZpeHR1cmUtcmV2IiwidXNlcklkIjoiZml4dHVyZS11c2VyIiwicHJvamVjdElkIjoiZml4dHVyZS1wcm9qZWN0IiwiYXBwcm92ZWRDb250ZW50RGlnZXN0IjoiYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsImlzc3VlZEF0IjoxMDAwLCJub3RCZWZvcmUiOjEwMDAsImV4cGlyZXNBdCI6MjAwMH0._304zjdS6u1H8ZgJLA3cLmAjZ1QaOobvmXWi2FX5r0zXFSnKEItMix_m2g-1qUq70drxqzKTtOBppdgIomUJRg",
   "expected": {
-    "version": 1,
+    "version": 2,
     "action": "execute",
     "issuer": "bioagent-control",
     "audience": "a1-worker",
     "kid": "python-fixture-key",
     "jti": "python-fixture-ticket",
+    "dispatchId": "fixture-dispatch",
     "runId": "fixture-run",
     "revisionId": "fixture-rev",
     "userId": "fixture-user",
