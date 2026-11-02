@@ -914,5 +914,67 @@
     "status": "not_adjudicated",
     "mapping": "docs/biomni-rebuild/production-plan-20261030/next/research-delta2-20261102/research-delta2-task-mapping.json",
     "productionAccepted": false
+  },
+  "a1IntegratedAcceptance": {
+    "productionAccepted": false,
+    "productionChanged": false,
+    "verdict": "NO_GO",
+    "integration": {
+      "pr": 439,
+      "head": "d5da88b4010ef2fbd8a88eb0cdd897aa7bdd9675",
+      "parents": {
+        "node": "f4409cc6195ac201048aed4c8700eb27eda8478a",
+        "guardian": "3b1f44b561e9060618f419d887f80157e295e0dd"
+      },
+      "threeWayConflicts": 0,
+      "sourceChangesFromNode": 222,
+      "previousCombinedCI": {
+        "head": "32fff086106e26f612cbf1b32deeb954332a09be",
+        "typecheck": "success",
+        "grantGroup": "success",
+        "watchdogGroup": "success",
+        "outcomeGroup": "failure",
+        "linuxContracts": "failure: unavailable-gateway fixture expected obsolete404"
+      },
+      "latestFix": "Exact503 unavailable gateway with no legacy execution/status/cancel fallback; local realHTTP test1pass, reviewed; latest remoteCI pending"
+    },
+    "funding": {
+      "pr": 440,
+      "head": "c75612829ef0df597a13a1aa4b1f4f941cdd20fc",
+      "sourceReview": "passed_after_three_checkpoints",
+      "compiledPackages": 6,
+      "testsPassed": 11,
+      "subtestsPassed": 6,
+      "postgresGate": "pending_on_Tianhe",
+      "tianheAttemptJob": "7282834",
+      "tianheAttemptResult": "PG16.4 cluster started; ARM64 test executables lacked executable permissions; test bodies not executed, owned cluster cleaned",
+      "productionApproved": false
+    },
+    "guardianActual": {
+      "uid": 10001,
+      "capEff": 0,
+      "noNewPrivs": 1,
+      "senderSpawn": "observed",
+      "containerCreate": "observed",
+      "start": "not_accepted",
+      "execRenewDeny": "not_accepted",
+      "originalCachedImage": "bootstrap_entrypoint_mismatch",
+      "newImage": "bioagent-a1-authorized-candidate@sha256:b7b4259af4abec3e004b976ff3b73e0f7bc920453921b044bc40719bb85e1f75",
+      "newImageDirectBootstrap": "observed empty/nonempty sealed inputs ready; not sender acceptance",
+      "remainingFailure": "Docker attach client exits before ready, diagnostic ongoing",
+      "modelProviderUsed": false
+    },
+    "modelBridge": {
+      "design": "reviewed_conditional_implementation_plan",
+      "implementationAccepted": false,
+      "path": "model-bridge-design-20261102/implementation-plan.md"
+    },
+    "remaining": [
+      "Actual uninstrumented sender exec/renew/deny and trusted cleanup",
+      "Production funding isolation and historical obligation/source proof",
+      "Real upstream A1 model admission/provider ledger bridge and runtime",
+      "Sealed terminal usage/artifact/charge proof and remaining outcome tests",
+      "All exact-head CI and production rollback/real tasks"
+    ]
   }
 }
