@@ -2277,6 +2277,40 @@
           "actual launcher, startup recovery and signer custody not accepted"
         ],
         "next": "candidate3 ACK regression fix and bounded fake TLS tests, then independent review and Tianhe validation"
+      },
+      "stage2Candidate3": {
+        "status": "exact candidate independently approved for integration",
+        "job": 7283329,
+        "tests": 40,
+        "passed": 39,
+        "skipped": 1,
+        "errors": 0,
+        "manifestFilesMatched": 28,
+        "manifestSha256": "7f5ba0528d1b28e194fb5b93ec7dd4fd628014fb0e65b678387fefc97ab0687b",
+        "zipSha256": "5cf88d8b5f79e336348efb838707f8edad79d904473543a0a2c4a743674df283",
+        "resolved": "MODEL-S2-ACK exact replay validates all fields before returning persisted proof",
+        "rawTlsTests": "six production sender socketpair tests with fixture TLS state transitions; no real provider TLS verification",
+        "integrationStatus": "pending repository layout and launcher/Node wiring",
+        "productionAccepted": false
+      },
+      "local378SenderUidComponent": {
+        "host": "DESKTOP-PDFF378",
+        "dockerImage": "sha256:532a08a1b77c37bb3a582c61947017643e74c6a48f16bf46dc9892a79026602e",
+        "tests": 3,
+        "passed": 3,
+        "skipped": 0,
+        "evidence": "actual container root to UID65534, five child FDs and deny acknowledgement",
+        "constraints": [
+          "network none",
+          "read-only rootfs",
+          "all caps dropped except SETUID/SETGID",
+          "no-new-privileges",
+          "pids32",
+          "memory128m"
+        ],
+        "productionLauncherAccepted": false,
+        "initialMountProbe": "client did not return or create visible container; cancelled; unmounted engine probe and dedicated two-file test image succeeded",
+        "providerCalled": false
       }
     },
     "productionChanged": false,
@@ -2400,6 +2434,16 @@
         "P1 cached registry Map survives authoritative registry snapshot replacement; require fresh same-writer registry reader also at permit consumption",
         "P2 started/unknown grant with missing immutable outcome binding can be terminalized using another dispatch outcome; require complete grant-to-binding reconciliation"
       ]
+    },
+    "candidateV3": {
+      "patchSha256": "44e9b0e1b6e795098ba08c60e78e6b342fc10577e2649cebd62ba72b3743850c",
+      "status": "independent review approved and pushed to PR439",
+      "head": "8d2608ea112e8ab5d22aa17bf999db4ff8561129",
+      "independentMainTestsPassed": 20,
+      "independentAppliedSeamTestsPassed": 20,
+      "productionCurrentRegistryReader": "implementation underway",
+      "productionAuthorityAccepted": false,
+      "walletIntegrationAccepted": false
     }
   },
   "runtimeOutcomeRegistry20261103": {
@@ -2485,5 +2529,12 @@
     "status": "review not completed; replacement reviewer result excluded; no further rerouting of rejected action",
     "tests": "19 synthetic isolated SQLite tests owner-reported; database rollback only, not external UDF side-effect rollback",
     "productionAccepted": false
+  },
+  "registrationMainSchema20261103": {
+    "head": "c78dc4f2470e04db40626eabaf0514d3ca1684ac",
+    "independentTestsPassed": 12,
+    "relatedTestsPassed": 27,
+    "status": "reviewed main-schema persistence and read fixes pushed",
+    "scope": "two registration modules, not all shared authority helpers"
   }
 }
