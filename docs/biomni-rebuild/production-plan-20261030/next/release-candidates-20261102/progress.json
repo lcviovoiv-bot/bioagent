@@ -2385,8 +2385,12 @@
       "patchSha256": "8e8d332604c9099fe14a71fb79081abd770939eace5987b95d0bb2e10ef7bd4a",
       "testsPassed": 14,
       "sharedSeamCopyTestsPassed": 14,
-      "status": "seven findings addressed by owner; independent review pending",
-      "productionAuthorityAccepted": false
+      "status": "independent review rejected; v3 implementation underway",
+      "productionAuthorityAccepted": false,
+      "remainingFindings": [
+        "P1 cached registry Map survives authoritative registry snapshot replacement; require fresh same-writer registry reader also at permit consumption",
+        "P2 started/unknown grant with missing immutable outcome binding can be terminalized using another dispatch outcome; require complete grant-to-binding reconciliation"
+      ]
     }
   },
   "runtimeOutcomeRegistry20261103": {
@@ -2442,5 +2446,27 @@
       "real Next build and Prisma-Go-PostgreSQL integration"
     ],
     "productionPaymentEnabled": false
+  },
+  "runtimePrincipalSchema20261103": {
+    "head": "abbed4a6d191d66c69e70629a218591f21b7e0c5",
+    "status": "independently reviewed code pushed",
+    "testsPassed": 6,
+    "scope": "main schema principal/ticket readers and TEMP case-insensitive shadow denial",
+    "otherAuthorityHelpers": "registration, grant/funding/dispatch/closing authority SQL audit incomplete; registration patch delegated",
+    "productionAcceptance": false
+  },
+  "ci371084b620261103": {
+    "run": 41495373808,
+    "linuxContracts": "success",
+    "nodeIntegration": "failure",
+    "grantAndRegistryTestsPassed": 177,
+    "watchdogTestsPassed": 23,
+    "approvalStep": {
+      "tests": 303,
+      "passed": 293,
+      "failed": 10,
+      "skipped": 0
+    },
+    "sameHeadAllGreen": false
   }
 }
