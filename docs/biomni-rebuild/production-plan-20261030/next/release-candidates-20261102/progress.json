@@ -416,7 +416,18 @@
       "engineProbe": "Fixed cached image, network none, readonly root, cap drop all; only GET /_ping; HTTP200 OK Linux, exit0 and exact probe container removed",
       "earlierProbe": "Initial HTTP chunked-body parsing assertion failed; retained and corrected parser in v2",
       "limits": "Socket reachability only, not worker identity isolation or whole-tree cleanup/A1 production acceptance",
-      "next": "Two-container different UID real guardian IPC smoke; no engine socket/provider keys in either probe container"
+      "next": "Implement and review actual grant authority HTTP/client integration, then real guardian-controlled payload and whole-tree cleanup; model usage seal and financial close remain required",
+      "ipcProbe": {
+        "status": "passed_nonproduction",
+        "correctUid": 10001,
+        "wrongUid": 10002,
+        "handlerCalls": 1,
+        "workerNetwork": "none; test external connect ENETUNREACH",
+        "engineSocket": "No engine socket mounted in either IPC probe container",
+        "cleanup": "Both exact owned containers and dedicated volume removed; root rechecked label lists empty",
+        "evidence": "docs/biomni-rebuild/production-plan-20261030/next/linux-ipc-probe-20261102/probe-results.json",
+        "productionAcceptance": false
+      }
     },
     "newResearch": {
       "sourceHead": "6e5d8fe84d929de51571d003badc28b6c1ba4252",
