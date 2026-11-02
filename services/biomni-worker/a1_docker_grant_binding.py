@@ -79,9 +79,31 @@ class DockerGrantBinding:
             except BaseException:
                 if db.in_transaction:db.execute('ROLLBACK')
                 raise
+    @staticmethod
+    def _validate_holder(holder):
+        if (not isinstance(holder,dict) or set(holder)!=set(_HOLDER)
+            or any(not isinstance(holder[k],str) or not 0<len(holder[k])<=256 or '\x00' in holder[k] for k in ('executionId','instance','startNonce'))
+            or type(holder['epoch']) is not int or not 1<=holder['epoch']<=9007199254740991):
+            raise BindingError('holder_invalid')
+
+    def quarantine(self,run_id,revision_id,holder):
+        """Durably preserve an ambiguous attempt; never grants cleanup or replay."""
+        self._validate_holder(holder)
+        with closing(self._connect()) as db:
+            try:
+                db.execute('BEGIN IMMEDIATE');row=db.execute('SELECT * FROM docker_grant_binding WHERE runId=? AND revisionId=?',(run_id,revision_id)).fetchone()
+                if row is None or any(row[k]!=holder[k] for k in _HOLDER):raise BindingError('holder_mismatch')
+                if row['localState']=='quarantined':db.execute('COMMIT');return 'quarantined'
+                if row['localState'] not in ('prepared','bound'):raise BindingError('state_invalid')
+                db.execute("UPDATE docker_grant_binding SET localState='quarantined' WHERE runId=? AND revisionId=?",(run_id,revision_id));db.execute('COMMIT');return 'quarantined'
+            except BaseException:
+                if db.in_transaction:db.execute('ROLLBACK')
+                raise
+
     def bind_container(self,run_id,revision_id,holder,container_id):
         """Bind exact full ID once; any later observation is reconcile-only."""
-        if not isinstance(holder,dict) or set(holder)!=set(_HOLDER) or not isinstance(container_id,str) or not _HEX.fullmatch(container_id):raise BindingError('binding_invalid')
+        self._validate_holder(holder)
+        if not isinstance(container_id,str) or not _HEX.fullmatch(container_id):raise BindingError('binding_invalid')
         with closing(self._connect()) as db:
             try:
                 db.execute('BEGIN IMMEDIATE');row=db.execute('SELECT * FROM docker_grant_binding WHERE runId=? AND revisionId=?',(run_id,revision_id)).fetchone()
@@ -89,8 +111,9 @@ class DockerGrantBinding:
                 if row['containerId'] is not None:
                     if row['containerId']!=container_id:raise BindingError('container_conflict')
                     db.execute('COMMIT');return 'reconcile_only'
-                if row['localState']!='prepared':raise BindingError('state_invalid')
-                db.execute("UPDATE docker_grant_binding SET containerId=?,localState='bound' WHERE runId=? AND revisionId=?",(container_id,run_id,revision_id));db.execute('COMMIT');return 'bound'
+                if row['localState'] not in ('prepared','quarantined'):raise BindingError('state_invalid')
+                state='quarantined' if row['localState']=='quarantined' else 'bound'
+                db.execute("UPDATE docker_grant_binding SET containerId=?,localState=? WHERE runId=? AND revisionId=?",(container_id,state,run_id,revision_id));db.execute('COMMIT');return state
             except BaseException:
                 if db.in_transaction:db.execute('ROLLBACK')
                 raise
