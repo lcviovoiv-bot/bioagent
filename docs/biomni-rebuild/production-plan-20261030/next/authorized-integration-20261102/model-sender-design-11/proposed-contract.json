@@ -1,0 +1,102 @@
+{
+  "schema": 1,
+  "status": "proposed_for_security_review_only",
+  "implemented": false,
+  "providerCallsAuthorized": false,
+  "runtimeChanged": false,
+  "monetaryLedger": "existing ModelLedger only",
+  "modelAdmit": {
+    "commonFields": [
+      "executionId",
+      "instance",
+      "startNonce",
+      "epoch",
+      "requestDigest",
+      "guardianGeneration",
+      "storageGeneration"
+    ],
+    "commandFields": [
+      "phase",
+      "slot",
+      "modelSequence",
+      "invocationId",
+      "requestId",
+      "operationId",
+      "inputBodySha256",
+      "providerBodySha256",
+      "effectiveCompletionLimit",
+      "modelPolicyHash",
+      "registrationDigest",
+      "ledgerInstanceId",
+      "providerProfileDigest",
+      "containerId",
+      "daemonId"
+    ],
+    "replyFields": [
+      "schema",
+      "action",
+      "dispatchId",
+      "phase",
+      "slot",
+      "modelSequence",
+      "invocationId",
+      "requestId",
+      "operationId",
+      "inputBodySha256",
+      "providerBodySha256",
+      "effectiveCompletionLimit",
+      "modelPolicyHash",
+      "registrationDigest",
+      "ledgerInstanceId",
+      "providerProfileDigest",
+      "containerId",
+      "daemonId",
+      "guardianGeneration",
+      "storageGeneration",
+      "serverNowMs",
+      "deadlineMs"
+    ],
+    "actions": [
+      "admit",
+      "reconcile"
+    ],
+    "maxPermitMs": 2000
+  },
+  "modelReport": {
+    "extraFields": [
+      "observation",
+      "ledgerRecordDigest",
+      "responseSha256"
+    ],
+    "observations": [
+      "settled",
+      "unknown"
+    ],
+    "replyFields": [
+      "schema",
+      "action",
+      "dispatchId",
+      "operationId",
+      "slot",
+      "modelSequence",
+      "observation"
+    ],
+    "unresolved": "Node-admitted but unreserved outcome needs explicit schema; do not fabricate ledgerRecordDigest"
+  },
+  "needsDecisions": [
+    "admit/report exact schema",
+    "journal schema/version",
+    "real ledger record digest",
+    "provider transport identity",
+    "model refresh and shared seal ordering",
+    "sender process isolation"
+  ],
+  "forbidden": [
+    "legacy model sender live_authorizer path",
+    "urllib final send",
+    "controller Node/provider/ledger secrets",
+    "implicit ledger migration/reset",
+    "provider retry after unknown",
+    "production activation"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "runId": 41449479000,
+  "runNumber": 752,
+  "runStatus": "completed",
+  "runConclusion": "failure",
+  "event": "pull_request",
+  "workflowName": "biomni-integration",
+  "runAttempt": 1,
+  "headSha": "c82eb8b21a94e99a0ca41bbb50808192d89e7caf",
+  "expectedHeadSha": "c82eb8b21a94e99a0ca41bbb50808192d89e7caf",
+  "prNumber": 439,
+  "prHeadSha": "c82eb8b21a94e99a0ca41bbb50808192d89e7caf",
+  "nodeJobId": 125290819662,
+  "nodeJobName": "node-integration",
+  "nodeJobStatus": "completed",
+  "nodeJobConclusion": "failure",
+  "nodeJobStartedAt": "2026-11-02T13:02:08Z",
+  "nodeJobCompletedAt": "2026-11-02T13:05:15Z",
+  "nodeJobRunnerName": "GitHub Actions 1000002233",
+  "nodeJobLabels": [
+    "ubuntu-latest"
+  ],
+  "logBytes": 248548,
+  "logSha256": "02c021284bcd052c4fb81785cb02a018ff73df1a25ea845667584a2115f5a16c",
+  "baselineRunId": 41444453077,
+  "baselineHeadSha": "cd9327cfc0a37292b11d505544c88b2dadcea647",
+  "baselineLogBytes": 249422,
+  "baselineLogSha256": "2224c5e204aae2e2d0d57f6885c4a4abd426ce97acb032a2a557f868eeba6b00"
+}

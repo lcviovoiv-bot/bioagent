@@ -921,7 +921,7 @@
     "verdict": "NO_GO",
     "integration": {
       "pr": 439,
-      "head": "c82eb8b21a94e99a0ca41bbb50808192d89e7caf",
+      "head": "133c0e029d259da22c40c52ec195e20fa6088d28",
       "parents": {
         "node": "f4409cc6195ac201048aed4c8700eb27eda8478a",
         "guardian": "3b1f44b561e9060618f419d887f80157e295e0dd"
@@ -936,7 +936,7 @@
         "outcomeGroup": "failure",
         "linuxContracts": "failure: unavailable-gateway fixture expected obsolete404"
       },
-      "latestFix": "Reviewed-v1 tombstone fixture explicitly selects its protocol; default authorized-v2 rejection asserted. Current head CI still pending; prior exact-head 14 failures retained in audit.",
+      "latestFix": "Reviewed run-wide closing seal; corrupt persistent records deny authority and reject healthy replay. Clean exact-base overlay validated. Exact new-head CI still required.",
       "outcomeTests": {
         "total": 297,
         "passed": 283,
@@ -1269,7 +1269,16 @@
           "evidence": "docs/biomni-rebuild/production-plan-20261030/next/authorized-integration-20261102/model10-linux-tianhe/README.md"
         }
       },
-      "closingSeal": "Security-reviewed conditional design; implementation assigned. Run-wide deny must cover all revisions, status and monitor. Stop must survive lease expiry/funding quarantine; complete outstanding-identity snapshot and independent drain/financial proof remain required."
+      "closingSeal": {
+        "sourceReviewed": true,
+        "cleanSnapshotVerified": true,
+        "head": "133c0e029d259da22c40c52ec195e20fa6088d28",
+        "checkpointSha256": "5e1f4a21e8f044f2f0a362e692a6c01fb81652daedfeae33bb93e00645e607da",
+        "externalModelHighWater": "unknown",
+        "guardianStopAckImplemented": false,
+        "financialAcceptance": false,
+        "evidence": "docs/biomni-rebuild/production-plan-20261030/next/authorized-integration-20261102/closing-seal/review-gate.json"
+      }
     },
     "remaining": [
       "Actual Node HTTP authority to guardian to payload; trusted cleanup and settlement (real sender-only slice passed)",
@@ -1683,11 +1692,36 @@
       ]
     },
     "remainingAcceptanceGaps": [
-      "Common run-wide closing seal implementation undergoing regression tests and independent review; external model highwater remains unknown.",
+      "Node closing-seal component reviewed and clean-tested; actual guardian seal acknowledgement, external model high-water and complete effects drain remain unimplemented/unverified.",
       "Node model admission/report and trusted guardian final-write gate/controller/launcher are not fully integrated with an actual provider.",
       "Production funding epoch, legitimate balance origin and historical in-flight drain remain unverified; Go tests do not activate these.",
       "Causal preflight/terminal cleanup, actual usage and once-only charge/refund positive assertions remain incomplete.",
       "Current candidate exact-head workflows must all pass; previous CI had 14 failures. Windows runner launch was rejected by tool policy; do not bypass."
-    ]
+    ],
+    "latestCompletedCI": {
+      "head": "c82eb8b21a94e99a0ca41bbb50808192d89e7caf",
+      "runId": 41449479000,
+      "linux": "success",
+      "typecheck": "success",
+      "grantPassed": 134,
+      "watchdogPassed": 23,
+      "outcomeTests": 297,
+      "outcomePassed": 284,
+      "outcomeFailed": 13,
+      "newFailures": 0,
+      "scope": "prior head only; not acceptance of later closing seal commit",
+      "evidence": "docs/biomni-rebuild/production-plan-20261030/next/authorized-integration-20261102/ci-c82eb8/README.md"
+    },
+    "nextImplementationDesigns": {
+      "modelSender": {
+        "path": "docs/biomni-rebuild/production-plan-20261030/next/authorized-integration-20261102/model-sender-design-11/implementation-design.md",
+        "status": "independent review permits pure contracts, state machine and negative tests only; network sender and provider invocation not accepted"
+      },
+      "productionFunding": {
+        "path": "docs/biomni-rebuild/production-plan-20261030/next/authorized-integration-20261102/production-funding-design/production-funding-authority-proposal.json",
+        "status": "read-only proposal; no production verifier activation or database access"
+      }
+    },
+    "lastEvidenceUpdateUtc": "2026-11-02T14:19:44.433912+00:00"
   }
 }
