@@ -1,3 +1,4 @@
+import { CLOSING_SEAL_DDL,CLOSING_SEAL_TRIGGERS } from "../src/lib/agent/runtime/a1-closing-seal-schema";
 import { PROVENANCE_DDL, PROVENANCE_TRIGGERS } from "../src/lib/agent/runtime/runtime-execution-provenance";
 import { CLOSE_EVIDENCE_DDL, CLOSE_INTENT_DDL, CLOSE_INDEX_DDLS } from "../src/lib/agent/runtime/runtime-billing-close-intent";
 import { test } from "node:test";
@@ -49,7 +50,7 @@ function fixture() {
   CREATE TABLE AgentRunEvent(runId TEXT,seq INTEGER,type TEXT,payloadJson TEXT);
   CREATE TABLE AgentModelApproval(runId TEXT PRIMARY KEY,revisionId TEXT,revision INTEGER,userId TEXT,projectId TEXT,inputHash TEXT,configVersion INTEGER,configHash TEXT,policyJson TEXT,policyHash TEXT);
   CREATE TABLE FixtureExecutionSnapshot(runId TEXT PRIMARY KEY,json TEXT);`);
-  db.exec(EXECUTION_GRANT_SQLITE_DDL); db.exec(CLOSE_EVIDENCE_DDL); db.exec(CLOSE_INTENT_DDL); for(const ddl of CLOSE_INDEX_DDLS) db.exec(ddl);
+  db.exec(EXECUTION_GRANT_SQLITE_DDL); db.exec(CLOSING_SEAL_DDL); for(const sql of CLOSING_SEAL_TRIGGERS) db.exec(sql); db.exec(CLOSE_EVIDENCE_DDL); db.exec(CLOSE_INTENT_DDL); for(const ddl of CLOSE_INDEX_DDLS) db.exec(ddl);
   db.exec(PROVENANCE_DDL); for(const ddl of PROVENANCE_TRIGGERS) db.exec(ddl);
   const params={execution:"a1",inputFileIds:["file2","file1"],outputFiles:["result.tsv"]};
   const plan={planId:"plan1",pipelineId:"a1",params,cpus:1,memMb:256,timeSec:10,sampleCount:1};

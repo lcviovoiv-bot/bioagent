@@ -1,3 +1,4 @@
+import { CLOSING_SEAL_DDL,CLOSING_SEAL_TRIGGERS } from "../src/lib/agent/runtime/a1-closing-seal-schema";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
@@ -24,7 +25,7 @@ function fixture(value:number,options:{legacyGrant?:boolean;legacyOutcome?:boole
  const now=value===Number.MAX_SAFE_INTEGER?value-10:Date.now();
  db.exec(`CREATE TABLE AgentRun(id TEXT PRIMARY KEY,userId TEXT,projectId TEXT,status TEXT,approvedPlanRevisionId TEXT,cancelRequestedAt INTEGER,workerLeaseToken TEXT,workerLeaseUntil BIGINT);
  CREATE TABLE AgentPlanRevision(id TEXT PRIMARY KEY,runId TEXT,status TEXT,approvedByUserId TEXT,approvedAt INTEGER,planJson TEXT,budgetJson TEXT,inputHash TEXT,revision BIGINT);`);
- db.exec(options.legacyGrant?legacyGrant:EXECUTION_GRANT_SQLITE_DDL);
+ db.exec(options.legacyGrant?legacyGrant:EXECUTION_GRANT_SQLITE_DDL);db.exec(CLOSING_SEAL_DDL);for(const sql of CLOSING_SEAL_TRIGGERS)db.exec(sql);
  db.exec(options.legacyOutcome?OUTCOME_DISPATCH_DDL.replaceAll(" BIGINT "," INTEGER "):OUTCOME_DISPATCH_DDL);
  db.exec(options.legacyOutcome?OUTCOME_RECEIPT_DDL.replaceAll(" BIGINT "," INTEGER "):OUTCOME_RECEIPT_DDL);for(const ddl of OUTCOME_TRIGGERS)db.exec(ddl);
  const binding={runId:"run",revisionId:"revision",userId:"user",projectId:"project"},holder={executionId:"execution",instance:"instance",startNonce:"nonce",epoch:value};

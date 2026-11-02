@@ -1,0 +1,224 @@
+✔ authorized acknowledgement keeps cancellation active; malformed acknowledgements never reach observer (39.266ms)
+✔ pinned baseline fixture integrity (does not assert current production equivalence) (1.7852ms)
+✔ real baseline hash/model helpers resolve owned SQLite evidence in approval order (4142.7658ms)
+✔ missing frozen execution snapshot fails closed despite valid approval rows (4231.4955ms)
+✔ sealed sampleCount must match input hash even when frozen snapshot matches sealed plan (4151.7529ms)
+✔ owner, live file identity, plan, input evidence and ambiguity reject (41112.8606ms)
+✔ model identity/hash/semantic expiry and execution snapshot bindings reject (38389.4105ms)
+✔ output whitelist, device names and aliases fail closed even with internally matching approval (29544.8263ms)
+✔ canonical binding ignores object insertion order, not approved content (1.3035ms)
+✔ rejects extra authority, transport fields and ambiguous encoding (0.8844ms)
+✔ returns independent validated snapshot and round-trips exact JSON (0.1393ms)
+✔ preserves the existing 180-character scientific output alias boundary (0.189ms)
+✔ binds revision, image, input identities and approved list order (0.2957ms)
+✔ validates structural and encoding boundaries without inventing execution policy (0.6513ms)
+✔ closing seal explicit SQL matches canonical DDL and is immutable per run, not per dispatch (3.5024ms)
+✔ missing/tampered closing schema never means an unsealed run (0.8124ms)
+✔ inventory canonicalization retains all operation IDs and refuses unsafe integers (0.4701ms)
+✔ validated reads reject canonical/hash/identity/unknown-flag corruption but presence remains fenced (7.1417ms)
+✔ atomic issue/binding with persistent holder; concurrent retries reuse exact holder (4142.0905ms)
+✔ binding insert crash rolls back issuance and epoch (3404.7213ms)
+✔ Node lease rotation changes dispatch and holder; old holder cannot claim (4187.1905ms)
+✔ claimed and unknown grants cannot issue a new holder or epoch (3544.0705ms)
+✔ owner and principal identity conflicts fail closed; missing counter schema cannot issue (4064.3821ms)
+✔ wrong signing key rolls back before issue (3566.3815ms)
+✔ signing failure after binding rolls back all writes and counter cannot rewind (4100.5584ms)
+✔ adapter protects authority headers and unchanged effect digest; legacy success is unknown (9.4346ms)
+✔ A1 status and cancellation stay in v2 without legacy fallback (5.8423ms)
+✔ real worker uses exclusive v2 route; old server 404 never invokes v1 executor (24221.2109ms)
+✔ funding quarantine after worker preflight refuses inside dispatch writer transaction (3514.6901ms)
+✔ real worker 307 redirect cannot replay A1 POST into legacy v1 or release funds (4787.5835ms)
+✔ real worker 308 redirect cannot replay A1 POST into legacy v1 or release funds (3814.4811ms)
+✔ concurrent connections issue once and claim at most once; replay reconciles (3813.6243ms)
+✔ invalid clocks roll back; unchanged duration rollback does not extend stored deadline; unknown cancel stays pending (2641.4685ms)
+✔ another revision's claimed or unknown execution blocks issue and first claim (7259.6203ms)
+✔ stale revision cannot report successful cancellation; current cancel includes older holders (3317.0249ms)
+✔ Prisma adapter uses owned SQLite; cancellation milliseconds decode as DateTime (3177.9375ms)
+✔ cancel before claim blocks start; claim before cancel requires external cleanup (6123.6157ms)
+✔ lost claim response and expired lease never grant a second start (2887.3788ms)
+✔ renew exact holder only, checks dispatch ownership and expires to unknown (3300.3053ms)
+✔ binding, content mutation, approval withdrawal, and queued run fail closed (3749.2733ms)
+✔ dispatch turnover, replay and competing claims retain one start (11546.8466ms)
+✔ authority loss commits unknown and holder can inspect without current approval (19636.6331ms)
+✔ readiness rejects old and constraint-stripped tables (3155.8721ms)
+✔ explicit SQL matches model and a no-op Prisma db push preserves rows and checks (2907.0358ms)
+✔ status commits authority loss before restoration and rejects wrong holder without mutation (8703.6087ms)
+✔ missing run or revision still commits unknown for an authenticated holder (10622.1241ms)
+✔ claim before close blocks preparation; close before claim fences new starts permanently (6144.6552ms)
+✔ missing close schema blocks issue and first claim but existing holder can stop and inspect (4033.3514ms)
+✔ dispatch and first claim require persisted runtime billing binding (10522.618ms)
+✔ issued 202 waits until ORIGINAL ticket expiry; never fabricates claimed holder (4.4129ms)
+✔ claimed holderStatus downgrade commits before unknown throw; monitor never renews (4.6646ms)
+✔ guardian renewal is observed but durable start + frozen wall cannot extend (10.6692ms)
+✔ cancel after accepted commits unknown without successful result (1.2579ms)
+✔ stale Node lease monitor cannot overwrite newer worker status (0.8936ms)
+✔ missing bootstrap rejects claimed grant even when RPC might say completed (0.9219ms)
+✔ terminal DB row without independent proof is not success (0.8908ms)
+✔ bootstrap generation cannot change while monitor waits (1.3339ms)
+✔ slow policy read cannot return wait beyond original issued expiry (0.9244ms)
+✔ foreign holder cannot have its run state overwritten by stale monitor (0.9575ms)
+✔ real Ed25519 signature authenticates exact raw payload without trusting cleanup or metering (3.5586ms)
+✔ canonical signing bytes fix field order and reject fields, accessors and unsafe integers (1.01ms)
+✔ even correctly signed noncanonical JSON, duplicate keys and wrong protocol are rejected (0.9524ms)
+✔ wrong signature or algorithm, unknown key, revoked key, key scope and validity windows fail closed (2.1884ms)
+✔ store appends raw authenticated claim once across two SQLite connections; historical identical replay is idempotent (2261.7811ms)
+✔ same-sequence conflict, unseen older sequence and later terminal contradiction never overwrite evidence (1898.9753ms)
+✔ missing durable dispatch authority and fabricated verification capability cannot insert (1954.5831ms)
+✔ receipt must match DB grant owner, revision, holder, epoch, digest and dispatch (18885.3851ms)
+✔ grant manifest content is hashed and identity checked, not trusted as a matching digest label (2188.7042ms)
+✔ request, deployment, signer, key and full holder must match immutable dispatch authority (9040.2505ms)
+✔ verified capability cannot outlive revocation, expiry, or key-id replacement before persistence (6072.6798ms)
+✔ DB triggers prohibit UPDATE, DELETE, REPLACE and duplicate INSERT even with recursive triggers disabled (2140.0954ms)
+✔ missing guard trigger or noncanonical schema prevents persistence (1867.562ms)
+✔ issued or terminal grants cannot become authenticated started outcomes (5183.2842ms)
+✔ explicit migration installs the exact canonical schema and append-only triggers (2855.3018ms)
+✔ separate durable dispatch authority pins owner, revision and every holder field independently of the grant (16539.3691ms)
+✔ unknown grant accepts an authenticated observation but stays unknown (2499.0433ms)
+✔ constraint-stripped receipt table is rejected even with all named guard triggers present (2330.2368ms)
+✔ terminal grant permits only exact stored replay after complete binding and key revalidation (2738.8911ms)
+✔ freezes exact UTF8 Unicode/floating JSON bytes and binds bytes into execution digest (1247.9227ms)
+✔ reviewed revision drift or missing config throws and rolls approval transaction back (915.1862ms)
+✔ frozen reads survive config rotation/deletion but reject missing/duplicate/mutated evidence (1649.5996ms)
+✔ model freeze is required and complete identity/hash drift rejects (4483.1291ms)
+✔ strict config schema, positive safe version, pinned images and finite safe resource integers (4413.7123ms)
+✔ ResourceEnvelope aggregates and all approval caps are enforced (1.4937ms)
+✔ candidate executor outputs enforce 128/no dots traversal/lowercase extensions/16 fixed byte limits (773.374ms)
+✔ fixed protocol verifies only matching identity and action during validity (7.8612ms)
+✔ unknown key, tampering and other receipt protocol cannot verify (1.4203ms)
+✔ even correctly signed noncanonical JSON and malformed UTF-8 are refused (2.3993ms)
+✔ signer rejects extra claims, wrong curves and long lifetimes (1.1842ms)
+✔ accepts Python P1363 execution vector and rejects reverse purpose substitution (1.4092ms)
+✔ enforces 60-second limit, not-before boundary, canonical base64 and version (1.2853ms)
+✔ V2 rejects legacy and absent or unbound dispatch attempts (1.0914ms)
+✔ real route + Prisma + frozen resolver + P256: concurrent claim starts once and replays reconcile (22125.7334ms)
+✔ strict body, URL, bearer and ambiguous Authorization rejection do not claim (2076.432ms)
+✔ wrong principal instance, holder, request digest and ticket authority fail closed (3356.2351ms)
+✔ long tasks renew with current principal after initial claim ticket expires (2686.9442ms)
+✔ principal revocation serializes before claim and renew in the same SQLite writer transaction (4286.8131ms)
+✔ cancellation and approval drift prevent first claim; unknown and expired holders never renew (11170.0795ms)
+✔ close fence, changed Node lease, missing binding and revoked control key refuse claim (10083.0015ms)
+✔ funding epoch quarantine serializes before claim, renew and status and never extends execution (6874.8305ms)
+✔ bill.running alone is not funding authority and production mode never borrows the test verifier (4536.2389ms)
+✔ bootstrap atomically claims and registers generation; only one concurrent caller receives projection (1989.2642ms)
+✔ already claimed grant cannot bootstrap from a new or empty guardian database (1785.3017ms)
+prisma:error 
+Invalid `prisma.$executeRawUnsafe()` invocation:
+
+
+Raw query failed. Code: `1811`. Message: `guardian_binding_immutable`
+✔ invalid or reused storage generation never leaves a partially claimed second grant (4350.2134ms)
+✔ bootstrap rejects duplicate and escaped-alias keys without changing authority (1938.2573ms)
+prisma:error 
+Invalid `prisma.$executeRawUnsafe()` invocation:
+
+
+Raw query failed. Code: `1811`. Message: `started_effect_immutable`
+✔ Docker semantic slots prevent new-operation replay and enforce observed exact-container DAG (3167.1333ms)
+✔ a legacy claim without durable guardian bootstrap cannot admit effects (2023.0288ms)
+✔ effect denial commits sticky unknown; same-token heartbeat cannot revive the holder (3100.9976ms)
+✔ late A1 heartbeat never resurrects an expired Node lease or claimed execution (2805.4956ms)
+✔ A1 heartbeat samples time after the writer barrier and never revives an expired lease (2707.5584ms)
+✔ A1 heartbeat rechecks expiry after funding validation (2956.039ms)
+✔ production monitor observes real claimed grant then commits cancellation quarantine (3114.0845ms)
+✔ exec admission enforces single send, ordered completion and frozen tool budget (3803.5761ms)
+prisma:error 
+Invalid `prisma.$executeRawUnsafe()` invocation:
+
+
+Raw query failed. Code: `1811`. Message: `exec_admission_immutable`
+✔ unknown exec response commits session quarantine and cannot mint another slot (2818.5457ms)
+✔ exec source digest and remaining wall budget cannot be replaced by caller claims (3554.7419ms)
+✔ slow frozen-policy reads cannot renew or preserve an expired holder (5040.0779ms)
+prisma:error 
+Invalid `prisma.$executeRawUnsafe()` invocation:
+
+
+Raw query failed. Code: `275`. Message: `CHECK constraint failed: (state='finished' AND responseDigest IS NOT NULL AND length(responseDigest)=64 AND responseDigest NOT GLOB '*[^0-9a-f]*') OR (state<>'finished' AND responseDigest IS NULL)`
+prisma:error 
+Invalid `prisma.$executeRawUnsafe()` invocation:
+
+
+Raw query failed. Code: `275`. Message: `CHECK constraint failed: (state='finished' AND responseDigest IS NOT NULL AND length(responseDigest)=64 AND responseDigest NOT GLOB '*[^0-9a-f]*') OR (state<>'finished' AND responseDigest IS NULL)`
+prisma:error 
+Invalid `prisma.$executeRawUnsafe()` invocation:
+
+
+Raw query failed. Code: `275`. Message: `CHECK constraint failed: typeof(sequence)='integer' AND sequence BETWEEN 1 AND 100`
+prisma:error 
+Invalid `prisma.$executeRawUnsafe()` invocation:
+
+
+Raw query failed. Code: `275`. Message: `CHECK constraint failed: typeof(sequence)='integer' AND sequence BETWEEN 1 AND 100`
+prisma:error 
+Invalid `prisma.$executeRawUnsafe()` invocation:
+
+
+Raw query failed. Code: `275`. Message: `CHECK constraint failed: typeof(sequence)='integer' AND sequence BETWEEN 1 AND 100`
+✔ exec persisted ledger rejects NULL finished evidence and invalid numeric types (2737.6013ms)
+✔ concurrent same-slot exec requests commit exactly one operation (2892.2392ms)
+✔ model-bootstrap delivers only exact server-frozen policy after authenticated guardian binding (2209.1062ms)
+✔ model-bootstrap refuses changed frozen approval and expired worker lease (5187.7591ms)
+✔ model-bootstrap requires an exact active operator pin, never caller-chosen ledger identity (2568.2636ms)
+prisma:error 
+Invalid `prisma.$executeRawUnsafe()` invocation:
+
+
+Raw query failed. Code: `1811`. Message: `model_registration_immutable`
+prisma:error 
+Invalid `prisma.$executeRawUnsafe()` invocation:
+
+
+Raw query failed. Code: `1811`. Message: `model_registration_immutable`
+✔ model-register persists exact immutable metadata once and concurrent exact replay reconciles (3226.6473ms)
+✔ model-register rejects alternate ledger, client authority and cross-generation report (2263.4147ms)
+✔ operator config version change cannot replace or reopen an already registered ledger (3046.5439ms)
+prisma:error 
+Invalid `prisma.$executeRawUnsafe()` invocation:
+
+
+Raw query failed. Code: `1811`. Message: `closing_seal_immutable`
+prisma:error 
+Invalid `prisma.$executeRawUnsafe()` invocation:
+
+
+Raw query failed. Code: `1811`. Message: `closing_seal_immutable`
+✔ run-wide seal captures admitted identities, expires safely, and permits only exact late observations (4432.7844ms)
+✔ late Docker observation only reconciles its existing admitted ID and cannot open a sealed start (2653.4353ms)
+✔ run seal fences old revisions and any future dispatch while cancel and monitor remain reachable (4167.7182ms)
+✔ seal serializes with claim, Docker, exec and model registration without forgetting issued permits (16282.3181ms)
+✔ registered model stop survives operator pin revocation and freezes unknown external high-water (2855.2425ms)
+✔ closing inventory schema absence is unavailable, never a zero-operation snapshot (2014.1909ms)
+✔ raw malformed seal never acknowledges healthy replay or reopens status/admission (2276.1084ms)
+✔ missing canonical principal schema refuses rather than migrating or falling back (2370.7407ms)
+✔ real Prisma preserves safe53 2147483647 across grant decode, current-ms outcome second append and replay (2817.018ms)
+✔ real Prisma preserves safe53 2147483648 across grant decode, current-ms outcome second append and replay (2378.7857ms)
+✔ real Prisma preserves safe53 9007199254740991 across grant decode, current-ms outcome second append and replay (2612.9077ms)
+✔ safe53 CHECK constraints reject noninteger and out-of-range grant values without coercion (2240.682ms)
+✔ legacy INTEGER schemas refuse readiness without rebuilding or modifying existing rows (4233.8262ms)
+✔ real Prisma public ticket-key registry retains epoch milliseconds beyond int32 through MAX_SAFE_INTEGER (2533.1633ms)
+prisma:error 
+Invalid `tx.agentRunEvent.create()` invocation in
+D:\BioAgent-closing-seal-clean-v2-20261102\src\lib\agent\runtime\terminal-billing.ts:30:32
+
+  27 if (changed !== 1) return;
+  28 if (await tx.agentRunEvent.findFirst({ where: { runId, type: "billing_close_pending" }, select: { id: true } })) return;
+  29 const last = await tx.agentRunEvent.findFirst({ where: { runId }, orderBy: { seq: "desc" }, select: { seq: true } });
+→ 30 await tx.agentRunEvent.create(
+Foreign key constraint violated: `foreign key`
+✔ real worker still calls model close after billing or pending-observation failure (27686.1217ms)
+▶ persistent Agent runtime API and worker
+  ✔ rejects an older awaiting revision without approving or funding it (3822.0151ms)
+  ✔ freezes administrator model policy at A1 approval and blocks unregistered dispatch (3430.4819ms)
+  ✔ creates a locked-plan revision idempotently, scopes reads, and persists ordered events (2255.4492ms)
+  ✔ cancels an unapproved run immediately and never claims it (2866.7178ms)
+  ✔ keeps a running lease and frozen bill until the execution owner stops (4457.1828ms)
+  ✔ fails closed when an approved A1 run has no configured isolated worker (3454.0803ms)
+✔ persistent Agent runtime API and worker (20286.6217ms)
+ℹ tests 145
+ℹ suites 1
+ℹ pass 145
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 632816.8877

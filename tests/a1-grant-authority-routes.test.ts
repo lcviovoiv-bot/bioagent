@@ -23,7 +23,7 @@ let model:typeof import("../src/lib/agent/runtime/a1-model-policy");
 let policy:typeof import("../src/lib/agent/runtime/a1-execution-policy-snapshot");
 let hashPlan:typeof import("../src/lib/agent/runtime/store").hashPlanInputRecords;
 let claim:typeof import("../src/app/api/internal/a1/grants/[dispatchId]/claim/route").POST;
-let modelRegister:typeof claim,modelBootstrap:typeof claim,renew:typeof claim,status:typeof claim,bootstrap:typeof claim,admit:typeof claim,report:typeof claim,execAdmit:typeof claim,execReport:typeof claim;
+let closingSeal:typeof claim,modelRegister:typeof claim,modelBootstrap:typeof claim,renew:typeof claim,status:typeof claim,bootstrap:typeof claim,admit:typeof claim,report:typeof claim,execAdmit:typeof claim,execReport:typeof claim;
 const key=generateKeyPairSync("ec",{namedCurve:"prime256v1"}),pub=key.publicKey.export({type:"spki",format:"pem"}).toString(),priv=key.privateKey.export({type:"pkcs8",format:"pem"}).toString();
 const sha=(s:string)=>createHash("sha256").update(s).digest("hex"),outcomeFingerprint="e".repeat(64);
 const modelConfig={enabled:true,model:"test-model",rateVersion:"v1",rateSource:"synthetic-test",inputMicrofenPerMillion:1,outputMicrofenPerMillion:1,promptValidatorId:"validator1",contextSource:"synthetic-test",validUntil:"2099-01-01T00:00:00.000Z",maxCostMicrofen:2,maxRequests:1,maxPromptTokens:1,maxCompletionTokens:1};
@@ -34,10 +34,11 @@ before(async()=>{
  const db=new DatabaseSync(dbFile);try{
  db.exec("BEGIN IMMEDIATE");
  for(const table of ["AgentExecutionGrant","RuntimeExecutionProvenance","RuntimeBillingCloseEvidence","RuntimeBillingCloseIntent","RuntimeFundingDecision","RuntimeFundingOrigin","RuntimeFundingEpoch"]){assert.equal(Number(db.prepare(`SELECT count(*) AS n FROM ${table}`).get()!.n),0);db.exec(`DROP TABLE ${table}`);}
- for(const file of ["20261102_a1_execution_grant.sql","20261102_runtime_execution_provenance.sql","20261102_runtime_billing_close_intent.sql","20261102_runtime_execution_outcome.sql","20261102_a1_runtime_principal.sql","20261102_a1_guardian_bootstrap.sql","20261102_a1_effect_admission.sql","20261102_a1_started_effect.sql","20261102_a1_exec_admission.sql","20261102_a1_model_registration.sql","20261102_runtime_funding_origin.sql"])db.exec(readFileSync(resolve("prisma/sql",file),"utf8"));
+ for(const file of ["20261102_a1_execution_grant.sql","20261102_a1_closing_seal.sql","20261102_runtime_execution_provenance.sql","20261102_runtime_billing_close_intent.sql","20261102_runtime_execution_outcome.sql","20261102_a1_runtime_principal.sql","20261102_a1_guardian_bootstrap.sql","20261102_a1_effect_admission.sql","20261102_a1_started_effect.sql","20261102_a1_exec_admission.sql","20261102_a1_model_registration.sql","20261102_runtime_funding_origin.sql"])db.exec(readFileSync(resolve("prisma/sql",file),"utf8"));
  db.exec("COMMIT");}finally{db.close();}
  setFundingFixtureResolverForTests(async identity=>({epochId:`fixture-${identity.userId}`,options:{testOnlyVerifier:fixtureVerifier}}));
  ({prisma}=await import("../src/lib/db"));authority=await import("../src/lib/agent/runtime/a1-grant-authority");model=await import("../src/lib/agent/runtime/a1-model-policy");policy=await import("../src/lib/agent/runtime/a1-execution-policy-snapshot");({hashPlanInputRecords:hashPlan}=await import("../src/lib/agent/runtime/store"));
+ ({POST:closingSeal}=await import("../src/app/api/internal/a1/grants/[dispatchId]/closing-seal/route"));
  ({POST:execAdmit}=await import("../src/app/api/internal/a1/grants/[dispatchId]/exec-admit/route"));({POST:execReport}=await import("../src/app/api/internal/a1/grants/[dispatchId]/exec-report/route"));
  ({POST:admit}=await import("../src/app/api/internal/a1/grants/[dispatchId]/effect-admit/route"));({POST:report}=await import("../src/app/api/internal/a1/grants/[dispatchId]/fence-report/route"));
  ({POST:modelRegister}=await import("../src/app/api/internal/a1/grants/[dispatchId]/model-register/route"));
@@ -90,7 +91,7 @@ async function seed(){
  const ticket=signExecutionTicket(ticketPayload,priv);return {runId,userId,projectId,revisionId,principalId,deploymentId,nodeLease,bearer,grant,holder,requestDigest,ticket,ticketPayload,billId,jobId,planId:plan.id,epochId};
 }
 type Fixture=Awaited<ReturnType<typeof seed>>;
-function request(f:Fixture,operation:"model-register"|"model-bootstrap"|"claim"|"renew"|"status"|"bootstrap"|"effect-admit"|"fence-report",changes:Record<string,unknown>={},headers:Record<string,string>={}){
+function request(f:Fixture,operation:"closing-seal"|"model-register"|"model-bootstrap"|"claim"|"renew"|"status"|"bootstrap"|"effect-admit"|"fence-report",changes:Record<string,unknown>={},headers:Record<string,string>={}){
  return new Request(`http://localhost/api/internal/a1/grants/${f.grant.dispatchId}/${operation}`,{method:"POST",headers:{"content-type":"application/json",authorization:`Bearer ${f.bearer}`,...headers},body:JSON.stringify({...f.holder,requestDigest:f.requestDigest,...((operation==="claim"||operation==="bootstrap")?{ticket:f.ticket}:{}),...changes})});
 }
 const context=(f:Fixture)=>({params:Promise.resolve({dispatchId:f.grant.dispatchId})});
@@ -483,10 +484,111 @@ test("operator config version change cannot replace or reopen an already registe
  assert.equal((await prisma.$queryRawUnsafe<Array<{configVersion:bigint}>>("SELECT configVersion FROM A1ModelRegistration WHERE dispatchId=?",f.grant.dispatchId))[0].configVersion,BigInt(1));
 });
 
+
+async function sealRow(f:Fixture){return (await prisma.$queryRawUnsafe<Array<{sealId:string;inventoryJson:string;inventoryDigest:string;bindingJson:string}>>("SELECT * FROM A1ClosingSeal WHERE runId=?",f.runId))[0];}
+test("run-wide seal captures admitted identities, expires safely, and permits only exact late observations",async()=>{
+ const {f,cmd}=await executingFixture();assert.equal((await execAdmit(request(f,"exec-admit",cmd),context(f))).status,200);
+ // Stop is independent of expired Node/holder lease and quarantined funding.
+ await prisma.agentRun.update({where:{id:f.runId},data:{workerLeaseUntil:new Date(0),workerLeaseToken:null}});
+ await prisma.$executeRawUnsafe("UPDATE AgentExecutionGrant SET leaseUntil=0 WHERE runId=?",f.runId);
+ await prisma.$executeRawUnsafe("UPDATE RuntimeFundingEpoch SET state='quarantined' WHERE epochId=?",f.epochId);
+ const response=await closingSeal(request(f,"closing-seal",{reason:"guardian_stop"}),context(f));assert.equal(response.status,200);
+ const result=await response.json();assert.equal(result.authority,false);assert.equal(result.previousPermitsRecalled,false);assert.equal(result.cleanupAccepted,false);assert.equal(result.financialAccepted,false);
+ const frozen=await sealRow(f),inventory=JSON.parse(frozen.inventoryJson);
+ assert.equal(sha(frozen.inventoryJson),frozen.inventoryDigest);assert.equal(inventory.exec.length,1);assert.equal(inventory.exec[0].operationId,cmd.operationId);assert.equal(inventory.exec[0].state,"admitted");assert.equal(inventory.docker.length,2);
+ assert.equal(inventory.externalModelHighWater,"unknown");assert.equal(inventory.completeExternalObligations,false);assert.equal(inventory.model[0].state,"unregistered_external_highwater_unknown");
+ assert.deepEqual(await (await closingSeal(request(f,"closing-seal",{reason:"guardian_stop"}),context(f))).json(),result);
+ assert.equal((await closingSeal(request(f,"closing-seal",{reason:"authority_lost"}),context(f))).status,409);
+ assert.equal((await closingSeal(request(f,"closing-seal",{reason:"guardian_stop",startNonce:"foreign"}),context(f))).status,409);
+ assert.equal((await (await status(request(f,"status"),context(f))).json()).authority,false);
+ assert.equal((await (await renew(request(f,"renew"),context(f))).json()).action,"stop_required");
+ assert.equal((await execReport(request(f,"exec-report",{...cmd,observation:"finished",responseDigest:sha("late exact")}),context(f))).status,200);
+ assert.equal((await execReport(request(f,"exec-report",{...cmd,operationId:sha("new report"),observation:"finished",responseDigest:sha("late exact")}),context(f))).status,409);
+ assert.equal((await execAdmit(request(f,"exec-admit",{...cmd,sequence:2,slot:"tool:2",operationId:sha("new after seal")}),context(f))).status,409);
+ assert.equal((await sealRow(f)).inventoryJson,frozen.inventoryJson);
+ await assert.rejects(prisma.$executeRawUnsafe("DELETE FROM A1ClosingSeal WHERE runId=?",f.runId));
+ await assert.rejects(prisma.$executeRawUnsafe("UPDATE A1ClosingSeal SET reason='authority_lost' WHERE runId=?",f.runId));
+});
+test("late Docker observation only reconciles its existing admitted ID and cannot open a sealed start",async()=>{
+ const f=await seed(),g={guardianGeneration:sha("late-g"+f.runId),storageGeneration:sha("late-s"+f.runId)};
+ assert.equal((await bootstrap(request(f,"bootstrap",g),context(f))).status,200);
+ const create={...g,phase:"docker_create",operationId:sha("late-create"+f.runId),payloadDigest:sha("late-payload"),containerId:null,daemonId:"late-daemon"};
+ assert.equal((await admit(request(f,"effect-admit",create),context(f))).status,200);
+ assert.equal((await closingSeal(request(f,"closing-seal",{reason:"guardian_stop"}),context(f))).status,200);
+ const before=await sealRow(f);assert.equal(JSON.parse(before.inventoryJson).docker[0].createdContainerId,null);
+ const containerId="b".repeat(64);
+ assert.equal((await report(request(f,"fence-report",{...create,containerId,observation:"created"}),context(f))).status,200);
+ assert.equal((await report(request(f,"fence-report",{...create,operationId:sha("not admitted"),containerId,observation:"created"}),context(f))).status,409);
+ assert.equal((await admit(request(f,"effect-admit",{...create,phase:"docker_start",operationId:sha("late-start"),containerId}),context(f))).status,409);
+ assert.equal((await sealRow(f)).inventoryJson,before.inventoryJson);
+});
+test("run seal fences old revisions and any future dispatch while cancel and monitor remain reachable",async()=>{
+ const f=await seed();assert.equal((await claim(request(f,"claim"),context(f))).status,200);
+ const oldDispatch=sha("old-dispatch"+f.runId);
+ await prisma.$executeRawUnsafe("INSERT INTO RuntimeExecutionOutcomeDispatchBinding SELECT runId,revisionId,?,revision,userId,projectId,approvedContentDigest,requestDigest,deploymentId,signerId,kid,keyFingerprint,executionId,instance,startNonce,epoch FROM RuntimeExecutionOutcomeDispatchBinding WHERE dispatchId=?",oldDispatch,f.grant.dispatchId);
+ const revisionId=randomUUID();const prior=await prisma.agentPlanRevision.findUniqueOrThrow({where:{id:f.revisionId}});
+ await prisma.agentPlanRevision.create({data:{id:revisionId,runId:f.runId,revision:2,status:"approved",approvedByUserId:f.userId,approvedAt:new Date(),inputHash:prior.inputHash,planJson:prior.planJson,budgetJson:prior.budgetJson}});
+ await prisma.agentRun.update({where:{id:f.runId},data:{approvedPlanRevisionId:revisionId}});
+ const stopped=await closingSeal(request(f,"closing-seal",{reason:"reconcile_required"}),context(f));assert.equal(stopped.status,200);
+ assert.deepEqual(JSON.parse((await sealRow(f)).inventoryJson).dispatches.map((x:{dispatchId:string})=>x.dispatchId).sort(),[oldDispatch,f.grant.dispatchId].sort());
+ const holderState=await authority.withPrismaGrantAuthority((tx,store)=>store.holderStatus(f,f.holder,f.grant.dispatchId));assert.equal(holderState.authority,false);
+ const {renewA1WorkerLease}=await import("../src/lib/agent/runtime/a1-worker-heartbeat");assert.equal(await renewA1WorkerLease(f.runId,f.nodeLease),false);
+ const {waitForA1Execution}=await import("../src/lib/agent/runtime/a1-execution-monitor");
+ await assert.rejects(waitForA1Execution({binding:f,revision:1,nodeLeaseToken:f.nodeLease,envelope:{ticket:f.ticket,dispatchId:f.grant.dispatchId,holder:f.holder,requestDigest:f.requestDigest,approvedContentDigest:f.grant.approvedContentDigest,expiresAt:Date.now()+30000}}),/a1_execution_outcome_unknown/);
+ const cancelled=await authority.withPrismaGrantAuthority((tx,store)=>store.cancel({...f,revisionId}));assert.equal(cancelled.pendingCleanup,true);
+ await assert.rejects(authority.withPrismaGrantAuthority((tx,store)=>store.issueForDispatch({...f,revisionId},f.nodeLease)),/a1_run_closing/);
+});
+test("seal serializes with claim, Docker, exec and model registration without forgetting issued permits",async()=>{
+ for(const kind of ["claim","bootstrap","renew","docker","exec","model"]){
+  const setup=kind==="exec"?await executingFixture():kind==="model"?await registrationFixture():{f:await seed()};const f=setup.f;
+  let action:()=>Promise<Response>;
+  if(kind==="claim")action=()=>claim(request(f,"claim"),context(f));
+  else if(kind==="bootstrap"){const g={guardianGeneration:sha("race-g"+f.runId),storageGeneration:sha("race-s"+f.runId)};action=()=>bootstrap(request(f,"bootstrap",g),context(f));}
+  else if(kind==="renew"){assert.equal((await claim(request(f,"claim"),context(f))).status,200);action=()=>renew(request(f,"renew"),context(f));}
+  else if(kind==="exec")action=()=>execAdmit(request(f,"exec-admit",(setup as Awaited<ReturnType<typeof executingFixture>>).cmd),context(f));
+  else if(kind==="model"){const m=setup as Awaited<ReturnType<typeof registrationFixture>>;action=()=>modelRegister(request(f,"model-register",{...m.g,...m.command}),context(f));}
+  else {const g={guardianGeneration:sha("seal-g"+f.runId),storageGeneration:sha("seal-s"+f.runId)};assert.equal((await bootstrap(request(f,"bootstrap",g),context(f))).status,200);action=()=>admit(request(f,"effect-admit",{...g,phase:"docker_create",operationId:sha("seal-create"+f.runId),payloadDigest:sha("create-body"),containerId:null,daemonId:"daemon"}),context(f));}
+  const [admission,stop]=await Promise.all([action(),closingSeal(request(f,"closing-seal",{reason:"guardian_stop"}),context(f))]);assert.equal(stop.status,200);assert.ok([200,409].includes(admission.status));
+  const snapshot=JSON.parse((await sealRow(f)).inventoryJson);
+  if(kind==="docker")assert.equal(snapshot.docker.length,admission.status===200?1:0);
+  if(kind==="exec")assert.equal(snapshot.exec.length,admission.status===200?1:0);
+  if(kind==="model")assert.equal(snapshot.registrations.length,admission.status===200?1:0);
+  assert.equal((await (await status(request(f,"status"),context(f))).json()).authority,false);
+  const again=await action();assert.ok(again.status===409 || (await again.json()).action!=="start");
+ }
+});
+test("registered model stop survives operator pin revocation and freezes unknown external high-water",async()=>{
+ const {f,g,command}=await registrationFixture();assert.equal((await modelRegister(request(f,"model-register",{...g,...command}),context(f))).status,200);
+ const where={namespace_key:{namespace:"a1-guardian-model",key:f.deploymentId}};await prisma.platformConfig.update({where,data:{version:2}});
+ try{assert.equal((await closingSeal(request(f,"closing-seal",{reason:"authority_lost"}),context(f))).status,200);
+  const inventory=JSON.parse((await sealRow(f)).inventoryJson);assert.equal(inventory.registrations[0].registrationDigest,command.registrationDigest);assert.equal(inventory.model[0].admittedOperationIds,null);assert.equal(inventory.model[0].externalHighWaterComplete,false);
+  assert.equal((await modelBootstrap(request(f,"model-bootstrap",g),context(f))).status,409);
+ }finally{await prisma.platformConfig.update({where,data:{version:1}});}
+});
+test("closing inventory schema absence is unavailable, never a zero-operation snapshot",async()=>{
+ const f=await seed();const {EXEC_ADMISSION_TRIGGERS}=await import("../src/lib/agent/runtime/a1-exec-admission");
+ await prisma.$executeRawUnsafe("DROP TRIGGER A1ExecAdmission_no_delete");
+ try{assert.equal((await closingSeal(request(f,"closing-seal",{reason:"guardian_stop"}),context(f))).status,503);assert.equal(await sealRow(f),undefined);}
+ finally{await prisma.$executeRawUnsafe(EXEC_ADMISSION_TRIGGERS[1]);}
+});
+
+test("raw malformed seal never acknowledges healthy replay or reopens status/admission",async()=>{
+ const f=await seed(),g={guardianGeneration:sha("bad-g"+f.runId),storageGeneration:sha("bad-s"+f.runId)};
+ assert.equal((await bootstrap(request(f,"bootstrap",g),context(f))).status,200);
+ const {closingCanonical,closingBindingFields}=await import("../src/lib/agent/runtime/a1-closing-seal");
+ const rows=await prisma.$queryRawUnsafe<Array<Record<string,unknown>>>("SELECT * FROM RuntimeExecutionOutcomeDispatchBinding WHERE dispatchId=?",f.grant.dispatchId);
+ const binding=closingCanonical(Object.fromEntries(closingBindingFields.map(k=>[k,rows[0][k]])));
+ await prisma.$executeRawUnsafe("INSERT INTO A1ClosingSeal VALUES(?,?,?,?,?,?,?,'a1-run-closing-seal-v1')",f.runId,sha("bad-seal"),binding,"guardian_stop","{}","a".repeat(64),Date.now());
+ assert.equal((await closingSeal(request(f,"closing-seal",{reason:"guardian_stop"}),context(f))).status,409);
+ assert.equal((await status(request(f,"status"),context(f))).status,409);
+ assert.equal((await admit(request(f,"effect-admit",{...g,phase:"docker_create",operationId:sha("blocked"),payloadDigest:sha("payload"),containerId:null,daemonId:"daemon"}),context(f))).status,409);
+ assert.equal((await sealRow(f)).inventoryJson,"{}");
+});
 // Destructive schema readiness check is last in this isolated database.
 test("missing canonical principal schema refuses rather than migrating or falling back",async()=>{
  const f=await seed();await prisma.$executeRawUnsafe("ALTER TABLE A1RuntimePrincipal ADD COLUMN unexpected TEXT");
  assert.equal((await claim(request(f,"claim"),context(f))).status,503);assert.equal((await state(f)).state,"issued");
 });
+
 
 

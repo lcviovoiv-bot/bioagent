@@ -1,3 +1,4 @@
+import { readClosingSeal } from "./a1-closing-seal-schema";
 import { createHash } from "node:crypto";
 import type { A1DispatchEnvelope } from "./a1-dispatch-authority";
 import type { Binding, ExecutionGrantStore, GrantSql } from "./a1-execution-grant-store";
@@ -95,6 +96,7 @@ export async function waitForA1Execution(request: A1ExecutionMonitorRequest,
           return { reason };
         };
         try {
+          if(await readClosingSeal(tx,b.runId))return await quarantine("run_closing");
           let time = now();
           if (!Number.isSafeInteger(time) || time < 0) return await quarantine("clock_invalid");
           const runs = await tx.query<Row>(`SELECT r.id AS runId,r.userId,r.projectId,r.status,r.approvedPlanRevisionId,

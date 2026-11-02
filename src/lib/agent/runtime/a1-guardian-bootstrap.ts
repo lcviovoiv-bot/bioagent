@@ -1,3 +1,4 @@
+import { assertDispatchNotClosing } from "./a1-closing-seal-schema";
 import type { GrantSql, Holder } from "./a1-execution-grant-store";
 import { approvedContentDigest, approvedContentJson, validateApprovedContent } from "./a1-approved-content";
 import { readFrozenExecutionPolicySnapshot } from "./a1-execution-policy-snapshot";
@@ -26,7 +27,7 @@ export async function assertGuardianBootstrapSchema(tx:GrantSql):Promise<void> {
 export type GuardianGeneration = {guardianGeneration:string;storageGeneration:string};
 /** Called only after authenticated current holder validation, under the same run writer lock. */
 export async function bindGuardianBootstrap(tx:GrantSql, dispatchId:string, holder:Holder, generation:GuardianGeneration, requestDigest:string, firstStart:boolean, now:number) {
- await assertGuardianBootstrapSchema(tx);
+ await assertGuardianBootstrapSchema(tx);await assertDispatchNotClosing(tx,dispatchId);
  const expected={...holder,...generation,requestDigest};
  const rows=await tx.query<Record<string,unknown>>("SELECT * FROM A1GuardianBootstrap WHERE dispatchId=?",dispatchId);
  if(rows.length) {

@@ -1,3 +1,4 @@
+import { CLOSING_SEAL_DDL,CLOSING_SEAL_TRIGGERS } from "../src/lib/agent/runtime/a1-closing-seal-schema";
 import { prepareA1Dispatch, DISPATCH_EPOCH_DDL, DISPATCH_EPOCH_TRIGGERS } from "../src/lib/agent/runtime/a1-dispatch-authority";
 import { OUTCOME_DISPATCH_DDL, OUTCOME_RECEIPT_DDL, OUTCOME_TRIGGERS } from "../src/lib/agent/runtime/runtime-execution-outcome-store";
 import { PROVENANCE_DDL, PROVENANCE_TRIGGERS } from "../src/lib/agent/runtime/runtime-execution-provenance";
@@ -65,7 +66,7 @@ function fixture() {
     CREATE TABLE TaskBill(id TEXT PRIMARY KEY,jobId TEXT,userId TEXT,status TEXT,billingAuthority TEXT,controlBillId TEXT,frozenFen INTEGER);
     INSERT INTO Job VALUES('job1','user1','project1','plan1','agent-runtime','agent-runtime:run1','{}');
     INSERT INTO TaskBill VALUES('bill1','job1','user1','running','local','',100);`);
-  first.exec(EXECUTION_GRANT_SQLITE_DDL); first.exec(CLOSE_EVIDENCE_DDL); first.exec(CLOSE_INTENT_DDL); for (const ddl of CLOSE_INDEX_DDLS) first.exec(ddl);
+  first.exec(EXECUTION_GRANT_SQLITE_DDL); first.exec(CLOSING_SEAL_DDL); for(const sql of CLOSING_SEAL_TRIGGERS) first.exec(sql); first.exec(CLOSE_EVIDENCE_DDL); first.exec(CLOSE_INTENT_DDL); for (const ddl of CLOSE_INDEX_DDLS) first.exec(ddl);
   first.exec(OUTCOME_DISPATCH_DDL); first.exec(OUTCOME_RECEIPT_DDL); for(const ddl of OUTCOME_TRIGGERS) first.exec(ddl);
   first.exec(DISPATCH_EPOCH_DDL); first.exec("INSERT INTO A1DispatchEpoch VALUES(1,0)"); for(const ddl of DISPATCH_EPOCH_TRIGGERS) first.exec(ddl);
   first.exec(PROVENANCE_DDL); for (const ddl of PROVENANCE_TRIGGERS) first.exec(ddl);

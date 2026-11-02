@@ -1,3 +1,4 @@
+import { assertRunNotClosing } from "./a1-closing-seal-schema";
 import { createHash } from "node:crypto";
 import { prisma } from "@/lib/db";
 import { closeGrantSql } from "./runtime-billing-close-guard";
@@ -17,7 +18,7 @@ export async function renewA1WorkerLease(runId:string, token:string, clock:()=>n
   };
   const now=clock();
   if(!Number.isSafeInteger(now)||now<0||!run||run.status!=="running"||run.cancelRequestedAt||!run.workerLeaseUntil||run.workerLeaseUntil.getTime()<=now)return revoke();
-  try{await assertRuntimeGrantFunded(closeGrantSql(tx),runId);}catch{return revoke();}
+  try{await assertRunNotClosing(closeGrantSql(tx),runId);await assertRuntimeGrantFunded(closeGrantSql(tx),runId);}catch{return revoke();}
   const freshNow=clock();
   if(!Number.isSafeInteger(freshNow)||freshNow<now||freshNow>8_640_000_000_000_000-60_000||run.workerLeaseUntil.getTime()<=freshNow)return revoke();
   const changed=await tx.agentRun.updateMany({where:{id:runId,workerLeaseToken:token,status:"running",cancelRequestedAt:null,workerLeaseUntil:{gt:new Date(freshNow)}},data:{workerLeaseUntil:new Date(freshNow+60_000)}});

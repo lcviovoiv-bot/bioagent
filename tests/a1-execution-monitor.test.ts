@@ -1,3 +1,4 @@
+import { CLOSING_SEAL_DDL,CLOSING_SEAL_TRIGGERS } from "../src/lib/agent/runtime/a1-closing-seal-schema";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -21,6 +22,7 @@ function fixture(state:"issued"|"claimed"="issued") {
     CREATE TABLE RuntimeExecutionOutcomeDispatchBinding(runId TEXT,revisionId TEXT,userId TEXT,projectId TEXT,revision INTEGER,dispatchId TEXT,executionId TEXT,instance TEXT,startNonce TEXT,epoch INTEGER,requestDigest TEXT,approvedContentDigest TEXT);
     CREATE TABLE A1GuardianBootstrap(dispatchId TEXT,executionId TEXT,instance TEXT,startNonce TEXT,epoch INTEGER,requestDigest TEXT,guardianGeneration TEXT,storageGeneration TEXT);
     ${EXECUTION_GRANT_SQLITE_DDL};`);
+  db.exec(CLOSING_SEAL_DDL);for(const sql of CLOSING_SEAL_TRIGGERS)db.exec(sql);
   db.prepare("INSERT INTO AgentRun VALUES(?,?,?,?,?,?,?,?,?)").run(b.runId,b.userId,b.projectId,"running",b.revisionId,null,token,100000,1000);
   db.prepare("INSERT INTO AgentPlanRevision VALUES(?,?,?,?,?,?,?,?,?)").run(b.revisionId,b.runId,7,sha,"{}","{}","approved",b.userId,1);
   const content=approvedContentDigest(manifest);

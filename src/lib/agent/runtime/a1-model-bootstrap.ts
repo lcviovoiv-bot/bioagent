@@ -1,3 +1,4 @@
+import { assertDispatchNotClosing } from "./a1-closing-seal-schema";
 import type { GrantSql } from "./a1-execution-grant-store";
 import { assertEffectContextBinding, type EffectContext } from "./a1-effect-admission";
 import { validateApprovedContent, approvedContentJson, approvedContentDigest } from "./a1-approved-content";
@@ -9,6 +10,7 @@ import { readBoundModelRegistration } from "./a1-model-registration-store";
 /** Authenticated same-writer read of frozen policy. It grants no model send. */
 export async function readGuardianModelBootstrap(tx: GrantSql, context: EffectContext, deploymentId: string) {
   await assertEffectContextBinding(tx, context);
+  await assertDispatchNotClosing(tx,context.dispatchId);
   const deploymentPin = await readGuardianModelDeploymentPin(tx, deploymentId);
   const grants = await tx.query<{ manifestJson: string; approvedContentDigest: string; workerLeaseUntil: number | bigint }>(
     `SELECT g.manifestJson,g.approvedContentDigest,r.workerLeaseUntil FROM AgentExecutionGrant g

@@ -1,0 +1,71 @@
+✔ pinned baseline fixture integrity (does not assert current production equivalence) (2.9163ms)
+✔ real baseline hash/model helpers resolve owned SQLite evidence in approval order (92.8279ms)
+✔ missing frozen execution snapshot fails closed despite valid approval rows (76.0372ms)
+✔ sealed sampleCount must match input hash even when frozen snapshot matches sealed plan (79.0241ms)
+✔ owner, live file identity, plan, input evidence and ambiguity reject (868.1366ms)
+✔ model identity/hash/semantic expiry and execution snapshot bindings reject (768.1509ms)
+✔ output whitelist, device names and aliases fail closed even with internally matching approval (510.1543ms)
+✔ canonical binding ignores object insertion order, not approved content (1.9467ms)
+✔ rejects extra authority, transport fields and ambiguous encoding (0.9086ms)
+✔ returns independent validated snapshot and round-trips exact JSON (0.1565ms)
+✔ preserves the existing 180-character scientific output alias boundary (0.2031ms)
+✔ binds revision, image, input identities and approved list order (0.3137ms)
+✔ validates structural and encoding boundaries without inventing execution policy (0.8121ms)
+✔ concurrent connections issue once and claim at most once; replay reconciles (67.5844ms)
+✔ invalid clocks roll back; unchanged duration rollback does not extend stored deadline; unknown cancel stays pending (68.6428ms)
+✔ another revision's claimed or unknown execution blocks issue and first claim (132.1296ms)
+✔ stale revision cannot report successful cancellation; current cancel includes older holders (58.7464ms)
+✔ Prisma adapter uses owned SQLite; cancellation milliseconds decode as DateTime (173.5526ms)
+✔ cancel before claim blocks start; claim before cancel requires external cleanup (119.0239ms)
+✔ lost claim response and expired lease never grant a second start (58.6561ms)
+✔ renew exact holder only, checks dispatch ownership and expires to unknown (63.5776ms)
+✔ binding, content mutation, approval withdrawal, and queued run fail closed (63.432ms)
+✔ dispatch turnover, replay and competing claims retain one start (67.7494ms)
+✔ authority loss commits unknown and holder can inspect without current approval (262.7256ms)
+✔ readiness rejects old and constraint-stripped tables (54.5483ms)
+✔ explicit SQL matches model and a no-op Prisma db push preserves rows and checks (535.5953ms)
+✔ status commits authority loss before restoration and rejects wrong holder without mutation (191.331ms)
+✔ missing run or revision still commits unknown for an authenticated holder (259.5627ms)
+✔ claim before close blocks preparation; close before claim fences new starts permanently (133.3022ms)
+✔ missing close schema blocks issue and first claim but existing holder can stop and inspect (68.3652ms)
+✔ dispatch and first claim require persisted runtime billing binding (212.5986ms)
+✔ freezes exact UTF8 Unicode/floating JSON bytes and binds bytes into execution digest (29.4926ms)
+✔ reviewed revision drift or missing config throws and rolls approval transaction back (23.2341ms)
+✔ frozen reads survive config rotation/deletion but reject missing/duplicate/mutated evidence (36.7771ms)
+✔ model freeze is required and complete identity/hash drift rejects (83.7828ms)
+✔ strict config schema, positive safe version, pinned images and finite safe resource integers (85.2523ms)
+✔ ResourceEnvelope aggregates and all approval caps are enforced (0.764ms)
+✔ candidate executor outputs enforce 128/no dots traversal/lowercase extensions/16 fixed byte limits (26.2205ms)
+✔ fixed protocol verifies only matching identity and action during validity (8.9662ms)
+✔ unknown key, tampering and other receipt protocol cannot verify (1.4591ms)
+✔ even correctly signed noncanonical JSON and malformed UTF-8 are refused (2.1377ms)
+✔ signer rejects extra claims, wrong curves and long lifetimes (0.9381ms)
+✔ accepts Python P1363 execution vector and rejects reverse purpose substitution (1.08ms)
+✔ enforces 60-second limit, not-before boundary, canonical base64 and version (1.1929ms)
+✔ V2 rejects legacy and absent or unbound dispatch attempts (1.0696ms)
+prisma:error 
+Invalid `tx.agentRunEvent.create()` invocation in
+D:\BioAgent-authorized-execution-20261102\src\lib\agent\runtime\terminal-billing.ts:30:32
+
+  27 if (changed !== 1) return;
+  28 if (await tx.agentRunEvent.findFirst({ where: { runId, type: "billing_close_pending" }, select: { id: true } })) return;
+  29 const last = await tx.agentRunEvent.findFirst({ where: { runId }, orderBy: { seq: "desc" }, select: { seq: true } });
+→ 30 await tx.agentRunEvent.create(
+Foreign key constraint violated: `foreign key`
+✔ real worker still calls model close after billing or pending-observation failure (1672.38ms)
+▶ persistent Agent runtime API and worker
+  ✔ rejects an older awaiting revision without approving or funding it (260.1003ms)
+  ✔ freezes administrator model policy at A1 approval and blocks unregistered dispatch (201.692ms)
+  ✔ creates a locked-plan revision idempotently, scopes reads, and persists ordered events (122.7843ms)
+  ✔ cancels an unapproved run immediately and never claims it (123.998ms)
+  ✔ keeps a running lease and frozen bill until the execution owner stops (171.0361ms)
+  ✔ fails closed when an approved A1 run has no configured isolated worker (187.193ms)
+✔ persistent Agent runtime API and worker (1067.6153ms)
+ℹ tests 52
+ℹ suites 1
+ℹ pass 52
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9754.1614

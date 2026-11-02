@@ -1,3 +1,4 @@
+import { CLOSING_SEAL_DDL,CLOSING_SEAL_TRIGGERS } from "../src/lib/agent/runtime/a1-closing-seal-schema";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
@@ -47,7 +48,7 @@ function fixture(options:{binding?:boolean; bindingOverride?:Partial<ExecutionOu
  CREATE TABLE AgentPlanRevision(id TEXT PRIMARY KEY,runId TEXT,revision INTEGER);
  INSERT INTO AgentRun VALUES('run-1','user-1','project-1');
  INSERT INTO AgentPlanRevision VALUES('revision-1','run-1',1);`);
- db.exec(EXECUTION_GRANT_SQLITE_DDL);db.exec(OUTCOME_DISPATCH_DDL);db.exec(OUTCOME_RECEIPT_DDL);for(const ddl of OUTCOME_TRIGGERS)db.exec(ddl);
+ db.exec(EXECUTION_GRANT_SQLITE_DDL); db.exec(CLOSING_SEAL_DDL); for(const sql of CLOSING_SEAL_TRIGGERS) db.exec(sql);db.exec(OUTCOME_DISPATCH_DDL);db.exec(OUTCOME_RECEIPT_DDL);for(const ddl of OUTCOME_TRIGGERS)db.exec(ddl);
  // Explicit synthetic grant/dispatch authority in an empty owned DB. No production writer is implemented or exercised.
  db.prepare(`INSERT INTO AgentExecutionGrant(runId,revisionId,userId,projectId,approvedContentDigest,manifestJson,dispatchId,nodeLeaseHash,state,executionId,instance,startNonce,epoch,leaseUntil)
  VALUES(?,?,?,?,?,?,?,'synthetic-node-lease','claimed',?,?,?,?,500)`).run(payload.runId,payload.revisionId,payload.userId,payload.projectId,payload.approvedContentDigest,approvedContentJson(manifest),payload.dispatchId,payload.executionId,payload.instance,payload.startNonce,payload.epoch);

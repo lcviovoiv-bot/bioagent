@@ -1,0 +1,49 @@
+{
+  "reviewedCheckpoint": "5E1F4A21E8F044F2F0A362E692A6C01FB81652DAEDFEAE33BB93E00645E607DA",
+  "sourceGateApprovedForDraftPush": true,
+  "productionAccepted": false,
+  "sourceFiles": 29,
+  "hashMismatches": 0,
+  "changedSincePrior": [
+    "src/lib/agent/runtime/a1-closing-seal-schema.ts",
+    "src/lib/agent/runtime/a1-closing-seal.ts",
+    "tests/a1-closing-seal.test.ts",
+    "tests/a1-grant-authority-routes.test.ts"
+  ],
+  "closedFindings": [
+    {
+      "id": "seal_row_integrity",
+      "status": "closed",
+      "evidence": "Presence fence separated from validated read/replay. Canonical JSON and SHA256, full immutable binding/run identity, seal identity, safe time, inventory association/count/model and explicit unknown/false flags checked. Malformed record never becomes unsealed."
+    },
+    {
+      "id": "cross_language_fixture_dependency",
+      "status": "closed",
+      "evidence": "Historical cross-language WIP test excluded from exact 29-file release; local combined evidence explicitly not clean-checkout publication acceptance."
+    }
+  ],
+  "independentValidation": {
+    "sqliteMemoryOnly": true,
+    "healthyAccepted": 1,
+    "corruptDigestAndMalformedInventoryRejected": 2,
+    "allPresenceFenced": 3,
+    "exitCode": 0,
+    "sourceSnapshot": "candidate-v2"
+  },
+  "workflow": {
+    "path": "D:\\BioAgent-closing-seal-workflow-20261102\\biomni-integration.yml",
+    "sha256": "B99C67E7FCF064F59850640D9714AFF8F9E6BC9DD41D771B78C669B0B366FC70",
+    "baselineSha256": "6214FB513FD3AEC49960B97C0F5B654569969360A6BDD379F4DF351DC18E8A29",
+    "baselineVerifiedAgainstApiRetainedCd9327": "true",
+    "onlyDelta": "One tests/a1-closing-seal.test.ts token inserted in existing grant suite command; removing it yields byte-identical baseline.",
+    "approved": true
+  },
+  "newActionableP1P2": [],
+  "publicationCondition": "Independent test-runner must finish remote c82 clean snapshot + exact 29 overlay + reviewed workflow with existing Prisma enabled and tsc. Pending at review delivery; shared combined logs do not substitute.",
+  "limits": [
+    "Seal does not recall outstanding permits or prove guardian/ledger stop ACK, drained effects, cleanup, usage or user settlement.",
+    "Revoked principal remains denied, and no actual separate privileged reconciler or Python seal client is claimed.",
+    "Only delta reviewed; original v1 full code and baseline audit remains in review-result.json.",
+    "No shared source edited and no runner launched by reviewer."
+  ]
+}
