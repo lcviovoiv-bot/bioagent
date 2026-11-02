@@ -9,6 +9,7 @@ import { creditVerifiedControlSubject } from "@/lib/payments/control-subject-run
 import { createWechatAdapter, createAlipayAdapter } from "@/lib/payments/providers/reconcile-adapters.mjs";
 import { reconcileOwnedPayment, type QueryEvidence, type Snapshot } from "@/lib/payments/reconcile";
 import { createReconcileStore, type Owner, type SqlClient } from "@/lib/payments/reconcile-store";
+import { providerState } from "@/lib/payments/provider-states";
 
 function required(name: string): string { const v = process.env[name]; if (!v || v !== v.trim()) throw Error("payment_configuration_unavailable"); return v; }
 function adapter(order: Snapshot) {
@@ -25,9 +26,6 @@ function adapter(order: Snapshot) {
   }
   throw Error("provider_unavailable");
 }
-// Alipay TRADE_CLOSED can include refunded trades; never infer unpaid closure.
-const states: Record<string, string> = {SUCCESS:"paid", NOTPAY:"unpaid", CLOSED:"closed", TRADE_SUCCESS:"paid", TRADE_FINISHED:"paid", WAIT_BUYER_PAY:"unpaid"};
-
 /** Enabled only after coordinated migration and deployment. No caller controls
  * provider configuration, financial identity, evidence, or status. */
 export async function reconcilePayment(owner: Owner, orderId: string, mode: "query" | "close") {
@@ -36,7 +34,7 @@ export async function reconcilePayment(owner: Owner, orderId: string, mode: "que
   const store = createReconcileStore(client, tx => assertControlOrderReady(tx), owner, orderId);
   return reconcileOwnedPayment(mode, {
     ...store,
-    query: async order => { const value = await adapter(order).query(order.id); return {...value, state: states[value.state] ?? "unknown"} as QueryEvidence; },
+    query: async order => { const value = await adapter(order).query(order.id); return {...value, state: providerState(value.provider, value.state)} as QueryEvidence; },
     close: async order => adapter(order).close(order.id),
     credit: async (order, e) => {
       if (!e.transactionId || !e.appId || !e.merchantId || !e.amountFen || e.currency !== "CNY") throw Error("provider_evidence_incomplete");
