@@ -1,0 +1,8 @@
+test_create_disables_compression_for_single_bounded_local_file (__main__.LoggingPolicyTests.test_create_disables_compression_for_single_bounded_local_file) ... ok
+test_each_log_config_mutation_rejected (__main__.LoggingPolicyTests.test_each_log_config_mutation_rejected) ... ok
+test_exact_observed_log_configuration_accepted (__main__.LoggingPolicyTests.test_exact_observed_log_configuration_accepted) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.019s
+
+OK

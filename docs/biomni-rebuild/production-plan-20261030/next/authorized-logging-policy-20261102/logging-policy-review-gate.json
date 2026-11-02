@@ -1,0 +1,7 @@
+{
+  "approvedForDraftPush": true,
+  "manifestSha256": "5f15cf49ac4edb4e904dd90c2ae6728d1aaf4c5dda16772302fc60ad84358d40",
+  "reviewer": "/root/started_close_security_plan",
+  "scope": "07 exact2fileincrement;3independent tests/10 mutations; real sender acceptance pending",
+  "productionAccepted": false
+}

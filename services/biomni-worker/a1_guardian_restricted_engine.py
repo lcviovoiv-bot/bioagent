@@ -152,7 +152,7 @@ class RestrictedDockerEngine:
                 '--user=65534:65534','--cap-drop=ALL','--security-opt=no-new-privileges',
                 '--pids-limit',str(r.pids),'--memory',str(r.payload_memory_mib*1048576),
                 '--memory-swap',str(r.payload_memory_mib*1048576),'--cpus',str(r.payload_cpu_millis/1000),
-                '--no-healthcheck','--log-driver=local','--log-opt=max-size=32k','--log-opt=max-file=1',
+                '--no-healthcheck','--log-driver=local','--log-opt=max-size=32k','--log-opt=max-file=1','--log-opt=compress=false',
                 '--tmpfs',f'/work:rw,nosuid,nodev,noexec,size={r.scratch_mib}m,mode=0700,uid=65534,gid=65534',
                 '--entrypoint','/opt/bioagent/bin/a1-payload']
         for key,value in self.labels.items():
@@ -182,6 +182,7 @@ class RestrictedDockerEngine:
                 or c.get('OpenStdin') is not True or c.get('Tty') is not False
                 or h.get('PidMode') not in ('',None) or h.get('IpcMode') not in ('private','')
                 or h.get('CapAdd') or 'ALL' not in (h.get('CapDrop') or [])
+                or h.get('LogConfig')!={'Type':'local','Config':{'max-size':'32k','max-file':'1','compress':'false'}}
                 or not any(x in ('no-new-privileges','no-new-privileges:true') for x in h.get('SecurityOpt',[]))
                 or h.get('Memory') != r.payload_memory_mib*1048576 or h.get('MemorySwap') != r.payload_memory_mib*1048576
                 or h.get('NanoCpus') != r.payload_cpu_millis*1000000 or h.get('PidsLimit') != r.pids
