@@ -1,0 +1,90 @@
+✔ pinned baseline fixture integrity (does not assert current production equivalence) (2.0512ms)
+✔ real baseline hash/model helpers resolve owned SQLite evidence in approval order (77.3012ms)
+✔ missing frozen execution snapshot fails closed despite valid approval rows (66.332ms)
+✔ sealed sampleCount must match input hash even when frozen snapshot matches sealed plan (71.5186ms)
+✔ owner, live file identity, plan, input evidence and ambiguity reject (742.6884ms)
+✔ model identity/hash/semantic expiry and execution snapshot bindings reject (694.9442ms)
+✔ output whitelist, device names and aliases fail closed even with internally matching approval (470.163ms)
+✔ concurrent connections issue once and claim at most once; replay reconciles (65.0423ms)
+✔ invalid clocks roll back; unchanged duration rollback does not extend stored deadline; unknown cancel stays pending (58.3283ms)
+✔ another revision's claimed or unknown execution blocks issue and first claim (118.4516ms)
+✔ stale revision cannot report successful cancellation; current cancel includes older holders (49.8341ms)
+✔ Prisma adapter uses owned SQLite; cancellation milliseconds decode as DateTime (127.0721ms)
+✔ cancel before claim blocks start; claim before cancel requires external cleanup (96.4054ms)
+✔ lost claim response and expired lease never grant a second start (53.7129ms)
+✔ renew exact holder only, checks dispatch ownership and expires to unknown (57.7062ms)
+✔ binding, content mutation, approval withdrawal, and queued run fail closed (60.3442ms)
+✔ dispatch turnover, replay and competing claims retain one start (66.7064ms)
+✔ authority loss commits unknown and holder can inspect without current approval (236.2786ms)
+✔ readiness rejects old and constraint-stripped tables (51.7408ms)
+✔ explicit SQL matches model and a no-op Prisma db push preserves rows and checks (499.2105ms)
+✔ status commits authority loss before restoration and rejects wrong holder without mutation (190.8866ms)
+✔ missing run or revision still commits unknown for an authenticated holder (205.9527ms)
+✔ claim before close blocks preparation; close before claim fences new starts permanently (109.406ms)
+✔ missing close schema blocks issue and first claim but existing holder can stop and inspect (67.4304ms)
+✔ dispatch and first claim require persisted runtime billing binding (179.5145ms)
+✔ prepared/completed close fence blocks entry to approving without changing revision or funding (1237.3971ms)
+✔ prepared/completed fence appearing in funding transaction blocks enqueue without funding compensation (125.6163ms)
+✔ unfenced approval queues normally (58.9302ms)
+✔ missing close schema fails before approval or funding (40.1099ms)
+✔ immutable intent, transition monotonicity and fence survive retries (6.4442ms)
+✔ historical active grants, absent schema or evidence, legacy closed bill and unresolved funding reject (5.402ms)
+✔ schema artifacts match and Prisma no-op push preserves intent constraints and row (476.1936ms)
+✔ missing intent schema and database failure do not produce success (1.674ms)
+✔ missing unique index fails readiness (1.5555ms)
+✔ real Prisma SQLite returns safe numeric amounts across intent transitions and JSON (178.8461ms)
+✔ without evidence, with historical active execution, or absent schema, wallet cannot move (1160.2897ms)
+✔ local settle completes intent and ledger atomically, replay and reverse mode never double debit (46.6101ms)
+✔ local forfeit completes once and reverse settlement cannot double debit (50.5284ms)
+prisma:error 
+Invalid `prisma.$executeRawUnsafe()` invocation:
+
+
+Raw query failed. Code: `1811`. Message: `synthetic_commit_failure`
+✔ intent completion failure rolls back wallet, bill, ledger and intent (38.747ms)
+✔ organization reservation remains held until funds are confirmed (36.748ms)
+✔ legacy control adapter rejects runtime before HTTP (31.9051ms)
+✔ ordinary job ID cannot disguise a runtime control bill (29.2124ms)
+✔ closed runtime bills cannot skip intent or amount reconciliation (171.3588ms)
+✔ a permanent close fence rejects local freeze retries before wallet movement (80.6588ms)
+✔ runtime control funding remains disabled before an outbound freeze (22.9734ms)
+✔ first freeze cannot debit another owner's wallet (43.4934ms)
+✔ local freeze rejects runtime control or unknown authority before wallet movement (157.3269ms)
+✔ first runtime freeze requires an uncancelled approval and remains idempotent (70.6239ms)
+✔ ordinary wallet closes without runtime schema (23.0288ms)
+✔ sticky provenance forbids deletion, replacement, identity changes and backwards state (41.671ms)
+✔ invalid lease, cancellation, missing marker/schema and recovery never invent started (210.7086ms)
+✔ two concurrent SQLite connections serialize fence and start in either order (120.2267ms)
+✔ first grant claim atomically marks started; denied claim cannot mark (55.5203ms)
+✔ new run creation writes provenance in same transaction; idempotent legacy run never receives a marker (1347.8561ms)
+✔ funding isolation gate denies production and unapproved fixtures before database access (1249.4535ms)
+✔ real API queued cancellation proves no claim and refunds the actual local freeze exactly once (130.7591ms)
+✔ adapter cancellation uses the same local proof and refund (78.4616ms)
+✔ ineligible funding or execution cannot create proof or move money (446.0818ms)
+prisma:error 
+Invalid `prisma.$executeRawUnsafe()` invocation:
+
+
+Raw query failed. Code: `1811`. Message: `injected_failure`
+✔ proof insertion failure rolls back queued CAS and all funds (58.3212ms)
+✔ two real Prisma connections serialize worker claim against queued cancellation (276.9545ms)
+✔ existing cancelled legacy row cannot be backfilled into a proof (37.2128ms)
+✔ missing bill with quota reservation retains queued intent and reservation (48.2964ms)
+✔ canonical proof schema survives matching Prisma maintenance db push with row and triggers (569.0478ms)
+✔ missing proof enforcement trigger retains queued cancellation and frozen money (60.3005ms)
+✔ unmirrored legacy control funding prevents local cancellation proof (47.5157ms)
+✔ cancelled runtime must not establish its first quota reservation (1058.2778ms)
+✔ only unstarted, uncancelled approving runtime may first reserve (236.537ms)
+✔ approving first reserve and existing reservation replay retain normal behavior (55.1982ms)
+✔ reserve then cancel before freeze leaves quota held for safe reconciliation (49.6428ms)
+✔ first reserve with existing legitimate bill still requires approving (60.8476ms)
+✔ ordinary jobs still reserve without runtime close schema (37.1142ms)
+ℹ tests 71
+ℹ suites 0
+ℹ pass 71
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17196.5612
+TARGETED_TEST_EXIT_CODE=0

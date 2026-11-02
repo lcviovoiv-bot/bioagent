@@ -1,0 +1,25 @@
+Prisma schema loaded from prisma\schema.prisma
+Datasource "db": SQLite database "ledger-loop.db" at "file:C:/Users/LC/AppData/Local/Temp/biogenius-control-ledger-loop-mgV7K4/ledger-loop.db"
+
+Your database is now in sync with your Prisma schema. Done in 306ms
+
+▶ demo seed alignment
+  ✔ lists the same phone, password, and balance in Go and Prisma (2.2505ms)
+✔ demo seed alignment (98.3449ms)
+[analysis-script] run failed analysis script timeout
+[analysis-script] run failed analysis script timeout
+▶ proxy ledger closed loop
+  ✔ flag off still freezes and settles Prisma (40867.7817ms)
+  ✔ proxy on freezes Go, settles Go on terminal, and leaves Prisma untouched (173.0998ms)
+  ✔ cancel forfeits Go and does not refund the Prisma wallet (125.0613ms)
+  ✔ watchdog forfeits Go instead of crediting Prisma (109.7241ms)
+  ✔ wallet GET says the Go user is missing for the session phone (62.5236ms)
+✔ proxy ledger closed loop (41338.9245ms)
+ℹ tests 6
+ℹ suites 2
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 42469.2818

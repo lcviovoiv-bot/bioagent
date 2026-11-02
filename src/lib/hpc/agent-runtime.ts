@@ -1,3 +1,6 @@
+import {closeNoFundsQuota} from "@/lib/agent/runtime/runtime-no-funds-quota-close";
+import { prepareNeverStartedCancellation } from "@/lib/agent/runtime/runtime-never-started-cancel";
+import { closeGrantSql } from "@/lib/agent/runtime/runtime-billing-close-guard";
 import { prisma } from "@/lib/db";
 import { closeRuntimeBilling } from "@/lib/agent/runtime/billing";
 import { appendRunEvent, RUN_TERMINAL } from "@/lib/agent/runtime/store";
@@ -20,7 +23,22 @@ export const agentRuntimeAdapter: HpcAdapter = {
     for (let attempt = 0; attempt < 4; attempt += 1) {
       const run = await prisma.agentRun.findUniqueOrThrow({ where: { id } });
       if (RUN_TERMINAL.has(run.status)) return;
-      const immediate = run.status === "queued" || run.status === "waiting_for_approval";
+      if (["queued","approving","cancelling"].includes(run.status)) {
+        try { await prisma.$transaction(tx => closeNoFundsQuota(tx,id,run.userId,Date.now())); return; }
+        catch { /* Preserve the existing pending/normal cancellation path. */ }
+      }
+      if (run.status === "queued") {
+        try { await prisma.$transaction(tx => prepareNeverStartedCancellation(closeGrantSql(tx),id,run.userId,Date.now())); }
+        catch (error) {
+          const code=error instanceof Error && /^never_started_[a-z_]+$/.test(error.message) ? error.message : "never_started_unconfirmed";
+          const pending=await prisma.agentRun.updateMany({where:{id,status:"queued",cancelRequestedAt:run.cancelRequestedAt},data:{cancelRequestedAt:run.cancelRequestedAt ?? new Date(),errorCode:code}});
+          if(!pending.count) continue;
+          return;
+        }
+        try { await closeRuntimeBilling(id,"cancelled"); } catch { /* durable intent is retried later */ }
+        return;
+      }
+      const immediate = run.status === "waiting_for_approval";
       const outcomeUnknown = run.status === "execution_unknown" || run.status === "funding_unknown";
       const now = new Date();
       const changed = await prisma.agentRun.updateMany({

@@ -1,0 +1,14 @@
+{
+  "state": "base plus explicit single test overlay",
+  "overlay_manifest": "validation-overlay-wallet-test.json",
+  "wallet_test": {
+    "command": "tsx --test --test-concurrency=1 tests/runtime-billing-close-wallet.test.ts",
+    "exit_code": 0,
+    "log": "validation-logs/runtime-billing-close-wallet.overlay.log"
+  },
+  "tsc": {
+    "command": "tsc --noEmit --incremental false",
+    "exit_code": 0,
+    "log": "validation-logs/tsc-noemit.overlay.log"
+  }
+}

@@ -1,3 +1,7 @@
+import { insertNewFundingOrigin } from "@/lib/agent/runtime/runtime-funding-origin";
+import { resolveFundingContext } from "@/lib/agent/runtime/runtime-funding-context";
+import { insertNewRunProvenance } from "@/lib/agent/runtime/runtime-execution-provenance";
+import { closeGrantSql } from "@/lib/agent/runtime/runtime-billing-close-guard";
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { requireLinkedUser } from "@/lib/control/session-user";
@@ -74,6 +78,9 @@ export async function POST(req: Request) {
         planId: plan.id, status: "waiting_for_approval", engineVersion: AGENT_ENGINE_VERSION,
         idempotencyKey: body.idempotencyKey as string, inputHash, budgetJson: JSON.stringify(budget),
       } });
+      await insertNewRunProvenance(closeGrantSql(tx),created);
+      const funding = await resolveFundingContext({runId:created.id,userId:created.userId,projectId:created.projectId});
+      await insertNewFundingOrigin(closeGrantSql(tx),{runId:created.id,jobId:`ar_${created.id}`,userId:created.userId,projectId:created.projectId,epochId:funding.epochId},funding.options);
       await tx.agentPlanRevision.create({ data: {
         id: randomUUID(), runId, revision: 1, status: "awaiting_approval",
         planJson: JSON.stringify({ planId: plan.id, pipelineId: plan.pipelineId, params, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, estimateFen: plan.estimateFen, sampleCount: plan.sampleCount, submissionBundle, scientificReview }),
@@ -84,6 +91,7 @@ export async function POST(req: Request) {
     await appendRunEvent(run.id, "plan_review", { revision: 1, status: "awaiting_approval", inputHash, budget });
     return NextResponse.json({ run, planRevision: { revision: 1, status: "awaiting_approval", inputHash, budget, scientificReview } }, { status: 201 });
   } catch (error) {
+    if (error instanceof Error && /^funding_/.test(error.message)) return NextResponse.json({error:error.message},{status:503});
     if (error && typeof error === "object" && "code" in error && (error as { code?: string }).code === "P2002") {
       const raced = await prisma.agentRun.findUnique({ where: { userId_idempotencyKey: { userId, idempotencyKey: body.idempotencyKey } } });
       if (raced) {

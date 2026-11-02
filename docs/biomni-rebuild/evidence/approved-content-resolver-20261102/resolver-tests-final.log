@@ -1,0 +1,15 @@
+✔ pinned baseline fixture integrity (does not assert current production equivalence) (1.4479ms)
+✔ real baseline hash/model helpers resolve owned SQLite evidence in approval order (45.2125ms)
+✔ missing frozen execution snapshot fails closed despite valid approval rows (39.1863ms)
+✔ sealed sampleCount must match input hash even when frozen snapshot matches sealed plan (37.6423ms)
+✔ owner, live file identity, plan, input evidence and ambiguity reject (426.8078ms)
+✔ model identity/hash/semantic expiry and execution snapshot bindings reject (394.4579ms)
+✔ output whitelist, device names and aliases fail closed even with internally matching approval (295.0785ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1393.0117

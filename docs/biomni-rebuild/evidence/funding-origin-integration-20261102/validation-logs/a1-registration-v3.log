@@ -1,0 +1,16 @@
+=== a1-registration-v3 ===
+✔ v3 uses the unchanged shared cross-language manifest bytes and separate digest (3.5272ms)
+✔ rejects independently signed cross-binding replays including amount and swapped digests (1.0771ms)
+✔ rejects signature tampering, alternate JSON, duplicate/extra/missing fields and legacy schema (0.9882ms)
+✔ rotation unknown/retired keys cannot fall back and valid rotated key works (0.3016ms)
+✔ strict timestamp and object shapes (0.5666ms)
+✔ persisted snapshot derives both hashes and verifies model-policy authority (2.4306ms)
+✔ v3 receipt IDs cannot evade trimmed static revocation IDs (0.8384ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 336.8659

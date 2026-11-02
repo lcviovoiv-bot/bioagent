@@ -1,0 +1,15 @@
+✔ fixed protocol verifies only matching identity and action during validity (9.0506ms)
+✔ unknown key, tampering and other receipt protocol cannot verify (1.4057ms)
+✔ even correctly signed noncanonical JSON and malformed UTF-8 are refused (1.6911ms)
+✔ signer rejects extra claims, wrong curves and long lifetimes (1.059ms)
+✔ accepts Python P1363 execution vector and rejects reverse purpose substitution (1.1944ms)
+✔ enforces 60-second limit, not-before boundary, canonical base64 and version (1.2097ms)
+✔ V2 rejects legacy and absent or unbound dispatch attempts (1.0745ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 326.412

@@ -972,3 +972,126 @@ model NotificationDelivery {
   @@unique([recipientUserId, eventKey])
   @@index([recipientUserId, createdAt, id])
 }
+
+// CHECK constraints are installed by prisma/sql/20261102_a1_execution_grant.sql.
+model AgentExecutionGrant {
+  runId String
+  revisionId String
+  userId String
+  projectId String
+  approvedContentDigest String
+  manifestJson String
+  dispatchId String
+  nodeLeaseHash String
+  state String
+  executionId String?
+  instance String?
+  startNonce String?
+  epoch BigInt?
+  leaseUntil BigInt?
+  cancelPending Int @default(0)
+  terminalReason String?
+  @@id([runId, revisionId])
+}
+
+// Explicit SQL installs CHECK constraints. Evidence has no writer in this component.
+model RuntimeBillingCloseEvidence {
+  runId String @id
+  jobId String @unique
+  billId String @unique
+  protocol String
+  terminalStatus String
+  mode String
+  actualFen Int
+  reason String
+  revisionSetDigest String
+  cleanupDigest String
+  fundingAuthority String
+  fundingControlBillId String
+  amountSourceDigest String
+  proofDigest String
+}
+
+model RuntimeBillingCloseIntent {
+  runId String @id
+  jobId String @unique
+  billId String @unique
+  authority String
+  controlBillId String
+  mode String
+  actualFen Int
+  reason String
+  evidenceDigest String
+  payloadDigest String
+  state String
+}
+
+// Install CHECK and irreversible triggers via explicit SQL migration.
+model RuntimeExecutionProvenance {
+  runId String @id
+  userId String
+  projectId String
+  protocol String
+  state String
+}
+
+// Append-only causal proof; enforcement is installed by explicit SQL.
+model RuntimeNeverStartedCancelProof {
+  runId String @id
+  jobId String @unique
+  billId String @unique
+  userId String
+  projectId String
+  freezeLedgerId String
+  proofJson String
+  proofDigest String
+}
+
+// Explicit SQL installs immutable checks and triggers. No production activation is implemented.
+model RuntimeFundingEpoch {
+ epochId String @id
+ protocol String
+ authority String
+ scopeJson String
+ evidenceJson String
+ evidenceDigest String
+ state String
+}
+model RuntimeFundingOrigin {
+ runId String @id
+ jobId String @unique
+ userId String
+ projectId String
+ epochId String
+ protocol String
+ authority String
+}
+model RuntimeFundingDecision {
+ runId String @id
+ jobId String @unique
+ userId String
+ projectId String
+ epochId String
+ kind String
+ billId String? @unique
+ freezeLedgerId String? @unique
+ amountFen BigInt
+ requestDigest String
+ payloadDigest String
+}
+
+// Explicit SQL installs immutable quota proof and reservation/window triggers.
+model RuntimeNoFundsQuotaCloseProof {
+ runId String @id
+ jobId String @unique
+ reservationId String @unique
+ windowId String
+ userId String
+ organizationId String
+ windowKey String
+ timezone String
+ reservedFen BigInt
+ epochId String
+ decisionDigest String
+ proofDigest String
+}

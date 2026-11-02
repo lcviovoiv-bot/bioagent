@@ -1,0 +1,16 @@
+▶ persistent Agent runtime API and worker
+  ✔ rejects an older awaiting revision without approving or funding it (145.4215ms)
+  ✔ freezes administrator model policy at A1 approval and blocks unregistered dispatch (138.5783ms)
+  ✔ creates a locked-plan revision idempotently, scopes reads, and persists ordered events (77.7562ms)
+  ✔ cancels an unapproved run immediately and never claims it (92.7034ms)
+  ✔ keeps a running lease and frozen bill until the execution owner stops (138.0419ms)
+  ✔ fails closed when an approved A1 run has no configured isolated worker (123.438ms)
+✔ persistent Agent runtime API and worker (1694.9831ms)
+ℹ tests 6
+ℹ suites 1
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1896.357

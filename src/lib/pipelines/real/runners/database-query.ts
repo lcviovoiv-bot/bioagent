@@ -1,3 +1,4 @@
+import { ncbiContactEmail } from "@/lib/bio-databases";
 import { refuseBlockedMethod } from "@/lib/pipelines/real/methods";
 import { headerIndex, parseTable, requireInput, tsv } from "@/lib/pipelines/real/tables";
 import { RunnerUserError, type RealRunner } from "@/lib/pipelines/real/types";
@@ -32,10 +33,10 @@ export function databaseQueryUrl(source: string, id: string): string {
   const clean = assertId(id);
   if (source === "uniprot") return `https://rest.uniprot.org/uniprotkb/${encodeURIComponent(clean)}.json`;
   if (source === "geo") {
-    return `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=gds&id=${encodeURIComponent(clean)}&retmode=json&tool=biogenius&email=biogenius%40localhost`;
+    return `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=gds&id=${encodeURIComponent(clean)}&retmode=json&tool=biogenius&email=${encodeURIComponent(ncbiContactEmail())}`;
   }
   if (source === "clinvar") {
-    return `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=clinvar&id=${encodeURIComponent(clean)}&retmode=json&tool=biogenius&email=biogenius%40localhost`;
+    return `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=clinvar&id=${encodeURIComponent(clean)}&retmode=json&tool=biogenius&email=${encodeURIComponent(ncbiContactEmail())}`;
   }
   throw new RunnerUserError(`${source} 不在白名单。只查询 UniProt、GEO、ClinVar。`);
 }

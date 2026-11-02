@@ -1,0 +1,15 @@
+=== a1-registration-legacy ===
+✔ accepts a receipt bound to this run, revision and policy (1.576ms)
+✔ rejects a tampered signature or a foreign key (0.5517ms)
+✔ rejects an expired receipt even when the signature is genuine (0.2521ms)
+✔ rejects a receipt bound to another run, revision or policy (0.252ms)
+✔ rejects an out-of-contract payload shape (0.2589ms)
+✔ stays blocked unless receipt, a usable secret and a revocation source are configured (0.3376ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 293.6775

@@ -6,6 +6,7 @@ import { callControl } from "@/lib/control/proxy";
 import { estimateFrozenFen } from "@/lib/money";
 import { parseWorkflowMeta } from "@/lib/workflow/stages";
 import { closeOrganizationUsage } from "@/lib/organizations/usage";
+import { assertJobRuntimeFundingOpen, closeGrantSql, prepareJobRuntimeClose } from "@/lib/agent/runtime/runtime-billing-close-guard";
 
 export class ControlFreezeError extends Error {
   readonly status: number;
@@ -55,6 +56,10 @@ async function releaseControlFreeze(
   actualFen: number,
   mode: "settle" | "forfeit",
 ) {
+  // This legacy endpoint treats unbound 409 responses as success. It cannot
+  // consume a runtime close intent until a payload-bound remote adapter exists.
+  const runtime = await prisma.$transaction(tx => prepareJobRuntimeClose(closeGrantSql(tx),jobId));
+  if (runtime) throw new ControlFreezeError("runtime_control_close_adapter_required",503);
   const amount = Math.max(0, Math.round(actualFen));
   if (!request) {
     try {
@@ -99,6 +104,10 @@ export async function freezeForPlanConfirm(input: FreezeInput, opts?: { request?
     const local = await freezeForJob({ ...input, tokenEstimateFen });
     return { authority: "local", frozenFen: local.frozenFen };
   }
+  // A remote freeze can finish after a local close fence. Until the runtime
+  // funding-attempt protocol is bound to the control ledger, do not dispatch it.
+  const runtime=await prisma.$transaction(tx=>assertJobRuntimeFundingOpen(closeGrantSql(tx),input.jobId));
+  if(runtime) throw new ControlFreezeError("runtime_control_funding_adapter_required",503);
   if (!opts?.request) {
     throw new ControlFreezeError("控制面已开启，批准冻结需要用户会话", 503);
   }
@@ -239,12 +248,21 @@ export async function closeJobBill(input: {
   request?: Request;
 }) {
   const mode = input.mode || "settle";
-  const bill = await prisma.taskBill.findUnique({ where: { id: input.billId } });
-  if (!bill) return;
+  const binding = await prisma.$transaction(async tx => {
+    await tx.$executeRawUnsafe("UPDATE TaskBill SET id=id WHERE id=?",input.billId);
+    const bill=await tx.taskBill.findUnique({where:{id:input.billId}});
+    if(!bill) return null;
+    if(bill.jobId!==input.jobId) throw new Error("close_bill_job_mismatch");
+    const runtime=await prepareJobRuntimeClose(closeGrantSql(tx),bill.jobId);
+    return {bill,runtime};
+  });
+  if(!binding) return;
+  const {bill,runtime}=binding;
+  if (runtime && (runtime.billId !== input.billId || runtime.actualFen !== input.actualFen || runtime.mode !== mode)) throw new Error("runtime_close_payload_mismatch");
   const closeAllowance = async (actualFen: number) => {
     if (parseWorkflowMeta(input.workflowMetaJson).organizationId) await closeOrganizationUsage(input.jobId, actualFen);
   };
-  if (bill.status === "settled" || bill.status === "forfeit") {
+  if (!runtime && (bill.status === "settled" || bill.status === "forfeit")) {
     await closeAllowance(bill.actualFen);
     return;
   }

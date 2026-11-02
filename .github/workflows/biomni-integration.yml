@@ -24,6 +24,8 @@ jobs:
           python-version: '3.12'
       - name: Install Python test dependencies
         run: python -m pip install --disable-pip-version-check -r services/biomni-worker/requirements-reviewed.txt -r services/biomni-worker/requirements-broker-oidc.txt
+      - name: Execution ticket TypeScript to Python interoperability
+        run: python -B tests/check-execution-ticket-vector.py
       - name: Broker, custody, ledger and scientific contracts
         shell: python
         run: |
@@ -49,6 +51,9 @@ jobs:
           result = subprocess.run([sys.executable, '-B', '-S',
               'services/biomni-worker/test_rpc.py'])
           if result.returncode: failures.append('test_rpc.py')
+          result = subprocess.run([sys.executable, '-B',
+              'services/biomni-worker/test_authorized_route_boundary.py', 'AuthorizedRouteBoundary'])
+          if result.returncode: failures.append('test_authorized_route_boundary.py')
           result = subprocess.run([sys.executable, '-B', 'tests/hpc-agent.test.py'])
           if result.returncode: failures.append('hpc-agent.test.py')
           print('Failed suites:', failures, flush=True)
@@ -66,6 +71,20 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npx prisma generate
       - run: npx tsc --noEmit
+      - name: Execution grant persistence and approved content binding
+        env:
+          BIOAGENT_PRISMA_CLIENT_PATH: ${{ github.workspace }}/node_modules/@prisma/client
+        run: |
+          node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/a1-approved-content.test.ts tests/a1-execution-grant-store.test.ts tests/a1-grant-authority-routes.test.ts tests/a1-execution-monitor.test.ts tests/a1-ack-lifecycle.test.ts tests/a1-runtime-safe-integers.test.ts tests/a1-dispatch-authority.test.ts tests/a1-dispatch-envelope.test.ts tests/a1-dispatch-worker.test.ts tests/a1-execution-outcome-receipt.test.ts tests/a1-execution-ticket.test.ts tests/a1-approved-content-resolver.test.ts tests/a1-execution-policy-snapshot.test.ts tests/agent-runtime.test.ts
+          python3 tests/check-approved-content-vector.py
+      - name: Runtime watchdog preserves unsettled execution funds
+        env:
+          NODE_ENV: test
+          BIOGENIUS_TEST_MODE: '1'
+        run: >-
+          node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts
+          --test --test-concurrency=1 tests/runtime-watchdog.test.ts
+          tests/job-cancel-reapprove.test.ts tests/control-ledger-loop.test.ts
       - name: Approval, execution outcomes and artifact custody
         run: >-
           node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts

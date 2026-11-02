@@ -113,9 +113,11 @@ function PackageTree({
 export function SkillDetailView({
   skill,
   markdown,
+  brandingNotice,
 }: {
   skill: BioAgentSkillMeta;
   markdown: string;
+  brandingNotice?: string;
 }) {
   const [tab, setTab] = useState<"overview" | "files">("overview");
   const [enabled, setEnabled] = useState(skill.enabled);
@@ -164,6 +166,7 @@ export function SkillDetailView({
                   </div>
 
                   <h2 className="mt-3 text-3xl leading-tight">{skill.name}</h2>
+                  {brandingNotice && <p className="mt-3 text-sm text-muted-foreground">{brandingNotice}</p>}
 
                   <div className="mt-4 max-w-4xl">
                     <p className="mb-3 break-words leading-relaxed text-foreground [overflow-wrap:anywhere]">

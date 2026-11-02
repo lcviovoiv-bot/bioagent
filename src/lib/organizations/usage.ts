@@ -1,7 +1,10 @@
+import {readFundingDecision,readFundingOrigin} from "@/lib/agent/runtime/runtime-funding-origin";
+import {resolveFundingContext} from "@/lib/agent/runtime/runtime-funding-context";
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { assertReservationSchemaReady } from "./reservation-schema";
 import { OrganizationPolicyError } from "./usage-errors";
+import { assertJobRuntimeFundingOpen, closeGrantSql } from "@/lib/agent/runtime/runtime-billing-close-guard";
 
 export { OrganizationPolicyError };
 
@@ -69,6 +72,17 @@ async function retryTransaction<T>(db: PrismaClient, fn: (tx: Prisma.Transaction
   }
 }
 
+/** Caller holds the transaction's runtime Job/Run writer lock. */
+async function assertRuntimeQuotaNotClosed(tx:Prisma.TransactionClient,jobId:string):Promise<void> {
+  const run=await tx.agentRun.findUnique({where:{billingJobId:jobId},select:{id:true,userId:true,projectId:true}});
+  if(!run) throw new OrganizationPolicyError("runtime_reservation_binding_invalid");
+  const context=await resolveFundingContext({runId:run.id,userId:run.userId,projectId:run.projectId});
+  const origin=await readFundingOrigin(closeGrantSql(tx),run.id,context.options);
+  if(origin.epochId!==context.epochId) throw new OrganizationPolicyError("runtime_reservation_epoch_mismatch");
+  const decision=await readFundingDecision(closeGrantSql(tx),run.id,context.options);
+  if(decision?.kind==="no_funds_close") throw new OrganizationPolicyError("runtime_reservation_funding_closed");
+}
+
 /** Entitlements limit admission; the existing financial ledger still owns money. */
 export async function reserveOrganizationUsage(input: {
   organizationId: string; userId: string; jobId: string; estimateFen: number; cpus: number; memMb: number; now?: Date;
@@ -96,6 +110,7 @@ export async function reserveOrganizationUsage(input: {
       if (!job || job.userId !== input.userId) throw new OrganizationPolicyError("reservation_idempotency_conflict");
       const project = await tx.project.findUnique({ where: { id: job.projectId } });
       if (!project || project.userId !== input.userId) throw new OrganizationPolicyError("reservation_idempotency_conflict");
+      if(await assertJobRuntimeFundingOpen(closeGrantSql(tx),job.id)) await assertRuntimeQuotaNotClosed(tx,job.id);
       return existing;
     }
     // 首次预留：两个生产 caller（runtime billing / hpc jobs）都在 reserve 前创建
@@ -109,6 +124,17 @@ export async function reserveOrganizationUsage(input: {
     }
     const project = await tx.project.findUnique({ where: { id: job.projectId } });
     if (!project || project.userId !== input.userId) throw new OrganizationPolicyError("reservation_job_mismatch");
+    const runtime = await assertJobRuntimeFundingOpen(closeGrantSql(tx),job.id);
+    if (runtime) {
+      await assertRuntimeQuotaNotClosed(tx,job.id);
+      // The guard takes the SQLite writer lock and validates the persisted
+      // run/job binding. New admission must not race a cancellation or start.
+      // Existing reservations retain their separate idempotency path above.
+      const run = await tx.agentRun.findUnique({ where: { billingJobId: job.id }, select: { status: true, cancelRequestedAt: true, startedAt: true } });
+      if (!run || run.status !== "approving" || run.cancelRequestedAt !== null || run.startedAt !== null) {
+        throw new OrganizationPolicyError("runtime_reservation_not_approving");
+      }
+    }
     const policy = await tx.organizationEntitlement.findUnique({ where: { organizationId: input.organizationId } });
     if (!policy) throw new OrganizationPolicyError("organization_entitlement_missing");
     if (input.cpus > policy.maxCpuCores || input.memMb > policy.maxMemoryMb) throw new OrganizationPolicyError("machine_limit_exceeded");
@@ -118,10 +144,11 @@ export async function reserveOrganizationUsage(input: {
     if (claim.count !== 1) throw new OrganizationPolicyError("organization_policy_changed_retry");
     const active = await tx.organizationUsageReservation.count({ where: { organizationId: input.organizationId, status: "reserved" } });
     if (active >= policy.maxConcurrent) throw new OrganizationPolicyError("organization_concurrency_limit");
-    const window = await tx.organizationUsageWindow.upsert({
-      where: { organizationId_windowKey: { organizationId: input.organizationId, windowKey: period.key } },
-      create: { organizationId: input.organizationId, windowKey: period.key, timezone: period.timezone }, update: {},
-    });
+    // Already under SQLite's writer lock; avoid INSERT-on-conflict on an
+    // existing protected window, whose trigger rejects replacement.
+    const windowKey={organizationId:input.organizationId,windowKey:period.key};
+    const window = await tx.organizationUsageWindow.findUnique({where:{organizationId_windowKey:windowKey}})
+      ?? await tx.organizationUsageWindow.create({data:{...windowKey,timezone:period.timezone}});
     if (policy.dailyLimitFen !== null && window.reservedFen + window.consumedFen + input.estimateFen > policy.dailyLimitFen) {
       throw new OrganizationPolicyError("organization_daily_limit");
     }
@@ -140,6 +167,9 @@ export async function closeOrganizationUsage(jobId: string, actualFen: number, d
   return retryTransaction(db, async (tx) => {
     const row = await tx.organizationUsageReservation.findUnique({ where: { jobId } });
     if (!row || row.status !== "reserved") return row;
+    const { closeGrantSql, prepareJobRuntimeClose } = await import("@/lib/agent/runtime/runtime-billing-close-guard");
+    const intent=await prepareJobRuntimeClose(closeGrantSql(tx),jobId);
+    if (intent && (intent.state!=="completed" || intent.actualFen!==actualFen)) throw new OrganizationPolicyError("runtime_close_funds_unconfirmed");
     const consumedFen = Math.min(actualFen, row.reservedFen);
     const closed = await tx.organizationUsageReservation.updateMany({ where: { id: row.id, status: "reserved" }, data: { status: "closed", consumedFen, closedAt: new Date() } });
     if (closed.count !== 1) return tx.organizationUsageReservation.findUnique({ where: { jobId } });

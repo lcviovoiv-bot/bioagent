@@ -1,0 +1,9 @@
+{
+  "approvedForDraftPush": true,
+  "manifestSha256": "791dd20467975119d428d5d18fe13b6d9cc1e72e693826ca3838976c0f01bdc0",
+  "reviewer": "/root/started_close_security_plan",
+  "reviewScope": "Independent static review; implementer logs inspected, no independent rerun",
+  "remaining": "Production funding, exec/model/cleanup/usage not accepted",
+  "testsPassed": 21,
+  "tscExitCode": 0
+}

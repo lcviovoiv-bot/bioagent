@@ -1,3 +1,12 @@
+import { fundingEpochDigest, type FundingEpochVerifier } from "../src/lib/agent/runtime/runtime-funding-origin";
+import { setFundingFixtureResolverForTests } from "../src/lib/agent/runtime/runtime-funding-context";
+const fixtureEnvNames = ["NODE_ENV", "BIOGENIUS_TEST_MODE", "BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE"] as const;
+const originalFixtureEnv = Object.fromEntries(fixtureEnvNames.map(key => [key, process.env[key]]));
+process.env.NODE_ENV = "test";
+process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
+// Only authorizes synthetic epochs in this newly owned fixture database.
+const fixtureVerifier: FundingEpochVerifier = async claim => ({authorized:true,epochId:claim.epochId,protocol:claim.protocol,authority:claim.authority,scopeJson:claim.scopeJson,evidenceDigest:claim.evidenceDigest});
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync } from "node:fs";
@@ -29,7 +38,46 @@ before(async () => {
   const { DatabaseSync } = await import("node:sqlite");
   new DatabaseSync(join(root, "test.db")).close();
   execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], { env: process.env, stdio: "pipe" });
+  // This is the newly owned test DB, before any test data exists. Prisma cannot
+  // express the canonical CHECK constraints or unique-index readiness contract.
+  const migrated = new DatabaseSync(join(root, "test.db"));
+  try {
+    migrated.exec("BEGIN IMMEDIATE");
+    for (const table of ["AgentExecutionGrant", "RuntimeBillingCloseEvidence", "RuntimeBillingCloseIntent", "RuntimeExecutionProvenance", "RuntimeNeverStartedCancelProof", "RuntimeFundingDecision", "RuntimeFundingOrigin", "RuntimeFundingEpoch"]) {
+      const count = migrated.prepare(`SELECT count(*) AS n FROM "${table}"`).get();
+      assert.equal(Number(count?.n),0,`refusing to replace nonempty ${table}`);
+      migrated.exec(`DROP TABLE "${table}"`);
+    }
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_a1_execution_grant.sql"),"utf8"));
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_billing_close_intent.sql"),"utf8"));
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_execution_provenance.sql"),"utf8"));
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_never_started_cancel.sql"),"utf8"));
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_funding_origin.sql"),"utf8"));
+    migrated.exec("COMMIT");
+  } catch (error) { migrated.exec("ROLLBACK"); throw error; } finally { migrated.close(); }
+  setFundingFixtureResolverForTests(async identity => ({epochId:`fixture-${identity.userId}`,options:{testOnlyVerifier:fixtureVerifier}}));
   ({ prisma } = await import("../src/lib/db"));
+  // Isolated fixture, not a default platform policy or a real broker registration.
+  await prisma.platformConfig.create({ data: {
+    namespace: "model-routing", key: "a1-platform-model-policy", version: 1,
+    updatedByAdminId: "synthetic-test",
+    valueJson: JSON.stringify({ enabled: true, model: "synthetic-model", rateVersion: "test-v1",
+      rateSource: "synthetic-test", contextSource: "synthetic-test", promptValidatorId: "test-bound-v1",
+      validUntil: new Date(Date.now() + 3_600_000).toISOString(),
+      inputMicrofenPerMillion: 10, outputMicrofenPerMillion: 20,
+      maxCostMicrofen: 100, maxRequests: 2, maxPromptTokens: 1000, maxCompletionTokens: 100 }),
+  } });
+  // Synthetic operator policy in this private DB only: no image is pulled or
+  // deployed. These caps fit the approved 1 CPU / 512 MiB / 30 s staging plan.
+  await prisma.platformConfig.create({ data: {
+    namespace: "a1-execution", key: "docker-policy", version: 1, updatedByAdminId: "synthetic-test",
+    valueJson: JSON.stringify({ schema: 1, executorSelector: "a1-broker-docker-v1",
+      policyVersion: "a1-docker-policy-candidate-v1", outputPolicyVersion: "a1-output-policy-candidate-v1",
+      image: `fixture.invalid/synthetic-only-not-for-deployment@sha256:${"a".repeat(64)}`,
+      resources: { total_memory_mib: 512, controller_memory_mib: 64, payload_memory_mib: 448,
+        total_cpu_millis: 1000, controller_cpu_millis: 100, payload_cpu_millis: 900,
+        cumulative_cpu_millis: 30000, pids: 64, scratch_mib: 64, wall_seconds: 30 } }),
+  } });
   auth = await import("../src/lib/auth");
   ({ POST: confirm } = await import("../src/app/api/plans/[id]/confirm/route"));
   ({ lockChatPlan: lock } = await import("../src/lib/plan/lock"));
@@ -47,14 +95,29 @@ before(async () => {
   process.env.BIOGENIUS_A1_WORKER_URL = `http://127.0.0.1:${(rpc.address() as { port: number }).port}`;
 });
 after(async () => {
+  setFundingFixtureResolverForTests(undefined);
+  for (const key of fixtureEnvNames) {
+    const previous = originalFixtureEnv[key];
+    if (previous === undefined) delete process.env[key]; else process.env[key] = previous;
+  }
   if (rpc) await new Promise<void>(resolve => rpc.close(() => resolve()));
   await prisma?.$disconnect(); await rm(root, { recursive: true, force: true });
 });
+
+
+async function seedFundingEpoch(userId: string, projectId: string) {
+  // Test-only authority; this is not evidence of a production funding epoch.
+  const scopeJson = JSON.stringify({projectId,userId,version:1});
+  const evidenceJson = JSON.stringify({deploymentId:"synthetic-runtime-fixture",inFlightReconciled:true,oldEntrypointsDisabled:true,verificationRecordId:"synthetic-runtime-fixture"});
+  const epoch = {epochId:`fixture-${userId}`,protocol:"local-funding-origin-v1" as const,authority:"local" as const,scopeJson,evidenceJson};
+  await prisma.$executeRawUnsafe("INSERT INTO RuntimeFundingEpoch VALUES(?,?,?,?,?,?,?)",epoch.epochId,epoch.protocol,epoch.authority,scopeJson,evidenceJson,fundingEpochDigest(epoch),"active");
+}
 
 async function owner() {
   const id = randomUUID();
   const user = await prisma.user.create({ data: { id, phone: id, nickname: "synthetic", orgName: "test", wallet: { create: { availableFen: 100_000_000 } } } });
   const project = await prisma.project.create({ data: { userId: id, name: "synthetic" } });
+  await seedFundingEpoch(id, project.id);
   const conversation = await prisma.conversation.create({ data: { userId: id, projectId: project.id, title: "test" } });
   return { user, project, conversation, token: await auth.createUserSession(id) };
 }
@@ -254,7 +317,34 @@ test("an approved A1 plan with input files verifies staging then fails closed (n
     const response = await confirm(request(f.token), { params: Promise.resolve({ id: plan.id }) });
     assert.equal(response.status, 200, await response.clone().text());
     const data = await response.json(); assert.equal(data.run.status, "queued");
-    await work();
+    // Supply the preceding registration gate so this case actually exercises
+    // staging. The token is synthetic, local and bound to this approved run.
+    const { signRegistrationReceipt } = await import("../src/lib/agent/runtime/a1-model-registration");
+    const approval = await prisma.agentModelApproval.findUniqueOrThrow({ where: { runId: data.run.id } });
+    const receipt = { schemaVersion: 1 as const, runId: data.run.id,
+      revisionId: approval.revisionId, policyHash: approval.policyHash,
+      model: "synthetic-model", configVersion: 1, receiptId: randomUUID(),
+      issuedAt: new Date(Date.now() - 1000).toISOString(),
+      validUntil: new Date(Date.now() + 600_000).toISOString() };
+    const secret = "synthetic-staging-receipt-secret-not-a-credential";
+    await prisma.agentModelRegistrationReceipt.create({ data: {
+      runId: receipt.runId, revisionId: receipt.revisionId, policyHash: receipt.policyHash,
+      model: receipt.model, configVersion: receipt.configVersion, receiptId: receipt.receiptId,
+      receiptToken: signRegistrationReceipt(receipt, secret), payloadJson: JSON.stringify(receipt),
+      issuedAt: new Date(receipt.issuedAt), validUntil: new Date(receipt.validUntil),
+    } });
+    const keys = ["BIOGENIUS_A1_MODEL_REGISTRATION_SECRET", "BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS", "BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL", "BIOGENIUS_A1_DATA_POLICY", "BIOGENIUS_A1_MODEL_CLOSE"] as const;
+    const saved = keys.map(key => process.env[key]);
+    try {
+      process.env[keys[0]] = secret;
+      process.env[keys[1]] = "unrelated-synthetic-revocation";
+      delete process.env[keys[2]];
+      delete process.env[keys[3]];
+      process.env[keys[4]] = "0";
+      await work();
+    } finally {
+      keys.forEach((key, i) => { if (saved[i] === undefined) delete process.env[key]; else process.env[key] = saved[i]; });
+    }
     assert.equal(received.length, 0, "staging fails closed before any RPC submission");
     const ended = await prisma.agentRun.findUniqueOrThrow({ where: { id: data.run.id } });
     assert.equal(ended.status, "failed");

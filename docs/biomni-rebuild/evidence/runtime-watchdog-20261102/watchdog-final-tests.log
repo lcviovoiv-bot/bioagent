@@ -1,0 +1,14 @@
+✔ watchdog retains local/control freezes for cancel intent even when adapter would succeed or fail (1479.8403ms)
+✔ ordinary local jobs retain their existing forfeit behavior (50.0046ms)
+✔ global confirmation recovery retains runtime siblings and still recovers ordinary plans (193.9793ms)
+✔ retained first batch does not starve later ordinary terminal bills (753.4749ms)
+✔ terminal sweep skips runtime and broken bindings or absent schema cannot close funds (90.3691ms)
+✔ drifted duplicate runtime bindings and null external ID are blocked without choosing a run (1.8626ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2819.8968

@@ -1,0 +1,22 @@
+✔ A1 top-level resource limits persist into the frozen approval and run budget (1255.5462ms)
+✔ invalid A1 resource values reject before any project, conversation, or plan write (23.1435ms)
+✔ reviewed upstream tool keeps its fixed 512 MiB and 30 second contract (25.3088ms)
+✔ parse rejects client-injected fields, duplicates and wrong shapes (1256.5568ms)
+✔ selection is strict: malformed inputFileIds never silently skipped (1.6131ms)
+✔ approveStagedInputsOrThrow refuses every non-empty snapshot (no verified Linux mount) (0.5976ms)
+✔ staging verifies real bytes and produces an identity-only snapshot (no host paths) (24.1951ms)
+✔ local staging writes the verified bytes and re-verifies size/hash after (read-before/read-after) (19.4913ms)
+✔ staging rejects duplicate, missing, cross-owner, budget and record tampering (39.9886ms)
+✔ staging refuses a symlink substitution on the source path (16.7892ms)
+✔ staging refuses a hardlink substitution on the source file (17.1143ms)
+✔ an approved A1 plan with input files verifies staging then fails closed (no RPC submission, honest refund) (170.852ms)
+✔ adapter refuses staged inputs before RPC until the real consumer exists (3.0548ms)
+✔ selected reviewed sandbox sends verified DNA bytes and never falls back to local Python (35.198ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3219.1277

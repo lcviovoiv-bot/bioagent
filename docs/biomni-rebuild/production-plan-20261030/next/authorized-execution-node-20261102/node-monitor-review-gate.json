@@ -1,0 +1,18 @@
+{
+  "approvedForDraftPush": true,
+  "manifestSha256": "38beb26dfc97727cd49f9c75d15664bf2a373ff80b1e98808b90eac0043929ca",
+  "reviewer": "/root/started_close_security_plan",
+  "scope": "Independent code review and verification-log inspection; reviewer did not rerun tests",
+  "unresolvedConfirmedP1P2": [],
+  "constraints": [
+    "Draft PR438 only; no merge or deployment",
+    "No production acceptance",
+    "Connect new monitor and acknowledgement tests to explicit CI group"
+  ],
+  "tested": {
+    "tscExitCode": 0,
+    "passed": 39,
+    "failed": 0
+  },
+  "productionChanged": false
+}

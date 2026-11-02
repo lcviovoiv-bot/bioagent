@@ -1,0 +1,126 @@
+✔ pinned baseline fixture integrity (does not assert current production equivalence) (2.7228ms)
+✖ real baseline hash/model helpers resolve owned SQLite evidence in approval order (41.2618ms)
+✖ missing frozen execution snapshot fails closed despite valid approval rows (48.0084ms)
+✖ sealed sampleCount must match input hash even when frozen snapshot matches sealed plan (44.6236ms)
+✖ owner, live file identity, plan, input evidence and ambiguity reject (51.3403ms)
+✖ model identity/hash/semantic expiry and execution snapshot bindings reject (47.0024ms)
+✖ output whitelist, device names and aliases fail closed even with internally matching approval (64.5357ms)
+✔ canonical binding ignores object insertion order, not approved content (2.0771ms)
+✔ rejects extra authority, transport fields and ambiguous encoding (1.3941ms)
+✔ returns independent validated snapshot and round-trips exact JSON (0.249ms)
+✔ preserves the existing 180-character scientific output alias boundary (0.2989ms)
+✔ binds revision, image, input identities and approved list order (0.421ms)
+✔ validates structural and encoding boundaries without inventing execution policy (1.0591ms)
+✔ concurrent connections issue once and claim at most once; replay reconciles (27.8289ms)
+✔ invalid clocks roll back; unchanged duration rollback does not extend stored deadline; unknown cancel stays pending (33.8739ms)
+✔ another revision's claimed or unknown execution blocks issue and first claim (66.5645ms)
+✔ stale revision cannot report successful cancellation; current cancel includes older holders (28.5434ms)
+✔ Prisma adapter uses owned SQLite; cancellation milliseconds decode as DateTime (120.8149ms)
+✔ cancel before claim blocks start; claim before cancel requires external cleanup (47.6727ms)
+✔ lost claim response and expired lease never grant a second start (29.1909ms)
+✔ renew exact holder only, checks dispatch ownership and expires to unknown (24.5193ms)
+✔ binding, content mutation, approval withdrawal, and queued run fail closed (29.2824ms)
+✔ dispatch turnover, replay and competing claims retain one start (35.3715ms)
+✔ authority loss commits unknown and holder can inspect without current approval (129.3191ms)
+✔ readiness rejects old and constraint-stripped tables (24.6992ms)
+✔ explicit SQL matches model and a no-op Prisma db push preserves rows and checks (447.6033ms)
+✔ status commits authority loss before restoration and rejects wrong holder without mutation (92.0458ms)
+✔ missing run or revision still commits unknown for an authenticated holder (98.0584ms)
+✔ freezes exact UTF8 Unicode/floating JSON bytes and binds bytes into execution digest (27.4412ms)
+✔ reviewed revision drift or missing config throws and rolls approval transaction back (29.7788ms)
+✔ frozen reads survive config rotation/deletion but reject missing/duplicate/mutated evidence (40.4652ms)
+✔ model freeze is required and complete identity/hash drift rejects (96.5654ms)
+✔ strict config schema, positive safe version, pinned images and finite safe resource integers (99.678ms)
+✔ ResourceEnvelope aggregates and all approval caps are enforced (0.634ms)
+✔ candidate executor outputs enforce 128/no dots traversal/lowercase extensions/16 fixed byte limits (23.9974ms)
+✔ fixed protocol verifies only matching identity and action during validity (8.6903ms)
+✔ unknown key, tampering and other receipt protocol cannot verify (1.8843ms)
+✔ even correctly signed noncanonical JSON and malformed UTF-8 are refused (2.2529ms)
+✔ signer rejects extra claims, wrong curves and long lifetimes (1.6012ms)
+✔ accepts Python P1363 execution vector and rejects reverse purpose substitution (1.8701ms)
+✔ enforces 60-second limit, not-before boundary, canonical base64 and version (1.4488ms)
+✔ V2 rejects legacy and absent or unbound dispatch attempts (1.1407ms)
+▶ persistent Agent runtime API and worker
+  ✔ rejects an older awaiting revision without approving or funding it (204.1049ms)
+  ✔ freezes administrator model policy at A1 approval and blocks unregistered dispatch (140.1481ms)
+  ✔ creates a locked-plan revision idempotently, scopes reads, and persists ordered events (91.6579ms)
+  ✔ cancels an unapproved run immediately and never claims it (93.0053ms)
+  ✔ keeps a running lease and frozen bill until the execution owner stops (141.2414ms)
+  ✔ fails closed when an approved A1 run has no configured isolated worker (109.0863ms)
+✔ persistent Agent runtime API and worker (1940.2365ms)
+ℹ tests 48
+ℹ suites 1
+ℹ pass 42
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5279.0903
+
+✖ failing tests:
+
+test at tests\a1-approved-content-resolver.test.ts:79:1
+✖ real baseline hash/model helpers resolve owned SQLite evidence in approval order (41.2618ms)
+  TypeError: f.store.issue is not a function
+      at TestContext.<anonymous> (D:\BioAgent-online-grant-20261102\tests\a1-approved-content-resolver.test.ts:81:31)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at tests\a1-approved-content-resolver.test.ts:91:1
+✖ missing frozen execution snapshot fails closed despite valid approval rows (48.0084ms)
+  TypeError: f.store.issue is not a function
+      at TestContext.<anonymous> (D:\BioAgent-online-grant-20261102\tests\a1-approved-content-resolver.test.ts:92:105)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at tests\a1-approved-content-resolver.test.ts:97:1
+✖ sealed sampleCount must match input hash even when frozen snapshot matches sealed plan (44.6236ms)
+  TypeError: f.store.issue is not a function
+      at TestContext.<anonymous> (D:\BioAgent-online-grant-20261102\tests\a1-approved-content-resolver.test.ts:104:34)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at tests\a1-approved-content-resolver.test.ts:109:1
+✖ owner, live file identity, plan, input evidence and ambiguity reject (51.3403ms)
+  TypeError: f.store.issue is not a function
+      at TestContext.<anonymous> (D:\BioAgent-online-grant-20261102\tests\a1-approved-content-resolver.test.ts:115:97)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at tests\a1-approved-content-resolver.test.ts:123:1
+✖ model identity/hash/semantic expiry and execution snapshot bindings reject (47.0024ms)
+  TypeError: f2.store.issue is not a function
+      at TestContext.<anonymous> (D:\BioAgent-online-grant-20261102\tests\a1-approved-content-resolver.test.ts:125:71)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at tests\a1-approved-content-resolver.test.ts:137:1
+✖ output whitelist, device names and aliases fail closed even with internally matching approval (64.5357ms)
+  TypeError: f.store.issue is not a function
+      at TestContext.<anonymous> (D:\BioAgent-online-grant-20261102\tests\a1-approved-content-resolver.test.ts:154:38)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)

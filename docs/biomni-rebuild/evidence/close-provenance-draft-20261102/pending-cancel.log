@@ -1,0 +1,29 @@
+✔ funding isolation gate denies production and unapproved fixtures before database access (1202.93ms)
+✔ real API queued cancellation proves no claim and refunds the actual local freeze exactly once (118.3138ms)
+✔ adapter cancellation uses the same local proof and refund (86.1932ms)
+✔ ineligible funding or execution cannot create proof or move money (487.798ms)
+prisma:error 
+Invalid `prisma.$executeRawUnsafe()` invocation:
+
+
+Raw query failed. Code: `1811`. Message: `injected_failure`
+✔ proof insertion failure rolls back queued CAS and all funds (45.5073ms)
+✔ two real Prisma connections serialize worker claim against queued cancellation (284.0954ms)
+✔ existing cancelled legacy row cannot be backfilled into a proof (62.2211ms)
+✔ missing bill with quota reservation retains queued intent and reservation (75.8318ms)
+✔ canonical proof schema survives matching Prisma maintenance db push with row and triggers (519.1498ms)
+✔ missing proof enforcement trigger retains queued cancellation and frozen money (63.1924ms)
+✔ unmirrored legacy control funding prevents local cancellation proof (53.067ms)
+✔ queued cancellation retries after schema repair without replacing original intent time (179.4582ms)
+✔ production and fixture gate rejection remains pending across cancellation retries (41.378ms)
+✔ pending retry refuses a provenance marker that became started (42.7808ms)
+✔ pending retry and competing worker claim cannot both start (96.891ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3680.8411
+PENDING_CANCEL_EXIT_CODE=0

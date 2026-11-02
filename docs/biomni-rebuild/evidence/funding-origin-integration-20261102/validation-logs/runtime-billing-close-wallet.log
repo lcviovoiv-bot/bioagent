@@ -1,0 +1,78 @@
+=== runtime-billing-close-wallet ===
+✔ without evidence, with historical active execution, or absent schema, wallet cannot move (1048.6346ms)
+✔ local settle completes intent and ledger atomically, replay and reverse mode never double debit (44.1146ms)
+✔ local forfeit completes once and reverse settlement cannot double debit (43.5607ms)
+prisma:error 
+Invalid `prisma.$executeRawUnsafe()` invocation:
+
+
+Raw query failed. Code: `1811`. Message: `synthetic_commit_failure`
+✔ intent completion failure rolls back wallet, bill, ledger and intent (39.906ms)
+✔ organization reservation remains held until funds are confirmed (29.7253ms)
+✔ legacy control adapter rejects runtime before HTTP (30.144ms)
+✔ ordinary job ID cannot disguise a runtime control bill (27.0175ms)
+✔ closed runtime bills cannot skip intent or amount reconciliation (147.3128ms)
+✔ a permanent close fence rejects local freeze retries before wallet movement (64.7739ms)
+✔ runtime control funding remains disabled before an outbound freeze (22.1425ms)
+✔ first freeze cannot debit another owner's wallet (34.4864ms)
+✔ local freeze rejects runtime control or unknown authority before wallet movement (149.2012ms)
+✖ first runtime freeze requires an uncancelled approval and remains idempotent (26.7044ms)
+✔ terminal billing failure preserves funds and records only one bounded retry event (70.2871ms)
+prisma:error 
+Invalid `tx.agentRunEvent.create()` invocation in
+D:\BioAgent-funding-final-validation-20261102\src\lib\agent\runtime\terminal-billing.ts:30:32
+
+  27 if (changed !== 1) return;
+  28 if (await tx.agentRunEvent.findFirst({ where: { runId, type: "billing_close_pending" }, select: { id: true } })) return;
+  29 const last = await tx.agentRunEvent.findFirst({ where: { runId }, orderBy: { seq: "desc" }, select: { seq: true } });
+→ 30 await tx.agentRunEvent.create(
+Foreign key constraint violated: `foreign key`
+✔ pending observation failure cannot throw or release terminal funds (30.0313ms)
+✔ terminal billing observer does not reset settled state or classify running tasks (38.8059ms)
+prisma:error 
+Invalid `prisma.job.update()` invocation in
+D:\BioAgent-funding-final-validation-20261102\src\lib\agent\runtime\billing.ts:132:20
+
+  129   const { closeOrganizationUsage } = await import("@/lib/organizations/usage");
+  130   await closeOrganizationUsage(job.id, 0);
+  131 }
+→ 132 await prisma.job.update(
+Foreign key constraint violated: `foreign key`
+✔ a committed wallet close survives mirror failure and retry never charges twice (92.2274ms)
+✔ concurrent terminal close failures converge on one pending observation (51.3695ms)
+✔ ordinary wallet closes without runtime schema (28.9953ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 18
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2285.2129
+
+✖ failing tests:
+
+test at tests\runtime-billing-close-wallet.test.ts:155:1
+✖ first runtime freeze requires an uncancelled approval and remains idempotent (26.7044ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /runtime_funding_not_approving/. Input:
+  
+  'Error: funding_epoch_unverified'
+  
+      at async TestContext.<anonymous> (D:\BioAgent-funding-final-validation-20261102\tests\runtime-billing-close-wallet.test.ts:167:3)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: funding_epoch_unverified
+        at resolveFundingContext (D:\BioAgent-funding-final-validation-20261102\src\lib\agent\runtime\runtime-funding-context.ts:16:47)
+        at <anonymous> (D:\BioAgent-funding-final-validation-20261102\src\lib\billing\wallet.ts:57:27)
+        at async Proxy._transactionWithCallback (D:\WorkBuddyCI\workbench-evidence-20261030\node_modules\@prisma\client\runtime\library.js:130:8000)
+        at async waitForActual (node:assert:646:5)
+        at async strict.rejects (node:assert:769:25)
+        at async TestContext.<anonymous> (D:\BioAgent-funding-final-validation-20261102\tests\runtime-billing-close-wallet.test.ts:167:3)
+        at async Test.run (node:internal/test_runner/test:1389:7)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:960:7),
+    expected: /runtime_funding_not_approving/,
+    operator: 'rejects',
+    diff: 'simple'
+  }

@@ -1,5 +1,6 @@
 import { BIOAGENT_SKILLS, getBioAgentSkillMeta } from "@/lib/biomni/skills-index";
 import { getSkillMarkdown } from "@/lib/biomni/skills-content";
+import { adaptSkillBranding, SKILL_BRANDING_NOTICE } from "@/lib/biomni/skill-branding";
 import { retrieveResources } from "./biomni/resource-retriever";
 
 export const researchResourceSchemas = [
@@ -34,8 +35,10 @@ export function runResearchResourceTool(name: string, argumentsJson: string): st
   if (typeof value.skill_id !== "string") return JSON.stringify({ error: "invalid_skill_id" });
   const meta = getBioAgentSkillMeta(value.skill_id);
   if (!meta?.enabled) return JSON.stringify({ error: "skill_not_available" });
-  const markdown = meta.detailId ? getSkillMarkdown(meta.detailId) : "";
+  const adapted = adaptSkillBranding(meta.detailId ? getSkillMarkdown(meta.detailId) : "");
+  const markdown = adapted.markdown;
   return JSON.stringify({ source: "repository skill reference", id: meta.id, readiness: "reference_only", description: meta.description,
+    ...(adapted.adapted ? { brandingAdaptation: SKILL_BRANDING_NOTICE } : {}),
     ...(markdown ? { markdown: markdown.slice(0, 24000), truncated: markdown.length > 24000 } : { note: "Only catalog metadata is available; supporting skill files and runtime dependencies are not established by this reference." }),
   });
 }

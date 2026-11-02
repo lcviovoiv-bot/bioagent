@@ -1,3 +1,5 @@
+import { parseAuthorityJson } from "@/lib/agent/runtime/a1-strict-json";
+import type { A1DispatchEnvelope } from "@/lib/agent/runtime/a1-dispatch-authority";
 import { biomniTool, runBiomniTool } from "@/lib/agent/biomni/registry";
 import { computeRpcRequestDigest } from "./worker";
 import { collectReviewedResult, executeReviewedTool, prepareReviewedTool } from "./reviewed-adapter";
@@ -27,6 +29,10 @@ export type ApprovedExecution = {
    * isolated worker mounts the verified bytes into the A1 project-private dir.
    */
   stagedInputs?: StagedInputsSnapshot;
+  /** Node worker closure; never copied from plan/params or sent in the effect body. */
+  prepareA1Dispatch?: (requestDigest: string) => Promise<A1DispatchEnvelope>;
+  /** Trusted worker-side observer; HTTP acknowledgement is never terminal proof. */
+  waitA1Completion?: (envelope: A1DispatchEnvelope) => Promise<ExecutionResult>;
 };
 
 export type ExecutionResult = { text: string; artifacts?: Array<{ name: string; uri: string; mediaType?: string; sizeBytes?: number; sha256: string; metadata?: unknown }> };
@@ -73,7 +79,7 @@ export function isRpcPreExecutionFailureCode(code: unknown): code is string {
   return typeof code === "string" && RPC_PRE_EXECUTION_FAILURE_CODES.has(code);
 }
 
-async function readJsonLimited(response: Response): Promise<unknown | null> {
+async function readJsonLimited(response: Response, strict=false): Promise<unknown | null> {
   const declaredLength = Number(response.headers.get("content-length"));
   if (Number.isFinite(declaredLength) && declaredLength > MAX_STATUS_BYTES) return null;
   if (!response.body) return null;
@@ -101,7 +107,8 @@ async function readJsonLimited(response: Response): Promise<unknown | null> {
     const bytes = new Uint8Array(total);
     let offset = 0;
     for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
-    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) as unknown;
+    const text=new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return strict?parseAuthorityJson(text):JSON.parse(text) as unknown;
   } catch { return null; }
 }
 
@@ -209,19 +216,41 @@ async function executeRemoteApprovedPlan(input: ApprovedExecution, options: { fa
   const key = `${input.runId}:${input.revision}`;
   const requestDigest = computeRpcRequestDigest({ runId: input.runId, inputHash: input.inputHash, revision: input.revision,
     budget: input.budget, plan: input.plan, ...(options.wireExtras ? { wireExtras: options.wireExtras } : {}) });
+  const params = input.plan.params && typeof input.plan.params === "object" ? input.plan.params as Record<string, unknown> : {};
+  const a1 = params.execution !== "reviewed-upstream-tool";
+  // A1 authority transport has a separate route. Legacy v1 executors may ignore
+  // headers and launch a process, so never send A1 execution to v1 or fall back.
+  const executionRoot = a1 ? "/v2/authorized-runs" : "/v1/approved-runs";
+  if (a1 && !input.prepareA1Dispatch) throw new Error("dispatch_authority_required");
+  if (a1 && !input.waitA1Completion) throw new Error("a1_execution_monitor_required");
+  if(a1&&input.signal.aborted)throw new Error("a1_execution_outcome_unknown");
+  const envelope = a1 ? await input.prepareA1Dispatch!(requestDigest) : undefined;
+  if (envelope && (envelope.requestDigest !== requestDigest || !envelope.ticket || !envelope.dispatchId)) throw new Error("dispatch_envelope_mismatch");
+  const authorityHeaders: Record<string,string> = envelope ? {
+    "x-biogenius-execution-ticket": envelope.ticket,
+    "x-biogenius-dispatch-id": envelope.dispatchId,
+    "x-biogenius-execution-holder": JSON.stringify(envelope.holder),
+    "x-biogenius-request-digest": requestDigest,
+  } : {};
+  let cancelSent=false;
   const cancelRemote = () => {
-    void fetch(new URL(`/v1/approved-runs/${input.runId}`, base), {
+    if(cancelSent)return;cancelSent=true;
+    void fetch(new URL(`${executionRoot}/${encodeURIComponent(input.runId)}`, base), {
       method: "DELETE",
+      signal: AbortSignal.timeout(5_000),
+      redirect: a1 ? "error" : "follow",
       headers: { authorization: `Bearer ${token}`, "idempotency-key": key, "x-biogenius-request-digest": requestDigest },
     }).catch(() => undefined);
   };
-  if (input.signal.aborted) cancelRemote();
+  if(input.signal.aborted){if(!a1)cancelRemote();throw new Error("a1_execution_outcome_unknown");}
   input.signal.addEventListener("abort", cancelRemote, { once: true });
+  try {
   let response: Response;
   try {
-    response = await fetch(new URL("/v1/approved-runs/execute", base), {
+    response = await fetch(new URL(`${executionRoot}/execute`, base), {
     method: "POST",
-    headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "idempotency-key": key },
+    redirect: a1 ? "error" : "follow",
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "idempotency-key": key, ...authorityHeaders },
       body: JSON.stringify({
         runId: input.runId, inputHash: input.inputHash, revision: input.revision, budget: input.budget, plan: input.plan,
         // Readonly mounts travel under their own key: the remote worker mounts
@@ -230,23 +259,30 @@ async function executeRemoteApprovedPlan(input: ApprovedExecution, options: { fa
         ...(input.referenceMounts?.length ? { referenceMounts: input.referenceMounts.map(({ resourceId, version, manifestSha256, containerAlias, readOnly, isolation }) => ({ resourceId, version, manifestSha256, containerAlias, readOnly, isolation })) } : {}),
         ...(options.wireExtras ?? {}),
       }),
-    signal: input.signal,
+    signal: a1 ? AbortSignal.any([input.signal,AbortSignal.timeout(30_000)]) : input.signal,
     });
   } catch {
     // Abort/network failure says nothing about whether the remote process exited.
     throw new Error("a1_execution_outcome_unknown");
-  } finally {
-    input.signal.removeEventListener("abort", cancelRemote);
   }
   if (!response.ok) {
+    if(a1){void response.body?.cancel().catch(()=>undefined);throw new Error("a1_execution_outcome_unknown");}
     let errorCode = `a1_adapter_http_${response.status}`;
     let structured = false;
     try {
-      const error = await response.json() as { error?: unknown };
-      if (typeof error.error === "string" && /^[a-z0-9_]{1,64}$/.test(error.error)) { errorCode = error.error; structured = true; }
+      const error = await readJsonLimited(response) as { error?: unknown } | null;
+      if (error && typeof error.error === "string" && /^[a-z0-9_]{1,64}$/.test(error.error)) { errorCode = error.error; structured = true; }
     } catch { /* non-JSON error */ }
-    if (options.failClosedHttpOutcomes || !structured || !isRpcPreExecutionFailureCode(errorCode)) throw new Error("a1_execution_outcome_unknown");
+    if (a1 || options.failClosedHttpOutcomes || !structured || !isRpcPreExecutionFailureCode(errorCode)) throw new Error("a1_execution_outcome_unknown");
     throw new Error(errorCode);
+  }
+  if(a1){
+    if(response.status!==202||!envelope||!input.waitA1Completion)throw new Error("a1_execution_outcome_unknown");
+    const ack=await readJsonLimited(response,true);
+    if(!ack||typeof ack!=="object"||Array.isArray(ack))throw new Error("a1_execution_outcome_unknown");
+    const a=ack as Record<string,unknown>;
+    if(a.status!=="accepted"||a.runId!==input.runId||a.revision!==input.revision||a.requestDigest!==requestDigest||a.dispatchId!==envelope.dispatchId||input.signal.aborted)throw new Error("a1_execution_outcome_unknown");
+    return await input.waitA1Completion(envelope);
   }
   const parsedBody = await readJsonLimited(response);
   if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) throw new Error("a1_execution_outcome_unknown");
@@ -256,6 +292,7 @@ async function executeRemoteApprovedPlan(input: ApprovedExecution, options: { fa
   const artifacts = Array.isArray(body.artifacts) ? body.artifacts.filter(isArtifact) : [];
   await input.onEvent("worker_observation", { adapter: "a1-http", status: body.status });
   return { text: body.text, artifacts };
+  } finally {input.signal.removeEventListener("abort",cancelRemote);}
 }
 
 /**
@@ -264,7 +301,7 @@ async function executeRemoteApprovedPlan(input: ApprovedExecution, options: { fa
  * execution outcome. The caller must still verify requestDigest against the
  * exact approved snapshot before making a terminal transition.
  */
-export async function getApprovedRunStatus(input: Pick<ApprovedExecution, "runId" | "revision">): Promise<RemoteExecutionStatus | null> {
+export async function getApprovedRunStatus(input: Pick<ApprovedExecution, "runId" | "revision"> & { protocol?: "authorized-v2" | "reviewed-v1" }): Promise<RemoteExecutionStatus | null> {
   const base = process.env.BIOGENIUS_A1_WORKER_URL?.trim();
   const token = process.env.BIOGENIUS_A1_WORKER_TOKEN?.trim();
   if (!base || !token) return null;
@@ -278,13 +315,17 @@ export async function getApprovedRunStatus(input: Pick<ApprovedExecution, "runId
   const timeout = setTimeout(() => controller.abort(), STATUS_TIMEOUT_MS);
   timeout.unref?.();
   try {
-    const response = await fetch(new URL(`/v1/approved-runs/${encodeURIComponent(input.runId)}`, base), {
+    const executionRoot = input.protocol === "reviewed-v1" ? "/v1/approved-runs" : "/v2/authorized-runs";
+    const response = await fetch(new URL(`${executionRoot}/${encodeURIComponent(input.runId)}`, base), {
       method: "GET",
+      redirect: input.protocol === "reviewed-v1" ? "follow" : "error",
       headers: { authorization: `Bearer ${token}`, "idempotency-key": idempotencyKey, accept: "application/json" },
       signal: controller.signal,
       cache: "no-store",
     });
     if (!response.ok) return null;
+    // v2 terminal evidence/cleanup verification has not yet been integrated.
+    if (input.protocol !== "reviewed-v1") return null;
     const parsed = await readJsonLimited(response);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
     const raw = parsed as Record<string, unknown>;
