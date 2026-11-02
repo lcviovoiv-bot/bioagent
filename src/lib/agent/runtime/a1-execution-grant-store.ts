@@ -1,3 +1,5 @@
+import { createHash, randomBytes } from "node:crypto";
+import { assertGrantSchemaReady } from "./a1-execution-grant-schema";
 import { approvedContentDigest, approvedContentJson, validateApprovedContent, type ApprovedContent } from "./a1-approved-content";
 
 /** Values are always bound parameters. Implement transaction with Prisma's
@@ -26,12 +28,13 @@ export function prismaGrantDatabase(client: {
 export type Binding = { runId: string; revisionId: string; userId: string; projectId: string };
 export type Holder = { executionId: string; instance: string; startNonce: string; epoch: number };
 export type Grant = Binding & {
-  approvedContentDigest: string; manifestJson: string;
+  approvedContentDigest: string; manifestJson: string; dispatchId: string;
   state: "issued" | "claimed" | "terminal" | "unknown";
   executionId: string | null; instance: string | null; startNonce: string | null;
   epoch: number | null; leaseUntil: number | null; cancelPending: number;
   terminalReason: string | null;
 };
+type StoredGrant = Grant & { nodeLeaseHash: string };
 type Authority = Binding & {
   status: string; approvedPlanRevisionId: string | null; cancelRequestedAt: unknown;
     workerLeaseToken: string | null; workerLeaseUntil: string | number | bigint | Date | null;
@@ -44,18 +47,10 @@ type Authority = Binding & {
 export type ReadApprovedManifest = (tx: GrantSql, authority: Readonly<Authority>) => Promise<ApprovedContent>;
 
 /** Explicit migration artifact, not automatically applied on application startup. */
-export const EXECUTION_GRANT_SQLITE_DDL = `CREATE TABLE IF NOT EXISTS AgentExecutionGrant (
- runId TEXT NOT NULL, revisionId TEXT NOT NULL, userId TEXT NOT NULL, projectId TEXT NOT NULL,
- approvedContentDigest TEXT NOT NULL, manifestJson TEXT NOT NULL,
- state TEXT NOT NULL CHECK(state IN ('issued','claimed','terminal','unknown')),
- executionId TEXT, instance TEXT, startNonce TEXT, epoch INTEGER, leaseUntil INTEGER,
- cancelPending INTEGER NOT NULL DEFAULT 0, terminalReason TEXT,
- PRIMARY KEY (runId, revisionId),
- CHECK ((state = 'issued' AND executionId IS NULL AND instance IS NULL AND startNonce IS NULL AND epoch IS NULL AND leaseUntil IS NULL)
-   OR state = 'terminal'
-   OR (state IN ('claimed','unknown') AND executionId IS NOT NULL AND instance IS NOT NULL AND startNonce IS NOT NULL AND epoch IS NOT NULL AND leaseUntil IS NOT NULL))
-)`;
+export { EXECUTION_GRANT_SQLITE_DDL } from "./a1-execution-grant-schema";
 
+function hashToken(token: string): string { return createHash("sha256").update(token).digest("hex"); }
+function publicGrant(g: StoredGrant): Grant { const { nodeLeaseHash: _, ...result } = g; return result; }
 function fail(message: string): never { throw new Error(message); }
 function timestamp(value: Authority["workerLeaseUntil"]): number {
   return typeof value === "number" || typeof value === "bigint" ? Number(value) : value == null ? NaN : new Date(value).getTime();
@@ -76,20 +71,25 @@ export class ExecutionGrantStore {
   constructor(private readonly db: GrantDatabase, private readonly readApprovedManifest: ReadApprovedManifest,
     private readonly now: () => number = Date.now) {}
 
-  private async authority(tx: GrantSql, b: Binding): Promise<Authority> {
-    // First write acquires SQLite's writer lock, serializing with ALL AgentRun
-    // updates, including existing cancellation routes and Node lease turnover.
+  private async lock(tx: GrantSql, b: Binding): Promise<number> {
+    // The first statement is a write even when the run is missing.
     const touched = await tx.execute('UPDATE AgentRun SET id = id WHERE id = ?', b.runId);
-    if (touched !== 1) fail("run_missing");
+    await assertGrantSchemaReady(tx);
+    return touched;
+  }
+  private async findAuthority(tx: GrantSql, b: Binding): Promise<Authority | undefined> {
     const [a] = await tx.query<Authority>(`SELECT r.id AS runId, p.id AS revisionId, r.userId, r.projectId,
       r.status, r.approvedPlanRevisionId, r.cancelRequestedAt, r.workerLeaseToken, r.workerLeaseUntil,
       p.status AS revisionStatus, p.approvedByUserId, p.approvedAt, p.planJson, p.budgetJson, p.inputHash, p.revision
       FROM AgentRun r JOIN AgentPlanRevision p ON p.runId = r.id WHERE r.id = ? AND p.id = ?`, b.runId, b.revisionId);
-    if (!a || a.userId !== b.userId || a.projectId !== b.projectId) fail("binding_mismatch");
-    return a;
+    return a && a.userId === b.userId && a.projectId === b.projectId ? a : undefined;
   }
-  private async grant(tx: GrantSql, b: Binding): Promise<Grant | undefined> {
-    const [g] = await tx.query<Grant>('SELECT * FROM AgentExecutionGrant WHERE runId = ? AND revisionId = ?', b.runId, b.revisionId);
+  private async authority(tx: GrantSql, b: Binding): Promise<Authority> {
+    if (await this.lock(tx,b) !== 1) fail("run_missing");
+    return await this.findAuthority(tx,b) ?? fail("binding_mismatch");
+  }
+  private async grant(tx: GrantSql, b: Binding): Promise<StoredGrant | undefined> {
+    const [g] = await tx.query<StoredGrant>('SELECT * FROM AgentExecutionGrant WHERE runId = ? AND revisionId = ?', b.runId, b.revisionId);
     if (g && (g.userId !== b.userId || g.projectId !== b.projectId)) fail("grant_binding_mismatch");
     // Prisma raw SQLite INTEGER columns may be returned as bigint.
     if (g) {
@@ -103,7 +103,7 @@ export class ExecutionGrantStore {
     }
     return g;
   }
-  private async required(tx: GrantSql, b: Binding): Promise<Grant> {
+  private async required(tx: GrantSql, b: Binding): Promise<StoredGrant> {
     return await this.grant(tx, b) ?? fail("grant_missing");
   }
   private checkDispatch(a: Authority, token: string, now: number): void {
@@ -134,64 +134,81 @@ export class ExecutionGrantStore {
     if (active.length) fail("other_revision_active");
   }
 
-  async issue(b: Binding): Promise<Grant> {
+  async issueForDispatch(b: Binding, expectedNodeLeaseToken: string): Promise<Grant> {
     return this.db.transaction(async tx => {
-      const a = await this.authority(tx, b);
-      if (!approved(a) || a.cancelRequestedAt != null || !["queued", "running"].includes(a.status)) fail("run_not_approved");
+      const a = await this.authority(tx,b), now = this.time();
+      this.checkDispatch(a,expectedNodeLeaseToken,now);
       await this.excludeOtherActiveRevision(tx,b);
-      const { manifestJson, digest: approvedContentDigest } = await this.content(tx,a);
-      const old = await this.grant(tx, b);
+      const { manifestJson, digest } = await this.content(tx,a);
+      const hash = hashToken(expectedNodeLeaseToken), old = await this.grant(tx,b);
       if (old) {
-        if (old.manifestJson !== manifestJson || old.approvedContentDigest !== approvedContentDigest) fail("approved_content_changed");
-        return old;
+        if (old.state !== "issued" || old.executionId !== null || old.instance !== null || old.startNonce !== null || old.epoch !== null || old.leaseUntil !== null) fail("grant_not_issuable");
+        if (old.manifestJson !== manifestJson || old.approvedContentDigest !== digest) fail("approved_content_changed");
+        if (old.nodeLeaseHash !== hash) await tx.execute("UPDATE AgentExecutionGrant SET dispatchId=?,nodeLeaseHash=? WHERE runId=? AND revisionId=?",randomBytes(32).toString("hex"),hash,b.runId,b.revisionId);
+      } else {
+        await tx.execute(`INSERT INTO AgentExecutionGrant (runId,revisionId,userId,projectId,approvedContentDigest,manifestJson,dispatchId,nodeLeaseHash,state) VALUES (?,?,?,?,?,?,?,?,'issued')`,b.runId,b.revisionId,b.userId,b.projectId,digest,manifestJson,randomBytes(32).toString("hex"),hash);
       }
-      await tx.execute(`INSERT INTO AgentExecutionGrant
-        (runId,revisionId,userId,projectId,approvedContentDigest,manifestJson,state) VALUES (?,?,?,?,?,?,'issued')`,
-        b.runId,b.revisionId,b.userId,b.projectId,approvedContentDigest,manifestJson);
-      return this.required(tx,b);
+      return publicGrant(await this.required(tx,b));
     });
   }
-
-  /** Only 'start' authorizes a first launch. Replay/unknown MUST reconcile the
-   * original execution; neither lease expiry nor a lost response permits spawn. */
-  async claim(b: Binding, h: Holder, dispatchToken: string, digest: string, leaseMs: number): Promise<{ action: "start" | "reconcile"; grant: Grant }> {
+  private nodeAuthority(a: Authority, g: StoredGrant, now: number): boolean {
+    return approved(a) && a.cancelRequestedAt == null && a.status === "running" && !!a.workerLeaseToken && timestamp(a.workerLeaseUntil) > now && hashToken(a.workerLeaseToken) === g.nodeLeaseHash;
+  }
+  private dispatch(g: StoredGrant, id: string): void { if (!id || g.dispatchId !== id) fail("dispatch_mismatch"); }
+  async claim(b: Binding, h: Holder, dispatchId: string, digest: string, leaseMs: number): Promise<{action:"start"|"reconcile"; grant:Grant}> {
     validateHolder(h);
     if (!Number.isSafeInteger(leaseMs) || leaseMs < 1 || leaseMs > 300_000) fail("invalid_lease_duration");
     return this.db.transaction(async tx => {
-      const a = await this.authority(tx,b), now = this.time(leaseMs);
-      this.checkDispatch(a,dispatchToken,now);
-      const g = await this.required(tx,b);
-      await this.unchanged(tx,a,g);
-      if (g.approvedContentDigest !== digest) fail("digest_mismatch");
-      if (g.cancelPending || g.state === "terminal") fail("grant_not_executable");
+      const a=await this.authority(tx,b), now=this.time(leaseMs), g=await this.required(tx,b);
+      this.dispatch(g,dispatchId);
       if (g.state !== "issued") {
         if (!sameHolder(g,h)) fail("already_claimed");
-        if (g.state === "claimed" && g.leaseUntil! <= now)
-          await tx.execute("UPDATE AgentExecutionGrant SET state = 'unknown' WHERE runId = ? AND revisionId = ?",b.runId,b.revisionId);
-        return { action: "reconcile", grant: await this.required(tx,b) };
+        if (g.state === "claimed" && (g.leaseUntil! <= now || !this.nodeAuthority(a,g,now))) await tx.execute("UPDATE AgentExecutionGrant SET state='unknown' WHERE runId=? AND revisionId=?",b.runId,b.revisionId);
+        return {action:"reconcile",grant:publicGrant(await this.required(tx,b))};
       }
+      if (!this.nodeAuthority(a,g,now)) fail("dispatch_lease_invalid");
+      await this.unchanged(tx,a,g);
+      if (g.approvedContentDigest !== digest) fail("digest_mismatch");
+      if (g.cancelPending) fail("grant_not_executable");
       await this.excludeOtherActiveRevision(tx,b);
-      await tx.execute(`UPDATE AgentExecutionGrant SET state = 'claimed',executionId=?,instance=?,startNonce=?,epoch=?,leaseUntil=?
-        WHERE runId=? AND revisionId=?`,h.executionId,h.instance,h.startNonce,h.epoch,now+leaseMs,b.runId,b.revisionId);
-      return { action: "start", grant: await this.required(tx,b) };
+      await tx.execute("UPDATE AgentExecutionGrant SET state='claimed',executionId=?,instance=?,startNonce=?,epoch=?,leaseUntil=? WHERE runId=? AND revisionId=?",h.executionId,h.instance,h.startNonce,h.epoch,now+leaseMs,b.runId,b.revisionId);
+      return {action:"start",grant:publicGrant(await this.required(tx,b))};
     });
   }
-
-  async renew(b: Binding,h: Holder,dispatchToken: string,leaseMs: number): Promise<Grant> {
+  async renew(b: Binding,h: Holder,dispatchId: string,leaseMs: number): Promise<{action:"continue"|"stop_required";grant:Grant}> {
     validateHolder(h);
     if (!Number.isSafeInteger(leaseMs) || leaseMs < 1 || leaseMs > 300_000) fail("invalid_lease_duration");
     return this.db.transaction(async tx => {
-      const a = await this.authority(tx,b), now = this.time(leaseMs);
-      this.checkDispatch(a,dispatchToken,now);
-      const g = await this.required(tx,b);
-      await this.unchanged(tx,a,g);
-      if (!sameHolder(g,h) || g.cancelPending || g.state !== "claimed") fail("renew_denied");
-      if (g.leaseUntil! <= now) {
-        await tx.execute("UPDATE AgentExecutionGrant SET state='unknown' WHERE runId=? AND revisionId=?",b.runId,b.revisionId);
-        return this.required(tx,b); // Never revive an expired holder.
+      await this.lock(tx,b);
+      const now=this.time(leaseMs), g=await this.required(tx,b);
+      this.dispatch(g,dispatchId);
+      if (!sameHolder(g,h)) fail("renew_denied");
+      const a=await this.findAuthority(tx,b);
+      let unchanged = false;
+      try { if (a) { await this.unchanged(tx,a,g); unchanged=true; } } catch { /* loss of content authority requires stopping */ }
+      if (g.state !== "claimed" || g.cancelPending || g.leaseUntil! <= now || !a || !this.nodeAuthority(a,g,now) || !unchanged) {
+        if (g.state === "claimed") await tx.execute("UPDATE AgentExecutionGrant SET state='unknown' WHERE runId=? AND revisionId=?",b.runId,b.revisionId);
+        return {action:"stop_required",grant:publicGrant(await this.required(tx,b))};
       }
       await tx.execute("UPDATE AgentExecutionGrant SET leaseUntil=? WHERE runId=? AND revisionId=?",Math.max(g.leaseUntil!,now+leaseMs),b.runId,b.revisionId);
-      return this.required(tx,b);
+      return {action:"continue",grant:publicGrant(await this.required(tx,b))};
+    });
+  }
+  async holderStatus(b: Binding,h: Holder,dispatchId: string): Promise<{state:Grant["state"];authority:boolean;leaseUntil:number|null;cancelPending:boolean}> {
+    validateHolder(h);
+    return this.db.transaction(async tx => {
+      await this.lock(tx,b);
+      const g=await this.required(tx,b),now=this.time();
+      this.dispatch(g,dispatchId);
+      if (!sameHolder(g,h)) fail("holder_mismatch");
+      const a=await this.findAuthority(tx,b);
+      let unchanged=false; try { if (a) { await this.unchanged(tx,a,g); unchanged=true; } } catch { /* report lost authority */ }
+      const valid=g.state === "claimed" && !g.cancelPending && g.leaseUntil! > now && !!a && this.nodeAuthority(a,g,now) && unchanged;
+      if (g.state === "claimed" && !valid) {
+        await tx.execute("UPDATE AgentExecutionGrant SET state='unknown' WHERE runId=? AND revisionId=?",b.runId,b.revisionId);
+        g.state = "unknown";
+      }
+      return {state:g.state,authority:valid,leaseUntil:g.leaseUntil,cancelPending:!!g.cancelPending || (a != null && a.cancelRequestedAt != null)};
     });
   }
 

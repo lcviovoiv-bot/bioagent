@@ -972,3 +972,24 @@ model NotificationDelivery {
   @@unique([recipientUserId, eventKey])
   @@index([recipientUserId, createdAt, id])
 }
+
+// CHECK constraints are installed by prisma/sql/20261102_a1_execution_grant.sql.
+model AgentExecutionGrant {
+  runId String
+  revisionId String
+  userId String
+  projectId String
+  approvedContentDigest String
+  manifestJson String
+  dispatchId String
+  nodeLeaseHash String
+  state String
+  executionId String?
+  instance String?
+  startNonce String?
+  epoch Int?
+  leaseUntil BigInt?
+  cancelPending Int @default(0)
+  terminalReason String?
+  @@id([runId, revisionId])
+}

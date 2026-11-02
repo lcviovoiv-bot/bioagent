@@ -78,18 +78,18 @@ function fixture() {
 
 test("real baseline hash/model helpers resolve owned SQLite evidence in approval order",async()=>{
   const f=fixture();try {
-    const grant=await f.store.issue(b),content=JSON.parse(grant.manifestJson);
+    const grant=await f.store.issueForDispatch(b,"dispatch"),content=JSON.parse(grant.manifestJson);
     assert.deepEqual(content.inputs.map((x:{fileId:string})=>x.fileId),["file2","file1"]);
     assert.deepEqual(content.outputs,["result.tsv"]);
     assert.equal(content.planDigest,approvedRecordDigest(f.plan));
     assert.equal(content.budgetDigest,approvedRecordDigest(f.budget));
     assert.equal(content.modelPolicyDigest,hash(f.policyJson));
-    assert.equal((await f.store.issue(b)).approvedContentDigest,grant.approvedContentDigest);
+    assert.equal((await f.store.issueForDispatch(b,"dispatch")).approvedContentDigest,grant.approvedContentDigest);
   }finally{f.close();}
 });
 
 test("missing frozen execution snapshot fails closed despite valid approval rows",async()=>{
-  const f=fixture();try {f.db.exec("DELETE FROM FixtureExecutionSnapshot");await assert.rejects(f.store.issue(b),/execution_snapshot_missing/);
+  const f=fixture();try {f.db.exec("DELETE FROM FixtureExecutionSnapshot");await assert.rejects(f.store.issueForDispatch(b,"dispatch"),/execution_snapshot_missing/);
     assert.equal(f.db.prepare("SELECT count(*) AS n FROM AgentExecutionGrant").get()!.n,0);
   }finally{f.close();}
 });
@@ -101,7 +101,7 @@ test("sealed sampleCount must match input hash even when frozen snapshot matches
     // Snapshot agrees with the changed sealed plan; all approval/evidence/model
     // input hashes still describe the current locked plan's sampleCount=1.
     f.db.prepare("UPDATE FixtureExecutionSnapshot SET json=?").run(JSON.stringify({...f.snapshot,planDigest:approvedRecordDigest(f.plan)}));
-    await assert.rejects(f.store.issue(b),/approved_content_plan_changed/);
+    await assert.rejects(f.store.issueForDispatch(b,"dispatch"),/approved_content_plan_changed/);
     assert.equal(f.db.prepare("SELECT count(*) AS n FROM AgentExecutionGrant").get()!.n,0);
   }finally{f.close();}
 });
@@ -112,25 +112,25 @@ test("owner, live file identity, plan, input evidence and ambiguity reject",asyn
     "UPDATE ProjectFile SET sha256='"+"b".repeat(64)+"' WHERE id='file1'", "UPDATE AnalysisPlan SET cpus=2",
     "DELETE FROM AgentRunEvent", "INSERT INTO AgentRunEvent SELECT runId,seq+1,type,payloadJson FROM AgentRunEvent",
   ];
-  for(const sql of mutations){const f=fixture();try{f.db.exec(sql);await assert.rejects(f.store.issue(b),/approved_content_/);}finally{f.close();}}
+  for(const sql of mutations){const f=fixture();try{f.db.exec(sql);await assert.rejects(f.store.issueForDispatch(b,"dispatch"),/approved_content_/);}finally{f.close();}}
   for(const key of ["ownerId","inputHash","projectId"]){const f=fixture();try{
     const changed={...f.evidence,stagedInputs:{...f.evidence.stagedInputs,[key]:"wrong"}};
     f.db.prepare("UPDATE AgentRunEvent SET payloadJson=?").run(JSON.stringify(changed));
-    await assert.rejects(f.store.issue(b),/evidence_binding_invalid/);
+    await assert.rejects(f.store.issueForDispatch(b,"dispatch"),/evidence_binding_invalid/);
   }finally{f.close();}}
 });
 
 test("model identity/hash/semantic expiry and execution snapshot bindings reject",async()=>{
   for(const sql of ["UPDATE AgentModelApproval SET userId='other'","UPDATE AgentModelApproval SET policyHash='bad'","UPDATE AgentModelApproval SET configVersion=2"]){
-    const f=fixture();try{f.db.exec(sql);await assert.rejects(f.store.issue(b),/approved_content_/);}finally{f.close();}}
+    const f=fixture();try{f.db.exec(sql);await assert.rejects(f.store.issueForDispatch(b,"dispatch"),/approved_content_/);}finally{f.close();}}
   const f=fixture();try {
     const row=JSON.parse(f.policyJson);row.policy.validUntil="2000-01-01T00:00:00.000Z";const changed=JSON.stringify(row);
     f.db.prepare("UPDATE AgentModelApproval SET policyJson=?,policyHash=?").run(changed,hash(changed));
-    await assert.rejects(f.store.issue(b),/a1_model_policy_invalid/);
+    await assert.rejects(f.store.issueForDispatch(b,"dispatch"),/a1_model_policy_invalid/);
   }finally{f.close();}
   for(const key of ["userId","planDigest","budgetDigest","modelPolicyDigest","imageDigest","executionPolicyDigest"]){const f=fixture();try{
     f.db.prepare("UPDATE FixtureExecutionSnapshot SET json=?").run(JSON.stringify({...f.snapshot,[key]:"wrong"}));
-    await assert.rejects(f.store.issue(b),/approved_content_/);
+    await assert.rejects(f.store.issueForDispatch(b,"dispatch"),/approved_content_/);
   }finally{f.close();}}
 });
 
@@ -149,9 +149,9 @@ test("output whitelist, device names and aliases fail closed even with internall
       f.db.prepare("UPDATE AgentModelApproval SET inputHash=?,policyJson=?,policyHash=?").run(inputHash,modelJson,hash(modelJson));
       f.db.prepare("UPDATE FixtureExecutionSnapshot SET json=?").run(JSON.stringify({...f.snapshot,inputHash,planDigest:approvedRecordDigest(f.plan),modelPolicyDigest:hash(modelJson)}));
       if (outputs[0].length===180 && outputs.length===1) {
-        assert.deepEqual(JSON.parse((await f.store.issue(b)).manifestJson).outputs,outputs);
+        assert.deepEqual(JSON.parse((await f.store.issueForDispatch(b,"dispatch")).manifestJson).outputs,outputs);
       } else {
-        await assert.rejects(f.store.issue(b),/outputs_invalid/);
+        await assert.rejects(f.store.issueForDispatch(b,"dispatch"),/outputs_invalid/);
       }
     }finally{f.close();}
   }

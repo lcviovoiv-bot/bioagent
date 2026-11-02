@@ -11,7 +11,7 @@ payload['kid'] = 'python-fixture-key'
 payload['jti'] = 'python-fixture-ticket'
 key = ec.generate_private_key(ec.SECP256R1())
 raw = json.dumps(payload, ensure_ascii=True, separators=(',', ':')).encode('utf-8')
-signed = b'BAEG1.' + base64.urlsafe_b64encode(raw).rstrip(b'=')
+signed = b'BAEG2.' + base64.urlsafe_b64encode(raw).rstrip(b'=')
 der = key.sign(signed, ec.ECDSA(hashes.SHA256()))
 r, s = utils.decode_dss_signature(der)
 sig = r.to_bytes(32, 'big') + s.to_bytes(32, 'big')
