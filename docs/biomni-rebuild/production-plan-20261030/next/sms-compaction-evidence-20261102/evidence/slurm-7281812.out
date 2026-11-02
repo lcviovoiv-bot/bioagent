@@ -1,0 +1,26 @@
+source-3cd76d22.tar: OK
+overlay-a6eec6e3.tar: OK
+npm-offline-cache.tgz: OK
+dependency-manifest.json: OK
+libquery_engine-linux-arm64-openssl-1.1.x.so.node.gz: OK
+schema-engine-linux-arm64-openssl-1.1.x.gz: OK
+manifest.json: OK
+run-validation.py: OK
+job.sh: OK
+overlay-pr401-pr402.tar: OK
+manifest.json: OK
+main-tracked-tree.json: OK
+candidate-tracked-tree.json: OK
+pr401-diff.json: OK
+pr402-diff.json: OK
+verify-composition.py: OK
+run-validation.py: OK
+job.sh: OK
+composition verified: 10,473 main blobs plus exactly 3 PR file blobs (2 added)
+npm-offline-install 0 57.67 e45c667e681046ce163f28b661895c0767c8c960f436ac32644177837685f60a
+prisma-generate 0 2.91 dde154fa84a4a9c21e6d701105d81168ae2cba4f50a65d48ca152c83d011dec3
+sms-existing 0 6.88 9d8a2d0eae8fcbc2cdc0f27687577c06dda5ca89905bb5b454f32efb197ab8c4
+sms-concurrency 0 5.38 f77d0f65a38b9f20ad10cca77f30ac9f2f52d2fa5eaeb9fb82b921f951640912
+context-compaction 0 3.28 e1c0055027ebb01d0011c9c5797c992846496f541354b1f5334bc67e928fe4ec
+dialogue-compaction-persistence 0 6.28 479a2f8d700cc59781363bdb4d7bc65c7effe0cad32491f8b6c4a23db42781fa
+typescript 0 35.97 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
