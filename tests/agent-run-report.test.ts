@@ -6,11 +6,7 @@ import { writeFile, rm, chmod } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
-import { prisma as appPrisma } from "../src/lib/db";
-import { createUserSession } from "../src/lib/auth";
-import { buildReport, renderReportHtml, type RunReport } from "../src/lib/agent/runtime/run-report";
-import { stageRunArtifact } from "../src/lib/agent/runtime/artifact-storage";
-import { GET as getReport } from "../src/app/api/agent-runs/[id]/report/route";
+import type { RunReport } from "../src/lib/agent/runtime/run-report";
 
 const testRoot = mkdtempSync(join(tmpdir(), "biomni-run-report-"));
 const dbFile = join(testRoot, "report.db");
@@ -19,12 +15,24 @@ process.env.DATABASE_URL = dbUrl;
 const artifactRoot = join(testRoot, "artifacts");
 process.env.BIOGENIUS_ARTIFACT_ROOT = artifactRoot;
 
+let appPrisma: typeof import("../src/lib/db").prisma;
+let createUserSession: typeof import("../src/lib/auth").createUserSession;
+let buildReport: typeof import("../src/lib/agent/runtime/run-report").buildReport;
+let renderReportHtml: typeof import("../src/lib/agent/runtime/run-report").renderReportHtml;
+let stageRunArtifact: typeof import("../src/lib/agent/runtime/artifact-storage").stageRunArtifact;
+let getReport: typeof import("../src/app/api/agent-runs/[id]/report/route").GET;
+
 before(async () => {
   const sqlite = await import("node:sqlite");
   const rawDb = new sqlite.DatabaseSync(dbFile);
   rawDb.exec("PRAGMA user_version=0");
   rawDb.close();
   execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], { env: { ...process.env, DATABASE_URL: dbUrl }, stdio: "pipe" });
+  ({ prisma: appPrisma } = await import("../src/lib/db"));
+  ({ createUserSession } = await import("../src/lib/auth"));
+  ({ buildReport, renderReportHtml } = await import("../src/lib/agent/runtime/run-report"));
+  ({ stageRunArtifact } = await import("../src/lib/agent/runtime/artifact-storage"));
+  ({ GET: getReport } = await import("../src/app/api/agent-runs/[id]/report/route"));
 });
 
 const openClients: PrismaClient[] = [];
