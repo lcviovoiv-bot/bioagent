@@ -66,6 +66,12 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npx prisma generate
       - run: npx tsc --noEmit
+      - name: Execution grant persistence and approved content binding
+        env:
+          BIOAGENT_PRISMA_CLIENT_PATH: ${{ github.workspace }}/node_modules/@prisma/client
+        run: |
+          node node_modules/tsx/dist/cli.mjs --test --test-concurrency=1 tests/a1-approved-content.test.ts tests/a1-execution-grant-store.test.ts
+          python3 tests/check-approved-content-vector.py
       - name: Approval, execution outcomes and artifact custody
         run: >-
           node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts
