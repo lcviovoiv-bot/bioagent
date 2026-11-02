@@ -828,10 +828,10 @@
   },
   "a1AuthorizedExecutionCandidate": {
     "pr": 438,
-    "head": "521f49c146ccc4d2b6eabd0eddbaededb4d5af80",
-    "testsPassed": 47,
+    "head": "f4409cc6195ac201048aed4c8700eb27eda8478a",
+    "testsPassed": 128,
     "tscExitCode": 0,
-    "remoteCI": "failed: outcome group 18 failures; grants/watchdog/Linux passed",
+    "remoteCI": "failed: outcome group14 failures; grants128/watchdog23/Linux passed",
     "productionAccepted": false,
     "review": "Independent static review and SQLite constraint checks"
   },
@@ -846,97 +846,47 @@
     "mapping": "docs/biomni-rebuild/production-plan-20261030/next/research-delta-20261102/research-task-mapping.json"
   },
   "a1CurrentHostAcceptance": {
-    "recordedAt": "2026-11-02T09:50:24.034201+00:00",
-    "host": "DESKTOP-PDFF378",
-    "candidate": "521f49c146ccc4d2b6eabd0eddbaededb4d5af80",
-    "pr": 438,
-    "mainObserved": "ab8c9d1221642950b84f819a15a5fb58f43cbede",
+    "candidate": "f4409cc6195ac201048aed4c8700eb27eda8478a",
+    "verdict": "NO_GO",
     "productionAccepted": false,
     "productionChanged": false,
-    "verdict": "NO_GO",
-    "checks": [
-      {
-        "id": "A1-LEASE-EXEC",
-        "status": "local_verified_reviewed_pushed",
-        "testsPassed": 47,
-        "tscExitCode": 0,
-        "reviewer": "/root/started_close_security_plan",
-        "limits": "Independent static/SQLite review; local 47 tests and exact-head grant128/watchdog23 passed. Full integration still fails."
-      },
-      {
-        "id": "A1-LINUX-ENTRY",
-        "status": "partial",
-        "observed": "Two existing no-network/read-only CLI help probes output launcher argparse help; no matching residual containers",
-        "limits": "Live bind source changed while command pending. Not immutable revision acceptance, not service startup or task completion."
-      },
-      {
-        "id": "A1-GUARDIAN-IPC-EXEC",
-        "status": "implementation_in_progress",
-        "owner": "guardian_effect_runtime"
-      },
-      {
-        "id": "A1-FUNDING",
-        "status": "implementation_in_progress",
-        "owner": "dispatch_authority_wiring",
-        "limits": "Production verifier remains fail-closed; explicit install and actual role/account isolation evidence still required."
-      },
-      {
-        "id": "A1-MODEL",
-        "status": "not_accepted",
-        "reason": "guardian-v2 controller explicitly raises guardian_model_admission_required; no permitted legacy fallback."
-      },
-      {
-        "id": "A1-TERMINAL",
-        "status": "not_accepted",
-        "reason": "Trusted cleanup, usage reconciliation and artifact custody verifier incomplete; monitor cannot produce legitimate successful completion."
-      },
-      {
-        "id": "A1-CI",
-        "status": "failed",
-        "run": 41423687207,
-        "limits": "Exact-head Linux contracts pass; full integration failed. Financial and terminal acceptance remain open.",
-        "linuxContracts": "success",
-        "typecheck": "success",
-        "grantTests": 128,
-        "grantFailures": 0,
-        "watchdogTests": 23,
-        "watchdogFailures": 0,
-        "outcomeTests": 297,
-        "outcomeFailures": 18
-      }
-    ],
+    "ci": {
+      "candidate": "f4409cc6195ac201048aed4c8700eb27eda8478a",
+      "run": 41425242511,
+      "linuxContracts": "success",
+      "typecheck": "success",
+      "grantTests": 128,
+      "grantFailures": 0,
+      "watchdogTests": 23,
+      "watchdogFailures": 0,
+      "outcomeTests": 297,
+      "outcomePass": 283,
+      "outcomeFailures": 14
+    },
+    "guardian": {
+      "checkpoint04": "guardian-role-custody-20261102-04",
+      "localTestsPassed": 39,
+      "syntaxFiles": 93,
+      "finalWriteGateIndependentTestsPassed": 7,
+      "socketRoleCheckReview": "pending",
+      "realLinuxUIDPrivateFDIPC": "passed, handler fixture only",
+      "realNodeToSenderToPayload": "not_accepted",
+      "modelAdmission": "not_implemented",
+      "terminalCleanupUsage": "not_implemented"
+    },
+    "funding": {
+      "compilePackages": 6,
+      "pureTestsPassed": 7,
+      "independentReview": "open findings; not accepted",
+      "postgresTestsExecuted": false,
+      "historicalDrain": "unproven",
+      "balanceOrigin": "unproven"
+    },
     "next": [
-      "Freeze and independently review guardian exec implementation and Linux IPC smoke evidence",
-      "Verify account fence implementation without modifying production roles or funds",
-      "Design and review v2 model reservation/admission bridge",
-      "Implement trusted terminal cleanup/usage/artifact evidence and end-to-end real bounded task",
-      "Resolve exact-head CI and main delta before integration"
-    ],
-    "evidence": [
-      {
-        "file": "guardian-cli-linux-help.log",
-        "sha256": "3b70daf8b14efd228766e60c61b8437623ee5a7546f99e214a0d0cd3d8d147ea"
-      },
-      {
-        "file": "guardian-cli-linux-nohooks.log",
-        "sha256": "3b70daf8b14efd228766e60c61b8437623ee5a7546f99e214a0d0cd3d8d147ea"
-      },
-      {
-        "file": "a1-renew-review-regressions.log",
-        "sha256": "3d56e22464552335cfa3eeae78c1be3ed3da20f8b5d771620c6b4444ec409415"
-      },
-      {
-        "file": "a1-renew-review-tsc.log",
-        "sha256": "b666f65fbaace8514b735894a77f6b383b520ba3156c1bfb79196ccf70750a74"
-      },
-      {
-        "file": "exec-renew-publication-manifest.json",
-        "sha256": "42345d189c6b8b9c992708fe1634e55daa778f6a929f0e6f33aba8f3449e977f"
-      },
-      {
-        "file": "exec-renew-review-gate.json",
-        "sha256": "716f7f868860a3df0f1bcbbaf09d0e1a0edb69d1ffba9f73b09e8fef9db0f0ff"
-      }
+      "Fix and rereview guardian role permissions and funding findings",
+      "Verify real sender lease/deny using locally available Linux Docker CLI",
+      "Implement reviewed model admission and seal-before-drain terminal evidence",
+      "Close remaining14 exact-head outcome failures preserving refund/CAS assertions"
     ]
   }
 }
