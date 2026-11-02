@@ -29,11 +29,20 @@ rea-20261102/
 │   ├── v2_admin_*.json                /v2/admin/*（403，需 superadmin）
 │   ├── pipelines_dag_full.json        10 条流水线完整 DAG（136 节点 / 165 边）
 │   └── _summary.json / _new_summary.json  抓取汇总
-└── 03_前端逆向/
-    ├── api_paths_full.txt            完整 API 路径清单（87 个）
-    ├── chunk_urls.txt                首页 JS chunk 清单（44 个）
-    ├── deep_chunks.txt               深层页面 chunk 清单（61 个）
-    └── css_urls.txt                  CSS 清单（3 个）
+├── 03_前端逆向/
+│   ├── api_paths_full.txt            完整 API 路径清单（87 个）
+│   ├── chunk_urls.txt                首页 JS chunk 清单（44 个）
+│   ├── deep_chunks.txt               深层页面 chunk 清单（61 个）
+│   └── css_urls.txt                  CSS 清单（3 个）
+├── 04_Skill正文/
+│   └── entrypoints/                   104 个 know-how skill 的完整 SKILL.md 正文
+├── 05_流水线解析/
+│   ├── pipelines_full_parsed.json     68 个 PipelineDef 完整解析（含商业字段）
+│   ├── skills_full_manifest.json      104 个 skill 完整清单（正文/脚本覆盖）
+│   ├── pipelines_business_ids.txt     62 个业务流水线 id 清单
+│   └── sourcecode/                    13 个 TS 源码（catalog/upstream-map/analysis-chain 等）
+├── 线上功能与源码实现映射报告_20261102.md   线上功能↔源码映射（skill 正文 + 62 流水线）
+└── 源码三层深挖报告_20261102.md           真实运行层/Agent编排层/HPC天河层（36 新增源码）
 ```
 
 ## 三、增量关键发现（详见 01_报告）
