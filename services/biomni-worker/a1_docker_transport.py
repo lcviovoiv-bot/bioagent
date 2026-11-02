@@ -33,7 +33,7 @@ def _deadline(timeout: float) -> float:
 
 
 class A1DockerTransport:
-    def __init__(self, process: subprocess.Popen):
+    def __init__(self, process: subprocess.Popen, *, write_gate=None):
         if os.name != "posix":
             raise TransportError("platform_unsupported")
         if not isinstance(process, subprocess.Popen) or process.stdin is None or process.stdout is None:
@@ -43,6 +43,11 @@ class A1DockerTransport:
         if process.poll() is not None:
             raise TransportError("process_exited")
         self._process = process
+        # Trusted constructor-only guard. It must perform one nonblocking write
+        # without waiting; it is invoked under the transport state lock.
+        if write_gate is not None and not callable(write_gate):
+            raise TransportError("invalid_write_gate")
+        self._write_gate = write_gate
         self._lock = threading.Lock()
         self._read_lock = threading.Lock()
         self._write_lock = threading.Lock()
@@ -150,7 +155,8 @@ class A1DockerTransport:
                             raise TransportError("transport_closed")
                         if time.monotonic() >= deadline:
                             raise TransportError("timeout")
-                        written = os.write(self._in, view)
+                        write = lambda: os.write(self._in, view)
+                        written = write() if self._write_gate is None else self._write_gate(write)
                 except BlockingIOError:
                     continue
                 if written <= 0: raise TransportError("pipe_closed")

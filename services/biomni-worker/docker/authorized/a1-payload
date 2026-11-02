@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /usr/bin/env -i PATH=/usr/bin:/bin LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONNOUSERSITE=1 /usr/local/bin/python3 -I -B /opt/bioagent/lib/a1_guardian_payload_bootstrap.py

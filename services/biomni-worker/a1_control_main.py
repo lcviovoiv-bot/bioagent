@@ -22,6 +22,13 @@ from model_request_journal import ModelRequestJournal
 
 
 def execute(request: dict) -> dict:
+    if request.get('executionProtocol')=='guardian-v2':
+        # Never fall through into legacy create_broker_llm/provider routing.
+        # The execution callback proxy is wired below, but a real v2 model
+        # reservation/admission bridge is a separate required capability.
+        raise A1ControlError('guardian_model_admission_required')
+    if request.get('executionProtocol') not in (None,'legacy'):
+        raise A1ControlError('a1_execution_protocol_invalid')
     # Paths here come from the trusted runner, never plan.params host paths.
     source = Path(request['sourceRoot'])
     runtime = Path(request['runtimeRoot'])
@@ -139,6 +146,21 @@ def execute(request: dict) -> dict:
             session.close()
     return {'text': text, 'toolCalls': calls, 'artifacts': artifacts,
             'scope': 'broker-controlled-a1-approved-inputs-artifact-export' if request.get('scientificEnabled') is True else 'broker-controlled-a1-no-input-mounts-no-artifact-export'}
+
+
+def configure_guardian_controller_agent(agent,request):
+    """Actual upstream callback wiring for the v2 trusted controller launcher.
+
+    No endpoint or bearer is taken from ordinary RPC JSON. The supervisor hands
+    this controller an exclusive inherited FD carrying only its private IPC cap.
+    Model orchestration must not call this through the legacy broker branch.
+    """
+    if request.get('executionProtocol')!='guardian-v2':raise A1ControlError('a1_execution_protocol_invalid')
+    from a1_guardian_execution_session import GuardianExecutionSession
+    session=GuardianExecutionSession.from_private_fd(request['guardianSessionFd'],run_id=request['runId'],
+        revision=request['revision'],request_digest=request['requestDigest'])
+    counter=configure_agent_execution(agent,session,request['budget']['maxToolCalls'],protocol='guardian-v2')
+    return session,counter
 
 
 def main() -> int:
