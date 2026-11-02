@@ -64,7 +64,10 @@ CREATE TABLE IF NOT EXISTS catalog_sku (
 	if err := migrateP6BillingCredit(ctx, pool); err != nil {
 		return err
 	}
-	return migrateP7DemoAlign(ctx, pool)
+	if err := migrateP7DemoAlign(ctx, pool); err != nil {
+		return err
+	}
+	return migratePaymentV2(ctx, pool)
 }
 
 func migrateP1AuthWallet(ctx context.Context, pool *pgxpool.Pool) error {
