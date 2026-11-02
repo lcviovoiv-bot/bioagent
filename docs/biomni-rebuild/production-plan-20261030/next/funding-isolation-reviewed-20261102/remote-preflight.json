@@ -1,0 +1,169 @@
+{
+  "main": "ab8c9d1221642950b84f819a15a5fb58f43cbede",
+  "sourceBase": "0853f6247ad1c2e16dec6ea2d8e36f2468796ed1",
+  "candidateManifestSha256": "5dd013f1785519fcb873a4c7aedec9ff2ba379414441f95bc144faf4ee2c1177",
+  "changes": [
+    {
+      "path": "control/cmd/biogeniusd/main.go",
+      "sha256": "550ecf2dff03b0425fcefa5a9f8901435449e9914294e8d33cee53faec0ba58a",
+      "baseBlob": "4b8a1149a4a3d6ad2517984ff44579f52b8895bd",
+      "remoteBlob": "4b8a1149a4a3d6ad2517984ff44579f52b8895bd",
+      "localBlob": "9d55a49d029a7ccaf6b777d70f2f8d53c1e0824c"
+    },
+    {
+      "path": "control/cmd/funding-admin/main.go",
+      "sha256": "e0a823a68519abbf4dd00da35623d7de136225cd9a5bed76ba5201f96c53adfb",
+      "baseBlob": null,
+      "remoteBlob": null,
+      "localBlob": "e32665bef20e4c12fd2d05abd6f6bbaf253703dc"
+    },
+    {
+      "path": "control/internal/auth/signup.go",
+      "sha256": "b2fdaa4a7920f846b63da498fd4aef9a90ffb0f6e2b489dd712c596ad93c34d7",
+      "baseBlob": "e5501d8f99a2824af9b573cc754a58c9c5b4d2e9",
+      "remoteBlob": "e5501d8f99a2824af9b573cc754a58c9c5b4d2e9",
+      "localBlob": "30d9208b2d80121ebe310bbea855717ad10c683f"
+    },
+    {
+      "path": "control/internal/billing/credit.go",
+      "sha256": "705e1763469dedb895667c2d926e4f0f1459039e773431cfd9eef502290a8324",
+      "baseBlob": "aaa18af3160e0dfeb5ee01f4173aa57c9ab73788",
+      "remoteBlob": "aaa18af3160e0dfeb5ee01f4173aa57c9ab73788",
+      "localBlob": "f3dc3570f54d4da68cfbee9e3297c0236acc9357"
+    },
+    {
+      "path": "control/internal/billing/freeze_replay_test.go",
+      "sha256": "737aabeb2b440211ab1500a747d94579dbd1b3961dd03bb16581ffce887ca38a",
+      "baseBlob": "9bb67b7540f76ad649110a305fb0488570b54f0b",
+      "remoteBlob": "9bb67b7540f76ad649110a305fb0488570b54f0b",
+      "localBlob": "3d4d930ea6ecfd728117a2d1d11d11cdac643d19"
+    },
+    {
+      "path": "control/internal/billing/handler.go",
+      "sha256": "6a2a20c77bb7af6b88065d7af24d709eee9b11cf42f6bf28984c9c5099c5b42c",
+      "baseBlob": "da212a23d164f471d597a49a4b368e622aef6586",
+      "remoteBlob": "da212a23d164f471d597a49a4b368e622aef6586",
+      "localBlob": "9e0af40ba20aab804cad6d5997941283e9c4a289"
+    },
+    {
+      "path": "control/internal/billing/wallet.go",
+      "sha256": "a573bc5efd62525b839760dba43a687720b154834c5fe45e4bc64d31495899fa",
+      "baseBlob": "b09b87e0a5b766dd0085e3966b9c9a5b63b8683a",
+      "remoteBlob": "b09b87e0a5b766dd0085e3966b9c9a5b63b8683a",
+      "localBlob": "99ba556a38e370f2e16635e0a299b5d47a423467"
+    },
+    {
+      "path": "control/internal/db/db.go",
+      "sha256": "8393a2fae477819c1b40101fd9074454db850cbfa69e830977eefb614232b33e",
+      "baseBlob": "9f6e54282dc7426cb423792b5e7c204c01441951",
+      "remoteBlob": "9f6e54282dc7426cb423792b5e7c204c01441951",
+      "localBlob": "58ad0e601a37cf3ab66a8207beaacdfc7a7daa5f"
+    },
+    {
+      "path": "control/internal/funding/isolation_postgres_test.go",
+      "sha256": "9eca25f2cff3d77ad941d849f7ab7a10fa221084aee49e90c186b8926232fa74",
+      "baseBlob": null,
+      "remoteBlob": null,
+      "localBlob": "136755f6299c976571388aaa8def478b43d40243"
+    },
+    {
+      "path": "control/internal/funding/ledger_transitions_test.go",
+      "sha256": "da6dbd002cb29ae3bca1c21910e0aea37862b7967f7dedfbdf7bf507ffea3762",
+      "baseBlob": null,
+      "remoteBlob": null,
+      "localBlob": "7b710d540ec417db00f2ec3378991f16a284efff"
+    },
+    {
+      "path": "control/internal/funding/ledger_transitions.go",
+      "sha256": "430df8bda91844bc7be9094eb72f377d6a733569016e91f640f2f8be303dfeb2",
+      "baseBlob": null,
+      "remoteBlob": null,
+      "localBlob": "6c2f05a2a9c4ad9762d456e674392ae764e2ae5a"
+    },
+    {
+      "path": "control/internal/funding/operations.go",
+      "sha256": "0de66609386423d65a94d4b312b72914f70eeaf58ebdf0fabc5d8653c3c7e7f4",
+      "baseBlob": null,
+      "remoteBlob": null,
+      "localBlob": "de6605593c1d18b6a533c7fef640d4349a6420c0"
+    },
+    {
+      "path": "control/internal/funding/operator.go",
+      "sha256": "f3d8c4ce5ae448228ca94114c4d11722ece3698ab0b074b169000670cea32f69",
+      "baseBlob": null,
+      "remoteBlob": null,
+      "localBlob": "7f4e87ac9c3f0e2afa249a49cf0a3354ff2f4a7d"
+    },
+    {
+      "path": "control/internal/funding/read.go",
+      "sha256": "3b10fb6aabfc931ae3516bcf763231dedbd8d1d41508e56faadfe36fd7483a01",
+      "baseBlob": null,
+      "remoteBlob": null,
+      "localBlob": "634bfa6e01f97cba63ff02b64ecea2f3ded119c1"
+    },
+    {
+      "path": "control/internal/funding/readiness.go",
+      "sha256": "62d85c5abfcd6967e6f99c7823eaaff215766415e8c39a2663c79d8cdcc537bf",
+      "baseBlob": null,
+      "remoteBlob": null,
+      "localBlob": "47d10c24f411364883a92edceccd3ddebc2bc00c"
+    },
+    {
+      "path": "control/internal/funding/README.md",
+      "sha256": "b6bde813591633851d59c509931133d1afb11cfe91b2d41d90b0b90bfded7bcb",
+      "baseBlob": null,
+      "remoteBlob": null,
+      "localBlob": "6af7df00a0aa96b9b684e313e48d33139a6ae056"
+    },
+    {
+      "path": "control/internal/funding/review_repro_test.go",
+      "sha256": "e3e43e9151797b8206e4b3dc0d59a40dcc0e07ac2472179798098ed8ebb75141",
+      "baseBlob": null,
+      "remoteBlob": null,
+      "localBlob": "2e706e6f0a8cacceedf266f8e515eee6452895cc"
+    },
+    {
+      "path": "control/internal/funding/schema.sql",
+      "sha256": "d1bb34d95e39681db737c7b100d0c6d4cef2adfae1c10de604c10315a2651fba",
+      "baseBlob": null,
+      "remoteBlob": null,
+      "localBlob": "c46644956ccab795439954aaa983c406febc010e"
+    },
+    {
+      "path": "control/internal/funding/snapshot_test.go",
+      "sha256": "35f49c3bca41e47702bb78899cb1973cd3ce583c077c762a4f669a78d26f006f",
+      "baseBlob": null,
+      "remoteBlob": null,
+      "localBlob": "4969f6292023c73778a632492c27e3fcc5be869d"
+    },
+    {
+      "path": "control/internal/funding/snapshot.go",
+      "sha256": "62a8f0887383d6287062ef21df23214c14f63bb4a37289ed2aea11d60cd66472",
+      "baseBlob": null,
+      "remoteBlob": null,
+      "localBlob": "fb356e1a94826ee4df90e605e7fb85cfe9429647"
+    },
+    {
+      "path": "control/internal/funding/transaction.go",
+      "sha256": "527317ce914bed84e19de9abc68747037d8128fbc867c5179c9d643a2140c505",
+      "baseBlob": null,
+      "remoteBlob": null,
+      "localBlob": "80d420a23de63e7b94f591b38d6fe0bf82f957ca"
+    },
+    {
+      "path": "control/internal/jobs/confirm.go",
+      "sha256": "00b5333e53ad1c9716b58fd01992bf6445629c9f308ecbad36b8b9e2e672baf7",
+      "baseBlob": "bdb5eb90eae5940b3b3b85dc457f68382317c9a9",
+      "remoteBlob": "bdb5eb90eae5940b3b3b85dc457f68382317c9a9",
+      "localBlob": "75a59c5c43fccf5f456cf368d9fd793d5a9ba953"
+    },
+    {
+      "path": "control/internal/jobs/job.go",
+      "sha256": "586357d25a5c35b4116ab14b46700cdb48f8a6b1edcf06326a9b9c38cb2ad915",
+      "baseBlob": "6482c401af65ca650786a53b772adbef55db0536",
+      "remoteBlob": "6482c401af65ca650786a53b772adbef55db0536",
+      "localBlob": "624bde7db5f53f1f053fbd014480be5e71a476d8"
+    }
+  ],
+  "conflicts": []
+}

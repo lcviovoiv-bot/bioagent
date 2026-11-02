@@ -16,6 +16,7 @@ import (
 	"github.com/lcviovoiv-bot/BioGenius/control/internal/catalog"
 	"github.com/lcviovoiv-bot/BioGenius/control/internal/config"
 	"github.com/lcviovoiv-bot/BioGenius/control/internal/db"
+	"github.com/lcviovoiv-bot/BioGenius/control/internal/funding"
 	"github.com/lcviovoiv-bot/BioGenius/control/internal/hpc"
 	"github.com/lcviovoiv-bot/BioGenius/control/internal/jobs"
 )
@@ -62,8 +63,9 @@ func serve() {
 		log.Printf("warning: db not ready yet: %v (health/catalog still serve)", err)
 	} else {
 		defer pool.Close()
-		if err := db.Migrate(ctx, pool); err != nil {
-			log.Printf("warning: migrate: %v", err)
+		// Installation/migration belongs to the separate operator, never serve.
+		if err := funding.AssertReady(ctx, pool); err != nil {
+			log.Fatal("funding isolation schema/role not ready")
 		}
 	}
 

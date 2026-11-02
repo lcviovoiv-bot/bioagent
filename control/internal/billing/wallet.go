@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/lcviovoiv-bot/BioGenius/control/internal/funding"
 	"strings"
 	"time"
 
@@ -79,7 +80,7 @@ func FreezeForJob(ctx context.Context, pool *pgxpool.Pool, userID, jobID string,
 	if err != nil {
 		return nil, ErrInvalidAmount
 	}
-	tx, err := pool.Begin(ctx)
+	tx, err := funding.Begin(ctx, pool, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -100,7 +101,7 @@ func FreezeForJob(ctx context.Context, pool *pgxpool.Pool, userID, jobID string,
 
 // freezeAmountReplaySafe is the WB4R replacement for the old
 // FreezeAmount-then-hope flow: the bill INSERT is the arbiter.
-func freezeAmountReplaySafe(ctx context.Context, tx Querier, userID, jobID string, frozen int64, requestNote string) (*TaskBill, error) {
+func freezeAmountReplaySafe(ctx context.Context, tx *funding.Tx, userID, jobID string, frozen int64, requestNote string) (*TaskBill, error) {
 	if frozen < 0 {
 		return nil, ErrInvalidAmount
 	}
@@ -188,7 +189,7 @@ func freezeRequestNote(est EstimateInput) (string, error) {
 
 // moveAvailableToFrozen deducts `frozen` from available into frozen. A miss
 // returns *BalanceError.
-func moveAvailableToFrozen(ctx context.Context, tx Querier, userID string, frozen int64) error {
+func moveAvailableToFrozen(ctx context.Context, tx *funding.Tx, userID string, frozen int64) error {
 	tag, err := tx.Exec(ctx, `
 UPDATE user_wallets
 SET available = available - $2,
@@ -213,6 +214,10 @@ WHERE user_id = $1 AND available >= $2`, userID, frozen)
 // transaction. Its ConfirmPlan caller serializes retries through the
 // plan_confirms row lock; insufficient balance must leave no bill behind.
 func FreezeAmount(ctx context.Context, tx Querier, userID, jobID string, frozen int64) (*TaskBill, error) {
+	guarded, ok := tx.(*funding.Tx)
+	if !ok || guarded.Require(userID) != nil {
+		return nil, funding.ErrNotReady
+	}
 	if frozen < 0 {
 		return nil, ErrInvalidAmount
 	}
@@ -311,7 +316,7 @@ func finalizeBill(ctx context.Context, pool *pgxpool.Pool, userID, jobID string,
 	if actualFen < 0 {
 		return nil, ErrInvalidAmount
 	}
-	tx, err := pool.Begin(ctx)
+	tx, err := funding.Begin(ctx, pool, userID)
 	if err != nil {
 		return nil, err
 	}

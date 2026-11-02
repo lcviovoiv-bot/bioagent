@@ -378,6 +378,21 @@ INSERT INTO users(id, phone, password_hash, display_name)
 VALUES ($1, $2, $3, $4)`, userID, DemoPhone, string(hash), DemoDisplayName); err != nil {
 		return fmt.Errorf("seed user: %w", err)
 	}
+	// Explicit migration may precede the separately installed isolation schema.
+	// Once installed, even operator seed writes obey the account fence.
+	var installed bool
+	if err := tx.QueryRow(ctx, "SELECT to_regclass('bioagent_funding.scopes') IS NOT NULL").Scan(&installed); err != nil {
+		return err
+	}
+	if installed {
+		var state string
+		if err := tx.QueryRow(ctx, "SELECT bioagent_funding.ensure_scope($1)", userID).Scan(&state); err != nil {
+			return err
+		}
+		if state != "accepting" {
+			return fmt.Errorf("funding account fenced")
+		}
+	}
 	if _, err := tx.Exec(ctx, `
 INSERT INTO user_wallets(user_id, available, frozen)
 VALUES ($1, $2, 0)`, userID, DemoAvailableFen); err != nil {

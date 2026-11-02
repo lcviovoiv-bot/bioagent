@@ -3,6 +3,7 @@ package billing
 import (
 	"encoding/json"
 	"errors"
+	"github.com/lcviovoiv-bot/BioGenius/control/internal/funding"
 	"net/http"
 	"regexp"
 
@@ -18,6 +19,8 @@ type Handler struct {
 }
 
 func (h *Handler) Register(mux *http.ServeMux) {
+	mux.HandleFunc("GET /v1/internal/funding-scopes/{user}/snapshots/{snapshot}", h.FundingSnapshot)
+	mux.HandleFunc("GET /v1/internal/funding-scopes/{user}/snapshots/{snapshot}/{section}", h.FundingSnapshotPage)
 	mux.HandleFunc("GET /v1/wallet", auth.RequireUser(h.Get))
 	mux.HandleFunc("POST /v1/wallet/recharge", auth.RequireUser(h.Recharge))
 	mux.HandleFunc("POST /v1/wallet/freeze", auth.RequireUser(h.Freeze))
@@ -31,6 +34,37 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/internal/wallet/settle", h.InternalSettle)
 	mux.HandleFunc("POST /v1/internal/wallet/forfeit", h.InternalForfeit)
 	mux.HandleFunc("GET /v1/internal/wallets/{phone}", h.InternalGet)
+}
+
+func (h *Handler) FundingSnapshot(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	if !h.allowService(w, r) {
+		return
+	}
+	raw, err := funding.ReadMetadata(r.Context(), h.Pool, r.PathValue("user"), r.PathValue("snapshot"))
+	if err != nil {
+		writeErr(w, 503, "funding_snapshot_unavailable")
+		return
+	}
+	_, _ = w.Write(raw)
+}
+func (h *Handler) FundingSnapshotPage(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	if !h.allowService(w, r) {
+		return
+	}
+	after := r.URL.Query().Get("after")
+	if after == "" {
+		after = "0"
+	}
+	result, err := funding.ReadPage(r.Context(), h.Pool, r.PathValue("user"), r.PathValue("snapshot"), r.PathValue("section"), after)
+	if err != nil {
+		writeErr(w, 503, "funding_snapshot_unavailable")
+		return
+	}
+	_ = json.NewEncoder(w).Encode(result)
 }
 
 func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {

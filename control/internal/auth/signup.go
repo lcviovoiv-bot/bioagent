@@ -3,6 +3,7 @@ package auth
 import (
 	"encoding/json"
 	"errors"
+	"github.com/lcviovoiv-bot/BioGenius/control/internal/funding"
 	"io"
 	"net/http"
 	"regexp"
@@ -98,7 +99,12 @@ VALUES ($1, $2, $3, $4)`, id, phone, hash, display)
 		writeAuthErr(w, http.StatusInternalServerError, "user create failed")
 		return
 	}
-	_, err = tx.Exec(r.Context(), `
+	guarded, guardErr := funding.LockNewAccount(r.Context(), tx, id)
+	if guardErr != nil {
+		writeAuthErr(w, http.StatusServiceUnavailable, "funding isolation unavailable")
+		return
+	}
+	_, err = guarded.Exec(r.Context(), `
 INSERT INTO user_wallets(user_id, available, frozen)
 VALUES ($1, $2, 0)`, id, signupGrantFen)
 	if err != nil {

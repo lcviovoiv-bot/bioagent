@@ -3,6 +3,7 @@ package billing
 import (
 	"context"
 	"errors"
+	"github.com/lcviovoiv-bot/BioGenius/control/internal/funding"
 	"strings"
 	"time"
 
@@ -62,7 +63,7 @@ func Credit(ctx context.Context, pool *pgxpool.Pool, userID string, in CreditInp
 		return nil, ErrInvalidAmount
 	}
 
-	tx, err := pool.Begin(ctx)
+	tx, err := funding.Begin(ctx, pool, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -108,7 +109,7 @@ func Credit(ctx context.Context, pool *pgxpool.Pool, userID string, in CreditInp
 	return res, nil
 }
 
-func insertCredit(ctx context.Context, tx Querier, userID string, amount int64, note, key string) (*CreditResult, error) {
+func insertCredit(ctx context.Context, tx *funding.Tx, userID string, amount int64, note, key string) (*CreditResult, error) {
 	tag, err := tx.Exec(ctx, `
 UPDATE user_wallets
 SET available = available + $2, updated_at = now()
@@ -158,7 +159,7 @@ func AdjustAvailable(ctx context.Context, pool *pgxpool.Pool, userID string, amo
 		return nil, ErrInvalidAmount
 	}
 
-	tx, err := pool.Begin(ctx)
+	tx, err := funding.Begin(ctx, pool, userID)
 	if err != nil {
 		return nil, err
 	}
