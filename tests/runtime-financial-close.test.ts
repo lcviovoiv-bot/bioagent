@@ -107,7 +107,7 @@ test("signature alone, fabricated brand, missing model adapter and production ba
 test("frozen tariff uses trusted CPU units, platform model cost never charged; overrun remains pending",()=>{
  assert.equal(actualCustomerCharge(policy,360000,90000000,900),801);
  assert.throws(()=>actualCustomerCharge(policy,100000000,0,900),/overrun/);
- assert.equal(readFileSync("prisma/sql/20261103_runtime_financial_close.sql","utf8"),FINANCIAL_CLOSE_DDL.map(s=>s+";").join("\n")+"\n");
+ assert.equal(readFileSync("prisma/sql/20261103_runtime_financial_close.sql","utf8").replace(/\r\n/g,"\n"),FINANCIAL_CLOSE_DDL.map(s=>s+";").join("\n")+"\n");
  assert.equal(stableCloseJson({b:1n,a:0}),'{"a":0,"b":1}');
 });
 test("close transaction wins admission race before inventory read and publishes seal only at commit",async()=>{const f=await fixture();try{

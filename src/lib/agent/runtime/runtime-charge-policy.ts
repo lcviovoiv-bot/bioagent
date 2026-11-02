@@ -36,7 +36,7 @@ export function actualCustomerCharge(policy:RuntimeChargePolicy,cpuMillis:number
   validate(policy);
   if(![cpuMillis,modelMicrofen,frozenFen].every(n=>Number.isSafeInteger(n)&&n>=0))throw Error("charge_meter_invalid");
   // Model spend is still audited, but is platform expense. It is not customer fen.
-  const compute=(BigInt(cpuMillis)*BigInt(policy.fenPerCoreHour)+3599999n)/3600000n;
+  const compute=(BigInt(cpuMillis)*BigInt(policy.fenPerCoreHour)+BigInt(3599999))/BigInt(3600000);
   const amount=BigInt(policy.pipelineFen)+compute;
   if(amount>BigInt(frozenFen) || amount>BigInt(Number.MAX_SAFE_INTEGER))throw Error("charge_overrun_unresolved");
   return Number(amount);
