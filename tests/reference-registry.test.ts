@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import fs from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import { mkdtemp, mkdir, rm, writeFile, symlink } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -274,4 +276,75 @@ test("license and GPU validation gates still block disk-backed resources", async
   const gpu = await setup({ runtime: { ...base.runtime, accelerator: "gpu" } });
   t.after(() => rm(gpu.root, { recursive: true, force: true }));
   await assert.rejects(validateReferenceVersion({ resourceId: "star", version: "test-v1", registryRoot: gpu.root }), { code: "gpu_not_validated" });
+});
+
+test("pre-aborted verification preserves cancellation before any registry IO", async () => {
+  const controller = new AbortController();
+  controller.abort();
+  await assert.rejects(validateReferenceVersion({ resourceId: "star", version: "test-v1", registryRoot: "missing", signal: controller.signal }), { name: "AbortError" });
+  await assert.rejects(preflightReferenceBindings({ ownerScope: { ownerId: "owner-1" }, signal: controller.signal }), { name: "AbortError" });
+  await assert.rejects(preflightReferenceBindings({ bindings: [], ownerScope: { ownerId: "owner-1" }, signal: controller.signal }), { name: "AbortError" });
+});
+
+test("cancellation after real payload IO closes the stream and returns no partial bindings", async (t) => {
+  const fixture = await setup();
+  t.after(() => rm(fixture.root, { recursive: true, force: true }));
+  const payload = Buffer.alloc(2 * 1024 * 1024, 0x61);
+  await writeFile(path.join(fixture.versionDir, "index", "part.bin"), payload);
+  const raw = JSON.stringify(manifest({ files: [{ path: "index/part.bin", bytes: payload.length, sha256: createHash("sha256").update(payload).digest("hex") }] }));
+  await writeFile(path.join(fixture.versionDir, "manifest.json"), raw);
+  const original = fs.createReadStream;
+  let active: fs.ReadStream | undefined;
+  let observedBytes = 0;
+  let closed = false;
+  let controller: AbortController;
+  let reason: Error | undefined;
+  t.mock.method(fs, "createReadStream", (...args: Parameters<typeof fs.createReadStream>) => {
+    // Observe real native file IO, retaining the original stream and content.
+    const stream = original(...args);
+    active = stream;
+    stream.once("data", (chunk: Buffer) => {
+      observedBytes += chunk.length;
+      controller.abort(reason);
+    });
+    stream.once("close", () => { closed = true; });
+    return stream;
+  });
+  syncBuiltinESMExports();
+  t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
+  for (const customReason of [undefined, new Error("caller stopped local reference verification")]) {
+    controller = new AbortController();
+    reason = customReason;
+    closed = false;
+    observedBytes = 0;
+    await assert.rejects(preflightReferenceBindings({
+      registryRoot: fixture.root,
+      ownerScope: { ownerId: "owner-1", projectId: "project-1" },
+      bindings: [{ resourceId: "star", version: "test-v1", manifestSha256: referenceManifestHash(raw) }],
+      signal: controller.signal,
+    }), (error: unknown) => customReason ? error === customReason : error instanceof Error && error.name === "AbortError");
+    assert.ok(observedBytes > 0 && observedBytes < payload.length);
+    assert.ok(active!.bytesRead > 0 && active!.bytesRead < payload.length);
+    assert.equal(closed, true, "verification must await FD closure before rejecting");
+    assert.equal(active!.closed, true);
+    assert.equal(active!.destroyed, true);
+  }
+});
+
+test("same-size corruption fails its actual checksum while old version pins remain stable", async (t) => {
+  const fixture = await setup();
+  t.after(() => rm(fixture.root, { recursive: true, force: true }));
+  const oldPin = referenceManifestHash(fixture.raw);
+  const nextDir = path.join(fixture.root, "star", "test-v2");
+  await mkdir(path.join(nextDir, "index"), { recursive: true });
+  await writeFile(path.join(nextDir, "index", "part.bin"), fileBody);
+  const nextRaw = JSON.stringify(manifest({ version: "test-v2" }));
+  await writeFile(path.join(nextDir, "manifest.json"), nextRaw);
+  assert.equal((await validateReferenceVersion({ resourceId: "star", version: "test-v1", registryRoot: fixture.root, expectedManifestSha256: oldPin })).manifest.version, "test-v1");
+  await assert.rejects(validateReferenceVersion({ resourceId: "star", version: "test-v2", registryRoot: fixture.root, expectedManifestSha256: oldPin }), { code: "manifest_hash_mismatch" });
+  assert.equal((await validateReferenceVersion({ resourceId: "star", version: "test-v2", registryRoot: fixture.root, expectedManifestSha256: referenceManifestHash(nextRaw) })).manifest.version, "test-v2");
+  const changed = Buffer.from(fileBody);
+  changed[0] ^= 1;
+  await writeFile(path.join(fixture.versionDir, "index", "part.bin"), changed);
+  await assert.rejects(validateReferenceVersion({ resourceId: "star", version: "test-v1", registryRoot: fixture.root, expectedManifestSha256: oldPin }), { code: "checksum_mismatch" });
 });
