@@ -2207,5 +2207,15 @@
     "selectedListenersFound": 0,
     "scope": "Selected ports only; service name broker matches include Windows system services, not evidence of BioAgent broker running",
     "productionReady": false
+  },
+  "researchCorrections008836e7": {
+    "sourceCommit": "008836e716c40b9c6f9ef3f85af91e22091a4371",
+    "fullSourceFiles": 3,
+    "sourceSegments": 184,
+    "mapping": "../research-corrections-008836e7-20261103/correction-task-map.json",
+    "externalRangeReportedSupported": true,
+    "bioagentRangeAccepted": false,
+    "numericDiscrepancy": "1975066657 - 1460417303 = 514649354, while report says appended 202312354; preserve and request raw evidence",
+    "baselineCountsRecomputed": false
   }
 }
