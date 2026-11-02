@@ -2206,7 +2206,7 @@
       },
       "prepareSeam": {
         "head": "5988658d8c1e1657c1d3bdb7f8975265a0d7023d",
-        "status": "implemented and independently reviewed; new CI pending",
+        "status": "5988658d Linux CI passed; overall workflow failed in existing Node acceptance step",
         "newEntrypoint": "ModelBroker and LedgeredModelBroker.prepare_for_model_bridge",
         "requestCapBytes": 24000,
         "bridgeResponseCapBytes": 1048576,
@@ -2222,7 +2222,30 @@
         "Journal reopen must verify exact DDL/immutable triggers",
         "SQLite URI must escape special path characters",
         "Lease reader/close drain must handle same-thread reentrant close, not just cross-thread locking"
-      ]
+      ],
+      "stage2Dependency": {
+        "job": 7283299,
+        "status": "COMPLETED",
+        "exitCode": "0:0",
+        "installedDependencies": 54,
+        "pipCheck": true,
+        "lockSha256": "c62f9798f22668d00fe356d7cd9a92883421a82e4c6d8563b6a8d42593fad083",
+        "existingEnvironmentsModified": false,
+        "providerCalled": false
+      },
+      "stage2Candidate1": {
+        "job": 7283306,
+        "status": "FAILED",
+        "tests": 30,
+        "passed": 26,
+        "errors": 3,
+        "skipped": 1,
+        "error": "BrokerError broker_configuration_invalid in test_stage2_bridge setup",
+        "zipSha256": "bcadae9b03dbf19ee453bfd627761c30005a0e87acb3f9b7e7d4d5c568995d14",
+        "accepted": false,
+        "rootIsolationAccepted": false,
+        "next": "implementation owner fixes a new frozen candidate; preserve original failure"
+      }
     },
     "productionChanged": false,
     "goNoGo": "NO-GO",
@@ -2296,12 +2319,49 @@
       "patchSha256": "7e4bdd7ce28e7f500d58a073c54267b6a847baf96bed8fe85451c3fd9b7eb33c",
       "localSqliteTests": 6,
       "appliedSharedSeamCopyTests": 6,
-      "status": "frozen candidate awaiting independent review; no real external authority or wallet consumer integration acceptance"
-    }
+      "status": "independent review changes required; not accepted"
+    },
+    "reviewFindings": [
+      {
+        "id": "FC-1",
+        "severity": "P1",
+        "issue": "UNIQUE digest alias replacement may delete another run seal and reopen admission"
+      },
+      {
+        "id": "FC-2",
+        "severity": "P1",
+        "issue": "cached witness survives revocation/expiry; needs fresh same-transaction authorization"
+      },
+      {
+        "id": "FC-3",
+        "severity": "P1",
+        "issue": "financial closure cannot declare task completed without execution outcome"
+      },
+      {
+        "id": "FC-4",
+        "severity": "P2",
+        "issue": "sealed allocations must allow verified late observations"
+      },
+      {
+        "id": "FC-5",
+        "severity": "P2",
+        "issue": "enumerate historical immutable dispatch binding set"
+      },
+      {
+        "id": "FC-6",
+        "severity": "P2",
+        "issue": "fingerprint must hash raw SPKI DER"
+      },
+      {
+        "id": "FC-7",
+        "severity": "P2",
+        "issue": "tariff must bind original approval/funding before execution, no legacy backfill"
+      }
+    ]
   },
   "runtimeOutcomeRegistry20261103": {
     "owner": "runtime_registry",
-    "status": "approved design, implementing separate Ed25519 public-key table/reader",
+    "status": "code candidate independently approved and pushed; production integration pending",
     "constraints": [
       "not P-256 ticket registry",
       "active only for new dispatch/admit",
@@ -2310,7 +2370,12 @@
       "immutable identity/window and SPKI uniqueness",
       "no production test key or automatic provisioning"
     ],
-    "productionCustodyVerified": false
+    "productionCustodyVerified": false,
+    "candidateHead": "371084b63cecff74c30b8a6f7c5585d9a1a21cbc",
+    "sqliteTestsPassed": 8,
+    "independentTestsPassed": 8,
+    "patchSha256": "0c6ceb634ac06b1116e9df8929489a3764ad34284b5bdf740d550f84c688334d",
+    "tempShadowRegression": "main revoked / TEMP active rejected for all purposes"
   },
   "reportLifecycleCandidate20261103": {
     "pr": 444,
@@ -2320,5 +2385,19 @@
     "realSqliteReportTestsPassed": 20,
     "source": "owner evidence; root verified remote head and reviewed production diff",
     "nextflowActualExecutionAccepted": false
+  },
+  "ci5988658d20261103": {
+    "run": 41493357241,
+    "linuxContracts": "success",
+    "nodeIntegration": "failure",
+    "grantTestsPassed": 169,
+    "watchdogTestsPassed": 23,
+    "approvalStep": {
+      "total": 303,
+      "passed": 293,
+      "failed": 10,
+      "skipped": 0
+    },
+    "sameHeadAllGreen": false
   }
 }

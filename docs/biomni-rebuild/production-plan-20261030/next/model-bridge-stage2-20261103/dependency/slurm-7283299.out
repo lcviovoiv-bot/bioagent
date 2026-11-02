@@ -1,0 +1,196 @@
+install-job-v3.sh: OK
+lock-report-v3.py: OK
+requirements.in: OK
+verify-crypto.py: OK
+wheels/annotated_types-0.8.0-py3-none-any.whl: OK
+wheels/anyio-4.16.0-py3-none-any.whl: OK
+wheels/certifi-2026.10.23-py3-none-any.whl: OK
+wheels/charset_normalizer-3.5.2-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl: OK
+wheels/colorama-0.4.6-py2.py3-none-any.whl: OK
+wheels/distro-1.9.0-py3-none-any.whl: OK
+wheels/h11-0.16.0-py3-none-any.whl: OK
+wheels/httpcore-1.0.9-py3-none-any.whl: OK
+wheels/httpcore2-2.16.0-py3-none-any.whl: OK
+wheels/httpx-0.28.1-py3-none-any.whl: OK
+wheels/httpx2-2.16.0-py3-none-any.whl: OK
+wheels/idna-3.20-py3-none-any.whl: OK
+wheels/jiter-0.18.0-cp311-cp311-manylinux_2_17_aarch64.manylinux2014_aarch64.whl: OK
+wheels/jsonpatch-1.39-py3-none-any.whl: OK
+wheels/jsonpointer-3.7-py3-none-any.whl: OK
+wheels/langchain_core-0.3.86-py3-none-any.whl: OK
+wheels/langchain_openai-0.3.35-py3-none-any.whl: OK
+wheels/langchain_text_splitters-0.3.11-py3-none-any.whl: OK
+wheels/langchain-0.3.30-py3-none-any.whl: OK
+wheels/langgraph_checkpoint-2.1.2-py3-none-any.whl: OK
+wheels/langgraph_prebuilt-0.1.8-py3-none-any.whl: OK
+wheels/langgraph_sdk-0.1.74-py3-none-any.whl: OK
+wheels/langgraph-0.3.18-py3-none-any.whl: OK
+wheels/langsmith-0.14.17-py3-none-any.whl: OK
+wheels/numpy-2.4.6-cp311-cp311-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl: OK
+wheels/openai-2.54.0-py3-none-any.whl: OK
+wheels/orjson-3.13.0-cp311-cp311-manylinux_2_17_aarch64.manylinux2014_aarch64.whl: OK
+wheels/ormsgpack-1.13.0-cp311-cp311-manylinux_2_17_aarch64.manylinux2014_aarch64.whl: OK
+wheels/packaging-25.0-py3-none-any.whl: OK
+wheels/pandas-3.1.0-cp311-cp311-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl: OK
+wheels/pydantic_core-2.50.2-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.whl: OK
+wheels/pydantic-2.14.2-py3-none-any.whl: OK
+wheels/python_dateutil-4.0.0-py3-none-any.whl: OK
+wheels/python_dotenv-1.2.4-py3-none-any.whl: OK
+wheels/pyyaml-6.0.3-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl: OK
+wheels/regex-2026.9.29-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl: OK
+wheels/requests_toolbelt-1.0.0-py2.py3-none-any.whl: OK
+wheels/requests-2.34.2-py3-none-any.whl: OK
+wheels/sniffio-1.3.1-py3-none-any.whl: OK
+wheels/sqlalchemy-2.1.6-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl: OK
+wheels/tenacity-9.2.1-py3-none-any.whl: OK
+wheels/tiktoken-0.14.0-cp311-cp311-manylinux_2_28_aarch64.whl: OK
+wheels/tqdm-4.70.1-py3-none-any.whl: OK
+wheels/truststore-0.10.5-py3-none-any.whl: OK
+wheels/typing_extensions-4.16.0-py3-none-any.whl: OK
+wheels/typing_inspection-0.4.4-py3-none-any.whl: OK
+wheels/tzdata-2026.6-py2.py3-none-any.whl: OK
+wheels/urllib3-2.8.0-py3-none-any.whl: OK
+wheels/uuid_utils-0.19.0-cp310-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl: OK
+wheels/websockets-17.4-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl: OK
+wheels/xxhash-4.0.2-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl: OK
+wheels/zstandard-0.25.0-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.whl: OK
+wheels/cffi-2.1.1-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.whl: OK
+wheels/cryptography-45.0.5-cp311-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl: OK
+wheels/pycparser-3.12-py3-none-any.whl: OK
+RUN_ROOT=/vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL
+STAGE=BASE_PREFLIGHT
+3.11.18 (main, Oct 26 2026, 14:06:29) [Clang 23.1.3 ]
+26.2.2
+OpenSSL 3.5.9 29 Sep 2026
+STAGE=CREATE_PRIVATE_VENV
+/vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/venv
+Looking in links: /tmp/a1import-v3-7283299.Cdqt9YZ3/tmp/tmpsdym13qn
+Processing /tmp/a1import-v3-7283299.Cdqt9YZ3/tmp/tmpsdym13qn/setuptools-79.0.1-py3-none-any.whl
+Processing /tmp/a1import-v3-7283299.Cdqt9YZ3/tmp/tmpsdym13qn/pip-26.2.2-py3-none-any.whl
+Installing collected packages: setuptools, pip
+
+Successfully installed pip-26.2.2 setuptools-79.0.1
+/vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/venv/lib/python3.11/site-packages/pip/__init__.py
+pip 26.2.2 from /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/venv/lib/python3.11/site-packages/pip (python 3.11)
+STAGE=RESOLVE_LINUX_WHEELS
+Looking in links: /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/annotated_types-0.8.0-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 1))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/anyio-4.16.0-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 2))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/certifi-2026.10.23-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 3))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/charset_normalizer-3.5.2-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 4))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/distro-1.9.0-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 5))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/h11-0.16.0-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 6))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/httpcore2-2.16.0-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 7))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/httpcore-1.0.9-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 8))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/httpx2-2.16.0-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 9))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/httpx-0.28.1-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 10))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/idna-3.20-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 11))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/jiter-0.18.0-cp311-cp311-manylinux_2_17_aarch64.manylinux2014_aarch64.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 12))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/jsonpatch-1.39-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 13))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/jsonpointer-3.7-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 14))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/langchain_core-0.3.86-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 15))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/langchain_openai-0.3.35-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 16))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/langchain_text_splitters-0.3.11-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 17))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/langchain-0.3.30-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 18))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/langgraph_checkpoint-2.1.2-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 19))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/langgraph_prebuilt-0.1.8-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 20))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/langgraph_sdk-0.1.74-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 21))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/langgraph-0.3.18-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 22))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/langsmith-0.14.17-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 23))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/numpy-2.4.6-cp311-cp311-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 24))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/openai-2.54.0-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 25))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/orjson-3.13.0-cp311-cp311-manylinux_2_17_aarch64.manylinux2014_aarch64.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 26))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/ormsgpack-1.13.0-cp311-cp311-manylinux_2_17_aarch64.manylinux2014_aarch64.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 27))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/packaging-25.0-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 28))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/pandas-3.1.0-cp311-cp311-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 29))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/pydantic-2.14.2-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 30))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/pydantic_core-2.50.2-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 31))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/python_dateutil-4.0.0-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 32))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/python_dotenv-1.2.4-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 33))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/pyyaml-6.0.3-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 34))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/regex-2026.9.29-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 35))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/requests_toolbelt-1.0.0-py2.py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 36))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/requests-2.34.2-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 37))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/sniffio-1.3.1-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 38))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/sqlalchemy-2.1.6-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 39))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/tenacity-9.2.1-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 40))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/tiktoken-0.14.0-cp311-cp311-manylinux_2_28_aarch64.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 41))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/tqdm-4.70.1-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 42))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/truststore-0.10.5-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 43))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/typing_inspection-0.4.4-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 44))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/typing_extensions-4.16.0-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 45))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/tzdata-2026.6-py2.py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 46))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/urllib3-2.8.0-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 47))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/uuid_utils-0.19.0-cp310-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 48))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/websockets-17.4-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 49))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/xxhash-4.0.2-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 50))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/zstandard-0.25.0-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 51))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/cryptography-45.0.5-cp311-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 53))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/cffi-2.1.1-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.whl (from cryptography==45.0.5->-r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 53))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/pycparser-3.12-py3-none-any.whl (from cffi>=1.14->cryptography==45.0.5->-r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/requirements.in (line 53))
+Would install PyYAML-6.0.3 SQLAlchemy-2.1.6 annotated-types-0.8.0 anyio-4.16.0 certifi-2026.10.23 cffi-2.1.1 charset-normalizer-3.5.2 cryptography-45.0.5 distro-1.9.0 h11-0.16.0 httpcore-1.0.9 httpcore2-2.16.0 httpx-0.28.1 httpx2-2.16.0 idna-3.20 jiter-0.18.0 jsonpatch-1.39 jsonpointer-3.7 langchain-0.3.30 langchain-core-0.3.86 langchain-openai-0.3.35 langchain-text-splitters-0.3.11 langgraph-0.3.18 langgraph-checkpoint-2.1.2 langgraph-prebuilt-0.1.8 langgraph-sdk-0.1.74 langsmith-0.14.17 numpy-2.4.6 openai-2.54.0 orjson-3.13.0 ormsgpack-1.13.0 packaging-25.0 pandas-3.1.0 pycparser-3.12 pydantic-2.14.2 pydantic_core-2.50.2 python-dateutil-4.0.0 python-dotenv-1.2.4 regex-2026.9.29 requests-2.34.2 requests-toolbelt-1.0.0 sniffio-1.3.1 tenacity-9.2.1 tiktoken-0.14.0 tqdm-4.70.1 truststore-0.10.5 typing-inspection-0.4.4 typing_extensions-4.16.0 tzdata-2026.6 urllib3-2.8.0 uuid_utils-0.19.0 websockets-17.4 xxhash-4.0.2 zstandard-0.25.0
+LOCKED_LINUX_WHEELS=54
+STAGE=INSTALL_PRIVATE_VENV
+Looking in links: /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/annotated_types-0.8.0-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 1))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/anyio-4.16.0-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 2))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/certifi-2026.10.23-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 3))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/cffi-2.1.1-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 4))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/charset_normalizer-3.5.2-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 5))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/cryptography-45.0.5-cp311-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 6))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/distro-1.9.0-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 7))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/h11-0.16.0-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 8))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/httpcore2-2.16.0-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 9))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/httpcore-1.0.9-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 10))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/httpx2-2.16.0-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 11))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/httpx-0.28.1-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 12))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/idna-3.20-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 13))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/jiter-0.18.0-cp311-cp311-manylinux_2_17_aarch64.manylinux2014_aarch64.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 14))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/jsonpatch-1.39-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 15))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/jsonpointer-3.7-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 16))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/langchain_core-0.3.86-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 17))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/langchain_openai-0.3.35-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 18))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/langchain_text_splitters-0.3.11-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 19))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/langchain-0.3.30-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 20))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/langgraph_checkpoint-2.1.2-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 21))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/langgraph_prebuilt-0.1.8-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 22))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/langgraph_sdk-0.1.74-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 23))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/langgraph-0.3.18-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 24))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/langsmith-0.14.17-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 25))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/numpy-2.4.6-cp311-cp311-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 26))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/openai-2.54.0-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 27))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/orjson-3.13.0-cp311-cp311-manylinux_2_17_aarch64.manylinux2014_aarch64.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 28))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/ormsgpack-1.13.0-cp311-cp311-manylinux_2_17_aarch64.manylinux2014_aarch64.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 29))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/packaging-25.0-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 30))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/pandas-3.1.0-cp311-cp311-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 31))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/pycparser-3.12-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 32))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/pydantic-2.14.2-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 33))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/pydantic_core-2.50.2-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 34))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/python_dateutil-4.0.0-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 35))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/python_dotenv-1.2.4-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 36))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/pyyaml-6.0.3-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 37))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/regex-2026.9.29-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 38))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/requests_toolbelt-1.0.0-py2.py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 39))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/requests-2.34.2-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 40))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/sniffio-1.3.1-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 41))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/sqlalchemy-2.1.6-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 42))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/tenacity-9.2.1-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 43))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/tiktoken-0.14.0-cp311-cp311-manylinux_2_28_aarch64.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 44))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/tqdm-4.70.1-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 45))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/truststore-0.10.5-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 46))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/typing_inspection-0.4.4-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 47))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/typing_extensions-4.16.0-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 48))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/tzdata-2026.6-py2.py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 49))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/urllib3-2.8.0-py3-none-any.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 50))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/uuid_utils-0.19.0-cp310-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 51))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/websockets-17.4-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 52))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/xxhash-4.0.2-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 53))
+Processing /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/input/wheels/zstandard-0.25.0-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.whl (from -r /vol8/home/hnyy_lc/model-bridge-stage2-deps-20261103/v3-run-7283299.z0EGrmKL/linux-requirements.lock (line 54))
+Installing collected packages: zstandard, xxhash, websockets, uuid_utils, urllib3, tzdata, typing_extensions, truststore, tqdm, tenacity, sniffio, regex, PyYAML, python-dotenv, pycparser, packaging, ormsgpack, orjson, numpy, jsonpointer, jiter, idna, h11, distro, charset-normalizer, certifi, annotated-types, typing-inspection, SQLAlchemy, requests, python-dateutil, pydantic_core, jsonpatch, httpcore2, httpcore, cffi, anyio, tiktoken, requests-toolbelt, pydantic, pandas, httpx2, httpx, cryptography, openai, langsmith, langgraph-sdk, langchain-core, langgraph-checkpoint, langchain-text-splitters, langchain-openai, langgraph-prebuilt, langchain, langgraph
+
+Successfully installed PyYAML-6.0.3 SQLAlchemy-2.1.6 annotated-types-0.8.0 anyio-4.16.0 certifi-2026.10.23 cffi-2.1.1 charset-normalizer-3.5.2 cryptography-45.0.5 distro-1.9.0 h11-0.16.0 httpcore-1.0.9 httpcore2-2.16.0 httpx-0.28.1 httpx2-2.16.0 idna-3.20 jiter-0.18.0 jsonpatch-1.39 jsonpointer-3.7 langchain-0.3.30 langchain-core-0.3.86 langchain-openai-0.3.35 langchain-text-splitters-0.3.11 langgraph-0.3.18 langgraph-checkpoint-2.1.2 langgraph-prebuilt-0.1.8 langgraph-sdk-0.1.74 langsmith-0.14.17 numpy-2.4.6 openai-2.54.0 orjson-3.13.0 ormsgpack-1.13.0 packaging-25.0 pandas-3.1.0 pycparser-3.12 pydantic-2.14.2 pydantic_core-2.50.2 python-dateutil-4.0.0 python-dotenv-1.2.4 regex-2026.9.29 requests-2.34.2 requests-toolbelt-1.0.0 sniffio-1.3.1 tenacity-9.2.1 tiktoken-0.14.0 tqdm-4.70.1 truststore-0.10.5 typing-inspection-0.4.4 typing_extensions-4.16.0 tzdata-2026.6 urllib3-2.8.0 uuid_utils-0.19.0 websockets-17.4 xxhash-4.0.2 zstandard-0.25.0
+STAGE=PIP_CHECK
+No broken requirements found.
+RESULT=PASS
+SCRATCH_REMOVED=/tmp/a1import-v3-7283299.Cdqt9YZ3
+FINAL_EXIT=0
