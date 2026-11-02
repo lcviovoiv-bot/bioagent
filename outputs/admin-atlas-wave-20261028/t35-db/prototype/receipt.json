@@ -1,0 +1,19 @@
+{
+  "source_sha": "642cda10947c3318245dcbd00e41b50c35592c80",
+  "base_sha": "8fa71ac211d092ccfc0a744d9bf54c586a5447f7",
+  "base_tree": "108cd22e5159136ca28b30008abf0f078bd640c6",
+  "python": "3.12.14",
+  "sqlite": "3.53.1",
+  "tests_passed": 23,
+  "tests_failed": 0,
+  "tests_skipped": 0,
+  "test_command": "C:/Users/LC/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe -m unittest discover -s tests -p test_t35_migration_prototype.py -v",
+  "wal": "wal",
+  "stale_snapshot_error_code": 517,
+  "stale_snapshot_error_name": "SQLITE_BUSY_SNAPSHOT",
+  "stale_snapshot_busy_timeout_ms": 200,
+  "fenced_replay_competitor_timeout_ms": 0,
+  "windows_junction_tests": "executed",
+  "review": "Main agent reported independent final review with no remaining blockers before commit",
+  "scope": "Disposable Python SQLite model only, no Prisma/API/A1 or production migration"
+}
