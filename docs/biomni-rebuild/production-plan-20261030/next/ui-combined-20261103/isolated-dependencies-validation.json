@@ -1,0 +1,11 @@
+{
+  "testedCommit": "ccdd32effcd5aefaba53df424749d69f86a5b2a3",
+  "base": "d31ee50035045ade730af6c396f15a6c2adfd097",
+  "install": "npm ci --no-audit --no-fund; isolated local node_modules; 884 packages",
+  "node": "24.19.0",
+  "npm": "11.17.0",
+  "dependencies": {"next":"16.3.4","react":"19.2.8","react-dom":"19.2.8","typescript":"5.9.3","tsx":"4.23.13","eslint":"9.39.5","prisma":"5.22.0","@prisma/client":"5.22.0"},
+  "prisma": "npm run prisma:generate passed with schema from tested commit; generated in isolated node_modules",
+  "checks": {"typescript":"passed", "eslint":"passed", "brand_tests":"7 passed", "brand_guards":"passed", "pipeline_tests":"2 passed", "browser_pages":"12 passed", "browser_interactions":"35 passed", "pricing_layouts":"4 passed"},
+  "limits": "Browser blocked external requests and all API requests; no live backend/payment verification. Sparse checkout warnings for absent reference data and R/Python. No production or heavy Tianhe tests run."
+}

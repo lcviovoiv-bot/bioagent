@@ -1816,7 +1816,7 @@
       "ownership": "A1 session owns prestart producer plus model-registration/grant-store/dispatch-authority/billing-close-intent integration; wallet/schema changes require coordination"
     },
     "dockerWriteGate": {
-      "status": "wire_v1_linux_failed_v2_fix_in_progress",
+      "status": "wire_v2_frozen_independent_review_and_linux_retest_running",
       "owner": "guardian_stop_lifecycle",
       "designReviewed": true,
       "scope": "fixed UDS Docker HTTP/hijack transport; reuse Node effect permit; each nonblocking business send serialized with deny",
@@ -1844,7 +1844,9 @@
         "verifiedSourceFiles": 144,
         "failure": "lost create response raises raw ConnectionResetError at transport.py:96 instead of WireError",
         "scope": "real Linux spawn and fake UDS daemon; not production Docker/UID/kill-domain acceptance"
-      }
+      },
+      "v2ZipSha256": "adc9b937f0b8097a3af55243244d214080dd72806f7e8094314042cc2ea54e41",
+      "v1EvidenceRetained": true
     }
   },
   "brandCurrencyReconciliation": {
@@ -1899,6 +1901,19 @@
       "realPrismaGoPostgresVerified": false,
       "paymentEnablement": "code gated until global writer fencing and legacy reconciliation",
       "next": "payment owner publishing draft then Tianhe real integration; no merchant transactions"
+    },
+    "combinedUi20261103": {
+      "pr": 434,
+      "head": "aede04fb3cba67c6cbb45b1d29f5e445de992a34",
+      "tree": "56a743e2b22796bcdbef4669ab0f63f2c4cf28b1",
+      "status": "published_awaiting_own_head_ci_not_deployed",
+      "parents": [
+        "0aa96b33e1df4890b5ed1dacd2867d5da5e80160",
+        "124f0f43a5541bc0c7454e0d1fa8f1cfd05d219f"
+      ],
+      "testedTreeIdentical": true,
+      "browserBoundary": "external network and all API requests blocked; no live backend/payment verification",
+      "pr441": "retained pending combined CI/integration"
     }
   },
   "dependencyPreparation20261103": {
@@ -1913,8 +1928,9 @@
     "fullA1Dependencies": "not locked or installed; current Dockerfile is protocol bootstrap image, not complete scientific runtime",
     "productionChanged": false,
     "sourceLockVerified": true,
-    "controllerImportResolution": "in_progress; no upstream agent instantiated",
-    "offlineHashedOidcResolution": "passed for Windows Python 3.12 only"
+    "controllerImportResolution": "52 packages installed from hash-pinned resolved closure; pip check passed; locked official A1 import passed",
+    "offlineHashedOidcResolution": "passed for Windows Python 3.12 only",
+    "runtimeBoundary": "Windows import only; no A1 construction, provider request, Linux science runtime or production acceptance"
   },
   "prestartFailureFence20261103": {
     "status": "v2_review_changes_requested_v3_fix_in_progress",
