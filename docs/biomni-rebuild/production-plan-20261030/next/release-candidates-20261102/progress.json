@@ -2203,7 +2203,26 @@
         "scope": "Frozen stage1 canonical/signatures/real temporary ledger and journal only; not stage2 sender/delivery/real provider or production isolation",
         "wrapperLimitation": "Fixed temp directory and insufficient cleanup ownership/symlink validation; original retained, future template must use verified unique mktemp; no evidence of source mismatch",
         "evidence": "../model-bridge-stage1-linux-20261103/"
-      }
+      },
+      "prepareSeam": {
+        "head": "5988658d8c1e1657c1d3bdb7f8975265a0d7023d",
+        "status": "implemented and independently reviewed; new CI pending",
+        "newEntrypoint": "ModelBroker and LedgeredModelBroker.prepare_for_model_bridge",
+        "requestCapBytes": 24000,
+        "bridgeResponseCapBytes": 1048576,
+        "legacyResponseCapBytes": 24000,
+        "tests": {
+          "originalAndNew": 12,
+          "dedicatedNew": 3
+        },
+        "providerCalls": 0,
+        "runtimeActivation": false
+      },
+      "openReviewFindings": [
+        "Journal reopen must verify exact DDL/immutable triggers",
+        "SQLite URI must escape special path characters",
+        "Lease reader/close drain must handle same-thread reentrant close, not just cross-thread locking"
+      ]
     },
     "productionChanged": false,
     "goNoGo": "NO-GO",
@@ -2271,6 +2290,35 @@
     "owner": "financial_close_producer",
     "status": "implementation in progress; no production proof",
     "sharedEntryOwner": "root",
-    "productionFundingAuthority": "unimplemented; test flag not acceptable"
+    "productionFundingAuthority": "unimplemented; test flag not acceptable",
+    "candidate": {
+      "workspace": "D:/BioAgent-financial-close-20261103",
+      "patchSha256": "7e4bdd7ce28e7f500d58a073c54267b6a847baf96bed8fe85451c3fd9b7eb33c",
+      "localSqliteTests": 6,
+      "appliedSharedSeamCopyTests": 6,
+      "status": "frozen candidate awaiting independent review; no real external authority or wallet consumer integration acceptance"
+    }
+  },
+  "runtimeOutcomeRegistry20261103": {
+    "owner": "runtime_registry",
+    "status": "approved design, implementing separate Ed25519 public-key table/reader",
+    "constraints": [
+      "not P-256 ticket registry",
+      "active only for new dispatch/admit",
+      "retired only fixed old dispatch observations within current and issuedAt windows",
+      "revocation checked in same writer transaction",
+      "immutable identity/window and SPKI uniqueness",
+      "no production test key or automatic provisioning"
+    ],
+    "productionCustodyVerified": false
+  },
+  "reportLifecycleCandidate20261103": {
+    "pr": 444,
+    "head": "7d587e67df55630202029f949b0647919e61c533",
+    "state": "draft unmerged",
+    "job": 7283277,
+    "realSqliteReportTestsPassed": 20,
+    "source": "owner evidence; root verified remote head and reviewed production diff",
+    "nextflowActualExecutionAccepted": false
   }
 }
