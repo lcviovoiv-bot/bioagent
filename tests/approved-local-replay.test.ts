@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync } from "node:fs";
-import { mkdir, readFile, rm, writeFile, link, symlink } from "node:fs/promises";
+import { chmod, mkdir, readFile, rm, writeFile, link, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { after, before, test } from "node:test";
@@ -10,16 +10,19 @@ import { after, before, test } from "node:test";
 const root = mkdtempSync(join(tmpdir(), "approved-local-replay-"));
 const oldCwd = process.cwd();
 const oldDatabase = process.env.DATABASE_URL;
+const oldArtifactRoot = process.env.BIOGENIUS_ARTIFACT_ROOT;
 const dbFile = join(root, "test.db");
 process.env.DATABASE_URL = `file:${dbFile.replaceAll("\\", "/")}`;
+process.env.BIOGENIUS_ARTIFACT_ROOT = join(root, "artifact-store");
 let prisma: typeof import("../src/lib/db").prisma;
 let replay: typeof import("../src/lib/pipelines/approved-local-replay").replayApprovedInputLocally;
 let hashPlan: typeof import("../src/lib/agent/runtime/store").hashPlanInputRecords;
 let capture: typeof import("../src/lib/agent/runtime/approved-input-evidence").captureApprovedInputEvidence;
+let stageArtifact: typeof import("../src/lib/agent/runtime/artifact-storage").stageRunArtifact;
 let n = 0;
 const bytes = Buffer.from("value\n1\n5\n-2\n");
 const hash = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
-const expected = hash(JSON.stringify({ nodeVersion: process.version, count: 3, sum: "4" }) + "\n");
+const expectedBytes = Buffer.from(JSON.stringify({ nodeVersion: process.version, count: 3, sum: "4" }) + "\n");
 
 before(async () => {
   const { DatabaseSync } = await import("node:sqlite");
@@ -31,6 +34,7 @@ before(async () => {
   ({ replayApprovedInputLocally: replay } = await import("../src/lib/pipelines/approved-local-replay"));
   ({ hashPlanInputRecords: hashPlan } = await import("../src/lib/agent/runtime/store"));
   ({ captureApprovedInputEvidence: capture } = await import("../src/lib/agent/runtime/approved-input-evidence"));
+  ({ stageRunArtifact: stageArtifact } = await import("../src/lib/agent/runtime/artifact-storage"));
   process.chdir(root);
 });
 
@@ -39,10 +43,12 @@ after(async () => {
   process.chdir(oldCwd);
   if (oldDatabase === undefined) delete process.env.DATABASE_URL;
   else process.env.DATABASE_URL = oldDatabase;
+  if (oldArtifactRoot === undefined) delete process.env.BIOGENIUS_ARTIFACT_ROOT;
+  else process.env.BIOGENIUS_ARTIFACT_ROOT = oldArtifactRoot;
   await rm(root, { recursive: true, force: true });
 });
 
-async function fixture() {
+async function fixture(outputBytes = expectedBytes) {
   const userId = `replay-user-${++n}`;
   await prisma.user.create({ data: { id: userId, nickname: "fixture", orgName: "fixture", phone: `replay-${n}` } });
   const project = await prisma.project.create({ data: { userId, name: "fixture" } });
@@ -72,8 +78,14 @@ async function fixture() {
   }));
   const payloadJson = JSON.stringify({ revision: 1, inputHash, approvedByUserId: userId, stagedInputs });
   const event = await prisma.agentRunEvent.create({ data: { runId, seq: 1, type: "approval_evidence", payloadJson } });
-  const request = { userId, runId, fileId, expectedOutputSha256: expected };
-  return { request, path, file, plan, runId, revisionId, event, payloadJson, project };
+  const manifest = await stageArtifact({ runId, ownerUserId: userId, projectId: project.id,
+    name: "output.json", mediaType: "application/json", bytes: outputBytes, origin: { kind: "worker", runId } });
+  const artifact = await prisma.agentArtifact.create({ data: { runId, ownerUserId: userId, projectId: project.id,
+    name: manifest.name, uri: manifest.uri, mediaType: manifest.mediaType, sizeBytes: BigInt(manifest.sizeBytes),
+    sha256: manifest.sha256, metadataJson: JSON.stringify({ origin: manifest.origin }) } });
+  const request = { userId, runId, fileId, outputArtifactId: artifact.id };
+  return { request, path, file, plan, runId, revisionId, event, payloadJson, project, artifact,
+    artifactPath: join(root, "artifact-store", runId, artifact.sha256) };
 }
 
 test("binds a real local child execution to an owned completed run, approved snapshot and actual bytes", async () => {
@@ -87,17 +99,68 @@ test("binds a real local child execution to an owned completed run, approved sna
   assert.equal(result.input.sha256, hash(bytes));
   assert.equal(result.observation.inputSha256, hash(bytes));
   assert.equal(result.observation.output.sum, "4");
-  assert.equal(result.expectedOutputSource, "caller-declared");
+  assert.equal(result.baseline.source, "selected-owned-run-artifact-bytes");
+  assert.equal(result.baseline.artifactId, f.artifact.id);
+  assert.equal(result.baseline.sha256, hash(expectedBytes));
   assert.equal((await readFile(f.path)).toString(), bytes.toString());
 });
 
-test("rejects cross-owner, wrong file, incomplete run and mismatched declared output", async () => {
+test("rejects cross-owner, wrong file, incomplete run and mismatched stored output", async () => {
   const f = await fixture();
   await assert.rejects(replay({ ...f.request, userId: "other-owner" }), /binding_invalid/);
   await assert.rejects(replay({ ...f.request, fileId: "other-file" }), /binding_invalid/);
-  await assert.rejects(replay({ ...f.request, expectedOutputSha256: "0".repeat(64) }), /output_mismatch/);
+  const different = await fixture(Buffer.from('{"not":"the same output"}\n'));
+  await assert.rejects(replay(different.request), /output_mismatch/);
   await prisma.agentRun.update({ where: { id: f.runId }, data: { status: "failed" } });
   await assert.rejects(replay(f.request), /binding_invalid/);
+});
+
+test("cannot use a caller-supplied hash or bytes as the output baseline", async () => {
+  const f = await fixture();
+  for (const extra of [{ expectedOutputSha256: hash(expectedBytes) }, { outputBytes: expectedBytes }]) {
+    await assert.rejects(replay({ ...f.request, ...extra }), /binding_invalid/);
+  }
+  const hidden = { ...f.request };
+  Object.defineProperty(hidden, "expectedOutputSha256", { value: hash(expectedBytes) });
+  await assert.rejects(replay(hidden), /binding_invalid/);
+  const symbol = { ...f.request, [Symbol("unexpected")]: true };
+  await assert.rejects(replay(symbol), /binding_invalid/);
+  let accessed = false;
+  const accessor = { ...f.request };
+  Object.defineProperty(accessor, "outputArtifactId", { get() { accessed = true; return f.artifact.id; } });
+  await assert.rejects(replay(accessor), /binding_invalid/);
+  assert.equal(accessed, false);
+});
+
+test("rejects an artifact from another run, owner or project", async () => {
+  const f = await fixture();
+  const other = await fixture();
+  await assert.rejects(replay({ ...f.request, outputArtifactId: other.artifact.id }), /binding_invalid/);
+  for (const [field, value] of [["ownerUserId", other.request.userId], ["projectId", other.project.id], ["runId", other.runId]] as const) {
+    const candidate = await fixture();
+    await prisma.agentArtifact.update({ where: { id: candidate.artifact.id }, data: { [field]: value } });
+    await assert.rejects(replay(candidate.request), /binding_invalid/);
+  }
+});
+
+test("rejects invalid artifact metadata, origin, URI, size or content", async () => {
+  for (const mode of ["metadata", "origin", "revision", "uri", "sha", "size", "missing", "corrupt"] as const) {
+    const f = await fixture();
+    if (mode === "metadata") await prisma.agentArtifact.update({ where: { id: f.artifact.id }, data: { metadataJson: "{" } });
+    if (mode === "origin") await prisma.agentArtifact.update({ where: { id: f.artifact.id }, data: { metadataJson: JSON.stringify({ origin: { kind: "worker", runId: "other" } }) } });
+    if (mode === "revision") await prisma.agentArtifact.update({ where: { id: f.artifact.id }, data: { metadataJson: JSON.stringify({ origin: { kind: "a1-output", runId: f.runId, revision: 2 } }) } });
+    if (mode === "uri") await prisma.agentArtifact.update({ where: { id: f.artifact.id }, data: { uri: "https://example.invalid/remote" } });
+    if (mode === "sha") await prisma.agentArtifact.update({ where: { id: f.artifact.id }, data: { sha256: "0".repeat(64) } });
+    if (mode === "size") await prisma.agentArtifact.update({ where: { id: f.artifact.id }, data: { sizeBytes: BigInt(4097) } });
+    if (mode === "missing") await rm(f.artifactPath, { force: true });
+    if (mode === "corrupt") { await chmod(f.artifactPath, 0o600); const changed = Buffer.from(expectedBytes); changed[0] ^= 1; await writeFile(f.artifactPath, changed); }
+    await assert.rejects(replay(f.request), /binding_invalid|invalid_artifact|artifact_missing|integrity_mismatch/);
+  }
+});
+
+test("rejects a selected artifact containing a different runtime or output format", async () => {
+  const f = await fixture(Buffer.from(JSON.stringify({ nodeVersion: "v0.0.0", count: 3, sum: "4" }) + "\n"));
+  await assert.rejects(replay(f.request), /output_mismatch/);
 });
 
 test("rejects changed frozen plan fields including sample count", async () => {
@@ -159,8 +222,8 @@ test("rejects a hardlinked or symlinked input", async (t) => {
   await assert.rejects(replay(sym.request), /binding_invalid/);
 });
 
-test("rechecks identity after execution and rejects intervening run, input or approval changes", async () => {
-  for (const mode of ["approval", "run", "input", "event"] as const) {
+test("rechecks identity and baseline after execution and rejects intervening changes", async () => {
+  for (const mode of ["approval", "run", "input", "event", "artifact", "artifactBytes"] as const) {
     const f = await fixture();
     const original = prisma.$transaction;
     let calls = 0;
@@ -171,11 +234,13 @@ test("rechecks identity after execution and rejects intervening run, input or ap
           if (mode === "run") await prisma.agentRun.update({ where: { id: f.runId }, data: { engineVersion: "changed" } });
           if (mode === "input") await prisma.projectFile.update({ where: { id: f.file.id }, data: { name: "changed.tsv" } });
           if (mode === "event") await prisma.agentRunEvent.create({ data: { runId: f.runId, seq: 2, type: "approval_evidence", payloadJson: f.payloadJson } });
+          if (mode === "artifact") await prisma.agentArtifact.update({ where: { id: f.artifact.id }, data: { name: "changed.json" } });
+          if (mode === "artifactBytes") { await chmod(f.artifactPath, 0o600); const changed = Buffer.from(expectedBytes); changed[0] ^= 1; await writeFile(f.artifactPath, changed); }
         }
         return Reflect.apply(original, this, args);
       },
     });
-    try { await assert.rejects(replay(f.request), /binding_invalid|approval_input_metadata_changed/); assert.equal(calls, 2); }
+    try { await assert.rejects(replay(f.request), /binding_invalid|approval_input_metadata_changed|integrity_mismatch/); assert.equal(calls, 2); }
     finally { Object.defineProperty(prisma, "$transaction", { configurable: true, writable: true, value: original }); }
   }
 });

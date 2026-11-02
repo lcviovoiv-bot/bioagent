@@ -74,7 +74,7 @@ export function runLocalTableReplay(request: LocalReplayRequest): LocalReplayObs
   }
 
   const run = spawnSync(process.execPath, ["-e", PROGRAM], {
-    input: JSON.stringify(lines), encoding: "utf8", cwd: tmpdir(), env: {},
+    input: JSON.stringify(lines), encoding: "utf8", cwd: tmpdir(), env: { NODE_ENV: "production" },
     timeout: 15_000, maxBuffer: 4096, windowsHide: true,
   });
   if (run.error || run.status !== 0 || run.signal) throw new Error("local_replay_execution_failed");
