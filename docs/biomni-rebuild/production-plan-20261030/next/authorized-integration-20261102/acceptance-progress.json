@@ -4,7 +4,7 @@
   "verdict": "NO_GO",
   "integration": {
     "pr": 439,
-    "head": "6135cec52f103a51becf4e834a01f7308fe41a3f",
+    "head": "71a10ae6b5f0827d5cb9353c2870b9490d7f955b",
     "parents": {
       "node": "f4409cc6195ac201048aed4c8700eb27eda8478a",
       "guardian": "3b1f44b561e9060618f419d887f80157e295e0dd"
@@ -19,7 +19,7 @@
       "outcomeGroup": "failure",
       "linuxContracts": "failure: unavailable-gateway fixture expected obsolete404"
     },
-    "latestFix": "Operator deployment ledger pin and reviewed prepared model bytes/persistent ledger; latest CI pending",
+    "latestFix": "Reviewed immutable model registration metadata and operator-pin replay checks;33route tests and27 independent SQLite negative cases passed; latest exact-head CI pending",
     "outcomeTests": {
       "total": 297,
       "passed": 283,
@@ -160,7 +160,7 @@
   },
   "funding": {
     "pr": 440,
-    "head": "c99882d33cd3e338c10ea0348078f853891449e6",
+    "head": "35cfc005d5e96051a5ea056e80bf8b8b6a448c5b",
     "sourceReview": "passed_after_three_checkpoints",
     "compiledPackages": 6,
     "testsPassed": 11,
@@ -215,8 +215,20 @@
     "v5_1": {
       "manifestSha256": "498275f87e19ae02350dd87d5b1ee4fcae5413aaf36f106bd36fc88b597524a0",
       "sourceReview": "two-file host(inet_server_addr()) normalization approved; target protection unchanged",
-      "tianhe": "assigned independent rerun",
-      "published": false
+      "tianhe": {
+        "job": "7282874",
+        "status": "COMPLETED",
+        "exit": "0:0",
+        "passed": 61,
+        "failed": 0,
+        "skipped": 0,
+        "sourceHashesMatched": 62,
+        "preDdlIdentityVerified": true,
+        "testProcessEnvironmentVerified": true,
+        "ownedClusterRemoved": true
+      },
+      "published": true,
+      "remainingP2": "failed/no-bill snapshot provenance pending v6"
     },
     "v6": {
       "designSha256": "36175fe0f7011ccbb014fa74f11ab5740753bfb624961a4d34182c9cf26de733",
@@ -295,7 +307,17 @@
       "skipped": 3,
       "failed": 0,
       "providerCalled": false,
-      "finalWriteGateAndActualControllerChain": "not_implemented"
+      "finalWriteGateAndActualControllerChain": "not_implemented",
+      "linuxVerification": "Tianhe existing Python3.11.18 found; exact106source hashes verified; not yet accepted"
+    },
+    "registration": {
+      "head": "71a10ae6b5f0827d5cb9353c2870b9490d7f955b",
+      "routeTestsPass": 33,
+      "independentSqliteNegativeCases": 27,
+      "sourceReview": "passed",
+      "providerAuthorized": false,
+      "guardianClient": "assigned",
+      "modelAdmitReportAndSharedClosingSeal": "pending"
     }
   },
   "remaining": [

@@ -1,0 +1,38 @@
+{
+  "scope": "authenticated_immutable_model_registration_metadata",
+  "base": "6135cec52f103a51becf4e834a01f7308fe41a3f",
+  "routeTestsPass": 33,
+  "tscExit": 0,
+  "providerAuthorized": false,
+  "productionChanged": false,
+  "files": [
+    {
+      "path": "src/lib/agent/runtime/a1-model-registration-store.ts",
+      "sha256": "d6026d953f582319039467cbb5b35ae928bafbc71254e8803d7f4e5d57f5f677"
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-model-register.ts",
+      "sha256": "8c5f77f54eb7fd1e690676f788ded75b917103a0cab7c732bee928ff180b12a8"
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-model-bootstrap.ts",
+      "sha256": "48ed4534215762e916c01a635f5239a51b529696904238adf2d06daf3868b50a"
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-grant-service.ts",
+      "sha256": "2281d3c00affe288cb3739304838444a199d4341a1851a54c578355509acc57b"
+    },
+    {
+      "path": "src/app/api/internal/a1/grants/[dispatchId]/model-register/route.ts",
+      "sha256": "ba93f68706bf9991cff07c9f519c57eb20d2f17efdf8ed8bddcfc002fc6b4933"
+    },
+    {
+      "path": "prisma/sql/20261102_a1_model_registration.sql",
+      "sha256": "c408235b203030ecc03acdd5eaf990bad5e89f7b26da9d9a61f8470f8e05744e"
+    },
+    {
+      "path": "tests/a1-grant-authority-routes.test.ts",
+      "sha256": "e284378c497ed438cf71a205facc2141edfe578f59f71c3048cd36f5ab37da8e"
+    }
+  ]
+}
