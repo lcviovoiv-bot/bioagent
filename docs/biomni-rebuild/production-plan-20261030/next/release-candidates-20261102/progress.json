@@ -921,7 +921,7 @@
     "verdict": "NO_GO",
     "integration": {
       "pr": 439,
-      "head": "133c0e029d259da22c40c52ec195e20fa6088d28",
+      "head": "9458e847260d9155d07f934a58ba7cef7a9cf62d",
       "parents": {
         "node": "f4409cc6195ac201048aed4c8700eb27eda8478a",
         "guardian": "3b1f44b561e9060618f419d887f80157e295e0dd"
@@ -936,7 +936,7 @@
         "outcomeGroup": "failure",
         "linuxContracts": "failure: unavailable-gateway fixture expected obsolete404"
       },
-      "latestFix": "Reviewed run-wide closing seal; corrupt persistent records deny authority and reject healthy replay. Clean exact-base overlay validated. Exact new-head CI still required.",
+      "latestFix": "Storage failure is not a no-start witness, including duplicate/recovery paths. Removed the unsafe preexecution classification; v2 transport still fails closed.",
       "outcomeTests": {
         "total": 297,
         "passed": 283,
@@ -1722,6 +1722,26 @@
         "status": "read-only proposal; no production verifier activation or database access"
       }
     },
-    "lastEvidenceUpdateUtc": "2026-11-02T14:19:44.433912+00:00"
+    "lastEvidenceUpdateUtc": "2026-11-02T14:32:32.182152+00:00",
+    "modelCICoverage": {
+      "head": "19e15f5295af43f9bcefbcd5cee9b017f4924736",
+      "runId": 41461700790,
+      "linuxJobId": 125332101940,
+      "result": "success including six explicit model suites",
+      "nodeResult": "outcomes step still failed; no whole-workflow acceptance",
+      "newHeadCI": "pending; prior-head success does not transfer"
+    },
+    "storageAmbiguityCorrection": {
+      "head": "9458e847260d9155d07f934a58ba7cef7a9cf62d",
+      "localTests": {
+        "passed": 11,
+        "failed": 0
+      },
+      "typecheckExit": 0,
+      "independentReview": "approved exact candidate",
+      "productionAccepted": false,
+      "scope": "no bank mutation; transport mocks and terminal outcome classification only; genuine no-start/financial witnesses remain required",
+      "evidence": "docs/biomni-rebuild/production-plan-20261030/next/adapter-ambiguity-20261102/adapter-ambiguity-review.json"
+    }
   }
 }
