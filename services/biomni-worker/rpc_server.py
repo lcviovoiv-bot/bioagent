@@ -76,6 +76,7 @@ _CANCELLED_KEYS: set[str] = set()
 _CANCEL_WRITE_FAILED: set[str] = set()
 TOOL_SANDBOX_POLICY = "bwrap-cgroup-v2-deny-v1"
 A1_BROKER_POLICY = "a1-broker-cgroup-v2-v1"
+A1_DOCKER_POLICY = "a1-broker-docker-v1"
 _SANDBOX_BACKEND: Any = None
 _CONTROL_RUNNER: Any = None
 
@@ -144,6 +145,7 @@ class Config:
     tombstone_retention_seconds: int = 30 * 24 * 3600
     terminal_retention_seconds: int = 90 * 24 * 3600
     retention_sweep_seconds: int = 3600
+    a1_docker_enabled: bool = False
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -169,6 +171,7 @@ class Config:
             sandbox_max_pids=int(os.environ.get("BIOMNI_SANDBOX_MAX_PIDS", "32")),
             sandbox_bwrap_executable=Path(os.environ["BIOMNI_SANDBOX_BWRAP"]).absolute() if os.environ.get("BIOMNI_SANDBOX_BWRAP") else None,
             a1_broker_enabled=os.environ.get("BIOGENIUS_A1_BROKER_ENABLED") == "1",
+            a1_docker_enabled=os.environ.get("BIOAGENT_A1_DOCKER_ENABLED") == "1",
             a1_broker_client_config=Path(os.environ["BIOMNI_BROKER_CLIENT_CONFIG"]).absolute() if os.environ.get("BIOMNI_BROKER_CLIENT_CONFIG") else None,
             a1_data_enabled=os.environ.get("BIOGENIUS_A1_DATA_ENABLED") == "1",
             sandbox_rscript=Path(os.environ["BIOMNI_SANDBOX_RSCRIPT"]) if os.environ.get("BIOMNI_SANDBOX_RSCRIPT") else None,
@@ -283,7 +286,7 @@ def validate_request(body: Any, idempotency_key: str, config: Config) -> dict[st
     params = plan.get("params")
     if params is not None and not isinstance(params, dict):
         raise RpcError(422, "approved_plan_invalid")
-    data_mode = config.sandbox_policy == A1_BROKER_POLICY and config.a1_data_enabled
+    data_mode = config.sandbox_policy in {A1_BROKER_POLICY, A1_DOCKER_POLICY} and config.a1_data_enabled
     staged = body.get("stagedInputs")
     receipts = body.get("inputReceipts")
     if data_mode:
@@ -335,6 +338,9 @@ def tool_sandbox_config(config: Config):
 
 
 def preflight(config: Config) -> None:
+    if config.sandbox_policy == A1_DOCKER_POLICY:
+        # Only the paired selector below can supply a trusted backend.
+        raise RpcError(503, "docker_backend_not_registered")
     if config.sandbox_policy == A1_BROKER_POLICY:
         if not config.enabled or not config.a1_broker_enabled:
             raise RpcError(503, "a1_broker_adapter_disabled")
@@ -405,6 +411,39 @@ def preflight(config: Config) -> None:
     if config.execution_timeout <= 0 or config.execution_timeout > config.max_cpu_seconds:
         raise RpcError(503, "worker_execution_limits_invalid")
 
+
+def docker_preflight(config: Config, backend: Any) -> None:
+    """Mandatory A1 common gates plus a trusted paired Docker backend gate.
+
+    No production backend is registered by default. Scientific data remains
+    explicitly unavailable until the input/artifact bridge is verified.
+    """
+    if not config.a1_docker_enabled or not config.enabled or not config.a1_broker_enabled:
+        raise RpcError(503, "a1_docker_adapter_disabled")
+    if backend is None or any(not callable(getattr(backend, name, None)) for name in ("preflight", "execute", "cancel")):
+        raise RpcError(503, "docker_backend_not_registered")
+    if not config.token or len(config.token) < 32:
+        raise RpcError(503, "worker_auth_not_configured")
+    if config.egress_policy != "broker-only-v1" or config.a1_broker_client_config is None:
+        raise RpcError(503, "a1_broker_configuration_unavailable")
+    if config.a1_data_enabled:
+        raise RpcError(503, "docker_scientific_input_adapter_unavailable")
+    _configured_r_runtime(config)
+    verify_source_lock(config.source_root)
+    worker = str(Path(__file__).resolve().parent)
+    if worker not in sys.path:
+        sys.path.insert(0, worker)
+    from a1_control_adapter import load_broker_client_config, A1ControlError
+    try:
+        load_broker_client_config(config.a1_broker_client_config)
+    except A1ControlError as error:
+        raise RpcError(503, error.code) from None
+    try:
+        if backend.preflight(config) is not None:
+            raise ValueError("unexpected_preflight_result")
+    except Exception:
+        # Never leak backend data, paths or tokens through an RPC error.
+        raise RpcError(503, "docker_backend_preflight_failed") from None
 
 def verify_source_lock(source_root: Path) -> None:
     """The checked-in source is a directory, so verify bytes, not parent Git HEAD."""
@@ -647,14 +686,23 @@ Executor = Callable[[dict[str, Any], dict[str, int], Config, str, int], dict[str
 
 class RpcApplication:
     def __init__(self, config: Config, executor: Executor = execute_a1, preflight_fn: Callable[[Config], None] = preflight,
-                 cancel_executor: Callable[[str], None] | None = None):
+                 cancel_executor: Callable[[str], None] | None = None, *, docker_backend: Any = None):
         self.config = config
-        self.executor = executor
-        self.preflight_fn = preflight_fn
-        # An injected cancellation handler is a trusted adapter seam, not a
-        # public request option or evidence that cleanup has completed. The
-        # handler must be bounded and idempotent under repeated cancellation.
-        self.cancel_executor = cancel_executor
+        if config.sandbox_policy == A1_DOCKER_POLICY:
+            # Do not let independent injection replace either mandatory common
+            # preflight or one half of the paired Docker backend.
+            if executor is not execute_a1 or preflight_fn is not preflight or cancel_executor is not None:
+                raise ValueError("docker_backend_independent_injection_forbidden")
+            self.executor = getattr(docker_backend, "execute", None)
+            self.cancel_executor = getattr(docker_backend, "cancel", None)
+            self.preflight_fn = lambda value: docker_preflight(value, docker_backend)
+        else:
+            if docker_backend is not None:
+                raise ValueError("docker_backend_policy_mismatch")
+            self.executor = executor
+            self.preflight_fn = preflight_fn
+            # Trusted seam; handler must be bounded and idempotent.
+            self.cancel_executor = cancel_executor
         self._sweep_lock = threading.Lock()
         self._last_sweep_at = 0.0
         self._init_db()
@@ -863,7 +911,18 @@ class RpcApplication:
                                        for item in clean["inputReceipts"]],
                     "outputFiles": output_names(params),
                 }
-            result = self.executor(plan, clean["budget"], self.config, clean["runId"], clean["revision"])
+            try:
+                result = self.executor(plan, clean["budget"], self.config, clean["runId"], clean["revision"])
+            except BaseException:
+                if self.config.sandbox_policy == A1_DOCKER_POLICY:
+                    # No backend exception, even a claimed cleanup proof, is
+                    # sufficient to turn an unverified execution into failure.
+                    raise RpcError(409, "execution_outcome_unknown") from None
+                raise
+            if self.config.sandbox_policy == A1_DOCKER_POLICY:
+                # The Docker backend lacks verified A1-level cleanup and result
+                # publication; no return value is yet sufficient for success.
+                raise RpcError(409, "execution_outcome_unknown")
             response_body = json.dumps(result, ensure_ascii=False, separators=(",", ":"))
             if len(response_body.encode("utf-8")) > MAX_RESULT_BYTES:
                 raise RpcError(502, "a1_result_too_large")
@@ -894,7 +953,7 @@ class RpcApplication:
             with closing(self._connect()) as db:
                 db.execute("BEGIN IMMEDIATE")
                 row = db.execute("SELECT status FROM rpc_run WHERE idempotency_key=? AND request_digest=?", (idempotency_key, request_digest)).fetchone()
-                if self.config.sandbox_policy in {TOOL_SANDBOX_POLICY, A1_BROKER_POLICY}:
+                if self.config.sandbox_policy in {TOOL_SANDBOX_POLICY, A1_BROKER_POLICY, A1_DOCKER_POLICY}:
                     # An unexpected implementation/exception-type failure is
                     # not proof that an isolated process tree stopped.
                     db.execute("UPDATE rpc_run SET status='execution_unknown', error_code='execution_outcome_unknown', response_json=NULL, updated_at=? WHERE idempotency_key=? AND request_digest=? AND status IN ('running','cancel_requested')", (time.time(), idempotency_key, request_digest))
@@ -1054,13 +1113,17 @@ class RpcApplication:
                     child.kill()
         # An injected backend can wait for the execution thread. It must run
         # outside _PROCESS_LOCK, which that thread also needs during cleanup.
-        if self.config.sandbox_policy == A1_BROKER_POLICY and self.cancel_executor is not None:
+        if self.config.sandbox_policy in {A1_BROKER_POLICY, A1_DOCKER_POLICY} and self.cancel_executor is not None:
             try:
                 self.cancel_executor(idempotency_key)
             except Exception:
                 with closing(self._connect()) as db:
                     db.execute("UPDATE rpc_run SET status='execution_unknown', error_code='execution_outcome_unknown', updated_at=? WHERE idempotency_key=? AND status='cancel_requested'", (time.time(), idempotency_key))
                 raise RpcError(409, "execution_outcome_unknown") from None
+        if self.config.sandbox_policy == A1_DOCKER_POLICY and self.cancel_executor is None:
+            with closing(self._connect()) as db:
+                db.execute("UPDATE rpc_run SET status='execution_unknown', error_code='execution_outcome_unknown', updated_at=? WHERE idempotency_key=? AND status='cancel_requested'", (time.time(), idempotency_key))
+            raise RpcError(409, "execution_outcome_unknown")
         return 202, {"status": "cancellation_requested"}
 
 

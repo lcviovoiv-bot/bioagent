@@ -363,7 +363,7 @@ class InputVault:
                           getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0))
             try:
                 fd = os.open(object_name, os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) |
-                             getattr(os, "O_NOFOLLOW", 0), dir_fd=dfd)
+                             getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0), dir_fd=dfd)
                 try:
                     before = os.fstat(fd)
                     self._require_private_regular(before, nlink=1)

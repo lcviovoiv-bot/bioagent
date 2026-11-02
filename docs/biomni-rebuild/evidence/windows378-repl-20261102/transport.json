@@ -1,0 +1,1 @@
+{"a1CleanupProof": "unknown", "dockerContainerRemoved": true, "fixtureImageId": "sha256:efccaba7d623ef5f0ed6ea6cc8b569ecb73d22a37d820a1911d396b051f13c85", "posixTransportTestsPassed": true, "probeKey": "transport-36eb61c37246168b2612", "productionReady": false, "realA1Executed": false, "schemaVersion": 1, "testsRun": 11, "testsSkipped": 1}
