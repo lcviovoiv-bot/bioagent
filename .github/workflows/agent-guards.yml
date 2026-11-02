@@ -23,6 +23,12 @@ jobs:
       with:
         python-version: '3.12'
     - run: npm ci
+    - name: Public JSX brand identity
+      run: node scripts/check-public-brand-jsx.mjs
+    - name: Public JSX brand regression tests
+      run: node --test tests/public-brand-jsx.test.mjs
+    - name: NCBI contact metadata regression
+      run: node node_modules/tsx/dist/cli.mjs --test tests/ncbi-contact.test.ts
     - run: npx tsc --noEmit
     - name: Dynamic clarification wire contract
       run: node node_modules/tsx/dist/cli.mjs --test tests/clarification-contract.test.ts
