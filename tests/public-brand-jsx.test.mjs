@@ -72,4 +72,5 @@ test("fails closed for syntax errors and reports source location", () => {
   const hits = scan("const a = 1;\nconst v = <p>Biomni</p>;");
   assert.equal(hits.length, 1);
   assert.equal(hits[0].line, 2);
+  assert.equal(inspectJsx('const v = <p>Biomni</p>;', "src/components/example.jsx").length, 1);
 });

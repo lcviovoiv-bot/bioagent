@@ -33,7 +33,8 @@ function allowed(exemptions, path, context, text, match) {
 
 /** Inspect static JSX copy, not arbitrary code, protocol names or dynamic data. */
 export function inspectJsx(source, path, exemptions = EXEMPTIONS) {
-  const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const kind = path.endsWith(".jsx") ? ts.ScriptKind.JSX : ts.ScriptKind.TSX;
+  const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true, kind);
   if (file.parseDiagnostics.length) throw new Error(`Cannot parse ${path}: ${file.parseDiagnostics.length} syntax error(s)`);
   const findings = [];
   function check(node, raw, htmlEncoded, context) {
@@ -129,7 +130,7 @@ function walk(dir, out = []) {
     if (["node_modules", "vendor", "upstream"].includes(entry.name)) continue;
     const path = join(dir, entry.name);
     if (entry.isDirectory()) walk(path, out);
-    else if (entry.isFile() && entry.name.endsWith(".tsx")) out.push(path);
+    else if (entry.isFile() && /\.[jt]sx$/.test(entry.name)) out.push(path);
   }
   return out;
 }
