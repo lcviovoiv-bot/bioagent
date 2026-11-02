@@ -1,0 +1,27 @@
+JOB_ID=7283206
+NODE=cn6153
+SLURM_TMPDIR=/tmp
+RUN_ROOT=/tmp/a1-docker-wire-linux-v2-7283206
+UID=2046
+PYTHON=/vol8/home/hnyy_lc/a1-venv/bin/python3.11
+ZIP_EXPECTED_SHA256=adc9b937f0b8097a3af55243244d214080dd72806f7e8094314042cc2ea54e41
+ZIP_ACTUAL_SHA256=adc9b937f0b8097a3af55243244d214080dd72806f7e8094314042cc2ea54e41
+SOURCE_MANIFEST_SHA256=5724c030b612fc2786d5692ab9aa5c1d0ea02140c5a45b816d46dae3d921923e
+SOURCE_FILES=145
+TEST_EXIT=0
+NODE_SOURCE_POSTFLIGHT_EXIT=0
+REMOTE_SOURCE_POSTFLIGHT_EXIT=0
+test_spawn_full_socket_then_deny_has_no_later_send (test_a1_docker_wire_linux.LinuxWireTests.test_spawn_full_socket_then_deny_has_no_later_send) ... FAKE_UDS_DENY {'latencyMs': 0.035, 'partialSends': 1, 'bytesEnteredKernel': 8064}
+ok
+test_spawn_helper_and_business_exit_leave_durable_pending (test_a1_docker_wire_linux.LinuxWireTests.test_spawn_helper_and_business_exit_leave_durable_pending) ... FAKE_UDS_CONTAINMENT {'killedHelper': True, 'records': [('containment_pending_registered', None)], 'effectState': 'sending'}
+ok
+test_spawn_helper_recovers_lost_create_after_business_child_exit (test_a1_docker_wire_linux.LinuxWireTests.test_spawn_helper_recovers_lost_create_after_business_child_exit) ... FAKE_UDS_CONTAINMENT {'killedHelper': False, 'records': [('containment_pending_registered', None), ('containment_pending', None), ('containment_identity_observed', 'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc'), ('remove_ack_cleanup_unknown', 'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc')], 'effectState': 'sending'}
+ok
+test_spawn_hijack_header_and_mux_in_single_daemon_write (test_a1_docker_wire_linux.LinuxWireTests.test_spawn_hijack_header_and_mux_in_single_daemon_write) ... ok
+test_spawn_lost_create_response_never_retries (test_a1_docker_wire_linux.LinuxWireTests.test_spawn_lost_create_response_never_retries) ... ok
+test_spawn_truncated_mux_is_unknown (test_a1_docker_wire_linux.LinuxWireTests.test_spawn_truncated_mux_is_unknown) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 5.336s
+
+OK

@@ -19,7 +19,8 @@ class NodeFixture:
 
 class SenderFixture:
     def __init__(self): self.sent=[]
-    def send(self,phase,cid):
+    def send(self,phase,cid,*,command,send_deadline):
+        assert command['phase']=='docker_'+phase and send_deadline>time.monotonic()
         self.sent.append(phase)
         return {'containerId':cid or 'e'*64,'daemonId':'d'*64}
 
@@ -34,7 +35,7 @@ class LauncherFenceTests(unittest.TestCase):
         p.update(revision=1,epoch=1,dispatchId='f'*64,guardianGeneration=d._generation,storageGeneration=d._storage,
                  executionCaps={'image':'repo@sha256:'+'1'*64,'resources':{'pids':1}})
         d._projection=p; d._envelope={'dispatchId':p['dispatchId']}; d._engine_config={'daemon_id':'d'*64,'owner_id':'2'*64}
-        d._node=NodeFixture(); d._sender=SenderFixture(); d._deadline=time.monotonic()+20
+        d._node=NodeFixture(); d._sender=SenderFixture(); d._deadline=time.monotonic()+20;d._wall_deadline=time.monotonic()+30
         d._fence=EffectFence(str(Path(self.temp.name)/'db'),d._generation,d._storage); d._fence.install(p)
         self.d=d
 
@@ -60,8 +61,8 @@ class LauncherFenceTests(unittest.TestCase):
     def test_stop_during_blocked_sender_commits_without_waiting(self):
         entered=threading.Event(); release=threading.Event()
         original=self.d._sender.send
-        def blocked(*args):
-            entered.set(); release.wait(2); return original(*args)
+        def blocked(*args,**kwargs):
+            entered.set(); release.wait(2); return original(*args,**kwargs)
         self.d._sender.send=blocked
         thread=threading.Thread(target=lambda:self.d._phase('create',None))
         thread.start(); self.assertTrue(entered.wait(1))

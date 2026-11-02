@@ -255,7 +255,7 @@ class AuthorizedGuardianDispatcher:
                 self._creating=True
             sender=None
             try:
-                sender=SupervisedDockerSender(self._engine_config,projection,request,deadline,wall)
+                sender=SupervisedDockerSender(self._engine_config,projection,request,deadline,wall,fence_path=self._path)
                 with self._lifecycle():
                     adopted=self._active(epoch)
                     if adopted:self._sender=sender;self._bootstrapping=False
@@ -287,7 +287,7 @@ class AuthorizedGuardianDispatcher:
                     self._persist_observation(observed)
                     self._close_lifecycle(); break
             if not self._effect_lock.acquire(timeout=1):raise RuntimeError('guardian_effect_still_inflight')
-            try:self._persist_observation(self._sender.send('cleanup',created['receipt']['containerId']))
+            try:self._persist_observation(self._sender.contain())
             finally:self._effect_lock.release()
             # Output and stopped observations are local evidence only. No usage
             # settlement/cleanup backing verifier exists in this narrow slice.
@@ -336,7 +336,7 @@ class AuthorizedGuardianDispatcher:
         now,end=result.get('serverNowMs'),result.get('deadlineMs')
         if type(now) is not int or type(end) is not int or not 0<end-now<=2000:
             raise PermissionError('guardian_admission_deadline')
-        deadline=min(self._deadline,began+(end-now)/1000-.1)
+        deadline=min(self._deadline,self._wall_deadline,began+(end-now)/1000-.1)
         local={'operationId':command['operationId'],'semanticSlot':'container:0','phase':phase,
                'phasePayloadDigest':command['payloadDigest'],'guardianGeneration':self._generation,'storageGeneration':self._storage,
                'containerId':cid,'daemonId':command['daemonId']}
@@ -346,7 +346,7 @@ class AuthorizedGuardianDispatcher:
             if not self._active(epoch,sender):raise PermissionError('guardian_lifecycle_closed')
             self._launches+=1
         try:
-            receipt=sender.send(phase,cid)
+            receipt=sender.send(phase,cid,command=command,send_deadline=deadline)
             self._fence.finish(command['operationId'],receipt)
         except BaseException:
             self._fence.finish(command['operationId'])

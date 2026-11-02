@@ -81,7 +81,7 @@ class StopLifecycleTests(LauncherFenceTests):
                 if phase=='start':self.tearDown();self.setUp();self.d._phase('create',None)
                 entered=threading.Event();release=threading.Event();self.addCleanup(release.set)
                 original=self.d._sender.send
-                def blocked(*args):entered.set();release.wait(2);return original(*args)
+                def blocked(*args,**kwargs):entered.set();release.wait(2);return original(*args,**kwargs)
                 self.d._sender.send=blocked
                 thread,errors=self.run_thread(lambda:self.d._phase(phase,None if phase=='create' else 'e'*64))
                 self.assertTrue(entered.wait(1))
@@ -110,11 +110,12 @@ class StopLifecycleTests(LauncherFenceTests):
         self.d._fence.install=lambda p:None
         self.d._node.bootstrap=lambda *a:{'action':'start','projection':self.d._projection}
         self.d._sender=None
+        self.d._path=str(Path(self.temp.name)/'db')
 
     def test_stop_during_creation_denies_and_closes_late_sender(self):
         sender=self.d._sender;self.bootstrap()
         entered=threading.Event();release=threading.Event();self.addCleanup(release.set)
-        def create(*a):entered.set();release.wait(2);return sender
+        def create(*a,**kw):entered.set();release.wait(2);return sender
         with patch('a1_node_grant_client.validate_projection',side_effect=lambda p,*a:p),patch('a1_guardian_launcher.SupervisedDockerSender',side_effect=create):
             thread,errors=self.run_thread(lambda:self.d._execute({}))
             self.assertTrue(entered.wait(1))

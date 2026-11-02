@@ -1,0 +1,14 @@
+test_spawn_full_socket_then_deny_has_no_later_send (test_a1_docker_wire_linux.LinuxWireTests.test_spawn_full_socket_then_deny_has_no_later_send) ... FAKE_UDS_DENY {'latencyMs': 0.035, 'partialSends': 1, 'bytesEnteredKernel': 8064}
+ok
+test_spawn_helper_and_business_exit_leave_durable_pending (test_a1_docker_wire_linux.LinuxWireTests.test_spawn_helper_and_business_exit_leave_durable_pending) ... FAKE_UDS_CONTAINMENT {'killedHelper': True, 'records': [('containment_pending_registered', None)], 'effectState': 'sending'}
+ok
+test_spawn_helper_recovers_lost_create_after_business_child_exit (test_a1_docker_wire_linux.LinuxWireTests.test_spawn_helper_recovers_lost_create_after_business_child_exit) ... FAKE_UDS_CONTAINMENT {'killedHelper': False, 'records': [('containment_pending_registered', None), ('containment_pending', None), ('containment_identity_observed', 'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc'), ('remove_ack_cleanup_unknown', 'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc')], 'effectState': 'sending'}
+ok
+test_spawn_hijack_header_and_mux_in_single_daemon_write (test_a1_docker_wire_linux.LinuxWireTests.test_spawn_hijack_header_and_mux_in_single_daemon_write) ... ok
+test_spawn_lost_create_response_never_retries (test_a1_docker_wire_linux.LinuxWireTests.test_spawn_lost_create_response_never_retries) ... ok
+test_spawn_truncated_mux_is_unknown (test_a1_docker_wire_linux.LinuxWireTests.test_spawn_truncated_mux_is_unknown) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 5.336s
+
+OK

@@ -1,0 +1,14 @@
+{
+  "addedSuites": [
+    "test_a1_docker_wire_gate.py",
+    "test_a1_docker_wire_linux.py",
+    "test_a1_sender_initialization.py",
+    "test_a1_wire_containment.py",
+    "test_a1_guardian_write_boundary.py"
+  ],
+  "baseSha256": "f88cf8048d37ed6ac66b9e033252c02318a7d4c4a53dea2e5987e68a204be379",
+  "candidateSha256": "63d458ffe72ce8f3bf8dc5d5fa23ba4e4f0ef67bd9649428ccf78b317edca682",
+  "runnerChanged": false,
+  "yamlParsed": true,
+  "pythonStepCompiled": true
+}

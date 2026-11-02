@@ -102,26 +102,26 @@ class ExecFenceLifecycleTests(unittest.TestCase):
 
 
 class SenderLeaseTests(unittest.TestCase):
-    def projection(self):return {'guardianGeneration':'a'*64,'storageGeneration':'b'*64,'dispatchId':'d'*64,'executionId':'e','instance':'i','startNonce':'n','epoch':1}
+    def projection(self):return {'guardianGeneration':'a'*64,'storageGeneration':'b'*64,'dispatchId':'d'*64,'executionId':'e','instance':'i','startNonce':'n','epoch':1,'runId':'run','revision':1,'revisionId':'rev','requestDigest':'f'*64}
     def test_renew_extends_initial_lease_but_never_resurrects_denial(self):
         p=self.projection()
         with patch('a1_guardian_restricted_engine.time.monotonic',return_value=10):
             lease=SenderLease(p,12,100)
-            lease.command({**p,'action':'renew','sequence':1,'deadline':30})
+            lease.command({**lease.identity,'action':'renew','sequence':1,'deadline':30})
             self.assertEqual(lease.deadline,30)
-            lease.command({**p,'action':'deny','sequence':2,'deadline':None})
-            with self.assertRaises(PermissionError):lease.command({**p,'action':'renew','sequence':3,'deadline':35})
+            lease.command({**lease.identity,'action':'deny','sequence':2,'deadline':None})
+            with self.assertRaises(PermissionError):lease.command({**lease.identity,'action':'renew','sequence':3,'deadline':35})
     def test_stale_generation_or_duplicate_renew_sequence_denies(self):
         p=self.projection()
         with patch('a1_guardian_restricted_engine.time.monotonic',return_value=10):
             lease=SenderLease(p,20,100)
-            with self.assertRaises(PermissionError):lease.command({**p,'storageGeneration':'f'*64,'action':'renew','sequence':1,'deadline':30})
+            with self.assertRaises(PermissionError):lease.command({**lease.identity,'storageGeneration':'f'*64,'action':'renew','sequence':1,'deadline':30})
             self.assertFalse(lease.check())
     def test_lease_renew_remains_independent_of_effect_lock(self):
         p=self.projection();effect=threading.Lock();effect.acquire()
         try:
             with patch('a1_guardian_restricted_engine.time.monotonic',return_value=10):
-                lease=SenderLease(p,12,100);lease.command({**p,'action':'renew','sequence':1,'deadline':30})
+                lease=SenderLease(p,12,100);lease.command({**lease.identity,'action':'renew','sequence':1,'deadline':30})
                 self.assertTrue(lease.check())
         finally:effect.release()
 
