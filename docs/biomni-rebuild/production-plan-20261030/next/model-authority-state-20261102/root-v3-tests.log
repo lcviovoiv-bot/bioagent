@@ -1,0 +1,26 @@
+test_both_scoped_acks_required_in_either_order (test_a1_model_authority_state.ModelAuthorityTests.test_both_scoped_acks_required_in_either_order) ... ok
+test_conservative_deadlines_and_valid_refresh (test_a1_model_authority_state.ModelAuthorityTests.test_conservative_deadlines_and_valid_refresh) ... ok
+test_default_denied_has_no_reactivation (test_a1_model_authority_state.ModelAuthorityTests.test_default_denied_has_no_reactivation) ... ok
+test_expiry_is_absorbing_at_either_exact_boundary (test_a1_model_authority_state.ModelAuthorityTests.test_expiry_is_absorbing_at_either_exact_boundary) ... ok
+test_external_persistence_wait_cannot_block_deny (test_a1_model_authority_state.ModelAuthorityTests.test_external_persistence_wait_cannot_block_deny) ... ok
+test_fixed_policy_monotonic_limit_cannot_drift_on_renew (test_a1_model_authority_state.ModelAuthorityTests.test_fixed_policy_monotonic_limit_cannot_drift_on_renew) ... ok
+test_forward_then_stalled_wall_tightens_fixed_deadlines (test_a1_model_authority_state.ModelAuthorityTests.test_forward_then_stalled_wall_tightens_fixed_deadlines) ... ok
+test_identity_is_immutable_and_all_parts_are_pinned (test_a1_model_authority_state.ModelAuthorityTests.test_identity_is_immutable_and_all_parts_are_pinned) ... ok
+test_invalid_clock_and_rollback_fail_closed (test_a1_model_authority_state.ModelAuthorityTests.test_invalid_clock_and_rollback_fail_closed) ... ok
+test_invalid_or_expired_initial_times_never_active (test_a1_model_authority_state.ModelAuthorityTests.test_invalid_or_expired_initial_times_never_active) ... ok
+test_invalid_refresh_expiry_consumes_authority (test_a1_model_authority_state.ModelAuthorityTests.test_invalid_refresh_expiry_consumes_authority) ... ok
+test_late_refresh_after_stop_with_barriers (test_a1_model_authority_state.ModelAuthorityTests.test_late_refresh_after_stop_with_barriers) ... ok
+test_mixed_lease_renewals_keep_independent_monotonic_anchors (test_a1_model_authority_state.ModelAuthorityTests.test_mixed_lease_renewals_keep_independent_monotonic_anchors) ... ok
+test_refresh_failure_latches_denial_once (test_a1_model_authority_state.ModelAuthorityTests.test_refresh_failure_latches_denial_once) ... ok
+test_refresh_snapshot_is_one_use_instance_bound (test_a1_model_authority_state.ModelAuthorityTests.test_refresh_snapshot_is_one_use_instance_bound) ... ok
+test_replayed_expiry_already_elapsed_monotonically_denies (test_a1_model_authority_state.ModelAuthorityTests.test_replayed_expiry_already_elapsed_monotonically_denies) ... ok
+test_replayed_older_expiry_does_not_acquire_new_clock_anchor (test_a1_model_authority_state.ModelAuthorityTests.test_replayed_older_expiry_does_not_acquire_new_clock_anchor) ... ok
+test_shorter_refresh_deadline_is_installed (test_a1_model_authority_state.ModelAuthorityTests.test_shorter_refresh_deadline_is_installed) ... ok
+test_simultaneous_stops_increment_epoch_only_once (test_a1_model_authority_state.ModelAuthorityTests.test_simultaneous_stops_increment_epoch_only_once) ... ok
+test_unchanged_lease_never_gains_clock_drift (test_a1_model_authority_state.ModelAuthorityTests.test_unchanged_lease_never_gains_clock_drift) ... ok
+test_wrong_or_unscoped_acknowledgements_do_not_complete_stop (test_a1_model_authority_state.ModelAuthorityTests.test_wrong_or_unscoped_acknowledgements_do_not_complete_stop) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 0.005s
+
+OK

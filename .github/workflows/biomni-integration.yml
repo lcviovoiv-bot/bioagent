@@ -32,6 +32,7 @@ jobs:
           import pathlib, subprocess, sys, unittest
           patterns = [
               'test_a1_model_registration_contract.py',
+              'test_a1_model_authority_state.py',
               'test_model_guardian_storage.py',
               'test_model_prepared_wire.py',
               'test_model_ledger_content_digest.py',
