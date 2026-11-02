@@ -55,11 +55,13 @@ export const REFERENCE_ADMIN_SECTION = {
   description: "查看已登记的参考数据资源及其固定版本、manifest 校验与来源核验状态。",
 } as const;
 
+export const ATLAS_ADMIN_SECTION = { id: "atlas-inventory", name: "Atlas 本地预检", englishName: "Atlas Inventory", group: "内容与产品", href: "/admin/atlas-inventory", description: "检查本地文件结构与固定摘要；授权和数据接入仍待验证。" } as const;
+
 export const ADMIN_SECTIONS = [...BIOAGENT_ADMIN_CATALOG.map((entry) => ({
   id: entry.id, name: NAMES[entry.id] ?? entry.label, englishName: entry.label,
   group: entry.group, href: `/admin/${entry.id}`,
   description: DESCRIPTIONS[entry.id] ?? entry.note,
-})), REFERENCE_ADMIN_SECTION];
+})), REFERENCE_ADMIN_SECTION, ATLAS_ADMIN_SECTION];
 export const ADMIN_GROUPS = [...new Set(ADMIN_SECTIONS.map((entry) => entry.group))];
 export function findAdminSection(id: string) { return ADMIN_SECTIONS.find((entry) => entry.id === id); }
 
