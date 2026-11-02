@@ -1,13 +1,22 @@
 import { NextResponse } from "next/server";
 import { requireUserId, unauthorized } from "@/lib/auth";
 import { initUploadSession, UploadError } from "@/lib/uploads/session";
+import { readBoundedRequest } from "@/lib/uploads/bounded-request";
 import { METHOD_LABEL } from "@/lib/uploads/strategy";
 
 export async function POST(req: Request) {
   const userId = await requireUserId(req);
   if (!userId) return unauthorized();
   try {
-    const body = (await req.json()) as { name?: string; sizeBytes?: number; mime?: string };
+    const bytes = await readBoundedRequest(req, 16 * 1024);
+    let body: { name?: string; sizeBytes?: number; mime?: string };
+    try { body = JSON.parse(bytes.toString("utf8")); }
+    catch { throw new UploadError("无效的上传请求", 400); }
+    if (!body || typeof body !== "object" || Array.isArray(body) ||
+        (body.name !== undefined && (typeof body.name !== "string" || body.name.length > 255)) ||
+        (body.mime !== undefined && (typeof body.mime !== "string" || body.mime.length > 255))) {
+      throw new UploadError("无效的上传请求", 400);
+    }
     const { session, strategy } = await initUploadSession({
       userId,
       name: body.name || "upload.bin",

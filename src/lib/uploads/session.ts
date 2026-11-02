@@ -25,6 +25,19 @@ export class UploadError extends Error {
   }
 }
 
+// Invalid configuration fails closed instead of silently relaxing the limit.
+export function uploadMaxBytes(): number {
+  const raw = process.env.BIOGENIUS_MAX_UPLOAD_BYTES;
+  if (raw === undefined) return 50 * 1024 * 1024;
+  if (!/^[1-9]\d*$/.test(raw)) throw new UploadError("上传限额配置无效", 500);
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value > 50 * 1024 * 1024) throw new UploadError("上传限额配置无效", 500);
+  return value;
+}
+export function enforceUploadCap(size: number | bigint): void {
+  if (BigInt(size) > BigInt(uploadMaxBytes())) throw new UploadError("文件超过上传限额", 413);
+}
+
 export type DirectUploadProfile = {
   name: string;
   declaredKind: string;
@@ -133,10 +146,11 @@ export async function initUploadSession(input: {
   sizeBytes: number;
   mime?: string;
 }) {
-  const sizeBytes = Math.round(input.sizeBytes);
-  if (!Number.isFinite(sizeBytes) || sizeBytes <= 0) {
+  const sizeBytes = input.sizeBytes;
+  if (!Number.isSafeInteger(sizeBytes) || sizeBytes <= 0) {
     throw new UploadError("请提供有效的文件大小");
   }
+  enforceUploadCap(sizeBytes);
   if (sizeBytes > ABSOLUTE_MAX_BYTES) {
     throw new UploadError(`单文件不能超过 ${ABSOLUTE_MAX_BYTES} 字节`);
   }
@@ -172,6 +186,24 @@ export async function initUploadSession(input: {
   return { session, strategy };
 }
 
+export function validateUploadPartSession(
+  session: UploadSession | null, userId: string, partNumber: number,
+): asserts session is UploadSession {
+  if (!session || session.userId !== userId) throw new UploadError("上传会话不存在", 404);
+  enforceUploadCap(session.sizeBytes);
+  if (session.status === "completed") throw new UploadError("上传已完成");
+  if (session.method !== "chunked" && session.method !== "object_store") {
+    throw new UploadError("直传会话请走 /api/files");
+  }
+  if (!["pending", "uploading"].includes(session.status)) throw new UploadError("上传状态不可用", 409);
+  if (!Number.isInteger(partNumber) || partNumber < 0 || partNumber >= session.partCount) {
+    throw new UploadError("分片序号无效");
+  }
+  if (!Number.isSafeInteger(session.partSize) || session.partSize <= 0 || BigInt(session.partSize) > session.sizeBytes) {
+    throw new UploadError("分片大小无效", 409);
+  }
+}
+
 export async function putUploadPart(input: {
   userId: string;
   uploadId: string;
@@ -179,18 +211,7 @@ export async function putUploadPart(input: {
   body: Buffer;
 }) {
   const session = await prisma.uploadSession.findUnique({ where: { id: input.uploadId } });
-  if (!session || session.userId !== input.userId) {
-    throw new UploadError("上传会话不存在", 404);
-  }
-  if (session.status === "completed") {
-    throw new UploadError("上传已完成");
-  }
-  if (session.method === "direct") {
-    throw new UploadError("直传会话请走 /api/files");
-  }
-  if (!Number.isInteger(input.partNumber) || input.partNumber < 0 || input.partNumber >= session.partCount) {
-    throw new UploadError("分片序号无效");
-  }
+  validateUploadPartSession(session, input.userId, input.partNumber);
   const maxPart = session.partSize;
   if (input.body.length > maxPart) {
     throw new UploadError(`分片不能超过 ${maxPart} 字节`);
@@ -332,6 +353,7 @@ export async function completeUploadSession(input: { userId: string; uploadId: s
   }
   const replay = await completedUploadResult(session);
   if (replay) return replay;
+  enforceUploadCap(session.sizeBytes);
   if (session.method === "direct") {
     throw new UploadError("直传请使用 /api/files");
   }
@@ -396,6 +418,8 @@ export async function completeUploadSession(input: { userId: string; uploadId: s
 
 export async function saveDirectUpload(input: { userId: string; file: File; preserveBytes?: boolean }) {
   const size = input.file.size;
+  if (!Number.isSafeInteger(size) || size <= 0) throw new UploadError("请提供有效的文件大小", 400);
+  enforceUploadCap(size);
   const strategy = chooseUploadStrategy(size);
   if (strategy.method !== "direct") {
     throw new UploadError(`体积 ${size} 请先 POST /api/uploads/init 走 ${strategy.method}`);
