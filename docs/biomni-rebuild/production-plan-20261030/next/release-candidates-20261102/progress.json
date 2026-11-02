@@ -921,7 +921,7 @@
     "verdict": "NO_GO",
     "integration": {
       "pr": 439,
-      "head": "ee571934f77a2fdd4cc9a084dd85f93b0c43cb66",
+      "head": "098e2928f65f6ea823375fcf16d3f0b96b078cab",
       "parents": {
         "node": "f4409cc6195ac201048aed4c8700eb27eda8478a",
         "guardian": "3b1f44b561e9060618f419d887f80157e295e0dd"
@@ -936,8 +936,13 @@
         "outcomeGroup": "failure",
         "linuxContracts": "failure: unavailable-gateway fixture expected obsolete404"
       },
-      "latestFix": "Reviewed local logging compress=false; exact-head Linux contracts passed, Node outcomes remain failed",
-      "exactHeadCI": [
+      "latestFix": "Reviewed authenticated read-only model-bootstrap route; 29 route tests and 4 cross-language tests passed; new exact-head CI pending",
+      "outcomeTests": {
+        "total": 297,
+        "passed": 283,
+        "failed": 14
+      },
+      "previousExactHeadCI": [
         {
           "id": 41430943411,
           "name": "sku-matrix",
@@ -1068,12 +1073,7 @@
             }
           ]
         }
-      ],
-      "outcomeTests": {
-        "total": 297,
-        "passed": 283,
-        "failed": 14
-      }
+      ]
     },
     "funding": {
       "pr": 440,
@@ -1119,6 +1119,15 @@
         "exit": "1:0",
         "cleanup": "PG_STOP_EXIT=0; RUN_ROOT_REMOVED",
         "safetyGate": "not_passed: fixture URL query overrides; running PG environment/socket observation unavailable after job expired"
+      },
+      "v5": {
+        "manifestSha256": "3c9a48068d7c5aa560243673e3d9fef6834363dcc416bf62f2bd2abfca2be4d0",
+        "sourceFiles": 62,
+        "sourceReview": "P1_PG_target_guard_static_closed",
+        "lightPackagesPass": 7,
+        "tianhe": "cross_compilation_running_not_yet_submitted",
+        "openP2": "legitimate insufficient-balance failed/no-bill job remains rejected by funding snapshot; new verifiable never-send provenance design pending",
+        "published": false
       }
     },
     "guardianActual": {
@@ -1160,6 +1169,23 @@
         "status": "local_implementation_pending_independent_review",
         "routesWired": false,
         "providerCalled": false
+      },
+      "bootstrap": {
+        "head": "098e2928f65f6ea823375fcf16d3f0b96b078cab",
+        "sourceReview": "passed_read_only_scope",
+        "routeTestsPass": 29,
+        "contractTestsPass": 4,
+        "tscExit": 0,
+        "providerAuthorized": false
+      },
+      "python08": {
+        "tests": 82,
+        "passed": 79,
+        "skipped": 3,
+        "ownedManifestSha256": "f4ddfb5b6b9fcda9b90d700f2390416deb327cca9950bb09efd1f4cf3108d0f7",
+        "review": "P1_legacy_constructor_can_bypass_guardian_identity_and_exclusive_lease",
+        "published": false,
+        "repair": "queued_for_Python_owner"
       }
     },
     "remaining": [
