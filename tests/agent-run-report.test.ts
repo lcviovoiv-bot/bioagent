@@ -43,10 +43,13 @@ function trackedClient(): PrismaClient {
 }
 
 after(async () => {
-  await appPrisma.$disconnect().catch(() => undefined);
-  await Promise.all(openClients.map((db) => db.$disconnect().catch(() => undefined)));
-  const fs = await import("node:fs/promises");
-  await fs.rm(testRoot, { recursive: true, force: true });
+  try {
+    if (appPrisma) await appPrisma.$disconnect().catch(() => undefined);
+    await Promise.all(openClients.map((db) => db.$disconnect().catch(() => undefined)));
+  } finally {
+    const fs = await import("node:fs/promises");
+    await fs.rm(testRoot, { recursive: true, force: true });
+  }
 });
 
 let seedCounter = 0;
