@@ -395,7 +395,7 @@ export const BIOAGENT_TOOLS: BioAgentToolMeta[] = [
   },
   {
     name: "propose_official_biomni_research", module: "a1_proposal", kind: "routed",
-    summary: "生成交给官方 Biomni A1 的研究计划；仅补齐输入后提出，必须由用户锁定并明确批准才执行。",
+    summary: "生成交给 BioAgent A1 的研究计划；仅补齐输入后提出，必须由用户锁定并明确批准才执行。",
     needs: ["python"], pipelineId: "biogenius-v1",
     params: [{name:"goal",type:"string",required:true,description:"包含研究目的与预期输出"},{name:"tool_names",type:"string[]",description:"可选，来自 list_official_biomni_tools 的官方名称；A1仍可选择其他合适工具"}],
   },
@@ -1021,13 +1021,13 @@ async function routeToA1Proposal(
       pipelineId: meta.pipelineId || "biogenius-v1",
       params: officialProposal
         ? { goal: String(args.goal), a1ResearchContext: { ...ctx.researchContext, requestedOfficialTools: args.tool_names ?? [] }, workbenchMode: "orchestrate" }
-        : { goal: ctx.query || `使用官方 Biomni A1 完成 ${meta.name}`, a1ResearchContext: ctx.researchContext, biomniTool: meta.name, biomniArgs: args, biomniModule: meta.module, workbenchMode: "orchestrate" },
+        : { goal: ctx.query || `使用 BioAgent A1 完成 ${meta.name}`, a1ResearchContext: ctx.researchContext, biomniTool: meta.name, biomniArgs: args, biomniModule: meta.module, workbenchMode: "orchestrate" },
       sampleCount: 1, routeSource: `biomni-a1:${meta.module}`,
     });
     await ctx.onProposal?.(plan.id);
-    return `已生成官方 Biomni A1 待批准计划 ${plan.id}。请核对并锁定计划，再明确批准此版本与预算；当前没有执行、冻结积分或提交旧网关。`;
+    return `已生成 BioAgent A1 待批准计划 ${plan.id}。请核对并锁定计划，再明确批准此版本与预算；当前没有执行、冻结积分或提交旧网关。`;
   } catch {
-    return "错误：暂时无法创建官方 Biomni A1 计划；未执行或提交旧网关。";
+    return "错误：暂时无法创建 BioAgent A1 计划；未执行或提交旧网关。";
   }
 }
 

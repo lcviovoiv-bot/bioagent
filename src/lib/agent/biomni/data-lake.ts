@@ -185,7 +185,7 @@ export function previewBiomniDataLakeFile(
         ok: false,
         text: "",
         bytes: st.size,
-        error: `「${id}」是二进制/结构化文件（${st.size} bytes），对话内不直接展开；依赖它的 Biomni 工具会在天河用 data_lake_path 读取。`,
+        error: `「${id}」是二进制/结构化文件（${st.size} bytes），对话内不直接展开；依赖它的 BioAgent 工具会在天河用 data_lake_path 读取。`,
       };
     } catch (e) {
       return { ok: false, text: "", error: e instanceof Error ? e.message : String(e) };

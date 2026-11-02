@@ -476,7 +476,7 @@ export async function runZhisheng(input: {
   if (modelHandled) {
     // The model response/card is authoritative for this dialogue turn.
   } else if (cards.some(card => card.kind === "plan")) {
-    reply ||= "已生成官方 Biomni A1 待批准计划，请核对后锁定并明确批准。";
+    reply ||= "已生成 BioAgent A1 待批准计划，请核对后锁定并明确批准。";
   } else if (!utterance && decision.action === "explain") {
     // Knowledge first: answer, never enter the keyword cascade that can draft.
     reply ||= explainFallback(decision, q);
@@ -841,7 +841,7 @@ export async function runZhisheng(input: {
           sampleCount: retrieved?.sampleCount ?? 1,
         });
         cards.push(await planCardWithRun(plan, defaultPlanSteps(pipe)));
-        reply ||= `已生成官方 Biomni A1 待批准计划。请核对后锁定，并在任务卡明确批准此版本与预算。执行环境未就绪时会明确阻断，不使用旧分析网关。`;
+        reply ||= `已生成 BioAgent A1 待批准计划。请核对后锁定，并在任务卡明确批准此版本与预算。执行环境未就绪时会明确阻断，不使用旧分析网关。`;
       } catch (error) {
         reply = error instanceof Error ? error.message : "无法创建 A1 计划";
         cards.push({ kind: "notice", tone: "warn", text: reply });

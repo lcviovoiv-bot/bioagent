@@ -153,8 +153,8 @@ export default function PricingPage() {
           定价常见问题
         </Link>
         ，或联系{" "}
-        <a href="mailto:support@phylo.bio" className="font-medium underline underline-offset-4 hover:text-foreground">
-          support@phylo.bio
+        <a href="mailto:bioagent@mail.grokbot.com" className="font-medium underline underline-offset-4 hover:text-foreground">
+          bioagent@mail.grokbot.com
         </a>
         。
       </p>

@@ -16,3 +16,4 @@ jobs:
           node-version: 22.23.4
           check-latest: false
       - run: node scripts/check-public-brand.mjs
+      - run: node --test tests/public-brand-identity.test.mjs
