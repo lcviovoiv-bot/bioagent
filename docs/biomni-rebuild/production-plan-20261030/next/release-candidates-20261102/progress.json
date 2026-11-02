@@ -2133,5 +2133,51 @@
     "baselineCountsRecomputed": false,
     "implementationAcceptance": false,
     "correctionsPreserved": true
+  },
+  "a1DependencyContinuation20261103": {
+    "candidateHead": "fb4f77a0d48b56765ab9bed02caceaa4363a9549",
+    "testedMerge": "17420e25e140febda4d0c7b4c7006bbbfe13cda0",
+    "baseAbbreviated": "008836e7",
+    "runId": 41486242872,
+    "linuxContracts": "success",
+    "nodeIntegration": "failure",
+    "nodePassed": [
+      "npm ci",
+      "prisma generate",
+      "tsc",
+      "grant persistence and approved content binding",
+      "runtime watchdog"
+    ],
+    "remainingFailures": {
+      "reconciliation": 7,
+      "staging": 1,
+      "scientificDataAdapter": 3,
+      "totalFailedSubtests": 11,
+      "source": "owner raw-log classification; suite wrapper not additional failure"
+    },
+    "stagingFinancialGap": "802 frozen versus expected 0; remains genuine trusted closing/financial producer gap, do not change expected value to green",
+    "windowsWorkflows": "queued at inspection",
+    "linuxDependencyPreparation": {
+      "originalJobs": [
+        7283233,
+        7283237,
+        7283239
+      ],
+      "originalResult": "setup failed, no resolution/install/import",
+      "newJob": 7283254,
+      "state": "submitted; success not yet verified",
+      "platform": "Python3.11.18 linux aarch64",
+      "environment": "new private venv only; shared venv unchanged",
+      "scriptSha256": "0fa956b87809f6b84a4bbde7ccb90a57867fcf625c03b5c75c6fd91d7a1f9ae7"
+    },
+    "modelBridge": {
+      "contract": "../model-bridge-contract-20261103/contracts-v2.json",
+      "status": "implementation in progress, not production acceptance",
+      "pythonOwner": "model_bridge_implementation",
+      "nodeOwner": "A1 chat; remaining CI first",
+      "custody": "not yet configured; guard remains"
+    },
+    "productionChanged": false,
+    "goNoGo": "NO-GO"
   }
 }

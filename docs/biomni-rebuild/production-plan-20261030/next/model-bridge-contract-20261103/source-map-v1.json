@@ -1,0 +1,1293 @@
+{
+  "baseline": "D:\\BioAgent-authorized-execution-20261102",
+  "readOnly": true,
+  "files": [
+    {
+      "path": "services/biomni-worker/a1_control_main.py",
+      "absolutePath": "D:\\BioAgent-authorized-execution-20261102\\services\\biomni-worker\\a1_control_main.py",
+      "sha256": "a76827ceb5b3999b51187a99d5727e041c2a3d8cc7eb8c2e23941fa63b59d827",
+      "definitions": [
+        {
+          "line": 24,
+          "declaration": "def execute(request: dict) -> dict:"
+        },
+        {
+          "line": 151,
+          "declaration": "def configure_guardian_controller_agent(agent,request):"
+        },
+        {
+          "line": 166,
+          "declaration": "def main() -> int:"
+        }
+      ]
+    },
+    {
+      "path": "services/biomni-worker/a1_control_adapter.py",
+      "absolutePath": "D:\\BioAgent-authorized-execution-20261102\\services\\biomni-worker\\a1_control_adapter.py",
+      "sha256": "dccf1d3b9d3c73f9fb07c1e2fdd1f6a110888b6145f4de05ced87b5f307a3f3d",
+      "definitions": [
+        {
+          "line": 28,
+          "declaration": "class A1ControlError(Exception):"
+        },
+        {
+          "line": 31,
+          "declaration": "def __init__(self, code: str):"
+        },
+        {
+          "line": 37,
+          "declaration": "class BrokerClientConfig:"
+        },
+        {
+          "line": 44,
+          "declaration": "class IsolatedExecution:"
+        },
+        {
+          "line": 51,
+          "declaration": "def calls_used(self) -> int:"
+        },
+        {
+          "line": 56,
+          "declaration": "def install_isolated_execution(a1_module: Any, session: Any, max_calls: int) -> IsolatedExecution:"
+        },
+        {
+          "line": 84,
+          "declaration": "def execute(language: str, code: Any, timeout: Any) -> str:"
+        },
+        {
+          "line": 105,
+          "declaration": "def run_with_timeout(func: Any, args: Any = None, kwargs: Any = None, timeout: Any = 600) -> str:"
+        },
+        {
+          "line": 123,
+          "declaration": "def make_direct(callback_name: str, callback_language: str) -> Callable[[Any], str]:"
+        },
+        {
+          "line": 124,
+          "declaration": "def direct(code: Any) -> str:"
+        },
+        {
+          "line": 149,
+          "declaration": "def configure_agent_execution(agent: Any, session: Any, max_calls: int, *, protocol: str = 'legacy') -> IsolatedExecution:"
+        },
+        {
+          "line": 175,
+          "declaration": "def _find_a1_module(agent: Any) -> Any:"
+        },
+        {
+          "line": 184,
+          "declaration": "def load_broker_client_config(path: Path) -> BrokerClientConfig:"
+        },
+        {
+          "line": 225,
+          "declaration": "def _close_broker_clients(clients: dict[str, Any]) -> None:"
+        },
+        {
+          "line": 242,
+          "declaration": "def create_broker_llm(config_path: Path, factory: Callable[..., Any] | None = None, *, journal=None) -> Any:"
+        }
+      ]
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_execution_session.py",
+      "absolutePath": "D:\\BioAgent-authorized-execution-20261102\\services\\biomni-worker\\a1_guardian_execution_session.py",
+      "sha256": "c14363a286655e284ec3f533057103d270f28d1ed28b2519c77815379e2b6f28",
+      "definitions": [
+        {
+          "line": 14,
+          "declaration": "class GuardianSessionError(Exception):"
+        },
+        {
+          "line": 15,
+          "declaration": "def __init__(self,code):super().__init__(code);self.code=code"
+        },
+        {
+          "line": 18,
+          "declaration": "class GuardianExecutionSession:"
+        },
+        {
+          "line": 19,
+          "declaration": "def __init__(self,descriptor,*,run_id,revision,request_digest):"
+        },
+        {
+          "line": 32,
+          "declaration": "def from_private_fd(cls,fd,**binding):"
+        },
+        {
+          "line": 36,
+          "declaration": "def exact(count):"
+        },
+        {
+          "line": 48,
+          "declaration": "def pairs(items):"
+        },
+        {
+          "line": 58,
+          "declaration": "def execute(self,language,source,timeout_seconds):"
+        },
+        {
+          "line": 82,
+          "declaration": "def export_artifacts(self,*args):raise GuardianSessionError('guardian_output_custody_unavailable')"
+        },
+        {
+          "line": 83,
+          "declaration": "def close(self):"
+        }
+      ]
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_ipc.py",
+      "absolutePath": "D:\\BioAgent-authorized-execution-20261102\\services\\biomni-worker\\a1_guardian_ipc.py",
+      "sha256": "4dab0fbb0d41987e2c596c1f8891ee7120672c67f91f505ff51eb99c4abd4736",
+      "definitions": [
+        {
+          "line": 24,
+          "declaration": "class GuardianIPCError(Exception):"
+        },
+        {
+          "line": 28,
+          "declaration": "def _fail():"
+        },
+        {
+          "line": 32,
+          "declaration": "def _timeout(deadline):"
+        },
+        {
+          "line": 41,
+          "declaration": "def _pairs(pairs):"
+        },
+        {
+          "line": 50,
+          "declaration": "def _json_value(value, depth=0):"
+        },
+        {
+          "line": 68,
+          "declaration": "def _request(value):"
+        },
+        {
+          "line": 79,
+          "declaration": "def _response(value, request_id):"
+        },
+        {
+          "line": 91,
+          "declaration": "def _read_exact(sock, count, deadline):"
+        },
+        {
+          "line": 103,
+          "declaration": "def _receive(sock, deadline):"
+        },
+        {
+          "line": 112,
+          "declaration": "def _send(sock, value, deadline):"
+        },
+        {
+          "line": 125,
+          "declaration": "def _platform():"
+        },
+        {
+          "line": 130,
+          "declaration": "def _directory(path, owner_uid):"
+        },
+        {
+          "line": 151,
+          "declaration": "class GuardianServer:"
+        },
+        {
+          "line": 154,
+          "declaration": "def __init__(self, path: str, peer_uid: int, dispatcher: Callable, *, socket_mode: int = 0o660):"
+        },
+        {
+          "line": 181,
+          "declaration": "def close(self):"
+        },
+        {
+          "line": 194,
+          "declaration": "def __enter__(self):"
+        },
+        {
+          "line": 197,
+          "declaration": "def __exit__(self, *_):"
+        },
+        {
+          "line": 200,
+          "declaration": "def serve_once(self, deadline: float):"
+        },
+        {
+          "line": 232,
+          "declaration": "def _socket_identity(path, owner_uid):"
+        },
+        {
+          "line": 240,
+          "declaration": "def call(path: str, request: dict, deadline: float, *, server_uid: int) -> dict:"
+        }
+      ]
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_launcher.py",
+      "absolutePath": "D:\\BioAgent-authorized-execution-20261102\\services\\biomni-worker\\a1_guardian_launcher.py",
+      "sha256": "0f530050af6a6c16a6d9c87db485f37150ffd14b3e527d97d9d625ae4fab90c1",
+      "definitions": [
+        {
+          "line": 32,
+          "declaration": "def _journal(path, uid):"
+        },
+        {
+          "line": 55,
+          "declaration": "class AuthorizedGuardianDispatcher:"
+        },
+        {
+          "line": 61,
+          "declaration": "def __init__(self, *, service_config, journal_path, engine_config, expected_principal):"
+        },
+        {
+          "line": 88,
+          "declaration": "def _reply(self,status):"
+        },
+        {
+          "line": 95,
+          "declaration": "def data(self,method,params):"
+        },
+        {
+          "line": 142,
+          "declaration": "def _lifecycle(self):"
+        },
+        {
+          "line": 150,
+          "declaration": "def _active(self,epoch,sender=None):"
+        },
+        {
+          "line": 153,
+          "declaration": "def _require_active(self,epoch,sender=None):"
+        },
+        {
+          "line": 157,
+          "declaration": "def _deny_sender(self,sender,epoch):"
+        },
+        {
+          "line": 171,
+          "declaration": "def _has_deny_ack(self,sender,epoch):"
+        },
+        {
+          "line": 175,
+          "declaration": "def _close_lifecycle(self,quarantine=False):"
+        },
+        {
+          "line": 195,
+          "declaration": "def control(self,method,params):"
+        },
+        {
+          "line": 201,
+          "declaration": "def _renew_once(self):"
+        },
+        {
+          "line": 221,
+          "declaration": "def _renew(self):"
+        },
+        {
+          "line": 227,
+          "declaration": "def _node_call(self,name,*args):"
+        },
+        {
+          "line": 232,
+          "declaration": "def _quarantine(self):"
+        },
+        {
+          "line": 235,
+          "declaration": "def _execute(self,request):"
+        },
+        {
+          "line": 302,
+          "declaration": "def _persist_observation(self,observation):"
+        },
+        {
+          "line": 307,
+          "declaration": "def shutdown(self):"
+        },
+        {
+          "line": 322,
+          "declaration": "def _phase(self,phase,cid):"
+        },
+        {
+          "line": 359,
+          "declaration": "def controller(self,method,params):"
+        },
+        {
+          "line": 377,
+          "declaration": "def execute_frame(self,language,source,max_runtime_ms):"
+        },
+        {
+          "line": 423,
+          "declaration": "class AuthorizedGuardianHost:"
+        },
+        {
+          "line": 424,
+          "declaration": "def __init__(self,dispatcher,*,data_path,worker_uid,control_path,control_uid,controller_path=None,controller_uid=None):"
+        },
+        {
+          "line": 441,
+          "declaration": "def serve(self,shutdown_event=None):"
+        },
+        {
+          "line": 442,
+          "declaration": "def loop(server):"
+        },
+        {
+          "line": 460,
+          "declaration": "def close(self):"
+        },
+        {
+          "line": 465,
+          "declaration": "def _private_operator_file(path,uid,*,limit=65536):"
+        },
+        {
+          "line": 486,
+          "declaration": "def _validate_engine_ids(engine):"
+        },
+        {
+          "line": 494,
+          "declaration": "def load_service_configuration(path):"
+        },
+        {
+          "line": 562,
+          "declaration": "def main(argv=None):"
+        }
+      ]
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_model_sender.py",
+      "absolutePath": "D:\\BioAgent-authorized-execution-20261102\\services\\biomni-worker\\a1_guardian_model_sender.py",
+      "sha256": "3e8333ab40ffa6ef94d8893055ca24e56c792354c9f709ccb5e61a25d215ae24",
+      "definitions": [
+        {
+          "line": 17,
+          "declaration": "class GuardianModelSender:"
+        },
+        {
+          "line": 20,
+          "declaration": "def __init__(self, binding, ledgered_broker, capability, *, live_authorizer=None):"
+        },
+        {
+          "line": 43,
+          "declaration": "def _parse(self, payload):"
+        },
+        {
+          "line": 60,
+          "declaration": "def validate_request(self, binding, operation_id, payload):"
+        },
+        {
+          "line": 68,
+          "declaration": "def __call__(self, payload):"
+        }
+      ]
+    },
+    {
+      "path": "services/biomni-worker/ledgered_broker_http.py",
+      "absolutePath": "D:\\BioAgent-authorized-execution-20261102\\services\\biomni-worker\\ledgered_broker_http.py",
+      "sha256": "af8af25236ca091e76646f829c930dbe275af13b504f21ae9c4785928bfd08c2",
+      "definitions": [
+        {
+          "line": 35,
+          "declaration": "def _controller_token() -> str:"
+        },
+        {
+          "line": 41,
+          "declaration": "def _is_controller(headers) -> bool:"
+        },
+        {
+          "line": 52,
+          "declaration": "class ContextLimit:"
+        },
+        {
+          "line": 63,
+          "declaration": "def validator(self, approval: Approval) -> Callable[[bytes], PromptTokenCeiling]:"
+        },
+        {
+          "line": 72,
+          "declaration": "class LedgeredService:"
+        },
+        {
+          "line": 73,
+          "declaration": "def __init__(self, ledger: ModelLedger, broker: model_broker.ModelBroker,"
+        },
+        {
+          "line": 83,
+          "declaration": "def authorize(self, run: str, revision: str, token: str) -> Approval:"
+        },
+        {
+          "line": 89,
+          "declaration": "def complete(self, approval: Approval, token: str, request_id: str, body: bytes) -> bytes:"
+        },
+        {
+          "line": 97,
+          "declaration": "class _Handler(model_broker._Handler):"
+        },
+        {
+          "line": 98,
+          "declaration": "def _request(self, method: str) -> None:"
+        },
+        {
+          "line": 177,
+          "declaration": "def _revoke(self, method: str, run: str, revision: str, controller: bool) -> None:"
+        },
+        {
+          "line": 204,
+          "declaration": "def _close(self, method: str, run: str, revision: str, controller: bool) -> None:"
+        },
+        {
+          "line": 228,
+          "declaration": "def _close_run(self, method: str, run: str, controller: bool) -> None:"
+        },
+        {
+          "line": 280,
+          "declaration": "def do_POST(self):"
+        },
+        {
+          "line": 283,
+          "declaration": "def do_GET(self):"
+        },
+        {
+          "line": 287,
+          "declaration": "def _require_posix() -> None:"
+        },
+        {
+          "line": 292,
+          "declaration": "class LedgeredHTTPServer(model_broker._BoundedHTTPServer):"
+        },
+        {
+          "line": 300,
+          "declaration": "def __init__(self, address: tuple[str, int], service: LedgeredService):"
+        },
+        {
+          "line": 318,
+          "declaration": "def server_close(self):"
+        },
+        {
+          "line": 328,
+          "declaration": "def main() -> int:"
+        }
+      ]
+    },
+    {
+      "path": "services/biomni-worker/ledgered_model_broker.py",
+      "absolutePath": "D:\\BioAgent-authorized-execution-20261102\\services\\biomni-worker\\ledgered_model_broker.py",
+      "sha256": "6c7f4b2b970a46db607e0b3d437ec3b379e368fda9f4776b206168a3ecc8aa30",
+      "definitions": [
+        {
+          "line": 24,
+          "declaration": "class PreparedLedgerRequest:"
+        },
+        {
+          "line": 32,
+          "declaration": "class LedgeredModelBroker:"
+        },
+        {
+          "line": 40,
+          "declaration": "def __init__(self, ledger: model_ledger.ModelLedger,"
+        },
+        {
+          "line": 60,
+          "declaration": "def _prepared_stamp(self, prepared: PreparedLedgerRequest) -> bytes:"
+        },
+        {
+          "line": 68,
+          "declaration": "def prepare_for_run(self, body: bytes) -> PreparedLedgerRequest:"
+        },
+        {
+          "line": 85,
+          "declaration": "def validate_prepared(self, prepared: PreparedLedgerRequest) -> None:"
+        },
+        {
+          "line": 94,
+          "declaration": "def reserve_prepared(self, request_id: str, capability: str,"
+        },
+        {
+          "line": 105,
+          "declaration": "def finalize_prepared(self, request_id: str, capability: str,"
+        },
+        {
+          "line": 129,
+          "declaration": "def authorize(self, capability: str) -> None:"
+        },
+        {
+          "line": 135,
+          "declaration": "def complete_for_run(self, run_id: str, revision: str, request_id: str,"
+        },
+        {
+          "line": 202,
+          "declaration": "def _required_usage(response: bytes) -> Optional[model_ledger.Usage]:"
+        },
+        {
+          "line": 218,
+          "declaration": "def _mark_unknown(self, run_id: str, revision: str, request_id: str,"
+        },
+        {
+          "line": 228,
+          "declaration": "def _public_ledger_error(error: model_ledger.LedgerError) -> model_broker.BrokerError:"
+        }
+      ]
+    },
+    {
+      "path": "services/biomni-worker/model_broker.py",
+      "absolutePath": "D:\\BioAgent-authorized-execution-20261102\\services\\biomni-worker\\model_broker.py",
+      "sha256": "98d1c787d69e11c46500b73f3756a220ee6791a92aa46e1711b32e5ec69106a4",
+      "definitions": [
+        {
+          "line": 35,
+          "declaration": "class BrokerError(Exception):"
+        },
+        {
+          "line": 38,
+          "declaration": "def __init__(self, status: int, code: str):"
+        },
+        {
+          "line": 45,
+          "declaration": "class BrokerConfig:"
+        },
+        {
+          "line": 63,
+          "declaration": "class PreparedModelRequest:"
+        },
+        {
+          "line": 78,
+          "declaration": "def _private_file(path: Path) -> bytes:"
+        },
+        {
+          "line": 111,
+          "declaration": "def load_config(path: Path) -> BrokerConfig:"
+        },
+        {
+          "line": 140,
+          "declaration": "class _NoRedirect(HTTPRedirectHandler):"
+        },
+        {
+          "line": 143,
+          "declaration": "def redirect_request(self, req, fp, code, msg, headers, newurl):"
+        },
+        {
+          "line": 147,
+          "declaration": "def _transport(payload: bytes, api_key: str, timeout: int, response_limit: int) -> bytes:"
+        },
+        {
+          "line": 172,
+          "declaration": "class ModelBroker:"
+        },
+        {
+          "line": 173,
+          "declaration": "def __init__(self, config: BrokerConfig,"
+        },
+        {
+          "line": 200,
+          "declaration": "def _prepared_stamp(self, request: PreparedModelRequest) -> bytes:"
+        },
+        {
+          "line": 207,
+          "declaration": "def prepare(self, body: bytes) -> PreparedModelRequest:"
+        },
+        {
+          "line": 229,
+          "declaration": "def validate_prepared(self, request: PreparedModelRequest) -> None:"
+        },
+        {
+          "line": 244,
+          "declaration": "def complete_prepared(self, request: PreparedModelRequest) -> bytes:"
+        },
+        {
+          "line": 254,
+          "declaration": "def complete(self, body: bytes) -> bytes:"
+        },
+        {
+          "line": 261,
+          "declaration": "def _complete_payload(self, payload: bytes, reserved: int, *, exact_response_model=None) -> bytes:"
+        },
+        {
+          "line": 290,
+          "declaration": "def _validate_config(cfg: BrokerConfig) -> None:"
+        },
+        {
+          "line": 318,
+          "declaration": "def _parse_request(body: bytes, cfg: BrokerConfig, *, profile_temperature=_LIVE_PROFILE) -> dict[str, Any]:"
+        },
+        {
+          "line": 370,
+          "declaration": "def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:"
+        },
+        {
+          "line": 379,
+          "declaration": "def _validate_response(body: bytes, cfg: BrokerConfig) -> None:"
+        },
+        {
+          "line": 401,
+          "declaration": "def _contains_secret(value: Any, secrets: tuple[str, ...]) -> bool:"
+        },
+        {
+          "line": 411,
+          "declaration": "class _BoundedHTTPServer(ThreadingHTTPServer):"
+        },
+        {
+          "line": 417,
+          "declaration": "def __init__(self, address: tuple[str, int], handler):"
+        },
+        {
+          "line": 423,
+          "declaration": "def get_request(self):"
+        },
+        {
+          "line": 428,
+          "declaration": "def process_request(self, request, client_address):"
+        },
+        {
+          "line": 438,
+          "declaration": "def process_request_thread(self, request, client_address):"
+        },
+        {
+          "line": 445,
+          "declaration": "class _Server(_BoundedHTTPServer):"
+        },
+        {
+          "line": 446,
+          "declaration": "def __init__(self, address: tuple[str, int], broker: ModelBroker, ledgered_broker=None):"
+        },
+        {
+          "line": 468,
+          "declaration": "def _close_lease(self):"
+        },
+        {
+          "line": 473,
+          "declaration": "def server_close(self):"
+        },
+        {
+          "line": 479,
+          "declaration": "class _Handler(BaseHTTPRequestHandler):"
+        },
+        {
+          "line": 482,
+          "declaration": "def log_message(self, fmt: str, *args: Any) -> None:"
+        },
+        {
+          "line": 486,
+          "declaration": "def _reply(self, status: int, value: dict[str, str]) -> None:"
+        },
+        {
+          "line": 499,
+          "declaration": "def do_GET(self) -> None:"
+        },
+        {
+          "line": 502,
+          "declaration": "def do_POST(self) -> None:"
+        },
+        {
+          "line": 556,
+          "declaration": "def serve(config_path: Path, host: str = \"127.0.0.1\", port: int = 18790) -> None:"
+        },
+        {
+          "line": 566,
+          "declaration": "def main() -> int:"
+        }
+      ]
+    },
+    {
+      "path": "services/biomni-worker/model_ledger.py",
+      "absolutePath": "D:\\BioAgent-authorized-execution-20261102\\services\\biomni-worker\\model_ledger.py",
+      "sha256": "fe0c7792431ed054bfd65200ed9eab48dad410fce48b8990c11437797656905b",
+      "definitions": [
+        {
+          "line": 35,
+          "declaration": "class LedgerError(Exception):"
+        },
+        {
+          "line": 38,
+          "declaration": "def __init__(self, code: str):"
+        },
+        {
+          "line": 43,
+          "declaration": "class _BrokerLease:"
+        },
+        {
+          "line": 46,
+          "declaration": "def __init__(self, path: Path):"
+        },
+        {
+          "line": 80,
+          "declaration": "def close(self) -> None:"
+        },
+        {
+          "line": 87,
+          "declaration": "class Approval:"
+        },
+        {
+          "line": 102,
+          "declaration": "class RateCard:"
+        },
+        {
+          "line": 112,
+          "declaration": "class PromptTokenCeiling:"
+        },
+        {
+          "line": 126,
+          "declaration": "class Usage:"
+        },
+        {
+          "line": 132,
+          "declaration": "class Reservation:"
+        },
+        {
+          "line": 143,
+          "declaration": "def _integer(value: object, name: str, *, minimum: int = 0) -> int:"
+        },
+        {
+          "line": 149,
+          "declaration": "def _text(value: object, *, maximum: int = 256) -> str:"
+        },
+        {
+          "line": 155,
+          "declaration": "def _digest(value: object) -> str:"
+        },
+        {
+          "line": 161,
+          "declaration": "def _ceil_per_million(tokens: int, rate: int) -> int:"
+        },
+        {
+          "line": 166,
+          "declaration": "def _validate_approval(approval: Approval, rate: RateCard) -> None:"
+        },
+        {
+          "line": 247,
+          "declaration": "class ModelLedger:"
+        },
+        {
+          "line": 257,
+          "declaration": "def __init__(self, path: os.PathLike[str] | str):"
+        },
+        {
+          "line": 269,
+          "declaration": "def _schema_digest(db):"
+        },
+        {
+          "line": 274,
+          "declaration": "def create_guardian(cls, path):"
+        },
+        {
+          "line": 319,
+          "declaration": "def open_guardian(cls,path,expected_instance_id):"
+        },
+        {
+          "line": 333,
+          "declaration": "def _verify_guardian_identity(self,db):"
+        },
+        {
+          "line": 342,
+          "declaration": "def guardian_identity(self):"
+        },
+        {
+          "line": 348,
+          "declaration": "def _require_guardian_lease(self):"
+        },
+        {
+          "line": 353,
+          "declaration": "def register_guardian(self,approval,rate,binding,context_registry_digest,provider_profile_digest):"
+        },
+        {
+          "line": 394,
+          "declaration": "def seal_new_reservations_controller(self,run_id,revision):"
+        },
+        {
+          "line": 407,
+          "declaration": "def guardian_registration_controller(self,run_id,revision):"
+        },
+        {
+          "line": 424,
+          "declaration": "def _check_parent(self) -> None:"
+        },
+        {
+          "line": 438,
+          "declaration": "def _ensure_db_file(self) -> None:"
+        },
+        {
+          "line": 456,
+          "declaration": "def _reject_guardian_schema_for_legacy(db):"
+        },
+        {
+          "line": 464,
+          "declaration": "def _connect(self) -> sqlite3.Connection:"
+        },
+        {
+          "line": 491,
+          "declaration": "def _initialize(self) -> None:"
+        },
+        {
+          "line": 500,
+          "declaration": "def register_approval(self, approval: Approval, rate: RateCard) -> str:"
+        },
+        {
+          "line": 533,
+          "declaration": "def issue_control_approval(self, approval: Approval, rate: RateCard) -> str:"
+        },
+        {
+          "line": 582,
+          "declaration": "def revoke_capability_controller(self, run_id: str, revision: str) -> None:"
+        },
+        {
+          "line": 604,
+          "declaration": "def acquire_broker_lease(self) -> _BrokerLease:"
+        },
+        {
+          "line": 617,
+          "declaration": "def authorize(self, run_id: str, revision: str, capability: str) -> None:"
+        },
+        {
+          "line": 627,
+          "declaration": "def _content_digest(db: sqlite3.Connection, run_id: str, revision: str) -> Optional[str]:"
+        },
+        {
+          "line": 632,
+          "declaration": "def validate_registered_approval(self, approval: Approval) -> None:"
+        },
+        {
+          "line": 654,
+          "declaration": "def recover_interrupted_calls(self) -> int:"
+        },
+        {
+          "line": 673,
+          "declaration": "def authorized_approval(self, run_id: str, revision: str, capability: str) -> Approval:"
+        },
+        {
+          "line": 686,
+          "declaration": "def close_run(self, run_id: str, revision: str, capability: str) -> None:"
+        },
+        {
+          "line": 706,
+          "declaration": "def close_run_controller(self, run_id: str, revision: str) -> None:"
+        },
+        {
+          "line": 729,
+          "declaration": "def usage_summary_controller(self, run_id: str, revision: str) -> dict:"
+        },
+        {
+          "line": 764,
+          "declaration": "def usage_receipt(self, run_id: str, revision: str, capability: str, *, schema: int = 1) -> dict:"
+        },
+        {
+          "line": 805,
+          "declaration": "def reserve(self, run_id: str, revision: str, request_id: str, capability: str,"
+        },
+        {
+          "line": 868,
+          "declaration": "def finalize(self, run_id: str, revision: str, request_id: str, capability: str,"
+        },
+        {
+          "line": 919,
+          "declaration": "def mark_unknown(self, run_id: str, revision: str, request_id: str, capability: str,"
+        },
+        {
+          "line": 945,
+          "declaration": "def get_cached_response(self, run_id: str, revision: str, request_id: str,"
+        },
+        {
+          "line": 958,
+          "declaration": "def _idempotent_cached(self, run_id: str, revision: str, request_id: str,"
+        },
+        {
+          "line": 975,
+          "declaration": "def _check_capability_format(capability: str) -> None:"
+        },
+        {
+          "line": 979,
+          "declaration": "def _authorized_approval(self, db: sqlite3.Connection, run_id: str, revision: str, capability: str, *, allow_revoked: bool = False):"
+        }
+      ]
+    },
+    {
+      "path": "services/biomni-worker/model_request_journal.py",
+      "absolutePath": "D:\\BioAgent-authorized-execution-20261102\\services\\biomni-worker\\model_request_journal.py",
+      "sha256": "650a672b3d4179db082f8caa6ce56d0ca82757375d9cdeb4ac7a9625c59cb117",
+      "definitions": [
+        {
+          "line": 18,
+          "declaration": "class RequestJournalError(Exception):"
+        },
+        {
+          "line": 22,
+          "declaration": "class ModelRequestJournal:"
+        },
+        {
+          "line": 23,
+          "declaration": "def __init__(self, directory: Path, run_id: str, revision: int, endpoint: str):"
+        },
+        {
+          "line": 49,
+          "declaration": "def bind(self, request) -> None:"
+        },
+        {
+          "line": 90,
+          "declaration": "async def bind_async(self, request) -> None:"
+        }
+      ]
+    },
+    {
+      "path": "services/biomni-worker/a1_model_registration.py",
+      "absolutePath": "D:\\BioAgent-authorized-execution-20261102\\services\\biomni-worker\\a1_model_registration.py",
+      "sha256": "355d15c3a78b71753d940ca611f24c76ceea2f5dafac0bb941c000e8778b71cd",
+      "definitions": [
+        {
+          "line": 12,
+          "declaration": "def canonical(value):"
+        },
+        {
+          "line": 15,
+          "declaration": "def binding_digest(binding):"
+        },
+        {
+          "line": 25,
+          "declaration": "def registration_digest(metadata):"
+        }
+      ]
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_model_registration_client.py",
+      "absolutePath": "D:\\BioAgent-authorized-execution-20261102\\services\\biomni-worker\\a1_guardian_model_registration_client.py",
+      "sha256": "ba4a250bf4b7cf0be21cbc5081ac8c0442bbf81ba56307dd0329b2f4d07d9595",
+      "definitions": [
+        {
+          "line": 18,
+          "declaration": "class ModelPolicySnapshot:"
+        },
+        {
+          "line": 28,
+          "declaration": "def projection(self):"
+        },
+        {
+          "line": 33,
+          "declaration": "def require_fresh(snapshot):"
+        },
+        {
+          "line": 40,
+          "declaration": "def model_common(dispatch_id, envelope, binding):"
+        },
+        {
+          "line": 50,
+          "declaration": "def validate_pin(pin):"
+        },
+        {
+          "line": 59,
+          "declaration": "def validate_policy(raw, binding, expected_input_hash, server_now, lease_until):"
+        },
+        {
+          "line": 93,
+          "declaration": "def validate_bootstrap(reply, expected_binding, expected_pin, expected_input_hash, started):"
+        },
+        {
+          "line": 117,
+          "declaration": "def registration_body(dispatch_id, envelope, snapshot, ledger):"
+        },
+        {
+          "line": 134,
+          "declaration": "def register_committed_model(client, envelope, snapshot, ledger, approval, rate):"
+        }
+      ]
+    },
+    {
+      "path": "services/biomni-worker/a1_node_grant_client.py",
+      "absolutePath": "D:\\BioAgent-authorized-execution-20261102\\services\\biomni-worker\\a1_node_grant_client.py",
+      "sha256": "9c0ada40d9a403db4954b1ee3bc0e2ab1a4e31918392992636efa1cf7d3d7a84",
+      "definitions": [
+        {
+          "line": 24,
+          "declaration": "class NodeGrantError(Exception):"
+        },
+        {
+          "line": 28,
+          "declaration": "def _deny():"
+        },
+        {
+          "line": 32,
+          "declaration": "def _unique(pairs):"
+        },
+        {
+          "line": 40,
+          "declaration": "def strict_json(raw):"
+        },
+        {
+          "line": 48,
+          "declaration": "def holder_body(envelope):"
+        },
+        {
+          "line": 59,
+          "declaration": "def _origin(value):"
+        },
+        {
+          "line": 69,
+          "declaration": "def _post_json(origin, bearer, path, body, timeout_seconds):"
+        },
+        {
+          "line": 80,
+          "declaration": "def run():"
+        },
+        {
+          "line": 100,
+          "declaration": "def _post_json_io(origin, bearer, path, body, timeout_seconds):"
+        },
+        {
+          "line": 149,
+          "declaration": "class GuardianServiceConfig:"
+        },
+        {
+          "line": 156,
+          "declaration": "class GuardianNodeClient:"
+        },
+        {
+          "line": 157,
+          "declaration": "def __init__(self, config: GuardianServiceConfig):"
+        },
+        {
+          "line": 164,
+          "declaration": "def from_service_config(cls, config):"
+        },
+        {
+          "line": 167,
+          "declaration": "def _credential(self):"
+        },
+        {
+          "line": 187,
+          "declaration": "def _call(self, operation, dispatch_id, body):"
+        },
+        {
+          "line": 191,
+          "declaration": "def bootstrap(self, dispatch_id, envelope, guardian_generation, storage_generation):"
+        },
+        {
+          "line": 202,
+          "declaration": "def model_bootstrap(self, dispatch_id, envelope, expected_binding,"
+        },
+        {
+          "line": 211,
+          "declaration": "def model_register(self, dispatch_id, envelope, snapshot, ledger):"
+        },
+        {
+          "line": 226,
+          "declaration": "def claim(self, dispatch_id, envelope):"
+        },
+        {
+          "line": 231,
+          "declaration": "def renew(self, dispatch_id, envelope):"
+        },
+        {
+          "line": 236,
+          "declaration": "def status(self, dispatch_id, envelope):"
+        },
+        {
+          "line": 241,
+          "declaration": "def effect_admit(self, dispatch_id, envelope, command):"
+        },
+        {
+          "line": 259,
+          "declaration": "def fence_report(self, dispatch_id, envelope, report):"
+        },
+        {
+          "line": 273,
+          "declaration": "def _exec_command(command):"
+        },
+        {
+          "line": 288,
+          "declaration": "def exec_admit(self,dispatch_id,envelope,command):"
+        },
+        {
+          "line": 301,
+          "declaration": "def exec_report(self,dispatch_id,envelope,command,observation,response_digest=None):"
+        },
+        {
+          "line": 315,
+          "declaration": "def conservative_deadline(request_started_monotonic, server_now_ms, until_ms, *, max_duration_ms, safety_ms=250):"
+        },
+        {
+          "line": 325,
+          "declaration": "def _js_number(value):"
+        },
+        {
+          "line": 342,
+          "declaration": "def power(n): return Fraction(10**n,1) if n>=0 else Fraction(1,10**(-n))"
+        },
+        {
+          "line": 373,
+          "declaration": "def _string(value):"
+        },
+        {
+          "line": 379,
+          "declaration": "def _stable(value):"
+        },
+        {
+          "line": 390,
+          "declaration": "def validate_projection(projection, envelope, effect_request, expected_principal, guardian_generation, storage_generation):"
+        }
+      ]
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-runtime-principal.ts",
+      "absolutePath": "D:\\BioAgent-authorized-execution-20261102\\src\\lib\\agent\\runtime\\a1-runtime-principal.ts",
+      "sha256": "e9e1522930fa93d25fc77caf4c486cb467300731dcae4938d79a64f201a72259",
+      "definitions": [
+        {
+          "line": 4,
+          "declaration": "export const RUNTIME_PRINCIPAL_DDL = `CREATE TABLE IF NOT EXISTS A1RuntimePrincipal ("
+        },
+        {
+          "line": 11,
+          "declaration": "export const EXECUTION_TICKET_KEY_DDL = `CREATE TABLE IF NOT EXISTS A1ExecutionTicketKey ("
+        },
+        {
+          "line": 17,
+          "declaration": "export type RuntimePrincipal = Readonly<{id:string;instance:string;deploymentId:string;signerId:string;kid:string;outcomeKeyFingerprint:string;status:\"active\"}>;"
+        },
+        {
+          "line": 18,
+          "declaration": "export type ActiveExecutionTicketKey = Readonly<{kid:string;publicKeyPem:string;issuer:string;audience:string;notBeforeMs:number;notAfterMs:number}>;"
+        },
+        {
+          "line": 22,
+          "declaration": "export async function assertRuntimePrincipalSchemaReady(tx:GrantSql):Promise<void>{"
+        },
+        {
+          "line": 35,
+          "declaration": "export async function readActiveRuntimePrincipal(tx:GrantSql,id:string):Promise<RuntimePrincipal>{"
+        },
+        {
+          "line": 42,
+          "declaration": "export function runtimeServiceBearer(request:Request):string{"
+        },
+        {
+          "line": 50,
+          "declaration": "export async function authenticateRuntimePrincipal(tx:GrantSql,bearer:string):Promise<RuntimePrincipal>{"
+        },
+        {
+          "line": 60,
+          "declaration": "export async function readActiveExecutionTicketKeys(tx:GrantSql,nowMs:number):Promise<ActiveExecutionTicketKey[]>{"
+        }
+      ]
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-grant-service.ts",
+      "absolutePath": "D:\\BioAgent-authorized-execution-20261102\\src\\lib\\agent\\runtime\\a1-grant-service.ts",
+      "sha256": "43b3fd760fa754ea42fd7b3529b097541d10b57c8382f3a6da837fb0e1fe960e",
+      "definitions": [
+        {
+          "line": 17,
+          "declaration": "export const RUNTIME_HOLDER_LEASE_MS = 30_000;"
+        },
+        {
+          "line": 23,
+          "declaration": "class InvalidRequest extends Error {}"
+        },
+        {
+          "line": 59,
+          "declaration": "export async function handleRuntimeGrantRequest(request:Request,dispatchId:string,operation:Operation):Promise<Response>{"
+        }
+      ]
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-model-bootstrap.ts",
+      "absolutePath": "D:\\BioAgent-authorized-execution-20261102\\src\\lib\\agent\\runtime\\a1-model-bootstrap.ts",
+      "sha256": "417a313d6b349e2852bee33738d303bb6ec11cdbc0e20a18296da8c89aace33b",
+      "definitions": [
+        {
+          "line": 11,
+          "declaration": "export async function readGuardianModelBootstrap(tx: GrantSql, context: EffectContext, deploymentId: string) {"
+        }
+      ]
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-model-deployment-pin.ts",
+      "absolutePath": "D:\\BioAgent-authorized-execution-20261102\\src\\lib\\agent\\runtime\\a1-model-deployment-pin.ts",
+      "sha256": "0720e67de7f8f57b7dc2f73a8b26a7f2eb35eef20f28d5c49a6e40eb32addd44",
+      "definitions": [
+        {
+          "line": 10,
+          "declaration": "export async function readGuardianModelDeploymentPin(tx: GrantSql, deploymentId: string) {"
+        }
+      ]
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-guardian-model-registration.ts",
+      "absolutePath": "D:\\BioAgent-authorized-execution-20261102\\src\\lib\\agent\\runtime\\a1-guardian-model-registration.ts",
+      "sha256": "e738997fc4efd6710d05449c228921b91329700dcccea65cb232cc86235615b8",
+      "definitions": [
+        {
+          "line": 5,
+          "declaration": "export const GUARDIAN_MODEL_LEDGER_SCHEMA = \"model-ledger-guardian-v1\";"
+        },
+        {
+          "line": 40,
+          "declaration": "export function guardianModelBindingDigest(binding: unknown): string {"
+        },
+        {
+          "line": 53,
+          "declaration": "export function guardianModelRegistrationDigest(metadata: unknown): string {"
+        }
+      ]
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-execution-outcome-receipt.ts",
+      "absolutePath": "D:\\BioAgent-authorized-execution-20261102\\src\\lib\\agent\\runtime\\a1-execution-outcome-receipt.ts",
+      "sha256": "72554ae3659cd62c949b20433eabe33ca8fdb1541f61b5562d97435fd14ebcc0",
+      "definitions": [
+        {
+          "line": 4,
+          "declaration": "export const EXECUTION_OUTCOME_PROTOCOL = \"bga-execution-outcome-v1\";"
+        },
+        {
+          "line": 12,
+          "declaration": "export type ExecutionOutcomePayload = {"
+        },
+        {
+          "line": 20,
+          "declaration": "export type ExecutionOutcomePublicKey = Readonly<{"
+        },
+        {
+          "line": 26,
+          "declaration": "export type ExecutionOutcomeKeyRegistry = ReadonlyMap<string, ExecutionOutcomePublicKey>;"
+        },
+        {
+          "line": 28,
+          "declaration": "export type VerifiedExecutionOutcome = Readonly<{ readonly [authenticatedOutcome]: true }>;"
+        },
+        {
+          "line": 29,
+          "declaration": "export type AuthenticatedOutcomeRecord = Readonly<{"
+        },
+        {
+          "line": 62,
+          "declaration": "export function executionOutcomePayloadJson(value: unknown): string { return JSON.stringify(canonical(value)); }"
+        },
+        {
+          "line": 64,
+          "declaration": "export function executionOutcomeSigningInput(value: unknown): Buffer {"
+        },
+        {
+          "line": 69,
+          "declaration": "export function verifyExecutionOutcomeReceipt(token: string, keys: ExecutionOutcomeKeyRegistry, nowMs = Date.now()): VerifiedExecutionOutcome {"
+        },
+        {
+          "line": 101,
+          "declaration": "export function authenticatedExecutionOutcome(value: VerifiedExecutionOutcome): AuthenticatedOutcomeRecord {"
+        }
+      ]
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-model-policy.ts",
+      "absolutePath": "D:\\BioAgent-authorized-execution-20261102\\src\\lib\\agent\\runtime\\a1-model-policy.ts",
+      "sha256": "9c8d3a7b847b995e4a9a8a04df91c5e5c66369a4dba6b9ea65dcc7608bea3e98",
+      "definitions": [
+        {
+          "line": 8,
+          "declaration": "export function parseA1ModelPolicy(json: string) {"
+        },
+        {
+          "line": 24,
+          "declaration": "export async function freezeA1ModelPolicy(tx: Prisma.TransactionClient, binding: { runId: string; revisionId: string; revision: number; userId: string; projectId: string; inputHash: string }) {"
+        },
+        {
+          "line": 33,
+          "declaration": "export function verifyA1ModelPolicy(row: { runId: string; revisionId: string; revision: number; userId: string; projectId: string; inputHash: string; configVersion: number; configHash: string; policyJson: string; policyHash: string } | null, binding: { runId: string; revisionId: string; revision: number; userId: string; projectId: string; inputHash: string }) {"
+        }
+      ]
+    }
+  ]
+}
