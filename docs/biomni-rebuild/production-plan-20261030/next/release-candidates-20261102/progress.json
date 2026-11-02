@@ -376,8 +376,13 @@
     ],
     "uiResultsToolbar": {
       "owner": "skills_theme_patch",
-      "status": "implementation_and_browser_validation",
-      "scope": "User image2 compact one-row controls; real refresh wiring; unavailable download-all explicitly disabled; EN/ZH and theme preservation"
+      "status": "reviewed_and_pushed_draft",
+      "scope": "User image2 compact one-row controls; real refresh wiring; unavailable download-all explicitly disabled; EN/ZH and theme preservation",
+      "pr": 434,
+      "head": "0aa96b33e1df4890b5ed1dacd2867d5da5e80160",
+      "independentReview": "No new P1/P2; all eight EN/ZH x light/dark x 250/420 screenshots inspected",
+      "validation": "Real component harness: refresh callback once, view toggle, sorting, filter/clear, close, narrow bounds. Real API refresh not E2E verified. Existing ESLint four errors unchanged. No production deployment.",
+      "downloadAll": "Explicitly disabled until implemented; single-file download retained"
     }
   }
 }
