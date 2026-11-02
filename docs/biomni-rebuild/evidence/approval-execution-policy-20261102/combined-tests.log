@@ -1,0 +1,51 @@
+✔ pinned baseline fixture integrity (does not assert current production equivalence) (2.3277ms)
+✔ real baseline hash/model helpers resolve owned SQLite evidence in approval order (43.6056ms)
+✔ missing frozen execution snapshot fails closed despite valid approval rows (38.9144ms)
+✔ sealed sampleCount must match input hash even when frozen snapshot matches sealed plan (64.2816ms)
+✔ owner, live file identity, plan, input evidence and ambiguity reject (432.2422ms)
+✔ model identity/hash/semantic expiry and execution snapshot bindings reject (376.6824ms)
+✔ output whitelist, device names and aliases fail closed even with internally matching approval (280.4004ms)
+✔ canonical binding ignores object insertion order, not approved content (1.3343ms)
+✔ rejects extra authority, transport fields and ambiguous encoding (0.791ms)
+✔ returns independent validated snapshot and round-trips exact JSON (0.1679ms)
+✔ preserves the existing 180-character scientific output alias boundary (0.1855ms)
+✔ binds revision, image, input identities and approved list order (0.2873ms)
+✔ validates structural and encoding boundaries without inventing execution policy (0.67ms)
+✔ concurrent connections issue once and claim at most once; replay reconciles (30.4855ms)
+✔ invalid clocks roll back; unchanged duration rollback does not extend stored deadline; unknown cancel stays pending (29.0882ms)
+✔ another revision's claimed or unknown execution blocks issue and first claim (60.4477ms)
+✔ stale revision cannot report successful cancellation; current cancel includes older holders (22.5092ms)
+✔ Prisma adapter uses owned SQLite; cancellation milliseconds decode as DateTime (77.4314ms)
+✔ cancel before claim blocks start; claim before cancel requires external cleanup (36.4203ms)
+✔ lost claim response and expired lease never grant a second start (21.8122ms)
+✔ renew exact holder only, checks dispatch ownership and expires to unknown (25.2049ms)
+✔ binding, content mutation, approval withdrawal, and queued run fail closed (23.8839ms)
+✔ freezes exact UTF8 Unicode/floating JSON bytes and binds bytes into execution digest (30.9462ms)
+✔ reviewed revision drift or missing config throws and rolls approval transaction back (24.0914ms)
+✔ frozen reads survive config rotation/deletion but reject missing/duplicate/mutated evidence (37.9585ms)
+✔ model freeze is required and complete identity/hash drift rejects (85.3646ms)
+✔ strict config schema, positive safe version, pinned images and finite safe resource integers (83.7593ms)
+✔ ResourceEnvelope aggregates and all approval caps are enforced (0.5214ms)
+✔ candidate executor outputs enforce 128/no dots traversal/lowercase extensions/16 fixed byte limits (18.315ms)
+✔ fixed protocol verifies only matching identity and action during validity (7.0207ms)
+✔ unknown key, tampering and other receipt protocol cannot verify (1.239ms)
+✔ even correctly signed noncanonical JSON and malformed UTF-8 are refused (1.3607ms)
+✔ signer rejects extra claims, wrong curves and long lifetimes (1.1906ms)
+✔ accepts Python P1363 execution vector and rejects reverse purpose substitution (1.4461ms)
+✔ enforces 60-second limit, not-before boundary, canonical base64 and version (1.4169ms)
+▶ persistent Agent runtime API and worker
+  ✔ rejects an older awaiting revision without approving or funding it (161.4702ms)
+  ✔ freezes administrator model policy at A1 approval and blocks unregistered dispatch (167.658ms)
+  ✔ creates a locked-plan revision idempotently, scopes reads, and persists ordered events (91.8221ms)
+  ✔ cancels an unapproved run immediately and never claims it (91.6902ms)
+  ✔ keeps a running lease and frozen bill until the execution owner stops (139.4326ms)
+  ✔ fails closed when an approved A1 run has no configured isolated worker (108.7976ms)
+✔ persistent Agent runtime API and worker (1773.6323ms)
+ℹ tests 41
+ℹ suites 1
+ℹ pass 41
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5334.0178
