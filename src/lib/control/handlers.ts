@@ -96,11 +96,10 @@ export async function proxyWalletGet(req: Request) {
   return jsonWithSetCookies(http.status, asWalletEnvelope(http.json), http.setCookies);
 }
 
-export async function proxyWalletRecharge(req: Request) {
-  const up = await callControl(req, "/v1/wallet/recharge", { method: "POST" });
-  const http = httpOk(up);
-  if (http instanceof NextResponse) return http;
-  return jsonWithSetCookies(http.status, asWalletEnvelope(http.json), http.setCookies);
+export async function proxyWalletRecharge(_req: Request) {
+  // A user session is not proof of payment. Old Go deployments may still
+  // expose this writer, so never forward this retired BFF entrypoint.
+  return NextResponse.json({ error: "verified_payment_required" }, { status: 410 });
 }
 
 export async function proxyJobsList(req: Request) {

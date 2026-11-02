@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { ControlCallError } from "@/lib/control/billing";
-import { controlProxyEnabled } from "@/lib/control/config";
 import { isPaymentChannel } from "@/lib/payments/catalog";
-import { creditNotifyViaControl } from "@/lib/payments/control-credit";
+import { creditVerifiedControlSubject } from "@/lib/payments/control-subject-runtime";
+import { ControlSubjectPaymentError } from "@/lib/payments/control-subject-callback";
 import { PaymentError } from "@/lib/payments/orders";
 import { creditVerifiedNotify, notifySuccessBody, verifyPaymentNotify } from "@/lib/payments/notify";
 
@@ -16,7 +16,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ channel: strin
   const rawBody = await req.text();
   try {
     const verified = await verifyPaymentNotify({ channel, headers: req.headers, rawBody });
-    const result = controlProxyEnabled() ? await creditNotifyViaControl(verified) : await creditVerifiedNotify(verified);
+    // The migration reserves cpo_ exclusively for the control-owned table.
+    // Never choose the financial authority from a mutable runtime flag.
+    const result = verified.orderId.startsWith("cpo_") ? await creditVerifiedControlSubject(verified) : await creditVerifiedNotify(verified);
     const body = notifySuccessBody(channel, verified.mode);
     if (typeof body === "string") {
       return new NextResponse(body, {
@@ -29,9 +31,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ channel: strin
     if (e instanceof PaymentError) {
       return NextResponse.json({ error: e.message }, { status: e.status });
     }
+    if (e instanceof ControlSubjectPaymentError) {
+      return NextResponse.json({ error: "control_payment_unavailable" }, { status: e.status });
+    }
     if (e instanceof ControlCallError) {
       return NextResponse.json({ error: e.message }, { status: e.status });
     }
-    throw e;
+    // Database/transport uncertainty is retryable; do not expose SQL or return success.
+    return NextResponse.json({ error: "payment_notify_unavailable" }, { status: 503 });
   }
 }

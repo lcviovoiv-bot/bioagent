@@ -10,10 +10,18 @@ import {
 import { callControl, passthrough, transportFailure } from "@/lib/control/proxy";
 import { CHANNEL_LABEL, instrumentLabel, type PaymentChannel } from "@/lib/payments/catalog";
 import { PaymentError, sandboxPaymentsEnabled } from "@/lib/payments/orders";
-import type { VerifiedNotify } from "@/lib/payments/notify";
+import { assertVerifiedNotifyMatchesOrder, claimVerifiedNotify, providerTransactionKey, type VerifiedNotify } from "@/lib/payments/notify";
 
 export function paymentCreditKey(orderId: string): string {
   return `payment:${orderId}`;
+}
+
+/** Go keys credits by (userID, key), but these APIs resolve a mutable phone/session.
+ * No runtime switch may enable this until an immutable recipient protocol is reviewed.
+ * Do not mutate, release or refund historical orders while recipient binding is unknown.
+ */
+function requireStableControlPaymentRecipient(): void {
+  throw new PaymentError("control_payment_recipient_binding_unavailable", 503);
 }
 
 function logControlCredit(fields: Record<string, string | number | boolean>) {
@@ -40,6 +48,7 @@ async function markOrderPaid(
   note: string,
   providerOrderId: string,
   credit: ControlCreditResult,
+  verified: VerifiedNotify,
 ) {
   if (credit.ledgerAmountFen != null && credit.ledgerAmountFen !== order.amountFen) {
     await markControlFailed(order.id);
@@ -55,8 +64,13 @@ async function markOrderPaid(
   const now = new Date();
   const key = paymentCreditKey(order.id);
   await prisma.$transaction(async (tx) => {
+    const current = await tx.paymentOrder.findUniqueOrThrow({ where: { id: order.id } });
+    assertVerifiedNotifyMatchesOrder(current, verified, "control");
     const claimed = await tx.paymentOrder.updateMany({
-      where: { id: order.id, status: "pending" },
+      where: { id: order.id, status: "pending", providerOrderId: verified.providerOrderId,
+        providerTxnKey: providerTransactionKey(verified), amountFen: order.amountFen,
+        currency: "CNY", quoteVersion: "CNY_TOPUP_V1", paymentMode: verified.mode, walletAuthority: "control",
+        merchantAppId: current.merchantAppId, merchantId: current.merchantId },
       data: {
         status: "paid",
         paidAt: now,
@@ -79,14 +93,21 @@ async function markOrderPaid(
       });
       return;
     }
-    await tx.paymentOrder.updateMany({
-      where: { id: order.id, status: "paid" },
+    const replay = await tx.paymentOrder.findUniqueOrThrow({ where: { id: order.id } });
+    assertVerifiedNotifyMatchesOrder(replay, verified, "control");
+    if (replay.status !== "paid") throw new PaymentError("订单确认并发冲突", 409);
+    const confirmed = await tx.paymentOrder.updateMany({
+      where: { id: order.id, status: "paid", providerOrderId: verified.providerOrderId,
+        providerTxnKey: providerTransactionKey(verified), amountFen: order.amountFen,
+        currency: "CNY", quoteVersion: "CNY_TOPUP_V1", paymentMode: verified.mode, walletAuthority: "control",
+        merchantAppId: replay.merchantAppId, merchantId: replay.merchantId },
       data: {
         controlCreditStatus: "credited",
         controlLedgerId: credit.ledgerId,
         controlCreditKey: key,
       },
     });
+    if (confirmed.count !== 1) throw new PaymentError("订单确认并发冲突", 409);
   });
   logControlCredit({
     orderId: order.id,
@@ -114,6 +135,12 @@ export async function completeSandboxViaControl(req: Request, orderId: string): 
   if (!sandboxPaymentsEnabled()) {
     return NextResponse.json({ error: "未开启沙箱支付" }, { status: 403 });
   }
+  try {
+    requireStableControlPaymentRecipient();
+  } catch (error) {
+    if (error instanceof PaymentError) return NextResponse.json({ error: error.message }, { status: error.status });
+    throw error;
+  }
   const me = await callControl(req, "/v1/me", { method: "GET" });
   const transport = transportFailure(me);
   if (transport) return transport;
@@ -122,12 +149,21 @@ export async function completeSandboxViaControl(req: Request, orderId: string): 
   const phone = phoneFromMe(me.json);
   if (!phone) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
-  const order = await prisma.paymentOrder.findUnique({
+  let order = await prisma.paymentOrder.findUnique({
     where: { id: orderId },
     include: { user: { select: { phone: true } } },
   });
   if (!order || order.user.phone !== phone) {
     return NextResponse.json({ error: "订单不存在" }, { status: 404 });
+  }
+  const verified: VerifiedNotify = { orderId: order.id, channel: order.channel as PaymentChannel,
+    amountFen: order.amountFen, mode: "sandbox", providerOrderId: `sandbox_${order.id}` };
+  try {
+    const claimed = await prisma.$transaction((tx) => claimVerifiedNotify(tx, verified, "control"));
+    order = { ...order, ...claimed };
+  } catch (error) {
+    if (error instanceof PaymentError) return NextResponse.json({ error: error.message }, { status: error.status });
+    throw error;
   }
   if (order.status === "paid") {
     try {
@@ -152,7 +188,7 @@ export async function completeSandboxViaControl(req: Request, orderId: string): 
       note,
       idempotencyKey: paymentCreditKey(order.id),
     });
-    const paid = await markOrderPaid(order, note, `sandbox_${order.id}`, wallet);
+    const paid = await markOrderPaid(order, note, `sandbox_${order.id}`, wallet, verified);
     return NextResponse.json({ order: paid, wallet, alreadyPaid: false });
   } catch (e) {
     if (!(e instanceof PaymentError)) {
@@ -173,9 +209,11 @@ export async function completeSandboxViaControl(req: Request, orderId: string): 
  * is Go's, keyed by the order owner's phone and `payment:<orderId>`.
  */
 export async function creditNotifyViaControl(verified: VerifiedNotify) {
-  const order = await prisma.paymentOrder.findUnique({
-    where: { id: verified.orderId },
-    include: { user: { select: { phone: true } } },
+  requireStableControlPaymentRecipient();
+  const order = await prisma.$transaction(async (tx) => {
+    const claimed = await claimVerifiedNotify(tx, verified, "control");
+    const user = await tx.user.findUniqueOrThrow({ where: { id: claimed.userId }, select: { phone: true } });
+    return { ...claimed, user };
   });
   if (!order) throw new PaymentError("订单不存在", 404);
   const expectedChannel = order.channel === "wecom" ? "wechat" : order.channel;
@@ -211,6 +249,6 @@ export async function creditNotifyViaControl(verified: VerifiedNotify) {
     logControlCredit({ orderId: order.id, amountFen: order.amountFen, result: "failed" });
     throw e;
   }
-  const paid = await markOrderPaid(order, note, verified.providerOrderId, credit);
+  const paid = await markOrderPaid(order, note, verified.providerOrderId, credit, verified);
   return { order: paid, alreadyPaid: false as const };
 }
