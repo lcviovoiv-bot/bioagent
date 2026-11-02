@@ -14,6 +14,7 @@ TESTS = [
     'tests/organization-audit-schema.test.ts',
     'tests/organization-audit-logger.test.ts',
     'tests/organization-billing-integration.test.ts',
+    'tests/organization-reservation-schema.test.ts',
 ]
 
 def main():

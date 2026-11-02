@@ -1,0 +1,82 @@
+{
+  "pr": 212,
+  "base_head": "25654689bc30f3993f7b122ed36081dfac9e04ac",
+  "scope": "trigger enforcement readiness and deterministic isolated test fixtures",
+  "cloud_ci": "not requested; commits use [skip ci]; old cloud failures are not reclassified as success",
+  "environment": {
+    "node": "24.15.0",
+    "prisma": "5.22.0",
+    "database": "disposable local SQLite only",
+    "dependency_downloads": false,
+    "shared_prisma_client_unchanged": true
+  },
+  "baseline": {
+    "new_readiness_regressions": {
+      "tests": 8,
+      "pass": 2,
+      "fail": 6
+    }
+  },
+  "checks": [
+    {
+      "command": "python scripts/check-organization-test-isolation.py",
+      "pass": 47,
+      "fail": 0,
+      "inherited_database_unchanged": true
+    },
+    {
+      "command": "node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/organization-usage.test.ts tests/agent-runtime-billing.test.ts",
+      "pass": 20,
+      "fail": 0
+    },
+    {
+      "command": "node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/organization-runtime-billing-chain.test.ts tests/organization-runtime-approval-chain.test.ts",
+      "pass": 8,
+      "fail": 0
+    },
+    {
+      "command": "python -B -m unittest discover -s tests -p test_biomni_migration.py -v",
+      "pass": 10,
+      "fail": 0
+    },
+    {
+      "command": "python -B -m unittest discover -s tests -p test_organization_reservation_migration.py -v",
+      "pass": 8,
+      "fail": 0
+    },
+    {
+      "command": "node --max-old-space-size=2048 node_modules/typescript/bin/tsc --noEmit --incremental false",
+      "exit_code": 0
+    },
+    {
+      "command": "node scripts/check-public-brand.mjs",
+      "exit_code": 0,
+      "files": 421
+    },
+    {
+      "command": "node node_modules/tsx/dist/cli.mjs scripts/check-catalog-drift.ts",
+      "exit_code": 0,
+      "skus": 68
+    },
+    {
+      "command": "node node_modules/tsx/dist/cli.mjs scripts/render-sku-matrix.ts",
+      "exit_code": 0,
+      "matches_committed_git_blob": true,
+      "note": "direct installed renderer; Windows checkout CRLF normalized; worktree restored"
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0
+    }
+  ],
+  "review": {
+    "independent_diff_audit": "no blocking findings"
+  },
+  "limitations": [
+    "Not a full agent-guards run or production/browser validation.",
+    "Initial supplementary checks hit Windows memory pressure; affected checks rerun after reducing concurrency.",
+    "Existing check-sku-matrix.mjs invokes npx; used the already-installed renderer and compared exact Git blob without package downloads.",
+    "Readiness now performs two schema reads for each reserve; modified trigger definitions require an explicit contract update."
+  ],
+  "handoff": "Apply this commit to main-based PR232; do not merge old PR212 ancestry as a substitute for combination review."
+}

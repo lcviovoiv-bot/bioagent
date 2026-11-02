@@ -1,9 +1,9 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { assertReservationSchemaReady } from "./reservation-schema";
+import { OrganizationPolicyError } from "./usage-errors";
 
-export class OrganizationPolicyError extends Error {
-  constructor(public code: string) { super(code); }
-}
+export { OrganizationPolicyError };
 
 function dayKey(now: Date, timezone: string): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -45,11 +45,18 @@ export async function requireOrganizationMember(
   return { organization, membership };
 }
 
+// SQLite 是单写库：并发预留时后到的事务会先等锁，等满默认 5s busy timeout 后
+// Prisma 以 P1008（"database failed to respond to a query"）返回。这是可重试的
+// 瞬态冲突——事务没有提交，已被回滚；重试安全性由 version CAS 保证（updateMany
+// 带 version 条件，抢占失败即 organization_policy_changed_retry，不会重复占用）。
+// 不把 P1008 归为可重试，真实 caller 在并发下会收到硬失败而不是排队成功。
+const RETRYABLE_PRISMA_CODES = ["P2002", "P2034", "P2028", "P1008"];
+
 async function retryTransaction<T>(db: PrismaClient, fn: (tx: Prisma.TransactionClient) => Promise<T>) {
   for (let attempt = 0; ; attempt++) {
     try { return await db.$transaction(fn, { maxWait: 5_000, timeout: 10_000 }); }
     catch (error) {
-      const prismaRetry = error instanceof Prisma.PrismaClientKnownRequestError && ["P2002", "P2034", "P2028"].includes(error.code);
+      const prismaRetry = error instanceof Prisma.PrismaClientKnownRequestError && RETRYABLE_PRISMA_CODES.includes(error.code);
       // 并发 version CAS 冲突（乐观锁被打败）也重试：重新读 policy（新 version）再检查限制，
       // 否则两个并发 reserve 会一个成功一个把「可重试的冲突」当永久失败抛给调用方。
       const policyRetry = error instanceof OrganizationPolicyError && error.code === "organization_policy_changed_retry";
@@ -71,8 +78,34 @@ export async function reserveOrganizationUsage(input: {
       if (existing.organizationId !== input.organizationId || existing.userId !== input.userId || existing.reservedFen !== input.estimateFen) {
         throw new OrganizationPolicyError("reservation_idempotency_conflict");
       }
+      // 首次快照是资源幂等的唯一不可变依据。Job 行随时可被 UPDATE（主控已实测：
+      // 改 Job 后按新值重试仍会复用旧预留），不能作为首次资源快照。
+      if (existing.cpus === null || existing.memMb === null) {
+        // 迁移前的历史行：快照 unknown。不能从当前 Job 伪造历史值，
+        // 需人工核对；closeOrganizationUsage 不检查快照，终态仍可收敛。
+        throw new OrganizationPolicyError("reservation_snapshot_unknown");
+      }
+      if (existing.cpus !== input.cpus || existing.memMb !== input.memMb) {
+        throw new OrganizationPolicyError("reservation_idempotency_conflict");
+      }
+      // 快照列只关闭 CPU/内存幂等，不证明项目身份历史不可变——归属校验每次都做。
+      const job = await tx.job.findUnique({ where: { id: input.jobId } });
+      if (!job || job.userId !== input.userId) throw new OrganizationPolicyError("reservation_idempotency_conflict");
+      const project = await tx.project.findUnique({ where: { id: job.projectId } });
+      if (!project || project.userId !== input.userId) throw new OrganizationPolicyError("reservation_idempotency_conflict");
       return existing;
     }
+    // 首次预留：两个生产 caller（runtime billing / hpc jobs）都在 reserve 前创建
+    // 携带 cpus/memMb/userId 的 Job 行。Job 不存在、跨 owner/project 或 Job 资源与
+    // 本次输入不一致都拒绝（fail-closed），快照取本次输入而非可变 Job 值。
+    // 部署 readiness：只 db push 出列但漏装迁移触发器的库不得继续预留。
+    await assertReservationSchemaReady(tx);
+    const job = await tx.job.findUnique({ where: { id: input.jobId } });
+    if (!job || job.userId !== input.userId || job.cpus !== input.cpus || job.memMb !== input.memMb) {
+      throw new OrganizationPolicyError("reservation_job_mismatch");
+    }
+    const project = await tx.project.findUnique({ where: { id: job.projectId } });
+    if (!project || project.userId !== input.userId) throw new OrganizationPolicyError("reservation_job_mismatch");
     const policy = await tx.organizationEntitlement.findUnique({ where: { organizationId: input.organizationId } });
     if (!policy) throw new OrganizationPolicyError("organization_entitlement_missing");
     if (input.cpus > policy.maxCpuCores || input.memMb > policy.maxMemoryMb) throw new OrganizationPolicyError("machine_limit_exceeded");
@@ -93,6 +126,7 @@ export async function reserveOrganizationUsage(input: {
     return tx.organizationUsageReservation.create({ data: {
       organizationId: input.organizationId, userId: input.userId, jobId: input.jobId,
       windowKey: period.key, timezone: period.timezone, reservedFen: input.estimateFen,
+      cpus: input.cpus, memMb: input.memMb,
     } });
   });
 }
