@@ -4,7 +4,7 @@
   "verdict": "NO_GO",
   "integration": {
     "pr": 439,
-    "head": "71a10ae6b5f0827d5cb9353c2870b9490d7f955b",
+    "head": "cd9327cfc0a37292b11d505544c88b2dadcea647",
     "parents": {
       "node": "f4409cc6195ac201048aed4c8700eb27eda8478a",
       "guardian": "3b1f44b561e9060618f419d887f80157e295e0dd"
@@ -19,7 +19,7 @@
       "outcomeGroup": "failure",
       "linuxContracts": "failure: unavailable-gateway fixture expected obsolete404"
     },
-    "latestFix": "Reviewed immutable model registration metadata and operator-pin replay checks;33route tests and27 independent SQLite negative cases passed; latest exact-head CI pending",
+    "latestFix": "Reviewed strict guardian model bootstrap/register client; exact-head CI pending",
     "outcomeTests": {
       "total": 297,
       "passed": 283,
@@ -308,7 +308,17 @@
       "failed": 0,
       "providerCalled": false,
       "finalWriteGateAndActualControllerChain": "not_implemented",
-      "linuxVerification": "Tianhe existing Python3.11.18 found; exact106source hashes verified; not yet accepted"
+      "linuxVerification": {
+        "job": "7282932",
+        "python": "3.11.18 existing account runtime",
+        "passed": 87,
+        "failed": 0,
+        "skipped": 0,
+        "sourceHashesMatched": 106,
+        "posixOwnerModeSymlinkTestsExecuted": true,
+        "temporaryRootRemoved": true,
+        "providerCalled": false
+      }
     },
     "registration": {
       "head": "71a10ae6b5f0827d5cb9353c2870b9490d7f955b",
@@ -318,7 +328,17 @@
       "providerAuthorized": false,
       "guardianClient": "assigned",
       "modelAdmitReportAndSharedClosingSeal": "pending"
-    }
+    },
+    "python10": {
+      "head": "cd9327cfc0a37292b11d505544c88b2dadcea647",
+      "sourceReview": "three exact files approved",
+      "testsFinalPassed": 62,
+      "firstRunErrors": 1,
+      "unchangedSourceRetry": "15 tests passed; initial 1-second local HTTP timeout retained",
+      "scope": "synthetic authority over actual loopback HTTP/SQLite; credential custody mocked; no real Node/provider/launcher",
+      "linuxVerification": "assigned"
+    },
+    "closingSeal": "concrete shared barrier design submitted for review; no financial terminal proof implied"
   },
   "remaining": [
     "Actual Node HTTP authority to guardian to payload; trusted cleanup and settlement (real sender-only slice passed)",
@@ -326,5 +346,20 @@
     "Real upstream A1 model admission/provider ledger bridge and runtime",
     "Sealed terminal usage/artifact/charge proof and remaining outcome tests",
     "All exact-head CI and production rollback/real tasks"
-  ]
+  ],
+  "ciRunnerRecovery": {
+    "host": "DESKTOP-PDFF378",
+    "runnerIds": [
+      40,
+      41
+    ],
+    "localListenerProcessesObserved": 0,
+    "logs": "TLS session deletion/EOF before listener exit",
+    "startAttempt": "Runner.Listener.exe run, runner7 id40, hidden, existing configuration",
+    "result": "automatic approval rejected: blocked by policy; action not executed",
+    "credentialsChanged": false,
+    "permissionsChanged": false,
+    "globalConfigChanged": false,
+    "nextAction": "user may start existing runner; do not bypass tool rejection"
+  }
 }

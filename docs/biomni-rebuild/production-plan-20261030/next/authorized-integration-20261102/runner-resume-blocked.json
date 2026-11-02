@@ -1,0 +1,15 @@
+{
+  "host": "DESKTOP-PDFF378",
+  "runnerIds": [
+    40,
+    41
+  ],
+  "localListenerProcessesObserved": 0,
+  "logs": "TLS session deletion/EOF before listener exit",
+  "startAttempt": "Runner.Listener.exe run, runner7 id40, hidden, existing configuration",
+  "result": "automatic approval rejected: blocked by policy; action not executed",
+  "credentialsChanged": false,
+  "permissionsChanged": false,
+  "globalConfigChanged": false,
+  "nextAction": "user may start existing runner; do not bypass tool rejection"
+}
