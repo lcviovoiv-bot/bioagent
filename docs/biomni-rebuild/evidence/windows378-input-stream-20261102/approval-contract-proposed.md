@@ -1,0 +1,9 @@
+# Proposed worker approval contract (not implemented)
+
+The issuer and audience are controlled by the control-plane owner; names and key configuration are not defined here. A worker must receive an authenticated, run-scoped approval through a separately established trust channel and fail closed if issuer, audience, key, expiry, revocation or replay state is unavailable. The existing worker bearer token and input receipt identity digest are not user approval.
+
+The proposed claims to agree with the control-plane owner are: issuer (`iss`), audience (`aud`), run ID (`runId`), revision (`revision`), canonical request digest (`requestDigest`), approving user (`userId`), organization (`organizationId`), project (`projectId`), input hash (`inputHash`), each allowed file ID, size and SHA-256, approved output names, sandbox policy and immutable image digest, issuance/not-before/expiry timestamps, and unique nonce (`jti`). The canonical request digest must bind the final plan, budget, selected inputs and output scope, with an agreed canonicalization version. User/org/project values must come from authenticated control-plane records, not claims echoed from a client.
+
+Before any input resolution or dispatch, worker verification must enforce issuer, audience, time, policy, run, revision, request digest and scope against the worker's own validated request, atomically consume the nonce under replay protection, and check revocation. Cancellation or revocation races with dispatch need explicit durable semantics; unknown outcome must not become completed. Key rotation, revocation consistency, crash recovery and duplicate-request behavior must be specified jointly. No secret or provider credential belongs in the payload container.
+
+The input-stream code currently takes an externally trusted manifest, is not registered, does not verify any of these claims, and does not claim that receiving bytes proves approval or cleanup.

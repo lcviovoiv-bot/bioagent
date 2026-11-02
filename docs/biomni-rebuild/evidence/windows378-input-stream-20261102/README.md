@@ -1,0 +1,7 @@
+# Experimental sealed input stream evidence
+
+This unregistered prototype transmits a caller-supplied, receipt-verified sealed memfd in bounded chunks. The receiver trusts an independently supplied immutable manifest, accepts no host paths, and checks request digest, count, size and bytes. The sender prehashes all sealed descriptors against the manifest before transmitting any bytes. A failed or interrupted transfer must quarantine the container; no cleanup proof is inferred.
+
+A sequential, no-network, non-root Docker fixture streamed 102,408 synthetic bytes from a Linux memfd in one container through the Windows test coordinator into a second container. SHA-256 and destination mode 0400 matched. Containers were not concurrent. This exercised neither real vault data nor A1, Docker identity checks, cancellation, restart recovery or production cleanup. The destination file and directory remain mutable by their owning UID; 0400 is not an immutable input boundary. Establish a separate verified read-only handoff before untrusted code runs. The receiver consumes a valid prefix; use a dedicated stream and explicitly close or discard it before launching the payload. Do not treat transfer acknowledgments as approval, cleanup or an execution result.
+
+The local Linux test run passed 27 tests (vault/scientific/bridge/stream), no skips. The worker baseline is recorded in `D:\BioGenius-A1\a1-worker-snapshot-9f0e224-20261102\snapshot-manifest.json`; local modifications and hashes are in `change-manifest.json`. The evidence JSON records only synthetic data.
