@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/db";
+import { controlProxyEnabled } from "@/lib/control/config";
+import { assertPaymentSchemaReady } from "@/lib/payments/payment-readiness";
 import { newId } from "@/lib/ids";
 import { rechargeInTx } from "@/lib/billing/wallet";
 import { buildCheckout, createCheckoutIntent, type CheckoutIntent, type Scene } from "@/lib/payments/checkout";
@@ -7,6 +9,7 @@ import {
   instrumentLabel,
   isPaymentChannel,
   normalizeInstrument,
+  liveChannelConfigured,
   type PaymentChannel,
 } from "@/lib/payments/catalog";
 
@@ -44,8 +47,8 @@ export async function createPaymentOrder(input: {
   if (!isPaymentChannel(input.channel)) {
     throw new PaymentError("不支持的支付通道");
   }
-  const amountFen = Math.round(input.amountFen);
-  if (!Number.isInteger(amountFen) || amountFen < 100) {
+  const amountFen = input.amountFen;
+  if (!Number.isSafeInteger(amountFen) || amountFen < 100) {
     throw new PaymentError("充值金额至少 1.00 积分");
   }
   if (amountFen > 5_000_000) {
@@ -53,6 +56,27 @@ export async function createPaymentOrder(input: {
   }
   const channel: PaymentChannel = input.channel;
   const instrument = normalizeInstrument(channel, input.instrument);
+  // Snapshot the exact route before creating a payable order; never fall back
+  // from a misconfigured live channel to a sandbox checkout.
+  const paymentMode = process.env.LIVE_PAYMENTS === "1" ? "live" : "sandbox";
+  if (paymentMode === "sandbox" && !sandboxPaymentsEnabled()) throw new PaymentError("支付通道未启用", 503);
+  if (paymentMode === "live" && (!liveChannelConfigured(channel) || (channel === "wecom" && !liveChannelConfigured("wechat")) || channel === "unionpay" || (channel === "alipay" && process.env.ALIPAY_USE_SANDBOX_GATEWAY === "1"))) {
+    throw new PaymentError("支付通道未完成配置", 503);
+  }
+  const wechat = channel === "wechat" || channel === "wecom";
+  if (paymentMode === "live" && wechat && (
+    (process.env.WECHAT_PAY_APIV3_KEY || "").length !== 32 ||
+    Buffer.byteLength(process.env.WECHAT_PAY_APIV3_KEY || "", "utf8") !== 32 ||
+    (!process.env.WECHAT_PAY_PLATFORM_CERT && !process.env.WECHAT_PAY_PUBLIC_KEY)
+  )) throw new PaymentError("微信回调验证或解密配置不完整", 503);
+  const merchantAppId = paymentMode === "live" ? (wechat ? process.env.WECHAT_PAY_APPID : process.env.ALIPAY_APP_ID) : null;
+  const merchantId = paymentMode === "live" ? (wechat ? process.env.WECHAT_PAY_MCHID : process.env.ALIPAY_SELLER_ID) : null;
+  if (paymentMode === "live" && (!merchantAppId || !merchantId || merchantAppId !== merchantAppId.trim() || merchantId !== merchantId.trim())) throw new PaymentError("支付商户未完成配置", 503);
+  // Go currently resolves the recipient by mutable phone and scopes idempotency
+  // by user. Until it binds a stable recipient, do not create a payable order.
+  const walletAuthority = controlProxyEnabled() ? "control" : "local";
+  if (walletAuthority === "control") throw new PaymentError("control_payment_recipient_binding_unavailable", 503);
+  try { await assertPaymentSchemaReady(prisma); } catch { throw new PaymentError("payment_schema_not_ready", 503); }
   const id = newId("pay");
   // 先创建订单，再用订单号去通道侧下单：即便下单失败，订单仍留痕，便于排查与对账。
   const order = await prisma.paymentOrder.create({
@@ -62,6 +86,12 @@ export async function createPaymentOrder(input: {
       channel,
       instrument,
       amountFen,
+      currency: "CNY",
+      quoteVersion: "CNY_TOPUP_V1",
+      paymentMode,
+      walletAuthority,
+      merchantAppId,
+      merchantId,
       status: "pending",
       note: `待支付 ${instrumentLabel(channel, instrument)}`,
     },
@@ -74,6 +104,9 @@ export async function createPaymentOrder(input: {
       instrument,
       orderId: id,
       amountFen,
+      paymentMode,
+      merchantAppId: merchantAppId ?? null,
+      merchantId: merchantId ?? null,
       scene: input.scene,
       clientIp: input.clientIp,
       openid: input.openid,
@@ -99,9 +132,13 @@ export async function completeSandboxPayment(input: { userId: string; orderId: s
     throw new PaymentError("未开启沙箱支付", 403);
   }
   return prisma.$transaction(async (tx) => {
+    try { await assertPaymentSchemaReady(tx); } catch { throw new PaymentError("payment_schema_not_ready", 503); }
     const order = await tx.paymentOrder.findUnique({ where: { id: input.orderId } });
     if (!order || order.userId !== input.userId) {
       throw new PaymentError("订单不存在", 404);
+    }
+    if (order.currency !== "CNY" || order.quoteVersion !== "CNY_TOPUP_V1" || order.paymentMode !== "sandbox" || order.walletAuthority !== "local") {
+      throw new PaymentError("订单支付快照不匹配", 409);
     }
     if (order.status === "paid") {
       const wallet = await tx.userWallet.findUniqueOrThrow({ where: { userId: input.userId } });
@@ -112,21 +149,16 @@ export async function completeSandboxPayment(input: { userId: string; orderId: s
     }
     const channel = order.channel as PaymentChannel;
     const label = instrumentLabel(channel, order.instrument);
-    const wallet = await rechargeInTx(
-      tx,
-      input.userId,
-      order.amountFen,
-      `${CHANNEL_LABEL[channel]}到账 · ${label}`,
-    );
-    const paid = await tx.paymentOrder.update({
-      where: { id: order.id },
-      data: {
-        status: "paid",
-        paidAt: new Date(),
-        providerOrderId: `sandbox_${order.id}`,
-        note: `沙箱确认 ${label}`,
-      },
+    // Claim before moving money; the conditional write and credit share a transaction.
+    const claimed = await tx.paymentOrder.updateMany({
+      where: { id: order.id, status: "pending", paymentMode: "sandbox", walletAuthority: "local", currency: "CNY", quoteVersion: "CNY_TOPUP_V1" },
+      data: { status: "paid", paidAt: new Date(), providerOrderId: `sandbox_${order.id}`, note: `沙箱确认 ${label}` },
     });
+    if (claimed.count !== 1) throw new PaymentError("订单状态已变化，请重试", 409);
+    const wallet = await rechargeInTx(
+      tx, input.userId, order.amountFen, `${CHANNEL_LABEL[channel]}到账 · ${label}`,
+    );
+    const paid = await tx.paymentOrder.findUniqueOrThrow({ where: { id: order.id } });
     return { order: paid, wallet, alreadyPaid: false };
   });
 }

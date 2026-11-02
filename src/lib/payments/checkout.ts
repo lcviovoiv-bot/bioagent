@@ -56,6 +56,9 @@ export type CheckoutRequest = {
   instrument: string;
   orderId: string;
   amountFen: number;
+  paymentMode: "sandbox" | "live";
+  merchantAppId: string | null;
+  merchantId: string | null;
   scene?: Scene;
   clientIp?: string;
   openid?: string;
@@ -71,9 +74,10 @@ export async function createCheckoutIntent(input: CheckoutRequest): Promise<Chec
   const plan = CHANNEL_PLAN[input.channel];
   const label = instrumentLabel(input.channel, input.instrument);
 
-  if (process.env.LIVE_PAYMENTS !== "1" || !liveChannelConfigured(input.channel)) {
+  if (input.paymentMode === "sandbox") {
     return buildCheckout(input.channel, input.instrument);
   }
+  if (!liveChannelConfigured(input.channel) || !input.merchantAppId || !input.merchantId) throw new Error("支付通道未完成配置");
 
   const scene = input.scene || "pc";
   const subject = "账户充值";
@@ -91,6 +95,8 @@ export async function createCheckoutIntent(input: CheckoutRequest): Promise<Chec
     const result = await createWechatCheckout({
       orderId: input.orderId,
       amountFen: input.amountFen,
+      appId: input.merchantAppId,
+      mchId: input.merchantId,
       description: subject,
       notifyUrl: notifyUrlFor("wechat"),
       // 微信内若还没拿到 openid，退化为 Native 扫码，保证任何场景都能付
@@ -129,11 +135,12 @@ export async function createCheckoutIntent(input: CheckoutRequest): Promise<Chec
     const result = createAlipayCheckout({
       orderId: input.orderId,
       amountFen: input.amountFen,
+      appId: input.merchantAppId,
       subject,
       notifyUrl: notifyUrlFor("alipay"),
       returnUrl: returnUrlFor({ orderId: input.orderId }),
       product: scene === "pc" ? "page" : "wap",
-      sandbox: process.env.ALIPAY_USE_SANDBOX_GATEWAY === "1",
+      sandbox: false,
     });
     return {
       mode: "redirect",

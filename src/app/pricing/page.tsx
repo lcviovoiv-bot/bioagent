@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 export const metadata = publicPageMetadata({
   title: "定价",
   description:
-    `智生云算（${PRODUCT_NAME_EN}）定价：免费版开箱即用，Pro 版解锁更高每日限额与 HPC 优先访问，团队版与企业版面向课题组和机构提供集中管理与灵活部署。`,
+    `智生云算（${PRODUCT_NAME_EN}）定价：免费版开箱即用，Pro 与团队订阅尚未开放，企业需求请联系我们。`,
   path: "/pricing",
 });
 
@@ -41,7 +41,7 @@ const TIERS: Tier[] = [
   },
   {
     name: "Pro",
-    price: "$100",
+    price: "¥100",
     period: "/月",
     tagline: "为研究者解锁更高生产力。",
     cta: "立即开始",
@@ -49,7 +49,7 @@ const TIERS: Tier[] = [
     primary: true,
     badge: "最受欢迎",
     features: [
-      "教育邮箱（.edu）可享 $50/月",
+      "教育邮箱（.edu）规划价格为 ¥50/月",
       "每日用量为免费版的 10 倍",
       "更多并发任务",
       "更高算力与更大内存",
@@ -60,7 +60,7 @@ const TIERS: Tier[] = [
   },
   {
     name: "团队",
-    price: "$100",
+    price: "¥100",
     period: "/席位/月",
     tagline: "为初创公司与学术实验室加速研究。",
     cta: "立即开始",
@@ -94,7 +94,7 @@ export default function PricingPage() {
     <PublicSite current="pricing">
       <h1 className="text-3xl font-semibold tracking-tight">定价</h1>
       <p className="mt-4 leading-relaxed text-muted-foreground">
-        从免费版开始探索，确认方案后再按需升级。Pro、团队与企业版面向研究、协作与机构部署的不同需求。
+        从免费版开始探索。Pro 与团队订阅尚未开放，以下价格和权益为规划内容；企业需求请联系我们。
       </p>
 
       <div className="mt-10 grid gap-6 md:grid-cols-2">
@@ -132,6 +132,9 @@ export default function PricingPage() {
                 </li>
               ))}
             </ul>
+            {tier.name === "Pro" || tier.name === "团队" ? (
+              <span aria-disabled="true" className="mt-6 inline-flex items-center justify-center rounded-lg border border-input px-4 py-2.5 text-sm text-muted-foreground">订阅尚未开放</span>
+            ) : (
             <Link
               href={tier.ctaHref}
               className={cn(
@@ -143,6 +146,7 @@ export default function PricingPage() {
             >
               {tier.cta}
             </Link>
+            )}
           </section>
         ))}
       </div>

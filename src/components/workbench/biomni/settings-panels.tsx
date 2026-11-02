@@ -630,7 +630,7 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
   }, [walletFen]);
 
   const usage = 0;
-  const balance = typeof fen === "number" ? (fen / 100).toFixed(0) : null;
+  const balance = typeof fen === "number" ? (fen / 100).toFixed(2) : null;
 
   return (
     <>
@@ -644,7 +644,7 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
             className={cn(primaryBtnCls, "px-3 py-1.5 text-sm")}
           >
             <Rocket className="mr-1 h-3.5 w-3.5" />
-            升级到 Pro · $100/月
+            了解 Pro · ¥100/月（尚未开放）
           </button>
         }
       >
@@ -779,7 +779,7 @@ function UpgradeDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>升级到 Pro</DialogTitle>
+          <DialogTitle>Pro 订阅尚未开放</DialogTitle>
         </DialogHeader>
 
         <div className="grid grid-cols-2 gap-3">
@@ -793,7 +793,7 @@ function UpgradeDialog({
           >
             <span className="text-sm font-medium">按月</span>
             <span className="text-lg font-semibold tabular-nums">
-              $100 <span className="text-sm font-normal text-muted-foreground">/月</span>
+              ¥100 <span className="text-sm font-normal text-muted-foreground">/月</span>
             </span>
             <span className="text-xs text-muted-foreground">按月计费</span>
           </button>
@@ -811,9 +811,9 @@ function UpgradeDialog({
             </span>
             <span className="text-sm font-medium">按年</span>
             <span className="text-lg font-semibold tabular-nums">
-              $83.34 <span className="text-sm font-normal text-muted-foreground">/月</span>
+              约 ¥83.34 <span className="text-sm font-normal text-muted-foreground">/月</span>
             </span>
-            <span className="text-xs text-muted-foreground">$1,000/年 · 免费 2 个月</span>
+            <span className="text-xs text-muted-foreground">实际年付 ¥1,000，约合 ¥83.34/月（向上取整），并非逐月扣款</span>
           </button>
         </div>
 
@@ -834,8 +834,8 @@ function UpgradeDialog({
           >
             取消
           </button>
-          <button type="button" className={cn(primaryBtnCls, "px-3 py-1.5 text-sm")}>
-            添加付款方式
+          <button type="button" disabled className={cn(primaryBtnCls, "px-3 py-1.5 text-sm opacity-60")}>
+            订阅与付款尚未开放
           </button>
         </div>
       </DialogContent>
