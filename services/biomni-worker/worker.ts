@@ -1,3 +1,5 @@
+import { markRuntimeStarted, assertStartedRecovery } from "@/lib/agent/runtime/runtime-execution-provenance";
+import { closeGrantSql } from "@/lib/agent/runtime/runtime-billing-close-guard";
 import { createHash, randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
@@ -65,6 +67,10 @@ export async function workOneAgentRun(
     data: { status: "running", workerLeaseToken: leaseToken, workerLeaseUntil: new Date(Date.now() + LEASE_MS), attempt: { increment: 1 }, startedAt: candidate.startedAt ?? now },
   });
   if (claimed.count !== 1) return false;
+  // Commit sticky provenance before receipt consumption, staging, or execution.
+  // Any failed or ambiguous commit stops the worker; do not infer success.
+  try { await prisma.$transaction(tx => markRuntimeStarted(closeGrantSql(tx),candidate.id,leaseToken,Date.now())); }
+  catch { return false; }
   try {
     await withLease(candidate.id, leaseToken, async (tx) => appendEventTx(tx, candidate.id, "worker_started", { attempt: candidate.attempt + 1 }));
   } catch (error) {
@@ -533,6 +539,8 @@ async function reconcileUnknownExecutions(): Promise<number> {
   let resolved = 0;
   for (const run of candidates) {
     try {
+      // Unknown recovery has no lease: require a previously committed started marker.
+      await prisma.$transaction(tx => assertStartedRecovery(closeGrantSql(tx),run.id));
       const revision = run.approvedPlanRevisionId
         ? await prisma.agentPlanRevision.findFirst({ where: { id: run.approvedPlanRevisionId, runId: run.id, status: "approved" } })
         : null;

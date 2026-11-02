@@ -1,3 +1,5 @@
+import { PROVENANCE_DDL, PROVENANCE_TRIGGERS } from "../src/lib/agent/runtime/runtime-execution-provenance";
+import { CLOSE_EVIDENCE_DDL, CLOSE_INTENT_DDL, CLOSE_INDEX_DDLS } from "../src/lib/agent/runtime/runtime-billing-close-intent";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -35,23 +37,32 @@ test("pinned baseline fixture integrity (does not assert current production equi
 
 function fixture() {
   const dir=mkdtempSync(join(tmpdir(),"bioagent-resolver-test-")),db=new DatabaseSync(join(dir,"owned.sqlite"));
-  db.exec(`CREATE TABLE AgentRun(id TEXT PRIMARY KEY,userId TEXT,projectId TEXT,status TEXT,approvedPlanRevisionId TEXT,cancelRequestedAt INTEGER,workerLeaseToken TEXT,workerLeaseUntil INTEGER,inputHash TEXT,planId TEXT);
+  db.exec(`CREATE TABLE AgentRun(id TEXT PRIMARY KEY,userId TEXT,projectId TEXT,status TEXT,approvedPlanRevisionId TEXT,cancelRequestedAt INTEGER,workerLeaseToken TEXT,workerLeaseUntil INTEGER,inputHash TEXT,planId TEXT,billingJobId TEXT);
   CREATE TABLE AgentPlanRevision(id TEXT PRIMARY KEY,runId TEXT,status TEXT,approvedByUserId TEXT,approvedAt INTEGER,planJson TEXT,budgetJson TEXT,inputHash TEXT,revision INTEGER);
+  CREATE TABLE Job(id TEXT PRIMARY KEY,userId TEXT,projectId TEXT,adapter TEXT,externalId TEXT);
+  CREATE TABLE TaskBill(id TEXT PRIMARY KEY,jobId TEXT,userId TEXT);
+  INSERT INTO Job VALUES('job1','user1','project1','agent-runtime','agent-runtime:run1');
+  INSERT INTO TaskBill VALUES('bill1','job1','user1');
   CREATE TABLE Project(id TEXT PRIMARY KEY,userId TEXT);
   CREATE TABLE AnalysisPlan(id TEXT PRIMARY KEY,userId TEXT,projectId TEXT,status TEXT,pipelineId TEXT,paramsJson TEXT,cpus INTEGER,memMb INTEGER,timeSec INTEGER,sampleCount INTEGER);
   CREATE TABLE ProjectFile(id TEXT PRIMARY KEY,projectId TEXT,name TEXT,kind TEXT,relPath TEXT,size INTEGER,sha256 TEXT);
   CREATE TABLE AgentRunEvent(runId TEXT,seq INTEGER,type TEXT,payloadJson TEXT);
   CREATE TABLE AgentModelApproval(runId TEXT PRIMARY KEY,revisionId TEXT,revision INTEGER,userId TEXT,projectId TEXT,inputHash TEXT,configVersion INTEGER,configHash TEXT,policyJson TEXT,policyHash TEXT);
   CREATE TABLE FixtureExecutionSnapshot(runId TEXT PRIMARY KEY,json TEXT);`);
-  db.exec(EXECUTION_GRANT_SQLITE_DDL);
+  db.exec(EXECUTION_GRANT_SQLITE_DDL); db.exec(CLOSE_EVIDENCE_DDL); db.exec(CLOSE_INTENT_DDL); for(const ddl of CLOSE_INDEX_DDLS) db.exec(ddl);
+  db.exec(PROVENANCE_DDL); for(const ddl of PROVENANCE_TRIGGERS) db.exec(ddl);
   const params={execution:"a1",inputFileIds:["file2","file1"],outputFiles:["result.tsv"]};
   const plan={planId:"plan1",pipelineId:"a1",params,cpus:1,memMb:256,timeSec:10,sampleCount:1};
   const inputPlan={id:"plan1",projectId:b.projectId,pipelineId:"a1",paramsJson:JSON.stringify(params),cpus:1,memMb:256,timeSec:10,sampleCount:1};
   const files=["file1","file2"].map(id=>({id,name:`${id}.txt`,kind:"text",relPath:`uploads/${id}`,size:BigInt(5),sha256:sha}));
   const inputHash=helpers.hashPlanInputRecords(inputPlan,files),binding={...b,revision:1,inputHash};
   const budget={cpuSeconds:10,memoryMb:256,maxToolCalls:2,maxCostFen:10};
-  db.prepare("INSERT INTO AgentRun VALUES(?,?,?,?,?,NULL,?,?,?,?)").run(b.runId,b.userId,b.projectId,"running",b.revisionId,"dispatch",900000,inputHash,"plan1");
+  // This run is created under the new protocol; legacy runs remain unmarked.
+  db.exec("BEGIN IMMEDIATE");
+  db.prepare("INSERT INTO AgentRun VALUES(?,?,?,?,?,NULL,?,?,?,?,'job1')").run(b.runId,b.userId,b.projectId,"running",b.revisionId,"dispatch",900000,inputHash,"plan1");
   db.prepare("INSERT INTO AgentPlanRevision VALUES(?,?,?,?,?,?,?,?,?)").run(b.revisionId,b.runId,"approved",b.userId,1,JSON.stringify(plan),JSON.stringify(budget),inputHash,1);
+  db.prepare("INSERT INTO RuntimeExecutionProvenance VALUES(?,?,?,?,?)").run(b.runId,b.userId,b.projectId,"dispatch-provenance-v1","pristine");
+  db.exec("COMMIT");
   db.prepare("INSERT INTO Project VALUES(?,?)").run(b.projectId,b.userId);
   db.prepare("INSERT INTO AnalysisPlan VALUES(?,?,?,?,?,?,?,?,?,?)").run("plan1",b.userId,b.projectId,"locked","a1",inputPlan.paramsJson,1,256,10,1);
   files.forEach(f=>db.prepare("INSERT INTO ProjectFile VALUES(?,?,?,?,?,?,?)").run(f.id,b.projectId,f.name,f.kind,f.relPath,f.size,f.sha256));

@@ -1,3 +1,5 @@
+import { markRuntimeStarted } from "./runtime-execution-provenance";
+import { assertNoRuntimeCloseIntent } from "./runtime-billing-close-intent";
 import { createHash, randomBytes } from "node:crypto";
 import { assertGrantSchemaReady } from "./a1-execution-grant-schema";
 import { approvedContentDigest, approvedContentJson, validateApprovedContent, type ApprovedContent } from "./a1-approved-content";
@@ -134,9 +136,19 @@ export class ExecutionGrantStore {
     if (active.length) fail("other_revision_active");
   }
 
+  private async assertDispatchUnfenced(tx: GrantSql,b: Binding): Promise<void> {
+    const rows=await tx.query<{jobId:string;billId:string}>(`SELECT j.id AS jobId, bill.id AS billId
+      FROM AgentRun r JOIN Job j ON j.id=r.billingJobId JOIN TaskBill bill ON bill.jobId=j.id
+      WHERE r.id=? AND r.userId=? AND r.projectId=? AND j.userId=r.userId AND j.projectId=r.projectId
+        AND bill.userId=r.userId AND j.adapter='agent-runtime' AND j.externalId=('agent-runtime:' || r.id)`,b.runId,b.userId,b.projectId);
+    if(rows.length!==1) fail("runtime_financial_binding_required");
+    await assertNoRuntimeCloseIntent(tx,{runId:b.runId,jobId:rows[0].jobId,billId:rows[0].billId});
+  }
+
   async issueForDispatch(b: Binding, expectedNodeLeaseToken: string): Promise<Grant> {
     return this.db.transaction(async tx => {
       const a = await this.authority(tx,b), now = this.time();
+      await this.assertDispatchUnfenced(tx,b);
       this.checkDispatch(a,expectedNodeLeaseToken,now);
       await this.excludeOtherActiveRevision(tx,b);
       const { manifestJson, digest } = await this.content(tx,a);
@@ -166,7 +178,9 @@ export class ExecutionGrantStore {
         if (g.state === "claimed" && (g.leaseUntil! <= now || !this.nodeAuthority(a,g,now))) await tx.execute("UPDATE AgentExecutionGrant SET state='unknown' WHERE runId=? AND revisionId=?",b.runId,b.revisionId);
         return {action:"reconcile",grant:publicGrant(await this.required(tx,b))};
       }
+      await this.assertDispatchUnfenced(tx,b);
       if (!this.nodeAuthority(a,g,now)) fail("dispatch_lease_invalid");
+      await markRuntimeStarted(tx,b.runId,a.workerLeaseToken!,now);
       await this.unchanged(tx,a,g);
       if (g.approvedContentDigest !== digest) fail("digest_mismatch");
       if (g.cancelPending) fail("grant_not_executable");
