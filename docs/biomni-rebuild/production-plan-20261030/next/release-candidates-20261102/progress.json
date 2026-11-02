@@ -1,0 +1,275 @@
+{
+  "recordedAt": "2026-11-02T13:43:30.228556+08:00",
+  "candidate": "D:\\BioAgent-funding-origin-20261102",
+  "productionChanged": false,
+  "productionGo": false,
+  "codePublished": false,
+  "lastVerifiedPlanHead": "c7736f2246e55690fef6c4593ff84c64b6b36991",
+  "publicationFailure": "Credential lookup recovered using process-only configuration and existing OS credential. GitHub transport remains intermittent: blob upload empty reply and ref GET connect timeouts; publication must be verified independently. Default CLI startup root cause remains unconfirmed.",
+  "tests": {
+    "walletTerminalBilling": {
+      "pass": 19,
+      "fail": 0
+    },
+    "fundingOriginStorage": {
+      "pass": 13,
+      "productionVerification": "hard-disabled and not wired"
+    },
+    "originalRuntimeCanonicalFixture": {
+      "pass": 2,
+      "fail": 4,
+      "assertionsChanged": false
+    },
+    "terminalBillingBeforeEventContractUpdate": {
+      "pass": 4,
+      "fail": 2
+    },
+    "terminalBillingExplicitEventContract": {
+      "pass": 5,
+      "fail": 1,
+      "remaining": "queued cancellation intentionally held while funding isolation unproven",
+      "contractChange": "Terminal failure remains unique; later billing_close_pending now explicitly asserted, unsettledAt and absence of settle/forfeit ledger checked; original failure log preserved"
+    },
+    "typecheck": "exit 0"
+  },
+  "nextTasks": [
+    {
+      "owner": "root",
+      "task": "Integrate reviewed funding origin and mutually exclusive freeze/no-funds decisions into actual creation/funding/quota cancellation; do not enable without real epoch proof"
+    },
+    {
+      "owner": "A1 Python chat",
+      "task": "Real Docker adapter, result-recovery crash/IPC tests, explicit approved-content digest binding and usage receipt migration, 378 principal isolation"
+    },
+    {
+      "owner": "root",
+      "task": "Versioned HMAC registration receipt binds input and whole approved-content digests; distinct from Python usage receipt"
+    },
+    {
+      "owner": "CNY/payment chat",
+      "task": "Submit reviewed internally supervised Go/PG test once on Tianhe; preserve scheduler signal rejection attempts"
+    },
+    {
+      "owner": "UI brand chat",
+      "task": "Commit78b926e full17 capture views: EN+ZH, main theme, BioAgent routes/navigation/real capability checks, draftPR"
+    }
+  ],
+  "releaseBlockers": [
+    "real activation epoch and old-control in-flight reconciliation",
+    "queued/no-funds/legacy reservation recovery",
+    "full runtime and exact-head CI",
+    "independent 378 worker authority and provider usage",
+    "real merchant CNY payment/refund and rollback"
+  ],
+  "sha256": {
+    "src/lib/agent/runtime/terminal-billing.ts": "db2447aeabcc1e03a58fc4a27ec9d78d0dc7d08eda3d9174f75a8a2e438feb10",
+    "services/biomni-worker/worker.ts": "c7893c0b09815f55c1726f20e0cd3dc56b2f710148b0574625d5b6218b7cd081",
+    "tests/agent-runtime.test.ts": "0903f0a32408ae239c2e67dc139d508828f2e8a17dc0930b564b8eb9f1009519",
+    "tests/runtime-billing-close-wallet.test.ts": "37c98a306e0c8aa213f5ff8b4c6a05a448938637a593de81685b2aed2a8d464b",
+    "runtime-canonical-fixture-tests.log": "f5eecca88506ece86a8054226cc21d4c9662cb09333adbed77d5435d0d2fab0e",
+    "runtime-terminal-billing-tests.log": "26bd237681b79eda38a8a1746e6b81c5dcca13ae5643c2c4f7eb519dae64c637",
+    "runtime-terminal-billing-contract-tests.log": "e7714dc39d5e961ec03cdfeeceb1cf1006332c375613175dd4c087f07a72cebc",
+    "terminal-billing-wallet-tests.log": "7ba48de0100eef4037f7349a348014d6170ecb5d7f2de24dd38976f3d3cee749",
+    "terminal-billing-final-tsc.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "funding-origin-test.log": "2d3284b6b1e9a18d3842fcd66e2b58268e7bc715a67cb03cc646915c4cc3ecf7",
+    "funding-wiring-test.log": "a647dc7edb1b1d07e4d904ff577adcdb674ebd6ce6527d2f521b2e944f6e6067",
+    "terminal-worker-model-close.log": "2e84f58b0a869ea0407feacbf760ac181036bad06d94cb5c87b6b51dc1f4c1ae"
+  },
+  "fundingWiring": {
+    "passed": 23,
+    "failed": 0,
+    "typecheck": "exit 0",
+    "scope": "real create POST and Prisma wallet; test-only epoch authority, production always denies",
+    "remaining": [
+      "actual epoch verification",
+      "old control isolation",
+      "quota-only release",
+      "zero-cost freeze explicitly refused"
+    ]
+  },
+  "terminalModelClose": {
+    "passed": 1,
+    "scenarios": 2,
+    "snapshot": "D:\\BioAgent-terminal-worker-validation-20261102",
+    "typecheck": "exit 0",
+    "scope": "actual worker/API and owned database, local HTTP broker stub only; no provider access",
+    "testedManifestSha256": "135e0a9986431d35d88998f5ffcfe25628849934c61c7276b1edf88bed633dd6"
+  },
+  "registrationV3Integration": {
+    "recordedAt": "2026-11-02T05:50:49.0850218Z",
+    "candidate": "D:\\BioAgent-funding-origin-20261102",
+    "files": 4,
+    "sourceManifestSha256": "f0fb02b76324b7b3584730e317dc1118ebe1778877832a1acecdbd99b6be5ad3",
+    "sourceAndBaseHashesVerified": true,
+    "integratedFocusedTestsPassed": 7,
+    "integratedFocusedTestsFailed": 0,
+    "log": "registration-v3-integrated-test.log",
+    "review": "receiptId whitespace revocation bypass fixed; final review no remaining P1/P2 in slice",
+    "productionIssuerWired": false,
+    "published": false,
+    "fullIntegratedValidation": "pending after quota-only integration",
+    "integratedRegression": {
+      "passed": 32,
+      "failed": 0,
+      "log": "registration-v3-integrated-regression.log",
+      "logSha256": "6CEF997B9FDA7BE11E5049C440664CC8F9E189A2EE7E3D84B5E29E565331E229",
+      "scope": "v3, legacy registration, revocation, receipt store; not production issuer or real guardian integration"
+    }
+  },
+  "githubCliDiagnosis": {
+    "isolatedConfigVersionProbe": "exit 0 in 81ms",
+    "rootCauseConfirmed": false,
+    "credentialConfigurationChanged": false,
+    "followup": "bounded process-only configuration diagnosis in progress"
+  },
+  "remoteObservation": {
+    "main": "fb78859ac2fef5c42bdb80a6b2bef521cf470841",
+    "plan": "9f9208b98cd8de54dda76727b175fa37313fa8e4",
+    "draftBranch": "404 before attempted upload",
+    "scope": "Authenticated GETs succeeded before subsequent transport failures"
+  },
+  "planPublication": {
+    "pr": 362,
+    "head": "458fd5c188005cdb8207e247d3d7a88b8e8df568",
+    "files": 5,
+    "verified": true,
+    "codeDraftPublished": false,
+    "productionChanged": false
+  },
+  "integratedRuntimeFundingSnapshot": {
+    "directory": "D:\\BioAgent-runtime-funding-validation-20261102",
+    "files": 1108,
+    "sourceChangedDuringCopy": false,
+    "testsPassed": 6,
+    "testsFailed": 1,
+    "typecheckExit": 0,
+    "remainingFailure": "Funded queued cancellation remains queued rather than cancelled; gate and assertion retained",
+    "fixture": "Owned empty DB canonical funding schema, explicit test-only epoch resolver; not production isolation",
+    "log": "runtime-funding-fixture.log",
+    "manifest": "snapshot-manifest.json",
+    "productionGo": false
+  },
+  "pythonGuardianFrozen": {
+    "manifestSha256": "705d972ac694fab2973d50f06e2a7eb545e0c4256e2029e898c5659ddb2d6e27",
+    "archiveSha256": "cceec4ef2820f5c66ad4ac0e323b48f30d92c2c97795b9603542e0cbd4ae9a7d",
+    "linuxOfflineTests": 54,
+    "windowsMockTests": 2,
+    "scope": "Frozen synthetic tests; no real provider or production daemon effects"
+  },
+  "captureUI": {
+    "pr": 434,
+    "head": "0ff8abf0fde58684929db83ec20a1f5300c94ef1",
+    "baseObserved": "67fcbb3fab0d1ff16f48fcde3a855e7012234ff5",
+    "draft": true,
+    "mergeable": true,
+    "verifiedChecks": [
+      "node-integration",
+      "linux-contracts"
+    ],
+    "queuedChecks": [
+      "public-brand",
+      "agent-guards",
+      "settle-and-figures",
+      "catalog-drift",
+      "go-owned-postgres",
+      "sku-matrix"
+    ],
+    "mergeResultValidation": "assigned, not yet verified",
+    "surfaces": 17,
+    "rawPngUsedInProduct": false,
+    "productionDeployed": false
+  },
+  "runnerObservation": {
+    "recordedAt": "2026-11-02T06:09:23.665719Z",
+    "runner7": "online busy",
+    "listenerPid": 33164,
+    "workerPid": 46216,
+    "runner8": "offline",
+    "action": "No restart or duplicate workflow trigger"
+  },
+  "quotaOnlyCandidate": {
+    "testsPassed": 7,
+    "testsFailed": 0,
+    "typecheckExit": 0,
+    "review": "pending final independent review",
+    "productionEnabled": false,
+    "testSha256": "A992EF813E39FA1C315CC57EF0BD92FF7B5668DE6F0CDD8053A9949E0D02EB6F",
+    "log": "quota-close-test-final.log",
+    "scope": "owned fixture DB; real epoch not available"
+  },
+  "frozenCloseDraft": {
+    "pr": 436,
+    "head": "5948c96f2a7d27b344cbf848aad22cba8b7c5c44",
+    "base": "81d602b996581c6233cdedf6109eb4055eebcf53",
+    "verified": true,
+    "draft": true,
+    "scope": "Original frozen close/provenance candidate; latest funding/quota/v3 integration excluded",
+    "releaseBlocked": true
+  },
+  "fundedQueuedOriginCandidate": {
+    "snapshot": "D:\\BioAgent-runtime-funding-validation-v2-20261102",
+    "files": 1108,
+    "testsPassed": 7,
+    "testsFailed": 0,
+    "typecheckExit": 0,
+    "productionEnabled": false,
+    "oldFlagAuthorizesSuccess": false,
+    "review": "implementation and negative/protocol tests in progress",
+    "scope": "Actual fixture API create/approve/freeze/cancel plus worker regression; no real production epoch"
+  },
+  "finalScopedValidation": {
+    "baseManifest": "f964e39c975b8d6b3799862eb8c39e7c047186b8914e92528a4b3d6e73ce6451",
+    "overlayManifest": "46ee9d58bff5ef24a16c6e398d558879c5410291f03f54fb8335fdeca66d9ab5",
+    "distinctTests": 123,
+    "effectivePassed": 123,
+    "method": "11 unchanged passing suites plus failed wallet suite rerun 19/19 with one test-fixture overlay; original failure retained",
+    "typecheckExit": 0,
+    "fullRepositoryNpmTest": false,
+    "productionEpochVerified": false
+  },
+  "fundingDraft": {
+    "pr": 438,
+    "head": "25ced72fd49d878c3eed4df6720ef500c73beb6f",
+    "base": "5948c96f2a7d27b344cbf848aad22cba8b7c5c44",
+    "publicationVerified": true,
+    "draft": true,
+    "productionEnabled": false
+  },
+  "pythonGuardianDraft": {
+    "pr": 437,
+    "head": "0fab79dc44d000d0cc8c0bb31890386af030c9eb",
+    "base": "885ddeed1210aeed5e466edfad7122589de18905",
+    "ownerReportedVerified": true,
+    "productionEnabled": false,
+    "testScope": "90 offline Linux, 2 mocked Windows, five loopback sender kill phases; not full repository CI or real production identity"
+  },
+  "refundDraft": {
+    "pr": 435,
+    "head": "8b2fd75a802957578ca728d7f35fd0099f5552e6",
+    "testJob": 7282410,
+    "scope": "Owned Go/PostgreSQL experiment; not real merchant refund or production migration"
+  },
+  "runnerRecovery": {
+    "oldRun": {
+      "status": "completed",
+      "conclusion": "cancelled"
+    },
+    "runners": [
+      {
+        "name": "biogenius-win-runner-7",
+        "status": "online",
+        "busy": false
+      },
+      {
+        "name": "biogenius-win-runner-8",
+        "status": "offline",
+        "busy": false
+      }
+    ],
+    "localListenerPid": 43792,
+    "localLog": "Listening for Jobs at 2026-11-02 06:30:44Z",
+    "credentialsOrGlobalConfigChanged": false
+  },
+  "sourceScope": "PR438 is a reviewed non-deployable candidate with 123 distinct scoped tests. Original failing snapshot and single-test fixture overlay retained. Full repository npm test and real production epoch are not verified.",
+  "currentMainObserved": "67fcbb3fab0d1ff16f48fcde3a855e7012234ff5"
+}
