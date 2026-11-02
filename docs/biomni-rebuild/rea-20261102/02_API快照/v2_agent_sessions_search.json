@@ -1,0 +1,1 @@
+{"detail":[{"type":"missing","loc":["query","q"],"msg":"Field required","input":null}],"status_code":422,"request_id":"88e143cf-fbad-4ff0-a683-fe86a85308f8"}

@@ -602,6 +602,7 @@ export function PrivacyPanel() {
 
 export function BillingPanel({ walletFen }: { walletFen?: number }) {
   const [fen, setFen] = useState<number | undefined>(walletFen);
+  const { locale } = useI18n();
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [couponOpen, setCouponOpen] = useState(false);
   const [coupon, setCoupon] = useState("");
@@ -644,7 +645,7 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
             className={cn(primaryBtnCls, "px-3 py-1.5 text-sm")}
           >
             <Rocket className="mr-1 h-3.5 w-3.5" />
-            升级到 Pro · $100/月
+            {locale === "en" ? "Explore Pro · ¥100/month (not yet available)" : "了解 Pro · ¥100/月（尚未开放）"}
           </button>
         }
       >
@@ -759,12 +760,10 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
 
 type BillingPeriod = "monthly" | "yearly";
 
-const PRO_PERKS = [
-  "10倍于免费版的每日使用限额",
-  "更多并发会话容量",
-  "HPC作业优先访问",
-  "随时取消",
-] as const;
+const PRO_PERKS = {
+  zh: ["10倍于免费版的每日使用限额", "更多并发会话容量", "HPC作业优先访问"],
+  en: ["10 times the free daily usage limit", "More concurrent sessions", "Priority access to HPC jobs"],
+} as const;
 
 function UpgradeDialog({
   open,
@@ -774,32 +773,37 @@ function UpgradeDialog({
   onOpenChange: (v: boolean) => void;
 }) {
   const [period, setPeriod] = useState<BillingPeriod>("monthly");
+  const { locale } = useI18n();
+  const en = locale === "en";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>升级到 Pro</DialogTitle>
+          <DialogTitle>{en ? "Pro subscription is not yet available" : "Pro 订阅尚未开放"}</DialogTitle>
         </DialogHeader>
 
+        <p className="text-sm text-muted-foreground">{en ? "Prices and benefits are planned; subscriptions and payments are not yet available." : "以下价格和权益为规划内容，订阅与付款尚未开放。"}</p>
         <div className="grid grid-cols-2 gap-3">
           <button
             type="button"
+            aria-pressed={period === "monthly"}
             onClick={() => setPeriod("monthly")}
             className={cn(
               "relative flex flex-col items-start gap-1 rounded-lg border p-4 text-left transition-colors",
               period === "monthly" ? "border-primary ring-2 ring-primary/30" : "border-border/60",
             )}
           >
-            <span className="text-sm font-medium">按月</span>
+            <span className="text-sm font-medium">{en ? "Monthly" : "按月"}</span>
             <span className="text-lg font-semibold tabular-nums">
-              $100 <span className="text-sm font-normal text-muted-foreground">/月</span>
+              ¥100 <span className="text-sm font-normal text-muted-foreground">{en ? "/month" : "/月"}</span>
             </span>
-            <span className="text-xs text-muted-foreground">按月计费</span>
+            <span className="text-xs text-muted-foreground">{en ? "Planned monthly price" : "规划月付价格"}</span>
           </button>
 
           <button
             type="button"
+            aria-pressed={period === "yearly"}
             onClick={() => setPeriod("yearly")}
             className={cn(
               "relative flex flex-col items-start gap-1 rounded-lg border p-4 text-left transition-colors",
@@ -807,18 +811,18 @@ function UpgradeDialog({
             )}
           >
             <span className="absolute -top-2.5 right-3 inline-flex items-center rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">
-              最超值
+              {en ? "Planned annual price" : "规划年付价格"}
             </span>
-            <span className="text-sm font-medium">按年</span>
+            <span className="text-sm font-medium">{en ? "Yearly" : "按年"}</span>
             <span className="text-lg font-semibold tabular-nums">
-              $83.34 <span className="text-sm font-normal text-muted-foreground">/月</span>
+              {en ? "About ¥83.34" : "约 ¥83.34"} <span className="text-sm font-normal text-muted-foreground">{en ? "/month" : "/月"}</span>
             </span>
-            <span className="text-xs text-muted-foreground">$1,000/年 · 免费 2 个月</span>
+            <span className="text-xs text-muted-foreground">{en ? "¥1,000 per year; monthly equivalent rounded up, not a monthly charge." : "实际年付 ¥1,000，月均向上取整，并非逐月扣款。"}</span>
           </button>
         </div>
 
         <ul className="space-y-2 text-sm">
-          {PRO_PERKS.map((perk) => (
+          {PRO_PERKS[en ? "en" : "zh"].map((perk) => (
             <li key={perk} className="flex items-start gap-2">
               <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <span className="text-muted-foreground">{perk}</span>
@@ -832,10 +836,10 @@ function UpgradeDialog({
             onClick={() => onOpenChange(false)}
             className={cn(outlineBtnCls, "px-3 py-1.5 text-sm")}
           >
-            取消
+            {en ? "Close" : "关闭"}
           </button>
-          <button type="button" className={cn(primaryBtnCls, "px-3 py-1.5 text-sm")}>
-            添加付款方式
+          <button type="button" disabled className={cn(primaryBtnCls, "px-3 py-1.5 text-sm cursor-not-allowed opacity-60")}>
+            {en ? "Subscription unavailable" : "订阅与付款尚未开放"}
           </button>
         </div>
       </DialogContent>
