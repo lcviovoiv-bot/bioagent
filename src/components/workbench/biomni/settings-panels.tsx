@@ -9,7 +9,6 @@ import {
   EyeOff,
   Plus,
   Rocket,
-  Tag,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -603,154 +602,40 @@ export function PrivacyPanel() {
 export function BillingPanel({ walletFen }: { walletFen?: number }) {
   const [fen, setFen] = useState<number | undefined>(walletFen);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
-  const [couponOpen, setCouponOpen] = useState(false);
-  const [coupon, setCoupon] = useState("");
-  const [billing, setBilling] = useState<{ name: string; email: string } | null>(null);
-
   useEffect(() => {
-    if (typeof walletFen === "number") return;
+    if (typeof walletFen === "number") { setFen(walletFen); return; }
     let alive = true;
     void (async () => {
       try {
-        const res = await fetch("/api/auth/me", { headers: authHeaders() });
+        const res = await fetch("/api/auth/me", { headers: authHeaders(), cache: "no-store" });
         if (!res.ok) return;
         const data = await res.json();
-        if (!alive) return;
-        setFen(data?.wallet?.availableFen);
-        const name = data?.profile?.name ?? data?.user?.name;
-        const email = data?.profile?.email ?? data?.user?.email;
-        if (name || email) setBilling({ name: name ?? "", email: email ?? "" });
-      } catch {
-        /* 余额缺失时只隐藏该行 */
-      }
+        if (alive && Number.isSafeInteger(data?.wallet?.availableFen)) setFen(data.wallet.availableFen);
+      } catch { /* The balance stays unavailable rather than appearing as zero. */ }
     })();
-    return () => {
-      alive = false;
-    };
+    return () => { alive = false; };
   }, [walletFen]);
 
-  const usage = 0;
-  const balance = typeof fen === "number" ? (fen / 100).toFixed(2) : null;
-
-  return (
-    <>
-      <SettingsCard
-        title="用量与账单"
-        description=""
-        headExtra={
-          <button
-            type="button"
-            onClick={() => setUpgradeOpen(true)}
-            className={cn(primaryBtnCls, "px-3 py-1.5 text-sm")}
-          >
-            <Rocket className="mr-1 h-3.5 w-3.5" />
-            了解 Pro · ¥100/月（尚未开放）
-          </button>
-        }
-      >
-        <div className="space-y-4">
-          <div className="inline text-sm text-muted-foreground">
-            免费访问包含每日使用限额。超出限额后响应可能变慢，使用量过高时将暂停至次日。
-            <a
-              href="/pricing"
-              className="ml-1 inline font-medium text-muted-foreground underline decoration-muted-foreground/60 underline-offset-4 transition-colors hover:text-foreground"
-            >
-              查看价格。
-            </a>
-          </div>
-
-          <div className="space-y-4">
-            <div className="text-sm">
-              <div className="flex justify-between py-2">
-                <span className="text-muted-foreground">计划</span>
-                <span className="font-medium">免费</span>
-              </div>
-              {balance !== null && (
-                <div className="flex justify-between py-2">
-                  <span className="text-muted-foreground">账户余额</span>
-                  <span className="font-medium tabular-nums">¥{balance}</span>
-                </div>
-              )}
-            </div>
-
-            <div className="space-y-2 pt-4">
-              <div className="border-t border-border/30 pt-4" />
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">每日用量</span>
-                <span className="font-medium">{usage}%</span>
-              </div>
-              <div role="progressbar" className="relative h-2 w-full overflow-hidden rounded-full bg-secondary">
-                <div
-                  className="h-full flex-1 bg-primary transition-all"
-                  style={{ width: `${Math.max(usage, 2)}%` }}
-                />
-              </div>
-              <p className="text-sm text-muted-foreground">按日重置</p>
-            </div>
-          </div>
-
-          {billing && (
-            <div className="border-t border-border/30 pt-4">
-              <div className="text-sm">
-                <div className="flex items-center justify-between gap-6 py-2">
-                  <div className="min-w-0">
-                    <p className="text-muted-foreground">账单信息</p>
-                    <div className="mt-0.5">
-                      {billing.name && <p className="font-medium">{billing.name}</p>}
-                      {billing.email && <p className="text-muted-foreground">{billing.email}</p>}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="shrink-0 rounded-md border border-border/60 px-2.5 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground disabled:opacity-60"
-                  >
-                    更新账单信息
-                  </button>
-                </div>
-                <p className="text-xs text-muted-foreground/70">
-                  更改将应用于之后开具的发票。已开具的发票保留开票时的信息，无法重新开具。
-                </p>
-              </div>
-            </div>
-          )}
-
-          <div className="pt-1">
-            <button
-              type="button"
-              onClick={() => setCouponOpen((v) => !v)}
-              className="flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-            >
-              <Tag className="h-3.5 w-3.5" />
-              有优惠码吗？
-            </button>
-            {couponOpen && (
-              <div className="mt-3 flex gap-2">
-                <input
-                  value={coupon}
-                  onChange={(e) => setCoupon(e.target.value)}
-                  placeholder="输入优惠码"
-                  aria-label="优惠码"
-                  className={cn(inputCls, "h-9 flex-1")}
-                />
-                <button
-                  type="button"
-                  disabled={!coupon.trim()}
-                  className={cn(
-                    primaryBtnCls,
-                    "px-3 py-1.5 text-sm disabled:cursor-not-allowed disabled:opacity-60",
-                  )}
-                >
-                  应用
-                </button>
-              </div>
-            )}
-          </div>
+  return <>
+    <SettingsCard title="用量与账单" description="" headExtra={
+      <button type="button" onClick={() => setUpgradeOpen(true)} className={cn(primaryBtnCls, "px-3 py-1.5 text-sm")}>
+        <Rocket className="mr-1 h-3.5 w-3.5" />了解 Pro · ¥100/月（尚未开放）
+      </button>
+    }>
+      <div className="space-y-4 text-sm">
+        <p className="leading-6 text-muted-foreground">账户充值用于研究任务。Pro 和团队订阅仍在规划中，当前无法购买。</p>
+        <div className="flex items-center justify-between border-y border-border/30 py-4">
+          <span className="text-muted-foreground">账户余额</span>
+          <span className="font-medium tabular-nums">{typeof fen === "number" ? `¥${(fen / 100).toFixed(2)}` : "暂不可用"}</span>
         </div>
-      </SettingsCard>
-
-      <UpgradeDialog open={upgradeOpen} onOpenChange={setUpgradeOpen} />
-    </>
-  );
+        <div className="flex flex-wrap items-center gap-4">
+          <a href="/wallet" className="font-medium text-primary underline-offset-4 hover:underline">前往账单与充值 →</a>
+          <a href="/pricing" className="text-muted-foreground underline-offset-4 hover:underline">查看定价</a>
+        </div>
+      </div>
+    </SettingsCard>
+    <UpgradeDialog open={upgradeOpen} onOpenChange={setUpgradeOpen} />
+  </>;
 }
 
 /* ---------------------------------------------------------------- *

@@ -32,6 +32,39 @@ export function sandboxPaymentsEnabled() {
   return process.env.PAYMENT_SANDBOX !== "0";
 }
 
+/** Server-side channel readiness; used for both display and order admission. */
+export async function resolvePaymentRoute(channel: PaymentChannel) {
+  // Snapshot the exact route before creating a payable order; never fall back
+  // from a misconfigured live channel to a sandbox checkout.
+  const paymentMode = process.env.LIVE_PAYMENTS === "1" ? "live" : "sandbox";
+  if (paymentMode === "sandbox" && !sandboxPaymentsEnabled()) throw new PaymentError("支付通道未启用", 503);
+  if (paymentMode === "live" && (!liveChannelConfigured(channel) || (channel === "wecom" && !liveChannelConfigured("wechat")) || channel === "unionpay" || (channel === "alipay" && process.env.ALIPAY_USE_SANDBOX_GATEWAY === "1"))) {
+    throw new PaymentError("支付通道未完成配置", 503);
+  }
+  if (paymentMode === "live") {
+    try {
+      const raw = process.env.BIOGENIUS_PUBLIC_URL || "";
+      const url = new URL(raw);
+      if (raw !== raw.trim() || raw.includes("?") || raw.includes("#") || url.protocol !== "https:" || url.username || url.password || url.pathname !== "/" || url.search || url.hash) throw new Error("invalid_public_url");
+    } catch { throw new PaymentError("支付回调地址未配置", 503); }
+  }
+  const wechat = channel === "wechat" || channel === "wecom";
+  if (paymentMode === "live" && wechat && (
+    (process.env.WECHAT_PAY_APIV3_KEY || "").length !== 32 ||
+    Buffer.byteLength(process.env.WECHAT_PAY_APIV3_KEY || "", "utf8") !== 32 ||
+    (!process.env.WECHAT_PAY_PLATFORM_CERT && !process.env.WECHAT_PAY_PUBLIC_KEY)
+  )) throw new PaymentError("微信回调验证或解密配置不完整", 503);
+  const merchantAppId = paymentMode === "live" ? (wechat ? process.env.WECHAT_PAY_APPID : process.env.ALIPAY_APP_ID) : null;
+  const merchantId = paymentMode === "live" ? (wechat ? process.env.WECHAT_PAY_MCHID : process.env.ALIPAY_SELLER_ID) : null;
+  if (paymentMode === "live" && (!merchantAppId || !merchantId || merchantAppId !== merchantAppId.trim() || merchantId !== merchantId.trim())) throw new PaymentError("支付商户未完成配置", 503);
+  // Go currently resolves the recipient by mutable phone and scopes idempotency
+  // by user. Until it binds a stable recipient, do not create a payable order.
+  const walletAuthority = controlProxyEnabled() ? "control" : "local";
+  if (walletAuthority === "control") throw new PaymentError("control_payment_recipient_binding_unavailable", 503);
+  try { await assertPaymentSchemaReady(prisma); } catch { throw new PaymentError("payment_schema_not_ready", 503); }
+  return { paymentMode, merchantAppId: merchantAppId ?? null, merchantId: merchantId ?? null, walletAuthority };
+}
+
 export async function createPaymentOrder(input: {
   userId: string;
   channel: string;
@@ -56,27 +89,7 @@ export async function createPaymentOrder(input: {
   }
   const channel: PaymentChannel = input.channel;
   const instrument = normalizeInstrument(channel, input.instrument);
-  // Snapshot the exact route before creating a payable order; never fall back
-  // from a misconfigured live channel to a sandbox checkout.
-  const paymentMode = process.env.LIVE_PAYMENTS === "1" ? "live" : "sandbox";
-  if (paymentMode === "sandbox" && !sandboxPaymentsEnabled()) throw new PaymentError("支付通道未启用", 503);
-  if (paymentMode === "live" && (!liveChannelConfigured(channel) || (channel === "wecom" && !liveChannelConfigured("wechat")) || channel === "unionpay" || (channel === "alipay" && process.env.ALIPAY_USE_SANDBOX_GATEWAY === "1"))) {
-    throw new PaymentError("支付通道未完成配置", 503);
-  }
-  const wechat = channel === "wechat" || channel === "wecom";
-  if (paymentMode === "live" && wechat && (
-    (process.env.WECHAT_PAY_APIV3_KEY || "").length !== 32 ||
-    Buffer.byteLength(process.env.WECHAT_PAY_APIV3_KEY || "", "utf8") !== 32 ||
-    (!process.env.WECHAT_PAY_PLATFORM_CERT && !process.env.WECHAT_PAY_PUBLIC_KEY)
-  )) throw new PaymentError("微信回调验证或解密配置不完整", 503);
-  const merchantAppId = paymentMode === "live" ? (wechat ? process.env.WECHAT_PAY_APPID : process.env.ALIPAY_APP_ID) : null;
-  const merchantId = paymentMode === "live" ? (wechat ? process.env.WECHAT_PAY_MCHID : process.env.ALIPAY_SELLER_ID) : null;
-  if (paymentMode === "live" && (!merchantAppId || !merchantId || merchantAppId !== merchantAppId.trim() || merchantId !== merchantId.trim())) throw new PaymentError("支付商户未完成配置", 503);
-  // Go currently resolves the recipient by mutable phone and scopes idempotency
-  // by user. Until it binds a stable recipient, do not create a payable order.
-  const walletAuthority = controlProxyEnabled() ? "control" : "local";
-  if (walletAuthority === "control") throw new PaymentError("control_payment_recipient_binding_unavailable", 503);
-  try { await assertPaymentSchemaReady(prisma); } catch { throw new PaymentError("payment_schema_not_ready", 503); }
+  const { paymentMode, merchantAppId, merchantId, walletAuthority } = await resolvePaymentRoute(channel);
   const id = newId("pay");
   // 先创建订单，再用订单号去通道侧下单：即便下单失败，订单仍留痕，便于排查与对账。
   const order = await prisma.paymentOrder.create({

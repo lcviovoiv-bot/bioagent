@@ -1,21 +1,28 @@
 import { NextResponse } from "next/server";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { CHANNEL_LABEL, CHANNEL_PLAN, PAYMENT_CHANNELS } from "@/lib/payments/catalog";
-import { createPaymentOrder, listPaymentOrders, PaymentError } from "@/lib/payments/orders";
+import { createPaymentOrder, listPaymentOrders, PaymentError, resolvePaymentRoute } from "@/lib/payments/orders";
 import { detectScene } from "@/lib/payments/checkout";
 
 export async function GET(req: Request) {
   const userId = await requireLinkedUser(req);
   if (userId instanceof NextResponse) return userId;
-  const orders = await listPaymentOrders(userId);
-  return NextResponse.json({
-    orders,
-    channels: PAYMENT_CHANNELS.map((id) => ({
-      id,
-      label: CHANNEL_LABEL[id],
-      plan: CHANNEL_PLAN[id],
-    })),
-  });
+  try {
+    const [orders, channels] = await Promise.all([
+      listPaymentOrders(userId),
+      Promise.all(PAYMENT_CHANNELS.map(async (id) => {
+        try {
+          const { paymentMode } = await resolvePaymentRoute(id);
+          return { id, label: CHANNEL_LABEL[id], plan: CHANNEL_PLAN[id], available: true, mode: paymentMode };
+        } catch {
+          return { id, label: CHANNEL_LABEL[id], plan: CHANNEL_PLAN[id], available: false, mode: null };
+        }
+      })),
+    ]);
+    return NextResponse.json({ ownerId: userId, orders, channels }, { headers: { "Cache-Control": "no-store" } });
+  } catch {
+    return NextResponse.json({ error: "订单暂时无法读取" }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
 }
 
 export async function POST(req: Request) {
@@ -37,7 +44,7 @@ export async function POST(req: Request) {
       scene,
       clientIp,
     });
-    return NextResponse.json(result);
+    return NextResponse.json({ ...result, ownerId: userId }, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     if (e instanceof PaymentError) {
       return NextResponse.json({ error: e.message }, { status: e.status });
