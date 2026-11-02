@@ -1,7 +1,7 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -36,6 +36,23 @@ before(async () => {
   const { DatabaseSync } = await import("node:sqlite");
   new DatabaseSync(dbFile).close();
   execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], { env: process.env, stdio: "pipe" });
+  // This is the newly owned test DB, before any test data exists. Prisma cannot
+  // express the canonical CHECK constraints or unique-index readiness contract.
+  const migrated = new DatabaseSync(dbFile);
+  try {
+    migrated.exec("BEGIN IMMEDIATE");
+    for (const table of ["AgentExecutionGrant", "RuntimeBillingCloseEvidence", "RuntimeBillingCloseIntent", "RuntimeExecutionProvenance", "RuntimeNeverStartedCancelProof", "RuntimeFundingDecision", "RuntimeFundingOrigin", "RuntimeFundingEpoch"]) {
+      const count = migrated.prepare(`SELECT count(*) AS n FROM "${table}"`).get();
+      assert.equal(Number(count?.n),0,`refusing to replace nonempty ${table}`);
+      migrated.exec(`DROP TABLE "${table}"`);
+    }
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_a1_execution_grant.sql"),"utf8"));
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_billing_close_intent.sql"),"utf8"));
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_execution_provenance.sql"),"utf8"));
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_never_started_cancel.sql"),"utf8"));
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_funding_origin.sql"),"utf8"));
+    migrated.exec("COMMIT");
+  } catch (error) { migrated.exec("ROLLBACK"); throw error; } finally { migrated.close(); }
   ({ prisma } = await import("../src/lib/db"));
   staged = await import("../src/lib/agent/runtime/input-staging");
   scientific = await import("../services/biomni-worker/scientific-data-adapter");
@@ -223,6 +240,8 @@ test("A1 dispatch is blocked before any broker upload until model registration i
     idempotencyKey: `scientific-registration-gate-${randomUUID()}`, inputHash, approvedPlanRevisionId: revision.id, billingJobId: jobId,
     budgetJson: JSON.stringify({ maxCostFen: 1000 }),
   } });
+  // Newly queued synthetic fixture has never dispatched.
+  await prisma.$executeRawUnsafe("INSERT INTO RuntimeExecutionProvenance(runId,userId,projectId,protocol,state) VALUES (?,?,?,'dispatch-provenance-v1','pristine')", runId, userId, projectId);
   await prisma.agentRunEvent.create({ data: { runId, seq: 1, type: "approval_evidence", payloadJson: JSON.stringify({
     revision: 1, inputHash, approvedByUserId: userId,
   }) } });
@@ -386,6 +405,8 @@ test("scientific controller failure refunds once only after matching dispatch an
   await prisma.agentRun.create({ data: { id: runId, userId, projectId, planId: plan.id, status: "execution_unknown",
     engineVersion: "biogenius-biomni-runtime-v1", idempotencyKey: `recover-${randomUUID()}`, inputHash,
     approvedPlanRevisionId: revision.id, billingJobId: jobId, startedAt, budgetJson: JSON.stringify(budget) } });
+  // Synthetic recovery history in this private DB, not production evidence.
+  await prisma.$executeRawUnsafe("INSERT INTO RuntimeExecutionProvenance(runId,userId,projectId,protocol,state) VALUES (?,?,?,'dispatch-provenance-v1','started')", runId, userId, projectId);
   const context = { runId, revision: 1, inputHash, ownerId: userId, projectId, inputs: [] };
   const wireExtras = { stagedInputs: context, inputReceipts: [] };
   const input = { runId, revision: 1, inputHash, userId, projectId, plan: approvedPlan, budget,
