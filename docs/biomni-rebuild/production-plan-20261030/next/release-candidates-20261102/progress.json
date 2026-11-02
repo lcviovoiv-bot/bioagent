@@ -273,5 +273,54 @@
   "sourceScope": "PR438 is a reviewed non-deployable candidate with 123 distinct scoped tests. Original failing snapshot and single-test fixture overlay retained. Full repository npm test and real production epoch are not verified.",
   "currentMainObserved": "67fcbb3fab0d1ff16f48fcde3a855e7012234ff5",
   "publicationTransportNote": "Earlier transient failures are preserved in prior reports. PR436 and PR438 have since been created and read back successfully.",
-  "lastVerifiedPlanHeadBeforeThisUpdate": "b47930d4181ac035ccd9e5b028e63cd4b8447d09"
+  "lastVerifiedPlanHeadBeforeThisUpdate": "b47930d4181ac035ccd9e5b028e63cd4b8447d09",
+  "followup20261102ThemeAndCI": {
+    "recordedAt": "2026-11-02T06:52:23.859739+00:00",
+    "productionChanged": false,
+    "productionGo": false,
+    "ui": {
+      "pr": 434,
+      "head": "e5d13d1f0fe233c579f3becb16f4e3a1d8b0f820",
+      "coverage": 17,
+      "change": "Skills filter border, divider and hover border use application theme tokens; exact remote file read-back verified",
+      "validation": "Only three CSS utility substitutions; prior 28 browser interactions belong to previous head, not rerun for this head",
+      "status": "draft; not merged or deployed"
+    },
+    "ciTriage": {
+      "pr438": {
+        "testedHead": "25ced72fd49d878c3eed4df6720ef500c73beb6f",
+        "node": {
+          "total": 371,
+          "pass": 359,
+          "fail": 12
+        },
+        "finding": "Four independent test fixtures missing canonical provenance schema/markers; isolated fixture repair assigned; production guards retained"
+      },
+      "pr437": {
+        "testedHead": "0fab79dc44d000d0cc8c0bb31890386af030c9eb",
+        "linux": {
+          "total": 356,
+          "pass": 354,
+          "fail": 1,
+          "skip": 1
+        },
+        "finding": "Sandbox cleanup fixture does not satisfy online grant gate; Node tsc generator contains absolute D:/ imports",
+        "status": "Unresolved; owner chat transport unavailable"
+      }
+    },
+    "nextTasks": [
+      {
+        "owner": "ci_provenance_fixtures",
+        "task": "Repair four isolated test fixtures and run targeted tests; no production guard changes"
+      },
+      {
+        "owner": "root",
+        "task": "Review fixture patch, integrate and push; recheck required CI on new exact head"
+      },
+      {
+        "owner": "A1 Python owner",
+        "task": "Fix online-grant cleanup fixture and cross-platform evidence-generator imports; delivery pending chat transport recovery"
+      }
+    ]
+  }
 }
