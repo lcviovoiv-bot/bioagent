@@ -1,0 +1,4 @@
+cryptography==45.0.5
+httpx==0.28.1
+langchain-openai==0.3.35
+openai==2.54.0

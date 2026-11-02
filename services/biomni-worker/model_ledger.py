@@ -9,7 +9,7 @@ exists, production callers must refuse model requests.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from contextlib import closing
+from contextlib import closing, contextmanager
 import hashlib
 import hmac
 import json
@@ -44,6 +44,9 @@ class _BrokerLease:
     """OS-held ownership; never unlink the lock inode while another process waits."""
 
     def __init__(self, path: Path):
+        self._reader_lock = threading.RLock()
+        self._reader_owner = None
+        self._reader_depth = 0
         self.fd = None
         fd = None
         try:
@@ -78,9 +81,28 @@ class _BrokerLease:
             raise LedgerError("ledger_broker_ownership_unavailable") from None
 
     def close(self) -> None:
-        fd, self.fd = self.fd, None
-        if fd is not None:
-            os.close(fd)
+        # Drain read witnesses before releasing the OS ownership lock. A second
+        # process cannot acquire this lease while a witness snapshot is active.
+        with self._reader_lock:
+            if self._reader_depth and self._reader_owner == threading.get_ident():
+                raise LedgerError('ledger_broker_reader_active')
+            fd, self.fd = self.fd, None
+            if fd is not None:
+                os.close(fd)
+
+    @contextmanager
+    def hold_reader(self):
+        with self._reader_lock:
+            if self.fd is None:
+                raise LedgerError('ledger_broker_ownership_unavailable')
+            self._reader_owner = threading.get_ident()
+            self._reader_depth += 1
+            try:
+                yield
+            finally:
+                self._reader_depth -= 1
+                if self._reader_depth == 0:
+                    self._reader_owner = None
 
 
 @dataclass(frozen=True)
@@ -349,6 +371,28 @@ class ModelLedger:
         if self._storage_mode is _GUARDIAN_MODE and (
                 self._guardian_broker_lease is None or self._guardian_broker_lease.fd is None):
             raise LedgerError('ledger_broker_ownership_unavailable')
+
+    @contextmanager
+    def guardian_witness_connection(self):
+        """Read-only verified snapshot holding the same OS lease through close.
+
+        Only guardian-opened objects are accepted; this never creates storage,
+        mutates a row, opens another billing ledger, or returns credentials.
+        """
+        if self._expected_ledger_instance is None:
+            raise LedgerError('ledger_identity_unavailable')
+        with self._lock:
+            lease = self._guardian_broker_lease
+            if lease is None:
+                raise LedgerError('ledger_broker_ownership_unavailable')
+            with lease.hold_reader(), closing(self._connect()) as db:
+                db.execute('PRAGMA query_only=ON')
+                db.execute('BEGIN')
+                self._verify_guardian_identity(db)
+                try:
+                    yield db
+                finally:
+                    db.rollback()
 
     def register_guardian(self,approval,rate,binding,context_registry_digest,provider_profile_digest):
         """Persist an exact public authority binding; never another quota ledger."""

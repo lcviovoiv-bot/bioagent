@@ -23,7 +23,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install Python test dependencies
-        run: python -m pip install --disable-pip-version-check -r services/biomni-worker/requirements-reviewed.txt -r services/biomni-worker/requirements-broker-oidc.txt
+        run: python -m pip install --disable-pip-version-check -r services/biomni-worker/requirements-reviewed.txt -r services/biomni-worker/requirements-broker-oidc.txt -r requirements-model-bridge-test.txt
       - name: Execution ticket TypeScript to Python interoperability
         run: python -B tests/check-execution-ticket-vector.py
       - name: Model registration and durable ledger boundaries
@@ -66,6 +66,8 @@ jobs:
                   failures.append(pattern)
           print('Failed model boundary suites:', failures, flush=True)
           sys.exit(bool(failures))
+      - name: Model bridge durable readback, ACK and IPC transport
+        run: python -B -m unittest discover -s tests/a1_model_bridge -p "test_*.py" -v
       - name: Broker, custody, ledger and scientific contracts
         shell: python
         run: |
@@ -115,7 +117,7 @@ jobs:
         env:
           BIOAGENT_PRISMA_CLIENT_PATH: ${{ github.workspace }}/node_modules/@prisma/client
         run: |
-          node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/runtime-prestart-failure-fence.test.ts tests/runtime-prestart-failure-prisma.test.ts tests/a1-approved-content.test.ts tests/a1-execution-grant-store.test.ts tests/a1-closing-seal.test.ts tests/a1-grant-authority-routes.test.ts tests/a1-execution-monitor.test.ts tests/a1-ack-lifecycle.test.ts tests/a1-runtime-safe-integers.test.ts tests/a1-dispatch-authority.test.ts tests/a1-dispatch-envelope.test.ts tests/a1-dispatch-worker.test.ts tests/a1-execution-outcome-receipt.test.ts tests/a1-runtime-outcome-registry.test.ts tests/a1-runtime-principal-schema.test.ts tests/a1-model-registration-schema.test.ts tests/runtime-financial-close.test.ts tests/a1-execution-ticket.test.ts tests/a1-approved-content-resolver.test.ts tests/a1-execution-policy-snapshot.test.ts tests/agent-runtime.test.ts
+          node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/runtime-prestart-failure-fence.test.ts tests/runtime-prestart-failure-prisma.test.ts tests/a1-approved-content.test.ts tests/a1-execution-grant-store.test.ts tests/a1-closing-seal.test.ts tests/a1-grant-authority-routes.test.ts tests/a1-execution-monitor.test.ts tests/a1-ack-lifecycle.test.ts tests/a1-runtime-safe-integers.test.ts tests/a1-dispatch-authority.test.ts tests/a1-dispatch-envelope.test.ts tests/a1-dispatch-worker.test.ts tests/a1-execution-outcome-receipt.test.ts tests/a1-runtime-outcome-registry.test.ts tests/a1-runtime-principal-schema.test.ts tests/a1-model-registration-schema.test.ts tests/runtime-financial-close.test.ts tests/a1-model-evidence.test.ts tests/a1-model-evidence-storage.test.ts tests/a1-model-request-schema.test.ts tests/a1-model-request-admission.test.ts tests/a1-model-request-report.test.ts tests/a1-model-producer-policy.test.ts tests/a1-execution-ticket.test.ts tests/a1-approved-content-resolver.test.ts tests/a1-execution-policy-snapshot.test.ts tests/agent-runtime.test.ts
           python3 tests/check-approved-content-vector.py
       - name: Runtime watchdog preserves unsettled execution funds
         env:
