@@ -2,10 +2,18 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
-import { Button, Chip, Input, ScrollShadow, Typography } from "@heroui/react";
 import { toast } from "sonner";
 import { USER_KEY, authHeaders } from "@/lib/client-auth";
-import { streamZhisheng, type ProgressStage } from "@/lib/agent/stream-client";
+import {
+  isAbortedStreamError,
+  streamZhisheng,
+  submitClarificationTurn,
+  type ProgressStage,
+  type StreamError,
+} from "@/lib/agent/stream-client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
 import { uploadFiles } from "@/lib/uploads/client";
 import { METHOD_LABEL } from "@/lib/uploads/strategy";
 import { groupCatalogItemsByDomain, type BioAgentDomain } from "@/lib/pipelines/catalog";
@@ -15,6 +23,12 @@ import {
   type WorkbenchMode,
 } from "@/lib/workbench/mode";
 import { shouldInvokeLockApi } from "@/lib/agent/plan-intent";
+import {
+  parseClarificationCard,
+  type ClarificationState,
+  type ClarificationSubmission,
+} from "@/lib/agent/clarification-contract";
+import { ClarificationQuestionnaire } from "@/components/workbench/ClarificationQuestionnaire";
 import { CONFIRM_COPY } from "@/lib/plan/status";
 import { summaryFromPlanCard } from "@/lib/plan/summary";
 import { rewritePlanMarkdownTables } from "@/lib/plan/present";
@@ -69,7 +83,25 @@ type Card = {
   params?: Record<string, unknown>;
 };
 
-type Msg = { id: string; role: "user" | "assistant"; content: string; cards?: Card[] };
+type Msg = {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  cards?: Card[];
+  /**
+   * Server-derived lifecycle state per clarification card, keyed by card id.
+   * Keyed by card rather than by message because a locally rendered turn mints
+   * its own message id — a replay from the server can never match it by id, but
+   * the card id is the same on both sides.
+   */
+  clarificationStates?: Record<string, ClarificationState>;
+  /**
+   * True once an authoritative GET has answered for this turn. A turn that has
+   * synced but carries no state for its card is "unknown" and must not accept a
+   * submission (the client may not assume pending).
+   */
+  clarificationSynced?: boolean;
+};
 
 function isPipelineItem(item: PipelineItem | DataQaItem): item is PipelineItem {
   return "id" in item && typeof item.id === "string";
@@ -169,20 +201,20 @@ function PipelineCards({
         >
           <ChevronDown />
         </span>
-        <Typography type="body-xs" weight="medium">
+        <span className="text-xs font-medium">
           分析项目目录
-        </Typography>
-        <Typography type="body-xs" color="muted" className="ml-auto shrink-0 tabular-nums">
+        </span>
+        <span className="text-xs text-muted-foreground ml-auto shrink-0 tabular-nums">
           {items.length}
-        </Typography>
+        </span>
       </button>
       {open ? (
         <div className="space-y-2 border-t border-border p-2">
           {groupCatalogItemsByDomain(items).map((g) => (
             <div key={g.domain}>
-              <Typography type="body-xs" color="muted" className="mb-1">
+              <span className="text-xs text-muted-foreground mb-1">
                 {g.label}
-              </Typography>
+              </span>
               <div className="space-y-1">
                 {g.items.map((item) => {
                   const pickable = pipelinePickable(item);
@@ -197,10 +229,10 @@ function PipelineCards({
                         : "block w-full cursor-not-allowed rounded-lg border border-border bg-muted/40 px-2 py-2 text-left text-muted-foreground"
                     }
                   >
-                    <Typography type="body-xs">{item.name}</Typography>
-                    <Typography type="body-xs" color="muted" className="mt-0.5">
+                    <span className="text-xs">{item.name}</span>
+                    <span className="text-xs text-muted-foreground mt-0.5">
                       {item.priceCopy || item.name}
-                    </Typography>
+                    </span>
                   </button>
                   );
                 })}
@@ -271,11 +303,19 @@ export function ChatPane({
    * mid-stream cannot drop a stale answer into the fresh conversation.
    */
   const threadEpochRef = useRef(0);
-  /** The message viewport — HeroUI ScrollShadow forwards `ref` to its div. */
+  /** The message viewport (plain scroll container, ref is read for auto-scroll). */
   const listRef = useRef<HTMLDivElement>(null);
   /** True while a file is dragged over the pane, to show the drop hint. */
   const [dragOver, setDragOver] = useState(false);
   const [uploading, setUploading] = useState(false);
+  /**
+   * Guards a clarification submission so a double-click fires once.
+   *
+   * A token (not a bare boolean) so the release path can tell "my round" from
+   * "a later round that already took the guard": switching threads must release
+   * this round's guard without clearing the guard of the round that replaced it.
+   */
+  const clarificationGuardRef = useRef<symbol | null>(null);
   /**
    * dragenter/dragleave also fire for every child the pointer crosses, so a
    * plain boolean flickers as the cursor moves across messages. Counting the
@@ -386,7 +426,13 @@ export function ChatPane({
       });
       if (!res.ok) return;
       const data = (await res.json()) as {
-        messages?: { id: string; role: string; content: string; cards?: Card[] }[];
+        messages?: {
+          id: string;
+          role: string;
+          content: string;
+          cards?: Card[];
+          clarificationState?: ClarificationState;
+        }[];
         conversationExists?: boolean;
       };
       // Adopt the id only once it proved readable. If the thread was deleted or
@@ -416,6 +462,12 @@ export function ChatPane({
         role: m.role === "assistant" ? ("assistant" as const) : ("user" as const),
         content: m.content,
         cards: m.cards,
+        // A replayed turn has no live SSE provenance, so this GET is the only
+        // authority for its card: no state here means unknown, not pending.
+        clarificationStates: m.clarificationState?.cardId
+          ? { [m.clarificationState.cardId]: m.clarificationState }
+          : undefined,
+        clarificationSynced: true,
       }));
       setMessages(restored);
       setProgress([]);
@@ -536,6 +588,121 @@ export function ChatPane({
     return true;
   }
 
+  /**
+   * Re-read the thread and let the server settle every clarification card.
+   *
+   * Runs after *every* completed turn, plain text included: a card flipped to
+   * `superseded` by a new topic must close even when the turn that closed it was
+   * not a clarification submission. A failed GET changes nothing — the client
+   * never promotes a card to submittable on its own.
+   */
+  const syncClarificationStates = useCallback(
+    async (conversationId: string, epoch: number): Promise<boolean> => {
+      if (!conversationId) return false;
+      let byCard: Record<string, ClarificationState>;
+      try {
+        const res = await fetch(`/api/chat?conversationId=${encodeURIComponent(conversationId)}`, {
+          headers: authHeaders(),
+        });
+        if (!res.ok) return false;
+        const data = (await res.json()) as {
+          messages?: { clarificationState?: ClarificationState }[];
+        };
+        if (!Array.isArray(data.messages)) return false;
+        byCard = {};
+        for (const m of data.messages) {
+          const state = m.clarificationState;
+          if (state?.cardId) byCard[state.cardId] = state;
+        }
+      } catch {
+        return false;
+      }
+      // A late GET from a thread the user already left must not rewrite the
+      // cards of the thread now on screen.
+      if (threadEpochRef.current !== epoch) return false;
+      setMessages((prev) =>
+        prev.map((m) => {
+          const cardIds = (m.cards ?? [])
+            .map((c) => (c as { id?: unknown }).id)
+            .filter((id): id is string => typeof id === "string");
+          if (!cardIds.length) return m;
+          const next = { ...(m.clarificationStates ?? {}) };
+          for (const id of cardIds) {
+            const state = byCard[id];
+            if (state) next[id] = state;
+          }
+          return { ...m, clarificationStates: next, clarificationSynced: true };
+        }),
+      );
+      return true;
+    },
+    [],
+  );
+
+  /**
+   * Submit a clarification answer on the dedicated path. The payload routes via
+   * `clarification` (not a free-text query) so the server skips plan-lock
+   * classification and the stale `planId`; `query` is a display summary only.
+   * The same normalized content retries with the same submissionId (the
+   * questionnaire already mints/reuses it); double-click is guarded here too.
+   *
+   * The guard is released on *every* exit path, abort included: a submit that
+   * is cancelled by a thread switch used to leave the flag set forever, and
+   * every later submission in the new thread returned silently.
+   */
+  async function submitClarification(submission: ClarificationSubmission) {
+    if (clarificationGuardRef.current) return;
+    const guard = Symbol("clarification-submit");
+    clarificationGuardRef.current = guard;
+    const epoch = threadEpochRef.current;
+    setLoading(true);
+    setProgress([]);
+    try {
+      const turn = submitClarificationTurn(
+        {
+          query: "提交澄清回答",
+          conversationId: cid || undefined,
+          mode,
+          clarification: submission,
+        },
+        {
+          onStage: (s) =>
+            setProgress((prev) => {
+              const settled = prev.map((p) => ({ ...p, done: true }));
+              return [...settled, s];
+            }),
+        },
+      );
+      streamRef.current = { abort: turn.abort };
+      const payload = await turn.promise;
+      const conversationId = payload.conversationId || cid;
+      if (payload.conversationId) {
+        if (!cid) onThreadCreated?.(payload.conversationId);
+        setCid(payload.conversationId);
+        const key = cidStorageKey();
+        if (key) localStorage.setItem(key, payload.conversationId);
+      }
+      if (threadEpochRef.current !== epoch) return;
+      // Success: the server GET is the state authority. It flips the card to
+      // submitted/processing from the authoritative state instead of a guess.
+      await syncClarificationStates(conversationId, epoch);
+    } catch (e) {
+      // An abort is the user leaving, not a failure: no toast, no error text.
+      if (isAbortedStreamError(e) || threadEpochRef.current !== epoch) return;
+      const error = e as StreamError;
+      toast.error(error.retryable ? `${error.message}（可重试）` : error.message || "提交失败，请重试。");
+    } finally {
+      // Only clear the guard this round still owns — a newer round may have
+      // taken it in the meantime and must keep its own.
+      if (clarificationGuardRef.current === guard) clarificationGuardRef.current = null;
+      if (threadEpochRef.current === epoch) {
+        setLoading(false);
+        setProgress([]);
+        streamRef.current = null;
+      }
+    }
+  }
+
   async function send(text: string) {
     const query = text.trim();
     if (!query || loading) return;
@@ -565,7 +732,24 @@ export function ChatPane({
       if (threadEpochRef.current !== epoch) return;
       setMessages((m) => {
         if (!finalReply && !finalCards.length) return m;
-        return [...m, { id: crypto.randomUUID(), role: "assistant", content: finalReply, cards: finalCards }];
+        // A card that arrived in this very response is server-authored, so its
+        // lifecycle starts at pending; the follow-up GET then owns it.
+        const states: Record<string, ClarificationState> = {};
+        for (const card of finalCards as { kind?: string; id?: unknown }[]) {
+          if (card.kind === "clarification" && typeof card.id === "string") {
+            states[card.id] = { cardId: card.id, status: "pending" };
+          }
+        }
+        return [
+          ...m,
+          {
+            id: crypto.randomUUID(),
+            role: "assistant",
+            content: finalReply,
+            cards: finalCards,
+            ...(Object.keys(states).length ? { clarificationStates: states } : {}),
+          },
+        ];
       });
       if (finalCards.length) {
         const plan = (finalCards as Card[]).find((c) => c.kind === "plan")?.plan;
@@ -606,10 +790,22 @@ export function ChatPane({
             if (key) localStorage.setItem(key, payload.conversationId);
           }
           finish();
+          // A plain text turn can still supersede an older card, so every
+          // completed turn re-reads the server's card states.
+          void syncClarificationStates(payload.conversationId || cid, epoch);
         },
-        onError: (message) => {
-          toast.error(message);
+        onError: (error) => {
+          toast.error(error.retryable ? `${error.message}（可重试）` : error.message);
           finish();
+          // A failed or retried turn may have moved a card (superseded/conflict).
+          void syncClarificationStates(cid, epoch);
+        },
+        onAbort: () => {
+          // Leaving the thread: the pane is being replaced, just drop the guard.
+          if (threadEpochRef.current !== epoch) return;
+          setLoading(false);
+          setProgress([]);
+          streamRef.current = null;
         },
       },
     );
@@ -639,18 +835,18 @@ export function ChatPane({
     >
       {dragOver ? (
         <div className="pointer-events-none absolute inset-2 z-10 flex items-center justify-center rounded-xl border-2 border-dashed border-sky-500 bg-sky-50/90 dark:bg-slate-900/90">
-          <Typography type="body-sm" className="text-sky-700 dark:text-sky-300">
+          <span className="text-sm text-sky-700 dark:text-sky-300">
             {uploading ? "正在上传…" : "松手即上传到本项目（PDF / Word / Excel / PPT / 图片 / 表格 / FASTQ）"}
-          </Typography>
+          </span>
         </div>
       ) : null}
       <div className="flex items-baseline gap-2 border-b border-border px-3 py-2">
-        <Typography type="body-xs" color="muted" className="uppercase tracking-wider">
+        <span className="text-xs text-muted-foreground uppercase tracking-wider">
           智生对话
-        </Typography>
-        <Typography type="body-xs" className="text-sky-700 dark:text-sky-300">
+        </span>
+        <span className="text-xs text-sky-700 dark:text-sky-300">
           · {WORKBENCH_MODE_LABELS[mode]}
-        </Typography>
+        </span>
         {messages.length > 0 ? (
           <button
             type="button"
@@ -661,27 +857,23 @@ export function ChatPane({
           </button>
         ) : null}
       </div>
-      <ScrollShadow
-        ref={listRef}
-        className="min-h-0 flex-1 space-y-3 p-3"
-        hideScrollBar={false}
-      >
+      <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
         {/* Held back until the stored thread has been replayed, so the greeting
             never flashes over history that is about to arrive. */}
         {!restoring && messages.length === 0 && (
           <div className="rounded-xl border border-border bg-card p-4">
-            <Typography.Paragraph weight="medium">你好，我是智生。</Typography.Paragraph>
-            <Typography.Paragraph size="sm" color="muted" className="mt-2">
+            <p className="mt-0 font-medium">你好，我是智生。</p>
+            <p className="mt-2 text-muted-foreground">
               {WORKBENCH_MODE_HINTS[mode]}
-            </Typography.Paragraph>
+            </p>
             <div className="mt-3 flex flex-wrap gap-2">
               {ANALYSIS_CHIPS.map((q) => (
                 <Button
                   key={q}
                   size="sm"
                   variant="secondary"
-                  className="bg-sky-50 text-sky-700 hover:bg-sky-100 dark:bg-sky-500/10 dark:text-sky-300 dark:hover:bg-sky-500/20"
-                  onPress={() => void send(q)}
+                  className="h-auto whitespace-normal bg-sky-50 py-1 text-xs text-sky-700 hover:bg-sky-100 dark:bg-sky-500/10 dark:text-sky-300 dark:hover:bg-sky-500/20"
+                  onClick={() => void send(q)}
                 >
                   {q}
                 </Button>
@@ -699,9 +891,9 @@ export function ChatPane({
               }
             >
               {m.role === "user" ? (
-                <Typography.Paragraph size="sm" className="text-white">
+                <p className="mt-0 text-white">
                   {m.content}
-                </Typography.Paragraph>
+                </p>
               ) : (
                 /* The LLM replies in structured markdown (numbered steps, bold,
                    bullets) — render it instead of collapsing newlines into one
@@ -742,9 +934,9 @@ export function ChatPane({
                       onClick={() => void upgradeDraft(c)}
                     >
                       升级为草案 · {c.name || "分析计划"}
-                      <Typography type="body-xs" className="mt-0.5 opacity-80">
+                      <span className="text-xs mt-0.5 opacity-80">
                         {c.reason}
-                      </Typography>
+                      </span>
                     </button>
                   );
                 }
@@ -754,38 +946,30 @@ export function ChatPane({
                       key={i}
                       className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2 py-2 text-amber-900 dark:border-amber-800/60 dark:bg-background dark:text-amber-100/90"
                     >
-                      <Typography type="body-xs" weight="medium" className="text-amber-800 dark:text-amber-200">
+                      <span className="text-xs font-medium text-amber-800 dark:text-amber-200">
                         {c.headline || "数据体检"}
-                      </Typography>
+                      </span>
                       {c.readyFor?.length ? (
-                        <Typography type="body-xs" className="mt-1 text-emerald-700 dark:text-emerald-300">
+                        <span className="text-xs mt-1 text-emerald-700 dark:text-emerald-300">
                           可继续：{c.readyFor.join("、")}
-                        </Typography>
+                        </span>
                       ) : null}
                       <ul className="mt-1 space-y-1">
                         {(c.items || []).filter((it): it is DataQaItem => "name" in it).map((it) => (
                           <li key={it.name}>
-                            <Typography type="body-xs">
+                            <span className="text-xs">
                               {it.name} · {it.detectedKind}
-                            </Typography>
-                            <Typography type="body-xs" color="muted">
+                            </span>
+                            <span className="text-xs text-muted-foreground">
                               {it.summary}
-                            </Typography>
+                            </span>
                             {(it.issues || [])
                               .filter((issue) => issue.level !== "info")
                               .slice(0, 4)
                               .map((issue) => (
-                                <Typography
-                                  key={issue.message}
-                                  type="body-xs"
-                                  className={
-                                    issue.level === "error"
-                                      ? "text-rose-600 dark:text-rose-300"
-                                      : "text-amber-700 dark:text-amber-200/80"
-                                  }
-                                >
+                                <span className="text-xs">
                                   {issue.message}
-                                </Typography>
+                                </span>
                               ))}
                           </li>
                         ))}
@@ -799,9 +983,9 @@ export function ChatPane({
                       key={i}
                       className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2 py-2 dark:border-amber-700/60 dark:bg-amber-950/50"
                     >
-                      <Typography type="body-xs" className="text-amber-900 dark:text-amber-100">
+                      <span className="text-xs text-amber-900 dark:text-amber-100">
                         {c.text}
-                      </Typography>
+                      </span>
                     </div>
                   );
                 }
@@ -809,9 +993,9 @@ export function ChatPane({
                   return (
                     <div key={i} className="mt-2 flex flex-wrap gap-1">
                       {c.docs.map((d) => (
-                        <Chip key={d.id} size="sm" variant="secondary" title={d.snippet}>
+                        <Badge key={d.id} variant="secondary" title={d.snippet} className="max-w-full truncate">
                           依据 · {d.title}
-                        </Chip>
+                        </Badge>
                       ))}
                     </div>
                   );
@@ -827,6 +1011,22 @@ export function ChatPane({
                     />
                   );
                 }
+                if (c.kind === "clarification") {
+                  const card = parseClarificationCard(c as unknown);
+                  if (!card) return null;
+                  const cardState = m.clarificationStates?.[card.id] ?? null;
+                  return (
+                    <ClarificationQuestionnaire
+                      key={card.id}
+                      card={card}
+                      state={cardState}
+                      // Synced but unconfirmed: the client may not assume pending.
+                      unknown={m.clarificationSynced === true && !cardState}
+                      onResync={() => void syncClarificationStates(cid, threadEpochRef.current)}
+                      onSubmit={(submission) => submitClarification(submission)}
+                    />
+                  );
+                }
                 return null;
               })}
             </div>
@@ -835,9 +1035,9 @@ export function ChatPane({
         {/* Thinking-process stream (BioMaster status-card parity). */}
         {loading && (
           <div className="rounded-xl border border-border bg-card px-3 py-2">
-            <Typography type="body-xs" color="muted" className="uppercase tracking-wider">
+            <span className="text-xs text-muted-foreground uppercase tracking-wider">
               智生工作中
-            </Typography>
+            </span>
             <ol className="mt-1.5 space-y-1">
               {progress.length === 0 ? (
                 <li className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -864,12 +1064,12 @@ export function ChatPane({
             </ol>
           </div>
         )}
-      </ScrollShadow>
+      </div>
       <form
         className="flex gap-2 border-t border-border p-3"
         onSubmit={(e) => {
           e.preventDefault();
-          send(input);
+          void send(input);
         }}
       >
         <Input
@@ -877,16 +1077,13 @@ export function ChatPane({
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="描述分析课题、修订计划…"
-          fullWidth
-          variant="secondary"
-          className="h-10 rounded-lg border border-input bg-background dark:bg-card"
+          className="h-10 flex-1 rounded-lg border border-input bg-background px-3 text-sm dark:bg-card"
         />
         <Button
           type="submit"
-          variant="primary"
           aria-label="发送"
-          className="h-10 w-10 shrink-0 bg-sky-600 px-0 text-white"
-          isDisabled={loading}
+          className="h-10 w-10 shrink-0 bg-sky-600 px-0 text-white hover:bg-sky-700"
+          disabled={loading}
         >
           <ArrowUp />
         </Button>
