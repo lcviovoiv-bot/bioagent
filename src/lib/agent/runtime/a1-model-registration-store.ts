@@ -26,9 +26,19 @@ export const MODEL_REGISTRATION_TRIGGERS = [
 const normalize = (s: string) => s.replace(/\bIF\s+NOT\s+EXISTS\b/gi, "").replace(/\s+/g, " ").trim().replace(/;$/, "");
 export async function assertModelRegistrationSchema(tx: GrantSql) {
   for (const [type,name,sql] of [["table","A1ModelRegistration",MODEL_REGISTRATION_DDL], ...MODEL_REGISTRATION_TRIGGERS.map(sql=>["trigger",sql.split(" ")[2],sql])]) {
-    const rows = await tx.query<{sql:string}>("SELECT sql FROM sqlite_master WHERE type=? AND name=?",type,name);
+    const rows = await tx.query<{sql:string}>("SELECT sql FROM main.sqlite_master WHERE type=? AND name=?",type,name);
     if (rows.length !== 1 || normalize(rows[0].sql) !== normalize(sql)) throw Error("model_registration_schema_not_ready");
   }
+  // TEMP objects can shadow main tables or attach triggers to them. Check both
+  // object and target names with SQLite's case-insensitive identifier semantics.
+  const shadows = await tx.query<{name:string}>(`
+    SELECT name FROM temp.sqlite_master
+    WHERE lower(tbl_name)=lower('A1ModelRegistration')
+       OR lower(name) IN (
+         SELECT lower(name) FROM main.sqlite_master
+         WHERE lower(tbl_name)=lower('A1ModelRegistration')
+       )`);
+  if (shadows.length) throw Error("model_registration_schema_not_ready");
 }
 
 type PolicyProjection = {
@@ -50,7 +60,7 @@ export function expectedModelRegistration(projection: PolicyProjection) {
 export async function readBoundModelRegistration(tx: GrantSql, projection: PolicyProjection) {
   await assertModelRegistrationSchema(tx);
   const expected=expectedModelRegistration(projection);
-  const rows=await tx.query<Record<string,unknown>>("SELECT * FROM A1ModelRegistration WHERE dispatchId=? OR (runId=? AND revisionId=?)",expected.dispatchId,expected.runId,expected.revisionId);
+  const rows=await tx.query<Record<string,unknown>>("SELECT * FROM main.A1ModelRegistration WHERE dispatchId=? OR (runId=? AND revisionId=?)",expected.dispatchId,expected.runId,expected.revisionId);
   if (!rows.length) return null;
   if (rows.length!==1 || Object.entries(expected).some(([k,v])=>(k==="configVersion"?Number(rows[0][k]):rows[0][k])!==v)) throw Error("model_registration_conflict");
   return rows[0];

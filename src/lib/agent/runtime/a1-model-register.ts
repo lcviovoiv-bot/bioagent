@@ -15,7 +15,7 @@ export async function registerGuardianModel(tx: GrantSql, context: EffectContext
   const existing=await readBoundModelRegistration(tx,policy), now=Date.now();
   if (!Number.isSafeInteger(now) || now<policy.serverNowMs || now>=policy.leaseUntil) throw Error("model_registration_lease_expired");
   if (!existing) {
-    await tx.execute("INSERT INTO A1ModelRegistration VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+    await tx.execute("INSERT INTO main.A1ModelRegistration VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
       expected.dispatchId,expected.runId,expected.revisionId,expected.bindingJson,expected.bindingDigest,expected.ledgerInstanceId,
       expected.modelPolicyHash,expected.approvedContentDigest,expected.contextRegistryDigest,expected.providerProfileDigest,
       expected.registrationDigest,expected.deploymentId,expected.configVersion,expected.configHash,now);

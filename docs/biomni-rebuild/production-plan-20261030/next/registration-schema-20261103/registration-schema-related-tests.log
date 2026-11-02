@@ -1,0 +1,35 @@
+✔ closing seal explicit SQL matches canonical DDL and is immutable per run, not per dispatch (10.6937ms)
+✔ missing/tampered closing schema never means an unsealed run (5.2161ms)
+✔ inventory canonicalization retains all operation IDs and refuses unsafe integers (0.5225ms)
+✔ validated reads reject canonical/hash/identity/unknown-flag corruption but presence remains fenced (51.675ms)
+✔ missing prestart fence schema never admits an unsealed run (3.7961ms)
+✔ Node matches Python registration and public binding UTF-8 vectors (1.7469ms)
+✔ shared malformed binding vectors cannot produce registration identity (0.6088ms)
+✔ identity changes invalidate binding; schema and unknown registration fields reject (1.5742ms)
+✔ Node objects cannot inject getters or silently substitute UTF-8 replacement characters (0.6173ms)
+✔ main empty with an exact TEMP registration and fake matching row fails closed (2.9371ms)
+✔ TEMP-only canonical table and triggers never satisfy main schema (0.6926ms)
+✔ rejects TEMP case variant table (0.7695ms)
+✔ rejects TEMP case variant view (0.7051ms)
+✔ rejects TEMP trigger targeting main (0.7474ms)
+✔ rejects TEMP trigger reserved name (0.6043ms)
+✔ rejects TEMP index reserved name (0.5598ms)
+✔ rejects TEMP index table name (0.7341ms)
+✔ rejects TEMP index targeting case variant table (0.9496ms)
+✔ preserves exact main DDL and all immutable triggers (4.874ms)
+✔ real register persists main across connections, reconciles, and closing blocks reuse (204.7171ms)
+✔ real register refuses a TEMP shadow before writing main (9.5166ms)
+✔ accepts a receipt bound to this run, revision and policy (2.7131ms)
+✔ rejects a tampered signature or a foreign key (0.9588ms)
+✔ rejects an expired receipt even when the signature is genuine (0.4046ms)
+✔ rejects a receipt bound to another run, revision or policy (0.3984ms)
+✔ rejects an out-of-contract payload shape (0.4843ms)
+✔ stays blocked unless receipt, a usable secret and a revocation source are configured (0.5657ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 612.3685
