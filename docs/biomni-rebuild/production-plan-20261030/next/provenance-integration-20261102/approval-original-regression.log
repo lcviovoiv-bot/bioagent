@@ -1,0 +1,79 @@
+▶ persistent Agent runtime API and worker
+  ✖ rejects an older awaiting revision without approving or funding it (186.9311ms)
+  ✖ freezes administrator model policy at A1 approval and blocks unregistered dispatch (166.0923ms)
+  ✔ creates a locked-plan revision idempotently, scopes reads, and persists ordered events (92.9193ms)
+  ✖ cancels an unapproved run immediately and never claims it (89.9031ms)
+  ✔ keeps a running lease and frozen bill until the execution owner stops (140.858ms)
+  ✖ fails closed when an approved A1 run has no configured isolated worker (121.2428ms)
+✖ persistent Agent runtime API and worker (2148.071ms)
+✖ D:\BioAgent-close-intent-20261102\tests\agent-runtime.test.ts (18.6407ms)
+ℹ tests 7
+ℹ suites 1
+ℹ pass 2
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2511.4957
+
+✖ failing tests:
+
+test at tests\agent-runtime.test.ts:84:3
+✖ rejects an older awaiting revision without approving or funding it (186.9311ms)
+  Error: close_evidence_missing
+      at fail (D:\BioAgent-close-intent-20261102\src\lib\agent\runtime\runtime-billing-close-intent.ts:36:42)
+      at prepareRuntimeClose (D:\BioAgent-close-intent-20261102\src\lib\agent\runtime\runtime-billing-close-intent.ts:92:27)
+      at async prepareJobRuntimeClose (D:\BioAgent-close-intent-20261102\src\lib\agent\runtime\runtime-billing-close-guard.ts:20:16)
+      at async Proxy._transactionWithCallback (D:\WorkBuddyCI\workbench-evidence-20261030\node_modules\@prisma\client\runtime\library.js:130:8000)
+      at async closeRuntimeBilling (D:\BioAgent-close-intent-20261102\src\lib\agent\runtime\billing.ts:103:18)
+      at async POST (D:\BioAgent-close-intent-20261102\src\app\api\agent-runs\[id]\cancel\route.ts:51:7)
+      at async TestContext.<anonymous> (D:\BioAgent-close-intent-20261102\tests\agent-runtime.test.ts:115:23)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1869:7)
+
+test at tests\agent-runtime.test.ts:122:3
+✖ freezes administrator model policy at A1 approval and blocks unregistered dispatch (166.0923ms)
+  Error: close_evidence_missing
+      at fail (D:\BioAgent-close-intent-20261102\src\lib\agent\runtime\runtime-billing-close-intent.ts:36:42)
+      at prepareRuntimeClose (D:\BioAgent-close-intent-20261102\src\lib\agent\runtime\runtime-billing-close-intent.ts:92:27)
+      at async prepareJobRuntimeClose (D:\BioAgent-close-intent-20261102\src\lib\agent\runtime\runtime-billing-close-guard.ts:20:16)
+      at async Proxy._transactionWithCallback (D:\WorkBuddyCI\workbench-evidence-20261030\node_modules\@prisma\client\runtime\library.js:130:8000)
+      at async closeRuntimeBilling (D:\BioAgent-close-intent-20261102\src\lib\agent\runtime\billing.ts:103:18)
+      at async failRun (D:\BioAgent-close-intent-20261102\services\biomni-worker\worker.ts:789:22)
+      at async runAgentWorker (D:\BioAgent-close-intent-20261102\services\biomni-worker\worker.ts:804:20)
+      at async TestContext.<anonymous> (D:\BioAgent-close-intent-20261102\tests\agent-runtime.test.ts:177:7)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at tests\agent-runtime.test.ts:240:3
+✖ cancels an unapproved run immediately and never claims it (89.9031ms)
+  Error: close_evidence_missing
+      at fail (D:\BioAgent-close-intent-20261102\src\lib\agent\runtime\runtime-billing-close-intent.ts:36:42)
+      at prepareRuntimeClose (D:\BioAgent-close-intent-20261102\src\lib\agent\runtime\runtime-billing-close-intent.ts:92:27)
+      at async prepareJobRuntimeClose (D:\BioAgent-close-intent-20261102\src\lib\agent\runtime\runtime-billing-close-guard.ts:20:16)
+      at async Proxy._transactionWithCallback (D:\WorkBuddyCI\workbench-evidence-20261030\node_modules\@prisma\client\runtime\library.js:130:8000)
+      at async closeRuntimeBilling (D:\BioAgent-close-intent-20261102\src\lib\agent\runtime\billing.ts:103:18)
+      at async failRun (D:\BioAgent-close-intent-20261102\services\biomni-worker\worker.ts:789:22)
+      at async runAgentWorker (D:\BioAgent-close-intent-20261102\services\biomni-worker\worker.ts:804:20)
+      at async TestContext.<anonymous> (D:\BioAgent-close-intent-20261102\tests\agent-runtime.test.ts:250:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at tests\agent-runtime.test.ts:310:3
+✖ fails closed when an approved A1 run has no configured isolated worker (121.2428ms)
+  Error: close_evidence_missing
+      at fail (D:\BioAgent-close-intent-20261102\src\lib\agent\runtime\runtime-billing-close-intent.ts:36:42)
+      at prepareRuntimeClose (D:\BioAgent-close-intent-20261102\src\lib\agent\runtime\runtime-billing-close-intent.ts:92:27)
+      at async prepareJobRuntimeClose (D:\BioAgent-close-intent-20261102\src\lib\agent\runtime\runtime-billing-close-guard.ts:20:16)
+      at async Proxy._transactionWithCallback (D:\WorkBuddyCI\workbench-evidence-20261030\node_modules\@prisma\client\runtime\library.js:130:8000)
+      at async closeRuntimeBilling (D:\BioAgent-close-intent-20261102\src\lib\agent\runtime\billing.ts:103:18)
+      at async failRun (D:\BioAgent-close-intent-20261102\services\biomni-worker\worker.ts:789:22)
+      at async runAgentWorker (D:\BioAgent-close-intent-20261102\services\biomni-worker\worker.ts:804:20)
+      at async TestContext.<anonymous> (D:\BioAgent-close-intent-20261102\tests\agent-runtime.test.ts:326:18)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at tests\agent-runtime.test.ts:59:1
+✖ D:\BioAgent-close-intent-20261102\tests\agent-runtime.test.ts (18.6407ms)
+  [Error: EBUSY: resource busy or locked, unlink 'C:\Users\LC\AppData\Local\Temp\biomni-runtime-zyXmsU\runtime.db'] { errno: -4082, code: 'EBUSY', syscall: 'unlink', path: 'C:\\Users\\LC\\AppData\\Local\\Temp\\biomni-runtime-zyXmsU\\runtime.db' }

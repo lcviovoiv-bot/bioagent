@@ -1,0 +1,64 @@
+✔ pinned baseline fixture integrity (does not assert current production equivalence) (1.8072ms)
+✔ real baseline hash/model helpers resolve owned SQLite evidence in approval order (78.8471ms)
+✔ missing frozen execution snapshot fails closed despite valid approval rows (71.2642ms)
+✔ sealed sampleCount must match input hash even when frozen snapshot matches sealed plan (72.8736ms)
+✔ owner, live file identity, plan, input evidence and ambiguity reject (757.389ms)
+✔ model identity/hash/semantic expiry and execution snapshot bindings reject (772.2987ms)
+✔ output whitelist, device names and aliases fail closed even with internally matching approval (538.9312ms)
+✔ concurrent connections issue once and claim at most once; replay reconciles (90.9341ms)
+✔ invalid clocks roll back; unchanged duration rollback does not extend stored deadline; unknown cancel stays pending (86.2147ms)
+✔ another revision's claimed or unknown execution blocks issue and first claim (155.8173ms)
+✔ stale revision cannot report successful cancellation; current cancel includes older holders (57.6651ms)
+✔ Prisma adapter uses owned SQLite; cancellation milliseconds decode as DateTime (116.0494ms)
+✔ cancel before claim blocks start; claim before cancel requires external cleanup (123.7922ms)
+✔ lost claim response and expired lease never grant a second start (70.8758ms)
+✔ renew exact holder only, checks dispatch ownership and expires to unknown (62.7877ms)
+✔ binding, content mutation, approval withdrawal, and queued run fail closed (59.2434ms)
+✔ dispatch turnover, replay and competing claims retain one start (71.5569ms)
+✔ authority loss commits unknown and holder can inspect without current approval (266.4593ms)
+✔ readiness rejects old and constraint-stripped tables (49.9048ms)
+✔ explicit SQL matches model and a no-op Prisma db push preserves rows and checks (502.2599ms)
+✔ status commits authority loss before restoration and rejects wrong holder without mutation (190.3813ms)
+✔ missing run or revision still commits unknown for an authenticated holder (219.4063ms)
+✔ claim before close blocks preparation; close before claim fences new starts permanently (117.0926ms)
+✔ missing close schema blocks issue and first claim but existing holder can stop and inspect (61.9453ms)
+✔ dispatch and first claim require persisted runtime billing binding (181.4141ms)
+✔ prepared/completed close fence blocks entry to approving without changing revision or funding (1291.7322ms)
+✔ prepared/completed fence appearing in funding transaction blocks enqueue without funding compensation (132.5422ms)
+✔ unfenced approval queues normally (65.7625ms)
+✔ missing close schema fails before approval or funding (27.5124ms)
+✔ immutable intent, transition monotonicity and fence survive retries (6.6399ms)
+✔ historical active grants, absent schema or evidence, legacy closed bill and unresolved funding reject (5.3744ms)
+✔ schema artifacts match and Prisma no-op push preserves intent constraints and row (467.9081ms)
+✔ missing intent schema and database failure do not produce success (1.5345ms)
+✔ missing unique index fails readiness (1.3034ms)
+✔ real Prisma SQLite returns safe numeric amounts across intent transitions and JSON (159.8373ms)
+✔ without evidence, with historical active execution, or absent schema, wallet cannot move (1159.0064ms)
+✔ local settle completes intent and ledger atomically, replay and reverse mode never double debit (52.4023ms)
+✔ local forfeit completes once and reverse settlement cannot double debit (51.5454ms)
+prisma:error 
+Invalid `prisma.$executeRawUnsafe()` invocation:
+
+
+Raw query failed. Code: `1811`. Message: `synthetic_commit_failure`
+✔ intent completion failure rolls back wallet, bill, ledger and intent (41.0033ms)
+✔ organization reservation remains held until funds are confirmed (40.9764ms)
+✔ legacy control adapter rejects runtime before HTTP (37.0411ms)
+✔ ordinary job ID cannot disguise a runtime control bill (32.2258ms)
+✔ closed runtime bills cannot skip intent or amount reconciliation (167.134ms)
+✔ a permanent close fence rejects local freeze retries before wallet movement (65.2067ms)
+✔ runtime control funding remains disabled before an outbound freeze (26.2796ms)
+✔ ordinary wallet closes without runtime schema (27.1928ms)
+✔ sticky provenance forbids deletion, replacement, identity changes and backwards state (41.5247ms)
+✔ invalid lease, cancellation, missing marker/schema and recovery never invent started (210.3344ms)
+✔ two concurrent SQLite connections serialize fence and start in either order (131.5824ms)
+✔ first grant claim atomically marks started; denied claim cannot mark (55.0962ms)
+✔ new run creation writes provenance in same transaction; idempotent legacy run never receives a marker (1162.4936ms)
+ℹ tests 51
+ℹ suites 0
+ℹ pass 51
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11465.6189

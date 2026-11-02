@@ -1,0 +1,24 @@
+✔ without evidence, with historical active execution, or absent schema, wallet cannot move (1111.9038ms)
+✔ local settle completes intent and ledger atomically, replay and reverse mode never double debit (47.8788ms)
+✔ local forfeit completes once and reverse settlement cannot double debit (42.5831ms)
+prisma:error 
+Invalid `prisma.$executeRawUnsafe()` invocation:
+
+
+Raw query failed. Code: `1811`. Message: `synthetic_commit_failure`
+✔ intent completion failure rolls back wallet, bill, ledger and intent (35.9459ms)
+✔ organization reservation remains held until funds are confirmed (34.436ms)
+✔ legacy control adapter rejects runtime before HTTP (31.7929ms)
+✔ ordinary job ID cannot disguise a runtime control bill (30.2002ms)
+✔ closed runtime bills cannot skip intent or amount reconciliation (158.8611ms)
+✔ a permanent close fence rejects local freeze retries before wallet movement (79.1541ms)
+✔ runtime control funding remains disabled before an outbound freeze (23.1322ms)
+✔ ordinary wallet closes without runtime schema (24.8652ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1899.1063
