@@ -646,10 +646,15 @@ Executor = Callable[[dict[str, Any], dict[str, int], Config, str, int], dict[str
 
 
 class RpcApplication:
-    def __init__(self, config: Config, executor: Executor = execute_a1, preflight_fn: Callable[[Config], None] = preflight):
+    def __init__(self, config: Config, executor: Executor = execute_a1, preflight_fn: Callable[[Config], None] = preflight,
+                 cancel_executor: Callable[[str], None] | None = None):
         self.config = config
         self.executor = executor
         self.preflight_fn = preflight_fn
+        # An injected cancellation handler is a trusted adapter seam, not a
+        # public request option or evidence that cleanup has completed. The
+        # handler must be bounded and idempotent under repeated cancellation.
+        self.cancel_executor = cancel_executor
         self._sweep_lock = threading.Lock()
         self._last_sweep_at = 0.0
         self._init_db()
@@ -1033,7 +1038,7 @@ class RpcApplication:
                     with closing(self._connect()) as db:
                         db.execute("UPDATE rpc_run SET status='execution_unknown', error_code='execution_outcome_unknown', updated_at=? WHERE idempotency_key=?", (time.time(), idempotency_key))
                     raise RpcError(409, "execution_outcome_unknown") from None
-            if self.config.sandbox_policy == A1_BROKER_POLICY:
+            if self.config.sandbox_policy == A1_BROKER_POLICY and self.cancel_executor is None:
                 runner = control_runner()
                 try:
                     runner.cancel(idempotency_key)
@@ -1047,6 +1052,15 @@ class RpcApplication:
                     os.killpg(child.pid, signal.SIGKILL)
                 except OSError:
                     child.kill()
+        # An injected backend can wait for the execution thread. It must run
+        # outside _PROCESS_LOCK, which that thread also needs during cleanup.
+        if self.config.sandbox_policy == A1_BROKER_POLICY and self.cancel_executor is not None:
+            try:
+                self.cancel_executor(idempotency_key)
+            except Exception:
+                with closing(self._connect()) as db:
+                    db.execute("UPDATE rpc_run SET status='execution_unknown', error_code='execution_outcome_unknown', updated_at=? WHERE idempotency_key=? AND status='cancel_requested'", (time.time(), idempotency_key))
+                raise RpcError(409, "execution_outcome_unknown") from None
         return 202, {"status": "cancellation_requested"}
 
 
