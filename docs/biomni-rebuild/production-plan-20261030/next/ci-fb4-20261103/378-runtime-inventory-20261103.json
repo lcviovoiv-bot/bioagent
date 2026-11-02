@@ -1,0 +1,59 @@
+{
+  "recordedAt": "2026-11-02T17:13:31.0542647Z",
+  "host": "DESKTOP-PDFF378",
+  "services": [
+    {
+      "Name": "BrokerInfrastructure",
+      "Status": 4
+    },
+    {
+      "Name": "DeviceAssociationBrokerSvc_881b3",
+      "Status": 1
+    },
+    {
+      "Name": "DevQueryBroker",
+      "Status": 1
+    },
+    {
+      "Name": "DispBrokerDesktopSvc",
+      "Status": 4
+    },
+    {
+      "Name": "MapsBroker",
+      "Status": 1
+    },
+    {
+      "Name": "PrintScanBrokerService",
+      "Status": 1
+    },
+    {
+      "Name": "SystemEventsBroker",
+      "Status": 4
+    },
+    {
+      "Name": "TimeBrokerSvc",
+      "Status": 4
+    },
+    {
+      "Name": "TokenBroker",
+      "Status": 4
+    }
+  ],
+  "listeners": [],
+  "tools": [
+    {
+      "Name": "docker.exe",
+      "Source": "C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe"
+    },
+    {
+      "Name": "wsl.exe",
+      "Source": "C:\\WINDOWS\\system32\\wsl.exe"
+    },
+    {
+      "Name": "gcloud.ps1",
+      "Source": "C:\\Program Files (x86)\\Google\\Cloud SDK\\google-cloud-sdk\\bin\\gcloud.ps1"
+    }
+  ],
+  "scope": "Read-only selected ports and service names, not full deployment acceptance",
+  "productionReady": false
+}

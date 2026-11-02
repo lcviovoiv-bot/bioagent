@@ -2154,7 +2154,8 @@
       "scientificDataAdapter": 3,
       "totalFailedSubtests": 11,
       "source": "owner raw-log classification; suite wrapper not additional failure",
-      "fixtureExperiment": "Owner installed real prestart fence in isolated reconcile/scientific DBs: original ten failures persist; not just missing fixture. RuntimeBillingCloseEvidence producer remains missing."
+      "fixtureExperiment": "Owner installed real prestart fence in isolated reconcile/scientific DBs: original ten failures persist; not just missing fixture. RuntimeBillingCloseEvidence producer remains missing.",
+      "producerScopeCorrection": "runtime-never-started-cancel.ts has a narrow pristine queued cancellation producer. Missing positive trusted producer applies to executed/claimed and current prestart-failure paths; never-started cancellation cannot substitute for cleanup/high-water evidence."
     },
     "stagingFinancialGap": "802 frozen versus expected 0; remains genuine trusted closing/financial producer gap, do not change expected value to green",
     "windowsWorkflows": "queued at inspection",
@@ -2182,5 +2183,29 @@
     },
     "productionChanged": false,
     "goNoGo": "NO-GO"
+  },
+  "paymentContinuation20261103": {
+    "pr": 442,
+    "privateDependencyAndPrismaJobs": [
+      7283196,
+      7283209
+    ],
+    "sqliteSmoke": "passed per owner evidence; not PostgreSQL integration",
+    "realPrismaGoPostgres": "not run; independent review requires verified network and PID/cgroup isolation",
+    "nextImplementation": "global writer arbitration, durable notification inbox and recovery worker; owner resumed, not implemented acceptance",
+    "productionPaymentOrRefundCalled": false
+  },
+  "local378Inspection20261103": {
+    "evidence": "../ci-fb4-20261103/378-runtime-inventory-20261103.json",
+    "host": "DESKTOP-PDFF378",
+    "selectedPorts": [
+      18791,
+      18792,
+      3000,
+      8787
+    ],
+    "selectedListenersFound": 0,
+    "scope": "Selected ports only; service name broker matches include Windows system services, not evidence of BioAgent broker running",
+    "productionReady": false
   }
 }
