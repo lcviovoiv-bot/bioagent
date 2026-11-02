@@ -122,6 +122,13 @@ func Snapshot(c context.Context, p *pgxpool.Pool, user string) (*Metadata, error
 		{"ledger", `SELECT row_to_json(t)::text FROM public.wallet_ledger t WHERE user_id=$1 ORDER BY created_at,id`},
 		{"jobs", `SELECT row_to_json(t)::text FROM public.jobs t WHERE user_id=$1 ORDER BY id`},
 		{"confirms", `SELECT row_to_json(t)::text FROM public.plan_confirms t WHERE user_id=$1 ORDER BY plan_id`},
+		{"neverSent", `SELECT (pg_catalog.to_jsonb(p)||pg_catalog.jsonb_build_object('current_scope_generation',s.generation,'backing_clear',
+   j.user_id=p.user_id AND p.job_json=pg_catalog.to_jsonb(j)
+   AND NOT EXISTS(SELECT 1 FROM public.task_bills b WHERE b.job_id=p.job_id)
+   AND NOT EXISTS(SELECT 1 FROM bioagent_funding.operations o WHERE o.job_id=p.job_id)
+   AND NOT EXISTS(SELECT 1 FROM public.wallet_ledger l WHERE l.ref_id=p.job_id OR l.ref_id IN (SELECT b.id FROM public.task_bills b WHERE b.job_id=p.job_id))))::text
+   FROM bioagent_funding.never_sent_jobs p JOIN bioagent_funding.scopes s ON s.user_id=p.user_id
+   JOIN public.jobs j ON j.id=p.job_id WHERE p.user_id=$1 ORDER BY p.job_id`},
 		{"operations", `SELECT row_to_json(t)::text FROM bioagent_funding.operations t WHERE user_id=$1 ORDER BY operation_id`},
 	}
 	items := []materialized{}
@@ -295,12 +302,13 @@ func validateSnapshot(m *Metadata, items []materialized) {
 			issue("orphan_freeze_ledger")
 		}
 	}
+	validNeverSent := validateNeverSent(m, items, jobs, issue)
 	for _, item := range items {
 		r := item.value
 		if item.section == "jobs" {
 			id, _ := r["id"].(string)
 			billID, _ := r["bill_id"].(string)
-			if b, ok := bills[billID]; !ok || b["job_id"] != id {
+			if b, ok := bills[billID]; (!ok || b["job_id"] != id) && !validNeverSent[id] {
 				issue("job_has_missing_or_foreign_bill")
 			}
 		}

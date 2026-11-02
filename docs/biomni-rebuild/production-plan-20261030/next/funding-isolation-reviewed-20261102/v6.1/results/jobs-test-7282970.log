@@ -1,0 +1,25 @@
+=== RUN   TestConfirmPlanFreezesOnceAndSettles
+--- PASS: TestConfirmPlanFreezesOnceAndSettles (0.50s)
+=== RUN   TestConfirmPlanInsufficientThenRetry
+--- PASS: TestConfirmPlanInsufficientThenRetry (0.42s)
+=== RUN   TestConfirmPlanCancelForfeitsWithoutSecondFreeze
+--- PASS: TestConfirmPlanCancelForfeitsWithoutSecondFreeze (0.49s)
+=== RUN   TestConfirmPlanConcurrentSingleFreeze
+--- PASS: TestConfirmPlanConcurrentSingleFreeze (0.38s)
+=== RUN   TestConfirmPlanHTTP
+--- PASS: TestConfirmPlanHTTP (0.50s)
+=== RUN   TestConfirmPlanFillsOmittedCatalogPrice
+--- PASS: TestConfirmPlanFillsOmittedCatalogPrice (0.41s)
+=== RUN   TestCreateFreezesAndBillRunning
+--- PASS: TestCreateFreezesAndBillRunning (0.46s)
+=== RUN   TestSyncUntilCompletedSettles
+--- PASS: TestSyncUntilCompletedSettles (0.79s)
+=== RUN   TestCancelWhileRunningForfeits
+--- PASS: TestCancelWhileRunningForfeits (0.84s)
+=== RUN   TestPauseForfeitCapsChargeAndIsIdempotent
+--- PASS: TestPauseForfeitCapsChargeAndIsIdempotent (0.54s)
+=== RUN   TestInsufficientBalanceNoSubmit
+--- PASS: TestInsufficientBalanceNoSubmit (0.39s)
+=== RUN   TestCreateFillsOmittedCatalogPriceAndCapsActiveJobs
+--- PASS: TestCreateFillsOmittedCatalogPriceAndCapsActiveJobs (0.62s)
+PASS

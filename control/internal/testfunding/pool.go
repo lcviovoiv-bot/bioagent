@@ -99,9 +99,9 @@ func Pool(t *testing.T, key string) *pgxpool.Pool {
 		for _, sql := range []string{
 			"GRANT USAGE ON SCHEMA public,bioagent_funding TO " + ident,
 			"GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO " + ident,
-			"GRANT SELECT ON bioagent_funding.scopes,bioagent_funding.snapshots,bioagent_funding.snapshot_items TO " + ident,
+			"GRANT SELECT ON bioagent_funding.scopes,bioagent_funding.snapshots,bioagent_funding.snapshot_items,bioagent_funding.never_sent_jobs TO " + ident,
 			"GRANT SELECT,INSERT,UPDATE ON bioagent_funding.operations TO " + ident,
-			"GRANT EXECUTE ON FUNCTION bioagent_funding.ensure_scope(text) TO " + ident,
+			"GRANT EXECUTE ON FUNCTION bioagent_funding.ensure_scope(text) TO " + ident, "GRANT EXECUTE ON FUNCTION bioagent_funding.create_insufficient_job(text,text,integer,integer,integer,bigint,bigint,bigint) TO " + ident,
 		} {
 			if _, err = installer.Exec(ctx, sql); err != nil {
 				t.Fatal("restricted test grant failed")

@@ -1,0 +1,18 @@
+{
+  "sourceReviewApproved": true,
+  "realPostgresPassed": true,
+  "productionApproved": false,
+  "reviewer": "/root/started_close_security_plan",
+  "manifestSha256": "8429f178ed125fdebc509c4306c642624e80add991fce7f819259427016cd4c8",
+  "matchedSourceFiles": 65,
+  "tianheJob": "7282970",
+  "topLevelPassed": 65,
+  "nestedPassed": 73,
+  "failed": 0,
+  "skipped": 0,
+  "concurrentReferenceCasesPassed": 6,
+  "preDdlIdentityVerified": true,
+  "isolatedClusterStoppedAndRemoved": true,
+  "initialCompileCwdErrorRetained": true,
+  "acceptanceBoundary": "Reviewed source and real isolated PostgreSQL integration only. Historical drain, legitimate balance origin and Node production funding epoch are still unverified. No production activation."
+}

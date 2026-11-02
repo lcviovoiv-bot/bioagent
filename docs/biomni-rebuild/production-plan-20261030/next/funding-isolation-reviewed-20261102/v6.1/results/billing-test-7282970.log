@@ -1,0 +1,61 @@
+=== RUN   TestCreditIdempotent
+--- PASS: TestCreditIdempotent (0.45s)
+=== RUN   TestAdjustCreditDebitAndInsufficient
+--- PASS: TestAdjustCreditDebitAndInsufficient (0.45s)
+=== RUN   TestConfirmFrozenFenMatchesNextEstimate
+--- PASS: TestConfirmFrozenFenMatchesNextEstimate (0.00s)
+=== RUN   TestSettleRacingForfeitSingleFinalize
+--- PASS: TestSettleRacingForfeitSingleFinalize (2.80s)
+=== RUN   TestFreezeReplayRacingSettleSingleCharge
+--- PASS: TestFreezeReplayRacingSettleSingleCharge (3.84s)
+=== RUN   TestFreezeReplayRacingForfeitNeverZerosAvailable
+--- PASS: TestFreezeReplayRacingForfeitNeverZerosAvailable (2.71s)
+=== RUN   TestConcurrentFirstFreezeInsufficientRollback
+--- PASS: TestConcurrentFirstFreezeInsufficientRollback (0.63s)
+=== RUN   TestConcurrentFreezeDifferentJobsPartialInsufficient
+--- PASS: TestConcurrentFreezeDifferentJobsPartialInsufficient (0.58s)
+=== RUN   TestCrossOwnerConcurrentFirstFreeze
+--- PASS: TestCrossOwnerConcurrentFirstFreeze (0.72s)
+=== RUN   TestResponseLostSettleAndForfeitIdempotent
+--- PASS: TestResponseLostSettleAndForfeitIdempotent (0.59s)
+=== RUN   TestFreezeAmountPlanConfirmNoGhostBill
+--- PASS: TestFreezeAmountPlanConfirmNoGhostBill (0.49s)
+=== RUN   TestWB4RValidateDatabaseURL
+--- PASS: TestWB4RValidateDatabaseURL (0.00s)
+=== RUN   TestFreezeRequestNoteBindsAllEstimateFields
+--- PASS: TestFreezeRequestNoteBindsAllEstimateFields (0.00s)
+=== RUN   TestFreezeReplayResponseLostRetryReturnsOriginalBill
+--- PASS: TestFreezeReplayResponseLostRetryReturnsOriginalBill (0.50s)
+=== RUN   TestFreezeReplayRejectsDifferentAmount
+--- PASS: TestFreezeReplayRejectsDifferentAmount (0.49s)
+=== RUN   TestFreezeReplayRejectsDifferentRequestWithSameAmount
+--- PASS: TestFreezeReplayRejectsDifferentRequestWithSameAmount (0.49s)
+=== RUN   TestFreezeReplayRejectsCrossOwner
+--- PASS: TestFreezeReplayRejectsCrossOwner (0.62s)
+=== RUN   TestFreezeReplayClosedBillNeverReFreezes
+--- PASS: TestFreezeReplayClosedBillNeverReFreezes (0.55s)
+=== RUN   TestFreezeConcurrentSameRequestSingleBill
+--- PASS: TestFreezeConcurrentSameRequestSingleBill (0.62s)
+=== RUN   TestFreezeRollbackLeavesNoTrace
+--- PASS: TestFreezeRollbackLeavesNoTrace (0.44s)
+=== RUN   TestFreezeRequiresRealSession
+--- PASS: TestFreezeRequiresRealSession (0.40s)
+=== RUN   TestInternalCreditRequiresServiceToken
+--- PASS: TestInternalCreditRequiresServiceToken (0.00s)
+=== RUN   TestInternalCreditLookupRequiresServiceToken
+--- PASS: TestInternalCreditLookupRequiresServiceToken (0.00s)
+=== RUN   TestInternalSettleRequiresServiceToken
+--- PASS: TestInternalSettleRequiresServiceToken (0.00s)
+=== RUN   TestFrozenFenEstimate
+--- PASS: TestFrozenFenEstimate (0.00s)
+=== RUN   TestFreezeSuccessAndInsufficient
+--- PASS: TestFreezeSuccessAndInsufficient (0.45s)
+=== RUN   TestSettleUnderAndOverFrozen
+--- PASS: TestSettleUnderAndOverFrozen (0.54s)
+=== RUN   TestForfeitNeverZerosAvailable
+--- PASS: TestForfeitNeverZerosAvailable (0.41s)
+=== RUN   TestSettleIdempotent
+--- PASS: TestSettleIdempotent (0.47s)
+=== RUN   TestSettleByJobRefundsRemainder
+--- PASS: TestSettleByJobRefundsRemainder (0.40s)
+PASS

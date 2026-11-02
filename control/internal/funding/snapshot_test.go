@@ -68,7 +68,7 @@ func TestSnapshotSumsBeyondInt64WithoutOverflow(t *testing.T) {
 	}
 }
 func TestSchemaBodiesAndNoHTTPFence(t *testing.T) {
-	if len(bodies.FindAllStringSubmatch(SchemaSQL, -1)) != 5 {
+	if len(bodies.FindAllStringSubmatch(SchemaSQL, -1)) != 7 {
 		t.Fatal("function manifest incomplete")
 	}
 	if !strings.Contains(SchemaSQL, "ENABLE ALWAYS TRIGGER funding_money_guard") {

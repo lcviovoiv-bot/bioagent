@@ -185,3 +185,50 @@ TestInsufficientBalanceNoSubmit assertion. v5 has only local no-network light
 validation so far; a new complete real PG gate and independent review are still
 required. Neither the previous partial pass nor the new pure guard tests are
 production isolation/activation evidence.
+
+## v6 newly issued never-send provenance (review candidate)
+
+Only a newly generated `fi_never_` + cryptographic UUID job can receive proof.
+The SECURITY DEFINER create_insufficient_job takes complete normalized resource
+and quote fields, not a historical job/proof ID. Under the same accepting scope
+lock it locks the wallet, independently evaluates the existing job-create float8
+estimate in the Go evaluation order, compares the Go amount, and rejects invalid,
+overflowing, nonfinite, disagreeing or sufficient-balance requests. It inserts
+failed job + immutable never_sent_jobs record in one transaction. No bill, ledger
+or operation is issued. Runtime has SELECT on proofs and EXECUTE on the constructor;
+no proof DML/ownership is permitted. The ordinary insufficient-balance assertion
+remains, including persisted failure, no Submit and unchanged wallet.
+
+Canonical readiness now covers seven function bodies/signatures/language/search
+paths, the proof immutable trigger, exact proof columns and primary key. Existing
+role checks reject reachable function owners and mutation privileges on proofs.
+This is an explicit fresh installer schema, not an online migration of v5.1.
+No production credentials, ACL, money, database or deployment were changed.
+
+References and job creation use the same transaction advisory key:
+hashtextextended(job ID, 378). The order is own account scope, then job key; a
+reference never locks the referenced owner's account scope. For fi_never_ IDs,
+bill/ledger/admission references ALWAYS reject after acquiring the key, including
+when a REPEATABLE READ snapshot cannot see the uncommitted/just-committed row.
+The protected namespace has no missing-Go-job legacy fallback. Certified job
+mutations reject, and the global correlation query independently checks for any
+related bill, ledger or operation across owners. Existing external job IDs retain
+the legacy path; an existing Go job must match its referenced owner.
+
+Snapshot adds a materialized `neverSent` section. Its exception is exact and
+narrow: unique proof, matching user and Go scopeGeneration, fixed reason, full
+job JSON and canonical request, recomputed need, insufficient observed balance,
+failed/no-external/no-start/no-bill shape, matching timestamps and global clear
+backing. Missing/forged/old/conflicting records remain inconsistent. ScopeGeneration
+is the Go scope's immutable generation, not a Node funding epoch. Historical drain,
+legitimate replacement balance origin and production activation remain unproven.
+HistoricalDrainRequired remains true and productionAccepted false.
+
+Local validation: seven packages compile, pure snapshot/guard tests pass. Prepared
+real PG tests include new failed job -> fence -> consistent snapshot, legacy failed
+job remains blocked, direct proof/job mutation denied, no subsequent bill/admission,
+Go/PG estimator vectors and atomic rollback. Cross-owner bill/admit/ledger tests
+run at READ COMMITTED and REPEATABLE READ, establish the old snapshot, verify an
+actual ungranted advisory lock through pg_locks, commit the constructor, and require
+rejection. These real PostgreSQL tests have NOT run in this candidate. Independent
+review and the existing guarded Tianhe full gate are required before publication.

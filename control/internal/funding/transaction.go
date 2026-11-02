@@ -161,10 +161,11 @@ func AssertRole(c context.Context, q Reader, role string) error {
  OR pg_catalog.has_parameter_privilege(p.oid,'session_replication_role','SET')
  OR EXISTS(SELECT 1 FROM pg_catalog.pg_proc f JOIN pg_catalog.pg_namespace n ON n.oid=f.pronamespace
    WHERE f.prosecdef AND n.nspname NOT IN ('pg_catalog','information_schema')
-   AND NOT(n.nspname='bioagent_funding' AND f.proname IN ('ensure_scope','scope_guard','money_guard','immutable_guard','operation_guard'))
+   AND NOT(n.nspname='bioagent_funding' AND f.proname IN ('ensure_scope','scope_guard','money_guard','immutable_guard','operation_guard','validate_job_reference','create_insufficient_job'))
    AND pg_catalog.has_function_privilege(p.oid,f.oid,'EXECUTE'))
  OR EXISTS(SELECT 1 FROM pg_catalog.pg_class t JOIN pg_catalog.pg_namespace n ON n.oid=t.relnamespace
    WHERE t.relkind IN ('r','p') AND n.nspname IN ('public','bioagent_funding') AND pg_catalog.has_table_privilege(p.oid,t.oid,'TRUNCATE'))
+ OR pg_catalog.has_table_privilege(p.oid,'bioagent_funding.never_sent_jobs','INSERT,UPDATE,DELETE')
  OR pg_catalog.has_table_privilege(p.oid,'bioagent_funding.scopes','INSERT,UPDATE,DELETE')
  OR pg_catalog.has_table_privilege(p.oid,'bioagent_funding.snapshots','INSERT,UPDATE,DELETE')
  OR pg_catalog.has_table_privilege(p.oid,'bioagent_funding.snapshot_items','INSERT,UPDATE,DELETE')

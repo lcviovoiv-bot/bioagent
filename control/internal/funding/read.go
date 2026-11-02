@@ -34,7 +34,7 @@ func ReadPage(c context.Context, p *pgxpool.Pool, user, id, section, after strin
 	if _, err := ReadMetadata(c, p, user, id); err != nil {
 		return nil, err
 	}
-	allowed := map[string]bool{"identity": true, "wallets": true, "bills": true, "ledger": true, "jobs": true, "confirms": true, "operations": true}
+	allowed := map[string]bool{"identity": true, "wallets": true, "bills": true, "ledger": true, "jobs": true, "confirms": true, "operations": true, "neverSent": true}
 	if !allowed[section] {
 		return nil, ErrNotReady
 	}

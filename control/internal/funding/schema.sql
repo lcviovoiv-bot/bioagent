@@ -28,6 +28,14 @@ CREATE TABLE bioagent_funding.snapshot_items (
  PRIMARY KEY(snapshot_id,section,ordinal)
 );
 
+CREATE TABLE bioagent_funding.never_sent_jobs (
+ job_id text PRIMARY KEY REFERENCES public.jobs(id) CHECK(job_id ~ '^fi_never_[0-9a-f]{32}$'), user_id text NOT NULL REFERENCES public.users(id),
+ protocol integer NOT NULL CHECK(protocol=1), scope_generation bigint NOT NULL CHECK(scope_generation=1),
+ reason text NOT NULL CHECK(reason='insufficient_balance'), request_json jsonb NOT NULL, job_json jsonb NOT NULL,
+ required_fen bigint NOT NULL CHECK(required_fen>0), available_fen bigint NOT NULL CHECK(available_fen>=0 AND available_fen<required_fen),
+ frozen_fen bigint NOT NULL CHECK(frozen_fen>=0), created_at timestamptz NOT NULL
+);
+
 CREATE FUNCTION bioagent_funding.scope_guard() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $body$
 BEGIN
@@ -60,14 +68,49 @@ BEGIN
 END
 $body$;
 
+-- Lock order: caller's scope, then job advisory key. Never lock another owner scope.
+CREATE FUNCTION bioagent_funding.validate_job_reference(uid text,jid text) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $body$
+BEGIN
+ IF jid IS NULL OR jid='' THEN RETURN; END IF;
+ PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(jid,378));
+ IF pg_catalog.left(jid,9)='fi_never_' OR EXISTS(SELECT 1 FROM public.jobs WHERE id=jid AND user_id<>uid)
+ OR EXISTS(SELECT 1 FROM bioagent_funding.never_sent_jobs WHERE job_id=jid) THEN
+  RAISE EXCEPTION 'funding_job_reference_denied';
+ END IF;
+END
+$body$;
+
 CREATE FUNCTION bioagent_funding.money_guard() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $body$
-DECLARE uid text; current_state text;
+DECLARE uid text; current_state text; jid text; ref text; bill_owner text;
 BEGIN
  IF TG_OP='UPDATE' AND OLD.user_id IS DISTINCT FROM NEW.user_id THEN RAISE EXCEPTION 'funding_owner_immutable'; END IF;
  IF TG_OP='DELETE' THEN uid:=OLD.user_id; ELSE uid:=NEW.user_id; END IF;
  SELECT state INTO current_state FROM bioagent_funding.scopes WHERE user_id=uid FOR UPDATE;
  IF NOT FOUND OR current_state IS DISTINCT FROM 'accepting' THEN RAISE EXCEPTION 'funding_scope_denied'; END IF;
+ IF TG_TABLE_NAME='jobs' THEN
+  IF TG_OP='DELETE' THEN jid:=OLD.id; ELSE jid:=NEW.id; END IF;
+  IF TG_OP='UPDATE' AND OLD.id IS DISTINCT FROM NEW.id THEN RAISE EXCEPTION 'funding_identity_immutable'; END IF;
+  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(jid,378));
+  IF (TG_OP<>'INSERT' AND pg_catalog.left(jid,9)='fi_never_') OR EXISTS(SELECT 1 FROM bioagent_funding.never_sent_jobs WHERE job_id=jid) THEN RAISE EXCEPTION 'funding_never_sent_job_immutable'; END IF;
+  IF EXISTS(SELECT 1 FROM public.task_bills WHERE job_id=jid AND user_id<>uid)
+   OR EXISTS(SELECT 1 FROM bioagent_funding.operations WHERE job_id=jid AND user_id<>uid) THEN RAISE EXCEPTION 'funding_job_owner_conflict'; END IF;
+ ELSIF TG_TABLE_NAME='task_bills' THEN
+  IF TG_OP='UPDATE' AND (OLD.id IS DISTINCT FROM NEW.id OR OLD.job_id IS DISTINCT FROM NEW.job_id) THEN RAISE EXCEPTION 'funding_identity_immutable'; END IF;
+  IF TG_OP='DELETE' THEN jid:=OLD.job_id; ELSE jid:=NEW.job_id; END IF;
+  PERFORM bioagent_funding.validate_job_reference(uid,jid);
+ ELSIF TG_TABLE_NAME='wallet_ledger' THEN
+  IF TG_OP='UPDATE' AND (OLD.id IS DISTINCT FROM NEW.id OR OLD.ref_id IS DISTINCT FROM NEW.ref_id) THEN RAISE EXCEPTION 'funding_identity_immutable'; END IF;
+  IF TG_OP='DELETE' THEN ref:=OLD.ref_id; ELSE ref:=NEW.ref_id; END IF;
+  SELECT job_id,user_id INTO jid,bill_owner FROM public.task_bills WHERE id=ref;
+  IF FOUND THEN
+   IF bill_owner<>uid THEN RAISE EXCEPTION 'funding_ledger_owner_conflict'; END IF;
+   PERFORM bioagent_funding.validate_job_reference(uid,jid);
+  ELSE
+   PERFORM bioagent_funding.validate_job_reference(uid,ref);
+  END IF;
+ END IF;
  IF TG_OP='DELETE' THEN RETURN OLD; ELSE RETURN NEW; END IF;
 END
 $body$;
@@ -97,6 +140,7 @@ BEGIN
  IF TG_OP='DELETE' THEN RAISE EXCEPTION 'funding_operation_immutable'; END IF;
  SELECT state INTO current_state FROM bioagent_funding.scopes WHERE user_id=NEW.user_id FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'funding_scope_unknown'; END IF;
+ PERFORM bioagent_funding.validate_job_reference(NEW.user_id,NEW.job_id);
  IF TG_OP='INSERT' THEN
   IF current_state<>'accepting' OR NEW.state<>'sending' OR NEW.result_json IS NOT NULL THEN RAISE EXCEPTION 'funding_operation_denied'; END IF;
  ELSE
@@ -110,6 +154,36 @@ END
 $body$;
 CREATE TRIGGER operation_guard BEFORE INSERT OR UPDATE OR DELETE ON bioagent_funding.operations FOR EACH ROW EXECUTE FUNCTION bioagent_funding.operation_guard();
 ALTER TABLE bioagent_funding.operations ENABLE ALWAYS TRIGGER operation_guard;
+CREATE TRIGGER never_sent_immutable BEFORE UPDATE OR DELETE ON bioagent_funding.never_sent_jobs FOR EACH ROW EXECUTE FUNCTION bioagent_funding.immutable_guard();
+ALTER TABLE bioagent_funding.never_sent_jobs ENABLE ALWAYS TRIGGER never_sent_immutable;
+
+CREATE FUNCTION bioagent_funding.create_insufficient_job(uid text,pipeline text,cpu integer,memory_mb integer,seconds integer,price bigint,tokens bigint,expected_need bigint) RETURNS text
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $body$
+DECLARE jid text; gen bigint; avail bigint; frz bigint; need_float double precision; need bigint; stamp timestamptz; req jsonb; job_record jsonb;
+BEGIN
+ IF bioagent_funding.ensure_scope(uid)<>'accepting' THEN RAISE EXCEPTION 'funding_scope_denied'; END IF;
+ SELECT generation INTO STRICT gen FROM bioagent_funding.scopes WHERE user_id=uid;
+ SELECT available,frozen INTO STRICT avail,frz FROM public.user_wallets WHERE user_id=uid FOR UPDATE;
+ IF pipeline IS NULL OR pipeline='' OR cpu IS NULL OR cpu<=0 OR memory_mb IS NULL OR memory_mb<=0 OR seconds IS NULL OR seconds<=0
+ OR price IS NULL OR price<0 OR price>2147483647 OR tokens IS NULL OR tokens<0 OR tokens>2147483647 OR expected_need IS NULL THEN RAISE EXCEPTION 'funding_request_invalid'; END IF;
+ need_float:=pg_catalog.ceil(((price::double precision + (5.0::double precision * cpu::double precision * (seconds::double precision / 3600.0::double precision))) + tokens::double precision) * 1.3::double precision);
+ IF need_float='NaN'::double precision OR need_float='Infinity'::double precision OR need_float='-Infinity'::double precision OR need_float<1 OR need_float>=9223372036854775808::double precision THEN RAISE EXCEPTION 'funding_estimate_invalid'; END IF;
+ need:=need_float::bigint;
+ IF need<>expected_need OR avail<0 OR frz<0 OR avail>=need THEN RAISE EXCEPTION 'funding_insufficient_evidence_invalid'; END IF;
+ jid:='fi_never_'||pg_catalog.replace(pg_catalog.gen_random_uuid()::text,'-','');
+ PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(jid,378));
+ IF EXISTS(SELECT 1 FROM public.jobs WHERE id=jid) OR EXISTS(SELECT 1 FROM public.task_bills WHERE job_id=jid)
+ OR EXISTS(SELECT 1 FROM bioagent_funding.operations WHERE job_id=jid) OR EXISTS(SELECT 1 FROM public.wallet_ledger WHERE ref_id=jid) THEN RAISE EXCEPTION 'funding_fresh_identity_conflict'; END IF;
+ stamp:=pg_catalog.clock_timestamp();
+ req:=pg_catalog.jsonb_build_object('pipelineId',pipeline,'cpus',cpu,'memMb',memory_mb,'timeSec',seconds,'pipelinePriceFen',price,'tokenEstimateFen',tokens);
+ INSERT INTO public.jobs(id,user_id,pipeline_id,adapter,status,cpus,mem_mb,time_sec,pipeline_price_fen,token_estimate_fen,error,ended_at,created_at,updated_at)
+ VALUES(jid,uid,pipeline,'mock','failed',cpu,memory_mb,seconds,price,tokens,'insufficient_balance',stamp,stamp,stamp);
+ SELECT pg_catalog.to_jsonb(j) INTO STRICT job_record FROM public.jobs j WHERE id=jid;
+ INSERT INTO bioagent_funding.never_sent_jobs(job_id,user_id,protocol,scope_generation,reason,request_json,job_json,required_fen,available_fen,frozen_fen,created_at)
+ VALUES(jid,uid,1,gen,'insufficient_balance',req,job_record,need,avail,frz,stamp);
+ RETURN jid;
+END
+$body$;
 REVOKE ALL ON ALL TABLES IN SCHEMA bioagent_funding FROM PUBLIC;
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA bioagent_funding FROM PUBLIC;
 -- Runtime SELECT/operation-write/ensure_scope EXECUTE and legacy writer role

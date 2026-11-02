@@ -1,0 +1,69 @@
+=== RUN   TestParseExactIdentityWithoutNetwork
+--- PASS: TestParseExactIdentityWithoutNetwork (0.00s)
+=== RUN   TestParseRejectsQueryIdentityOverridesWithoutNetwork
+=== RUN   TestParseRejectsQueryIdentityOverridesWithoutNetwork/host
+=== RUN   TestParseRejectsQueryIdentityOverridesWithoutNetwork/port
+=== RUN   TestParseRejectsQueryIdentityOverridesWithoutNetwork/database
+=== RUN   TestParseRejectsQueryIdentityOverridesWithoutNetwork/dbname
+=== RUN   TestParseRejectsQueryIdentityOverridesWithoutNetwork/user
+=== RUN   TestParseRejectsQueryIdentityOverridesWithoutNetwork/password
+=== RUN   TestParseRejectsQueryIdentityOverridesWithoutNetwork/service
+=== RUN   TestParseRejectsQueryIdentityOverridesWithoutNetwork/servicefile
+=== RUN   TestParseRejectsQueryIdentityOverridesWithoutNetwork/hostaddr
+=== RUN   TestParseRejectsQueryIdentityOverridesWithoutNetwork/passfile
+=== RUN   TestParseRejectsQueryIdentityOverridesWithoutNetwork/options
+=== RUN   TestParseRejectsQueryIdentityOverridesWithoutNetwork/sslmode
+=== RUN   TestParseRejectsQueryIdentityOverridesWithoutNetwork/connect_timeout
+=== RUN   TestParseRejectsQueryIdentityOverridesWithoutNetwork/PGSERVICE
+--- PASS: TestParseRejectsQueryIdentityOverridesWithoutNetwork (0.00s)
+    --- PASS: TestParseRejectsQueryIdentityOverridesWithoutNetwork/host (0.00s)
+    --- PASS: TestParseRejectsQueryIdentityOverridesWithoutNetwork/port (0.00s)
+    --- PASS: TestParseRejectsQueryIdentityOverridesWithoutNetwork/database (0.00s)
+    --- PASS: TestParseRejectsQueryIdentityOverridesWithoutNetwork/dbname (0.00s)
+    --- PASS: TestParseRejectsQueryIdentityOverridesWithoutNetwork/user (0.00s)
+    --- PASS: TestParseRejectsQueryIdentityOverridesWithoutNetwork/password (0.00s)
+    --- PASS: TestParseRejectsQueryIdentityOverridesWithoutNetwork/service (0.00s)
+    --- PASS: TestParseRejectsQueryIdentityOverridesWithoutNetwork/servicefile (0.00s)
+    --- PASS: TestParseRejectsQueryIdentityOverridesWithoutNetwork/hostaddr (0.00s)
+    --- PASS: TestParseRejectsQueryIdentityOverridesWithoutNetwork/passfile (0.00s)
+    --- PASS: TestParseRejectsQueryIdentityOverridesWithoutNetwork/options (0.00s)
+    --- PASS: TestParseRejectsQueryIdentityOverridesWithoutNetwork/sslmode (0.00s)
+    --- PASS: TestParseRejectsQueryIdentityOverridesWithoutNetwork/connect_timeout (0.00s)
+    --- PASS: TestParseRejectsQueryIdentityOverridesWithoutNetwork/PGSERVICE (0.00s)
+=== RUN   TestParseRejectsAmbientPGWithoutNetwork
+=== RUN   TestParseRejectsAmbientPGWithoutNetwork/PGHOST
+=== RUN   TestParseRejectsAmbientPGWithoutNetwork/PGPORT
+=== RUN   TestParseRejectsAmbientPGWithoutNetwork/PGDATABASE
+=== RUN   TestParseRejectsAmbientPGWithoutNetwork/PGUSER
+=== RUN   TestParseRejectsAmbientPGWithoutNetwork/PGPASSWORD
+=== RUN   TestParseRejectsAmbientPGWithoutNetwork/PGSERVICE
+=== RUN   TestParseRejectsAmbientPGWithoutNetwork/PGSERVICEFILE
+=== RUN   TestParseRejectsAmbientPGWithoutNetwork/PGPASSFILE
+=== RUN   TestParseRejectsAmbientPGWithoutNetwork/PGSSLMODE
+=== RUN   TestParseRejectsAmbientPGWithoutNetwork/PGCONNECT_TIMEOUT
+=== RUN   TestParseRejectsAmbientPGWithoutNetwork/PGOPTIONS
+=== RUN   TestParseRejectsAmbientPGWithoutNetwork/PGHOSTADDR
+=== RUN   TestParseRejectsAmbientPGWithoutNetwork/PGTARGETSESSIONATTRS
+=== RUN   TestParseRejectsAmbientPGWithoutNetwork/PGUNRECOGNIZED
+--- PASS: TestParseRejectsAmbientPGWithoutNetwork (0.00s)
+    --- PASS: TestParseRejectsAmbientPGWithoutNetwork/PGHOST (0.00s)
+    --- PASS: TestParseRejectsAmbientPGWithoutNetwork/PGPORT (0.00s)
+    --- PASS: TestParseRejectsAmbientPGWithoutNetwork/PGDATABASE (0.00s)
+    --- PASS: TestParseRejectsAmbientPGWithoutNetwork/PGUSER (0.00s)
+    --- PASS: TestParseRejectsAmbientPGWithoutNetwork/PGPASSWORD (0.00s)
+    --- PASS: TestParseRejectsAmbientPGWithoutNetwork/PGSERVICE (0.00s)
+    --- PASS: TestParseRejectsAmbientPGWithoutNetwork/PGSERVICEFILE (0.00s)
+    --- PASS: TestParseRejectsAmbientPGWithoutNetwork/PGPASSFILE (0.00s)
+    --- PASS: TestParseRejectsAmbientPGWithoutNetwork/PGSSLMODE (0.00s)
+    --- PASS: TestParseRejectsAmbientPGWithoutNetwork/PGCONNECT_TIMEOUT (0.00s)
+    --- PASS: TestParseRejectsAmbientPGWithoutNetwork/PGOPTIONS (0.00s)
+    --- PASS: TestParseRejectsAmbientPGWithoutNetwork/PGHOSTADDR (0.00s)
+    --- PASS: TestParseRejectsAmbientPGWithoutNetwork/PGTARGETSESSIONATTRS (0.00s)
+    --- PASS: TestParseRejectsAmbientPGWithoutNetwork/PGUNRECOGNIZED (0.00s)
+=== RUN   TestParseRejectsUnsafeSurfaceWithoutNetwork
+--- PASS: TestParseRejectsUnsafeSurfaceWithoutNetwork (0.00s)
+=== RUN   TestParseAndIdentityRejectDifferentServerWithoutNetwork
+--- PASS: TestParseAndIdentityRejectDifferentServerWithoutNetwork (0.00s)
+=== RUN   TestIdentityNormalizedIPv4IPv6AndInvalidAddresses
+--- PASS: TestIdentityNormalizedIPv4IPv6AndInvalidAddresses (0.00s)
+PASS
