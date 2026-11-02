@@ -84,7 +84,7 @@ test("every routed tool creates an owned, visible A1 proposal with no legacy dis
   for (const tool of registry.BIOAGENT_TOOLS.filter(t => t.kind === "routed")) {
     let id = "";
     const result = await engine.dispatchAgentTool(tool.name, JSON.stringify(argsFor(tool)), { projectId: f.project.id, userId: f.user.id, conversationId: f.conversation.id, mayDraft: true, onProposal: async planId => { id = planId; } });
-    assert.match(result, /官方 Biomni A1/); assert.ok(id);
+    assert.match(result, /BioAgent A1/); assert.ok(id);
     const plan = await prisma.analysisPlan.findUniqueOrThrow({ where: { id } });
     assert.equal(plan.status, "draft"); assert.equal(plan.conversationId, f.conversation.id);
     const params = JSON.parse(plan.paramsJson);
@@ -114,7 +114,7 @@ test("clarify/read-only tool turn never creates an A1 proposal; invalid argument
 test("an official source tool outside the curated registry reaches a visible A1 proposal without fake in-process dispatch", async () => {
   const f = await owner(); let id = "";
   const result = await engine.dispatchAgentTool("propose_official_biomni_research", JSON.stringify({ goal: "Annotate the open reading frames in my uploaded sequence", tool_names: ["annotate_open_reading_frames"] }), { projectId:f.project.id, userId:f.user.id, conversationId:f.conversation.id, mayDraft:true, onProposal:async planId=>{id=planId;} });
-  assert.match(result,/官方 Biomni A1/);assert.ok(id);
+  assert.match(result,/BioAgent A1/);assert.ok(id);
   const params = JSON.parse((await prisma.analysisPlan.findUniqueOrThrow({where:{id}})).paramsJson);
   assert.equal(params.execution,"a1");assert.equal(params.biomniTool,undefined);
   assert.deepEqual(params.a1ResearchContext.requestedOfficialTools,["annotate_open_reading_frames"]);
@@ -122,7 +122,7 @@ test("an official source tool outside the curated registry reaches a visible A1 
   assert.equal(await prisma.agentRun.count({where:{planId:id}}),0);
   let emptyId = "";
   const empty = await engine.dispatchAgentTool("propose_official_biomni_research", JSON.stringify({ goal: "Let official A1 select the appropriate tools", tool_names: [] }), { projectId:f.project.id, userId:f.user.id, conversationId:f.conversation.id, mayDraft:true, onProposal:async planId=>{emptyId=planId;} });
-  assert.match(empty,/官方 Biomni A1/);assert.ok(emptyId);
+  assert.match(empty,/BioAgent A1/);assert.ok(emptyId);
   const emptyParams=JSON.parse((await prisma.analysisPlan.findUniqueOrThrow({where:{id:emptyId}})).paramsJson);
   assert.deepEqual(emptyParams.a1ResearchContext.requestedOfficialTools,[]);
 

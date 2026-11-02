@@ -280,7 +280,7 @@ export function ResearchRunPane() {
       <aside className="space-y-5">
         <section className="space-y-3 rounded-lg border border-border bg-card p-4">
           <h2 className="font-medium">限制酶位点分析</h2>
-          <p className="text-sm text-muted-foreground">使用 Biomni 原始工具分析单条 DNA 序列。上传 FASTA，生成草稿后检查并锁定，再审核执行预算。</p>
+          <p className="text-sm text-muted-foreground">使用 BioAgent 工具分析单条 DNA 序列。上传 FASTA，生成草稿后检查并锁定，再审核执行预算。</p>
           <input aria-label="DNA 序列文件" type="file" accept=".fa,.fasta,.txt" disabled={busy} onChange={(event) => { setSequenceFile(event.target.files?.[0] ?? null); setReviewedDraft(null); }} className="w-full text-sm" />
           <label className="block text-sm">限制酶（英文逗号分隔）<input value={enzymes} onChange={(event) => { setEnzymes(event.target.value); setReviewedDraft(null); }} disabled={busy} className="mt-1 w-full rounded-md border border-input bg-background p-2" /></label>
           <button type="button" className={button} disabled={busy || !sequenceFile} onClick={() => void action(async () => {

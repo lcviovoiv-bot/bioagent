@@ -158,7 +158,7 @@ export function PlanPane({
           : target === "biogenius"
             ? "已进入分析网关逐步编排。"
             : "";
-      const approvedDetail = target === "agent-runtime" ? "官方 Biomni A1 运行状态已确认。" : CONFIRM_COPY.approvedDetail;
+      const approvedDetail = target === "agent-runtime" ? "BioAgent A1 运行状态已确认。" : CONFIRM_COPY.approvedDetail;
       setNote(`${approvedDetail} ${where} 任务 ${data.job.id}`.trim());
       toast.success(`${approvedDetail} ${where}`.trim());
       onSubmitted();
