@@ -1,3 +1,5 @@
+import { PROVENANCE_DDL, PROVENANCE_TRIGGERS } from "../src/lib/agent/runtime/runtime-execution-provenance";
+import { CLOSE_EVIDENCE_DDL, CLOSE_INTENT_DDL, CLOSE_INDEX_DDLS, prepareRuntimeClose, completeRuntimeClose, runtimeRevisionSetDigest } from "../src/lib/agent/runtime/runtime-billing-close-intent";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
@@ -54,12 +56,21 @@ function fixture() {
   const dir = mkdtempSync(join(tmpdir(),"bioagent-grant-test-"));
   const first = new DatabaseSync(join(dir,"grant.sqlite"));
   first.exec(`CREATE TABLE AgentRun(id TEXT PRIMARY KEY,userId TEXT,projectId TEXT,status TEXT,approvedPlanRevisionId TEXT,
-    cancelRequestedAt INTEGER,workerLeaseToken TEXT,workerLeaseUntil INTEGER);
+    cancelRequestedAt INTEGER,workerLeaseToken TEXT,workerLeaseUntil INTEGER,billingJobId TEXT,planId TEXT);
     CREATE TABLE AgentPlanRevision(id TEXT PRIMARY KEY,runId TEXT,status TEXT,approvedByUserId TEXT,approvedAt INTEGER,
-    planJson TEXT,budgetJson TEXT,inputHash TEXT,revision INTEGER);`);
-  first.exec(EXECUTION_GRANT_SQLITE_DDL);
-  first.prepare("INSERT INTO AgentRun VALUES(?,?,?,?,?,NULL,?,?)").run(b.runId,b.userId,b.projectId,"running",b.revisionId,"dispatch",900_000);
+    planJson TEXT,budgetJson TEXT,inputHash TEXT,revision INTEGER);
+    CREATE TABLE Job(id TEXT PRIMARY KEY,userId TEXT,projectId TEXT,planId TEXT,adapter TEXT,externalId TEXT,workflowMetaJson TEXT);
+    CREATE TABLE TaskBill(id TEXT PRIMARY KEY,jobId TEXT,userId TEXT,status TEXT,billingAuthority TEXT,controlBillId TEXT,frozenFen INTEGER);
+    INSERT INTO Job VALUES('job1','user1','project1','plan1','agent-runtime','agent-runtime:run1','{}');
+    INSERT INTO TaskBill VALUES('bill1','job1','user1','running','local','',100);`);
+  first.exec(EXECUTION_GRANT_SQLITE_DDL); first.exec(CLOSE_EVIDENCE_DDL); first.exec(CLOSE_INTENT_DDL); for (const ddl of CLOSE_INDEX_DDLS) first.exec(ddl);
+  first.exec(PROVENANCE_DDL); for (const ddl of PROVENANCE_TRIGGERS) first.exec(ddl);
+  // This fixture represents a newly created protocol run, not a legacy backfill.
+  first.exec("BEGIN IMMEDIATE");
+  first.prepare("INSERT INTO AgentRun VALUES(?,?,?,?,?,NULL,?,?,'job1','plan1')").run(b.runId,b.userId,b.projectId,"running",b.revisionId,"dispatch",900_000);
   first.prepare("INSERT INTO AgentPlanRevision VALUES(?,?,?,?,?,?,?,?,?)").run(b.revisionId,b.runId,"approved",b.userId,1,"{}","{}",sha,1);
+  first.prepare("INSERT INTO RuntimeExecutionProvenance VALUES(?,?,?,?,?)").run(b.runId,b.userId,b.projectId,"dispatch-provenance-v1","pristine");
+  first.exec("COMMIT");
   const second = new DatabaseSync(join(dir,"grant.sqlite"));
   let now = 1000, current = structuredClone(manifest);
   const resolver = async () => structuredClone(current);
@@ -293,4 +304,49 @@ test("missing run or revision still commits unknown for an authenticated holder"
   else assert.equal((await f.a.renew(b,h,g.dispatchId,500)).action,"stop_required");
   assert.equal(f.first.prepare("SELECT state FROM AgentExecutionGrant").get()!.state,"unknown");
  } finally {f.close();} }
+});
+
+test("claim before close blocks preparation; close before claim fences new starts permanently",async()=>{
+ for(const claimFirst of [true,false]) {const f=fixture();try {
+  const grant=await f.a.issueForDispatch(b,"dispatch");
+  if(claimFirst) assert.equal((await f.a.claim(b,h,grant.dispatchId,grant.approvedContentDigest,500)).action,"start");
+  f.first.exec("UPDATE AgentRun SET status='completed'");
+  const database=adapter(f.second);
+  await database.transaction(async tx=>{const rev=await runtimeRevisionSetDigest(tx,b.runId);
+   // Synthetic evidence tests interlocking, not real termination.
+   await tx.execute("INSERT INTO RuntimeBillingCloseEvidence VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",b.runId,"job1","bill1","dispatch-grant-v1","completed","settle",40,"test",rev,"a".repeat(64),"local","","b".repeat(64),"c".repeat(64));});
+  if(claimFirst) {
+   await assert.rejects(database.transaction(tx=>prepareRuntimeClose(tx,b.runId)),/execution_active_or_unknown/);
+   assert.equal(f.first.prepare("SELECT count(*) AS n FROM RuntimeBillingCloseIntent").get()!.n,0);
+  } else {
+   const intent=await database.transaction(tx=>prepareRuntimeClose(tx,b.runId));
+   await database.transaction(tx=>completeRuntimeClose(tx,intent));
+   f.first.exec("UPDATE AgentRun SET status='running',workerLeaseToken='other'");
+   await assert.rejects(f.a.issueForDispatch(b,"other"),/runtime_close_fenced/);
+   await assert.rejects(f.a.claim(b,h,grant.dispatchId,grant.approvedContentDigest,500),/runtime_close_fenced/);
+   const b2={...b,revisionId:'rev2'};const m2={...manifest,revisionId:'rev2',revision:2};
+   f.first.exec("INSERT INTO AgentPlanRevision SELECT 'rev2',runId,status,approvedByUserId,approvedAt,planJson,budgetJson,inputHash,2 FROM AgentPlanRevision; UPDATE AgentRun SET approvedPlanRevisionId='rev2'");f.setManifest(m2);
+   await assert.rejects(f.a.issueForDispatch(b2,"other"),/runtime_close_fenced/);
+   assert.equal(f.first.prepare("SELECT state FROM AgentExecutionGrant WHERE revisionId='rev1'").get()!.state,"issued");
+  }
+ }finally{f.close();}}
+});
+test("missing close schema blocks issue and first claim but existing holder can stop and inspect",async()=>{
+ const f=fixture();try {
+  const grant=await f.a.issueForDispatch(b,"dispatch");f.first.exec("DROP TABLE RuntimeBillingCloseIntent");
+  await assert.rejects(f.a.issueForDispatch(b,"dispatch"),/close_schema_not_ready/);
+  await assert.rejects(f.a.claim(b,h,grant.dispatchId,grant.approvedContentDigest,500),/close_schema_not_ready/);
+  f.first.exec(CLOSE_INTENT_DDL);for(const ddl of CLOSE_INDEX_DDLS) f.first.exec(ddl);
+  await f.a.claim(b,h,grant.dispatchId,grant.approvedContentDigest,500);f.first.exec("DROP TABLE RuntimeBillingCloseIntent; UPDATE AgentRun SET cancelRequestedAt=1");
+  assert.equal((await f.a.holderStatus(b,h,grant.dispatchId)).state,"unknown");
+  assert.equal((await f.a.renew(b,h,grant.dispatchId,500)).action,"stop_required");
+ }finally{f.close();}
+});
+test("dispatch and first claim require persisted runtime billing binding",async()=>{
+ for(const mutation of ["UPDATE AgentRun SET billingJobId=NULL","UPDATE Job SET externalId='agent-runtime:another'","UPDATE Job SET userId='other'","DELETE FROM TaskBill"]) {const f=fixture();try {
+  const grant=await f.a.issueForDispatch(b,"dispatch");f.first.exec(mutation);
+  await assert.rejects(f.a.issueForDispatch(b,"dispatch"),/runtime_financial_binding_required/);
+  await assert.rejects(f.a.claim(b,h,grant.dispatchId,grant.approvedContentDigest,500),/runtime_financial_binding_required/);
+  assert.equal(f.first.prepare("SELECT state FROM AgentExecutionGrant").get()!.state,"issued");
+ }finally{f.close();}}
 });

@@ -1,0 +1,98 @@
+▶ persistent Agent runtime API and worker
+  ✖ rejects an older awaiting revision without approving or funding it (68.7936ms)
+  ✖ freezes administrator model policy at A1 approval and blocks unregistered dispatch (44.7051ms)
+  ✖ creates a locked-plan revision idempotently, scopes reads, and persists ordered events (31.3248ms)
+  ✖ cancels an unapproved run immediately and never claims it (33.2472ms)
+  ✖ keeps a running lease and frozen bill until the execution owner stops (23.525ms)
+  ✖ fails closed when an approved A1 run has no configured isolated worker (22.7986ms)
+✖ persistent Agent runtime API and worker (1590.3596ms)
+✖ D:\BioAgent-close-validation-v3-20261102\tests\agent-runtime.test.ts (9.5916ms)
+ℹ tests 7
+ℹ suites 1
+ℹ pass 0
+ℹ fail 7
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1932.2736
+
+✖ failing tests:
+
+test at tests\agent-runtime.test.ts:84:3
+✖ rejects an older awaiting revision without approving or funding it (68.7936ms)
+  Error: provenance_schema_not_ready
+      at assertProvenanceSchemaReady (D:\BioAgent-close-validation-v3-20261102\src\lib\agent\runtime\runtime-execution-provenance.ts:17:231)
+      at async insertNewRunProvenance (D:\BioAgent-close-validation-v3-20261102\src\lib\agent\runtime\runtime-execution-provenance.ts:21:2)
+      at async <anonymous> (D:\BioAgent-close-validation-v3-20261102\src\app\api\agent-runs\route.ts:79:7)
+      at async Proxy._transactionWithCallback (D:\WorkBuddyCI\workbench-evidence-20261030\node_modules\@prisma\client\runtime\library.js:130:8000)
+      at async POST (D:\BioAgent-close-validation-v3-20261102\src\app\api\agent-runs\route.ts:72:17)
+      at async TestContext.<anonymous> (D:\BioAgent-close-validation-v3-20261102\tests\agent-runtime.test.ts:87:21)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1869:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at tests\agent-runtime.test.ts:122:3
+✖ freezes administrator model policy at A1 approval and blocks unregistered dispatch (44.7051ms)
+  Error: provenance_schema_not_ready
+      at assertProvenanceSchemaReady (D:\BioAgent-close-validation-v3-20261102\src\lib\agent\runtime\runtime-execution-provenance.ts:17:231)
+      at async insertNewRunProvenance (D:\BioAgent-close-validation-v3-20261102\src\lib\agent\runtime\runtime-execution-provenance.ts:21:2)
+      at async <anonymous> (D:\BioAgent-close-validation-v3-20261102\src\app\api\agent-runs\route.ts:79:7)
+      at async Proxy._transactionWithCallback (D:\WorkBuddyCI\workbench-evidence-20261030\node_modules\@prisma\client\runtime\library.js:130:8000)
+      at async POST (D:\BioAgent-close-validation-v3-20261102\src\app\api\agent-runs\route.ts:72:17)
+      at async TestContext.<anonymous> (D:\BioAgent-close-validation-v3-20261102\tests\agent-runtime.test.ts:129:23)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at tests\agent-runtime.test.ts:187:3
+✖ creates a locked-plan revision idempotently, scopes reads, and persists ordered events (31.3248ms)
+  Error: provenance_schema_not_ready
+      at assertProvenanceSchemaReady (D:\BioAgent-close-validation-v3-20261102\src\lib\agent\runtime\runtime-execution-provenance.ts:17:231)
+      at async insertNewRunProvenance (D:\BioAgent-close-validation-v3-20261102\src\lib\agent\runtime\runtime-execution-provenance.ts:21:2)
+      at async <anonymous> (D:\BioAgent-close-validation-v3-20261102\src\app\api\agent-runs\route.ts:79:7)
+      at async Proxy._transactionWithCallback (D:\WorkBuddyCI\workbench-evidence-20261030\node_modules\@prisma\client\runtime\library.js:130:8000)
+      at async POST (D:\BioAgent-close-validation-v3-20261102\src\app\api\agent-runs\route.ts:72:17)
+      at async TestContext.<anonymous> (D:\BioAgent-close-validation-v3-20261102\tests\agent-runtime.test.ts:190:19)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at tests\agent-runtime.test.ts:240:3
+✖ cancels an unapproved run immediately and never claims it (33.2472ms)
+  Error: provenance_schema_not_ready
+      at assertProvenanceSchemaReady (D:\BioAgent-close-validation-v3-20261102\src\lib\agent\runtime\runtime-execution-provenance.ts:17:231)
+      at async insertNewRunProvenance (D:\BioAgent-close-validation-v3-20261102\src\lib\agent\runtime\runtime-execution-provenance.ts:21:2)
+      at async <anonymous> (D:\BioAgent-close-validation-v3-20261102\src\app\api\agent-runs\route.ts:79:7)
+      at async Proxy._transactionWithCallback (D:\WorkBuddyCI\workbench-evidence-20261030\node_modules\@prisma\client\runtime\library.js:130:8000)
+      at async POST (D:\BioAgent-close-validation-v3-20261102\src\app\api\agent-runs\route.ts:72:17)
+      at async TestContext.<anonymous> (D:\BioAgent-close-validation-v3-20261102\tests\agent-runtime.test.ts:242:22)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at tests\agent-runtime.test.ts:257:3
+✖ keeps a running lease and frozen bill until the execution owner stops (23.525ms)
+  Error: provenance_schema_not_ready
+      at assertProvenanceSchemaReady (D:\BioAgent-close-validation-v3-20261102\src\lib\agent\runtime\runtime-execution-provenance.ts:17:231)
+      at async insertNewRunProvenance (D:\BioAgent-close-validation-v3-20261102\src\lib\agent\runtime\runtime-execution-provenance.ts:21:2)
+      at async <anonymous> (D:\BioAgent-close-validation-v3-20261102\src\app\api\agent-runs\route.ts:79:7)
+      at async Proxy._transactionWithCallback (D:\WorkBuddyCI\workbench-evidence-20261030\node_modules\@prisma\client\runtime\library.js:130:8000)
+      at async POST (D:\BioAgent-close-validation-v3-20261102\src\app\api\agent-runs\route.ts:72:17)
+      at async TestContext.<anonymous> (D:\BioAgent-close-validation-v3-20261102\tests\agent-runtime.test.ts:259:22)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at tests\agent-runtime.test.ts:310:3
+✖ fails closed when an approved A1 run has no configured isolated worker (22.7986ms)
+  Error: provenance_schema_not_ready
+      at assertProvenanceSchemaReady (D:\BioAgent-close-validation-v3-20261102\src\lib\agent\runtime\runtime-execution-provenance.ts:17:231)
+      at async insertNewRunProvenance (D:\BioAgent-close-validation-v3-20261102\src\lib\agent\runtime\runtime-execution-provenance.ts:21:2)
+      at async <anonymous> (D:\BioAgent-close-validation-v3-20261102\src\app\api\agent-runs\route.ts:79:7)
+      at async Proxy._transactionWithCallback (D:\WorkBuddyCI\workbench-evidence-20261030\node_modules\@prisma\client\runtime\library.js:130:8000)
+      at async POST (D:\BioAgent-close-validation-v3-20261102\src\app\api\agent-runs\route.ts:72:17)
+      at async TestContext.<anonymous> (D:\BioAgent-close-validation-v3-20261102\tests\agent-runtime.test.ts:316:22)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at tests\agent-runtime.test.ts:59:1
+✖ D:\BioAgent-close-validation-v3-20261102\tests\agent-runtime.test.ts (9.5916ms)
+  [Error: EBUSY: resource busy or locked, unlink 'C:\Users\LC\AppData\Local\Temp\biomni-runtime-j1n9bG\runtime.db'] { errno: -4082, code: 'EBUSY', syscall: 'unlink', path: 'C:\\Users\\LC\\AppData\\Local\\Temp\\biomni-runtime-j1n9bG\\runtime.db' }
+AGENT_RUNTIME_EXIT_CODE=1

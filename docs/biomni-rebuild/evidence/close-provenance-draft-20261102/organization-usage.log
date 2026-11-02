@@ -1,0 +1,36 @@
+▶ organization admission policy
+  ✔ uses civil midnight including DST rather than adding 24 hours (22.5922ms)
+  ✔ denies a nonmember before revealing or reserving usage (17.0021ms)
+  ✔ reserves once with a persisted first snapshot, rejects changed retries and releases only unused allowance (57.2791ms)
+  ✔ compares retries against the first snapshot, not the mutable job row (39.552ms)
+  ✔ rejects the first reserve without a matching owner-consistent job and project (47.846ms)
+  ✖ quarantines pre-migration rows with unknown snapshots but still lets close converge (3.5032ms)
+  ✔ concurrent reserves of the same job converge to exactly one reservation (40.4843ms)
+  ✔ reports db-push-only deployments (columns without triggers) as not migration-ready (2.4099ms)
+  ✔ hard blocks projected usage before an over-budget reservation exists (47.552ms)
+  ✔ counts running jobs from the previous allowance window (48.756ms)
+  ✔ treats null allowance independently from money and enforces machine limits (48.5332ms)
+✖ organization admission policy (585.7052ms)
+ℹ tests 11
+ℹ suites 1
+ℹ pass 10
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1819.7605
+
+✖ failing tests:
+
+test at tests\organization-usage.test.ts:116:3
+✖ quarantines pre-migration rows with unknown snapshots but still lets close converge (3.5032ms)
+  Error: close_job_missing
+      at runtimeBindingForJob (D:\BioAgent-close-validation-v3-20261102\src\lib\agent\runtime\runtime-billing-close-guard.ts:11:75)
+      at async prepareJobRuntimeClose (D:\BioAgent-close-validation-v3-20261102\src\lib\agent\runtime\runtime-billing-close-guard.ts:36:17)
+      at async <anonymous> (D:\BioAgent-close-validation-v3-20261102\src\lib\organizations\usage.ts:156:18)
+      at async Proxy._transactionWithCallback (D:\WorkBuddyCI\workbench-evidence-20261030\node_modules\@prisma\client\runtime\library.js:130:8000)
+      at async retryTransaction (D:\BioAgent-close-validation-v3-20261102\src\lib\organizations\usage.ts:61:18)
+      at async TestContext.<anonymous> (D:\BioAgent-close-validation-v3-20261102\tests\organization-usage.test.ts:121:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7)
+ORGANIZATION_USAGE_EXIT_CODE=1

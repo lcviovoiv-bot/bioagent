@@ -993,3 +993,56 @@ model AgentExecutionGrant {
   terminalReason String?
   @@id([runId, revisionId])
 }
+
+// Explicit SQL installs CHECK constraints. Evidence has no writer in this component.
+model RuntimeBillingCloseEvidence {
+  runId String @id
+  jobId String @unique
+  billId String @unique
+  protocol String
+  terminalStatus String
+  mode String
+  actualFen Int
+  reason String
+  revisionSetDigest String
+  cleanupDigest String
+  fundingAuthority String
+  fundingControlBillId String
+  amountSourceDigest String
+  proofDigest String
+}
+
+model RuntimeBillingCloseIntent {
+  runId String @id
+  jobId String @unique
+  billId String @unique
+  authority String
+  controlBillId String
+  mode String
+  actualFen Int
+  reason String
+  evidenceDigest String
+  payloadDigest String
+  state String
+}
+
+// Install CHECK and irreversible triggers via explicit SQL migration.
+model RuntimeExecutionProvenance {
+  runId String @id
+  userId String
+  projectId String
+  protocol String
+  state String
+}
+
+// Append-only causal proof; enforcement is installed by explicit SQL.
+model RuntimeNeverStartedCancelProof {
+  runId String @id
+  jobId String @unique
+  billId String @unique
+  userId String
+  projectId String
+  freezeLedgerId String
+  proofJson String
+  proofDigest String
+}
