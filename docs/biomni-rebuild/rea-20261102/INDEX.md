@@ -6,7 +6,7 @@
 
 ## 一、结论速览
 
-站点自 2026-10-20 以来发生了显著迭代（与 GitHub 仓库「BioAgent 品牌统一 / HeroUI 迁移」提交吻合）：
+站点自 2026-10-20 以来发生了显著迭代：
 
 1. **前端整体重构**：chunk 命名规则从点号（`2076.b87ca...`）改为连字符（`1059-022d...`），全量重打包（44 JS + 3 CSS）。
 2. **功能开关**（26→27）：新增 `enable-citation-at-markers`、`agent-publication-proposals`、`artifact-sharing`；开启 `compute-utilization-billing`（计算用量计费）、`enable-html-decks`（HTML 幻灯片）。
@@ -35,14 +35,10 @@ rea-20261102/
 │   ├── deep_chunks.txt               深层页面 chunk 清单（61 个）
 │   └── css_urls.txt                  CSS 清单（3 个）
 ├── 04_Skill正文/
-│   └── entrypoints/                   104 个 know-how skill 的完整 SKILL.md 正文
-├── 05_流水线解析/
-│   ├── pipelines_full_parsed.json     68 个 PipelineDef 完整解析（含商业字段）
-│   ├── skills_full_manifest.json      104 个 skill 完整清单（正文/脚本覆盖）
-│   ├── pipelines_business_ids.txt     62 个业务流水线 id 清单
-│   └── sourcecode/                    13 个 TS 源码（catalog/upstream-map/analysis-chain 等）
-├── 线上功能与源码实现映射报告_20261102.md   线上功能↔源码映射（skill 正文 + 62 流水线）
-└── 源码三层深挖报告_20261102.md           真实运行层/Agent编排层/HPC天河层（36 新增源码）
+│   └── entrypoints/                   104 个 know-how skill 的完整 SKILL.md 正文（站点 /v2/know-how 抓取）
+└── 05_流水线解析/
+    ├── skills_full_manifest.json      104 个 skill 完整清单（站点 all-skills API 抓取）
+    └── skills_ids.json                104 个 skill 的 id/name/category 清单（站点抓取）
 ```
 
 ## 三、增量关键发现（详见 01_报告）
