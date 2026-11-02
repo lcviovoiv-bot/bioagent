@@ -3,16 +3,18 @@ import assert from "node:assert/strict";
 import { execSync } from "node:child_process";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { once } from "node:events";
-import { SESSION_COOKIE } from "../src/lib/auth";
+import { resolve } from "node:path";
+let SESSION_COOKIE: typeof import("../src/lib/auth").SESSION_COOKIE;
 import { adaptControlUser, asConfirmEnvelope, asJobEnvelope, asJobsEnvelope, asWalletEnvelope, tokenFromSetCookie, withConfirmDefaults } from "../src/lib/control/adapt";
 import { CONTROL_SESSION_COOKIE, controlBaseUrl, controlProxyEnabled, DEFAULT_CONTROL_URL } from "../src/lib/control/config";
-import { cookieHeaderForControl, sessionTokenFromRequest } from "../src/lib/control/proxy";
+let cookieHeaderForControl: typeof import("../src/lib/control/proxy").cookieHeaderForControl;
+let sessionTokenFromRequest: typeof import("../src/lib/control/proxy").sessionTokenFromRequest;
 
-type Hit = { method: string; url: string; cookie: string; body: string };
+type Hit = { method: string; url: string; cookie: string; body: string; service: string };
 
 // Registration and the plan routes read the local DB before (or instead of) the Go
 // proxy, so this suite owns a fresh SQLite file rather than relying on a shared one.
-const dbUrl = "file:./control-proxy-test.db";
+const dbUrl = `file:${resolve("prisma/control-proxy-test.db").replace(/\\/g, "/")}`;
 process.env.DATABASE_URL = dbUrl;
 process.env.SMS_SANDBOX = "1";
 process.env.SMS_REQUIRED = "1";
@@ -34,17 +36,21 @@ function readBody(req: IncomingMessage): Promise<string> {
 }
 
 before(async () => {
-  const { rm } = await import("node:fs/promises");
+  const { rm, writeFile } = await import("node:fs/promises");
   await rm("prisma/control-proxy-test.db", { force: true }).catch(() => undefined);
   await rm("prisma/control-proxy-test.db-journal", { force: true }).catch(() => undefined);
+  // Prisma 5.22 Windows schema engine requires the owned SQLite file to exist.
+  await writeFile("prisma/control-proxy-test.db", new Uint8Array());
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
   });
+  ({ SESSION_COOKIE } = await import("../src/lib/auth"));
+  ({ cookieHeaderForControl, sessionTokenFromRequest } = await import("../src/lib/control/proxy"));
   server = createServer(async (req, res) => {
     const body = await readBody(req);
     const url = req.url || "";
-    hits.push({ method: req.method || "", url, cookie: req.headers.cookie || "", body });
+    hits.push({ method: req.method || "", url, cookie: req.headers.cookie || "", body, service: String(req.headers["x-biogenius-service-token"] || "") });
     handle(url, req, res, body);
   });
   server.listen(0, "127.0.0.1");
@@ -63,7 +69,7 @@ after(async () => {
   else process.env.BIOGENIUS_CONTROL_PROXY = prevFlag;
   if (prevService === undefined) delete process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN;
   else process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN = prevService;
-  await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
+  if (server?.listening) await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
   const { unlink } = await import("node:fs/promises");
   await unlink("prisma/control-proxy-test.db").catch(() => undefined);
 });
@@ -91,6 +97,16 @@ function json(res: ServerResponse, status: number, body: unknown, setCookie?: st
 }
 
 function handle(url: string, req: IncomingMessage, res: ServerResponse, body: string) {
+  if (url === "/v1/auth/register" || url === "/v1/auth/password-reset") {
+    if (req.headers["x-biogenius-service-token"] !== "svc-test") {
+      json(res, 401, { error: "unauthorized" });
+      return;
+    }
+    if (url === "/v1/auth/password-reset") {
+      json(res, 200, { ok: true });
+      return;
+    }
+  }
   if ((url === "/v1/auth/login" || url === "/v1/auth/register") && req.method === "POST") {
     let parsed: { phone?: string; password?: string } = {};
     try {
@@ -371,6 +387,7 @@ describe("flag-gated routes", () => {
     assert.equal(loginBody.user.nickname, "演示");
     assert.match(setCookieHeader(loggedIn), /zs_session=sess-token/);
     assert.equal(hits[0].url, "/v1/auth/login");
+    assert.equal(hits[0].service, "");
 
     const { POST: register } = await import("../src/app/api/auth/register/route");
     // Registration always proves phone ownership first; only then is it forwarded to Go.
@@ -389,6 +406,8 @@ describe("flag-gated routes", () => {
     assert.equal(registeredBody.user.nickname, "演示");
     assert.equal(registeredBody.user.orgName, "");
     assert.equal(hits.at(-1)?.url, "/v1/auth/register");
+    assert.equal(hits.at(-1)?.service, "svc-test");
+    assert.equal("smsCode" in JSON.parse(hits.at(-1)!.body), false);
     assert.match(hits.at(-1)?.body || "", /13900006621/);
 
     const meRes = await me(
@@ -609,5 +628,60 @@ describe("flag-gated routes", () => {
     assert.equal(hits.at(-1)?.url, "/v1/internal/jobs/job_abc/forfeit");
     const forfeitBody = JSON.parse(hits.at(-1)?.body || "{}") as { actualFen?: number };
     assert.equal(forfeitBody.actualFen, 40);
+  });
+});
+
+
+describe("trusted registration and password-reset proxy", () => {
+  it("requires OTP and configured service before forwarding, without consuming OTP on missing config", async () => {
+    const { issueSmsCode } = await import("../src/lib/sms");
+    const register = (await import("../src/app/api/auth/register/route")).POST;
+    const reset = (await import("../src/app/api/auth/password-reset/route")).POST;
+    const oldRequired = process.env.SMS_REQUIRED;
+    const oldService = process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN;
+    process.env.SMS_REQUIRED = "0";
+    process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN = "svc-test";
+    const { prisma } = await import("../src/lib/db");
+    const { hashPassword } = await import("../src/lib/auth");
+    try {
+      await prisma.user.create({ data: { id: "service-reset-fixture", phone: "13900008882", nickname: "service-reset", orgName: "test", passwordHash: hashPassword("old-password") } });
+      for (const entry of [
+        { route: register, purpose: "register" as const, phone: "13900008881", path: "/v1/auth/register" },
+        { route: reset, purpose: "reset-password" as const, phone: "13900008882", path: "/v1/auth/password-reset" },
+      ]) {
+        const request = (code = "") => new Request("http://localhost/api/auth/test", {
+          method: "POST", headers: { "content-type": "application/json", "X-Biogenius-Service-Token": "client-spoof" },
+          body: JSON.stringify({ phone: entry.phone, password: "test-password", smsCode: code }),
+        });
+        const before = hits.length;
+        const missingOtp = await entry.route(request());
+        assert.notEqual(missingOtp.status, 200);
+        assert.equal(hits.length, before);
+        const issued = await issueSmsCode({ phone: entry.phone, purpose: entry.purpose });
+        assert.ok(issued.code);
+        const wrongCode = String((Number(issued.code[0]) + 1) % 10) + issued.code.slice(1);
+        assert.notEqual((await entry.route(request(wrongCode))).status, 200);
+        const otherPurposeRoute = entry.purpose === "register" ? reset : register;
+        assert.notEqual((await otherPurposeRoute(request(issued.code))).status, 200);
+        assert.equal(hits.length, before);
+        delete process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN;
+        assert.equal((await entry.route(request(issued.code))).status, 503);
+        assert.equal(hits.length, before);
+        process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN = "svc-test";
+        const success = await entry.route(request(issued.code));
+        assert.equal(success.status, 200);
+        assert.equal(hits.length, before + 1);
+        assert.equal(hits.at(-1)?.url, entry.path);
+        assert.equal(hits.at(-1)?.service, "svc-test");
+        assert.equal("smsCode" in JSON.parse(hits.at(-1)!.body), false);
+        assert.equal(success.headers.has("X-Biogenius-Service-Token"), false);
+        assert.equal((await success.text()).includes("svc-test"), false);
+        assert.notEqual((await entry.route(request(issued.code))).status, 200);
+        assert.equal(hits.length, before + 1);
+      }
+    } finally {
+      if (oldRequired === undefined) delete process.env.SMS_REQUIRED; else process.env.SMS_REQUIRED = oldRequired;
+      if (oldService === undefined) delete process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN; else process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN = oldService;
+    }
   });
 });

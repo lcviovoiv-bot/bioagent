@@ -3,6 +3,7 @@ package auth
 import (
 	"encoding/json"
 	"errors"
+	"github.com/lcviovoiv-bot/BioGenius/control/internal/demopolicy"
 	"io"
 	"net/http"
 	"regexp"
@@ -37,6 +38,10 @@ func normalizePhone(phone string) string {
 // empty orgName on the way out. SMS is not checked here — flag-on login
 // already skips it.
 func (h *Handler) Signup(w http.ResponseWriter, r *http.Request) {
+	if ok, status, message := ServiceAuth(r); !ok {
+		writeAuthErr(w, status, message)
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	if h.Pool == nil {
 		http.Error(w, `{"error":"db unavailable"}`, http.StatusServiceUnavailable)
@@ -48,6 +53,10 @@ func (h *Handler) Signup(w http.ResponseWriter, r *http.Request) {
 		req = signupReq{}
 	}
 	phone := normalizePhone(req.Phone)
+	if demopolicy.ReservedPhone(phone) {
+		writeAuthErr(w, http.StatusForbidden, "reserved account")
+		return
+	}
 	if !mainlandPhone.MatchString(phone) {
 		writeAuthErr(w, http.StatusBadRequest, "请填写大陆 11 位手机号")
 		return

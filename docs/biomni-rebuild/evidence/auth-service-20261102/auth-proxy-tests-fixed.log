@@ -1,0 +1,102 @@
+Prisma schema loaded from prisma\schema.prisma
+Datasource "db": SQLite database "control-proxy-test.db" at "file:./control-proxy-test.db"
+
+Your database is now in sync with your Prisma schema. Done in 354ms
+
+▶ control proxy config
+  ✔ shares the zs_session cookie name with Next auth (0.642ms)
+  ✔ defaults the base URL and treats only PROXY=1 as on (0.3296ms)
+  ✔ keeps the proxy branch reachable while test env vars are set (0.1847ms)
+  ✔ prefers X-Auth-Token, then Bearer, then the session cookie (1.7421ms)
+  ✔ adapts Go user and list shapes to the Next envelopes (1.032ms)
+✔ control proxy config (2081.3681ms)
+▶ flag-gated routes
+  ✔ POST /api/jobs is 405 and POST sync is 404 when the flag is off (708.5165ms)
+prisma:error 
+Invalid `prisma.smsChallenge.findFirst()` invocation in
+D:\BioAgent-auth-service-20261102\src\lib\sms.ts:206:44
+
+  203 }): Promise<{ expiresAt: Date; retryAfterSec: number; code?: string }> {
+  204   const phone = normalizePhone(input.phone);
+  205   if (!isValidPhone(phone)) throw new SmsError("请填写大陆 11 位手机号");
+→ 206   const recent = await prisma.smsChallenge.findFirst(
+The table `main.SmsChallenge` does not exist in the current database.
+  ✖ proxies login, me, wallet, and jobs with cookie forwarding (131.8784ms)
+  ✔ returns 502 when biogeniusd is unreachable (7.2122ms)
+prisma:error 
+Invalid `prisma.session.findUnique()` invocation in
+D:\BioAgent-auth-service-20261102\src\lib\auth.ts:262:36
+
+  259   return signed.userId;
+  260 }
+  261 
+→ 262 const row = await prisma.session.findUnique(
+The table `main.Session` does not exist in the current database.
+  ✔ does not hand plan approve to Go job create when the local user is missing (22.1873ms)
+  ✔ passes through Go 401 without inventing a user (4.2461ms)
+  ✔ keeps payment complete and ops adjust off Go when the flag is off (67.826ms)
+  ✔ proxies session recharge, phone credit, ops adjust, and job forfeit (37.8462ms)
+✖ flag-gated routes (980.4639ms)
+prisma:error 
+Invalid `prisma.user.create()` invocation in
+D:\BioAgent-auth-service-20261102\tests\control-proxy.test.ts:643:25
+
+  640 const { prisma } = await import("../src/lib/db");
+  641 const { hashPassword } = await import("../src/lib/auth");
+  642 try {
+→ 643   await prisma.user.create(
+The table `main.User` does not exist in the current database.
+▶ trusted registration and password-reset proxy
+  ✖ requires OTP and configured service before forwarding, without consuming OTP on missing config (52.539ms)
+✖ trusted registration and password-reset proxy (52.9539ms)
+ℹ tests 13
+ℹ suites 3
+ℹ pass 11
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3620.4138
+
+✖ failing tests:
+
+test at tests\control-proxy.test.ts:2:13775
+✖ proxies login, me, wallet, and jobs with cookie forwarding (131.8784ms)
+  PrismaClientKnownRequestError: 
+  Invalid `prisma.smsChallenge.findFirst()` invocation in
+  D:\BioAgent-auth-service-20261102\src\lib\sms.ts:206:44
+  
+    203 }): Promise<{ expiresAt: Date; retryAfterSec: number; code?: string }> {
+    204   const phone = normalizePhone(input.phone);
+    205   if (!isValidPhone(phone)) throw new SmsError("请填写大陆 11 位手机号");
+  → 206   const recent = await prisma.smsChallenge.findFirst(
+  The table `main.SmsChallenge` does not exist in the current database.
+      at $n.handleRequestError (D:\WorkBuddyCI\workbench-evidence-20261030\node_modules\@prisma\client\runtime\library.js:121:7315)
+      at $n.handleAndLogRequestError (D:\WorkBuddyCI\workbench-evidence-20261030\node_modules\@prisma\client\runtime\library.js:121:6623)
+      at $n.request (D:\WorkBuddyCI\workbench-evidence-20261030\node_modules\@prisma\client\runtime\library.js:121:6307)
+      at async l (D:\WorkBuddyCI\workbench-evidence-20261030\node_modules\@prisma\client\runtime\library.js:130:9633)
+      at async issueSmsCode (D:\BioAgent-auth-service-20261102\src\lib\sms.ts:206:18)
+      at async TestContext.<anonymous> (D:\BioAgent-auth-service-20261102\tests\control-proxy.test.ts:391:20)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at tests\control-proxy.test.ts:2:27143
+✖ requires OTP and configured service before forwarding, without consuming OTP on missing config (52.539ms)
+  PrismaClientKnownRequestError: 
+  Invalid `prisma.user.create()` invocation in
+  D:\BioAgent-auth-service-20261102\tests\control-proxy.test.ts:643:25
+  
+    640 const { prisma } = await import("../src/lib/db");
+    641 const { hashPassword } = await import("../src/lib/auth");
+    642 try {
+  → 643   await prisma.user.create(
+  The table `main.User` does not exist in the current database.
+      at $n.handleRequestError (D:\WorkBuddyCI\workbench-evidence-20261030\node_modules\@prisma\client\runtime\library.js:121:7315)
+      at $n.handleAndLogRequestError (D:\WorkBuddyCI\workbench-evidence-20261030\node_modules\@prisma\client\runtime\library.js:121:6623)
+      at $n.request (D:\WorkBuddyCI\workbench-evidence-20261030\node_modules\@prisma\client\runtime\library.js:121:6307)
+      at async l (D:\WorkBuddyCI\workbench-evidence-20261030\node_modules\@prisma\client\runtime\library.js:130:9633)
+      at async TestContext.<anonymous> (D:\BioAgent-auth-service-20261102\tests\control-proxy.test.ts:643:7)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1869:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)

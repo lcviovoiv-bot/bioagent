@@ -2,6 +2,7 @@ package auth
 
 import (
 	"encoding/json"
+	"github.com/lcviovoiv-bot/BioGenius/control/internal/demopolicy"
 	"net/http"
 	"os"
 	"time"
@@ -44,6 +45,11 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`{"error":"invalid body"}`))
 		return
 	}
+	req.Phone = normalizePhone(req.Phone)
+	if demopolicy.ReservedPhone(req.Phone) && !demopolicy.Allowed() {
+		writeAuthErr(w, http.StatusUnauthorized, "invalid credentials")
+		return
+	}
 	id, hash, err := FindUserByPhone(r.Context(), h.Pool, req.Phone)
 	if err != nil {
 		w.WriteHeader(http.StatusUnauthorized)
@@ -62,6 +68,10 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 // consumed. Keeping the mutation in Go is required when control proxy mode is
 // enabled, because Go owns the authoritative password hash and sessions.
 func (h *Handler) PasswordReset(w http.ResponseWriter, r *http.Request) {
+	if ok, status, message := ServiceAuth(r); !ok {
+		writeAuthErr(w, status, message)
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	if h.Pool == nil {
 		http.Error(w, `{"error":"db unavailable"}`, http.StatusServiceUnavailable)
@@ -73,6 +83,10 @@ func (h *Handler) PasswordReset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	phone := normalizePhone(req.Phone)
+	if demopolicy.ReservedPhone(phone) {
+		writeAuthErr(w, http.StatusForbidden, "reserved account")
+		return
+	}
 	if !mainlandPhone.MatchString(phone) {
 		writeAuthErr(w, http.StatusBadRequest, "请填写大陆 11 位手机号")
 		return

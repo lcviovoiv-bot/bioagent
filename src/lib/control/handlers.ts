@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { controlServiceToken } from "@/lib/control/config";
 import {
   adaptControlUser,
   asConfirmEnvelope,
@@ -35,7 +36,13 @@ async function proxyAuthSession(
   // `"body" in init` makes callControl skip reading the incoming request, so an
   // absent bodyJson must leave the key out rather than send `body: undefined`
   // (that forwarded an empty POST to biogeniusd on /api/auth/login).
-  const up = await callControl(req, path, bodyJson === undefined ? { method: "POST" } : { method: "POST", body: bodyJson });
+  const headers: Record<string, string> = {};
+  if (path === "/v1/auth/register") {
+    const token = controlServiceToken();
+    if (!token) return NextResponse.json({ error: "control_service_unconfigured" }, { status: 503 });
+    headers["X-Biogenius-Service-Token"] = token;
+  }
+  const up = await callControl(req, path, bodyJson === undefined ? { method: "POST", headers } : { method: "POST", headers, body: bodyJson });
   const http = httpOk(up);
   if (http instanceof NextResponse) return http;
   if (!http.json || typeof http.json !== "object") return passthrough(http);
@@ -61,8 +68,11 @@ export function proxyAuthRegister(req: Request, body?: string) {
   return proxyAuthSession(req, "/v1/auth/register", body);
 }
 
-export function proxyAuthPasswordReset(req: Request, body?: string) {
-  return callControl(req, "/v1/auth/password-reset", body === undefined ? { method: "POST" } : { method: "POST", body }).then((up) => {
+export async function proxyAuthPasswordReset(req: Request, body?: string) {
+  const token = controlServiceToken();
+  if (!token) return NextResponse.json({ error: "control_service_unconfigured" }, { status: 503 });
+  const headers = { "X-Biogenius-Service-Token": token };
+  return callControl(req, "/v1/auth/password-reset", body === undefined ? { method: "POST", headers } : { method: "POST", headers, body }).then((up) => {
     const http = httpOk(up);
     if (http instanceof NextResponse) return http;
     return jsonWithSetCookies(http.status, http.json ?? {}, http.setCookies);

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { hashPassword, isValidPhone, normalizePhone } from "@/lib/auth";
-import { controlProxyEnabled } from "@/lib/control/config";
+import { controlProxyEnabled, controlServiceToken } from "@/lib/control/config";
 import { proxyAuthPasswordReset } from "@/lib/control/handlers";
 import { prisma } from "@/lib/db";
 import { SmsError, consumeSmsCode } from "@/lib/sms";
@@ -19,6 +19,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "新密码至少 6 位" }, { status: 400 });
   }
 
+  // Fail before consuming an OTP if the trusted Go channel is unconfigured.
+  if (controlProxyEnabled() && !controlServiceToken()) {
+    return NextResponse.json({ error: "control_service_unconfigured" }, { status: 503 });
+  }
   try {
     await consumeSmsCode({ phone, purpose: "reset-password", code: body.smsCode || "" });
   } catch (error) {

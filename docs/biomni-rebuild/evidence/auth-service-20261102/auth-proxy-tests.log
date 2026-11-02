@@ -1,0 +1,152 @@
+Prisma schema loaded from prisma\schema.prisma
+Datasource "db": SQLite database "control-proxy-test.db" at "file:./control-proxy-test.db"
+
+Error: Schema engine error:
+
+▶ control proxy config
+  ✖ shares the zs_session cookie name with Next auth
+  ✖ defaults the base URL and treats only PROXY=1 as on
+  ✖ keeps the proxy branch reachable while test env vars are set
+  ✖ prefers X-Auth-Token, then Bearer, then the session cookie
+  ✖ adapts Go user and list shapes to the Next envelopes
+✖ control proxy config (5928.0074ms)
+▶ flag-gated routes
+  ✖ POST /api/jobs is 405 and POST sync is 404 when the flag is off
+  ✖ proxies login, me, wallet, and jobs with cookie forwarding
+  ✖ returns 502 when biogeniusd is unreachable
+  ✖ does not hand plan approve to Go job create when the local user is missing
+  ✖ passes through Go 401 without inventing a user
+  ✖ keeps payment complete and ops adjust off Go when the flag is off
+  ✖ proxies session recharge, phone credit, ops adjust, and job forfeit
+✖ flag-gated routes (0.5865ms)
+▶ trusted registration and password-reset proxy
+  ✖ requires OTP and configured service before forwarding, without consuming OTP on missing config
+✖ trusted registration and password-reset proxy (0.0322ms)
+✖ D:\BioAgent-auth-service-20261102\tests\control-proxy.test.ts (0.4476ms)
+ℹ tests 14
+ℹ suites 3
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 13
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6696.9182
+
+✖ failing tests:
+
+test at tests\control-proxy.test.ts:2:8105
+✖ shares the zs_session cookie name with Next auth
+  'test did not finish before its parent and was cancelled'
+
+test at tests\control-proxy.test.ts:2:8359
+✖ defaults the base URL and treats only PROXY=1 as on
+  'test did not finish before its parent and was cancelled'
+
+test at tests\control-proxy.test.ts:2:9379
+✖ keeps the proxy branch reachable while test env vars are set
+  'test did not finish before its parent and was cancelled'
+
+test at tests\control-proxy.test.ts:2:10267
+✖ prefers X-Auth-Token, then Bearer, then the session cookie
+  'test did not finish before its parent and was cancelled'
+
+test at tests\control-proxy.test.ts:2:11200
+✖ adapts Go user and list shapes to the Next envelopes
+  'test did not finish before its parent and was cancelled'
+
+test at tests\control-proxy.test.ts:2:8053
+✖ control proxy config (5928.0074ms)
+  Error: Command failed: npx prisma db push --skip-generate --accept-data-loss
+      at genericNodeError (node:internal/errors:985:15)
+      at wrappedFn (node:internal/errors:539:14)
+      at checkExecSyncError (node:child_process:942:11)
+      at execSync (node:child_process:1014:15)
+      at TestContext.<anonymous> (D:\BioAgent-auth-service-20261102\tests\control-proxy.test.ts:40:3)
+      at async TestHook.run (node:internal/test_runner/test:1389:7) {
+    status: 1,
+    signal: null,
+    output: [ null, null, null ],
+    pid: 4584,
+    stdout: null,
+    stderr: null
+  }
+
+test at tests\control-proxy.test.ts:2:12780
+✖ POST /api/jobs is 405 and POST sync is 404 when the flag is off
+  'test did not finish before its parent and was cancelled'
+
+test at tests\control-proxy.test.ts:2:13681
+✖ proxies login, me, wallet, and jobs with cookie forwarding
+  'test did not finish before its parent and was cancelled'
+
+test at tests\control-proxy.test.ts:2:19980
+✖ returns 502 when biogeniusd is unreachable
+  'test did not finish before its parent and was cancelled'
+
+test at tests\control-proxy.test.ts:2:20889
+✖ does not hand plan approve to Go job create when the local user is missing
+  'test did not finish before its parent and was cancelled'
+
+test at tests\control-proxy.test.ts:2:22421
+✖ passes through Go 401 without inventing a user
+  'test did not finish before its parent and was cancelled'
+
+test at tests\control-proxy.test.ts:2:22848
+✖ keeps payment complete and ops adjust off Go when the flag is off
+  'test did not finish before its parent and was cancelled'
+
+test at tests\control-proxy.test.ts:2:24173
+✖ proxies session recharge, phone credit, ops adjust, and job forfeit
+  'test did not finish before its parent and was cancelled'
+
+test at tests\control-proxy.test.ts:2:12731
+✖ flag-gated routes (0.5865ms)
+  Error: Command failed: npx prisma db push --skip-generate --accept-data-loss
+      at genericNodeError (node:internal/errors:985:15)
+      at wrappedFn (node:internal/errors:539:14)
+      at checkExecSyncError (node:child_process:942:11)
+      at execSync (node:child_process:1014:15)
+      at TestContext.<anonymous> (D:\BioAgent-auth-service-20261102\tests\control-proxy.test.ts:40:3)
+      at async TestHook.run (node:internal/test_runner/test:1389:7) {
+    status: 1,
+    signal: null,
+    output: [ null, null, null ],
+    pid: 4584,
+    stdout: null,
+    stderr: null
+  }
+
+test at tests\control-proxy.test.ts:2:27049
+✖ requires OTP and configured service before forwarding, without consuming OTP on missing config
+  'test did not finish before its parent and was cancelled'
+
+test at tests\control-proxy.test.ts:2:26972
+✖ trusted registration and password-reset proxy (0.0322ms)
+  Error: Command failed: npx prisma db push --skip-generate --accept-data-loss
+      at genericNodeError (node:internal/errors:985:15)
+      at wrappedFn (node:internal/errors:539:14)
+      at checkExecSyncError (node:child_process:942:11)
+      at execSync (node:child_process:1014:15)
+      at TestContext.<anonymous> (D:\BioAgent-auth-service-20261102\tests\control-proxy.test.ts:40:3)
+      at async TestHook.run (node:internal/test_runner/test:1389:7) {
+    status: 1,
+    signal: null,
+    output: [ null, null, null ],
+    pid: 4584,
+    stdout: null,
+    stderr: null
+  }
+
+test at tests\control-proxy.test.ts:2:2991
+✖ D:\BioAgent-auth-service-20261102\tests\control-proxy.test.ts (0.4476ms)
+  TypeError: Cannot read properties of undefined (reading 'close')
+      at unlink.unlink (D:\BioAgent-auth-service-20261102\tests\control-proxy.test.ts:66:55)
+      at new Promise (<anonymous>)
+      at TestContext.<anonymous> (D:\BioAgent-auth-service-20261102\tests\control-proxy.test.ts:66:9)
+      at TestHook.runInAsyncScope (node:async_hooks:227:14)
+      at TestHook.run (node:internal/test_runner/test:1382:25)
+      at TestHook.run (node:internal/test_runner/test:1726:18)
+      at TestHook.run (node:internal/util:581:20)
+      at Test.runHook (node:internal/test_runner/test:1269:20)
+      at after (node:internal/test_runner/test:1322:20)
+      at Test.run (node:internal/test_runner/test:1408:13)

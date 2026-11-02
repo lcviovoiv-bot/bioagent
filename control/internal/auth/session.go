@@ -6,14 +6,15 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"github.com/lcviovoiv-bot/BioGenius/control/internal/demopolicy"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 const (
-	CookieName   = "zs_session"
-	SessionTTL   = 7 * 24 * time.Hour
+	CookieName = "zs_session"
+	SessionTTL = 7 * 24 * time.Hour
 )
 
 type User struct {
@@ -90,6 +91,9 @@ WHERE s.token_hash = $1
   AND s.expires_at > now()`, HashToken(rawToken)).Scan(&u.ID, &u.Phone, &u.DisplayName, &u.CreatedAt)
 	if err != nil {
 		return nil, err
+	}
+	if demopolicy.ReservedPhone(u.Phone) && !demopolicy.Allowed() {
+		return nil, fmt.Errorf("invalid session")
 	}
 	return &u, nil
 }

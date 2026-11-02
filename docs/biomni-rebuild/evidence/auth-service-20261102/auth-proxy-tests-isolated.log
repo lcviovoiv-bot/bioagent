@@ -1,0 +1,32 @@
+Prisma schema loaded from prisma\schema.prisma
+Datasource "db": SQLite database "control-proxy-test.db" at "file:D:/BioAgent-auth-service-20261102/prisma/control-proxy-test.db"
+
+Your database is now in sync with your Prisma schema. Done in 265ms
+
+▶ control proxy config
+  ✔ shares the zs_session cookie name with Next auth (0.5313ms)
+  ✔ defaults the base URL and treats only PROXY=1 as on (0.242ms)
+  ✔ keeps the proxy branch reachable while test env vars are set (0.134ms)
+  ✔ prefers X-Auth-Token, then Bearer, then the session cookie (1.5313ms)
+  ✔ adapts Go user and list shapes to the Next envelopes (0.8026ms)
+✔ control proxy config (1831.4776ms)
+▶ flag-gated routes
+  ✔ POST /api/jobs is 405 and POST sync is 404 when the flag is off (248.8465ms)
+  ✔ proxies login, me, wallet, and jobs with cookie forwarding (121.9033ms)
+  ✔ returns 502 when biogeniusd is unreachable (5.4944ms)
+  ✔ does not hand plan approve to Go job create when the local user is missing (22.0095ms)
+  ✔ passes through Go 401 without inventing a user (3.5247ms)
+  ✔ keeps payment complete and ops adjust off Go when the flag is off (25.4149ms)
+  ✔ proxies session recharge, phone credit, ops adjust, and job forfeit (18.2355ms)
+✔ flag-gated routes (446.109ms)
+▶ trusted registration and password-reset proxy
+  ✔ requires OTP and configured service before forwarding, without consuming OTP on missing config (80.736ms)
+✔ trusted registration and password-reset proxy (80.9323ms)
+ℹ tests 13
+ℹ suites 3
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2644.57

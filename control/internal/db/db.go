@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"github.com/lcviovoiv-bot/BioGenius/control/internal/demopolicy"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -142,11 +143,6 @@ CREATE INDEX IF NOT EXISTS idx_task_bills_user_id ON task_bills(user_id);
 `)
 	if err != nil {
 		return fmt.Errorf("p1 schema: %w", err)
-	}
-
-	// Seed demo user + wallet if phone not present.
-	if err := seedDemoUser(ctx, tx); err != nil {
-		return err
 	}
 
 	_, err = tx.Exec(ctx, `INSERT INTO schema_migrations(version) VALUES ($1)`, "20260922_p1_auth_wallet")
@@ -319,7 +315,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS wallet_ledger_user_idem_uidx
 }
 
 // Databases that already applied p1 still have the old 13800000000 / 100000 seed.
-// Add the canonical demo user without changing an existing wallet balance.
+// Retain the historical marker without creating accounts or changing balances.
 func migrateP7DemoAlign(ctx context.Context, pool *pgxpool.Pool) error {
 	conn, err := pool.Acquire(ctx)
 	if err != nil {
@@ -348,9 +344,6 @@ func migrateP7DemoAlign(ctx context.Context, pool *pgxpool.Pool) error {
 		return err
 	}
 	defer tx.Rollback(ctx)
-	if err := seedDemoUser(ctx, tx); err != nil {
-		return err
-	}
 	if _, err := tx.Exec(ctx, `INSERT INTO schema_migrations(version) VALUES ($1)`, "20260922_p7_demo_align"); err != nil {
 		return err
 	}
@@ -392,4 +385,23 @@ func randomHex(nBytes int) (string, error) {
 		return "", err
 	}
 	return hex.EncodeToString(b), nil
+}
+
+// SeedDemo is an explicit development operation, never part of migrations.
+func SeedDemo(ctx context.Context, pool *pgxpool.Pool) error {
+	if !demopolicy.Allowed() {
+		return fmt.Errorf("demo requires explicit development opt-in")
+	}
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(13800138000)`); err != nil {
+		return err
+	}
+	if err := seedDemoUser(ctx, tx); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }
