@@ -39,27 +39,27 @@ after(async () => {
 });
 
 describe("payment credit alignment rules", () => {
-  it("names the glanceable states", async () => {
+  it("keeps historical ownership unverified without authoritative receipts", async () => {
     const { classifyPaymentCredit } = await import("../src/lib/payments/reconcile");
     assert.equal(
       classifyPaymentCredit({ proxy: true, prismaStatus: "paid", controlCreditStatus: "credited", go: "credited" }).alignment,
-      "aligned",
+      "unchecked",
     );
     assert.equal(
       classifyPaymentCredit({ proxy: true, prismaStatus: "pending", controlCreditStatus: "none", go: "credited" }).alignment,
-      "mismatch",
+      "unchecked",
     );
     assert.equal(
       classifyPaymentCredit({ proxy: true, prismaStatus: "paid", controlCreditStatus: "credited", go: "missing" }).alignment,
-      "mismatch",
+      "unchecked",
     );
     assert.equal(
       classifyPaymentCredit({ proxy: true, prismaStatus: "pending", controlCreditStatus: "failed", go: "missing" }).alignment,
-      "failed",
+      "unchecked",
     );
     assert.equal(
       classifyPaymentCredit({ proxy: false, prismaStatus: "paid", controlCreditStatus: "none", go: "unknown" }).alignment,
-      "local",
+      "unchecked",
     );
   });
 });
@@ -211,15 +211,15 @@ describe("channel callback credits Go once and ops can see the Prisma order", ()
       assert.equal(reportRes.status, 200, await reportRes.clone().text());
       const report = (await reportRes.json()) as {
         proxy: boolean;
-        summary: { aligned: number; mismatch: number };
+        summary: { unchecked: number };
         orders: { orderId: string; alignment: string; go: string; controlCreditStatus: string }[];
       };
       assert.equal(report.proxy, true);
       const aligned = report.orders.find((row) => row.orderId === order.id);
-      assert.equal(aligned?.alignment, "aligned");
-      assert.equal(aligned?.go, "credited");
-      assert.equal(report.orders.find((row) => row.orderId === replay.id)?.alignment, "aligned");
-      assert.ok((report.summary.aligned || 0) >= 2);
+      assert.equal(aligned?.alignment, "unchecked");
+      assert.equal(aligned?.go, "unknown");
+      assert.equal(report.orders.find((row) => row.orderId === replay.id)?.alignment, "unchecked");
+      assert.ok((report.summary.unchecked || 0) >= 2);
 
       const ghost = await prisma.paymentOrder.create({
         data: {
@@ -235,7 +235,7 @@ describe("channel callback credits Go once and ops can see the Prisma order", ()
       });
       const mismatchRes = await GET(new Request("http://localhost/api/ops/payments/reconciliation", { headers }));
       const mismatch = (await mismatchRes.json()) as { orders: { orderId: string; alignment: string }[] };
-      assert.equal(mismatch.orders.find((row) => row.orderId === ghost.id)?.alignment, "mismatch");
+      assert.equal(mismatch.orders.find((row) => row.orderId === ghost.id)?.alignment, "unchecked");
 
       failCredit = true;
       const { order: broken } = await createPaymentOrder({ userId: uid, channel: "alipay", amountFen: 1100 });
@@ -257,7 +257,7 @@ describe("channel callback credits Go once and ops can see the Prisma order", ()
       assert.equal(walletAfterFail.availableFen, 80);
       const failedRes = await GET(new Request("http://localhost/api/ops/payments/reconciliation", { headers }));
       const failedBody = (await failedRes.json()) as { orders: { orderId: string; alignment: string }[] };
-      assert.equal(failedBody.orders.find((row) => row.orderId === broken.id)?.alignment, "failed");
+      assert.equal(failedBody.orders.find((row) => row.orderId === broken.id)?.alignment, "unchecked");
 
       process.env.BIOGENIUS_CONTROL_PROXY = "0";
       await prisma.paymentOrder.create({
@@ -273,7 +273,7 @@ describe("channel callback credits Go once and ops can see the Prisma order", ()
       const localRes = await GET(new Request("http://localhost/api/ops/payments/reconciliation", { headers }));
       const localBody = (await localRes.json()) as { proxy: boolean; orders: { orderId: string; alignment: string }[] };
       assert.equal(localBody.proxy, false);
-      assert.equal(localBody.orders.find((row) => row.orderId === "pay_local")?.alignment, "local");
+      assert.equal(localBody.orders.find((row) => row.orderId === "pay_local")?.alignment, "unchecked");
       await prisma.$disconnect();
     } finally {
       if (prevUrl === undefined) delete process.env.BIOGENIUS_CONTROL_URL;
