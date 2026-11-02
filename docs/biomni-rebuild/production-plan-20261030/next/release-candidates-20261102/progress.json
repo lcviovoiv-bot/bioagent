@@ -825,5 +825,36 @@
     "chineseBrandMustBeRetained": true,
     "email": "bioagent@mail.grokbot.com",
     "preserveThirdPartyAttributionAndHistoricalEvidence": true
+  },
+  "a1AuthorizedExecutionCandidate": {
+    "pr": 438,
+    "head": "ba6de5ee4666b77ee7aee40050b86818f05a0b5a",
+    "review": "19 files independently reviewed for draft push",
+    "testsPassed": 39,
+    "tscExitCode": 0,
+    "remoteCI": "pending; not accepted",
+    "productionAccepted": false
+  },
+  "researchDelta20261102": {
+    "sourceCommit": "8a8912324af10a80267b856128454628f9e82eb1",
+    "sourceFiles": 33,
+    "sourceLines": 2066,
+    "taskSupplements": 19,
+    "acceptanceCriteria": 64,
+    "status": "not_adjudicated",
+    "productionAccepted": false,
+    "mapping": "docs/biomni-rebuild/production-plan-20261030/next/research-delta-20261102/research-task-mapping.json"
+  },
+  "a1CurrentHostAcceptance": {
+    "host": "DESKTOP-PDFF378",
+    "status": "failed_not_ready",
+    "evidence": "docs/biomni-rebuild/production-plan-20261030/next/research-delta-20261102/a1-acceptance-current-host.json",
+    "blocking": [
+      "Production funding verifier requires real complete account isolation backing",
+      "Guardian service actual Linux startup not verified",
+      "Per-frame execution and model usage not wired",
+      "No trusted terminal cleanup/usage verifier"
+    ],
+    "productionChanged": false
   }
 }

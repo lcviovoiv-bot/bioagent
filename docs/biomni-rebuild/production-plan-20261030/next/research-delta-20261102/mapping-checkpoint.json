@@ -1,0 +1,38 @@
+{
+  "status": "not_adjudicated",
+  "sourceCommit": "8a8912324af10a80267b856128454628f9e82eb1",
+  "planHead": "51de535786505b630db0cea3595cbdb7bf1bf2ba",
+  "counts": {
+    "files": 33,
+    "nonblankSourceLines": 2066,
+    "supplements": 19,
+    "acceptanceItems": 64,
+    "coverage": "every nonblank line retained and mapped; section-level task references; not every line is a new requirement"
+  },
+  "artifacts": [
+    {
+      "path": "source-manifest.json",
+      "sha256": "10e23296f09d8e38dcebe65031488aab9426d6009ebaa21859e9f3077689aa33"
+    },
+    {
+      "path": "research-task-mapping.json",
+      "sha256": "8936bc53d64f9458cb52b83446b09922aab6bf9554e576efedb0ae370ca935e3"
+    },
+    {
+      "path": "source-line-ledger.jsonl",
+      "sha256": "1304b6ac0b3f105628044b4f0e2e0d054d0cf0fc7ba46f940d2d401f8fbacb02"
+    },
+    {
+      "path": "research-task-mapping.md",
+      "sha256": "f34e49f29fa5a82b89f0d936d10a4679517809643e563278b76cf00ef12ab7ae"
+    },
+    {
+      "path": "fetch-research.py",
+      "sha256": "b773abd0c8b5cd262c016eee85a1219664c6bb721ea554e18d933dbc03fc1bba"
+    },
+    {
+      "path": "build-mapping.py",
+      "sha256": "bc7137ddb279a1b96cf443cc4c1b42131cecabd9f6f5c497f1ba681777ffafbe"
+    }
+  ]
+}
