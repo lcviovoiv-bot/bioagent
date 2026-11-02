@@ -99,3 +99,10 @@ test("run command is built as argv, never as a shell string", () => {
   // A single joined string would allow shell injection; argv must stay separate.
   assert.equal(typeof argv, "object");
 });
+
+test("Nextflow resume is opt-in and is not implied by a retained work directory", () => {
+  const input = { pipeline: "rnaseq", workDir: "/scratch/previous-work" };
+  assert.equal(nextflowRunCommand(input).includes("-resume"), false);
+  assert.equal(nextflowRunCommand({ ...input, resume: false }).includes("-resume"), false);
+  assert.equal(nextflowRunCommand({ ...input, resume: true }).filter((arg) => arg === "-resume").length, 1);
+});

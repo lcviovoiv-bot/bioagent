@@ -1,4 +1,4 @@
-import { after, before, describe, it } from "node:test";
+import { after, before, describe, it, mock } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
 import { mkdtempSync } from "node:fs";
@@ -254,6 +254,34 @@ describe("run report buildReport", () => {
 });
 
 describe("run report route", () => {
+  it("returns an empty report for owned runs regardless of status", async () => {
+    const { db, userId, projectId, token } = await seedUser();
+    for (const status of ["completed", "failed"]) {
+      const run = await db.agentRun.create({ data: {
+        userId, projectId, status, engineVersion: "v1", idempotencyKey: `empty-${seedCounter}-${status}`, inputHash: "a".repeat(64),
+      } });
+      const res = await getReport(new Request(`http://localhost/api/agent-runs/${run.id}/report`, { headers: headers(token) }), ctx(run.id));
+      assert.equal(res.status, 200);
+      const report = await res.json() as RunReport;
+      assert.deepEqual(report.artifacts, []);
+      assert.deepEqual(report.events, []);
+      assert.ok(report.missing.includes("artifacts"));
+    }
+  });
+
+  it("distinguishes a backend failure from an empty report or a missing run", async () => {
+    const { token } = await seedUser();
+    const find = mock.method(appPrisma.agentRun, "findFirst", () => { throw new Error("sensitive database detail"); });
+    try {
+      const res = await getReport(new Request("http://localhost/api/agent-runs/example/report", { headers: headers(token) }), ctx("example"));
+      assert.equal(res.status, 500);
+      assert.equal(res.headers.get("cache-control"), "private, no-store");
+      assert.deepEqual(await res.json(), { error: "report_unavailable" });
+    } finally {
+      find.mock.restore();
+    }
+  });
+
   it("serves JSON with no-store, nosniff and cross-owner 404 / anonymous 401", async () => {
     const { db, userId, projectId, token } = await seedUser();
     const other = await seedUser();
