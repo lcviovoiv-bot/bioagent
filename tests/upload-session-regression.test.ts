@@ -67,7 +67,7 @@ test("authenticated part route enforces the session limit while reading", async 
   const response = await PUT(new Request("http://localhost/upload", {
     method: "PUT", headers: { authorization: `Bearer ${token}` }, body, duplex: "half",
   } as RequestInit), { params: Promise.resolve({ id: uploadId, n: "0" }) });
-  assert.equal(response.status, 400);
+  assert.equal(response.status, 413, "stream exceeds the frozen per-part byte limit");
   assert.equal(pulls, 2);
   assert.equal(cancelled, true);
   assert.equal((await prisma.uploadSession.findUniqueOrThrow({ where: { id: uploadId } })).receivedJson, "[]");
