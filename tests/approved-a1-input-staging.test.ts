@@ -40,6 +40,17 @@ before(async () => {
       inputMicrofenPerMillion: 10, outputMicrofenPerMillion: 20,
       maxCostMicrofen: 100, maxRequests: 2, maxPromptTokens: 1000, maxCompletionTokens: 100 }),
   } });
+  // Synthetic operator policy in this private DB only: no image is pulled or
+  // deployed. These caps fit the approved 1 CPU / 512 MiB / 30 s staging plan.
+  await prisma.platformConfig.create({ data: {
+    namespace: "a1-execution", key: "docker-policy", version: 1, updatedByAdminId: "synthetic-test",
+    valueJson: JSON.stringify({ schema: 1, executorSelector: "a1-broker-docker-v1",
+      policyVersion: "a1-docker-policy-candidate-v1", outputPolicyVersion: "a1-output-policy-candidate-v1",
+      image: `fixture.invalid/synthetic-only-not-for-deployment@sha256:${"a".repeat(64)}`,
+      resources: { total_memory_mib: 512, controller_memory_mib: 64, payload_memory_mib: 448,
+        total_cpu_millis: 1000, controller_cpu_millis: 100, payload_cpu_millis: 900,
+        cumulative_cpu_millis: 30000, pids: 64, scratch_mib: 64, wall_seconds: 30 } }),
+  } });
   auth = await import("../src/lib/auth");
   ({ POST: confirm } = await import("../src/app/api/plans/[id]/confirm/route"));
   ({ lockChatPlan: lock } = await import("../src/lib/plan/lock"));
