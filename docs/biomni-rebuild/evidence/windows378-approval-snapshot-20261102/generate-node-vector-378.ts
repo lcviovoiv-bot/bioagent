@@ -5,9 +5,9 @@ import {createRequire} from "node:module";
 import {mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {freezeExecutionPolicySnapshot,readFrozenExecutionPolicySnapshot,validateCandidateDockerPolicy,type CandidateDockerPolicy,type FrozenExecutionPolicySnapshot} from "D:/BioAgent-approval-freeze-20261102/src/lib/agent/runtime/a1-execution-policy-snapshot";
-import type {GrantSql,ReadApprovedManifest} from "D:/BioAgent-approval-freeze-20261102/src/lib/agent/runtime/a1-execution-grant-store";
-import {verifyA1ModelPolicy} from "D:/BioAgent-approval-freeze-20261102/tests/fixtures/a1-resolver-baseline-helpers";
+import {freezeExecutionPolicySnapshot,readFrozenExecutionPolicySnapshot,validateCandidateDockerPolicy,type CandidateDockerPolicy,type FrozenExecutionPolicySnapshot} from "../../../../src/lib/agent/runtime/a1-execution-policy-snapshot";
+import type {GrantSql,ReadApprovedManifest} from "../../../../src/lib/agent/runtime/a1-execution-grant-store";
+import {verifyA1ModelPolicy} from "../../../../tests/fixtures/a1-resolver-baseline-helpers";
 type Value=string|number|bigint|null;
 interface Db {exec(sql:string):void;close():void;prepare(sql:string):{setReadBigInts(enabled:boolean):void;run(...v:Value[]):{changes:number|bigint};all(...v:Value[]):Record<string,Value>[];get(...v:Value[]):Record<string,Value>|undefined}}
 const {DatabaseSync}=createRequire(import.meta.url)("node:sqlite") as {DatabaseSync:new(path:string)=>Db};
