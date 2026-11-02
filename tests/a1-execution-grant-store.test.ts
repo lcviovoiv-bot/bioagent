@@ -1,3 +1,4 @@
+import { OUTCOME_DISPATCH_DDL } from "../src/lib/agent/runtime/runtime-execution-outcome-store";
 import { CLOSING_SEAL_DDL,CLOSING_SEAL_TRIGGERS } from "../src/lib/agent/runtime/a1-closing-seal-schema";
 import { PROVENANCE_DDL, PROVENANCE_TRIGGERS } from "../src/lib/agent/runtime/runtime-execution-provenance";
 import { CLOSE_EVIDENCE_DDL, CLOSE_INTENT_DDL, CLOSE_INDEX_DDLS, prepareRuntimeClose, completeRuntimeClose, runtimeRevisionSetDigest } from "../src/lib/agent/runtime/runtime-billing-close-intent";
@@ -65,6 +66,9 @@ function fixture() {
     INSERT INTO Job VALUES('job1','user1','project1','plan1','agent-runtime','agent-runtime:run1','{}');
     INSERT INTO TaskBill VALUES('bill1','job1','user1','running','local','',100);`);
   first.exec(EXECUTION_GRANT_SQLITE_DDL); first.exec(CLOSING_SEAL_DDL); for(const sql of CLOSING_SEAL_TRIGGERS) first.exec(sql); first.exec(CLOSE_EVIDENCE_DDL); first.exec(CLOSE_INTENT_DDL); for (const ddl of CLOSE_INDEX_DDLS) first.exec(ddl);
+  first.exec(OUTCOME_DISPATCH_DDL);
+  first.exec(readFileSync(join(process.cwd(),"prisma/sql/20261030_a1_registration_receipt.sql"),"utf8"));
+  first.exec(readFileSync(join(process.cwd(),"prisma/sql/20261102_runtime_prestart_failure_fence.sql"),"utf8"));
   first.exec(PROVENANCE_DDL); for (const ddl of PROVENANCE_TRIGGERS) first.exec(ddl);
   // This fixture represents a newly created protocol run, not a legacy backfill.
   first.exec("BEGIN IMMEDIATE");

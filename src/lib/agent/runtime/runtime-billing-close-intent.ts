@@ -1,3 +1,4 @@
+import { hasPrestartFence } from "./runtime-prestart-failure-close";
 import { createHash } from "node:crypto";
 import type { GrantSql } from "./a1-execution-grant-store";
 import { assertGrantSchemaReady } from "./a1-execution-grant-schema";
@@ -75,6 +76,9 @@ async function getIntent(tx:GrantSql,runId:string):Promise<CloseIntent|undefined
  * cleanup, funding and amount producer. This module deliberately has no writer. */
 export async function prepareRuntimeClose(tx:GrantSql,runId:string):Promise<CloseIntent> {
   if(await tx.execute("UPDATE AgentRun SET id=id WHERE id=?",runId)!==1) fail("run_missing");
+  // A local prestart fence is not financial no-effect proof. No release until
+  // a separately reviewed external-evidence protocol is implemented.
+  if(await hasPrestartFence(tx,runId)) fail("prestart_fence_financial_proof_unavailable");
   await ready(tx); await assertGrantSchemaReady(tx);
   const rows=await tx.query<Row>(`SELECT r.id AS runId,j.id AS jobId,b.id AS billId,r.status AS runStatus,r.userId AS runUserId,r.projectId AS runProjectId,r.planId AS runPlanId,
     j.userId AS jobUserId,j.projectId AS jobProjectId,j.planId AS jobPlanId,j.adapter,j.externalId,j.workflowMetaJson,

@@ -1,3 +1,5 @@
+import { sealPrestartFailure, withLiveReceiptLease } from "@/lib/agent/runtime/runtime-prestart-failure-close";
+import { assertRunNotClosing } from "@/lib/agent/runtime/a1-closing-seal-schema";
 import { waitForA1Execution } from "@/lib/agent/runtime/a1-execution-monitor";
 import { renewA1WorkerLease } from "@/lib/agent/runtime/a1-worker-heartbeat";
 import { prepareProductionA1Dispatch } from "@/lib/agent/runtime/a1-dispatch-authority";
@@ -140,14 +142,29 @@ export async function workOneAgentRun(
         // The environment receipt remains the fallback for deployments that
         // have not migrated the table yet.
         const receiptTable = (prisma as unknown as { agentModelRegistrationReceipt?: ReceiptTable }).agentModelRegistrationReceipt;
-        const stored = await loadStoredReceipt(receiptTable, binding);
+        // Serialize the final local receipt CAS with run closure. Network
+        // revocation checks happen outside this transaction; a later dispatch
+        // must independently check the same fence before issuing any permit.
+        const withReceiptFence = <T>(action: (tx: Prisma.TransactionClient) => Promise<T>) => prisma.$transaction(async tx => {
+          return withLiveReceiptLease(closeGrantSql(tx), candidate.id, leaseToken,
+            () => assertRunNotClosing(closeGrantSql(tx), candidate.id), () => action(tx));
+        });
+        const guardedReceiptTable: ReceiptTable | undefined = receiptTable ? {
+          findFirst: args => receiptTable.findFirst(args),
+          updateMany: args => withReceiptFence(async tx => {
+            const table = (tx as unknown as { agentModelRegistrationReceipt?: ReceiptTable }).agentModelRegistrationReceipt;
+            if (!table) throw new Error("receipt_table_unavailable");
+            return table.updateMany(args);
+          }),
+        } : undefined;
+        const stored = await loadStoredReceipt(guardedReceiptTable, binding);
         if (stored) {
           // Schema 2 names its signing key; an unknown or retired id refuses
           // instead of falling back to the single configured secret.
           const keys = await loadRegistrationKeys((prisma as unknown as { platformConfig?: { findUnique(args: unknown): Promise<unknown | null> } }).platformConfig);
           const signingSecret = selectRegistrationKey(keys, receiptKeyId(stored.receiptToken), secret);
           if (!signingSecret) throw new Error("a1_model_registration_unconfirmed");
-          const claim = await consumeReceipt(receiptTable, { binding, secret: signingSecret, revocation, workerLeaseToken: leaseToken });
+          const claim = await consumeReceipt(guardedReceiptTable, { binding, secret: signingSecret, revocation, workerLeaseToken: leaseToken });
           if (!claim.ok) throw new Error(claim.code);
         } else {
           const evidence = readRegistrationEvidence();
@@ -157,6 +174,9 @@ export async function workOneAgentRun(
           if (!signingSecret) throw new Error("a1_model_registration_unconfirmed");
           const payload = verifyRegistrationReceipt(evidence.receipt, binding, signingSecret);
           await assertRegistrationNotRevoked(payload, evidence);
+          // Legacy env evidence is not a no-effect witness. The local check
+          // only bars new dispatch after a committed run fence.
+          await withReceiptFence(async () => undefined);
         }
       } catch {
         throw new Error("a1_model_registration_unconfirmed");
@@ -332,6 +352,15 @@ export async function workOneAgentRun(
     const current = await prisma.agentRun.findFirst({ where: { id: candidate.id }, select: { cancelRequestedAt: true, status: true, workerLeaseToken: true } });
     // A stale worker must have no authority over events, invocations, artifacts, or funds.
     if (current?.workerLeaseToken !== leaseToken) return false;
+    if (!executionStarted && error instanceof StagedInputError && error.code === "input_staging_adapter_unavailable") {
+      try {
+        return await fencePrestartStagingFailure(candidate.id, candidate.userId, candidate.projectId, leaseToken, error.code);
+      } catch {
+        // An unconfirmed fence never creates refund evidence or releases funds.
+        await markExecutionUnknown(candidate.id, leaseToken, "prestart_fence_unconfirmed");
+        return true;
+      }
+    }
     const knownPreExecutionFailure = isConfirmedPreExecutionFailure(error) &&
       !(error instanceof Error && error.message === "scientific_input_upload_failed" && scientificDispatchPersisted);
     if (current.cancelRequestedAt || current.status === "cancelling") {
@@ -798,10 +827,28 @@ async function finalizeCancelled(runId: string, leaseToken: string): Promise<boo
   return changed === 1;
 }
 
-async function markExecutionUnknown(runId: string, leaseToken: string) {
+async function markExecutionUnknown(runId: string, leaseToken: string, reason = "cancellation_not_confirmed") {
   await prisma.$transaction(async (tx) => {
     const changed = await tx.agentRun.updateMany({ where: { id: runId, workerLeaseToken: leaseToken, status: { in: ["running", "cancelling"] } }, data: { status: "execution_unknown", errorCode: "execution_outcome_unknown", workerLeaseToken: null, workerLeaseUntil: null } });
-    if (changed.count === 1) await appendEventTx(tx, runId, "execution_outcome_unknown", { reason: "cancellation_not_confirmed" });
+    if (changed.count === 1) await appendEventTx(tx, runId, "execution_outcome_unknown", { reason });
+  });
+}
+
+async function fencePrestartStagingFailure(runId:string,userId:string,projectId:string,leaseToken:string,errorCode:string):Promise<boolean> {
+  const fenceId=createHash("sha256").update("runtime-prestart-fence-v1\0").update(runId).update("\0").update(leaseToken).digest("hex");
+  return prisma.$transaction(async tx => {
+    const fence=await sealPrestartFailure(closeGrantSql(tx),{runId,userId,projectId,workerLeaseToken:leaseToken,fenceId});
+    const current=await tx.agentRun.findFirst({where:{id:runId,workerLeaseToken:leaseToken},select:{status:true,cancelRequestedAt:true}});
+    if(!current)throw new Error("prestart_lease_lost");
+    const cancelled=current.status==="cancelling" || current.cancelRequestedAt!==null;
+    const status=fence.hadUnresolvedExecution?"execution_unknown":cancelled?"cancelled":"failed";
+    const resultCode=fence.hadUnresolvedExecution?"execution_outcome_unknown":cancelled?"cancelled":errorCode;
+    const changed=await tx.agentRun.updateMany({where:{id:runId,workerLeaseToken:leaseToken,status:{in:["running","cancelling"]}},data:{status,errorCode:resultCode,endedAt:fence.hadUnresolvedExecution?null:new Date(),workerLeaseToken:null,workerLeaseUntil:null}});
+    if(changed.count!==1)throw new Error("prestart_terminal_race");
+    await appendEventTx(tx,runId,fence.hadUnresolvedExecution?"execution_outcome_unknown":status,{errorCode:resultCode});
+    await appendEventTx(tx,runId,"billing_close_pending",{reason:"close_evidence_missing",retry:"terminal_billing_reconciler",fenceId:fence.fenceId});
+    // This local fence is not no-effect proof. No close/settle/refund here.
+    return true;
   });
 }
 

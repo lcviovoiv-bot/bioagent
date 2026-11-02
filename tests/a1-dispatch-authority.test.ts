@@ -68,6 +68,8 @@ function fixture() {
     INSERT INTO TaskBill VALUES('bill1','job1','user1','running','local','',100);`);
   first.exec(EXECUTION_GRANT_SQLITE_DDL); first.exec(CLOSING_SEAL_DDL); for(const sql of CLOSING_SEAL_TRIGGERS) first.exec(sql); first.exec(CLOSE_EVIDENCE_DDL); first.exec(CLOSE_INTENT_DDL); for (const ddl of CLOSE_INDEX_DDLS) first.exec(ddl);
   first.exec(OUTCOME_DISPATCH_DDL); first.exec(OUTCOME_RECEIPT_DDL); for(const ddl of OUTCOME_TRIGGERS) first.exec(ddl);
+  first.exec(readFileSync(join(process.cwd(),"prisma/sql/20261030_a1_registration_receipt.sql"),"utf8"));
+  first.exec(readFileSync(join(process.cwd(),"prisma/sql/20261102_runtime_prestart_failure_fence.sql"),"utf8"));
   first.exec(DISPATCH_EPOCH_DDL); first.exec("INSERT INTO A1DispatchEpoch VALUES(1,0)"); for(const ddl of DISPATCH_EPOCH_TRIGGERS) first.exec(ddl);
   first.exec(PROVENANCE_DDL); for (const ddl of PROVENANCE_TRIGGERS) first.exec(ddl);
   // This fixture represents a newly created protocol run, not a legacy backfill.

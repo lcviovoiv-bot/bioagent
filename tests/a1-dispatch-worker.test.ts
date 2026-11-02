@@ -45,11 +45,12 @@ before(async () => {
   const migrated = new DatabaseSync(join(root, "test.db"));
   try {
     migrated.exec("BEGIN IMMEDIATE");
-    for (const table of ["AgentExecutionGrant", "RuntimeBillingCloseEvidence", "RuntimeBillingCloseIntent", "RuntimeExecutionProvenance", "RuntimeNeverStartedCancelProof", "RuntimeFundingDecision", "RuntimeFundingOrigin", "RuntimeFundingEpoch"]) {
+    for (const table of ["AgentExecutionGrant", "RuntimeBillingCloseEvidence", "RuntimeBillingCloseIntent", "RuntimeExecutionProvenance", "RuntimeNeverStartedCancelProof", "RuntimeFundingDecision", "RuntimeFundingOrigin", "RuntimeFundingEpoch", "AgentModelRegistrationReceipt", "RuntimePrestartFailureFence"]) {
       const count = migrated.prepare(`SELECT count(*) AS n FROM "${table}"`).get();
       assert.equal(Number(count?.n),0,`refusing to replace nonempty ${table}`);
       migrated.exec(`DROP TABLE "${table}"`);
     }
+    migrated.exec(readFileSync(resolve("prisma/sql/20261030_a1_registration_receipt.sql"),"utf8"));
     migrated.exec(readFileSync(resolve("prisma/sql/20261102_a1_execution_grant.sql"),"utf8"));
     migrated.exec(readFileSync(resolve("prisma/sql/20261102_a1_closing_seal.sql"),"utf8"));
     migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_billing_close_intent.sql"),"utf8"));
@@ -57,6 +58,7 @@ before(async () => {
     migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_never_started_cancel.sql"),"utf8"));
     migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_funding_origin.sql"),"utf8"));
     migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_execution_outcome.sql"),"utf8"));
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_prestart_failure_fence.sql"),"utf8"));
     migrated.exec(readFileSync(resolve("prisma/sql/20261102_a1_runtime_principal.sql"),"utf8"));
     migrated.exec("COMMIT");
     migrated.exec(readFileSync(resolve("prisma/sql/20261102_a1_dispatch_epoch.sql"),"utf8"));
@@ -196,3 +198,57 @@ test("real worker uses exclusive v2 route; old server 404 never invokes v1 execu
 test("funding quarantine after worker preflight refuses inside dispatch writer transaction",()=>runWorkerCase(true));
 test("real worker 307 redirect cannot replay A1 POST into legacy v1 or release funds",()=>runWorkerCase(false,307));
 test("real worker 308 redirect cannot replay A1 POST into legacy v1 or release funds",()=>runWorkerCase(false,308));
+test("environment receipt checked before a competing fence cannot dispatch afterwards", async () => {
+  const { createA1Proposal } = await import("../src/lib/agent/runtime/a1-proposal");
+  const { signRegistrationReceipt } = await import("../src/lib/agent/runtime/a1-model-registration");
+  const { sealPrestartFailure } = await import("../src/lib/agent/runtime/runtime-prestart-failure-close");
+  const { closeGrantSql } = await import("../src/lib/agent/runtime/runtime-billing-close-guard");
+  const f=await owner(), priorRequests=received.length;
+  const plan=await createA1Proposal({userId:f.user.id,projectId:f.project.id,conversationId:f.conversation.id,pipelineId:"biogenius-v1",cpus:1,memMb:512,timeSec:30,params:{goal:"synthetic",inputFileIds:[]}});
+  await lock(plan.id,f.user.id);
+  const response=await confirm(request(f.token),{params:Promise.resolve({id:plan.id})});
+  assert.equal(response.status,200,await response.clone().text());
+  const data=await response.json(), approval=await prisma.agentModelApproval.findUniqueOrThrow({where:{runId:data.run.id}});
+  const receipt={schemaVersion:1 as const,runId:data.run.id,revisionId:approval.revisionId,policyHash:approval.policyHash,model:"synthetic-model",configVersion:1,receiptId:randomUUID(),issuedAt:new Date(Date.now()-1000).toISOString(),validUntil:new Date(Date.now()+600_000).toISOString()};
+  const beforeRun=await prisma.agentRun.findUniqueOrThrow({where:{id:data.run.id}});
+  const beforeBill=await prisma.taskBill.findFirstOrThrow({where:{jobId:beforeRun.billingJobId!}});
+  const beforeWallet=await prisma.userWallet.findUniqueOrThrow({where:{userId:f.user.id}});
+  const beforeLedger=await prisma.walletLedger.findMany({where:{billId:beforeBill.id},orderBy:{id:"asc"}});
+  const secret="synthetic-env-receipt-secret-not-a-credential";
+  const env={BIOGENIUS_A1_MODEL_REGISTRATION_SECRET:secret,BIOGENIUS_A1_MODEL_REGISTRATION_RECEIPT:signRegistrationReceipt(receipt,secret),BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS:"",BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL:"http://127.0.0.1:1/synthetic-revocation",BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_TOKEN:undefined,BIOGENIUS_A1_DATA_POLICY:undefined,BIOGENIUS_A1_MODEL_CLOSE:"0"};
+  const saved=Object.fromEntries(Object.keys(env).map(k=>[k,process.env[k]]));
+  const originalFetch=globalThis.fetch;
+  let enter!:()=>void, release!:()=>void;
+  const entered=new Promise<void>(resolve=>{enter=resolve;}), barrier=new Promise<void>(resolve=>{release=resolve;});
+  let pending:Promise<boolean>|undefined;
+  try {
+    for(const [k,v] of Object.entries(env))if(v===undefined)delete process.env[k];else process.env[k]=v;
+    globalThis.fetch=async input=>{
+      assert.equal(String(input),"http://127.0.0.1:1/synthetic-revocation");
+      enter();await barrier;
+      return new Response(JSON.stringify({revoked:false}),{status:200,headers:{"content-type":"application/json"}});
+    };
+    pending=work();
+    await Promise.race([entered,new Promise<never>((_,reject)=>{const timer=setTimeout(()=>reject(new Error("revocation_barrier_timeout")),5000);timer.unref();})]);
+    const running=await prisma.agentRun.findUniqueOrThrow({where:{id:data.run.id}});
+    assert.ok(running.workerLeaseToken);
+    await prisma.$transaction(tx=>sealPrestartFailure(closeGrantSql(tx),{runId:running.id,userId:f.user.id,projectId:f.project.id,workerLeaseToken:running.workerLeaseToken!,fenceId:"f".repeat(64)}));
+    release();assert.equal(await pending,true);
+    const ended=await prisma.agentRun.findUniqueOrThrow({where:{id:data.run.id}});
+    assert.equal(ended.errorCode,"a1_model_registration_unconfirmed");
+    assert.equal(received.length,priorRequests);
+    assert.equal(ended.billingSettledAt,null);
+    assert.deepEqual(await prisma.userWallet.findUniqueOrThrow({where:{userId:f.user.id}}),beforeWallet);
+    assert.deepEqual(await prisma.taskBill.findUniqueOrThrow({where:{id:beforeBill.id}}),beforeBill);
+    assert.deepEqual(await prisma.walletLedger.findMany({where:{billId:beforeBill.id},orderBy:{id:"asc"}}),beforeLedger);
+    assert.equal((await prisma.$queryRawUnsafe<Array<{n:bigint}>>("SELECT COUNT(*) AS n FROM RuntimeBillingCloseEvidence WHERE runId=?",data.run.id))[0].n,0n);
+    assert.equal((await prisma.$queryRawUnsafe<Array<{n:bigint}>>("SELECT COUNT(*) AS n FROM RuntimeBillingCloseIntent WHERE runId=?",data.run.id))[0].n,0n);
+    assert.equal((await prisma.$queryRawUnsafe<Array<{n:bigint}>>("SELECT COUNT(*) AS n FROM RuntimeExecutionOutcomeDispatchBinding WHERE runId=?",data.run.id))[0].n,0n);
+    assert.equal((await prisma.$queryRawUnsafe<Array<{n:bigint}>>("SELECT COUNT(*) AS n FROM AgentExecutionGrant WHERE runId=?",data.run.id))[0].n,0n);
+    assert.equal((await prisma.$queryRawUnsafe<Array<{n:bigint}>>("SELECT COUNT(*) AS n FROM RuntimePrestartFailureFence WHERE runId=?",data.run.id))[0].n,1n);
+  } finally {
+    release();if(pending)await pending.catch(()=>undefined);globalThis.fetch=originalFetch;
+    for(const [k,v] of Object.entries(saved))if(v===undefined)delete process.env[k];else process.env[k]=v;
+  }
+});
+

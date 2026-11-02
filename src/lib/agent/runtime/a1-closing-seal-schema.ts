@@ -1,3 +1,4 @@
+import { assertNoPrestartFence } from "./runtime-prestart-failure-close";
 import { createHash } from "node:crypto";
 import type { GrantSql } from "./a1-execution-grant-store";
 export const CLOSING_SEAL_DDL=`CREATE TABLE A1ClosingSeal (
@@ -25,7 +26,7 @@ export async function readClosingSealPresence(tx:GrantSql,runId:string){
  if(rows.length>1)throw Error("closing_seal_invalid");return rows[0]??null;
 }
 /** Admission/renewal boundary only. Never put this in a universal transaction lock. */
-export async function assertRunNotClosing(tx:GrantSql,runId:string){if(await readClosingSealPresence(tx,runId))throw Error("a1_run_closing");}
+export async function assertRunNotClosing(tx:GrantSql,runId:string){await assertNoPrestartFence(tx,runId);if(await readClosingSealPresence(tx,runId))throw Error("a1_run_closing");}
 export async function assertDispatchNotClosing(tx:GrantSql,dispatchId:string){
  const rows=await tx.query<{runId:string}>("SELECT runId FROM RuntimeExecutionOutcomeDispatchBinding WHERE dispatchId=?",dispatchId);
  if(rows.length!==1)throw Error("closing_dispatch_binding_invalid");await assertRunNotClosing(tx,rows[0].runId);

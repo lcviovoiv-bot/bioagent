@@ -1,3 +1,4 @@
+import { hasPrestartFence } from "./runtime-prestart-failure-close";
 import { assertRunNotClosing, readClosingSeal } from "./a1-closing-seal-schema";
 import { markRuntimeStarted } from "./runtime-execution-provenance";
 import { assertNoRuntimeCloseIntent } from "./runtime-billing-close-intent";
@@ -202,7 +203,9 @@ export class ExecutionGrantStore {
       const now=this.time(leaseMs), g=await this.required(tx,b);
       this.dispatch(g,dispatchId);
       if (!sameHolder(g,h)) fail("renew_denied");
-      if(await readClosingSeal(tx,b.runId)){
+      const prestartClosed=await hasPrestartFence(tx,b.runId);
+      const existingSeal=await readClosingSeal(tx,b.runId);
+      if(prestartClosed || existingSeal){
         if(g.state==="claimed")await tx.execute("UPDATE AgentExecutionGrant SET state='unknown',cancelPending=1 WHERE runId=? AND revisionId=?",b.runId,b.revisionId);
         return {action:"stop_required",grant:publicGrant(await this.required(tx,b))};
       }
@@ -225,7 +228,9 @@ export class ExecutionGrantStore {
       const g=await this.required(tx,b),now=this.time();
       this.dispatch(g,dispatchId);
       if (!sameHolder(g,h)) fail("holder_mismatch");
-      if(await readClosingSeal(tx,b.runId)){
+      const prestartClosed=await hasPrestartFence(tx,b.runId);
+      const existingSeal=await readClosingSeal(tx,b.runId);
+      if(prestartClosed || existingSeal){
         if(g.state==="claimed"){await tx.execute("UPDATE AgentExecutionGrant SET state='unknown',cancelPending=1 WHERE runId=? AND revisionId=?",b.runId,b.revisionId);g.state="unknown";}
         return {state:g.state,authority:false,leaseUntil:g.leaseUntil,cancelPending:true};
       }

@@ -1,0 +1,31 @@
+{
+  "base": "prestart-v2",
+  "files": [
+    {
+      "path": "src/lib/agent/runtime/runtime-prestart-failure-close.ts",
+      "v2": "712acd17413d1a4bd409493e2d2699ec545229b3809f21f264b54cc55079e249",
+      "v3": "8692aefd73273ad255b3127c5f1066148b00810989f2dcbcf01338b6969f345d"
+    },
+    {
+      "path": "services/biomni-worker/worker.ts",
+      "v2": "668467e81ffe80837b55c64c36e063467a790f6ae0d1c24442d12b35355f98ac",
+      "v3": "278d24ae19e3cdeb501665bd5f2bf64b9d70d8c6c272ea73335932d2d1d2f31f"
+    },
+    {
+      "path": "tests/runtime-prestart-failure-fence.test.ts",
+      "v2": "f6501c465b663408ce92289739c016f3fb8d18dc93071e746c7079ea4232a8de",
+      "v3": "6a42b8bb982e017638a372cc6e629f2bf361ae8a93dbe90cbfea8c18c57b8530"
+    },
+    {
+      "path": "tests/runtime-prestart-failure-prisma.test.ts",
+      "v2": "4390f9b08ad5712f4968669f93cb3483bc74cce71927293f0394d902da1a4ce9",
+      "v3": "0e7243d8503d43084d43833761144647e3fbad2269c3cf46f6b1033f5adfdb5c"
+    },
+    {
+      "path": "tests/a1-dispatch-worker.test.ts",
+      "v2": "55142d97d69070399cf0cb40d23667ff5551adaf72e7330c936691842b545886",
+      "v3": "10595332a31c3272c10a589e870d6e50ce6fe0a5cf81cb69d5d7ac69381f77b2"
+    }
+  ],
+  "patchSha256": "7717781904118f0277b593d621754b87a3aa54991256f3b12ba72cbc6209607d"
+}
