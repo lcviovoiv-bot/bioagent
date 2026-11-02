@@ -23,7 +23,7 @@ async function assertEpochSchema(tx: GrantSql) {
 }
 export type DispatchPrincipal = { id:string; instance:string; deploymentId:string; signerId:string; kid:string; outcomeKeyFingerprint:string };
 export type DispatchSigningKey = { kid:string; issuer:string; audience:string; publicKeyPem:string; privateKeyPem:string; notBeforeMs:number; notAfterMs:number };
-export type A1DispatchEnvelope = Readonly<{ ticket:string; dispatchId:string; holder:Readonly<Holder>; requestDigest:string; approvedContentDigest:string }>;
+export type A1DispatchEnvelope = Readonly<{ ticket:string; dispatchId:string; holder:Readonly<Holder>; requestDigest:string; approvedContentDigest:string; expiresAt:number }>;
 export type DispatchAuthorityDependencies = {
  db:GrantDatabase;
  store:(db:GrantDatabase)=>ExecutionGrantStore;
@@ -82,7 +82,7 @@ export async function prepareA1Dispatch(deps:DispatchAuthorityDependencies,b:Bin
   // Sign before commit: missing/wrong key or signing errors roll back issue + binding + epoch together.
   const ticket=signExecutionTicket({version:2,action:"execute",issuer:key.issuer,audience:key.audience,kid:key.kid,jti:randomBytes(32).toString("hex"),
    dispatchId:grant.dispatchId,...b,approvedContentDigest:grant.approvedContentDigest,issuedAt:now,notBefore:now,expiresAt:now+30_000},key.privateKeyPem);
-  return Object.freeze({ticket,dispatchId:grant.dispatchId,holder:Object.freeze(holder),requestDigest,approvedContentDigest:grant.approvedContentDigest});
+  return Object.freeze({ticket,dispatchId:grant.dispatchId,holder:Object.freeze(holder),requestDigest,approvedContentDigest:grant.approvedContentDigest,expiresAt:now+30_000});
  });
 }
 

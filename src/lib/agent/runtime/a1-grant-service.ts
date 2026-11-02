@@ -1,3 +1,6 @@
+import { parseAuthorityJson } from "./a1-strict-json";
+import { admitDockerEffect, recordCreatedEffect, type DockerCommand } from "./a1-effect-admission";
+import { assertGuardianBootstrapSchema, bindGuardianBootstrap, guardianProjection } from "./a1-guardian-bootstrap";
 import { createHash } from "node:crypto";
 import { withPrismaGrantAuthority, assertRuntimeGrantFunded } from "./a1-grant-authority";
 import { authenticateRuntimePrincipal, readActiveExecutionTicketKeys, runtimeServiceBearer } from "./a1-runtime-principal";
@@ -7,8 +10,8 @@ import { assertNoRuntimeCloseIntent } from "./runtime-billing-close-intent";
 import type { Holder } from "./a1-execution-grant-store";
 
 export const RUNTIME_HOLDER_LEASE_MS = 30_000;
-type Operation = "claim" | "renew" | "status";
-type Body = Holder & { requestDigest:string; ticket?:string };
+type Operation = "claim" | "renew" | "status" | "bootstrap" | "effect-admit" | "fence-report";
+type Body = Holder & { requestDigest:string; ticket?:string; guardianGeneration?:string; storageGeneration?:string; operationId?:string; phase?:DockerCommand["phase"]; payloadDigest?:string; containerId?:string|null; daemonId?:string; observation?:string };
 const SHA=/^[a-f0-9]{64}$/;
 const ID=/^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}$/;
 const MAX_BODY=12_288;
@@ -23,13 +26,18 @@ async function readBody(request:Request,operation:Operation):Promise<Body>{
  const reader=request.body?.getReader();if(!reader)throw new InvalidRequest();
  const chunks:Uint8Array[]=[];let size=0;
  try{while(true){const part=await reader.read();if(part.done)break;size+=part.value.byteLength;if(size>MAX_BODY){await reader.cancel();throw new InvalidRequest();}chunks.push(part.value);}}finally{reader.releaseLock();}
- let value:unknown;try{value=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(Buffer.concat(chunks)));}catch{throw new InvalidRequest();}
+ let value:unknown;try{value=parseAuthorityJson(new TextDecoder("utf-8",{fatal:true}).decode(Buffer.concat(chunks)));}catch{throw new InvalidRequest();}
  if(!value||typeof value!=="object"||Array.isArray(value))throw new InvalidRequest();
- const v=value as Record<string,unknown>, fields=["executionId","instance","startNonce","epoch","requestDigest",...(operation==="claim"?["ticket"]:[])];
+ const v=value as Record<string,unknown>, fields=["executionId","instance","startNonce","epoch","requestDigest",...((operation==="claim"||operation==="bootstrap")?["ticket"]:[]),...(["bootstrap","effect-admit","fence-report"].includes(operation)?["guardianGeneration","storageGeneration"]:[]),...(["effect-admit","fence-report"].includes(operation)?["operationId","phase","payloadDigest","containerId","daemonId"]:[]),...(operation==="fence-report"?["observation"]:[])];
  if(Object.keys(v).length!==fields.length||Object.keys(v).some(k=>!fields.includes(k)))throw new InvalidRequest();
  for(const k of ["executionId","instance","startNonce"])if(typeof v[k]!=="string"||!ID.test(v[k] as string))throw new InvalidRequest();
  if(!Number.isSafeInteger(v.epoch)||Number(v.epoch)<1||Object.is(v.epoch,-0)||typeof v.requestDigest!=="string"||!SHA.test(v.requestDigest)
-  ||(operation==="claim"&&(typeof v.ticket!=="string"||v.ticket.length<1||v.ticket.length>8192)))throw new InvalidRequest();
+  ||((operation==="claim"||operation==="bootstrap")&&(typeof v.ticket!=="string"||v.ticket.length<1||v.ticket.length>8192)))throw new InvalidRequest();
+ if(["bootstrap","effect-admit","fence-report"].includes(operation)&&[v.guardianGeneration,v.storageGeneration].some(x=>typeof x!=="string"||!SHA.test(x)))throw new InvalidRequest();
+ if(["effect-admit","fence-report"].includes(operation)){
+  if(typeof v.operationId!=="string"||!SHA.test(v.operationId)||typeof v.payloadDigest!=="string"||!SHA.test(v.payloadDigest)||typeof v.daemonId!=="string"||!ID.test(v.daemonId)||!["docker_create","docker_start"].includes(String(v.phase)))throw new InvalidRequest();
+  if(operation==="fence-report"?(v.phase!=="docker_create"||v.observation!=="created"||typeof v.containerId!=="string"||!SHA.test(v.containerId)):(v.phase==="docker_create"?v.containerId!==null:typeof v.containerId!=="string"||!SHA.test(v.containerId)))throw new InvalidRequest();
+ }
  return v as Body;
 }
 function json(body:unknown,status=200){return Response.json(body,{status,headers:{"cache-control":"no-store"}});}
@@ -66,7 +74,7 @@ export async function handleRuntimeGrantRequest(request:Request,dispatchId:strin
     typeof d.billingJobId==="string"?d.billingJobId:null,binding.userId,binding.projectId,`agent-runtime:${binding.runId}`);
    if(bills.length!==1)deny();await assertNoRuntimeCloseIntent(tx,{runId:binding.runId,...bills[0]});
    await assertRuntimeGrantFunded(tx,binding.runId);
-   if(operation==="claim"){
+   if(operation==="claim"||operation==="bootstrap"){
     const now=Date.now(),keys=await readActiveExecutionTicketKeys(tx,now);
     // Each configured key pins its own issuer/audience. No token field establishes authority.
     let accepted=false;
@@ -75,18 +83,39 @@ export async function handleRuntimeGrantRequest(request:Request,dispatchId:strin
      if(ticket.issuedAt<key.notBeforeMs||ticket.expiresAt>key.notAfterMs)deny();accepted=true;break;
     }catch{/* Try only other explicitly configured active public keys. */}}
     if(!accepted)deny();
+    if(operation==="bootstrap")await assertGuardianBootstrapSchema(tx);
     const claimed=await store.claim(binding,holder,dispatchId,String(d.approvedContentDigest),RUNTIME_HOLDER_LEASE_MS);
+    if(operation==="bootstrap"&&claimed.grant.state!=="claimed"){
+     const status=await store.holderStatus(binding,holder,dispatchId);
+     return {action:"stop_required",...status};
+    }
+    if(operation==="bootstrap"){
+     const generation={guardianGeneration:body.guardianGeneration!,storageGeneration:body.storageGeneration!};
+     await bindGuardianBootstrap(tx,dispatchId,holder,generation,body.requestDigest,claimed.action==="start",now);
+     if(claimed.action==="start"){
+      if(claimed.grant.leaseUntil===null)deny();
+      const projection=await guardianProjection(tx,{dispatchId,holder,generation,manifestJson:claimed.grant.manifestJson,approvedContentDigest:String(d.approvedContentDigest),requestDigest:body.requestDigest,leaseUntil:claimed.grant.leaseUntil,now,principal});
+      return {action:"start",state:claimed.grant.state,leaseUntil:claimed.grant.leaseUntil,projection};
+     }
+    }
     if(claimed.action==="start")return {action:"start",state:claimed.grant.state,leaseUntil:claimed.grant.leaseUntil};
     const status=await store.holderStatus(binding,holder,dispatchId);
     return {action:"reconcile",...status};
    }
+   if(operation==="effect-admit"||operation==="fence-report"){
+    const current=await store.holderStatus(binding,holder,dispatchId);if(!current.authority||current.leaseUntil===null)return {denied:true as const};
+    const ctx={...holder,dispatchId,requestDigest:body.requestDigest,guardianGeneration:body.guardianGeneration!,storageGeneration:body.storageGeneration!,leaseUntil:current.leaseUntil,now:Date.now()};
+    const command={operationId:body.operationId!,phase:body.phase!,payloadDigest:body.payloadDigest!,containerId:body.containerId!,daemonId:body.daemonId!};
+    return operation==="effect-admit"?admitDockerEffect(tx,ctx,command):recordCreatedEffect(tx,ctx,command);
+   }
    if(operation==="renew"){
     const renewed=await store.renew(binding,holder,dispatchId,RUNTIME_HOLDER_LEASE_MS);
-    return {action:renewed.action,state:renewed.grant.state,leaseUntil:renewed.grant.leaseUntil};
+    const now=Date.now();return {action:renewed.action,state:renewed.grant.state,leaseUntil:renewed.grant.leaseUntil,serverNowMs:now,leaseDurationMs:renewed.grant.leaseUntil===null?0:Math.max(0,renewed.grant.leaseUntil-now)};
    }
    const status=await store.holderStatus(binding,holder,dispatchId);
    return {action:status.authority?"continue":"stop_required",...status};
   });
+  if("denied" in result)return json({error:"runtime_grant_denied"},409);
   return json(result);
  }catch(error){
   if(error instanceof InvalidRequest)return json({error:"invalid_runtime_grant_request"},400);

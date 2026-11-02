@@ -1,3 +1,5 @@
+import { waitForA1Execution } from "@/lib/agent/runtime/a1-execution-monitor";
+import { renewA1WorkerLease } from "@/lib/agent/runtime/a1-worker-heartbeat";
 import { prepareProductionA1Dispatch } from "@/lib/agent/runtime/a1-dispatch-authority";
 import { markRuntimeStarted, assertStartedRecovery } from "@/lib/agent/runtime/runtime-execution-provenance";
 import { closeGrantSql } from "@/lib/agent/runtime/runtime-billing-close-guard";
@@ -100,7 +102,14 @@ export async function workOneAgentRun(
   let executionStarted = false;
   let fixedProcessClosed = false;
   let scientificDispatchPersisted = false;
-  const heartbeat = setInterval(() => { void heartbeatRun(candidate.id, leaseToken, controller); }, 15_000);
+  let heartbeatBusy=false,heartbeatStopped=false;
+  let heartbeatPending:Promise<void>|undefined;
+  const heartbeat = setInterval(() => {
+    if(heartbeatStopped||heartbeatBusy||controller.signal.aborted)return;
+    heartbeatBusy=true;
+    heartbeatPending=heartbeatRun(candidate.id,leaseToken,controller,(plan.params as Record<string,unknown>|undefined)?.execution==="a1")
+      .catch(()=>controller.abort()).finally(()=>{heartbeatBusy=false;});
+  },15_000);
   try {
     const approvedPlan = candidate.planId ? await prisma.analysisPlan.findFirst({ where: { id: candidate.planId, userId: candidate.userId, projectId: candidate.projectId } }) : null;
     if (!approvedPlan || approvedPlan.status !== "locked" || await hashPlanInputs(approvedPlan) !== candidate.inputHash) throw new Error("approved_plan_inputs_changed");
@@ -226,6 +235,7 @@ export async function workOneAgentRun(
       budget, plan, userId: candidate.userId, projectId: candidate.projectId, signal: controller.signal,
       prepareA1Dispatch: requestDigest => prepareProductionA1Dispatch({runId:candidate.id,revisionId:revision.id,
         userId:candidate.userId,projectId:candidate.projectId},leaseToken,requestDigest),
+      waitA1Completion: envelope => waitForA1Execution({binding:{runId:candidate.id,revisionId:revision.id,userId:candidate.userId,projectId:candidate.projectId},revision:revision.revision,nodeLeaseToken:leaseToken,envelope,signal:controller.signal}),
       ...(verifiedReferenceMounts ? { referenceMounts: verifiedReferenceMounts } : {}),
       ...(stagedInputs ? { stagedInputs } : {}),
       onEvent: async (type, payload) => {
@@ -344,7 +354,9 @@ export async function workOneAgentRun(
     if (error instanceof LeaseLostError || error instanceof CancellationRequestedError) return false;
     return failRun(candidate.id, leaseToken, code);
   } finally {
+    heartbeatStopped=true;
     clearInterval(heartbeat);
+    await heartbeatPending;
   }
 }
 
@@ -741,7 +753,9 @@ async function appendEventTx(tx: Prisma.TransactionClient, runId: string, type: 
   return tx.agentRunEvent.create({ data: { id: randomUUID(), runId, seq: (last?.seq ?? 0) + 1, type, payloadJson: JSON.stringify(payload ?? {}) } });
 }
 
-async function heartbeatRun(runId: string, leaseToken: string, controller: AbortController) {
+async function heartbeatRun(runId: string, leaseToken: string, controller: AbortController, a1=false) {
+  if(controller.signal.aborted)return;
+  if(a1){if(!await renewA1WorkerLease(runId,leaseToken).catch(()=>false))controller.abort();return;}
   const result = await prisma.agentRun.updateMany({ where: { id: runId, workerLeaseToken: leaseToken, status: "running", cancelRequestedAt: null }, data: { workerLeaseUntil: new Date(Date.now() + LEASE_MS) } }).catch(() => ({ count: 0 }));
   if (!result.count) controller.abort();
 }

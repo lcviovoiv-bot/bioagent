@@ -23,7 +23,7 @@ let model:typeof import("../src/lib/agent/runtime/a1-model-policy");
 let policy:typeof import("../src/lib/agent/runtime/a1-execution-policy-snapshot");
 let hashPlan:typeof import("../src/lib/agent/runtime/store").hashPlanInputRecords;
 let claim:typeof import("../src/app/api/internal/a1/grants/[dispatchId]/claim/route").POST;
-let renew:typeof claim,status:typeof claim;
+let renew:typeof claim,status:typeof claim,bootstrap:typeof claim,admit:typeof claim,report:typeof claim;
 const key=generateKeyPairSync("ec",{namedCurve:"prime256v1"}),pub=key.publicKey.export({type:"spki",format:"pem"}).toString(),priv=key.privateKey.export({type:"pkcs8",format:"pem"}).toString();
 const sha=(s:string)=>createHash("sha256").update(s).digest("hex"),outcomeFingerprint="e".repeat(64);
 const modelConfig={enabled:true,model:"test-model",rateVersion:"v1",rateSource:"synthetic-test",inputMicrofenPerMillion:1,outputMicrofenPerMillion:1,promptValidatorId:"validator1",contextSource:"synthetic-test",validUntil:"2099-01-01T00:00:00.000Z",maxCostMicrofen:2,maxRequests:1,maxPromptTokens:1,maxCompletionTokens:1};
@@ -34,10 +34,12 @@ before(async()=>{
  const db=new DatabaseSync(dbFile);try{
  db.exec("BEGIN IMMEDIATE");
  for(const table of ["AgentExecutionGrant","RuntimeExecutionProvenance","RuntimeBillingCloseEvidence","RuntimeBillingCloseIntent","RuntimeFundingDecision","RuntimeFundingOrigin","RuntimeFundingEpoch"]){assert.equal(Number(db.prepare(`SELECT count(*) AS n FROM ${table}`).get()!.n),0);db.exec(`DROP TABLE ${table}`);}
- for(const file of ["20261102_a1_execution_grant.sql","20261102_runtime_execution_provenance.sql","20261102_runtime_billing_close_intent.sql","20261102_runtime_execution_outcome.sql","20261102_a1_runtime_principal.sql","20261102_runtime_funding_origin.sql"])db.exec(readFileSync(resolve("prisma/sql",file),"utf8"));
+ for(const file of ["20261102_a1_execution_grant.sql","20261102_runtime_execution_provenance.sql","20261102_runtime_billing_close_intent.sql","20261102_runtime_execution_outcome.sql","20261102_a1_runtime_principal.sql","20261102_a1_guardian_bootstrap.sql","20261102_a1_effect_admission.sql","20261102_runtime_funding_origin.sql"])db.exec(readFileSync(resolve("prisma/sql",file),"utf8"));
  db.exec("COMMIT");}finally{db.close();}
  setFundingFixtureResolverForTests(async identity=>({epochId:`fixture-${identity.userId}`,options:{testOnlyVerifier:fixtureVerifier}}));
  ({prisma}=await import("../src/lib/db"));authority=await import("../src/lib/agent/runtime/a1-grant-authority");model=await import("../src/lib/agent/runtime/a1-model-policy");policy=await import("../src/lib/agent/runtime/a1-execution-policy-snapshot");({hashPlanInputRecords:hashPlan}=await import("../src/lib/agent/runtime/store"));
+ ({POST:admit}=await import("../src/app/api/internal/a1/grants/[dispatchId]/effect-admit/route"));({POST:report}=await import("../src/app/api/internal/a1/grants/[dispatchId]/fence-report/route"));
+ ({POST:bootstrap}=await import("../src/app/api/internal/a1/grants/[dispatchId]/bootstrap/route"));
  ({POST:claim}=await import("../src/app/api/internal/a1/grants/[dispatchId]/claim/route"));({POST:renew}=await import("../src/app/api/internal/a1/grants/[dispatchId]/renew/route"));({POST:status}=await import("../src/app/api/internal/a1/grants/[dispatchId]/status/route"));
  await prisma.platformConfig.createMany({data:[{namespace:"model-routing",key:"a1-platform-model-policy",version:1,valueJson:JSON.stringify(modelConfig),updatedByAdminId:"synthetic-test"},{namespace:"a1-execution",key:"docker-policy",version:1,valueJson:JSON.stringify(dockerConfig),updatedByAdminId:"synthetic-test"}]});
  await prisma.$executeRawUnsafe("INSERT INTO A1ExecutionTicketKey VALUES(?,?,?,?,?,?,?)","synthetic-control-key",pub,"bioagent-control","a1-worker","active",0,Date.parse("2099-01-01"));
@@ -84,8 +86,8 @@ async function seed(){
  const ticket=signExecutionTicket(ticketPayload,priv);return {runId,userId,projectId,revisionId,principalId,nodeLease,bearer,grant,holder,requestDigest,ticket,ticketPayload,billId,jobId,planId:plan.id,epochId};
 }
 type Fixture=Awaited<ReturnType<typeof seed>>;
-function request(f:Fixture,operation:"claim"|"renew"|"status",changes:Record<string,unknown>={},headers:Record<string,string>={}){
- return new Request(`http://localhost/api/internal/a1/grants/${f.grant.dispatchId}/${operation}`,{method:"POST",headers:{"content-type":"application/json",authorization:`Bearer ${f.bearer}`,...headers},body:JSON.stringify({...f.holder,requestDigest:f.requestDigest,...(operation==="claim"?{ticket:f.ticket}:{}),...changes})});
+function request(f:Fixture,operation:"claim"|"renew"|"status"|"bootstrap"|"effect-admit"|"fence-report",changes:Record<string,unknown>={},headers:Record<string,string>={}){
+ return new Request(`http://localhost/api/internal/a1/grants/${f.grant.dispatchId}/${operation}`,{method:"POST",headers:{"content-type":"application/json",authorization:`Bearer ${f.bearer}`,...headers},body:JSON.stringify({...f.holder,requestDigest:f.requestDigest,...((operation==="claim"||operation==="bootstrap")?{ticket:f.ticket}:{}),...changes})});
 }
 const context=(f:Fixture)=>({params:Promise.resolve({dispatchId:f.grant.dispatchId})});
 async function state(f:Fixture){return (await prisma.$queryRawUnsafe<Array<{state:string;leaseUntil:bigint|null}>>("SELECT state,leaseUntil FROM AgentExecutionGrant WHERE runId=?",f.runId))[0];}
@@ -176,6 +178,132 @@ test("bill.running alone is not funding authority and production mode never borr
  assert.equal((await state(noProductionAuthority)).state,"issued");
 });
 
+
+const generation=()=>({guardianGeneration:randomBytes(32).toString("hex"),storageGeneration:randomBytes(32).toString("hex")});
+test("bootstrap atomically claims and registers generation; only one concurrent caller receives projection",async()=>{
+ const f=await seed(),g=generation();
+ const replies=await Promise.all([bootstrap(request(f,"bootstrap",g),context(f)),bootstrap(request(f,"bootstrap",g),context(f))]);
+ assert.deepEqual(replies.map(r=>r.status),[200,200]);const bodies=await Promise.all(replies.map(r=>r.json()));
+ assert.deepEqual(bodies.map(b=>b.action).sort(),["reconcile","start"]);
+ const projection=bodies.find(b=>b.action==="start").projection;
+ assert.equal(projection.runId,f.runId);assert.equal(projection.revisionId,f.revisionId);assert.equal(projection.revision,1);
+ assert.equal(projection.guardianGeneration,g.guardianGeneration);assert.equal(projection.storageGeneration,g.storageGeneration);
+ assert.equal(projection.requestDigest,f.requestDigest);assert.equal(JSON.parse(projection.approvedPlanJson).params.execution,"a1");
+ assert.equal(projection.executionCaps.image,dockerConfig.image);
+ assert.equal(JSON.stringify(projection).includes(f.bearer),false);assert.equal(JSON.stringify(projection).includes(f.nodeLease),false);
+ assert.equal(bodies.find(b=>b.action==="reconcile").projection,undefined);
+ assert.equal((await bootstrap(request(f,"bootstrap",generation()),context(f))).status,409);
+ const rows=await prisma.$queryRawUnsafe<Array<{guardianGeneration:string}>>("SELECT guardianGeneration FROM A1GuardianBootstrap WHERE dispatchId=?",f.grant.dispatchId);
+ assert.equal(rows.length,1);assert.equal(rows[0].guardianGeneration,g.guardianGeneration);
+});
+test("already claimed grant cannot bootstrap from a new or empty guardian database",async()=>{
+ const f=await seed();assert.equal((await claim(request(f,"claim"),context(f))).status,200);
+ assert.equal((await bootstrap(request(f,"bootstrap",generation()),context(f))).status,409);
+ const rows=await prisma.$queryRawUnsafe<Array<{dispatchId:string}>>("SELECT dispatchId FROM A1GuardianBootstrap WHERE dispatchId=?",f.grant.dispatchId);assert.equal(rows.length,0);
+});
+test("invalid or reused storage generation never leaves a partially claimed second grant",async()=>{
+ const f=await seed(),g=generation();
+ assert.equal((await bootstrap(request(f,"bootstrap",{...g,guardianGeneration:"not-a-generation"}),context(f))).status,400);
+ assert.equal((await state(f)).state,"issued");
+ assert.equal((await bootstrap(request(f,"bootstrap",g),context(f))).status,200);
+ const second=await seed();assert.equal((await bootstrap(request(second,"bootstrap",{...generation(),storageGeneration:g.storageGeneration}),context(second))).status,409);
+ assert.equal((await state(second)).state,"issued");
+});
+
+
+test("bootstrap rejects duplicate and escaped-alias keys without changing authority",async()=>{
+ const f=await seed(),g=generation();const raw=JSON.stringify({...f.holder,requestDigest:f.requestDigest,ticket:f.ticket,...g});
+ const additions=['"epoch":1','"epoch":2','"\\u0065poch":1'.replace('\\\\','\\'),`"guardianGeneration":"${g.guardianGeneration}"`,`"storageGeneration":"${g.storageGeneration}"`];
+ // Explicit JSON source escape, not a decoded JavaScript property alias.
+ additions[2]='"'+String.fromCharCode(92)+'u0065poch":1';
+ for(const addition of additions){
+  const r=await bootstrap(new Request("http://localhost/bootstrap",{method:"POST",headers:{"content-type":"application/json",authorization:`Bearer ${f.bearer}`},body:raw.slice(0,-1)+','+addition+'}'}),context(f));
+  assert.equal(r.status,400);assert.equal((await state(f)).state,"issued");
+ }
+ const bound=await prisma.$queryRawUnsafe<unknown[]>("SELECT * FROM A1GuardianBootstrap WHERE dispatchId=?",f.grant.dispatchId);assert.equal(bound.length,0);
+});
+test("Docker semantic slots prevent new-operation replay and enforce observed exact-container DAG",async()=>{
+ const f=await seed(),g=generation();assert.equal((await bootstrap(request(f,"bootstrap",g),context(f))).status,200);
+ const create={...g,operationId:sha("create"+f.runId),phase:"docker_create",payloadDigest:sha("create-payload"),containerId:null,daemonId:"daemon-test"};
+ const premature={...create,operationId:sha("start"+f.runId),phase:"docker_start",containerId:"a".repeat(64)};
+ assert.equal((await admit(request(f,"effect-admit",premature),context(f))).status,409);
+ const first=await (await admit(request(f,"effect-admit",create),context(f))).json();assert.equal(first.action,"admit");assert.ok(first.deadlineMs-first.serverNowMs<=2000);
+ assert.equal((await (await admit(request(f,"effect-admit",create),context(f))).json()).action,"reconcile");
+ assert.equal((await admit(request(f,"effect-admit",{...create,operationId:sha("new-id")}),context(f))).status,409);
+ assert.equal((await admit(request(f,"effect-admit",{...create,guardianGeneration:sha("old-guardian")}),context(f))).status,409);
+ const observed={...create,containerId:"a".repeat(64),observation:"created"};assert.equal((await report(request(f,"fence-report",observed),context(f))).status,200);
+ assert.equal((await report(request(f,"fence-report",{...observed,containerId:"b".repeat(64)}),context(f))).status,409);
+ assert.equal((await (await admit(request(f,"effect-admit",premature),context(f))).json()).action,"admit");
+ assert.equal((await (await admit(request(f,"effect-admit",premature),context(f))).json()).action,"reconcile");
+ assert.equal((await admit(request(f,"effect-admit",{...premature,operationId:sha("start2")}),context(f))).status,409);
+});
+test("a legacy claim without durable guardian bootstrap cannot admit effects",async()=>{
+ const f=await seed();await claim(request(f,"claim"),context(f));
+ assert.equal((await admit(request(f,"effect-admit",{...generation(),operationId:sha("unbound"),phase:"docker_create",payloadDigest:sha("payload"),containerId:null,daemonId:"daemon-test"}),context(f))).status,409);
+});
+
+test("effect denial commits sticky unknown; same-token heartbeat cannot revive the holder",async()=>{
+ const f=await seed(),g=generation();assert.equal((await bootstrap(request(f,"bootstrap",g),context(f))).status,200);
+ const command={...g,operationId:sha("expired"+f.runId),phase:"docker_create",payloadDigest:sha("body"),containerId:null,daemonId:"daemon-test"};
+ await prisma.agentRun.update({where:{id:f.runId},data:{workerLeaseUntil:new Date(Date.now()-1000)}});
+ assert.equal((await admit(request(f,"effect-admit",command),context(f))).status,409);
+ assert.equal((await state(f)).state,"unknown");
+ await prisma.agentRun.update({where:{id:f.runId},data:{workerLeaseUntil:new Date(Date.now()+180000)}});
+ assert.equal((await admit(request(f,"effect-admit",command),context(f))).status,409);
+ assert.equal((await state(f)).state,"unknown");
+ const admissions=await prisma.$queryRawUnsafe<unknown[]>("SELECT * FROM A1EffectAdmission WHERE dispatchId=?",f.grant.dispatchId);assert.equal(admissions.length,0);
+});
+
+test("late A1 heartbeat never resurrects an expired Node lease or claimed execution",async()=>{
+ const f=await seed(),g=generation();await bootstrap(request(f,"bootstrap",g),context(f));
+ const {renewA1WorkerLease}=await import("../src/lib/agent/runtime/a1-worker-heartbeat");
+ assert.equal(await renewA1WorkerLease(f.runId,f.nodeLease),true);
+ const expired=new Date(Date.now()-1000);await prisma.agentRun.update({where:{id:f.runId},data:{workerLeaseUntil:expired}});
+ assert.equal(await renewA1WorkerLease(f.runId,f.nodeLease),false);assert.equal((await state(f)).state,"unknown");
+ const run=await prisma.agentRun.findUniqueOrThrow({where:{id:f.runId}});assert.equal(run.workerLeaseUntil?.getTime(),expired.getTime());
+ assert.equal(await renewA1WorkerLease(f.runId,f.nodeLease),false);assert.equal((await state(f)).state,"unknown");
+});
+
+test("A1 heartbeat samples time after the writer barrier and never revives an expired lease",async()=>{
+ const f=await seed(),g=generation();await bootstrap(request(f,"bootstrap",g),context(f));
+ const {renewA1WorkerLease}=await import("../src/lib/agent/runtime/a1-worker-heartbeat");
+ const expiry=Date.now()+60_000;let now=expiry-1000,clockReads=0;
+ await prisma.agentRun.update({where:{id:f.runId},data:{workerLeaseUntil:new Date(expiry)}});
+ let release!:()=>void,locked!:()=>void;
+ const barrier=new Promise<void>(r=>{release=r;}),ready=new Promise<void>(r=>{locked=r;});
+ const writer=prisma.$transaction(async tx=>{
+  await tx.$executeRawUnsafe("UPDATE AgentRun SET id=id WHERE id=?",f.runId);locked();await barrier;
+ });
+ await ready;
+ const heartbeat=renewA1WorkerLease(f.runId,f.nodeLease,()=>{clockReads++;return now;});
+ try {await new Promise(r=>setTimeout(r,50));assert.equal(clockReads,0);now=expiry+1;}finally{release();}
+ await writer;assert.equal(await heartbeat,false);assert.equal((await state(f)).state,"unknown");
+ assert.equal((await prisma.agentRun.findUniqueOrThrow({where:{id:f.runId}})).workerLeaseUntil?.getTime(),expiry);
+});
+test("A1 heartbeat rechecks expiry after funding validation",async()=>{
+ const f=await seed(),g=generation();await bootstrap(request(f,"bootstrap",g),context(f));
+ const {renewA1WorkerLease}=await import("../src/lib/agent/runtime/a1-worker-heartbeat");
+ const expiry=Date.now()+60_000;let reads=0;
+ await prisma.agentRun.update({where:{id:f.runId},data:{workerLeaseUntil:new Date(expiry)}});
+ assert.equal(await renewA1WorkerLease(f.runId,f.nodeLease,()=>++reads===1?expiry-1:expiry),false);
+ assert.equal(reads,2);assert.equal((await state(f)).state,"unknown");
+ assert.equal((await prisma.agentRun.findUniqueOrThrow({where:{id:f.runId}})).workerLeaseUntil?.getTime(),expiry);
+});
+test("production monitor observes real claimed grant then commits cancellation quarantine",async()=>{
+ const f=await seed(),g=generation();await bootstrap(request(f,"bootstrap",g),context(f));
+ await prisma.agentRun.update({where:{id:f.runId},data:{startedAt:new Date()}});
+ const {waitForA1Execution}=await import("../src/lib/agent/runtime/a1-execution-monitor");
+ const abort=new AbortController();const timer=setTimeout(()=>abort.abort(),100);
+ try{
+  await assert.rejects(waitForA1Execution({binding:{runId:f.runId,revisionId:f.revisionId,userId:f.userId,projectId:f.projectId},revision:1,nodeLeaseToken:f.nodeLease,
+   envelope:{dispatchId:f.grant.dispatchId,holder:f.holder,requestDigest:f.requestDigest,approvedContentDigest:f.grant.approvedContentDigest,ticket:f.ticket,expiresAt:Date.now()+30000},signal:abort.signal}),
+   (error:unknown)=>error instanceof Error&&error.message==="a1_execution_outcome_unknown"&&"reason" in error&&error.reason==="cancel_pending");
+ }finally{clearTimeout(timer);}
+ assert.equal((await state(f)).state,"unknown");
+ assert.equal((await prisma.agentRun.findUniqueOrThrow({where:{id:f.runId}})).status,"execution_unknown");
+});
+
+// Destructive schema readiness check is last in this isolated database.
 test("missing canonical principal schema refuses rather than migrating or falling back",async()=>{
  const f=await seed();await prisma.$executeRawUnsafe("ALTER TABLE A1RuntimePrincipal ADD COLUMN unexpected TEXT");
  assert.equal((await claim(request(f,"claim"),context(f))).status,503);assert.equal((await state(f)).state,"issued");
