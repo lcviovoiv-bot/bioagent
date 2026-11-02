@@ -6,8 +6,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PrismaClient } from "@prisma/client";
 import type { OrganizationAuditEventInput } from "../src/lib/organizations/scoped-audit";
+import { createNotificationMigrationFixture } from "./helpers/notification-migration-fixture";
 
-const dbPath = join(mkdtempSync(join(tmpdir(), "biomni-wb02b-")), "wb02b.db");
+const fixture = createNotificationMigrationFixture("cross-pr-audit-");
+const dbPath = fixture.path;
 const dbUrl = `file:${dbPath.replace(/\\/g, "/")}`;
 process.env.DATABASE_URL = dbUrl;
 process.env.NODE_ENV = "test";
@@ -45,6 +47,7 @@ before(async () => {
   await rm(dbPath, { force: true }).catch(() => undefined);
   await rm(`${dbPath}-journal`, { force: true }).catch(() => undefined);
   dbPush(dbPath);
+  fixture.installCanonicalNotifications();
   // 应用组织审计迁移（触发器 + 唯一索引），route 成功前必须写审计事件。
   execFileSync("python", ["-B", "scripts/apply-biomni-schema.py", dbPath, "--apply"], { stdio: "inherit" });
 });
@@ -209,11 +212,13 @@ describe("organization audit logger (WB-02b)", () => {
 
   it("audit outage gives 503 on allowed reads and retains 403 on denied reads", async () => {
     const { orgA, db, ownerAToken, ownerBToken, memberMToken } = await seed();
-    const create = prisma.organizationAuditEvent.create;
-    const findUnique = prisma.organizationAuditEvent.findUnique;
+    // Inject failure at SQLite storage so transaction-scoped clients fail too.
+    // Replacing the root Prisma delegate does not intercept member GET's tx.
+    const beforeCount = await prisma.organizationAuditEvent.count();
+    await prisma.$executeRawUnsafe(`CREATE TRIGGER cross_pr_test_audit_outage
+      BEFORE INSERT ON "OrganizationAuditEvent"
+      BEGIN SELECT RAISE(ABORT, 'test_audit_storage_unavailable'); END`);
     try {
-      prisma.organizationAuditEvent.create = async () => { throw new Error("write unavailable"); };
-      prisma.organizationAuditEvent.findUnique = async () => { throw new Error("read unavailable"); };
       for (const route of [getSummary, getMembers]) {
         const allowed = await route(userRequest(`/api/organizations/${orgA.id}`, ownerAToken), params(orgA.id));
         assert.equal(allowed.status, 503);
@@ -223,9 +228,9 @@ describe("organization audit logger (WB-02b)", () => {
       }
       const memberDenied = await getMembers(userRequest(`/api/organizations/${orgA.id}`, memberMToken), params(orgA.id));
       assert.equal(memberDenied.status, 403);
+      assert.equal(await prisma.organizationAuditEvent.count(), beforeCount);
     } finally {
-      prisma.organizationAuditEvent.create = create;
-      prisma.organizationAuditEvent.findUnique = findUnique;
+      await prisma.$executeRawUnsafe('DROP TRIGGER IF EXISTS cross_pr_test_audit_outage');
       await db.$disconnect();
     }
   });
