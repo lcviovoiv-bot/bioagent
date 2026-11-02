@@ -1,0 +1,7 @@
+# Fixed session-payload image candidate
+
+A minimal local Linux/amd64 image was built from the pinned Python base digest and the candidate Dockerfile plus `a1_sandbox_payload.py` and fixed entrypoint, using legacy Docker build with `--pull=false --network=none`. The locally inspected image ID is `sha256:b94016c961896f3d819d7a996fde7230621ef7a645f85a15cf4622d0031156ed`. It is an operator-local test artifact, not an authenticated registry artifact, a production allowlist entry, or an approved scientific runtime. The base image came from a prior fixture and has not passed provenance or license review. No final production digest is established.
+
+A non-root, no-network, read-only-root smoke test launched the fixed entrypoint, obtained the session payload ready frame and executed the synthetic `print(2+3)` frame with output 5. It used no A1 controller, provider, user data, approved input, artifact publication or trusted cleanup; `cleanupProof` remains unknown. The result and exact 378 smoke script are included. The script references this local image ID and is not a production launcher.
+
+The image packages the real existing session payload, not the complete Biomni A1 controller. `/work` is not writable in the present candidate profile, scientific and R dependencies are missing, actual resource/authorization enforcement and daemon identity are unresolved, and no cleanup or broker integration is established. Do not enable the backend or claim production readiness based on this fixture.
