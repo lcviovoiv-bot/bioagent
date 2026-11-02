@@ -1,0 +1,42 @@
+[
+  {
+    "path": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+    "blobSha": "a8a4ef3cbd22e6aaa4b74b244cb572b886894409",
+    "sha256": "a34fe5b68ddb513dca500520d27a8bdbcbd2b2c6ac524a6149f3ed43d8cd7719",
+    "bytes": 4994,
+    "sourceCommit": "7662a7ea8125c3dd260118fb13414a4767679274",
+    "classification": "external_research_not_implementation_acceptance"
+  },
+  {
+    "path": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+    "blobSha": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+    "sha256": "74d0c340ebf7dae457fab0f091e011aa0a6bd0f37fb9166fedb67115411cf21e",
+    "bytes": 5583,
+    "sourceCommit": "7662a7ea8125c3dd260118fb13414a4767679274",
+    "classification": "external_research_not_implementation_acceptance"
+  },
+  {
+    "path": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+    "blobSha": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+    "sha256": "76924816f435486e6a9e80a0ee964e7b154f5eb1f589bf3dc8385de5b19a74a7",
+    "bytes": 5140,
+    "sourceCommit": "7662a7ea8125c3dd260118fb13414a4767679274",
+    "classification": "external_research_not_implementation_acceptance"
+  },
+  {
+    "path": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_失败run与resubmit语义_20261103.md",
+    "blobSha": "882267944636e4f7c1bbac3169c4f718f132a5e7",
+    "sha256": "320881daf38f307c9f6ba8740990337322463215116ca51bae618fcbed80e79d",
+    "bytes": 4075,
+    "sourceCommit": "7662a7ea8125c3dd260118fb13414a4767679274",
+    "classification": "external_research_not_implementation_acceptance"
+  },
+  {
+    "path": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+    "blobSha": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+    "sha256": "ad59531c68e114353a70b5c3b9d65d548a81305e29c4d7dac9a62d0f3799c7f0",
+    "bytes": 4966,
+    "sourceCommit": "7662a7ea8125c3dd260118fb13414a4767679274",
+    "classification": "external_research_not_implementation_acceptance"
+  }
+]

@@ -2122,5 +2122,16 @@
         }
       ]
     }
-  ]
+  ],
+  "researchIntake20261103": {
+    "sourceCommit": "7662a7ea8125c3dd260118fb13414a4767679274",
+    "documents": 5,
+    "segments": 188,
+    "additionalTaskQueueItems": 8,
+    "status": "full_source_preserved_requirements_mapped_not_adjudicated",
+    "taskMapping": "../research-intake-20261103/task-intake.json",
+    "baselineCountsRecomputed": false,
+    "implementationAcceptance": false,
+    "correctionsPreserved": true
+  }
 }
