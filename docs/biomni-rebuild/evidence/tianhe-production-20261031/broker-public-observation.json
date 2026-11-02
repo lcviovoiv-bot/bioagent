@@ -1,0 +1,13 @@
+{
+  "scope": "sanitized observation of actual read-only public endpoint checks on 2026-10-31",
+  "gateway": "https://broker-preprod.bioagent.cloud",
+  "healthHttpStatus": 200,
+  "oidcDiscoveryHttpStatus": 200,
+  "issuer": "https://broker-preprod.bioagent.cloud",
+  "jwksHttpStatus": 200,
+  "publicOidcKeyCount": 1,
+  "brokerServiceObservedActive": true,
+  "authenticatedReceiptVerified": false,
+  "productionEnabled": false,
+  "note": "Not receipt-key readiness, STS/KMS authorization or end-to-end signing evidence; no protected routes or model calls invoked."
+}

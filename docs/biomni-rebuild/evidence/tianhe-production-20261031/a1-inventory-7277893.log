@@ -1,0 +1,24 @@
+aarch64
+node=cn128 job=7277893
+10:hugetlb:/
+9:freezer:/
+8:pids:/system.slice/slurmd.service
+7:devices:/system.slice/slurmd.service
+6:cpu,cpuacct:/system.slice/slurmd.service
+5:blkio:/system.slice/slurmd.service
+4:memory:/system.slice/slurmd.service
+3:perf_event:/
+2:cpuset:/
+1:name=systemd:/system.slice/slurmd.service
+0::/system.slice/slurmd.service
+/sys/fs/cgroup/unified cgroup2 cgroup2 rw,nosuid,nodev,noexec,relatime,nsdelegate
+/sys/fs/cgroup/unified/cgroup.controllers=/sys/fs/cgroup/unified/cgroup.subtree_control=userns_exit=0
+{"installedVersions": {"biopython": "1.88", "httpx": "0.28.1", "langchain": "0.3.30", "langchain-core": "0.3.86", "langchain-openai": "0.3.35", "langgraph": "0.3.18", "numpy": "2.1.0", "openai": "2.54.0"}}
+{"currentV2Exists": true, "owned": false, "writeable": false}
+cgroup.controllers=
+cgroup.subtree_control=
+cpu.max=unavailable
+memory.max=unavailable
+pids.max=unavailable
+cgroup.events=populated 1
+frozen 0

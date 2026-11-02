@@ -1,0 +1,22 @@
+{"jobId": "7277920", "stepId": "0", "pid": 32273}
+8:memory:/system.slice/slurmd.service
+7:cpuset:/
+6:cpu:/system.slice/slurmd.service
+5:devices:/system.slice/slurmd.service
+4:freezer:/
+3:pids:/system.slice/slurmd.service
+2:perf_event:/
+1:name=systemd:/system.slice/slurmd.service
+0::/system.slice/slurmd.service
+
+23 22 0:21 / /sys/fs/cgroup/unified rw,nosuid,nodev,noexec,relatime shared:4 - cgroup2 cgroup2 rw,nsdelegate
+24 22 0:22 / /sys/fs/cgroup/systemd rw,nosuid,nodev,noexec,relatime shared:5 - cgroup cgroup rw,xattr,name=systemd
+25 22 0:23 / /sys/fs/cgroup/perf_event rw,nosuid,nodev,noexec,relatime shared:12 - cgroup cgroup rw,perf_event
+26 22 0:24 / /sys/fs/cgroup/pids rw,nosuid,nodev,noexec,relatime shared:13 - cgroup cgroup rw,pids
+27 22 0:25 / /sys/fs/cgroup/freezer rw,nosuid,nodev,noexec,relatime shared:14 - cgroup cgroup rw,freezer
+28 22 0:26 / /sys/fs/cgroup/devices rw,nosuid,nodev,noexec,relatime shared:15 - cgroup cgroup rw,devices
+29 22 0:27 / /sys/fs/cgroup/cpu rw,nosuid,nodev,noexec,relatime shared:16 - cgroup cgroup rw,cpu
+30 22 0:28 / /sys/fs/cgroup/cpuset rw,nosuid,nodev,noexec,relatime shared:17 - cgroup cgroup rw,cpuset
+31 22 0:29 / /sys/fs/cgroup/memory rw,nosuid,nodev,noexec,relatime shared:18 - cgroup cgroup rw,memory
+{"configPath": "/etc/slurm/cgroup.conf", "readable": true, "values": {"ConstrainCores": "YES"}}
+{"configPath": "/etc/slurm-llnl/cgroup.conf", "readable": false}
