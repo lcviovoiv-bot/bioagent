@@ -124,7 +124,24 @@ func (s *Service) CreateAndStart(ctx context.Context, userID string, in CreateIn
 	est := billing.EstimateInput{PipelinePriceFen: in.PipelinePriceFen, CPUs: float64(in.CPUs), TimeSec: float64(in.TimeSec), TokenEstimateFen: in.TokenEstimateFen}
 	bill, err := billing.FreezeAmount(ctx, tx, userID, jobID, billing.FrozenFen(est))
 	if err != nil {
-		return nil, err
+		if !errors.Is(err, billing.ErrInsufficientBalance) {
+			return nil, err
+		}
+		// FreezeAmount returns this typed error only after its conditional wallet
+		// UPDATE affected zero rows. No bill/ledger/send has been created. Retain
+		// the failed job in this same account-locked transaction.
+		balanceErr := err
+		if _, err = tx.Exec(ctx, "UPDATE jobs SET status='failed',error=$3,ended_at=$4,updated_at=$4 WHERE id=$1 AND user_id=$2", jobID, userID, balanceErr.Error(), time.Now().UTC()); err != nil {
+			return nil, err
+		}
+		if err = tx.Commit(ctx); err != nil {
+			return nil, err
+		}
+		failed, readErr := s.Get(ctx, userID, jobID)
+		if readErr != nil {
+			return nil, readErr
+		}
+		return failed, balanceErr
 	}
 	spec := hpc.SubmitSpec{PipelineID: in.PipelineID, CPUs: in.CPUs, MemMb: in.MemMb, TimeSec: in.TimeSec, PipelinePriceFen: in.PipelinePriceFen, TokenEstimateFen: in.TokenEstimateFen, EstimateFen: int64(billing.EstimateTotalFen(est)), FrozenFen: bill.FrozenFen}
 	operation, err := funding.Admit(ctx, tx, userID, jobID, "submit", spec)

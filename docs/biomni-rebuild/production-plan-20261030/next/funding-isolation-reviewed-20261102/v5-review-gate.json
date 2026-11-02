@@ -1,0 +1,10 @@
+{
+  "reviewer": "/root/started_close_security_plan",
+  "manifestSha256": "3c9a48068d7c5aa560243673e3d9fef6834363dcc416bf62f2bd2abfca2be4d0",
+  "sourceHashesMatched": 62,
+  "sourceReview": "PG target guard P1 closed; draft eligible",
+  "knownP2": "legitimate failed/no-bill insufficient-balance job still fails funding snapshot; v6 design pending",
+  "realPostgres": "v5 pending; v4 54 pass/1 fail preserved",
+  "productionApproved": false,
+  "lightPackagesPassed": 7
+}

@@ -14,7 +14,7 @@ import (
 	"github.com/lcviovoiv-bot/BioGenius/control/internal/funding"
 	"github.com/lcviovoiv-bot/BioGenius/control/internal/hpc"
 	"github.com/lcviovoiv-bot/BioGenius/control/internal/jobs"
-	"net/url"
+	"github.com/lcviovoiv-bot/BioGenius/control/internal/testpgconfig"
 	"os"
 	"strings"
 	"testing"
@@ -42,14 +42,18 @@ func setup(t *testing.T) *environment {
 	if os.Getenv("BIOAGENT_ISOLATED_PG_CLUSTER") != "1" {
 		t.Fatal("dedicated disposable cluster declaration required")
 	}
-	u, err := url.Parse(raw)
-	if err != nil || !strings.HasPrefix(strings.TrimPrefix(u.Path, "/"), "bioagent_funding_test_") || (u.Hostname() != "127.0.0.1" && u.Hostname() != "localhost") {
-		t.Fatal("requires owned loopback bioagent_funding_test_ database")
+	cfg, err := testpgconfig.Parse(raw, "bioagent_funding_test_")
+	if err != nil {
+		t.Fatal("unsafe isolated test connection")
 	}
 	ctx := context.Background()
-	admin, err := pgxpool.New(ctx, raw)
+	admin, err := pgxpool.NewWithConfig(ctx, cfg.Copy())
 	if err != nil {
 		t.Fatal("admin connection unavailable")
+	}
+	if err = testpgconfig.Verify(ctx, admin, cfg); err != nil {
+		admin.Close()
+		t.Fatal("isolated server identity mismatch before DDL", err)
 	}
 	var existing bool
 	if admin.QueryRow(ctx, "SELECT to_regclass('public.users') IS NOT NULL").Scan(&existing) != nil || existing {
@@ -79,10 +83,7 @@ func setup(t *testing.T) *environment {
 				t.Fatal("test grant failed")
 			}
 		}
-		cfg, err := pgxpool.ParseConfig(raw)
-		if err != nil {
-			t.Fatal("bad isolated config")
-		}
+		cfg := cfg.Copy()
 		cfg.ConnConfig.User = name
 		cfg.ConnConfig.Password = password
 		p, err := pgxpool.NewWithConfig(ctx, cfg)
@@ -251,8 +252,29 @@ func TestRealPostgresScopeFenceWritersSnapshotAndRoles(t *testing.T) {
 	if err = funding.Fence(ctx, e.admin, sender, strings.Repeat("c", 64)); err != nil {
 		t.Fatal(err)
 	}
+	// Distinguish readiness failure from the scope-lock permission regression.
+	if err = funding.AssertReady(ctx, e.runtime); err != nil {
+		t.Fatalf("pre-observe readiness: %v", err)
+	}
+	var scopeUpdate bool
+	if err = e.runtime.QueryRow(ctx, "SELECT has_table_privilege(current_user,'bioagent_funding.scopes','UPDATE')").Scan(&scopeUpdate); err != nil || scopeUpdate {
+		t.Fatal("runtime unexpectedly has scope UPDATE", err)
+	}
+	var oldState string
+	if err = e.runtime.QueryRow(ctx, "SELECT state FROM bioagent_funding.scopes WHERE user_id=$1 FOR UPDATE", sender).Scan(&oldState); err == nil {
+		t.Fatal("old scope lock unexpectedly authorized")
+	}
 	if err = funding.Observe(ctx, e.runtime, sender, op, map[string]string{"externalId": "late"}, false); err != nil {
 		t.Fatal(err)
+	}
+	if err = funding.Observe(ctx, e.runtime, sender, op, map[string]string{"externalId": "duplicate"}, false); err == nil {
+		t.Fatal("duplicate observation accepted")
+	}
+	if _, err = funding.StartOperation(ctx, e.runtime, sender, "job", "submit", nil); err == nil {
+		t.Fatal("fenced observation reopened sending")
+	}
+	if _, err = billing.Credit(ctx, e.runtime, sender, billing.CreditInput{AmountFen: 1, IdempotencyKey: "after-observation"}); err == nil {
+		t.Fatal("observation reopened money writer")
 	}
 	sent, err := funding.Snapshot(ctx, e.admin, sender)
 	if err != nil {

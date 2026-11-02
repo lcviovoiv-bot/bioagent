@@ -1,0 +1,120 @@
+=== RUN   TestParseExactIdentityWithoutNetwork
+--- PASS: TestParseExactIdentityWithoutNetwork (0.00s)
+=== RUN   TestParseRejectsQueryIdentityOverridesWithoutNetwork
+=== RUN   TestParseRejectsQueryIdentityOverridesWithoutNetwork/host
+=== RUN   TestParseRejectsQueryIdentityOverridesWithoutNetwork/port
+=== RUN   TestParseRejectsQueryIdentityOverridesWithoutNetwork/database
+=== RUN   TestParseRejectsQueryIdentityOverridesWithoutNetwork/dbname
+=== RUN   TestParseRejectsQueryIdentityOverridesWithoutNetwork/user
+=== RUN   TestParseRejectsQueryIdentityOverridesWithoutNetwork/password
+=== RUN   TestParseRejectsQueryIdentityOverridesWithoutNetwork/service
+=== RUN   TestParseRejectsQueryIdentityOverridesWithoutNetwork/servicefile
+=== RUN   TestParseRejectsQueryIdentityOverridesWithoutNetwork/hostaddr
+=== RUN   TestParseRejectsQueryIdentityOverridesWithoutNetwork/passfile
+=== RUN   TestParseRejectsQueryIdentityOverridesWithoutNetwork/options
+=== RUN   TestParseRejectsQueryIdentityOverridesWithoutNetwork/sslmode
+=== RUN   TestParseRejectsQueryIdentityOverridesWithoutNetwork/connect_timeout
+=== RUN   TestParseRejectsQueryIdentityOverridesWithoutNetwork/PGSERVICE
+--- PASS: TestParseRejectsQueryIdentityOverridesWithoutNetwork (0.00s)
+    --- PASS: TestParseRejectsQueryIdentityOverridesWithoutNetwork/host (0.00s)
+    --- PASS: TestParseRejectsQueryIdentityOverridesWithoutNetwork/port (0.00s)
+    --- PASS: TestParseRejectsQueryIdentityOverridesWithoutNetwork/database (0.00s)
+    --- PASS: TestParseRejectsQueryIdentityOverridesWithoutNetwork/dbname (0.00s)
+    --- PASS: TestParseRejectsQueryIdentityOverridesWithoutNetwork/user (0.00s)
+    --- PASS: TestParseRejectsQueryIdentityOverridesWithoutNetwork/password (0.00s)
+    --- PASS: TestParseRejectsQueryIdentityOverridesWithoutNetwork/service (0.00s)
+    --- PASS: TestParseRejectsQueryIdentityOverridesWithoutNetwork/servicefile (0.00s)
+    --- PASS: TestParseRejectsQueryIdentityOverridesWithoutNetwork/hostaddr (0.00s)
+    --- PASS: TestParseRejectsQueryIdentityOverridesWithoutNetwork/passfile (0.00s)
+    --- PASS: TestParseRejectsQueryIdentityOverridesWithoutNetwork/options (0.00s)
+    --- PASS: TestParseRejectsQueryIdentityOverridesWithoutNetwork/sslmode (0.00s)
+    --- PASS: TestParseRejectsQueryIdentityOverridesWithoutNetwork/connect_timeout (0.00s)
+    --- PASS: TestParseRejectsQueryIdentityOverridesWithoutNetwork/PGSERVICE (0.00s)
+=== RUN   TestParseRejectsAmbientPGWithoutNetwork
+=== RUN   TestParseRejectsAmbientPGWithoutNetwork/PGHOST
+=== RUN   TestParseRejectsAmbientPGWithoutNetwork/PGPORT
+=== RUN   TestParseRejectsAmbientPGWithoutNetwork/PGDATABASE
+=== RUN   TestParseRejectsAmbientPGWithoutNetwork/PGUSER
+=== RUN   TestParseRejectsAmbientPGWithoutNetwork/PGPASSWORD
+=== RUN   TestParseRejectsAmbientPGWithoutNetwork/PGSERVICE
+=== RUN   TestParseRejectsAmbientPGWithoutNetwork/PGSERVICEFILE
+=== RUN   TestParseRejectsAmbientPGWithoutNetwork/PGPASSFILE
+=== RUN   TestParseRejectsAmbientPGWithoutNetwork/PGSSLMODE
+=== RUN   TestParseRejectsAmbientPGWithoutNetwork/PGCONNECT_TIMEOUT
+=== RUN   TestParseRejectsAmbientPGWithoutNetwork/PGOPTIONS
+=== RUN   TestParseRejectsAmbientPGWithoutNetwork/PGHOSTADDR
+=== RUN   TestParseRejectsAmbientPGWithoutNetwork/PGTARGETSESSIONATTRS
+=== RUN   TestParseRejectsAmbientPGWithoutNetwork/PGUNRECOGNIZED
+--- PASS: TestParseRejectsAmbientPGWithoutNetwork (0.00s)
+    --- PASS: TestParseRejectsAmbientPGWithoutNetwork/PGHOST (0.00s)
+    --- PASS: TestParseRejectsAmbientPGWithoutNetwork/PGPORT (0.00s)
+    --- PASS: TestParseRejectsAmbientPGWithoutNetwork/PGDATABASE (0.00s)
+    --- PASS: TestParseRejectsAmbientPGWithoutNetwork/PGUSER (0.00s)
+    --- PASS: TestParseRejectsAmbientPGWithoutNetwork/PGPASSWORD (0.00s)
+    --- PASS: TestParseRejectsAmbientPGWithoutNetwork/PGSERVICE (0.00s)
+    --- PASS: TestParseRejectsAmbientPGWithoutNetwork/PGSERVICEFILE (0.00s)
+    --- PASS: TestParseRejectsAmbientPGWithoutNetwork/PGPASSFILE (0.00s)
+    --- PASS: TestParseRejectsAmbientPGWithoutNetwork/PGSSLMODE (0.00s)
+    --- PASS: TestParseRejectsAmbientPGWithoutNetwork/PGCONNECT_TIMEOUT (0.00s)
+    --- PASS: TestParseRejectsAmbientPGWithoutNetwork/PGOPTIONS (0.00s)
+    --- PASS: TestParseRejectsAmbientPGWithoutNetwork/PGHOSTADDR (0.00s)
+    --- PASS: TestParseRejectsAmbientPGWithoutNetwork/PGTARGETSESSIONATTRS (0.00s)
+    --- PASS: TestParseRejectsAmbientPGWithoutNetwork/PGUNRECOGNIZED (0.00s)
+=== RUN   TestParseRejectsUnsafeSurfaceWithoutNetwork
+--- PASS: TestParseRejectsUnsafeSurfaceWithoutNetwork (0.00s)
+=== RUN   TestParseAndIdentityRejectDifferentServerWithoutNetwork
+--- PASS: TestParseAndIdentityRejectDifferentServerWithoutNetwork (0.00s)
+PASS
+ok  	github.com/lcviovoiv-bot/BioGenius/control/internal/testpgconfig	0.733s
+=== RUN   TestSnapshotCoherentTransitionsRemainAccepted
+--- PASS: TestSnapshotCoherentTransitionsRemainAccepted (0.00s)
+=== RUN   TestSnapshotTransitionFailuresRemainBlocked
+=== RUN   TestSnapshotTransitionFailuresRemainBlocked/balance
+=== RUN   TestSnapshotTransitionFailuresRemainBlocked/kind
+=== RUN   TestSnapshotTransitionFailuresRemainBlocked/same_timestamp
+=== RUN   TestSnapshotTransitionFailuresRemainBlocked/missing_timestamp
+=== RUN   TestSnapshotTransitionFailuresRemainBlocked/reverse
+=== RUN   TestSnapshotTransitionFailuresRemainBlocked/overcharge
+--- PASS: TestSnapshotTransitionFailuresRemainBlocked (0.00s)
+    --- PASS: TestSnapshotTransitionFailuresRemainBlocked/balance (0.00s)
+    --- PASS: TestSnapshotTransitionFailuresRemainBlocked/kind (0.00s)
+    --- PASS: TestSnapshotTransitionFailuresRemainBlocked/same_timestamp (0.00s)
+    --- PASS: TestSnapshotTransitionFailuresRemainBlocked/missing_timestamp (0.00s)
+    --- PASS: TestSnapshotTransitionFailuresRemainBlocked/reverse (0.00s)
+    --- PASS: TestSnapshotTransitionFailuresRemainBlocked/overcharge (0.00s)
+=== RUN   TestReviewImpossibleLedgerBalancesRejected
+    review_repro_test.go:16: impossible freeze balances: LedgerConsistent=false NoOpenFunding=false Discrepancies=[ledger_running_balance_mismatch]
+--- PASS: TestReviewImpossibleLedgerBalancesRejected (0.00s)
+=== RUN   TestReviewWrongCloseKindRejected
+    review_repro_test.go:33: settled bill with forfeit ledger: LedgerConsistent=false NoOpenFunding=false Discrepancies=[close_kind_status_mismatch]
+--- PASS: TestReviewWrongCloseKindRejected (0.00s)
+=== RUN   TestDecimalWireNeverRounds
+--- PASS: TestDecimalWireNeverRounds (0.00s)
+=== RUN   TestMissingCapabilityCannotWrite
+--- PASS: TestMissingCapabilityCannotWrite (0.00s)
+=== RUN   TestSnapshotUnexplainedOpeningBalanceBlocked
+--- PASS: TestSnapshotUnexplainedOpeningBalanceBlocked (0.00s)
+=== RUN   TestSnapshotOldestFreezeCannotDisappearBehindRecentCredits
+--- PASS: TestSnapshotOldestFreezeCannotDisappearBehindRecentCredits (0.00s)
+=== RUN   TestSnapshotUnknownSendingNeverMeansZeroEffects
+--- PASS: TestSnapshotUnknownSendingNeverMeansZeroEffects (0.00s)
+=== RUN   TestSnapshotSumsBeyondInt64WithoutOverflow
+--- PASS: TestSnapshotSumsBeyondInt64WithoutOverflow (0.00s)
+=== RUN   TestSchemaBodiesAndNoHTTPFence
+--- PASS: TestSchemaBodiesAndNoHTTPFence (0.00s)
+PASS
+ok  	github.com/lcviovoiv-bot/BioGenius/control/internal/funding	0.243s
+=== RUN   TestWB4RValidateDatabaseURL
+--- PASS: TestWB4RValidateDatabaseURL (0.00s)
+=== RUN   TestFreezeRequestNoteBindsAllEstimateFields
+--- PASS: TestFreezeRequestNoteBindsAllEstimateFields (0.00s)
+PASS
+ok  	github.com/lcviovoiv-bot/BioGenius/control/internal/billing	0.212s
+testing: warning: no tests to run
+PASS
+ok  	github.com/lcviovoiv-bot/BioGenius/control/internal/jobs	0.194s [no tests to run]
+testing: warning: no tests to run
+PASS
+ok  	github.com/lcviovoiv-bot/BioGenius/control/internal/auth	0.151s [no tests to run]
+?   	github.com/lcviovoiv-bot/BioGenius/control/cmd/funding-admin	[no test files]
+?   	github.com/lcviovoiv-bot/BioGenius/control/cmd/biogeniusd	[no test files]

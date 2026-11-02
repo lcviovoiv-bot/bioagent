@@ -5,38 +5,16 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/db"
+	"github.com/lcviovoiv-bot/BioGenius/control/internal/testfunding"
 )
 
 func testPool(t *testing.T) *pgxpool.Pool {
-	t.Helper()
-	url := os.Getenv("DATABASE_URL")
-	if url == "" {
-		url = "postgres://biogenius:biogenius@127.0.0.1:5432/biogenius?sslmode=disable"
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel()
-	pool, err := db.Connect(ctx, url)
-	if err != nil {
-		t.Skipf("postgres unreachable: %v", err)
-	}
-	if err := pool.Ping(ctx); err != nil {
-		pool.Close()
-		t.Skipf("postgres ping failed: %v", err)
-	}
-	if err := db.Migrate(ctx, pool); err != nil {
-		pool.Close()
-		t.Fatalf("migrate: %v", err)
-	}
-	t.Cleanup(func() { pool.Close() })
-	return pool
+	return testfunding.Pool(t, "BIOGENIUS_GO_TEST_DATABASE_URL")
 }
 
 func TestSignupGrantsWalletAndRejectsDuplicate(t *testing.T) {

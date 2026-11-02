@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -62,11 +63,13 @@ func Observe(c context.Context, p *pgxpool.Pool, user, id string, result any, un
 	}
 	defer tx.Rollback(c)
 	if err := AssertReady(c, tx); err != nil {
-		return err
+		return fmt.Errorf("observe readiness: %w", err)
 	}
+	// Runtime has no scopes UPDATE privilege. The audited definer locks the
+	// same account row and returns fenced without granting any money authority.
 	var state string
-	if tx.QueryRow(c, "SELECT state FROM bioagent_funding.scopes WHERE user_id=$1 FOR UPDATE", user).Scan(&state) != nil {
-		return ErrNotReady
+	if tx.QueryRow(c, "SELECT bioagent_funding.ensure_scope($1)", user).Scan(&state) != nil {
+		return fmt.Errorf("observe scope lock: %w", ErrNotReady)
 	}
 	if state != "accepting" && state != "fenced" {
 		return ErrNotReady
