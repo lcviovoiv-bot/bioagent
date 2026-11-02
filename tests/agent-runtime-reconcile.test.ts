@@ -603,24 +603,47 @@ describe("remote execution outcome reconciliation", () => {
   });
 
   it("retains funds after runtime budget errors and interrupted response bodies", async () => {
-    for (const mode of ["runtime-budget", "interrupted-body"] as const) {
+    for (const mode of ["runtime-budget", "interrupted-body", "fetch-timeout"] as const) {
       const seeded = await seedUnknown(mode);
       await appPrisma.agentRun.update({ where: { id: seeded.run.id }, data: { status: "queued" } });
       const originalFetch = globalThis.fetch;
+      const { executeApprovedPlan } = await import("../services/biomni-worker/adapter");
+      let posted = 0, prepared = 0, bodyReads = 0;
       globalThis.fetch = async (_input, init) => {
         assert.equal(init?.method, "POST");
+        assert.equal(new URL(String(_input)).pathname, "/v2/authorized-runs/execute");
+        assert.equal(new Headers(init?.headers).get("x-biogenius-dispatch-id"), "d".repeat(64));
+        posted += 1;
         // Cover the cancellation race for budget errors, and the ordinary
         // running-state path for stream failures (which used to settle funds).
         if (mode === "runtime-budget") {
           await appPrisma.agentRun.update({ where: { id: seeded.run.id }, data: { status: "cancelling", cancelRequestedAt: new Date() } });
         }
         if (mode === "runtime-budget") return jsonResponse(502, { error: "tool_call_budget_exceeded" });
+        if (mode === "fetch-timeout") throw new DOMException("synthetic request timeout", "TimeoutError");
         return new Response(new ReadableStream<Uint8Array>({
-          pull(controller) { controller.error(new TypeError("connection reset after response headers")); },
-        }), { status: 200, headers: { "content-type": "application/json" } });
+          pull(controller) { bodyReads += 1; controller.error(new TypeError("connection reset after response headers")); },
+        }, { highWaterMark: 0 }), { status: 202, headers: { "content-type": "application/json" } });
       };
-      try { assert.equal(await workOneAgentRun(), true); }
+      try {
+        // The prior fixture predated the mandatory authority gate. This test
+        // supplies a synthetic envelope only to exercise post-dispatch errors;
+        // it does not claim a real ticket or grant has been verified.
+        assert.equal(await workOneAgentRun(input => executeApprovedPlan({
+          ...input,
+          prepareA1Dispatch: async requestDigest => {
+            prepared += 1;
+            return { ticket: "test-only-ticket", dispatchId: "d".repeat(64), requestDigest,
+              approvedContentDigest: "a".repeat(64), expiresAt: Date.now() + 30_000,
+              holder: { executionId: "test-execution", instance: "test-instance", startNonce: "test-nonce", epoch: 1 } };
+          },
+          waitA1Completion: async () => { throw new Error("unexpected_completion_monitor"); },
+        })), true);
+      }
       finally { globalThis.fetch = originalFetch; }
+      assert.equal(prepared, 1, mode);
+      assert.equal(posted, 1, mode);
+      if (mode === "interrupted-body") assert.equal(bodyReads, 1, mode);
       const run = await appPrisma.agentRun.findUniqueOrThrow({ where: { id: seeded.run.id } });
       const bill = await appPrisma.taskBill.findUniqueOrThrow({ where: { jobId: seeded.jobId } });
       const wallet = await appPrisma.userWallet.findUniqueOrThrow({ where: { userId: seeded.userId } });

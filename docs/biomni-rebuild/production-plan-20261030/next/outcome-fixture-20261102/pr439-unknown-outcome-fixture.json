@@ -1,0 +1,23 @@
+{
+  "baseCommit": "4866419b70a82115b94f4c51e1b45bd02498a918",
+  "baseFileSha256": "ca585b477e83c3059957cd8d94a777e8cdc892038dbac8605c1775fb16f76ff3",
+  "candidateFileSha256": "d05e38b71a658d492f0f4d398c6b8a74114c56f5cf998d20239bb2b1a377c30c",
+  "patchSha256": "02e9e331334e072866a4e8e0335bf48085711de507f9b082f52301f1d85c673e",
+  "scope": "isolated test fixture only; no production files modified",
+  "baseline": "failed: dispatch_authority_unconfigured before POST",
+  "targetedAfter": "1 test pass; 3 synthetic modes; timeout is simulated; unverified full CI",
+  "command": [
+    "node",
+    "--import",
+    "tsx",
+    "--test",
+    "--test-concurrency=1",
+    "--test-name-pattern",
+    "retains funds after runtime budget errors and interrupted response bodies",
+    "tests/agent-runtime-reconcile.test.ts"
+  ],
+  "exitCode": 0,
+  "stdoutSha256": "d2c860aef4746b83ef75cdfd1b00f39e4b4ee974d4bcc6cdcf0f65a1d32e8771",
+  "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "validationLimit": "only selected source files checked against head; other copied dependencies not verified; Prisma db push used --skip-generate on fresh temporary DB"
+}
