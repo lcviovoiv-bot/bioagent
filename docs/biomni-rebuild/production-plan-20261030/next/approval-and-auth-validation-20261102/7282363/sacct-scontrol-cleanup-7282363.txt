@@ -1,0 +1,44 @@
+=== sacct ===
+7282363      pr420-aut+     FAILED                   None          cn6169   00:00:09     32:0         8G         64            
+7282363.bat+      batch     FAILED                                 cn6169   00:00:09     32:0                    64            
+
+=== scontrol ===
+JobId=7282363 JobName=pr420-auth-fulltest
+   UserId=hnyy_lc(2046) GroupId=hnyy_lc(2051) MCS_label=N/A
+   Priority=1 Nice=0 Account=trial QOS=normal WCKey=(null)
+   JobState=FAILED Reason=NonZeroExitCode Dependency=(null)
+   Requeue=0 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=32:0
+   RunTime=00:00:09 TimeLimit=00:20:00 TimeMin=N/A
+   SubmitTime=2026-11-02T12:00:20 EligibleTime=2026-11-02T12:00:20
+   AccrueTime=2026-11-02T12:00:20
+   StartTime=2026-11-02T12:00:20 EndTime=2026-11-02T12:00:29 Deadline=N/A
+   SuspendTime=None SecsPreSuspend=0 LastSchedEval=2026-11-02T12:00:20 Scheduler=Main
+   Partition=ft_test AllocNode:Sid=ln2:542957
+   ReqNodeList=cn6169 ExcNodeList=(null)
+   NodeList=cn6169
+   BatchHost=cn6169
+   NumNodes=1 NumCPUs=64 NumTasks=1 CPUs/Task=2 ReqB:S:C:T=0:0:*:*
+   TRES=cpu=64,node=1,billing=64
+   Socks/Node=* NtasksPerN:B:S:C=0:0:*:* CoreSpec=*
+   MinCPUsNode=2 MinMemoryNode=8G MinTmpDiskNode=0
+   Features=(null) DelayBoot=00:00:00
+   OverSubscribe=NO Contiguous=0 Licenses=(null) Network=(null)
+   Command=/vol8/home/hnyy_lc/pr420-auth-c663eb4b-verify-20261102/auth-db-demopolicy-billing-fulltest.sh
+   WorkDir=/vol8/home/hnyy_lc/pr420-auth-c663eb4b-verify-20261102
+   StdErr=/vol8/home/hnyy_lc/pr420-auth-c663eb4b-verify-20261102/auth-fulltest-7282363.err
+   StdIn=/dev/null
+   StdOut=/vol8/home/hnyy_lc/pr420-auth-c663eb4b-verify-20261102/auth-fulltest-7282363.out
+   Power=
+   
+
+
+=== pg cleanup ===
+Database cluster state:               shut down
+POSTMASTER_PID_ABSENT=yes
+PASSFILE_ABSENT=yes
+
+=== logs ===
+029718b858b218034bfe10d9b280cc0a32282943d28e27325635041803419acf  auth-fulltest-7282363.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  auth-fulltest-7282363.err
+auth-fulltest-7282363.out 2180 bytes 2026-11-02 12:00:29.000000000 +0800
+auth-fulltest-7282363.err 0 bytes 2026-11-02 12:00:20.000000000 +0800

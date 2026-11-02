@@ -1,0 +1,13 @@
+/vol8/home/hnyy_lc/pr420-auth-c663eb4b-verify-20261102/candidate-control-gitblob-manifest.json: OK
+/vol8/home/hnyy_lc/pr420-auth-c663eb4b-verify-20261102/verify-c663-control.py: OK
+VERIFIED_COMMIT_CLAIM=c663eb4b8d2eb05f051000fe9273439ba8857c8b IS_CHECKOUT=no BASE_FILES=44 OVERLAYS=16 FINAL_FILES=49 ACTUAL_FILES=49 BLOB_MISMATCHES=0 EXTRA=0 MISSING=0 BASE_TREE=ae805495e29023a6b70f585b8dbdcf2cd3572630 FINAL_TREE=939ec79704467e589aa78cbe692845e23e1bead4
+go version go1.26.10 linux/arm64
+HOST=cn6169 GO_TEST_PACKAGES=./internal/auth,./internal/db,./internal/demopolicy,./internal/billing
+RESOURCE_LIMIT=cpus-per-task:2 memory:8G time:20min no-requeue
+PRIVATE_PGDATA=/vol8/home/hnyy_lc/pr420-auth-c663eb4b-verify-20261102/pgdata-fulltest-7282362 PRIVATE_CACHE=gocache-fulltest-7282362,gomodcache-fulltest-7282362 PORT=32362
+The files belonging to this database system will be owned by user "hnyy_lc".
+This user must also own the server process.
+
+PGDATA_NOT_CREATED=yes
+TEMP_PASSWORD_FILE_REMOVED=yes
+PG_CLEANUP=confirmed

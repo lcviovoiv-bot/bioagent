@@ -1,0 +1,236 @@
+[
+  {
+    "run": 41383623741,
+    "workflow": "public-brand",
+    "workflow_id": 387377776,
+    "pr": 425,
+    "branch": "codex/a1-grant-orphan-20261102",
+    "old_sha": "5412d519d62cee994733e00e99ba2133f4689e7e",
+    "current_sha": "9605c3ba131f4243fa170a087a221a7b899c1c52",
+    "created_at": "2026-11-02T03:32:08Z",
+    "replacement_run": 41383656883,
+    "observed_status": "queued",
+    "job_statuses": [
+      "queued"
+    ],
+    "action": "cancel_accepted",
+    "request_exit_code": 0,
+    "verified_status": "completed",
+    "verified_conclusion": "cancelled"
+  },
+  {
+    "run": 41383623786,
+    "workflow": "ci",
+    "workflow_id": 363981026,
+    "pr": 425,
+    "branch": "codex/a1-grant-orphan-20261102",
+    "old_sha": "5412d519d62cee994733e00e99ba2133f4689e7e",
+    "current_sha": "9605c3ba131f4243fa170a087a221a7b899c1c52",
+    "created_at": "2026-11-02T03:32:08Z",
+    "replacement_run": 41383656779,
+    "observed_status": "queued",
+    "job_statuses": [
+      "queued",
+      "queued",
+      "queued"
+    ],
+    "action": "cancel_accepted",
+    "request_exit_code": 0,
+    "verified_status": "completed",
+    "verified_conclusion": "cancelled"
+  },
+  {
+    "run": 41383623921,
+    "workflow": "agent-guards",
+    "workflow_id": 387368773,
+    "pr": 425,
+    "branch": "codex/a1-grant-orphan-20261102",
+    "old_sha": "5412d519d62cee994733e00e99ba2133f4689e7e",
+    "current_sha": "9605c3ba131f4243fa170a087a221a7b899c1c52",
+    "created_at": "2026-11-02T03:32:08Z",
+    "replacement_run": 41383656850,
+    "observed_status": "queued",
+    "job_statuses": [
+      "queued"
+    ],
+    "action": "cancel_accepted",
+    "request_exit_code": 0,
+    "verified_status": "completed",
+    "verified_conclusion": "cancelled"
+  },
+  {
+    "run": 41383623832,
+    "workflow": "sku-matrix",
+    "workflow_id": 387370882,
+    "pr": 425,
+    "branch": "codex/a1-grant-orphan-20261102",
+    "old_sha": "5412d519d62cee994733e00e99ba2133f4689e7e",
+    "current_sha": "9605c3ba131f4243fa170a087a221a7b899c1c52",
+    "created_at": "2026-11-02T03:32:08Z",
+    "replacement_run": 41383656787,
+    "observed_status": "queued",
+    "job_statuses": [
+      "queued"
+    ],
+    "action": "cancel_accepted",
+    "request_exit_code": 0,
+    "verified_status": "completed",
+    "verified_conclusion": "cancelled"
+  },
+  {
+    "run": 41381682528,
+    "workflow": "public-brand",
+    "workflow_id": 387377776,
+    "pr": 425,
+    "branch": "codex/a1-grant-orphan-20261102",
+    "old_sha": "69a993790a3863e42c326f1a1853564a47cddcca",
+    "current_sha": "9605c3ba131f4243fa170a087a221a7b899c1c52",
+    "created_at": "2026-11-02T03:11:13Z",
+    "replacement_run": 41383656883,
+    "observed_status": "queued",
+    "job_statuses": [
+      "queued"
+    ],
+    "action": "cancel_accepted",
+    "request_exit_code": 0,
+    "verified_status": "completed",
+    "verified_conclusion": "cancelled"
+  },
+  {
+    "run": 41381682407,
+    "workflow": "ci",
+    "workflow_id": 363981026,
+    "pr": 425,
+    "branch": "codex/a1-grant-orphan-20261102",
+    "old_sha": "69a993790a3863e42c326f1a1853564a47cddcca",
+    "current_sha": "9605c3ba131f4243fa170a087a221a7b899c1c52",
+    "created_at": "2026-11-02T03:11:12Z",
+    "replacement_run": 41383656779,
+    "observed_status": "queued",
+    "job_statuses": [
+      "queued",
+      "queued",
+      "queued"
+    ],
+    "action": "cancel_accepted",
+    "request_exit_code": 0,
+    "verified_status": "completed",
+    "verified_conclusion": "cancelled"
+  },
+  {
+    "run": 41381682486,
+    "workflow": "agent-guards",
+    "workflow_id": 387368773,
+    "pr": 425,
+    "branch": "codex/a1-grant-orphan-20261102",
+    "old_sha": "69a993790a3863e42c326f1a1853564a47cddcca",
+    "current_sha": "9605c3ba131f4243fa170a087a221a7b899c1c52",
+    "created_at": "2026-11-02T03:11:12Z",
+    "replacement_run": 41383656850,
+    "observed_status": "queued",
+    "job_statuses": [
+      "queued"
+    ],
+    "action": "cancel_accepted",
+    "request_exit_code": 0,
+    "verified_status": "completed",
+    "verified_conclusion": "cancelled"
+  },
+  {
+    "run": 41381682484,
+    "workflow": "sku-matrix",
+    "workflow_id": 387370882,
+    "pr": 425,
+    "branch": "codex/a1-grant-orphan-20261102",
+    "old_sha": "69a993790a3863e42c326f1a1853564a47cddcca",
+    "current_sha": "9605c3ba131f4243fa170a087a221a7b899c1c52",
+    "created_at": "2026-11-02T03:11:12Z",
+    "replacement_run": 41383656787,
+    "observed_status": "queued",
+    "job_statuses": [
+      "queued"
+    ],
+    "action": "cancel_accepted",
+    "request_exit_code": 0,
+    "verified_status": "completed",
+    "verified_conclusion": "cancelled"
+  },
+  {
+    "run": 41380472078,
+    "workflow": "agent-guards",
+    "workflow_id": 387368773,
+    "pr": 362,
+    "branch": "codex/biomni-full-research-plan-20261030",
+    "old_sha": "e91d3d2bda5ae91e7db8bf5d5be034ff46499664",
+    "current_sha": "31096a2dff1dba16b5b8e74d6a5a7893be3c5f5c",
+    "created_at": "2026-11-02T02:57:54Z",
+    "replacement_run": 41383205566,
+    "observed_status": "queued",
+    "job_statuses": [
+      "queued"
+    ],
+    "action": "cancel_accepted",
+    "request_exit_code": 0,
+    "verified_status": "completed",
+    "verified_conclusion": "cancelled"
+  },
+  {
+    "run": 41380472075,
+    "workflow": "public-brand",
+    "workflow_id": 387377776,
+    "pr": 362,
+    "branch": "codex/biomni-full-research-plan-20261030",
+    "old_sha": "e91d3d2bda5ae91e7db8bf5d5be034ff46499664",
+    "current_sha": "31096a2dff1dba16b5b8e74d6a5a7893be3c5f5c",
+    "created_at": "2026-11-02T02:57:54Z",
+    "replacement_run": 41383205606,
+    "observed_status": "queued",
+    "job_statuses": [
+      "queued"
+    ],
+    "action": "cancel_accepted",
+    "request_exit_code": 0,
+    "verified_status": "completed",
+    "verified_conclusion": "cancelled"
+  },
+  {
+    "run": 41380472129,
+    "workflow": "sku-matrix",
+    "workflow_id": 387370882,
+    "pr": 362,
+    "branch": "codex/biomni-full-research-plan-20261030",
+    "old_sha": "e91d3d2bda5ae91e7db8bf5d5be034ff46499664",
+    "current_sha": "31096a2dff1dba16b5b8e74d6a5a7893be3c5f5c",
+    "created_at": "2026-11-02T02:57:54Z",
+    "replacement_run": 41383205625,
+    "observed_status": "queued",
+    "job_statuses": [
+      "queued"
+    ],
+    "action": "cancel_accepted",
+    "request_exit_code": 0,
+    "verified_status": "completed",
+    "verified_conclusion": "cancelled"
+  },
+  {
+    "run": 41380472154,
+    "workflow": "ci",
+    "workflow_id": 363981026,
+    "pr": 362,
+    "branch": "codex/biomni-full-research-plan-20261030",
+    "old_sha": "e91d3d2bda5ae91e7db8bf5d5be034ff46499664",
+    "current_sha": "31096a2dff1dba16b5b8e74d6a5a7893be3c5f5c",
+    "created_at": "2026-11-02T02:57:54Z",
+    "replacement_run": 41383205550,
+    "observed_status": "queued",
+    "job_statuses": [
+      "queued",
+      "queued",
+      "queued"
+    ],
+    "action": "cancel_accepted",
+    "request_exit_code": 0,
+    "verified_status": "completed",
+    "verified_conclusion": "cancelled"
+  }
+]
