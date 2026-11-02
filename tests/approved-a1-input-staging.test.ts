@@ -280,12 +280,14 @@ test("an approved A1 plan with input files verifies staging then fails closed (n
       receiptToken: signRegistrationReceipt(receipt, secret), payloadJson: JSON.stringify(receipt),
       issuedAt: new Date(receipt.issuedAt), validUntil: new Date(receipt.validUntil),
     } });
-    const keys = ["BIOGENIUS_A1_MODEL_REGISTRATION_SECRET", "BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS", "BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL"] as const;
+    const keys = ["BIOGENIUS_A1_MODEL_REGISTRATION_SECRET", "BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS", "BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL", "BIOGENIUS_A1_DATA_POLICY", "BIOGENIUS_A1_MODEL_CLOSE"] as const;
     const saved = keys.map(key => process.env[key]);
     try {
       process.env[keys[0]] = secret;
       process.env[keys[1]] = "unrelated-synthetic-revocation";
       delete process.env[keys[2]];
+      delete process.env[keys[3]];
+      process.env[keys[4]] = "0";
       await work();
     } finally {
       keys.forEach((key, i) => { if (saved[i] === undefined) delete process.env[key]; else process.env[key] = saved[i]; });
