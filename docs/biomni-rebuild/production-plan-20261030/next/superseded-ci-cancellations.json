@@ -1,0 +1,236 @@
+[
+  {
+    "run": 41380060363,
+    "workflow": "ci",
+    "workflow_id": 363981026,
+    "pr": 421,
+    "branch": "codex/a1-input-stream-20261102",
+    "old_sha": "85b9323f565d126a29cef7d033fe1817703bb10c",
+    "current_sha": "3c9ca46db3ad3ff3970fc317238dc2c53e4cde2c",
+    "created_at": "2026-11-02T02:53:03Z",
+    "replacement_run": 41380280047,
+    "observed_status": "queued",
+    "job_statuses": [
+      "queued",
+      "queued",
+      "queued"
+    ],
+    "action": "cancel_accepted",
+    "request_exit_code": 0,
+    "verified_status": "completed",
+    "verified_conclusion": "cancelled"
+  },
+  {
+    "run": 41380060510,
+    "workflow": "public-brand",
+    "workflow_id": 387377776,
+    "pr": 421,
+    "branch": "codex/a1-input-stream-20261102",
+    "old_sha": "85b9323f565d126a29cef7d033fe1817703bb10c",
+    "current_sha": "3c9ca46db3ad3ff3970fc317238dc2c53e4cde2c",
+    "created_at": "2026-11-02T02:53:03Z",
+    "replacement_run": 41380280006,
+    "observed_status": "queued",
+    "job_statuses": [
+      "queued"
+    ],
+    "action": "cancel_accepted",
+    "request_exit_code": 0,
+    "verified_status": "completed",
+    "verified_conclusion": "cancelled"
+  },
+  {
+    "run": 41380060496,
+    "workflow": "sku-matrix",
+    "workflow_id": 387370882,
+    "pr": 421,
+    "branch": "codex/a1-input-stream-20261102",
+    "old_sha": "85b9323f565d126a29cef7d033fe1817703bb10c",
+    "current_sha": "3c9ca46db3ad3ff3970fc317238dc2c53e4cde2c",
+    "created_at": "2026-11-02T02:53:03Z",
+    "replacement_run": 41380280009,
+    "observed_status": "queued",
+    "job_statuses": [
+      "queued"
+    ],
+    "action": "cancel_accepted",
+    "request_exit_code": 0,
+    "verified_status": "completed",
+    "verified_conclusion": "cancelled"
+  },
+  {
+    "run": 41380060366,
+    "workflow": "agent-guards",
+    "workflow_id": 387368773,
+    "pr": 421,
+    "branch": "codex/a1-input-stream-20261102",
+    "old_sha": "85b9323f565d126a29cef7d033fe1817703bb10c",
+    "current_sha": "3c9ca46db3ad3ff3970fc317238dc2c53e4cde2c",
+    "created_at": "2026-11-02T02:53:03Z",
+    "replacement_run": 41380280011,
+    "observed_status": "queued",
+    "job_statuses": [
+      "queued"
+    ],
+    "action": "cancel_accepted",
+    "request_exit_code": 0,
+    "verified_status": "completed",
+    "verified_conclusion": "cancelled"
+  },
+  {
+    "run": 41379899839,
+    "workflow": "public-brand",
+    "workflow_id": 387377776,
+    "pr": 420,
+    "branch": "codex/auth-service-demo-guard-20261102",
+    "old_sha": "01610de38c5edb0a995da960a9799696c54d1964",
+    "current_sha": "c663eb4b8d2eb05f051000fe9273439ba8857c8b",
+    "created_at": "2026-11-02T02:51:08Z",
+    "replacement_run": 41380523127,
+    "observed_status": "queued",
+    "job_statuses": [
+      "queued"
+    ],
+    "action": "cancel_accepted",
+    "request_exit_code": 0,
+    "verified_status": "completed",
+    "verified_conclusion": "cancelled"
+  },
+  {
+    "run": 41379899850,
+    "workflow": "sku-matrix",
+    "workflow_id": 387370882,
+    "pr": 420,
+    "branch": "codex/auth-service-demo-guard-20261102",
+    "old_sha": "01610de38c5edb0a995da960a9799696c54d1964",
+    "current_sha": "c663eb4b8d2eb05f051000fe9273439ba8857c8b",
+    "created_at": "2026-11-02T02:51:08Z",
+    "replacement_run": 41380523193,
+    "observed_status": "queued",
+    "job_statuses": [
+      "queued"
+    ],
+    "action": "cancel_accepted",
+    "request_exit_code": 0,
+    "verified_status": "completed",
+    "verified_conclusion": "cancelled"
+  },
+  {
+    "run": 41379899844,
+    "workflow": "ci",
+    "workflow_id": 363981026,
+    "pr": 420,
+    "branch": "codex/auth-service-demo-guard-20261102",
+    "old_sha": "01610de38c5edb0a995da960a9799696c54d1964",
+    "current_sha": "c663eb4b8d2eb05f051000fe9273439ba8857c8b",
+    "created_at": "2026-11-02T02:51:08Z",
+    "replacement_run": 41380523350,
+    "observed_status": "queued",
+    "job_statuses": [
+      "queued",
+      "queued",
+      "queued"
+    ],
+    "action": "cancel_accepted",
+    "request_exit_code": 0,
+    "verified_status": "completed",
+    "verified_conclusion": "cancelled"
+  },
+  {
+    "run": 41379899893,
+    "workflow": "agent-guards",
+    "workflow_id": 387368773,
+    "pr": 420,
+    "branch": "codex/auth-service-demo-guard-20261102",
+    "old_sha": "01610de38c5edb0a995da960a9799696c54d1964",
+    "current_sha": "c663eb4b8d2eb05f051000fe9273439ba8857c8b",
+    "created_at": "2026-11-02T02:51:08Z",
+    "replacement_run": 41380523167,
+    "observed_status": "queued",
+    "job_statuses": [
+      "queued"
+    ],
+    "action": "cancel_accepted",
+    "request_exit_code": 0,
+    "verified_status": "completed",
+    "verified_conclusion": "cancelled"
+  },
+  {
+    "run": 41379740960,
+    "workflow": "public-brand",
+    "workflow_id": 387377776,
+    "pr": 419,
+    "branch": "codex/cny-provider-reconcile-20261102",
+    "old_sha": "c7c81d55fd0cd3d453ddfc84a3597ce4210ea83f",
+    "current_sha": "9aa3ea46ac92a57071db45d3915f713db9a7d12f",
+    "created_at": "2026-11-02T02:49:16Z",
+    "replacement_run": 41379845922,
+    "observed_status": "queued",
+    "job_statuses": [
+      "queued"
+    ],
+    "action": "cancel_accepted",
+    "request_exit_code": 0,
+    "verified_status": "completed",
+    "verified_conclusion": "cancelled"
+  },
+  {
+    "run": 41379740939,
+    "workflow": "sku-matrix",
+    "workflow_id": 387370882,
+    "pr": 419,
+    "branch": "codex/cny-provider-reconcile-20261102",
+    "old_sha": "c7c81d55fd0cd3d453ddfc84a3597ce4210ea83f",
+    "current_sha": "9aa3ea46ac92a57071db45d3915f713db9a7d12f",
+    "created_at": "2026-11-02T02:49:16Z",
+    "replacement_run": 41379845915,
+    "observed_status": "queued",
+    "job_statuses": [
+      "queued"
+    ],
+    "action": "cancel_accepted",
+    "request_exit_code": 0,
+    "verified_status": "completed",
+    "verified_conclusion": "cancelled"
+  },
+  {
+    "run": 41379740931,
+    "workflow": "agent-guards",
+    "workflow_id": 387368773,
+    "pr": 419,
+    "branch": "codex/cny-provider-reconcile-20261102",
+    "old_sha": "c7c81d55fd0cd3d453ddfc84a3597ce4210ea83f",
+    "current_sha": "9aa3ea46ac92a57071db45d3915f713db9a7d12f",
+    "created_at": "2026-11-02T02:49:16Z",
+    "replacement_run": 41379846018,
+    "observed_status": "queued",
+    "job_statuses": [
+      "queued"
+    ],
+    "action": "cancel_accepted",
+    "request_exit_code": 0,
+    "verified_status": "completed",
+    "verified_conclusion": "cancelled"
+  },
+  {
+    "run": 41379740929,
+    "workflow": "ci",
+    "workflow_id": 363981026,
+    "pr": 419,
+    "branch": "codex/cny-provider-reconcile-20261102",
+    "old_sha": "c7c81d55fd0cd3d453ddfc84a3597ce4210ea83f",
+    "current_sha": "9aa3ea46ac92a57071db45d3915f713db9a7d12f",
+    "created_at": "2026-11-02T02:49:16Z",
+    "replacement_run": 41379845920,
+    "observed_status": "queued",
+    "job_statuses": [
+      "queued",
+      "queued",
+      "queued"
+    ],
+    "action": "cancel_accepted",
+    "request_exit_code": 0,
+    "verified_status": "completed",
+    "verified_conclusion": "cancelled"
+  }
+]
