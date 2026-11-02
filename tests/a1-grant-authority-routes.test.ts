@@ -80,12 +80,13 @@ async function seed(){
  });
  await prisma.agentRun.update({where:{id:runId},data:{status:"running",billingJobId:jobId,workerLeaseToken:nodeLease,workerLeaseUntil:new Date(Date.now()+180000)}});
  await prisma.$executeRawUnsafe("INSERT INTO A1RuntimePrincipal VALUES(?,?,?,?,?,?,?,?)",principalId,sha(bearer),instance,deploymentId,signerId,kid,outcomeFingerprint,"active");
+ await prisma.platformConfig.upsert({where:{namespace_key:{namespace:"a1-guardian-model",key:deploymentId}},update:{},create:{namespace:"a1-guardian-model",key:deploymentId,version:1,updatedByAdminId:"synthetic-test",valueJson:JSON.stringify({schema:1,status:"active",ledgerSchemaId:"model-ledger-guardian-v1",ledgerInstanceId:sha("ledger"+deploymentId),contextRegistryDigest:sha("context"+deploymentId),providerProfileDigest:sha("profile"+deploymentId)})}});
  // Real resolver and frozen approval/model records; only dispatch producer authority below is a synthetic fixture.
  const grant=await authority.withPrismaGrantAuthority(async(tx,store)=>{await tx.execute("UPDATE AgentRun SET id=id WHERE id=?",runId);await authority.assertRuntimeGrantFunded(tx,runId);return store.issueForDispatch(binding,nodeLease);});
  const holder:Holder={executionId:randomUUID(),instance,startNonce:randomUUID(),epoch:1},requestDigest=sha(`synthetic-effect-${runId}`);
  await prisma.$executeRawUnsafe("INSERT INTO RuntimeExecutionOutcomeDispatchBinding VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",runId,revisionId,grant.dispatchId,1,userId,projectId,grant.approvedContentDigest,requestDigest,deploymentId,signerId,kid,outcomeFingerprint,holder.executionId,holder.instance,holder.startNonce,holder.epoch);
  const now=Date.now(),ticketPayload:ExecutionTicket={version:2,action:"execute",issuer:"bioagent-control",audience:"a1-worker",kid:"synthetic-control-key",jti:randomUUID(),dispatchId:grant.dispatchId,runId,revisionId,userId,projectId,approvedContentDigest:grant.approvedContentDigest,issuedAt:now,notBefore:now,expiresAt:now+60000};
- const ticket=signExecutionTicket(ticketPayload,priv);return {runId,userId,projectId,revisionId,principalId,nodeLease,bearer,grant,holder,requestDigest,ticket,ticketPayload,billId,jobId,planId:plan.id,epochId};
+ const ticket=signExecutionTicket(ticketPayload,priv);return {runId,userId,projectId,revisionId,principalId,deploymentId,nodeLease,bearer,grant,holder,requestDigest,ticket,ticketPayload,billId,jobId,planId:plan.id,epochId};
 }
 type Fixture=Awaited<ReturnType<typeof seed>>;
 function request(f:Fixture,operation:"model-bootstrap"|"claim"|"renew"|"status"|"bootstrap"|"effect-admit"|"fence-report",changes:Record<string,unknown>={},headers:Record<string,string>={}){
@@ -407,6 +408,7 @@ test("model-bootstrap delivers only exact server-frozen policy after authenticat
  assert.equal(body.action,"model_policy");assert.equal(body.policyJson,frozen.policyJson);assert.equal(body.policyHash,frozen.policyHash);
  const {guardianModelBindingDigest}=await import("../src/lib/agent/runtime/a1-guardian-model-registration");
  assert.equal(body.bindingDigest,guardianModelBindingDigest(body.binding));assert.equal(body.binding.runId,f.runId);
+ assert.equal(body.deploymentPin.deploymentId,f.deploymentId);assert.equal(body.deploymentPin.ledgerInstanceId,sha("ledger"+f.deploymentId));assert.equal(body.deploymentPin.configVersion,1);
  assert.equal(body.binding.revisionId,f.revisionId);assert.equal(body.binding.modelPolicyHash,frozen.policyHash);
  assert.equal(body.binding.guardianGeneration,g.guardianGeneration);assert.ok(body.leaseDurationMs>0&&body.leaseDurationMs<=30000);
  assert.equal(JSON.stringify(body).includes(f.bearer),false);assert.equal(JSON.stringify(body).includes(f.nodeLease),false);
@@ -424,6 +426,22 @@ test("model-bootstrap refuses changed frozen approval and expired worker lease",
  const other=await seed(),gen=generation();assert.equal((await bootstrap(request(other,"bootstrap",gen),context(other))).status,200);
  await prisma.agentRun.update({where:{id:other.runId},data:{workerLeaseUntil:new Date(Date.now()-1000)}});
  assert.equal((await modelBootstrap(request(other,"model-bootstrap",gen),context(other))).status,409);
+});
+
+test("model-bootstrap requires an exact active operator pin, never caller-chosen ledger identity",async()=>{
+ const f=await seed(),g=generation();assert.equal((await bootstrap(request(f,"bootstrap",g),context(f))).status,200);
+ const where={namespace_key:{namespace:"a1-guardian-model",key:f.deploymentId}};
+ const original=await prisma.platformConfig.findUniqueOrThrow({where});
+ const pin=JSON.parse(original.valueJson);
+ for(const raw of [JSON.stringify({...pin,status:"revoked"}),JSON.stringify({...pin,ledgerInstanceId:"A".repeat(64)}),JSON.stringify({...pin,extra:1}),original.valueJson.slice(0,-1)+',"status":"active"}']){
+  await prisma.platformConfig.update({where,data:{valueJson:raw}});
+  assert.equal((await modelBootstrap(request(f,"model-bootstrap",g),context(f))).status,409);
+ }
+ await prisma.platformConfig.update({where,data:{valueJson:original.valueJson}});
+ assert.equal((await modelBootstrap(request(f,"model-bootstrap",{...g,ledgerInstanceId:pin.ledgerInstanceId}),context(f))).status,400);
+ assert.equal((await modelBootstrap(request(f,"model-bootstrap",{...g,deploymentId:f.deploymentId}),context(f))).status,400);
+ await prisma.platformConfig.delete({where});
+ assert.equal((await modelBootstrap(request(f,"model-bootstrap",g),context(f))).status,409);
 });
 
 // Destructive schema readiness check is last in this isolated database.

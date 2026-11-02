@@ -114,7 +114,7 @@ export async function handleRuntimeGrantRequest(request:Request,dispatchId:strin
    if(operation==="model-bootstrap"){
     const current=await store.holderStatus(binding,holder,dispatchId);
     if(!current.authority||current.leaseUntil===null)return {denied:true as const};
-    return readGuardianModelBootstrap(tx,{...holder,dispatchId,requestDigest:body.requestDigest,guardianGeneration:body.guardianGeneration!,storageGeneration:body.storageGeneration!,leaseUntil:current.leaseUntil,now:Date.now()});
+    return readGuardianModelBootstrap(tx,{...holder,dispatchId,requestDigest:body.requestDigest,guardianGeneration:body.guardianGeneration!,storageGeneration:body.storageGeneration!,leaseUntil:current.leaseUntil,now:Date.now()},principal.deploymentId);
    }
    if(operation==="exec-admit"||operation==="exec-report"){
     const current=await store.holderStatus(binding,holder,dispatchId);if(!current.authority||current.leaseUntil===null)return {denied:true as const};

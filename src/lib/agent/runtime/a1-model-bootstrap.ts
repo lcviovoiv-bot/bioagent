@@ -3,10 +3,12 @@ import { assertEffectContextBinding, type EffectContext } from "./a1-effect-admi
 import { validateApprovedContent, approvedContentJson, approvedContentDigest } from "./a1-approved-content";
 import { verifyA1ModelPolicy } from "./a1-model-policy";
 import { guardianModelBindingDigest } from "./a1-guardian-model-registration";
+import { readGuardianModelDeploymentPin } from "./a1-model-deployment-pin";
 
 /** Authenticated same-writer read of frozen policy. It grants no model send. */
-export async function readGuardianModelBootstrap(tx: GrantSql, context: EffectContext) {
+export async function readGuardianModelBootstrap(tx: GrantSql, context: EffectContext, deploymentId: string) {
   await assertEffectContextBinding(tx, context);
+  const deploymentPin = await readGuardianModelDeploymentPin(tx, deploymentId);
   const grants = await tx.query<{ manifestJson: string; approvedContentDigest: string; workerLeaseUntil: number | bigint }>(
     `SELECT g.manifestJson,g.approvedContentDigest,r.workerLeaseUntil FROM AgentExecutionGrant g
      JOIN AgentRun r ON r.id=g.runId WHERE g.dispatchId=?`, context.dispatchId);
@@ -34,6 +36,6 @@ export async function readGuardianModelBootstrap(tx: GrantSql, context: EffectCo
   const leaseUntil = Math.min(context.leaseUntil, nodeLease, Date.parse(policy.policy.validUntil));
   if (!Number.isSafeInteger(serverNowMs) || serverNowMs < context.now || !Number.isSafeInteger(nodeLease)
     || !Number.isSafeInteger(leaseUntil) || leaseUntil <= serverNowMs || leaseUntil - serverNowMs > 30_000) throw Error("model_bootstrap_lease_expired");
-  return { schema: 1, action: "model_policy", binding, bindingDigest, policyJson: model.policyJson,
+  return { schema: 1, action: "model_policy", binding, bindingDigest, deploymentPin, policyJson: model.policyJson,
     policyHash: model.policyHash, serverNowMs, leaseUntil, leaseDurationMs: leaseUntil - serverNowMs };
 }
