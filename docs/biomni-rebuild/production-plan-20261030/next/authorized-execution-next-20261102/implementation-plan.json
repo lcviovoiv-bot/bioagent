@@ -1,0 +1,79 @@
+{
+  "status": "design-only-awaiting-independent-review",
+  "productionChanged": false,
+  "frozenBatchChanged": false,
+  "document": "implementation-plan.md",
+  "documentSha256": "0d9d3d16489a769fec0df9e268221d99d6679649c16b1fa67bddbe0e061cfe53",
+  "source": {
+    "nodeCandidate": "D:/BioAgent-grant-authority-20261102",
+    "guardianSnapshot": "D:/BioGenius-A1/verify-guardian-20261102-sha705d972a",
+    "guardianSnapshotManifest": "705d972ac694fab2973d50f06e2a7eb545e0c4256e2029e898c5659ddb2d6e27",
+    "ipcSha256": "4dab0fbb0d41987e2c596c1f8891ee7120672c67f91f505ff51eb99c4abd4736",
+    "targetOverlay": "PR437 f73a15fd7693d48b4612104fcf96a9c8655fc3e6; full-tree overlay equality not yet verified"
+  },
+  "nextBatch": [
+    "Node authoritative bootstrap projection and per-effect admission/fence reporting",
+    "Python v2 real Node client and exact binding bootstrap",
+    "Existing guardian wiring with exclusive real effect capability, durable final-send fence and independent supervision",
+    "Real isolated execution and fault matrix; no deployment or paid provider request authorized"
+  ],
+  "revocation": {
+    "nodeCancel": "pending until guardian durable deny acknowledgement",
+    "denyCommitted": "no new local admissions; NOT cleanup, quiescence or no-side-effects proof",
+    "admittedInflight": "cannot be recalled; uncertain external effects remain unknown, never replay",
+    "terminal": "requires independently verified cleanup and real usage backing; signature alone insufficient"
+  },
+  "leaseBudgetProposal": {
+    "serverLeaseMs": 30000,
+    "renewIntervalMs": 5000,
+    "httpTotalBudgetMs": 2000,
+    "safetyMarginMs": 3000,
+    "firstFailure": "deny new effect and stop; no retry-based grace",
+    "clock": "request-start monotonic + server remaining duration, conservative RTT/safety deduction; no wallclock equivalence"
+  },
+  "reviewRequired": [
+    "Exact PR437 overlay before building a new candidate",
+    "Node admission vs guardian final-send linearization and cancellation acknowledgement",
+    "Sole effect capability and independent supervisor; external IO is not transactionally atomic",
+    "Cleanup/usage backing verifier scope and real Linux acceptance"
+  ],
+  "reviewRevision": 2,
+  "hardContracts": {
+    "semanticSlots": {
+      "docker": "exact holder has one immutable container generation; unique slot/phase DAG create→exact daemon/fullContainerId→start, no new operationId bypass",
+      "model": "trusted ledger allocation binds reservation/requestId/digest/policy/per-request and cumulative budgets; one provider-send per semantic slot",
+      "duplicates": "reconcile only, never invoke effect again"
+    },
+    "finalFence": {
+      "linearization": "short bounded shared fence transaction changes exact command to sending/inflight before fixed sender handoff",
+      "stop": "same serialization domain; no external SDK/network/process wait under lock; control loop independent and bounded",
+      "denyAck": "rejects new sending transitions after durable deny; makes no 0-effect/drain/cleanup promise for inflight",
+      "uncertainty": "lost sender/channel/response stays unknown and cannot replay"
+    },
+    "admission": {
+      "binds": [
+        "exact holder",
+        "approvedContentDigest",
+        "effect requestDigest",
+        "server-registered guardian generation",
+        "semantic slot",
+        "phase",
+        "operationId",
+        "phase payload digest",
+        "container generation",
+        "daemon/storage generation",
+        "exact containerId when applicable",
+        "model ledger reservation when applicable",
+        "short deadline bounded by holder lease"
+      ],
+      "restart": "never execute permits from previous guardian generation; admitted/sending records reconcile only; no auto new holder/container",
+      "suggestedPhaseBudgetMs": 2000
+    }
+  },
+  "baselineMapping": {
+    "file": "baseline-mapping.json",
+    "sha256": "c287c5585a9123307217ef1011895ce6a70cabcf231a1bb3c8d6bb8dbcce0216",
+    "targetTree": "94b294b8494edf3cf16c77a32750d93dccc8531c",
+    "targetCommit": "f73a15fd7693d48b4612104fcf96a9c8655fc3e6"
+  }
+}

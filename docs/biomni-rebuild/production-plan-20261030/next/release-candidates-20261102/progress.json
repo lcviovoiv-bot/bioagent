@@ -482,20 +482,26 @@
     "next": "Observe existing jobs; investigate startup I/O latency without restarting live workers"
   },
   "grantAuthorityReview20261102": {
-    "path": "D:\\BioAgent-grant-authority-20261102",
-    "pushed": false,
-    "authorityManifest": "9525F00810662CA434B6081A8275D4EBDB2344098F938E1AEBBD2B26B754408D",
-    "dispatchManifestSupersededPendingRedirectFix": "e43788176c02921a7880f2f46c1a23df142582589c32bf1b577f69f3f6538a77",
-    "reviewFinding": "Redirect P1 implementation fixed: A1 execute/status/cancel redirect:error; implementer reports 13/13 including real 307/308 v1 traps. Independent combined review and tests pending.",
-    "fundingReview": "same-writer-transaction check reviewed; combined independent tests pending",
-    "safe53": "BIGINT readiness and data preservation reviewed; no production migration performed",
-    "dispatchManifest": "41b6e2802d8c838ab7bf78bd65ec80dc12ec25ce3b9c2bc4bb772b0e7e4d5a4f",
-    "next": [
-      "Finish redirect P1 and independent combined review",
-      "Publish reviewed source and evidence with branch-head CAS",
-      "Implement real Python v2 online authority and guardian final effect fence",
-      "Prove cleanup and actual usage before started settlement",
-      "Real local 378 A1 task/isolation/monitoring/rollback and full exact-head CI before GO"
+    "state": "reviewed_candidate_pushed",
+    "publication": {
+      "state": "verified",
+      "base": "f1b19fe7550430ce0d97621a84255702241c1c2d",
+      "head": "5daed41d46779477ff7777436874ef421ac80fb5",
+      "pr": "https://github.com/lcviovoiv-bot/BioGenius/pull/438",
+      "productionChanged": false
+    },
+    "independentReview": "docs/biomni-rebuild/production-plan-20261030/next/grant-authority-20261102/independent-review-result.json",
+    "nodeTestsPassed": 66,
+    "pythonBoundaryPassed": 1,
+    "typecheckExitCode": 0,
+    "exactHeadCi": "not yet verified for new head",
+    "productionAccepted": false,
+    "remaining": [
+      "Real Python v2 authority/guardian send gate",
+      "Funding production verifier",
+      "Cleanup and usage backed terminal settlement",
+      "Explicit data preserving old schema migration",
+      "Real 378 execution/isolation/monitoring/rollback acceptance"
     ]
   },
   "latestExactHeadCi20261102": [
@@ -706,5 +712,22 @@
     "correction": "Deletion rationale not explicitly documented: do not infer author intent. Historical source commit/blob records retained; deleted claims are not current implementation authority. Do not restore deleted files automatically.",
     "indexGap": "At reviewed head INDEX does not list the three new reports.",
     "implementationAccepted": false
+  },
+  "nextAuthorizedExecution20261102": {
+    "state": "design_under_independent_review",
+    "source": "docs/biomni-rebuild/production-plan-20261030/next/authorized-execution-next-20261102/implementation-plan.json",
+    "requiredCorrections": [
+      "Semantic effect slots/phase DAG and cumulative budgets, not only unique operation ids",
+      "Bounded send linearization and precise deny ACK/inflight semantics",
+      "Guardian generation bound short-lived one-use admissions; restart never inherits execution",
+      "Principal secret and all Node authority calls only in trusted guardian/supervisor process"
+    ],
+    "baselineMapping": "docs/biomni-rebuild/production-plan-20261030/next/authorized-execution-next-20261102/baseline-mapping.json",
+    "productionAccepted": false
+  },
+  "cliStartupRecovery20261102": {
+    "state": "recovered_with_same_hash_ssd_copy",
+    "credentialsOrGlobalConfigChanged": false,
+    "evidence": "docs/biomni-rebuild/production-plan-20261030/next/startup-diagnosis-20261102/recovery-evidence.json"
   }
 }

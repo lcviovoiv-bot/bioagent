@@ -1,0 +1,1667 @@
+{
+  "kind": "read-only-exact-git-blob-baseline-map",
+  "createdAt": "2026-11-02T08:09:50.480273+00:00",
+  "targetCommit": "f73a15fd7693d48b4612104fcf96a9c8655fc3e6",
+  "targetTree": "94b294b8494edf3cf16c77a32750d93dccc8531c",
+  "currentPrHead": "f73a15fd7693d48b4612104fcf96a9c8655fc3e6",
+  "treeTruncated": false,
+  "snapshotRoot": "D:\\BioGenius-A1\\verify-guardian-20261102-sha705d972a",
+  "nodeRoot": "D:\\BioAgent-grant-authority-20261102",
+  "wrapperPathReplacement": "process-local only; no credential/global config writes",
+  "ghBinarySha256": "8c090d7cb86e4db3cd8b969f832fe4855c2cf486ffdc35b4d2db77e164e847d1",
+  "summary": {
+    "exact": 75,
+    "different": 38,
+    "missing_on_pr437": 7
+  },
+  "snapshotFiles": [
+    {
+      "path": "services/biomni-worker/a1_approval_snapshot.py",
+      "snapshotGitBlob": "5742b95298e80eec3e1cc154cec332812c4b50cb",
+      "snapshotSha256": "9f2c24853513bebad16223b1ce88e11492e1967a7f3e6bee6d850701ef3fb8e0",
+      "pr437GitBlob": "facbc1b7473a2b0175cdb1624118a9d8ce1160c8",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "facbc1b7473a2b0175cdb1624118a9d8ce1160c8"
+    },
+    {
+      "path": "services/biomni-worker/a1_control_adapter.py",
+      "snapshotGitBlob": "0f369151953a088de3c87aeebaa90d4eca91ef1a",
+      "snapshotSha256": "f8fcfd0714f78c3007eeab47af87d21f6c78f241d5f10c4745f98ee29d7935b4",
+      "pr437GitBlob": "0f369151953a088de3c87aeebaa90d4eca91ef1a",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": "e7b759342cadecbaacd5efd8606193c7f76826b2",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "0f369151953a088de3c87aeebaa90d4eca91ef1a"
+    },
+    {
+      "path": "services/biomni-worker/a1_control_main.py",
+      "snapshotGitBlob": "5849872980d44efa0a838e287374d3945c7310ba",
+      "snapshotSha256": "fddf0bdacf910f2b42f18e6bfc863a758e6dcbd7aa037559a1deb91371941b9f",
+      "pr437GitBlob": "5849872980d44efa0a838e287374d3945c7310ba",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": "1763b005256d99b41b2a84d5bfb086effdce8024",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "5849872980d44efa0a838e287374d3945c7310ba"
+    },
+    {
+      "path": "services/biomni-worker/a1_control_runner.py",
+      "snapshotGitBlob": "a8d133909861c08758675651c36ba3178c0ebe0a",
+      "snapshotSha256": "91568c1e5ad54d7deac3a8f35630beb6a08956aa94f930e76805f464b46459d7",
+      "pr437GitBlob": "a8d133909861c08758675651c36ba3178c0ebe0a",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": "88ceab6f1ebbad07a8f06a17db7a1b1b4ff01ead",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "a8d133909861c08758675651c36ba3178c0ebe0a"
+    },
+    {
+      "path": "services/biomni-worker/a1_docker_cleanup.py",
+      "snapshotGitBlob": "81309b11b008ea7569ea39918c2569e34e8100a0",
+      "snapshotSha256": "3eb4df82b62a36f4359f4495118e95316c51eeaf5f387996e889e9239df24927",
+      "pr437GitBlob": "81309b11b008ea7569ea39918c2569e34e8100a0",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": "7b67627bef3e4ac30aa7020966eb9e7dd7ac034a",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "81309b11b008ea7569ea39918c2569e34e8100a0"
+    },
+    {
+      "path": "services/biomni-worker/a1_docker_deadline_stream.py",
+      "snapshotGitBlob": "9cf697e262d51754078bfab46a31c84d0f735d77",
+      "snapshotSha256": "f0037bfae36b4abefe6d45ec35893220f1cddbe415832c71f49ba9160039b873",
+      "pr437GitBlob": "56665d07f60bcfca2c4bd5324060f6ad22418cbf",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "56665d07f60bcfca2c4bd5324060f6ad22418cbf"
+    },
+    {
+      "path": "services/biomni-worker/a1_docker_executor.py",
+      "snapshotGitBlob": "a2d60cb588a523ea973cc97b1473842b175d3381",
+      "snapshotSha256": "2400921ca1e2b0897542fc2871a49a160598e22cc2910b6c5f594ca5ce5222e5",
+      "pr437GitBlob": "a2d60cb588a523ea973cc97b1473842b175d3381",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "a2d60cb588a523ea973cc97b1473842b175d3381"
+    },
+    {
+      "path": "services/biomni-worker/a1_docker_frames.py",
+      "snapshotGitBlob": "884d7175c3c911fdf967c914f0ea3765c6fe05cc",
+      "snapshotSha256": "736cfaafad0d38fe542b5ce648655ad135ad131adf6e08089f375344177dfe7b",
+      "pr437GitBlob": "884d7175c3c911fdf967c914f0ea3765c6fe05cc",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "884d7175c3c911fdf967c914f0ea3765c6fe05cc"
+    },
+    {
+      "path": "services/biomni-worker/a1_docker_grant_binding.py",
+      "snapshotGitBlob": "5c126645dc2e7837130e059b4cb4ad85a93b33c6",
+      "snapshotSha256": "ceb0d9a6e8d816b873c8f03fe2da639e771e24413c7a5cc6d3ef44d89acaf41f",
+      "pr437GitBlob": "04217475c496f8adb7a3d8b3dce98a75fea464a0",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "04217475c496f8adb7a3d8b3dce98a75fea464a0"
+    },
+    {
+      "path": "services/biomni-worker/a1_docker_identity.py",
+      "snapshotGitBlob": "e93766867c887488be64cdff38ab62439bb71f19",
+      "snapshotSha256": "8cd21ee76ab25812fba6657d764ff26da4d7b891983229ddb5e8573da071778b",
+      "pr437GitBlob": "e93766867c887488be64cdff38ab62439bb71f19",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "e93766867c887488be64cdff38ab62439bb71f19"
+    },
+    {
+      "path": "services/biomni-worker/a1_docker_input_bridge.py",
+      "snapshotGitBlob": "7a88ac273fdb296f4d1e315a83aa56c36dea139b",
+      "snapshotSha256": "e833fee8f36a6c34333649323453496421230d7cd606e7885d7220f2ee1f2118",
+      "pr437GitBlob": "7a88ac273fdb296f4d1e315a83aa56c36dea139b",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "7a88ac273fdb296f4d1e315a83aa56c36dea139b"
+    },
+    {
+      "path": "services/biomni-worker/a1_docker_input_stream.py",
+      "snapshotGitBlob": "cf9cd56575e3a53933e283cc729370d8295191d8",
+      "snapshotSha256": "5c0ddafd28c702848acf418720fde376b1056e329c8b5275260a700e4b9af945",
+      "pr437GitBlob": "8a93939f3fd3b8f18380ebff391fcb1f3aaeb005",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "8a93939f3fd3b8f18380ebff391fcb1f3aaeb005"
+    },
+    {
+      "path": "services/biomni-worker/a1_docker_offline_probe.py",
+      "snapshotGitBlob": "74cb9fd8539350453bd5b72603cf1f70ad2ef45b",
+      "snapshotSha256": "161781d66f4b3cc996dcb5c99ff33e9600fa348bcd98c439a459bfeaf12d0e49",
+      "pr437GitBlob": "74cb9fd8539350453bd5b72603cf1f70ad2ef45b",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": "84701ae07f4267b95669c98440abe580ec38ef47",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "74cb9fd8539350453bd5b72603cf1f70ad2ef45b"
+    },
+    {
+      "path": "services/biomni-worker/a1_docker_policy.py",
+      "snapshotGitBlob": "0fc59aa49778c7189b6da5b30744054938137fb8",
+      "snapshotSha256": "103e823df226cad1101340754766679e4552ebb17d0c953e188ce39081b974e9",
+      "pr437GitBlob": "0fc59aa49778c7189b6da5b30744054938137fb8",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": "d312e1df39bcd33c946ea7033859c6413ce260dc",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "0fc59aa49778c7189b6da5b30744054938137fb8"
+    },
+    {
+      "path": "services/biomni-worker/a1_docker_sealed.py",
+      "snapshotGitBlob": "17ff4608e800dfce9726ba58a0362bd0e3fb8f0e",
+      "snapshotSha256": "7c0ac2d7c5993b7083524c4fc6f49518905f82c1b0308f0541a13098eb07161b",
+      "pr437GitBlob": "17ff4608e800dfce9726ba58a0362bd0e3fb8f0e",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "17ff4608e800dfce9726ba58a0362bd0e3fb8f0e"
+    },
+    {
+      "path": "services/biomni-worker/a1_docker_session.py",
+      "snapshotGitBlob": "f4fc45be4289dabbd52030a82eb402599f2504b3",
+      "snapshotSha256": "b094727587f2bf73d924623e046847c252b2da57dff19183d2f7f941b0913bda",
+      "pr437GitBlob": "f4fc45be4289dabbd52030a82eb402599f2504b3",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "f4fc45be4289dabbd52030a82eb402599f2504b3"
+    },
+    {
+      "path": "services/biomni-worker/a1_docker_transport.py",
+      "snapshotGitBlob": "613fcbbf5836d34861123d5526bd3c0b7b030dcd",
+      "snapshotSha256": "f0b0b8f927fa568ba31388fde3f095a5f1614f5145e4625615c0f4f88c9929c3",
+      "pr437GitBlob": "613fcbbf5836d34861123d5526bd3c0b7b030dcd",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "613fcbbf5836d34861123d5526bd3c0b7b030dcd"
+    },
+    {
+      "path": "services/biomni-worker/a1_docker_watchdog.py",
+      "snapshotGitBlob": "26948b28157d674aefa56bfaae9099d20710c5c5",
+      "snapshotSha256": "c2d7f99ed7397411bc4fe17385934996b5c5927b340fe9e59b7860713cd78950",
+      "pr437GitBlob": "e1714c8300543be17a4ae2d162b764d587f3e4a1",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "e1714c8300543be17a4ae2d162b764d587f3e4a1"
+    },
+    {
+      "path": "services/biomni-worker/a1_effect_guardian.py",
+      "snapshotGitBlob": "bbcd1acd59c7328e8d67b60a17fcb5979f45d5e1",
+      "snapshotSha256": "f993ce79f77171c7cb0000545d926e17568a5e5cc395d511f3cb5d7e4296a80b",
+      "pr437GitBlob": "bbcd1acd59c7328e8d67b60a17fcb5979f45d5e1",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "53702fe1e9a0149f2412ab4917824bcca669b398"
+    },
+    {
+      "path": "services/biomni-worker/a1_execution_ticket_v2.py",
+      "snapshotGitBlob": "71e4f00d4971f6b8961a6f259fbcf33b97958806",
+      "snapshotSha256": "9fc6055de3588b1b026048c6c2f151d48c0daa2302a6b405e40418e3f2c90359",
+      "pr437GitBlob": "5bb988be525d9c8b3ad98cae708ccd1ce300be79",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "5bb988be525d9c8b3ad98cae708ccd1ce300be79"
+    },
+    {
+      "path": "services/biomni-worker/a1_executor.py",
+      "snapshotGitBlob": "ff5c33d96d75523c232087cd528196ad0afebb65",
+      "snapshotSha256": "3cd1885c7f82fcfec6411b054780c78cb7ff5f0286fe72e47fb0227313633774",
+      "pr437GitBlob": "ff5c33d96d75523c232087cd528196ad0afebb65",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": "5f8419c8a14c4880e68855be2338483d0daf9a3d",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "ff5c33d96d75523c232087cd528196ad0afebb65"
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_docker_engine.py",
+      "snapshotGitBlob": "1ca839af876d8ee37c1145e4beb1c1e4a392dd68",
+      "snapshotSha256": "b182b6331df0ebda415b9ac9049f89202cf6a23c3e444fbe686a2f23a6fb8747",
+      "pr437GitBlob": "1ca839af876d8ee37c1145e4beb1c1e4a392dd68",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "81cb0f5079d9143e311e973e4dbadf54f937e57f"
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_docker_sender.py",
+      "snapshotGitBlob": "0279ec2dddabd87c4cb52796f7a2c3191e03143a",
+      "snapshotSha256": "6277a39136e7c4eef316ffea3f516dd8e131cd1f867ba15cf4e7876f18aa0060",
+      "pr437GitBlob": "0279ec2dddabd87c4cb52796f7a2c3191e03143a",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "6520bc3fb95775ba59968b43f8eafec58886e998"
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_host.py",
+      "snapshotGitBlob": "60a5b295b321e1003a4d61f5c1546ca955e21704",
+      "snapshotSha256": "e0f70a16eceee627667fac7a072f0dcb7f28306fd2dd599e842c41928c6f116e",
+      "pr437GitBlob": "60a5b295b321e1003a4d61f5c1546ca955e21704",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "3908e4db06af9ad5dbf3c8d9fb5562b64b93cea2"
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_ipc.py",
+      "snapshotGitBlob": "4054caa8bb388379ab49576a7b1d94aabf16361b",
+      "snapshotSha256": "4dab0fbb0d41987e2c596c1f8891ee7120672c67f91f505ff51eb99c4abd4736",
+      "pr437GitBlob": "4054caa8bb388379ab49576a7b1d94aabf16361b",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "7d63bc757467e2eb2284a567d10fb13f418e6b26"
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_model_sender.py",
+      "snapshotGitBlob": "6074eeaf40edfab6351d598dbbbaef6dbc9156f4",
+      "snapshotSha256": "3e8333ab40ffa6ef94d8893055ca24e56c792354c9f709ccb5e61a25d215ae24",
+      "pr437GitBlob": "6074eeaf40edfab6351d598dbbbaef6dbc9156f4",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "cb2d498fe498973d55963b1c54efddf29b305631"
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_sender_router.py",
+      "snapshotGitBlob": "b6630dd5f3c191af50e9e3b2268d9f029640535d",
+      "snapshotSha256": "24da197b9ddda7cc3f23907979bce5e223e5ada53fdc83369bde04f482e062d1",
+      "pr437GitBlob": "b6630dd5f3c191af50e9e3b2268d9f029640535d",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "feb5b1daade3958ef3c260f9951b156436ebf7b6"
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_service.py",
+      "snapshotGitBlob": "9e963f63131d3eac14b2f78197d4dc2fa14bdc22",
+      "snapshotSha256": "ab570a9f145ed13afa3121369853b6b1aa15ce893d00a117ba19cbbe5810a204",
+      "pr437GitBlob": "9e963f63131d3eac14b2f78197d4dc2fa14bdc22",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "e631d0b6714913c71044bb5fcac6d8f8f853b231"
+    },
+    {
+      "path": "services/biomni-worker/a1_sandbox_payload.py",
+      "snapshotGitBlob": "b8ccdf202a294155bf6b2634d6dce1228e9df699",
+      "snapshotSha256": "83fe8ecf331c8b50d619abf9807d6c522a5021a0cdc0dfd86d36557576ff3333",
+      "pr437GitBlob": "b8ccdf202a294155bf6b2634d6dce1228e9df699",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": "55ff6c25ea538364a4514b8882a561281c43f2be",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "b8ccdf202a294155bf6b2634d6dce1228e9df699"
+    },
+    {
+      "path": "services/biomni-worker/a1_sandbox_session.py",
+      "snapshotGitBlob": "5e6727f5aeaa84691a3e564a39850f37aab22b07",
+      "snapshotSha256": "334b3a56c1bd7f46b2eb1667147a91f6b03be746076b4085967ce8a7564d8a0b",
+      "pr437GitBlob": "5e6727f5aeaa84691a3e564a39850f37aab22b07",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": "43a1e6b7c973c5b1e6860a68aa9d1da72f1a3839",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "5e6727f5aeaa84691a3e564a39850f37aab22b07"
+    },
+    {
+      "path": "services/biomni-worker/adapter.ts",
+      "snapshotGitBlob": "2d9c522e925032d934972c41d827ecbacef8cc46",
+      "snapshotSha256": "43c3b3512685c49e807055ab71beae5bc5b33fe1e1e5ebd1af2a631f34084db4",
+      "pr437GitBlob": "2d9c522e925032d934972c41d827ecbacef8cc46",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": "bbf1abf23a0fc9dd0e14a84c61b03279aa2bf23b",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "2d9c522e925032d934972c41d827ecbacef8cc46"
+    },
+    {
+      "path": "services/biomni-worker/biomni-worker.service.example",
+      "snapshotGitBlob": "c04b72e70766ac5065ae73ae0f16179f8ad7e081",
+      "snapshotSha256": "bb2ebc71af14de81d06f58729a3b6f619c60cb671b460559be0c6177347a20f8",
+      "pr437GitBlob": "c04b72e70766ac5065ae73ae0f16179f8ad7e081",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": "34fd1e540d88a220db7fc89b499b85ee7ecc0420",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "c04b72e70766ac5065ae73ae0f16179f8ad7e081"
+    },
+    {
+      "path": "services/biomni-worker/broker_oidc.py",
+      "snapshotGitBlob": "da5277565d19aa7b2184da342bb22f2cbe46f32e",
+      "snapshotSha256": "bca41cf4a6639f2a2a438c29bb637d21e8ac879de5b9afc07142e94349377e26",
+      "pr437GitBlob": "da5277565d19aa7b2184da342bb22f2cbe46f32e",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": "31cd4674059b6b1d0f90891482437208b3bff054",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "da5277565d19aa7b2184da342bb22f2cbe46f32e"
+    },
+    {
+      "path": "services/biomni-worker/docker/production/a1-payload",
+      "snapshotGitBlob": "d2897dc2fca0a5cdb4554aa6e734dd9b8b89d910",
+      "snapshotSha256": "09c0b5688f47f9b5c6865b2ad3b51967c2a89e37974d77ababb310aab24c1552",
+      "pr437GitBlob": null,
+      "snapshotVsPr437": "missing_on_pr437",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "d2897dc2fca0a5cdb4554aa6e734dd9b8b89d910"
+    },
+    {
+      "path": "services/biomni-worker/docker/production/Dockerfile",
+      "snapshotGitBlob": "c3ab8a92451eea5021e7eeab4ad6fef7437bd14c",
+      "snapshotSha256": "0001c49b9b9bee965cc7a78cfa6bd101516768bd748dee5a9a028f8c959a837c",
+      "pr437GitBlob": null,
+      "snapshotVsPr437": "missing_on_pr437",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "c3ab8a92451eea5021e7eeab4ad6fef7437bd14c"
+    },
+    {
+      "path": "services/biomni-worker/docker/production/README.md",
+      "snapshotGitBlob": "ad61ffa7bfc24cf0da1dfe9c3af01597b8279d25",
+      "snapshotSha256": "9bc5de9e0a388e11bce39a8a2e9d18d74bb9ab369086497e191fa2ecc220f2ee",
+      "pr437GitBlob": null,
+      "snapshotVsPr437": "missing_on_pr437",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "ad61ffa7bfc24cf0da1dfe9c3af01597b8279d25"
+    },
+    {
+      "path": "services/biomni-worker/EXPERIMENTAL_A1_DOCKER_POLICY.md",
+      "snapshotGitBlob": "e30de83363a5307558a1f1de3d03030d7c77441d",
+      "snapshotSha256": "312d63484f753e5cda99ea080415a84f35740c57d95e5c9fe9d2bfcc1ee2c8d7",
+      "pr437GitBlob": "e30de83363a5307558a1f1de3d03030d7c77441d",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": "af737c1931859aec47376957e528f8f02b28360a",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "e30de83363a5307558a1f1de3d03030d7c77441d"
+    },
+    {
+      "path": "services/biomni-worker/input_vault.py",
+      "snapshotGitBlob": "f8cf36c589605793f847c2c90d823c8156619a00",
+      "snapshotSha256": "8ed020ef799efe75e040a0663bc968651f11a4a6731760cbe663a1586600408a",
+      "pr437GitBlob": "f8cf36c589605793f847c2c90d823c8156619a00",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": "e8a668fb326199ab244e8ddaa9f25a6f3b11c364",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "f8cf36c589605793f847c2c90d823c8156619a00"
+    },
+    {
+      "path": "services/biomni-worker/ledgered_broker_http.py",
+      "snapshotGitBlob": "ce15416e4b6bb26b038c0ab109e01bf9f8acdc61",
+      "snapshotSha256": "af8af25236ca091e76646f829c930dbe275af13b504f21ae9c4785928bfd08c2",
+      "pr437GitBlob": "ce15416e4b6bb26b038c0ab109e01bf9f8acdc61",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": "c17b3d0b8a13715697ff45f2bd59f9d082150c78",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "ce15416e4b6bb26b038c0ab109e01bf9f8acdc61"
+    },
+    {
+      "path": "services/biomni-worker/ledgered_model_broker.py",
+      "snapshotGitBlob": "249a3b348f6326457dcac262c614f289da16cfc8",
+      "snapshotSha256": "1b722150922c788a37a7b2e2e04584eab9aa9a7c46edba5f51c6affbac9b649f",
+      "pr437GitBlob": "249a3b348f6326457dcac262c614f289da16cfc8",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": "fbdd2ae444fadf817122d90996a4bf2d7794ac2b",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "249a3b348f6326457dcac262c614f289da16cfc8"
+    },
+    {
+      "path": "services/biomni-worker/llm_profile.py",
+      "snapshotGitBlob": "e269e88050a71d13acd2dda3d3bce9b24d05dc71",
+      "snapshotSha256": "5378d6be565021ca5fe60f7cb528101d25310caf060d771780702e3994a45d59",
+      "pr437GitBlob": "e269e88050a71d13acd2dda3d3bce9b24d05dc71",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": "ed8c02426fd2eb90abc57f1fbec48041defd3bdf",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "e269e88050a71d13acd2dda3d3bce9b24d05dc71"
+    },
+    {
+      "path": "services/biomni-worker/model_broker.py",
+      "snapshotGitBlob": "de2712496ecad843c85bfcf3f863e72aafdc6423",
+      "snapshotSha256": "8875158df7318b5485dd040d3494ee9af189b7c70bf55ec246eb00ca48f98c3d",
+      "pr437GitBlob": "de2712496ecad843c85bfcf3f863e72aafdc6423",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": "de4acc0c1ff0460c01305a648d1fcc5ec2ec2aa6",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "de2712496ecad843c85bfcf3f863e72aafdc6423"
+    },
+    {
+      "path": "services/biomni-worker/model_ledger.py",
+      "snapshotGitBlob": "90299f5c79f7138c48a3e974a97d268865a58330",
+      "snapshotSha256": "a78f3b586acdf24cb3027279dc6f524e06ec63f05881871ce8f0cfddc6c4b4ce",
+      "pr437GitBlob": "90299f5c79f7138c48a3e974a97d268865a58330",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": "317ba02740b0e286217357223a35c2880c25d757",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "f402110ce626d8e2cf32aeb4cda722de0c65be62"
+    },
+    {
+      "path": "services/biomni-worker/model_request_journal.py",
+      "snapshotGitBlob": "8b2a445b1bfc19f70ee62128fc7f706752612107",
+      "snapshotSha256": "650a672b3d4179db082f8caa6ce56d0ca82757375d9cdeb4ac7a9625c59cb117",
+      "pr437GitBlob": "8b2a445b1bfc19f70ee62128fc7f706752612107",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": "ea4026fc91a2a079cd7632391a365b13e291883c",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "8b2a445b1bfc19f70ee62128fc7f706752612107"
+    },
+    {
+      "path": "services/biomni-worker/README.md",
+      "snapshotGitBlob": "b3a75a69bdaf96ca3158fd8c16928efb16b86dab",
+      "snapshotSha256": "de1671bb51cce9ebda08a6809d7294346d00a47ce784b9247fc6851d4d4a9055",
+      "pr437GitBlob": "b3a75a69bdaf96ca3158fd8c16928efb16b86dab",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": "144ee55b6aeab3cbb6132698a9b7a33804f5d92a",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "b3a75a69bdaf96ca3158fd8c16928efb16b86dab"
+    },
+    {
+      "path": "services/biomni-worker/requirements-broker-oidc.txt",
+      "snapshotGitBlob": "f2d5c86ace19229185800700ac9c2d58b1276cc2",
+      "snapshotSha256": "6ed5990eb5ce85b31e89771b7aac9f7968933ba7e5f9cd3e3090b752ea123e06",
+      "pr437GitBlob": "f2d5c86ace19229185800700ac9c2d58b1276cc2",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": "0948e157f4549564b698ec907116b63bb7aabdc1",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "f2d5c86ace19229185800700ac9c2d58b1276cc2"
+    },
+    {
+      "path": "services/biomni-worker/requirements-reviewed.txt",
+      "snapshotGitBlob": "c519a6f183920fd25eb7cc75665ffa565751074b",
+      "snapshotSha256": "e156ea03cbd665822c62704002114c5a5b28caf2f25823dd420ae223dd08e27e",
+      "pr437GitBlob": "c519a6f183920fd25eb7cc75665ffa565751074b",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": "5e3a303e0a681c654a59148b7defcff79ff7f187",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "c519a6f183920fd25eb7cc75665ffa565751074b"
+    },
+    {
+      "path": "services/biomni-worker/reviewed-adapter.ts",
+      "snapshotGitBlob": "fc51527a1122daa7c126995c69c81afd0b4b1eaa",
+      "snapshotSha256": "d1312ee95d8e7a2dec560d1a1de80bf046cd923be209c0f60d5e0c52b5988749",
+      "pr437GitBlob": "fc51527a1122daa7c126995c69c81afd0b4b1eaa",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": "13c7e0beec4272cd7e9fa224be769efb7547e9f2",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "fc51527a1122daa7c126995c69c81afd0b4b1eaa"
+    },
+    {
+      "path": "services/biomni-worker/reviewed_tool.py",
+      "snapshotGitBlob": "4b2cc83df879de3c74da092dc148c198d5556e9b",
+      "snapshotSha256": "84c2577d41ee72b05a91432cbd84751df73c167ea997e3d463a31d645d2e98fb",
+      "pr437GitBlob": "4b2cc83df879de3c74da092dc148c198d5556e9b",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": "9c8ce929957bee4522c6ce9cafda0b031504730e",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "4b2cc83df879de3c74da092dc148c198d5556e9b"
+    },
+    {
+      "path": "services/biomni-worker/rpc_server.py",
+      "snapshotGitBlob": "dbca1844e611028599ad2c005932b1a6d40253ab",
+      "snapshotSha256": "296e1af4d01a91f3ba82bc31c458a208b16331acebcb64cea61d49dc37637ff4",
+      "pr437GitBlob": "9e3080730c75e34782a2eeed931ece58680ecf80",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": "4150c50c084ede6ae35de5dc179472d50dc35526",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "9e3080730c75e34782a2eeed931ece58680ecf80"
+    },
+    {
+      "path": "services/biomni-worker/sandbox_backend.py",
+      "snapshotGitBlob": "d6c6981776ddfee7746d8a02f713981a831107a2",
+      "snapshotSha256": "df657a8a2ec20bdd9b78bc1a77bb7e3a2fe78a9850a1d700c837fa8e0f64d74b",
+      "pr437GitBlob": "d6c6981776ddfee7746d8a02f713981a831107a2",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": "edfbffa78daf49c66c7bad528bea0ab8a639a776",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "d6c6981776ddfee7746d8a02f713981a831107a2"
+    },
+    {
+      "path": "services/biomni-worker/scientific-data-adapter.ts",
+      "snapshotGitBlob": "b96848da2c4f3be46056edd453429ab269924a63",
+      "snapshotSha256": "9028592e6e211b5fc70d820cad21797ca42d05b0123e83b6b1bc0c7291209b8e",
+      "pr437GitBlob": "b96848da2c4f3be46056edd453429ab269924a63",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": "8294c723311e6fa619942773774660baeeda8a84",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "b96848da2c4f3be46056edd453429ab269924a63"
+    },
+    {
+      "path": "services/biomni-worker/scientific_data.py",
+      "snapshotGitBlob": "34d5ca0b914706b2e30e3942189341a3e00926c0",
+      "snapshotSha256": "2e1082e794d1ba30afcef807bf8e540279d5e71886cee1289b4e72f5f9d5dabe",
+      "pr437GitBlob": "34d5ca0b914706b2e30e3942189341a3e00926c0",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": "8b63363f297ed1f854ca2e9384127de726bf05d4",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "34d5ca0b914706b2e30e3942189341a3e00926c0"
+    },
+    {
+      "path": "services/biomni-worker/SOURCE.lock.json",
+      "snapshotGitBlob": "e03e30aef491f66c71e2e5567a045c2b36698995",
+      "snapshotSha256": "7b35b95b982f8879104d016284c1aedcaa73fdfe9ef00ce0437a9066ba633531",
+      "pr437GitBlob": "e03e30aef491f66c71e2e5567a045c2b36698995",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": "2c0df6cb69bbc166f35312209c859999d0251471",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "e03e30aef491f66c71e2e5567a045c2b36698995"
+    },
+    {
+      "path": "services/biomni-worker/test_rpc.py",
+      "snapshotGitBlob": "a2460425bb85d3e7209f443283c34b892634371a",
+      "snapshotSha256": "e59ec7615375b38b24d2eed5bf31b8d680ae25ebe47442876727375d6f312810",
+      "pr437GitBlob": "1ce40723e640bc385063869ccb6c142c9e7f59f5",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": "83ffdf67dde85ed05f93bce55034cd2129c1e233",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "1ce40723e640bc385063869ccb6c142c9e7f59f5"
+    },
+    {
+      "path": "services/biomni-worker/UPSTREAM.lock.json",
+      "snapshotGitBlob": "e5bbae9b1a2f8d0d03a9ebc4963448d6db87c7a1",
+      "snapshotSha256": "62f2d822173dbc02fcc1da8cb7b11aa6fa48d89a19f5773331fe644d789fdb72",
+      "pr437GitBlob": "e5bbae9b1a2f8d0d03a9ebc4963448d6db87c7a1",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": "591e698e4b5d07050d80e50b500b7a049aa13b96",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "e5bbae9b1a2f8d0d03a9ebc4963448d6db87c7a1"
+    },
+    {
+      "path": "services/biomni-worker/worker.ts",
+      "snapshotGitBlob": "eea4cd465ac735d6e22c411e23e7bfca4da309d4",
+      "snapshotSha256": "d000013ed7a16a3dee431b87bb3889c808e14396eda325bcffe26911da7ec381",
+      "pr437GitBlob": "eea4cd465ac735d6e22c411e23e7bfca4da309d4",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": "0afb3d89ae5d0bbebf77759b84dbd9abe306b87d",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "eea4cd465ac735d6e22c411e23e7bfca4da309d4"
+    },
+    {
+      "path": "tests/fixtures/a1-approved-content-vector.json",
+      "snapshotGitBlob": "b5e1d056779b624c3b061340940e3f3ff2b773fc",
+      "snapshotSha256": "1ca8f412b927dc69853466738e7197ccd671ef8d61a21367faca76eb76c4ef19",
+      "pr437GitBlob": "b5e1d056779b624c3b061340940e3f3ff2b773fc",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "b5e1d056779b624c3b061340940e3f3ff2b773fc"
+    },
+    {
+      "path": "tests/fixtures/a1-execution-policy-node-vector.json",
+      "snapshotGitBlob": "8e039bbcf55027eacd50747b8b262c6861b09dce",
+      "snapshotSha256": "b2d1a54e7afa6ff64525f87fb30be10d6590b429ba91d0e1f10dcdd05142931f",
+      "pr437GitBlob": "8e039bbcf55027eacd50747b8b262c6861b09dce",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "8e039bbcf55027eacd50747b8b262c6861b09dce"
+    },
+    {
+      "path": "tests/fixtures/a1-execution-ticket-v2-node-vector.json",
+      "snapshotGitBlob": "d79186050fb94268be216bc3a7b5b26baed96526",
+      "snapshotSha256": "36cb028bb1d8cc2f1dcf7ec234e9a50478f807f9b7edf127b65c394a95c31192",
+      "pr437GitBlob": "d79186050fb94268be216bc3a7b5b26baed96526",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "d79186050fb94268be216bc3a7b5b26baed96526"
+    },
+    {
+      "path": "tests/test_a1_approval_snapshot.py",
+      "snapshotGitBlob": "a06cc997a076ee2f0dc2372a5d2a50b7cefc6ebf",
+      "snapshotSha256": "70682aa32f6691953f8c46e670935631841740d04cbaa201c26d9f8b3b263415",
+      "pr437GitBlob": "44ecc3370d5f27924d2c126e5ccfa113cacd2692",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "44ecc3370d5f27924d2c126e5ccfa113cacd2692"
+    },
+    {
+      "path": "tests/test_a1_docker_deadline_stream.py",
+      "snapshotGitBlob": "a0dbc978bf938c511b06850181cac53f23d0e6ac",
+      "snapshotSha256": "0c49d4d5bcc15af6d45e57a9fe63a6465ba1e3f5806c61edbc0690cb6992a5d0",
+      "pr437GitBlob": "70694ae039476fd8b1ca1e02e9de7ce8f1b2f45a",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "70694ae039476fd8b1ca1e02e9de7ce8f1b2f45a"
+    },
+    {
+      "path": "tests/test_a1_docker_executor.py",
+      "snapshotGitBlob": "9eba2dc98dce8f7cbacf1dfdf5b9502e3a1bfe0d",
+      "snapshotSha256": "d748bc262d7c4eb7b84a19103116895fc02319a0661ddd68e9a70abb01c90e9b",
+      "pr437GitBlob": "9eba2dc98dce8f7cbacf1dfdf5b9502e3a1bfe0d",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "9eba2dc98dce8f7cbacf1dfdf5b9502e3a1bfe0d"
+    },
+    {
+      "path": "tests/test_a1_docker_grant_binding.py",
+      "snapshotGitBlob": "a9c193219a0ae8955ecc2ff1d892bd8307cef149",
+      "snapshotSha256": "05dc6e6ba8c8f6de74adb1f6f54f1da6039645396a8ba7d5c7b1c46f34a45434",
+      "pr437GitBlob": "52a3d2f3b6364e8d9db5f0456e2d41e850825af6",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "52a3d2f3b6364e8d9db5f0456e2d41e850825af6"
+    },
+    {
+      "path": "tests/test_a1_docker_identity.py",
+      "snapshotGitBlob": "660809e3d22f531a3ed193527014e9a2c208b0a8",
+      "snapshotSha256": "2057a5affdbc165b97f3bc88e3d8d72acd528fe14c300f07c394f4e2b3a33f85",
+      "pr437GitBlob": "660809e3d22f531a3ed193527014e9a2c208b0a8",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "660809e3d22f531a3ed193527014e9a2c208b0a8"
+    },
+    {
+      "path": "tests/test_a1_docker_input_bridge.py",
+      "snapshotGitBlob": "f22bdf1aae397c36b8ad073c6c45b8b0d32bf032",
+      "snapshotSha256": "c95aa1cab14fb79e821536a3070cc371144f9b3027a5663775ee533a7771fe44",
+      "pr437GitBlob": "f22bdf1aae397c36b8ad073c6c45b8b0d32bf032",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "f22bdf1aae397c36b8ad073c6c45b8b0d32bf032"
+    },
+    {
+      "path": "tests/test_a1_docker_input_stream.py",
+      "snapshotGitBlob": "4c881ac5ef3e24fdc04934c105efcbf2454fdc27",
+      "snapshotSha256": "3bfd5d77e140bee619669a5fa67847d43689ba2d0925a814897886d45cdd4cf2",
+      "pr437GitBlob": "3e5dfdd3ad3b2e1b7e5319be8ba7f5083282fdce",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "3e5dfdd3ad3b2e1b7e5319be8ba7f5083282fdce"
+    },
+    {
+      "path": "tests/test_a1_docker_selector.py",
+      "snapshotGitBlob": "b0f750497303bbac0c26633746439f1e90e184cc",
+      "snapshotSha256": "d6e0317dee66edcdc96f95ed0a550448c486c5ebd390922a664043ea7c6166a9",
+      "pr437GitBlob": "9b4549455cdaf314ea3560f25bff0f8c5f181864",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "9b4549455cdaf314ea3560f25bff0f8c5f181864"
+    },
+    {
+      "path": "tests/test_a1_docker_watchdog.py",
+      "snapshotGitBlob": "ba0ca56df8d01f0a775aa902476df4fa560eae14",
+      "snapshotSha256": "60008503c070cfc6258441587b76667c15860cf96800f6c56328119504f0b9a6",
+      "pr437GitBlob": "1a224448895c04dc9fc15d501e39317d6d7dda32",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "1a224448895c04dc9fc15d501e39317d6d7dda32"
+    },
+    {
+      "path": "tests/test_a1_effect_guardian.py",
+      "snapshotGitBlob": "c0bb439aab0af615af254bc1bfd934a263e969e9",
+      "snapshotSha256": "7d083a1c0d060f150c3200b6d82cf8feba8d8202d2075c043c8b12ca11deffdb",
+      "pr437GitBlob": "c0bb439aab0af615af254bc1bfd934a263e969e9",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "e75c3df37e3aad193cfdffb316c537842f6d4804"
+    },
+    {
+      "path": "tests/test_a1_execution_ticket_v2.py",
+      "snapshotGitBlob": "e056f39c88781e7a8ecfe775d086755b3b4c5b69",
+      "snapshotSha256": "1f3425b447ec9af6e635459f495ea347518843134b2ea5093410d0f026e07081",
+      "pr437GitBlob": "ef61ed37487e18bb057cfcfa0183f70c255c7240",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "ef61ed37487e18bb057cfcfa0183f70c255c7240"
+    },
+    {
+      "path": "tests/test_a1_guardian_docker_engine.py",
+      "snapshotGitBlob": "c5ab1c2532c6ad4f6f527f095874f7d759d2c330",
+      "snapshotSha256": "0d1b13282637c4879780110b518251812ae7d7710413391b919edcc1ce37fc21",
+      "pr437GitBlob": "c5ab1c2532c6ad4f6f527f095874f7d759d2c330",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "b87512cd0e0c86e51373ec7176dcd0b6dffc73a0"
+    },
+    {
+      "path": "tests/test_a1_guardian_docker_sender.py",
+      "snapshotGitBlob": "642a2644b945d1c46c7ba8f9dabb4f6315a2097e",
+      "snapshotSha256": "1a516968eaef8bcf794b29ae6906fdc46561e2de7a4d6c35ef19a902f4516d04",
+      "pr437GitBlob": "642a2644b945d1c46c7ba8f9dabb4f6315a2097e",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "c7d96cf288764c053a8f009c7c99dd43dae65f0b"
+    },
+    {
+      "path": "tests/test_a1_guardian_host.py",
+      "snapshotGitBlob": "f6f2c1318491af64878385a183e305e6440b2bc8",
+      "snapshotSha256": "302e6ba7887f08ace0336ef0f22d3b1245fd7eaa627880bde66a20794c55bdda",
+      "pr437GitBlob": "f6f2c1318491af64878385a183e305e6440b2bc8",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "a039fc5d262c2de472695a784c9af3b1f8f3eeea"
+    },
+    {
+      "path": "tests/test_a1_guardian_ipc.py",
+      "snapshotGitBlob": "29194ea3731a3331a7be97691835ec20d375ee20",
+      "snapshotSha256": "f0d7d0b68b6b2c2f5b0ae550006af8f675f0d3561f8169c992ab2fbed3093a44",
+      "pr437GitBlob": "29194ea3731a3331a7be97691835ec20d375ee20",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "15774cc9363b02ebbce4420af2683cce3b6648d3"
+    },
+    {
+      "path": "tests/test_a1_guardian_model_sender.py",
+      "snapshotGitBlob": "993faf155423f052bfb0727ae0fa399883eef76a",
+      "snapshotSha256": "f836ef26cb7c0079a3fc8d8b40c94a841e90ecc5ae223b3d46747c8b665e0cb6",
+      "pr437GitBlob": "993faf155423f052bfb0727ae0fa399883eef76a",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "977efaeb3a1a3d5af22c25256ea96dbee44b0484"
+    },
+    {
+      "path": "tests/test_a1_guardian_recovery_process.py",
+      "snapshotGitBlob": "43f1dc5c18f8a0c2fec4e1c96c27840df53da596",
+      "snapshotSha256": "bbe36b9a05734221823641321118b8cbad93f08242dbd13f1f943c81cb7d6346",
+      "pr437GitBlob": "43f1dc5c18f8a0c2fec4e1c96c27840df53da596",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "e3aed720e3373e01f5f63abeeec797a3192c108c"
+    },
+    {
+      "path": "tests/test_a1_guardian_sender_integration.py",
+      "snapshotGitBlob": "73f6d48a3adcddbcf1abe6eeb5bb01ad3ab6c6bf",
+      "snapshotSha256": "d5bf9270a4e560fc984469d7d33a2d373d3d582cacf379e729ca899d97dabe34",
+      "pr437GitBlob": "73f6d48a3adcddbcf1abe6eeb5bb01ad3ab6c6bf",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "58c6de89bf1a5c792f2052cce8a88f95e4670571"
+    },
+    {
+      "path": "tests/test_a1_guardian_sender_router.py",
+      "snapshotGitBlob": "0ef7c6346b421ef9bd10ce0d0d0eca72c6afd3e3",
+      "snapshotSha256": "dcde2c2068bc10143a347c5b0c04542c0adcdf29dc97206dd25f0ed715f6ace9",
+      "pr437GitBlob": "0ef7c6346b421ef9bd10ce0d0d0eca72c6afd3e3",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "ce47f0480dfdf1f57badd1571d8f53acf3dabb75"
+    },
+    {
+      "path": "tests/test_a1_guardian_service.py",
+      "snapshotGitBlob": "1b24e9d473c9f8786507a90d5ab1cdec135f0dd9",
+      "snapshotSha256": "727c93f2cf521b7881894452a2e1953b8f3e37a13ed4c40369575fc8509392c8",
+      "pr437GitBlob": "1b24e9d473c9f8786507a90d5ab1cdec135f0dd9",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "ca2d1f0b7624fbcf25fbba5cb3f2ddde8ad555d6"
+    },
+    {
+      "path": "tests/test_a1_online_grant_gate.py",
+      "snapshotGitBlob": "1c38e01330dd81d5da6bc6c1c48e80ec6f925a83",
+      "snapshotSha256": "17a3f0d4332ad8ea0b9e8fb72070418d79ff868b19757fbcbddf4ab066e7fa8b",
+      "pr437GitBlob": "4bdf00ee07e5383fbe4fb3c0d68b9d8b3c44a900",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "4bdf00ee07e5383fbe4fb3c0d68b9d8b3c44a900"
+    },
+    {
+      "path": "tests/test_input_vault.py",
+      "snapshotGitBlob": "11205666c66b0677d27c85cfaa1a2e59b24ec394",
+      "snapshotSha256": "3c8320e019a7f5d4fbfa61fab14348b9873374cb6c6c0e6d4e71354c26b59aca",
+      "pr437GitBlob": "11205666c66b0677d27c85cfaa1a2e59b24ec394",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": "0b499b1a430265571657f8172974b61e3cb648fe",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "11205666c66b0677d27c85cfaa1a2e59b24ec394"
+    },
+    {
+      "path": "tests/test_model_ledger_content_digest.py",
+      "snapshotGitBlob": "1735c4aaa02e24b66ba3fb3e443de61a7c8fbd58",
+      "snapshotSha256": "055d1c5523896fe730893c9874f16f3ed4b01954206197dda3fcaa0fd08e7d41",
+      "pr437GitBlob": "1735c4aaa02e24b66ba3fb3e443de61a7c8fbd58",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "5987cf38d4ed9a7ca086687e0038fd2714ea99b9"
+    },
+    {
+      "path": "tests/test_model_ledger_ddl_recovery.py",
+      "snapshotGitBlob": "1afda2a1bf1c6f1b69848aa2ae4a75824c4bf36d",
+      "snapshotSha256": "be30fceafb36b5d98115e2b2d76997f94883fe5ac8e19382fe3ceb3f96826bc5",
+      "pr437GitBlob": "1afda2a1bf1c6f1b69848aa2ae4a75824c4bf36d",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "efe262203e71b6e28270591d32c7655cf72820e5"
+    },
+    {
+      "path": "tests/test_scientific_data.py",
+      "snapshotGitBlob": "b61def5f4611bf6dfcc75d95dac9462756e9e983",
+      "snapshotSha256": "a62aadd9d51d33855680a22698f68ba8d1739dc23a993e0158b75f6c2339a435",
+      "pr437GitBlob": "b61def5f4611bf6dfcc75d95dac9462756e9e983",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": "99cf62e3add058316e45b01622a16363325e8704",
+      "nodeVsPr437": "different",
+      "nodeVsSnapshot": "different",
+      "lfNormalizedSnapshotGitBlob": "b61def5f4611bf6dfcc75d95dac9462756e9e983"
+    },
+    {
+      "path": "scripts/a1_docker_executor_smoke.py",
+      "snapshotGitBlob": "49028c7b948da4a4af5217d6994a9e24b4bb5ae5",
+      "snapshotSha256": "2506f7e5c1deba2f7232d20e978bbaca12a02dbfed62f72449dd8f755835e9ee",
+      "pr437GitBlob": "49028c7b948da4a4af5217d6994a9e24b4bb5ae5",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "49028c7b948da4a4af5217d6994a9e24b4bb5ae5"
+    },
+    {
+      "path": "scripts/a1_docker_orphan_smoke.py",
+      "snapshotGitBlob": "4b031cada5ac3ebe592df14d507c53ebb4bff576",
+      "snapshotSha256": "5c09ca4d7b0423deef3b1e4cd0da947eaea9a8ac05e661604446cbe7b8c0b8a7",
+      "pr437GitBlob": "8994aeedd9113056e75ae7783d58f8ed3f785ec7",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "8994aeedd9113056e75ae7783d58f8ed3f785ec7"
+    },
+    {
+      "path": "scripts/a1_docker_selector_smoke.py",
+      "snapshotGitBlob": "dff1c0723b0ab8a49c2056fd67619b94a7d4c43b",
+      "snapshotSha256": "d40dbb9dfeee010b789cb1de15d19eb19e475551ff8483e0b2fd3a45ece1cfad",
+      "pr437GitBlob": "bde7b25a5b379dec164871af860253a7c656756e",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "bde7b25a5b379dec164871af860253a7c656756e"
+    },
+    {
+      "path": "scripts/a1_docker_watchdog_smoke.py",
+      "snapshotGitBlob": "6a6f2fdcd2af5e9eda58a98b378fd3e401c42473",
+      "snapshotSha256": "42e019720675b41b1c8538c96ef5e0d21f28bc00f1219179a816e5599f26cad2",
+      "pr437GitBlob": "73ef9b421135a16e4c480df8cc41712bbb160178",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "73ef9b421135a16e4c480df8cc41712bbb160178"
+    },
+    {
+      "path": "scripts/a1_guardian_control_channel_fixture.py",
+      "snapshotGitBlob": "03e83a50aba5c7d68b8f5c64063315d61ae8a049",
+      "snapshotSha256": "2382e852d0143cea919b4bdaec981272df4b14f177a26f1b35226d333fc76c1e",
+      "pr437GitBlob": "03e83a50aba5c7d68b8f5c64063315d61ae8a049",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "87e0749a350773d6b41bbf652da25a5a5446fa99"
+    },
+    {
+      "path": "scripts/a1_guardian_cross_uid_fixture.py",
+      "snapshotGitBlob": "71c50cbca8380f9686963ab5f44d727f71c085d5",
+      "snapshotSha256": "9fe9e093e108a9aee8805e3dde0c93c346901ecd72ce1e3d90a1a205869a5cff",
+      "pr437GitBlob": "71c50cbca8380f9686963ab5f44d727f71c085d5",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "428fd6d992c88066929bd7dabf3f039025ffead5"
+    },
+    {
+      "path": "scripts/a1_guardian_ipc_recovery_fixture.py",
+      "snapshotGitBlob": "f6adf3f4bb419ebd353c374994b95ef2b9448d64",
+      "snapshotSha256": "5b6750923299fe6616c6150d11bc8d01ab632cbf1c1922f938450973589e2677",
+      "pr437GitBlob": "f6adf3f4bb419ebd353c374994b95ef2b9448d64",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "5423d105ca73107bd7edbe6dd8acfb96dcb03a10"
+    },
+    {
+      "path": "scripts/a1_guardian_real_docker_fixture.py",
+      "snapshotGitBlob": "59e05a9833d816e9126c5ce3e0dd6c24b3315d3f",
+      "snapshotSha256": "8ecce3de619a3389e41ac9722543bf48312d6d1a83bd902179eacb119f54ce6b",
+      "pr437GitBlob": "59e05a9833d816e9126c5ce3e0dd6c24b3315d3f",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "ab1487b3dbb725bc6a5b0307d2867ad579f93570"
+    },
+    {
+      "path": "scripts/a1_guardian_recovery_process_fixture.py",
+      "snapshotGitBlob": "b781b802800e863af15f17df5a81582de677753b",
+      "snapshotSha256": "99712afebc1c5344d84e211d5d3627b1ab9159ae0280e1f37ea9101a0f6604c2",
+      "pr437GitBlob": "b781b802800e863af15f17df5a81582de677753b",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "8529c287b7194c02799eb1f2cdc9c8dc472c0d02"
+    },
+    {
+      "path": "scripts/a1_input_stream_docker_smoke.py",
+      "snapshotGitBlob": "fdadab35973d09b34e8755563d30ea06dea09520",
+      "snapshotSha256": "45f75410abfb0d4a80f1357ac50aa297ad936214bc96837e4cd7e37e310e1adb",
+      "pr437GitBlob": "8096483421219cfd1813eca17143ba45708c4b46",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "8096483421219cfd1813eca17143ba45708c4b46"
+    },
+    {
+      "path": "docs/biomni-rebuild/evidence/windows378-approval-snapshot-20261102/generate-node-vector-378.ts",
+      "snapshotGitBlob": "76da8e6a35a4b693787a2cf1e6b005ddd4e172f9",
+      "snapshotSha256": "ce457909651ed610a51cc635caee0eb68c7330c46a0e029a5f7197a72cbc1050",
+      "pr437GitBlob": "88ea5b9da3124a025da19fc19bc2c666a6318ab8",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "1d03596978470a718e5efc0bba1b2e94d11e51ff"
+    },
+    {
+      "path": "docs/biomni-rebuild/evidence/windows378-approval-snapshot-20261102/README.md",
+      "snapshotGitBlob": "17f753efe146564e9d6e2574380ccd82d337f3b3",
+      "snapshotSha256": "c1dcf90e73fb18dcb100e6a04ec0026198c7cd3c45addd7ac36ebb544705375d",
+      "pr437GitBlob": "fcaa511a9e936f20507e9d2e3d1a0ba4311bdfb1",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "fcaa511a9e936f20507e9d2e3d1a0ba4311bdfb1"
+    },
+    {
+      "path": "docs/biomni-rebuild/evidence/windows378-baeg2-20261102/README.md",
+      "snapshotGitBlob": "bf370d2cc26022db2bca69dea1a9bb2565ae66d4",
+      "snapshotSha256": "bed27c79ebc663e215eba432f778b69606722d88ac74a0cd08cbb837ecfe7a08",
+      "pr437GitBlob": "a5e6f71b0aea38ba6fee03b1a5375d20d0c5fdb7",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "a5e6f71b0aea38ba6fee03b1a5375d20d0c5fdb7"
+    },
+    {
+      "path": "docs/biomni-rebuild/evidence/windows378-deadline-a1-20261102/fd-reader-probe.py",
+      "snapshotGitBlob": "ad1e1f2d8220ca616781a54bb8ec81fb5cd7805c",
+      "snapshotSha256": "4cc0696677f20cad4abc551fedb5d3ec080ac4939e8591a57c887f2a630504c6",
+      "pr437GitBlob": "662a3a7f0e80de4030c224a4dc173b1b8dee1e03",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "662a3a7f0e80de4030c224a4dc173b1b8dee1e03"
+    },
+    {
+      "path": "docs/biomni-rebuild/evidence/windows378-deadline-a1-20261102/fd-reader-result.json",
+      "snapshotGitBlob": "c8dd2d45abe6e56d0823cb9e83d521e1b9371c23",
+      "snapshotSha256": "acdaefde59ad25a764b1c470a0879967d749d71f31b3f46356c71deb1a33254a",
+      "pr437GitBlob": "c8dd2d45abe6e56d0823cb9e83d521e1b9371c23",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "c8dd2d45abe6e56d0823cb9e83d521e1b9371c23"
+    },
+    {
+      "path": "docs/biomni-rebuild/evidence/windows378-deadline-a1-20261102/fd-reader-runner-378.py",
+      "snapshotGitBlob": "3f06c8a21ddfdd82a3a818d4789925ed6bb07367",
+      "snapshotSha256": "be85e006b323e7659e1a38d7a5755c22c35f2dcf355bcd544be2b00da7c41edb",
+      "pr437GitBlob": "a2f0160afb82e1d8bc2115f61c728c644b385030",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "a2f0160afb82e1d8bc2115f61c728c644b385030"
+    },
+    {
+      "path": "docs/biomni-rebuild/evidence/windows378-deadline-a1-20261102/README.md",
+      "snapshotGitBlob": "8135e10e281b9b60ca44a549d3327a6eea2ca98b",
+      "snapshotSha256": "3fa63e80c3ca29144cf00d56c1002279c58cad25788071f0fe1add5039789580",
+      "pr437GitBlob": "a70fbd269263e2b2becc100b258de8da551ac20a",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "a70fbd269263e2b2becc100b258de8da551ac20a"
+    },
+    {
+      "path": "docs/biomni-rebuild/evidence/windows378-deadline-a1-20261102/watchdog-design-proposed.md",
+      "snapshotGitBlob": "d3dd49acb53ed2e6588cf5db9575495b0e781918",
+      "snapshotSha256": "dc4d4797c84af99261ac4c6e42a5ff1d10d802242292bd775b993de5f975556d",
+      "pr437GitBlob": "7201e6ed63a7b0c7b6aef8d69fbc1417a399988a",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "7201e6ed63a7b0c7b6aef8d69fbc1417a399988a"
+    },
+    {
+      "path": "docs/biomni-rebuild/evidence/windows378-independent-guardian-20261102/host-isolation-and-integration.md",
+      "snapshotGitBlob": "b86b88af0ad1c9ef8260267ebe77dfabebee99cd",
+      "snapshotSha256": "5364fe88529b4d335a21e9faca90cfdcb26e0b9c55fdd2fe2f3d05d444dbfb61",
+      "pr437GitBlob": "b86b88af0ad1c9ef8260267ebe77dfabebee99cd",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "bfab229ac25186f6348f72b660e5f82c1adb3a27"
+    },
+    {
+      "path": "docs/biomni-rebuild/evidence/windows378-independent-guardian-20261102/registration-v3-and-worker-plan.md",
+      "snapshotGitBlob": "a25cf789b34a19a38ffaf1e7333c251b73515eff",
+      "snapshotSha256": "f74d6df8ee7d094ecf3da043405bb5ea53b38a1dd332324ecac71cdd892479ce",
+      "pr437GitBlob": "a25cf789b34a19a38ffaf1e7333c251b73515eff",
+      "snapshotVsPr437": "exact",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "1229db6ef7d8c3296f040e87dd879499f21a0ef4"
+    },
+    {
+      "path": "docs/biomni-rebuild/evidence/windows378-input-stream-20261102/approval-contract-proposed.md",
+      "snapshotGitBlob": "334c8b29e145d217e4d549a30f58128e47ca413e",
+      "snapshotSha256": "c1f8813f024642b7d31145913169b72471d1fe70918a447abdd37f670ea86a4e",
+      "pr437GitBlob": "a562695ef7a8ed51748993379a2e7cd9fc19e972",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "a562695ef7a8ed51748993379a2e7cd9fc19e972"
+    },
+    {
+      "path": "docs/biomni-rebuild/evidence/windows378-input-stream-20261102/README.md",
+      "snapshotGitBlob": "d5a0ca5e758ecc505a17f02b574ecf841e8acecc",
+      "snapshotSha256": "78d3c0e4c3fe2775e27fd8d28c7cbab9021fc4cb2f5f803c78d774e0f00f017a",
+      "pr437GitBlob": "0b491e2a341009834bb3666cb4f1d25d48975b3e",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "0b491e2a341009834bb3666cb4f1d25d48975b3e"
+    },
+    {
+      "path": "docs/biomni-rebuild/evidence/windows378-input-stream-20261102/synthetic-docker-stream.json",
+      "snapshotGitBlob": "6b981b2e41518dbf7d1712b9fe18e7a9c7c0e685",
+      "snapshotSha256": "07358e7bce188e1cbbb11c08b0487f26507d64795076acc78543ef798ad19e46",
+      "pr437GitBlob": "4c7a37704af2ad31999c60c7ea58e932e9e2c5de",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "4c7a37704af2ad31999c60c7ea58e932e9e2c5de"
+    },
+    {
+      "path": "docs/biomni-rebuild/evidence/windows378-online-grant-contract-20261102/python-online-grant-contract-proposed.md",
+      "snapshotGitBlob": "20f91932c8d4d2424505748390bc9b734758d3ae",
+      "snapshotSha256": "b4d0eccd253517bfd8ca902ddea77acba5efdf6ee7360a9965eb276e267407ce",
+      "pr437GitBlob": "28a75c28a216ec78b2fc7a2ad00ecbeb1fb6dd07",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "28a75c28a216ec78b2fc7a2ad00ecbeb1fb6dd07"
+    },
+    {
+      "path": "docs/biomni-rebuild/evidence/windows378-online-grant-contract-20261102/README.md",
+      "snapshotGitBlob": "c1a10210c21fccd69815928393512f8dd67094e5",
+      "snapshotSha256": "32759396ce62d25b987238aad5941b8e2e08a6eb2241d4cdfbca97ef3b432a23",
+      "pr437GitBlob": "9f508ff411baf2f71b9d023938fc3c21ce9f630e",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "9f508ff411baf2f71b9d023938fc3c21ce9f630e"
+    },
+    {
+      "path": "docs/biomni-rebuild/evidence/windows378-orphan-20261102/orphan-fixture.json",
+      "snapshotGitBlob": "fce8f9d177092f254a573a88e4aa2c4965ac1583",
+      "snapshotSha256": "aca1c2974c7874d9c46d47cf876227e5a6657237e4bd04457189fafc464da7b9",
+      "pr437GitBlob": "b6132aab3c6a416a8178d5a3bcc66541df5a513e",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "b6132aab3c6a416a8178d5a3bcc66541df5a513e"
+    },
+    {
+      "path": "docs/biomni-rebuild/evidence/windows378-orphan-20261102/payload-image-plan-proposed.md",
+      "snapshotGitBlob": "6630ca003676278eaf6fb127518a7bf95a0cdc98",
+      "snapshotSha256": "58f3ff64d7da5ad9d601d1d59311263637dffe57463e295c9124a46fed222f2f",
+      "pr437GitBlob": "8671620d6e9af66c0fd5cb78f67edf91e6c35a4f",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "8671620d6e9af66c0fd5cb78f67edf91e6c35a4f"
+    },
+    {
+      "path": "docs/biomni-rebuild/evidence/windows378-orphan-20261102/README.md",
+      "snapshotGitBlob": "bdc7792a42312464204f08df8cc9ea0aff8a4fcf",
+      "snapshotSha256": "dc8ac3bce938af34819c4ac083403c4fd823fb811a26e54f7d54e1528c4751f3",
+      "pr437GitBlob": "bca99dfa6e803f8afd079821161f38c17c5118bc",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "bca99dfa6e803f8afd079821161f38c17c5118bc"
+    },
+    {
+      "path": "docs/biomni-rebuild/evidence/windows378-payload-candidate-20261102/context.json",
+      "snapshotGitBlob": "8f6f654f38f8db92df8048eec5d3436e1d1e7053",
+      "snapshotSha256": "016e33c9ddcefa27ff81cfb2a5b5d8939e2fb4a88230b7a5f3550e89a60d5eef",
+      "pr437GitBlob": null,
+      "snapshotVsPr437": "missing_on_pr437",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "274906361696bcd1129c8736d4383b9e079d7995"
+    },
+    {
+      "path": "docs/biomni-rebuild/evidence/windows378-payload-candidate-20261102/README.md",
+      "snapshotGitBlob": "7c91768ba04d5d4aac196feeaaadb043b2cf9bfc",
+      "snapshotSha256": "e4127ae82a6040131434b3123d129bb1f54c7b6dd0b2da103a43ed385ff4adc6",
+      "pr437GitBlob": null,
+      "snapshotVsPr437": "missing_on_pr437",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "aad92ed3cc1414740f1d5c5c97b36ee24ded19d1"
+    },
+    {
+      "path": "docs/biomni-rebuild/evidence/windows378-payload-candidate-20261102/smoke-378.py",
+      "snapshotGitBlob": "2108dcea1f41a6a5d5497d30c71d0a008e6277ae",
+      "snapshotSha256": "5e5cedddc768c23731ff9437aa7b08e62a4a0ced3d56a40e4e919940dc616318",
+      "pr437GitBlob": null,
+      "snapshotVsPr437": "missing_on_pr437",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "ef68754634753d4d41768ce8cd9b00afa11d36d8"
+    },
+    {
+      "path": "docs/biomni-rebuild/evidence/windows378-payload-candidate-20261102/smoke.json",
+      "snapshotGitBlob": "9b67664505c120e683de943cfdff9dd7d7e4d118",
+      "snapshotSha256": "a769ad90f21b5c27e0609fd91884c25226474007cadfb135ce54d8ecd858a308",
+      "pr437GitBlob": null,
+      "snapshotVsPr437": "missing_on_pr437",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "ffd1f0e056193095710e33dae29a9a7d291d3a9b"
+    },
+    {
+      "path": "docs/biomni-rebuild/evidence/windows378-watchdog-20261102/cancel.json",
+      "snapshotGitBlob": "f621501201cf07767c50448df47d34d2ee68466b",
+      "snapshotSha256": "e9fad854e146e9ac832a3b19fdcab624d4fbdf31c29607f700ea3097e797b106",
+      "pr437GitBlob": "1b9b4d80965f6a59d7df917806740955a381e5a2",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "1b9b4d80965f6a59d7df917806740955a381e5a2"
+    },
+    {
+      "path": "docs/biomni-rebuild/evidence/windows378-watchdog-20261102/expired.json",
+      "snapshotGitBlob": "19c51e9589cbe37e8d4cba751f628c6ff87685cb",
+      "snapshotSha256": "735c85223f63f0a4e6e77fde32b42ce2c02cd5c7a2bcd86a7e50d1abb87ece2f",
+      "pr437GitBlob": "7f8f663088d7c84c487ea6bce01cf5b479ab848f",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "7f8f663088d7c84c487ea6bce01cf5b479ab848f"
+    },
+    {
+      "path": "docs/biomni-rebuild/evidence/windows378-watchdog-20261102/README.md",
+      "snapshotGitBlob": "622ae31b79cd2350d3fb702e03f14123ae9af111",
+      "snapshotSha256": "27c7cc22b25c7f763c23f4eccb3223d240a2d829ff77d80d4c862f2801688386",
+      "pr437GitBlob": "9481d800e536d386b3e03a1d74926ab1bf8d44db",
+      "snapshotVsPr437": "different",
+      "nodeGitBlob": null,
+      "nodeVsPr437": "missing_in_node",
+      "nodeVsSnapshot": "missing_in_node",
+      "lfNormalizedSnapshotGitBlob": "9481d800e536d386b3e03a1d74926ab1bf8d44db"
+    }
+  ],
+  "frozenNodeFiles": [
+    {
+      "path": "src/lib/agent/runtime/a1-dispatch-authority.ts",
+      "ownerManifest": "dispatch-authority-wiring-manifest.json",
+      "nodeGitBlob": "c75eaee4a8ac8cf324d345a503eec52ccef8e2d9",
+      "nodeSha256": "40b03eeb68e19adf961b83ed278dcf415f193db0912fd4936d3d306c1b5a0367",
+      "pr437GitBlob": null,
+      "nodeVsPr437": "added_relative_to_pr437",
+      "snapshotGitBlob": null,
+      "crossFileConflict": false
+    },
+    {
+      "path": "prisma/sql/20261102_a1_dispatch_epoch.sql",
+      "ownerManifest": "dispatch-authority-wiring-manifest.json",
+      "nodeGitBlob": "863baed74cd0b6639d8e63c5c935da4fb38bfe72",
+      "nodeSha256": "05e631b3b0cf693c72fb6af4542a1b3d4ad20ff31a1cb009af34b373b5fd2a8e",
+      "pr437GitBlob": null,
+      "nodeVsPr437": "added_relative_to_pr437",
+      "snapshotGitBlob": null,
+      "crossFileConflict": false
+    },
+    {
+      "path": "prisma/sql/20261102_a1_dispatch_epoch.md",
+      "ownerManifest": "dispatch-authority-wiring-manifest.json",
+      "nodeGitBlob": "7746232ad99147c6055dd3c695347ca198b32c30",
+      "nodeSha256": "977f28fd2a890084f19473e8826c2c85b6dae6aefc13ffd206b2e73161563e70",
+      "pr437GitBlob": null,
+      "nodeVsPr437": "added_relative_to_pr437",
+      "snapshotGitBlob": null,
+      "crossFileConflict": false
+    },
+    {
+      "path": "services/biomni-worker/worker.ts",
+      "ownerManifest": "dispatch-authority-wiring-manifest.json",
+      "nodeGitBlob": "0afb3d89ae5d0bbebf77759b84dbd9abe306b87d",
+      "nodeSha256": "02a81a572456512fd97a9d6be254ba344e6485bf754b1c1403ebe8c8c9d3b583",
+      "pr437GitBlob": "eea4cd465ac735d6e22c411e23e7bfca4da309d4",
+      "nodeVsPr437": "different",
+      "snapshotGitBlob": "eea4cd465ac735d6e22c411e23e7bfca4da309d4",
+      "crossFileConflict": true
+    },
+    {
+      "path": "services/biomni-worker/adapter.ts",
+      "ownerManifest": "dispatch-authority-wiring-manifest.json",
+      "nodeGitBlob": "bbf1abf23a0fc9dd0e14a84c61b03279aa2bf23b",
+      "nodeSha256": "7c44417aee49c5b01d11d81c1da7a5b1e618e831ee40f7d5de86122b9a7a58bf",
+      "pr437GitBlob": "2d9c522e925032d934972c41d827ecbacef8cc46",
+      "nodeVsPr437": "different",
+      "snapshotGitBlob": "2d9c522e925032d934972c41d827ecbacef8cc46",
+      "crossFileConflict": true
+    },
+    {
+      "path": "tests/a1-dispatch-authority.test.ts",
+      "ownerManifest": "dispatch-authority-wiring-manifest.json",
+      "nodeGitBlob": "c61e433d596e03b537e1802dad3148b79c5f0dbe",
+      "nodeSha256": "c2132d2ae834d3e4e512bc0526b35d3c8aea3a1fe163b4e2a26f39b18a1b3b59",
+      "pr437GitBlob": null,
+      "nodeVsPr437": "added_relative_to_pr437",
+      "snapshotGitBlob": null,
+      "crossFileConflict": false
+    },
+    {
+      "path": "tests/a1-dispatch-envelope.test.ts",
+      "ownerManifest": "dispatch-authority-wiring-manifest.json",
+      "nodeGitBlob": "781721555c9f6f7e83807d765e54f732612e4a1f",
+      "nodeSha256": "ec283e45a6fc624e9893954b202fcf98b7e6e4a06f78e133f2b07e78a7ec38a1",
+      "pr437GitBlob": null,
+      "nodeVsPr437": "added_relative_to_pr437",
+      "snapshotGitBlob": null,
+      "crossFileConflict": false
+    },
+    {
+      "path": "tests/a1-dispatch-worker.test.ts",
+      "ownerManifest": "dispatch-authority-wiring-manifest.json",
+      "nodeGitBlob": "7e5ccd3fdb46cded252ff505c214ca6607eba4a4",
+      "nodeSha256": "5ec9947291a5d99826508442d63f5bcf347838fec880869c324ef3714696543d",
+      "pr437GitBlob": null,
+      "nodeVsPr437": "added_relative_to_pr437",
+      "snapshotGitBlob": null,
+      "crossFileConflict": false
+    },
+    {
+      "path": "services/biomni-worker/test_authorized_route_boundary.py",
+      "ownerManifest": "dispatch-authority-wiring-manifest.json",
+      "nodeGitBlob": "5f13866244467006265224e1ad47c3c6b914b431",
+      "nodeSha256": "ecb4070c9c885ca1e6f3f841e5853de9fee9caa7aae19ddd7b5af94a9907ba76",
+      "pr437GitBlob": null,
+      "nodeVsPr437": "added_relative_to_pr437",
+      "snapshotGitBlob": null,
+      "crossFileConflict": false
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-grant-authority.ts",
+      "ownerManifest": "grant-authority-routes-overlay-manifest.json",
+      "nodeGitBlob": "95b4570e1ca306af641478f22284650f24740944",
+      "nodeSha256": "e8168871b27949e00bd8056a15d0552efd307dc24759aab24950ac0725d81164",
+      "pr437GitBlob": null,
+      "nodeVsPr437": "added_relative_to_pr437",
+      "snapshotGitBlob": null,
+      "crossFileConflict": false
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-runtime-principal.ts",
+      "ownerManifest": "grant-authority-routes-overlay-manifest.json",
+      "nodeGitBlob": "5ece36440ad264d6c66285dbb0c7429d50c9e491",
+      "nodeSha256": "e9e1522930fa93d25fc77caf4c486cb467300731dcae4938d79a64f201a72259",
+      "pr437GitBlob": null,
+      "nodeVsPr437": "added_relative_to_pr437",
+      "snapshotGitBlob": null,
+      "crossFileConflict": false
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-grant-service.ts",
+      "ownerManifest": "grant-authority-routes-overlay-manifest.json",
+      "nodeGitBlob": "7078ae8578123aa628fdcbbe6c9e401855b6ed82",
+      "nodeSha256": "dc29566a2a90629dad14ff2fe9817db0106ff5569d43e264535e95b07e39bf41",
+      "pr437GitBlob": null,
+      "nodeVsPr437": "added_relative_to_pr437",
+      "snapshotGitBlob": null,
+      "crossFileConflict": false
+    },
+    {
+      "path": "src/app/api/internal/a1/grants/[dispatchId]/claim/route.ts",
+      "ownerManifest": "grant-authority-routes-overlay-manifest.json",
+      "nodeGitBlob": "0794dbdabc074337ebc9cb02dbfdfec3c4490314",
+      "nodeSha256": "4fb06d5da378f6ee01a16c6bc2b0d9df82c5967e25e3ac2f2a7c6d8089ea47f4",
+      "pr437GitBlob": null,
+      "nodeVsPr437": "added_relative_to_pr437",
+      "snapshotGitBlob": null,
+      "crossFileConflict": false
+    },
+    {
+      "path": "src/app/api/internal/a1/grants/[dispatchId]/renew/route.ts",
+      "ownerManifest": "grant-authority-routes-overlay-manifest.json",
+      "nodeGitBlob": "18475b18df41e041dde67a05ffa4ce878c9587ad",
+      "nodeSha256": "016b5369614707502ad0791bf7ea4a3b1d4bc3d763c77c4c1e52c5ccf68e111b",
+      "pr437GitBlob": null,
+      "nodeVsPr437": "added_relative_to_pr437",
+      "snapshotGitBlob": null,
+      "crossFileConflict": false
+    },
+    {
+      "path": "src/app/api/internal/a1/grants/[dispatchId]/status/route.ts",
+      "ownerManifest": "grant-authority-routes-overlay-manifest.json",
+      "nodeGitBlob": "18dc6b6f1e042973f494d07a53af4591f6509e8d",
+      "nodeSha256": "6abcfed04444a0236e959141a4d4130a765228801514c08a4245f87474fa19c5",
+      "pr437GitBlob": null,
+      "nodeVsPr437": "added_relative_to_pr437",
+      "snapshotGitBlob": null,
+      "crossFileConflict": false
+    },
+    {
+      "path": "prisma/sql/20261102_a1_runtime_principal.sql",
+      "ownerManifest": "grant-authority-routes-overlay-manifest.json",
+      "nodeGitBlob": "03ebb12de1de0545a948d8b8269b3e6a6113762e",
+      "nodeSha256": "bbb9347eb0f216c60fc0a3f219984e5b7ff6a4c975a91403e83186b4fbf6a1e3",
+      "pr437GitBlob": null,
+      "nodeVsPr437": "added_relative_to_pr437",
+      "snapshotGitBlob": null,
+      "crossFileConflict": false
+    },
+    {
+      "path": "prisma/sql/20261102_a1_runtime_principal.md",
+      "ownerManifest": "grant-authority-routes-overlay-manifest.json",
+      "nodeGitBlob": "4ee8d180dc4fb602c5b6fd6c7ee648c58686e288",
+      "nodeSha256": "042c1c6262a4402b313ace17a1afceb05dd6ec364aac3ad8e630e677b1b5f2c1",
+      "pr437GitBlob": null,
+      "nodeVsPr437": "added_relative_to_pr437",
+      "snapshotGitBlob": null,
+      "crossFileConflict": false
+    },
+    {
+      "path": "tests/a1-grant-authority-routes.test.ts",
+      "ownerManifest": "grant-authority-routes-overlay-manifest.json",
+      "nodeGitBlob": "5c3254c10de28f72cc1ca3579819fa213884dfdb",
+      "nodeSha256": "f9166605079c3649dfd895fb23663c178bfd38433cd1eb094154fe7921bf2493",
+      "pr437GitBlob": null,
+      "nodeVsPr437": "added_relative_to_pr437",
+      "snapshotGitBlob": null,
+      "crossFileConflict": false
+    },
+    {
+      "path": "tests/a1-runtime-safe-integers.test.ts",
+      "ownerManifest": "grant-authority-routes-overlay-manifest.json",
+      "nodeGitBlob": "c1b147449a44ec080a507048a9fdc4943a4c5a8b",
+      "nodeSha256": "9555184171523bac773b39f86aab82b61ad0a6aba717d4a91306df96d466c1a5",
+      "pr437GitBlob": null,
+      "nodeVsPr437": "added_relative_to_pr437",
+      "snapshotGitBlob": null,
+      "crossFileConflict": false
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-execution-grant-schema.ts",
+      "ownerManifest": "grant-authority-routes-overlay-manifest.json",
+      "nodeGitBlob": "24e44c2085b0460a02dd3d2e5d457913ba9fe8a0",
+      "nodeSha256": "a23b9dee72d483b68ae8ce80a1724acf211563e1284ec7214678668802faf49d",
+      "pr437GitBlob": null,
+      "nodeVsPr437": "added_relative_to_pr437",
+      "snapshotGitBlob": null,
+      "crossFileConflict": false
+    },
+    {
+      "path": "src/lib/agent/runtime/runtime-execution-outcome-store.ts",
+      "ownerManifest": "grant-authority-routes-overlay-manifest.json",
+      "nodeGitBlob": "94bcb67a0633f073b07dc625699c7537130f9040",
+      "nodeSha256": "a230eec27fb19c653cb6784ff05d237e2dcf212b3499eaf4e1c5e09e1f417492",
+      "pr437GitBlob": null,
+      "nodeVsPr437": "added_relative_to_pr437",
+      "snapshotGitBlob": null,
+      "crossFileConflict": false
+    },
+    {
+      "path": "prisma/schema.prisma",
+      "ownerManifest": "grant-authority-routes-overlay-manifest.json",
+      "nodeGitBlob": "686159809d0e0b7fb28972b8b5ae4924b69f8306",
+      "nodeSha256": "e8f3ba141b85c440fde22674006df3f77c828750d446f19145179b4bef16d434",
+      "pr437GitBlob": "d5a5c56f898e6a9ff45ddf4838e66907fbbd1b9d",
+      "nodeVsPr437": "different",
+      "snapshotGitBlob": null,
+      "crossFileConflict": false
+    },
+    {
+      "path": "prisma/sql/20261102_a1_execution_grant.sql",
+      "ownerManifest": "grant-authority-routes-overlay-manifest.json",
+      "nodeGitBlob": "2361503dbd60a025ab0f7b8ce1b1f0156b30cf84",
+      "nodeSha256": "d56ce34098b7569050de4c748e1d445b0211f4d4151de35f266c79c42a6660ed",
+      "pr437GitBlob": null,
+      "nodeVsPr437": "added_relative_to_pr437",
+      "snapshotGitBlob": null,
+      "crossFileConflict": false
+    },
+    {
+      "path": "prisma/sql/20261102_runtime_execution_outcome.sql",
+      "ownerManifest": "grant-authority-routes-overlay-manifest.json",
+      "nodeGitBlob": "fa9d6cc4ed9fd1eb923e9d4a1116df548cc00c34",
+      "nodeSha256": "ecb9b1814b3713a5c07a40c5425f5db21588f010f3145f1b8d48c7b8c49ef3fa",
+      "pr437GitBlob": null,
+      "nodeVsPr437": "added_relative_to_pr437",
+      "snapshotGitBlob": null,
+      "crossFileConflict": false
+    },
+    {
+      "path": "prisma/sql/20261102_a1_execution_grant.md",
+      "ownerManifest": "grant-authority-routes-overlay-manifest.json",
+      "nodeGitBlob": "1fe6f8ce56df5f3dd116815de6e3a2af57d658b8",
+      "nodeSha256": "d8ece4765d0243a48e081336998a9ffd79a4683249ec67ad4fb84d9ed7c8a26b",
+      "pr437GitBlob": null,
+      "nodeVsPr437": "added_relative_to_pr437",
+      "snapshotGitBlob": null,
+      "crossFileConflict": false
+    },
+    {
+      "path": "prisma/sql/20261102_runtime_execution_outcome.md",
+      "ownerManifest": "grant-authority-routes-overlay-manifest.json",
+      "nodeGitBlob": "cc8926801a650c07c59e5f25b1b6ae1a21af6bdf",
+      "nodeSha256": "5899bd36b9325b2a84e67ee63b30044f1f142f6fffbbcec154f8232b0e93f4fa",
+      "pr437GitBlob": null,
+      "nodeVsPr437": "added_relative_to_pr437",
+      "snapshotGitBlob": null,
+      "crossFileConflict": false
+    }
+  ],
+  "pr437AdditionalRelevantFiles": [
+    {
+      "path": "services/biomni-worker/docker/repl/Dockerfile",
+      "gitBlob": "a42b5e107f42d68bdbfee34767ed9f32486599ac"
+    },
+    {
+      "path": "tests/test_a1_artifact_export.py",
+      "gitBlob": "863496a320cb44a589d10a33428efdb8abb109c1"
+    },
+    {
+      "path": "tests/test_a1_control_adapter.py",
+      "gitBlob": "3c5b0f6f663d419568b98958b96627d17573da4f"
+    },
+    {
+      "path": "tests/test_a1_control_runner.py",
+      "gitBlob": "d0f7b7f2d2bf48a5998ab669589370121e1a7f5e"
+    },
+    {
+      "path": "tests/test_a1_docker_cleanup.py",
+      "gitBlob": "da75d552027177c68905bdafdad3adce93d6b4d6"
+    },
+    {
+      "path": "tests/test_a1_docker_frames.py",
+      "gitBlob": "e2130cd67cf45d4ca519915a42a61fb2b4786315"
+    },
+    {
+      "path": "tests/test_a1_docker_offline_probe.py",
+      "gitBlob": "67ee1038ac755e0611b7b06fabdb58d265f90988"
+    },
+    {
+      "path": "tests/test_a1_docker_policy.py",
+      "gitBlob": "99e7e0a100a440d15045b340c2d1f0ec7442bbbd"
+    },
+    {
+      "path": "tests/test_a1_docker_sealed.py",
+      "gitBlob": "ac2d5053fd614c66b39451e838c02e125a9c1e2c"
+    },
+    {
+      "path": "tests/test_a1_docker_session.py",
+      "gitBlob": "dbbd4f26574c8ecae2d8b295495275e8286bf670"
+    },
+    {
+      "path": "tests/test_a1_docker_transport.py",
+      "gitBlob": "1bf2f253f2850f7f1a26b4ee31994144523bb2e1"
+    },
+    {
+      "path": "tests/test_a1_execution_limits.py",
+      "gitBlob": "740808623b7043ddc89616c1f4a9479c8425c4b1"
+    },
+    {
+      "path": "tests/test_a1_model_approval_migration.py",
+      "gitBlob": "5ca5fd624bacc24e05d7b7343c071d5a7b8da722"
+    },
+    {
+      "path": "tests/test_a1_r_runtime_config.py",
+      "gitBlob": "aa8b9f31299d37657239fddbdccdc4c4ba7937be"
+    },
+    {
+      "path": "tests/test_a1_rpc_cancel_injection.py",
+      "gitBlob": "1b7be58fa9374786734d83dd99c8d4c439661444"
+    },
+    {
+      "path": "tests/test_a1_sandbox_session.py",
+      "gitBlob": "1e613f7bea9a45cd927f322843374b8a1897e159"
+    }
+  ]
+}
