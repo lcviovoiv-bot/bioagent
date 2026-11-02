@@ -1,0 +1,64 @@
+{
+  "base": "f7e37e433c5b98da397d5de399fa1fce1a7fda52",
+  "head": "478cae761ca37ff57f529f1c293710bc11d40f03",
+  "tree": "f1d45a4fb1b2f04aed2f1721a1220b71d029d864",
+  "files": [
+    {
+      "path": "control/internal/billing/handler.go",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0fde3501f1a8ea64f006689c5f891b14a752b6a2"
+    },
+    {
+      "path": "control/internal/billing/payment_v2.go",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ea92af3ea4fd3d6d86bc9982bef04b70a7dcb8db"
+    },
+    {
+      "path": "control/internal/billing/payment_v2_handler.go",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "58fe4b814e10a0b504144be7d034243c05a0ef3d"
+    },
+    {
+      "path": "control/internal/billing/payment_v2_test.go",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c07a11f5af93431045fa017d0f1be13dbf85bfcf"
+    },
+    {
+      "path": "control/internal/billing/public_recharge_test.go",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b6a3bcbb5c9dfefa50464ee8c846e86c5313922f"
+    },
+    {
+      "path": "control/internal/db/db.go",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "46ec27cd7332dbd4e7537e02bfe43563def417a3"
+    },
+    {
+      "path": "control/internal/db/payment_v2.go",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "42fdad5f7b81f9d9d17b556740bf4e8392b4b3d9"
+    },
+    {
+      "path": "control/PAYMENT-V2.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7589b309a98671d64ac99ec1fb29bd327a0ce9ab"
+    },
+    {
+      "path": "control/internal/billing/payment_v2_failure_test.go",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "363e749dbfa7dc7961f489a06111586c496f50a3"
+    }
+  ],
+  "branch": "codex/control-payment-v2-20261102",
+  "pr": "https://github.com/lcviovoiv-bot/BioGenius/pull/411",
+  "number": 411
+}
