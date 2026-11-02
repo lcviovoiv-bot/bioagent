@@ -6,7 +6,7 @@ const fs=require('node:fs'); const path=require('node:path'); const vm=require('
 const base=path.resolve(__dirname,'..');
 async function make(){
  const db=new DatabaseSync(':memory:');
- db.exec("CREATE TABLE PaymentOrder (id TEXT NOT NULL PRIMARY KEY, userId TEXT NOT NULL, channel TEXT NOT NULL, instrument TEXT NOT NULL, amountFen INTEGER NOT NULL, providerOrderId TEXT NOT NULL DEFAULT '')");
+ db.exec("CREATE TABLE PaymentOrder (id TEXT NOT NULL PRIMARY KEY, userId TEXT NOT NULL, channel TEXT NOT NULL, instrument TEXT NOT NULL, amountFen INTEGER NOT NULL, providerOrderId TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending', controlCreditStatus TEXT NOT NULL DEFAULT 'none', controlLedgerId TEXT NOT NULL DEFAULT '', controlCreditKey TEXT NOT NULL DEFAULT '')");
  const {migratePaymentOrders}=await import(require('node:url').pathToFileURL(path.join(base,'scripts/payment-migration.mjs')).href); migratePaymentOrders(db);
  const ddl=JSON.parse(fs.readFileSync(path.join(base,'src/lib/payments/migration-ddl.json'),'utf8'));
  let code=stripTypeScriptTypes(fs.readFileSync(path.join(base,'src/lib/payments/payment-readiness.ts'),'utf8'));

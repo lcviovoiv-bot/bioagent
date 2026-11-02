@@ -1,7 +1,7 @@
 import { createHmac, createVerify, timingSafeEqual } from "crypto";
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@prisma/client";
-import { assertPaymentSchemaReady } from "@/lib/payments/payment-readiness";
+import { assertControlOrderReady } from "@/lib/payments/control-order-readiness";
 import { rechargeInTx } from "@/lib/billing/wallet";
 import { sandboxPaymentsEnabled, PaymentError } from "@/lib/payments/orders";
 import {
@@ -109,7 +109,7 @@ export function assertVerifiedNotifyMatchesOrder(order: NotifyOrderSnapshot, ver
 
 /** Caller owns the transaction. Unique providerTxnKey must be installed before enabling live payments. */
 export async function claimVerifiedNotify(tx: Prisma.TransactionClient, verified: VerifiedNotify, expectedAuthority: "local" | "control") {
-  await assertPaymentSchemaReady(tx);
+  await assertControlOrderReady(tx);
   const order = await tx.paymentOrder.findUnique({ where: { id: verified.orderId } });
   if (!order) throw new PaymentError("订单不存在", 404);
   assertVerifiedNotifyMatchesOrder(order, verified, expectedAuthority);

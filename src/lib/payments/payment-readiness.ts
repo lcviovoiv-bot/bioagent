@@ -3,8 +3,8 @@ import ddl from "./migration-ddl.json";
 
 type Database = Pick<PrismaClient, "$queryRawUnsafe"> | Pick<Prisma.TransactionClient, "$queryRawUnsafe">;
 type Row = Record<string, unknown>;
-const norm = (value: unknown) => typeof value === "string" ? value.replace(/\s+/g, " ").trim().replace(/;$/, "") : "";
-const fields = ["currency", "quoteVersion", "paymentMode", "merchantAppId", "merchantId", "walletAuthority", "providerTxnKey"];
+const norm = (value: unknown) => typeof value === "string" ? value.trim().replace(/;$/, "") : "";
+const fields = ["currency", "quoteVersion", "paymentMode", "merchantAppId", "merchantId", "walletAuthority", "providerTxnKey", "controlProtocolVersion", "controlLedgerInstanceId", "controlRecipientUserId", "controlRecipientSubject", "controlWriterEpoch", "controlReceiptCreatedAt"];
 
 /** Fail closed if the reviewed transaction binding constraints are not installed. */
 export async function assertPaymentSchemaReady(db: Database): Promise<void> {
@@ -13,14 +13,14 @@ export async function assertPaymentSchemaReady(db: Database): Promise<void> {
   if (table.length !== 1 || typeof table[0].sql !== "string" || /\bcollate\b/i.test(table[0].sql)) throw Error("payment_schema_not_ready");
   const columns = await query('PRAGMA table_info("PaymentOrder")');
   const byName = new Map(columns.map(c => [c.name, c]));
-  for (const name of ["id", "userId", "channel", "instrument", "amountFen", "providerOrderId"]) {
+  for (const name of ["id", "userId", "channel", "instrument", "amountFen", "providerOrderId", "status", "controlCreditStatus", "controlLedgerId", "controlCreditKey"]) {
     const c = byName.get(name);
     if (!c || String(c.type).toUpperCase() !== (name === "amountFen" ? "INTEGER" : "TEXT") || Number(c.notnull) !== 1 || (name === "id" && Number(c.pk) !== 1)) throw Error("payment_schema_not_ready");
   }
   if (columns.filter(c => Number(c.pk) !== 0).length !== 1) throw Error("payment_schema_not_ready");
   for (const name of fields) {
     const c = byName.get(name);
-    if (!c || String(c.type).toUpperCase() !== "TEXT" || Number(c.notnull) !== 0 || c.dflt_value !== null || Number(c.pk) !== 0) throw Error("payment_schema_not_ready");
+    if (!c || String(c.type).toUpperCase() !== (name === "controlProtocolVersion" ? "INTEGER" : "TEXT") || Number(c.notnull) !== 0 || c.dflt_value !== null || Number(c.pk) !== 0) throw Error("payment_schema_not_ready");
   }
   const indexes = await query('PRAGMA index_list("PaymentOrder")');
   for (const idx of indexes) {

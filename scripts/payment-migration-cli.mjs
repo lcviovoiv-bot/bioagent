@@ -2,7 +2,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { lstatSync } from 'node:fs';
 import { isAbsolute } from 'node:path';
-import { migratePaymentOrders, assertPaymentMigrationReady } from './payment-migration.mjs';
+import { migrateControlOrders, assertControlOrderReady } from './control-order-migration.mjs';
 
 const args = process.argv.slice(2);
 if (args.length !== 2 || !['--apply', '--check'].includes(args[0]) || !isAbsolute(args[1])) {
@@ -13,8 +13,8 @@ if (args.length !== 2 || !['--apply', '--check'].includes(args[0]) || !isAbsolut
   try {
     if (!lstatSync(args[1]).isFile()) throw Error('database_path_must_be_existing_regular_file');
     db = new DatabaseSync(args[1], { readOnly: args[0] === '--check' });
-    if (args[0] === '--apply') migratePaymentOrders(db);
-    else assertPaymentMigrationReady(db);
+    if (args[0] === '--apply') migrateControlOrders(db);
+    else assertControlOrderReady(db);
     console.log(args[0] === '--apply' ? 'migration_applied' : 'migration_ready');
   } catch (error) {
     console.error(`migration_failed: ${error instanceof Error ? error.message : 'unknown_error'}`);

@@ -8,7 +8,7 @@ function fixture(env) {
   let created, checkout;
   const prisma = { paymentOrder: { create: async ({data}) => (created = data) } };
   const imports = {
-    '@/lib/db': { prisma }, '@/lib/payments/payment-readiness': {assertPaymentSchemaReady: async () => { if (env.__schemaMissing) throw Error('missing'); }}, '@/lib/control/config': {controlProxyEnabled: () => !!env.__control}, '@/lib/ids': { newId: () => 'test-order' },
+    '@/lib/db': { prisma }, '@/lib/payments/control-order-readiness': {assertControlOrderReady: async () => { if (env.__schemaMissing) throw Error('missing'); }}, '@/lib/control/config': {controlProxyEnabled: () => !!env.__control}, '@/lib/ids': { newId: () => 'test-order' },
     '@/lib/billing/wallet': { rechargeInTx: async () => ({}) },
     '@/lib/payments/checkout': { buildCheckout: () => ({}), createCheckoutIntent: async input => { checkout = input; return {mode:'test'}; } },
     '@/lib/payments/catalog': { CHANNEL_LABEL: {}, instrumentLabel: () => 'test', isPaymentChannel: x => ['wechat','alipay','wecom','unionpay'].includes(x), normalizeInstrument: () => 'default', liveChannelConfigured: () => true }
@@ -45,6 +45,9 @@ test('availability uses the same readiness rules as admission', async () => {
   await assert.rejects(()=>disabled.api.resolvePaymentRoute('wechat'));
   const control = fixture({NODE_ENV:'test',PAYMENT_SANDBOX:'1',__control:'1'});
   await assert.rejects(()=>control.api.resolvePaymentRoute('wechat'),/recipient_binding_unavailable/);
+  const controlLive = fixture({LIVE_PAYMENTS:'1',BIOAGENT_CONTROL_PAYMENT_V2:'1',__control:'1',BIOGENIUS_PUBLIC_URL:'https://example.test',WECHAT_PAY_APPID:'app',WECHAT_PAY_MCHID:'m',WECHAT_PAY_APIV3_KEY:'01234567890123456789012345678901',WECHAT_PAY_PUBLIC_KEY:'key'});
+  await assert.rejects(()=>controlLive.api.resolvePaymentRoute('wechat'));
+  assert.equal((await controlLive.api.resolvePaymentRoute('wechat',true)).walletAuthority,'control');
   const missing = fixture({NODE_ENV:'test',PAYMENT_SANDBOX:'1',__schemaMissing:'1'});
   await assert.rejects(()=>missing.api.resolvePaymentRoute('wechat'),/schema_not_ready/);
   const sandbox = fixture({NODE_ENV:'test',PAYMENT_SANDBOX:'1'});

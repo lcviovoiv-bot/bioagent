@@ -6,9 +6,10 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { migratePaymentOrders, assertPaymentMigrationReady } from '../scripts/payment-migration.mjs';
+import { migratePaymentOrders as migrateV1, paymentTriggerDDL as v1DDL } from '../scripts/payment-v1-migration.mjs';
 
 const base = `CREATE TABLE PaymentOrder (id TEXT NOT NULL PRIMARY KEY, userId TEXT NOT NULL, channel TEXT NOT NULL,
- instrument TEXT NOT NULL DEFAULT 'checkout', amountFen INTEGER NOT NULL, providerOrderId TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending')`;
+ instrument TEXT NOT NULL DEFAULT 'checkout', amountFen INTEGER NOT NULL, providerOrderId TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending', controlCreditStatus TEXT NOT NULL DEFAULT 'none', controlLedgerId TEXT NOT NULL DEFAULT '', controlCreditKey TEXT NOT NULL DEFAULT '')`;
 function fixture(fn) {
   const dir = mkdtempSync(join(tmpdir(), 'payment-migration-test-'));
   const db = new DatabaseSync(join(dir, 'fixture.sqlite'));
@@ -41,7 +42,7 @@ test('new snapshots and bound transaction key are immutable; replace cannot bypa
   assert.throws(() => db.exec("UPDATE PaymentOrder SET providerOrderId='' WHERE id='b'"));
   assert.throws(() => db.prepare(insert).run('blob','u','wechat',100,'CNY','CNY_TOPUP_V1','live',Buffer.from('app'),'merchant','local'));
   assert.throws(() => db.exec("UPDATE PaymentOrder SET providerTxnKey=x'4142' WHERE id='b'"));
-  db.prepare(insert).run('sandbox','u','wechat',100,'CNY','CNY_TOPUP_V1','sandbox',null,null,'control');
+  db.prepare(insert).run('sandbox','u','wechat',100,'CNY','CNY_TOPUP_V1','sandbox',null,null,'local');
   db.exec("UPDATE PaymentOrder SET providerOrderId='sandbox_bound' WHERE id='sandbox'");
   assert.throws(() => db.exec("UPDATE PaymentOrder SET providerOrderId='sandbox_changed' WHERE id='sandbox'"));
   for (const values of [['x','u','wechat',100,'USD','CNY_TOPUP_V1','live','app','merchant','local'], ['x','u','wechat',100,'CNY','v1','live','app','merchant','local'], ['x','u','wechat',100,'CNY','CNY_TOPUP_V1','live',null,null,'local'], ['x','u','wechat',100,'CNY','CNY_TOPUP_V1','sandbox',null,null,'other']]) assert.throws(() => db.prepare(insert).run(...values));
@@ -108,3 +109,47 @@ test('CLI requires explicit absolute existing file and supports apply and read-o
   const checked = cli(['--check', path]); assert.equal(checked.status, 0, checked.stderr);
   assert.equal(cli(['--apply', path]).status, 0);
 }));
+test('installed v1 upgrades atomically without history backfill and retries idempotently', () => fixture((db) => {
+  migrateV1(db); const oldRow = row('legacy'); oldRow[9] = 'control'; db.prepare(insert).run(...oldRow);
+  migratePaymentOrders(db); migratePaymentOrders(db); assertPaymentMigrationReady(db);
+  const old = db.prepare('SELECT controlProtocolVersion, controlLedgerInstanceId, controlRecipientUserId, controlRecipientSubject, controlWriterEpoch, controlReceiptCreatedAt FROM PaymentOrder').get();
+  assert.deepEqual(Object.values(old), [null,null,null,null,null,null]);
+  assert.throws(() => db.exec("UPDATE PaymentOrder SET status='paid' WHERE id='legacy'"));
+  assert.throws(() => db.exec("UPDATE PaymentOrder SET controlCreditStatus='credited' WHERE id='legacy'"));
+  assert.throws(() => db.exec("UPDATE PaymentOrder SET providerTxnKey='unverified' WHERE id='legacy'"));
+}));
+test('unknown old trigger leaves old schema and triggers intact', () => fixture((db) => {
+  migrateV1(db); db.exec('DROP TRIGGER payment_snapshot_insert'); db.exec('CREATE TRIGGER payment_snapshot_insert BEFORE INSERT ON PaymentOrder BEGIN SELECT 1; END');
+  assert.throws(() => migratePaymentOrders(db), /incompatible_named_trigger/);
+  assert.equal(db.prepare('PRAGMA table_info(PaymentOrder)').all().some((x) => x.name === 'controlProtocolVersion'), false);
+  assert.equal(db.prepare("SELECT sql FROM sqlite_master WHERE name='payment_snapshot_update'").get().sql, v1DDL.payment_snapshot_update);
+}));
+test('v2 control subject and receipt bind strictly; local identity stays null', () => fixture((db) => {
+  migratePaymentOrders(db);
+  const statement = db.prepare(`INSERT INTO PaymentOrder(id,userId,channel,amountFen,currency,quoteVersion,paymentMode,merchantAppId,merchantId,walletAuthority,controlProtocolVersion,controlLedgerInstanceId,controlRecipientUserId,controlRecipientSubject) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
+  const v = ['v2','u','wechat',100,'CNY','CNY_TOPUP_V1','live','app','merchant','control',2,'inst','uid','control:inst:uid'];
+  for (const [idx, bad] of [[10,1],[11,'a:b'],[11,'a\0b'],[12,'bad/uid'],[13,'control:inst:other'],[10,null],[6,'sandbox']]) { const copy=[...v]; copy[idx]=bad; assert.throws(() => statement.run(...copy)); }
+  const local=[...v]; local[9]='local'; assert.throws(() => statement.run(...local));
+  statement.run(...v);
+  assert.throws(() => db.exec("UPDATE PaymentOrder SET controlRecipientUserId='other' WHERE id='v2'"));
+  assert.throws(() => db.exec("UPDATE PaymentOrder SET controlWriterEpoch='epoch' WHERE id='v2'"));
+  assert.throws(() => db.exec("UPDATE PaymentOrder SET status='paid',controlCreditStatus='credited',controlLedgerId='ledger' WHERE id='v2'"));
+  const settle = "status='paid',controlCreditStatus='credited',controlLedgerId='ledger',controlWriterEpoch='epoch',controlReceiptCreatedAt='2026-11-02T00:00:00Z'";
+  assert.throws(() => db.exec(`UPDATE PaymentOrder SET ${settle}, providerTxnKey='txn',providerOrderId='provider',controlCreditKey='payment:v2' WHERE id='v2'`));
+  db.exec("UPDATE PaymentOrder SET providerTxnKey='txn',providerOrderId='provider',controlCreditKey='wrong' WHERE id='v2'");
+  assert.throws(() => db.exec(`UPDATE PaymentOrder SET ${settle} WHERE id='v2'`));
+  db.exec("UPDATE PaymentOrder SET controlCreditKey='payment:v2' WHERE id='v2'");
+  db.exec(`UPDATE PaymentOrder SET ${settle} WHERE id='v2'`);
+  assert.throws(() => db.exec("UPDATE PaymentOrder SET controlWriterEpoch='other' WHERE id='v2'"));
+  assert.throws(() => db.exec("UPDATE PaymentOrder SET controlReceiptCreatedAt=NULL WHERE id='v2'"));
+  assert.throws(() => db.exec("UPDATE PaymentOrder SET controlLedgerId='other' WHERE id='v2'"));
+  assert.throws(() => db.exec("UPDATE PaymentOrder SET controlCreditKey='payment:other' WHERE id='v2'"));
+  assert.throws(() => db.exec("UPDATE PaymentOrder SET status='pending' WHERE id='v2'"));
+}));
+test('untrusted preexisting partial v2 data aborts without dropping v1 protections', () => fixture((db) => {
+  db.exec('ALTER TABLE PaymentOrder ADD COLUMN controlRecipientUserId TEXT'); db.exec(old); db.exec("UPDATE PaymentOrder SET controlRecipientUserId='untrusted' WHERE id='old'");
+  assert.throws(() => migratePaymentOrders(db), /untrusted_existing_v2_snapshot/);
+  assert.equal(db.prepare('PRAGMA table_info(PaymentOrder)').all().some((x) => x.name === 'controlProtocolVersion'), false);
+  assert.equal(db.prepare("SELECT controlRecipientUserId FROM PaymentOrder WHERE id='old'").get().controlRecipientUserId, 'untrusted');
+}));
+

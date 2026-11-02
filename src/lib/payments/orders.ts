@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 import { controlProxyEnabled } from "@/lib/control/config";
-import { assertPaymentSchemaReady } from "@/lib/payments/payment-readiness";
+import { assertControlOrderReady } from "@/lib/payments/control-order-readiness";
 import { newId } from "@/lib/ids";
 import { rechargeInTx } from "@/lib/billing/wallet";
 import { buildCheckout, createCheckoutIntent, type CheckoutIntent, type Scene } from "@/lib/payments/checkout";
@@ -32,8 +32,12 @@ export function sandboxPaymentsEnabled() {
   return process.env.PAYMENT_SANDBOX !== "0";
 }
 
+// Off by default. Enable only in an isolated joint v2 test or after the Go
+// authority, migrations and end-to-end cutover have been independently approved.
+function controlSubjectWritesReady(): boolean { return process.env.BIOAGENT_CONTROL_PAYMENT_V2 === "1"; }
+
 /** Server-side channel readiness; used for both display and order admission. */
-export async function resolvePaymentRoute(channel: PaymentChannel): Promise<{
+export async function resolvePaymentRoute(channel: PaymentChannel, authenticatedControl = false): Promise<{
   paymentMode: "sandbox" | "live"; merchantAppId: string | null; merchantId: string | null; walletAuthority: "local" | "control";
 }> {
   // Snapshot the exact route before creating a payable order; never fall back
@@ -59,11 +63,11 @@ export async function resolvePaymentRoute(channel: PaymentChannel): Promise<{
   const merchantAppId = paymentMode === "live" ? (wechat ? process.env.WECHAT_PAY_APPID : process.env.ALIPAY_APP_ID) : null;
   const merchantId = paymentMode === "live" ? (wechat ? process.env.WECHAT_PAY_MCHID : process.env.ALIPAY_SELLER_ID) : null;
   if (paymentMode === "live" && (!merchantAppId || !merchantId || merchantAppId !== merchantAppId.trim() || merchantId !== merchantId.trim())) throw new PaymentError("支付商户未完成配置", 503);
-  // Go currently resolves the recipient by mutable phone and scopes idempotency
-  // by user. Until it binds a stable recipient, do not create a payable order.
   const walletAuthority = controlProxyEnabled() ? "control" : "local";
-  if (walletAuthority === "control") throw new PaymentError("control_payment_recipient_binding_unavailable", 503);
-  try { await assertPaymentSchemaReady(prisma); } catch { throw new PaymentError("payment_schema_not_ready", 503); }
+  // Only the BFF branch that already resolved a v2 Go session may request a
+  // control order. Go v2 intentionally supports live receipts only.
+  if (walletAuthority === "control" && (!authenticatedControl || paymentMode !== "live" || !controlSubjectWritesReady())) throw new PaymentError("control_payment_recipient_binding_unavailable", 503);
+  try { await assertControlOrderReady(prisma); } catch { throw new PaymentError("payment_schema_not_ready", 503); }
   return { paymentMode, merchantAppId: merchantAppId ?? null, merchantId: merchantId ?? null, walletAuthority };
 }
 
@@ -147,7 +151,7 @@ export async function completeSandboxPayment(input: { userId: string; orderId: s
     throw new PaymentError("未开启沙箱支付", 403);
   }
   return prisma.$transaction(async (tx) => {
-    try { await assertPaymentSchemaReady(tx); } catch { throw new PaymentError("payment_schema_not_ready", 503); }
+    try { await assertControlOrderReady(tx); } catch { throw new PaymentError("payment_schema_not_ready", 503); }
     const order = await tx.paymentOrder.findUnique({ where: { id: input.orderId } });
     if (!order || order.userId !== input.userId) {
       throw new PaymentError("订单不存在", 404);

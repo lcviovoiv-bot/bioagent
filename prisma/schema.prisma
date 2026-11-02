@@ -786,6 +786,13 @@ model PaymentOrder {
   quoteVersion    String?
   paymentMode     String?
   walletAuthority String?
+  /// Trusted Go v2 recipient snapshot; NULL on historical and local orders.
+  controlProtocolVersion Int?
+  controlLedgerInstanceId String?
+  controlRecipientUserId String?
+  controlRecipientSubject String?
+  controlWriterEpoch String?
+  controlReceiptCreatedAt String?
   merchantAppId   String?
   merchantId      String?
   /// Canonical JSON array of provider, merchant and provider transaction id; NULL for old/unclaimed rows.
