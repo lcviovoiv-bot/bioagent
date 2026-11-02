@@ -29,9 +29,11 @@ export type LlmConfig = {
   apiKey: string;
   timeoutMs: number;
   anthropicVersion: string;
+  maxOutputTokens?: number;
+  reasoningEffort?: "none" | "low" | "medium" | "high";
 };
 
-export type LlmConfigErrorCode = "unsupported_source" | "invalid_temperature" | "invalid_timeout" | "missing_api_key" | "invalid_endpoint" | "missing_model";
+export type LlmConfigErrorCode = "unsupported_source" | "invalid_temperature" | "invalid_timeout" | "missing_api_key" | "invalid_endpoint" | "missing_model" | "invalid_max_output_tokens" | "invalid_reasoning_effort" | "reasoning_output_limit_required" | "unsupported_reasoning_effort";
 export class LlmConfigError extends Error {
   constructor(readonly code: LlmConfigErrorCode) {
     super(`llm_config_${code}`);
@@ -111,7 +113,28 @@ export function resolveLlmConfig(env: LlmEnvironment = process.env): LlmConfig {
   const timeoutMs = rawTimeout ? Number(rawTimeout) : profile.timeoutMs;
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 600_000) throw new LlmConfigError("invalid_timeout");
   if (!apiKey) throw new LlmConfigError("missing_api_key");
-  return { provider, model, source, temperature, baseUrl: endpoint(base, provider), apiKey, timeoutMs, anthropicVersion: profile.anthropicVersion };
+  const rawMaxOutput = trim(env.LLM_MAX_OUTPUT_TOKENS);
+  const rawEffort = trim(env.LLM_REASONING_EFFORT);
+  const config: LlmConfig = { provider, model, source, temperature, baseUrl: endpoint(base, provider), apiKey, timeoutMs, anthropicVersion: profile.anthropicVersion,
+    ...(rawMaxOutput ? { maxOutputTokens: Number(rawMaxOutput) } : {}),
+    ...(rawEffort ? { reasoningEffort: rawEffort as LlmConfig["reasoningEffort"] } : {}),
+  };
+  validateGenerationParameters(config);
+  return config;
+}
+
+/** Service-side bounds, not a claim that a particular deployed model supports
+ * these limits. Unsupported provider responses remain errors, without retry. */
+function validateGenerationParameters(config: LlmConfig) {
+  if (config.maxOutputTokens !== undefined &&
+      (!Number.isSafeInteger(config.maxOutputTokens) || config.maxOutputTokens < 1 || config.maxOutputTokens > 131072)) {
+    throw new LlmConfigError("invalid_max_output_tokens");
+  }
+  if (config.reasoningEffort !== undefined) {
+    if (!["none", "low", "medium", "high"].includes(config.reasoningEffort)) throw new LlmConfigError("invalid_reasoning_effort");
+    if (config.provider !== "openai-compatible" || agentChatMode(config.baseUrl).thinking) throw new LlmConfigError("unsupported_reasoning_effort");
+    if (config.maxOutputTokens === undefined) throw new LlmConfigError("reasoning_output_limit_required");
+  }
 }
 
 /** Explicit compatibility overrides for bounded helper/test calls. Normal
@@ -201,6 +224,7 @@ export async function chatCompletion(input: {
 }): Promise<LlmCompletion> {
   if (input.signal?.aborted) throw new LlmRequestError("request_aborted");
   const config = input.config ?? resolveLlmConfig();
+  validateGenerationParameters(config);
   const controller = new AbortController();
   let timedOut = false;
   let rejectStop: (reason: unknown) => void = () => {};
@@ -213,6 +237,8 @@ export async function chatCompletion(input: {
       if (config.provider === "openai-compatible") {
         const data = await postAgentModel(config.baseUrl, config.apiKey, {
           model: config.model, temperature: config.temperature,
+          ...(config.maxOutputTokens !== undefined ? { max_tokens: config.maxOutputTokens } : {}),
+          ...(config.reasoningEffort !== undefined ? { reasoning_effort: config.reasoningEffort } : {}),
           ...agentChatMode(config.baseUrl), messages: input.messages, ...openAiTools(input.tools),
         }, controller.signal, input.fetchImpl ?? fetch);
         const message = data.choices[0].message;
@@ -223,7 +249,7 @@ export async function chatCompletion(input: {
       const response = await (input.fetchImpl ?? fetch)(config.baseUrl, {
         method: "POST", redirect: "error", signal: controller.signal,
         headers: { "x-api-key": config.apiKey, "anthropic-version": config.anthropicVersion, "Content-Type": "application/json" },
-        body: JSON.stringify({ model: config.model, temperature: config.temperature, max_tokens: 8192, ...anthropicMessages(input.messages), ...anthropicTools(input.tools) }),
+        body: JSON.stringify({ model: config.model, temperature: config.temperature, max_tokens: config.maxOutputTokens ?? 8192, ...anthropicMessages(input.messages), ...anthropicTools(input.tools) }),
       });
       if (!response.ok) throw new LlmRequestError("provider_rejected", response.status);
       return normalizeAnthropic(await response.json());
