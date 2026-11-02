@@ -1,0 +1,102 @@
+{
+  "capturedAt": "2026-11-02T04:39:08.087Z",
+  "items": [
+    {
+      "slug": "pipelines__tab_pipelines",
+      "nodes": 647,
+      "realPath": "/pipelines?tab=pipelines",
+      "ok": true,
+      "note": "流水线 tab 默认态(fetchngs 选中)+自定义流水线区"
+    },
+    {
+      "slug": "pipelines__pipeline_fetchngs",
+      "nodes": 646,
+      "realPath": "/pipelines?tab=pipelines",
+      "ok": true,
+      "note": "流水线详情 fetchngs"
+    },
+    {
+      "slug": "pipelines__pipeline_rnaseq",
+      "nodes": 750,
+      "realPath": "/pipelines?tab=pipelines",
+      "ok": true,
+      "note": "流水线详情 rnaseq"
+    },
+    {
+      "slug": "pipelines__pipeline_sarek",
+      "nodes": 817,
+      "realPath": "/pipelines?tab=pipelines",
+      "ok": true,
+      "note": "流水线详情 sarek"
+    },
+    {
+      "slug": "pipelines__pipeline_scrnaseq",
+      "nodes": 636,
+      "realPath": "/pipelines?tab=pipelines",
+      "ok": true,
+      "note": "流水线详情 scrnaseq"
+    },
+    {
+      "slug": "pipelines__pipeline_chipseq",
+      "nodes": 767,
+      "realPath": "/pipelines?tab=pipelines",
+      "ok": true,
+      "note": "流水线详情 chipseq"
+    },
+    {
+      "slug": "pipelines__pipeline_atacseq",
+      "nodes": 782,
+      "realPath": "/pipelines?tab=pipelines",
+      "ok": true,
+      "note": "流水线详情 atacseq"
+    },
+    {
+      "slug": "pipelines__pipeline_methylseq",
+      "nodes": 654,
+      "realPath": "/pipelines?tab=pipelines",
+      "ok": true,
+      "note": "流水线详情 methylseq"
+    },
+    {
+      "slug": "pipelines__pipeline_nanoseq",
+      "nodes": 632,
+      "realPath": "/pipelines?tab=pipelines",
+      "ok": true,
+      "note": "流水线详情 nanoseq"
+    },
+    {
+      "slug": "pipelines__pipeline_raredisease",
+      "nodes": 702,
+      "realPath": "/pipelines?tab=pipelines",
+      "ok": true,
+      "note": "流水线详情 raredisease"
+    },
+    {
+      "slug": "pipelines__pipeline_oncoanalyser",
+      "nodes": 778,
+      "realPath": "/pipelines?tab=pipelines",
+      "ok": true,
+      "note": "流水线详情 oncoanalyser"
+    },
+    {
+      "slug": "pipelines__tab_modules",
+      "nodes": 1023,
+      "realPath": "/pipelines?tab=modules",
+      "ok": true,
+      "note": "模块 tab 列表态(所有组件, 第1页)"
+    },
+    {
+      "slug": "pipelines__modules_page2",
+      "nodes": 1070,
+      "realPath": "/pipelines?tab=modules",
+      "ok": true,
+      "note": "模块列表 第2页"
+    }
+  ],
+  "notes": [
+    "模块卡片仅外链 nf-co.re 文档，站内无详情页",
+    "自定义流水线 3 个打开技能入口已有 pipelines__skill_*__overview/files，未重抓",
+    "模块筛选 所有组件/模块/子工作流 非按钮元素未能点击，已删除重复的假筛选抓取；详情内 tab 循环误点 hub 模块 tab，已删除 *___ 重复文件",
+    "模块筛选 所有组件/模块/子工作流 非按钮元素未能点击，已删除重复的假筛选抓取；详情内 tab 循环误点 hub 模块 tab，已删除 *___ 重复文件"
+  ]
+}
