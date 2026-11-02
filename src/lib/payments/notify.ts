@@ -137,13 +137,13 @@ function verifyAlipayRsa2(params: Record<string, string>) {
     .sort()
     .map((k) => `${k}=${params[k]}`)
     .join("&");
-  const verifier = createVerify(signType === "RSA" ? "RSA-SHA1" : "RSA-SHA256");
+  const verifier = createVerify("RSA-SHA256");
   verifier.update(sorted, "utf8");
   try {
     return verifier.verify(wrapPem(pub, "PUBLIC KEY"), sign, "base64");
   } catch {
     try {
-      const v2 = createVerify(signType === "RSA" ? "RSA-SHA1" : "RSA-SHA256");
+      const v2 = createVerify("RSA-SHA256");
       v2.update(sorted, "utf8");
       return v2.verify(wrapPem(pub, "RSA PUBLIC KEY"), sign, "base64");
     } catch {

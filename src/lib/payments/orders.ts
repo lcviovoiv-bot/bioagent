@@ -33,7 +33,9 @@ export function sandboxPaymentsEnabled() {
 }
 
 /** Server-side channel readiness; used for both display and order admission. */
-export async function resolvePaymentRoute(channel: PaymentChannel) {
+export async function resolvePaymentRoute(channel: PaymentChannel): Promise<{
+  paymentMode: "sandbox" | "live"; merchantAppId: string | null; merchantId: string | null; walletAuthority: "local" | "control";
+}> {
   // Snapshot the exact route before creating a payable order; never fall back
   // from a misconfigured live channel to a sandbox checkout.
   const paymentMode = process.env.LIVE_PAYMENTS === "1" ? "live" : "sandbox";
