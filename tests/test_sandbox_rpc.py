@@ -186,11 +186,15 @@ class SandboxRpcTests(unittest.TestCase):
         backend = runner._backend()
         config = replace(self.config, sandbox_policy=rpc.A1_BROKER_POLICY, enabled=True, a1_broker_enabled=True)
         body = {**self.body, 'plan': {**self.body['plan'], 'params': {'execution': 'a1', 'goal': 'approved'}}}
-        def cleanup_failure(*args):
+        def cleanup_failure(*args, **kwargs):
             runner._cleanup_run(Path('/owned'), Path('/owned/run-' + 'b' * 32))
-        with patch.object(rpc, '_CONTROL_RUNNER', runner), \
-             patch.object(backend, '_kill_and_drain', side_effect=backend.SandboxError('sandbox_cleanup_unverified')), \
-             patch.object(runner, 'execute_controlled', side_effect=cleanup_failure):
+        # Isolate the durable cleanup-error contract from the v1 A1 admission
+        # gate. Production v1 denial is covered separately; this injected gate
+        # is not evidence that legacy A1 may execute or that v2 is integrated.
+        with patch.object(rpc, '_require_online_a1_grant', return_value=None), \
+             patch.object(rpc, '_CONTROL_RUNNER', runner), \
+             patch.object(backend, '_kill_and_drain', side_effect=backend.SandboxError('sandbox_cleanup_unverified')) as drain, \
+             patch.object(runner, 'execute_controlled', side_effect=cleanup_failure) as execute:
             app = rpc.RpcApplication(config, preflight_fn=lambda _: None)
             for _ in range(2):
                 with self.assertRaises(rpc.RpcError) as error:
@@ -199,6 +203,8 @@ class SandboxRpcTests(unittest.TestCase):
             status = app.get_status(self.run_id, self.key)[1]
             self.assertEqual(status['status'], 'execution_unknown')
             self.assertNotIn('cleanupVerified', status)
+            execute.assert_called_once()
+            drain.assert_called_once()
 
     def test_unexpected_executor_exception_is_quarantined_instead_of_failed(self):
         def unexpected(*args):

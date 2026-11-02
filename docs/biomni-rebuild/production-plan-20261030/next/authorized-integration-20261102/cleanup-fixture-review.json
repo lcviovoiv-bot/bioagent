@@ -1,0 +1,8 @@
+{
+  "reviewer": "/root/started_close_security_plan",
+  "scope": "test-only cleanup-error persistence fixture; mocked v1 grant gate is not production authorization",
+  "sourceSha256": "849ee0319ac28f135f8d5db0318eee99bad2b342ca7cb8df9d69a6a2d8a4c860",
+  "testsPassed": 13,
+  "productionChanged": false,
+  "assertions": "unknown/no cleanup proof + exactly one real cleanup call and execute callback retained"
+}
