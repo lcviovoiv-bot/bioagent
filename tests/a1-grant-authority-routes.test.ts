@@ -23,7 +23,7 @@ let model:typeof import("../src/lib/agent/runtime/a1-model-policy");
 let policy:typeof import("../src/lib/agent/runtime/a1-execution-policy-snapshot");
 let hashPlan:typeof import("../src/lib/agent/runtime/store").hashPlanInputRecords;
 let claim:typeof import("../src/app/api/internal/a1/grants/[dispatchId]/claim/route").POST;
-let renew:typeof claim,status:typeof claim,bootstrap:typeof claim,admit:typeof claim,report:typeof claim,execAdmit:typeof claim,execReport:typeof claim;
+let modelBootstrap:typeof claim,renew:typeof claim,status:typeof claim,bootstrap:typeof claim,admit:typeof claim,report:typeof claim,execAdmit:typeof claim,execReport:typeof claim;
 const key=generateKeyPairSync("ec",{namedCurve:"prime256v1"}),pub=key.publicKey.export({type:"spki",format:"pem"}).toString(),priv=key.privateKey.export({type:"pkcs8",format:"pem"}).toString();
 const sha=(s:string)=>createHash("sha256").update(s).digest("hex"),outcomeFingerprint="e".repeat(64);
 const modelConfig={enabled:true,model:"test-model",rateVersion:"v1",rateSource:"synthetic-test",inputMicrofenPerMillion:1,outputMicrofenPerMillion:1,promptValidatorId:"validator1",contextSource:"synthetic-test",validUntil:"2099-01-01T00:00:00.000Z",maxCostMicrofen:2,maxRequests:1,maxPromptTokens:1,maxCompletionTokens:1};
@@ -40,6 +40,7 @@ before(async()=>{
  ({prisma}=await import("../src/lib/db"));authority=await import("../src/lib/agent/runtime/a1-grant-authority");model=await import("../src/lib/agent/runtime/a1-model-policy");policy=await import("../src/lib/agent/runtime/a1-execution-policy-snapshot");({hashPlanInputRecords:hashPlan}=await import("../src/lib/agent/runtime/store"));
  ({POST:execAdmit}=await import("../src/app/api/internal/a1/grants/[dispatchId]/exec-admit/route"));({POST:execReport}=await import("../src/app/api/internal/a1/grants/[dispatchId]/exec-report/route"));
  ({POST:admit}=await import("../src/app/api/internal/a1/grants/[dispatchId]/effect-admit/route"));({POST:report}=await import("../src/app/api/internal/a1/grants/[dispatchId]/fence-report/route"));
+ ({POST:modelBootstrap}=await import("../src/app/api/internal/a1/grants/[dispatchId]/model-bootstrap/route"));
  ({POST:bootstrap}=await import("../src/app/api/internal/a1/grants/[dispatchId]/bootstrap/route"));
  ({POST:claim}=await import("../src/app/api/internal/a1/grants/[dispatchId]/claim/route"));({POST:renew}=await import("../src/app/api/internal/a1/grants/[dispatchId]/renew/route"));({POST:status}=await import("../src/app/api/internal/a1/grants/[dispatchId]/status/route"));
  await prisma.platformConfig.createMany({data:[{namespace:"model-routing",key:"a1-platform-model-policy",version:1,valueJson:JSON.stringify(modelConfig),updatedByAdminId:"synthetic-test"},{namespace:"a1-execution",key:"docker-policy",version:1,valueJson:JSON.stringify(dockerConfig),updatedByAdminId:"synthetic-test"}]});
@@ -87,7 +88,7 @@ async function seed(){
  const ticket=signExecutionTicket(ticketPayload,priv);return {runId,userId,projectId,revisionId,principalId,nodeLease,bearer,grant,holder,requestDigest,ticket,ticketPayload,billId,jobId,planId:plan.id,epochId};
 }
 type Fixture=Awaited<ReturnType<typeof seed>>;
-function request(f:Fixture,operation:"claim"|"renew"|"status"|"bootstrap"|"effect-admit"|"fence-report",changes:Record<string,unknown>={},headers:Record<string,string>={}){
+function request(f:Fixture,operation:"model-bootstrap"|"claim"|"renew"|"status"|"bootstrap"|"effect-admit"|"fence-report",changes:Record<string,unknown>={},headers:Record<string,string>={}){
  return new Request(`http://localhost/api/internal/a1/grants/${f.grant.dispatchId}/${operation}`,{method:"POST",headers:{"content-type":"application/json",authorization:`Bearer ${f.bearer}`,...headers},body:JSON.stringify({...f.holder,requestDigest:f.requestDigest,...((operation==="claim"||operation==="bootstrap")?{ticket:f.ticket}:{}),...changes})});
 }
 const context=(f:Fixture)=>({params:Promise.resolve({dispatchId:f.grant.dispatchId})});
@@ -396,8 +397,39 @@ test("concurrent same-slot exec requests commit exactly one operation",async()=>
  assert.equal((await prisma.$queryRawUnsafe<unknown[]>("SELECT * FROM A1ExecAdmission WHERE dispatchId=?",f.grant.dispatchId)).length,1);
 });
 
+test("model-bootstrap delivers only exact server-frozen policy after authenticated guardian binding", async()=>{
+ const f=await seed(),g=generation();
+ assert.equal((await modelBootstrap(request(f,"model-bootstrap",g),context(f))).status,409);
+ assert.equal((await bootstrap(request(f,"bootstrap",g),context(f))).status,200);
+ const response=await modelBootstrap(request(f,"model-bootstrap",g),context(f));assert.equal(response.status,200);
+ const body=await response.json();
+ const frozen=await prisma.agentModelApproval.findUniqueOrThrow({where:{runId:f.runId}});
+ assert.equal(body.action,"model_policy");assert.equal(body.policyJson,frozen.policyJson);assert.equal(body.policyHash,frozen.policyHash);
+ const {guardianModelBindingDigest}=await import("../src/lib/agent/runtime/a1-guardian-model-registration");
+ assert.equal(body.bindingDigest,guardianModelBindingDigest(body.binding));assert.equal(body.binding.runId,f.runId);
+ assert.equal(body.binding.revisionId,f.revisionId);assert.equal(body.binding.modelPolicyHash,frozen.policyHash);
+ assert.equal(body.binding.guardianGeneration,g.guardianGeneration);assert.ok(body.leaseDurationMs>0&&body.leaseDurationMs<=30000);
+ assert.equal(JSON.stringify(body).includes(f.bearer),false);assert.equal(JSON.stringify(body).includes(f.nodeLease),false);
+ assert.equal("permit" in body,false);assert.equal("modelCapability" in body,false);
+ for(const extra of [{policyJson:frozen.policyJson},{guardianGeneration:sha("wrong-generation")},{storageGeneration:sha("wrong-storage")}]){
+  assert.equal((await modelBootstrap(request(f,"model-bootstrap",{...g,...extra}),context(f))).status,"policyJson" in extra?400:409);
+ }
+ assert.equal((await modelBootstrap(request(f,"model-bootstrap",g,{authorization:"Bearer wrong"}),context(f))).status,401);
+});
+
+test("model-bootstrap refuses changed frozen approval and expired worker lease",async()=>{
+ const f=await seed(),g=generation();assert.equal((await bootstrap(request(f,"bootstrap",g),context(f))).status,200);
+ await prisma.agentModelApproval.update({where:{runId:f.runId},data:{policyJson:"{}"}});
+ assert.equal((await modelBootstrap(request(f,"model-bootstrap",g),context(f))).status,409);
+ const other=await seed(),gen=generation();assert.equal((await bootstrap(request(other,"bootstrap",gen),context(other))).status,200);
+ await prisma.agentRun.update({where:{id:other.runId},data:{workerLeaseUntil:new Date(Date.now()-1000)}});
+ assert.equal((await modelBootstrap(request(other,"model-bootstrap",gen),context(other))).status,409);
+});
+
 // Destructive schema readiness check is last in this isolated database.
 test("missing canonical principal schema refuses rather than migrating or falling back",async()=>{
  const f=await seed();await prisma.$executeRawUnsafe("ALTER TABLE A1RuntimePrincipal ADD COLUMN unexpected TEXT");
  assert.equal((await claim(request(f,"claim"),context(f))).status,503);assert.equal((await state(f)).state,"issued");
 });
+
+

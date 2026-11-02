@@ -1,0 +1,13 @@
+{
+  "reviewer": "/root/started_close_security_plan",
+  "review": "static 7/7 exact source hashes; no confirmed P1/P2; draft eligible for authenticated read-only policy",
+  "manifestSha256": "aa4ebb482810ba114db821e49cd983907498323960d100c50eea52e120780f03",
+  "testsRunBy": "root",
+  "routeTestsPass": 29,
+  "contractTestsPass": 4,
+  "tscExit": 0,
+  "independentTestsRerun": false,
+  "providerAuthorized": false,
+  "registrationAdmitReportImplemented": false,
+  "productionApproved": false
+}
