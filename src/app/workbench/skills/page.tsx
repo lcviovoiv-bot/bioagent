@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function SkillsPage() {
   return (
-    <BioAgentShell activeRail="skills">
+    <BioAgentShell activeRail="skills" compactSidebarOnMobile>
       <SkillsView />
     </BioAgentShell>
   );
