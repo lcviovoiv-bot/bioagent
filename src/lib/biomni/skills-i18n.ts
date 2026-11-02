@@ -214,6 +214,11 @@ export function skillDescZh(id: string, fallback: string): string {
   return SKILL_DESC_ZH[id] ?? fallback;
 }
 
+/** Product display only: preserve upstream IDs, routes and captured source. */
+export function skillDisplayName(id: string, fallback: string): string {
+  return id === "phylo-create-skill" ? "bioagent-create-skill" : fallback;
+}
+
 /** 取中文分类名；未知分类原样返回。 */
 export function categoryZh(category: string): string {
   return CATEGORY_ZH[category] ?? category;

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Check, ChevronDown, Plus, Search } from "lucide-react";
 import { BIOAGENT_SKILLS, SKILL_CATEGORIES } from "@/lib/biomni/skills-index";
-import { categoryZh, skillDescZh, updatedZh } from "@/lib/biomni/skills-i18n";
+import { categoryZh, skillDescZh, skillDisplayName, updatedZh } from "@/lib/biomni/skills-i18n";
 import { cn } from "@/lib/utils";
 
 /* 复刻 /skills（Skill Hub）：抬头 + 搜索 + Source 筛选行 + 卡片网格 */
@@ -30,7 +30,8 @@ export function SkillsView() {
       if (category && s.category !== category) return false;
       if (!k) return true;
       return (
-        s.name.toLowerCase().includes(k) ||
+        skillDisplayName(s.id, s.name).toLowerCase().includes(k) ||
+        s.id.toLowerCase().includes(k) ||
         s.description.toLowerCase().includes(k) ||
         skillDescZh(s.id, s.description).toLowerCase().includes(k) ||
         s.category.toLowerCase().includes(k) ||
@@ -181,7 +182,7 @@ export function SkillsView() {
                             <div className="min-w-0 flex-1">
                               <Link href={`/workbench/skills/${s.id}`}>
                                 <h3 className="truncate text-lg leading-7 hover:underline">
-                                  {s.name}
+                                  {skillDisplayName(s.id, s.name)}
                                 </h3>
                               </Link>
                               <p className="mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
