@@ -1816,7 +1816,7 @@
       "ownership": "A1 session owns prestart producer plus model-registration/grant-store/dispatch-authority/billing-close-intent integration; wallet/schema changes require coordination"
     },
     "dockerWriteGate": {
-      "status": "wire_v1_review_changes_required_linux_validation_pending",
+      "status": "wire_v1_linux_failed_v2_fix_in_progress",
       "owner": "guardian_stop_lifecycle",
       "designReviewed": true,
       "scope": "fixed UDS Docker HTTP/hijack transport; reuse Node effect permit; each nonblocking business send serialized with deny",
@@ -1833,7 +1833,18 @@
         "containment identity verification must not require business policy compliance to clean up exact owned resource",
         "two expiry tests must arm a valid permit to exercise intended expiry path"
       ],
-      "next": "owner preparing v2; preserve v1 and independent Linux evidence; no production acceptance"
+      "next": "owner preparing v2; preserve v1 and independent Linux evidence; no production acceptance",
+      "linuxEvidence": {
+        "job": 7283195,
+        "node": "cn6153",
+        "uid": 2046,
+        "passed": 5,
+        "errors": 1,
+        "skipped": 0,
+        "verifiedSourceFiles": 144,
+        "failure": "lost create response raises raw ConnectionResetError at transport.py:96 instead of WireError",
+        "scope": "real Linux spawn and fake UDS daemon; not production Docker/UID/kill-domain acceptance"
+      }
     }
   },
   "brandCurrencyReconciliation": {
@@ -1906,7 +1917,7 @@
     "offlineHashedOidcResolution": "passed for Windows Python 3.12 only"
   },
   "prestartFailureFence20261103": {
-    "status": "candidate_base_verified_awaiting_archived_independent_review_and_full_ci",
+    "status": "v2_review_changes_requested_v3_fix_in_progress",
     "base": "102b9a115ff62a7fc7fcca795f6c523029404783",
     "verifiedFiles": 15,
     "schema": "only independent model block after line-ending normalization; merge by block with payment schema",
@@ -1921,6 +1932,7 @@
       "local fence does not prove external effects absent or authorize refunds",
       "migration must precede code enablement; missing schema fails closed"
     ],
-    "publishedCode": false
+    "publishedCode": false,
+    "reviewFinding": "Writer lock wait can cross worker lease expiry while pre-lock nowMs remains stale. Require fresh trusted clock check after lock; two-connection regression required."
   }
 }

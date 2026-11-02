@@ -1,0 +1,2 @@
+COMMAND=python3 -m unittest discover -s tests -p test_a1_docker_wire_linux.py -v
+CWD=/tmp/a1-docker-wire-linux-7283195/source
