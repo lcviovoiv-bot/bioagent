@@ -23,3 +23,13 @@ PR #411 的 51 文件源码已与远端 `478cae761ca37ff57f529f1c293710bc11d40f0
 草稿 #412 `3fdb464c2c6a397e32115a3e0b0af97b6a72ec0c` 静态独立审查无确认 P1/P2，但它仍是未注册的 session/identity 原语，缺真正 executor/cancel 配对、批准输入交付、清理证明、完整依赖、真实 usage 和重启恢复。已继续分配具体实现，不能把该切片合并或模拟通过当作完整 A1 上线。
 
 生产未切换、完整 A1 未启用，GO 未成立。
+
+## 已验证集成更新
+
+PR #414 经独立审查补充测试环境隔离：显式关闭 MODEL_CLOSE、清空 DATA_POLICY，避免继承环境导致外部 broker close；finally 恢复全部五项环境配置。最新 head `7d991285a6c52c839785a0d4027e5c82ca78a3e9` 的自动 CI run `41370920845` 已核对 headSha，Linux 契约 job `125041017100` 与 Node job `125041016725` 均成功，后者 npm ci、Prisma generate、tsc、完整审批/执行/产物测试步骤均成功。这是 GitHub 自动 CI 证据，不冒充天河结果；未再手动触发付费运行。
+
+该 PR 已通过普通 squash merge 合入，main 为 `4a6656d4eee6f666831fa876be29ec0fb8323d54`，未使用管理员绕过。它只修测试配置与断言，不构成支付、生产 A1 或所有工作流已验收。天河尚未提交的重复 Node 测试取消准备，完整源归档保留作缓存；后续重型测试仍优先天河。
+
+协调侧重新检查状态后，对计划分支旧 head 的 11 个 queued workflow 发出取消请求，保留最新 `a00dd484` 的检查及所有在途作业。没有重启 runner 或修改凭据配置。
+
+A1 草稿 #415 叠在 #412：默认关闭的 execute/cancel 选择器和固定测试容器路径已有局部测试；source/R/broker preflight 仍模拟，正常服务未注册、结果仍 unknown。53 个 wheel 只完成哈希核对，依赖闭包和真实控制器 import 尚未证明。继续完成这些缺口，不能标记真实 A1 已启动。
