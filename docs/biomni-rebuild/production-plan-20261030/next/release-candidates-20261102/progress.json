@@ -1814,6 +1814,19 @@
       "receipt": "reserved and potentially reclaimable; consumedAt is not execution completion",
       "originalPositiveRefundAssertion": "preserved and failing",
       "ownership": "A1 session owns prestart producer plus model-registration/grant-store/dispatch-authority/billing-close-intent integration; wallet/schema changes require coordination"
+    },
+    "dockerWriteGate": {
+      "status": "implementation_in_progress",
+      "owner": "guardian_stop_lifecycle",
+      "designReviewed": true,
+      "scope": "fixed UDS Docker HTTP/hijack transport; reuse Node effect permit; each nonblocking business send serialized with deny",
+      "remainingReleaseGates": [
+        "real Docker protocol compatibility",
+        "actual UID/FD/daemon custody",
+        "independent containment kill domain",
+        "durable pending reconciliation",
+        "real model authorization/usage/cleanup"
+      ]
     }
   },
   "brandCurrencyReconciliation": {
@@ -1826,12 +1839,21 @@
     "requiredEmail": "bioagent@mail.grokbot.com",
     "email": "main source updated; live pricing still old email at observation",
     "pricing": {
-      "status": "draft_PR_not_deployed",
+      "status": "ready_for_review_not_deployed",
       "pr": 441,
-      "head": "fbc70858c1964c4bca3e4e8dd827574cf51a16c0",
+      "head": "124f0f43a5541bc0c7454e0d1fa8f1cfd05d219f",
       "base": "d31ee50035045ade730af6c396f15a6c2adfd097",
       "validation": "owner tsc/eslint/independent review and four locale/viewport browser cases; external network and API blocked",
-      "subscriptions": "explicitly unavailable; no payment enablement"
+      "subscriptions": "explicitly unavailable; no payment enablement",
+      "previousHeadIntegration": {
+        "head": "fbc70858c1964c4bca3e4e8dd827574cf51a16c0",
+        "run": 41472103565,
+        "linux": "success",
+        "node": "success"
+      },
+      "currentHeadCI": "pending",
+      "skillDisplay": "BioAgent label in cards/detail/search; original phylo-create-skill ID and captured metadata unchanged",
+      "localSkillChecks": "three existing tests and SSR identity/display check passed"
     },
     "paymentReceiptCandidate": {
       "pr": 411,
