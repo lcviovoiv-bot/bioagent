@@ -1,0 +1,26 @@
+Payment v2 Tianhe verification classification — job 7282055
+Date: 2026-11-02
+
+Tested source
+- Reconstructed isolated snapshot, not a git checkout: PR411 commit 478cae761ca37ff57f529f1c293710bc11d40f03, tree f1d45a4fb1b2f04aed2f1721a1220b71d029d864.
+- Source manifest SHA256: 8f030acb8e4aecc72524be4293f2d183088c2c141179511d7203a546a9ffa63f.
+- GitHub comparison says 51 local files / 51 upstream blobs, full path+blob SHA match true, 0 mismatches. See pr411-source-comparison.json and SOURCE-CURRENT-FILES-REMOTE.sha256.
+
+Environment and command
+- Slurm 7282055, partition ft_test, node cn6150, aarch64; PostgreSQL 17.11 and Go 1.26.10 linux/arm64.
+- Private PostgreSQL data directory and socket keyed by job ID; test DBs on 127.0.0.1: control_payment_v2_test and bioagent_wb4r_verify_20261102. DATABASE_URL and BIOGENIUS_GO_TEST_DATABASE_URL both point to the former; WB4R_TEST_DATABASE_URL points to the latter. No external/shared DB used.
+- Command: go test -json -count=1 -p=1 ./... (working directory is frozen source/control).
+- Go test exit code: 0. Corrected test-level classification: 51 pass, 0 fail, 0 skipped test cases. Payment v2 cases passed: TestPaymentV2CrossRecipientRaceAndAtomicFailure, TestPaymentV2RequiresServiceAndSession, TestPaymentV2EpochUpdateWaitsForTransaction, TestPaymentV2StrictDecode, TestPaymentV2ReceiptsAndAuthority.
+- Six go test JSON package-level `skip` actions are normal `[no test files]` reports, not skipped tests; checked source dirs contain no *_test.go: cmd/bgctl, cmd/biogeniusd, internal/biogeniusclient, internal/config, internal/db, internal/hpc.
+- Slurm wrapper status: FAILED exit 4 only because its initial parser incorrectly treated package-level no-test-files skips as test skips. Original raw JSON and wrapper log retained; no tests failed. A later read-only classifier counted test events by requiring non-empty Test field.
+
+Related failed attempts retained
+- 7282043: no tests executed; fresh source verification passed but Go module cache contained an empty cached golang.org/x/text v0.21.0.mod record, yielding go.sum mismatch. Full stderr and hashes retained remotely.
+- 7282054: failed immediately (exit 1, 0 elapsed) because wrapper ran checksum list from wrong CWD. No PG or tests started. Logs retained remotely.
+
+Artifact hashes (SHA256)
+- go-test-7282055.jsonl AF4622EBD64A7F9FEDFCD4AFF9F7178F7625D15D3C154A867D4B2CB88CF1E1DB
+- go-pg-job-7282055.log 5711EB143BD65E8E3B7F9707F7E947D5EF5970DA656BF3EF7BE1FFAE06ABCD0D
+- go-test-7282055.stderr 1FBE9D95918C396B37EE2F8A9DD8125ECDEF2AFAE253396BA5CBB03A4B5AEEF4
+- postgres-7282055.log 9A3CB5D31C08DCE3489298404B76A6749EC44E611C744191C6C568C906A5BDF3
+- initdb-7282055.log 6A55B4E1F6579ADFC08DDBEA9E9AB3806AC71DD8F8C274E80BF8BC7485BAE4E6
