@@ -23,7 +23,7 @@ let model:typeof import("../src/lib/agent/runtime/a1-model-policy");
 let policy:typeof import("../src/lib/agent/runtime/a1-execution-policy-snapshot");
 let hashPlan:typeof import("../src/lib/agent/runtime/store").hashPlanInputRecords;
 let claim:typeof import("../src/app/api/internal/a1/grants/[dispatchId]/claim/route").POST;
-let modelBootstrap:typeof claim,renew:typeof claim,status:typeof claim,bootstrap:typeof claim,admit:typeof claim,report:typeof claim,execAdmit:typeof claim,execReport:typeof claim;
+let modelRegister:typeof claim,modelBootstrap:typeof claim,renew:typeof claim,status:typeof claim,bootstrap:typeof claim,admit:typeof claim,report:typeof claim,execAdmit:typeof claim,execReport:typeof claim;
 const key=generateKeyPairSync("ec",{namedCurve:"prime256v1"}),pub=key.publicKey.export({type:"spki",format:"pem"}).toString(),priv=key.privateKey.export({type:"pkcs8",format:"pem"}).toString();
 const sha=(s:string)=>createHash("sha256").update(s).digest("hex"),outcomeFingerprint="e".repeat(64);
 const modelConfig={enabled:true,model:"test-model",rateVersion:"v1",rateSource:"synthetic-test",inputMicrofenPerMillion:1,outputMicrofenPerMillion:1,promptValidatorId:"validator1",contextSource:"synthetic-test",validUntil:"2099-01-01T00:00:00.000Z",maxCostMicrofen:2,maxRequests:1,maxPromptTokens:1,maxCompletionTokens:1};
@@ -34,12 +34,13 @@ before(async()=>{
  const db=new DatabaseSync(dbFile);try{
  db.exec("BEGIN IMMEDIATE");
  for(const table of ["AgentExecutionGrant","RuntimeExecutionProvenance","RuntimeBillingCloseEvidence","RuntimeBillingCloseIntent","RuntimeFundingDecision","RuntimeFundingOrigin","RuntimeFundingEpoch"]){assert.equal(Number(db.prepare(`SELECT count(*) AS n FROM ${table}`).get()!.n),0);db.exec(`DROP TABLE ${table}`);}
- for(const file of ["20261102_a1_execution_grant.sql","20261102_runtime_execution_provenance.sql","20261102_runtime_billing_close_intent.sql","20261102_runtime_execution_outcome.sql","20261102_a1_runtime_principal.sql","20261102_a1_guardian_bootstrap.sql","20261102_a1_effect_admission.sql","20261102_a1_started_effect.sql","20261102_a1_exec_admission.sql","20261102_runtime_funding_origin.sql"])db.exec(readFileSync(resolve("prisma/sql",file),"utf8"));
+ for(const file of ["20261102_a1_execution_grant.sql","20261102_runtime_execution_provenance.sql","20261102_runtime_billing_close_intent.sql","20261102_runtime_execution_outcome.sql","20261102_a1_runtime_principal.sql","20261102_a1_guardian_bootstrap.sql","20261102_a1_effect_admission.sql","20261102_a1_started_effect.sql","20261102_a1_exec_admission.sql","20261102_a1_model_registration.sql","20261102_runtime_funding_origin.sql"])db.exec(readFileSync(resolve("prisma/sql",file),"utf8"));
  db.exec("COMMIT");}finally{db.close();}
  setFundingFixtureResolverForTests(async identity=>({epochId:`fixture-${identity.userId}`,options:{testOnlyVerifier:fixtureVerifier}}));
  ({prisma}=await import("../src/lib/db"));authority=await import("../src/lib/agent/runtime/a1-grant-authority");model=await import("../src/lib/agent/runtime/a1-model-policy");policy=await import("../src/lib/agent/runtime/a1-execution-policy-snapshot");({hashPlanInputRecords:hashPlan}=await import("../src/lib/agent/runtime/store"));
  ({POST:execAdmit}=await import("../src/app/api/internal/a1/grants/[dispatchId]/exec-admit/route"));({POST:execReport}=await import("../src/app/api/internal/a1/grants/[dispatchId]/exec-report/route"));
  ({POST:admit}=await import("../src/app/api/internal/a1/grants/[dispatchId]/effect-admit/route"));({POST:report}=await import("../src/app/api/internal/a1/grants/[dispatchId]/fence-report/route"));
+ ({POST:modelRegister}=await import("../src/app/api/internal/a1/grants/[dispatchId]/model-register/route"));
  ({POST:modelBootstrap}=await import("../src/app/api/internal/a1/grants/[dispatchId]/model-bootstrap/route"));
  ({POST:bootstrap}=await import("../src/app/api/internal/a1/grants/[dispatchId]/bootstrap/route"));
  ({POST:claim}=await import("../src/app/api/internal/a1/grants/[dispatchId]/claim/route"));({POST:renew}=await import("../src/app/api/internal/a1/grants/[dispatchId]/renew/route"));({POST:status}=await import("../src/app/api/internal/a1/grants/[dispatchId]/status/route"));
@@ -89,7 +90,7 @@ async function seed(){
  const ticket=signExecutionTicket(ticketPayload,priv);return {runId,userId,projectId,revisionId,principalId,deploymentId,nodeLease,bearer,grant,holder,requestDigest,ticket,ticketPayload,billId,jobId,planId:plan.id,epochId};
 }
 type Fixture=Awaited<ReturnType<typeof seed>>;
-function request(f:Fixture,operation:"model-bootstrap"|"claim"|"renew"|"status"|"bootstrap"|"effect-admit"|"fence-report",changes:Record<string,unknown>={},headers:Record<string,string>={}){
+function request(f:Fixture,operation:"model-register"|"model-bootstrap"|"claim"|"renew"|"status"|"bootstrap"|"effect-admit"|"fence-report",changes:Record<string,unknown>={},headers:Record<string,string>={}){
  return new Request(`http://localhost/api/internal/a1/grants/${f.grant.dispatchId}/${operation}`,{method:"POST",headers:{"content-type":"application/json",authorization:`Bearer ${f.bearer}`,...headers},body:JSON.stringify({...f.holder,requestDigest:f.requestDigest,...((operation==="claim"||operation==="bootstrap")?{ticket:f.ticket}:{}),...changes})});
 }
 const context=(f:Fixture)=>({params:Promise.resolve({dispatchId:f.grant.dispatchId})});
@@ -442,6 +443,44 @@ test("model-bootstrap requires an exact active operator pin, never caller-chosen
  assert.equal((await modelBootstrap(request(f,"model-bootstrap",{...g,deploymentId:f.deploymentId}),context(f))).status,400);
  await prisma.platformConfig.delete({where});
  assert.equal((await modelBootstrap(request(f,"model-bootstrap",g),context(f))).status,409);
+});
+
+async function registrationFixture(){
+ const f=await seed(),g=generation();assert.equal((await bootstrap(request(f,"bootstrap",g),context(f))).status,200);
+ const r=await modelBootstrap(request(f,"model-bootstrap",g),context(f));assert.equal(r.status,200);const projection=await r.json();
+ const {expectedModelRegistration}=await import("../src/lib/agent/runtime/a1-model-registration-store");
+ const {MODEL_REGISTER_FIELDS}=await import("../src/lib/agent/runtime/a1-model-register");
+ const expected=expectedModelRegistration(projection);const command=Object.fromEntries(MODEL_REGISTER_FIELDS.map(k=>[k,expected[k]]));
+ return {f,g,command};
+}
+test("model-register persists exact immutable metadata once and concurrent exact replay reconciles",async()=>{
+ const {f,g,command}=await registrationFixture();
+ const results=await Promise.all([modelRegister(request(f,"model-register",{...g,...command}),context(f)),modelRegister(request(f,"model-register",{...g,...command}),context(f))]);
+ assert.deepEqual(results.map(r=>r.status),[200,200]);const bodies=await Promise.all(results.map(r=>r.json()));assert.deepEqual(bodies.map(b=>b.action).sort(),["reconcile","registered"]);
+ const rows=await prisma.$queryRawUnsafe<Array<{bindingJson:string;registrationDigest:string}>>("SELECT * FROM A1ModelRegistration WHERE dispatchId=?",f.grant.dispatchId);
+ assert.equal(rows.length,1);assert.equal(rows[0].registrationDigest,command.registrationDigest);assert.equal(JSON.parse(rows[0].bindingJson).runId,f.runId);
+ await assert.rejects(prisma.$executeRawUnsafe("UPDATE A1ModelRegistration SET ledgerInstanceId=? WHERE dispatchId=?",sha("replacement"),f.grant.dispatchId));
+ await assert.rejects(prisma.$executeRawUnsafe("DELETE FROM A1ModelRegistration WHERE dispatchId=?",f.grant.dispatchId));
+ assert.equal((await modelRegister(request(f,"model-register",{...g,...command,registrationDigest:sha("forged")}),context(f))).status,409);
+});
+test("model-register rejects alternate ledger, client authority and cross-generation report",async()=>{
+ const {f,g,command}=await registrationFixture();
+ for(const extra of [{ledgerInstanceId:sha("different")},{contextRegistryDigest:sha("different")},{providerProfileDigest:sha("different")},{modelPolicyHash:sha("different")},{approvedContentDigest:sha("different")},{guardianGeneration:sha("different")}]){
+  assert.equal((await modelRegister(request(f,"model-register",{...g,...command,...extra}),context(f))).status,409);
+ }
+ assert.equal((await modelRegister(request(f,"model-register",{...g,...command,userId:f.userId}),context(f))).status,400);
+ assert.equal((await modelRegister(request(f,"model-register",{...g,...command,amount:0}),context(f))).status,400);
+ assert.equal((await prisma.$queryRawUnsafe<unknown[]>("SELECT * FROM A1ModelRegistration WHERE dispatchId=?",f.grant.dispatchId)).length,0);
+});
+test("operator config version change cannot replace or reopen an already registered ledger",async()=>{
+ const {f,g,command}=await registrationFixture();assert.equal((await modelRegister(request(f,"model-register",{...g,...command}),context(f))).status,200);
+ const where={namespace_key:{namespace:"a1-guardian-model",key:f.deploymentId}};
+ await prisma.platformConfig.update({where,data:{version:2}});
+ try{
+  assert.equal((await modelBootstrap(request(f,"model-bootstrap",g),context(f))).status,409);
+  assert.equal((await modelRegister(request(f,"model-register",{...g,...command}),context(f))).status,409);
+ }finally{await prisma.platformConfig.update({where,data:{version:1}});}
+ assert.equal((await prisma.$queryRawUnsafe<Array<{configVersion:bigint}>>("SELECT configVersion FROM A1ModelRegistration WHERE dispatchId=?",f.grant.dispatchId))[0].configVersion,BigInt(1));
 });
 
 // Destructive schema readiness check is last in this isolated database.

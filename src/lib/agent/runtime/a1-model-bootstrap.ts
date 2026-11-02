@@ -4,6 +4,7 @@ import { validateApprovedContent, approvedContentJson, approvedContentDigest } f
 import { verifyA1ModelPolicy } from "./a1-model-policy";
 import { guardianModelBindingDigest } from "./a1-guardian-model-registration";
 import { readGuardianModelDeploymentPin } from "./a1-model-deployment-pin";
+import { readBoundModelRegistration } from "./a1-model-registration-store";
 
 /** Authenticated same-writer read of frozen policy. It grants no model send. */
 export async function readGuardianModelBootstrap(tx: GrantSql, context: EffectContext, deploymentId: string) {
@@ -32,6 +33,7 @@ export async function readGuardianModelBootstrap(tx: GrantSql, context: EffectCo
     requestDigest: context.requestDigest, approvedContentDigest: grant.approvedContentDigest, modelPolicyHash: model.policyHash,
   };
   const bindingDigest = guardianModelBindingDigest(binding);
+  await readBoundModelRegistration(tx, { binding, bindingDigest, deploymentPin });
   const serverNowMs = Date.now(), nodeLease = Number(grant.workerLeaseUntil);
   const leaseUntil = Math.min(context.leaseUntil, nodeLease, Date.parse(policy.policy.validUntil));
   if (!Number.isSafeInteger(serverNowMs) || serverNowMs < context.now || !Number.isSafeInteger(nodeLease)
