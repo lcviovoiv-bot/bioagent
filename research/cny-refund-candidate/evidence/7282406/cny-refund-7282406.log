@@ -1,0 +1,22 @@
+source_manifest=a7697cb2eda378cc00012fcda3e6fa980c3dd691ca289877c3dea5e332ee5afe
+go_binary_sha256=110394f41cd6ab0a3da928c16753a1fa7e6d53823684d4240508729c4172c280
+postgres_binary_sha256=299448ccdfb6523a8800469d8e285f027174d7a44f49560aadb6d309d42cbf73
+go version go1.26.10 linux/arm64
+postgres (PostgreSQL) 16.4
+all modules verified
+--- FAIL: TestPGReserveReplayRollbackAndLegacyUntouched (0.07s)
+    postgres_integration_test.go:210: ERROR: operator is not unique: - unknown (SQLSTATE 42725)
+--- FAIL: TestPGConcurrentSamePaymentQuota (0.08s)
+    postgres_integration_test.go:256: unexpected concurrent error: ERROR: operator is not unique: - unknown (SQLSTATE 42725)
+--- FAIL: TestPGConcurrentSameKeyReplay (0.08s)
+    postgres_integration_test.go:277: ERROR: operator is not unique: - unknown (SQLSTATE 42725)
+--- FAIL: TestPGDifferentPaymentsSameWallet (0.07s)
+    postgres_integration_test.go:300: ERROR: operator is not unique: - unknown (SQLSTATE 42725)
+--- FAIL: TestPGCrossPaymentSameRefundKey (0.07s)
+    postgres_integration_test.go:328: unexpected conflict result: ERROR: operator is not unique: - unknown (SQLSTATE 42725)
+--- FAIL: TestPGClaimUnknownRetainsHoldWithoutProvider (0.06s)
+    postgres_integration_test.go:342: ERROR: operator is not unique: - unknown (SQLSTATE 42725)
+FAIL
+FAIL	example.invalid/cny-refund-candidate/refundcore	0.498s
+FAIL
+supervisor failed: FileNotFoundError; cleanup status unknown

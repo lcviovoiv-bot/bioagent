@@ -1,0 +1,3 @@
+# Preserve tested inputs and raw scheduler evidence byte for byte.
+* -text whitespace=cr-at-eol
+evidence/** whitespace=-blank-at-eol,cr-at-eol
