@@ -1,4 +1,4 @@
-import { after, before, describe, it, mock } from "node:test";
+import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
 import { mkdtempSync } from "node:fs";
@@ -281,16 +281,22 @@ describe("run report route", () => {
   });
 
   it("distinguishes a backend failure from an empty report or a missing run", async () => {
-    const { token } = await seedUser();
-    const find = mock.method(appPrisma.agentRun, "findFirst", () => { throw new Error("sensitive database detail"); });
+    const { db, userId, projectId, token } = await seedUser();
+    const run = await db.agentRun.create({ data: {
+      userId, projectId, status: "failed", engineVersion: "v1", idempotencyKey: `failure-${seedCounter}`, inputHash: "a".repeat(64),
+    } });
+    const read = () => getReport(new Request(`http://localhost/api/agent-runs/${run.id}/report`, { headers: headers(token) }), ctx(run.id));
+    assert.equal((await read()).status, 200);
+    await db.$executeRawUnsafe('ALTER TABLE "AgentRun" RENAME TO "AgentRun_report_failure_test"');
     try {
-      const res = await getReport(new Request("http://localhost/api/agent-runs/example/report", { headers: headers(token) }), ctx("example"));
+      const res = await read();
       assert.equal(res.status, 500);
       assert.equal(res.headers.get("cache-control"), "private, no-store");
       assert.deepEqual(await res.json(), { error: "report_unavailable" });
     } finally {
-      find.mock.restore();
+      await db.$executeRawUnsafe('ALTER TABLE "AgentRun_report_failure_test" RENAME TO "AgentRun"');
     }
+    assert.equal((await read()).status, 200);
   });
 
   it("serves JSON with no-store, nosniff and cross-owner 404 / anonymous 401", async () => {
