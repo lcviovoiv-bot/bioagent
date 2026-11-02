@@ -66,7 +66,9 @@ export function RunTimeline({ runId, source }: { runId: string; source?: UseRunE
               <span className="mr-2 rounded bg-background px-1.5 py-0.5 font-mono text-[11px] text-foreground">
                 {event.type}
               </span>
-              <span>{summarizePayload(event)}</span>
+              {event.type === "resource_decision_v2"
+                ? <ResourceDecisions payload={event.payload} />
+                : <span>{summarizePayload(event)}</span>}
             </li>
           );
         })}
@@ -77,6 +79,46 @@ export function RunTimeline({ runId, source }: { runId: string; source?: UseRunE
         </footer>
       )}
     </section>
+  );
+}
+
+type ResourceDecision = {
+  decision: "selected" | "rejected";
+  source: string;
+  resourceId: string;
+  version: string;
+  manifestSha256: string;
+};
+
+function ResourceDecisions({ payload }: { payload: unknown }) {
+  const record = payload && typeof payload === "object" && !Array.isArray(payload)
+    ? payload as Record<string, unknown> : null;
+  const entries = record?.schema === 2 && Array.isArray(record.decisions) && record.decisions.length <= 32
+    ? record.decisions : null;
+  const valid = (value: unknown): value is ResourceDecision => {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+    const d = value as Record<string, unknown>;
+    return (d.decision === "selected" || d.decision === "rejected") && d.source === "reference_registry"
+      && typeof d.resourceId === "string" && d.resourceId.length > 0 && d.resourceId.length <= 256
+      && typeof d.version === "string" && d.version.length > 0 && d.version.length <= 256
+      && typeof d.manifestSha256 === "string" && /^[a-f0-9]{64}$/.test(d.manifestSha256);
+  };
+  const decisions = entries?.filter(valid) ?? [];
+  return (
+    <div className="mt-1 space-y-1">
+      {decisions.map((d, index) => (
+        <div key={index} className="break-all rounded bg-background px-2 py-1">
+          <span className="font-medium text-foreground">{d.decision}</span>{" · "}
+          <span>source: {d.source}</span>{" · "}
+          <span>resourceId: {d.resourceId}</span>{" · "}
+          <span>version: {d.version}</span>{" · "}
+          <span>manifestSha256: {d.manifestSha256}</span>
+        </div>
+      ))}
+      {(!entries || entries.length === 0 || decisions.length !== entries.length) && (
+        <span>资源决策数据无效或不完整</span>
+      )}
+    </div>
   );
 }
 
