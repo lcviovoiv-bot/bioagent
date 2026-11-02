@@ -831,7 +831,7 @@
     "head": "521f49c146ccc4d2b6eabd0eddbaededb4d5af80",
     "testsPassed": 47,
     "tscExitCode": 0,
-    "remoteCI": "queued",
+    "remoteCI": "failed: outcome group 18 failures; grants/watchdog/Linux passed",
     "productionAccepted": false,
     "review": "Independent static review and SQLite constraint checks"
   },
@@ -861,7 +861,7 @@
         "testsPassed": 47,
         "tscExitCode": 0,
         "reviewer": "/root/started_close_security_plan",
-        "limits": "Independent static/SQLite review; full tests run by implementer. Remote exact-head CI queued."
+        "limits": "Independent static/SQLite review; local 47 tests and exact-head grant128/watchdog23 passed. Full integration still fails."
       },
       {
         "id": "A1-LINUX-ENTRY",
@@ -892,9 +892,17 @@
       },
       {
         "id": "A1-CI",
-        "status": "queued",
+        "status": "failed",
         "run": 41423687207,
-        "limits": "No exact-head success claim."
+        "limits": "Exact-head Linux contracts pass; full integration failed. Financial and terminal acceptance remain open.",
+        "linuxContracts": "success",
+        "typecheck": "success",
+        "grantTests": 128,
+        "grantFailures": 0,
+        "watchdogTests": 23,
+        "watchdogFailures": 0,
+        "outcomeTests": 297,
+        "outcomeFailures": 18
       }
     ],
     "next": [
