@@ -1,0 +1,41 @@
+✔ without evidence, with historical active execution, or absent schema, wallet cannot move (1279.8442ms)
+✔ local settle completes intent and ledger atomically, replay and reverse mode never double debit (52.1943ms)
+✔ local forfeit completes once and reverse settlement cannot double debit (41.388ms)
+prisma:error 
+Invalid `prisma.$executeRawUnsafe()` invocation:
+
+
+Raw query failed. Code: `1811`. Message: `synthetic_commit_failure`
+✔ intent completion failure rolls back wallet, bill, ledger and intent (36.1824ms)
+✔ organization reservation remains held until funds are confirmed (38.8639ms)
+✔ legacy control adapter rejects runtime before HTTP (41.7431ms)
+✔ ordinary job ID cannot disguise a runtime control bill (38.14ms)
+✔ closed runtime bills cannot skip intent or amount reconciliation (233.3664ms)
+✔ a permanent close fence rejects local freeze retries before wallet movement (78.9548ms)
+✔ runtime control funding remains disabled before an outbound freeze (25.4539ms)
+✖ first freeze cannot debit another owner's wallet (51.1261ms)
+✔ ordinary wallet closes without runtime schema (27.3104ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 11
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2296.5142
+
+✖ failing tests:
+
+test at tests\runtime-billing-close-wallet.test.ts:121:1
+✖ first freeze cannot debit another owner's wallet (51.1261ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (D:\BioAgent-close-intent-20261102\tests\runtime-billing-close-wallet.test.ts:126:2)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /freeze_job_owner_mismatch/,
+    operator: 'rejects',
+    diff: 'simple'
+  }

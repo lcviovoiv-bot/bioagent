@@ -1,0 +1,14 @@
+✔ cancelled runtime must not establish its first quota reservation (1068.8499ms)
+✔ only unstarted, uncancelled approving runtime may first reserve (230.1653ms)
+✔ approving first reserve and existing reservation replay retain normal behavior (61.3404ms)
+✔ reserve then cancel before freeze leaves quota held for safe reconciliation (58.5777ms)
+✔ first reserve with existing legitimate bill still requires approving (66.4112ms)
+✔ ordinary jobs still reserve without runtime close schema (31.9075ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1795.2422
