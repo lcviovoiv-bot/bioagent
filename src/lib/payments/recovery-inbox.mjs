@@ -2,7 +2,7 @@
 // Caller owns authentication, evidence protection, and the exclusive SQLite connection.
 import { randomUUID } from 'node:crypto';
 
-const ddl = [
+export const paymentInboxDDL = [
   `CREATE TABLE PaymentNoticeInbox (
     provider TEXT NOT NULL, mode TEXT NOT NULL, merchantId TEXT NOT NULL, transactionId TEXT NOT NULL,
     orderId TEXT NOT NULL, merchantAppId TEXT NOT NULL, amountFen INTEGER NOT NULL, currency TEXT NOT NULL,
@@ -25,6 +25,11 @@ const ddl = [
     FOREIGN KEY(caseId) REFERENCES PaymentRecoveryCase(id))`,
   `CREATE TABLE PaymentRecoveryOperation (operationId TEXT PRIMARY KEY NOT NULL, caseId TEXT NOT NULL, actor TEXT NOT NULL,
     FOREIGN KEY(caseId) REFERENCES PaymentRecoveryCase(id))`,
+  `CREATE TABLE PaymentEncryptedEvidence (id TEXT PRIMARY KEY NOT NULL, keyId TEXT NOT NULL, channel TEXT NOT NULL, nonce BLOB NOT NULL,
+    ciphertext BLOB NOT NULL, tag BLOB NOT NULL, receivedAt INTEGER NOT NULL)`,
+  `CREATE TABLE PaymentEvidenceKey (keyId TEXT PRIMARY KEY NOT NULL, verifier TEXT NOT NULL)`,
+  `CREATE TABLE PaymentEvidenceLink (evidenceId TEXT PRIMARY KEY NOT NULL, caseId TEXT NOT NULL,
+    FOREIGN KEY(evidenceId) REFERENCES PaymentEncryptedEvidence(id), FOREIGN KEY(caseId) REFERENCES PaymentRecoveryCase(id))`,
   `CREATE TRIGGER payment_inbox_no_update BEFORE UPDATE ON PaymentNoticeInbox BEGIN SELECT RAISE(ABORT,'payment_inbox_immutable'); END`,
   `CREATE TRIGGER payment_inbox_no_delete BEFORE DELETE ON PaymentNoticeInbox BEGIN SELECT RAISE(ABORT,'payment_inbox_immutable'); END`,
   `CREATE TRIGGER payment_inbox_no_replace BEFORE INSERT ON PaymentNoticeInbox WHEN EXISTS(SELECT 1 FROM PaymentNoticeInbox WHERE provider=NEW.provider AND mode=NEW.mode AND merchantId=NEW.merchantId AND transactionId=NEW.transactionId) BEGIN SELECT RAISE(ABORT,'payment_inbox_immutable'); END`,
@@ -40,6 +45,15 @@ const ddl = [
   `CREATE TRIGGER payment_operation_no_update BEFORE UPDATE ON PaymentRecoveryOperation BEGIN SELECT RAISE(ABORT,'payment_operation_immutable'); END`,
   `CREATE TRIGGER payment_operation_no_delete BEFORE DELETE ON PaymentRecoveryOperation BEGIN SELECT RAISE(ABORT,'payment_operation_immutable'); END`,
   `CREATE TRIGGER payment_operation_no_replace BEFORE INSERT ON PaymentRecoveryOperation WHEN EXISTS(SELECT 1 FROM PaymentRecoveryOperation WHERE operationId=NEW.operationId) BEGIN SELECT RAISE(ABORT,'payment_operation_immutable'); END`,
+  `CREATE TRIGGER payment_evidence_no_update BEFORE UPDATE ON PaymentEncryptedEvidence BEGIN SELECT RAISE(ABORT,'payment_evidence_immutable'); END`,
+  `CREATE TRIGGER payment_evidence_no_delete BEFORE DELETE ON PaymentEncryptedEvidence BEGIN SELECT RAISE(ABORT,'payment_evidence_immutable'); END`,
+  `CREATE TRIGGER payment_evidence_no_replace BEFORE INSERT ON PaymentEncryptedEvidence WHEN EXISTS(SELECT 1 FROM PaymentEncryptedEvidence WHERE id=NEW.id) BEGIN SELECT RAISE(ABORT,'payment_evidence_immutable'); END`,
+  `CREATE TRIGGER payment_evidence_key_no_update BEFORE UPDATE ON PaymentEvidenceKey BEGIN SELECT RAISE(ABORT,'payment_evidence_key_immutable'); END`,
+  `CREATE TRIGGER payment_evidence_key_no_delete BEFORE DELETE ON PaymentEvidenceKey BEGIN SELECT RAISE(ABORT,'payment_evidence_key_immutable'); END`,
+  `CREATE TRIGGER payment_evidence_key_no_replace BEFORE INSERT ON PaymentEvidenceKey WHEN EXISTS(SELECT 1 FROM PaymentEvidenceKey WHERE keyId=NEW.keyId) BEGIN SELECT RAISE(ABORT,'payment_evidence_key_immutable'); END`,
+  `CREATE TRIGGER payment_evidence_link_no_update BEFORE UPDATE ON PaymentEvidenceLink BEGIN SELECT RAISE(ABORT,'payment_evidence_link_immutable'); END`,
+  `CREATE TRIGGER payment_evidence_link_no_delete BEFORE DELETE ON PaymentEvidenceLink BEGIN SELECT RAISE(ABORT,'payment_evidence_link_immutable'); END`,
+  `CREATE TRIGGER payment_evidence_link_no_replace BEFORE INSERT ON PaymentEvidenceLink WHEN EXISTS(SELECT 1 FROM PaymentEvidenceLink WHERE evidenceId=NEW.evidenceId) BEGIN SELECT RAISE(ABORT,'payment_evidence_link_immutable'); END`,
   `CREATE TRIGGER payment_case_no_delete BEFORE DELETE ON PaymentRecoveryCase BEGIN SELECT RAISE(ABORT,'payment_case_immutable'); END`,
   `CREATE TRIGGER payment_case_identity BEFORE UPDATE ON PaymentRecoveryCase WHEN NEW.id IS NOT OLD.id OR NEW.provider IS NOT OLD.provider OR NEW.mode IS NOT OLD.mode OR NEW.merchantId IS NOT OLD.merchantId OR NEW.transactionId IS NOT OLD.transactionId OR NEW.deadline IS NOT OLD.deadline BEGIN SELECT RAISE(ABORT,'payment_case_immutable'); END`,
   `CREATE TRIGGER payment_case_no_replace BEFORE INSERT ON PaymentRecoveryCase WHEN EXISTS(SELECT 1 FROM PaymentRecoveryCase WHERE id=NEW.id OR (provider=NEW.provider AND mode=NEW.mode AND merchantId=NEW.merchantId AND transactionId=NEW.transactionId)) BEGIN SELECT RAISE(ABORT,'payment_case_immutable'); END`,
@@ -55,8 +69,27 @@ export function installPaymentInbox(db) {
   if (db.prepare('PRAGMA foreign_keys').get().foreign_keys !== 1) throw Error('foreign_keys_required');
   transact(db, () => {
     // Explicit installation is intentionally offline and must never overwrite unknown objects.
-    for (const sql of ddl) db.exec(sql);
+    for (const sql of paymentInboxDDL) db.exec(sql);
   });
+}
+/** Check every expected definition, including triggers; never repair at runtime. */
+export function assertPaymentInboxReady(db, definitions=paymentInboxDDL) {
+  if (db.prepare('PRAGMA foreign_keys').get().foreign_keys !== 1) throw Error('foreign_keys_required');
+  for (const sql of definitions) {
+    const match=/^CREATE (TABLE|TRIGGER) ([A-Za-z0-9_]+)/.exec(sql);
+    if (!match) throw Error('payment_inbox_definition_invalid');
+    const row=db.prepare('SELECT sql FROM sqlite_master WHERE type=? AND name=?').get(match[1].toLowerCase(),match[2]);
+    if (!row || row.sql.trim().replace(/;$/,'')!==sql.trim().replace(/;$/,'')) throw Error('payment_inbox_schema_not_ready');
+  }
+  const objects=definitions.map(sql=>/^CREATE (TABLE|TRIGGER) ([A-Za-z0-9_]+)/.exec(sql));
+  const tables=objects.filter(x=>x[1]==='TABLE').map(x=>x[2]);
+  const triggers=new Set(objects.filter(x=>x[1]==='TRIGGER').map(x=>x[2]));
+  for (const table of tables) {
+    for (const row of db.prepare("SELECT name FROM sqlite_master WHERE type='trigger' AND tbl_name=?").all(table))
+      if (!triggers.has(row.name)) throw Error('payment_inbox_schema_not_ready');
+    // All supported indexes are created implicitly by the checked table DDL.
+    if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='index' AND tbl_name=? AND sql IS NOT NULL LIMIT 1").get(table)) throw Error('payment_inbox_schema_not_ready');
+  }
 }
 export function bindRecoveryOperation(db,caseId,operationId,actor) {
   if (![caseId,operationId,actor].every(text)) throw Error('invalid_recovery_operation');
@@ -67,13 +100,17 @@ export function bindRecoveryOperation(db,caseId,operationId,actor) {
   });
 }
 export function acceptVerifiedNotice(db, input, now, deadline, operationId, actor) {
+  return transact(db, () => acceptVerifiedNoticeInTransaction(db,input,now,deadline,operationId,actor));
+}
+/** Caller must own a write transaction that also persists authenticated evidence. */
+export function acceptVerifiedNoticeInTransaction(db, input, now, deadline, operationId, actor) {
   const provider = input.provider === 'wecom' ? 'wechat' : input.provider;
   if (!['wechat','alipay'].includes(provider) || !['live','sandbox'].includes(input.mode) ||
       ![input.merchantId,input.transactionId,input.orderId,input.merchantAppId,input.keyVersion,input.evidenceRef].every(text) ||
       !Number.isSafeInteger(input.amountFen) || input.amountFen <= 0 || input.currency !== 'CNY' || !ms(now) || !ms(deadline) || deadline <= now)
     throw Error('invalid_verified_notice');
   const key = [provider,input.mode,input.merchantId,input.transactionId];
-  return transact(db, () => {
+  {
     const existing = db.prepare('SELECT * FROM PaymentNoticeInbox WHERE provider=? AND mode=? AND merchantId=? AND transactionId=?').get(...key);
     if (existing) {
       const c = db.prepare('SELECT id FROM PaymentRecoveryCase WHERE provider=? AND mode=? AND merchantId=? AND transactionId=?').get(...key);
@@ -92,7 +129,7 @@ export function acceptVerifiedNotice(db, input, now, deadline, operationId, acto
     db.prepare('INSERT INTO PaymentRecoveryCase VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(id,...key,'pending',0,null,null,0,now,deadline,'awaiting_reconciliation');
     audit(db,id,operationId,actor,'accepted','verified_notice_quarantined',now);
     return {caseId:id, duplicate:false};
-  });
+  }
 }
 export function leaseRecoveryCase(db, caseId, operationId, actor, now, leaseMs, maxAttempts, exhaustedOperationId=operationId) {
   const getNow=typeof now==='function'?now:()=>now;

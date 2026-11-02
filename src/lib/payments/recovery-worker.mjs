@@ -31,10 +31,11 @@ function checkedReceipt(raw,input) {
   if (year<1 || month<1 || month>12 || day<1 || day>days[month-1] || hour>23 || minute>59 || second>59 || (offset && (Number(offset[2])>23 || Number(offset[3])>59))) throw Error('recovery_receipt_conflict');
   return raw;
 }
-function finalize(db,lease,initial,receipt,actor,operationId,clock) {
+function finalize(db,lease,initial,receipt,actor,operationId,clock,assertReady) {
   db.exec('BEGIN IMMEDIATE');
   try {
     const now=clock(); if (!Number.isSafeInteger(now) || now<0) throw Error('recovery_clock_invalid');
+    assertReady(db);
     const current=readBinding(db,lease.caseId), c=current.caseRow, o=current.order;
     if (c.state!=='leased' || c.version!==lease.version || c.leaseToken!==lease.token || c.leaseUntil<=now || JSON.stringify(o)!==JSON.stringify(initial.order) || JSON.stringify(current.input)!==JSON.stringify(initial.input)) throw Error('recovery_stale_lease');
     checkedReceipt(receipt,current.input);
@@ -52,11 +53,12 @@ function finalize(db,lease,initial,receipt,actor,operationId,clock) {
   } catch(e) { db.exec('ROLLBACK'); throw e; }
 }
 /** Authorizer must authenticate the separate service principal, not client-supplied actor text. */
-export async function recoverControlReceipt({db,caseId,operationId,credential,authorize,lookup,clock,leaseMs,maxAttempts,retryDelayMs}) {
-  if (typeof authorize!=='function' || typeof lookup!=='function' || typeof clock!=='function' || typeof operationId!=='string' || !/^[A-Za-z0-9._-]{1,180}$/.test(operationId) || !Number.isSafeInteger(retryDelayMs) || retryDelayMs<0) throw Error('recovery_configuration_invalid');
+export async function recoverControlReceipt({db,caseId,operationId,credential,authorize,lookup,clock,assertReady,leaseMs,maxAttempts,retryDelayMs}) {
+  if (typeof authorize!=='function' || typeof lookup!=='function' || typeof clock!=='function' || typeof assertReady!=='function' || typeof operationId!=='string' || !/^[A-Za-z0-9._-]{1,180}$/.test(operationId) || !Number.isSafeInteger(retryDelayMs) || retryDelayMs<0) throw Error('recovery_configuration_invalid');
   const principal=await authorize(credential,'payments.recover');
   if (!principal || typeof principal.actor!=='string' || !/^[A-Za-z0-9._:@-]{1,200}$/.test(principal.actor)) throw Error('recovery_unauthorized');
   const actor=principal.actor;
+  assertReady(db);
   bindRecoveryOperation(db,caseId,operationId,actor);
   const prior=db.prepare('SELECT caseId,actor,action FROM PaymentRecoveryAudit WHERE operationId=?').get(`${operationId}:finalize`);
   if (prior) {
@@ -100,5 +102,5 @@ export async function recoverControlReceipt({db,caseId,operationId,credential,au
   if (result.found!==true) { const now=clock(); releaseRecoveryCase(db,lease,`${operationId}:invalid`,actor,clock,'lookup_invalid',now,true); return {state:'dead_letter',reason:'lookup_invalid'}; }
   try { checkedReceipt(result.receipt,initial.input); }
   catch(e) { const now=clock(); releaseRecoveryCase(db,lease,`${operationId}:conflict`,actor,clock,'receipt_conflict',now,true); return {state:'dead_letter',reason:'receipt_conflict'}; }
-  return finalize(db,lease,initial,result.receipt,actor,operationId,clock);
+  return finalize(db,lease,initial,result.receipt,actor,operationId,clock,assertReady);
 }

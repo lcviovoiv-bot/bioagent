@@ -11,6 +11,7 @@ import { migrateControlOrders } from '../scripts/control-order-migration.mjs';
 import { installPaymentInbox } from '../src/lib/payments/recovery-inbox.mjs';
 import { quarantinePaymentCallback } from '../src/lib/payments/recovery-callback.mjs';
 import { recoverControlReceipt } from '../src/lib/payments/recovery-worker.mjs';
+import { persistVerifiedPaymentNotice } from '../src/lib/payments/recovery-runtime.mjs';
 
 class PaymentError extends Error { constructor(message,status=400){super(message);this.status=status} }
 function verifier(pair) {
@@ -43,8 +44,8 @@ async function fixture(fn) {
   const ingest=async(req=signed(pair),op='notify')=>quarantinePaymentCallback({db,request:req,verify,retainEvidence,clock:()=>now,deadlineMs:10000,operationId:op});
   const expected={protocolVersion:2,ledgerInstanceId:'instance',recipientUserId:'user',recipientSubject:'control:instance:user',paymentKey:'payment:cpo_a',amountFen:2000,currency:'CNY',mode:'live',provider:'wechat',merchantId:'merchant',providerTransactionId:'txn'};
   const receipt={...expected,ledgerId:'ledger',writerEpoch:'epoch',createdAt:'2026-11-02T01:02:03.123456789Z'};
-  const run=(caseId,lookup,opts={})=>recoverControlReceipt({db,caseId,operationId:opts.operationId||'recover',credential:opts.credential||'authorized',authorize:async(c,p)=>c==='authorized'&&p==='payments.recover'?{actor:'service:test'}:null,lookup,clock:()=>now,leaseMs:1000,maxAttempts:3,retryDelayMs:100,...opts});
-  await fn({db,pair,ingest,expected,receipt,run,advance:n=>{now=n}});
+  const run=(caseId,lookup,opts={})=>recoverControlReceipt({db,caseId,operationId:opts.operationId||'recover',credential:opts.credential||'authorized',authorize:async(c,p)=>c==='authorized'&&p==='payments.recover'?{actor:'service:test'}:null,lookup,clock:()=>now,assertReady:()=>{},leaseMs:1000,maxAttempts:3,retryDelayMs:100,...opts});
+  await fn({db,file,pair,verify,ingest,expected,receipt,run,advance:n=>{now=n}});
  } finally {db.close();rmSync(dir,{recursive:true,force:true})}
 }
 test('real signed encrypted notification to durable inbox and exact receipt finalization is idempotent',async()=>fixture(async f=>{
@@ -121,4 +122,38 @@ test('deadline exhaustion replays the same operation result without lookup',asyn
  const lookup=async()=>{calls++;throw Error('must not query')};
  assert.equal((await f.run(first.caseId,lookup)).reason,'retry_exhausted');
  assert.equal((await f.run(first.caseId,lookup)).replayed,true);assert.equal(calls,0);
+}));
+test('verified real signature persists encrypted evidence and inbox atomically in the Prisma database',async()=>fixture(async f=>{
+ const req=signed(f.pair),verified=await f.verify(req),key=crypto.randomBytes(32),env={PAYMENT_RECOVERY_DB_PATH:f.file,PAYMENT_EVIDENCE_KEY_ID:'key-2026',PAYMENT_EVIDENCE_KEY_BASE64:key.toString('base64')};
+ const prisma={$queryRawUnsafe:async()=>[{name:'main',file:f.file}]};
+ const result=await persistVerifiedPaymentNotice({prisma,verified,rawBody:req.rawBody,headers:req.headers,env,clock:()=>1000});
+ const row=f.db.prepare('SELECT * FROM PaymentEncryptedEvidence').get();
+ assert.equal(f.db.prepare('SELECT caseId FROM PaymentEvidenceLink').get().caseId,result.caseId);
+ assert.equal(Buffer.from(row.ciphertext).includes(Buffer.from(req.rawBody)),false);
+ const dec=crypto.createDecipheriv('aes-256-gcm',key,row.nonce);dec.setAAD(Buffer.from(`payment-evidence-v1:${row.keyId}:${row.id}:${row.channel}`));dec.setAuthTag(row.tag);
+ const evidence=JSON.parse(Buffer.concat([dec.update(row.ciphertext),dec.final()]).toString());assert.equal(evidence.rawBody,req.rawBody);assert.equal(evidence.headers['wechatpay-signature'],req.headers.get('wechatpay-signature'));
+ assert.throws(()=>f.db.exec('DELETE FROM PaymentEncryptedEvidence'),/immutable/);
+ assert.equal((await persistVerifiedPaymentNotice({prisma,verified,rawBody:req.rawBody,headers:req.headers,env,clock:()=>1001})).duplicate,true);
+ const changedHeaders=new Headers(req.headers);changedHeaders.set('content-type','application/json; replay=1');
+ const reverified=await f.verify({...req,headers:changedHeaders});
+ assert.equal((await persistVerifiedPaymentNotice({prisma,verified:reverified,rawBody:req.rawBody,headers:changedHeaders,env,clock:()=>1001})).duplicate,true);
+ await assert.rejects(()=>persistVerifiedPaymentNotice({prisma,verified:{...verified,amountFen:0},rawBody:req.rawBody+' ',headers:req.headers,env,clock:()=>1001}),/invalid_verified_notice/);
+ assert.equal(f.db.prepare('SELECT count(*) n FROM PaymentEncryptedEvidence').get().n,1);
+ assert.equal(f.db.prepare('SELECT count(*) n FROM PaymentEvidenceLink').get().n,1);
+ await assert.rejects(()=>persistVerifiedPaymentNotice({prisma,verified,rawBody:req.rawBody,headers:req.headers,env:{...env,PAYMENT_EVIDENCE_KEY_BASE64:crypto.randomBytes(32).toString('base64')},clock:()=>1001}),/key_id_conflict/);
+ f.db.exec("CREATE TRIGGER test_link_fail BEFORE INSERT ON PaymentEvidenceLink BEGIN SELECT RAISE(IGNORE); END");
+ await assert.rejects(()=>persistVerifiedPaymentNotice({prisma,verified,rawBody:req.rawBody,headers:req.headers,env,clock:()=>1001}),/schema_not_ready/);
+ await assert.rejects(()=>persistVerifiedPaymentNotice({prisma:{$queryRawUnsafe:async()=>[{name:'main',file:join(tmpdir(),'missing')}]},verified,rawBody:req.rawBody,headers:req.headers,env}),/ENOENT|mismatch/);
+}));
+test('actual callback handler verifies signed body and persists encrypted evidence without acknowledging',async()=>fixture(async f=>{
+ const key=crypto.randomBytes(32),env={PAYMENT_RECOVERY_DB_PATH:f.file,PAYMENT_EVIDENCE_KEY_ID:'key-route',PAYMENT_EVIDENCE_KEY_BASE64:key.toString('base64')};
+ const prisma={$queryRawUnsafe:async()=>[{name:'main',file:f.file}]};
+ class NextResponse {constructor(body,opts){this.body=body;this.status=opts?.status??200}static json(body,opts){return new NextResponse(body,opts)}}
+ const imports={'next/server':{NextResponse},'@/lib/db':{prisma},'@/lib/control/billing':{ControlCallError:class extends Error{}},'@/lib/payments/catalog':{isPaymentChannel:x=>x==='wechat'},'@/lib/payments/control-subject-runtime':{creditVerifiedControlSubject:()=>{throw Error('must not credit')}},'@/lib/payments/control-subject-callback':{ControlSubjectPaymentError:class extends Error{}},'@/lib/payments/orders':{PaymentError},'@/lib/payments/notify':{verifyPaymentNotify:f.verify,creditVerifiedNotify:()=>{throw Error('must not credit')},notifySuccessBody:()=>{throw Error('must not acknowledge')}},'@/lib/payments/recovery-runtime.mjs':{persistVerifiedPaymentNotice:args=>persistVerifiedPaymentNotice({...args,env,clock:()=>1000})}};
+ let source=stripTypeScriptTypes(readFileSync(new URL('../src/app/api/payments/notify/[channel]/route.ts',import.meta.url),'utf8'));
+ source=source.replace(/import\s+([\s\S]*?)\s+from\s+["']([^"']+)["'];/g,(_,binding,name)=>`const ${binding}=__imports[${JSON.stringify(name)}];`).replace('await import("@/lib/payments/recovery-runtime.mjs")','__imports["@/lib/payments/recovery-runtime.mjs"]').replace(/export\s+(?=(?:async\s+)?function|const)/g,'');
+ const {POST}=vm.runInNewContext(source+';({POST})',{__imports:imports,Buffer,TextDecoder,NextResponse,Error});
+ const notice=signed(f.pair),request=new Request('http://fixture.invalid/api/payments/notify/wechat',{method:'POST',headers:notice.headers,body:notice.rawBody});
+ const result=await POST(request,{params:Promise.resolve({channel:'wechat'})});assert.equal(result.status,503);assert.equal(result.body.error,'payment_processing_pending');
+ assert.equal(f.db.prepare('SELECT count(*) n FROM PaymentEncryptedEvidence').get().n,1);assert.equal(f.db.prepare('SELECT count(*) n FROM PaymentNoticeInbox').get().n,1);
 }));
