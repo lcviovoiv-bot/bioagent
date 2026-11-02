@@ -44,6 +44,10 @@ Module._load = function (request, parent, isMain) {
     const zip = await load.apply(this, args);
     for (const entry of Object.values(zip.files)) {
       if (entry.dir) continue;
+      // The worker re-verifies entries through `internalStream` (chunked, so
+      // nothing is accumulated), and `async()` merely accumulates that stream.
+      // Hook both, so a switch between them cannot silence the report: `report`
+      // only fires once per stage either way.
       const extract = entry.async;
       entry.async = function (type, update) {
         return extract.call(this, type, (metadata) => {
@@ -51,6 +55,12 @@ Module._load = function (request, parent, isMain) {
           // Progress is emitted after a decompressed chunk has been delivered.
           report("extraction", metadata?.percent);
         });
+      };
+      const stream = entry.internalStream;
+      entry.internalStream = function (...args) {
+        const helper = stream.apply(this, args);
+        helper.on("data", (data, metadata) => report("extraction", metadata?.percent));
+        return helper;
       };
     }
     return zip;

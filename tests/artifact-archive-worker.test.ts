@@ -67,6 +67,47 @@ test("worker rejects mismatched hashes and outputs exceeding the ZIP cap", async
   assert.deepEqual(await run(workerData({ maxZipBytes: 1 })), { ok: false, code: "too_large" });
 });
 
+// Verification streams each entry into an incremental SHA-256 instead of
+// materialising it, and debits a shared extraction budget per chunk. These two
+// cases are what distinguishes a chunked limit from "decompress, then measure":
+// the failure code is `too_large` (abandoned mid-stream) rather than `integrity`
+// (discovered only after the full payload was accumulated).
+test("worker aborts an entry that decompresses past its declared size", async () => {
+  const payload = Buffer.alloc(2 * 1024 * 1024, 65);
+  const bomb = workerData({
+    entries: [{ safeEntry: "artifact-a.bin", bytes: payload, sizeBytes: 1024, sha256: createHash("sha256").update(payload).digest("hex") }],
+    totalBytes: 1024,
+  });
+  assert.deepEqual(await run(bomb), { ok: false, code: "too_large" });
+});
+
+test("worker aborts once the shared extraction budget is exhausted", async () => {
+  const chunk = Buffer.alloc(512 * 1024, 66);
+  const sha256 = createHash("sha256").update(chunk).digest("hex");
+  const overBudget = workerData({
+    entries: [
+      { safeEntry: "artifact-a.bin", bytes: chunk, sizeBytes: chunk.length, sha256 },
+      { safeEntry: "artifact-b.bin", bytes: chunk, sizeBytes: chunk.length, sha256 },
+    ],
+    // Only one chunk was admitted: the second entry must be abandoned mid-stream.
+    totalBytes: chunk.length,
+  });
+  assert.deepEqual(await run(overBudget), { ok: false, code: "too_large" });
+});
+
+test("worker still verifies every byte of a large entry that fits its budget", async () => {
+  const payload = Buffer.alloc(2 * 1024 * 1024, 67);
+  const message = await run(workerData({
+    entries: [{ safeEntry: "artifact-a.bin", bytes: payload, sizeBytes: payload.length, sha256: createHash("sha256").update(payload).digest("hex") }],
+    totalBytes: payload.length,
+  }));
+  assert.equal(message.ok, true);
+  const zip = await JSZip.loadAsync(message.zipBytes);
+  const stored = await zip.file("artifact-a.bin")?.async("uint8array");
+  assert.equal(stored?.byteLength, payload.length);
+  assert.equal(createHash("sha256").update(stored!).digest("hex"), createHash("sha256").update(payload).digest("hex"));
+});
+
 test("terminating a worker waits for its exit", async () => {
   const worker = new Worker(workerPath, { workerData: workerData() });
   let exited = false;
