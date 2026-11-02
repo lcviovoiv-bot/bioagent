@@ -158,14 +158,26 @@ export function isCheckpointSerializable(value: unknown): boolean {
  * 构建一份检查点：只接受可序列化的 namespace 快照。
  * 任何不可序列化的值都拒绝（返回 ok:false），而不是静默丢弃或存一个「假快照」。
  * 快照做深度复制，检查点之外对 namespace 的修改不会改变已批准快照。
- * scope 可选：一旦提供，检查点携带可信身份（owner/project/版本）供恢复时绑定。
+ * scope 必填：创建「可恢复」检查点必须绑定完整可信身份（owner/project/版本），
+ * 且身份字段做运行时类型校验（ownerId 非空字符串、projectId 显式 null 或非空字符串、
+ * schemaVersion 安全非负整数）。省略或缺字段/坏类型一律拒绝。
  */
 export function checkpointSessionState(
   sessionId: string,
   namespace: Record<string, unknown>,
   seq: number,
-  scope?: Partial<Omit<SessionScope, "sessionId">>,
+  scope: Omit<SessionScope, "sessionId">,
 ): { ok: true; checkpoint: SessionCheckpoint } | { ok: false; reason: string } {
+  // 运行时 fail-closed：创建「可恢复」检查点必须绑定完整目标 scope。
+  // 省略 scope（JS 调用方）或 scope 不完整都拒绝，不得生成一个 restore 必然拒绝的 checkpoint。
+  if (scope === undefined || scope === null) {
+    return { ok: false, reason: "创建持久检查点必须提供完整 scope（owner/project/版本），禁止省略" };
+  }
+  if (typeof sessionId !== "string" || sessionId.trim() === "") {
+    return { ok: false, reason: "会话 sessionId 非法（须为非空字符串）" };
+  }
+  const identity = identityFieldsComplete(scope);
+  if (identity.ok === false) return identity;
   if (!Number.isSafeInteger(seq) || seq < 0) {
     return { ok: false, reason: `检查点序列号非法：${seq}` };
   }
@@ -178,9 +190,9 @@ export function checkpointSessionState(
     ok: true,
     checkpoint: {
       sessionId,
-      ownerId: scope?.ownerId,
-      projectId: scope?.projectId ?? null,
-      schemaVersion: scope?.schemaVersion,
+      ownerId: scope.ownerId,
+      projectId: scope.projectId,
+      schemaVersion: scope.schemaVersion,
       persistedNames: Object.keys(namespace),
       snapshot: deepCloneJsonSafe(namespace) as Record<string, unknown>,
       seq,
@@ -193,37 +205,64 @@ export function checkpointSessionState(
  * 缺任一字段的「旧快照」都禁止恢复 —— 缺字段不得退化为「跳过校验」。
  * 这是 fail-closed 的硬门禁：恢复入口必须先过这里，公共便利入口也不可绕过。
  */
-function checkpointIdentityComplete(checkpoint: SessionCheckpoint): BoundaryCheck {
-  if (typeof checkpoint.ownerId !== "string" || checkpoint.ownerId.trim() === "") {
-    return { ok: false, reason: "检查点缺少 owner 身份（ownerId 为空或缺失），禁止恢复" };
+/**
+ * 身份字段运行时校验：ownerId 非空字符串、projectId 显式 null 或非空字符串、
+ * schemaVersion 安全非负整数。缺字段（undefined）或类型非法（数字/对象/数组/空串）
+ * 一律拒绝 —— 不能只靠 TS 签名，运行时坏值也必须 fail-closed。
+ */
+function identityFieldsComplete(fields: {
+  ownerId?: unknown;
+  projectId?: unknown;
+  schemaVersion?: unknown;
+}): BoundaryCheck {
+  if (typeof fields.ownerId !== "string" || fields.ownerId.trim() === "") {
+    return { ok: false, reason: "缺少 owner 身份（ownerId 须为非空字符串）" };
   }
-  if (checkpoint.projectId === undefined) {
-    return { ok: false, reason: "检查点缺少 project 身份（projectId 未声明），禁止恢复" };
+  if (fields.projectId === undefined) {
+    return { ok: false, reason: "缺少 project 身份（projectId 未声明）" };
   }
-  if (!Number.isSafeInteger(checkpoint.schemaVersion) || (checkpoint.schemaVersion as number) < 0) {
-    return { ok: false, reason: "检查点缺少契约版本（schemaVersion 非法或缺失），禁止恢复" };
+  if (fields.projectId !== null && (typeof fields.projectId !== "string" || fields.projectId.trim() === "")) {
+    return { ok: false, reason: "project 身份非法（须为显式 null 或非空字符串）" };
+  }
+  if (typeof fields.schemaVersion !== "number" || !Number.isSafeInteger(fields.schemaVersion) || fields.schemaVersion < 0) {
+    return { ok: false, reason: "契约版本非法（schemaVersion 须为安全非负整数）" };
   }
   return { ok: true };
 }
 
+/** 目标 scope 运行时校验：sessionId 非空字符串 + 身份字段完整。 */
+function scopeFieldsValid(scope: SessionScope): BoundaryCheck {
+  if (typeof scope.sessionId !== "string" || scope.sessionId.trim() === "") {
+    return { ok: false, reason: "目标会话 sessionId 非法（须为非空字符串）" };
+  }
+  return identityFieldsComplete(scope);
+}
+
+/** 检查点身份完整性（沿用 identityFieldsComplete 的统一门禁）。 */
+function checkpointIdentityComplete(checkpoint: SessionCheckpoint): BoundaryCheck {
+  return identityFieldsComplete(checkpoint);
+}
+
 /**
- * 判定重启时能否显式恢复：检查点序列号合法、身份完整（可选再与目标 scope 对齐），
- * 且每个持久化变量都在快照里。缺身份字段的旧快照在此即被拒绝，公共便利入口不可绕过。
+ * 判定「检查点能否显式恢复到给定目标会话」：必须绑定目标 scope（session/owner/project/版本），
+ * 身份完整且逐字段一致，且每个持久化变量都在快照里。省略 scope 或缺身份字段一律拒绝（fail-closed），
+ * 公共便利入口不可绕过 —— 结构性检查不得冒充「已授权恢复」。
  */
 export function assertCheckpointRestorable(
   checkpoint: SessionCheckpoint,
   expectedNames: string[],
-  scope?: SessionScope,
+  scope: SessionScope,
 ): BoundaryCheck {
+  // 运行时 fail-closed：目标 scope 不可省略（JS 调用方省略也要拒绝），
+  // 否则「只做结构完整检查」会被误当成「已授权恢复到某会话」。
+  if (scope === undefined || scope === null) {
+    return { ok: false, reason: "恢复检查点必须绑定目标 scope（session/owner/project/版本），禁止省略" };
+  }
   if (!Number.isSafeInteger(checkpoint.seq) || checkpoint.seq < 0) {
     return { ok: false, reason: `检查点序列号非法：${checkpoint.seq}` };
   }
-  const identity = checkpointIdentityComplete(checkpoint);
-  if (identity.ok === false) return identity;
-  if (scope) {
-    const match = assertCheckpointScopeMatches(checkpoint, scope);
-    if (match.ok === false) return match;
-  }
+  const match = assertCheckpointScopeMatches(checkpoint, scope);
+  if (match.ok === false) return match;
   const missing = expectedNames.filter((n) => !(n in checkpoint.snapshot));
   if (missing.length > 0) {
     return { ok: false, reason: `重启恢复失败：变量 [${missing.join(", ")}] 不在快照中，无法显式恢复` };
@@ -240,6 +279,8 @@ export function assertCheckpointScopeMatches(
   checkpoint: SessionCheckpoint,
   scope: SessionScope,
 ): BoundaryCheck {
+  const scopeIdentity = scopeFieldsValid(scope);
+  if (scopeIdentity.ok === false) return scopeIdentity;
   const identity = checkpointIdentityComplete(checkpoint);
   if (identity.ok === false) return identity;
   if (checkpoint.sessionId !== scope.sessionId) {
