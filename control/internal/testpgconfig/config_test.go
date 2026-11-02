@@ -80,3 +80,34 @@ func TestParseAndIdentityRejectDifferentServerWithoutNetwork(t *testing.T) {
 		}
 	}
 }
+
+func TestIdentityNormalizedIPv4IPv6AndInvalidAddresses(t *testing.T) {
+	cleanEnvironment(t)
+	for _, family := range []struct{ uri, host string }{
+		{good, "127.0.0.1"},
+		{"postgres://test:synthetic@[::1]:5432/bioagent_funding_test_parse?sslmode=disable", "::1"},
+	} {
+		cfg, err := Parse(family.uri, "bioagent_funding_test_")
+		if err != nil {
+			t.Fatal(err)
+		}
+		check := func(host string) error {
+			return verifyIdentity(cfg, "123", "/owned/pg", "123", "/owned/pg", host, 5432, "bioagent_funding_test_parse", "test")
+		}
+		if check(family.host) != nil {
+			t.Fatalf("normalized address rejected: %s", family.host)
+		}
+		for _, host := range []string{"192.0.2.1", "2001:db8::1", "0.0.0.0", "::", "", "localhost", "127.0.0.1/32", "::1/128", "127.0.0.1/0", "::1/0", "127.0.0.1:5432", "[::1]", "::1%lo", " 127.0.0.1", "garbage"} {
+			if check(host) == nil {
+				t.Fatalf("noncanonical/nonloopback address accepted: %q", host)
+			}
+		}
+		other := "::1"
+		if family.host == "::1" {
+			other = "127.0.0.1"
+		}
+		if check(other) == nil {
+			t.Fatal("different loopback identity accepted")
+		}
+	}
+}

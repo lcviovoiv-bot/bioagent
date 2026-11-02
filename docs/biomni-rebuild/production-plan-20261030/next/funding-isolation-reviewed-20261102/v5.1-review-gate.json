@@ -1,0 +1,15 @@
+{
+  "reviewer": "/root/started_close_security_plan",
+  "sourceReview": "two-file exact hash gate passed; restrictions unchanged",
+  "manifestSha256": "498275f87e19ae02350dd87d5b1ee4fcae5413aaf36f106bd36fc88b597524a0",
+  "tianheJob": "7282874",
+  "slurm": "COMPLETED",
+  "exit": "0:0",
+  "testsPassed": 61,
+  "testsFailed": 0,
+  "testsSkipped": 0,
+  "ownedPgIdentityAndProcessEnvironmentVerified": true,
+  "ownedClusterRemoved": true,
+  "knownOpenP2": "failed/no-bill snapshot provenance pending v6",
+  "productionApproved": false
+}

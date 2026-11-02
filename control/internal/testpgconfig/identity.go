@@ -21,7 +21,7 @@ func Verify(ctx context.Context, p *pgxpool.Pool, cfg *pgxpool.Config) error {
 	}
 	var id, dir, host, database, user string
 	var port uint16
-	if err := p.QueryRow(ctx, `SELECT system_identifier::text,current_setting('data_directory'),inet_server_addr()::text,inet_server_port(),current_database(),current_user FROM pg_control_system()`).Scan(&id, &dir, &host, &port, &database, &user); err != nil {
+	if err := p.QueryRow(ctx, `SELECT system_identifier::text,current_setting('data_directory'),pg_catalog.host(pg_catalog.inet_server_addr()),inet_server_port(),current_database(),current_user FROM pg_control_system()`).Scan(&id, &dir, &host, &port, &database, &user); err != nil {
 		return invalid
 	}
 	return verifyIdentity(cfg, expectedID, expectedDir, id, dir, host, port, database, user)
