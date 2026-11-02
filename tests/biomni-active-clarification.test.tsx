@@ -223,9 +223,23 @@ describe("ClarificationCardView — SSR 状态渲染", () => {
   it("processing：保持禁用、不显示已提交、明确「处理中」", () => {
     const html = render(SAMPLE_CARD, { cardId: "cl_sample", status: "processing", submissionId: "sub-1" });
     assert.match(html, /data-clarification-status="processing"/);
-    assert.match(html, /回答已提交，正在处理/);
+    assert.match(html, /回答已接收，正在处理/);
     assert.doesNotMatch(html, />已提交</);
     assert.doesNotMatch(html, />提交</);
+  });
+
+  it("processing：展示已保存的只读回答，仅允许匹配快照重试", () => {
+    const retrySubmission = { cardId: "cl_sample", submissionId: "sub-1", answers: [
+      { questionId: "data_source", optionIds: ["counts"] },
+      { questionId: "group_column", optionIds: ["tissue"] },
+      { questionId: "notes", optionIds: [], text: "保留的备注" },
+    ] };
+    const html = render(SAMPLE_CARD, { cardId: "cl_sample", status: "processing", submissionId: "sub-1", retrySubmission });
+    assert.match(html, /重试处理/);
+    assert.match(html, /保留的备注/);
+    assert.doesNotMatch(html, />已提交</);
+    const wrongId = render(SAMPLE_CARD, { cardId: "cl_sample", status: "processing", submissionId: "other", retrySubmission });
+    assert.doesNotMatch(wrongId, /重试处理|保留的备注/);
   });
 
   it("submitted：只读展示规范化答案与「已提交」徽标，无提交按钮", () => {

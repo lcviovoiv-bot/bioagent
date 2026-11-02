@@ -161,7 +161,10 @@ export function effectiveStatus(
   later: CardRecord[],
   now: Date = new Date(),
 ): CardStatus {
-  if (record.record.status === "submitted" || record.record.status === "superseded") return record.record.status;
+  // Processing may already have a durable successor card from this turn.
+  // Preserve it for same-submission recovery; it must never reopen as pending
+  // or be mistaken for a completed turn merely because a later card exists.
+  if (record.record.status === "submitted" || record.record.status === "superseded" || record.record.status === "processing") return record.record.status;
   if (later.length) return "superseded";
   if (now.getTime() - record.createdAt.getTime() > CLARIFICATION_TTL_MS) return "superseded";
   return record.record.status;
@@ -183,6 +186,8 @@ export function toClarificationState(record: CardRecord, later: CardRecord[], no
     // Answer was claimed; expose the submissionId so a same-payload retry can
     // be correlated, but no answers are canonical until submitted.
     base.submissionId = record.record.submissionId;
+    const retry = validateClarificationSubmission(record.card, { cardId: record.card.id, submissionId: record.record.submissionId, answers: record.record.answers });
+    if (retry.ok && canonicalAnswersDigest(retry.submission.answers) === record.record.canonicalHash) base.retrySubmission = retry.submission;
   }
   return base;
 }
@@ -362,21 +367,36 @@ export async function completeClarificationSubmission(input: {
   reply: string;
   cards: unknown[];
 }): Promise<boolean> {
+  const expected = recordOf(parsePayload(input.expectedPayload).clarification);
+  if (!expected || expected.status !== "processing" || expected.submissionId !== input.submissionId || expected.canonicalHash !== input.canonicalHash) return false;
+  const sameCompletedClaim = (record: PersistedClarification | null): boolean => Boolean(
+    record?.status === "submitted" && record.claimId === expected.claimId &&
+    record.submissionId === input.submissionId && record.canonicalHash === input.canonicalHash &&
+    record.outcome?.reply === input.reply && JSON.stringify(record.outcome.cards) === JSON.stringify(input.cards),
+  );
   const rows = await prisma.message.findUnique({ where: { id: input.messageId }, select: { payload: true } });
   if (!rows) return false;
   const payload = parsePayload(rows.payload);
   const record = recordOf(payload.clarification);
   if (!record) return false;
-  if (record.status === "submitted") return record.submissionId === input.submissionId;
+  if (record.status === "submitted") return sameCompletedClaim(record);
   if (record.status !== "processing") return false;
   if (record.submissionId !== input.submissionId || record.canonicalHash !== input.canonicalHash) return false;
+  // Never use a newly read claim as a replacement for the caller's claim CAS.
+  // A released and reclaimed submission can have the same ID and answers but
+  // a different claim generation, which the old worker does not own.
+  if (rows.payload !== input.expectedPayload) return false;
   payload.clarification = {
     ...record,
     status: "submitted",
     answers: input.answers,
     outcome: { reply: input.reply, cards: input.cards },
   };
-  return writePayload(input.messageId, rows.payload, payload);
+  if (await writePayload(input.messageId, input.expectedPayload, payload)) return true;
+  // A concurrent identical completion may have won the CAS. Only acknowledge
+  // that exact claim generation and outcome, never a newer reused submission.
+  const after = await prisma.message.findUnique({ where: { id: input.messageId }, select: { payload: true } });
+  return after ? sameCompletedClaim(recordOf(parsePayload(after.payload).clarification)) : false;
 }
 
 /**
