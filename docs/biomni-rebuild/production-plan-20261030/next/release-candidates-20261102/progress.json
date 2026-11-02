@@ -1816,7 +1816,7 @@
       "ownership": "A1 session owns prestart producer plus model-registration/grant-store/dispatch-authority/billing-close-intent integration; wallet/schema changes require coordination"
     },
     "dockerWriteGate": {
-      "status": "wire_v2_frozen_independent_review_and_linux_retest_running",
+      "status": "published_component_verified_full_ci_and_production_pending",
       "owner": "guardian_stop_lifecycle",
       "designReviewed": true,
       "scope": "fixed UDS Docker HTTP/hijack transport; reuse Node effect permit; each nonblocking business send serialized with deny",
@@ -1846,7 +1846,17 @@
         "scope": "real Linux spawn and fake UDS daemon; not production Docker/UID/kill-domain acceptance"
       },
       "v2ZipSha256": "adc9b937f0b8097a3af55243244d214080dd72806f7e8094314042cc2ea54e41",
-      "v1EvidenceRetained": true
+      "v1EvidenceRetained": true,
+      "publishedHead": "b26b9f7470340f9748ffde281e513ea2a3d889b0",
+      "linuxV2": {
+        "job": 7283206,
+        "node": "cn6153",
+        "pass": 6,
+        "fail": 0,
+        "skip": 0,
+        "verifiedSourceFiles": 145,
+        "scope": "real Linux spawn and fake UDS daemon, not production Docker isolation"
+      }
     }
   },
   "brandCurrencyReconciliation": {
@@ -1933,14 +1943,13 @@
     "runtimeBoundary": "Windows import only; no A1 construction, provider request, Linux science runtime or production acceptance"
   },
   "prestartFailureFence20261103": {
-    "status": "v2_review_changes_requested_v3_fix_in_progress",
+    "status": "v3_reviewed_published_full_ci_pending",
     "base": "102b9a115ff62a7fc7fcca795f6c523029404783",
     "verifiedFiles": 15,
     "schema": "only independent model block after line-ending normalization; merge by block with payment schema",
     "ownerTests": {
-      "suitePass": 55,
-      "suiteSkip": 1,
-      "skippedPrismaAdapterSeparateRerunPass": 1,
+      "suitePass": 68,
+      "suiteSkip": 0,
       "stagingScenariosPass": 3
     },
     "limitations": [
@@ -1948,7 +1957,52 @@
       "local fence does not prove external effects absent or authorize refunds",
       "migration must precede code enablement; missing schema fails closed"
     ],
-    "publishedCode": false,
-    "reviewFinding": "Writer lock wait can cross worker lease expiry while pre-lock nowMs remains stale. Require fresh trusted clock check after lock; two-connection regression required."
-  }
+    "publishedCode": true,
+    "reviewFinding": "PRESTART-R1 resolved: fresh nondecreasing trusted clock under writer lock and around gate/CAS/INSERT; expires => full transaction rollback",
+    "publishedHead": "83ae5a17928dc617a1a0e805ed10ceaafbe52131",
+    "productionAcceptance": false
+  },
+  "latestCandidateCi20261103": [
+    {
+      "pr": 439,
+      "head": "83ae5a17928dc617a1a0e805ed10ceaafbe52131",
+      "runs": []
+    },
+    {
+      "pr": 434,
+      "head": "aede04fb3cba67c6cbb45b1d29f5e445de992a34",
+      "runs": [
+        {
+          "id": 41480890884,
+          "name": "biomni-integration",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 41480890860,
+          "name": "agent-guards",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 41480891046,
+          "name": "sku-matrix",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 41480890904,
+          "name": "public-brand",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 41480890976,
+          "name": "ci",
+          "status": "queued",
+          "conclusion": null
+        }
+      ]
+    }
+  ]
 }
