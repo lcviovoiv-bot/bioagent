@@ -52,6 +52,10 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["unpdf", "xlsx", "mammoth", "pdf-parse", "pdfjs-dist"],
   // Keep seeded SQLite available to serverless functions (demo / ephemeral only).
   outputFileTracingIncludes: {
+    "/api/agent-runs/*/artifacts/archive": [
+      "./src/lib/agent/runtime/artifact-archive-worker.cjs",
+      "./node_modules/jszip/dist/jszip.min.js",
+    ],
     "/**": [
       "./prisma/dev.db",
       "./prisma/schema.prisma",
