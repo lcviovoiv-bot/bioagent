@@ -753,7 +753,8 @@ export function AccountMenu({
   onSettings: () => void;
   onSignOut: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const router = useRouter();
   return (
     <div className="fixed inset-0 z-40" onClick={onClose}>
       <div
@@ -764,7 +765,7 @@ export function AccountMenu({
         style={{
           position: "fixed",
           left: anchor.left + anchor.width + 10,
-          top: Math.max(8, anchor.top + anchor.height - 152),
+          top: Math.max(8, anchor.top + anchor.height - 192),
         }}
       >
         <div className="flex items-center gap-3 px-2 py-2.5">
@@ -785,6 +786,18 @@ export function AccountMenu({
         >
           <Settings className="h-4 w-4 text-muted-foreground" />
           {t("account.settings")}
+        </button>
+        <button
+          type="button"
+          role="menuitem"
+          onClick={() => {
+            onClose();
+            router.push("/workbench/whats-new");
+          }}
+          className="flex w-full cursor-pointer select-none items-center gap-2.5 rounded-sm px-2 py-2 text-sm outline-none transition-colors hover:bg-accent"
+        >
+          <BookOpen className="h-4 w-4 text-muted-foreground" />
+          {locale === "en" ? "What's New" : "功能介绍"}
         </button>
         <div role="separator" className="-mx-1 my-1 h-px bg-muted" />
         <button
