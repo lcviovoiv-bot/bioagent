@@ -1,0 +1,65 @@
+{
+  "tests": 46,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "loadedLocalModules": [
+    {
+      "path": "services/biomni-worker/a1_authorized_dispatch.py",
+      "sha256": "7865b73707825e07545c935e7bfcfe57aca7a685aa5968ed0a8e2f6d7d1561d2"
+    },
+    {
+      "path": "services/biomni-worker/a1_docker_policy.py",
+      "sha256": "103e823df226cad1101340754766679e4552ebb17d0c953e188ce39081b974e9"
+    },
+    {
+      "path": "services/biomni-worker/a1_effect_guardian.py",
+      "sha256": "f993ce79f77171c7cb0000545d926e17568a5e5cc395d511f3cb5d7e4296a80b"
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_effect_fence.py",
+      "sha256": "9b0260905658859ca2176f521b1963bfeb4af3cd5e6123192c5a3acdbcc14d96"
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_ipc.py",
+      "sha256": "4dab0fbb0d41987e2c596c1f8891ee7120672c67f91f505ff51eb99c4abd4736"
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_launcher.py",
+      "sha256": "0f530050af6a6c16a6d9c87db485f37150ffd14b3e527d97d9d625ae4fab90c1"
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_restricted_engine.py",
+      "sha256": "5a60116190c94b7a51a71b0107f26d63ec775ad3cdbdf0683b307d05073439c6"
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_service.py",
+      "sha256": "ab570a9f145ed13afa3121369853b6b1aa15ce893d00a117ba19cbbe5810a204"
+    },
+    {
+      "path": "services/biomni-worker/a1_node_grant_client.py",
+      "sha256": "9c0ada40d9a403db4954b1ee3bc0e2ab1a4e31918392992636efa1cf7d3d7a84"
+    },
+    {
+      "path": "tests/test_a1_guardian_exec_frame.py",
+      "sha256": "09990d6b4c20fc5d981e3127c725df07c98ed471f02df37761b14248a762c863"
+    },
+    {
+      "path": "tests/test_a1_guardian_launcher_cli.py",
+      "sha256": "0b91b54b26d78816b15605c983e3eb2c80212b56a306973beaf972a9810be7ad"
+    },
+    {
+      "path": "tests/test_a1_guardian_launcher_fence.py",
+      "sha256": "a00a43d3c39f43741b687526c96886a307505d2070cd2c4f0fbef65c9fd0e32c"
+    },
+    {
+      "path": "tests/test_a1_guardian_service.py",
+      "sha256": "727c93f2cf521b7881894452a2e1953b8f3e37a13ed4c40369575fc8509392c8"
+    },
+    {
+      "path": "tests/test_a1_guardian_stop_lifecycle.py",
+      "sha256": "660485c336075b696f0b884d3f2e9b1a15ebe598261b32498a26471cf93e261e"
+    }
+  ],
+  "scope": "local stdlib/fake sender plus SQLite; not actual Docker/provider"
+}

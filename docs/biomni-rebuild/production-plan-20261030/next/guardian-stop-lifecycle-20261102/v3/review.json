@@ -1,0 +1,13 @@
+{
+  "approved": true,
+  "productionAccepted": false,
+  "reviewer": "change-reviewer /root/gcp_acceleration_review",
+  "reviewedFiles": {
+    "services/biomni-worker/a1_guardian_launcher.py": "0f530050af6a6c16a6d9c87db485f37150ffd14b3e527d97d9d625ae4fab90c1",
+    "tests/test_a1_guardian_stop_lifecycle.py": "660485c336075b696f0b884d3f2e9b1a15ebe598261b32498a26471cf93e261e"
+  },
+  "workflowSha256": "f88cf8048d37ed6ac66b9e033252c02318a7d4c4a53dea2e5987e68a204be379",
+  "decision": "No remaining blockers in the reviewed lifecycle and workflow change. Pending and thread reference publish together; start handoff and shutdown avoid joining an unstarted thread. Epoch, renewal expiry, exact sender/epoch ACK cache and lock-free IPC/SQLite gates retained.",
+  "testEvidence": "46 local tests, including imported/inherited repeats; 14 new lifecycle methods. Reviewer inspected logs; main separately reran 46 with zero failures/errors/skips.",
+  "limitations": "EXEC-frame sender gate and lifecycle protocol only; not complete Docker-write stop, cleanup, usage settlement, real provider or production acceptance."
+}

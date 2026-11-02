@@ -1,0 +1,4 @@
+V3 adds execution_pending published atomically with execution Thread reference; pending transfers to bootstrapping only on _execute entry. Both not-started and started-but-not-entered stops remain sticky cancel_requested. start runs outside lifecycle lock. Explicit execution_started flag plus execution_start_complete Event prevents joining unstarted Thread; shutdown waits/joins outside lifecycle lock within one four-second budget. Post-start data reply also respects closure.
+Two deterministic barrier tests cover publication-before-start and started-before-_execute. Combined 46 tests PASS, including 14 new lifecycle test methods and inherited/imported legacy repeats. Sources/hash/test log frozen in evidence/v3; v1/v2 unchanged. Existing bundled Python stdlib only; no Docker, network, production verification, or credential access.
+Parent-owned workflow files were not modified.
+2026-11-02T23:17:24.8134748+08:00

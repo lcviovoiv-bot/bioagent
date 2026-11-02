@@ -921,7 +921,7 @@
     "verdict": "NO_GO",
     "integration": {
       "pr": 439,
-      "head": "4866419b70a82115b94f4c51e1b45bd02498a918",
+      "head": "102b9a115ff62a7fc7fcca795f6c523029404783",
       "parents": {
         "node": "f4409cc6195ac201048aed4c8700eb27eda8478a",
         "guardian": "3b1f44b561e9060618f419d887f80157e295e0dd"
@@ -936,7 +936,7 @@
         "outcomeGroup": "failure",
         "linuxContracts": "failure: unavailable-gateway fixture expected obsolete404"
       },
-      "latestFix": "Pure model authority state machine with absorbing epoch denial, separate scoped observations, per-lease monotonic anchors and permanently tightened policy/wall limits; runtime wiring still pending.",
+      "latestFix": "Reviewed guardian lifecycle v3 plus corrected post-dispatch unknown-outcome test fixture; full runtime and CI acceptance remain open.",
       "outcomeTests": {
         "total": 297,
         "passed": 283,
@@ -1735,7 +1735,7 @@
         "status": "read-only proposal; no production verifier activation or database access"
       }
     },
-    "lastEvidenceUpdateUtc": "2026-11-02T15:12:08.398189+00:00",
+    "lastEvidenceUpdateUtc": "2026-11-02T15:22:06.823463+00:00",
     "modelCICoverage": {
       "head": "19e15f5295af43f9bcefbcd5cee9b017f4924736",
       "runId": 41461700790,
@@ -1774,7 +1774,7 @@
       "publicProductCurrency": "CNY remains separate from GCP account currency"
     },
     "guardianStopLifecycle": {
-      "status": "revision_requested",
+      "status": "reviewed_component_pushed",
       "productionAccepted": false,
       "scope": "EXEC-frame sender denial only; create/start writes are not covered by that ACK",
       "v1LauncherSha256": "db1c3cd25df9427e2be592db464df254796c787c821d5dce64d20c92ec335b2b",
@@ -1785,7 +1785,26 @@
         "late-created sender denial observation must use closing epoch",
         "parent renewal installation must reject old-deadline expiry after IPC"
       ],
-      "next": "Fix deterministic lifecycle races and independently review v2 before publishing source."
+      "next": "Obtain exact-head CI evidence; extend actual Docker create/start/bootstrap stream gates and model ledger denial independently.",
+      "reviewedVersion": 3,
+      "head": "102b9a115ff62a7fc7fcca795f6c523029404783",
+      "localTests": 46,
+      "newLifecycleMethods": 14,
+      "testCountIncludesLegacyDuplicates": true,
+      "exactLoadedDependencyCheck": true
+    },
+    "outcomeFixture": {
+      "head": "9e3d6c923ba036540da93ecac63c194a68a2a95e",
+      "status": "reviewed_test_only_fix",
+      "scenarios": [
+        "budget_error",
+        "actual202_body_read_interrupted",
+        "synthetic_fetch_timeout"
+      ],
+      "fundAssertionsPreserved": true,
+      "realTimeoutVerified": false,
+      "runtimeDefectClaimed": false,
+      "fullCIPending": true
     }
   },
   "brandCurrencyReconciliation": {
