@@ -1,6 +1,8 @@
 # Files that run on the Tianhe cluster must be LF. yhbatch rejects CRLF scripts
 # ("Batch script contains DOS line breaks"), and core.autocrlf on Windows
 # otherwise checks them out as CRLF.
+# Unified patch context carries a leading space before original Go tabs.
+control/payment-arbitration/*.patch text eol=lf -whitespace
 pipelines/tianhe/** text eol=lf
 pipelines/*.sh text eol=lf
 scripts/*.sh text eol=lf

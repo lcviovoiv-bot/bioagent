@@ -1,13 +1,12 @@
-import type { Prisma, PrismaClient } from "@prisma/client";
 import ddl from "./migration-ddl.json";
 
-type Database = Pick<PrismaClient, "$queryRawUnsafe"> | Pick<Prisma.TransactionClient, "$queryRawUnsafe">;
+export type PaymentReadinessDatabase = { $queryRawUnsafe<T = unknown>(query: string, ...values: unknown[]): Promise<T> };
 type Row = Record<string, unknown>;
 const norm = (value: unknown) => typeof value === "string" ? value.trim().replace(/;$/, "") : "";
 const fields = ["currency", "quoteVersion", "paymentMode", "merchantAppId", "merchantId", "walletAuthority", "providerTxnKey", "controlProtocolVersion", "controlLedgerInstanceId", "controlRecipientUserId", "controlRecipientSubject", "controlWriterEpoch", "controlReceiptCreatedAt"];
 
 /** Fail closed if the reviewed transaction binding constraints are not installed. */
-export async function assertPaymentSchemaReady(db: Database): Promise<void> {
+export async function assertPaymentSchemaReady(db: PaymentReadinessDatabase): Promise<void> {
   const query = async (sql: string, ...args: unknown[]) => db.$queryRawUnsafe<Row[]>(sql, ...args);
   const table = await query("SELECT sql FROM sqlite_master WHERE type = ? AND name = ?", "table", "PaymentOrder");
   if (table.length !== 1 || typeof table[0].sql !== "string" || /\bcollate\b/i.test(table[0].sql)) throw Error("payment_schema_not_ready");

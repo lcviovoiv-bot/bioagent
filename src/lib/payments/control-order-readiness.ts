@@ -1,14 +1,12 @@
-import type { Prisma, PrismaClient } from "@prisma/client";
 import ddl from "./control-order-ddl.json";
-import { assertPaymentSchemaReady } from "./payment-readiness";
+import { assertPaymentSchemaReady, type PaymentReadinessDatabase } from "./payment-readiness";
 
-type Database = Pick<PrismaClient, "$queryRawUnsafe"> | Pick<Prisma.TransactionClient, "$queryRawUnsafe">;
 type Row = Record<string, unknown>;
 const normalize = (value: unknown) => typeof value === "string" ? value.trim().replace(/;$/, "") : "";
 const tables = new Set(["ControlPaymentOrder", "PaymentProviderClaim"]);
 
 /** Check all writer guards before accepting orders or moving funds. */
-export async function assertControlOrderReady(db: Database): Promise<void> {
+export async function assertControlOrderReady(db: PaymentReadinessDatabase): Promise<void> {
   await assertPaymentSchemaReady(db);
   const query = async (sql: string, ...args: unknown[]) => db.$queryRawUnsafe<Row[]>(sql, ...args);
   for (const [name, definition] of Object.entries(ddl)) {

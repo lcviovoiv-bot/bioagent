@@ -1,0 +1,66 @@
+--- a/control/internal/billing/payment_v2.go
++++ b/control/internal/billing/payment_v2.go
+@@ -152,6 +152,9 @@
+ 		if r == nil || r.PaymentCreditInput != in {
+ 			return nil, false, ErrPaymentConflict
+ 		}
++		if _, e = tx.Exec(ctx, `SELECT payment_arb.payment_assert_registered_receipt($1,$2,$3)`, in.PaymentKey, in.LedgerInstanceID, in.RecipientSubject); e != nil {
++			return nil, false, e
++		}
+ 		if e = tx.Commit(ctx); e != nil {
+ 			return nil, false, e
+ 		}
+@@ -205,6 +208,11 @@
+ 	if r != nil && r.PaymentBinding != b {
+ 		return nil, ErrPaymentConflict
+ 	}
++	if r != nil {
++		if _, err = tx.Exec(ctx, `SELECT payment_arb.payment_assert_registered_receipt($1,$2,$3)`, key, b.LedgerInstanceID, b.RecipientSubject); err != nil {
++			return nil, err
++		}
++	}
+ 	if err = tx.Commit(ctx); err != nil {
+ 		return nil, err
+ 	}
+--- a/control/internal/billing/payment_v2_handler.go
++++ b/control/internal/billing/payment_v2_handler.go
+@@ -3,6 +3,7 @@
+ import (
+ 	"encoding/json"
+ 	"errors"
++	"github.com/jackc/pgx/v5/pgconn"
+ 	"github.com/lcviovoiv-bot/BioGenius/control/internal/auth"
+ 	"io"
+ 	"net/http"
+@@ -25,7 +26,12 @@
+ }
+ 
+ func paymentError(w http.ResponseWriter, err error) {
++	var pgErr *pgconn.PgError
+ 	switch {
++	case errors.As(err, &pgErr) && pgErr.Code == "P2001":
++		writeErr(w, 409, "payment_identity_conflict")
++	case errors.As(err, &pgErr) && pgErr.Code == "P2002":
++		writeErr(w, 503, "payment_authority_unavailable")
+ 	case errors.Is(err, ErrPaymentUnavailable):
+ 		writeErr(w, 503, "payment_authority_unavailable")
+ 	case errors.Is(err, ErrPaymentConflict):
+--- /dev/null
++++ b/control/internal/billing/payment_registry_mapping_test.go
+@@ -0,0 +1,16 @@
++package billing
++
++import (
++    "net/http/httptest"
++    "testing"
++
++    "github.com/jackc/pgx/v5/pgconn"
++)
++
++func TestPaymentRegistrySQLStateMapping(t *testing.T) {
++    for _, tc := range []struct{ code string; status int }{{"P2001",409},{"P2002",503},{"XX000",500}} {
++        w := httptest.NewRecorder()
++        paymentError(w, &pgconn.PgError{Code:tc.code})
++        if w.Code != tc.status { t.Fatalf("code %s: got %d",tc.code,w.Code) }
++    }
++}
