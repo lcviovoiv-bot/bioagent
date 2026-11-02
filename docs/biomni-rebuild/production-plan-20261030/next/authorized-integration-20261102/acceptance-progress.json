@@ -336,9 +336,23 @@
       "firstRunErrors": 1,
       "unchangedSourceRetry": "15 tests passed; initial 1-second local HTTP timeout retained",
       "scope": "synthetic authority over actual loopback HTTP/SQLite; credential custody mocked; no real Node/provider/launcher",
-      "linuxVerification": "assigned"
+      "linuxVerification": {
+        "job": "7282944",
+        "passed": 62,
+        "failed": 0,
+        "skipped": 0,
+        "astFiles": 107,
+        "sourceHashesMatchedBeforeAndAfter": 110,
+        "ownedFilesMatched": 3,
+        "retryCount": 0,
+        "python": "3.11.18 existing account runtime",
+        "scope": "synthetic authority over loopback HTTP and SQLite; no actual Node/provider/launcher",
+        "temporaryRootRemoved": true,
+        "windowsInitialTimeoutAndRetryRetained": true,
+        "evidence": "docs/biomni-rebuild/production-plan-20261030/next/authorized-integration-20261102/model10-linux-tianhe/README.md"
+      }
     },
-    "closingSeal": "concrete shared barrier design submitted for review; no financial terminal proof implied"
+    "closingSeal": "Security-reviewed conditional design; implementation assigned. Run-wide deny must cover all revisions, status and monitor. Stop must survive lease expiry/funding quarantine; complete outstanding-identity snapshot and independent drain/financial proof remain required."
   },
   "remaining": [
     "Actual Node HTTP authority to guardian to payload; trusted cleanup and settlement (real sender-only slice passed)",
@@ -361,5 +375,166 @@
     "permissionsChanged": false,
     "globalConfigChanged": false,
     "nextAction": "user may start existing runner; do not bypass tool rejection"
+  },
+  "latestRemoteObservation": {
+    "main": "b269e23d709fc2b2043223016d8d14c44ed3cf31",
+    "prs": [
+      {
+        "number": 439,
+        "head": "cd9327cfc0a37292b11d505544c88b2dadcea647",
+        "state": "open",
+        "draft": true,
+        "runs": [
+          {
+            "id": 41444453077,
+            "name": "biomni-integration",
+            "status": "completed",
+            "conclusion": "failure",
+            "jobs": [
+              {
+                "id": 125273985305,
+                "name": "linux-contracts",
+                "conclusion": "success",
+                "steps": [
+                  {
+                    "name": "Set up job",
+                    "conclusion": "success"
+                  },
+                  {
+                    "name": "Run actions/checkout@v4",
+                    "conclusion": "success"
+                  },
+                  {
+                    "name": "Run actions/setup-python@v5",
+                    "conclusion": "success"
+                  },
+                  {
+                    "name": "Install Python test dependencies",
+                    "conclusion": "success"
+                  },
+                  {
+                    "name": "Execution ticket TypeScript to Python interoperability",
+                    "conclusion": "success"
+                  },
+                  {
+                    "name": "Broker, custody, ledger and scientific contracts",
+                    "conclusion": "success"
+                  },
+                  {
+                    "name": "Post Run actions/setup-python@v5",
+                    "conclusion": "success"
+                  },
+                  {
+                    "name": "Post Run actions/checkout@v4",
+                    "conclusion": "success"
+                  },
+                  {
+                    "name": "Complete job",
+                    "conclusion": "success"
+                  }
+                ]
+              },
+              {
+                "id": 125273985694,
+                "name": "node-integration",
+                "conclusion": "failure",
+                "steps": [
+                  {
+                    "name": "Set up job",
+                    "conclusion": "success"
+                  },
+                  {
+                    "name": "Run actions/checkout@v4",
+                    "conclusion": "success"
+                  },
+                  {
+                    "name": "Run actions/setup-node@v4",
+                    "conclusion": "success"
+                  },
+                  {
+                    "name": "Run npm ci --no-audit --no-fund",
+                    "conclusion": "success"
+                  },
+                  {
+                    "name": "Run npx prisma generate",
+                    "conclusion": "success"
+                  },
+                  {
+                    "name": "Run npx tsc --noEmit",
+                    "conclusion": "success"
+                  },
+                  {
+                    "name": "Execution grant persistence and approved content binding",
+                    "conclusion": "success"
+                  },
+                  {
+                    "name": "Runtime watchdog preserves unsettled execution funds",
+                    "conclusion": "success"
+                  },
+                  {
+                    "name": "Approval, execution outcomes and artifact custody",
+                    "conclusion": "failure"
+                  },
+                  {
+                    "name": "Post Run actions/setup-node@v4",
+                    "conclusion": "skipped"
+                  },
+                  {
+                    "name": "Post Run actions/checkout@v4",
+                    "conclusion": "success"
+                  },
+                  {
+                    "name": "Complete job",
+                    "conclusion": "success"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": 41444453111,
+            "name": "sku-matrix",
+            "status": "queued",
+            "conclusion": null
+          },
+          {
+            "id": 41444453172,
+            "name": "agent-guards",
+            "status": "queued",
+            "conclusion": null
+          },
+          {
+            "id": 41444453092,
+            "name": "ci",
+            "status": "queued",
+            "conclusion": null
+          },
+          {
+            "id": 41444453114,
+            "name": "public-brand",
+            "status": "queued",
+            "conclusion": null
+          }
+        ]
+      },
+      {
+        "number": 440,
+        "head": "35cfc005d5e96051a5ea056e80bf8b8b6a448c5b",
+        "state": "open",
+        "draft": true
+      },
+      {
+        "number": 362,
+        "head": "eb2f7fe23cf24abf275e5c585fbc2259428c7af4",
+        "state": "open",
+        "draft": false
+      }
+    ]
+  },
+  "productionApproved": false,
+  "fundingNextValidation": {
+    "snapshot": "v6.1",
+    "manifestSha256": "8429f178ed125fdebc509c4306c642624e80add991fce7f819259427016cd4c8",
+    "status": "independent Tianhe PostgreSQL validation assigned; not yet accepted or published"
   }
 }

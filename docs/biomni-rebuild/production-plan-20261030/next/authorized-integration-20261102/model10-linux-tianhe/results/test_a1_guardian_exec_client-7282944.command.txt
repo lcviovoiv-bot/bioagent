@@ -1,0 +1,2 @@
+COMMAND=python -B test_a1_guardian_exec_client.py -v
+EXIT=0
