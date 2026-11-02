@@ -1,3 +1,4 @@
+import { installPrestartFenceFixture } from "./fixtures/prestart-fence-setup";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
@@ -42,7 +43,7 @@ before(async () => {
   const migrated = new sqlite.DatabaseSync(dbFile);
   try {
     migrated.exec("BEGIN IMMEDIATE");
-    for (const table of ["AgentExecutionGrant", "RuntimeBillingCloseEvidence", "RuntimeBillingCloseIntent", "RuntimeExecutionProvenance", "RuntimeNeverStartedCancelProof", "RuntimeFundingDecision", "RuntimeFundingOrigin", "RuntimeFundingEpoch"]) {
+    for (const table of ["AgentExecutionGrant", "RuntimeBillingCloseEvidence", "RuntimeBillingCloseIntent", "RuntimeExecutionProvenance", "RuntimeNeverStartedCancelProof", "RuntimeFundingDecision", "RuntimeFundingOrigin", "RuntimeFundingEpoch", "RuntimePrestartFailureFence"]) {
       const count = migrated.prepare(`SELECT count(*) AS n FROM "${table}"`).get();
       assert.equal(Number(count?.n),0,`refusing to replace nonempty ${table}`);
       migrated.exec(`DROP TABLE "${table}"`);
@@ -53,6 +54,7 @@ before(async () => {
     migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_execution_provenance.sql"),"utf8"));
     migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_never_started_cancel.sql"),"utf8"));
     migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_funding_origin.sql"),"utf8"));
+    installPrestartFenceFixture(migrated);
     migrated.exec("COMMIT");
   } catch (error) { migrated.exec("ROLLBACK"); throw error; } finally { migrated.close(); }
   setFundingFixtureResolverForTests(async identity => ({epochId:`fixture-${identity.userId}`,options:{testOnlyVerifier:fixtureVerifier}}));

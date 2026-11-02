@@ -1,3 +1,4 @@
+import { installPrestartFenceFixture } from "./fixtures/prestart-fence-setup";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
@@ -5,7 +6,7 @@ import {readFileSync} from "node:fs";
 import {CLOSING_SEAL_DDL,CLOSING_SEAL_TRIGGERS,readClosingSeal,assertRunNotClosing} from "../src/lib/agent/runtime/a1-closing-seal-schema";
 import {closingCanonical} from "../src/lib/agent/runtime/a1-closing-seal";
 import type {GrantSql} from "../src/lib/agent/runtime/a1-execution-grant-store";
-function fixture(){const db=new DatabaseSync(":memory:");const tx:GrantSql={execute:async(s,...v)=>Number(db.prepare(s).run(...v).changes),query:async<T>(s:string,...v:(string|number|null)[])=>db.prepare(s).all(...v) as T[]};return {db,tx};}
+function fixture(){const db=new DatabaseSync(":memory:");installPrestartFenceFixture(db);const tx:GrantSql={execute:async(s,...v)=>Number(db.prepare(s).run(...v).changes),query:async<T>(s:string,...v:(string|number|null)[])=>db.prepare(s).all(...v) as T[]};return {db,tx};}
 test("closing seal explicit SQL matches canonical DDL and is immutable per run, not per dispatch",async()=>{
  const {db,tx}=fixture();try{const sql=readFileSync("prisma/sql/20261102_a1_closing_seal.sql","utf8").replaceAll("\r\n","\n").replace(/^--.*\n/,"").trim();assert.equal(sql,[CLOSING_SEAL_DDL,...CLOSING_SEAL_TRIGGERS].join(";\n")+";");db.exec(sql);
  assert.equal(await readClosingSeal(tx,"r"),null);await assertRunNotClosing(tx,"r");
@@ -38,4 +39,12 @@ test("validated reads reject canonical/hash/identity/unknown-flag corruption but
   if(kind==="valid")assert.ok(await readClosingSeal(tx,"r"));else await assert.rejects(readClosingSeal(tx,"r"),/closing_seal_invalid/,kind);
   await assert.rejects(assertRunNotClosing(tx,"r"),/a1_run_closing/);
  }finally{db.close();}}
+});
+
+test("missing prestart fence schema never admits an unsealed run",async()=>{
+ const {db,tx}=fixture();try{
+  db.exec(CLOSING_SEAL_DDL);for(const sql of CLOSING_SEAL_TRIGGERS)db.exec(sql);
+  db.exec("DROP TABLE RuntimePrestartFailureFence");
+  await assert.rejects(assertRunNotClosing(tx,"r"),/prestart_fence_schema_not_ready/);
+ }finally{db.close();}
 });

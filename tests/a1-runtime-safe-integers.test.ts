@@ -1,3 +1,4 @@
+import { installPrestartFenceFixture } from "./fixtures/prestart-fence-setup";
 import { CLOSING_SEAL_DDL,CLOSING_SEAL_TRIGGERS } from "../src/lib/agent/runtime/a1-closing-seal-schema";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -28,6 +29,7 @@ function fixture(value:number,options:{legacyGrant?:boolean;legacyOutcome?:boole
  db.exec(options.legacyGrant?legacyGrant:EXECUTION_GRANT_SQLITE_DDL);db.exec(CLOSING_SEAL_DDL);for(const sql of CLOSING_SEAL_TRIGGERS)db.exec(sql);
  db.exec(options.legacyOutcome?OUTCOME_DISPATCH_DDL.replaceAll(" BIGINT "," INTEGER "):OUTCOME_DISPATCH_DDL);
  db.exec(options.legacyOutcome?OUTCOME_RECEIPT_DDL.replaceAll(" BIGINT "," INTEGER "):OUTCOME_RECEIPT_DDL);for(const ddl of OUTCOME_TRIGGERS)db.exec(ddl);
+ installPrestartFenceFixture(db);
  const binding={runId:"run",revisionId:"revision",userId:"user",projectId:"project"},holder={executionId:"execution",instance:"instance",startNonce:"nonce",epoch:value};
  const manifest:ApprovedContent={schema:1,...binding,revision:value,inputHash:hash,planDigest:hash,budgetDigest:hash,modelPolicyDigest:hash,executionPolicyDigest:hash,imageDigest:`sha256:${hash}`,inputs:[],outputs:[]};
  const digest=approvedContentDigest(manifest),nodeLeaseHash=createHash("sha256").update("node-lease").digest("hex");

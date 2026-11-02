@@ -1,0 +1,37 @@
+{
+  "base": "83ae5a17928dc617a1a0e805ed10ceaafbe52131",
+  "files": [
+    {
+      "path": "tests/a1-approved-content-resolver.test.ts",
+      "baseBlob": "18802c3e63c15667dd429285a15a115eda85f8d8",
+      "sha256": "8b8bf61f89a2ac253631b2226059dea35a35e300292208cfa48a865a671c616b"
+    },
+    {
+      "path": "tests/a1-closing-seal.test.ts",
+      "baseBlob": "74ddac2b60f46801dc6914727e28910d5eb0e024",
+      "sha256": "c33e09e52bc37a469137a6ce86e724bc6b45f696ca8a424f21dcf1199fd968dd"
+    },
+    {
+      "path": "tests/a1-grant-authority-routes.test.ts",
+      "baseBlob": "d154a8b81466031145490d805b2c0c8852322b55",
+      "sha256": "73aa8b3f553c3c51b7cccc5d7e5e012deb9a848e3f528b9988c66f2f84822a1f"
+    },
+    {
+      "path": "tests/a1-runtime-safe-integers.test.ts",
+      "baseBlob": "5347e605857958b55d15978cc835eec73e16f282",
+      "sha256": "6c216815733558c6d5b020660e5b3700ae1fd6f3e05c100fef759481a581dbc1"
+    },
+    {
+      "path": "tests/agent-runtime.test.ts",
+      "baseBlob": "0202350f65b2292b9db5dd3da0c94a58ad46c741",
+      "sha256": "6c409550bd650f21e822a6ae0c35b4f1696594b80c0063e330686b22ed264a38"
+    },
+    {
+      "path": "tests/fixtures/prestart-fence-setup.ts",
+      "baseBlob": null,
+      "sha256": "3cacf1927fb25919796f309af4dddb463ca5714c0f4f3e26bdbde34485a10204"
+    }
+  ],
+  "patchSha256": "69055fc4b6aefe1f3cdb6f2b71965fe192bb69eef913fa29ec3a92747955f2dc",
+  "note": "Head sparse checkout; CI merge ee359a differs. data/biomni-runtime/official-source.json verified against git blob dbd4aca90bf8bcb8d0e7598e7c57d8ec871a84de."
+}
