@@ -1,0 +1,30 @@
+✔ A1 adapter includes empty approved input context and persists its receipt before execute POST (1165.1936ms)
+✖ A1 dispatch is blocked before any broker upload until model registration is acknowledged (139.2385ms)
+✔ scientific input upload refusal sends no execute request and leaves no dispatch receipt (30.359ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 2
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1597.308
+
+✖ failing tests:
+
+test at tests\scientific-data-adapter.test.ts:7:4548
+✖ A1 dispatch is blocked before any broker upload until model registration is acknowledged (139.2385ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(run.billingSettledAt)
+  
+      at TestContext.<anonymous> (D:\BioAgent-model-request-fb4-20261103\tests\scientific-data-adapter.test.ts:326:10)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
