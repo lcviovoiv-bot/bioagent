@@ -1,0 +1,22 @@
+✔ canonical binding ignores object insertion order, not approved content (1.4124ms)
+✔ rejects extra authority, transport fields and ambiguous encoding (1.0142ms)
+✔ returns independent validated snapshot and round-trips exact JSON (0.1615ms)
+✔ preserves the existing 180-character scientific output alias boundary (0.2027ms)
+✔ binds revision, image, input identities and approved list order (0.3198ms)
+✔ validates structural and encoding boundaries without inventing execution policy (0.7352ms)
+✔ concurrent connections issue once and claim at most once; replay reconciles (28.3511ms)
+✔ invalid clocks roll back; rollback cannot extend holder lease; unknown cancel stays pending (28.3804ms)
+✔ stale revision cannot report successful cancellation; current cancel includes older holders (21.77ms)
+﹣ Prisma adapter uses owned SQLite; cancellation milliseconds decode as DateTime (0.1059ms) # SKIP
+✔ cancel before claim blocks start; claim before cancel requires external cleanup (36.9828ms)
+✔ lost claim response and expired lease never grant a second start (22.5072ms)
+✔ renew exact holder only, checks dispatch ownership and expires to unknown (25.7813ms)
+✔ binding, content mutation, approval withdrawal, and queued run fail closed (24.8383ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 469.2302

@@ -1,0 +1,41 @@
+{
+  "baselineCommit": "dcb3d65949c0f382ced0c4782e251076d39a4155",
+  "fixtureSha256": "e0e66ea2d81abe11561e87e2ce35654b95c9a0f7e27e63d19a4567a31858071a",
+  "sources": [
+    {
+      "path": "src/lib/agent/runtime/store.ts",
+      "gitBlobSha1": "19c36041035f449465211791c0807778fd89fe0e",
+      "sourceSha256": "4d6cf2e99787f602db451d6ecab3204f33ec2b09a78c3a25de261bc0518d1812"
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-model-policy.ts",
+      "gitBlobSha1": "113f42beaea5238ee8d97e51c7a20e6fe41b70b3",
+      "sourceSha256": "7b38e2ef40faa4c3e6964562ddc61b177ecb2c378b11c7f9edf399b49c102d08"
+    }
+  ],
+  "segments": [
+    {
+      "name": "store_digest",
+      "sha256": "d72fcb52f2aeb5f7f70f6c5909e5f3147500a18c08071c2120b61973be65af16",
+      "lfSha256": "d72fcb52f2aeb5f7f70f6c5909e5f3147500a18c08071c2120b61973be65af16"
+    },
+    {
+      "name": "store_input_hash",
+      "sha256": "89c256ca8d8c7ed97f6821611c6f7a87a3ad1cec7366d78b31d03e08fe739ba9",
+      "lfSha256": "89c256ca8d8c7ed97f6821611c6f7a87a3ad1cec7366d78b31d03e08fe739ba9"
+    },
+    {
+      "name": "policy_parser",
+      "sha256": "a09aa65f14fb7ef779d7ca1dbdd213974301f10b13aca0e1154f970a3041d18e",
+      "lfSha256": "a09aa65f14fb7ef779d7ca1dbdd213974301f10b13aca0e1154f970a3041d18e"
+    },
+    {
+      "name": "policy_verifier",
+      "sha256": "de0efcd900feb3bce3858ecf049a3dbd209d58a3311de7e31aef3bf20000cb8c",
+      "lfSha256": "de0efcd900feb3bce3858ecf049a3dbd209d58a3311de7e31aef3bf20000cb8c"
+    }
+  ],
+  "extraction": "Raw UTF-8 git show source blocks, preserved including line endings, between function/type declaration boundaries. Removed global imports and effectful store operations/freezeA1ModelPolicy; added only test provenance comments, block markers and node:crypto import. No extracted function body edits. Tests verify LF-normalized integrity to tolerate Git checkout line-ending conversion; original raw hashes remain recorded.",
+  "warning": "Fixed fixture integrity does not establish equivalence to current production helpers. Future production helper changes require explicit fixture resynchronization and independent review.",
+  "fixtureLfSha256": "e0e66ea2d81abe11561e87e2ce35654b95c9a0f7e27e63d19a4567a31858071a"
+}
