@@ -66,10 +66,19 @@ class LedgeredModelBroker:
                            ensure_ascii=True, allow_nan=False).encode('ascii'), 'sha256')
 
     def prepare_for_run(self, body: bytes) -> PreparedLedgerRequest:
-        """No reservation/I/O: validator sees the exact immutable provider bytes."""
+        """Legacy preparation retains the original request/response caps."""
+        return self._prepare_for_entrypoint(body, model_bridge=False)
+
+    def prepare_for_model_bridge(self, body: bytes) -> PreparedLedgerRequest:
+        """Pure preparation with ledger-bound response cap; no send authority."""
+        return self._prepare_for_entrypoint(body, model_bridge=True)
+
+    def _prepare_for_entrypoint(self, body: bytes, *, model_bridge: bool) -> PreparedLedgerRequest:
+        """The same prompt validator and immutable stamp bind both entrypoints."""
         if self.prompt_validator is None:
             raise model_broker.BrokerError(503, 'broker_tokenizer_unavailable')
-        request = self.broker.prepare(body)
+        request = (self.broker.prepare_for_model_bridge(body) if model_bridge
+                   else self.broker.prepare(body))
         try:
             ceiling = self.prompt_validator(request.provider_bytes)
             if (type(ceiling) is not model_ledger.PromptTokenCeiling

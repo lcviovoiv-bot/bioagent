@@ -30,6 +30,7 @@ _MODEL = re.compile(r"deepseek-[a-z0-9][a-z0-9._-]{0,63}\Z")
 _ROLES = {"system", "user", "assistant"}
 PREPARED_MAX_REQUEST_BYTES = 24_000
 PREPARED_MAX_RESPONSE_BYTES = 24_000
+MODEL_BRIDGE_MAX_RESPONSE_BYTES = 1_048_576
 
 
 class BrokerError(Exception):
@@ -205,15 +206,28 @@ class ModelBroker:
                           ensure_ascii=True, allow_nan=False).encode('ascii'), 'sha256')
 
     def prepare(self, body: bytes) -> PreparedModelRequest:
-        """Parse once with the constructor-pinned profile; no provider I/O."""
+        """Preserve the legacy prepared envelope limits; no provider I/O."""
+        return self._prepare_with_response_limit(body, PREPARED_MAX_RESPONSE_BYTES)
+
+    def prepare_for_model_bridge(self, body: bytes) -> PreparedModelRequest:
+        """Prepare for the separate guardian model bridge, without provider I/O.
+
+        Larger responses are ledger facts, not permission to enlarge controller
+        IPC offers. The bridge must settle/read back allowed responses and deny
+        oversized delivery. This method never authorizes a provider send.
+        """
+        return self._prepare_with_response_limit(body, MODEL_BRIDGE_MAX_RESPONSE_BYTES)
+
+    def _prepare_with_response_limit(self, body: bytes, response_limit: int) -> PreparedModelRequest:
+        """Internal parser with a fixed entrypoint-specific response ceiling."""
         if type(body) is not bytes:
             raise BrokerError(400, 'broker_request_invalid')
         if self.config != self._prepared_config:
             raise BrokerError(503, 'broker_prepared_profile_changed')
-        # Base64 envelopes of these byte caps fit the existing 48/60/64 KiB
-        # journal/sender/IPC bounds. Legacy larger configs do not activate v2.
+        # Request envelopes retain their existing IPC cap. Only the explicit
+        # model-bridge entrypoint accepts larger ledger-bound responses.
         if (self.config.max_request_bytes > PREPARED_MAX_REQUEST_BYTES
-                or self.config.max_response_bytes > PREPARED_MAX_RESPONSE_BYTES):
+                or self.config.max_response_bytes > response_limit):
             raise BrokerError(503, 'broker_prepared_limits_invalid')
         if len(body) > self.config.max_request_bytes:
             raise BrokerError(413, 'broker_request_too_large')

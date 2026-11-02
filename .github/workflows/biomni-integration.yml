@@ -44,7 +44,7 @@ jobs:
               'test_a1_wire_containment.py',
               'test_a1_guardian_write_boundary.py',
               'test_model_guardian_storage.py',
-              'test_model_prepared_wire.py',
+              'test_model_prepared_wire.py', 'test_model_bridge_prepare_limits.py',
               'test_model_ledger_content_digest.py',
               'test_model_ledger_ddl_recovery.py',
               'test_a1_model_registration_client.py',
