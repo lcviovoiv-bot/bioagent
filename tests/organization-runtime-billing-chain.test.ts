@@ -7,11 +7,11 @@ import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
+import { createNotificationMigrationFixture } from "./helpers/notification-migration-fixture";
 
-const dbFile = join(mkdtempSync(join(tmpdir(), "biomni-wb03b-")), "wb03b.db");
+const fixture = createNotificationMigrationFixture("a1-org-validation-");
+const dbFile = fixture.path;
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
 
@@ -27,6 +27,7 @@ before(async () => {
   rawDb.exec("PRAGMA user_version=0");
   rawDb.close();
   execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], { env: { ...process.env, DATABASE_URL: dbUrl }, stdio: "pipe" });
+  fixture.installCanonicalNotifications();
   // WB-03R2: deployment order is db push (columns) then the SQL migration (triggers).
   execFileSync("python", [resolve("scripts/apply-biomni-schema.py"), dbFile, "--apply"], { stdio: "pipe" });
   ({ prisma } = await import("../src/lib/db"));
@@ -82,6 +83,23 @@ async function approve(db: PrismaClient, f: { userId: string; plan: Plan }, key:
 }
 
 describe("organization runtime billing real chain (WB-03b)", () => {
+  it("reserves no A1 model fee against the organization", async () => {
+    const f = await seed();
+    try {
+      const original = billing.runtimeCostCeiling(f.plan);
+      f.plan.paramsJson = JSON.stringify({ organizationId: f.organizationId, execution: "a1" });
+      await f.db.analysisPlan.update({ where: { id: f.plan.id }, data: { paramsJson: f.plan.paramsJson } });
+      const estimate = billing.runtimeCostCeiling(f.plan);
+      assert.equal(original - estimate, 15);
+      const run = await approve(f.db, f, `a1-org-${seq}`);
+      const jobId = await billing.fundApprovedRuntime({ runId: run.id, userId: f.userId, plan: f.plan, request: req() });
+      const reservation = await f.db.organizationUsageReservation.findUniqueOrThrow({ where: { jobId } });
+      const bill = await f.db.taskBill.findUniqueOrThrow({ where: { jobId } });
+      assert.equal(reservation.reservedFen, estimate);
+      assert.equal(bill.frozenFen, estimate);
+      assert.equal(bill.tokenFen, 0);
+    } finally { await f.db.$disconnect(); }
+  });
   it("drives approve → job → one reservation → taskbill freeze → completed close → ledger settle → one quota release", async () => {
     const f = await seed();
     try {
