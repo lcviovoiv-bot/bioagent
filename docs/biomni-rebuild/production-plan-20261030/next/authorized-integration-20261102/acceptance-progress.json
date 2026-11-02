@@ -4,7 +4,7 @@
   "verdict": "NO_GO",
   "integration": {
     "pr": 439,
-    "head": "d5da88b4010ef2fbd8a88eb0cdd897aa7bdd9675",
+    "head": "ee571934f77a2fdd4cc9a084dd85f93b0c43cb66",
     "parents": {
       "node": "f4409cc6195ac201048aed4c8700eb27eda8478a",
       "guardian": "3b1f44b561e9060618f419d887f80157e295e0dd"
@@ -19,7 +19,144 @@
       "outcomeGroup": "failure",
       "linuxContracts": "failure: unavailable-gateway fixture expected obsolete404"
     },
-    "latestFix": "Exact503 unavailable gateway with no legacy execution/status/cancel fallback; local realHTTP test1pass, reviewed; latest remoteCI pending"
+    "latestFix": "Reviewed local logging compress=false; exact-head Linux contracts passed, Node outcomes remain failed",
+    "exactHeadCI": [
+      {
+        "id": 41430943411,
+        "name": "sku-matrix",
+        "status": "queued",
+        "conclusion": null
+      },
+      {
+        "id": 41430943299,
+        "name": "public-brand",
+        "status": "queued",
+        "conclusion": null
+      },
+      {
+        "id": 41430943353,
+        "name": "ci",
+        "status": "queued",
+        "conclusion": null
+      },
+      {
+        "id": 41430943413,
+        "name": "agent-guards",
+        "status": "queued",
+        "conclusion": null
+      },
+      {
+        "id": 41430943422,
+        "name": "biomni-integration",
+        "status": "completed",
+        "conclusion": "failure",
+        "jobs": [
+          {
+            "id": 125229059189,
+            "name": "node-integration",
+            "conclusion": "failure",
+            "steps": [
+              {
+                "name": "Set up job",
+                "conclusion": "success"
+              },
+              {
+                "name": "Run actions/checkout@v4",
+                "conclusion": "success"
+              },
+              {
+                "name": "Run actions/setup-node@v4",
+                "conclusion": "success"
+              },
+              {
+                "name": "Run npm ci --no-audit --no-fund",
+                "conclusion": "success"
+              },
+              {
+                "name": "Run npx prisma generate",
+                "conclusion": "success"
+              },
+              {
+                "name": "Run npx tsc --noEmit",
+                "conclusion": "success"
+              },
+              {
+                "name": "Execution grant persistence and approved content binding",
+                "conclusion": "success"
+              },
+              {
+                "name": "Runtime watchdog preserves unsettled execution funds",
+                "conclusion": "success"
+              },
+              {
+                "name": "Approval, execution outcomes and artifact custody",
+                "conclusion": "failure"
+              },
+              {
+                "name": "Post Run actions/setup-node@v4",
+                "conclusion": "skipped"
+              },
+              {
+                "name": "Post Run actions/checkout@v4",
+                "conclusion": "success"
+              },
+              {
+                "name": "Complete job",
+                "conclusion": "success"
+              }
+            ]
+          },
+          {
+            "id": 125229059641,
+            "name": "linux-contracts",
+            "conclusion": "success",
+            "steps": [
+              {
+                "name": "Set up job",
+                "conclusion": "success"
+              },
+              {
+                "name": "Run actions/checkout@v4",
+                "conclusion": "success"
+              },
+              {
+                "name": "Run actions/setup-python@v5",
+                "conclusion": "success"
+              },
+              {
+                "name": "Install Python test dependencies",
+                "conclusion": "success"
+              },
+              {
+                "name": "Execution ticket TypeScript to Python interoperability",
+                "conclusion": "success"
+              },
+              {
+                "name": "Broker, custody, ledger and scientific contracts",
+                "conclusion": "success"
+              },
+              {
+                "name": "Post Run actions/setup-python@v5",
+                "conclusion": "success"
+              },
+              {
+                "name": "Post Run actions/checkout@v4",
+                "conclusion": "success"
+              },
+              {
+                "name": "Complete job",
+                "conclusion": "success"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "outcomeTests": {
+      "total": 297,
+      "passed": 283,
+      "failed": 14
+    }
   },
   "funding": {
     "pr": 440,
@@ -28,32 +165,50 @@
     "compiledPackages": 6,
     "testsPassed": 11,
     "subtestsPassed": 6,
-    "postgresGate": "pending_on_Tianhe",
-    "tianheAttemptJob": "7282834",
-    "tianheAttemptResult": "PG16.4 cluster started; ARM64 test executables lacked executable permissions; test bodies not executed, owned cluster cleaned",
-    "productionApproved": false
+    "postgresGate": "failed_real_PG16.4",
+    "tianheAttemptJob": "7282836",
+    "tianheAttemptResult": "Observe direct scope FOR UPDATE denied for restricted role; old billing fixtures missing explicit funding install; no production change",
+    "productionApproved": false,
+    "repairCheckpoint": "v4",
+    "repairManifestSha256": "d519d2d518b9af5f87deb68bb68635e8705eac9d3ea87f0b25f23a1f096cfd39",
+    "repairReview": "in_progress",
+    "repairTianheRetest": "assigned"
   },
   "guardianActual": {
-    "uid": 10001,
-    "capEff": 0,
-    "noNewPrivs": 1,
-    "senderSpawn": "observed",
-    "containerCreate": "observed",
-    "start": "not_accepted",
-    "execRenewDeny": "not_accepted",
-    "originalCachedImage": "bootstrap_entrypoint_mismatch",
-    "newImage": "bioagent-a1-authorized-candidate@sha256:b7b4259af4abec3e004b976ff3b73e0f7bc920453921b044bc40719bb85e1f75",
-    "newImageDirectBootstrap": "observed empty/nonempty sealed inputs ready; not sender acceptance",
-    "remainingFailure": "Docker attach client exits before ready, diagnostic ongoing",
-    "modelProviderUsed": false
+    "scope": "real_sender_boundary_only",
+    "result": "passed",
+    "instrumentation": false,
+    "sourceCheckpoint": "guardian-logging-policy-20261102-07",
+    "sourceManifestSha256": "a23289f8614fdf5582252049332c64845c1e0d7c5d7aad6230c530ba6e551f7f",
+    "sourceFiles": 94,
+    "payloadImage": "bioagent-a1-authorized-candidate@sha256:b7b4259af4abec3e004b976ff3b73e0f7bc920453921b044bc40719bb85e1f75",
+    "cliSha256": "e966e0e6ea215b74fdbee17fbe7ed8bff15b65930bfc8e131652ceae4ed0210e",
+    "guardianUid": 10001,
+    "senderPid": 26,
+    "capEff": "0000000000000000",
+    "noNewPrivileges": 1,
+    "initialDeadline": 17840.903792769,
+    "observedAliveAfterInitial": 17841.103920496,
+    "denyAckAt": 17841.104342547,
+    "senderDeadAndExecUnknownAt": 17842.306363477,
+    "postDenyFrame": "rejected",
+    "actualInputSum": 10,
+    "payloadCid": "6fd866f8f5b68ffe08cceaa654e6952fd5d04c3cff219357caffc288aabdc365",
+    "daemonId": "4ae420d9-e221-42a2-bb27-d55795e61444",
+    "cleanupObservation": "exact_container_absent",
+    "cleanupSettlement": "unknown",
+    "nodeAuthority": "synthetic_no_Node_HTTP",
+    "modelProvider": "not_called",
+    "productionDeployment": false
   },
   "modelBridge": {
     "design": "reviewed_conditional_implementation_plan",
     "implementationAccepted": false,
-    "path": "model-bridge-design-20261102/implementation-plan.md"
+    "path": "model-bridge-design-20261102/implementation-plan.md",
+    "implementationStatus": "Python immutable provider bytes and durable ledger seal in progress; full actual controller chain pending"
   },
   "remaining": [
-    "Actual uninstrumented sender exec/renew/deny and trusted cleanup",
+    "Actual Node HTTP authority to guardian to payload; trusted cleanup and settlement (real sender-only slice passed)",
     "Production funding isolation and historical obligation/source proof",
     "Real upstream A1 model admission/provider ledger bridge and runtime",
     "Sealed terminal usage/artifact/charge proof and remaining outcome tests",
