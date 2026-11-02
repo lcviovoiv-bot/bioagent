@@ -42,7 +42,6 @@ import {
   ChatTopbar,
   Composer,
   HResizer,
-  IconButton,
   SectionBar,
   useDragHeight,
   useDragWidth,
@@ -639,62 +638,20 @@ function ResultsColumns({
   );
 }
 
-/** 右侧分区里"结果"那一块带工具条（搜索 / 视图 / 排序），其余只有空态。 */
-function ResultsToolbar({
+/** 搜索紧接标题工具栏；计数保留给辅助技术，不再单独占一行。 */
+function ResultsFilter({
   filter,
   onFilter,
-  sortAsc,
-  onToggleSort,
   count,
-  view,
-  onView,
 }: {
   filter: string;
   onFilter: (v: string) => void;
-  sortAsc: boolean;
-  onToggleSort: () => void;
   count: number;
-  view: "list" | "columns";
-  onView: (v: "list" | "columns") => void;
 }) {
   const { t } = useI18n();
   return (
     <>
-      <div className="flex flex-shrink-0 items-center gap-1 border-b border-border/60 px-2 py-1">
-        <IconButton title={t("common.refresh")}>
-          <RefreshCw className="h-3.5 w-3.5" />
-        </IconButton>
-        <div className="flex items-center gap-0.5 rounded-md bg-foreground/[0.08] p-0.5">
-          <IconButton
-            title={t("panel.listView")}
-            active={view === "list"}
-            onClick={() => onView("list")}
-          >
-            <List className="h-3.5 w-3.5" />
-          </IconButton>
-          <IconButton
-            title={t("panel.columnsView")}
-            active={view === "columns"}
-            onClick={() => onView("columns")}
-          >
-            <Columns2 className="h-3.5 w-3.5" />
-          </IconButton>
-        </div>
-        <div className="flex-1" />
-        <button
-          type="button"
-          onClick={onToggleSort}
-          className="inline-flex h-6 items-center gap-1 rounded px-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          aria-label={sortAsc ? t("panel.sortDesc") : t("panel.sortAsc")}
-        >
-          <ArrowUpDown className="h-3 w-3" />
-          {t("panel.time")}
-        </button>
-        <IconButton title={t("common.downloadAll")}>
-          <Download className="h-3.5 w-3.5" />
-        </IconButton>
-      </div>
-      <div className="flex-shrink-0 px-2 pb-1 pt-1.5">
+      <div className="flex-shrink-0 px-2 py-1.5">
         <div className="relative">
           <Search className="absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" />
           <input
@@ -715,7 +672,7 @@ function ResultsToolbar({
             </button>
           )}
         </div>
-        <div className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground">
+        <div className="sr-only" role="status" aria-live="polite">
           <span className="truncate">{t("panel.totalCount", { count })}</span>
         </div>
       </div>
@@ -735,6 +692,7 @@ function DockPanel({
   empty,
   onDeleteFile,
   onPreviewFile,
+  onRefresh,
   onClose,
 }: {
   index: number;
@@ -744,15 +702,26 @@ function DockPanel({
   empty: { titleKey: MessageKey; hintKey: MessageKey };
   onDeleteFile: (f: ResultFile) => void;
   onPreviewFile: (f: ResultFile) => void;
+  onRefresh: () => Promise<void>;
   onClose: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const label = t(PANEL_LABEL[panelKey]);
   const first = index === 0;
   const drag = useDragHeight(220, 90, 720, `bioagent.dock.${panelKey}`);
   const [filter, setFilter] = useState("");
   const [sortAsc, setSortAsc] = useState(false);
   const [view, setView] = useState<"list" | "columns">("columns");
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    try {
+      await onRefresh();
+    } finally {
+      setRefreshing(false);
+    }
+  };
   /** 标题栏下箭头：最小化到只剩标题条 */
   const [collapsed, setCollapsed] = useState(false);
   const isResults = panelKey === "results";
@@ -822,26 +791,60 @@ function DockPanel({
       >
         <SectionBar
           title={label}
+          className={isResults ? "gap-1 px-2 [&>div]:shrink-0 [&>div:first-child_button]:px-0 [&>div:first-child_span]:text-xs [&>div:last-child]:gap-0" : undefined}
           collapsed={collapsed}
           onToggle={() => setCollapsed((v) => !v)}
           right={
             <>
               {isResults && (
                 <>
-                  <IconButton title={t("common.refresh")}>
-                    <RefreshCw className="h-3.5 w-3.5" />
-                  </IconButton>
+                  <button
+                    type="button"
+                    title={t("common.refresh")}
+                    aria-label={t("common.refresh")}
+                    aria-busy={refreshing}
+                    disabled={refreshing}
+                    onClick={() => void refresh()}
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
+                  >
+                    <RefreshCw className={cn("h-3.5 w-3.5", refreshing && "animate-spin")} />
+                  </button>
+                  <div className="flex items-center rounded-md bg-muted p-0.5">
+                    {(["list", "columns"] as const).map((mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        title={t(mode === "list" ? "panel.listView" : "panel.columnsView")}
+                        aria-label={t(mode === "list" ? "panel.listView" : "panel.columnsView")}
+                        aria-pressed={view === mode}
+                        onClick={() => setView(mode)}
+                        className={cn(
+                          "inline-flex h-6 w-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
+                          view === mode && "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground",
+                        )}
+                      >
+                        {mode === "list" ? <List className="h-3.5 w-3.5" /> : <Columns2 className="h-3.5 w-3.5" />}
+                      </button>
+                    ))}
+                  </div>
                   <button
                     type="button"
                     onClick={() => setSortAsc((v) => !v)}
+                    aria-label={sortAsc ? t("panel.sortDesc") : t("panel.sortAsc")}
                     className="inline-flex h-6 items-center gap-1 rounded px-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                   >
                     <ArrowUpDown className="h-3 w-3" />
                     {t("panel.time")}
                   </button>
-                  <IconButton title={t("common.downloadAll")}>
+                  <button
+                    type="button"
+                    disabled
+                    title={`${t("common.downloadAll")} — ${locale === "en" ? "Not available yet" : "暂不可用"}`}
+                    aria-label={`${t("common.downloadAll")} — ${locale === "en" ? "Not available yet" : "暂不可用"}`}
+                    className="inline-flex h-6 w-6 cursor-not-allowed items-center justify-center rounded-md text-muted-foreground opacity-50"
+                  >
                     <Download className="h-3.5 w-3.5" />
-                  </IconButton>
+                  </button>
                 </>
               )}
               {panelKey === "compute" && (
@@ -884,14 +887,10 @@ function DockPanel({
         {!collapsed && (
           <>
             {isResults && (
-              <ResultsToolbar
+              <ResultsFilter
                 filter={filter}
                 onFilter={setFilter}
-                sortAsc={sortAsc}
-                onToggleSort={() => setSortAsc((v) => !v)}
                 count={shown.length}
-                view={view}
-                onView={setView}
               />
             )}
             {panelKey === "compute" ? (
@@ -1496,6 +1495,7 @@ export function ChatView({
                 empty={PANEL_EMPTY[p.key]}
                 onDeleteFile={(f) => void deleteFile(f)}
                 onPreviewFile={setPreviewFile}
+                onRefresh={loadFiles}
                 onClose={() => setPanels((v) => ({ ...v, [p.key]: false }))}
               />
             ))}
