@@ -1,0 +1,74 @@
+[
+  {
+    "suite": "runtime-never-started-cancel",
+    "command": "tsx --test --test-concurrency=1 tests/runtime-never-started-cancel.test.ts",
+    "exit_code": 0,
+    "log": "validation-logs\\runtime-never-started-cancel.log"
+  },
+  {
+    "suite": "agent-runtime",
+    "command": "tsx --test --test-concurrency=1 tests/agent-runtime.test.ts",
+    "exit_code": 0,
+    "log": "validation-logs\\agent-runtime.log"
+  },
+  {
+    "suite": "runtime-funding-origin",
+    "command": "tsx --test --test-concurrency=1 tests/runtime-funding-origin.test.ts",
+    "exit_code": 0,
+    "log": "validation-logs\\runtime-funding-origin.log"
+  },
+  {
+    "suite": "runtime-funding-wiring",
+    "command": "tsx --test --test-concurrency=1 tests/runtime-funding-wiring.test.ts",
+    "exit_code": 0,
+    "log": "validation-logs\\runtime-funding-wiring.log"
+  },
+  {
+    "suite": "runtime-billing-close-intent",
+    "command": "tsx --test --test-concurrency=1 tests/runtime-billing-close-intent.test.ts",
+    "exit_code": 0,
+    "log": "validation-logs\\runtime-billing-close-intent.log"
+  },
+  {
+    "suite": "runtime-no-funds-quota-close",
+    "command": "tsx --test --test-concurrency=1 tests/runtime-no-funds-quota-close.test.ts",
+    "exit_code": 0,
+    "log": "validation-logs\\runtime-no-funds-quota-close.log"
+  },
+  {
+    "suite": "runtime-billing-close-wallet",
+    "command": "tsx --test --test-concurrency=1 tests/runtime-billing-close-wallet.test.ts",
+    "exit_code": 1,
+    "log": "validation-logs\\runtime-billing-close-wallet.log"
+  },
+  {
+    "suite": "a1-registration-v3",
+    "command": "tsx --test --test-concurrency=1 tests/a1-registration-v3.test.ts",
+    "exit_code": 0,
+    "log": "validation-logs\\a1-registration-v3.log"
+  },
+  {
+    "suite": "a1-registration-legacy",
+    "command": "tsx --test --test-concurrency=1 tests/a1-model-registration.test.ts",
+    "exit_code": 0,
+    "log": "validation-logs\\a1-registration-legacy.log"
+  },
+  {
+    "suite": "a1-registration-revocation",
+    "command": "tsx --test --test-concurrency=1 tests/a1-registration-revocation.test.ts",
+    "exit_code": 0,
+    "log": "validation-logs\\a1-registration-revocation.log"
+  },
+  {
+    "suite": "a1-registration-receipt-store",
+    "command": "tsx --test --test-concurrency=1 tests/a1-registration-receipt-store.test.ts",
+    "exit_code": 0,
+    "log": "validation-logs\\a1-registration-receipt-store.log"
+  },
+  {
+    "suite": "a1-registration-receipt-prisma-races",
+    "command": "tsx --test --test-concurrency=1 tests/a1-registration-receipt-prisma-races.test.ts",
+    "exit_code": 0,
+    "log": "validation-logs\\a1-registration-receipt-prisma-races.log"
+  }
+]

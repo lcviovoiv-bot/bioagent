@@ -1,0 +1,23 @@
+=== runtime-funding-origin ===
+✔ origin binding, immutability and no historical job adoption (156.462ms)
+✔ production and fake epoch attestations always fail closed (84.8994ms)
+✔ local decision matches real frozen ledger; replay exact and cross binding fail (95.9293ms)
+✔ false ledger, unsafe integer and failure roll back whole freeze transaction (87.9169ms)
+✔ two SQLite connections serialize mutually exclusive decisions in either order (226.3486ms)
+✔ missing trigger denies new mutation and absence is never production evidence (87.6652ms)
+✔ origin and decision reject cross-owner, project, job, bill, ledger and epoch bindings (730.1227ms)
+✔ epoch validation is repeated for read and decision, and verifier cannot return bare true (85.3745ms)
+✔ canonical SQL preserves epoch row and all checks and triggers under matching Prisma push (471.0973ms)
+✔ new-run creation and origin roll back together; an existing legacy row is not backfilled by reads (72.792ms)
+✔ no-funds decision requires cancelled pristine unleased state and exact replay (89.8436ms)
+✔ digest-only fake epoch and weakened checks cannot authorize a write (81.5455ms)
+✔ no-funds decision rejects an orphan freeze ledger even when the job has no bill (86.6375ms)
+✔ freeze request rejects arithmetic overflow before recording a decision (82.1617ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2759.7269

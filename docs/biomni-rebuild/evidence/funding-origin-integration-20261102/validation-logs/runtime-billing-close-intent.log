@@ -1,0 +1,15 @@
+=== runtime-billing-close-intent ===
+✔ immutable intent, transition monotonicity and fence survive retries (7.0528ms)
+✔ historical active grants, absent schema or evidence, legacy closed bill and unresolved funding reject (4.778ms)
+✔ schema artifacts match and Prisma no-op push preserves intent constraints and row (458.8384ms)
+✔ missing intent schema and database failure do not produce success (1.2104ms)
+✔ missing unique index fails readiness (0.8541ms)
+✔ real Prisma SQLite returns safe numeric amounts across intent transitions and JSON (138.1008ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 915.2424

@@ -1,0 +1,23 @@
+=== runtime-funding-wiring ===
+✔ new POST stores origin atomically, ignores request epoch and old idempotent run is not backfilled (1191.6492ms)
+✔ real freeze stores one decision and ledger; exact retry works and same amount changed request rejects (172.5453ms)
+prisma:error 
+Invalid `prisma.$executeRawUnsafe()` invocation:
+
+
+Raw query failed. Code: `1811`. Message: `injected_failure`
+✔ freeze decision failure rolls back real wallet, bill and ledger (55.1735ms)
+✔ legacy runtime existing bill without origin or decision cannot be reused; ordinary job remains independent (35.4132ms)
+✔ no-funds decision permanently blocks actual freezeForJob (55.814ms)
+✔ fundApprovedRuntime replays only the original decision and exact freeze request (110.8511ms)
+✔ actual freeze and no-funds decision race in both lock orders (272.5324ms)
+✔ existing runtime bill without decision, closed bills, wrong owner and zero amount fail closed (119.6687ms)
+✔ fundApprovedRuntime cannot reuse a legacy bill without a funding decision (43.2642ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2321.5211

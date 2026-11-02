@@ -1046,3 +1046,52 @@ model RuntimeNeverStartedCancelProof {
   proofJson String
   proofDigest String
 }
+
+// Explicit SQL installs immutable checks and triggers. No production activation is implemented.
+model RuntimeFundingEpoch {
+ epochId String @id
+ protocol String
+ authority String
+ scopeJson String
+ evidenceJson String
+ evidenceDigest String
+ state String
+}
+model RuntimeFundingOrigin {
+ runId String @id
+ jobId String @unique
+ userId String
+ projectId String
+ epochId String
+ protocol String
+ authority String
+}
+model RuntimeFundingDecision {
+ runId String @id
+ jobId String @unique
+ userId String
+ projectId String
+ epochId String
+ kind String
+ billId String? @unique
+ freezeLedgerId String? @unique
+ amountFen BigInt
+ requestDigest String
+ payloadDigest String
+}
+
+// Explicit SQL installs immutable quota proof and reservation/window triggers.
+model RuntimeNoFundsQuotaCloseProof {
+ runId String @id
+ jobId String @unique
+ reservationId String @unique
+ windowId String
+ userId String
+ organizationId String
+ windowKey String
+ timezone String
+ reservedFen BigInt
+ epochId String
+ decisionDigest String
+ proofDigest String
+}

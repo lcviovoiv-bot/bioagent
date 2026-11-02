@@ -1,3 +1,4 @@
+import {closeNoFundsQuota} from "@/lib/agent/runtime/runtime-no-funds-quota-close";
 import { prepareNeverStartedCancellation } from "@/lib/agent/runtime/runtime-never-started-cancel";
 import { closeGrantSql } from "@/lib/agent/runtime/runtime-billing-close-guard";
 import { prisma } from "@/lib/db";
@@ -22,6 +23,10 @@ export const agentRuntimeAdapter: HpcAdapter = {
     for (let attempt = 0; attempt < 4; attempt += 1) {
       const run = await prisma.agentRun.findUniqueOrThrow({ where: { id } });
       if (RUN_TERMINAL.has(run.status)) return;
+      if (["queued","approving","cancelling"].includes(run.status)) {
+        try { await prisma.$transaction(tx => closeNoFundsQuota(tx,id,run.userId,Date.now())); return; }
+        catch { /* Preserve the existing pending/normal cancellation path. */ }
+      }
       if (run.status === "queued") {
         try { await prisma.$transaction(tx => prepareNeverStartedCancellation(closeGrantSql(tx),id,run.userId,Date.now())); }
         catch (error) {

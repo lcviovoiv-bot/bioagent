@@ -15,7 +15,8 @@ import {
   type ResolvedReferenceMount,
 } from "@/lib/agent/runtime/reference-mounts";
 import { executeApprovedPlan, getApprovedRunStatus, isRpcPreExecutionFailureCode, type ExecutionResult, type RemoteExecutionStatus } from "./adapter";
-import { assertRuntimeFunded, closeRuntimeBilling, reconcileRuntimeBilling } from "@/lib/agent/runtime/billing";
+import { assertRuntimeFunded, reconcileRuntimeBilling } from "@/lib/agent/runtime/billing";
+import { attemptTerminalBillingClose } from "@/lib/agent/runtime/terminal-billing";
 import { recordModelCloseAfterTerminal } from "@/lib/agent/runtime/a1-model-close";
 import { approveStagedInputsOrThrow, hasStagedInputs, parseStagedInputs, stageApprovedInputs, StagedInputError, type StagedInputsSnapshot } from "@/lib/agent/runtime/input-staging";
 import { verifyA1ModelPolicy } from "@/lib/agent/runtime/a1-model-policy";
@@ -308,7 +309,7 @@ export async function workOneAgentRun(
     await verifyResultArtifacts(candidate.id, result);
     const finalized = await finalizeExecution(candidate.id, leaseToken, candidate.userId, candidate.projectId, result);
     if (finalized === "lost") return false;
-    await closeRuntimeBilling(candidate.id, finalized === "completed" ? "completed" : "cancelled");
+    await attemptTerminalBillingClose(candidate.id, finalized === "completed" ? "completed" : "cancelled");
     // Ledger closure is observational: it must never change the terminal state
     // already written above.
     await recordModelCloseAfterTerminal(candidate.id, finalized === "completed" ? "completed" : "cancelled");
@@ -596,8 +597,7 @@ async function reconcileUnknownExecutions(): Promise<number> {
       const changed = await finalizeRecoveredExecution(run, outcome);
       if (changed) {
         resolved += 1;
-        try { await closeRuntimeBilling(run.id, outcome.status); }
-        catch { /* terminal state is an outbox; the billing reconciler retries */ }
+        await attemptTerminalBillingClose(run.id, outcome.status);
         await recordModelCloseAfterTerminal(run.id, outcome.status);
       }
     } catch {
@@ -774,7 +774,7 @@ async function finalizeCancelled(runId: string, leaseToken: string): Promise<boo
     await appendEventTx(tx, runId, "cancelled", { reason: "user_request" });
     return result.count;
   });
-  if (changed === 1) await closeRuntimeBilling(runId, "cancelled");
+  if (changed === 1) await attemptTerminalBillingClose(runId, "cancelled");
   if (changed === 1) await recordModelCloseAfterTerminal(runId, "cancelled");
   return changed === 1;
 }
@@ -794,7 +794,7 @@ async function failRun(runId: string, leaseToken: string, errorCode: string): Pr
     await appendEventTx(tx, runId, "failed", { errorCode });
     return result.count;
   });
-  if (changed === 1) await closeRuntimeBilling(runId, "failed");
+  if (changed === 1) await attemptTerminalBillingClose(runId, "failed");
   if (changed === 1) await recordModelCloseAfterTerminal(runId, "failed");
   return changed === 1;
 }

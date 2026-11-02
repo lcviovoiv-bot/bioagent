@@ -1,3 +1,5 @@
+import { readFundingDecision, readFundingOrigin, recordFundingDecision, type FundingFixtureOptions } from "@/lib/agent/runtime/runtime-funding-origin";
+import { resolveFundingContext } from "@/lib/agent/runtime/runtime-funding-context";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { estimateFrozenFen } from "@/lib/money";
@@ -40,15 +42,32 @@ export async function freezeForJob(input: {
   // covers the case where that transaction already committed.
   return prisma.$transaction(async (tx) => {
     const runtime = await assertJobRuntimeFundingOpen(closeGrantSql(tx),input.jobId);
-    const job = await tx.job.findUnique({where:{id:input.jobId},select:{userId:true,workflowMetaJson:true}});
+    const job = await tx.job.findUnique({where:{id:input.jobId},select:{userId:true,projectId:true,workflowMetaJson:true}});
     if(!job || job.userId!==input.userId) throw new Error("freeze_job_owner_mismatch");
     const existing=await tx.taskBill.findUnique({where:{jobId:input.jobId}});
+    let runtimeFunding: {runId:string;options:FundingFixtureOptions}|undefined;
     if(runtime) {
+      const run=await tx.agentRun.findUnique({where:{billingJobId:input.jobId},select:{id:true,userId:true,projectId:true,status:true,cancelRequestedAt:true,startedAt:true}});
+      if(!run || run.userId!==input.userId || run.projectId!==job.projectId) throw new Error("runtime_funding_binding_invalid");
       const metadata=JSON.parse(job.workflowMetaJson || "{}");
       if(metadata.billingAuthority!=="local" || metadata.controlBilled===true ||
          metadata.controlBillId || (existing && (existing.billingAuthority!=="local" || existing.controlBillId))) {
         throw new Error("runtime_local_funding_authority_required");
       }
+      const context=await resolveFundingContext({runId:run.id,userId:run.userId,projectId:run.projectId});
+      runtimeFunding={runId:run.id,options:context.options};
+      const storedOrigin=await readFundingOrigin(closeGrantSql(tx),run.id,context.options);
+      if(storedOrigin.epochId!==context.epochId) throw new Error("runtime_funding_epoch_mismatch");
+      const decision=await readFundingDecision(closeGrantSql(tx),run.id,context.options);
+      if(decision?.kind==="no_funds_close") throw new Error("runtime_funding_closed");
+      if(decision) {
+        if(!existing || decision.billId!==existing.id || existing.userId!==input.userId || existing.status!=="running" || existing.billingAuthority!=="local" || existing.controlBillId || decision.amountFen!==frozenFen || !decision.freezeLedgerId) throw new Error("runtime_funding_decision_mismatch");
+        await recordFundingDecision(closeGrantSql(tx),run.id,{kind:"local_freeze",billId:existing.id,freezeLedgerId:decision.freezeLedgerId,amountFen:frozenFen,request:{pipelinePriceFen:input.pipelinePriceFen,cpus:input.cpus,timeSec:input.timeSec,tokenEstimateFen:input.tokenEstimateFen}},context.options);
+        const wallet=await tx.userWallet.findUniqueOrThrow({where:{userId:input.userId}});
+        return {wallet,bill:existing,frozenFen:existing.frozenFen};
+      }
+      if(existing) throw new Error("runtime_funding_decision_missing");
+      if(!Number.isSafeInteger(frozenFen) || frozenFen<=0) throw new Error("runtime_funding_amount_invalid");
       if(!existing) {
         const run=await tx.agentRun.findFirst({where:{billingJobId:input.jobId},select:{status:true,cancelRequestedAt:true,startedAt:true}});
         if(!run || run.status!=="approving" || run.cancelRequestedAt!==null || run.startedAt!==null) {
@@ -82,7 +101,7 @@ export async function freezeForJob(input: {
         status: "running",
       },
     });
-    await tx.walletLedger.create({
+    const freezeLedger = await tx.walletLedger.create({
       data: {
         userId: input.userId,
         billId: bill.id,
@@ -93,6 +112,7 @@ export async function freezeForJob(input: {
         note: `预冻结任务 ${input.jobId}`,
       },
     });
+    if(runtimeFunding) await recordFundingDecision(closeGrantSql(tx),runtimeFunding.runId,{kind:"local_freeze",billId:bill.id,freezeLedgerId:freezeLedger.id,amountFen:frozenFen,request:{pipelinePriceFen:input.pipelinePriceFen,cpus:input.cpus,timeSec:input.timeSec,tokenEstimateFen:input.tokenEstimateFen}},runtimeFunding.options);
     return { wallet: next, bill, frozenFen };
   });
 }

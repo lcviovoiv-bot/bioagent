@@ -1,3 +1,5 @@
+import {readFundingDecision,readFundingOrigin} from "@/lib/agent/runtime/runtime-funding-origin";
+import {resolveFundingContext} from "@/lib/agent/runtime/runtime-funding-context";
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { assertReservationSchemaReady } from "./reservation-schema";
@@ -70,6 +72,17 @@ async function retryTransaction<T>(db: PrismaClient, fn: (tx: Prisma.Transaction
   }
 }
 
+/** Caller holds the transaction's runtime Job/Run writer lock. */
+async function assertRuntimeQuotaNotClosed(tx:Prisma.TransactionClient,jobId:string):Promise<void> {
+  const run=await tx.agentRun.findUnique({where:{billingJobId:jobId},select:{id:true,userId:true,projectId:true}});
+  if(!run) throw new OrganizationPolicyError("runtime_reservation_binding_invalid");
+  const context=await resolveFundingContext({runId:run.id,userId:run.userId,projectId:run.projectId});
+  const origin=await readFundingOrigin(closeGrantSql(tx),run.id,context.options);
+  if(origin.epochId!==context.epochId) throw new OrganizationPolicyError("runtime_reservation_epoch_mismatch");
+  const decision=await readFundingDecision(closeGrantSql(tx),run.id,context.options);
+  if(decision?.kind==="no_funds_close") throw new OrganizationPolicyError("runtime_reservation_funding_closed");
+}
+
 /** Entitlements limit admission; the existing financial ledger still owns money. */
 export async function reserveOrganizationUsage(input: {
   organizationId: string; userId: string; jobId: string; estimateFen: number; cpus: number; memMb: number; now?: Date;
@@ -97,7 +110,7 @@ export async function reserveOrganizationUsage(input: {
       if (!job || job.userId !== input.userId) throw new OrganizationPolicyError("reservation_idempotency_conflict");
       const project = await tx.project.findUnique({ where: { id: job.projectId } });
       if (!project || project.userId !== input.userId) throw new OrganizationPolicyError("reservation_idempotency_conflict");
-      await assertJobRuntimeFundingOpen(closeGrantSql(tx),job.id);
+      if(await assertJobRuntimeFundingOpen(closeGrantSql(tx),job.id)) await assertRuntimeQuotaNotClosed(tx,job.id);
       return existing;
     }
     // 首次预留：两个生产 caller（runtime billing / hpc jobs）都在 reserve 前创建
@@ -113,6 +126,7 @@ export async function reserveOrganizationUsage(input: {
     if (!project || project.userId !== input.userId) throw new OrganizationPolicyError("reservation_job_mismatch");
     const runtime = await assertJobRuntimeFundingOpen(closeGrantSql(tx),job.id);
     if (runtime) {
+      await assertRuntimeQuotaNotClosed(tx,job.id);
       // The guard takes the SQLite writer lock and validates the persisted
       // run/job binding. New admission must not race a cancellation or start.
       // Existing reservations retain their separate idempotency path above.
@@ -130,10 +144,11 @@ export async function reserveOrganizationUsage(input: {
     if (claim.count !== 1) throw new OrganizationPolicyError("organization_policy_changed_retry");
     const active = await tx.organizationUsageReservation.count({ where: { organizationId: input.organizationId, status: "reserved" } });
     if (active >= policy.maxConcurrent) throw new OrganizationPolicyError("organization_concurrency_limit");
-    const window = await tx.organizationUsageWindow.upsert({
-      where: { organizationId_windowKey: { organizationId: input.organizationId, windowKey: period.key } },
-      create: { organizationId: input.organizationId, windowKey: period.key, timezone: period.timezone }, update: {},
-    });
+    // Already under SQLite's writer lock; avoid INSERT-on-conflict on an
+    // existing protected window, whose trigger rejects replacement.
+    const windowKey={organizationId:input.organizationId,windowKey:period.key};
+    const window = await tx.organizationUsageWindow.findUnique({where:{organizationId_windowKey:windowKey}})
+      ?? await tx.organizationUsageWindow.create({data:{...windowKey,timezone:period.timezone}});
     if (policy.dailyLimitFen !== null && window.reservedFen + window.consumedFen + input.estimateFen > policy.dailyLimitFen) {
       throw new OrganizationPolicyError("organization_daily_limit");
     }

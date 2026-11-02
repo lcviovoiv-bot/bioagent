@@ -5,6 +5,16 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
+import { fundingEpochDigest, type FundingEpochVerifier } from "../src/lib/agent/runtime/runtime-funding-origin";
+import { setFundingFixtureResolverForTests } from "../src/lib/agent/runtime/runtime-funding-context";
+const fixtureEnvNames = ["NODE_ENV", "BIOGENIUS_TEST_MODE", "BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE", "DATABASE_URL"] as const;
+const originalFixtureEnv = Object.fromEntries(fixtureEnvNames.map(key => [key, process.env[key]]));
+process.env.NODE_ENV = "test";
+process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
+// This verifier applies only to the newly owned fixture database. It is not
+// evidence of a production funding epoch or a drained legacy control service.
+const fixtureVerifier: FundingEpochVerifier = async claim => ({authorized:true,epochId:claim.epochId,protocol:claim.protocol,authority:claim.authority,scopeJson:claim.scopeJson,evidenceDigest:claim.evidenceDigest});
 const dbFile = join(mkdtempSync(join(tmpdir(), "biomni-runtime-")), "runtime.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
@@ -19,6 +29,7 @@ let cancelRun: typeof import("../src/app/api/agent-runs/[id]/cancel/route").POST
 let streamEvents: typeof import("../src/app/api/agent-runs/[id]/events/route").GET;
 let runAgentWorker: typeof import("../services/biomni-worker/worker").runAgentWorker;
 let agentRuntimeAdapter: typeof import("../src/lib/hpc/agent-runtime").agentRuntimeAdapter;
+const seedClients: PrismaClient[] = [];
 
 before(async () => {
   const sqlite = await import("node:sqlite");
@@ -31,15 +42,19 @@ before(async () => {
   const migrated = new sqlite.DatabaseSync(dbFile);
   try {
     migrated.exec("BEGIN IMMEDIATE");
-    for (const table of ["AgentExecutionGrant", "RuntimeBillingCloseEvidence", "RuntimeBillingCloseIntent"]) {
+    for (const table of ["AgentExecutionGrant", "RuntimeBillingCloseEvidence", "RuntimeBillingCloseIntent", "RuntimeExecutionProvenance", "RuntimeNeverStartedCancelProof", "RuntimeFundingDecision", "RuntimeFundingOrigin", "RuntimeFundingEpoch"]) {
       const count = migrated.prepare(`SELECT count(*) AS n FROM "${table}"`).get();
       assert.equal(Number(count?.n),0,`refusing to replace nonempty ${table}`);
       migrated.exec(`DROP TABLE "${table}"`);
     }
     migrated.exec(readFileSync(resolve("prisma/sql/20261102_a1_execution_grant.sql"),"utf8"));
     migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_billing_close_intent.sql"),"utf8"));
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_execution_provenance.sql"),"utf8"));
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_never_started_cancel.sql"),"utf8"));
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_funding_origin.sql"),"utf8"));
     migrated.exec("COMMIT");
   } catch (error) { migrated.exec("ROLLBACK"); throw error; } finally { migrated.close(); }
+  setFundingFixtureResolverForTests(async identity => ({epochId:`fixture-${identity.userId}`,options:{testOnlyVerifier:fixtureVerifier}}));
   // The application client captures DATABASE_URL on import. Import only after
   // the isolated database has been configured, even when the parent process
   // starts with a different DATABASE_URL (as on CI and Tianhe).
@@ -57,19 +72,30 @@ before(async () => {
 });
 
 after(async () => {
+  setFundingFixtureResolverForTests(undefined);
+  await Promise.all(seedClients.map(client => client.$disconnect()));
   await appPrisma?.$disconnect().catch(() => undefined);
   const fs = await import("node:fs/promises");
   await fs.rm(dbFile, { force: true });
   await fs.rm(`${dbFile}-journal`, { force: true });
+  for (const key of fixtureEnvNames) {
+    const previous = originalFixtureEnv[key];
+    if (previous === undefined) delete process.env[key]; else process.env[key] = previous;
+  }
 });
 
 let testUser = 0;
 async function seed() {
   testUser += 1;
   const db = new PrismaClient({ datasources: { db: { url: dbUrl } } });
+  seedClients.push(db);
   const userId = `runtime-user-${process.pid}-${testUser}`;
   await db.user.create({ data: { id: userId, nickname: "runtime", orgName: "test", phone: `139${String(process.pid).padStart(8, "0").slice(-8)}${testUser}`, wallet: { create: { availableFen: 50000, frozenFen: 0 } } } });
   const project = await db.project.create({ data: { userId, name: "runtime test" } });
+  const scopeJson = JSON.stringify({projectId:project.id,userId,version:1});
+  const evidenceJson = JSON.stringify({deploymentId:"synthetic-runtime-fixture",inFlightReconciled:true,oldEntrypointsDisabled:true,verificationRecordId:"synthetic-runtime-fixture"});
+  const epoch = {epochId:`fixture-${userId}`,protocol:"local-funding-origin-v1" as const,authority:"local" as const,scopeJson,evidenceJson};
+  await db.$executeRawUnsafe("INSERT INTO RuntimeFundingEpoch VALUES(?,?,?,?,?,?,?)",epoch.epochId,epoch.protocol,epoch.authority,scopeJson,evidenceJson,fundingEpochDigest(epoch),"active");
   const plan = await db.analysisPlan.create({ data: {
     userId, projectId: project.id, conversationId: null, pipelineId: "biogenius-v1", status: "locked",
     paramsJson: JSON.stringify({ inputFileIds: [] }), cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1, estimateFen: 0,
@@ -79,6 +105,49 @@ async function seed() {
 }
 
 const ctx = (id: string, revision = "1") => ({ params: Promise.resolve({ id, revision }) });
+
+it("real worker still calls model close after billing or pending-observation failure", async()=>{
+  const {createServer}=await import('node:http');
+  const posts:string[]=[];
+  const server=createServer((req,res)=>{
+    if(req.method==='POST' && req.url?.endsWith('/close')) {posts.push(req.url);res.writeHead(200,{'content-type':'application/json'}).end('{"closed":true}');}
+    else res.writeHead(503).end();
+  });
+  await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const names=['BIOGENIUS_A1_MODEL_CLOSE','BIOGENIUS_A1_MODEL_BROKER_URL','BIOGENIUS_A1_BROKER_CONTROLLER_TOKEN','BIOGENIUS_A1_WORKER_URL','BIOGENIUS_A1_WORKER_TOKEN'] as const;
+  const previous=Object.fromEntries(names.map(k=>[k,process.env[k]]));
+  process.env.BIOGENIUS_A1_MODEL_CLOSE='1';
+  process.env.BIOGENIUS_A1_MODEL_BROKER_URL=`http://127.0.0.1:${(server.address() as {port:number}).port}`;
+  process.env.BIOGENIUS_A1_BROKER_CONTROLLER_TOKEN='isolated-test-controller-token-not-a-real-secret';
+  delete process.env.BIOGENIUS_A1_WORKER_URL;delete process.env.BIOGENIUS_A1_WORKER_TOKEN;
+  try {
+    for(const observerFails of [false,true]) {
+      const {db,projectId,planId,token}=await seed();
+      const response=await createRun(new Request('http://localhost/api/agent-runs',{method:'POST',headers:{'x-auth-token':token,'content-type':'application/json'},body:JSON.stringify({projectId,planId,idempotencyKey:`terminal-model-close-${observerFails}`})}));
+      assert.equal(response.status,201);
+      const {run,planRevision}=await response.json();
+      const approved=await approvePlan(new Request('http://localhost/approve',{method:'POST',headers:{'x-auth-token':token,'content-type':'application/json'},body:JSON.stringify({inputHash:run.inputHash,budget:planRevision.budget})}),ctx(run.id));
+      assert.equal(approved.status,200);
+      if(observerFails)await db.$executeRawUnsafe("CREATE TRIGGER fail_pending_observation BEFORE INSERT ON AgentRunEvent WHEN NEW.type='billing_close_pending' BEGIN SELECT RAISE(ABORT,'test_observer_failure'); END");
+      try {
+        assert.equal(await runAgentWorker({once:true}),true);
+        const row=await db.agentRun.findUniqueOrThrow({where:{id:run.id}});
+        assert.equal(row.status,'failed');assert.equal(row.errorCode,'a1_adapter_unconfigured');assert.equal(row.billingSettledAt,null);
+        const bill=await db.taskBill.findUniqueOrThrow({where:{jobId:row.billingJobId!}});
+        assert.equal(bill.status,'running');assert.ok(bill.frozenFen>0);
+        assert.equal((await db.userWallet.findUniqueOrThrow({where:{userId:row.userId}})).frozenFen,bill.frozenFen);
+        assert.equal(await db.walletLedger.count({where:{billId:bill.id,kind:{in:['settle','forfeit']}}}),0);
+        assert.equal(posts.filter(p=>p===`/v1/approved-runs/${run.id}/revisions/1/close`).length,1);
+        const event=await db.agentRunEvent.findFirstOrThrow({where:{runId:run.id,type:'model_ledger_closed'}});
+        assert.equal(JSON.parse(event.payloadJson).closed,true);
+        assert.equal(await db.agentRunEvent.count({where:{runId:run.id,type:'billing_close_pending'}}),observerFails?0:1);
+      }finally{if(observerFails)await db.$executeRawUnsafe('DROP TRIGGER fail_pending_observation');await db.$disconnect();}
+    }
+  }finally{
+    for(const k of names){if(previous[k]===undefined)delete process.env[k];else process.env[k]=previous[k];}
+    server.closeAllConnections();await new Promise<void>(resolve=>server.close(()=>resolve()));
+  }
+});
 
 describe("persistent Agent runtime API and worker", () => {
   it("rejects an older awaiting revision without approving or funding it", async () => {
@@ -328,7 +397,18 @@ describe("persistent Agent runtime API and worker", () => {
     assert.equal(row.status, "failed");
     assert.equal(row.errorCode, "a1_adapter_unconfigured");
     const events = await db.agentRunEvent.findMany({ where: { runId: run.id }, orderBy: { seq: "asc" } });
-    assert.equal(events.at(-1)?.type, "failed");
+    // Execution remains failed; a later financial observation must neither
+    // replace that terminal outcome nor claim successful settlement.
+    const terminalEvents = events.filter(event => ["failed", "completed", "cancelled"].includes(event.type));
+    assert.equal(terminalEvents.length, 1);
+    assert.equal(terminalEvents[0].type, "failed");
+    const pendingEvents = events.filter(event => event.type === "billing_close_pending");
+    assert.equal(pendingEvents.length, 1);
+    assert.ok(pendingEvents[0].seq > terminalEvents[0].seq);
+    assert.equal(row.billingSettledAt, null);
+    const bill = await db.taskBill.findUniqueOrThrow({where:{jobId:row.billingJobId!}});
+    assert.equal(bill.status, "running");
+    assert.equal(await db.walletLedger.count({where:{billId:bill.id,kind:{in:["settle","forfeit"]}}}), 0);
     assert.equal(events.some((event) => event.type === "completed"), false);
     if (prevUrl !== undefined) process.env.BIOGENIUS_A1_WORKER_URL = prevUrl;
     if (prevToken !== undefined) process.env.BIOGENIUS_A1_WORKER_TOKEN = prevToken;

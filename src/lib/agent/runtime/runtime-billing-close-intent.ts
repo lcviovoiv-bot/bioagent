@@ -96,6 +96,11 @@ export async function prepareRuntimeClose(tx:GrantSql,runId:string):Promise<Clos
   const evidenceDigest=hash({runId:e.runId,jobId:e.jobId,billId:e.billId,protocol:e.protocol,terminalStatus:e.terminalStatus,mode:e.mode,actualFen:amount,reason:e.reason,revisionSetDigest:e.revisionSetDigest,cleanupDigest:e.cleanupDigest,fundingAuthority:e.fundingAuthority,fundingControlBillId:e.fundingControlBillId,amountSourceDigest:e.amountSourceDigest,proofDigest:e.proofDigest});
   const payload:Payload={runId,jobId:r.jobId,billId:r.billId,authority:r.authority as Payload["authority"],controlBillId:r.controlBillId,mode:e.mode,actualFen:amount,reason:e.reason,evidenceDigest};
   const digest=hash(payload), old=await getIntent(tx,runId);
+  if(e.reason==="never_started_cancel") {
+    if(e.mode!=="settle"||amount!==0||r.authority!=="local"||r.runStatus!=="cancelled")fail("never_started_close_binding_invalid");
+    const {validateNeverStartedCloseFunding}=await import("./runtime-never-started-cancel");
+    await validateNeverStartedCloseFunding(tx,{runId,jobId:r.jobId,billId:r.billId,userId:r.runUserId,projectId:r.runProjectId,frozenFen:frozen,revisionSetDigest:e.revisionSetDigest,proofDigest:e.proofDigest,cleanupDigest:e.cleanupDigest,amountSourceDigest:e.amountSourceDigest,completed:old?.state==="completed"});
+  }
   if(old) { if(old.payloadDigest!==digest) fail("close_payload_mismatch"); return old; }
   if(r.billStatus!=="running") fail("legacy_bill_already_closed");
   await tx.execute("INSERT INTO RuntimeBillingCloseIntent(runId,jobId,billId,authority,controlBillId,mode,actualFen,reason,evidenceDigest,payloadDigest,state) VALUES (?,?,?,?,?,?,?,?,?,?,'prepared')",payload.runId,payload.jobId,payload.billId,payload.authority,payload.controlBillId,payload.mode,payload.actualFen,payload.reason,payload.evidenceDigest,digest);

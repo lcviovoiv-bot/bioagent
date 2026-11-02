@@ -3,6 +3,8 @@ import type {GrantSql} from "./a1-execution-grant-store";
 import {assertGrantSchemaReady} from "./a1-execution-grant-schema";
 import {assertProvenanceSchemaReady} from "./runtime-execution-provenance";
 import {assertNoRuntimeCloseIntent,prepareRuntimeClose,runtimeRevisionSetDigest,type CloseIntent} from "./runtime-billing-close-intent";
+import {readFundingOrigin,readFundingDecision,readCompletedNeverStartedFundingDecision,fundingEpochDigest,type FundingEpochClaim} from "./runtime-funding-origin";
+import {resolveFundingContext} from "./runtime-funding-context";
 export const NEVER_STARTED_PROOF_DDL = `CREATE TABLE IF NOT EXISTS RuntimeNeverStartedCancelProof (
  runId TEXT NOT NULL PRIMARY KEY, jobId TEXT NOT NULL, billId TEXT NOT NULL,
  userId TEXT NOT NULL, projectId TEXT NOT NULL, freezeLedgerId TEXT NOT NULL,
@@ -24,13 +26,39 @@ async function proofReady(tx:GrantSql):Promise<void>{
  for(const [kind,name,ddl] of objects){const rows=await tx.query<{sql:string}>("SELECT sql FROM sqlite_master WHERE type=? AND name=?",kind,name);if(rows.length!==1 || !rows[0].sql || normalize(rows[0].sql)!==normalize(ddl))throw Error("never_started_schema_not_ready");}
 }
 type Binding={runId:string;userId:string;projectId:string;runPlanId:string|null;jobId:string;jobPlanId:string|null;billId:string;frozenFen:number|bigint;walletFrozen:number|bigint;workflowMetaJson:string;cancelRequestedAtMs:number|bigint|null};
+/** Re-authorize every uncompleted wallet consumption, not just proof creation. */
+export async function validateNeverStartedCloseFunding(tx:GrantSql,input:{runId:string;jobId:string;billId:string;userId:string;projectId:string;frozenFen:number;revisionSetDigest:string;proofDigest:string;cleanupDigest:string;amountSourceDigest:string;completed:boolean}):Promise<void>{
+ await proofReady(tx);
+ const rows=await tx.query<{runId:string;jobId:string;billId:string;userId:string;projectId:string;freezeLedgerId:string;proofJson:string;proofDigest:string}>("SELECT * FROM RuntimeNeverStartedCancelProof WHERE runId=?",input.runId);
+ if(rows.length!==1)throw Error("never_started_close_proof_missing");
+ const row=rows[0];let proof:Record<string,unknown>;
+ try{proof=JSON.parse(row.proofJson);}catch{throw Error("never_started_close_proof_invalid");}
+ if(!proof||typeof proof!=="object"||Array.isArray(proof)||proof.schema!==2||hash(row.proofJson)!==row.proofDigest||row.proofDigest!==input.proofDigest||row.proofDigest!==input.cleanupDigest)throw Error("never_started_close_proof_invalid");
+ for(const key of ["runId","jobId","billId","userId","projectId"] as const){if(row[key]!==input[key]||proof[key]!==input[key])throw Error("never_started_close_proof_invalid");}
+ if(proof.kind!=="queued_cancel_before_any_claim"||proof.cleanup!=="not_required_no_execution_started"||proof.newStatus!=="cancelled"||proof.previousStatus!=="queued"||proof.startedAt!==null||proof.workerLeaseToken!==null||proof.workerLeaseUntil!==null||proof.attempt!==0||proof.markerProtocol!=="dispatch-provenance-v1"||proof.markerState!=="pristine"||proof.revisionSetDigest!==input.revisionSetDigest||proof.frozenFen!==input.frozenFen||proof.freezeLedgerId!==row.freezeLedgerId)throw Error("never_started_close_proof_invalid");
+ let decision;
+ if(input.completed){decision=await readCompletedNeverStartedFundingDecision(tx,input.runId);}
+ else{
+  if(process.env.NODE_ENV!=="test"||process.env.BIOGENIUS_TEST_MODE!=="1")throw Error("never_started_funding_isolation_unproven");
+  const context=await resolveFundingContext({runId:input.runId,userId:input.userId,projectId:input.projectId});
+  decision=await readFundingDecision(tx,input.runId,context.options);
+  if(!decision||decision.epochId!==context.epochId)throw Error("never_started_funding_binding_invalid");
+ }
+ if(decision.kind!=="local_freeze"||decision.billId!==input.billId||decision.freezeLedgerId!==row.freezeLedgerId||decision.amountFen!==input.frozenFen||decision.payloadDigest!==proof.fundingDecisionPayloadDigest||decision.requestDigest!==proof.fundingRequestDigest)throw Error("never_started_funding_binding_invalid");
+ const origin=proof.fundingOrigin;
+ if(!origin||typeof origin!=="object"||Array.isArray(origin))throw Error("never_started_close_proof_invalid");
+ for(const key of ["runId","jobId","userId","projectId","epochId","protocol","authority"] as const){if((origin as Record<string,unknown>)[key]!==decision[key])throw Error("never_started_funding_binding_invalid");}
+ const epochs=await tx.query<FundingEpochClaim>("SELECT epochId,protocol,authority,scopeJson,evidenceJson,evidenceDigest FROM RuntimeFundingEpoch WHERE epochId=?",decision.epochId);
+ if(epochs.length!==1||fundingEpochDigest(epochs[0])!==epochs[0].evidenceDigest||epochs[0].evidenceDigest!==proof.fundingEpochEvidenceDigest)throw Error("never_started_funding_binding_invalid");
+ if(input.amountSourceDigest!==hash(JSON.stringify({kind:"never_started_zero_charge",billId:input.billId,freezeLedgerId:row.freezeLedgerId})))throw Error("never_started_close_proof_invalid");
+}
 /** Caller owns transaction. Never call on a pre-existing cancelled row.
  * A successful return only prepares a local zero-charge close; no payment is made. */
 export async function prepareNeverStartedCancellation(tx:GrantSql,runId:string,userId:string,now:number):Promise<CloseIntent>{
  // No production activation until immutable funding origin / legacy control
  // isolation is verified. Current database rows cannot prove no remote request
  // remains in flight. Only explicitly opted-in isolated test fixtures may run.
- if(process.env.NODE_ENV!=="test" || process.env.BIOGENIUS_TEST_MODE!=="1" || process.env.BIOAGENT_TEST_NEVER_STARTED_FUNDING_ISOLATED!=="1") {
+ if(process.env.NODE_ENV!=="test" || process.env.BIOGENIUS_TEST_MODE!=="1") {
    throw Error("never_started_funding_isolation_unproven");
  }
  if(!Number.isSafeInteger(now)||now<0)throw Error("never_started_invalid_clock");
@@ -43,6 +71,15 @@ export async function prepareNeverStartedCancellation(tx:GrantSql,runId:string,u
  AND j.userId=r.userId AND j.projectId=r.projectId AND j.adapter='agent-runtime' AND j.externalId=('agent-runtime:'||r.id)
  AND b.userId=r.userId AND b.status='running' AND b.billingAuthority='local' AND b.controlBillId=''`,runId,userId);
  if(rows.length!==1)throw Error("never_started_ineligible");const r=rows[0];
+ // The old isolated-fixture flag is not funding authority. Even tests must
+ // resolve a server-owned epoch and verify the immutable creation/freeze chain.
+ const context=await resolveFundingContext({runId,userId,projectId:r.projectId});
+ const origin=await readFundingOrigin(tx,runId,context.options);
+ const decision=await readFundingDecision(tx,runId,context.options);
+ if(origin.epochId!==context.epochId || origin.runId!==runId || origin.jobId!==r.jobId || origin.userId!==userId || origin.projectId!==r.projectId || origin.authority!=="local" ||
+    !decision || decision.kind!=="local_freeze" || decision.runId!==runId || decision.jobId!==r.jobId || decision.userId!==userId || decision.projectId!==r.projectId || decision.epochId!==origin.epochId || decision.billId!==r.billId || decision.amountFen!==Number(r.frozenFen))throw Error("never_started_funding_binding_invalid");
+ const epochs=await tx.query<{evidenceDigest:string}>("SELECT evidenceDigest FROM RuntimeFundingEpoch WHERE epochId=? AND state='active'",origin.epochId);
+ if(epochs.length!==1)throw Error("never_started_funding_binding_invalid");
  if(r.runPlanId!==r.jobPlanId)throw Error("never_started_binding_invalid");
  const previousCancel=r.cancelRequestedAtMs===null ? null : Number(r.cancelRequestedAtMs);
  if(previousCancel!==null && (!Number.isSafeInteger(previousCancel) || previousCancel<0))throw Error("never_started_invalid_cancellation_time");
@@ -59,6 +96,7 @@ export async function prepareNeverStartedCancellation(tx:GrantSql,runId:string,u
  const frozen=Number(r.frozenFen),wallet=Number(r.walletFrozen);if(!Number.isSafeInteger(frozen)||frozen<=0||!Number.isSafeInteger(wallet)||wallet!==total)throw Error("never_started_wallet_mismatch");
  const ledger=await tx.query<{id:string;kind:string;amountFen:number|bigint;userId:string}>("SELECT id,kind,amountFen,userId FROM WalletLedger WHERE billId=?",r.billId);
  if(ledger.length!==1 || ledger[0].kind!=="freeze" || ledger[0].userId!==userId || Number(ledger[0].amountFen)!==frozen)throw Error("never_started_freeze_unproven");
+ if(decision.freezeLedgerId!==ledger[0].id)throw Error("never_started_funding_binding_invalid");
  if((await tx.query("SELECT runId FROM AgentExecutionGrant WHERE runId=? LIMIT 1",runId)).length)throw Error("never_started_execution_evidence");
  if((await tx.query("SELECT runId FROM AgentToolInvocation WHERE runId=? LIMIT 1",runId)).length)throw Error("never_started_execution_evidence");
  if((await tx.query("SELECT runId FROM AgentModelRegistrationReceipt WHERE runId=? LIMIT 1",runId)).length)throw Error("never_started_execution_evidence");
@@ -67,7 +105,7 @@ export async function prepareNeverStartedCancellation(tx:GrantSql,runId:string,u
  const revisionSetDigest=await runtimeRevisionSetDigest(tx,runId);
  const changed=await tx.execute("UPDATE AgentRun SET status='cancelled',cancelRequestedAt=COALESCE(cancelRequestedAt,?),endedAt=? WHERE id=? AND userId=? AND status='queued' AND startedAt IS NULL AND workerLeaseToken IS NULL AND workerLeaseUntil IS NULL AND cancelRequestedAt IS ? AND attempt=0",now,now,runId,userId,previousCancel);
  if(changed!==1)throw Error("never_started_race");
- const proofJson=JSON.stringify({schema:1,kind:"queued_cancel_before_any_claim",cleanup:"not_required_no_execution_started",previousStatus:"queued",newStatus:"cancelled",startedAt:null,workerLeaseToken:null,workerLeaseUntil:null,attempt:0,cancelRequestedAt:previousCancel ?? now,cancelledAt:now,markerProtocol:"dispatch-provenance-v1",markerState:"pristine",runId,userId,projectId:r.projectId,jobId:r.jobId,billId:r.billId,freezeLedgerId:ledger[0].id,frozenFen:frozen,walletFrozen:wallet,revisionSetDigest});
+ const proofJson=JSON.stringify({schema:2,kind:"queued_cancel_before_any_claim",cleanup:"not_required_no_execution_started",previousStatus:"queued",newStatus:"cancelled",startedAt:null,workerLeaseToken:null,workerLeaseUntil:null,attempt:0,cancelRequestedAt:previousCancel ?? now,cancelledAt:now,markerProtocol:"dispatch-provenance-v1",markerState:"pristine",runId,userId,projectId:r.projectId,jobId:r.jobId,billId:r.billId,freezeLedgerId:ledger[0].id,frozenFen:frozen,walletFrozen:wallet,revisionSetDigest,fundingOrigin:origin,fundingEpochEvidenceDigest:epochs[0].evidenceDigest,fundingDecisionPayloadDigest:decision.payloadDigest,fundingRequestDigest:decision.requestDigest});
  const proofDigest=hash(proofJson);
  await tx.execute("INSERT INTO RuntimeNeverStartedCancelProof VALUES (?,?,?,?,?,?,?,?)",runId,r.jobId,r.billId,userId,r.projectId,ledger[0].id,proofJson,proofDigest);
  // cleanupDigest references the causal no-execution proof, not a cleanup claim.

@@ -1,0 +1,19 @@
+=== a1-registration-receipt-prisma-races ===
+✔ two independent Prisma clients claim once; replay, expiry and lease reclaim (81.6276ms)
+✔ invalid lease or timestamp cannot claim a receipt (33.34ms)
+✔ expiry during remote revocation check blocks the claim (43.9051ms)
+✔ expiry while the database write waits fails closed without reopening (42.8814ms)
+✔ same-lease retry rejects expiry during its database write (67.5714ms)
+✔ revocation committed after read must prevent a subsequent claim (46.7382ms)
+✔ a concurrent status revocation prevents a subsequent claim (46.7116ms)
+✔ same-lease replay refuses a revocation committed after its read (61.8225ms)
+✔ same-lease retry rejects a concurrent owner change (62.5469ms)
+✔ same-lease retry rejects a concurrent deadline change (61.0505ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 794.7599
