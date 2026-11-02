@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { executeApprovedPlan } from "../services/biomni-worker/adapter";
+import { executeApprovedPlan, getApprovedRunStatus } from "../services/biomni-worker/adapter";
 import { computeRpcRequestDigest } from "../services/biomni-worker/worker";
 
 const input = {
@@ -38,6 +38,55 @@ describe("A1 adapter uncertain HTTP outcomes", () => {
       globalThis.fetch = oldFetch;
       if (oldUrl === undefined) delete process.env.BIOGENIUS_A1_WORKER_URL; else process.env.BIOGENIUS_A1_WORKER_URL = oldUrl;
       if (oldToken === undefined) delete process.env.BIOGENIUS_A1_WORKER_TOKEN; else process.env.BIOGENIUS_A1_WORKER_TOKEN = oldToken;
+    }
+  });
+  it("reads a settled cancellation tombstone that retired past its retention window", async () => {
+    const previousUrl = process.env.BIOGENIUS_A1_WORKER_URL;
+    const previousToken = process.env.BIOGENIUS_A1_WORKER_TOKEN;
+    const previousFetch = globalThis.fetch;
+    process.env.BIOGENIUS_A1_WORKER_URL = "http://127.0.0.1:4981";
+    process.env.BIOGENIUS_A1_WORKER_TOKEN = "test-token";
+    globalThis.fetch = (async () => new Response(JSON.stringify({
+      runId: input.runId,
+      revision: input.revision,
+      requestDigest: "c".repeat(64),
+      status: "cancellation_retention_expired",
+      errorCode: "cancellation_retention_expired",
+      endedAt: "2026-10-29T08:00:00.000000Z",
+    }), { status: 200, headers: { "content-type": "application/json" } })) as typeof fetch;
+    try {
+      const status = await getApprovedRunStatus({ runId: input.runId, revision: input.revision });
+      assert.equal(status?.status, "cancellation_retention_expired");
+      assert.equal(status?.errorCode, "cancellation_retention_expired");
+      assert.equal(status?.endedAt, "2026-10-29T08:00:00.000000Z");
+    } finally {
+      globalThis.fetch = previousFetch;
+      if (previousUrl === undefined) delete process.env.BIOGENIUS_A1_WORKER_URL;
+      else process.env.BIOGENIUS_A1_WORKER_URL = previousUrl;
+      if (previousToken === undefined) delete process.env.BIOGENIUS_A1_WORKER_TOKEN;
+      else process.env.BIOGENIUS_A1_WORKER_TOKEN = previousToken;
+    }
+  });
+  it("still rejects a status outside the contract", async () => {
+    const previousUrl = process.env.BIOGENIUS_A1_WORKER_URL;
+    const previousToken = process.env.BIOGENIUS_A1_WORKER_TOKEN;
+    const previousFetch = globalThis.fetch;
+    process.env.BIOGENIUS_A1_WORKER_URL = "http://127.0.0.1:4981";
+    process.env.BIOGENIUS_A1_WORKER_TOKEN = "test-token";
+    globalThis.fetch = (async () => new Response(JSON.stringify({
+      runId: input.runId,
+      revision: input.revision,
+      requestDigest: "c".repeat(64),
+      status: "cancelled_then_expired_typo",
+    }), { status: 200, headers: { "content-type": "application/json" } })) as typeof fetch;
+    try {
+      assert.equal(await getApprovedRunStatus({ runId: input.runId, revision: input.revision }), null);
+    } finally {
+      globalThis.fetch = previousFetch;
+      if (previousUrl === undefined) delete process.env.BIOGENIUS_A1_WORKER_URL;
+      else process.env.BIOGENIUS_A1_WORKER_URL = previousUrl;
+      if (previousToken === undefined) delete process.env.BIOGENIUS_A1_WORKER_TOKEN;
+      else process.env.BIOGENIUS_A1_WORKER_TOKEN = previousToken;
     }
   });
   for (const status of [502, 504]) {

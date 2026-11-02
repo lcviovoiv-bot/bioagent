@@ -57,6 +57,16 @@ entered the execution queue can be refunded on its original ledger authority.
 - `DELETE /v1/approved-runs/<runId>` means cancellation was requested. If the
   final outcome cannot be proven, the run becomes `execution_unknown` rather
   than claiming `cancelled` or another settled result.
+- A cancellation that arrives before a claim is stored as a tombstone bound to
+  the request digest. It carries `expires_at`; once past its retention window
+  it retires to `cancellation_retention_expired`, which still refuses the run.
+  Retiring never re-authorises an execution, and no cancel-intent row is ever
+  reaped. Only `completed` and `failed` rows older than the terminal retention
+  window are deleted, so the ledger stays bounded without losing a veto.
+- When storage cannot record a cancellation the request fails closed with
+  `cancellation_storage_unavailable`. The run stays blocked in that process
+  until the tombstone is durably written, because a cancellation that is not
+  stored cannot later stop a claim.
 - A1 can only be enabled after the service checks every locked source file, an
   explicit sandbox policy, non-root UID, matching configured service UID,
   Linux `NoNewPrivs=1`, zero effective capabilities, and an existing data path.
