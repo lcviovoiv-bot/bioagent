@@ -8,6 +8,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import hmac
+import secrets
+from dataclasses import dataclass, field
 from typing import Callable, Optional
 
 import model_broker
@@ -15,6 +18,15 @@ import model_ledger
 
 
 PromptValidator = Callable[[bytes], model_ledger.PromptTokenCeiling]
+
+
+@dataclass(frozen=True)
+class PreparedLedgerRequest:
+    run_id: str
+    revision: str
+    request: model_broker.PreparedModelRequest
+    prompt_ceiling: model_ledger.PromptTokenCeiling
+    _stamp: bytes = field(repr=False, compare=False)
 
 
 class LedgeredModelBroker:
@@ -43,6 +55,76 @@ class LedgeredModelBroker:
         self.broker = broker
         self.approval = approval
         self.prompt_validator = prompt_validator
+        self._prepare_key = secrets.token_bytes(32)
+
+    def _prepared_stamp(self, prepared: PreparedLedgerRequest) -> bytes:
+        value = [prepared.run_id, prepared.revision, prepared.request.input_body_sha256,
+                 prepared.request.provider_body_sha256, prepared.request.provider_profile_digest,
+                 prepared.request.effective_completion_limit, prepared.prompt_ceiling.tokens,
+                 prepared.prompt_ceiling.source_id, prepared.prompt_ceiling.payload_digest]
+        return hmac.digest(self._prepare_key, json.dumps(value, separators=(',', ':'),
+                           ensure_ascii=True, allow_nan=False).encode('ascii'), 'sha256')
+
+    def prepare_for_run(self, body: bytes) -> PreparedLedgerRequest:
+        """No reservation/I/O: validator sees the exact immutable provider bytes."""
+        if self.prompt_validator is None:
+            raise model_broker.BrokerError(503, 'broker_tokenizer_unavailable')
+        request = self.broker.prepare(body)
+        try:
+            ceiling = self.prompt_validator(request.provider_bytes)
+            if (type(ceiling) is not model_ledger.PromptTokenCeiling
+                    or ceiling.source_id != self.approval.prompt_validator_id
+                    or ceiling.payload_digest != request.provider_body_sha256
+                    or type(ceiling.tokens) is not int or ceiling.tokens < 1):
+                raise ValueError()
+        except Exception:
+            raise model_broker.BrokerError(503, 'broker_tokenizer_unavailable') from None
+        unsigned = PreparedLedgerRequest(self.approval.run_id, self.approval.revision, request, ceiling, b'')
+        return PreparedLedgerRequest(unsigned.run_id, unsigned.revision, request, ceiling, self._prepared_stamp(unsigned))
+
+    def validate_prepared(self, prepared: PreparedLedgerRequest) -> None:
+        if (type(prepared) is not PreparedLedgerRequest
+                or prepared.run_id != self.approval.run_id or prepared.revision != self.approval.revision
+                or type(prepared.prompt_ceiling) is not model_ledger.PromptTokenCeiling
+                or type(prepared._stamp) is not bytes
+                or not hmac.compare_digest(prepared._stamp, self._prepared_stamp(prepared))):
+            raise model_broker.BrokerError(403, 'broker_prepared_request_invalid')
+        self.broker.validate_prepared(prepared.request)
+
+    def reserve_prepared(self, request_id: str, capability: str,
+                         prepared: PreparedLedgerRequest) -> model_ledger.Reservation:
+        """After Node admit, before a separate fresh final-write authorization gate."""
+        self.validate_prepared(prepared)
+        try:
+            return self.ledger.reserve(prepared.run_id, prepared.revision, request_id, capability,
+                prepared.request.provider_body_sha256, prepared.prompt_ceiling,
+                prepared.request.effective_completion_limit)
+        except model_ledger.LedgerError as error:
+            raise self._public_ledger_error(error) from None
+
+    def finalize_prepared(self, request_id: str, capability: str,
+                          prepared: PreparedLedgerRequest, response: bytes) -> model_ledger.Reservation:
+        """Persist actual bounded usage; never clip unknown/overrun into success."""
+        self.validate_prepared(prepared)
+        try:
+            model_broker._validate_response(response, self.broker.config)
+            decoded = json.loads(response.decode('utf-8'))
+            if model_broker._contains_secret(decoded,(self.broker.config.api_key,self.broker.config.client_token)):
+                raise model_broker.BrokerError(502,'broker_upstream_unavailable')
+            if decoded['model'] != prepared.request.model:
+                raise model_broker.BrokerError(502, 'broker_upstream_model_mismatch')
+            usage = self._required_usage(response)
+            if usage is None:
+                raise model_broker.BrokerError(502, 'broker_usage_unavailable')
+        except Exception:
+            self._mark_unknown(prepared.run_id, prepared.revision, request_id, capability,
+                               prepared.request.provider_body_sha256)
+            raise model_broker.BrokerError(502, 'broker_usage_unavailable') from None
+        try:
+            return self.ledger.finalize(prepared.run_id, prepared.revision, request_id, capability,
+                                       prepared.request.provider_body_sha256, usage, response)
+        except model_ledger.LedgerError as error:
+            raise self._public_ledger_error(error) from None
 
     def authorize(self, capability: str) -> None:
         try:
