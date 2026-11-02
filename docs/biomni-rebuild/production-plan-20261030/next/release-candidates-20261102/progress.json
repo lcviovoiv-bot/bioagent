@@ -440,5 +440,45 @@
       "preservation": "All sources pinned by original Git blob/head/path; original system/user variants preserved; three principal originals additionally verified locally",
       "counters": "Existing implementation totals not promoted or relabeled complete"
     }
+  },
+  "userBrandClarification20261102": {
+    "source": "Explicit user instruction: 智生云算保留，这是中文品牌名称",
+    "chineseBrand": "智生云算",
+    "englishBrand": "BioAgent",
+    "contactEmail": "bioagent@mail.grokbot.com",
+    "candidateChineseReplacement": "withdrawn locally; 39 files restored byte-for-byte; zero remote writes",
+    "preserve": [
+      "Chinese brand and Chinese assistant naming",
+      "Necessary third-party attribution and historical originals",
+      "Real external account names and operational protocol identifiers"
+    ],
+    "evidence": "docs/biomni-rebuild/production-plan-20261030/next/brand-clarification-20261102/withdrawal.json"
+  },
+  "grantAuthorityImplementation20261102": {
+    "state": "implementation_in_progress_after_security_design_review",
+    "owners": [
+      "ci_provenance_fixtures: factory/principal registry/service/internal routes",
+      "dispatch_authority_wiring: atomic Node dispatch holder binding/epoch/worker adapter"
+    ],
+    "snapshotCorrection": "Approval route already freezes executionPolicy into approval_evidence and readFrozenExecutionPolicySnapshot exists; reuse them. Missing piece is resolver factory and live grant routing, not another approval snapshot implementation.",
+    "requiredInvariants": [
+      "principal/ticket/dispatch/holder validation and grant operation in one SQLite writer transaction",
+      "Node-only issue+binding before envelope delivery; current Node lease/hash/dispatch revalidated",
+      "durable holder epoch; no unknown execution takeover",
+      "service identity scoped to instance; separate P256 ticket and Ed25519 outcome keys",
+      "no public issue/cancel endpoint for Python",
+      "Python effect gate remains fail-closed until real guardian final-send fence and trustworthy termination/cleanup are connected"
+    ],
+    "productionAccepted": false
+  },
+  "runner8Recovery20261102": {
+    "runnerId": 41,
+    "pid": 21068,
+    "workFolder": "E:/ResDomain/_ci/_work5",
+    "action": "Started existing offline listener using existing credentials/config; distinct from runner7 _work4",
+    "observed": "Process alive, stdout/err empty; not yet verified online or consuming jobs",
+    "credentialsChanged": false,
+    "globalConfigurationChanged": false,
+    "next": "Bounded read-only startup diagnosis, no duplicate start or interruption of runner7"
   }
 }
