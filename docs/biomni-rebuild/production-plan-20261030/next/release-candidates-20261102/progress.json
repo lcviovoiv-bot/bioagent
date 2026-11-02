@@ -2191,7 +2191,19 @@
       "custody": "not yet configured; guard remains",
       "contractReview": "../model-bridge-v3-20261103/model-v3-review-20261103.json",
       "contractStatus": "v3 interface approved, runtime incomplete; stage2 fixes required",
-      "stage1Linux": "preflight only, missing dependency closure/crypto identified; package and isolated environment being completed"
+      "stage1Linux": {
+        "job": 7283280,
+        "state": "COMPLETED 0:0",
+        "tests": 10,
+        "passed": 10,
+        "skipped": 0,
+        "sourceFiles": 17,
+        "beforeAfterHashes": "all matched; no extras",
+        "bundleSha256": "8a485fc24885c7326d33391a6a3b14a87c906c19454dd91d304f57bfdd35c7dd",
+        "scope": "Frozen stage1 canonical/signatures/real temporary ledger and journal only; not stage2 sender/delivery/real provider or production isolation",
+        "wrapperLimitation": "Fixed temp directory and insufficient cleanup ownership/symlink validation; original retained, future template must use verified unique mktemp; no evidence of source mismatch",
+        "evidence": "../model-bridge-stage1-linux-20261103/"
+      }
     },
     "productionChanged": false,
     "goNoGo": "NO-GO",

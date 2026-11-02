@@ -1,0 +1,28 @@
+JOB_ID=7283280
+NODE=cn6153
+UID=2046
+PYTHON=/vol8/home/hnyy_lc/model-bridge-crypto-20261103/v3-run-7283278.GYvLnLo1/venv/bin/python
+ZIP_SHA256=8a485fc24885c7326d33391a6a3b14a87c906c19454dd91d304f57bfdd35c7dd
+MANIFEST_SHA256=97d4dff89e44ccbb43a2c7cf3463d4f31a956cbcde61779d8bac0f1ccd48771d
+PYTHON_VERSION=3.11.18
+CRYPTOGRAPHY_VERSION=45.0.5
+CFFI_VERSION=2.1.1
+SOURCE_BEFORE=PASS
+TEST_COMMAND=python -B -m unittest discover -s tests -v
+TEST_EXIT=0
+SOURCE_AFTER=PASS
+test_default_signer_unavailable (test_primitives.CanonicalTests.test_default_signer_unavailable) ... ok
+test_real_signature_and_mutation (test_primitives.CanonicalTests.test_real_signature_and_mutation) ... ok
+test_rejections (test_primitives.CanonicalTests.test_rejections) ... ok
+test_schema_unknown_and_bool (test_primitives.CanonicalTests.test_schema_unknown_and_bool) ... ok
+test_unicode_exact (test_primitives.CanonicalTests.test_unicode_exact) ... ok
+test_restart_no_rearm_and_sql_mutation (test_witness_journal.JournalTests.test_restart_no_rearm_and_sql_mutation) ... ok
+test_lease_loss_fails (test_witness_journal.WitnessTests.test_lease_loss_fails) ... ok
+test_overrun_not_normalized (test_witness_journal.WitnessTests.test_overrun_not_normalized) ... ok
+test_real_absent_reserved_settled (test_witness_journal.WitnessTests.test_real_absent_reserved_settled) ... ok
+test_registration_mismatch (test_witness_journal.WitnessTests.test_registration_mismatch) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.359s
+
+OK

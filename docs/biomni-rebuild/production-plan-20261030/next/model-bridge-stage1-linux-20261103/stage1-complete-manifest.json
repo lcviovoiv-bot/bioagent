@@ -1,0 +1,70 @@
+[
+  {
+    "sha256": "911e34bc0786ea4d4936adf76805e33d09d8291537468b0681c360db4859d23e",
+    "path": "a1_guardian_model_bridge.py"
+  },
+  {
+    "sha256": "686bc172b6dded32c2b948dea91b35613e1a626a05f22e6fd9cbf054cdbee08d",
+    "path": "a1_guardian_model_evidence.py"
+  },
+  {
+    "sha256": "72443539e2392d1aa207bb415168b6da06202cc39bde92887f1115d9b23eea6f",
+    "path": "a1_guardian_model_journal.py"
+  },
+  {
+    "sha256": "55966f675338a2bcee875d9f538fc6e2f0e79a07ca7778dc8bb9b2e2aa5cb4ee",
+    "path": "a1_guardian_model_llm.py"
+  },
+  {
+    "sha256": "f5d7685f80c0dd74b3501b793e4f6a06026f14dfca865c9335024f81f595c9e2",
+    "path": "a1_guardian_model_session.py"
+  },
+  {
+    "sha256": "a394c3d36eddf8b7cf669f7f8b044b01dd01dc4022978dd8a8366c60d27a69f3",
+    "path": "a1_guardian_provider_sender.py"
+  },
+  {
+    "sha256": "9153a36b86d31b4d42bb20b3fb7a1c4e85655da6a1838741458f9e96f2d867d2",
+    "path": "a1_model_ledger_witness.py"
+  },
+  {
+    "sha256": "b8df0cde0c10b2a5e2411d8dcc0606d2b1ae1fb8c6becc9e3ba39cab7faf64d4",
+    "path": "contracts-v2.json"
+  },
+  {
+    "sha256": "91152170bc39b410323cbd779bed832a0389c91d61317542f1262e86cc736b44",
+    "path": "cross-language-vectors-v1.json"
+  },
+  {
+    "sha256": "ef19e5db4583fec7d62106a273a9e4805141399f50ef61317f80dc1552206acc",
+    "path": "frozen-source-manifest.json"
+  },
+  {
+    "sha256": "f9e8152aae67aa807371e3f135521019d8b1844847e0032d19df89661f02660a",
+    "path": "requirements-test.txt"
+  },
+  {
+    "sha256": "c14363a286655e284ec3f533057103d270f28d1ed28b2519c77815379e2b6f28",
+    "path": "deps/a1_guardian_execution_session.py"
+  },
+  {
+    "sha256": "4dab0fbb0d41987e2c596c1f8891ee7120672c67f91f505ff51eb99c4abd4736",
+    "path": "deps/a1_guardian_ipc.py"
+  },
+  {
+    "sha256": "355d15c3a78b71753d940ca611f24c76ceea2f5dafac0bb941c000e8778b71cd",
+    "path": "deps/a1_model_registration.py"
+  },
+  {
+    "sha256": "fe0c7792431ed054bfd65200ed9eab48dad410fce48b8990c11437797656905b",
+    "path": "deps/model_ledger.py"
+  },
+  {
+    "sha256": "5d90f781fa7871e09c425a4c46e0b16bf65a0ffed6e55fcc30895c5f42d18af8",
+    "path": "tests/test_primitives.py"
+  },
+  {
+    "sha256": "57908aa5d0eee3c48abcf6b1d00b285651bd04f3836a747a136b082060802007",
+    "path": "tests/test_witness_journal.py"
+  }
+]
