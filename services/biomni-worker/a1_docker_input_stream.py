@@ -119,3 +119,37 @@ def receive_sealed(stream, directory_fd, manifest):
             if not hmac.compare_digest(h.hexdigest(),item['sha256']): raise InputStreamError('stream_digest_mismatch')
             os.fchmod(fd,0o400)
         finally: os.close(fd)
+
+
+def receive_sealed_descriptors(stream, manifest):
+    """Receive into Linux sealed memfds; caller owns and must close each fd.
+
+    The manifest and deadline must come from trusted bootstrap. The dedicated
+    stream must reach EOF within the caller deadline before generated code starts. On failure all returned
+    descriptors are closed and the enclosing run must remain quarantined.
+    Mapping aliases to payload-visible paths and inheritance across subprocesses
+    require a separately reviewed controller integration.
+    """
+    from a1_docker_sealed import seal_approved_chunks
+    items=_validate(manifest)
+    header=_read(stream,len(_MAGIC)+32+4)
+    if header!=_MAGIC+bytes.fromhex(manifest['requestDigest'])+struct.pack('!I',len(items)):
+        raise InputStreamError('stream_binding_invalid')
+    descriptors={}
+    try:
+        for item in items:
+            def chunks(size=item['size']):
+                remaining=size
+                while remaining:
+                    block=_read(stream,min(_CHUNK,remaining));remaining-=len(block);yield block
+            descriptors[item['alias']]=seal_approved_chunks(chunks(),expected_size=item['size'],
+                expected_sha256=item['sha256'],max_bytes=_MAX_TOTAL)
+        # The caller supplies a dedicated, deadline-bound stream. EOF is part
+        # of the protocol: a valid prefix with a trailing suffix is rejected.
+        if stream.read(1) != b'': raise InputStreamError('stream_trailing_data')
+        return descriptors
+    except BaseException:
+        for fd in descriptors.values():
+            try: os.close(fd)
+            except OSError: pass
+        raise

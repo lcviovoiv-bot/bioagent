@@ -1,9 +1,10 @@
 import hashlib, io, os, sys, tempfile, unittest
+from unittest.mock import patch
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'services'/'biomni-worker'))
-from a1_docker_sealed import seal_approved_chunks
+from a1_docker_sealed import seal_approved_chunks, SealedInputError
 from a1_docker_input_bridge import SealedSnapshot
-from a1_docker_input_stream import send_sealed, receive_sealed, InputStreamError
+from a1_docker_input_stream import send_sealed, receive_sealed, receive_sealed_descriptors, InputStreamError
 
 @unittest.skipUnless(sys.platform=='linux' and hasattr(os,'memfd_create'),'Linux memfd required')
 class StreamTests(unittest.TestCase):
@@ -50,6 +51,38 @@ class StreamTests(unittest.TestCase):
         class Writer:
             def write(self,_): return 0
         with self.assertRaisesRegex(InputStreamError,'stream_write_failed'):send_sealed(Writer(),self.snap,self.manifest)
+    def test_container_side_memfd_is_sealed_after_transfer(self):
+        result=receive_sealed_descriptors(io.BytesIO(self.encode()),self.manifest)
+        fd=result['f_file1'];self.addCleanup(os.close,fd)
+        self.assertEqual(os.read(fd,len(self.data)),self.data)
+        with self.assertRaises(OSError): os.write(fd,b'x')
+        with self.assertRaises(OSError): os.ftruncate(fd,0)
+    def test_truncated_memfd_stream_does_not_return_descriptors(self):
+        with self.assertRaisesRegex(SealedInputError,'sealed_input_unavailable'): receive_sealed_descriptors(io.BytesIO(self.encode()[:-1]),self.manifest)
+    def test_truncated_second_input_closes_all_receiver_memfds(self):
+        second=b'second fixture'; digest=hashlib.sha256(second).hexdigest()
+        fd2=seal_approved_chunks([second],expected_size=len(second),expected_sha256=digest,max_bytes=1024)
+        self.addCleanup(os.close,fd2)
+        manifest={**self.manifest,'inputs':self.manifest['inputs']+[{'alias':'f_second','size':len(second),'sha256':digest}]}
+        source=SealedSnapshot({'f_file1':self.snap.descriptors['f_file1'],'f_second':fd2});out=io.BytesIO();send_sealed(out,source,manifest)
+        created=[]; original=os.memfd_create
+        def capture(*args,**kwargs):
+            fd=original(*args,**kwargs);created.append(fd);return fd
+        with patch('a1_docker_sealed.os.memfd_create',side_effect=capture):
+            with self.assertRaisesRegex(SealedInputError,'sealed_input_unavailable'):
+                receive_sealed_descriptors(io.BytesIO(out.getvalue()[:-1]),manifest)
+        self.assertEqual(len(created),2)
+        for fd in created:
+            with self.assertRaises(OSError): os.fstat(fd)
+    def test_memfd_receiver_requires_eof_and_closes_on_suffix(self):
+        created=[];original=os.memfd_create
+        def capture(*args,**kwargs):
+            fd=original(*args,**kwargs);created.append(fd);return fd
+        with patch('a1_docker_sealed.os.memfd_create',side_effect=capture):
+            with self.assertRaisesRegex(InputStreamError,'stream_trailing_data'):
+                receive_sealed_descriptors(io.BytesIO(self.encode()+b'extra'),self.manifest)
+        self.assertEqual(len(created),1)
+        with self.assertRaises(OSError): os.fstat(created[0])
     def test_no_host_paths_accepted(self):
         bad={**self.manifest,'inputs':[{**self.manifest['inputs'][0],'alias':'../../secret'}]}
         with self.assertRaisesRegex(InputStreamError,'manifest_invalid'):send_sealed(io.BytesIO(),self.snap,bad)

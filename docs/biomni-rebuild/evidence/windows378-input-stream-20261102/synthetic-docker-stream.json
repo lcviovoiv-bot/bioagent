@@ -1,8 +1,1 @@
-{
-  "receivedSize": 102408,
-  "sha256": "c06835cd38bd93917ac4c06b35a3210f6ce09f863c6727dbd761207f7e937dcc",
-  "mode": "0o400",
-  "syntheticOnly": true,
-  "a1Executed": false,
-  "productionReady": false
-}
+{"a1Executed":false,"containerMemfdMatches":true,"containerMemfdWriteRejected":true,"mode":"0o400","productionReady":false,"receivedSize":102408,"sha256":"c06835cd38bd93917ac4c06b35a3210f6ce09f863c6727dbd761207f7e937dcc","syntheticOnly":true}
