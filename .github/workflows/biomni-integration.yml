@@ -66,6 +66,11 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npx prisma generate
       - run: npx tsc --noEmit
+      - name: Trusted auth mutations and OTP preservation
+        run: >-
+          node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts
+          --test --test-concurrency=1
+          tests/control-proxy.test.ts tests/control-auth-headers.test.ts
       - name: Approval, execution outcomes and artifact custody
         run: >-
           node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts
