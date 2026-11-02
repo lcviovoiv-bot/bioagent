@@ -1710,17 +1710,20 @@
       "Current candidate exact-head workflows must all pass; previous CI had 14 failures. Windows runner launch was rejected by tool policy; do not bypass."
     ],
     "latestCompletedCI": {
-      "head": "9458e847260d9155d07f934a58ba7cef7a9cf62d",
-      "runId": 41462916585,
+      "head": "4866419b70a82115b94f4c51e1b45bd02498a918",
+      "runId": 41465443009,
       "linux": "success",
       "node": "failure",
-      "nodeTests": 468,
-      "nodePassed": 456,
-      "nodeFailed": 12,
-      "newFailures": 0,
-      "focusedModelLinuxTestsPassed": 54,
-      "scope": "prior head only; not new state-machine CI acceptance",
-      "evidence": "docs/biomni-rebuild/production-plan-20261030/next/ci-9458-20261102/README.md"
+      "outcomeTests": 300,
+      "outcomePassed": 288,
+      "outcomeFailed": 12,
+      "newFailuresAgainst9458": 0,
+      "sameNormalizedFailureDiagnostics": 12,
+      "typescript": "passed",
+      "grantPersistence": "passed",
+      "watchdog": "passed",
+      "otherWorkflows": "queued at observation",
+      "evidence": "docs/biomni-rebuild/production-plan-20261030/next/ci-4866-20261102/summary.json"
     },
     "nextImplementationDesigns": {
       "modelSender": {
@@ -1732,7 +1735,7 @@
         "status": "read-only proposal; no production verifier activation or database access"
       }
     },
-    "lastEvidenceUpdateUtc": "2026-11-02T14:49:10.361043+00:00",
+    "lastEvidenceUpdateUtc": "2026-11-02T15:12:08.398189+00:00",
     "modelCICoverage": {
       "head": "19e15f5295af43f9bcefbcd5cee9b017f4924736",
       "runId": 41461700790,
@@ -1769,6 +1772,49 @@
       "browserCheck": "stopped by Computer Use because current browser URL could not be verified; no bypass/retry",
       "billingChanged": false,
       "publicProductCurrency": "CNY remains separate from GCP account currency"
+    },
+    "guardianStopLifecycle": {
+      "status": "revision_requested",
+      "productionAccepted": false,
+      "scope": "EXEC-frame sender denial only; create/start writes are not covered by that ACK",
+      "v1LauncherSha256": "db1c3cd25df9427e2be592db464df254796c787c821d5dce64d20c92ec335b2b",
+      "reviewFindings": [
+        "receipt commit can overwrite closing with accepted",
+        "sender absent while bootstrap in flight is not denial proof",
+        "repeated stop must preserve exact sender/epoch permanent ACK",
+        "late-created sender denial observation must use closing epoch",
+        "parent renewal installation must reject old-deadline expiry after IPC"
+      ],
+      "next": "Fix deterministic lifecycle races and independently review v2 before publishing source."
     }
+  },
+  "brandCurrencyReconciliation": {
+    "status": "partial_not_deployed",
+    "main": "d31ee50035045ade730af6c396f15a6c2adfd097",
+    "names": [
+      "BioAgent",
+      "智生云算"
+    ],
+    "requiredEmail": "bioagent@mail.grokbot.com",
+    "email": "main source updated; live pricing still old email at observation",
+    "pricing": "CNY display candidate local, main and live still USD",
+    "paymentReceiptCandidate": {
+      "pr": 411,
+      "head": "478cae761ca37ff57f529f1c293710bc11d40f03",
+      "state": "draft; Go contract, Next BFF not integrated"
+    },
+    "refundCandidate": {
+      "pr": 435,
+      "head": "8b2fd75a802957578ca728d7f35fd0099f5552e6",
+      "state": "draft; isolated research core, no deployable provider refund integration"
+    },
+    "correction": "Refund core exists in a candidate; missing production integration is not absence of all refund code.",
+    "required": [
+      "immutable CNY quote/currency/merchant snapshot for new orders",
+      "signed successful callback matched to exact order identity and amount",
+      "legacy unknown currency reconciliation without invented backfill",
+      "history pagination and refund state",
+      "original-channel refunds and strict writer ownership"
+    ]
   }
 }

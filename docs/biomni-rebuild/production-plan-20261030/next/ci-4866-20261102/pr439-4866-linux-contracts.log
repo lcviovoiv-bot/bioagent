@@ -1,0 +1,1055 @@
+﻿2026-11-02T14:48:44.5645964Z Current runner version: '2.338.2'
+2026-11-02T14:48:44.5688269Z ##[group]Runner Image Provisioner
+2026-11-02T14:48:44.5689739Z Hosted Compute Agent
+2026-11-02T14:48:44.5690783Z Version: 20261021.618
+2026-11-02T14:48:44.5692155Z Commit: 21505ad2541d5be6135ed84fc33697146cf75b8e
+2026-11-02T14:48:44.5693867Z Build Date: 2026-10-21T00:45:21Z
+2026-11-02T14:48:44.5695255Z Worker ID: {7a98a0da-a6d4-48e3-85e8-2a7991713f93}
+2026-11-02T14:48:44.5696627Z Region: eastus
+2026-11-02T14:48:44.5697630Z Cloud: Azure
+2026-11-02T14:48:44.5698849Z ##[endgroup]
+2026-11-02T14:48:44.5701986Z ##[group]Operating System
+2026-11-02T14:48:44.5703550Z Ubuntu
+2026-11-02T14:48:44.5704516Z 26.04.1
+2026-11-02T14:48:44.5705563Z LTS
+2026-11-02T14:48:44.5706602Z ##[endgroup]
+2026-11-02T14:48:44.5707695Z ##[group]Runner Image
+2026-11-02T14:48:44.5708963Z Image: ubuntu-26.04
+2026-11-02T14:48:44.5710001Z Version: 20261025.179.1
+2026-11-02T14:48:44.5712660Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261025.179/images/ubuntu/Ubuntu2604-Readme.md
+2026-11-02T14:48:44.5715714Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261025.179
+2026-11-02T14:48:44.5717550Z ##[endgroup]
+2026-11-02T14:48:44.5719646Z ##[group]GITHUB_TOKEN Permissions
+2026-11-02T14:48:44.5723170Z Contents: read
+2026-11-02T14:48:44.5724356Z Metadata: read
+2026-11-02T14:48:44.5725416Z ##[endgroup]
+2026-11-02T14:48:44.5728814Z Secret source: Actions
+2026-11-02T14:48:44.5730566Z Cache mode: write
+2026-11-02T14:48:44.5733566Z Prepare workflow directory
+2026-11-02T14:48:44.6252251Z Prepare all required actions
+2026-11-02T14:48:44.6328188Z Getting action download info
+2026-11-02T14:48:44.8237433Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-11-02T14:48:44.9406034Z Download action repository 'actions/setup-python@v5' (SHA:a26af69be951a213d495a4c3e4e4022e16d87065)
+2026-11-02T14:48:45.1321100Z Complete job name: linux-contracts
+2026-11-02T14:48:45.2316379Z ##[group]Run actions/checkout@v4
+2026-11-02T14:48:45.2317397Z with:
+2026-11-02T14:48:45.2317912Z   repository: lcviovoiv-bot/BioGenius
+2026-11-02T14:48:45.2321686Z   token: ***
+2026-11-02T14:48:45.2322166Z   ssh-strict: true
+2026-11-02T14:48:45.2322871Z   ssh-user: git
+2026-11-02T14:48:45.2323389Z   persist-credentials: true
+2026-11-02T14:48:45.2323951Z   clean: true
+2026-11-02T14:48:45.2324452Z   sparse-checkout-cone-mode: true
+2026-11-02T14:48:45.2325024Z   fetch-depth: 1
+2026-11-02T14:48:45.2325515Z   fetch-tags: false
+2026-11-02T14:48:45.2326026Z   show-progress: true
+2026-11-02T14:48:45.2326515Z   lfs: false
+2026-11-02T14:48:45.2326976Z   submodules: false
+2026-11-02T14:48:45.2327488Z   set-safe-directory: true
+2026-11-02T14:48:45.2328148Z   allow-unsafe-pr-checkout: false
+2026-11-02T14:48:45.2329042Z ##[endgroup]
+2026-11-02T14:48:45.6471026Z Syncing repository: lcviovoiv-bot/BioGenius
+2026-11-02T14:48:45.6475996Z ##[group]Getting Git version info
+2026-11-02T14:48:45.6477764Z Working directory is '/home/runner/work/BioGenius/BioGenius'
+2026-11-02T14:48:45.6479923Z [command]/usr/bin/git version
+2026-11-02T14:48:45.7826743Z git version 2.56.0
+2026-11-02T14:48:45.7858651Z ##[endgroup]
+2026-11-02T14:48:45.7917952Z Temporarily overriding HOME='/home/runner/work/_temp/0f43383b-1d8b-4fed-ba98-0d4932101f45' before making global git config changes
+2026-11-02T14:48:45.7982695Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-02T14:48:45.8110191Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/BioGenius/BioGenius
+2026-11-02T14:48:45.8116366Z Deleting the contents of '/home/runner/work/BioGenius/BioGenius'
+2026-11-02T14:48:45.8118794Z ##[group]Initializing the repository
+2026-11-02T14:48:45.8120404Z [command]/usr/bin/git init /home/runner/work/BioGenius/BioGenius
+2026-11-02T14:48:45.8122664Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-11-02T14:48:45.8124956Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-11-02T14:48:45.8127457Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-11-02T14:48:45.8129215Z hint: call:
+2026-11-02T14:48:45.8130253Z hint:
+2026-11-02T14:48:45.8131493Z hint: 	git config --global init.defaultBranch <name>
+2026-11-02T14:48:45.8133251Z hint:
+2026-11-02T14:48:45.8134634Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-11-02T14:48:45.8136824Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-11-02T14:48:45.8138674Z hint:
+2026-11-02T14:48:45.8139723Z hint: 	git branch -m <name>
+2026-11-02T14:48:45.8141058Z hint:
+2026-11-02T14:48:45.8142850Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-11-02T14:48:45.8145239Z Initialized empty Git repository in /home/runner/work/BioGenius/BioGenius/.git/
+2026-11-02T14:48:45.8149425Z [command]/usr/bin/git remote add origin https://github.com/lcviovoiv-bot/BioGenius
+2026-11-02T14:48:45.8153866Z ##[endgroup]
+2026-11-02T14:48:45.8155745Z ##[group]Disabling automatic garbage collection
+2026-11-02T14:48:45.8157368Z [command]/usr/bin/git config --local gc.auto 0
+2026-11-02T14:48:45.8161079Z ##[endgroup]
+2026-11-02T14:48:45.8167536Z ##[group]Setting up auth
+2026-11-02T14:48:45.8169206Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-02T14:48:45.8174308Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-02T14:48:45.8437137Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-02T14:48:45.8443616Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-02T14:48:45.8719731Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-02T14:48:45.8761988Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-02T14:48:45.9065223Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-11-02T14:48:45.9115139Z ##[endgroup]
+2026-11-02T14:48:45.9117562Z ##[group]Fetching the repository
+2026-11-02T14:48:45.9150812Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +e8bb8abe8cc822ffc1146c2acda6f0093d5879b2:refs/remotes/pull/439/merge
+2026-11-02T14:48:49.2404934Z From https://github.com/lcviovoiv-bot/BioGenius
+2026-11-02T14:48:49.2406761Z  * [new ref]         e8bb8abe8cc822ffc1146c2acda6f0093d5879b2 -> pull/439/merge
+2026-11-02T14:48:49.2410405Z ##[endgroup]
+2026-11-02T14:48:49.2411589Z ##[group]Determining the checkout info
+2026-11-02T14:48:49.2413022Z ##[endgroup]
+2026-11-02T14:48:49.2413868Z [command]/usr/bin/git sparse-checkout disable
+2026-11-02T14:48:49.2468730Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-11-02T14:48:49.2518061Z ##[group]Checking out the ref
+2026-11-02T14:48:49.2519400Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/439/merge
+2026-11-02T14:48:50.2698908Z Updating files:  76% (8529/11190)
+2026-11-02T14:48:50.2754612Z Updating files:  77% (8617/11190)
+2026-11-02T14:48:50.2808979Z Updating files:  78% (8729/11190)
+2026-11-02T14:48:50.2870409Z Updating files:  79% (8841/11190)
+2026-11-02T14:48:50.2934058Z Updating files:  80% (8952/11190)
+2026-11-02T14:48:50.2991450Z Updating files:  81% (9064/11190)
+2026-11-02T14:48:50.3063995Z Updating files:  82% (9176/11190)
+2026-11-02T14:48:50.3117697Z Updating files:  83% (9288/11190)
+2026-11-02T14:48:50.3173375Z Updating files:  84% (9400/11190)
+2026-11-02T14:48:50.3237228Z Updating files:  85% (9512/11190)
+2026-11-02T14:48:50.3294436Z Updating files:  86% (9624/11190)
+2026-11-02T14:48:50.3394140Z Updating files:  87% (9736/11190)
+2026-11-02T14:48:50.3461018Z Updating files:  88% (9848/11190)
+2026-11-02T14:48:50.3514938Z Updating files:  89% (9960/11190)
+2026-11-02T14:48:50.3809424Z Updating files:  90% (10071/11190)
+2026-11-02T14:48:50.3904676Z Updating files:  91% (10183/11190)
+2026-11-02T14:48:50.3993391Z Updating files:  92% (10295/11190)
+2026-11-02T14:48:50.4075743Z Updating files:  93% (10407/11190)
+2026-11-02T14:48:50.4165201Z Updating files:  94% (10519/11190)
+2026-11-02T14:48:50.4243692Z Updating files:  95% (10631/11190)
+2026-11-02T14:48:50.4542700Z Updating files:  96% (10743/11190)
+2026-11-02T14:48:50.4963645Z Updating files:  97% (10855/11190)
+2026-11-02T14:48:50.5081097Z Updating files:  98% (10967/11190)
+2026-11-02T14:48:50.5445392Z Updating files:  99% (11079/11190)
+2026-11-02T14:48:50.5447980Z Updating files: 100% (11190/11190)
+2026-11-02T14:48:50.5473075Z Updating files: 100% (11190/11190), done.
+2026-11-02T14:48:50.5586097Z Note: switching to 'refs/remotes/pull/439/merge'.
+2026-11-02T14:48:50.5586556Z 
+2026-11-02T14:48:50.5587117Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-11-02T14:48:50.5587644Z changes and commit them, and you can discard any commits you make in this
+2026-11-02T14:48:50.5588160Z state without impacting any branches by switching back to a branch.
+2026-11-02T14:48:50.5588497Z 
+2026-11-02T14:48:50.5588977Z If you want to create a new branch to retain commits you create, you may
+2026-11-02T14:48:50.5603545Z do so (now or later) by using -c with the switch command. Example:
+2026-11-02T14:48:50.5604207Z 
+2026-11-02T14:48:50.5604588Z   git switch -c <new-branch-name>
+2026-11-02T14:48:50.5605092Z 
+2026-11-02T14:48:50.5605428Z Or undo this operation with:
+2026-11-02T14:48:50.5605886Z 
+2026-11-02T14:48:50.5606206Z   git switch -
+2026-11-02T14:48:50.5606583Z 
+2026-11-02T14:48:50.5607167Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-11-02T14:48:50.5607911Z 
+2026-11-02T14:48:50.5609034Z HEAD is now at e8bb8ab Merge 4866419b70a82115b94f4c51e1b45bd02498a918 into d31ee50035045ade730af6c396f15a6c2adfd097
+2026-11-02T14:48:50.5656596Z ##[endgroup]
+2026-11-02T14:48:50.5717904Z [command]/usr/bin/git log -1 --format=%H
+2026-11-02T14:48:50.5763337Z e8bb8abe8cc822ffc1146c2acda6f0093d5879b2
+2026-11-02T14:48:50.6230622Z ##[group]Run actions/setup-python@v5
+2026-11-02T14:48:50.6230939Z with:
+2026-11-02T14:48:50.6231151Z   python-version: 3.12
+2026-11-02T14:48:50.6231399Z   check-latest: false
+2026-11-02T14:48:50.6233923Z   token: ***
+2026-11-02T14:48:50.6234156Z   update-environment: true
+2026-11-02T14:48:50.6234422Z   allow-prereleases: false
+2026-11-02T14:48:50.6234667Z   freethreaded: false
+2026-11-02T14:48:50.6234897Z ##[endgroup]
+2026-11-02T14:48:50.7755366Z ##[group]Installed versions
+2026-11-02T14:48:50.7918307Z (node:2139) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-11-02T14:48:50.7919847Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-11-02T14:48:50.7920689Z Successfully set up CPython (3.12.15)
+2026-11-02T14:48:50.7933324Z ##[endgroup]
+2026-11-02T14:48:50.8146159Z ##[group]Run python -m pip install --disable-pip-version-check -r services/biomni-worker/requirements-reviewed.txt -r services/biomni-worker/requirements-broker-oidc.txt
+2026-11-02T14:48:50.8148450Z [36;1mpython -m pip install --disable-pip-version-check -r services/biomni-worker/requirements-reviewed.txt -r services/biomni-worker/requirements-broker-oidc.txt[0m
+2026-11-02T14:48:50.8219050Z shell: /usr/bin/bash -e {0}
+2026-11-02T14:48:50.8219474Z env:
+2026-11-02T14:48:50.8219925Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.15/x64
+2026-11-02T14:48:50.8220667Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.15/x64/lib/pkgconfig
+2026-11-02T14:48:50.8221394Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.15/x64
+2026-11-02T14:48:50.8222040Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.15/x64
+2026-11-02T14:48:50.8222948Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.15/x64
+2026-11-02T14:48:50.8224047Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.15/x64/lib
+2026-11-02T14:48:50.8224598Z ##[endgroup]
+2026-11-02T14:48:51.8237603Z Collecting biopython==1.88 (from -r services/biomni-worker/requirements-reviewed.txt (line 2))
+2026-11-02T14:48:51.8533251Z   Downloading biopython-1.88-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (13 kB)
+2026-11-02T14:48:52.0720802Z Collecting numpy==2.5.4 (from -r services/biomni-worker/requirements-reviewed.txt (line 3))
+2026-11-02T14:48:52.0767122Z   Downloading numpy-2.5.4-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (6.6 kB)
+2026-11-02T14:48:52.2541066Z Collecting cryptography==45.0.5 (from -r services/biomni-worker/requirements-broker-oidc.txt (line 2))
+2026-11-02T14:48:52.2677926Z   Downloading cryptography-45.0.5-cp311-abi3-manylinux_2_34_x86_64.whl.metadata (5.7 kB)
+2026-11-02T14:48:52.3752254Z Collecting cffi>=1.14 (from cryptography==45.0.5->-r services/biomni-worker/requirements-broker-oidc.txt (line 2))
+2026-11-02T14:48:52.3793870Z   Downloading cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (2.5 kB)
+2026-11-02T14:48:52.3926497Z Collecting pycparser (from cffi>=1.14->cryptography==45.0.5->-r services/biomni-worker/requirements-broker-oidc.txt (line 2))
+2026-11-02T14:48:52.3997162Z   Downloading pycparser-3.12-py3-none-any.whl.metadata (9.7 kB)
+2026-11-02T14:48:52.4131625Z Downloading biopython-1.88-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (3.2 MB)
+2026-11-02T14:48:52.4525879Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.2/3.2 MB 93.6 MB/s  0:00:00
+2026-11-02T14:48:52.4674896Z Downloading numpy-2.5.4-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (16.7 MB)
+2026-11-02T14:48:52.5352227Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 16.7/16.7 MB 260.1 MB/s  0:00:00
+2026-11-02T14:48:52.5406420Z Downloading cryptography-45.0.5-cp311-abi3-manylinux_2_34_x86_64.whl (4.5 MB)
+2026-11-02T14:48:52.5824927Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.5/4.5 MB 107.2 MB/s  0:00:00
+2026-11-02T14:48:52.5870628Z Downloading cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (221 kB)
+2026-11-02T14:48:52.5939814Z Downloading pycparser-3.12-py3-none-any.whl (62 kB)
+2026-11-02T14:48:52.6916910Z Installing collected packages: pycparser, numpy, cffi, biopython, cryptography
+2026-11-02T14:48:56.2623163Z 
+2026-11-02T14:48:56.2636600Z Successfully installed biopython-1.88 cffi-2.1.1 cryptography-45.0.5 numpy-2.5.4 pycparser-3.12
+2026-11-02T14:48:56.3359491Z ##[group]Run python -B tests/check-execution-ticket-vector.py
+2026-11-02T14:48:56.3360009Z [36;1mpython -B tests/check-execution-ticket-vector.py[0m
+2026-11-02T14:48:56.3390956Z shell: /usr/bin/bash -e {0}
+2026-11-02T14:48:56.3391228Z env:
+2026-11-02T14:48:56.3391551Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.15/x64
+2026-11-02T14:48:56.3392014Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.15/x64/lib/pkgconfig
+2026-11-02T14:48:56.3392797Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.15/x64
+2026-11-02T14:48:56.3393205Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.15/x64
+2026-11-02T14:48:56.3393611Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.15/x64
+2026-11-02T14:48:56.3394039Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.15/x64/lib
+2026-11-02T14:48:56.3394397Z ##[endgroup]
+2026-11-02T14:48:56.4016400Z Synthetic TypeScript ES256/P1363 execution ticket verified by Python; no production authorization exercised.
+2026-11-02T14:48:56.4151510Z ##[group]Run import pathlib, subprocess, sys, unittest
+2026-11-02T14:48:56.4151989Z [36;1mimport pathlib, subprocess, sys, unittest[0m
+2026-11-02T14:48:56.4152307Z [36;1mpatterns = [[0m
+2026-11-02T14:48:56.4153112Z [36;1m    'test_a1_model_registration_contract.py',[0m
+2026-11-02T14:48:56.4153477Z [36;1m    'test_a1_model_authority_state.py',[0m
+2026-11-02T14:48:56.4153820Z [36;1m    'test_model_guardian_storage.py',[0m
+2026-11-02T14:48:56.4154349Z [36;1m    'test_model_prepared_wire.py',[0m
+2026-11-02T14:48:56.4154678Z [36;1m    'test_model_ledger_content_digest.py',[0m
+2026-11-02T14:48:56.4155016Z [36;1m    'test_model_ledger_ddl_recovery.py',[0m
+2026-11-02T14:48:56.4155358Z [36;1m    'test_a1_model_registration_client.py',[0m
+2026-11-02T14:48:56.4155656Z [36;1m][0m
+2026-11-02T14:48:56.4155868Z [36;1mfailures = [][0m
+2026-11-02T14:48:56.4156125Z [36;1mfor pattern in patterns:[0m
+2026-11-02T14:48:56.4156508Z [36;1m    if not (pathlib.Path('tests') / pattern).is_file():[0m
+2026-11-02T14:48:56.4156912Z [36;1m        failures.append(pattern + ': missing file')[0m
+2026-11-02T14:48:56.4157239Z [36;1m        continue[0m
+2026-11-02T14:48:56.4157676Z [36;1m    count = unittest.defaultTestLoader.discover('tests', pattern=pattern).countTestCases()[0m
+2026-11-02T14:48:56.4158157Z [36;1m    if count == 0:[0m
+2026-11-02T14:48:56.4158473Z [36;1m        failures.append(pattern + ': no tests discovered')[0m
+2026-11-02T14:48:56.4158819Z [36;1m        continue[0m
+2026-11-02T14:48:56.4159104Z [36;1m    print(f'::group::{pattern}', flush=True)[0m
+2026-11-02T14:48:56.4159527Z [36;1m    result = subprocess.run([sys.executable, '-B', '-m', 'unittest',[0m
+2026-11-02T14:48:56.4159968Z [36;1m        'discover', '-s', 'tests', '-p', pattern, '-v'])[0m
+2026-11-02T14:48:56.4160321Z [36;1m    print('::endgroup::', flush=True)[0m
+2026-11-02T14:48:56.4160623Z [36;1m    if result.returncode:[0m
+2026-11-02T14:48:56.4160914Z [36;1m        failures.append(pattern)[0m
+2026-11-02T14:48:56.4161297Z [36;1mprint('Failed model boundary suites:', failures, flush=True)[0m
+2026-11-02T14:48:56.4161685Z [36;1msys.exit(bool(failures))[0m
+2026-11-02T14:48:56.4166776Z shell: /opt/hostedtoolcache/Python/3.12.15/x64/bin/python {0}
+2026-11-02T14:48:56.4167134Z env:
+2026-11-02T14:48:56.4167404Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.15/x64
+2026-11-02T14:48:56.4167858Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.15/x64/lib/pkgconfig
+2026-11-02T14:48:56.4168326Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.15/x64
+2026-11-02T14:48:56.4168741Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.15/x64
+2026-11-02T14:48:56.4169141Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.15/x64
+2026-11-02T14:48:56.4169541Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.15/x64/lib
+2026-11-02T14:48:56.4169877Z ##[endgroup]
+2026-11-02T14:48:56.5239961Z ##[group]test_a1_model_registration_contract.py
+2026-11-02T14:48:56.6075063Z test_registration_unknown_or_mutated_field_never_same_digest (test_a1_model_registration_contract.ModelRegistrationContractTests.test_registration_unknown_or_mutated_field_never_same_digest) ... ok
+2026-11-02T14:48:56.6087427Z test_shared_invalid_bindings_fail_closed (test_a1_model_registration_contract.ModelRegistrationContractTests.test_shared_invalid_bindings_fail_closed) ... ok
+2026-11-02T14:48:56.6111099Z test_shared_unicode_and_reordered_binding_fixture (test_a1_model_registration_contract.ModelRegistrationContractTests.test_shared_unicode_and_reordered_binding_fixture) ... ok
+2026-11-02T14:48:56.6122727Z 
+2026-11-02T14:48:56.6133015Z ----------------------------------------------------------------------
+2026-11-02T14:48:56.6143047Z Ran 3 tests in 0.002s
+2026-11-02T14:48:56.6162791Z 
+2026-11-02T14:48:56.6172948Z OK
+2026-11-02T14:48:56.6213595Z ##[endgroup]
+2026-11-02T14:48:56.6459768Z ##[group]test_a1_model_authority_state.py
+2026-11-02T14:48:56.7045721Z test_both_scoped_acks_required_in_either_order (test_a1_model_authority_state.ModelAuthorityTests.test_both_scoped_acks_required_in_either_order) ... ok
+2026-11-02T14:48:56.7048227Z test_conservative_deadlines_and_valid_refresh (test_a1_model_authority_state.ModelAuthorityTests.test_conservative_deadlines_and_valid_refresh) ... ok
+2026-11-02T14:48:56.7052187Z test_default_denied_has_no_reactivation (test_a1_model_authority_state.ModelAuthorityTests.test_default_denied_has_no_reactivation) ... ok
+2026-11-02T14:48:56.7054658Z test_expiry_is_absorbing_at_either_exact_boundary (test_a1_model_authority_state.ModelAuthorityTests.test_expiry_is_absorbing_at_either_exact_boundary) ... ok
+2026-11-02T14:48:56.7071144Z test_external_persistence_wait_cannot_block_deny (test_a1_model_authority_state.ModelAuthorityTests.test_external_persistence_wait_cannot_block_deny) ... ok
+2026-11-02T14:48:56.7073535Z test_fixed_policy_monotonic_limit_cannot_drift_on_renew (test_a1_model_authority_state.ModelAuthorityTests.test_fixed_policy_monotonic_limit_cannot_drift_on_renew) ... ok
+2026-11-02T14:48:56.7075356Z test_forward_then_stalled_wall_tightens_fixed_deadlines (test_a1_model_authority_state.ModelAuthorityTests.test_forward_then_stalled_wall_tightens_fixed_deadlines) ... ok
+2026-11-02T14:48:56.7076560Z test_identity_is_immutable_and_all_parts_are_pinned (test_a1_model_authority_state.ModelAuthorityTests.test_identity_is_immutable_and_all_parts_are_pinned) ... ok
+2026-11-02T14:48:56.7077654Z test_invalid_clock_and_rollback_fail_closed (test_a1_model_authority_state.ModelAuthorityTests.test_invalid_clock_and_rollback_fail_closed) ... ok
+2026-11-02T14:48:56.7078725Z test_invalid_or_expired_initial_times_never_active (test_a1_model_authority_state.ModelAuthorityTests.test_invalid_or_expired_initial_times_never_active) ... ok
+2026-11-02T14:48:56.7079814Z test_invalid_refresh_expiry_consumes_authority (test_a1_model_authority_state.ModelAuthorityTests.test_invalid_refresh_expiry_consumes_authority) ... ok
+2026-11-02T14:48:56.7090544Z test_late_refresh_after_stop_with_barriers (test_a1_model_authority_state.ModelAuthorityTests.test_late_refresh_after_stop_with_barriers) ... ok
+2026-11-02T14:48:56.7092917Z test_mixed_lease_renewals_keep_independent_monotonic_anchors (test_a1_model_authority_state.ModelAuthorityTests.test_mixed_lease_renewals_keep_independent_monotonic_anchors) ... ok
+2026-11-02T14:48:56.7094674Z test_refresh_failure_latches_denial_once (test_a1_model_authority_state.ModelAuthorityTests.test_refresh_failure_latches_denial_once) ... ok
+2026-11-02T14:48:56.7095723Z test_refresh_snapshot_is_one_use_instance_bound (test_a1_model_authority_state.ModelAuthorityTests.test_refresh_snapshot_is_one_use_instance_bound) ... ok
+2026-11-02T14:48:56.7096898Z test_replayed_expiry_already_elapsed_monotonically_denies (test_a1_model_authority_state.ModelAuthorityTests.test_replayed_expiry_already_elapsed_monotonically_denies) ... ok
+2026-11-02T14:48:56.7098155Z test_replayed_older_expiry_does_not_acquire_new_clock_anchor (test_a1_model_authority_state.ModelAuthorityTests.test_replayed_older_expiry_does_not_acquire_new_clock_anchor) ... ok
+2026-11-02T14:48:56.7099287Z test_shorter_refresh_deadline_is_installed (test_a1_model_authority_state.ModelAuthorityTests.test_shorter_refresh_deadline_is_installed) ... ok
+2026-11-02T14:48:56.7116184Z test_simultaneous_stops_increment_epoch_only_once (test_a1_model_authority_state.ModelAuthorityTests.test_simultaneous_stops_increment_epoch_only_once) ... ok
+2026-11-02T14:48:56.7118564Z test_unchanged_lease_never_gains_clock_drift (test_a1_model_authority_state.ModelAuthorityTests.test_unchanged_lease_never_gains_clock_drift) ... ok
+2026-11-02T14:48:56.7121179Z test_wrong_or_unscoped_acknowledgements_do_not_complete_stop (test_a1_model_authority_state.ModelAuthorityTests.test_wrong_or_unscoped_acknowledgements_do_not_complete_stop) ... ok
+2026-11-02T14:48:56.7123043Z 
+2026-11-02T14:48:56.7123477Z ----------------------------------------------------------------------
+2026-11-02T14:48:56.7124234Z Ran 21 tests in 0.008s
+2026-11-02T14:48:56.7124644Z 
+2026-11-02T14:48:56.7124950Z OK
+2026-11-02T14:48:56.7209496Z ##[endgroup]
+2026-11-02T14:48:56.9182925Z ##[group]test_model_guardian_storage.py
+2026-11-02T14:48:57.0415864Z test_corrupt_guardian_identity_or_schema_cannot_fall_back_to_legacy (test_model_guardian_storage.GuardianStorageTests.test_corrupt_guardian_identity_or_schema_cannot_fall_back_to_legacy) ... ok
+2026-11-02T14:48:57.0469021Z test_exclusive_lease_required_for_guardian_issue_and_reserve (test_model_guardian_storage.GuardianStorageTests.test_exclusive_lease_required_for_guardian_issue_and_reserve) ... ok
+2026-11-02T14:48:57.0539682Z test_fresh_schema_failure_retains_file_without_partial_schema (test_model_guardian_storage.GuardianStorageTests.test_fresh_schema_failure_retains_file_without_partial_schema) ... ok
+2026-11-02T14:48:57.0595332Z test_identity_and_registration_reject_update_delete_replace (test_model_guardian_storage.GuardianStorageTests.test_identity_and_registration_reject_update_delete_replace) ... ok
+2026-11-02T14:48:57.0653633Z test_instance_survives_restart_and_wrong_expected_pin_refused (test_model_guardian_storage.GuardianStorageTests.test_instance_survives_restart_and_wrong_expected_pin_refused) ... ok
+2026-11-02T14:48:57.0754634Z test_legacy_constructor_rejects_active_guardian_without_mutating_bytes (test_model_guardian_storage.GuardianStorageTests.test_legacy_constructor_rejects_active_guardian_without_mutating_bytes) ... ok
+2026-11-02T14:48:57.0885253Z test_legacy_populated_and_empty_files_not_migrated_or_reset (test_model_guardian_storage.GuardianStorageTests.test_legacy_populated_and_empty_files_not_migrated_or_reset) ... ok
+2026-11-02T14:48:57.1021521Z test_legacy_rechecks_mode_on_each_connection (test_model_guardian_storage.GuardianStorageTests.test_legacy_rechecks_mode_on_each_connection) ... ok
+2026-11-02T14:48:57.1174634Z test_legacy_rejects_partial_guardian_metadata_before_any_initializer (test_model_guardian_storage.GuardianStorageTests.test_legacy_rejects_partial_guardian_metadata_before_any_initializer) ... ok
+2026-11-02T14:48:57.1318564Z test_registration_binds_actual_rates_approval_and_full_identity (test_model_guardian_storage.GuardianStorageTests.test_registration_binds_actual_rates_approval_and_full_identity) ... ok
+2026-11-02T14:48:57.1400456Z test_replaced_and_missing_database_refuse_without_creating_new_file (test_model_guardian_storage.GuardianStorageTests.test_replaced_and_missing_database_refuse_without_creating_new_file) ... ok
+2026-11-02T14:48:57.1457755Z test_same_run_different_revision_cannot_reset_approval (test_model_guardian_storage.GuardianStorageTests.test_same_run_different_revision_cannot_reset_approval) ... ok
+2026-11-02T14:48:57.1523119Z test_schema_tampering_detected_on_next_connection (test_model_guardian_storage.GuardianStorageTests.test_schema_tampering_detected_on_next_connection) ... ok
+2026-11-02T14:48:57.1755215Z test_seal_preserves_quotes_issuance_and_allows_restart_late_finalize (test_model_guardian_storage.GuardianStorageTests.test_seal_preserves_quotes_issuance_and_allows_restart_late_finalize) ... ok
+2026-11-02T14:48:57.1863752Z test_seal_racing_reserve_never_loses_barrier_or_releases_quote (test_model_guardian_storage.GuardianStorageTests.test_seal_racing_reserve_never_loses_barrier_or_releases_quote) ... ok
+2026-11-02T14:48:57.1952614Z test_unlocked_recovery_cannot_change_active_reservation (test_model_guardian_storage.GuardianStorageTests.test_unlocked_recovery_cannot_change_active_reservation) ... ok
+2026-11-02T14:48:57.1954138Z 
+2026-11-02T14:48:57.1954591Z ----------------------------------------------------------------------
+2026-11-02T14:48:57.1955346Z Ran 16 tests in 0.175s
+2026-11-02T14:48:57.1955750Z 
+2026-11-02T14:48:57.1956022Z OK
+2026-11-02T14:48:57.2108042Z ##[endgroup]
+2026-11-02T14:48:57.2518064Z ##[group]test_model_prepared_wire.py
+2026-11-02T14:48:57.3747238Z test_different_allowlisted_response_model_is_unknown_not_settled (test_model_prepared_wire.PreparedWireTests.test_different_allowlisted_response_model_is_unknown_not_settled) ... ok
+2026-11-02T14:48:57.3894675Z test_duplicate_alias_boolean_and_extra_routing_rejected (test_model_prepared_wire.PreparedWireTests.test_duplicate_alias_boolean_and_extra_routing_rejected) ... ok
+2026-11-02T14:48:57.4054017Z test_exact_repeated_reserve_does_not_reauthorize_send (test_model_prepared_wire.PreparedWireTests.test_exact_repeated_reserve_does_not_reauthorize_send) ... ok
+2026-11-02T14:48:57.4225961Z test_missing_usage_keeps_reservation_unknown (test_model_prepared_wire.PreparedWireTests.test_missing_usage_keeps_reservation_unknown) ... ok
+2026-11-02T14:48:57.4363638Z test_oversized_prepared_configuration_refused_before_provider (test_model_prepared_wire.PreparedWireTests.test_oversized_prepared_configuration_refused_before_provider) ... ok
+2026-11-02T14:48:57.4520779Z test_preparation_belongs_to_single_broker_profile_instance (test_model_prepared_wire.PreparedWireTests.test_preparation_belongs_to_single_broker_profile_instance) ... ok
+2026-11-02T14:48:57.4705364Z test_prepare_once_pins_environment_and_exact_provider_bytes (test_model_prepared_wire.PreparedWireTests.test_prepare_once_pins_environment_and_exact_provider_bytes) ... ok
+2026-11-02T14:48:57.4850060Z test_prompt_ceiling_cannot_be_changed_after_prepare (test_model_prepared_wire.PreparedWireTests.test_prompt_ceiling_cannot_be_changed_after_prepare) ... ok
+2026-11-02T14:48:57.4994408Z test_tampered_bytes_even_with_updated_digest_are_not_valid_preparation (test_model_prepared_wire.PreparedWireTests.test_tampered_bytes_even_with_updated_digest_are_not_valid_preparation) ... ok
+2026-11-02T14:48:57.5013162Z 
+2026-11-02T14:48:57.5033777Z ----------------------------------------------------------------------
+2026-11-02T14:48:57.5035079Z Ran 9 tests in 0.138s
+2026-11-02T14:48:57.5062715Z 
+2026-11-02T14:48:57.5073038Z OK
+2026-11-02T14:48:57.5264949Z ##[endgroup]
+2026-11-02T14:48:57.5401904Z ##[group]test_model_ledger_content_digest.py
+2026-11-02T14:48:57.6650898Z test_concurrent_control_issue_same_and_conflicting_digest (test_model_ledger_content_digest.ContentDigestTests.test_concurrent_control_issue_same_and_conflicting_digest) ... ok
+2026-11-02T14:48:57.6753943Z test_guardian_rejects_wrong_content_digest (test_model_ledger_content_digest.ContentDigestTests.test_guardian_rejects_wrong_content_digest) ... ok
+2026-11-02T14:48:57.6845837Z test_issuance_failure_after_digest_insert_rolls_back (test_model_ledger_content_digest.ContentDigestTests.test_issuance_failure_after_digest_insert_rolls_back) ... ok
+2026-11-02T14:48:57.6968684Z test_issue_replay_immutable_and_recovery (test_model_ledger_content_digest.ContentDigestTests.test_issue_replay_immutable_and_recovery) ... ok
+2026-11-02T14:48:57.7192143Z test_legacy_historical_state_survives_binding_table_recreation (test_model_ledger_content_digest.ContentDigestTests.test_legacy_historical_state_survives_binding_table_recreation) ... ok
+2026-11-02T14:48:57.7326722Z test_old_rows_no_backfill_or_upgrade_and_guardian_denies (test_model_ledger_content_digest.ContentDigestTests.test_old_rows_no_backfill_or_upgrade_and_guardian_denies) ... ok
+2026-11-02T14:48:57.7418239Z test_receipt_schema_and_independent_hashes (test_model_ledger_content_digest.ContentDigestTests.test_receipt_schema_and_independent_hashes) ... ok
+2026-11-02T14:48:57.7538718Z test_transaction_failure_rolls_back_all_issuance (test_model_ledger_content_digest.ContentDigestTests.test_transaction_failure_rolls_back_all_issuance) ... ok
+2026-11-02T14:48:57.7540234Z 
+2026-11-02T14:48:57.7540955Z ----------------------------------------------------------------------
+2026-11-02T14:48:57.7541749Z Ran 8 tests in 0.118s
+2026-11-02T14:48:57.7542209Z 
+2026-11-02T14:48:57.7542781Z OK
+2026-11-02T14:48:57.7693883Z ##[endgroup]
+2026-11-02T14:48:57.7744592Z ##[group]test_model_ledger_ddl_recovery.py
+2026-11-02T14:48:57.8956905Z test_legacy_ddl_failure_then_retry (test_model_ledger_ddl_recovery.DDLRecoveryTests.test_legacy_ddl_failure_then_retry) ... ok
+2026-11-02T14:48:57.9245372Z test_partially_completed_ddl_can_be_reentered (test_model_ledger_ddl_recovery.DDLRecoveryTests.test_partially_completed_ddl_can_be_reentered) ... ok
+2026-11-02T14:48:57.9535604Z test_sqlite_backup_restore_and_repeated_migration (test_model_ledger_ddl_recovery.DDLRecoveryTests.test_sqlite_backup_restore_and_repeated_migration) ... ok
+2026-11-02T14:48:57.9537005Z 
+2026-11-02T14:48:57.9537721Z ----------------------------------------------------------------------
+2026-11-02T14:48:57.9538546Z Ran 3 tests in 0.085s
+2026-11-02T14:48:57.9538950Z 
+2026-11-02T14:48:57.9539247Z OK
+2026-11-02T14:48:57.9684630Z ##[endgroup]
+2026-11-02T14:48:57.9913787Z ##[group]test_a1_model_registration_client.py
+2026-11-02T14:48:58.1206183Z test_bootstrap_exact_request_and_immutable_snapshot (test_a1_model_registration_client.ModelRegistrationHTTPTests.test_bootstrap_exact_request_and_immutable_snapshot) ... ok
+2026-11-02T14:48:58.1292927Z test_closed_broker_lease_cannot_commit_or_send (test_a1_model_registration_client.ModelRegistrationHTTPTests.test_closed_broker_lease_cannot_commit_or_send) ... ok
+2026-11-02T14:48:58.1393950Z test_duplicate_large_and_surrogate_http_rejected (test_a1_model_registration_client.ModelRegistrationHTTPTests.test_duplicate_large_and_surrogate_http_rejected) ... ok
+2026-11-02T14:48:58.1752901Z test_every_binding_and_pin_field_is_independently_pinned (test_a1_model_registration_client.ModelRegistrationHTTPTests.test_every_binding_and_pin_field_is_independently_pinned) ... ok
+2026-11-02T14:48:58.2633989Z test_expired_response_does_not_extend_lease (test_a1_model_registration_client.ModelRegistrationHTTPTests.test_expired_response_does_not_extend_lease) ... ok
+2026-11-02T14:48:58.2746562Z test_failed_commit_or_readback_prevents_http (test_a1_model_registration_client.ModelRegistrationHTTPTests.test_failed_commit_or_readback_prevents_http) ... ok
+2026-11-02T14:48:58.2844705Z test_no_registration_before_commit (test_a1_model_registration_client.ModelRegistrationHTTPTests.test_no_registration_before_commit) ... ok
+2026-11-02T14:48:58.2976407Z test_policy_digest_and_binding_and_integer_validation (test_a1_model_registration_client.ModelRegistrationHTTPTests.test_policy_digest_and_binding_and_integer_validation) ... ok
+2026-11-02T14:48:58.3094433Z test_registration_http_failure_preserves_identity_and_committed_record (test_a1_model_registration_client.ModelRegistrationHTTPTests.test_registration_http_failure_preserves_identity_and_committed_record) ... ok
+2026-11-02T14:48:58.3300161Z test_registration_reply_drift_rejected_without_reset (test_a1_model_registration_client.ModelRegistrationHTTPTests.test_registration_reply_drift_rejected_without_reset) ... ok
+2026-11-02T14:48:58.3916131Z test_registration_timeout_keeps_exact_record_without_retry (test_a1_model_registration_client.ModelRegistrationHTTPTests.test_registration_timeout_keeps_exact_record_without_retry) ... ok
+2026-11-02T14:48:58.4093643Z test_shape_bool_unsafe_digest_and_nested_unknown_rejected (test_a1_model_registration_client.ModelRegistrationHTTPTests.test_shape_bool_unsafe_digest_and_nested_unknown_rejected) ... ok
+2026-11-02T14:48:58.4179730Z test_snapshot_expiry_or_bytes_tamper_sends_nothing (test_a1_model_registration_client.ModelRegistrationHTTPTests.test_snapshot_expiry_or_bytes_tamper_sends_nothing) ... ok
+2026-11-02T14:48:58.4330054Z test_wrapper_commit_readback_before_http_exact_six_metadata (test_a1_model_registration_client.ModelRegistrationHTTPTests.test_wrapper_commit_readback_before_http_exact_six_metadata) ... ok
+2026-11-02T14:48:58.4390201Z test_wrapper_rate_approval_mismatch_sends_nothing (test_a1_model_registration_client.ModelRegistrationHTTPTests.test_wrapper_rate_approval_mismatch_sends_nothing) ... ok
+2026-11-02T14:48:58.9382857Z 
+2026-11-02T14:48:58.9383971Z ----------------------------------------------------------------------
+2026-11-02T14:48:58.9385199Z Ran 15 tests in 0.836s
+2026-11-02T14:48:58.9385771Z 
+2026-11-02T14:48:58.9386336Z OK
+2026-11-02T14:48:58.9564348Z ##[endgroup]
+2026-11-02T14:48:58.9565039Z Failed model boundary suites: []
+2026-11-02T14:48:58.9781861Z ##[group]Run import subprocess, sys
+2026-11-02T14:48:58.9782920Z [36;1mimport subprocess, sys[0m
+2026-11-02T14:48:58.9783406Z [36;1mpatterns = [[0m
+2026-11-02T14:48:58.9783917Z [36;1m    'test_sandbox*.py', 'test_a1_control*.py',[0m
+2026-11-02T14:48:58.9784678Z [36;1m    'test_a1_sandbox_session.py', 'test_a1_execution_limits.py',[0m
+2026-11-02T14:48:58.9785549Z [36;1m    'test_a1_artifact_export.py', 'test_a1_r_runtime_config.py',[0m
+2026-11-02T14:48:58.9786378Z [36;1m    'test_v49_model_credential.py', 'test_model_broker*.py',[0m
+2026-11-02T14:48:58.9787264Z [36;1m    'test_model_request_journal.py', 'test_biomni_isolation_check.py',[0m
+2026-11-02T14:48:58.9788785Z [36;1m    'test_ledgered_model_broker.py', 'test_ledgered_broker_http.py', 'test_broker_oidc.py', 'test_model_ledger.py',[0m
+2026-11-02T14:48:58.9789975Z [36;1m    'test_input_vault.py', 'test_scientific*.py', 'test_airway*.py',[0m
+2026-11-02T14:48:58.9790978Z [36;1m    'test_biomni_migration.py', 'test_organization_reservation_migration.py',[0m
+2026-11-02T14:48:58.9791829Z [36;1m    'test_official_source_projection.py',[0m
+2026-11-02T14:48:58.9792635Z [36;1m][0m
+2026-11-02T14:48:58.9793062Z [36;1mfailures = [][0m
+2026-11-02T14:48:58.9793484Z [36;1mfor pattern in patterns:[0m
+2026-11-02T14:48:58.9794021Z [36;1m    print(f'::group::{pattern}', flush=True)[0m
+2026-11-02T14:48:58.9794788Z [36;1m    result = subprocess.run([sys.executable, '-B', '-m', 'unittest',[0m
+2026-11-02T14:48:58.9795599Z [36;1m        'discover', '-s', 'tests', '-p', pattern, '-v'])[0m
+2026-11-02T14:48:58.9796208Z [36;1m    print('::endgroup::', flush=True)[0m
+2026-11-02T14:48:58.9796842Z [36;1m    if result.returncode: failures.append(pattern)[0m
+2026-11-02T14:48:58.9797586Z [36;1mresult = subprocess.run([sys.executable, '-B', '-S',[0m
+2026-11-02T14:48:58.9798274Z [36;1m    'services/biomni-worker/test_rpc.py'])[0m
+2026-11-02T14:48:58.9798963Z [36;1mif result.returncode: failures.append('test_rpc.py')[0m
+2026-11-02T14:48:58.9799673Z [36;1mresult = subprocess.run([sys.executable, '-B',[0m
+2026-11-02T14:48:58.9800633Z [36;1m    'services/biomni-worker/test_authorized_route_boundary.py', 'AuthorizedRouteBoundary'])[0m
+2026-11-02T14:48:58.9801780Z [36;1mif result.returncode: failures.append('test_authorized_route_boundary.py')[0m
+2026-11-02T14:48:58.9803324Z [36;1mresult = subprocess.run([sys.executable, '-B', 'tests/hpc-agent.test.py'])[0m
+2026-11-02T14:48:58.9804253Z [36;1mif result.returncode: failures.append('hpc-agent.test.py')[0m
+2026-11-02T14:48:58.9805008Z [36;1mprint('Failed suites:', failures, flush=True)[0m
+2026-11-02T14:48:58.9805605Z [36;1msys.exit(bool(failures))[0m
+2026-11-02T14:48:58.9808391Z shell: /opt/hostedtoolcache/Python/3.12.15/x64/bin/python {0}
+2026-11-02T14:48:58.9809015Z env:
+2026-11-02T14:48:58.9809492Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.15/x64
+2026-11-02T14:48:58.9810283Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.15/x64/lib/pkgconfig
+2026-11-02T14:48:58.9811128Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.15/x64
+2026-11-02T14:48:58.9811844Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.15/x64
+2026-11-02T14:48:58.9812848Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.15/x64
+2026-11-02T14:48:58.9813581Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.15/x64/lib
+2026-11-02T14:48:58.9814195Z ##[endgroup]
+2026-11-02T14:48:59.0158663Z ##[group]test_sandbox*.py
+2026-11-02T14:48:59.1699159Z test_bootstrap_gate_releases_only_after_pid_membership_verifies (test_sandbox_backend.SandboxBackendTests.test_bootstrap_gate_releases_only_after_pid_membership_verifies) ... ok
+2026-11-02T14:48:59.1702051Z test_budget_allows_approved_call_cap_and_cpu_above_wall_timeout (test_sandbox_backend.SandboxBackendTests.test_budget_allows_approved_call_cap_and_cpu_above_wall_timeout) ... ok
+2026-11-02T14:48:59.1720118Z test_bwrap_uses_read_only_inputs_and_network_namespace (test_sandbox_backend.SandboxBackendTests.test_bwrap_uses_read_only_inputs_and_network_namespace) ... ok
+2026-11-02T14:48:59.1722816Z test_cancel_before_start_sets_same_key_tombstone (test_sandbox_backend.SandboxBackendTests.test_cancel_before_start_sets_same_key_tombstone) ... ok
+2026-11-02T14:48:59.1739165Z test_cgroup_limits_are_written_and_read_back_in_order (test_sandbox_backend.SandboxBackendTests.test_cgroup_limits_are_written_and_read_back_in_order) ... ok
+2026-11-02T14:48:59.1748732Z test_clean_environment_has_no_inherited_secrets_or_proxy (test_sandbox_backend.SandboxBackendTests.test_clean_environment_has_no_inherited_secrets_or_proxy) ... ok
+2026-11-02T14:48:59.1760780Z test_cleanup_failure_is_reported_as_unverified (test_sandbox_backend.SandboxBackendTests.test_cleanup_failure_is_reported_as_unverified) ... ok
+2026-11-02T14:48:59.1768692Z test_missing_delegation_fails_before_any_spawn (test_sandbox_backend.SandboxBackendTests.test_missing_delegation_fails_before_any_spawn) ... ok
+2026-11-02T14:48:59.1779566Z test_ordinary_directory_cannot_masquerade_as_delegated_cgroup (test_sandbox_backend.SandboxBackendTests.test_ordinary_directory_cannot_masquerade_as_delegated_cgroup) ... ok
+2026-11-02T14:48:59.1783351Z test_output_drain_is_bounded_and_signals_overflow (test_sandbox_backend.SandboxBackendTests.test_output_drain_is_bounded_and_signals_overflow) ... ok
+2026-11-02T14:48:59.1786301Z test_overflow_observed_after_join_still_fails (test_sandbox_backend.SandboxBackendTests.test_overflow_observed_after_join_still_fails) ... ok
+2026-11-02T14:48:59.1788879Z test_payload_writer_runs_independently_until_fake_pipe_unblocks (test_sandbox_backend.SandboxBackendTests.test_payload_writer_runs_independently_until_fake_pipe_unblocks) ... ok
+2026-11-02T14:48:59.1791721Z test_refuses_unknown_tool_bad_budget_and_large_or_invalid_input (test_sandbox_backend.SandboxBackendTests.test_refuses_unknown_tool_bad_budget_and_large_or_invalid_input) ... ok
+2026-11-02T14:48:59.1794767Z test_runtime_prefix_cannot_expose_host_root_or_service_home (test_sandbox_backend.SandboxBackendTests.test_runtime_prefix_cannot_expose_host_root_or_service_home) ... ok
+2026-11-02T14:48:59.1883805Z test_approved_financial_ceiling_is_digest_bound_but_not_an_os_limit (test_sandbox_rpc.SandboxRpcTests.test_approved_financial_ceiling_is_digest_bound_but_not_an_os_limit) ... ok
+2026-11-02T14:48:59.1886104Z test_broker_mode_has_separate_enable_gate_and_never_uses_legacy_child (test_sandbox_rpc.SandboxRpcTests.test_broker_mode_has_separate_enable_gate_and_never_uses_legacy_child) ... ok
+2026-11-02T14:48:59.1979676Z test_cancel_calls_cgroup_backend_and_quarantines_cleanup_failure (test_sandbox_rpc.SandboxRpcTests.test_cancel_calls_cgroup_backend_and_quarantines_cleanup_failure) ... ok
+2026-11-02T14:48:59.2089388Z test_cleanup_proof_is_durable_only_for_proven_backend_failure (test_sandbox_rpc.SandboxRpcTests.test_cleanup_proof_is_durable_only_for_proven_backend_failure) ... ok
+2026-11-02T14:48:59.2092907Z test_full_a1_and_arbitrary_tools_never_fall_back (test_sandbox_rpc.SandboxRpcTests.test_full_a1_and_arbitrary_tools_never_fall_back) ... ok
+2026-11-02T14:48:59.2139876Z test_missing_resource_delegation_never_invokes_tool (test_sandbox_rpc.SandboxRpcTests.test_missing_resource_delegation_never_invokes_tool) ... ok
+2026-11-02T14:48:59.2246938Z test_only_proven_backend_cancel_becomes_cancelled (test_sandbox_rpc.SandboxRpcTests.test_only_proven_backend_cancel_becomes_cancelled) ... ok
+2026-11-02T14:48:59.2508701Z test_real_controller_backend_cleanup_error_persists_unknown_without_proof (test_sandbox_rpc.SandboxRpcTests.test_real_controller_backend_cleanup_error_persists_unknown_without_proof) ... ok
+2026-11-02T14:48:59.2594420Z test_real_dispatch_entry_passes_only_selected_tool_and_arguments (test_sandbox_rpc.SandboxRpcTests.test_real_dispatch_entry_passes_only_selected_tool_and_arguments) ... ok
+2026-11-02T14:48:59.2603643Z test_separate_tool_enable_and_deny_network_policy (test_sandbox_rpc.SandboxRpcTests.test_separate_tool_enable_and_deny_network_policy) ... ok
+2026-11-02T14:48:59.2643057Z test_unconsumed_mount_fields_are_rejected (test_sandbox_rpc.SandboxRpcTests.test_unconsumed_mount_fields_are_rejected) ... ok
+2026-11-02T14:48:59.2699499Z test_unexpected_executor_exception_is_quarantined_instead_of_failed (test_sandbox_rpc.SandboxRpcTests.test_unexpected_executor_exception_is_quarantined_instead_of_failed) ... ok
+2026-11-02T14:48:59.2777496Z test_unproven_cleanup_is_persisted_unknown_never_retry_failed (test_sandbox_rpc.SandboxRpcTests.test_unproven_cleanup_is_persisted_unknown_never_retry_failed) ... ok
+2026-11-02T14:48:59.2782962Z test_a1_cannot_use_fixed_tool_empty_mode (test_sandbox_startup.FixedToolStartupTests.test_a1_cannot_use_fixed_tool_empty_mode) ... ok
+2026-11-02T14:48:59.2801364Z test_empty_mode_changes_only_one_argv_token (test_sandbox_startup.FixedToolStartupTests.test_empty_mode_changes_only_one_argv_token) ... ok
+2026-11-02T14:48:59.2821102Z test_failed_probe_never_binds_listener (test_sandbox_startup.FixedToolStartupTests.test_failed_probe_never_binds_listener) ... ok
+2026-11-02T14:48:59.2906747Z test_fixed_tool_mode_comes_from_operator_configuration (test_sandbox_startup.FixedToolStartupTests.test_fixed_tool_mode_comes_from_operator_configuration) ... ok
+2026-11-02T14:48:59.2918002Z test_invalid_mode_rejected_before_cgroup_access (test_sandbox_startup.FixedToolStartupTests.test_invalid_mode_rejected_before_cgroup_access) ... ok
+2026-11-02T14:48:59.2953496Z test_probe_is_bounded_unique_and_checks_provenance (test_sandbox_startup.FixedToolStartupTests.test_probe_is_bounded_unique_and_checks_provenance) ... ok
+2026-11-02T14:48:59.2956731Z test_request_cannot_override_operator_mode (test_sandbox_startup.FixedToolStartupTests.test_request_cannot_override_operator_mode) ... ok
+2026-11-02T14:48:59.2973923Z test_wrong_source_or_execution_provenance_refuses_startup (test_sandbox_startup.FixedToolStartupTests.test_wrong_source_or_execution_provenance_refuses_startup) ... ok
+2026-11-02T14:48:59.2975404Z 
+2026-11-02T14:48:59.2975940Z ----------------------------------------------------------------------
+2026-11-02T14:48:59.2976839Z Ran 35 tests in 0.129s
+2026-11-02T14:48:59.2977284Z 
+2026-11-02T14:48:59.2977598Z OK
+2026-11-02T14:48:59.3161254Z ##[endgroup]
+2026-11-02T14:48:59.3162117Z ##[group]test_a1_control*.py
+2026-11-02T14:48:59.4479945Z test_broker_client_config_accepts_only_private_loopback_model_and_token (test_a1_control_adapter.AdapterTests.test_broker_client_config_accepts_only_private_loopback_model_and_token) ... ok
+2026-11-02T14:48:59.4483469Z test_configure_agent_rejects_parent_custom_functions_and_disables_injection_when_empty (test_a1_control_adapter.AdapterTests.test_configure_agent_rejects_parent_custom_functions_and_disables_injection_when_empty) ... ok
+2026-11-02T14:48:59.4817558Z test_controller_releases_llm_on_success_agent_construction_and_session_cleanup_failure (test_a1_control_adapter.AdapterTests.test_controller_releases_llm_on_success_agent_construction_and_session_cleanup_failure) ... ok
+2026-11-02T14:48:59.4820652Z test_direct_callback_aliases_use_same_isolated_dispatch (test_a1_control_adapter.AdapterTests.test_direct_callback_aliases_use_same_isolated_dispatch) ... ok
+2026-11-02T14:48:59.4823583Z test_exact_original_callback_identities_are_dispatched_and_never_called (test_a1_control_adapter.AdapterTests.test_exact_original_callback_identities_are_dispatched_and_never_called) ... ok
+2026-11-02T14:48:59.4826399Z test_llm_factory_receives_only_broker_token_and_fixed_options (test_a1_control_adapter.AdapterTests.test_llm_factory_receives_only_broker_token_and_fixed_options) ... ok
+2026-11-02T14:48:59.4829246Z test_parent_counts_calls_and_refuses_budget_overflow_before_session (test_a1_control_adapter.AdapterTests.test_parent_counts_calls_and_refuses_budget_overflow_before_session) ... ok
+2026-11-02T14:48:59.4831802Z test_session_failure_is_stable_and_invalid_result_is_rejected (test_a1_control_adapter.AdapterTests.test_session_failure_is_stable_and_invalid_result_is_rejected) ... ok
+2026-11-02T14:48:59.4835253Z test_unknown_function_callback_arguments_and_bad_code_are_rejected (test_a1_control_adapter.AdapterTests.test_unknown_function_callback_arguments_and_bad_code_are_rejected) ... ok
+2026-11-02T14:48:59.4844214Z test_bootstrap_gate_checks_membership_before_release (test_a1_control_runner.ControlRunnerTests.test_bootstrap_gate_checks_membership_before_release) ... ok
+2026-11-02T14:48:59.4851060Z test_cancel_before_spawn_tombstone_is_adopted (test_a1_control_runner.ControlRunnerTests.test_cancel_before_spawn_tombstone_is_adopted) ... ok
+2026-11-02T14:48:59.4860469Z test_clean_environment_has_only_controller_basics (test_a1_control_runner.ControlRunnerTests.test_clean_environment_has_only_controller_basics) ... ok
+2026-11-02T14:48:59.4862823Z test_controller_output_is_bounded (test_a1_control_runner.ControlRunnerTests.test_controller_output_is_bounded) ... ok
+2026-11-02T14:48:59.4873091Z test_cpu_monitor_reads_hierarchical_parent_usage_once (test_a1_control_runner.ControlRunnerTests.test_cpu_monitor_reads_hierarchical_parent_usage_once) ... ok
+2026-11-02T14:48:59.4877620Z test_proven_cleanup_is_idempotent_when_cancel_races_result (test_a1_control_runner.ControlRunnerTests.test_proven_cleanup_is_idempotent_when_cancel_races_result) ... ok
+2026-11-02T14:48:59.4963668Z test_real_backend_cleanup_exception_is_normalized_for_execute_and_cancel (test_a1_control_runner.ControlRunnerTests.test_real_backend_cleanup_exception_is_normalized_for_execute_and_cancel) ... ok
+2026-11-02T14:48:59.4983687Z test_recursive_cleanup_deletion_stays_inside_unique_run_group (test_a1_control_runner.ControlRunnerTests.test_recursive_cleanup_deletion_stays_inside_unique_run_group) ... ok
+2026-11-02T14:48:59.4994089Z test_requested_tool_names_are_reduced_to_fixed_basenames (test_a1_control_runner.ControlRunnerTests.test_requested_tool_names_are_reduced_to_fixed_basenames) ... ok
+2026-11-02T14:48:59.4996137Z test_result_marker_requires_fixed_schema_and_scope (test_a1_control_runner.ControlRunnerTests.test_result_marker_requires_fixed_schema_and_scope) ... ok
+2026-11-02T14:48:59.4997966Z test_unknown_cleanup_fails_closed (test_a1_control_runner.ControlRunnerTests.test_unknown_cleanup_fails_closed) ... ok
+2026-11-02T14:48:59.4998953Z 
+2026-11-02T14:48:59.4999362Z ----------------------------------------------------------------------
+2026-11-02T14:48:59.5000071Z Ran 20 tests in 0.055s
+2026-11-02T14:48:59.5000474Z 
+2026-11-02T14:48:59.5000767Z OK
+2026-11-02T14:48:59.5150677Z ##[endgroup]
+2026-11-02T14:48:59.5164254Z ##[group]test_a1_sandbox_session.py
+2026-11-02T14:48:59.6293744Z test_bwrap_receives_only_fd_backed_input_bind (test_a1_sandbox_session.A1SandboxSessionTests.test_bwrap_receives_only_fd_backed_input_bind) ... ok
+2026-11-02T14:48:59.6300003Z test_external_scientific_process_has_bounded_threads_and_no_parent_credentials (test_a1_sandbox_session.A1SandboxSessionTests.test_external_scientific_process_has_bounded_threads_and_no_parent_credentials) ... ok
+2026-11-02T14:48:59.6309765Z test_input_is_sealed_snapshot_and_later_source_changes_cannot_change_mount (test_a1_sandbox_session.A1SandboxSessionTests.test_input_is_sealed_snapshot_and_later_source_changes_cannot_change_mount) ... ok
+2026-11-02T14:48:59.6384178Z test_input_mutation_during_copy_is_detected (test_a1_sandbox_session.A1SandboxSessionTests.test_input_mutation_during_copy_is_detected) ... ok
+2026-11-02T14:48:59.6394576Z test_input_snapshot_rejects_hash_mismatch_and_symlink (test_a1_sandbox_session.A1SandboxSessionTests.test_input_snapshot_rejects_hash_mismatch_and_symlink) ... ok
+2026-11-02T14:48:59.6402290Z test_missing_delegation_refuses_before_spawning_any_process (test_a1_sandbox_session.A1SandboxSessionTests.test_missing_delegation_refuses_before_spawning_any_process) ... ok
+2026-11-02T14:48:59.6405267Z test_payload_language_is_fixed_and_r_requires_configured_runtime (test_a1_sandbox_session.A1SandboxSessionTests.test_payload_language_is_fixed_and_r_requires_configured_runtime) ... ok
+2026-11-02T14:48:59.6409928Z test_payload_rejects_bad_or_oversized_frames_before_execution (test_a1_sandbox_session.A1SandboxSessionTests.test_payload_rejects_bad_or_oversized_frames_before_execution) ... ok
+2026-11-02T14:48:59.6413009Z test_payload_returns_error_shape_without_echoing_exception_or_source (test_a1_sandbox_session.A1SandboxSessionTests.test_payload_returns_error_shape_without_echoing_exception_or_source) ... ok
+2026-11-02T14:48:59.6424089Z test_r_prefix_mirror_binds_only_the_operator_runtime_readonly (test_a1_sandbox_session.A1SandboxSessionTests.test_r_prefix_mirror_binds_only_the_operator_runtime_readonly) ... ok
+2026-11-02T14:48:59.6429445Z test_request_deadline_is_capped_by_global_session_lifetime (test_a1_sandbox_session.A1SandboxSessionTests.test_request_deadline_is_capped_by_global_session_lifetime) ... ok
+2026-11-02T14:48:59.6430692Z 
+2026-11-02T14:48:59.6431544Z ----------------------------------------------------------------------
+2026-11-02T14:48:59.6432524Z Ran 11 tests in 0.016s
+2026-11-02T14:48:59.6432941Z 
+2026-11-02T14:48:59.6433240Z OK
+2026-11-02T14:48:59.6567910Z ##[endgroup]
+2026-11-02T14:48:59.6573900Z ##[group]test_a1_execution_limits.py
+2026-11-02T14:49:01.7769335Z test_grandchild_survives_killpg (test_a1_execution_limits.DescendantSurvivalCounterexampleTests.test_grandchild_survives_killpg) ... ok
+2026-11-02T14:49:01.7846266Z setUpClass (test_a1_execution_limits.PidNamespaceWholeTreeExitTests) ... skipped 'unprivileged user namespace unavailable: unshare: write failed /proc/self/uid_map: Operation not permitted'
+2026-11-02T14:49:01.7850172Z test_blocked_a1_adapter_disabled (test_a1_execution_limits.PreflightBlockedCodeTests.test_blocked_a1_adapter_disabled) ... ok
+2026-11-02T14:49:01.7854085Z test_blocked_egress_policy_unverified (test_a1_execution_limits.PreflightBlockedCodeTests.test_blocked_egress_policy_unverified) ... ok
+2026-11-02T14:49:01.7857067Z test_blocked_restricted_posix_runtime_required_on_windows (test_a1_execution_limits.PreflightBlockedCodeTests.test_blocked_restricted_posix_runtime_required_on_windows) ... skipped 'Windows-only precise blocked assertion'
+2026-11-02T14:49:01.7860154Z test_blocked_sandbox_policy_unverified (test_a1_execution_limits.PreflightBlockedCodeTests.test_blocked_sandbox_policy_unverified) ... ok
+2026-11-02T14:49:01.7862880Z test_blocked_worker_auth_not_configured (test_a1_execution_limits.PreflightBlockedCodeTests.test_blocked_worker_auth_not_configured) ... ok
+2026-11-02T14:49:01.7864930Z test_enforce_accepts_count_within_budget (test_a1_execution_limits.ResultMarkerAndBudgetEnforcementTests.test_enforce_accepts_count_within_budget) ... ok
+2026-11-02T14:49:01.7867369Z test_enforce_rejects_missing_or_nonint_count (test_a1_execution_limits.ResultMarkerAndBudgetEnforcementTests.test_enforce_rejects_missing_or_nonint_count) ... ok
+2026-11-02T14:49:01.7869990Z test_enforce_rejects_reported_count_over_budget (test_a1_execution_limits.ResultMarkerAndBudgetEnforcementTests.test_enforce_rejects_reported_count_over_budget) ... ok
+2026-11-02T14:49:01.7872989Z test_parse_returns_last_result_marker_payload (test_a1_execution_limits.ResultMarkerAndBudgetEnforcementTests.test_parse_returns_last_result_marker_payload) ... ok
+2026-11-02T14:49:01.7875735Z test_parse_returns_none_for_missing_or_malformed_marker (test_a1_execution_limits.ResultMarkerAndBudgetEnforcementTests.test_parse_returns_none_for_missing_or_malformed_marker) ... ok
+2026-11-02T14:49:01.7878283Z test_budget_above_config_cap_is_rejected (test_a1_execution_limits.ToolBudgetValidationTests.test_budget_above_config_cap_is_rejected) ... ok
+2026-11-02T14:49:01.7880590Z test_budget_one_and_n_are_accepted_and_bound (test_a1_execution_limits.ToolBudgetValidationTests.test_budget_one_and_n_are_accepted_and_bound) ... ok
+2026-11-02T14:49:01.7882765Z test_budget_zero_is_rejected (test_a1_execution_limits.ToolBudgetValidationTests.test_budget_zero_is_rejected) ... ok
+2026-11-02T14:49:01.7884942Z test_budget_n_allows_exactly_n_rounds_then_terminates (test_a1_execution_limits.ToolCallCountingHookTests.test_budget_n_allows_exactly_n_rounds_then_terminates) ... ok
+2026-11-02T14:49:01.7887683Z test_budget_one_allows_single_round_then_terminates (test_a1_execution_limits.ToolCallCountingHookTests.test_budget_one_allows_single_round_then_terminates) ... ok
+2026-11-02T14:49:01.7889997Z test_budget_zero_rejects_first_round (test_a1_execution_limits.ToolCallCountingHookTests.test_budget_zero_rejects_first_round) ... ok
+2026-11-02T14:49:01.7893084Z test_hook_counts_real_invocations_not_caller_report (test_a1_execution_limits.ToolCallCountingHookTests.test_hook_counts_real_invocations_not_caller_report) ... ok
+2026-11-02T14:49:01.7943946Z test_hook_is_thread_safe_under_concurrent_rounds (test_a1_execution_limits.ToolCallCountingHookTests.test_hook_is_thread_safe_under_concurrent_rounds) ... ok
+2026-11-02T14:49:01.7946007Z test_hook_preserves_args_and_forwards_timeout (test_a1_execution_limits.ToolCallCountingHookTests.test_hook_preserves_args_and_forwards_timeout) ... ok
+2026-11-02T14:49:01.7947445Z 
+2026-11-02T14:49:01.7947776Z ----------------------------------------------------------------------
+2026-11-02T14:49:01.7948485Z Ran 20 tests in 2.029s
+2026-11-02T14:49:01.7948848Z 
+2026-11-02T14:49:01.7949074Z OK (skipped=2)
+2026-11-02T14:49:01.8088364Z ##[endgroup]
+2026-11-02T14:49:01.8089534Z ##[group]test_a1_artifact_export.py
+2026-11-02T14:49:01.9210584Z test_payload_enforces_count_file_and_total_limits (test_a1_artifact_export.A1ArtifactExportTests.test_payload_enforces_count_file_and_total_limits) ... ok
+2026-11-02T14:49:01.9215656Z test_payload_rejects_symlink_and_hardlink (test_a1_artifact_export.A1ArtifactExportTests.test_payload_rejects_symlink_and_hardlink) ... ok
+2026-11-02T14:49:01.9227237Z test_payload_rejects_traversal_absolute_directory_and_device_names (test_a1_artifact_export.A1ArtifactExportTests.test_payload_rejects_traversal_absolute_directory_and_device_names) ... ok
+2026-11-02T14:49:01.9235629Z test_payload_streams_hashable_chunks_with_fixed_mime (test_a1_artifact_export.A1ArtifactExportTests.test_payload_streams_hashable_chunks_with_fixed_mime) ... ok
+2026-11-02T14:49:01.9255297Z test_session_recomputes_hash_and_stages_exclusively_after_cleanup (test_a1_artifact_export.A1ArtifactExportTests.test_session_recomputes_hash_and_stages_exclusively_after_cleanup) ... ok
+2026-11-02T14:49:01.9265981Z test_session_rejects_forged_hash_and_replayed_chunk_sequence (test_a1_artifact_export.A1ArtifactExportTests.test_session_rejects_forged_hash_and_replayed_chunk_sequence) ... ok
+2026-11-02T14:49:01.9267409Z 
+2026-11-02T14:49:01.9267911Z ----------------------------------------------------------------------
+2026-11-02T14:49:01.9268713Z Ran 6 tests in 0.007s
+2026-11-02T14:49:01.9269137Z 
+2026-11-02T14:49:01.9269438Z OK
+2026-11-02T14:49:01.9420022Z ##[endgroup]
+2026-11-02T14:49:01.9434200Z ##[group]test_a1_r_runtime_config.py
+2026-11-02T14:49:02.0776750Z test_plan_cannot_inject_host_r_paths_into_validated_request (test_a1_r_runtime_config.OperatorRRuntimeConfigTests.test_plan_cannot_inject_host_r_paths_into_validated_request) ... ok
+2026-11-02T14:49:02.0791983Z test_rpc_config_defaults_to_r_unavailable_and_accepts_paired_operator_paths (test_a1_r_runtime_config.OperatorRRuntimeConfigTests.test_rpc_config_defaults_to_r_unavailable_and_accepts_paired_operator_paths) ... ok
+2026-11-02T14:49:02.0795648Z test_rpc_rejects_unpaired_and_relative_paths (test_a1_r_runtime_config.OperatorRRuntimeConfigTests.test_rpc_rejects_unpaired_and_relative_paths) ... ok
+2026-11-02T14:49:02.0814545Z test_runner_requires_safe_paired_executable_inside_runtime_root (test_a1_r_runtime_config.OperatorRRuntimeConfigTests.test_runner_requires_safe_paired_executable_inside_runtime_root) ... ok
+2026-11-02T14:49:02.0815942Z 
+2026-11-02T14:49:02.0816427Z ----------------------------------------------------------------------
+2026-11-02T14:49:02.0817258Z Ran 4 tests in 0.005s
+2026-11-02T14:49:02.0817669Z 
+2026-11-02T14:49:02.0817987Z OK
+2026-11-02T14:49:02.0979622Z ##[endgroup]
+2026-11-02T14:49:02.0993570Z ##[group]test_v49_model_credential.py
+2026-11-02T14:49:02.2092179Z test_group_other_write_and_invalid_acl_are_refused (test_v49_model_credential.CredentialAclTests.test_group_other_write_and_invalid_acl_are_refused) ... ok
+2026-11-02T14:49:02.2116742Z test_only_the_service_named_user_can_read (test_v49_model_credential.CredentialAclTests.test_only_the_service_named_user_can_read) ... ok
+2026-11-02T14:49:02.2117911Z 
+2026-11-02T14:49:02.2118394Z ----------------------------------------------------------------------
+2026-11-02T14:49:02.2119202Z Ran 2 tests in 0.004s
+2026-11-02T14:49:02.2119603Z 
+2026-11-02T14:49:02.2119914Z OK
+2026-11-02T14:49:02.2272786Z ##[endgroup]
+2026-11-02T14:49:02.2273806Z ##[group]test_model_broker*.py
+2026-11-02T14:49:02.3470626Z test_budget_limits_requests_completion_tokens_and_response_bytes (test_model_broker.BrokerTests.test_budget_limits_requests_completion_tokens_and_response_bytes) ... ok
+2026-11-02T14:49:02.8784352Z test_loopback_http_auth_route_and_content_limits (test_model_broker.BrokerTests.test_loopback_http_auth_route_and_content_limits) ... ok
+2026-11-02T14:49:02.8785935Z test_non_loopback_bind_is_rejected (test_model_broker.BrokerTests.test_non_loopback_bind_is_rejected) ... ok
+2026-11-02T14:49:02.8787598Z test_private_config_loads_only_exact_owner_mode_and_shape (test_model_broker.BrokerTests.test_private_config_loads_only_exact_owner_mode_and_shape) ... ok
+2026-11-02T14:49:02.8789999Z test_private_config_rejects_symlink_and_short_tokens_without_echo (test_model_broker.BrokerTests.test_private_config_rejects_symlink_and_short_tokens_without_echo) ... ok
+2026-11-02T14:49:02.8797156Z test_rejects_arbitrary_url_model_tools_messages_and_streaming (test_model_broker.BrokerTests.test_rejects_arbitrary_url_model_tools_messages_and_streaming) ... ok
+2026-11-02T14:49:02.8801988Z test_request_is_allowlisted_rebuilt_and_api_key_passed_only_to_transport (test_model_broker.BrokerTests.test_request_is_allowlisted_rebuilt_and_api_key_passed_only_to_transport) ... ok
+2026-11-02T14:49:02.8811829Z test_response_shape_and_model_are_checked (test_model_broker.BrokerTests.test_response_shape_and_model_are_checked) ... ok
+2026-11-02T14:49:02.8816917Z test_sdk_completion_alias_is_normalized_and_duplicate_limits_rejected (test_model_broker.BrokerTests.test_sdk_completion_alias_is_normalized_and_duplicate_limits_rejected) ... ok
+2026-11-02T14:49:02.8828743Z test_transport_exception_and_upstream_key_echo_are_redacted (test_model_broker.BrokerTests.test_transport_exception_and_upstream_key_echo_are_redacted) ... ok
+2026-11-02T14:49:02.8887664Z test_transport_pins_https_host_disables_proxies_and_redirects (test_model_broker.BrokerTests.test_transport_pins_https_host_disables_proxies_and_redirects) ... ok
+2026-11-02T14:49:02.8890319Z test_only_operator_configuration_disables_thinking_without_raising_tokens (test_model_broker.ThinkingPolicyTests.test_only_operator_configuration_disables_thinking_without_raising_tokens) ... ok
+2026-11-02T14:49:02.9141349Z test_concurrent_duplicate_id_never_starts_a_second_provider_call (test_model_broker_http_ledger.BrokerHttpLedgerTests.test_concurrent_duplicate_id_never_starts_a_second_provider_call) ... ok
+2026-11-02T14:49:02.9403093Z test_missing_usage_marks_unknown_and_keeps_reservation (test_model_broker_http_ledger.BrokerHttpLedgerTests.test_missing_usage_marks_unknown_and_keeps_reservation) ... ok
+2026-11-02T14:49:02.9632285Z test_restart_recovers_abandoned_reservation_to_unknown_and_blocks_resend (test_model_broker_http_ledger.BrokerHttpLedgerTests.test_restart_recovers_abandoned_reservation_to_unknown_and_blocks_resend) ... ok
+2026-11-02T14:49:02.9840105Z test_second_server_cannot_recover_live_reservation_while_lease_is_held (test_model_broker_http_ledger.BrokerHttpLedgerTests.test_second_server_cannot_recover_live_reservation_while_lease_is_held) ... ok
+2026-11-02T14:49:03.1508992Z test_server_close_waits_for_inflight_request_before_releasing_lease (test_model_broker_http_ledger.BrokerHttpLedgerTests.test_server_close_waits_for_inflight_request_before_releasing_lease) ... ok
+2026-11-02T14:49:03.1612878Z test_server_refuses_missing_binding_validator_and_altered_approval_before_provider (test_model_broker_http_ledger.BrokerHttpLedgerTests.test_server_refuses_missing_binding_validator_and_altered_approval_before_provider) ... ok
+2026-11-02T14:49:03.1880436Z test_settled_replay_returns_cached_response_changed_body_conflicts (test_model_broker_http_ledger.BrokerHttpLedgerTests.test_settled_replay_returns_cached_response_changed_body_conflicts) ... ok
+2026-11-02T14:49:03.2334324Z test_socket_drop_then_same_id_returns_cached_result_without_resend (test_model_broker_http_ledger.BrokerHttpLedgerTests.test_socket_drop_then_same_id_returns_cached_result_without_resend) ... ok
+2026-11-02T14:49:03.2698681Z test_wrong_capability_missing_or_duplicate_auth_missing_id_and_framing_never_call_provider (test_model_broker_http_ledger.BrokerHttpLedgerTests.test_wrong_capability_missing_or_duplicate_auth_missing_id_and_framing_never_call_provider) ... ok
+2026-11-02T14:49:03.2701128Z 
+2026-11-02T14:49:03.2701511Z ----------------------------------------------------------------------
+2026-11-02T14:49:03.2702173Z Ran 21 tests in 0.924s
+2026-11-02T14:49:03.2702742Z 
+2026-11-02T14:49:03.2702961Z OK
+2026-11-02T14:49:03.2891275Z ##[endgroup]
+2026-11-02T14:49:03.2914017Z ##[group]test_model_request_journal.py
+2026-11-02T14:49:03.3879911Z test_async_hook_and_trusted_scope_overwrite_caller_headers (test_model_request_journal.RequestJournalTests.test_async_hook_and_trusted_scope_overwrite_caller_headers) ... ok
+2026-11-02T14:49:03.3895812Z test_changed_bytes_for_same_invocation_are_refused (test_model_request_journal.RequestJournalTests.test_changed_bytes_for_same_invocation_are_refused) ... ok
+2026-11-02T14:49:03.3912824Z test_cleanup_attempts_both_clients_and_preserves_existing_cleanup_proof_failure (test_model_request_journal.RequestJournalTests.test_cleanup_attempts_both_clients_and_preserves_existing_cleanup_proof_failure) ... ok
+2026-11-02T14:49:03.3937153Z test_destination_size_and_write_failure_never_authorize_send (test_model_request_journal.RequestJournalTests.test_destination_size_and_write_failure_never_authorize_send) ... ok
+2026-11-02T14:49:03.4729418Z test_existing_journal_and_excessive_calls_refused (test_model_request_journal.RequestJournalTests.test_existing_journal_and_excessive_calls_refused) ... ok
+2026-11-02T14:49:03.4765067Z test_owned_clients_close_on_success_body_failure_and_partial_initialization (test_model_request_journal.RequestJournalTests.test_owned_clients_close_on_success_body_failure_and_partial_initialization) ... ok
+2026-11-02T14:49:03.4788786Z test_persist_before_send_distinct_logical_calls_and_reuse_same_request (test_model_request_journal.RequestJournalTests.test_persist_before_send_distinct_logical_calls_and_reuse_same_request) ... ok
+2026-11-02T14:49:03.4800193Z test_scoped_config_requires_matching_journal (test_model_request_journal.RequestJournalTests.test_scoped_config_requires_matching_journal) ... ok
+2026-11-02T14:49:03.4823409Z test_sdk_receives_both_hooks_and_no_implicit_proxy_redirect_or_retry (test_model_request_journal.RequestJournalTests.test_sdk_receives_both_hooks_and_no_implicit_proxy_redirect_or_retry) ... ok
+2026-11-02T14:49:03.4825163Z 
+2026-11-02T14:49:03.4825599Z ----------------------------------------------------------------------
+2026-11-02T14:49:03.4826348Z Ran 9 tests in 0.097s
+2026-11-02T14:49:03.4826719Z 
+2026-11-02T14:49:03.4827003Z OK
+2026-11-02T14:49:03.4977398Z ##[endgroup]
+2026-11-02T14:49:03.4983860Z ##[group]test_biomni_isolation_check.py
+2026-11-02T14:49:03.5590173Z test_extra_importable_source_is_refused (test_biomni_isolation_check.IsolationCheckProposalTests.test_extra_importable_source_is_refused) ... ok
+2026-11-02T14:49:03.5618847Z test_manifest_requires_exact_approved_hash_and_unchanged_files (test_biomni_isolation_check.IsolationCheckProposalTests.test_manifest_requires_exact_approved_hash_and_unchanged_files) ... ok
+2026-11-02T14:49:03.5624684Z test_previous_result_blocks_a_new_probe_without_overwriting_evidence (test_biomni_isolation_check.IsolationCheckProposalTests.test_previous_result_blocks_a_new_probe_without_overwriting_evidence) ... ok
+2026-11-02T14:49:03.5645332Z test_probe_uses_existing_backend_without_network_or_model_modules (test_biomni_isolation_check.IsolationCheckProposalTests.test_probe_uses_existing_backend_without_network_or_model_modules) ... ok
+2026-11-02T14:49:03.5676840Z test_proposal_scripts_parse_without_executing_host_actions (test_biomni_isolation_check.IsolationCheckProposalTests.test_proposal_scripts_parse_without_executing_host_actions) ... ok
+2026-11-02T14:49:03.5679442Z test_unit_has_bounded_private_oneshot_and_only_own_delegation (test_biomni_isolation_check.IsolationCheckProposalTests.test_unit_has_bounded_private_oneshot_and_only_own_delegation) ... ok
+2026-11-02T14:49:03.5680789Z 
+2026-11-02T14:49:03.5681195Z ----------------------------------------------------------------------
+2026-11-02T14:49:03.5681885Z Ran 6 tests in 0.011s
+2026-11-02T14:49:03.5682802Z 
+2026-11-02T14:49:03.5683081Z OK
+2026-11-02T14:49:03.5769202Z ##[endgroup]
+2026-11-02T14:49:03.5783764Z ##[group]test_ledgered_model_broker.py
+2026-11-02T14:49:03.6864691Z test_call_reserves_settles_and_redelivers_cached_response_without_provider (test_ledgered_model_broker.LedgeredBrokerTests.test_call_reserves_settles_and_redelivers_cached_response_without_provider) ... ok
+2026-11-02T14:49:03.7000410Z test_concurrent_duplicate_request_calls_provider_once (test_ledgered_model_broker.LedgeredBrokerTests.test_concurrent_duplicate_request_calls_provider_once) ... ok
+2026-11-02T14:49:03.7085039Z test_invalid_request_and_run_scope_are_rejected_without_provider (test_ledgered_model_broker.LedgeredBrokerTests.test_invalid_request_and_run_scope_are_rejected_without_provider) ... ok
+2026-11-02T14:49:03.7211938Z test_missing_or_invalid_usage_blocks_run_without_refund (test_ledgered_model_broker.LedgeredBrokerTests.test_missing_or_invalid_usage_blocks_run_without_refund) ... ok
+2026-11-02T14:49:03.7333196Z test_request_body_conflict_never_reaches_provider_again (test_ledgered_model_broker.LedgeredBrokerTests.test_request_body_conflict_never_reaches_provider_again) ... ok
+2026-11-02T14:49:03.7464333Z test_restart_returns_cached_bytes_and_does_not_send_again (test_ledgered_model_broker.LedgeredBrokerTests.test_restart_returns_cached_bytes_and_does_not_send_again) ... ok
+2026-11-02T14:49:03.7606900Z test_timeout_marks_unknown_and_replay_never_retries_provider (test_ledgered_model_broker.LedgeredBrokerTests.test_timeout_marks_unknown_and_replay_never_retries_provider) ... ok
+2026-11-02T14:49:03.7729598Z test_usage_over_approved_prompt_ceiling_blocks_and_keeps_reservation (test_ledgered_model_broker.LedgeredBrokerTests.test_usage_over_approved_prompt_ceiling_blocks_and_keeps_reservation) ... ok
+2026-11-02T14:49:03.7863168Z test_validator_absent_or_mismatched_fails_before_reservation_and_provider (test_ledgered_model_broker.LedgeredBrokerTests.test_validator_absent_or_mismatched_fails_before_reservation_and_provider) ... ok
+2026-11-02T14:49:03.7864834Z 
+2026-11-02T14:49:03.7865352Z ----------------------------------------------------------------------
+2026-11-02T14:49:03.7866058Z Ran 9 tests in 0.114s
+2026-11-02T14:49:03.7866437Z 
+2026-11-02T14:49:03.7866703Z OK
+2026-11-02T14:49:03.8003962Z ##[endgroup]
+2026-11-02T14:49:03.8005037Z ##[group]test_ledgered_broker_http.py
+2026-11-02T14:49:03.9556058Z test_bound_listener_cannot_recover_run_scoped_listeners_live_calls (test_ledgered_broker_http.LedgeredHttpTests.test_bound_listener_cannot_recover_run_scoped_listeners_live_calls) ... ok
+2026-11-02T14:49:03.9767429Z test_ceiling_cannot_be_smaller_than_verified_context_by_using_plan_limits (test_ledgered_broker_http.LedgeredHttpTests.test_ceiling_cannot_be_smaller_than_verified_context_by_using_plan_limits) ... ok
+2026-11-02T14:49:04.0229884Z test_close_is_immutable_future_spend_barrier_but_allows_cached_replay (test_ledgered_broker_http.LedgeredHttpTests.test_close_is_immutable_future_spend_barrier_but_allows_cached_replay) ... ok
+2026-11-02T14:49:04.0516900Z test_controller_journal_headers_drive_real_scoped_http_replay (test_ledgered_broker_http.LedgeredHttpTests.test_controller_journal_headers_drive_real_scoped_http_replay) ... ok
+2026-11-02T14:49:04.0791737Z test_duplicate_headers_are_refused_before_spending (test_ledgered_broker_http.LedgeredHttpTests.test_duplicate_headers_are_refused_before_spending) ... ok
+2026-11-02T14:49:04.1063880Z test_missing_or_inconsistent_usage_blocks_new_sends_and_preserves_quote (test_ledgered_broker_http.LedgeredHttpTests.test_missing_or_inconsistent_usage_blocks_new_sends_and_preserves_quote) ... ok
+2026-11-02T14:49:04.1300654Z test_request_id_framing_and_unsupported_validator_fail_before_provider (test_ledgered_broker_http.LedgeredHttpTests.test_request_id_framing_and_unsupported_validator_fail_before_provider) ... ok
+2026-11-02T14:49:04.1671818Z test_restart_converts_interrupted_call_to_unknown_and_never_releases_it (test_ledgered_broker_http.LedgeredHttpTests.test_restart_converts_interrupted_call_to_unknown_and_never_releases_it) ... ok
+2026-11-02T14:49:04.2026094Z test_restart_replays_identical_response_without_send_and_conflict_is_refused (test_ledgered_broker_http.LedgeredHttpTests.test_restart_replays_identical_response_without_send_and_conflict_is_refused) ... ok
+2026-11-02T14:49:04.2350495Z test_run_capabilities_and_budgets_are_independent (test_ledgered_broker_http.LedgeredHttpTests.test_run_capabilities_and_budgets_are_independent) ... ok
+2026-11-02T14:49:04.2657205Z test_run_close_alias_requires_controller_token_and_revision (test_ledgered_broker_http.LedgeredHttpTests.test_run_close_alias_requires_controller_token_and_revision) ... ok
+2026-11-02T14:49:04.2891285Z test_run_scoped_listener_cannot_recover_bound_listeners_live_calls (test_ledgered_broker_http.LedgeredHttpTests.test_run_scoped_listener_cannot_recover_bound_listeners_live_calls) ... ok
+2026-11-02T14:49:04.3111287Z test_second_listener_cannot_recover_a_live_owners_reservations (test_ledgered_broker_http.LedgeredHttpTests.test_second_listener_cannot_recover_a_live_owners_reservations) ... ok
+2026-11-02T14:49:04.3114536Z test_unpatched_server_refuses_non_posix_before_using_service (test_ledgered_broker_http.PlatformGateTests.test_unpatched_server_refuses_non_posix_before_using_service) ... skipped 'non-POSIX production refusal'
+2026-11-02T14:49:04.3116318Z 
+2026-11-02T14:49:04.3116731Z ----------------------------------------------------------------------
+2026-11-02T14:49:04.3117451Z Ran 14 tests in 0.384s
+2026-11-02T14:49:04.3117834Z 
+2026-11-02T14:49:04.3118110Z OK (skipped=1)
+2026-11-02T14:49:04.3305281Z ##[endgroup]
+2026-11-02T14:49:04.3323539Z ##[group]test_broker_oidc.py
+2026-11-02T14:49:04.4849754Z test_default_off_and_other_routes_still_fail_closed (test_broker_oidc.HttpIssuerTests.test_default_off_and_other_routes_still_fail_closed) ... ok
+2026-11-02T14:49:04.4966093Z test_mint_is_not_world_open (test_broker_oidc.HttpIssuerTests.test_mint_is_not_world_open) ... ok
+2026-11-02T14:49:04.5046292Z test_public_documents_and_loopback_mint_claims (test_broker_oidc.HttpIssuerTests.test_public_documents_and_loopback_mint_claims) ... ok
+2026-11-02T14:49:04.6547639Z test_cli_writes_a_private_file_and_refuses_overrides (test_broker_oidc.IssuerMaterialTests.test_cli_writes_a_private_file_and_refuses_overrides) ... ok
+2026-11-02T14:49:04.6600385Z test_disabled_without_issuer_and_rejects_any_other_issuer (test_broker_oidc.IssuerMaterialTests.test_disabled_without_issuer_and_rejects_any_other_issuer) ... ok
+2026-11-02T14:49:04.6621617Z test_discovery_shape_jwks_and_jwt_claims (test_broker_oidc.IssuerMaterialTests.test_discovery_shape_jwks_and_jwt_claims) ... ok
+2026-11-02T14:49:04.6693493Z test_key_must_be_owner_only_regular_p256 (test_broker_oidc.IssuerMaterialTests.test_key_must_be_owner_only_regular_p256) ... ok
+2026-11-02T14:49:04.6723315Z test_missing_subject_or_mint_token_keeps_discovery_material (test_broker_oidc.IssuerMaterialTests.test_missing_subject_or_mint_token_keeps_discovery_material) ... ok
+2026-11-02T14:49:04.6730264Z test_module_does_not_call_sts_or_enable_a1 (test_broker_oidc.IssuerMaterialTests.test_module_does_not_call_sts_or_enable_a1) ... ok
+2026-11-02T14:49:04.6766574Z test_previous_public_key_is_published_and_not_used_to_sign (test_broker_oidc.IssuerMaterialTests.test_previous_public_key_is_published_and_not_used_to_sign) ... ok
+2026-11-02T14:49:04.6768455Z 
+2026-11-02T14:49:04.6769138Z ----------------------------------------------------------------------
+2026-11-02T14:49:04.6775746Z Ran 10 tests in 0.207s
+2026-11-02T14:49:04.6776207Z 
+2026-11-02T14:49:04.6776506Z OK
+2026-11-02T14:49:04.6973819Z ##[endgroup]
+2026-11-02T14:49:04.6983993Z ##[group]test_model_ledger.py
+2026-11-02T14:49:04.7753624Z test_capability_is_stored_only_as_hash_and_errors_do_not_echo_it (test_model_ledger.ModelLedgerTests.test_capability_is_stored_only_as_hash_and_errors_do_not_echo_it) ... ok
+2026-11-02T14:49:04.7856458Z test_capability_scope_approval_immutability_and_digest_conflict (test_model_ledger.ModelLedgerTests.test_capability_scope_approval_immutability_and_digest_conflict) ... ok
+2026-11-02T14:49:04.7961780Z test_ceil_integer_pricing_and_cached_duplicate (test_model_ledger.ModelLedgerTests.test_ceil_integer_pricing_and_cached_duplicate) ... ok
+2026-11-02T14:49:04.8077231Z test_concurrent_control_issuance_and_missing_secret_fail_closed (test_model_ledger.ModelLedgerTests.test_concurrent_control_issuance_and_missing_secret_fail_closed) ... ok
+2026-11-02T14:49:04.8191261Z test_concurrent_reservations_atomically_obey_run_cost_cap (test_model_ledger.ModelLedgerTests.test_concurrent_reservations_atomically_obey_run_cost_cap) ... ok
+2026-11-02T14:49:04.8325124Z test_control_issuance_survives_restart_and_rejects_mutation (test_model_ledger.ModelLedgerTests.test_control_issuance_survives_restart_and_rejects_mutation) ... ok
+2026-11-02T14:49:04.8424157Z test_cost_cap_refuses_before_reservation (test_model_ledger.ModelLedgerTests.test_cost_cap_refuses_before_reservation) ... ok
+2026-11-02T14:49:04.8523046Z test_failed_secret_write_rolls_back_approval (test_model_ledger.ModelLedgerTests.test_failed_secret_write_rolls_back_approval) ... ok
+2026-11-02T14:49:04.8633627Z test_mark_unknown_survives_restart_and_duplicate_cannot_resend (test_model_ledger.ModelLedgerTests.test_mark_unknown_survives_restart_and_duplicate_cannot_resend) ... ok
+2026-11-02T14:49:04.8736038Z test_missing_usage_becomes_unknown_and_keeps_budget_reserved (test_model_ledger.ModelLedgerTests.test_missing_usage_becomes_unknown_and_keeps_budget_reserved) ... ok
+2026-11-02T14:49:04.8809194Z test_private_database_requires_owner_only_parent_and_file (test_model_ledger.ModelLedgerTests.test_private_database_requires_owner_only_parent_and_file) ... ok
+2026-11-02T14:49:04.8910927Z test_provider_usage_over_ceiling_blocks_run_without_refund (test_model_ledger.ModelLedgerTests.test_provider_usage_over_ceiling_blocks_run_without_refund) ... ok
+2026-11-02T14:49:04.9012727Z test_restart_preserves_approval_caps_reservation_and_replay_barrier (test_model_ledger.ModelLedgerTests.test_restart_preserves_approval_caps_reservation_and_replay_barrier) ... ok
+2026-11-02T14:49:04.9115159Z test_same_request_concurrency_grants_exactly_one_provider_send_right (test_model_ledger.ModelLedgerTests.test_same_request_concurrency_grants_exactly_one_provider_send_right) ... ok
+2026-11-02T14:49:04.9116937Z 
+2026-11-02T14:49:04.9117516Z ----------------------------------------------------------------------
+2026-11-02T14:49:04.9118302Z Ran 14 tests in 0.144s
+2026-11-02T14:49:04.9118710Z 
+2026-11-02T14:49:04.9119019Z OK
+2026-11-02T14:49:04.9234517Z ##[endgroup]
+2026-11-02T14:49:04.9243713Z ##[group]test_input_vault.py
+2026-11-02T14:49:05.0004835Z test_declared_length_and_snapshot_limits_are_enforced (test_input_vault.InputVaultTests.test_declared_length_and_snapshot_limits_are_enforced) ... ok
+2026-11-02T14:49:05.0055516Z test_exact_duplicate_is_idempotent_but_conflicting_bytes_or_identity_are_rejected (test_input_vault.InputVaultTests.test_exact_duplicate_is_idempotent_but_conflicting_bytes_or_identity_are_rejected) ... ok
+2026-11-02T14:49:05.0094104Z test_failed_and_interrupted_reservations_keep_quota_after_restart (test_input_vault.InputVaultTests.test_failed_and_interrupted_reservations_keep_quota_after_restart) ... ok
+2026-11-02T14:49:05.0148692Z test_invalid_host_paths_symlink_and_hardlink_are_rejected (test_input_vault.InputVaultTests.test_invalid_host_paths_symlink_and_hardlink_are_rejected) ... ok
+2026-11-02T14:49:05.0199641Z test_resolution_rejects_scope_receipt_and_object_tampering (test_input_vault.InputVaultTests.test_resolution_rejects_scope_receipt_and_object_tampering) ... ok
+2026-11-02T14:49:05.0246559Z test_same_approved_file_cannot_be_redefined_under_a_new_receipt (test_input_vault.InputVaultTests.test_same_approved_file_cannot_be_redefined_under_a_new_receipt) ... ok
+2026-11-02T14:49:05.0318011Z test_streams_in_chunks_publishes_private_and_resolves_sealed_memfd_config_shape (test_input_vault.InputVaultTests.test_streams_in_chunks_publishes_private_and_resolves_sealed_memfd_config_shape) ... ok
+2026-11-02T14:49:05.0319898Z 
+2026-11-02T14:49:05.0320357Z ----------------------------------------------------------------------
+2026-11-02T14:49:05.0321071Z Ran 7 tests in 0.038s
+2026-11-02T14:49:05.0321451Z 
+2026-11-02T14:49:05.0321721Z OK
+2026-11-02T14:49:05.0430150Z ##[endgroup]
+2026-11-02T14:49:05.0443517Z ##[group]test_scientific*.py
+2026-11-02T14:49:05.1779059Z test_context_is_exact_and_bound_to_selection_and_revision (test_scientific_data.ScientificDataTests.test_context_is_exact_and_bound_to_selection_and_revision) ... ok
+2026-11-02T14:49:05.1828941Z test_export_refuses_symlinks_and_hardlinks (test_scientific_data.ScientificDataTests.test_export_refuses_symlinks_and_hardlinks) ... ok
+2026-11-02T14:49:05.1831220Z test_http_body_does_not_consume_the_next_request (test_scientific_data.ScientificDataTests.test_http_body_does_not_consume_the_next_request) ... ok
+2026-11-02T14:49:05.1834198Z test_output_selection_rejects_paths_and_unsupported_extensions (test_scientific_data.ScientificDataTests.test_output_selection_rejects_paths_and_unsupported_extensions) ... ok
+2026-11-02T14:49:05.1932658Z test_uploaded_input_and_exported_output_use_opaque_bound_receipts (test_scientific_data.ScientificDataTests.test_uploaded_input_and_exported_output_use_opaque_bound_receipts) ... ok
+2026-11-02T14:49:05.7190614Z test_authenticated_http_input_upload_and_artifact_download (test_scientific_rpc.ScientificRpcTests.test_authenticated_http_input_upload_and_artifact_download) ... ok
+2026-11-02T14:49:05.7204065Z test_empty_frozen_context_is_digest_bound (test_scientific_rpc.ScientificRpcTests.test_empty_frozen_context_is_digest_bound) ... ok
+2026-11-02T14:49:05.7239162Z test_non_scientific_modes_keep_staging_closed (test_scientific_rpc.ScientificRpcTests.test_non_scientific_modes_keep_staging_closed) ... ok
+2026-11-02T14:49:05.7241244Z test_nonempty_receipt_file_id_and_snapshot_match_the_canonical_wire (test_scientific_rpc.ScientificRpcTests.test_nonempty_receipt_file_id_and_snapshot_match_the_canonical_wire) ... ok
+2026-11-02T14:49:05.7243880Z test_private_vault_identity_never_leaves_rpc_response (test_scientific_rpc.ScientificRpcTests.test_private_vault_identity_never_leaves_rpc_response) ... ok
+2026-11-02T14:49:05.7246246Z test_scientific_mode_requires_context_and_rejects_reference_paths (test_scientific_rpc.ScientificRpcTests.test_scientific_mode_requires_context_and_rejects_reference_paths) ... ok
+2026-11-02T14:49:05.7247449Z 
+2026-11-02T14:49:05.7247708Z ----------------------------------------------------------------------
+2026-11-02T14:49:05.7248274Z Ran 11 tests in 0.543s
+2026-11-02T14:49:05.7248524Z 
+2026-11-02T14:49:05.7248657Z OK
+2026-11-02T14:49:05.7373938Z ##[endgroup]
+2026-11-02T14:49:05.7374886Z ##[group]test_airway*.py
+2026-11-02T14:49:05.8324221Z test_direction_flip_detected (test_airway_combined_acceptance.CompareUnitTests.test_direction_flip_detected) ... ok
+2026-11-02T14:49:05.8326308Z test_identical_output_passes (test_airway_combined_acceptance.CompareUnitTests.test_identical_output_passes) ... ok
+2026-11-02T14:49:05.8328189Z test_missing_gene_reduces_recall (test_airway_combined_acceptance.CompareUnitTests.test_missing_gene_reduces_recall) ... ok
+2026-11-02T14:49:05.8330181Z test_na_padj_excluded_from_significant (test_airway_combined_acceptance.CompareUnitTests.test_na_padj_excluded_from_significant) ... ok
+2026-11-02T14:49:05.8332922Z test_perturbed_log2fc_fails_tolerance (test_airway_combined_acceptance.CompareUnitTests.test_perturbed_log2fc_fails_tolerance) ... ok
+2026-11-02T14:49:05.8335087Z test_subthreshold_not_significant (test_airway_combined_acceptance.CompareUnitTests.test_subthreshold_not_significant) ... ok
+2026-11-02T14:49:05.8337025Z test_fixture_flag_never_passes (test_airway_combined_acceptance.ReportTests.test_fixture_flag_never_passes) ... ok
+2026-11-02T14:49:05.8339313Z test_identical_significant_sets_do_not_hide_numeric_failure (test_airway_full_comparison.FullComparisonTests.test_identical_significant_sets_do_not_hide_numeric_failure) ... ok
+2026-11-02T14:49:05.8342081Z test_missing_nonsignificant_gene_and_na_drift_cannot_pass (test_airway_full_comparison.FullComparisonTests.test_missing_nonsignificant_gene_and_na_drift_cannot_pass) ... ok
+2026-11-02T14:49:05.8420122Z test_bad_quote_is_recorded_not_crashed (test_airway_input_inventory.HE01RFixTests.test_bad_quote_is_recorded_not_crashed) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:522: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.8422787Z   report, _ = mod.build_report(counts_path=str(c))
+2026-11-02T14:49:05.8424074Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.8425190Z ok
+2026-11-02T14:49:05.8436550Z test_broken_symlink_out_is_refused (test_airway_input_inventory.HE01RFixTests.test_broken_symlink_out_is_refused) ... ok
+2026-11-02T14:49:05.8449356Z test_counts_and_metadata_must_not_be_the_same_file (test_airway_input_inventory.HE01RFixTests.test_counts_and_metadata_must_not_be_the_same_file) ... ok
+2026-11-02T14:49:05.8456358Z test_declared_provenance_stays_unverified (test_airway_input_inventory.HE01RFixTests.test_declared_provenance_stays_unverified) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:427: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.8458550Z   report, _ = mod.build_report(
+2026-11-02T14:49:05.8459268Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.8460040Z ok
+2026-11-02T14:49:05.8485152Z test_gzip_raw_and_content_layers_are_recorded_separately (test_airway_input_inventory.HE01RFixTests.test_gzip_raw_and_content_layers_are_recorded_separately) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:401: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.8493680Z   report, _ = mod.build_report(counts_path=str(gz), source="fixture")
+2026-11-02T14:49:05.8494885Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.8495982Z ok
+2026-11-02T14:49:05.8497290Z test_hardlinked_output_alias_is_refused (test_airway_input_inventory.HE01RFixTests.test_hardlinked_output_alias_is_refused) ... ok
+2026-11-02T14:49:05.8500401Z test_input_bytes_unchanged_after_successful_run (test_airway_input_inventory.HE01RFixTests.test_input_bytes_unchanged_after_successful_run) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:370: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.8503336Z   mod.build_report(counts_path=str(self.counts), source="fixture")
+2026-11-02T14:49:05.8504508Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.8505477Z ok
+2026-11-02T14:49:05.8509612Z test_input_through_symlink_into_sensitive_dir_refused (test_airway_input_inventory.HE01RFixTests.test_input_through_symlink_into_sensitive_dir_refused) ... ok
+2026-11-02T14:49:05.8517269Z test_matching_pair_count_passes_the_gate (test_airway_input_inventory.HE01RFixTests.test_matching_pair_count_passes_the_gate) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:488: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.8523166Z   report, code = mod.build_report(metadata_path=str(meta), expected_pairs=2)
+2026-11-02T14:49:05.8533918Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.8534858Z ok
+2026-11-02T14:49:05.8537502Z test_misalignment_forces_nonzero_exit_under_strict (test_airway_input_inventory.HE01RFixTests.test_misalignment_forces_nonzero_exit_under_strict) ... /home/runner/work/BioGenius/BioGenius/scripts/biomni-audit/airway-input-inventory.py:1051: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.8540189Z   rdr = _HashingLineReader(opened.content_stream(), max_bytes=MAX_MATRIX_BYTES, max_lines=MAX_MATRIX_ROWS)
+2026-11-02T14:49:05.8541352Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.8543204Z /home/runner/work/BioGenius/BioGenius/scripts/biomni-audit/airway-input-inventory.py:1343: ResourceWarning: unclosed file <_io.BufferedReader name=5>
+2026-11-02T14:49:05.8553497Z   report, code = build_report(
+2026-11-02T14:49:05.8554481Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.8555583Z ok
+2026-11-02T14:49:05.8557802Z test_misalignment_is_a_rejection_gate_error (test_airway_input_inventory.HE01RFixTests.test_misalignment_is_a_rejection_gate_error) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:459: ResourceWarning: unclosed file <_io.BufferedReader name=5>
+2026-11-02T14:49:05.8560480Z   report, _ = mod.build_report(counts_path=str(self.counts), metadata_path=str(meta))
+2026-11-02T14:49:05.8561816Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.8563157Z ok
+2026-11-02T14:49:05.8565564Z test_no_ready_field_becomes_true_while_validated_is_false (test_airway_input_inventory.HE01RFixTests.test_no_ready_field_becomes_true_while_validated_is_false) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:441: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.8568196Z   report, _ = mod.build_report(
+2026-11-02T14:49:05.8569168Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.8570149Z ok
+2026-11-02T14:49:05.8577980Z test_out_must_be_new_and_created_exclusively (test_airway_input_inventory.HE01RFixTests.test_out_must_be_new_and_created_exclusively) ... /home/runner/work/BioGenius/BioGenius/scripts/biomni-audit/airway-input-inventory.py:1343: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.8579802Z   report, code = build_report(
+2026-11-02T14:49:05.8580223Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.8595423Z ok
+2026-11-02T14:49:05.8610872Z test_out_through_symlink_component_is_refused (test_airway_input_inventory.HE01RFixTests.test_out_through_symlink_component_is_refused) ... ok
+2026-11-02T14:49:05.8618221Z test_quoted_fields_with_delimiter_parse_as_single_column (test_airway_input_inventory.HE01RFixTests.test_quoted_fields_with_delimiter_parse_as_single_column) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:499: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.8620650Z   report, _ = mod.build_report(counts_path=str(c))
+2026-11-02T14:49:05.8621493Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.8622708Z ok
+2026-11-02T14:49:05.8634719Z test_quoted_numbers_parse_as_integers (test_airway_input_inventory.HE01RFixTests.test_quoted_numbers_parse_as_integers) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:509: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.8637130Z   report, _ = mod.build_report(counts_path=str(c))
+2026-11-02T14:49:05.8638383Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.8639491Z ok
+2026-11-02T14:49:05.8642189Z test_recompressed_gzip_keeps_content_hash_but_changes_raw_hash (test_airway_input_inventory.HE01RFixTests.test_recompressed_gzip_keeps_content_hash_but_changes_raw_hash) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:418: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.8645346Z   report, _ = mod.build_report(counts_path=str(gz), source="fixture")
+2026-11-02T14:49:05.8646540Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.8647569Z ok
+2026-11-02T14:49:05.8657866Z test_relative_out_alias_of_absolute_input_is_refused (test_airway_input_inventory.HE01RFixTests.test_relative_out_alias_of_absolute_input_is_refused) ... ok
+2026-11-02T14:49:05.8671783Z test_sensitive_parent_directory_component_refused (test_airway_input_inventory.HE01RFixTests.test_sensitive_parent_directory_component_refused) ... ok
+2026-11-02T14:49:05.8678238Z test_tsv_quoted_field_with_tab (test_airway_input_inventory.HE01RFixTests.test_tsv_quoted_field_with_tab) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:531: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.8680359Z   report, _ = mod.build_report(counts_path=str(c))
+2026-11-02T14:49:05.8681194Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.8682001Z ok
+2026-11-02T14:49:05.8694715Z test_wrong_pair_count_is_rejected (test_airway_input_inventory.HE01RFixTests.test_wrong_pair_count_is_rejected) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:481: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.8697204Z   report, _ = mod.build_report(metadata_path=str(meta), expected_pairs=4)
+2026-11-02T14:49:05.8698650Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.8699737Z ok
+2026-11-02T14:49:05.8701811Z test_decimal_counts_detected (test_airway_input_inventory.InventoryTest.test_decimal_counts_detected) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:155: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.8704431Z   report, _ = mod.build_report(counts_path=str(c))
+2026-11-02T14:49:05.8705556Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.8706575Z ok
+2026-11-02T14:49:05.8708652Z test_duplicate_gene_id_detected (test_airway_input_inventory.InventoryTest.test_duplicate_gene_id_detected) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:130: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.8711288Z   report, _ = mod.build_report(counts_path=str(c))
+2026-11-02T14:49:05.8724973Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.8725993Z ok
+2026-11-02T14:49:05.8728087Z test_duplicate_sample_column_detected (test_airway_input_inventory.InventoryTest.test_duplicate_sample_column_detected) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:139: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.8730526Z   report, _ = mod.build_report(counts_path=str(c))
+2026-11-02T14:49:05.8731616Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.8732933Z ok
+2026-11-02T14:49:05.8735363Z test_fixture_label_blocks_production_even_if_size_matches (test_airway_input_inventory.InventoryTest.test_fixture_label_blocks_production_even_if_size_matches) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:102: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.8738001Z   report, code = mod.build_report(
+2026-11-02T14:49:05.8739005Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.8740002Z ok
+2026-11-02T14:49:05.8741125Z test_forbidden_binary_refused (test_airway_input_inventory.InventoryTest.test_forbidden_binary_refused) ... ok
+2026-11-02T14:49:05.8744449Z test_gzip_text_input_handled (test_airway_input_inventory.InventoryTest.test_gzip_text_input_handled) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:215: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.8746832Z   report, code = mod.build_report(counts_path=str(c), source="fixture")
+2026-11-02T14:49:05.8747989Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.8748928Z ok
+2026-11-02T14:49:05.8763735Z test_help_exits_zero_and_documents_readonly (test_airway_input_inventory.InventoryTest.test_help_exits_zero_and_documents_readonly) ... ok
+2026-11-02T14:49:05.8770050Z test_legal_small_synthetic_is_structurally_ok_but_not_production (test_airway_input_inventory.InventoryTest.test_legal_small_synthetic_is_structurally_ok_but_not_production) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:79: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.8773011Z   report, code = mod.build_report(
+2026-11-02T14:49:05.8773772Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.8774583Z ok
+2026-11-02T14:49:05.8785121Z test_metadata_complete_pairing_ok (test_airway_input_inventory.InventoryTest.test_metadata_complete_pairing_ok) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:195: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.8787613Z   report, _ = mod.build_report(metadata_path=str(meta), expected_samples=4)
+2026-11-02T14:49:05.8788956Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.8790007Z ok
+2026-11-02T14:49:05.8792098Z test_metadata_incomplete_pairing (test_airway_input_inventory.InventoryTest.test_metadata_incomplete_pairing) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:187: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.8794753Z   report, _ = mod.build_report(metadata_path=str(meta))
+2026-11-02T14:49:05.8795867Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.8796869Z ok
+2026-11-02T14:49:05.8798999Z test_metadata_missing_required_column (test_airway_input_inventory.InventoryTest.test_metadata_missing_required_column) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:170: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.8801447Z   report, _ = mod.build_report(metadata_path=str(m))
+2026-11-02T14:49:05.8802798Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.8803906Z ok
+2026-11-02T14:49:05.8806027Z test_metadata_sample_misalignment (test_airway_input_inventory.InventoryTest.test_metadata_sample_misalignment) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:178: ResourceWarning: unclosed file <_io.BufferedReader name=5>
+2026-11-02T14:49:05.8808493Z   report, _ = mod.build_report(counts_path=str(counts), metadata_path=str(meta))
+2026-11-02T14:49:05.8809649Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.8810603Z ok
+2026-11-02T14:49:05.8816205Z test_missing_counts_exits_nonzero_with_structured_reason (test_airway_input_inventory.InventoryTest.test_missing_counts_exits_nonzero_with_structured_reason) ... ok
+2026-11-02T14:49:05.8822622Z test_nan_and_missing_counts_detected (test_airway_input_inventory.InventoryTest.test_nan_and_missing_counts_detected) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:161: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.8824743Z   report, _ = mod.build_report(counts_path=str(c))
+2026-11-02T14:49:05.8825583Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.8826396Z ok
+2026-11-02T14:49:05.8834912Z test_negative_counts_detected (test_airway_input_inventory.InventoryTest.test_negative_counts_detected) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:148: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.8837397Z   report, _ = mod.build_report(counts_path=str(c))
+2026-11-02T14:49:05.8838537Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.8839618Z ok
+2026-11-02T14:49:05.8840789Z test_no_input_supplied_is_refused (test_airway_input_inventory.InventoryTest.test_no_input_supplied_is_refused) ... ok
+2026-11-02T14:49:05.9015271Z test_no_network_imports (test_airway_input_inventory.InventoryTest.test_no_network_imports) ... ok
+2026-11-02T14:49:05.9026388Z test_out_must_not_overwrite_input (test_airway_input_inventory.InventoryTest.test_out_must_not_overwrite_input) ... ok
+2026-11-02T14:49:05.9034042Z test_read_only_never_mutates_input (test_airway_input_inventory.InventoryTest.test_read_only_never_mutates_input) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:205: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.9036672Z   mod.build_report(counts_path=str(c))
+2026-11-02T14:49:05.9037760Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.9038877Z ok
+2026-11-02T14:49:05.9048710Z test_sensitive_path_refused (test_airway_input_inventory.InventoryTest.test_sensitive_path_refused) ... ok
+2026-11-02T14:49:05.9056742Z test_append_after_parse_cannot_desync_hash_and_size (test_airway_input_inventory.WB6ASameSnapshotTests.test_append_after_parse_cannot_desync_hash_and_size) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:971: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.9059517Z   report, _ = mod.build_report(counts_path=str(counts), source="fixture")
+2026-11-02T14:49:05.9060790Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.9061799Z ok
+2026-11-02T14:49:05.9064323Z test_content_stream_is_single_consumption (test_airway_input_inventory.WB6ASameSnapshotTests.test_content_stream_is_single_consumption) ... /opt/hostedtoolcache/Python/3.12.15/x64/lib/python3.12/unittest/case.py:589: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.9066828Z   if method() is not None:
+2026-11-02T14:49:05.9067746Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.9068787Z ok
+2026-11-02T14:49:05.9072255Z test_inplace_same_length_rewrite_cannot_desync_parse_and_hash (test_airway_input_inventory.WB6ASameSnapshotTests.test_inplace_same_length_rewrite_cannot_desync_parse_and_hash) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:933: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.9075150Z   report, _ = mod.build_report(counts_path=str(counts), source="fixture")
+2026-11-02T14:49:05.9076239Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.9082948Z ok
+2026-11-02T14:49:05.9095277Z test_raw_hash_never_re_traverses_the_descriptor (test_airway_input_inventory.WB6ASameSnapshotTests.test_raw_hash_never_re_traverses_the_descriptor) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:1000: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.9097985Z   report, _ = mod.build_report(counts_path=str(counts), source="fixture")
+2026-11-02T14:49:05.9099281Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.9100314Z ok
+2026-11-02T14:49:05.9101693Z test_counts_metadata_hardlink_alias_refused (test_airway_input_inventory.WB6LinkBoundaryTests.test_counts_metadata_hardlink_alias_refused) ... ok
+2026-11-02T14:49:05.9104535Z test_descriptor_identity_rejects_swap_between_check_and_open (test_airway_input_inventory.WB6LinkBoundaryTests.test_descriptor_identity_rejects_swap_between_check_and_open) ... ok
+2026-11-02T14:49:05.9111338Z test_gzip_raw_and_content_hashes_share_one_descriptor (test_airway_input_inventory.WB6LinkBoundaryTests.test_gzip_raw_and_content_hashes_share_one_descriptor) ... ok
+2026-11-02T14:49:05.9125198Z test_hardlinked_input_refused_before_read (test_airway_input_inventory.WB6LinkBoundaryTests.test_hardlinked_input_refused_before_read) ... ok
+2026-11-02T14:49:05.9138771Z test_input_through_file_symlink_refused_before_read (test_airway_input_inventory.WB6LinkBoundaryTests.test_input_through_file_symlink_refused_before_read) ... ok
+2026-11-02T14:49:05.9163510Z test_input_through_symlinked_parent_dir_refused (test_airway_input_inventory.WB6LinkBoundaryTests.test_input_through_symlinked_parent_dir_refused) ... ok
+2026-11-02T14:49:05.9175784Z test_non_regular_input_refused (test_airway_input_inventory.WB6LinkBoundaryTests.test_non_regular_input_refused) ... ok
+2026-11-02T14:49:05.9181490Z test_open_method_is_reported_honestly (test_airway_input_inventory.WB6LinkBoundaryTests.test_open_method_is_reported_honestly) ... ok
+2026-11-02T14:49:05.9190639Z test_parent_directory_swap_is_refused (test_airway_input_inventory.WB6LinkBoundaryTests.test_parent_directory_swap_is_refused) ... ok
+2026-11-02T14:49:05.9198163Z test_raw_and_content_hash_trace_the_same_trusted_descriptor (test_airway_input_inventory.WB6LinkBoundaryTests.test_raw_and_content_hash_trace_the_same_trusted_descriptor) ... ok
+2026-11-02T14:49:05.9207032Z test_caller_declarations_still_do_not_become_verified_with_rdata_match (test_airway_input_inventory.WB6ScienceInputTests.test_caller_declarations_still_do_not_become_verified_with_rdata_match) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:594: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.9209897Z   report, _ = mod.build_report(
+2026-11-02T14:49:05.9210954Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.9212016Z ok
+2026-11-02T14:49:05.9214879Z test_complete_declaration_reports_environment_unverified (test_airway_input_inventory.WB6ScienceInputTests.test_complete_declaration_reports_environment_unverified) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:607: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.9217648Z   report, code = mod.build_report(
+2026-11-02T14:49:05.9218653Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.9219691Z ok
+2026-11-02T14:49:05.9222179Z test_fixture_never_becomes_environment_unverified_or_ready (test_airway_input_inventory.WB6ScienceInputTests.test_fixture_never_becomes_environment_unverified_or_ready) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:620: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.9225126Z   report, _ = mod.build_report(
+2026-11-02T14:49:05.9227066Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.9228191Z ok
+2026-11-02T14:49:05.9229716Z test_locked_rdata_match_does_not_verify_derived_matrices (test_airway_input_inventory.WB6ScienceInputTests.test_locked_rdata_match_does_not_verify_derived_matrices) ... ok
+2026-11-02T14:49:05.9233738Z test_release_contract_is_v2_and_preserves_legacy_without_passing_it (test_airway_input_inventory.WB6ScienceInputTests.test_release_contract_is_v2_and_preserves_legacy_without_passing_it) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:559: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.9236788Z   report, _ = mod.build_report(counts_path=str(self.counts))
+2026-11-02T14:49:05.9237992Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.9239082Z ok
+2026-11-02T14:49:05.9241642Z test_streaming_bound_truncates_with_error_and_partial_hash_note (test_airway_input_inventory.WB6ScienceInputTests.test_streaming_bound_truncates_with_error_and_partial_hash_note) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:636: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.9244719Z   report, _ = mod.build_report(counts_path=str(c))
+2026-11-02T14:49:05.9245824Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.9247148Z ok
+2026-11-02T14:49:05.9258903Z test_strict_does_not_fail_on_unverifiable_but_clean_input (test_airway_input_inventory.WB6ScienceInputTests.test_strict_does_not_fail_on_unverifiable_but_clean_input) ... ok
+2026-11-02T14:49:05.9265060Z test_unknown_source_structurally_ok_reports_source_unverified (test_airway_input_inventory.WB6ScienceInputTests.test_unknown_source_structurally_ok_reports_source_unverified) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:551: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T14:49:05.9267646Z   report, code = mod.build_report(counts_path=str(self.counts))
+2026-11-02T14:49:05.9268805Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-11-02T14:49:05.9269610Z ok
+2026-11-02T14:49:05.9284151Z test_environment_blocked_when_no_r (test_airway_scientific_acceptance.TestBuildReportHonesty.test_environment_blocked_when_no_r) ... ok
+2026-11-02T14:49:05.9286413Z test_freeze_contract_thresholds_are_frozen (test_airway_scientific_acceptance.TestBuildReportHonesty.test_freeze_contract_thresholds_are_frozen) ... ok
+2026-11-02T14:49:05.9288909Z test_input_missing_passthrough_when_r_present (test_airway_scientific_acceptance.TestBuildReportHonesty.test_input_missing_passthrough_when_r_present) ... ok
+2026-11-02T14:49:05.9291629Z test_locked_rdata_member_check_does_not_verify_derived_inputs (test_airway_scientific_acceptance.TestBuildReportHonesty.test_locked_rdata_member_check_does_not_verify_derived_inputs) ... ok
+2026-11-02T14:49:05.9294620Z test_source_unverified_when_r_and_inputs_present (test_airway_scientific_acceptance.TestBuildReportHonesty.test_source_unverified_when_r_and_inputs_present) ... ok
+2026-11-02T14:49:05.9297022Z test_main_without_args_exits_zero_and_emits_json (test_airway_scientific_acceptance.TestMain.test_main_without_args_exits_zero_and_emits_json) ... ok
+2026-11-02T14:49:05.9299308Z test_empty_file_is_present_unverified (test_airway_scientific_acceptance.TestProbeInputAvailability.test_empty_file_is_present_unverified) ... ok
+2026-11-02T14:49:05.9301591Z test_missing_files_is_input_missing (test_airway_scientific_acceptance.TestProbeInputAvailability.test_missing_files_is_input_missing) ... ok
+2026-11-02T14:49:05.9303263Z usage: airway-input-inventory [-h] [--counts COUNTS] [--metadata METADATA]
+2026-11-02T14:49:05.9304668Z test_no_inputs_is_input_missing (test_airway_scientific_acceptance.TestProbeInputAvailability.test_no_inputs_is_input_missing) ... ok
+2026-11-02T14:49:05.9306549Z test_readable_files_are_available_with_hash (test_airway_scientific_acceptance.TestProbeInputAvailability.test_readable_files_are_available_with_hash) ... ok
+2026-11-02T14:49:05.9308590Z test_no_rscript_on_path_reports_not_installed (test_airway_scientific_acceptance.TestProbeREnvironment.test_no_rscript_on_path_reports_not_installed) ... ok
+2026-11-02T14:49:05.9310552Z test_real_probe_is_a_dict_with_expected_keys (test_airway_scientific_acceptance.TestProbeREnvironment.test_real_probe_is_a_dict_with_expected_keys) ... ok
+2026-11-02T14:49:05.9312649Z test_missing_baseline_script_blocks (test_airway_scientific_acceptance.TestRunBaselineBlocked.test_missing_baseline_script_blocks) ... ok
+2026-11-02T14:49:05.9314392Z test_no_rscript_blocks_baseline (test_airway_scientific_acceptance.TestRunBaselineBlocked.test_no_rscript_blocks_baseline) ... ok
+2026-11-02T14:49:05.9315392Z 
+2026-11-02T14:49:05.9315787Z ----------------------------------------------------------------------
+2026-11-02T14:49:05.9316484Z Ran 86 tests in 0.098s
+2026-11-02T14:49:05.9316871Z 
+2026-11-02T14:49:05.9317156Z OK
+2026-11-02T14:49:05.9323361Z                               [--airway-rdata AIRWAY_RDATA]
+2026-11-02T14:49:05.9324492Z                               [--source {fixture,bioconductor,local_dir,platform_upload,unknown}]
+2026-11-02T14:49:05.9325520Z                               [--source-version SOURCE_VERSION]
+2026-11-02T14:49:05.9326395Z                               [--license LICENSE_] [--acquisition ACQUISITION]
+2026-11-02T14:49:05.9327508Z                               [--expected-genes EXPECTED_GENES]
+2026-11-02T14:49:05.9328342Z                               [--expected-samples EXPECTED_SAMPLES]
+2026-11-02T14:49:05.9329130Z                               [--expected-pairs EXPECTED_PAIRS]
+2026-11-02T14:49:05.9329890Z                               [--gene-id-re GENE_ID_RE]
+2026-11-02T14:49:05.9330604Z                               [--meta-cols META_COLS]
+2026-11-02T14:49:05.9331345Z                               [--group-values GROUP_VALUES] [--strict]
+2026-11-02T14:49:05.9332037Z                               [--out OUT] [--scan DIR]
+2026-11-02T14:49:05.9332910Z                               [--scan-max-depth SCAN_MAX_DEPTH]
+2026-11-02T14:49:05.9333933Z                               [--scan-max-files SCAN_MAX_FILES]
+2026-11-02T14:49:05.9334481Z 
+2026-11-02T14:49:05.9335017Z Read-only inventory/audit of Airway (or generic) count + metadata inputs.
+2026-11-02T14:49:05.9335739Z 
+2026-11-02T14:49:05.9336045Z options:
+2026-11-02T14:49:05.9336654Z   -h, --help            show this help message and exit
+2026-11-02T14:49:05.9337561Z   --counts COUNTS       path to counts matrix (CSV/TSV, optional .gz)
+2026-11-02T14:49:05.9338599Z   --metadata METADATA   path to sample metadata (CSV/TSV, optional .gz)
+2026-11-02T14:49:05.9339499Z   --airway-rdata AIRWAY_RDATA
+2026-11-02T14:49:05.9340272Z                         optional raw airway.RData path; checks locked member
+2026-11-02T14:49:05.9341095Z                         hash only
+2026-11-02T14:49:05.9341902Z   --source {fixture,bioconductor,local_dir,platform_upload,unknown}
+2026-11-02T14:49:05.9343177Z                         declared source type; synthetic data MUST be 'fixture'
+2026-11-02T14:49:05.9344031Z   --source-version SOURCE_VERSION
+2026-11-02T14:49:05.9344728Z                         source / release version (provenance)
+2026-11-02T14:49:05.9345537Z   --license LICENSE_    license of the input (provenance)
+2026-11-02T14:49:05.9346341Z   --acquisition ACQUISITION
+2026-11-02T14:49:05.9347038Z                         acquisition conditions (provenance)
+2026-11-02T14:49:05.9347935Z   --expected-genes EXPECTED_GENES
+2026-11-02T14:49:05.9348687Z                         verification target: expected gene count (NOT a pass
+2026-11-02T14:49:05.9349478Z                         condition)
+2026-11-02T14:49:05.9350061Z   --expected-samples EXPECTED_SAMPLES
+2026-11-02T14:49:05.9350736Z                         verification target: expected sample count
+2026-11-02T14:49:05.9351488Z   --expected-pairs EXPECTED_PAIRS
+2026-11-02T14:49:05.9352506Z                         verification target: expected paired units
+2026-11-02T14:49:05.9353230Z   --gene-id-re GENE_ID_RE
+2026-11-02T14:49:05.9353905Z                         regex for valid gene ids (default: Ensembl ENSG)
+2026-11-02T14:49:05.9354712Z   --meta-cols META_COLS
+2026-11-02T14:49:05.9355391Z                         metadata required columns (comma separated)
+2026-11-02T14:49:05.9356260Z   --group-values GROUP_VALUES
+2026-11-02T14:49:05.9356967Z                         valid group values (comma separated)
+2026-11-02T14:49:05.9357766Z   --strict              exit non-zero when structural errors are present
+2026-11-02T14:49:05.9358605Z   --out OUT             write JSON report to this path instead of stdout
+2026-11-02T14:49:05.9359534Z   --scan DIR            bounded enumeration of DIR for candidate matrix files
+2026-11-02T14:49:05.9360363Z   --scan-max-depth SCAN_MAX_DEPTH
+2026-11-02T14:49:05.9360995Z   --scan-max-files SCAN_MAX_FILES
+2026-11-02T14:49:05.9441415Z ##[endgroup]
+2026-11-02T14:49:05.9453451Z ##[group]test_biomni_migration.py
+2026-11-02T14:49:06.0415118Z test_apply_twice_preserves_legacy_data (test_biomni_migration.MigrationTest.test_apply_twice_preserves_legacy_data) ... ok
+2026-11-02T14:49:06.0625242Z test_audit_rows_are_immutable_and_keys_are_unique_per_organization (test_biomni_migration.MigrationTest.test_audit_rows_are_immutable_and_keys_are_unique_per_organization) ... ok
+2026-11-02T14:49:06.0676591Z test_check_does_not_mutate (test_biomni_migration.MigrationTest.test_check_does_not_mutate) ... ok
+2026-11-02T14:49:06.0793119Z test_conflicting_table_rolls_back_all_new_tables (test_biomni_migration.MigrationTest.test_conflicting_table_rolls_back_all_new_tables) ... ok
+2026-11-02T14:49:06.0959961Z test_existing_audit_wrong_column_type_is_rejected (test_biomni_migration.MigrationTest.test_existing_audit_wrong_column_type_is_rejected) ... ok
+2026-11-02T14:49:06.0987206Z test_missing_database_is_not_created (test_biomni_migration.MigrationTest.test_missing_database_is_not_created) ... ok
+2026-11-02T14:49:06.1298884Z test_same_named_noop_trigger_rolls_back (test_biomni_migration.MigrationTest.test_same_named_noop_trigger_rolls_back) ... ok
+2026-11-02T14:49:06.1643988Z test_tenant_audit_does_not_require_admin_identity_and_survives_repeat (test_biomni_migration.MigrationTest.test_tenant_audit_does_not_require_admin_identity_and_survives_repeat) ... ok
+2026-11-02T14:49:06.2025853Z test_upgrades_existing_runtime_without_touching_rows (test_biomni_migration.MigrationTest.test_upgrades_existing_runtime_without_touching_rows) ... ok
+2026-11-02T14:49:06.2345164Z test_wrong_unique_index_is_rejected (test_biomni_migration.MigrationTest.test_wrong_unique_index_is_rejected) ... ok
+2026-11-02T14:49:06.2346368Z 
+2026-11-02T14:49:06.2346868Z ----------------------------------------------------------------------
+2026-11-02T14:49:06.2347823Z Ran 10 tests in 0.231s
+2026-11-02T14:49:06.2348338Z 
+2026-11-02T14:49:06.2348726Z OK
+2026-11-02T14:49:06.2438263Z ##[endgroup]
+2026-11-02T14:49:06.2453859Z ##[group]test_organization_reservation_migration.py
+2026-11-02T14:49:06.3813296Z test_counterfeit_trigger_under_the_same_name_is_refused (test_organization_reservation_migration.ReservationMigrationTest.test_counterfeit_trigger_under_the_same_name_is_refused) ... ok
+2026-11-02T14:49:06.4318527Z test_failed_migration_leaves_database_row_and_semantic_state_intact (test_organization_reservation_migration.ReservationMigrationTest.test_failed_migration_leaves_database_row_and_semantic_state_intact) ... ok
+2026-11-02T14:49:06.4887656Z test_history_null_cannot_be_backfilled_from_current_job (test_organization_reservation_migration.ReservationMigrationTest.test_history_null_cannot_be_backfilled_from_current_job) ... ok
+2026-11-02T14:49:06.5708121Z test_incompatible_existing_column_type_is_refused (test_organization_reservation_migration.ReservationMigrationTest.test_incompatible_existing_column_type_is_refused) ... ok
+2026-11-02T14:49:06.6280381Z test_legacy_rows_survive_with_null_snapshots (test_organization_reservation_migration.ReservationMigrationTest.test_legacy_rows_survive_with_null_snapshots) ... ok
+2026-11-02T14:49:06.6829832Z test_new_rows_require_legal_resources (test_organization_reservation_migration.ReservationMigrationTest.test_new_rows_require_legal_resources) ... ok
+2026-11-02T14:49:06.7543575Z test_reapply_is_idempotent (test_organization_reservation_migration.ReservationMigrationTest.test_reapply_is_idempotent) ... ok
+2026-11-02T14:49:06.8085435Z test_update_and_replace_cannot_rewrite_snapshot_or_identity (test_organization_reservation_migration.ReservationMigrationTest.test_update_and_replace_cannot_rewrite_snapshot_or_identity) ... ok
+2026-11-02T14:49:06.8087194Z 
+2026-11-02T14:49:06.8087693Z ----------------------------------------------------------------------
+2026-11-02T14:49:06.8088518Z Ran 8 tests in 0.503s
+2026-11-02T14:49:06.8088920Z 
+2026-11-02T14:49:06.8089194Z OK
+2026-11-02T14:49:06.8206787Z ##[endgroup]
+2026-11-02T14:49:06.8207794Z ##[group]test_official_source_projection.py
+2026-11-02T14:49:06.8803058Z test_changed_function_body_changes_implementation_digest (test_official_source_projection.SourceProjectionTests.test_changed_function_body_changes_implementation_digest) ... ok
+2026-11-02T14:49:06.8819686Z test_changed_source_is_rejected_before_projection (test_official_source_projection.SourceProjectionTests.test_changed_source_is_rejected_before_projection) ... ok
+2026-11-02T14:49:06.9836681Z test_committed_projection_is_exact_and_deterministic (test_official_source_projection.SourceProjectionTests.test_committed_projection_is_exact_and_deterministic) ... ok
+2026-11-02T14:49:06.9839659Z test_empty_type_parameters_do_not_change_pinned_implementation_digest (test_official_source_projection.SourceProjectionTests.test_empty_type_parameters_do_not_change_pinned_implementation_digest) ... ok
+2026-11-02T14:49:06.9856211Z test_nonliteral_protocol_is_never_executed (test_official_source_projection.SourceProjectionTests.test_nonliteral_protocol_is_never_executed) ... ok
+2026-11-02T14:49:07.0483685Z test_protocol_matches_actual_original_function_result (test_official_source_projection.SourceProjectionTests.test_protocol_matches_actual_original_function_result) ... ok
+2026-11-02T14:49:07.0485713Z 
+2026-11-02T14:49:07.0486236Z ----------------------------------------------------------------------
+2026-11-02T14:49:07.0486980Z Ran 6 tests in 0.168s
+2026-11-02T14:49:07.0487383Z 
+2026-11-02T14:49:07.0487671Z OK
+2026-11-02T14:49:07.0583137Z ##[endgroup]
+2026-11-02T14:49:18.8503997Z .......................
+2026-11-02T14:49:18.8504969Z ----------------------------------------------------------------------
+2026-11-02T14:49:18.8505742Z Ran 23 tests in 11.667s
+2026-11-02T14:49:18.8506187Z 
+2026-11-02T14:49:18.8506562Z OK
+2026-11-02T14:49:20.0127152Z .
+2026-11-02T14:49:20.0128000Z ----------------------------------------------------------------------
+2026-11-02T14:49:20.0128829Z Ran 1 test in 1.018s
+2026-11-02T14:49:20.0129218Z 
+2026-11-02T14:49:20.0129477Z OK
+2026-11-02T14:49:20.1633301Z ........................
+2026-11-02T14:49:20.1634343Z ----------------------------------------------------------------------
+2026-11-02T14:49:20.1635295Z Ran 24 tests in 0.028s
+2026-11-02T14:49:20.1635808Z 
+2026-11-02T14:49:20.1636116Z OK
+2026-11-02T14:49:20.1793542Z Failed suites: []
+2026-11-02T14:49:20.1948241Z Post job cleanup.
+2026-11-02T14:49:20.3294438Z (node:2591) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-11-02T14:49:20.3296170Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-11-02T14:49:20.3619517Z Post job cleanup.
+2026-11-02T14:49:20.4733219Z [command]/usr/bin/git version
+2026-11-02T14:49:20.4813646Z git version 2.56.0
+2026-11-02T14:49:20.4903799Z Temporarily overriding HOME='/home/runner/work/_temp/0fca1fed-f87f-461f-b6c8-4a75fd37c9d1' before making global git config changes
+2026-11-02T14:49:20.4915096Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-02T14:49:20.4935987Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/BioGenius/BioGenius
+2026-11-02T14:49:20.4973796Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-02T14:49:20.5076129Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-02T14:49:20.5619240Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-02T14:49:20.5677123Z http.https://github.com/.extraheader
+2026-11-02T14:49:20.5694311Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-11-02T14:49:20.5771550Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-02T14:49:20.6334077Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-02T14:49:20.6411447Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-02T14:49:20.7098573Z Cleaning up orphan processes
+2026-11-02T14:49:20.7471047Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
