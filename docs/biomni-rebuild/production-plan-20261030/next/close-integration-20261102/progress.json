@@ -1,0 +1,30 @@
+{
+  "publishedCode": {
+    "pr": 430,
+    "head": "81d602b996581c6233cdedf6109eb4055eebcf53",
+    "integrationRun": 41390331829,
+    "conclusion": "success"
+  },
+  "localCandidate": {
+    "path": "D:\\BioAgent-close-intent-20261102",
+    "published": false,
+    "status": "independent integration review; compatibility regression under investigation",
+    "testEvidence": {
+      "intentCore": 6,
+      "grantAndResolver": 25,
+      "realPrismaWalletIntegration": 7
+    },
+    "evidenceBoundary": "owned databases and synthetic cleanup/funding records; not real cleanup, payment or production evidence"
+  },
+  "remainingGates": [
+    "trusted provenance/cleanup/funding/amount evidence producer",
+    "funding and requeue permanent fence integration",
+    "payload-bound control settlement and conflict reconciliation; old generic 409 is insufficient",
+    "legacy orphan organization reservation recovery must preserve compatibility without guessing ownership",
+    "atomic API cancellation and all financial entrypoints",
+    "actual Python RPC, independent stop fence and cleanup integration",
+    "real Windows378 execution, usage, monitoring and rollback acceptance"
+  ],
+  "productionChanged": false,
+  "productionGo": false
+}
