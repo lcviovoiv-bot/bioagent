@@ -1,3 +1,4 @@
+import type {FinancialClosePermit} from "./runtime-close-producer";
 import { hasPrestartFence } from "./runtime-prestart-failure-close";
 import { createHash } from "node:crypto";
 import type { GrantSql } from "./a1-execution-grant-store";
@@ -74,11 +75,16 @@ async function getIntent(tx:GrantSql,runId:string):Promise<CloseIntent|undefined
 /** Caller supplies an existing transaction. First operation takes SQLite's write lock.
  * Evidence must only be produced by a separately reviewed, trusted provenance,
  * cleanup, funding and amount producer. This module deliberately has no writer. */
-export async function prepareRuntimeClose(tx:GrantSql,runId:string):Promise<CloseIntent> {
+export async function prepareRuntimeClose(tx:GrantSql,runId:string,financialPermit?:FinancialClosePermit):Promise<CloseIntent> {
   if(await tx.execute("UPDATE AgentRun SET id=id WHERE id=?",runId)!==1) fail("run_missing");
   // A local prestart fence is not financial no-effect proof. No release until
   // a separately reviewed external-evidence protocol is implemented.
-  if(await hasPrestartFence(tx,runId)) fail("prestart_fence_financial_proof_unavailable");
+  if(await hasPrestartFence(tx,runId)) {
+    const proof=await tx.query<{proofDigest:string;reason:string}>("SELECT proofDigest,reason FROM RuntimeBillingCloseEvidence WHERE runId=?",runId);
+    if(proof.length!==1 || proof[0].reason!=="trusted_financial_close_v1") fail("prestart_fence_financial_proof_unavailable");
+    const {requireFinancialClosePermit}=await import("./runtime-close-producer");
+    await requireFinancialClosePermit(tx,financialPermit,runId,proof[0].proofDigest);
+  }
   await ready(tx); await assertGrantSchemaReady(tx);
   const rows=await tx.query<Row>(`SELECT r.id AS runId,j.id AS jobId,b.id AS billId,r.status AS runStatus,r.userId AS runUserId,r.projectId AS runProjectId,r.planId AS runPlanId,
     j.userId AS jobUserId,j.projectId AS jobProjectId,j.planId AS jobPlanId,j.adapter,j.externalId,j.workflowMetaJson,
@@ -95,6 +101,10 @@ export async function prepareRuntimeClose(tx:GrantSql,runId:string):Promise<Clos
   const evidence=await tx.query<Evidence>("SELECT * FROM RuntimeBillingCloseEvidence WHERE runId=?",runId);
   if(evidence.length!==1) fail("close_evidence_missing");
   const e=evidence[0], amount=Number(e.actualFen), frozen=Number(r.frozenFen);
+  if(e.reason==="trusted_financial_close_v1") {
+    const {requireFinancialClosePermit}=await import("./runtime-close-producer");
+    await requireFinancialClosePermit(tx,financialPermit,runId,e.proofDigest);
+  }
   if(e.jobId!==r.jobId || e.billId!==r.billId || e.protocol!=="dispatch-grant-v1" || e.terminalStatus!==r.runStatus || e.fundingAuthority!==r.authority || e.fundingControlBillId!==r.controlBillId || !["settle","forfeit"].includes(e.mode) || !Number.isSafeInteger(amount) || amount<0 || !Number.isSafeInteger(frozen) || frozen<0 || amount>frozen || !e.reason || e.reason.length>512 || ![e.revisionSetDigest,e.cleanupDigest,e.amountSourceDigest,e.proofDigest].every(x=>/^[0-9a-f]{64}$/.test(x))) fail("close_evidence_invalid");
   if(e.revisionSetDigest!==await runtimeRevisionSetDigest(tx,runId)) fail("revision_provenance_changed");
   const evidenceDigest=hash({runId:e.runId,jobId:e.jobId,billId:e.billId,protocol:e.protocol,terminalStatus:e.terminalStatus,mode:e.mode,actualFen:amount,reason:e.reason,revisionSetDigest:e.revisionSetDigest,cleanupDigest:e.cleanupDigest,fundingAuthority:e.fundingAuthority,fundingControlBillId:e.fundingControlBillId,amountSourceDigest:e.amountSourceDigest,proofDigest:e.proofDigest});
