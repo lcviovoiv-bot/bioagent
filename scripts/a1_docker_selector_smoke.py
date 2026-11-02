@@ -76,9 +76,11 @@ def main():
     # Initialise the RPC schema once; each case gets its own paired backend.
     bootstrap = rpc.RpcApplication(config)
     store.provision()
-    evidence = {'schemaVersion': 1, 'syntheticCommonPreflightMocks': True, 'fixtureOnly': True,
+    evidence = {'schemaVersion': 1, 'syntheticCommonPreflightMocks': True, 'syntheticOnlineGrantBypass': True, 'fixtureOnly': True,
         'realA1Executed': False, 'a1CleanupProof': 'unknown', 'productionReady': False, 'cases': []}
-    with patch.object(rpc, 'verify_source_lock'), patch.object(rpc, '_configured_r_runtime', return_value=None), \
+    # Offline fixture exercises selector mechanics, never real grant handling.
+    with patch.object(rpc, '_require_online_a1_grant'), patch.object(rpc, 'verify_source_lock'), \
+         patch.object(rpc, '_configured_r_runtime', return_value=None), \
          patch.object(control_adapter, 'load_broker_client_config', return_value=object()):
         for case in ('success', 'cancel'):
             backend = SyntheticBackend(store, probe, Path(args.rpc_db), case)

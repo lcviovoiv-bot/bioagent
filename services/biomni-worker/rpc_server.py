@@ -412,6 +412,19 @@ def preflight(config: Config) -> None:
         raise RpcError(503, "worker_execution_limits_invalid")
 
 
+def _require_online_a1_grant(config: Config, clean: dict[str, Any] | None = None) -> None:
+    """Deny A1 until an online grant client and stop fence are integrated.
+
+    A shared RPC bearer is not per-run approval. No runtime switch enables A1;
+    the reviewed-tool policy is separate and remains subject to its own gates.
+    """
+    if config.sandbox_policy != TOOL_SANDBOX_POLICY:
+        raise RpcError(503, 'a1_online_grant_unavailable')
+    params=(clean['plan'].get('params') or {}) if clean is not None else None
+    if params is not None and params.get('execution') != 'reviewed-upstream-tool':
+        raise RpcError(503, 'a1_online_grant_unavailable')
+
+
 def docker_preflight(config: Config, backend: Any) -> None:
     """Mandatory A1 common gates plus a trusted paired Docker backend gate.
 
@@ -837,8 +850,10 @@ class RpcApplication:
         return 200, result
 
     def execute(self, payload: dict[str, Any], idempotency_key: str) -> tuple[int, dict[str, Any]]:
+        _require_online_a1_grant(self.config)
         self.preflight_fn(self.config)
         clean = validate_request(payload, idempotency_key, self.config)
+        _require_online_a1_grant(self.config, clean)
         request_digest = canonical_digest(clean)
         deadline = time.monotonic() + self.config.duplicate_wait
         while True:
