@@ -36,6 +36,44 @@ email_alert_mode: 保持 null
 share_mode: 保持 public
 ```
 
+## 字段来源澄清
+
+后续补充的合法字段：
+
+```text
+UpdateProfile / 机器人资料:
+  name
+  description
+  title
+  avatar_shape
+  avatar_color
+  hidden_from_sidebar
+  notify_on_updates
+  drafting_disabled
+
+本机:
+  profile.json
+  settings.json（notifyOnAgentUpdates）
+```
+
+这些是 **profile / 本机设置** 字段，不是：
+
+```text
+PATCH /v2/agent/{session}/settings
+```
+
+的 body 字段。因此不把它们发到 session settings 端点。
+
+已检查：
+
+```text
+C:\Users\LC\WorkBuddy
+D:\Bioserver
+C:\Users\LC\AppData\Roaming
+```
+
+未找到目标 `profile.json` / `settings.json`；只有其他应用配置。
+
 ## 如果要改
 
 需要满足其一：
