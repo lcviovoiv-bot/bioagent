@@ -2245,6 +2245,29 @@
         "accepted": false,
         "rootIsolationAccepted": false,
         "next": "implementation owner fixes a new frozen candidate; preserve original failure"
+      },
+      "stage2Candidate2": {
+        "job": 7283315,
+        "status": "COMPLETED",
+        "exitCode": "0:0",
+        "tests": 30,
+        "passed": 29,
+        "skipped": 1,
+        "errors": 0,
+        "manifestFilesMatchedBeforeAndAfter": 26,
+        "zipSha256": "3ff12b126e932f292fdbe1e3e021d0186580eabe010e6f7989fe82a03e19eabf",
+        "manifestSha256": "0b573713ef67efd493fdeab289b5ef629b125e66b117d40d677f6ad29ae705e9",
+        "sourceChangeFromCandidate1": "only test fixture placeholder key 17 to 49 characters",
+        "rootUidIsolationAccepted": false,
+        "productionIntegrationAccepted": false,
+        "securityReview": "in progress",
+        "earlierWrapperFailure": {
+          "job": 7283311,
+          "exitCode": "95:0",
+          "testsStarted": false,
+          "cause": "wrapper temporary path prefix mismatch",
+          "remediation": "corrected wrapper with bounded same-node verified cleanup; original evidence retained"
+        }
       }
     },
     "productionChanged": false,
@@ -2357,7 +2380,14 @@
         "severity": "P2",
         "issue": "tariff must bind original approval/funding before execution, no legacy backfill"
       }
-    ]
+    ],
+    "candidateV2": {
+      "patchSha256": "8e8d332604c9099fe14a71fb79081abd770939eace5987b95d0bb2e10ef7bd4a",
+      "testsPassed": 14,
+      "sharedSeamCopyTestsPassed": 14,
+      "status": "seven findings addressed by owner; independent review pending",
+      "productionAuthorityAccepted": false
+    }
   },
   "runtimeOutcomeRegistry20261103": {
     "owner": "runtime_registry",
@@ -2399,5 +2429,18 @@
       "skipped": 0
     },
     "sameHeadAllGreen": false
+  },
+  "paymentProgress20261103": {
+    "pr": 442,
+    "ownerReportedHead": "e0e29d1bd361d1b40fa01c28dc54c4e6182ac9f0",
+    "offlineTests": 101,
+    "source": "owner report, not root independent acceptance",
+    "remaining": [
+      "cross-database global arbitration",
+      "legacy writer fencing",
+      "historical registration",
+      "real Next build and Prisma-Go-PostgreSQL integration"
+    ],
+    "productionPaymentEnabled": false
   }
 }
