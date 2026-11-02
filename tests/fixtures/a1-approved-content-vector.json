@@ -1,0 +1,29 @@
+{
+  "manifest": {
+    "schema": 1,
+    "runId": "run-vector",
+    "revisionId": "rev-vector",
+    "revision": 2,
+    "userId": "user-vector",
+    "projectId": "project-vector",
+    "inputHash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "planDigest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "budgetDigest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "modelPolicyDigest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "executionPolicyDigest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "imageDigest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "inputs": [
+      {
+        "fileId": "file-vector",
+        "sizeBytes": 9007199254740991,
+        "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+      }
+    ],
+    "outputs": [
+      "result.csv",
+      "figure.png"
+    ]
+  },
+  "canonical": "{\"schema\":1,\"runId\":\"run-vector\",\"revisionId\":\"rev-vector\",\"revision\":2,\"userId\":\"user-vector\",\"projectId\":\"project-vector\",\"inputHash\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\"planDigest\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\"budgetDigest\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\"modelPolicyDigest\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\"executionPolicyDigest\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\"imageDigest\":\"sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\"inputs\":[{\"fileId\":\"file-vector\",\"sizeBytes\":9007199254740991,\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"}],\"outputs\":[\"result.csv\",\"figure.png\"]}",
+  "digest": "fa815adb1729f694b217d8085c8a6c54557764413452da8bd0b915318db78bfa"
+}

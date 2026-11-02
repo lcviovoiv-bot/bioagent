@@ -1,0 +1,59 @@
+import hashlib,json,sys,tempfile,threading,unittest
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'services'/'biomni-worker'))
+from a1_docker_grant_binding import DockerGrantBinding,BindingError
+
+class BindingTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);path=Path(self.tmp.name)/'worker.db';path.touch();self.journal=DockerGrantBinding(path);self.journal.provision()
+        self.image='sha256:'+'a'*64;self.manifest={'runId':'run1','revisionId':'rev1','userId':'user1','projectId':'project1','imageDigest':self.image}
+        raw=json.dumps(self.manifest,separators=(',',':'));digest=hashlib.sha256(b'bioagent-approved-content-v1\n'+raw.encode()).hexdigest()
+        self.grant={'runId':'run1','revisionId':'rev1','userId':'user1','projectId':'project1','approvedContentDigest':digest,'manifestJson':raw,'state':'claimed','executionId':'exec1','instance':'inst1','startNonce':'nonce1','epoch':1,'leaseUntil':1000,'cancelPending':0,'terminalReason':None}
+        self.holder={k:self.grant[k] for k in ('executionId','instance','startNonce','epoch')};self.args={'daemon_identity':'b'*64,'image_digest':self.image,'owner':'c'*64}
+    def test_initial_bind_and_same_holder_replay_only(self):
+        self.assertEqual(self.journal.prepare(self.grant,**self.args),'prepared')
+        self.assertEqual(self.journal.bind_container('run1','rev1',self.holder,'d'*64),'bound')
+        self.assertEqual(self.journal.bind_container('run1','rev1',self.holder,'d'*64),'reconcile_only')
+        self.assertEqual(self.journal.prepare({**self.grant,'leaseUntil':2000},**self.args),'reconcile_only')
+    def test_holder_daemon_and_container_conflicts_fail(self):
+        self.journal.prepare(self.grant,**self.args)
+        with self.assertRaisesRegex(BindingError,'binding_conflict'):self.journal.prepare({**self.grant,'startNonce':'other'},**self.args)
+        with self.assertRaisesRegex(BindingError,'binding_conflict'):self.journal.prepare(self.grant,**{**self.args,'daemon_identity':'e'*64})
+        with self.assertRaisesRegex(BindingError,'holder_mismatch'):self.journal.bind_container('run1','rev1',{**self.holder,'epoch':2},'d'*64)
+        self.journal.bind_container('run1','rev1',self.holder,'d'*64)
+        with self.assertRaisesRegex(BindingError,'container_conflict'):self.journal.bind_container('run1','rev1',self.holder,'e'*64)
+    def test_cancel_unknown_and_unsigned_extra_fields_fail(self):
+        for value in ({**self.grant,'cancelPending':1},{**self.grant,'state':'unknown'},{**self.grant,'organizationId':'invented'}):
+            with self.assertRaisesRegex(BindingError,'claim_invalid'):self.journal.prepare(value,**self.args)
+    def test_manifest_and_image_binding(self):
+        with self.assertRaisesRegex(BindingError,'manifest_digest_mismatch'):self.journal.prepare({**self.grant,'manifestJson':self.grant['manifestJson']+' '},**self.args)
+        with self.assertRaisesRegex(BindingError,'manifest_binding_mismatch'):self.journal.prepare(self.grant,**{**self.args,'image_digest':'sha256:'+'e'*64})
+    def test_concurrent_same_holder_never_prepares_twice(self):
+        gate=threading.Barrier(2);results=[]
+        def attempt():
+            gate.wait()
+            try:results.append(self.journal.prepare(self.grant,**self.args))
+            except Exception as exc:results.append(type(exc).__name__)
+        threads=[threading.Thread(target=attempt) for _ in range(2)]
+        for t in threads:t.start()
+        for t in threads:t.join(3)
+        self.assertTrue(all(not t.is_alive() for t in threads));self.assertEqual(sorted(results),['prepared','reconcile_only'])
+    def test_concurrent_different_holder_has_one_winner(self):
+        gate=threading.Barrier(2);results=[]
+        def attempt(grant):
+            gate.wait()
+            try:results.append(self.journal.prepare(grant,**self.args))
+            except BindingError as exc:results.append(str(exc))
+        threads=[threading.Thread(target=attempt,args=(g,)) for g in (self.grant,{**self.grant,'startNonce':'other'})]
+        for t in threads:t.start()
+        for t in threads:t.join(3)
+        self.assertTrue(all(not t.is_alive() for t in threads));self.assertEqual(sorted(results),['binding_conflict','prepared'])
+    def test_node_approved_content_vector_has_identical_digest(self):
+        fixture=json.loads((Path(__file__).parent/'fixtures'/'a1-approved-content-vector.json').read_text(encoding='utf-8'))
+        manifest=fixture['manifest'];grant={**self.grant,**{k:manifest[k] for k in ('runId','revisionId','userId','projectId')},'manifestJson':fixture['canonical'],'approvedContentDigest':fixture['digest']}
+        self.assertEqual(self.journal.prepare(grant,**{**self.args,'image_digest':manifest['imageDigest']}),'prepared')
+    def test_unverified_caller_is_not_checked_here(self):
+        # The store only binds provided bytes; this is not an approval verifier.
+        self.assertEqual(self.journal.prepare(self.grant,**self.args),'prepared')
+
+if __name__=='__main__':unittest.main()
