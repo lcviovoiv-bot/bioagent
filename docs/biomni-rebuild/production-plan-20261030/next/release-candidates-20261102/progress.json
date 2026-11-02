@@ -729,5 +729,66 @@
     "state": "recovered_with_same_hash_ssd_copy",
     "credentialsOrGlobalConfigChanged": false,
     "evidence": "docs/biomni-rebuild/production-plan-20261030/next/startup-diagnosis-20261102/recovery-evidence.json"
+  },
+  "grantExactHeadCI20261102": {
+    "head": "cbdf6d275fbe06c47337395f79eb9529d8d39b50",
+    "runId": 41412211681,
+    "linuxContracts": "success",
+    "nodeFirstGroup": {
+      "passed": 100,
+      "failed": 0
+    },
+    "watchdogGroup": {
+      "passed": 23,
+      "failed": 0
+    },
+    "approvalOutcomesCustodyGroup": {
+      "passed": 279,
+      "failed": 18
+    },
+    "failureEvidence": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/41412211681",
+    "classification": [
+      "Adapter tests without new dispatch authority fail before exercising their intended HTTP paths",
+      "Positive refunds/settlement and terminal-cleanup evidence remain incomplete; do not weaken positive assertions to match frozen funds"
+    ],
+    "allGreen": false
+  },
+  "nodeAuthorizedExecutionWip20261102": {
+    "state": "implemented_locally_under_review_not_pushed",
+    "localDirectory": "D:/BioAgent-authorized-execution-20261102",
+    "features": [
+      "Same-transaction claim and immutable guardian/storage generation binding",
+      "Node-only projection of frozen plan/budget/execution policy",
+      "Docker semantic slot admission and observed exact-container create-to-start DAG",
+      "Duplicate-aware JSON parsing",
+      "Commit sticky unknown before returning effect denial"
+    ],
+    "routeTestsPassed": 17,
+    "remaining": [
+      "Independent integrated review",
+      "202 accepted response and continuous Node lease integration",
+      "Actual A1 controller/payload/inputstream integration",
+      "Real model ledger bound admission and budget accounting",
+      "Cleanup and usage backed terminal settlement"
+    ],
+    "productionAccepted": false
+  },
+  "cnyCandidateAuditCorrection20261102": {
+    "evidence": "docs/biomni-rebuild/production-plan-20261030/next/cny-candidate-audit-20261102/README.md",
+    "supersedes": "Earlier conclusions inferred from order-stage and notify-stage files",
+    "pr408Head": "dc4688f790be8512bfe5168b3fdf684ce885235f",
+    "pr419Head": "9aa3ea46ac92a57071db45d3915f713db9a7d12f",
+    "candidateFixed": [
+      "CNY/quote/merchant snapshots",
+      "Reject fractional fen",
+      "WeChat/Alipay status and provider transaction identity checks"
+    ],
+    "remaining": [
+      "UnionPay status/merchant/transaction assertions",
+      "Exact-head CI",
+      "Real merchant payment and original-route refund acceptance",
+      "Historical currency and ledger reconciliation"
+    ],
+    "productionAccepted": false
   }
 }
