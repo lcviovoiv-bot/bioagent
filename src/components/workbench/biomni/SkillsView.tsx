@@ -118,7 +118,7 @@ export function SkillsView() {
                             "inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm transition-colors",
                             active
                               ? "border-primary text-foreground"
-                              : "border-black/10 text-muted-foreground hover:bg-muted",
+                              : "border-border text-muted-foreground hover:bg-muted",
                           )}
                         >
                           {s[locale]}
@@ -194,13 +194,13 @@ export function SkillsView() {
                         <span className="text-[11px] text-muted-foreground">
                           {locale === "en" ? `${list.length} skills` : `${list.length} 个`}
                         </span>
-                        <span className="h-px flex-1 bg-black/[0.14]" />
+                        <span className="h-px flex-1 bg-border" />
                       </div>
 
                       {list.map((s) => (
                         <article
                           key={s.id}
-                          className="group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border border-border bg-background p-5 text-left transition-all hover:border-black/20"
+                          className="group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border border-border bg-background p-5 text-left transition-all hover:border-primary/30"
                         >
                           <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0 flex-1">
