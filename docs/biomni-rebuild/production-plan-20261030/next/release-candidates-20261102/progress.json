@@ -921,7 +921,7 @@
     "verdict": "NO_GO",
     "integration": {
       "pr": 439,
-      "head": "9458e847260d9155d07f934a58ba7cef7a9cf62d",
+      "head": "4866419b70a82115b94f4c51e1b45bd02498a918",
       "parents": {
         "node": "f4409cc6195ac201048aed4c8700eb27eda8478a",
         "guardian": "3b1f44b561e9060618f419d887f80157e295e0dd"
@@ -936,7 +936,7 @@
         "outcomeGroup": "failure",
         "linuxContracts": "failure: unavailable-gateway fixture expected obsolete404"
       },
-      "latestFix": "Storage failure is not a no-start witness, including duplicate/recovery paths. Removed the unsafe preexecution classification; v2 transport still fails closed.",
+      "latestFix": "Pure model authority state machine with absorbing epoch denial, separate scoped observations, per-lease monotonic anchors and permanently tightened policy/wall limits; runtime wiring still pending.",
       "outcomeTests": {
         "total": 297,
         "passed": 283,
@@ -1278,6 +1278,17 @@
         "guardianStopAckImplemented": false,
         "financialAcceptance": false,
         "evidence": "docs/biomni-rebuild/production-plan-20261030/next/authorized-integration-20261102/closing-seal/review-gate.json"
+      },
+      "localAuthorityState": {
+        "head": "4866419b70a82115b94f4c51e1b45bd02498a918",
+        "reviewedVersion": 3,
+        "localTestsPassed": 21,
+        "runtimeWired": false,
+        "childGateVerified": false,
+        "durableSealVerified": false,
+        "reportVariantsImplemented": false,
+        "productionAccepted": false,
+        "evidence": "docs/biomni-rebuild/production-plan-20261030/next/model-authority-state-20261102/review-v3.json"
       }
     },
     "remaining": [
@@ -1699,18 +1710,17 @@
       "Current candidate exact-head workflows must all pass; previous CI had 14 failures. Windows runner launch was rejected by tool policy; do not bypass."
     ],
     "latestCompletedCI": {
-      "head": "c82eb8b21a94e99a0ca41bbb50808192d89e7caf",
-      "runId": 41449479000,
+      "head": "9458e847260d9155d07f934a58ba7cef7a9cf62d",
+      "runId": 41462916585,
       "linux": "success",
-      "typecheck": "success",
-      "grantPassed": 134,
-      "watchdogPassed": 23,
-      "outcomeTests": 297,
-      "outcomePassed": 284,
-      "outcomeFailed": 13,
+      "node": "failure",
+      "nodeTests": 468,
+      "nodePassed": 456,
+      "nodeFailed": 12,
       "newFailures": 0,
-      "scope": "prior head only; not acceptance of later closing seal commit",
-      "evidence": "docs/biomni-rebuild/production-plan-20261030/next/authorized-integration-20261102/ci-c82eb8/README.md"
+      "focusedModelLinuxTestsPassed": 54,
+      "scope": "prior head only; not new state-machine CI acceptance",
+      "evidence": "docs/biomni-rebuild/production-plan-20261030/next/ci-9458-20261102/README.md"
     },
     "nextImplementationDesigns": {
       "modelSender": {
@@ -1722,7 +1732,7 @@
         "status": "read-only proposal; no production verifier activation or database access"
       }
     },
-    "lastEvidenceUpdateUtc": "2026-11-02T14:32:32.182152+00:00",
+    "lastEvidenceUpdateUtc": "2026-11-02T14:49:10.361043+00:00",
     "modelCICoverage": {
       "head": "19e15f5295af43f9bcefbcd5cee9b017f4924736",
       "runId": 41461700790,
@@ -1742,6 +1752,23 @@
       "productionAccepted": false,
       "scope": "no bank mutation; transport mocks and terminal outcome classification only; genuine no-start/financial witnesses remain required",
       "evidence": "docs/biomni-rebuild/production-plan-20261030/next/adapter-ambiguity-20261102/adapter-ambiguity-review.json"
+    },
+    "hostRecheck": {
+      "date": "2026-11-02",
+      "hostname": "DESKTOP-PDFF378",
+      "dockerOSType": "linux",
+      "dockerServerVersion": "29.8.0",
+      "dockerService": "Running",
+      "runningContainerCount": 0,
+      "a1RunningVerified": false
+    },
+    "gcpCreditRecheck": {
+      "accountCurrency": "SGD",
+      "remainingCreditVerified": false,
+      "expiryVerified": false,
+      "browserCheck": "stopped by Computer Use because current browser URL could not be verified; no bypass/retry",
+      "billingChanged": false,
+      "publicProductCurrency": "CNY remains separate from GCP account currency"
     }
   }
 }
