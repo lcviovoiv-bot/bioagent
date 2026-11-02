@@ -1,118 +1,70 @@
-import { lookupControlCredit } from "@/lib/control/billing";
-import { controlProxyEnabled, controlServiceToken } from "@/lib/control/config";
-import { prisma } from "@/lib/db";
-import { paymentCreditKey } from "@/lib/payments/control-credit";
-
-export type PaymentAlignment = "aligned" | "mismatch" | "failed" | "pending" | "local" | "unchecked";
-
-export type GoCreditView = "credited" | "missing" | "amount_mismatch" | "unknown";
-
-export function classifyPaymentCredit(input: {
-  proxy: boolean;
-  prismaStatus: string;
-  controlCreditStatus: string;
-  go: GoCreditView;
-}): { alignment: PaymentAlignment; detail: string } {
-  const { proxy, prismaStatus, controlCreditStatus, go } = input;
-  if (!proxy) {
-    if (prismaStatus === "paid") return { alignment: "local", detail: "flag off; Prisma wallet owns this payment" };
-    return { alignment: "pending", detail: "flag off; order is not paid" };
-  }
-  if (go === "amount_mismatch") {
-    return { alignment: "mismatch", detail: "Go ledger amount does not match the Prisma order" };
-  }
-  if (go === "credited" && prismaStatus === "paid" && controlCreditStatus === "credited") {
-    return { alignment: "aligned", detail: "Prisma paid and Go ledger has payment:<orderId>" };
-  }
-  if (go === "credited" && prismaStatus !== "paid") {
-    return { alignment: "mismatch", detail: "Go credited the order but Prisma is not paid" };
-  }
-  if (go === "credited" && controlCreditStatus !== "credited") {
-    return { alignment: "mismatch", detail: "Go ledger has the key but the Prisma order is not marked credited" };
-  }
-  if (go === "missing" && controlCreditStatus === "credited") {
-    return { alignment: "mismatch", detail: "Prisma says credited but Go has no ledger row" };
-  }
-  if (go === "missing" && controlCreditStatus === "failed") {
-    return { alignment: "failed", detail: "last Go credit failed and the ledger row is absent" };
-  }
-  if (go === "missing" && prismaStatus === "paid" && controlCreditStatus === "none") {
-    return { alignment: "local", detail: "paid on Prisma; Go has no credit for this order" };
-  }
-  if (go === "missing" && prismaStatus === "pending") {
-    return { alignment: "pending", detail: "order is still pending and Go has no credit" };
-  }
-  if (go === "unknown" && controlCreditStatus === "failed") {
-    return { alignment: "failed", detail: "last Go credit failed; live lookup was unavailable" };
-  }
-  if (go === "unknown") {
-    return { alignment: "unchecked", detail: "Go ledger could not be read" };
-  }
-  return { alignment: "pending", detail: "order is not closed on Go" };
+/** Financial orchestration. Dependencies MUST load the order by the authenticated
+ * owner, verify provider responses, and implement the database CAS atomically.
+ * No client-supplied identity, amount, or provider evidence is accepted here. */
+export type Snapshot = {
+  id: string; authority: "local" | "control"; channel: string; status: string;
+  amountFen: number; currency: string | null; quoteVersion: string | null; paymentMode: string | null;
+  merchantId: string | null; merchantAppId: string | null; providerOrderId: string;
+  providerTxnKey: string | null; claimState: "none" | "present" | "unknown";
+  receiptState: "none" | "present" | "unknown";
+  protocolVersion?: number | null; ledgerInstanceId?: string | null;
+  recipientUserId?: string | null; recipientSubject?: string | null;
+};
+export type QueryEvidence = {
+  provider: "wechat" | "alipay"; operation: "query"; orderId: string;
+  appId?: string; merchantId?: string; state: string; amountFen?: number;
+  currency?: string; transactionId?: string;
+};
+export type CloseEvidence = { provider: "wechat" | "alipay"; operation: "close"; orderId: string; result: string };
+export interface ReconcileDependencies {
+  loadOwned(): Promise<Snapshot | null>;
+  query(order: Snapshot): Promise<QueryEvidence>;
+  close(order: Snapshot): Promise<CloseEvidence>;
+  credit(order: Snapshot, evidence: QueryEvidence): Promise<void>;
+  closeCas(order: Snapshot): Promise<boolean>;
 }
-
-export async function listPaymentReconciliation(take: number) {
-  const limit = Math.min(50, Math.max(1, Math.round(take) || 40));
-  const proxy = controlProxyEnabled();
-  const orders = await prisma.paymentOrder.findMany({
-    orderBy: { createdAt: "desc" },
-    take: limit,
-    include: { user: { select: { phone: true } } },
-  });
-  const canReadGo = proxy && controlServiceToken() !== "";
-  const rows = [];
-  for (const order of orders) {
-    const key = order.controlCreditKey || paymentCreditKey(order.id);
-    let go: GoCreditView = "unknown";
-    let goLedgerId = "";
-    let goAmountFen: number | null = null;
-    if (canReadGo) {
-      const looked = await lookupControlCredit(order.user.phone, key);
-      if (looked == null) {
-        go = "unknown";
-      } else if (!looked.found) {
-        go = "missing";
-      } else if (looked.amountFen !== order.amountFen) {
-        go = "amount_mismatch";
-        goLedgerId = looked.ledgerId;
-        goAmountFen = looked.amountFen;
-      } else {
-        go = "credited";
-        goLedgerId = looked.ledgerId;
-        goAmountFen = looked.amountFen;
-      }
-    }
-    const judged = classifyPaymentCredit({
-      proxy,
-      prismaStatus: order.status,
-      controlCreditStatus: order.controlCreditStatus,
-      go: proxy ? go : "missing",
-    });
-    rows.push({
-      orderId: order.id,
-      phone: order.user.phone,
-      channel: order.channel,
-      amountFen: order.amountFen,
-      prismaStatus: order.status,
-      controlCreditStatus: order.controlCreditStatus,
-      controlLedgerId: order.controlLedgerId,
-      controlCreditKey: key,
-      go,
-      goLedgerId,
-      goAmountFen,
-      alignment: judged.alignment,
-      detail: judged.detail,
-      paidAt: order.paidAt,
-    });
+export type ReconcileResult = "not_found" | "manual_reconciliation" | "unresolved" | "pending" | "paid" | "closed";
+const id = (v: unknown): v is string => typeof v === "string" && /^[A-Za-z0-9._-]{1,200}$/.test(v);
+function provider(c: string): "wechat" | "alipay" | null { return c === "wecom" || c === "wechat" ? "wechat" : c === "alipay" ? "alipay" : null; }
+function eligible(o: Snapshot): boolean {
+  if (!id(o.id) || !provider(o.channel) || !id(o.merchantId) || !id(o.merchantAppId) ||
+      o.paymentMode !== "live" || o.currency !== "CNY" || o.quoteVersion !== "CNY_TOPUP_V1" ||
+      !Number.isSafeInteger(o.amountFen) || o.amountFen < 100 || o.amountFen > 5000000) return false;
+  if (o.authority === "control") return o.protocolVersion === 2 && id(o.ledgerInstanceId) && id(o.recipientUserId) &&
+    o.recipientSubject === `control:${o.ledgerInstanceId}:${o.recipientUserId}`;
+  return o.authority === "local";
+}
+function match(o: Snapshot, e: QueryEvidence): boolean {
+  return !!e && e.operation === "query" && e.provider === provider(o.channel) && e.orderId === o.id &&
+    e.appId === o.merchantAppId && e.merchantId === o.merchantId;
+}
+function closable(o: Snapshot): boolean {
+  return o.status === "pending" && o.providerOrderId === "" && o.providerTxnKey === null &&
+    o.claimState === "none" && o.receiptState === "none";
+}
+async function consume(o: Snapshot, e: QueryEvidence, deps: ReconcileDependencies): Promise<ReconcileResult> {
+  if (!match(o, e)) return "unresolved";
+  if (e.state === "paid") {
+    if (e.amountFen !== o.amountFen || e.currency !== o.currency || !id(e.transactionId)) return "unresolved";
+    await deps.credit(o, e); // existing verified-notice claim and credit path; CAS inside it
+    return "paid";
   }
-  const summary = {
-    aligned: 0,
-    mismatch: 0,
-    failed: 0,
-    pending: 0,
-    local: 0,
-    unchecked: 0,
-  };
-  for (const row of rows) summary[row.alignment] += 1;
-  return { proxy, summary, orders: rows };
+  if (e.state === "unpaid") return "pending";
+  if (e.state === "closed" && closable(o)) return await deps.closeCas(o) ? "closed" : "unresolved";
+  return "unresolved";
+}
+export async function reconcileOwnedPayment(mode: "query" | "close", deps: ReconcileDependencies): Promise<ReconcileResult> {
+  const raw = await deps.loadOwned();
+  if (!raw) return "not_found";
+  const order = Object.freeze({ ...raw });
+  if (!eligible(order)) return "manual_reconciliation";
+  if (order.status !== "pending" && order.status !== "paid") return "unresolved";
+  const first = await deps.query(order);
+  if (!first) return "unresolved";
+  if (mode === "query" || first.state !== "unpaid" || !match(order, first)) return consume(order, first, deps);
+  if (!closable(order)) return "unresolved";
+  const closed = await deps.close(order);
+  if (!closed || closed.operation !== "close" || closed.provider !== provider(order.channel) || closed.orderId !== order.id || closed.result !== "accepted") return "unresolved";
+  // A close response alone is never proof; another authenticated query is required.
+  return consume(order, await deps.query(order), deps);
 }
