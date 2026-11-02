@@ -1900,7 +1900,10 @@
     ],
     "scope": "Windows dependency validation only; not Linux deployment, WIF/STS/KMS or production issuer acceptance",
     "fullA1Dependencies": "not locked or installed; current Dockerfile is protocol bootstrap image, not complete scientific runtime",
-    "productionChanged": false
+    "productionChanged": false,
+    "sourceLockVerified": true,
+    "controllerImportResolution": "in_progress; no upstream agent instantiated",
+    "offlineHashedOidcResolution": "passed for Windows Python 3.12 only"
   },
   "prestartFailureFence20261103": {
     "status": "candidate_base_verified_awaiting_archived_independent_review_and_full_ci",

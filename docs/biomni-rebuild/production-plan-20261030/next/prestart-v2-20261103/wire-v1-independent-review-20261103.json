@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "candidate": "wire-v1",
+  "decision": "changes_requested",
+  "reviewer": "/root/gcp_acceleration_review",
+  "workspace": "D:/BioAgent-docker-wire-gate-20261102",
+  "zipSha256": "a9034b77b0fffe6e49bd187d27ac9eb4e120eb7805909cd854d328bbb3762b3d",
+  "manifestSha256": "382e10b2d53d93bc8dce61b74e66936a3c20dd219aa309f7cc5ddeac854008cd",
+  "manifestVerification": {
+    "files": 144,
+    "hashMismatches": 0
+  },
+  "sourceHashes": {
+    "services/biomni-worker/a1_guardian_restricted_engine.py": "1d30f4e52cd5db009df4fae509cb9f31fbc6bec8c0aed3142816864c501f7fc5",
+    "services/biomni-worker/a1_guardian_launcher.py": "bdb57315c6cf1577ac6cc60c9420355e67e6348e46f7fc5a71ebb858162d6dd7",
+    "services/biomni-worker/a1_docker_wire_transport.py": "94eacf395976b1c6e80caa005712071b831503c631b7605c903645cefccd5ace"
+  },
+  "findings": [
+    {
+      "id": "WIRE-R1",
+      "severity": "P2",
+      "file": "services/biomni-worker/a1_guardian_restricted_engine.py",
+      "line": 587,
+      "title": "helper 启动后的期限失败缺少显式回收",
+      "remedy": "统一初始化失败清理，关闭所有已创建端点，明确触发 EOF takeover，并有界 join/reap 已启动进程",
+      "requiredTests": "helper.start、坏 readiness ACK、readiness 超时、ready 后期限到期、socketpair/process.start/sender-ready 失败；验证不依赖 GC"
+    },
+    {
+      "id": "WIRE-R2",
+      "severity": "P2",
+      "file": "services/biomni-worker/a1_guardian_restricted_engine.py",
+      "line": 530,
+      "relatedLine": 545,
+      "title": "containment 被业务配置漂移阻止",
+      "remedy": "分离 containment 身份检查与业务合规检查。保留固定 daemon、完整 CID、确定名称及完整 owner/holder/generation labels 校验；业务 image/resource 漂移不得阻止对确切 owned 资源执行限定 stop/remove",
+      "requiredTests": "正确身份但资源或 image 元数据漂移仍 containment；替换 CID、daemon、owner 或 holder 拒绝；404 始终 pending"
+    },
+    {
+      "id": "WIRE-R3",
+      "severity": "P2",
+      "file": "tests/test_a1_guardian_write_boundary.py",
+      "line": 14,
+      "relatedLine": 65,
+      "title": "两个期限回归因未 arm permit 而提前通过",
+      "remedy": "先真实 arm 合法 permit，再推进时钟；增加未过期成功写入对照，并核对实际失败原因",
+      "requiredTests": "分别覆盖 permit、holder、execution deadline，避免宽泛 PermissionError 掩盖缺失授权 fixture"
+    }
+  ],
+  "validation": {
+    "reviewerExecutedTests": false,
+    "reportedTestsRun": 74,
+    "reportedPassed": 68,
+    "reportedSkipped": 6,
+    "includesInheritedRepetitions": true
+  },
+  "unverified": [
+    "Linux 六项实际进程及假 UDS 实验",
+    "真实 Docker API 1.48 兼容性",
+    "实际 UID、namespace、FD 和 daemon 权限隔离",
+    "独立 service/cgroup kill-domain 存活",
+    "持久 containment reconciler 或运营接管",
+    "最终提交；候选目录无 Git 元数据"
+  ],
+  "productionAcceptance": false,
+  "recordNote": "Main transcribed structured findings from independent review; source agent message retains full wording."
+}
