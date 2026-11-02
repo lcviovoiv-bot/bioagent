@@ -1816,7 +1816,7 @@
       "ownership": "A1 session owns prestart producer plus model-registration/grant-store/dispatch-authority/billing-close-intent integration; wallet/schema changes require coordination"
     },
     "dockerWriteGate": {
-      "status": "implementation_in_progress",
+      "status": "wire_v1_review_changes_required_linux_validation_pending",
       "owner": "guardian_stop_lifecycle",
       "designReviewed": true,
       "scope": "fixed UDS Docker HTTP/hijack transport; reuse Node effect permit; each nonblocking business send serialized with deny",
@@ -1826,7 +1826,14 @@
         "independent containment kill domain",
         "durable pending reconciliation",
         "real model authorization/usage/cleanup"
-      ]
+      ],
+      "frozenArchiveSha256": "a9034b77b0fffe6e49bd187d27ac9eb4e120eb7805909cd854d328bbb3762b3d",
+      "reviewFindings": [
+        "helper-ready deadline failure requires explicit control FD/liveness cleanup and bounded reap",
+        "containment identity verification must not require business policy compliance to clean up exact owned resource",
+        "two expiry tests must arm a valid permit to exercise intended expiry path"
+      ],
+      "next": "owner preparing v2; preserve v1 and independent Linux evidence; no production acceptance"
     }
   },
   "brandCurrencyReconciliation": {
@@ -1882,5 +1889,35 @@
       "paymentEnablement": "code gated until global writer fencing and legacy reconciliation",
       "next": "payment owner publishing draft then Tianhe real integration; no merchant transactions"
     }
+  },
+  "dependencyPreparation20261103": {
+    "status": "isolated_windows_oidc_dependencies_verified",
+    "environment": "D:\\BioAgent-deps-20261103\\broker-oidc-venv",
+    "cryptography": "45.0.5",
+    "checks": [
+      "pip check passed",
+      "ephemeral P-256 sign/verify passed"
+    ],
+    "scope": "Windows dependency validation only; not Linux deployment, WIF/STS/KMS or production issuer acceptance",
+    "fullA1Dependencies": "not locked or installed; current Dockerfile is protocol bootstrap image, not complete scientific runtime",
+    "productionChanged": false
+  },
+  "prestartFailureFence20261103": {
+    "status": "candidate_base_verified_awaiting_archived_independent_review_and_full_ci",
+    "base": "102b9a115ff62a7fc7fcca795f6c523029404783",
+    "verifiedFiles": 15,
+    "schema": "only independent model block after line-ending normalization; merge by block with payment schema",
+    "ownerTests": {
+      "suitePass": 55,
+      "suiteSkip": 1,
+      "skippedPrismaAdapterSeparateRerunPass": 1,
+      "stagingScenariosPass": 3
+    },
+    "limitations": [
+      "original refund expectation still fails: 802 fen remains frozen, not charged",
+      "local fence does not prove external effects absent or authorize refunds",
+      "migration must precede code enablement; missing schema fails closed"
+    ],
+    "publishedCode": false
   }
 }
