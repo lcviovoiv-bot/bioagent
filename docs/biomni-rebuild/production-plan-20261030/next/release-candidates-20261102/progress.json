@@ -476,9 +476,235 @@
     "pid": 21068,
     "workFolder": "E:/ResDomain/_ci/_work5",
     "action": "Started existing offline listener using existing credentials/config; distinct from runner7 _work4",
-    "observed": "Process alive, stdout/err empty; not yet verified online or consuming jobs",
+    "observed": "Connected 07:36:13Z; catalog-drift picked 07:36:29Z and sku-matrix picked 07:46:59Z. Initial worker IPC timeout observed; subsequent worker PID32936 alive at local15:53. Listener21068 alive. No assertion of completed jobs.",
     "credentialsChanged": false,
     "globalConfigurationChanged": false,
-    "next": "Bounded read-only startup diagnosis, no duplicate start or interruption of runner7"
+    "next": "Observe existing jobs; investigate startup I/O latency without restarting live workers"
+  },
+  "grantAuthorityReview20261102": {
+    "path": "D:\\BioAgent-grant-authority-20261102",
+    "pushed": false,
+    "authorityManifest": "9525F00810662CA434B6081A8275D4EBDB2344098F938E1AEBBD2B26B754408D",
+    "dispatchManifestSupersededPendingRedirectFix": "e43788176c02921a7880f2f46c1a23df142582589c32bf1b577f69f3f6538a77",
+    "reviewFinding": "Redirect P1 implementation fixed: A1 execute/status/cancel redirect:error; implementer reports 13/13 including real 307/308 v1 traps. Independent combined review and tests pending.",
+    "fundingReview": "same-writer-transaction check reviewed; combined independent tests pending",
+    "safe53": "BIGINT readiness and data preservation reviewed; no production migration performed",
+    "dispatchManifest": "41b6e2802d8c838ab7bf78bd65ec80dc12ec25ce3b9c2bc4bb772b0e7e4d5a4f",
+    "next": [
+      "Finish redirect P1 and independent combined review",
+      "Publish reviewed source and evidence with branch-head CAS",
+      "Implement real Python v2 online authority and guardian final effect fence",
+      "Prove cleanup and actual usage before started settlement",
+      "Real local 378 A1 task/isolation/monitoring/rollback and full exact-head CI before GO"
+    ]
+  },
+  "latestExactHeadCi20261102": [
+    {
+      "sha": "f1b19fe7550430ce0d97621a84255702241c1c2d",
+      "runs": [
+        {
+          "id": 41405017023,
+          "name": "biomni-integration",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "id": 41405016917,
+          "name": "public-brand",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 41405016912,
+          "name": "sku-matrix",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 41405016928,
+          "name": "agent-guards",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 41405017008,
+          "name": "ci",
+          "status": "queued",
+          "conclusion": null
+        }
+      ]
+    },
+    {
+      "sha": "0aa96b33e1df4890b5ed1dacd2867d5da5e80160",
+      "runs": [
+        {
+          "id": 41403791838,
+          "name": "biomni-integration",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 41403792104,
+          "name": "public-brand",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 41403792117,
+          "name": "sku-matrix",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 41403791892,
+          "name": "agent-guards",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 41403791841,
+          "name": "ci",
+          "status": "queued",
+          "conclusion": null
+        }
+      ]
+    }
+  ],
+  "researchCorrection3841fceb": {
+    "base": "6e5d8fe84d929de51571d003badc28b6c1ba4252",
+    "head": "3841fcebd867271acce9320ec4bf2fbe5420761d",
+    "status": "research_only_not_adjudicated",
+    "sources": [
+      {
+        "id": "REA-DELTA-3841-001",
+        "source": {
+          "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_HPC运行时_20261102.md",
+          "status": "added",
+          "sha": "472a744ee922827f6c2a2e2128f1902a9d38007d"
+        },
+        "commit": "3841fcebd867271acce9320ec4bf2fbe5420761d",
+        "status": "not_adjudicated",
+        "acceptance": [
+          "Runtime limits/machines/packages and history/tasks mapped to BioAgent runtime APIs",
+          "Real controlled task verifies limits, task ownership, logs/reports and failure behavior; heavy computation on Tianhe"
+        ],
+        "evidenceGap": "Report text only; sanitized raw observations and BioAgent implementation/runtime evidence not yet adjudicated."
+      },
+      {
+        "id": "REA-DELTA-3841-002",
+        "source": {
+          "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_审查流程_20261102.md",
+          "status": "added",
+          "sha": "945db92ac3f37d7ce51fd8e1aa5c220ab700e0db"
+        },
+        "commit": "3841fcebd867271acce9320ec4bf2fbe5420761d",
+        "status": "not_adjudicated",
+        "acceptance": [
+          "Scientific review lifecycle and result messages mapped to explicit states",
+          "Real authorized review produces persisted traceable report; failure, retry and access controls tested"
+        ],
+        "evidenceGap": "Report text only; sanitized raw observations and BioAgent implementation/runtime evidence not yet adjudicated."
+      },
+      {
+        "id": "REA-DELTA-3841-003",
+        "source": {
+          "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_文件结果生命周期_20261102.md",
+          "status": "added",
+          "sha": "24dff8c69a46c3b2bab6a319a2784cde54bd5884"
+        },
+        "commit": "3841fcebd867271acce9320ec4bf2fbe5420761d",
+        "status": "not_adjudicated",
+        "acceptance": [
+          "Results tree/metadata/download/preview map to owned project/session files",
+          "Real upload/result/download/preview checks including expired link and cross-user denial; bulk/share require separate proof"
+        ],
+        "evidenceGap": "Report text only; sanitized raw observations and BioAgent implementation/runtime evidence not yet adjudicated."
+      }
+    ],
+    "removedSources": [
+      {
+        "path": "docs/biomni-rebuild/rea-20261102/05_流水线解析/pipelines_business_ids.txt",
+        "status": "removed",
+        "sha": "3338b1c37f29c541470e4c04e47e9a2580539662"
+      },
+      {
+        "path": "docs/biomni-rebuild/rea-20261102/05_流水线解析/pipelines_full_parsed.json",
+        "status": "removed",
+        "sha": "5777c3ebc652a898d21c990a8f666fa69c8e3b4d"
+      },
+      {
+        "path": "docs/biomni-rebuild/rea-20261102/05_流水线解析/sourcecode/biomni/skill-packages.ts",
+        "status": "removed",
+        "sha": "28f4c66444c26c367614fae94386d70585a7796b"
+      },
+      {
+        "path": "docs/biomni-rebuild/rea-20261102/05_流水线解析/sourcecode/biomni/skills-content.ts",
+        "status": "removed",
+        "sha": "2e33469f7de299d7789d6b3c321ec89724e09fa5"
+      },
+      {
+        "path": "docs/biomni-rebuild/rea-20261102/05_流水线解析/sourcecode/biomni/skills-index.ts",
+        "status": "removed",
+        "sha": "a537b12a6732c18246da426aceee6457a7314b06"
+      },
+      {
+        "path": "docs/biomni-rebuild/rea-20261102/05_流水线解析/sourcecode/pipelines/analysis-chain.ts",
+        "status": "removed",
+        "sha": "65734455502db1d30af0e0bf234f1c33cc9c9b74"
+      },
+      {
+        "path": "docs/biomni-rebuild/rea-20261102/05_流水线解析/sourcecode/pipelines/bioskills.ts",
+        "status": "removed",
+        "sha": "d0305257d2aee3c873a879d37da2147c49bc379e"
+      },
+      {
+        "path": "docs/biomni-rebuild/rea-20261102/05_流水线解析/sourcecode/pipelines/catalog.ts",
+        "status": "removed",
+        "sha": "e7c0ccec62e859cd44977da605c94722dbdf65cb"
+      },
+      {
+        "path": "docs/biomni-rebuild/rea-20261102/05_流水线解析/sourcecode/pipelines/external-deps.ts",
+        "status": "removed",
+        "sha": "6a76592740fbb01655a856732ca154149d2d0a05"
+      },
+      {
+        "path": "docs/biomni-rebuild/rea-20261102/05_流水线解析/sourcecode/pipelines/formal-use.ts",
+        "status": "removed",
+        "sha": "fbd23bd9864f2b4d27f0150c09d41ce05547f5d2"
+      },
+      {
+        "path": "docs/biomni-rebuild/rea-20261102/05_流水线解析/sourcecode/pipelines/hub-hierarchy.ts",
+        "status": "removed",
+        "sha": "a363645972492675ff17a83a6df06827cd0a4845"
+      },
+      {
+        "path": "docs/biomni-rebuild/rea-20261102/05_流水线解析/sourcecode/pipelines/independent-projects.ts",
+        "status": "removed",
+        "sha": "31322a201518eaa85a022bb48479966583e8a168"
+      },
+      {
+        "path": "docs/biomni-rebuild/rea-20261102/05_流水线解析/sourcecode/pipelines/nextflow.ts",
+        "status": "removed",
+        "sha": "820b70b8f635827cb85affae7f5feef30ad6f789"
+      },
+      {
+        "path": "docs/biomni-rebuild/rea-20261102/05_流水线解析/sourcecode/pipelines/upstream-map.ts",
+        "status": "removed",
+        "sha": "3aec732858e46f17ebeba6426dba365548b15b3d"
+      },
+      {
+        "path": "docs/biomni-rebuild/rea-20261102/05_流水线解析/sourcecode/pipelines/upstream-projects.ts",
+        "status": "removed",
+        "sha": "ba515292b7953c4fa57fd3c04c58af1b170f726f"
+      },
+      {
+        "path": "docs/biomni-rebuild/rea-20261102/线上功能与源码实现映射报告_20261102.md",
+        "status": "removed",
+        "sha": "c99e3dd49bec2f9d75ba137938da3ad590814fe5"
+      }
+    ],
+    "correction": "Deletion rationale not explicitly documented: do not infer author intent. Historical source commit/blob records retained; deleted claims are not current implementation authority. Do not restore deleted files automatically.",
+    "indexGap": "At reviewed head INDEX does not list the three new reports.",
+    "implementationAccepted": false
   }
 }
