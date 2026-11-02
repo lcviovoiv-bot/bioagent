@@ -1,4 +1,5 @@
 import hashlib,json,sqlite3,sys,tempfile,threading,unittest
+from contextlib import closing
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'services'/'biomni-worker'))
 from a1_docker_grant_binding import DockerGrantBinding,BindingError
@@ -53,14 +54,14 @@ class BindingTests(unittest.TestCase):
         self.assertEqual(self.journal.quarantine('run1','rev1',self.holder),'quarantined')
         self.assertEqual(self.journal.bind_container('run1','rev1',self.holder,'d'*64),'quarantined')
         self.assertEqual(self.journal.prepare(self.grant,**self.args),'reconcile_only')
-        with sqlite3.connect(self.journal.path) as db:
+        with closing(sqlite3.connect(self.journal.path)) as db:
             self.assertEqual(db.execute('SELECT localState,containerId FROM docker_grant_binding').fetchone(),('quarantined','d'*64))
         with self.assertRaisesRegex(BindingError,'container_conflict'):self.journal.bind_container('run1','rev1',self.holder,'e'*64)
     def test_bound_container_can_be_quarantined_without_losing_id(self):
         self.journal.prepare(self.grant,**self.args)
         self.assertEqual(self.journal.bind_container('run1','rev1',self.holder,'d'*64),'bound')
         self.assertEqual(self.journal.quarantine('run1','rev1',self.holder),'quarantined')
-        with sqlite3.connect(self.journal.path) as db:self.assertEqual(db.execute('SELECT localState,containerId FROM docker_grant_binding').fetchone(),('quarantined','d'*64))
+        with closing(sqlite3.connect(self.journal.path)) as db:self.assertEqual(db.execute('SELECT localState,containerId FROM docker_grant_binding').fetchone(),('quarantined','d'*64))
     def test_quarantine_and_late_id_concurrent_stays_quarantined(self):
         self.journal.prepare(self.grant,**self.args);gate=threading.Barrier(2);results=[]
         def bind():
@@ -71,7 +72,7 @@ class BindingTests(unittest.TestCase):
         for t in ts:t.start()
         for t in ts:t.join(3)
         self.assertTrue(all(not t.is_alive() for t in ts));self.assertEqual(len(results),2)
-        with sqlite3.connect(self.journal.path) as db:self.assertEqual(db.execute('SELECT localState,containerId FROM docker_grant_binding').fetchone(),('quarantined','d'*64))
+        with closing(sqlite3.connect(self.journal.path)) as db:self.assertEqual(db.execute('SELECT localState,containerId FROM docker_grant_binding').fetchone(),('quarantined','d'*64))
     def test_boolean_epoch_cannot_impersonate_holder(self):
         self.journal.prepare(self.grant,**self.args)
         with self.assertRaisesRegex(BindingError,'holder_invalid'):self.journal.quarantine('run1','rev1',{**self.holder,'epoch':True})
