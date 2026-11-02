@@ -34,9 +34,26 @@ try:
     result['offlineGraphFinished']=any('<solution>offline fixture done</solution>' in x for x in messages)
     result['realReplObservedFive']=any(x.strip() == '<observation>5\n</observation>' for x in messages)
     result['observation']=[x[:600] for x in messages if '<observation>' in x]
+    fixture_input=Path('/tmp/a1-work/input.txt'); fixture_input.write_bytes(b'biomni fixture input\n')
+    class MultiTurnLLM:
+        def __init__(self): self.calls=0
+        def invoke(self, messages):
+            self.calls+=1
+            replies=["<execute>from pathlib import Path; data=Path('/tmp/a1-work/input.txt').read_bytes(); Path('/tmp/a1-work/output.txt').write_bytes(data.upper()); print('artifact created')</execute>","<execute>print(open('/tmp/a1-work/output.txt').read().strip())</execute>",'<solution>fixture finished</solution>']
+            return AIMessage(content=replies[min(self.calls-1,2)])
+    agent.llm=MultiTurnLLM()
+    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+        multi=agent.app.invoke({'messages':[HumanMessage(content='Process the fixed offline fixture')], 'next_step':'generate'},config={'configurable':{'thread_id':'offline-multi'},'recursion_limit':10})
+    outputs=[str(x.content) for x in multi['messages']]
+    artifact=Path('/tmp/a1-work/output.txt').read_bytes()
+    result['syntheticInputSha256']=hashlib.sha256(fixture_input.read_bytes()).hexdigest()
+    result['syntheticArtifactSha256']=hashlib.sha256(artifact).hexdigest()
+    result['syntheticArtifactVerified']=artifact==b'BIOMNI FIXTURE INPUT\n'
+    result['multiTurnModelCalls']=agent.llm.calls
+    result['multiTurnRealReplVerified']=(agent.llm.calls==3 and any(x.strip()=='<observation>BIOMNI FIXTURE INPUT\n</observation>' for x in outputs) and any('<solution>fixture finished</solution>' in x for x in outputs))
 except Exception as e:
     result['exceptionType']=type(e).__name__; result['exception']=str(e)[:800]; result['traceback']=traceback.format_exc(limit=10)[-2500:]
 print(json.dumps(result,sort_keys=True))
 
-if not all(result.get(k) for k in ('strictManifestVerified','sourceSnapshotVerified','realA1Initialized','graphConfigured','offlineGraphFinished','realReplObservedFive')) or result.get('pipCheckExitCode') != 0 or result.get('syntheticModelCalls') != 2:
+if not all(result.get(k) for k in ('strictManifestVerified','sourceSnapshotVerified','realA1Initialized','graphConfigured','offlineGraphFinished','realReplObservedFive','syntheticArtifactVerified','multiTurnRealReplVerified')) or result.get('pipCheckExitCode') != 0 or result.get('syntheticModelCalls') != 2:
     sys.exit(1)
