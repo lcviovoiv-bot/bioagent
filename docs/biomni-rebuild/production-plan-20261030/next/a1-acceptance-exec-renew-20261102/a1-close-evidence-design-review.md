@@ -30,3 +30,15 @@ RuntimeBillingCloseIntent consumes close evidence but only runtime-never-started
 - Run the existing positive 4 financial cases with real authority and trusted causal evidence, not weakened expected values.
 
 Implementation must await independent security review; Go account fencing, v2 model admission and real cleanup/usage evidence are cross-component prerequisites. This document does not assert these features exist.
+
+## Independent review constraints (required before implementation)
+- Split phase/enrollment and effect admission into runtime-execution-phase.ts (+ explicit SQL); pure refusal producer into runtime-preflight-close-proof.ts; reconciled terminal producer into runtime-terminal-close-proof.ts; charge formulas and immutable meter/rate backing into runtime-charge-source.ts. Worker and monitor call producers/read persisted verified records only.
+- Current runtime-billing-close-intent validates backing specially only for never_started_cancel; other reasons currently get digest-shape checks. New production producers require an explicit proofKind allowlist and re-reading trusted backing in the consumer. Unknown reasons must be rejected; a 64-hex string is not evidence.
+- Add immutable/no-replace/no-delete evidence constraints and immutable intent payload with monotonic state transitions. Verify schema at runtime; explicit installation only.
+- Rate source, currency CNY, price version, measurement unit, exact integer formula and rounding rule must be frozen and independently tied to actual meter receipts. Do not invent zero or estimate actual usage from wall-clock alone.
+- A pure-preflight slice may proceed independently only after all effects gates are covered for newly enrolled v2 attempts. It does not satisfy reviewed-v1 positive cleanup/refund cases; preserve those tests and implement their own trusted proof path.
+
+- Reuse approved src/lib/money.ts tariff semantics and constants; do not change rates (including existing core-hour prices), fixed-fee earning rules or invent currency conversion. External USD-to-CNY display keeps numeric prices as instructed.
+- Bind the precise approved meter (occupied wall time times vCPU versus measured CPU usage) to its tariff. Plan time ceilings/frozen amounts are not actual usage. Do not use Math.min to hide an overrun; fail closed and reconcile the discrepancy.
+- Current model payer=platform: provider cost accounting is not automatically a user charge. Only approved user-facing charge components enter actualFen. Persist actual provider usage/rate audit separately; an absent ledger is not zero usage. Approved no-model execution requires policy-bound not_applicable evidence.
+- A controlled reconciler may consume sealed actual evidence after worker expiry without reviving that lease. A live exact worker lease is required for initial pure-preflight refusal proof.

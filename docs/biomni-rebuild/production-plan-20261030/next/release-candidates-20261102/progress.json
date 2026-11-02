@@ -888,5 +888,31 @@
       "Implement reviewed model admission and seal-before-drain terminal evidence",
       "Close remaining14 exact-head outcome failures preserving refund/CAS assertions"
     ]
+  },
+  "a1GuardianCandidate": {
+    "pr": 437,
+    "head": "3b1f44b561e9060618f419d887f80157e295e0dd",
+    "explicitReviewedFiles": 28,
+    "independentTests": {
+      "exec": 18,
+      "writeBoundary": 7,
+      "roleIsolation": 6
+    },
+    "productionAccepted": false,
+    "remaining": [
+      "real sender-to-payload",
+      "model admission",
+      "funding",
+      "cleanup usage terminal proof"
+    ]
+  },
+  "researchDelta2": {
+    "sourceCommit": "ab8c9d1221642950b84f819a15a5fb58f43cbede",
+    "sourceFiles": 4,
+    "retainedNonemptyLines": 421,
+    "acceptanceCriteria": 11,
+    "status": "not_adjudicated",
+    "mapping": "docs/biomni-rebuild/production-plan-20261030/next/research-delta2-20261102/research-delta2-task-mapping.json",
+    "productionAccepted": false
   }
 }
