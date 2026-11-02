@@ -24,6 +24,8 @@ jobs:
           python-version: '3.12'
       - name: Install Python test dependencies
         run: python -m pip install --disable-pip-version-check -r services/biomni-worker/requirements-reviewed.txt -r services/biomni-worker/requirements-broker-oidc.txt
+      - name: Execution ticket TypeScript to Python interoperability
+        run: python -B tests/check-execution-ticket-vector.py
       - name: Broker, custody, ledger and scientific contracts
         shell: python
         run: |
@@ -70,7 +72,7 @@ jobs:
         env:
           BIOAGENT_PRISMA_CLIENT_PATH: ${{ github.workspace }}/node_modules/@prisma/client
         run: |
-          node node_modules/tsx/dist/cli.mjs --test --test-concurrency=1 tests/a1-approved-content.test.ts tests/a1-execution-grant-store.test.ts
+          node node_modules/tsx/dist/cli.mjs --test --test-concurrency=1 tests/a1-approved-content.test.ts tests/a1-execution-grant-store.test.ts tests/a1-execution-ticket.test.ts tests/a1-approved-content-resolver.test.ts
           python3 tests/check-approved-content-vector.py
       - name: Approval, execution outcomes and artifact custody
         run: >-
