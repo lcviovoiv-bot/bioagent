@@ -22,8 +22,8 @@ class WatchdogTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);path=Path(self.tmp.name)/'db';path.touch();self.store=DockerGrantBinding(path);self.store.provision()
         image='sha256:'+'a'*64;manifest={'runId':'run1','revisionId':'rev1','userId':'user1','projectId':'proj1','imageDigest':image};raw=json.dumps(manifest,separators=(',',':'))
-        grant={'runId':'run1','revisionId':'rev1','userId':'user1','projectId':'proj1','approvedContentDigest':hashlib.sha256(b'bioagent-approved-content-v1\n'+raw.encode()).hexdigest(),'manifestJson':raw,'state':'claimed','executionId':'exec1','instance':'inst1','startNonce':'nonce1','epoch':1,'leaseUntil':1000,'cancelPending':0,'terminalReason':None}
-        self.holder={k:grant[k] for k in ('executionId','instance','startNonce','epoch')};self.store.prepare(grant,daemon_identity='b'*64,image_digest=image,owner='c'*64);self.store.bind_container('run1','rev1',self.holder,'d'*64)
+        grant={'runId':'run1','revisionId':'rev1','userId':'user1','projectId':'proj1','approvedContentDigest':hashlib.sha256(b'bioagent-approved-content-v1\n'+raw.encode()).hexdigest(),'manifestJson':raw,'state':'claimed','executionId':'exec1','instance':'inst1','startNonce':'nonce1','epoch':1,'leaseUntil':1000,'cancelPending':0,'terminalReason':None,'dispatchId':'f'*64}
+        self.holder={k:grant[k] for k in ('executionId','instance','startNonce','epoch')};self.store.prepare(grant,daemon_identity='b'*64,image_digest=image,owner='c'*64);self.store.bind_container('run1','rev1',self.holder,'d'*64,dispatch_id='f'*64)
     def run_watch(self,authority,engine):return run_once(store=self.store,run_id='run1',revision_id='rev1',authority=authority,engine=engine)
     def state(self):
         with closing(sqlite3.connect(self.store.path)) as db:return db.execute('SELECT localState FROM docker_grant_binding').fetchone()[0]
@@ -58,7 +58,7 @@ class WatchdogTests(unittest.TestCase):
     def test_quarantine_during_active_inspect_is_not_reported_active(self):
         engine=Engine();original=engine.inspect_exact
         def inspect(cid):
-            info=original(cid);self.store.quarantine('run1','rev1',self.holder);return info
+            info=original(cid);self.store.quarantine('run1','rev1',self.holder,dispatch_id='f'*64);return info
         engine.inspect_exact=inspect
         self.assertEqual(self.run_watch(Authority('active'),engine).state,'unknown');self.assertEqual(engine.removals,[])
     def test_unknown_create_cannot_be_searched_by_name(self):

@@ -33,6 +33,10 @@ class Backend:
 
 class SelectorTests(unittest.TestCase):
     def setUp(self):
+        # These legacy tests exercise downstream RPC mechanics using synthetic
+        # executors; separate gate tests run without this in-process patch.
+        guard=patch.object(rpc,'_require_online_a1_grant',return_value=None)
+        guard.start();self.addCleanup(guard.stop)
         self.path = Path(tempfile.mkdtemp(dir=os.environ.get('BIOAGENT_TEST_TMPDIR')))
         self.addCleanup(self.remove_temp)
         self.run_id = '00000000-0000-4000-8000-000000000101'

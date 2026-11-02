@@ -46,6 +46,10 @@ class FailingCommit:
 
 class RpcContractTests(unittest.TestCase):
     def setUp(self) -> None:
+        # These legacy tests exercise downstream RPC mechanics using synthetic
+        # executors; separate gate tests run without this in-process patch.
+        guard=patch.object(rpc,'_require_online_a1_grant',return_value=None)
+        guard.start();self.addCleanup(guard.stop)
         self.temp = tempfile.TemporaryDirectory(prefix="biomni-rpc-test-")
         self.config = rpc.Config(
             token="test-only-token-value-with-more-than-32-characters",
