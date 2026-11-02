@@ -127,3 +127,5 @@ jobs:
       run: node scripts/ci-browser-owned-fixture.mjs
     - name: Official Biomni source projection tests
       run: python -B -m unittest discover -s tests -p test_official_source_projection.py -v
+    - name: Local replay and approved input regressions
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/local-replay.test.ts tests/approved-local-replay.test.ts
