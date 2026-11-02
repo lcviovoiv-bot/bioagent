@@ -2,9 +2,8 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { BrandLogo } from "@/components/brand/brand-mark";
-import { PRODUCT_NAME_EN, PRODUCT_NAME_ZH } from "@/lib/brand";
-import { SettingsButton } from "@/components/settings/settings-sheet";
+import { PRODUCT_NAME_ZH } from "@/lib/brand";
+import { AuthShell } from "@/components/auth/auth-shell";
 
 /**
  * Native password-recovery page (WB2A): plain HTML + workbench token classes,
@@ -16,7 +15,7 @@ import { SettingsButton } from "@/components/settings/settings-sheet";
 type ApiResponse = { error?: string; code?: string; sandbox?: boolean };
 
 const INPUT_CLASS =
-  "w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-sky-500 dark:bg-card";
+  "w-full rounded-md border border-[#d8d7ce] bg-white px-3 py-3 text-sm text-[#25251f] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary";
 
 export default function ForgotPasswordPage() {
   const [phone, setPhone] = useState("");
@@ -120,23 +119,13 @@ export default function ForgotPasswordPage() {
   const hintId = "forgot-password-hint";
 
   return (
-    <div className="relative min-h-screen bg-background">
-      <div className="absolute right-6 top-4 z-10">
-        <SettingsButton className="text-sm" />
-      </div>
-      <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-10">
-        <Link href="/" aria-label={`${PRODUCT_NAME_ZH} ${PRODUCT_NAME_EN}`} className="mb-6 inline-flex self-start">
-          <BrandLogo size={36} />
-        </Link>
-        <section className="rounded-xl border border-border bg-card shadow-sm">
-          <div className="flex flex-col gap-1 px-5 pt-5">
-            <h2 className="text-lg font-semibold text-sky-700 dark:text-sky-300">找回密码</h2>
-            <p className="text-sm text-muted-foreground">通过注册手机号验证身份并设置新密码</p>
-          </div>
-          <div className="px-5 pb-5">
+    <AuthShell>
+      <section className="rounded-2xl border border-[#deddd5] bg-[#fffefa] px-6 py-7 shadow-[0_10px_40px_rgba(60,55,35,0.04)] sm:px-10 sm:py-9">
+        <h1 className="text-xl font-semibold text-[#282820]">找回密码</h1>
+        <p className="mt-1 text-sm text-[#77766d]">通过注册手机号验证身份并设置新密码</p>
             <form onSubmit={onSubmit} className="mt-3 space-y-3">
               <div className="space-y-1">
-                <label htmlFor="forgot-phone" className="text-sm font-medium text-foreground">
+                <label htmlFor="forgot-phone" className="text-sm font-medium text-[#282820]">
                   手机号
                 </label>
                 <input
@@ -151,7 +140,7 @@ export default function ForgotPasswordPage() {
                 />
               </div>
               <div className="space-y-1">
-                <label htmlFor="forgot-sms" className="text-sm font-medium text-foreground">
+                <label htmlFor="forgot-sms" className="text-sm font-medium text-[#282820]">
                   短信验证码
                 </label>
                 <div className="flex gap-2">
@@ -169,14 +158,14 @@ export default function ForgotPasswordPage() {
                     type="button"
                     onClick={() => void sendSms()}
                     disabled={cooldown > 0 || smsBusy || busy}
-                    className="pressable shrink-0 rounded-lg border border-sky-600 px-3 py-2 text-sm font-medium text-sky-700 transition-colors hover:bg-sky-50 disabled:cursor-not-allowed disabled:opacity-60 dark:text-sky-300 dark:hover:bg-sky-950"
+                    className="pressable shrink-0 rounded-md border border-primary px-3 py-2 text-sm font-medium text-[var(--link)] transition-colors hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {cooldown > 0 ? `${cooldown}s 后重发` : "获取验证码"}
                   </button>
                 </div>
               </div>
               <div className="space-y-1">
-                <label htmlFor="forgot-password-new" className="text-sm font-medium text-foreground">
+                <label htmlFor="forgot-password-new" className="text-sm font-medium text-[#282820]">
                   新密码
                 </label>
                 <input
@@ -191,7 +180,7 @@ export default function ForgotPasswordPage() {
                 />
               </div>
               <div className="space-y-1">
-                <label htmlFor="forgot-password-confirm" className="text-sm font-medium text-foreground">
+                <label htmlFor="forgot-password-confirm" className="text-sm font-medium text-[#282820]">
                   确认新密码
                 </label>
                 <input
@@ -207,37 +196,35 @@ export default function ForgotPasswordPage() {
                 />
               </div>
               {hint && (
-                <p id={hintId} role="status" aria-live="polite" className="text-sm text-muted-foreground">
+                <p id={hintId} role="status" aria-live="polite" className="text-sm text-[#77766d]">
                   {hint}
                 </p>
               )}
               {error && (
-                <p id={errorId} role="alert" aria-live="polite" className="text-sm text-rose-600 dark:text-rose-400">
+                <p id={errorId} role="alert" aria-live="polite" className="text-sm text-rose-600">
                   {error}
                 </p>
               )}
               <button
                 type="submit"
                 disabled={busy}
-                className="pressable w-full rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-60"
+                className="pressable w-full rounded-md bg-[var(--link)] px-4 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-[var(--link-hover)] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 重置密码
               </button>
             </form>
             <div className="mt-4 flex justify-between text-sm">
-              <Link href="/login" className="text-sky-700 hover:underline dark:text-sky-400">
+              <Link href="/login" className="text-[var(--link)] hover:underline">
                 返回登录
               </Link>
-              <Link href="/register" className="text-sky-700 hover:underline dark:text-sky-400">
+              <Link href="/register" className="text-[var(--link)] hover:underline">
                 注册账号
               </Link>
             </div>
-          </div>
-        </section>
-        <p className="mt-3 text-center text-xs text-muted-foreground">
-          {PRODUCT_NAME_ZH}不会通过邮件或电话索要您的验证码。
-        </p>
-      </div>
-    </div>
+      </section>
+      <p className="mt-5 text-center text-xs text-[#77766d]">
+        {PRODUCT_NAME_ZH}不会通过邮件或电话索要您的验证码。
+      </p>
+    </AuthShell>
   );
 }
