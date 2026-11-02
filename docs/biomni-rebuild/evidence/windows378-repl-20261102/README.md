@@ -14,7 +14,7 @@ The stateful frame client rejects malformed frames, wrong IDs, bad artifact chun
 
 ## Broker capability revocation
 
-A controller-only run/revision revocation route and durable ledger record are provided but default disabled. Revocation serializes with reservation and control issuance in SQLite, refuses later authorization/replay/reissuance, and leaves already reserved calls available for finalization or unknown-cost recovery. It cannot cancel a provider request that was already reserved; such requests may still be sent or complete. This adds no debit to the user and does not replace the existing signed usage/close reconciliation or prove controller-to-broker transport.
+A controller-only run/revision revocation route is default disabled. Ledger initialization nevertheless creates an additive `revoked_capabilities` table even while that route is disabled; upgrade, backup, rollback and mixed-version behavior require validation before deployment. Revocation serializes with reservation and control issuance in SQLite, refuses later authorization/replay/reissuance, and leaves already reserved calls available for finalization or unknown-cost recovery. It cannot cancel a provider request that was already reserved; such requests may still be sent or complete. This adds no debit to the user and does not replace the existing signed usage/close reconciliation or prove controller-to-broker transport.
 
 ## Tests and remaining gates
 
