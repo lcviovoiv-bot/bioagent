@@ -1,0 +1,18 @@
+[
+  {
+    "path": "src/lib/agent/runtime/a1-model-registration.ts",
+    "sha256": "95be2a35557de89d8c3628b80d363049625df6ce235f147e3da2cd99efd1b52c"
+  },
+  {
+    "path": "src/lib/agent/runtime/a1-registration-persisted-binding.ts",
+    "sha256": "9245320d6b04afbce3c4c9a8b9fa7b9132c6c5b479aef32b640e730b4dbeee57"
+  },
+  {
+    "path": "tests/a1-registration-v3.test.ts",
+    "sha256": "97bf7fa4ce1188f974becef200510a7eaca2f589474e8b2f6ff9f69002c34c2c"
+  },
+  {
+    "path": "docs/a1-registration-v3.md",
+    "sha256": "0abef873e498c7bd1c965ca293cdf4139aec3bc463d75b568d96faa269be1950"
+  }
+]
