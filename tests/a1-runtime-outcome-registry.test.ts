@@ -20,7 +20,7 @@ function fixture(){
 }
 test("exact migration and schema, empty registry fail closed",async()=>{const f=fixture();try{
  await ready(f.tx);await assert.rejects(read(f.tx,{principal:pin,purpose:"new_dispatch",nowMs:100}));
- const migration=readFileSync(new URL("../prisma/sql/20261103_a1_runtime_outcome_registry.sql",import.meta.url),"utf8");assert.ok(migration.includes(DDL+";"));for(const t of TRIGGERS)assert.ok(migration.includes(t+";"));
+ const migration=readFileSync(new URL("../prisma/sql/20261103_a1_runtime_outcome_registry.sql",import.meta.url),"utf8").replace(/\r\n/g,"\n");assert.ok(migration.includes(DDL+";"));for(const t of TRIGGERS)assert.ok(migration.includes(t+";"));
  f.db.exec("CREATE UNIQUE INDEX alias ON A1RuntimeOutcomeKey(signerId)");await assert.rejects(ready(f.tx));
  f.db.exec("DROP INDEX alias; DROP TRIGGER A1RuntimeOutcomeKey_no_delete");await assert.rejects(ready(f.tx));
 }finally{f.close();}});

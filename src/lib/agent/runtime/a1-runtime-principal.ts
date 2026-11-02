@@ -21,7 +21,9 @@ const HASH=/^[0-9a-f]{64}$/;
 const norm=(s:string)=>s.replace(/\bIF\s+NOT\s+EXISTS\b/i,"").replace(/\s+/g," ").trim().replace(/;$/,"");
 export async function assertRuntimePrincipalSchemaReady(tx:GrantSql):Promise<void>{
  for(const [name,ddl] of [["A1RuntimePrincipal",RUNTIME_PRINCIPAL_DDL],["A1ExecutionTicketKey",EXECUTION_TICKET_KEY_DDL]]){
-  const rows=await tx.query<{sql:string}>("SELECT sql FROM sqlite_master WHERE type='table' AND name=?",name);
+  const shadow=await tx.query<{name:string}>("SELECT name FROM temp.sqlite_master WHERE name=? COLLATE NOCASE",name);
+  if(shadow.length!==0)throw Error("runtime_principal_schema_not_ready");
+  const rows=await tx.query<{sql:string}>("SELECT sql FROM main.sqlite_master WHERE type='table' AND name=?",name);
   if(rows.length!==1||!rows[0].sql||norm(rows[0].sql)!==norm(ddl))throw Error("runtime_principal_schema_not_ready");
  }
 }
@@ -35,7 +37,7 @@ function principal(row:Record<string,unknown>|undefined):RuntimePrincipal{
 export async function readActiveRuntimePrincipal(tx:GrantSql,id:string):Promise<RuntimePrincipal>{
  await assertRuntimePrincipalSchemaReady(tx);
  if(typeof id!=="string"||!ID.test(id))throw Error("runtime_principal_denied");
- const rows=await tx.query<Record<string,unknown>>("SELECT id,instance,deploymentId,signerId,kid,outcomeKeyFingerprint,status FROM A1RuntimePrincipal WHERE id=?",id);
+ const rows=await tx.query<Record<string,unknown>>("SELECT id,instance,deploymentId,signerId,kid,outcomeKeyFingerprint,status FROM main.A1RuntimePrincipal WHERE id=?",id);
  if(rows.length!==1)throw Error("runtime_principal_denied");return principal(rows[0]);
 }
 /** Dedicated 32-byte random base64url bearer only; never an RPC/provider/session credential. */
@@ -51,7 +53,7 @@ export async function authenticateRuntimePrincipal(tx:GrantSql,bearer:string):Pr
  await assertRuntimePrincipalSchemaReady(tx);
  if(typeof bearer!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(bearer)||Buffer.from(bearer,"base64url").toString("base64url")!==bearer)throw Error("runtime_principal_denied");
  const digest=createHash("sha256").update(bearer,"ascii").digest();
- const rows=await tx.query<Record<string,unknown>>("SELECT * FROM A1RuntimePrincipal WHERE tokenSha256=?",digest.toString("hex"));
+ const rows=await tx.query<Record<string,unknown>>("SELECT * FROM main.A1RuntimePrincipal WHERE tokenSha256=?",digest.toString("hex"));
  if(rows.length!==1||typeof rows[0].tokenSha256!=="string"||!HASH.test(rows[0].tokenSha256)
   ||!timingSafeEqual(digest,Buffer.from(rows[0].tokenSha256,"hex")))throw Error("runtime_principal_denied");
  return principal(rows[0]);
@@ -60,7 +62,7 @@ export async function authenticateRuntimePrincipal(tx:GrantSql,bearer:string):Pr
 export async function readActiveExecutionTicketKeys(tx:GrantSql,nowMs:number):Promise<ActiveExecutionTicketKey[]>{
  await assertRuntimePrincipalSchemaReady(tx);
  if(!Number.isSafeInteger(nowMs)||nowMs<0)throw Error("runtime_ticket_registry_invalid");
- const rows=await tx.query<Record<string,unknown>>("SELECT * FROM A1ExecutionTicketKey WHERE status='active'");
+ const rows=await tx.query<Record<string,unknown>>("SELECT * FROM main.A1ExecutionTicketKey WHERE status='active'");
  if(rows.length>32)throw Error("runtime_ticket_registry_invalid");
  const result:ActiveExecutionTicketKey[]=[];
  for(const row of rows){
