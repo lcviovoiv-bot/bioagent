@@ -1,0 +1,11 @@
+{
+  "base": "32fff086106e26f612cbf1b32deeb954332a09be",
+  "files": [
+    {
+      "path": "services/biomni-worker/test_authorized_route_boundary.py",
+      "sha256": "ada498b785b62f6f8c32376481a5ff674f28bbddb232089cdc069d087353d131"
+    }
+  ],
+  "testsPassed": 1,
+  "productionChanged": false
+}
