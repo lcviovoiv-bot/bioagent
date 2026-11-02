@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { approvedRecordDigest, type ApprovedExecutionSnapshot, type ResolverDependencies } from "./a1-approved-content-resolver";
-import type { GrantSql, ReadApprovedManifest } from "./a1-execution-grant-store";
+import type { GrantSql } from "./a1-execution-grant-store";
 
 export type ExecutionPolicyBinding = { runId:string;revisionId:string;revision:number;userId:string;projectId:string;inputHash:string };
 export type ReviewedExecutionPolicyInput = ExecutionPolicyBinding & { planJson:string;budgetJson:string };
@@ -100,7 +100,7 @@ export async function freezeExecutionPolicySnapshot(tx:GrantSql,input:ReviewedEx
 
 /** Resolver readSnapshot adapter. Uses frozen event bytes only, never live config
  * or environment fallback. The resolver separately verifies model semantics. */
-export async function readFrozenExecutionPolicySnapshot(tx:GrantSql,a:Parameters<ReadApprovedManifest>[1]):Promise<FrozenExecutionPolicySnapshot>{
+export async function readFrozenExecutionPolicySnapshot(tx:GrantSql,a:ReviewedExecutionPolicyInput):Promise<FrozenExecutionPolicySnapshot>{
   const b=await reread(tx,{...bindingOf(a),planJson:a.planJson,budgetJson:a.budgetJson},false),model=await modelApproval(tx,b);
   const rows=await tx.query<{payloadJson:string}>("SELECT payloadJson FROM AgentRunEvent WHERE runId=? AND type='approval_evidence'",b.runId);
   const events=rows.map(r=>parse(r.payloadJson)).filter(e=>e.revision===b.revision);

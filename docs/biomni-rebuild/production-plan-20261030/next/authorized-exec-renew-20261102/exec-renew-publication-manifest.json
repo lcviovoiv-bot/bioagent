@@ -1,0 +1,45 @@
+{
+  "state": "reviewed_ready_for_draft_push",
+  "base": "ce79875497e23821706b5b2b45e301baf9651373",
+  "testPass": 47,
+  "tscExitCode": 0,
+  "productionChanged": false,
+  "files": [
+    {
+      "path": "src/lib/agent/runtime/a1-exec-admission.ts",
+      "sha256": "a3af2654eba0a8b47cd4325b64551e29cd0a74e3d497bc018b1ce7096eaff083"
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-execution-grant-store.ts",
+      "sha256": "cabc85f3ec568be5ed55be32cd94b0d75ca2ceb1ec06a2d5f0b168cefea1511a"
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-effect-admission.ts",
+      "sha256": "138935330a9b58af77077661f03fa43bc917a56090769cb1778082ce14b8c722"
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-grant-service.ts",
+      "sha256": "3d88057e176f923980aab4e03429732e13627b82342c0785078caee0dd2b5594"
+    },
+    {
+      "path": "src/app/api/internal/a1/grants/[dispatchId]/exec-admit/route.ts",
+      "sha256": "8276527d56f18c0a34ef7fd75acb5afbf4e7cb08e0e2816ab6389fb9243ec199"
+    },
+    {
+      "path": "src/app/api/internal/a1/grants/[dispatchId]/exec-report/route.ts",
+      "sha256": "cacd82d0cf58fddfe007fe14f0fe29e5de0894f3f98cbe1109a59f539fb0eea5"
+    },
+    {
+      "path": "prisma/sql/20261102_a1_exec_admission.sql",
+      "sha256": "baf9bc4122510b9f834c351c7e2dd1d51f5dbd5772491ff7494033da245daf92"
+    },
+    {
+      "path": "tests/a1-grant-authority-routes.test.ts",
+      "sha256": "53e8135a09002365fd155702ce06df11860b8a5de2311d4a67581b1422d0f5ea"
+    },
+    {
+      "path": "tests/a1-dispatch-envelope.test.ts",
+      "sha256": "0f5dc55747fee7e485fa79726754a2a647e303b64a3fbb2aa5d8015c591abda5"
+    }
+  ]
+}

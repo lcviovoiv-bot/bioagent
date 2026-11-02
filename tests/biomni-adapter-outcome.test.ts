@@ -15,6 +15,17 @@ const input = {
   onEvent: async () => undefined,
 };
 
+// This authority is a test transport fixture, not a production grant issuer.
+// It makes uncertain-I/O assertions reach the authenticated v2 transport path.
+const authorizedTransport = {
+  prepareA1Dispatch: async (requestDigest: string) => ({
+    ticket: "test-only-ticket", dispatchId: "test-only-dispatch", requestDigest,
+    approvedContentDigest: "b".repeat(64), expiresAt: Date.now() + 30_000,
+    holder: { executionId: "test-execution", instance: "test-instance", startNonce: "test-nonce", epoch: 1 },
+  }),
+  waitA1Completion: async (): Promise<never> => { throw new Error("unexpected_monitor_for_failed_transport"); },
+};
+
 describe("A1 adapter uncertain HTTP outcomes", () => {
   it("matches the Python canonical digest with scientific wire extras", () => {
     const digest = computeRpcRequestDigest({ runId: "run", revision: 1, inputHash: "a".repeat(64), budget: { cpuSeconds: 30, memoryMb: 1024, maxToolCalls: 1 }, plan: { planId: "plan", pipelineId: "test" }, wireExtras: { stagedInputs: { schema: 1, name: "样本" }, inputReceipts: [{ fileId: "f", receiptId: "r", identityDigest: "b".repeat(64) }] } });
@@ -32,7 +43,7 @@ describe("A1 adapter uncertain HTTP outcomes", () => {
       throw new Error("aborted");
     }) as typeof fetch;
     try {
-      await assert.rejects(executeApprovedPlan({ ...input, signal: controller.signal }), /a1_execution_outcome_unknown/);
+      await assert.rejects(executeApprovedPlan({ ...input, ...authorizedTransport, signal: controller.signal }), /a1_execution_outcome_unknown/);
       assert.equal(cancelDigest, computeRpcRequestDigest({ runId: input.runId, inputHash: input.inputHash, revision: input.revision, budget: input.budget, plan: input.plan }));
     } finally {
       globalThis.fetch = oldFetch;
@@ -133,7 +144,7 @@ describe("A1 adapter uncertain HTTP outcomes", () => {
       // must never be treated as proof that nothing was launched.
       assert.equal(isRpcPreExecutionFailureCode("cancellation_storage_unavailable"), false);
       await assert.rejects(
-        executeApprovedPlan({ ...input, onEvent: async () => { eventCalls += 1; } }),
+        executeApprovedPlan({ ...input, ...authorizedTransport, onEvent: async () => { eventCalls += 1; } }),
         { message: "a1_execution_outcome_unknown" },
       );
       assert.equal(eventCalls, 0);
@@ -161,7 +172,7 @@ describe("A1 adapter uncertain HTTP outcomes", () => {
 
       try {
         await assert.rejects(
-          executeApprovedPlan({ ...input, onEvent: async () => { eventCalls += 1; } }),
+          executeApprovedPlan({ ...input, ...authorizedTransport, onEvent: async () => { eventCalls += 1; } }),
           /a1_execution_outcome_unknown/,
         );
         assert.equal(fetchCalls, 1);

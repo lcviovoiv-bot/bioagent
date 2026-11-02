@@ -1,0 +1,32 @@
+=== runtime-never-started-cancel ===
+✔ funding isolation gate denies production and unapproved fixtures before database access (1188.7719ms)
+✔ real API queued cancellation proves no claim and refunds the actual local freeze exactly once (167.6562ms)
+✔ adapter cancellation uses the same local proof and refund (118.4031ms)
+✔ ineligible funding or execution cannot create proof or move money (606.1731ms)
+prisma:error 
+Invalid `prisma.$executeRawUnsafe()` invocation:
+
+
+Raw query failed. Code: `1811`. Message: `injected_failure`
+✔ proof insertion failure rolls back queued CAS and all funds (68.1075ms)
+✔ two real Prisma connections serialize worker claim against queued cancellation (289.9223ms)
+✔ existing cancelled legacy row cannot be backfilled into a proof (41.0173ms)
+✔ missing bill with quota reservation retains queued intent and reservation (68.1864ms)
+✔ canonical proof schema survives matching Prisma maintenance db push with row and triggers (448.2741ms)
+✔ missing proof enforcement trigger retains queued cancellation and frozen money (62.4203ms)
+✔ unmirrored legacy control funding prevents local cancellation proof (71.2498ms)
+✔ queued cancellation retries after schema repair without replacing original intent time (262.9413ms)
+✔ production and fixture gate rejection remains pending across cancellation retries (63.7969ms)
+✔ pending retry refuses a provenance marker that became started (65.8269ms)
+✔ pending retry and competing worker claim cannot both start (141.5373ms)
+✔ quarantined epoch, wrong epoch and old isolated flag cannot authorize cancellation (193.2179ms)
+✔ prepared never-started settlement revalidates production, resolver, epoch and quarantine before moving funds (335.7887ms)
+✔ completed settlement can repair runtime mirror after epoch quarantine without another ledger (132.5855ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4637.1064

@@ -1,3 +1,12 @@
+import { fundingEpochDigest, type FundingEpochVerifier } from "../src/lib/agent/runtime/runtime-funding-origin";
+import { setFundingFixtureResolverForTests } from "../src/lib/agent/runtime/runtime-funding-context";
+const fixtureEnvNames = ["NODE_ENV", "BIOGENIUS_TEST_MODE", "BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE"] as const;
+const originalFixtureEnv = Object.fromEntries(fixtureEnvNames.map(key => [key, process.env[key]]));
+process.env.NODE_ENV = "test";
+process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
+// Only authorizes synthetic epochs in this newly owned fixture database.
+const fixtureVerifier: FundingEpochVerifier = async claim => ({authorized:true,epochId:claim.epochId,protocol:claim.protocol,authority:claim.authority,scopeJson:claim.scopeJson,evidenceDigest:claim.evidenceDigest});
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync } from "node:fs";
@@ -29,6 +38,24 @@ before(async () => {
   const { DatabaseSync } = await import("node:sqlite");
   new DatabaseSync(join(root, "test.db")).close();
   execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], { env: process.env, stdio: "pipe" });
+  // This is the newly owned test DB, before any test data exists. Prisma cannot
+  // express the canonical CHECK constraints or unique-index readiness contract.
+  const migrated = new DatabaseSync(join(root, "test.db"));
+  try {
+    migrated.exec("BEGIN IMMEDIATE");
+    for (const table of ["AgentExecutionGrant", "RuntimeBillingCloseEvidence", "RuntimeBillingCloseIntent", "RuntimeExecutionProvenance", "RuntimeNeverStartedCancelProof", "RuntimeFundingDecision", "RuntimeFundingOrigin", "RuntimeFundingEpoch"]) {
+      const count = migrated.prepare(`SELECT count(*) AS n FROM "${table}"`).get();
+      assert.equal(Number(count?.n),0,`refusing to replace nonempty ${table}`);
+      migrated.exec(`DROP TABLE "${table}"`);
+    }
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_a1_execution_grant.sql"),"utf8"));
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_billing_close_intent.sql"),"utf8"));
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_execution_provenance.sql"),"utf8"));
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_never_started_cancel.sql"),"utf8"));
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_funding_origin.sql"),"utf8"));
+    migrated.exec("COMMIT");
+  } catch (error) { migrated.exec("ROLLBACK"); throw error; } finally { migrated.close(); }
+  setFundingFixtureResolverForTests(async identity => ({epochId:`fixture-${identity.userId}`,options:{testOnlyVerifier:fixtureVerifier}}));
   ({ prisma } = await import("../src/lib/db"));
   // Isolated fixture, not a default platform policy or a real broker registration.
   await prisma.platformConfig.create({ data: {
@@ -68,14 +95,29 @@ before(async () => {
   process.env.BIOGENIUS_A1_WORKER_URL = `http://127.0.0.1:${(rpc.address() as { port: number }).port}`;
 });
 after(async () => {
+  setFundingFixtureResolverForTests(undefined);
+  for (const key of fixtureEnvNames) {
+    const previous = originalFixtureEnv[key];
+    if (previous === undefined) delete process.env[key]; else process.env[key] = previous;
+  }
   if (rpc) await new Promise<void>(resolve => rpc.close(() => resolve()));
   await prisma?.$disconnect(); await rm(root, { recursive: true, force: true });
 });
+
+
+async function seedFundingEpoch(userId: string, projectId: string) {
+  // Test-only authority; this is not evidence of a production funding epoch.
+  const scopeJson = JSON.stringify({projectId,userId,version:1});
+  const evidenceJson = JSON.stringify({deploymentId:"synthetic-runtime-fixture",inFlightReconciled:true,oldEntrypointsDisabled:true,verificationRecordId:"synthetic-runtime-fixture"});
+  const epoch = {epochId:`fixture-${userId}`,protocol:"local-funding-origin-v1" as const,authority:"local" as const,scopeJson,evidenceJson};
+  await prisma.$executeRawUnsafe("INSERT INTO RuntimeFundingEpoch VALUES(?,?,?,?,?,?,?)",epoch.epochId,epoch.protocol,epoch.authority,scopeJson,evidenceJson,fundingEpochDigest(epoch),"active");
+}
 
 async function owner() {
   const id = randomUUID();
   const user = await prisma.user.create({ data: { id, phone: id, nickname: "synthetic", orgName: "test", wallet: { create: { availableFen: 100_000_000 } } } });
   const project = await prisma.project.create({ data: { userId: id, name: "synthetic" } });
+  await seedFundingEpoch(id, project.id);
   const conversation = await prisma.conversation.create({ data: { userId: id, projectId: project.id, title: "test" } });
   return { user, project, conversation, token: await auth.createUserSession(id) };
 }

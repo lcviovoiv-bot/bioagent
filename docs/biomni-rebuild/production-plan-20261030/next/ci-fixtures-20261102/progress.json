@@ -1,0 +1,23 @@
+{
+  "base": "25ced72fd49d878c3eed4df6720ef500c73beb6f",
+  "scope": "Four isolated fixture files only; no production guard changes; original positive refund assertions retained",
+  "baseline": {
+    "tests": 39,
+    "passed": 27,
+    "failed": 12
+  },
+  "candidate": {
+    "tests": 40,
+    "passed": 30,
+    "failed": 10,
+    "skipped": 0,
+    "typecheckExit": 0
+  },
+  "limitation": "Local overlay snapshot, not exact-head CI; ten positive terminal billing/refund failures remain. No production started-run close evidence writer or auditable actual charge producer. Synthetic fixture authority is not production acceptance.",
+  "files": {
+    "tests/a1-plan-resource-limits.test.ts": "9b79713248916bf8cd65612a91a169eba3394bff69b21469b09ddb92c81f9698",
+    "tests/approved-a1-input-staging.test.ts": "d6e8866e08f8c538ebfe9214010889bfa018e75a084fc6c1467b28aa8b9075b8",
+    "tests/agent-runtime-reconcile.test.ts": "8aa289de27aec06f2a21e79635d0c44981f0850e74827d8a8e7b05510042626c",
+    "tests/scientific-data-adapter.test.ts": "b8aa0fd77ea2cb9a1977b0b1bc65e68822d5ababd7b792a110d0193d50af8ff3"
+  }
+}

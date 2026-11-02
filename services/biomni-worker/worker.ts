@@ -1,3 +1,6 @@
+import { waitForA1Execution } from "@/lib/agent/runtime/a1-execution-monitor";
+import { renewA1WorkerLease } from "@/lib/agent/runtime/a1-worker-heartbeat";
+import { prepareProductionA1Dispatch } from "@/lib/agent/runtime/a1-dispatch-authority";
 import { markRuntimeStarted, assertStartedRecovery } from "@/lib/agent/runtime/runtime-execution-provenance";
 import { closeGrantSql } from "@/lib/agent/runtime/runtime-billing-close-guard";
 import { createHash, randomUUID } from "node:crypto";
@@ -15,7 +18,8 @@ import {
   type ResolvedReferenceMount,
 } from "@/lib/agent/runtime/reference-mounts";
 import { executeApprovedPlan, getApprovedRunStatus, isRpcPreExecutionFailureCode, type ExecutionResult, type RemoteExecutionStatus } from "./adapter";
-import { assertRuntimeFunded, closeRuntimeBilling, reconcileRuntimeBilling } from "@/lib/agent/runtime/billing";
+import { assertRuntimeFunded, reconcileRuntimeBilling } from "@/lib/agent/runtime/billing";
+import { attemptTerminalBillingClose } from "@/lib/agent/runtime/terminal-billing";
 import { recordModelCloseAfterTerminal } from "@/lib/agent/runtime/a1-model-close";
 import { approveStagedInputsOrThrow, hasStagedInputs, parseStagedInputs, stageApprovedInputs, StagedInputError, type StagedInputsSnapshot } from "@/lib/agent/runtime/input-staging";
 import { verifyA1ModelPolicy } from "@/lib/agent/runtime/a1-model-policy";
@@ -67,10 +71,6 @@ export async function workOneAgentRun(
     data: { status: "running", workerLeaseToken: leaseToken, workerLeaseUntil: new Date(Date.now() + LEASE_MS), attempt: { increment: 1 }, startedAt: candidate.startedAt ?? now },
   });
   if (claimed.count !== 1) return false;
-  // Commit sticky provenance before receipt consumption, staging, or execution.
-  // Any failed or ambiguous commit stops the worker; do not infer success.
-  try { await prisma.$transaction(tx => markRuntimeStarted(closeGrantSql(tx),candidate.id,leaseToken,Date.now())); }
-  catch { return false; }
   try {
     await withLease(candidate.id, leaseToken, async (tx) => appendEventTx(tx, candidate.id, "worker_started", { attempt: candidate.attempt + 1 }));
   } catch (error) {
@@ -102,11 +102,23 @@ export async function workOneAgentRun(
   let executionStarted = false;
   let fixedProcessClosed = false;
   let scientificDispatchPersisted = false;
-  const heartbeat = setInterval(() => { void heartbeatRun(candidate.id, leaseToken, controller); }, 15_000);
+  let heartbeatBusy=false,heartbeatStopped=false;
+  let heartbeatPending:Promise<void>|undefined;
+  const heartbeat = setInterval(() => {
+    if(heartbeatStopped||heartbeatBusy||controller.signal.aborted)return;
+    heartbeatBusy=true;
+    heartbeatPending=heartbeatRun(candidate.id,leaseToken,controller,(plan.params as Record<string,unknown>|undefined)?.execution==="a1")
+      .catch(()=>controller.abort()).finally(()=>{heartbeatBusy=false;});
+  },15_000);
   try {
     const approvedPlan = candidate.planId ? await prisma.analysisPlan.findFirst({ where: { id: candidate.planId, userId: candidate.userId, projectId: candidate.projectId } }) : null;
     if (!approvedPlan || approvedPlan.status !== "locked" || await hashPlanInputs(approvedPlan) !== candidate.inputHash) throw new Error("approved_plan_inputs_changed");
     const params = plan.params && typeof plan.params === "object" ? plan.params as Record<string, unknown> : {};
+    const effectiveToolName = typeof plan.biomniTool === "string" ? plan.biomniTool
+      : typeof params.biomniTool === "string" ? params.biomniTool : "";
+    const a1Remote = params.execution !== "reviewed-upstream-tool" && !effectiveToolName;
+    // Only the authenticated online claim commits A1 started provenance.
+    if (!a1Remote) await prisma.$transaction(tx => markRuntimeStarted(closeGrantSql(tx),candidate.id,leaseToken,Date.now()));
     if (params.execution === "a1") {
       const modelApproval = await prisma.agentModelApproval.findUnique({ where: { runId: candidate.id } });
       verifyA1ModelPolicy(modelApproval, { runId: candidate.id, revisionId: revision.id, revision: revision.revision, userId: candidate.userId, projectId: candidate.projectId, inputHash: candidate.inputHash });
@@ -221,6 +233,9 @@ export async function workOneAgentRun(
     const result = await executeAdapter({
       runId: candidate.id, inputHash: candidate.inputHash, revision: revision.revision,
       budget, plan, userId: candidate.userId, projectId: candidate.projectId, signal: controller.signal,
+      prepareA1Dispatch: requestDigest => prepareProductionA1Dispatch({runId:candidate.id,revisionId:revision.id,
+        userId:candidate.userId,projectId:candidate.projectId},leaseToken,requestDigest),
+      waitA1Completion: envelope => waitForA1Execution({binding:{runId:candidate.id,revisionId:revision.id,userId:candidate.userId,projectId:candidate.projectId},revision:revision.revision,nodeLeaseToken:leaseToken,envelope,signal:controller.signal}),
       ...(verifiedReferenceMounts ? { referenceMounts: verifiedReferenceMounts } : {}),
       ...(stagedInputs ? { stagedInputs } : {}),
       onEvent: async (type, payload) => {
@@ -308,7 +323,7 @@ export async function workOneAgentRun(
     await verifyResultArtifacts(candidate.id, result);
     const finalized = await finalizeExecution(candidate.id, leaseToken, candidate.userId, candidate.projectId, result);
     if (finalized === "lost") return false;
-    await closeRuntimeBilling(candidate.id, finalized === "completed" ? "completed" : "cancelled");
+    await attemptTerminalBillingClose(candidate.id, finalized === "completed" ? "completed" : "cancelled");
     // Ledger closure is observational: it must never change the terminal state
     // already written above.
     await recordModelCloseAfterTerminal(candidate.id, finalized === "completed" ? "completed" : "cancelled");
@@ -339,7 +354,9 @@ export async function workOneAgentRun(
     if (error instanceof LeaseLostError || error instanceof CancellationRequestedError) return false;
     return failRun(candidate.id, leaseToken, code);
   } finally {
+    heartbeatStopped=true;
     clearInterval(heartbeat);
+    await heartbeatPending;
   }
 }
 
@@ -571,7 +588,8 @@ async function reconcileUnknownExecutions(): Promise<number> {
         scientificRecovery = await prepareScientificRecovery({ run, revision, plan: approvedPlan });
         if (!scientificRecovery) continue;
       }
-      const remote = await getApprovedRunStatus({ runId: run.id, revision: revision.revision });
+      const remote = await getApprovedRunStatus({ runId: run.id, revision: revision.revision,
+        protocol: params.execution === "reviewed-upstream-tool" ? "reviewed-v1" : "authorized-v2" });
       const expectedRemoteDigest = reviewedRecovery?.actualWireDigest ?? scientificRecovery?.actualWireDigest ?? expectedDigest;
       if (!remote || remote.runId !== run.id || remote.revision !== revision.revision || remote.requestDigest !== expectedRemoteDigest) continue;
       let outcome = terminalRemoteOutcome(remote, run.startedAt, {
@@ -596,8 +614,7 @@ async function reconcileUnknownExecutions(): Promise<number> {
       const changed = await finalizeRecoveredExecution(run, outcome);
       if (changed) {
         resolved += 1;
-        try { await closeRuntimeBilling(run.id, outcome.status); }
-        catch { /* terminal state is an outbox; the billing reconciler retries */ }
+        await attemptTerminalBillingClose(run.id, outcome.status);
         await recordModelCloseAfterTerminal(run.id, outcome.status);
       }
     } catch {
@@ -736,7 +753,9 @@ async function appendEventTx(tx: Prisma.TransactionClient, runId: string, type: 
   return tx.agentRunEvent.create({ data: { id: randomUUID(), runId, seq: (last?.seq ?? 0) + 1, type, payloadJson: JSON.stringify(payload ?? {}) } });
 }
 
-async function heartbeatRun(runId: string, leaseToken: string, controller: AbortController) {
+async function heartbeatRun(runId: string, leaseToken: string, controller: AbortController, a1=false) {
+  if(controller.signal.aborted)return;
+  if(a1){if(!await renewA1WorkerLease(runId,leaseToken).catch(()=>false))controller.abort();return;}
   const result = await prisma.agentRun.updateMany({ where: { id: runId, workerLeaseToken: leaseToken, status: "running", cancelRequestedAt: null }, data: { workerLeaseUntil: new Date(Date.now() + LEASE_MS) } }).catch(() => ({ count: 0 }));
   if (!result.count) controller.abort();
 }
@@ -774,7 +793,7 @@ async function finalizeCancelled(runId: string, leaseToken: string): Promise<boo
     await appendEventTx(tx, runId, "cancelled", { reason: "user_request" });
     return result.count;
   });
-  if (changed === 1) await closeRuntimeBilling(runId, "cancelled");
+  if (changed === 1) await attemptTerminalBillingClose(runId, "cancelled");
   if (changed === 1) await recordModelCloseAfterTerminal(runId, "cancelled");
   return changed === 1;
 }
@@ -794,7 +813,7 @@ async function failRun(runId: string, leaseToken: string, errorCode: string): Pr
     await appendEventTx(tx, runId, "failed", { errorCode });
     return result.count;
   });
-  if (changed === 1) await closeRuntimeBilling(runId, "failed");
+  if (changed === 1) await attemptTerminalBillingClose(runId, "failed");
   if (changed === 1) await recordModelCloseAfterTerminal(runId, "failed");
   return changed === 1;
 }

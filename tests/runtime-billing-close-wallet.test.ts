@@ -153,8 +153,21 @@ test("local freeze rejects runtime control or unknown authority before wallet mo
 });
 
 test("first runtime freeze requires an uncancelled approval and remains idempotent",async()=>{
- const f=await seed();await db.taskBill.delete({where:{id:f.billId}});
- await db.job.update({where:{id:f.jobId},data:{workflowMetaJson:JSON.stringify({billingAuthority:'local'})}});
+ const env={NODE_ENV:process.env.NODE_ENV,BIOGENIUS_TEST_MODE:process.env.BIOGENIUS_TEST_MODE,BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE:process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE};
+ process.env.NODE_ENV='test';process.env.BIOGENIUS_TEST_MODE='1';process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE='1';
+ const funding=await import('../src/lib/agent/runtime/runtime-funding-origin'),context=await import('../src/lib/agent/runtime/runtime-funding-context');
+ const verifier:import('../src/lib/agent/runtime/runtime-funding-origin').FundingEpochVerifier=async c=>({authorized:true,epochId:c.epochId,protocol:c.protocol,authority:c.authority,scopeJson:c.scopeJson,evidenceDigest:c.evidenceDigest});
+ context.setFundingFixtureResolverForTests(async i=>({epochId:`epoch-${i.userId}`,options:{testOnlyVerifier:verifier}}));
+ try {
+ for(const name of ['RuntimeFundingDecision','RuntimeFundingOrigin','RuntimeFundingEpoch']) {const count=await db.$queryRawUnsafe<{n:bigint}[]>(`SELECT count(*) n FROM ${name}`);assert.equal(Number(count[0].n),0);await db.$executeRawUnsafe(`DROP TABLE ${name}`);}
+ for(const ddl of [...funding.FUNDING_TABLE_DDLS,...funding.FUNDING_INDEX_DDLS,...funding.FUNDING_TRIGGER_DDLS])await db.$executeRawUnsafe(ddl);
+ const n=++sequence,user=`fresh-wallet-user-${n}`,projectId=`fresh-wallet-project-${n}`,runId=`fresh-wallet-run-${n}`,jobId=`ar_${runId}`;
+ await db.user.create({data:{id:user,nickname:user,orgName:'test',phone:`136${String(n).padStart(8,'0')}`,wallet:{create:{availableFen:500,frozenFen:0}}}});await db.project.create({data:{id:projectId,userId:user,name:'test'}});
+ const scopeJson=JSON.stringify({projectId,userId:user,version:1}),evidenceJson=JSON.stringify({deploymentId:'synthetic',inFlightReconciled:true,oldEntrypointsDisabled:true,verificationRecordId:'synthetic'}),epoch={epochId:`epoch-${user}`,protocol:'local-funding-origin-v1' as const,authority:'local' as const,scopeJson,evidenceJson};
+ await db.$executeRawUnsafe('INSERT INTO RuntimeFundingEpoch VALUES(?,?,?,?,?,?,?)',epoch.epochId,epoch.protocol,epoch.authority,scopeJson,evidenceJson,funding.fundingEpochDigest(epoch),'active');
+ await db.$transaction(async tx=>{await tx.agentRun.create({data:{id:runId,userId:user,projectId,status:'waiting_for_approval',engineVersion:'test',idempotencyKey:runId,inputHash:'a'}});await funding.insertNewFundingOrigin({execute:(sql,...v)=>tx.$executeRawUnsafe(sql,...v),query:<T>(sql:string,...v:(string|number|null)[])=>tx.$queryRawUnsafe<T[]>(sql,...v)},{runId,jobId,userId:user,projectId,epochId:epoch.epochId},{testOnlyVerifier:verifier});});
+ await db.job.create({data:{id:jobId,userId:user,projectId,pipelineId:'test',adapter:'agent-runtime',externalId:`agent-runtime:${runId}`,status:'queued',cpus:1,memMb:1,timeSec:1,workflowMetaJson:JSON.stringify({billingAuthority:'local'})}});await db.agentRun.update({where:{id:runId},data:{billingJobId:jobId}});
+ const f={user,jobId,runId};
  const input={userId:f.user,jobId:f.jobId,pipelinePriceFen:10,cpus:1,timeSec:1};
  const before=await db.userWallet.findUniqueOrThrow({where:{userId:f.user}}),ledgers=await db.walletLedger.count();
  for(const state of [
@@ -177,6 +190,61 @@ test("first runtime freeze requires an uncancelled approval and remains idempote
  const replay=await wallet.freezeForJob(input);
  assert.equal(replay.bill.id,first.bill.id);assert.deepEqual(replay.wallet,first.wallet);
  assert.equal(await db.walletLedger.count(),ledgers+1);
+ } finally {context.setFundingFixtureResolverForTests(undefined);for(const [key,value] of Object.entries(env)){if(value===undefined)delete process.env[key];else process.env[key]=value;}}
+});
+
+test("terminal billing failure preserves funds and records only one bounded retry event",async()=>{
+ const {attemptTerminalBillingClose}=await import('../src/lib/agent/runtime/terminal-billing');
+ const f=await seed();const before=await financialSnapshot(f);
+ await attemptTerminalBillingClose(f.runId,'completed');await attemptTerminalBillingClose(f.runId,'completed');
+ assert.deepEqual(await financialSnapshot(f),before);
+ const run=await db.agentRun.findUniqueOrThrow({where:{id:f.runId}});assert.equal(run.status,'completed');assert.equal(run.billingSettledAt,null);
+ const events=await db.agentRunEvent.findMany({where:{runId:f.runId,type:'billing_close_pending'}});
+ assert.equal(events.length,1);assert.deepEqual(JSON.parse(events[0].payloadJson),{reason:'close_evidence_missing',retry:'terminal_billing_reconciler'});
+});
+
+test("pending observation failure cannot throw or release terminal funds",async()=>{
+ const {attemptTerminalBillingClose}=await import('../src/lib/agent/runtime/terminal-billing');const f=await seed();const before=await financialSnapshot(f);
+ await db.$executeRawUnsafe("CREATE TRIGGER reject_pending_event BEFORE INSERT ON AgentRunEvent WHEN NEW.type='billing_close_pending' BEGIN SELECT RAISE(ABORT,'private diagnostic must not escape'); END");
+ try {await attemptTerminalBillingClose(f.runId,'completed');assert.deepEqual(await financialSnapshot(f),before);
+  assert.equal((await db.agentRun.findUniqueOrThrow({where:{id:f.runId}})).billingSettledAt,null);
+  assert.equal(await db.agentRunEvent.count({where:{runId:f.runId}}),0);
+ }finally{await db.$executeRawUnsafe('DROP TRIGGER reject_pending_event');}
+});
+
+test("terminal billing observer does not reset settled state or classify running tasks",async()=>{
+ const {attemptTerminalBillingClose}=await import('../src/lib/agent/runtime/terminal-billing');
+ const active=await seed();await db.agentRun.update({where:{id:active.runId},data:{status:'running'}});
+ await attemptTerminalBillingClose(active.runId,'completed');assert.equal(await db.agentRunEvent.count({where:{runId:active.runId}}),0);await assertFrozen(active);
+ const settled=await seed();const at=new Date();await db.agentRun.update({where:{id:settled.runId},data:{billingSettledAt:at}});
+ const before=await financialSnapshot(settled);await attemptTerminalBillingClose(settled.runId,'completed');
+ assert.deepEqual(await financialSnapshot(settled),before);assert.equal((await db.agentRun.findUniqueOrThrow({where:{id:settled.runId}})).billingSettledAt?.getTime(),at.getTime());
+ assert.equal(await db.agentRunEvent.count({where:{runId:settled.runId}}),0);
+});
+
+test("a committed wallet close survives mirror failure and retry never charges twice",async()=>{
+ const {attemptTerminalBillingClose}=await import('../src/lib/agent/runtime/terminal-billing');
+ const f=await seed();await syntheticEvidence(f);
+ await db.$executeRawUnsafe("CREATE TRIGGER reject_terminal_mirror BEFORE UPDATE OF status ON Job WHEN NEW.status='completed' BEGIN SELECT RAISE(ABORT,'private-provider-diagnostic'); END");
+ try {
+  await attemptTerminalBillingClose(f.runId,'completed');
+  const s=await financialSnapshot(f);assert.equal(s.bill.status,'settled');assert.equal(s.wallet.availableFen,560);assert.equal(s.wallet.frozenFen,0);assert.equal(s.ledgers,1);
+  assert.equal((await db.$queryRawUnsafe<{state:string}[]>('SELECT state FROM RuntimeBillingCloseIntent WHERE runId=?',f.runId))[0].state,'completed');
+  assert.equal((await db.agentRun.findUniqueOrThrow({where:{id:f.runId}})).billingSettledAt,null);
+  const event=await db.agentRunEvent.findFirstOrThrow({where:{runId:f.runId,type:'billing_close_pending'}});
+  assert.deepEqual(JSON.parse(event.payloadJson),{reason:'settlement_unconfirmed',retry:'terminal_billing_reconciler'});
+ } finally {await db.$executeRawUnsafe('DROP TRIGGER reject_terminal_mirror');}
+ await attemptTerminalBillingClose(f.runId,'completed');
+ const after=await financialSnapshot(f);assert.equal(after.ledgers,1);assert.equal(after.wallet.availableFen,560);assert.equal(after.wallet.frozenFen,0);
+ assert.ok((await db.agentRun.findUniqueOrThrow({where:{id:f.runId}})).billingSettledAt);
+ assert.equal((await db.job.findUniqueOrThrow({where:{id:f.jobId}})).status,'completed');
+ assert.equal(await db.agentRunEvent.count({where:{runId:f.runId,type:'billing_close_pending'}}),1);
+});
+
+test("concurrent terminal close failures converge on one pending observation",async()=>{
+ const {attemptTerminalBillingClose}=await import('../src/lib/agent/runtime/terminal-billing');
+ const f=await seed();await Promise.all([attemptTerminalBillingClose(f.runId,'completed'),attemptTerminalBillingClose(f.runId,'completed')]);
+ assert.equal(await db.agentRunEvent.count({where:{runId:f.runId,type:'billing_close_pending'}}),1);await assertFrozen(f);
 });
 
 test("ordinary wallet closes without runtime schema",async()=>{

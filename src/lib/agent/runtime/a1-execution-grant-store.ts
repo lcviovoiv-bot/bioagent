@@ -185,7 +185,9 @@ export class ExecutionGrantStore {
       if (g.approvedContentDigest !== digest) fail("digest_mismatch");
       if (g.cancelPending) fail("grant_not_executable");
       await this.excludeOtherActiveRevision(tx,b);
-      await tx.execute("UPDATE AgentExecutionGrant SET state='claimed',executionId=?,instance=?,startNonce=?,epoch=?,leaseUntil=? WHERE runId=? AND revisionId=?",h.executionId,h.instance,h.startNonce,h.epoch,now+leaseMs,b.runId,b.revisionId);
+      const freshNow=this.time(leaseMs);
+      if(freshNow<now||!this.nodeAuthority(a,g,freshNow))fail("dispatch_lease_invalid");
+      await tx.execute("UPDATE AgentExecutionGrant SET state='claimed',executionId=?,instance=?,startNonce=?,epoch=?,leaseUntil=? WHERE runId=? AND revisionId=?",h.executionId,h.instance,h.startNonce,h.epoch,freshNow+leaseMs,b.runId,b.revisionId);
       return {action:"start",grant:publicGrant(await this.required(tx,b))};
     });
   }
@@ -200,11 +202,12 @@ export class ExecutionGrantStore {
       const a=await this.findAuthority(tx,b);
       let unchanged = false;
       try { if (a) { await this.unchanged(tx,a,g); unchanged=true; } } catch { /* loss of content authority requires stopping */ }
-      if (g.state !== "claimed" || g.cancelPending || g.leaseUntil! <= now || !a || !this.nodeAuthority(a,g,now) || !unchanged) {
+      let freshNow:number;try{freshNow=this.time(leaseMs);}catch{freshNow=NaN;}
+      if (!Number.isSafeInteger(freshNow) || freshNow<now || g.state !== "claimed" || g.cancelPending || g.leaseUntil! <= freshNow || !a || !this.nodeAuthority(a,g,freshNow) || !unchanged) {
         if (g.state === "claimed") await tx.execute("UPDATE AgentExecutionGrant SET state='unknown' WHERE runId=? AND revisionId=?",b.runId,b.revisionId);
         return {action:"stop_required",grant:publicGrant(await this.required(tx,b))};
       }
-      await tx.execute("UPDATE AgentExecutionGrant SET leaseUntil=? WHERE runId=? AND revisionId=?",Math.max(g.leaseUntil!,now+leaseMs),b.runId,b.revisionId);
+      await tx.execute("UPDATE AgentExecutionGrant SET leaseUntil=? WHERE runId=? AND revisionId=?",Math.max(g.leaseUntil!,freshNow+leaseMs),b.runId,b.revisionId);
       return {action:"continue",grant:publicGrant(await this.required(tx,b))};
     });
   }
@@ -217,7 +220,8 @@ export class ExecutionGrantStore {
       if (!sameHolder(g,h)) fail("holder_mismatch");
       const a=await this.findAuthority(tx,b);
       let unchanged=false; try { if (a) { await this.unchanged(tx,a,g); unchanged=true; } } catch { /* report lost authority */ }
-      const valid=g.state === "claimed" && !g.cancelPending && g.leaseUntil! > now && !!a && this.nodeAuthority(a,g,now) && unchanged;
+      let freshNow:number;try{freshNow=this.time();}catch{freshNow=NaN;}
+      const valid=Number.isSafeInteger(freshNow) && freshNow>=now && g.state === "claimed" && !g.cancelPending && g.leaseUntil! > freshNow && !!a && this.nodeAuthority(a,g,freshNow) && unchanged;
       if (g.state === "claimed" && !valid) {
         await tx.execute("UPDATE AgentExecutionGrant SET state='unknown' WHERE runId=? AND revisionId=?",b.runId,b.revisionId);
         g.state = "unknown";

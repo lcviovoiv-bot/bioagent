@@ -1,3 +1,5 @@
+import { readFundingDecision, readFundingOrigin, recordFundingDecision } from "@/lib/agent/runtime/runtime-funding-origin";
+import { resolveFundingContext } from "@/lib/agent/runtime/runtime-funding-context";
 import { createHash } from "node:crypto";
 import { prisma } from "@/lib/db";
 import { freezeForPlanConfirm, closeJobBill } from "@/lib/billing/plan-confirm-freeze";
@@ -42,6 +44,12 @@ export async function fundApprovedRuntime(input: {
     const run = await tx.agentRun.findUniqueOrThrow({ where: { id: input.runId } });
     if (run.userId !== input.userId || run.projectId !== input.plan.projectId || run.status !== "approving" || run.cancelRequestedAt) throw new Error("runtime_approval_cancelled");
     await assertNoRuntimeCloseIntent(closeGrantSql(tx),{runId:run.id,jobId});
+    if(metadata.billingAuthority!=="local") throw new Error("runtime_control_funding_adapter_required");
+    const funding=await resolveFundingContext({runId:run.id,userId:run.userId,projectId:run.projectId});
+    const storedOrigin=await readFundingOrigin(closeGrantSql(tx),run.id,funding.options);
+    if(storedOrigin.epochId!==funding.epochId) throw new Error("runtime_funding_epoch_mismatch");
+    const decision=await readFundingDecision(closeGrantSql(tx),run.id,funding.options);
+    if(decision?.kind==="no_funds_close") throw new Error("runtime_funding_closed");
     const approvedBudget = JSON.parse(run.budgetJson) as { maxCostFen?: unknown };
     if (!Number.isSafeInteger(approvedBudget.maxCostFen) || Number(approvedBudget.maxCostFen) < estimateFrozenFen(budget)) throw new Error("runtime_cost_ceiling_changed");
     const existing = await tx.job.findUnique({ where: { id: jobId }, include: { bill: true } });
@@ -57,12 +65,14 @@ export async function fundApprovedRuntime(input: {
         throw new Error("runtime_funding_retry_scope_mismatch");
       }
       if (existing.bill) {
-        if (existing.bill.status !== "running" || existing.bill.billingAuthority !== metadata.billingAuthority) {
+        if (existing.bill.status !== "running" || existing.bill.billingAuthority !== metadata.billingAuthority || !decision || decision.kind!=="local_freeze" || decision.billId!==existing.bill.id || !decision.freezeLedgerId || decision.amountFen!==estimateFrozenFen(budget)) {
           throw new Error("runtime_funding_retry_scope_mismatch");
         }
+        await recordFundingDecision(closeGrantSql(tx),run.id,{kind:"local_freeze",billId:existing.bill.id,freezeLedgerId:decision.freezeLedgerId,amountFen:estimateFrozenFen(budget),request:{pipelinePriceFen:budget.pipelinePriceFen,cpus:budget.cpus,timeSec:budget.timeSec,tokenEstimateFen:budget.tokenEstimateFen}},funding.options);
         alreadyFunded = true;
-      }
-    } else await tx.job.create({ data: {
+      } else if(decision) throw new Error("runtime_funding_retry_scope_mismatch");
+    } else if(decision) throw new Error("runtime_funding_retry_scope_mismatch");
+    else await tx.job.create({ data: {
       id: jobId, userId: input.userId, projectId: input.plan.projectId, planId: input.plan.id,
       pipelineId: input.plan.pipelineId, adapter: "agent-runtime", externalId: `agent-runtime:${input.runId}`,
       status: "queued", workflowStage: "confirm", workflowMetaJson: JSON.stringify(metadata),
@@ -86,10 +96,18 @@ export async function fundApprovedRuntime(input: {
 }
 
 export async function assertRuntimeFunded(runId: string) {
-  const run = await prisma.agentRun.findUniqueOrThrow({ where: { id: runId } });
-  const job = run.billingJobId ? await prisma.job.findFirst({ where: { id: run.billingJobId, userId: run.userId, projectId: run.projectId, adapter: "agent-runtime" }, include: { bill: true } }) : null;
-  if (!job || !job.bill || job.bill.status !== "running" || parseWorkflowMeta(job.workflowMetaJson).agentRuntimeRunId !== runId) throw new Error("runtime_financial_binding_required");
-  return job;
+  return prisma.$transaction(async tx => {
+    if(await tx.$executeRawUnsafe("UPDATE AgentRun SET id=id WHERE id=?",runId)!==1) throw new Error("runtime_financial_binding_required");
+    const run=await tx.agentRun.findUniqueOrThrow({where:{id:runId}});
+    const job=run.billingJobId ? await tx.job.findFirst({where:{id:run.billingJobId,userId:run.userId,projectId:run.projectId,adapter:"agent-runtime"},include:{bill:true}}) : null;
+    if(!job || !job.bill || job.bill.status!=="running" || job.externalId!==`agent-runtime:${run.id}` || parseWorkflowMeta(job.workflowMetaJson).agentRuntimeRunId!==runId) throw new Error("runtime_financial_binding_required");
+    const context=await resolveFundingContext({runId:run.id,userId:run.userId,projectId:run.projectId});
+    const storedOrigin=await readFundingOrigin(closeGrantSql(tx),run.id,context.options);
+    if(storedOrigin.epochId!==context.epochId) throw new Error("runtime_funding_epoch_mismatch");
+    const decision=await readFundingDecision(closeGrantSql(tx),run.id,context.options);
+    if(!decision || decision.kind!=="local_freeze" || decision.billId!==job.bill.id || decision.amountFen!==job.bill.frozenFen) throw new Error("runtime_financial_binding_required");
+    return job;
+  });
 }
 
 /** Retries close the same financial authority; never creates a second wallet. */

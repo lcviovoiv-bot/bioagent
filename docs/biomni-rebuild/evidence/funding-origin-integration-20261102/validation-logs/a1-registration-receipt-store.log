@@ -1,0 +1,20 @@
+=== a1-registration-receipt-store ===
+✔ claims an issued receipt once under the worker lease (17.6223ms)
+✔ refuses a second worker while the first lease is live (12.6837ms)
+✔ a retry inside the same lease is idempotent, not a second claim (15.0034ms)
+✔ an abandoned claim becomes reclaimable once its lease lapses (15.5766ms)
+✔ refuses a receipt whose signed window has closed (10.8782ms)
+✔ refuses a withdrawn receipt from the row and from the static list (22.0771ms)
+✔ refuses a row bound to a different revision or policy (22.3746ms)
+✔ concurrent claims produce exactly one winner (13.1849ms)
+✔ the environment receipt path still works when no table is available (10.2129ms)
+✔ refuses to claim without any withdrawal source (10.7347ms)
+✔ the additive migration is idempotent and keeps receipt identity immutable (13.4644ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 467.9973

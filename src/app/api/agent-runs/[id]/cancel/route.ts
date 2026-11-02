@@ -1,3 +1,4 @@
+import {closeNoFundsQuota} from "@/lib/agent/runtime/runtime-no-funds-quota-close";
 import { prepareNeverStartedCancellation } from "@/lib/agent/runtime/runtime-never-started-cancel";
 import { closeGrantSql } from "@/lib/agent/runtime/runtime-billing-close-guard";
 import { NextResponse } from "next/server";
@@ -18,6 +19,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     const run = await prisma.agentRun.findFirst({ where: { id, userId } });
     if (!run) return NextResponse.json({ error: "run_not_found" }, { status: 404 });
     if (RUN_TERMINAL.has(run.status)) return NextResponse.json({ run, alreadyTerminal: true });
+    if (["queued","approving","cancelling"].includes(run.status)) {
+      try {
+        await prisma.$transaction(tx => closeNoFundsQuota(tx,id,userId,Date.now()));
+        const completed=await prisma.agentRun.findFirstOrThrow({where:{id,userId}});
+        return NextResponse.json({run:completed,cancellationPending:false});
+      } catch { /* No-funds evidence is unavailable; preserve existing cancellation path. */ }
+    }
     if (run.status === "cancelling") return NextResponse.json({ run, cancellationPending: true });
 
     if (run.status === "queued") {

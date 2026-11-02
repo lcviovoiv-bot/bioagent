@@ -1,0 +1,27 @@
+=== agent-runtime ===
+prisma:error 
+Invalid `tx.agentRunEvent.create()` invocation in
+D:\BioAgent-funding-final-validation-20261102\src\lib\agent\runtime\terminal-billing.ts:30:32
+
+  27 if (changed !== 1) return;
+  28 if (await tx.agentRunEvent.findFirst({ where: { runId, type: "billing_close_pending" }, select: { id: true } })) return;
+  29 const last = await tx.agentRunEvent.findFirst({ where: { runId }, orderBy: { seq: "desc" }, select: { seq: true } });
+→ 30 await tx.agentRunEvent.create(
+Foreign key constraint violated: `foreign key`
+✔ real worker still calls model close after billing or pending-observation failure (1580.1629ms)
+▶ persistent Agent runtime API and worker
+  ✔ rejects an older awaiting revision without approving or funding it (217.6565ms)
+  ✔ freezes administrator model policy at A1 approval and blocks unregistered dispatch (186.7159ms)
+  ✔ creates a locked-plan revision idempotently, scopes reads, and persists ordered events (108.0935ms)
+  ✔ cancels an unapproved run immediately and never claims it (123.7367ms)
+  ✔ keeps a running lease and frozen bill until the execution owner stops (171.641ms)
+  ✔ fails closed when an approved A1 run has no configured isolated worker (186.3893ms)
+✔ persistent Agent runtime API and worker (995.0479ms)
+ℹ tests 7
+ℹ suites 1
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2897.4278

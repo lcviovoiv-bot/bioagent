@@ -1,0 +1,21 @@
+✔ atomic issue/binding with persistent holder; concurrent retries reuse exact holder (183.3882ms)
+✔ binding insert crash rolls back issuance and epoch (94.6763ms)
+✔ Node lease rotation changes dispatch and holder; old holder cannot claim (110.2701ms)
+✔ claimed and unknown grants cannot issue a new holder or epoch (107.6428ms)
+✔ owner and principal identity conflicts fail closed; missing counter schema cannot issue (104.9825ms)
+✔ wrong signing key rolls back before issue (94.8624ms)
+✔ signing failure after binding rolls back all writes and counter cannot rewind (93.9442ms)
+✔ adapter protects authority headers and unchanged effect digest; legacy success is unknown (34.0269ms)
+✔ A1 status and cancellation stay in v2 without legacy fallback (13.2151ms)
+✔ real worker uses exclusive v2 route; old server 404 never invokes v1 executor (2753.1144ms)
+✔ funding quarantine after worker preflight refuses inside dispatch writer transaction (299.4788ms)
+✔ real worker 307 redirect cannot replay A1 POST into legacy v1 or release funds (257.6136ms)
+✔ real worker 308 redirect cannot replay A1 POST into legacy v1 or release funds (280.1667ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6367.7081

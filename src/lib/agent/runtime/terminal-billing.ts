@@ -1,0 +1,40 @@
+import { randomUUID } from "node:crypto";
+import { prisma } from "@/lib/db";
+import { closeRuntimeBilling } from "./billing";
+
+type TerminalStatus = "completed" | "failed" | "cancelled";
+const SAFE_REASONS = new Set([
+  "close_evidence_missing", "close_schema_not_ready", "execution_active_or_unknown",
+  "runtime_control_close_adapter_required", "runtime_control_funding_outcome_unknown",
+]);
+
+/** Only after the caller has committed execution's terminal state. This does not
+ * report financial success: the durable terminal row remains the retry outbox. */
+export async function attemptTerminalBillingClose(runId: string, status: TerminalStatus): Promise<void> {
+  try {
+    await closeRuntimeBilling(runId, status);
+  } catch (error) {
+    const reason = error instanceof Error && SAFE_REASONS.has(error.message)
+      ? error.message : "settlement_unconfirmed";
+    try {
+      await prisma.$transaction(async tx => {
+        // Serialize with settlement and other observers. Never reset settledAt:
+        // the financial transaction or another reconciler may have succeeded.
+        const changed = await tx.$executeRawUnsafe(
+          "UPDATE AgentRun SET id=id WHERE id=? AND status=? AND billingSettledAt IS NULL",
+          runId, status,
+        );
+        if (changed !== 1) return;
+        if (await tx.agentRunEvent.findFirst({ where: { runId, type: "billing_close_pending" }, select: { id: true } })) return;
+        const last = await tx.agentRunEvent.findFirst({ where: { runId }, orderBy: { seq: "desc" }, select: { seq: true } });
+        await tx.agentRunEvent.create({ data: {
+          id: randomUUID(), runId, seq: (last?.seq ?? 0) + 1, type: "billing_close_pending",
+          payloadJson: JSON.stringify({ reason, retry: "terminal_billing_reconciler" }),
+        } });
+      });
+    } catch {
+      // Observability failure must not terminate the worker after execution
+      // committed. The existing unsettled terminal row still drives recovery.
+    }
+  }
+}

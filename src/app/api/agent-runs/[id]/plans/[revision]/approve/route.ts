@@ -145,9 +145,11 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; re
       return NextResponse.json({ error: "funding_outcome_unknown" }, { status: 503 });
     }
     const status = cancelled?.cancelRequestedAt ? "cancelled" : "failed";
-    await prisma.agentRun.updateMany({ where: { id, userId, status: { in: ["approving", "cancelling"] } }, data: { status, endedAt: new Date(), errorCode: status === "failed" ? "runtime_funding_failed" : null } });
-    await closeRuntimeBilling(id, status, req);
-    await appendRunEvent(id, status, { errorCode: status === "failed" ? "runtime_funding_failed" : "user_request" });
+    const changed = await prisma.agentRun.updateMany({ where: { id, userId, status: { in: ["approving", "cancelling"] } }, data: { status, endedAt: new Date(), errorCode: status === "failed" ? "runtime_funding_failed" : null } });
+    if (changed.count === 1) {
+      await closeRuntimeBilling(id, status, req);
+      await appendRunEvent(id, status, { errorCode: status === "failed" ? "runtime_funding_failed" : "user_request" });
+    }
     return NextResponse.json({ error: error instanceof Error ? error.message : "runtime_funding_failed" }, { status: 409 });
   }
   await appendRunEvent(id, "plan_approved", { revision: revisionNumber, inputHash: freshHash, budget, approvedByUserId: userId });

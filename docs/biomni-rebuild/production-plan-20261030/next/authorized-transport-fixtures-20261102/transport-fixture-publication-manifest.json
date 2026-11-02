@@ -1,0 +1,17 @@
+{
+  "base": "521f49c146ccc4d2b6eabd0eddbaededb4d5af80",
+  "files": [
+    {
+      "path": "tests/biomni-adapter-outcome.test.ts",
+      "sha256": "0520a25381d704618327e522fadbc1bde5a13f4023b5d8fa060929c829ff57f7"
+    }
+  ],
+  "targetTestsPassed": 4,
+  "fullFile": {
+    "tests": 8,
+    "pass": 6,
+    "fail": 2
+  },
+  "tscExitCode": 0,
+  "productionChanged": false
+}
