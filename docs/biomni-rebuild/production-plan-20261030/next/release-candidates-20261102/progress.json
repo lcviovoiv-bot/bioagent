@@ -790,5 +790,40 @@
       "Historical currency and ledger reconciliation"
     ],
     "productionAccepted": false
+  },
+  "authorizedExecutionLeaseProgress20261102": {
+    "state": "local_code_tested_not_pushed_not_production_accepted",
+    "heartbeat": {
+      "routeTestsPassed": 20,
+      "tscExitCode": 0,
+      "independentReview": "writer-lock and funding expiry race closed; no new confirmed P1/P2"
+    },
+    "projection": {
+      "realNodeRouteToPythonTestsPassed": 1,
+      "leaseExtended": false,
+      "review": "pending"
+    },
+    "acknowledgement": {
+      "ackAndDispatchTestsPassed": 8,
+      "strictIdentityAndDuplicateKeys": true,
+      "abortListenerSpansWait": true,
+      "monitorIntegration": "in_progress",
+      "review": "pending"
+    },
+    "remaining": [
+      "trusted persisted execution monitor integration",
+      "per-execution-frame authority",
+      "model ledger and real usage",
+      "artifact custody and descendant cleanup",
+      "real host task and rollback acceptance"
+    ],
+    "productionAccepted": false
+  },
+  "brandPolicy": {
+    "english": "BioAgent",
+    "chinese": "智生云算",
+    "chineseBrandMustBeRetained": true,
+    "email": "bioagent@mail.grokbot.com",
+    "preserveThirdPartyAttributionAndHistoricalEvidence": true
   }
 }

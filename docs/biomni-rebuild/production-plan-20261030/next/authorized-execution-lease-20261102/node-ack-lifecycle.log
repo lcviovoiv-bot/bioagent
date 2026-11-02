@@ -1,0 +1,16 @@
+✔ authorized acknowledgement keeps cancellation active; malformed acknowledgements never reach observer (22.2879ms)
+✔ atomic issue/binding with persistent holder; concurrent retries reuse exact holder (107.5103ms)
+✔ binding insert crash rolls back issuance and epoch (100.1665ms)
+✔ Node lease rotation changes dispatch and holder; old holder cannot claim (108.2295ms)
+✔ claimed and unknown grants cannot issue a new holder or epoch (108.1762ms)
+✔ owner and principal identity conflicts fail closed; missing counter schema cannot issue (95.65ms)
+✔ wrong signing key rolls back before issue (94.1272ms)
+✔ signing failure after binding rolls back all writes and counter cannot rewind (89.2136ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1798.9679
