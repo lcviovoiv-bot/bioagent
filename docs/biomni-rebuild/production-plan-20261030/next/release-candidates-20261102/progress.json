@@ -1710,20 +1710,17 @@
       "Current candidate exact-head workflows must all pass; previous CI had 14 failures. Windows runner launch was rejected by tool policy; do not bypass."
     ],
     "latestCompletedCI": {
-      "head": "4866419b70a82115b94f4c51e1b45bd02498a918",
-      "runId": 41465443009,
+      "head": "102b9a115ff62a7fc7fcca795f6c523029404783",
+      "runId": 41470842361,
       "linux": "success",
       "node": "failure",
       "outcomeTests": 300,
-      "outcomePassed": 288,
-      "outcomeFailed": 12,
-      "newFailuresAgainst9458": 0,
-      "sameNormalizedFailureDiagnostics": 12,
-      "typescript": "passed",
-      "grantPersistence": "passed",
-      "watchdog": "passed",
+      "outcomePassed": 289,
+      "outcomeFailed": 11,
+      "newFailures": 0,
+      "removedFailure": "retains funds after runtime budget errors and interrupted response bodies",
       "otherWorkflows": "queued at observation",
-      "evidence": "docs/biomni-rebuild/production-plan-20261030/next/ci-4866-20261102/summary.json"
+      "evidence": "docs/biomni-rebuild/production-plan-20261030/next/ci-102b-20261102/summary.json"
     },
     "nextImplementationDesigns": {
       "modelSender": {
@@ -1735,7 +1732,7 @@
         "status": "read-only proposal; no production verifier activation or database access"
       }
     },
-    "lastEvidenceUpdateUtc": "2026-11-02T15:22:06.823463+00:00",
+    "lastEvidenceUpdateUtc": "2026-11-02T15:31:05.584727+00:00",
     "modelCICoverage": {
       "head": "19e15f5295af43f9bcefbcd5cee9b017f4924736",
       "runId": 41461700790,
@@ -1804,7 +1801,19 @@
       "fundAssertionsPreserved": true,
       "realTimeoutVerified": false,
       "runtimeDefectClaimed": false,
-      "fullCIPending": true
+      "fullCIPending": false,
+      "targetPassedInCI": true,
+      "overallCIPassed": false
+    },
+    "prestartFailureClose": {
+      "status": "implementation_in_progress",
+      "observedFrozenFen": 802,
+      "observedActualFen": 0,
+      "billingSettledAt": null,
+      "reason": "close_evidence_missing",
+      "receipt": "reserved and potentially reclaimable; consumedAt is not execution completion",
+      "originalPositiveRefundAssertion": "preserved and failing",
+      "ownership": "A1 session owns prestart producer plus model-registration/grant-store/dispatch-authority/billing-close-intent integration; wallet/schema changes require coordination"
     }
   },
   "brandCurrencyReconciliation": {
@@ -1816,7 +1825,14 @@
     ],
     "requiredEmail": "bioagent@mail.grokbot.com",
     "email": "main source updated; live pricing still old email at observation",
-    "pricing": "CNY display candidate local, main and live still USD",
+    "pricing": {
+      "status": "draft_PR_not_deployed",
+      "pr": 441,
+      "head": "fbc70858c1964c4bca3e4e8dd827574cf51a16c0",
+      "base": "d31ee50035045ade730af6c396f15a6c2adfd097",
+      "validation": "owner tsc/eslint/independent review and four locale/viewport browser cases; external network and API blocked",
+      "subscriptions": "explicitly unavailable; no payment enablement"
+    },
     "paymentReceiptCandidate": {
       "pr": 411,
       "head": "478cae761ca37ff57f529f1c293710bc11d40f03",
@@ -1834,6 +1850,15 @@
       "legacy unknown currency reconciliation without invented backfill",
       "history pagination and refund state",
       "original-channel refunds and strict writer ownership"
-    ]
+    ],
+    "paymentWiring": {
+      "localCommit": "dcf47312725049717f01233c1467f3bd14ad707d",
+      "reviewedTree": "c871f5af5823fe3ca83dbdc83bfb0fd1e938a4e9",
+      "status": "reviewed_local_candidate_publish_and_real_integration_pending",
+      "offlineTestsPassed": 69,
+      "realPrismaGoPostgresVerified": false,
+      "paymentEnablement": "code gated until global writer fencing and legacy reconciliation",
+      "next": "payment owner publishing draft then Tianhe real integration; no merchant transactions"
+    }
   }
 }
