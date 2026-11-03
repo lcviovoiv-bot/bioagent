@@ -18,8 +18,14 @@ export async function runBulkRnaseqLocal(input: {
   log("[align] skip HISAT2 — 比对模板见 pipelines/submit_rna_seq.yhbatch.sh");
   log("[count] using uploaded / demo count matrix");
 
-  const countsText = await readFile(input.countsPath || join(input.workDir, "in", "counts.tsv"), "utf8");
-  const metaText = await readFile(input.metaPath || join(input.workDir, "in", "metadata.tsv"), "utf8");
+  const countsText = await readFile(
+    /*turbopackIgnore: true*/ input.countsPath || join(input.workDir, "in", "counts.tsv"),
+    "utf8",
+  );
+  const metaText = await readFile(
+    /*turbopackIgnore: true*/ input.metaPath || join(input.workDir, "in", "metadata.tsv"),
+    "utf8",
+  );
   const counts = parseCounts(countsText);
   const meta = parseMeta(metaText);
   const groups = [...new Set(meta.map((m) => m.group))];

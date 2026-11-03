@@ -8,7 +8,11 @@ const prisma = new PrismaClient();
 async function main() {
   const user = await prisma.user.upsert({
     where: { id: DEMO_USER_ID },
-    update: {},
+    update: {
+      phone: "13800138000",
+      passwordHash: hashPassword(DEMO_LOGIN_PASSWORD),
+      nickname: "林研",
+    },
     create: {
       id: DEMO_USER_ID,
       nickname: "林研",
