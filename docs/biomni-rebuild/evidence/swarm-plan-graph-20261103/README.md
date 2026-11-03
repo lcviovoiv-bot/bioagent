@@ -15,6 +15,7 @@
 | 模型 | 全新模块 `11409`：计划解析、边构造（starts / uses / branch）、嵌套数量相乘 |
 | UI | 任务视图内联「Swarm structure」卡片（380px）+ 85vh 展开弹窗；节点详情侧栏 |
 | 画布 | 共享图容器新增：搜索、状态筛选、LR/TB 布局切换、PNG 导出、悬浮聚焦与变暗、点击详情 |
+| 子图 | `5564` 里的 child-task-graph：真实 session + 计划占位 + 步骤节点三路合并，按后缀扇出配对 |
 | 文案 | `taskView.*` 新增 31 个键，删除 0 个 |
 | 未变 | 路由 58 条不变、`main-app` chunk 哈希不变、feature flags 不变、What's New 仍停在 10-28 |
 
@@ -168,35 +169,91 @@ stage 分组框由 `buildStageBoxes` 按**连续 rank** 切段生成——同一
 
 ---
 
-## 9. 可跑的复刻 demo
+## 9. 子任务图：三路合并 + 扇出配对
 
-`demo/` 是一个最小可跑工程：`import { SwarmPlanGraph } from "../../src/swarm-plan-graph"`，渲染的就是还原产物本身，没有二次实现。
+`5564`（模块 `35052`）里还有第二张图，和 §4 的 plan 图不是一回事。它把**三个来源**合成一张图：
+
+| 来源 | 节点 | 说明 |
+|---|---|---|
+| 真实 session（`child-task-tree` 查询） | `s1`…`s8` | 可点击，带 `href` 跳到 `/projects/:pid/tasks/:sid` |
+| 计划里还没跑到的槽位 | `plan:<task name>` | 虚线卡片，`planned: true`，`count` 是**缺口**不是计划总数 |
+| 计划里的 step / decision | `plan:<task name>` | 永远没有 session，状态靠上下游推断 |
+
+三个常量定住了整套语义：
+
+```ts
+const ROOT_ID = "__root__";              // 合成根节点 id
+const PLANNED_ID_PREFIX = "plan:";       // 合成节点 id 前缀
+const LIVE = new Set(["running", "pausing", "queued"]);        // 这个 session 忙不忙
+const PLANNING_ACTIVE = new Set(["running", "pending", "queued", "pausing"]); // 整个 run 在不在飞
+```
+
+注意这两个集合**不一样**：`pending` 只在后者里，`pausing` 只在……两边都有。它们回答的是两个不同问题，抄的时候别合并。
+
+### 扇出配对（这张图最关键的一段）
+
+一个 `count: 6` 的任务会落地成 6 个 session；下游如果也扇出，**不能全连**——6×6 会立刻把图糊死。线上做法是按后缀配对：
+
+1. 从 `task_name` 里切出区分后缀：`"Load and QC counts sample_a"` → `"sample_a"`；纯数字会过一遍 `Number` 归一，`"01"` 和 `"1"` 视为同一个。
+2. 按后缀一一配对（`sample_a`→`sample_a`）。
+3. 配不上的走**轮转补位**：剩余 target 与未被消费的 source 按序 zip。
+
+```ts
+if (sources.length <= 1 || targets.length <= 1) return cross(sources, targets);
+// 1) suffix match  2) leftover round-robin
+```
+
+第三步是这张图不断裂的原因——后端命名不一致时（比如多出一个 `sample_z`），没有兜底就会产生孤立簇。
+
+### 三个容易看错的地方
+
+**① `builds_on` 在 session 上指的不是计划任务名，而是兄弟 session 的 `task_name`。** 解析器是 `new Map(兄弟.map(s => [s.task_name, s.session_id]))`，然后拿 `builds_on` 里的字符串去 `get`。写成计划任务名会静默解析不到，边直接消失。
+
+**② 已完成的父节点会被"降级"回 running。** 判定函数是 `hasActiveChildren(status, count) ? "running" : status`，所以 `completed` 但有在跑子任务的节点，徽标显示 `running`。这是有意的——父节点还挂着活干，说它完成是误导。
+
+**③ 折叠状态里根节点是特例。** 其他节点是 `collapsedByDefault !== toggled.has(id)`（默认值可被反转），根节点只看 `toggled.has("__root__")`。所以「Collapse all」把根节点自己也收掉，图上只剩一个根卡片。
+
+另外还有两个小机制：兄弟节点名若有公共前缀（必须以 `": "` / `" - "` / `" – "` / `" — "` 结尾），卡片只显示区别部分；边在落地前会**丢掉端点不在图上的**，并按 id 去重（保留第一条，但补上后到的 label）。
+
+`src/child-task-graph.ts` 是逐函数还原，`demo/src/sample-tree.ts` 是一份专门构造来踩这些分支的样本：扇出配对、轮转兜底、占位、状态提升、嵌套折叠各一条。17 条断言见 §10。
+
+---
+
+## 10. 可跑的复刻 demo
+
+`demo/` 是一个最小可跑工程：`import { SwarmPlanGraph } from "../../src/swarm-plan-graph"`，渲染的就是还原产物本身，没有二次实现。左上角两个 tab 分别对应 §8 的 plan 图和 §9 的子任务图。
 
 ```bash
 cd demo
 npm install
-npm run verify     # 17 条断言，无浏览器
+npm run verify     # 32 条断言，无浏览器
+npm run typecheck  # 对 ../src 一起做 strict 检查，零错误
 npm run dev
 ```
 
-`npm run verify` 用 esbuild 把 `../src/*.ts` 打成 ESM 再在 Node 里跑断言，所以它同时是编译健全性检查。覆盖：strict schema 拒绝未知键、字符串简写归一化、四条连边规则、嵌套计数相乘、隐藏边数量与目标、回环降级为 `animated`、branch 压制 uses、stage 分块、标签去重。全部通过。
+`npm run verify` 用 esbuild 把 `../src/*.ts` 打成 ESM 再在 Node 里跑断言，所以它同时是编译健全性检查。32 条覆盖：
 
-截图：`evidence/images/demo-inline-card.png`（内联态）、`evidence/images/demo-expanded-dialog.png`（弹窗态）。
+- **模型**：strict schema 拒绝未知键、字符串简写归一化、四条连边规则、嵌套计数相乘
+- **布局**：隐藏边数量与目标、回环降级为 `animated`、branch 压制 uses、stage 分块、标签去重
+- **子任务图**：公共前缀剥离、1×N 全连、扇出按后缀配对且**不**全连、后缀配不上时轮转兜底、占位 `count` 是缺口、step/decision 不吃 session、状态提升、上下游推断 step 状态、无悬空边、根折叠只剩根、折叠隐藏子树
+
+截图：`evidence/images/` 下四张——`demo-inline-card.png` / `demo-expanded-dialog.png`（plan 图内联与弹窗）、`demo-child-tasks-collapsed.png` / `demo-child-tasks-expanded.png`（子任务图默认一层与全展开）。
 
 有一处**有意偏离**：线上挂载时算一次 `fitView`，此时节点高度尚未测量完，首屏会偏；demo 里等 `useNodesInitialized()` 之后补一次重排。代码中有注释标明。
 
 ---
 
-## 10. 未覆盖 / 不确定
+## 11. 未覆盖 / 不确定
 
 - `swarm_plan` 的**后端生成逻辑**（谁写的、什么时候写）无法从公开前端推断，只确认前端读取路径。
-- `5564` 中还有一处 `child-task-graph` 的边构造（基于 `builds_on` + `parent_session_id` 拼 `uses` 边），属于既有能力，本次仅新增了工具条与筛选，未完整还原。
 - 08:02 基线是 DOM 快照，只含首屏 43 个 chunk；按路由懒加载的 chunk（如 `3211`、`7676`）无法直接做前后对比，故"是否全新"依据的是 i18n 键与模块 `11409` 的从无到有。
+- 子任务图里 `session.builds_on` 的**真实写法**是从解析器反推的（必须是兄弟 session 的 `task_name`）。线上后端到底写的是什么，只验证了「按计划任务名写会解析不到」，没有真实数据佐证。
+- `active_child_count` 由后端给，但前端在 `countActiveChildren()` 里又算了一遍（自底向上）。两处数字不一致时以哪边为准，从代码看不出来。
 - `ui-kit.tsx` 是**替身**，不是还原：线上用的是项目内 shadcn 组件（Dialog / Toast / StatusBadge / 图标集），这里只写了行为等价的最小实现，样式类名不是线上的。
 
 ---
 
-## 11. 文件索引
+## 12. 文件索引
 
 ```
 swarm-plan-graph-20261103/
@@ -210,11 +267,12 @@ swarm-plan-graph-20261103/
 │   ├── task-graph-canvas.tsx                   ← 模块 38552 还原（画布交互）
 │   ├── swarm-node-details.tsx                  ← 模块 38552 `w` 还原（侧栏）
 │   ├── swarm-plan-graph.tsx                    ← chunk 3211 还原（卡片 + 弹窗）
+│   ├── child-task-graph.ts                     ← 模块 35052 还原（子任务图 + 扇出配对）
 │   └── ui-kit.tsx                              ← 替身：Dialog / Toast / Badge / 图标
 ├── demo/
 │   ├── README.md                               ← 怎么跑、复刻了什么、偏离在哪
-│   ├── scripts/verify.mjs                      ← 17 条无头断言
-│   └── src/                                    ← App / 示例计划 / i18n shim / 样式
+│   ├── scripts/verify.mjs                      ← 32 条无头断言
+│   └── src/                                    ← App / 两份示例 / 子图面板 / i18n shim
 ├── i18n/
 │   ├── taskView.swarm.new-keys.json            ← 本次新增 31 键
 │   └── taskView.taskGraph.preexisting.json     ← 既有 4 键（对照用）
@@ -222,8 +280,10 @@ swarm-plan-graph-20261103/
     ├── build-fingerprints.json                 ← 构建指纹前后对照
     ├── module-chunk-map.md                     ← 模块↔chunk 映射、testid 清单
     └── images/
-        ├── demo-inline-card.png                ← demo 内联态截图
-        └── demo-expanded-dialog.png            ← demo 弹窗态截图
+        ├── demo-inline-card.png                ← plan 图 · 内联态
+        ├── demo-expanded-dialog.png            ← plan 图 · 弹窗态
+        ├── demo-child-tasks-collapsed.png      ← 子任务图 · 默认一层
+        └── demo-child-tasks-expanded.png       ← 子任务图 · 全展开
 ```
 
 还原说明：`src/` 为**逐函数对照反编译**结果——控制流、常量、边界条件（1..1000、minZoom 0.05、2400×1600、padding 0.08、opacity 0.12、232px 卡片、56/72 基础高）均取自线上代码；变量名、类型、注释为重写。跨模块依赖中，`reactflow` / `dagre` / `zod` / `html-to-image` 为真实依赖，仅项目内部的 shadcn 组件用 `ui-kit.tsx` 替身。
