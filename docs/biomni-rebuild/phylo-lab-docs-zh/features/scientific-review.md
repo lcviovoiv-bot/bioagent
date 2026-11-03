@@ -24,15 +24,15 @@ Scientific Review 会要求一个独立的审查 agent 检查已完成的回复�
 有用的后续操作包括：
 
 ```text theme={null}
-Address the review's concerns about the control group and rerun the analysis.
+处理审查中关于对照组的疑虑，并重新运行分析。
 ```
 
 ```text theme={null}
-Which review findings change the conclusion, and which only affect presentation?
+哪些审查发现会改变结论，哪些只影响呈现方式？
 ```
 
 ```text theme={null}
-Create a revised report that distinguishes observed results from interpretation.
+生成一份修订报告，把观测结果与解读区分开。
 ```
 
 ## 重要工作的审查清单

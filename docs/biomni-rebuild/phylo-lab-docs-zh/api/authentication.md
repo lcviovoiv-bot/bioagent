@@ -1,4 +1,4 @@
-# Authentication
+# 认证
 
 > 创建 API key 并对 Phylo API 请求进行认证
 

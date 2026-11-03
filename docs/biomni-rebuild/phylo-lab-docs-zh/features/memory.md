@@ -9,7 +9,7 @@ Biomni 在不同作用域内使用对话上下文、个人指令和项目设置�
 在任务中，Biomni 可以使用之前的消息、附加文件和生成的结果。将后续的细化调整保持在同一任务中：
 
 ```text theme={null}
-Use the same filtered cohort, but stratify the result by treatment arm.
+沿用同一个筛选后的队列，但按治疗组对结果分层。
 ```
 
 当目标或证据边界发生实质性变化时，再开始新任务。

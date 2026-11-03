@@ -1,4 +1,4 @@
-# Rate limits
+# 速率限制
 
 > 各 Phylo API 端点的请求限制
 

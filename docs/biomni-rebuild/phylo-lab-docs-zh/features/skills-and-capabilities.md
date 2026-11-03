@@ -1,4 +1,4 @@
-# Skills
+# 技能与能力
 
 > 从经过验证的科学工作流开始
 
@@ -53,9 +53,8 @@ Biomni 将通用研究 agent 与可复用的 **Skills** 结合。当你希望 Bi
 例如，附加一个差异表达 Skill 后：
 
 ```text theme={null}
-Using the attached Skill, compare treated and control samples in @counts.csv
-using the sample groups in @metadata.csv. Show me the design, contrast, and
-filtering choices before running anything.
+使用附加的 Skill，按 @metadata.csv 中的样本分组，比较 @counts.csv 里的
+处理组与对照组。运行任何步骤之前，先给我看实验设计、对比方式和过滤方案。
 ```
 
 Biomni 在开始该轮工作时读取附加的 Skill，并遵循其工作流与你的请求一起执行。如果你要求先查看选择，请在批准工作前检查它们。要确认使用了哪个 Skill 和哪些步骤，在后续消息中询问 Biomni 或将其计划与 Skill 的 Overview 进行比较。

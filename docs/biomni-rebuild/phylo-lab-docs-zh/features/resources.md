@@ -1,4 +1,4 @@
-# Resources
+# 资源配置
 
 > 指引 Biomni 使用科学数据库、工具和软件包
 
@@ -39,8 +39,8 @@ Resources 面板是工作区可用目录的权威来源。它的更新频率高�
 从 Database 分类中添加 **PubMed**，然后提问：
 
 ```text theme={null}
-Search @PubMed for randomized studies published since 2022 on this intervention.
-Build an evidence table with population, endpoint, effect size, and limitations.
+在 @PubMed 检索 2022 年以来关于该干预措施的随机对照研究。
+整理一张证据表，包含人群、终点、效应量和局限性。
 ```
 
 收到回答后，打开几篇引用的研究，检查每一行是否与其来源匹配。
@@ -48,8 +48,7 @@ Build an evidence table with population, endpoint, effect size, and limitations.
 另一个工具示例：
 
 ```text theme={null}
-Use @STAR for alignment and explain the reference build and parameters before
-submitting the run.
+使用 @STAR 做比对，提交运行前先说明参考基因组版本和参数。
 ```
 
 ## 附加 resource 不会运行它

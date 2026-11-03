@@ -1,4 +1,4 @@
-# MCP Connectors
+# 连接器
 
 > 连接外部工具和服务，使 agent 能在你的任务中使用它们
 
@@ -47,8 +47,8 @@ Model Context Protocol (MCP) 是一个连接 AI agent 与外部工具的开放�
 连接后，只需描述你的需求——agent 会自动选择合适的工具。你不需要 `@` 提及任何东西。
 
 ```text theme={null}
-Open a GitHub issue in acme/genome-pipeline titled "Add a QC step"
-and summarize the three most recent open issues.
+在 acme/genome-pipeline 中创建一个标题为「Add a QC step」的 GitHub issue，
+并总结最近三个未关闭的 issue。
 ```
 
 agent 仅使用你已连接的 connector，且仅使用你保持启用的工具。

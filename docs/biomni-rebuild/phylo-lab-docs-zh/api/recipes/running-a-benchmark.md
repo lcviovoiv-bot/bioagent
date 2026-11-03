@@ -1,4 +1,4 @@
-# Running a benchmark
+# 跑一组基准测试
 
 > 通过 Phylo API 对 Biomni 进行基准测试的模式
 

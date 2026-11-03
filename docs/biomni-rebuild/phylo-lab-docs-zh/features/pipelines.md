@@ -1,4 +1,4 @@
-# Pipelines
+# 流水线
 
 > 使用 Nextflow 准备、运行和审查科学工作流
 
@@ -12,8 +12,8 @@ Phylo 支持 [nf-core 社区](https://nf-co.re/)中选定的版本化 pipeline �
 在任务中，通过 **+ Add → Resources** 添加 pipeline，并用 `@` 引用你的输入文件。让 Biomni 检查输入和配置。例如：
 
 ```text theme={null}
-Prepare an nf-core/rnaseq run for these files. Check sample matching and
-parameters, then show me the configuration before starting.
+为这些文件准备一次 nf-core/rnaseq 运行。先检查样本匹配和参数，
+启动前把配置给我看。
 ```
 
 启动前，请确认：
@@ -39,8 +39,8 @@ parameters, then show me the configuration before starting.
 要在不使用自己的测序文件的情况下探索运行生命周期，可以让 Biomni 使用 `nf-core/rnaseq` 测试 profile：
 
 ```text theme={null}
-Run nf-core/rnaseq with its test profile. Show me the configuration before
-launching, then summarize the run and outputs.
+用 test profile 运行 nf-core/rnaseq。启动前先给我看配置，
+运行后总结过程和输出。
 ```
 
 确认方法和参数适合你的研究问题。在有代表性的数据上验证新的或修改过的工作流。Biomni 可以帮助准备和解读运行，但研究人员仍需对审查方法和结果负责。
