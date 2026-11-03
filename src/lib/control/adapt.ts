@@ -111,3 +111,29 @@ export function asJobEnvelope(body: unknown): { job: unknown; resume: null } {
   }
   return { job: body, resume: null };
 }
+
+/** Go freeze/settle/forfeit return a task bill object. Next callers read `{ bill }`. */
+export function asBillEnvelope(body: unknown): { bill: unknown } {
+  if (body && typeof body === "object" && "bill" in body) {
+    return { bill: (body as { bill: unknown }).bill };
+  }
+  return { bill: body };
+}
+
+const JOB_CREATE_FIELDS = ["cpus", "memMb", "timeSec", "pipelinePriceFen", "tokenEstimateFen"] as const;
+
+/**
+ * Plan confirm on the control plane is Go job create (freeze, then mock submit).
+ * The path id is the pipeline id unless the body already names one.
+ * Draft-only fields such as `useDemoData` stay off the upstream body.
+ */
+export function jobCreateFromPlanConfirm(planId: string, raw: unknown): Record<string, unknown> {
+  const body =
+    raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  const fromBody = typeof body.pipelineId === "string" ? body.pipelineId.trim() : "";
+  const out: Record<string, unknown> = { pipelineId: fromBody || planId };
+  for (const key of JOB_CREATE_FIELDS) {
+    if (body[key] !== undefined) out[key] = body[key];
+  }
+  return out;
+}
