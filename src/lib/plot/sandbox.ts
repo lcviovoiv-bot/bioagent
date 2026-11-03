@@ -26,5 +26,5 @@ export async function runPlotInSandbox(input: {
 }
 
 export function sandboxLogLine(kind: string) {
-  return `[plot] kind=${kind} sandbox=no-network timeout=${PLOT_SANDBOX.timeoutMs}ms fs=job-work-dir-only\n`;
+  return `[plot] kind=${kind} sandbox=no-network timeout=${PLOT_SANDBOX.timeoutMs}ms fs=job-work-dir-only als-fetch-guard=1\n`;
 }

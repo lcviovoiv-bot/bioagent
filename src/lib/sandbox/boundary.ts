@@ -1,4 +1,5 @@
-import { resolve, sep, isAbsolute } from "path";
+import { AsyncLocalStorage } from "async_hooks";
+import { isAbsolute, resolve, sep } from "path";
 
 /** Plot Agent sandbox contract. Freer analysis scripts are not an open product path. */
 export const PLOT_SANDBOX = {
@@ -36,16 +37,25 @@ export function withTimeout<T>(ms: number, work: () => Promise<T>): Promise<T> {
   });
 }
 
-export async function withBlockedNetwork<T>(work: () => Promise<T>): Promise<T> {
-  const original = globalThis.fetch;
-  globalThis.fetch = (async () => {
-    throw new SandboxPolicyError("sandbox: network blocked");
+const sandboxAls = new AsyncLocalStorage<{ blocked: true }>();
+let fetchPatched = false;
+
+function ensureFetchGuard() {
+  if (fetchPatched) return;
+  fetchPatched = true;
+  const original = globalThis.fetch.bind(globalThis);
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (sandboxAls.getStore()?.blocked) {
+      throw new SandboxPolicyError("sandbox: network blocked");
+    }
+    return original(input, init);
   }) as typeof fetch;
-  try {
-    return await work();
-  } finally {
-    globalThis.fetch = original;
-  }
+}
+
+/** Concurrent-safe: only the ALS store is blocked, other requests keep fetch. */
+export async function withBlockedNetwork<T>(work: () => Promise<T>): Promise<T> {
+  ensureFetchGuard();
+  return sandboxAls.run({ blocked: true }, work);
 }
 
 export function refuseFreeExec(): never {
