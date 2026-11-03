@@ -3,6 +3,7 @@ import { join } from "path";
 import { fitMichaelisMenten } from "@/lib/pipelines/real/stats";
 import { findInput, headerIndex, parseTable, readFasta, readMatrix, requireInput, tsv } from "@/lib/pipelines/real/tables";
 import { RunnerUserError, type RealRunner } from "@/lib/pipelines/real/types";
+import { pcrAmplify, restrictionDigest } from "./sequence-ops";
 
 const NN: Record<string, [number, number]> = {
   AA: [-7.9, -22.2],
@@ -122,10 +123,11 @@ export const molbioRunner: RealRunner = {
   ],
   demoFiles: [{ src: "data/demo/phase1/plasmid.fasta", dest: "plasmid.fasta" }],
   async run(ctx) {
-    const input = requireInput(ctx.inputs, ["plasmid.fasta", "sequence.fasta", "dna.fasta", "primers.tsv"], "分子克隆需要 DNA FASTA，或带 sequence 列的引物表。");
+    const input = requireInput(ctx.inputs, ["plasmid.fasta", "sequence.fasta", "dna.fasta", "primers.tsv", "pcr.tsv", "digest.tsv"], "分子克隆需要 DNA FASTA，或带 sequence 列的引物表。");
     const enzymeText = await readFile(join(process.cwd(), "data/genesets/restriction_enzymes.tsv"), "utf8");
     const enzymes = parseTable(enzymeText).rows.map((r) => ({ name: r[0], site: r[1].toUpperCase() }));
-    const fasta = input.name.toLowerCase().includes("primer") ? [] : readFasta(input.text).map((r) => ({ ...r, seq: r.seq.replace(/[^ACGTN]/gi, "").toUpperCase() }));
+    const isTableInput = /\.tsv$/i.test(input.name);
+    const fasta = isTableInput ? [] : readFasta(input.text).map((r) => ({ ...r, seq: r.seq.replace(/[^ACGTN]/gi, "").toUpperCase() }));
     const bases = fasta.reduce((sum, rec) => sum + rec.seq.length, 0);
     if (fasta.length > 50 || bases > 200_000) {
       throw new RunnerUserError(`DNA 合计 ${bases} bp、${fasta.length} 条，超过进程内上限（50 条或 200000 bp）。不做全基因组扫描。`);
@@ -188,10 +190,49 @@ export const molbioRunner: RealRunner = {
         if (grna.length >= 12) break;
       }
     }
-    ctx.log(`[molbio] cuts=${cuts.length} orfs=${orfs.length} primers=${primers.length} grna=${grna.length}`);
+    const pcrRows: (string | number)[][] = [];
+    const pcrTable = findInput(ctx.inputs, ["pcr.tsv"]);
+    if (pcrTable) {
+      const table = parseTable(pcrTable.text);
+      const ti = headerIndex(table.header, ["template", "sequence", "seq"]);
+      const fi = headerIndex(table.header, ["forward", "fwd"]);
+      const ri = headerIndex(table.header, ["reverse", "rev"]);
+      const ci = headerIndex(table.header, ["circular"]);
+      if (ti < 0 || fi < 0 || ri < 0) throw new RunnerUserError("pcr.tsv 需要 template、forward、reverse 三列");
+      for (const row of table.rows) {
+        const circular = ci >= 0 ? /^(1|true|yes)$/i.test(row[ci] || "") : false;
+        try {
+          const product = pcrAmplify(row[ti], row[fi], row[ri], { circular });
+          pcrRows.push([row[0] || `${row[fi]}/${row[ri]}`, product.start + 1, product.end, product.product.length, circular ? "circular" : "linear", product.product]);
+        } catch (error) {
+          pcrRows.push([row[0] || `${row[fi]}/${row[ri]}`, "", "", "", "", `FAILED: ${(error as Error).message}`]);
+        }
+      }
+    }
+    const digestRows: (string | number)[][] = [];
+    const digestTable = findInput(ctx.inputs, ["digest.tsv"]);
+    if (digestTable) {
+      const table = parseTable(digestTable.text);
+      const ei = headerIndex(table.header, ["enzyme", "name"]);
+      const ci = headerIndex(table.header, ["circular"]);
+      if (ei < 0) throw new RunnerUserError("digest.tsv 需要 enzyme 列");
+      for (const row of table.rows) {
+        const circular = ci >= 0 ? /^(1|true|yes)$/i.test(row[ci] || "") : false;
+        for (const rec of fasta) {
+          try {
+            const result = restrictionDigest(rec.seq, row[ei], { circular });
+            for (const fragment of result.fragments) {
+              digestRows.push([rec.id, result.enzyme, fragment.start + 1, fragment.end, fragment.length, enzymeText ? "" : ""]);
+            }
+          } catch (error) {
+            digestRows.push([rec.id, row[ei], "", "", "", `FAILED: ${(error as Error).message}`]);
+          }
+        }
+      }
+    }    ctx.log(`[molbio] cuts=${cuts.length} orfs=${orfs.length} primers=${primers.length} grna=${grna.length}`);
     return {
       logs: [],
-      summary: `酶切位点 ${cuts.length} 个，ORF（≥60 bp）${orfs.length} 个，引物 Tm ${primers.length} 条，GC 合格的 NGG sgRNA ${grna.length} 条。`,
+      summary: `酶切位点 ${cuts.length} 个，ORF（≥60 bp）${orfs.length} 个，引物 Tm ${primers.length} 条，GC 合格的 NGG sgRNA ${grna.length} 条${pcrRows.length ? `，PCR 产物 ${pcrRows.length} 条` : ""}${digestRows.length ? `，酶切片段 ${digestRows.length} 条` : ""}。`,
       method: "限制酶按识别序列精确匹配。引物 Tm 用 SantaLucia 最近邻参数（0.5 µM、50 mM 盐的简化式），含 N 时退回 Wallace。ORF 为框内 ATG 到终止密码子。sgRNA 为 PAM=NGG 上游 20 bp 且 GC 在 0.3–0.8。",
       limitations: "不是完整质粒注释，也不做脱靶基因组搜索。Golden Gate 只报告 BsaI 位点是否存在。",
       outputs: [
@@ -199,6 +240,8 @@ export const molbioRunner: RealRunner = {
         { id: "molbio.orfs", filename: "orfs.tsv", contents: tsv(["sequence", "start", "end", "length_bp", "frame"], orfs), kind: "table" },
         { id: "molbio.primers", filename: "primers.tsv", contents: tsv(["name", "length", "gc", "tm_c", "sequence"], primers), kind: "table" },
         { id: "molbio.sgrna", filename: "sgrna.tsv", contents: tsv(["sequence", "start", "guide", "pam", "gc"], grna), kind: "table" },
+        ...(pcrRows.length ? [{ id: "molbio.pcr", filename: "pcr_products.tsv", contents: tsv(["record", "start", "end", "length_bp", "topology", "product"], pcrRows), kind: "table" as const }] : []),
+        ...(digestRows.length ? [{ id: "molbio.digest", filename: "digest_fragments.tsv", contents: tsv(["record", "enzyme", "start", "end", "length_bp", "overhang"], digestRows), kind: "table" as const }] : []),
       ],
     };
   },
