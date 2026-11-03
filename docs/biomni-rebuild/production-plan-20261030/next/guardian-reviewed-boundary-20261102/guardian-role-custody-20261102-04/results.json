@@ -1,0 +1,26 @@
+[
+  {
+    "test": "test_a1_guardian_role_isolation.py",
+    "exitCode": 0
+  },
+  {
+    "test": "test_a1_guardian_write_boundary.py",
+    "exitCode": 0
+  },
+  {
+    "test": "test_a1_guardian_launcher_cli.py",
+    "exitCode": 0
+  },
+  {
+    "test": "test_a1_guardian_launcher_fence.py",
+    "exitCode": 0
+  },
+  {
+    "test": "test_a1_guardian_exec_frame.py",
+    "exitCode": 0
+  },
+  {
+    "test": "test_a1_guardian_exec_client.py",
+    "exitCode": 0
+  }
+]

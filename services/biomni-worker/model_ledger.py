@@ -91,6 +91,7 @@ class Approval:
     max_prompt_tokens: int
     max_completion_tokens: int
     prompt_validator_id: str
+    approved_content_digest: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -160,6 +161,8 @@ def _ceil_per_million(tokens: int, rate: int) -> int:
 
 def _validate_approval(approval: Approval, rate: RateCard) -> None:
     _text(approval.run_id); _text(approval.revision); _digest(approval.approved_input_hash)
+    if approval.approved_content_digest is not None:
+        _digest(approval.approved_content_digest)
     _text(approval.model, maximum=128); _text(approval.rate_version, maximum=128)
     _text(approval.prompt_validator_id, maximum=128)
     _text(rate.model, maximum=128); _text(rate.version, maximum=128)
@@ -257,6 +260,12 @@ class ModelLedger:
                         PRIMARY KEY (run_id),
                         UNIQUE (run_id, revision)
                     );
+                    CREATE TABLE IF NOT EXISTS approval_content_digests (
+                        run_id TEXT PRIMARY KEY,
+                        revision TEXT NOT NULL,
+                        content_digest TEXT NOT NULL,
+                        FOREIGN KEY (run_id, revision) REFERENCES approvals(run_id, revision)
+                    );
                     CREATE TABLE IF NOT EXISTS calls (
                         run_id TEXT NOT NULL,
                         revision TEXT NOT NULL,
@@ -318,6 +327,9 @@ class ModelLedger:
                     approval.rate_version, rate.input_microfen_per_million, rate.output_microfen_per_million,
                     approval.max_cost_microfen, approval.max_requests, approval.max_prompt_tokens,
                     approval.max_completion_tokens, token_hash, approval.prompt_validator_id))
+                if approval.approved_content_digest is not None:
+                    db.execute("INSERT INTO approval_content_digests VALUES (?,?,?)",
+                               (approval.run_id, approval.revision, approval.approved_content_digest))
                 db.commit()
                 return token
             except LedgerError:
@@ -350,7 +362,8 @@ class ModelLedger:
                         raise LedgerError("ledger_capability_invalid")
                     secret = db.execute("SELECT capability FROM control_issuance WHERE run_id=?",
                                         (approval.run_id,)).fetchone()
-                    if (row[:12] != expected or not secret or
+                    content_digest = self._content_digest(db, approval.run_id, row[1])
+                    if (row[:12] != expected or content_digest != approval.approved_content_digest or not secret or
                             not hmac.compare_digest(row[12], hashlib.sha256(secret[0].encode('ascii')).hexdigest())):
                         raise LedgerError("ledger_approval_immutable")
                     db.commit()
@@ -360,6 +373,9 @@ class ModelLedger:
                 db.execute("""INSERT INTO approvals (run_id,revision,approved_input_hash,model,rate_version,
                     input_rate,output_rate,max_cost,max_requests,max_prompt,max_completion,
                     prompt_validator_id,capability_hash) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""", expected + (digest,))
+                if approval.approved_content_digest is not None:
+                    db.execute("INSERT INTO approval_content_digests VALUES (?,?,?)",
+                               (approval.run_id, approval.revision, approval.approved_content_digest))
                 db.execute("INSERT INTO control_issuance(run_id,capability) VALUES (?,?)", (approval.run_id, token))
                 db.commit()
                 return token
@@ -413,21 +429,30 @@ class ModelLedger:
         except sqlite3.Error:
             raise LedgerError("ledger_storage_unavailable") from None
 
+    @staticmethod
+    def _content_digest(db: sqlite3.Connection, run_id: str, revision: str) -> Optional[str]:
+        row = db.execute("SELECT content_digest FROM approval_content_digests WHERE run_id=? AND revision=?",
+                         (run_id, revision)).fetchone()
+        return _digest(row[0]) if row else None
+
     def validate_registered_approval(self, approval: Approval) -> None:
         """Do not let a wrapper substitute another model/rate/budget for a row."""
         if not isinstance(approval, Approval):
             raise LedgerError("ledger_approval_mismatch")
         try:
             with closing(self._connect()) as db:
+                db.execute("BEGIN")
                 row = db.execute("""SELECT run_id,revision,approved_input_hash,model,rate_version,
                     max_cost,max_requests,max_prompt,max_completion,prompt_validator_id
                     FROM approvals WHERE run_id=? AND revision=?""",
                                  (approval.run_id, approval.revision)).fetchone()
+                content_digest = self._content_digest(db, approval.run_id, approval.revision)
+                db.commit()
             expected = (approval.run_id, approval.revision, approval.approved_input_hash,
                         approval.model, approval.rate_version, approval.max_cost_microfen,
                         approval.max_requests, approval.max_prompt_tokens,
                         approval.max_completion_tokens, approval.prompt_validator_id)
-            if row is None or tuple(row) != expected:
+            if row is None or tuple(row) != expected or content_digest != approval.approved_content_digest:
                 raise LedgerError("ledger_approval_mismatch")
         except sqlite3.Error:
             raise LedgerError("ledger_storage_unavailable") from None
@@ -455,10 +480,13 @@ class ModelLedger:
         _text(run_id); _text(revision)
         with closing(self._connect()) as db:
             try:
+                db.execute("BEGIN")
                 row = self._authorized_approval(db, run_id, revision, capability)
+                content_digest = self._content_digest(db, run_id, revision)
+                db.commit()
             except sqlite3.Error:
                 raise LedgerError('ledger_storage_unavailable') from None
-        return Approval(row[0], row[1], row[2], row[3], row[4], row[7], row[8], row[9], row[10], row[17])
+        return Approval(row[0], row[1], row[2], row[3], row[4], row[7], row[8], row[9], row[10], row[17], content_digest)
 
     def close_run(self, run_id: str, revision: str, capability: str) -> None:
         """Trusted controller seals future spending after terminating its run.
@@ -538,17 +566,22 @@ class ModelLedger:
             'reconciliationReady': closed and len(settled) == len(calls),
         }
 
-    def usage_receipt(self, run_id: str, revision: str, capability: str) -> dict:
+    def usage_receipt(self, run_id: str, revision: str, capability: str, *, schema: int = 1) -> dict:
         """Return an authenticated consistent snapshot, never prompts or cached text.
 
         Costs use the approved conservative rate, not a provider invoice. Unknown
         reservations remain held and prevent a terminal reconciliation claim.
         """
         _text(run_id); _text(revision)
+        if type(schema) is not int or schema not in (1, 2):
+            raise LedgerError('ledger_input_invalid')
         with self._lock, closing(self._connect()) as db:
             try:
                 db.execute('BEGIN')
                 row = self._authorized_approval(db, run_id, revision, capability)
+                content_digest = self._content_digest(db, run_id, revision) if schema == 2 else None
+                if schema == 2 and content_digest is None:
+                    raise LedgerError('ledger_approval_mismatch')
                 calls = db.execute('''SELECT request_id,payload_digest,status,prompt_usage,
                     completion_usage,actual_cost,reserved_cost,response_sha256
                     FROM calls WHERE run_id=? AND revision=? ORDER BY request_id''', (run_id, revision)).fetchall()
@@ -559,8 +592,8 @@ class ModelLedger:
             except sqlite3.Error:
                 raise LedgerError('ledger_storage_unavailable') from None
         pending = any(call[2] != 'settled' for call in calls)
-        return {
-            'schema': 1, 'runId': row[0], 'revision': row[1], 'approvedInputHash': row[2],
+        receipt = {
+            'schema': schema, 'runId': row[0], 'revision': row[1], 'approvedInputHash': row[2],
             'model': row[3], 'rateVersion': row[4], 'costBasis': 'approved-conservative-rate',
             'maxCostMicrofen': row[7], 'committedCostMicrofen': row[13],
             'reservedCostMicrofen': row[14], 'blocked': bool(row[15]),
@@ -570,6 +603,9 @@ class ModelLedger:
                                'completionTokens', 'costMicrofen', 'reservedQuoteMicrofen',
                                'responseSha256'), call)) for call in calls],
         }
+        if schema == 2:
+            receipt['approvedContentDigest'] = content_digest
+        return receipt
 
     def reserve(self, run_id: str, revision: str, request_id: str, capability: str,
                 payload_digest: str, prompt_token_ceiling: PromptTokenCeiling,

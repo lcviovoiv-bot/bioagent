@@ -1,0 +1,1 @@
+{"ok": true, "serverUid": 10001, "controllerUid": 10002, "privatePipe": true, "exactSourceIPC": true, "badCapabilityDenied": true, "leaseClassRenewDeny": true, "realDockerEffect": false, "realNodeHTTP": false, "modelProvider": false}

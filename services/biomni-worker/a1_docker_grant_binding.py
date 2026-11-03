@@ -14,7 +14,7 @@ from contextlib import closing
 
 _HEX=re.compile(r'[0-9a-f]{64}\Z')
 _KEYS=('runId','revisionId','userId','projectId','approvedContentDigest','manifestJson','state',
-       'executionId','instance','startNonce','epoch','leaseUntil','cancelPending','terminalReason')
+       'executionId','instance','startNonce','epoch','leaseUntil','cancelPending','terminalReason','dispatchId')
 _HOLDER=('executionId','instance','startNonce','epoch')
 
 class BindingError(Exception): pass
@@ -30,7 +30,7 @@ class DockerGrantBinding:
         with closing(self._connect()) as db:
             db.execute('''CREATE TABLE IF NOT EXISTS docker_grant_binding (
               runId TEXT NOT NULL, revisionId TEXT NOT NULL, userId TEXT NOT NULL, projectId TEXT NOT NULL,
-              approvedContentDigest TEXT NOT NULL, manifestJson TEXT NOT NULL, executionId TEXT NOT NULL,
+              approvedContentDigest TEXT NOT NULL, manifestJson TEXT NOT NULL, dispatchId TEXT NOT NULL, executionId TEXT NOT NULL,
               instance TEXT NOT NULL, startNonce TEXT NOT NULL, epoch INTEGER NOT NULL, leaseUntil INTEGER NOT NULL,
               grantState TEXT NOT NULL, cancelPending INTEGER NOT NULL, daemonIdentity TEXT NOT NULL, imageDigest TEXT NOT NULL, owner TEXT NOT NULL, containerId TEXT,
               localState TEXT NOT NULL CHECK(localState IN ('prepared','bound','quarantined')),
@@ -44,7 +44,8 @@ class DockerGrantBinding:
             if not isinstance(v,str) or not 0<len(v)<=256 or '\x00' in v:raise BindingError('claim_invalid')
         for k in ('epoch','leaseUntil'):
             if type(grant[k]) is not int or not 1<=grant[k]<=9007199254740991:raise BindingError('claim_invalid')
-        if not isinstance(grant['approvedContentDigest'],str) or not _HEX.fullmatch(grant['approvedContentDigest']):raise BindingError('claim_invalid')
+        if (not isinstance(grant['approvedContentDigest'],str) or not _HEX.fullmatch(grant['approvedContentDigest'])
+            or not isinstance(grant['dispatchId'],str) or not _HEX.fullmatch(grant['dispatchId'])):raise BindingError('claim_invalid')
         raw=grant['manifestJson']
         if not isinstance(raw,str) or len(raw.encode('utf-8'))>1048576:raise BindingError('claim_invalid')
         if hashlib.sha256(b'bioagent-approved-content-v1\n'+raw.encode('utf-8')).hexdigest()!=grant['approvedContentDigest']:raise BindingError('manifest_digest_mismatch')
@@ -62,19 +63,19 @@ class DockerGrantBinding:
     def prepare(self,grant,*,daemon_identity,image_digest,owner):
         """Persist a control-plane-verified claim; existing binding never dispatches."""
         self._validate(grant,daemon_identity,image_digest,owner)
-        values=tuple(grant[k] for k in ('runId','revisionId','userId','projectId','approvedContentDigest','manifestJson','executionId','instance','startNonce','epoch','leaseUntil'))+(grant['state'],grant['cancelPending'],daemon_identity,image_digest,owner)
+        values=tuple(grant[k] for k in ('runId','revisionId','userId','projectId','approvedContentDigest','manifestJson','dispatchId','executionId','instance','startNonce','epoch','leaseUntil'))+(grant['state'],grant['cancelPending'],daemon_identity,image_digest,owner)
         with closing(self._connect()) as db:
             try:
                 db.execute('BEGIN IMMEDIATE')
                 row=db.execute('SELECT * FROM docker_grant_binding WHERE runId=? AND revisionId=?',values[:2]).fetchone()
                 if row is not None:
-                    columns=('runId','revisionId','userId','projectId','approvedContentDigest','manifestJson','executionId','instance','startNonce','epoch','leaseUntil','grantState','cancelPending','daemonIdentity','imageDigest','owner')
+                    columns=('runId','revisionId','userId','projectId','approvedContentDigest','manifestJson','dispatchId','executionId','instance','startNonce','epoch','leaseUntil','grantState','cancelPending','daemonIdentity','imageDigest','owner')
                     # Lease can renew in the control store. This initial value
                     # is diagnostic only and is never live lease authority.
                     if any(row[k] != values[i] for i,k in enumerate(columns) if k!='leaseUntil'):
                         raise BindingError('binding_conflict')
                     db.execute('COMMIT');return 'reconcile_only'
-                db.execute('INSERT INTO docker_grant_binding VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL,\'prepared\')',values)
+                db.execute('INSERT INTO docker_grant_binding VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL,\'prepared\')',values)
                 db.execute('COMMIT');return 'prepared'
             except BaseException:
                 if db.in_transaction:db.execute('ROLLBACK')
@@ -86,13 +87,14 @@ class DockerGrantBinding:
             or type(holder['epoch']) is not int or not 1<=holder['epoch']<=9007199254740991):
             raise BindingError('holder_invalid')
 
-    def quarantine(self,run_id,revision_id,holder):
+    def quarantine(self,run_id,revision_id,holder,*,dispatch_id):
         """Durably preserve an ambiguous attempt; never grants cleanup or replay."""
         self._validate_holder(holder)
+        if not isinstance(dispatch_id,str) or not _HEX.fullmatch(dispatch_id):raise BindingError('dispatch_invalid')
         with closing(self._connect()) as db:
             try:
                 db.execute('BEGIN IMMEDIATE');row=db.execute('SELECT * FROM docker_grant_binding WHERE runId=? AND revisionId=?',(run_id,revision_id)).fetchone()
-                if row is None or any(row[k]!=holder[k] for k in _HOLDER):raise BindingError('holder_mismatch')
+                if row is None or row['dispatchId']!=dispatch_id or any(row[k]!=holder[k] for k in _HOLDER):raise BindingError('holder_mismatch')
                 if row['localState']=='quarantined':db.execute('COMMIT');return 'quarantined'
                 if row['localState'] not in ('prepared','bound'):raise BindingError('state_invalid')
                 db.execute("UPDATE docker_grant_binding SET localState='quarantined' WHERE runId=? AND revisionId=?",(run_id,revision_id));db.execute('COMMIT');return 'quarantined'
@@ -100,14 +102,26 @@ class DockerGrantBinding:
                 if db.in_transaction:db.execute('ROLLBACK')
                 raise
 
-    def bind_container(self,run_id,revision_id,holder,container_id):
+    def request_local_stop(self,run_id,revision_id,holder,*,dispatch_id):
+        """Persist an irreversible local stop request for an existing holder.
+
+        This is NOT a Docker/broker fence: the experimental executor currently
+        uses a separate journal and an already-admitted operation may continue.
+        Independent cancellation, capability revocation and exact cleanup must
+        still run. No control-plane or cleanup status is implied by this marker.
+        """
+        self.quarantine(run_id,revision_id,holder,dispatch_id=dispatch_id)
+        return 'local_stop_recorded'
+
+    def bind_container(self,run_id,revision_id,holder,container_id,*,dispatch_id):
         """Bind exact full ID once; any later observation is reconcile-only."""
         self._validate_holder(holder)
+        if not isinstance(dispatch_id,str) or not _HEX.fullmatch(dispatch_id):raise BindingError('dispatch_invalid')
         if not isinstance(container_id,str) or not _HEX.fullmatch(container_id):raise BindingError('binding_invalid')
         with closing(self._connect()) as db:
             try:
                 db.execute('BEGIN IMMEDIATE');row=db.execute('SELECT * FROM docker_grant_binding WHERE runId=? AND revisionId=?',(run_id,revision_id)).fetchone()
-                if row is None or any(row[k]!=holder[k] for k in _HOLDER):raise BindingError('holder_mismatch')
+                if row is None or row['dispatchId']!=dispatch_id or any(row[k]!=holder[k] for k in _HOLDER):raise BindingError('holder_mismatch')
                 if row['containerId'] is not None:
                     if row['containerId']!=container_id:raise BindingError('container_conflict')
                     db.execute('COMMIT');return 'reconcile_only'

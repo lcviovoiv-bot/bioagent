@@ -1,0 +1,21 @@
+# Registration v3 integration and Windows 378 worker verification
+
+Status: design and synthetic testing only. A1 production remains disabled. Node candidate reviewed at D:\BioAgent-registration-v3-20261102; Python snapshot is not a complete repository.
+
+## Registration contract
+
+Node HMAC registration receipt schemaVersion 3 signs canonical JSON fields: schemaVersion, runId, revisionId, policyHash, model, configVersion, issuedAt, validUntil, receiptId, keyId, provider, region, locked, organizationId, credentialScope, inputHash, and approvedContentDigest. The V3 verifier validates expected identity, routing, time, key state, and both digests. It does not itself check revocation, and this receipt format has no issuer/audience fields. The expected fields must come from a protected controller, not the worker.
+
+inputHash is an individual manifest field. approvedContentDigest is SHA256 of the fixed domain prefix plus the canonical approved manifest bytes. A model request-body SHA and the guardian's canonical-payload digest are additional, independent bindings. Python usage receipt schema 2 is a cost snapshot, not Node's schemaVersion 3 registration receipt. Python BAEG2 is a separate P-256 signed execution ticket, also not the registration receipt.
+
+Node's optional revocationUrl accepts POST receiptId/runId/revisionId/policyHash and returns a boolean revoked result; network or format failures deny. It is not an issuer endpoint and its check is not atomic with a later send. Current Node V3 is a helper without proven production issuer, broker or guardian consumer. The Python guardian has no trusted verifier/claim/revocation client for it. A protected authority must provide the exact manifest, original inputHash and content digest, immutable model policy and full V3 routing, receipt signing key/rotation state, live execution claim, cancellation and lease state. It must bind these to the registered run/revision, execution/instance/start nonce/epoch, exact daemon/image/owner and cost ledger. No worker-supplied callback or arbitrary URL supplies that trust.
+
+The live authority, local guardian admission and actual Docker/provider send do not currently share an atomic fence. A committed stop blocks later admission but effects already admitted may occur later; local queue emptiness is not drained proof. Provider reserve/send/finalize and Docker create/start unknowns need individual reconciliation, no automatic replay or release. Result storage/IPC remain candidates requiring OS access controls and authenticated recovery policy.
+
+## 378 candidate identities and negative checks
+
+Do not modify existing LC/Docker Desktop ACL, credentials, firewall or service configuration as part of this design. Preserve LC as trusted operator. Before a reviewed deployment, provision and attest a separate non-admin worker identity, distinct protected guardian and controller identities, no shared credential or privilege group, and a private DB/journal/backup location. The current transport uses Linux SO_PEERCRED and does not establish Windows named-pipe token authentication; select a supported host architecture and review its exact access checks before implementation.
+
+Read-only inventory must enumerate actual worker service tokens and nested groups, all daemon pipe/socket/TCP/WSL/VM routes, process inheritance/impersonation rights, executable and DB parent ACLs, scheduled launchers, listeners, proxy/DNS and IPv4/IPv6 egress rules, without recording secret values. Validate using the actual worker token: direct daemon access via every found endpoint denied; provider egress and credential files denied; guardian DB/journal/backups inaccessible; other-run/controller IPC rejected; only permitted per-run worker IPC accepted; forged holder/revision/epoch/digest rejected. Test denial as well as guardian/controller positive access. Record authenticated identity, target, time, version and observed result. If a route or effective token cannot be checked, retain unknown and block production enablement.
+
+These are acceptance criteria, not claims that a separate account exists or any 378 ACL/egress denial has been verified. Deployment and rollback also require the existing host evidence and cutover prerequisites in host-isolation-and-integration.md.
