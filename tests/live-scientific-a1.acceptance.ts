@@ -222,6 +222,9 @@ test("LIVE: full Airway input, approved scientific A1, immutable artifacts and o
   });
   const userToken = await auth.createUserSession(user.id);
   assert.ok(userToken, "private SQLite session token must be created");
+  const otherUserId = `live-airway-other-${identity}`;
+  await prisma.user.create({ data: { id: otherUserId, nickname: "private acceptance other user", orgName: "private acceptance", phone: `138${identity.replaceAll("-", "").slice(0, 8)}21` } });
+  const otherUserToken = await auth.createUserSession(otherUserId);
 
   const uploaded: Array<{ name: string; bytes: Buffer; sha256: string; fileId: string; projectId: string }> = [];
   for (const item of [
@@ -292,6 +295,15 @@ test("LIVE: full Airway input, approved scientific A1, immutable artifacts and o
     planRevision: { budget: { cpuSeconds: number; memoryMb: number; maxToolCalls: number; maxCostFen: number } };
   };
   assert.equal(created.run.status, "waiting_for_approval");
+  const replay = await createRun.POST(new Request("http://localhost/api/agent-runs", {
+    method: "POST",
+    headers: { "x-auth-token": userToken, "content-type": "application/json" },
+    body: JSON.stringify({ projectId, planId: locked.id, idempotencyKey }),
+  }));
+  assert.equal(replay.status, 200, await replay.clone().text());
+  const replayBody = await replay.json() as { idempotentReplay: boolean; run: { id: string } };
+  assert.equal(replayBody.idempotentReplay, true);
+  assert.equal(replayBody.run.id, created.run.id, "replay must not create a second execution");
   beginEvidence(created.run.id, uploaded.map((file) => ({ name: file.name, fileId: file.fileId, sha256: file.sha256, sizeBytes: file.bytes.byteLength })), created.planRevision.budget);
   if (evidenceReceipt) {
     evidenceReceipt.workflowMetadata = { state: "awaiting_approval", projectId, planId: locked.id, revision: 1, inputHash: created.run.inputHash };
@@ -302,6 +314,14 @@ test("LIVE: full Airway input, approved scientific A1, immutable artifacts and o
   assert.equal(created.planRevision.budget.maxToolCalls, 12, "record the platform-issued approval cap faithfully");
   assert.ok(Number.isSafeInteger(created.planRevision.budget.maxCostFen));
   assert.ok(created.planRevision.budget.maxCostFen <= 1500, `server-priced business ceiling ${created.planRevision.budget.maxCostFen} fen exceeds this private acceptance cap`);
+
+  const wrongOwnerApproval = await approvePlan.POST(new Request("http://localhost/approve", {
+    method: "POST",
+    headers: { "x-auth-token": otherUserToken, "content-type": "application/json" },
+    body: JSON.stringify({ inputHash: created.run.inputHash, budget: created.planRevision.budget }),
+  }), { params: Promise.resolve({ id: created.run.id, revision: "1" }) });
+  assert.equal(wrongOwnerApproval.status, 404, "another user must not approve this run");
+  assert.equal((await prisma.agentRun.findUniqueOrThrow({ where: { id: created.run.id } })).status, "waiting_for_approval");
 
   const approveResponse = await approvePlan.POST(new Request("http://localhost/approve", {
     method: "POST",
@@ -342,6 +362,10 @@ test("LIVE: full Airway input, approved scientific A1, immutable artifacts and o
     params: Promise.resolve({ id: completed.id, artifactId: artifacts[0].id }),
   });
   assert.equal(noSession.status, 401, "artifact downloads must require user authentication");
+  const wrongOwnerArtifact = await downloadArtifact.GET(new Request(`http://localhost/api/agent-runs/${completed.id}/artifacts/${artifacts[0].id}`, { headers: { "x-auth-token": otherUserToken } }), {
+    params: Promise.resolve({ id: completed.id, artifactId: artifacts[0].id }),
+  });
+  assert.equal(wrongOwnerArtifact.status, 404, "another authenticated user must not download this artifact");
 
   const downloadedByName = new Map<string, Buffer>();
   for (const artifact of artifacts) {
