@@ -86,6 +86,16 @@ export async function buildRelease(root = process.cwd()) {
   // A failed build must never leave a reusable receipt from an older build.
   await rm(join(root, manifestPath), { force: true });
   const before = await sourceIdentity(root);
+  // Match `npm run build`: generate Prisma client before next build.
+  // Skipping this left a stub `PrismaClient = any` when npm ci's generate
+  // failed on a secondary binaryTarget download, and strict TS then failed
+  // next build with hundreds of implicit-any errors.
+  const generate = spawnSync(
+    process.execPath,
+    [join(root, "node_modules/tsx/dist/cli.mjs"), join(root, "scripts/prisma-generate-windows.ts")],
+    { cwd: root, stdio: "inherit", env: process.env },
+  );
+  if (generate.error || generate.status !== 0) throw new Error("release_prisma_generate_failed");
   const result = spawnSync(process.execPath, [join(root, "node_modules/next/dist/bin/next"), "build"], {
     cwd: root, stdio: "inherit", env: process.env,
   });
