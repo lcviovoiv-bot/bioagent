@@ -8,16 +8,17 @@ import {
   productionOffHostCompute,
 } from "@/lib/hpc/prod-offhost";
 import type { AdapterName } from "@/lib/hpc/types";
+import { effectiveAdapterName } from "@/lib/hpc/types";
 import { getPipeline } from "@/lib/pipelines/catalog";
 import { isGpuWeightSku, localProcessCanHoldCuda, readTianheGpuQueue } from "@/lib/pipelines/real/gpu-weight-ids";
 
 export { ProductionComputeError };
 
-const ADAPTERS: readonly AdapterName[] = ["mock", "local", "tianhe-yh", "tianhe-stub", "hpc-agent", "biogenius"];
-
 function configuredAdapter(): AdapterName {
-  const name = (process.env.HPC_ADAPTER || "local").trim();
-  return (ADAPTERS as readonly string[]).includes(name) ? (name as AdapterName) : "local";
+  // Unset HPC_ADAPTER defaults to Tianhe in production and local elsewhere
+  // (see `effectiveAdapterName`); explicit pins — including test adapters —
+  // stay honored.
+  return effectiveAdapterName();
 }
 
 function agentPipelines(): Set<string> {

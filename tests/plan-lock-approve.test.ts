@@ -112,7 +112,10 @@ describe("plan summary and approve routing", () => {
       try {
         process.env.NODE_ENV = "production";
         assert.equal(resolveApproveAdapter({ pipelineId: "chipseq-v1", chainOrchestration: false }), "tianhe-yh");
-        assert.equal(resolveApproveAdapter({ pipelineId: "plot-agent-v1", chainOrchestration: false }), "local");
+        // plot-agent-v1 moved to pipelines/tianhe/host_offload.py (a97fdf04), so
+        // production routes it to yhbatch; the requiresTianhe:"local" exemption
+        // no longer applies to it.
+        assert.equal(resolveApproveAdapter({ pipelineId: "plot-agent-v1", chainOrchestration: false }), "tianhe-yh");
         process.env.NODE_ENV = "development";
         assert.equal(resolveApproveAdapter({ pipelineId: "chipseq-v1", chainOrchestration: false }), "local");
       } finally {
