@@ -7,6 +7,7 @@ import { findAdminSection } from "@/lib/ops/biomni/admin-navigation";
 import type { ConsoleColumn, ConsoleData, ConsoleWindow } from "@/lib/ops/biomni/console-types";
 import { ConfigurationPanel, OrganizationCreatePanel } from "./admin-management-forms";
 import { ReferenceConsole } from "./reference-console";
+import { AtlasInventory } from "./atlas-inventory";
 import { cn } from "@/lib/utils";
 
 const STATUS_NAMES: Record<string, string> = {
@@ -279,6 +280,7 @@ export function AdminConsole({ section }: { section: string }) {
   // client-side switch between /admin/resources and a normal section never
   // changes this wrapper's hook sequence (no conditional-hook violation).
   if (section === "resources") return <ReferenceConsole />;
+  if (section === "atlas-inventory") return <AtlasInventory />;
   return <AdminSectionConsole section={section} />;
 }
 
