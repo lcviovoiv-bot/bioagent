@@ -328,14 +328,6 @@ function numericCell(cell: string | undefined, fallback: number): number {
   return Number.isFinite(value) ? value : fallback;
 }
 
-function numericCell(cell: string | undefined, fallback: number): number {
-  if (cell == null) return fallback;
-  const text = cell.trim();
-  if (!text || /^(na|nan|null|none)$/i.test(text)) return fallback;
-  const value = Number(text);
-  return Number.isFinite(value) ? value : fallback;
-}
-
 export function parseDeg(text: string): DegRow[] {
   const rows = parseTsv(text);
   const header = rows[0].map((h) => h.toLowerCase());

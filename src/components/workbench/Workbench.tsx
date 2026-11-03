@@ -697,7 +697,6 @@ export function Workbench() {
     void fetch("/api/auth/logout", { method: "POST" }).finally(() => router.replace("/login"));
   }, [router]);
 
-  const focusedPlan = plans.find((p) => p.id === latestPlanId);
   const q = search.trim().toLowerCase();
   const filteredTasks = useMemo(
     () =>
