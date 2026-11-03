@@ -331,19 +331,6 @@
 ]
 },
 {
-"name": "aldy/genotype",
-"kind": "module",
-"url": "https://nf-co.re/modules/aldy_genotype",
-"description": "Genotype and phase pharmacogenes using star-allele nomenclature",
-"tags": [
-"pharmacogenomics",
-"star-allele",
-"genotyping",
-"phasing",
-"cyp2d6"
-]
-},
-{
 "name": "ale",
 "kind": "module",
 "url": "https://nf-co.re/modules/ale",
@@ -366,9 +353,7 @@
 "pileup",
 "plotting"
 ]
-}
-],
-[
+},
 {
 "name": "allelecounter",
 "kind": "module",
@@ -379,7 +364,9 @@
 "count",
 "coverage"
 ]
-},
+}
+],
+[
 {
 "name": "ampcombi",
 "kind": "module",
@@ -743,9 +730,7 @@
 "translation",
 "differential"
 ]
-}
-],
-[
+},
 {
 "name": "antismash/antismash",
 "kind": "module",
@@ -759,7 +744,9 @@
 "NRPS",
 "RiPP"
 ]
-},
+}
+],
+[
 {
 "name": "antismash/antismashdownloaddatabases",
 "kind": "module",
@@ -827,20 +814,6 @@
 "structural-biology",
 "biophysics",
 "computational-chemistry"
-]
-},
-{
-"name": "arcane/express",
-"kind": "module",
-"url": "https://nf-co.re/modules/arcane_express",
-"description": "Runs barcode correction, mapping, and UMI resolution in one go for single-cell RNA-seq quantification with Arcane",
-"tags": [
-"single-cell",
-"rnaseq",
-"quantification",
-"mapping",
-"counts",
-"transcriptomics"
 ]
 },
 {
@@ -1116,9 +1089,7 @@
 "bam",
 "read group"
 ]
-}
-],
-[
+},
 {
 "name": "atlasgeneannotationmanipulation/gtf2featureannotation",
 "kind": "module",
@@ -1143,7 +1114,9 @@
 "contamination",
 "damage"
 ]
-},
+}
+],
+[
 {
 "name": "autocycler/cluster",
 "kind": "module",
@@ -1482,9 +1455,7 @@
 "cell clustering",
 "imaging"
 ]
-}
-],
-[
+},
 {
 "name": "baysor/segfree",
 "kind": "module",
@@ -1509,7 +1480,9 @@
 "genome",
 "reference"
 ]
-},
+}
+],
+[
 {
 "name": "bbmap/bbduk",
 "kind": "module",
@@ -1845,9 +1818,7 @@
 "genotype",
 "vcf"
 ]
-}
-],
-[
+},
 {
 "name": "bcftools/pluginsplit",
 "kind": "module",
@@ -1869,7 +1840,9 @@
 "bcftools",
 "VCF"
 ]
-},
+}
+],
+[
 {
 "name": "bcftools/pluginvcf2table",
 "kind": "module",
@@ -2200,9 +2173,7 @@
 "fasta",
 "maskfasta"
 ]
-}
-],
-[
+},
 {
 "name": "bedtools/merge",
 "kind": "module",
@@ -2227,7 +2198,9 @@
 "vcf",
 "gff"
 ]
-},
+}
+],
+[
 {
 "name": "bedtools/nuc",
 "kind": "module",
@@ -2581,9 +2554,7 @@
 "bisulfite sequencing",
 "aligner"
 ]
-}
-],
-[
+},
 {
 "name": "biscuit/index",
 "kind": "module",
@@ -2611,7 +2582,9 @@
 "bisulfite sequencing",
 "aligner"
 ]
-},
+}
+],
+[
 {
 "name": "biscuit/pileup",
 "kind": "module",
@@ -2975,9 +2948,7 @@
 "database",
 "build"
 ]
-}
-],
-[
+},
 {
 "name": "bracken/combinebrackenoutputs",
 "kind": "module",
@@ -3002,19 +2973,9 @@
 "gff",
 "gtf"
 ]
-},
-{
-"name": "bullseye/parsebam",
-"kind": "module",
-"url": "https://nf-co.re/modules/bullseye_parsebam",
-"description": "Parse an aligned, sorted, indexed BAM file into a per-base edit matrix for Bullseye",
-"tags": [
-"bullseye",
-"rna editing",
-"dart-seq",
-"bam"
-]
-},
+}
+],
+[
 {
 "name": "busco/busco",
 "kind": "module",
@@ -3366,9 +3327,7 @@
 "domains",
 "hi-c"
 ]
-}
-],
-[
+},
 {
 "name": "canu",
 "kind": "module",
@@ -3406,7 +3365,9 @@
 "flux balance analysis",
 "metabolic reconstruction"
 ]
-},
+}
+],
+[
 {
 "name": "cat/cat",
 "kind": "module",
@@ -3739,9 +3700,7 @@
 "count",
 "reference"
 ]
-}
-],
-[
+},
 {
 "name": "cellrangeratac/mkfastq",
 "kind": "module",
@@ -3777,19 +3736,9 @@
 "SNP",
 "droplet based single cells"
 ]
-},
-{
-"name": "celltypist",
-"kind": "module",
-"url": "https://nf-co.re/modules/celltypist",
-"description": "Automated cell type annotation of single-cell RNA-seq data using a pre-trained CellTypist model",
-"tags": [
-"single-cell",
-"scrna-seq",
-"cell type annotation",
-"classification"
-]
-},
+}
+],
+[
 {
 "name": "centrifuge/build",
 "kind": "module",
@@ -4119,9 +4068,7 @@
 "genomics",
 "transcriptomics"
 ]
-}
-],
-[
+},
 {
 "name": "civicpy/annotate",
 "kind": "module",
@@ -4170,7 +4117,9 @@
 "contamination removal",
 "microbiome"
 ]
-},
+}
+],
+[
 {
 "name": "cleanifier/filter",
 "kind": "module",
@@ -4404,19 +4353,6 @@
 ]
 },
 {
-"name": "cnvkit/purity",
-"kind": "module",
-"url": "https://nf-co.re/modules/cnvkit_purity",
-"description": "estimates tumor purity and ploidy from a .cnr/.cns pair, using the",
-"tags": [
-"cnvkit",
-"purity",
-"ploidy",
-"cns",
-"genomics"
-]
-},
-{
 "name": "cnvkit/reference",
 "kind": "module",
 "url": "https://nf-co.re/modules/cnvkit_reference",
@@ -4486,9 +4422,7 @@
 "call",
 "wgs"
 ]
-}
-],
-[
+},
 {
 "name": "cnvpytor/histogram",
 "kind": "module",
@@ -4547,7 +4481,9 @@
 "npy",
 "fasta"
 ]
-},
+}
+],
+[
 {
 "name": "cobrameta",
 "kind": "module",
@@ -4584,19 +4520,6 @@
 "index",
 "k-mer index",
 "bloom filter"
-]
-},
-{
-"name": "cogaps",
-"kind": "module",
-"url": "https://nf-co.re/modules/cogaps",
-"description": "Bayesian non-negative matrix factorisation of an expression matrix with CoGAPS, identifying patterns (e.g. gene programs) and their activity across samples",
-"tags": [
-"nmf",
-"matrix factorisation",
-"gene programs",
-"patterns",
-"transcriptomics"
 ]
 },
 {
@@ -4861,9 +4784,7 @@
 "cooler",
 "hic"
 ]
-}
-],
-[
+},
 {
 "name": "cooler/zoomify",
 "kind": "module",
@@ -4930,7 +4851,9 @@
 "index",
 "ptr"
 ]
-},
+}
+],
+[
 {
 "name": "coptr/map",
 "kind": "module",
@@ -5208,9 +5131,7 @@
 "consequence",
 "vcf"
 ]
-}
-],
-[
+},
 {
 "name": "custom/addmostseverepli",
 "kind": "module",
@@ -5286,7 +5207,9 @@
 "counts",
 "tpm"
 ]
-},
+}
+],
+[
 {
 "name": "custom/collectstats",
 "kind": "module",
@@ -5582,9 +5505,7 @@
 "bins",
 "contigs"
 ]
-}
-],
-[
+},
 {
 "name": "dastool/fastatocontig2bin",
 "kind": "module",
@@ -5622,17 +5543,6 @@
 "visualisation",
 "tsv",
 "csv"
-]
-},
-{
-"name": "dds/createproject",
-"kind": "module",
-"url": "https://nf-co.re/modules/dds_createproject",
-"description": "This module is used to create a project on the SciLifeLab Data Delivery System (DDS).",
-"tags": [
-"DDS",
-"SciLifeLab",
-"data delivery"
 ]
 },
 {
@@ -5676,7 +5586,9 @@
 "minimizer",
 "decontamination"
 ]
-},
+}
+],
+[
 {
 "name": "deacon/indexintersect",
 "kind": "module",
@@ -5840,17 +5752,6 @@
 ]
 },
 {
-"name": "deepsomatic",
-"kind": "module",
-"url": "https://nf-co.re/modules/deepsomatic",
-"description": "DeepSomatic is an extension of deep learning-based variant caller",
-"tags": [
-"variant calling",
-"machine learning",
-"neural network"
-]
-},
-{
 "name": "deeptmhmm",
 "kind": "module",
 "url": "https://nf-co.re/modules/deeptmhmm",
@@ -5923,18 +5824,6 @@
 ]
 },
 {
-"name": "deeptools/computematrixoperations",
-"kind": "module",
-"url": "https://nf-co.re/modules/deeptools_computematrixoperations",
-"description": "Modify computeMatrix output with computeMatrixOperations, e.g. filterStrand, filterValues, relabel, subset or sort. The subcommand is set with `ext.args`, its options with `ext.args2`. Subcommands that take several matrices (rbind, cbind) o",
-"tags": [
-"genome",
-"regions",
-"genomics",
-"matrix"
-]
-},
-{
 "name": "deeptools/multibamsummary",
 "kind": "module",
 "url": "https://nf-co.re/modules/deeptools_multibamsummary",
@@ -5970,9 +5859,7 @@
 "heatmap",
 "scatterplot"
 ]
-}
-],
-[
+},
 {
 "name": "deeptools/plotfingerprint",
 "kind": "module",
@@ -6075,7 +5962,9 @@
 "machine learning",
 "neural network"
 ]
-},
+}
+],
+[
 {
 "name": "delly/call",
 "kind": "module",
@@ -6121,59 +6010,6 @@
 "expression",
 "rna-seq",
 "deseq2"
-]
-},
-{
-"name": "dexseq/count",
-"kind": "module",
-"url": "https://nf-co.re/modules/dexseq_count",
-"description": "Count the reads overlapping the exonic counting bins of a DEXSeq annotation",
-"tags": [
-"dexseq",
-"exon",
-"count",
-"alternative splicing",
-"differential exon usage"
-]
-},
-{
-"name": "dexseq/dtu",
-"kind": "module",
-"url": "https://nf-co.re/modules/dexseq_dtu",
-"description": "Test a contrast for differential transcript usage with DEXSeq, from a table of transcript counts",
-"tags": [
-"dexseq",
-"transcript",
-"differential transcript usage",
-"alternative splicing",
-"rna-seq"
-]
-},
-{
-"name": "dexseq/exon",
-"kind": "module",
-"url": "https://nf-co.re/modules/dexseq_exon",
-"description": "Test a contrast for differential exon usage with DEXSeq, from the exon counts of dexseq/count",
-"tags": [
-"dexseq",
-"exon",
-"differential exon usage",
-"alternative splicing",
-"rna-seq"
-]
-},
-{
-"name": "dexseq/prepareannotation",
-"kind": "module",
-"url": "https://nf-co.re/modules/dexseq_prepareannotation",
-"description": "Flatten a GTF annotation into the exonic counting bins used by DEXSeq",
-"tags": [
-"dexseq",
-"exon",
-"annotation",
-"gtf",
-"alternative splicing",
-"differential exon usage"
 ]
 },
 {
@@ -6251,19 +6087,6 @@
 ]
 },
 {
-"name": "diann",
-"kind": "module",
-"url": "https://nf-co.re/modules/diann",
-"description": "Generic DIA-NN module for running any DIA-NN operation including",
-"tags": [
-"proteomics",
-"mass spectrometry",
-"DIA",
-"spectral library",
-"quantification"
-]
-},
-{
 "name": "diann/insilicolibrarygeneration",
 "kind": "module",
 "url": "https://nf-co.re/modules/diann_insilicolibrarygeneration",
@@ -6274,6 +6097,19 @@
 "proteomics",
 "deep learning",
 "dia"
+]
+},
+{
+"name": "diann",
+"kind": "module",
+"url": "https://nf-co.re/modules/diann",
+"description": "Generic DIA-NN module for running any DIA-NN operation including",
+"tags": [
+"proteomics",
+"mass spectrometry",
+"DIA",
+"spectral library",
+"quantification"
 ]
 },
 {
@@ -6288,20 +6124,6 @@
 "rna-seq",
 "alignment",
 "bam"
-]
-},
-{
-"name": "dnaapler/all",
-"kind": "module",
-"url": "https://nf-co.re/modules/dnaapler_all",
-"description": "Reorients complete bacterial chromosomes, plasmids and phages to start at a conserved gene",
-"tags": [
-"reorientation",
-"genome assembly",
-"chromosome",
-"plasmid",
-"phage",
-"dnaA"
 ]
 },
 {
@@ -6341,9 +6163,7 @@
 "germline",
 "quality control"
 ]
-}
-],
-[
+},
 {
 "name": "dragmap/align",
 "kind": "module",
@@ -6511,7 +6331,9 @@
 "structural variation",
 "depth information"
 ]
-},
+}
+],
+[
 {
 "name": "dupradar",
 "kind": "module",
@@ -6533,6 +6355,13 @@
 "sv",
 "vcf"
 ]
+},
+{
+"name": "ea-utils/gtf2bed",
+"kind": "module",
+"url": "https://nf-co.re/modules/ea-utils_gtf2bed",
+"description": "",
+"tags": []
 },
 {
 "name": "eagle2",
@@ -6586,20 +6415,6 @@
 ]
 },
 {
-"name": "eautils/gtf2bed",
-"kind": "module",
-"url": "https://nf-co.re/modules/eautils_gtf2bed",
-"description": "Convert a GTF/GFF annotation file to BED12 format",
-"tags": [
-"gtf",
-"gff",
-"bed",
-"bed12",
-"annotation",
-"conversion"
-]
-},
-{
 "name": "echtvar/anno",
 "kind": "module",
 "url": "https://nf-co.re/modules/echtvar_anno",
@@ -6634,19 +6449,6 @@
 "escherichia coli",
 "fasta",
 "serotype"
-]
-},
-{
-"name": "edger/differential",
-"kind": "module",
-"url": "https://nf-co.re/modules/edger_differential",
-"description": "|",
-"tags": [
-"differential",
-"expression",
-"rna-seq",
-"counts",
-"edger"
 ]
 },
 {
@@ -6714,9 +6516,7 @@
 "deletion",
 "SV"
 ]
-}
-],
-[
+},
 {
 "name": "elprep/fastatoelfasta",
 "kind": "module",
@@ -6896,7 +6696,9 @@
 "query",
 "database"
 ]
-},
+}
+],
+[
 {
 "name": "entrezdirect/xtract",
 "kind": "module",
@@ -6943,17 +6745,6 @@
 "cut&run",
 "cut&tag",
 "domain-calling"
-]
-},
-{
-"name": "estsfs",
-"kind": "module",
-"url": "https://nf-co.re/modules/estsfs",
-"description": "estimation of the unfolded site frequency spectrum",
-"tags": [
-"site frequency spectrum",
-"ancestral alleles",
-"derived alleles"
 ]
 },
 {
@@ -7079,9 +6870,7 @@
 "msa",
 "newick"
 ]
-}
-],
-[
+},
 {
 "name": "faqcs",
 "kind": "module",
@@ -7186,19 +6975,6 @@
 ]
 },
 {
-"name": "fastga/fastga",
-"kind": "module",
-"url": "https://nf-co.re/modules/fastga_fastga",
-"description": "Compare two genomes or a genome against itself and output a .1aln, .paf, or .psl file of all alignments found.",
-"tags": [
-"genome alignment",
-"paf",
-"onecode",
-"psl",
-"comparative genomics"
-]
-},
-{
 "name": "fastk/fastk",
 "kind": "module",
 "url": "https://nf-co.re/modules/fastk_fastk",
@@ -7278,7 +7054,9 @@
 "adapters",
 "fastq"
 ]
-},
+}
+],
+[
 {
 "name": "fastqdl",
 "kind": "module",
@@ -7440,9 +7218,7 @@
 "cleaning",
 "fcs-gx"
 ]
-}
-],
-[
+},
 {
 "name": "ferrohgvs/normalize",
 "kind": "module",
@@ -7647,7 +7423,9 @@
 "bam",
 "subsample"
 ]
-},
+}
+],
+[
 {
 "name": "fgumi/duplex",
 "kind": "module",
@@ -7807,9 +7585,7 @@
 "m6A",
 "fiberseq"
 ]
-}
-],
-[
+},
 {
 "name": "fibertoolsrs/predictm6a",
 "kind": "module",
@@ -8011,7 +7787,9 @@
 "indexing",
 "pdb"
 ]
-},
+}
+],
+[
 {
 "name": "folddisco/query",
 "kind": "module",
@@ -8168,9 +7946,7 @@
 "germline variant calling",
 "bacterial variant calling"
 ]
-}
-],
-[
+},
 {
 "name": "freyja/boot",
 "kind": "module",
@@ -8382,7 +8158,9 @@
 "k-mer",
 "classification"
 ]
-},
+}
+],
+[
 {
 "name": "ganon/table",
 "kind": "module",
@@ -8544,9 +8322,7 @@
 "indel",
 "realignment"
 ]
-}
-],
-[
+},
 {
 "name": "gatk/realignertargetcreator",
 "kind": "module",
@@ -8757,7 +8533,9 @@
 "combinegvcfs",
 "short variant discovery"
 ]
-},
+}
+],
+[
 {
 "name": "gatk4/composestrtablefile",
 "kind": "module",
@@ -8909,9 +8687,7 @@
 "gatk4",
 "tranche filtering"
 ]
-}
-],
-[
+},
 {
 "name": "gatk4/gatherbqsrreports",
 "kind": "module",
@@ -9113,7 +8889,9 @@
 "modelsegments",
 "gatk4"
 ]
-},
+}
+],
+[
 {
 "name": "gatk4/mutect2",
 "kind": "module",
@@ -9266,9 +9044,7 @@
 "interval",
 "splitintervals"
 ]
-}
-],
-[
+},
 {
 "name": "gatk4/splitncigarreads",
 "kind": "module",
@@ -9483,7 +9259,9 @@
 "gwas",
 "genome-wide association study"
 ]
-},
+}
+],
+[
 {
 "name": "gcta/grmcutoff",
 "kind": "module",
@@ -9654,9 +9432,7 @@
 "reference",
 "mappability"
 ]
-}
-],
-[
+},
 {
 "name": "gem2/gemmappability",
 "kind": "module",
@@ -9827,17 +9603,6 @@
 ]
 },
 {
-"name": "genomescope2",
-"kind": "module",
-"url": "https://nf-co.re/modules/genomescope2",
-"description": "Estimate genome heterozygosity, repeat content, and size from",
-"tags": [
-"genome size",
-"genome heterozygosity",
-"repeat content"
-]
-},
-{
 "name": "genometester4/glistmaker",
 "kind": "module",
 "url": "https://nf-co.re/modules/genometester4_glistmaker",
@@ -9869,7 +9634,9 @@
 "ChIP-seq",
 "ATAC-seq"
 ]
-},
+}
+],
+[
 {
 "name": "gens/preparecovandbaf",
 "kind": "module",
@@ -10020,9 +9787,7 @@
 "databases",
 "download"
 ]
-}
-],
-[
+},
 {
 "name": "glimpse/chunk",
 "kind": "module",
@@ -10236,7 +10001,9 @@
 "index",
 "split"
 ]
-},
+}
+],
+[
 {
 "name": "gprofiler2/gost",
 "kind": "module",
@@ -10388,9 +10155,7 @@
 "cram",
 "vcf"
 ]
-}
-],
-[
+},
 {
 "name": "gridss/preprocess",
 "kind": "module",
@@ -10622,7 +10387,9 @@
 "assembly",
 "genome"
 ]
-},
+}
+],
+[
 {
 "name": "gunc/run",
 "kind": "module",
@@ -10771,9 +10538,7 @@
 "hbd",
 "beagle"
 ]
-}
-],
-[
+},
 {
 "name": "haplocheck",
 "kind": "module",
@@ -10985,7 +10750,9 @@
 "long reads",
 "ccs"
 ]
-},
+}
+],
+[
 {
 "name": "hifiasm",
 "kind": "module",
@@ -11148,9 +10915,7 @@
 "reference",
 "bisulfite"
 ]
-}
-],
-[
+},
 {
 "name": "hlala/preparegraph",
 "kind": "module",
@@ -11373,7 +11138,9 @@
 "hmmpress",
 "hmmscan"
 ]
-},
+}
+],
+[
 {
 "name": "hmmer/hmmrank",
 "kind": "module",
@@ -11519,9 +11286,7 @@
 "bam",
 "sam"
 ]
-}
-],
-[
+},
 {
 "name": "homer/makeucscfile",
 "kind": "module",
@@ -11737,7 +11502,9 @@
 "pervasive selection",
 "protein evolution"
 ]
-},
+}
+],
+[
 {
 "name": "hyphy/fel",
 "kind": "module",
@@ -11879,9 +11646,7 @@
 "bed",
 "genomics"
 ]
-}
-],
-[
+},
 {
 "name": "icountmini/summary",
 "kind": "module",
@@ -11983,18 +11748,6 @@
 "RNA-seq",
 "Bioinformatics Tools",
 "Computational Immunology"
-]
-},
-{
-"name": "infernal/cmscan",
-"kind": "module",
-"url": "https://nf-co.re/modules/infernal_cmscan",
-"description": "Search covariance models against a sequence collection using cmscan",
-"tags": [
-"rrna",
-"covariance model",
-"sequence search",
-"cmscan"
 ]
 },
 {
@@ -12107,7 +11860,9 @@
 "transposons",
 "repeats"
 ]
-},
+}
+],
+[
 {
 "name": "islandpath",
 "kind": "module",
@@ -12237,9 +11992,7 @@
 "variants",
 "fasta"
 ]
-}
-],
-[
+},
 {
 "name": "jasminesv",
 "kind": "module",
@@ -12471,7 +12224,9 @@
 "kallisto",
 "pseudoalignment"
 ]
-},
+}
+],
+[
 {
 "name": "kallistobustools/count",
 "kind": "module",
@@ -12547,19 +12302,6 @@
 ]
 },
 {
-"name": "kivvi",
-"kind": "module",
-"url": "https://nf-co.re/modules/kivvi",
-"description": "Calls copy number and sequence variants in large-unit variable number tandem repeats from PacBio HiFi reads",
-"tags": [
-"kivvi",
-"genotyper",
-"tandem repeat",
-"vntr",
-"hifi"
-]
-},
-{
 "name": "kleborate",
 "kind": "module",
 "url": "https://nf-co.re/modules/kleborate",
@@ -12607,9 +12349,7 @@
 "alignment",
 "kma"
 ]
-}
-],
-[
+},
 {
 "name": "kmcp/compute",
 "kind": "module",
@@ -12868,7 +12608,9 @@
 "visualisation",
 "krona chart"
 ]
-},
+}
+],
+[
 {
 "name": "krona/ktimporttaxonomy",
 "kind": "module",
@@ -12994,9 +12736,7 @@
 "alignment",
 "MAF"
 ]
-}
-],
-[
+},
 {
 "name": "last/train",
 "kind": "module",
@@ -13240,7 +12980,9 @@
 "lofreq",
 "lofreq/call"
 ]
-},
+}
+],
+[
 {
 "name": "lofreq/callparallel",
 "kind": "module",
@@ -13317,19 +13059,6 @@
 ]
 },
 {
-"name": "longphase/modcall",
-"kind": "module",
-"url": "https://nf-co.re/modules/longphase_modcall",
-"description": "Call allele-specific modifications from a long-read BAM with MM/ML tags.",
-"tags": [
-"modcall",
-"methylation",
-"epigenomics",
-"long-read",
-"vcf"
-]
-},
-{
 "name": "longphase/phase",
 "kind": "module",
 "url": "https://nf-co.re/modules/longphase_phase",
@@ -13363,9 +13092,7 @@
 "rnaseq",
 "heatmap"
 ]
-}
-],
-[
+},
 {
 "name": "ltrfinder",
 "kind": "module",
@@ -13629,7 +13356,9 @@
 "metagenomics",
 "ancient DNA"
 ]
-},
+}
+],
+[
 {
 "name": "manta/convertinversion",
 "kind": "module",
@@ -13745,9 +13474,7 @@
 "contamination",
 "taxonomic assignment"
 ]
-}
-],
-[
+},
 {
 "name": "mash/sketch",
 "kind": "module",
@@ -14004,7 +13731,9 @@
 "Neisseria meningitidis",
 "serotype"
 ]
-},
+}
+],
+[
 {
 "name": "merfin/hist",
 "kind": "module",
@@ -14107,9 +13836,7 @@
 "count",
 "reference-free"
 ]
-}
-],
-[
+},
 {
 "name": "meryl/histogram",
 "kind": "module",
@@ -14368,7 +14095,9 @@
 "methylseq",
 "bisulphite"
 ]
-},
+}
+],
+[
 {
 "name": "methurator/plot",
 "kind": "module",
@@ -14486,9 +14215,7 @@
 "metagenomic",
 "abundance"
 ]
-}
-],
-[
+},
 {
 "name": "mifaser",
 "kind": "module",
@@ -14731,7 +14458,9 @@
 "smrnaseq",
 "QC"
 ]
-},
+}
+],
+[
 {
 "name": "misopy/index",
 "kind": "module",
@@ -14843,9 +14572,7 @@
 "indexing",
 "mmseqs2"
 ]
-}
-],
-[
+},
 {
 "name": "mmseqs/createindex",
 "kind": "module",
@@ -15004,19 +14731,6 @@
 ]
 },
 {
-"name": "mobsuite/cluster",
-"kind": "module",
-"url": "https://nf-co.re/modules/mobsuite_cluster",
-"description": "|",
-"tags": [
-"bacteria",
-"plasmid",
-"cluster",
-"database",
-"genomics"
-]
-},
-{
 "name": "mobsuite/recon",
 "kind": "module",
 "url": "https://nf-co.re/modules/mobsuite_recon",
@@ -15059,18 +14773,6 @@
 "methylation",
 "ont",
 "long-read"
-]
-},
-{
-"name": "modkit/dmr",
-"kind": "module",
-"url": "https://nf-co.re/modules/modkit_dmr",
-"description": "Compare regions between a pair of bedMethyl samples (e.g. two haplotypes, or tumor and normal) and report differentially methylated regions",
-"tags": [
-"methylation",
-"ont",
-"long-read",
-"differential methylation"
 ]
 },
 {
@@ -15124,20 +14826,6 @@
 ]
 },
 {
-"name": "modkit/validate",
-"kind": "module",
-"url": "https://nf-co.re/modules/modkit_validate",
-"description": "|",
-"tags": [
-"modkit",
-"methylation",
-"validate",
-"nanopore",
-"ont",
-"modbam"
-]
-},
-{
 "name": "molkartgarage/clahe",
 "kind": "module",
 "url": "https://nf-co.re/modules/molkartgarage_clahe",
@@ -15148,7 +14836,9 @@
 "imaging",
 "correction"
 ]
-},
+}
+],
+[
 {
 "name": "mosdepth",
 "kind": "module",
@@ -15224,9 +14914,7 @@
 "MSI",
 "instability"
 ]
-}
-],
-[
+},
 {
 "name": "msisensor/scan",
 "kind": "module",
@@ -15520,7 +15208,9 @@
 "miRNA",
 "qc"
 ]
-},
+}
+],
+[
 {
 "name": "nacho/qc",
 "kind": "module",
@@ -15593,9 +15283,7 @@
 "somatic structural variations",
 "long reads"
 ]
-}
-],
-[
+},
 {
 "name": "nanomonsv/parse",
 "kind": "module",
@@ -15887,7 +15575,9 @@
 "diversity",
 "complexity"
 ]
-},
+}
+],
+[
 {
 "name": "nonpareil/set",
 "kind": "module",
@@ -15960,9 +15650,7 @@
 "numorph",
 "lsmquant"
 ]
-}
-],
-[
+},
 {
 "name": "oarfish/alignmentmode",
 "kind": "module",
@@ -16052,19 +15740,6 @@
 ]
 },
 {
-"name": "octopusv/filter",
-"kind": "module",
-"url": "https://nf-co.re/modules/octopusv_filter",
-"description": "Filter SVCF based on specified criteria",
-"tags": [
-"structural",
-"variant",
-"sv",
-"svcf",
-"filter"
-]
-},
-{
 "name": "octopusv/merge",
 "kind": "module",
 "url": "https://nf-co.re/modules/octopusv_merge",
@@ -16109,19 +15784,6 @@
 "vcf summary",
 "structural variant",
 "statistics"
-]
-},
-{
-"name": "octopusv/subset",
-"kind": "module",
-"url": "https://nf-co.re/modules/octopusv_subset",
-"description": "Subset an OctopuSV SVCF by sample and/or caller.",
-"tags": [
-"structural",
-"variant",
-"sv",
-"svcf",
-"subset"
 ]
 },
 {
@@ -16279,7 +15941,9 @@
 "proteomics",
 "fasta"
 ]
-},
+}
+],
+[
 {
 "name": "openms/featurefinderidentification",
 "kind": "module",
@@ -16330,9 +15994,7 @@
 "openms",
 "proteomics"
 ]
-}
-],
-[
+},
 {
 "name": "openms/idfilter",
 "kind": "module",
@@ -16649,7 +16311,9 @@
 "pairs",
 "pairsam"
 ]
-},
+}
+],
+[
 {
 "name": "pairtools/parse",
 "kind": "module",
@@ -16693,9 +16357,7 @@
 "pairs",
 "pairsam"
 ]
-}
-],
-[
+},
 {
 "name": "pairtools/split",
 "kind": "module",
@@ -16782,18 +16444,6 @@
 ]
 },
 {
-"name": "panteraga",
-"kind": "module",
-"url": "https://nf-co.re/modules/panteraga",
-"description": "Identification of transposable element families from whole genome alignments using FastGA",
-"tags": [
-"genome alignment",
-"transposable elements",
-"repeat",
-"annotation"
-]
-},
-{
 "name": "parabricks/applybqsr",
 "kind": "module",
 "url": "https://nf-co.re/modules/parabricks_applybqsr",
@@ -16815,20 +16465,6 @@
 "dbsnp",
 "vcf",
 "germline"
-]
-},
-{
-"name": "parabricks/deepsomatic",
-"kind": "module",
-"url": "https://nf-co.re/modules/parabricks_deepsomatic",
-"description": "NVIDIA Clara Parabricks GPU-accelerated somatic variant calling,",
-"tags": [
-"variant",
-"somatic",
-"vcf",
-"deepsomatic",
-"tumor",
-"normal"
 ]
 },
 {
@@ -17038,7 +16674,9 @@
 "immunopeptidomics",
 "mhcquant"
 ]
-},
+}
+],
+[
 {
 "name": "parsnp",
 "kind": "module",
@@ -17064,9 +16702,7 @@
 "fasta",
 "assembly"
 ]
-}
-],
-[
+},
 {
 "name": "pbbam/pbmerge",
 "kind": "module",
@@ -17399,7 +17035,9 @@
 "function",
 "install"
 ]
-},
+}
+],
+[
 {
 "name": "pharokka/pharokka",
 "kind": "module",
@@ -17425,9 +17063,7 @@
 "Staging",
 "MCMICRO"
 ]
-}
-],
-[
+},
 {
 "name": "phispy",
 "kind": "module",
@@ -17771,7 +17407,9 @@
 "vcf",
 "sortvcf"
 ]
-},
+}
+],
+[
 {
 "name": "picard/splitsambynumberofreads",
 "kind": "module",
@@ -17797,9 +17435,7 @@
 "16S",
 "microbiome"
 ]
-}
-],
-[
+},
 {
 "name": "pigz/compress",
 "kind": "module",
@@ -18126,7 +17762,9 @@
 "extract",
 "identifiers"
 ]
-},
+}
+],
+[
 {
 "name": "plink2/filter",
 "kind": "module",
@@ -18154,9 +17792,7 @@
 "f coefficient",
 "population genomics"
 ]
-}
-],
-[
+},
 {
 "name": "plink2/indeppairwise",
 "kind": "module",
@@ -18166,18 +17802,6 @@
 "plink2",
 "linkage equilibrium",
 "pruning"
-]
-},
-{
-"name": "plink2/makepgen",
-"kind": "module",
-"url": "https://nf-co.re/modules/plink2_makepgen",
-"description": "Convert PLINK 1 binary files to PLINK 2 binary format",
-"tags": [
-"plink2",
-"genotype",
-"conversion",
-"population genetics"
 ]
 },
 {
@@ -18424,20 +18048,6 @@
 ]
 },
 {
-"name": "presto/assemblepairs",
-"kind": "module",
-"url": "https://nf-co.re/modules/presto_assemblepairs",
-"description": "|",
-"tags": [
-"immcantation",
-"airrseq",
-"paired-end",
-"assembly",
-"immunoinformatics",
-"fastq"
-]
-},
-{
 "name": "presto/filterseq",
 "kind": "module",
 "url": "https://nf-co.re/modules/presto_filterseq",
@@ -18459,19 +18069,6 @@
 "airrseq",
 "genomics",
 "immunoinformatics"
-]
-},
-{
-"name": "pretextgraph",
-"kind": "module",
-"url": "https://nf-co.re/modules/pretextgraph",
-"description": "Converts bedgraph formatted data and embeds it as a graph track inside a Pretext contact map",
-"tags": [
-"pretext",
-"bedgraph",
-"hic",
-"contact maps",
-"graph"
 ]
 },
 {
@@ -18510,9 +18107,7 @@
 "proteomics",
 "mass spectrometry"
 ]
-}
-],
-[
+},
 {
 "name": "pridepy/fetchsdrf",
 "kind": "module",
@@ -18525,7 +18120,9 @@
 "download",
 "metadata"
 ]
-},
+}
+],
+[
 {
 "name": "primerprospector/analyzeprimers",
 "kind": "module",
@@ -18881,9 +18478,7 @@
 "damage",
 "deamination"
 ]
-}
-],
-[
+},
 {
 "name": "pydamage/filter",
 "kind": "module",
@@ -18897,7 +18492,9 @@
 "damage",
 "deamination"
 ]
-},
+}
+],
+[
 {
 "name": "pygenprop/build",
 "kind": "module",
@@ -19249,9 +18846,7 @@
 "newick",
 "neighbour-joining"
 ]
-}
-],
-[
+},
 {
 "name": "rastair/call",
 "kind": "module",
@@ -19265,7 +18860,9 @@
 "bisulfite",
 "bam"
 ]
-},
+}
+],
+[
 {
 "name": "rastair/mbias",
 "kind": "module",
@@ -19375,29 +18972,6 @@
 "tags": [
 "phylogeny",
 "newick",
-"maximum likelihood"
-]
-},
-{
-"name": "raxmlng/evaluate",
-"kind": "module",
-"url": "https://nf-co.re/modules/raxmlng_evaluate",
-"description": "Optimise the branch lengths and model parameters of a fixed tree topology with RAxML-NG, without searching for a better topology",
-"tags": [
-"phylogeny",
-"newick",
-"maximum likelihood",
-"branch lengths"
-]
-},
-{
-"name": "raxmlng/moose",
-"kind": "module",
-"url": "https://nf-co.re/modules/raxmlng_moose",
-"description": "Select a substitution model for an alignment with RAxML-NG's integrated model selection (MOOSE), without searching a tree",
-"tags": [
-"phylogeny",
-"model selection",
 "maximum likelihood"
 ]
 },
@@ -19628,9 +19202,7 @@
 "repeat",
 "transposable element"
 ]
-}
-],
-[
+},
 {
 "name": "resfinder/run",
 "kind": "module",
@@ -19665,7 +19237,9 @@
 "fasta",
 "antibiotic resistance"
 ]
-},
+}
+],
+[
 {
 "name": "rgi/main",
 "kind": "module",
@@ -19989,9 +19563,7 @@
 "orf",
 "riboseq"
 ]
-}
-],
-[
+},
 {
 "name": "rrnatranscripts",
 "kind": "module",
@@ -20024,7 +19596,9 @@
 "genome",
 "index"
 ]
-},
+}
+],
+[
 {
 "name": "rseqc/bamstat",
 "kind": "module",
@@ -20348,9 +19922,7 @@
 "salsa",
 "salsa2"
 ]
-}
-],
-[
+},
 {
 "name": "saltshaker/call",
 "kind": "module",
@@ -20386,7 +19958,9 @@
 "mtDNA",
 "structural-variant calling"
 ]
-},
+}
+],
+[
 {
 "name": "sam2lca/analyze",
 "kind": "module",
@@ -20719,9 +20293,7 @@
 "fasta",
 "sequence"
 ]
-}
-],
-[
+},
 {
 "name": "samtools/faidx",
 "kind": "module",
@@ -20757,7 +20329,9 @@
 "cram",
 "fastq"
 ]
-},
+}
+],
+[
 {
 "name": "samtools/fixmate",
 "kind": "module",
@@ -20965,18 +20539,6 @@
 ]
 },
 {
-"name": "samtools/trimheader",
-"kind": "module",
-"url": "https://nf-co.re/modules/samtools_trimheader",
-"description": "Remove @SQ header lines for references without any reads, keeping every read. Some tools, such as featureCounts, cannot read a BAM header over 2 GiB, which a very fragmented assembly produces.",
-"tags": [
-"bam",
-"header",
-"reference",
-"samtools"
-]
-},
-{
 "name": "samtools/view",
 "kind": "module",
 "url": "https://nf-co.re/modules/samtools_view",
@@ -21102,9 +20664,7 @@
 "single-cell",
 "dimensionality-reduction"
 ]
-}
-],
-[
+},
 {
 "name": "scanpy/scrublet",
 "kind": "module",
@@ -21115,18 +20675,6 @@
 "doublet-detection",
 "scanpy",
 "single-cell"
-]
-},
-{
-"name": "scdblfinder",
-"kind": "module",
-"url": "https://nf-co.re/modules/scdblfinder",
-"description": "Detect doublets in single-cell RNA-seq data with scDblFinder",
-"tags": [
-"doublet detection",
-"single-cell",
-"scrnaseq",
-"quality control"
 ]
 },
 {
@@ -21161,7 +20709,9 @@
 "scimap",
 "spatial_omics"
 ]
-},
+}
+],
+[
 {
 "name": "scoary",
 "kind": "module",
@@ -21452,9 +21002,7 @@
 "bqsr",
 "sentieon"
 ]
-}
-],
-[
+},
 {
 "name": "sentieon/readwriter",
 "kind": "module",
@@ -21515,7 +21063,9 @@
 "tnhaplotyper2",
 "vcf"
 ]
-},
+}
+],
+[
 {
 "name": "sentieon/tnhaplotyper2",
 "kind": "module",
@@ -21814,9 +21364,7 @@
 "tabular",
 "convert"
 ]
-}
-],
-[
+},
 {
 "name": "seqkit/translate",
 "kind": "module",
@@ -21872,7 +21420,9 @@
 "merge",
 "fastx"
 ]
-},
+}
+],
+[
 {
 "name": "seqtk/rename",
 "kind": "module",
@@ -22013,18 +21563,6 @@
 ]
 },
 {
-"name": "sexdeterrmine",
-"kind": "module",
-"url": "https://nf-co.re/modules/sexdeterrmine",
-"description": "Calculate the relative coverage on the Gonosomes vs Autosomes from",
-"tags": [
-"sex determination",
-"genetic sex",
-"relative coverage",
-"ancient dna"
-]
-},
-{
 "name": "sgdemux",
 "kind": "module",
 "url": "https://nf-co.re/modules/sgdemux",
@@ -22161,9 +21699,7 @@
 "differential",
 "shinyngs"
 ]
-}
-],
-[
+},
 {
 "name": "shinyngs/staticexploratory",
 "kind": "module",
@@ -22212,17 +21748,6 @@
 ]
 },
 {
-"name": "sigprofiler",
-"kind": "module",
-"url": "https://nf-co.re/modules/sigprofiler",
-"description": "mutational signature deconvolution of cancer cells",
-"tags": [
-"mutational signatures",
-"SBSs, DBSs, IDs",
-"cancer genomics"
-]
-},
-{
 "name": "simpleaf/index",
 "kind": "module",
 "url": "https://nf-co.re/modules/simpleaf_index",
@@ -22244,7 +21769,9 @@
 "gene expression",
 "SimpleAF"
 ]
-},
+}
+],
+[
 {
 "name": "singlem/dbdownload",
 "kind": "module",
@@ -22438,18 +21965,6 @@
 ]
 },
 {
-"name": "smudgeplot/all",
-"kind": "module",
-"url": "https://nf-co.re/modules/smudgeplot_all",
-"description": "Generating smudgeplot k-mer inference plots",
-"tags": [
-"Smudgeplot",
-"reference-free",
-"kmer",
-"plots"
-]
-},
-{
 "name": "smudgeplot/hetmers",
 "kind": "module",
 "url": "https://nf-co.re/modules/smudgeplot_hetmers",
@@ -22531,9 +22046,7 @@
 "fastq",
 "bacteria"
 ]
-}
-],
-[
+},
 {
 "name": "snpdists",
 "kind": "module",
@@ -22633,7 +22146,9 @@
 "join",
 "vcf"
 ]
-},
+}
+],
+[
 {
 "name": "snpsites",
 "kind": "module",
@@ -22913,9 +22428,7 @@
 "spatial",
 "spot"
 ]
-}
-],
-[
+},
 {
 "name": "spring/compress",
 "kind": "module",
@@ -23006,7 +22519,9 @@
 "cram",
 "compression"
 ]
-},
+}
+],
+[
 {
 "name": "stainwarpy/extractchannel",
 "kind": "module",
@@ -23273,9 +22788,7 @@
 "tandem repeats",
 "genomics"
 ]
-}
-],
-[
+},
 {
 "name": "strelka/germline",
 "kind": "module",
@@ -23376,7 +22889,9 @@
 "matrix",
 "assay"
 ]
-},
+}
+],
+[
 {
 "name": "suppa/clusterevents",
 "kind": "module",
@@ -23641,9 +23156,7 @@
 "vcf",
 "standardization"
 ]
-}
-],
-[
+},
 {
 "name": "svtk/vcf2bed",
 "kind": "module",
@@ -23742,7 +23255,9 @@
 "sylph",
 "indexing"
 ]
-},
+}
+],
+[
 {
 "name": "sylph/sketchgenomes",
 "kind": "module",
@@ -24008,9 +23523,7 @@
 "MSA",
 "evaluation"
 ]
-}
-],
-[
+},
 {
 "name": "tcoffee/consensus",
 "kind": "module",
@@ -24100,7 +23613,9 @@
 "coding regions",
 "td2.predict"
 ]
-},
+}
+],
+[
 {
 "name": "telescope/assign",
 "kind": "module",
@@ -24284,18 +23799,6 @@
 ]
 },
 {
-"name": "tmalign",
-"kind": "module",
-"url": "https://nf-co.re/modules/tmalign",
-"description": "Align one or more protein structures against a reference structure with TM-align and report TM-score, RMSD, sequence identity and aligned length",
-"tags": [
-"structural alignment",
-"TM-score",
-"protein structure",
-"fold comparison"
-]
-},
-{
 "name": "tmb/pytmb",
 "kind": "module",
 "url": "https://nf-co.re/modules/tmb_pytmb",
@@ -24364,9 +23867,7 @@
 "quality control",
 "genomics"
 ]
-}
-],
-[
+},
 {
 "name": "traitar/pfamget",
 "kind": "module",
@@ -24431,17 +23932,6 @@
 ]
 },
 {
-"name": "treerecs",
-"kind": "module",
-"url": "https://nf-co.re/modules/treerecs",
-"description": "Treerecs is an open-source (species- and gene-) tree reconciliation",
-"tags": [
-"tree reconciliation",
-"species tree",
-"gene tree"
-]
-},
-{
 "name": "trgt/genotype",
 "kind": "module",
 "url": "https://nf-co.re/modules/trgt_genotype",
@@ -24478,18 +23968,6 @@
 ]
 },
 {
-"name": "trident/fetch",
-"kind": "module",
-"url": "https://nf-co.re/modules/trident_fetch",
-"description": "Download data from a remote Poseidon repository",
-"tags": [
-"poseidon-trident",
-"poseidon",
-"trident",
-"fetch"
-]
-},
-{
 "name": "trimal",
 "kind": "module",
 "url": "https://nf-co.re/modules/trimal",
@@ -24499,7 +23977,9 @@
 "trimming",
 "phylogeny"
 ]
-},
+}
+],
+[
 {
 "name": "trimgalore",
 "kind": "module",
@@ -24735,9 +24215,7 @@
 "ucsc",
 "gtftogenepred"
 ]
-}
-],
-[
+},
 {
 "name": "ucsc/liftover",
 "kind": "module",
@@ -24871,7 +24349,9 @@
 "salmon",
 "dedup"
 ]
-},
+}
+],
+[
 {
 "name": "unicycler",
 "kind": "module",
@@ -24994,19 +24474,6 @@
 ]
 },
 {
-"name": "vardictrust",
-"kind": "module",
-"url": "https://nf-co.re/modules/vardictrust",
-"description": "Memory-safe Rust rewrite of VarDictJava for single and paired sample variant calling",
-"tags": [
-"variant calling",
-"vcf",
-"bam",
-"snv",
-"indel"
-]
-},
-{
 "name": "variancepartition/dream",
 "kind": "module",
 "url": "https://nf-co.re/modules/variancepartition_dream",
@@ -25088,32 +24555,6 @@
 "observations",
 "variants",
 "preprocessing"
-]
-},
-{
-"name": "varnet/filter",
-"kind": "module",
-"url": "https://nf-co.re/modules/varnet_filter",
-"description": "Finds candidate somatic variants in a tumor/normal pair. This is the first",
-"tags": [
-"variant calling",
-"machine learning",
-"neural network",
-"somatic"
-]
-}
-],
-[
-{
-"name": "varnet/predict",
-"kind": "module",
-"url": "https://nf-co.re/modules/varnet_predict",
-"description": "Scores candidate somatic variants with VarNet's neural network and writes",
-"tags": [
-"variant calling",
-"machine learning",
-"neural network",
-"somatic"
 ]
 },
 {
@@ -25276,7 +24717,9 @@
 "vcflib/vcffixup",
 "AC/NS/AF"
 ]
-},
+}
+],
+[
 {
 "name": "vcflib/vcfuniq",
 "kind": "module",
@@ -25423,18 +24866,6 @@
 ]
 },
 {
-"name": "vepyr/annotate",
-"kind": "module",
-"url": "https://nf-co.re/modules/vepyr_annotate",
-"description": "Annotate a VCF with Ensembl VEP consequences using vepyr, a Rust reimplementation of the Variant Effect Predictor. Annotation features are controlled through `task.ext.args`.",
-"tags": [
-"annotation",
-"vcf",
-"variant",
-"vep"
-]
-},
-{
 "name": "verifybamid/verifybamid",
 "kind": "module",
 "url": "https://nf-co.re/modules/verifybamid_verifybamid",
@@ -25484,9 +24915,7 @@
 "variation graph",
 "graph projection to vcf"
 ]
-}
-],
-[
+},
 {
 "name": "vg/index",
 "kind": "module",
@@ -25667,7 +25096,9 @@
 "clustering",
 "microbiome"
 ]
-},
+}
+],
+[
 {
 "name": "vsearch/dereplicate",
 "kind": "module",
@@ -25858,9 +25289,7 @@
 "nanopore",
 "pacbio"
 ]
-}
-],
-[
+},
 {
 "name": "whatshap/stats",
 "kind": "module",
@@ -26035,7 +25464,9 @@
 "k-mer",
 "host"
 ]
-},
+}
+],
+[
 {
 "name": "xeniumranger/importsegmentation",
 "kind": "module",
@@ -26220,9 +25651,7 @@
 "recalibration",
 "gatk4"
 ]
-}
-],
-[
+},
 {
 "name": "bam_cnv_wisecondorx",
 "kind": "subworkflow",
@@ -26418,7 +25847,9 @@
 "preseq",
 "qualimap"
 ]
-},
+}
+],
+[
 {
 "name": "bam_rseqc",
 "kind": "subworkflow",
@@ -26610,9 +26041,7 @@
 "variants",
 "cram"
 ]
-}
-],
-[
+},
 {
 "name": "bam_vcf_impute_glimpse2",
 "kind": "subworkflow",
@@ -26673,17 +26102,6 @@
 "download",
 "annotation",
 "cache"
-]
-},
-{
-"name": "deepvariant",
-"kind": "subworkflow",
-"url": "https://nf-co.re/subworkflows/deepvariant",
-"description": "DeepVariant is an analysis pipeline that uses a deep neural network to call genetic variants from next-generation DNA sequencing data",
-"tags": [
-"variant calling",
-"machine learning",
-"neural network"
 ]
 },
 {
@@ -26814,7 +26232,9 @@
 "assemblies",
 "fasta"
 ]
-},
+}
+],
+[
 {
 "name": "fasta_consensus_autocycler",
 "kind": "subworkflow",
@@ -26992,9 +26412,7 @@
 "align",
 "map"
 ]
-}
-],
-[
+},
 {
 "name": "fastq_align_chromap",
 "kind": "subworkflow",
@@ -27211,7 +26629,9 @@
 "trimming",
 "trimgalore"
 ]
-},
+}
+],
+[
 {
 "name": "fastq_fetch_clean_hostile",
 "kind": "subworkflow",
@@ -27396,9 +26816,7 @@
 "trimming",
 "fastq"
 ]
-}
-],
-[
+},
 {
 "name": "gtf_hybridmerge_gffcompare",
 "kind": "subworkflow",
@@ -27603,7 +27021,9 @@
 "initialise",
 "version"
 ]
-},
+}
+],
+[
 {
 "name": "utils_nfcore_pipeline",
 "kind": "subworkflow",
@@ -27687,20 +27107,6 @@
 ]
 },
 {
-"name": "vcf_annotate_vepyr",
-"kind": "subworkflow",
-"url": "https://nf-co.re/subworkflows/vcf_annotate_vepyr",
-"description": "|",
-"tags": [
-"vcf",
-"annotation",
-"normalisation",
-"vep",
-"vepyr",
-"bcftools"
-]
-},
-{
 "name": "vcf_extract_relate_somalier",
 "kind": "subworkflow",
 "url": "https://nf-co.re/subworkflows/vcf_extract_relate_somalier",
@@ -27723,19 +27129,6 @@
 "vcf",
 "bcftools",
 "filter_vep"
-]
-},
-{
-"name": "vcf_filter_survivor_bcftools",
-"kind": "subworkflow",
-"url": "https://nf-co.re/subworkflows/vcf_filter_survivor_bcftools",
-"description": "|",
-"tags": [
-"filter",
-"vcf",
-"structural variants",
-"survivor",
-"bcftools"
 ]
 },
 {
@@ -27774,9 +27167,7 @@
 "phase",
 "ligate"
 ]
-}
-],
-[
+},
 {
 "name": "vcf_impute_minimac4",
 "kind": "subworkflow",
