@@ -8,8 +8,8 @@ Reproducible counterexample: tests/test_a1_execution_limits.py::ToolCallCounting
 
 # A1 hard-gate evidence — biomni-a1 2026-11-03
 
-Host: GCP biomni-a1 `34.80.31.64` (ubuntu, Asia/Shanghai reporting)  
-Operator: Grok Bot executor via DESKTOP → SSH  
+Host: GCP biomni-a1 `34.80.31.64` (ubuntu, Asia/Shanghai reporting)
+Operator: Grok Bot executor via DESKTOP → SSH
 Repo tip referenced: `ghssh/main` at evidence time; a1 worker tree had matching `SOURCE.lock.json` (194 files).
 
 ## 1) sandbox_policy_unverified — cleared by verified policy config (not flag flip)
@@ -42,7 +42,7 @@ Command (biomni_e1 Python 3.11 on a1) against locked source:
 
 ## 3) A1_PROCESS_TREE_EXIT_PROVEN — unshare --kill-child proof then True
 
-Argv mirrors `rpc_server._A1_UNSHARE_ARGV`:  
+Argv mirrors `rpc_server._A1_UNSHARE_ARGV`:
 `unshare --user --map-root-user --pid --mount --fork --mount-proc --kill-child`.
 
 Child script forked + `os.setsid()` + sleep; killing unshare parent reaped the tree; `ps` showed **no leftover `child.py`**. Result: **`PROCESS_TREE_PROOF ok`**.

@@ -1,4 +1,3 @@
-import legacyV2 from './payment-v2-legacy-ddl.json' with { type: 'json' };
 // Offline migration: deployment must gate new writes and supply complete snapshots.
 import { paymentTriggerDDL as previousTriggerDDL } from './payment-v1-migration.mjs';
 import { readFileSync } from 'node:fs';
@@ -106,12 +105,11 @@ export function migratePaymentOrdersInTransaction(db) {
     const allAbsent = installed.every((sql) => !sql);
     const allPrevious = installed.every((sql, i) => sql && normalize(sql) === normalize(Object.values(previousTriggerDDL)[i]));
     const allPreviousV2 = installed.every((sql, i) => sql && normalize(sql) === normalize(Object.values(previousV2TriggerDDL)[i]));
-    const allLegacyV2 = installed.every((sql, i) => sql && normalize(sql) === normalize(Object.values(legacyV2.triggers)[i]));
     const allCurrent = installed.every((sql, i) => sql && normalize(sql) === normalize(Object.values(paymentTriggerDDL)[i]));
-    if (!allAbsent && !allPrevious && !allPreviousV2 && !allLegacyV2 && !allCurrent) throw Error('incompatible_named_trigger');
+    if (!allAbsent && !allPrevious && !allPreviousV2 && !allCurrent) throw Error('incompatible_named_trigger');
     const present = new Set(columns(db).map((c) => c.name));
     for (const field of fields) if (!present.has(field)) db.exec(`ALTER TABLE PaymentOrder ADD COLUMN ${quote(field)} ${field === 'controlProtocolVersion' ? 'INTEGER' : 'TEXT'}`);
-    if (!allCurrent && !allPreviousV2 && !allLegacyV2 && db.prepare('SELECT 1 FROM PaymentOrder WHERE controlProtocolVersion IS NOT NULL OR controlLedgerInstanceId IS NOT NULL OR controlRecipientUserId IS NOT NULL OR controlRecipientSubject IS NOT NULL OR controlWriterEpoch IS NOT NULL OR controlReceiptCreatedAt IS NOT NULL LIMIT 1').get()) throw Error('untrusted_existing_v2_snapshot');
+    if (!allCurrent && !allPreviousV2 && db.prepare('SELECT 1 FROM PaymentOrder WHERE controlProtocolVersion IS NOT NULL OR controlLedgerInstanceId IS NOT NULL OR controlRecipientUserId IS NOT NULL OR controlRecipientSubject IS NOT NULL OR controlWriterEpoch IS NOT NULL OR controlReceiptCreatedAt IS NOT NULL LIMIT 1').get()) throw Error('untrusted_existing_v2_snapshot');
     if (db.prepare("SELECT 1 FROM PaymentOrder WHERE providerTxnKey = '' OR (providerTxnKey IS NOT NULL AND typeof(providerTxnKey) <> 'text') LIMIT 1").get()) throw Error('invalid_existing_transaction_key');
     const existingIndex = definition(db, 'index', 'payment_provider_txn_key_unique');
     if (existingIndex && normalize(existingIndex) !== normalize(paymentIndexDDL)) throw Error('incompatible_named_index');

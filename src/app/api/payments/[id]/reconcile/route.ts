@@ -1,3 +1,4 @@
+import { livePaymentCutoverReady } from "@/lib/payments/live-cutover";
 import { NextResponse } from "next/server";
 import { controlProxyEnabled } from "@/lib/control/config";
 import { requireLinkedUser } from "@/lib/control/session-user";
@@ -13,6 +14,7 @@ function allowedOrigin(req: Request) {
 }
 export async function POST(req: Request, ctx: {params: Promise<{id: string}>}) {
   if (process.env.BIOAGENT_PAYMENT_RECONCILIATION_V1 !== "1") return reply({error:"payment_reconciliation_unavailable"},503);
+  if (!livePaymentCutoverReady()) return reply({error:"payment_live_cutover_not_ready"},503);
   if (!allowedOrigin(req)) return reply({error:"invalid_origin"},403);
   try {
     const {id} = await ctx.params;

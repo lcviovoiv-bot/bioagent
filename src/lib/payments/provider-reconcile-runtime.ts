@@ -1,3 +1,4 @@
+import { livePaymentCutoverReady } from "@/lib/payments/live-cutover";
 import { prisma } from "@/lib/db";
 import { assertControlOrderReady } from "@/lib/payments/control-order-readiness";
 import { wechatNotifyKeys } from "@/lib/payments/wechat-verify";
@@ -30,6 +31,7 @@ function adapter(order: Snapshot) {
  * provider configuration, financial identity, evidence, or status. */
 export async function reconcilePayment(owner: Owner, orderId: string, mode: "query" | "close") {
   if (process.env.BIOAGENT_PAYMENT_RECONCILIATION_V1 !== "1") throw Error("payment_reconciliation_unavailable");
+  if (!livePaymentCutoverReady()) throw Error("payment_live_cutover_not_ready");
   const client: SqlClient = {$transaction: (fn, options) => prisma.$transaction(async tx => fn(tx), options)};
   const store = createReconcileStore(client, tx => assertControlOrderReady(tx), owner, orderId);
   return reconcileOwnedPayment(mode, {
