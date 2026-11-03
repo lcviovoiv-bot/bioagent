@@ -1,0 +1,6 @@
+{
+  "taskGraphTruncated": "Showing the first {count} tasks",
+  "taskGraphExpandAll": "Expand all",
+  "taskGraphCollapseAll": "Collapse all",
+  "taskGraphRoot": "This task"
+}

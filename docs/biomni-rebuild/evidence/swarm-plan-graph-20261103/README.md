@@ -1,0 +1,162 @@
+# Biomni 增量拆解：Swarm 结构图 + 任务图交互（2026-11-03）
+
+> 目标站点：`https://biomni.phylo.bio`（Next.js App Router + React Flow）
+> 基线：本地采集 `_ui_capture/pages`（2026-11-03 08:02，344 个文件）
+> 观测：2026-11-03 12:16 ~ 12:35
+> 结论：**一次静默部署，新增「Swarm 结构」整套能力，无新增路由、无新增功能开关、无删除项。**
+
+---
+
+## 1. 摘要
+
+| 层 | 增量 |
+|---|---|
+| 数据 | 任务/会话载荷新增 `swarm_plan` 字段（JSON 字符串，zod 严格校验） |
+| 模型 | 全新模块 `11409`：计划解析、边构造（starts / uses / branch）、嵌套数量相乘 |
+| UI | 任务视图内联「Swarm structure」卡片（380px）+ 85vh 展开弹窗；节点详情侧栏 |
+| 画布 | 共享图容器新增：搜索、状态筛选、LR/TB 布局切换、PNG 导出、悬浮聚焦与变暗、点击详情 |
+| 文案 | `taskView.*` 新增 31 个键，删除 0 个 |
+| 未变 | 路由 58 条不变、`main-app` chunk 哈希不变、feature flags 不变、What's New 仍停在 10-28 |
+
+---
+
+## 2. 证据链
+
+| 维度 | 08:02 基线 | 12:29 线上 | 判读 |
+|---|---|---|---|
+| webpack runtime | `webpack-9b53f477…` | `webpack-65b2a588…` | 有新构建 |
+| 首屏 chunk 数 | 43 | 44（+3 / −2） | 部署已生效 |
+| 共有 chunk 哈希变化 | — | 6 个（563 / 4276 / **5978** / 9243 / 9826 / 9896） | 代码改动 |
+| `main-app` chunk | — | 哈希未变 | **路由清单未变** |
+| app 配置 / flags | — | 仅 `sentry.dsn` 差异（基线被打码） | **无新开关** |
+| i18n 键数 | 1195 | 1226（+31 / −0） | 纯增量 |
+| app `sitemap.xml` lastmod | — | `2026-11-03T01:48:15Z` | 构建时间 09:48 CST |
+
+逐项数据见 `evidence/build-fingerprints.json`。
+
+补充旁证：老 chunk 仍可访问（`5978-6c36750631978431.js` 返回 200），所以"新老双取 + 字面量 diff"是可持续使用的增量检测手段，比截图比对精确得多。
+
+---
+
+## 3. 数据层：`swarm_plan`
+
+任务详情页 chunk `5564` 中出现：
+
+```js
+plan: safeParseSwarmPlan(d.swarm_plan)
+```
+
+基线采集的 344 个 JSON 里检索不到 `swarm_plan`，说明这是后端随本次发布新增的字段。字段内容是 JSON 字符串，前端只在解析成功时渲染，失败则**静默不渲染**（`SwarmPlanGraph` 返回 `null`，没有错误提示）。
+
+Schema（`.strict()`，多字段即解析失败）：
+
+| 字段 | 类型 | 默认 | 说明 |
+|---|---|---|---|
+| `tasks[]` | array，最少 1 项 | — | 计划任务列表 |
+| `tasks[].name` | string，非空 | — | 同时作为图节点 id |
+| `tasks[].kind` | `task` / `step` / `decision` | `task` | 决定连边规则与图例 |
+| `tasks[].role` | string? | null | 详情侧栏 Role |
+| `tasks[].note` | string? | null | 详情侧栏 Note |
+| `tasks[].output` | string? | null | 详情侧栏 Output |
+| `tasks[].stage` | string? | null | 详情侧栏 Stage |
+| `tasks[].builds_on[]` | `string` 或 `{name, label?}` | `[]` | 上游依赖，生成 `uses` 边 |
+| `tasks[].under` | string? | null | 父任务，决定 `starts` 边起点 |
+| `tasks[].count` | int 1..1000 | 1 | 扇出倍数 |
+| `tasks[].next[]` | `string` 或 `{name, when?}` | `[]` | 决策分支，生成 `branch` 边 |
+| `repeat_if` | string? | null | 渲染成 `repeats if {condition}` |
+
+`builds_on` / `next` 两种简写都支持：字符串会自动 normalize 成 `{name, label:null}` / `{name, when:null}`。
+
+---
+
+## 4. 模型层：连边与计数规则
+
+`buildSwarmEdges(plan)` 的四条规则，按序执行：
+
+1. **`kind === "task"` 恒挂父节点**：起点取 `under`（若存在于任务表），否则取合成根 `__plan_root__`，边类型 `starts`。任务被视为调度单元，不参与数据依赖。
+2. **`step` / `decision` 仅在无上游时挂根**：有 `builds_on` 时它们的入口就是 `uses` 边，不再额外画 `starts`，避免重复。
+3. **每个 `builds_on` 一条 `uses` 边**，label 透传。
+4. **每个 `next` 一条 `branch` 边**，label 取 `when`。
+
+自引用（`builds_on` 指向自己）和不存在的名字会被静默丢弃。
+
+`effectiveCounts(plan)`：沿 `under` 链向上递归相乘——一个 `count:3` 的 step 挂在一个 `count:5` 的 task 下，实际是 15 次。带 visited 集合防环。
+`countPlanTasks(plan)`：只累加 `kind === "task"` 的**有效**数量，就是卡片标题右侧那个 `# tasks`。
+
+> 注意：节点 data 上的 `count` 用的是**原始值**，有效值只用于标题计数和详情侧栏的 `×N` 徽标。
+
+---
+
+## 5. UI 层：三个挂载点
+
+同一套画布被三处复用：
+
+| 挂载点 | 组件 | 关键参数 | 特征 |
+|---|---|---|---|
+| 任务视图内联卡片 | `SwarmPlanGraph`（chunk 3211） | `embedded`、`fit`、`exportName="swarm-plan"` | 高 380px，`panOnScroll` 关闭，页面可正常滚动；无 minimap |
+| 展开弹窗 | 同上，`Dialog` 内二次渲染 | `embedded={false}` | 85vh / 90vw，开启 minimap，滚轮缩放 |
+| 子任务图 | 任务页直接使用 `VX` | `statusFilter`、`miniMap`、`exportName="swarm"` | 右上角额外挂「Expand all / Collapse all」 |
+
+卡片头部结构：标题 → 任务数 → `· repeats if …`（可截断，hover 显示全文）→ 右侧展开按钮。
+
+---
+
+## 6. 实现要点（复刻时最容易踩的四处）
+
+**① 悬浮聚焦是双向前缀遍历**
+hover 一个节点时，同时向上（沿 `target→source`）和向下（沿 `source→target`）做 BFS，得到「祖先 + 后代」集合；集合外节点 `dimmed=true`，边 `opacity:0.12` 且**清掉 label**。这是全图信息密度可读的关键，不做的话 30+ 节点会糊成一片。
+
+**② 搜索与筛选是"变暗"而不是"过滤"**
+匹配失败的节点仍然留在图里（只是变暗），布局不会跳动。只有按 Enter 时才 `fitView` 到命中节点（padding 0.3，duration 200）。搜索字段覆盖 `label / fullName / role / note` 四个。
+
+**③ 导出是重排 2400×1600，不是截当前视口**
+取 `getNodesBounds` → `getViewportForBounds(bounds, 2400, 1600, 0.05, 2, 0.08)` → 把算出的 transform 写进 `style`，再用 `html-to-image` 的 `toPng` 渲染 `.react-flow__viewport`。背景色取容器的 `getComputedStyle().backgroundColor`，兜底 `#ffffff`。失败时 `console.error` + toast「Couldn't export the graph」。
+`html-to-image` 是**懒加载**（chunk 9608），不点导出不下载。
+
+**④ React Flow 关掉了一切编辑态**
+`nodesDraggable / nodesConnectable / elementsSelectable / selectionOnDrag / zoomOnScroll / zoomOnDoubleClick` 全关，`minZoom 0.05`，`proOptions.hideAttribution`（去掉右下角 React Flow 水印）。内联态额外关 `panOnScroll` + `preventScrolling`，否则用户滚不动页面。
+
+---
+
+## 7. 对 BioGenius 的落地清单
+
+按依赖顺序，最小可跑的实现路径：
+
+1. **数据契约**：任务/会话返回体加 `swarm_plan`（JSON 字符串）。建议存 TEXT 而非 JSONB——前端自己 zod 解析，后端不感知结构，升级不用迁移。
+2. **模型**：直接落地 `src/swarm-plan-model.ts`（零依赖除 zod），配单测覆盖四条连边规则 + 嵌套计数 + 环。
+3. **画布**：`src/task-graph-canvas.tsx` 依赖 `reactflow` + `html-to-image`（懒加载）。先做内联态（`embedded`），再做弹窗态。
+4. **挂载**：任务详情页解析 `swarm_plan`，成功则渲染 `<SwarmPlanGraph source={...} />`；失败静默（与上游一致），但建议加一条 `console.warn` 便于排查。
+5. **i18n**：`i18n/taskView.swarm.new-keys.json` 31 个键，`taskGraphFilter_*` / `swarmKind_*` 是**模板拼接**（`t(\`taskGraphFilter_${status}\`)`），不要写成独立 if 分支。
+
+> 上游没做、值得补的两点：解析失败没有任何用户可见提示；`swarm_plan` 一旦变大（1000 任务上限）没有截断策略，`taskGraphTruncated` 这个既有文案目前只被旧图用到。
+
+---
+
+## 8. 未覆盖 / 不确定
+
+- 画布依赖的**布局实现**（模块 `45422`）与**节点渲染**（`19625`）只做了接口识别，未逐行还原——都是通用 dagre 式布局与卡片渲染，与本次增量无关。
+- `swarm_plan` 的**后端生成逻辑**（谁写的、什么时候写）无法从公开前端推断，只确认前端读取路径。
+- `5564` 中还有一处 `child-task-graph` 的边构造（基于 `builds_on` + `parent_session_id` 拼 `uses` 边），属于既有能力，本次仅新增了工具条与筛选，未完整还原。
+- 08:02 基线是 DOM 快照，只含首屏 43 个 chunk；按路由懒加载的 chunk（如 `3211`、`7676`）无法直接做前后对比，故"是否全新"依据的是 i18n 键与模块 `11409` 的从无到有。
+
+---
+
+## 9. 文件索引
+
+```
+swarm-plan-graph-20261103/
+├── README.md                                   ← 本文件
+├── src/
+│   ├── swarm-plan-model.ts                     ← 模块 11409 还原（可直接用）
+│   ├── swarm-plan-graph.tsx                    ← chunk 3211 还原
+│   ├── task-graph-canvas.tsx                   ← 模块 38552 还原（画布）
+│   └── swarm-node-details.tsx                  ← 模块 38552 `w` 还原（侧栏）
+├── i18n/
+│   ├── taskView.swarm.new-keys.json            ← 本次新增 31 键
+│   └── taskView.taskGraph.preexisting.json     ← 既有 4 键（对照用）
+└── evidence/
+    ├── build-fingerprints.json                 ← 构建指纹前后对照
+    └── module-chunk-map.md                     ← 模块↔chunk 映射、testid 清单
+```
+
+还原说明：`src/` 为**逐函数对照反编译**结果——控制流、常量、边界条件（1..1000、minZoom 0.05、2400×1600、padding 0.08、opacity 0.12）均取自线上代码；变量名、类型、注释为重写。跨模块依赖用 `declare` 占位，未臆造实现。

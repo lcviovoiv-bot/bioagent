@@ -1,0 +1,84 @@
+{
+  "target": "https://biomni.phylo.bio",
+  "baseline": {
+    "source": "D:/Bioserver/BioGenius/_ui_capture/pages/ui__whats_new_3.html",
+    "captured_at_local": "2026-11-03T08:02+08:00",
+    "initial_chunks": 43
+  },
+  "live": {
+    "captured_at_local": "2026-11-03T12:29+08:00",
+    "initial_chunks": 44
+  },
+  "chunks": {
+    "added": [
+      "3783-7742dff698450614.js",
+      "9507-d0b96813e398765c.js",
+      "9547-78e67ce50c5e59af.js"
+    ],
+    "removed": [
+      "7385-d56df7e8150fc4ff.js",
+      "9714-64bf090aff3b5307.js"
+    ],
+    "hash_changed": [
+      {
+        "id": "4276",
+        "before": "4276-aaf93d6a8d140a94.js",
+        "after": "4276-a53a0609871716f1.js"
+      },
+      {
+        "id": "563",
+        "before": "563-f74185cc4f4a9ff4.js",
+        "after": "563-8effb2f2ad3b1820.js"
+      },
+      {
+        "id": "5978",
+        "before": "5978-6c36750631978431.js",
+        "after": "5978-c101c653fe376b45.js"
+      },
+      {
+        "id": "9243",
+        "before": "9243-9ac0140a3bedd984.js",
+        "after": "9243-acf9af784dfdd780.js"
+      },
+      {
+        "id": "9826",
+        "before": "9826-423f0d81fba2729b.js",
+        "after": "9826-6e0e2b6ac28acd53.js"
+      },
+      {
+        "id": "9896",
+        "before": "9896-f506602bb5f46783.js",
+        "after": "9896-988cdd1f10b90850.js"
+      },
+      {
+        "id": "webpack",
+        "before": "webpack-9b53f477b40fca8a.js",
+        "after": "webpack-65b2a58825c11bab.js"
+      }
+    ]
+  },
+  "i18n": {
+    "baseline_keys": 1195,
+    "live_keys": 1226,
+    "added": 31,
+    "removed": 0,
+    "scope": "taskView.swarm* / taskView.taskGraph*"
+  },
+  "app_config": {
+    "changed": false,
+    "note": "only sentry.dsn differs; baseline capture redacted the key"
+  },
+  "routes": {
+    "baseline": 58,
+    "live": 58,
+    "main_app_chunk_unchanged": true
+  },
+  "sitemap_lastmod": "2026-11-03T01:48:15.613Z",
+  "docs_updated_today": [
+    {
+      "path": "/features/models-and-compute",
+      "lastmod": "2026-11-02T22:23:37.830Z"
+    }
+  ],
+  "whats_new_latest_entry": "2026-10-28 (unchanged — this ship is not in the changelog)"
+}
