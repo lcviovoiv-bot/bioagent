@@ -4,6 +4,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"github.com/lcviovoiv-bot/BioGenius/control/internal/demopolicy"
 	"log"
 	"net/http"
 	"os"
@@ -24,13 +25,27 @@ const version = "0.7.0-p7"
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintf(os.Stderr, "usage: biogeniusd <serve|migrate|version>\n")
+		fmt.Fprintf(os.Stderr, "usage: biogeniusd <serve|migrate|seed-demo|version>\n")
 		os.Exit(2)
 	}
 	cmd := os.Args[1]
 	switch cmd {
 	case "version":
 		fmt.Println("biogeniusd " + version)
+	case "seed-demo":
+		if !demopolicy.Allowed() {
+			log.Fatal("demo requires explicit development opt-in")
+		}
+		ctx := context.Background()
+		pool, err := db.Connect(ctx, config.Load().DatabaseURL)
+		if err != nil {
+			log.Fatal(err)
+		}
+		defer pool.Close()
+		if err := db.SeedDemo(ctx, pool); err != nil {
+			log.Fatal(err)
+		}
+		fmt.Println("demo seed ok")
 	case "migrate":
 		cfg := config.Load()
 		ctx := context.Background()

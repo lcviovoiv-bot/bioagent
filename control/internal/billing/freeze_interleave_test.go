@@ -532,6 +532,7 @@ func (e *wb4rEnv) registerSecondUser(t *testing.T, available int64) *wb4rEnv {
 	body := fmt.Sprintf(`{"phone":%q,"password":"wb4r-secret","nickname":"other"}`, phone)
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/v1/auth/register", strings.NewReader(body))
+	req.Header.Set(auth.ServiceTokenHeader, wb4rToken)
 	e.server.Config.Handler.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("second signup status=%d body=%s", rec.Code, rec.Body.String())

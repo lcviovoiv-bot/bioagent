@@ -105,7 +105,7 @@ curl -s http://127.0.0.1:18080/health
 npm run dev
 ```
 
-冒烟用同一演示账号 `13800138000` / `demo1234`（Prisma 种子与 Go `20260922_p7_demo_align` 都是这个手机号，初始 20000 fen）。切换 `BIOGENIUS_CONTROL_PROXY` 后如果会话 cookie 的签发方变了，重新登录一次。代理打开时余额在 Go；代理关闭时余额在 Prisma。
+仅在明确开发双门禁并执行 `seed-demo` 后，冒烟可用演示账号 `13800138000` / `demo1234`，初始 20000 fen。Go 迁移不再补种。切换 `BIOGENIUS_CONTROL_PROXY` 后如果会话 cookie 的签发方变了，重新登录一次。代理打开时余额在 Go；代理关闭时余额在 Prisma。
 
 ```bash
 # 登录。JSON 里的 token 从 Set-Cookie zs_session 取出，供现有登录页写入 localStorage。
@@ -194,9 +194,9 @@ curl -s -b /tmp/zs.ck -H 'Content-Type: application/json' \
 ## 迁移
 
 - `20260922_p0_init` — schema_migrations + catalog_sku
-- `20260922_p1_auth_wallet` — users / sessions / user_wallets / wallet_ledger / task_bills + demo seed
+- `20260922_p1_auth_wallet` — users / sessions / user_wallets / wallet_ledger / task_bills（不创建演示账号）
 - `20260922_p2_jobs` — jobs 表 + user/status 索引
-- `20260922_p7_demo_align` — 补种与 Prisma 相同的演示账号 `13800138000` / `demo1234` / 20000 fen（已有该手机号则不改余额）
+- `20260922_p7_demo_align` — 保留历史迁移标记，不再自动补种；开发演示账号使用显式 `seed-demo`
 - `20260922_p5_plan_confirm` — `jobs.plan_id` + `plan_confirms`（user+plan → job/bill）
 - `20260922_p6_billing_credit` — `wallet_ledger.idempotency_key`（同一用户非空 key 唯一）
 
@@ -254,3 +254,57 @@ curl -s http://127.0.0.1:18080/v1/catalog/plot-agent-v1
 | 天河 / 本地 / BioGenius 真实提交 | 只在 Prisma 的 `confirmAndSubmit` 上跑。代理打开时确认只冻结；`POST /v1/jobs` 已走 Go 的 mock adapter |
 | 目录里的展示、学科、检索、BioSkills | 界面和起草。计费字段已在 Go |
 | Prisma 表 | 不整库删除 |
+
+
+## Demo credential isolation
+
+Migrations no longer create demo users or grant their balances. On a dedicated
+development database, set `BIOAGENT_ENV=development` and
+`BIOAGENT_ENABLE_DEMO=1`, then run `biogeniusd migrate` and
+`biogeniusd seed-demo`. Other nonempty NODE_ENV/APP_ENV/BIOGENIUS_ENV values
+must also be development. Missing or conflicting modes deny demo access.
+The seed command is idempotent and does not reset existing passwords/balances.
+`dev-up.sh` defaults to loopback and seeds only when explicitly opted in.
+
+Both historical demo phones (13800138000 and 13800000000) are denied login
+and session access by default, including sessions restored from backups.
+Registration and password reset cannot claim these reserved numbers. Existing
+data is preserved. A historical demo UID whose phone was changed requires
+separate identity audit; this phone guard cannot identify it automatically.
+
+Auth database tests require BIOGENIUS_GO_TEST_DATABASE_URL pointing to an owned
+throwaway PostgreSQL database. They do not use DATABASE_URL or a default DSN;
+an explicitly configured but unreachable test database is a failure.
+
+The paired Next/Go service-auth gate below now covers registration and password
+reset. Production acceptance still requires real database migration/session
+tests and end-to-end OTP verification of the deployed pair.
+
+
+## Trusted registration and password reset
+
+Go `/v1/auth/register` and `/v1/auth/password-reset` require
+`X-Biogenius-Service-Token`, configured with the same
+`BIOGENIUS_CONTROL_SERVICE_TOKEN` in the Next and Go services. This credential
+must never be placed in browser JavaScript, public environment variables, URLs,
+logs, or user responses. Browser clients use Next APIs; Next verifies and
+atomically consumes the purpose-bound OTP, then forwards only the required
+account fields and its server credential. Login remains session-issuing public
+functionality and does not receive the service credential.
+
+Missing Go configuration returns 503; absent/wrong credentials return 401 before
+DB access. Next checks missing service configuration before consuming an OTP.
+Direct Go registration examples require the trusted service header and are only
+valid for service-side callers after OTP verification; a normal user session is
+not that proof. Never bypass the OTP route with a public reverse proxy.
+
+Release Next and Go as a paired candidate with matching controlled credentials.
+Deploying Go first blocks old Next register/reset requests after they consume
+OTP; deploying Next first leaves the old direct-Go gap until Go is updated.
+Use a coordinated maintenance/cutover window and verify both routes end to end.
+Do not roll back Go alone to the old unguarded handlers. A rollback must retain
+the service gate and matching Next client, or temporarily disable those two
+mutations until the compatible pair is restored. Ordinary login is unaffected.
+
+This candidate still requires real Next/Go/PostgreSQL OTP and session-revocation
+integration evidence. Local HTTP gate tests are not production acceptance.

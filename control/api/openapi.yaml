@@ -30,7 +30,10 @@ paths:
           description: Unknown pipeline
   /v1/auth/register:
     post:
-      summary: Create user, 5000 fen wallet, and zs_session
+      summary: Create an OTP-verified user, 5000 fen wallet, and zs_session
+      description: Trusted Next service only, after atomic consumption of a registration OTP. Browser clients must use the Next API.
+      security:
+        - ControlService: []
       requestBody:
         required: true
         content:
@@ -49,9 +52,36 @@ paths:
           description: Invalid phone or password
         "409":
           description: Phone already registered
+        "401":
+          description: Missing or invalid service credential
+        "503":
+          description: Service credential or database unavailable
+  /v1/auth/password-reset:
+    post:
+      summary: Reset password and revoke existing sessions
+      description: Trusted Next service only, after atomic consumption of a reset-password OTP.
+      security:
+        - ControlService: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, password]
+              properties:
+                phone: { type: string }
+                password: { type: string }
+      responses:
+        "200":
+          description: Password updated and prior sessions revoked
+        "401":
+          description: Missing or invalid service credential
+        "503":
+          description: Service credential or database unavailable
   /v1/auth/login:
     post:
-      summary: Demo login (phone + password); sets zs_session cookie
+      summary: User login (phone + password); sets zs_session cookie
       requestBody:
         required: true
         content:
@@ -360,3 +390,10 @@ paths:
           description: Job in paused_forfeit
         "409":
           description: Job not forfeitable (terminal or bill already settled)
+
+components:
+  securitySchemes:
+    ControlService:
+      type: apiKey
+      in: header
+      name: X-Biogenius-Service-Token

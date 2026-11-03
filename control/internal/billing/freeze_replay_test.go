@@ -170,6 +170,7 @@ func wb4rSetup(t *testing.T) *wb4rEnv {
 	body := fmt.Sprintf(`{"phone":%q,"password":"wb4r-secret","nickname":"wb4r"}`, phone)
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/v1/auth/register", strings.NewReader(body))
+	req.Header.Set(auth.ServiceTokenHeader, wb4rToken)
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("signup status=%d body=%s", rec.Code, rec.Body.String())
@@ -222,16 +223,22 @@ func (e *wb4rEnv) freeze(t *testing.T, jobID string, pipelinePriceFen, cpus, tim
 	payload := fmt.Sprintf(`{"jobId":%q,"pipelinePriceFen":%d,"cpus":%d,"timeSec":%d,"tokenEstimateFen":%d}`,
 		jobID, pipelinePriceFen, cpus, timeSec, tokenFen)
 	req, err := http.NewRequest(http.MethodPost, e.server.URL+"/v1/wallet/freeze", bytes.NewReader([]byte(payload)))
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	req.Header.Set("Content-Type", "application/json")
 	if withSession {
 		req.Header.Set("Cookie", e.session)
 	}
 	response, err := e.server.Client().Do(req)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	defer response.Body.Close()
 	var out map[string]any
-	if err := json.NewDecoder(response.Body).Decode(&out); err != nil { t.Fatal(err) }
+	if err := json.NewDecoder(response.Body).Decode(&out); err != nil {
+		t.Fatal(err)
+	}
 	return response.StatusCode, out
 }
 
@@ -341,6 +348,7 @@ func TestFreezeReplayRejectsCrossOwner(t *testing.T) {
 	body := fmt.Sprintf(`{"phone":%q,"password":"wb4r-secret","nickname":"other"}`, otherPhone)
 	rec2 := httptest.NewRecorder()
 	req2 := httptest.NewRequest(http.MethodPost, "/v1/auth/register", strings.NewReader(body))
+	req2.Header.Set(auth.ServiceTokenHeader, wb4rToken)
 	e.server.Config.Handler.ServeHTTP(rec2, req2)
 	cookies := rec2.Result().Cookies()
 	var otherSession string
