@@ -1,3 +1,13 @@
+import { fundingEpochDigest, insertNewFundingOrigin, recordFundingDecision, type FundingEpochVerifier } from "../src/lib/agent/runtime/runtime-funding-origin";
+import { setFundingFixtureResolverForTests } from "../src/lib/agent/runtime/runtime-funding-context";
+const fixtureEnvNames = ["NODE_ENV", "BIOGENIUS_TEST_MODE", "BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE"] as const;
+const originalFixtureEnv = Object.fromEntries(fixtureEnvNames.map(key => [key, process.env[key]]));
+process.env.NODE_ENV = "test";
+process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
+// Only authorizes synthetic epochs in this newly owned fixture database.
+const fixtureVerifier: FundingEpochVerifier = async claim => ({authorized:true,epochId:claim.epochId,protocol:claim.protocol,authority:claim.authority,scopeJson:claim.scopeJson,evidenceDigest:claim.evidenceDigest});
+import { closeGrantSql } from "../src/lib/agent/runtime/runtime-billing-close-guard";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
@@ -7,7 +17,7 @@ import { chmod, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
-import { coreHourFen } from "../src/lib/money";
+import { coreHourFen, estimateFrozenFen } from "../src/lib/money";
 import { pipelinePriceFen } from "../src/lib/pipelines/catalog";
 
 let appPrisma: import("@prisma/client").PrismaClient;
@@ -34,6 +44,24 @@ before(async () => {
   execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], {
     env: { ...process.env, DATABASE_URL: dbUrl }, stdio: "pipe",
   });
+  // This is the newly owned test DB, before any test data exists. Prisma cannot
+  // express the canonical CHECK constraints or unique-index readiness contract.
+  const migrated = new sqlite.DatabaseSync(dbFile);
+  try {
+    migrated.exec("BEGIN IMMEDIATE");
+    for (const table of ["AgentExecutionGrant", "RuntimeBillingCloseEvidence", "RuntimeBillingCloseIntent", "RuntimeExecutionProvenance", "RuntimeNeverStartedCancelProof", "RuntimeFundingDecision", "RuntimeFundingOrigin", "RuntimeFundingEpoch"]) {
+      const count = migrated.prepare(`SELECT count(*) AS n FROM "${table}"`).get();
+      assert.equal(Number(count?.n),0,`refusing to replace nonempty ${table}`);
+      migrated.exec(`DROP TABLE "${table}"`);
+    }
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_a1_execution_grant.sql"),"utf8"));
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_billing_close_intent.sql"),"utf8"));
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_execution_provenance.sql"),"utf8"));
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_never_started_cancel.sql"),"utf8"));
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_funding_origin.sql"),"utf8"));
+    migrated.exec("COMMIT");
+  } catch (error) { migrated.exec("ROLLBACK"); throw error; } finally { migrated.close(); }
+  setFundingFixtureResolverForTests(async identity => ({epochId:`fixture-${identity.userId}`,options:{testOnlyVerifier:fixtureVerifier}}));
   appPrisma = (await import("../src/lib/db")).prisma;
   ({ computeRpcRequestDigest, workOneAgentRun } = await import("../services/biomni-worker/worker"));
   ({ hashPlanInputs } = await import("../src/lib/agent/runtime/store"));
@@ -41,6 +69,11 @@ before(async () => {
 });
 
 after(async () => {
+  setFundingFixtureResolverForTests(undefined);
+  for (const key of fixtureEnvNames) {
+    const previous = originalFixtureEnv[key];
+    if (previous === undefined) delete process.env[key]; else process.env[key] = previous;
+  }
   await appPrisma.$disconnect().catch(() => undefined);
   const fs = await import("node:fs/promises");
   await fs.rm(dbFile, { force: true });
@@ -50,7 +83,7 @@ after(async () => {
 });
 
 let userSequence = 0;
-async function seedUnknown(label: string) {
+async function seedUnknown(label: string, options: { provenance?: boolean } = {}) {
   userSequence += 1;
   const runId = randomUUID();
   const userId = `reconcile-user-${process.pid}-${userSequence}`;
@@ -69,17 +102,35 @@ async function seedUnknown(label: string) {
     runId, revision: 1, status: "approved", planJson: JSON.stringify(requestPlan), inputHash, budgetJson: JSON.stringify(budget), approvedByUserId: userId,
   } });
   const jobId = `ar_${runId}`;
+  const scopeJson = JSON.stringify({projectId:project.id,userId,version:1});
+  const evidenceJson = JSON.stringify({deploymentId:"synthetic-runtime-fixture",inFlightReconciled:true,oldEntrypointsDisabled:true,verificationRecordId:"synthetic-runtime-fixture"});
+  const epoch = {epochId:`fixture-${userId}`,protocol:"local-funding-origin-v1" as const,authority:"local" as const,scopeJson,evidenceJson};
+  await appPrisma.$executeRawUnsafe("INSERT INTO RuntimeFundingEpoch VALUES(?,?,?,?,?,?,?)",epoch.epochId,epoch.protocol,epoch.authority,scopeJson,evidenceJson,fundingEpochDigest(epoch),"active");
+  // Build the synthetic history through the real guarded origin/freeze APIs.
+  await appPrisma.$transaction(async tx => {
+    await tx.agentRun.create({ data: {
+      id: runId, userId, projectId: project.id, planId: plan.id, status: "waiting_for_approval", engineVersion: "biogenius-biomni-runtime-v1",
+      idempotencyKey: `reconcile-${label}-${userSequence}`, inputHash, approvedPlanRevisionId: revision.id,
+      budgetJson: JSON.stringify({ maxCostFen: 1000 }),
+    } });
+    await insertNewFundingOrigin(closeGrantSql(tx),{runId,jobId,userId,projectId:project.id,epochId:epoch.epochId},{testOnlyVerifier:fixtureVerifier});
+    if (options.provenance !== false) await tx.$executeRawUnsafe("INSERT INTO RuntimeExecutionProvenance(runId,userId,projectId,protocol,state) VALUES (?,?,?,'dispatch-provenance-v1','pristine')", runId, userId, project.id);
+  });
   await appPrisma.job.create({ data: {
     id: jobId, userId, projectId: project.id, planId: plan.id, pipelineId: plan.pipelineId, adapter: "agent-runtime",
     externalId: `agent-runtime:${runId}`, status: "running", workflowStage: "execute",
     workflowMetaJson: JSON.stringify({ agentRuntimeRunId: runId, billingAuthority: "local" }), cpus: 1, memMb: 512, timeSec: 30,
   } });
   await appPrisma.taskBill.create({ data: { id: `bill_${runId}`, userId, jobId, estimateFen: 1000, frozenFen: 1000, status: "running", billingAuthority: "local" } });
-  const run = await appPrisma.agentRun.create({ data: {
-    id: runId, userId, projectId: project.id, planId: plan.id, status: "execution_unknown", engineVersion: "biogenius-biomni-runtime-v1",
-    idempotencyKey: `reconcile-${label}-${userSequence}`, inputHash, approvedPlanRevisionId: revision.id, billingJobId: jobId,
-    startedAt: new Date(Date.now() - 48 * 60 * 60 * 1000), budgetJson: JSON.stringify({ maxCostFen: 1000 }),
-  } });
+  await appPrisma.$transaction(async tx => {
+    await tx.agentRun.update({where:{id:runId},data:{status:"approving",billingJobId:jobId}});
+    const ledger=await tx.walletLedger.create({data:{userId,billId:`bill_${runId}`,kind:"freeze",amountFen:1000,availableAfterFen:2000,frozenAfterFen:1000}});
+    const computeEstimate=estimateFrozenFen({pipelinePriceFen:0,cpus:1,timeSec:30});
+    await recordFundingDecision(closeGrantSql(tx),runId,{kind:"local_freeze",billId:`bill_${runId}`,freezeLedgerId:ledger.id,amountFen:1000,request:{pipelinePriceFen:1000-computeEstimate,cpus:1,timeSec:30}},{testOnlyVerifier:fixtureVerifier});
+  });
+  const run=await appPrisma.agentRun.update({where:{id:runId},data:{status:"execution_unknown",startedAt:new Date(Date.now()-48*60*60*1000)}});
+  // Synthetic history for this newly owned fixture: dispatch already started.
+  if (options.provenance !== false) await appPrisma.$executeRawUnsafe("UPDATE RuntimeExecutionProvenance SET state='started' WHERE runId=?",runId);
   return { run, plan: requestPlan, budget, inputHash, userId, jobId };
 }
 
@@ -637,4 +688,20 @@ describe("remote execution outcome reconciliation", () => {
     const bill = await appPrisma.taskBill.findUniqueOrThrow({ where: { jobId: seeded.jobId } });
     assert.equal(await appPrisma.walletLedger.count({ where: { billId: bill.id, kind: "settle" } }), 1);
   });
+  it("refuses unknown recovery without a dispatch provenance marker", async () => {
+    const seeded = await seedUnknown("missing-dispatch-marker", { provenance: false });
+    await appPrisma.agentRun.updateMany({ where: { status: "execution_unknown", id: { not: seeded.run.id } }, data: { status: "funding_unknown" } });
+    const originalFetch = globalThis.fetch;
+    let requests = 0;
+    globalThis.fetch = async () => { requests++; throw new Error("unproven history must not reach remote recovery"); };
+    try { assert.equal(await workOneAgentRun(), false); }
+    finally { globalThis.fetch = originalFetch; }
+    assert.equal(requests, 0);
+    const run = await appPrisma.agentRun.findUniqueOrThrow({where:{id:seeded.run.id}});
+    assert.equal(run.status,"execution_unknown");
+    assert.equal(run.billingSettledAt,null);
+    assert.equal((await appPrisma.userWallet.findUniqueOrThrow({where:{userId:seeded.userId}})).frozenFen,1000);
+    assert.equal(await appPrisma.walletLedger.count({where:{billId:`bill_${run.id}`,kind:{in:["settle","forfeit"]}}}),0);
+  });
+
 });

@@ -1,0 +1,38 @@
+{
+  "base": "e7d1a97495de47fd38c215b2eef2c881d4afcdee",
+  "validation": {
+    "testCommand": "node node_modules/tsx/dist/cli.mjs --test --test-concurrency=1 tests/a1-execution-outcome-receipt.test.ts",
+    "testExitCode": 0,
+    "tests": 19,
+    "passed": 19,
+    "failed": 0,
+    "typecheckCommand": "node node_modules/typescript/bin/tsc --noEmit --incremental false",
+    "typecheckExitCode": 0
+  },
+  "independentReview": "P2 terminal historical replay fixed; final review no new P1/P2; independent 19/19 Ed25519+SQLite pass",
+  "scope": "Authentication and immutable receipt persistence only; no production dispatch binding writer, no grant terminal transition, no cleanup/amount backing validation and no billing enablement",
+  "productionGo": false,
+  "remainingPositiveRefundFailures": 10,
+  "files": [
+    {
+      "path": "src/lib/agent/runtime/a1-execution-outcome-receipt.ts",
+      "sha256": "72554ae3659cd62c949b20433eabe33ca8fdb1541f61b5562d97435fd14ebcc0"
+    },
+    {
+      "path": "src/lib/agent/runtime/runtime-execution-outcome-store.ts",
+      "sha256": "16d85b73e5936933185b338a170661c3399a172fffee8387c534665442ac321e"
+    },
+    {
+      "path": "prisma/sql/20261102_runtime_execution_outcome.sql",
+      "sha256": "ccb8f6057bb6c86905b9636a60bad1ac0c1a786f8306cf239543c2c38bfdec35"
+    },
+    {
+      "path": "prisma/sql/20261102_runtime_execution_outcome.md",
+      "sha256": "9a8ebc674ef3c763630fed1bae833033788ad29965b04c5b65efc37e6109a8c2"
+    },
+    {
+      "path": "tests/a1-execution-outcome-receipt.test.ts",
+      "sha256": "c2eafecdc0a6e6cc4effc02fdffd9fd1dd714fb31ee3425f1b7844028c04c2f9"
+    }
+  ]
+}

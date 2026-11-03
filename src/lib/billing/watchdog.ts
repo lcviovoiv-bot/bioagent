@@ -1,3 +1,4 @@
+import { runtimeWatchdogDatabase, runtimeWatchdogIntent } from "@/lib/billing/runtime-watchdog";
 import { prisma } from "@/lib/db";
 import { closeJobBill } from "@/lib/billing/plan-confirm-freeze";
 import { forfeitBill } from "@/lib/billing/wallet";
@@ -23,7 +24,17 @@ export async function tickWatchdog(jobId?: string) {
   // they don't revert an unrelated in-flight approve.
   try {
     const { finalizeOpenTerminalBills, recoverStuckConfirmations } = await import("@/lib/hpc/jobs");
-    await finalizeOpenTerminalBills(jobId);
+    // The generic terminal sweep can close bills. Exclude persisted runtime
+    // bindings and ambiguous runtime hints before invoking it per job.
+    const terminal = await prisma.job.findMany({where:{...(jobId ? {id:jobId} : {}),status:{in:["failed","cancelled","completed","paused_forfeit"]},bill:{is:{status:"running"}}},select:{id:true,updatedAt:true},take:jobId ? 1 : 25,orderBy:{updatedAt:"asc"}});
+    for (const candidate of terminal) {
+      try {
+        if (await runtimeWatchdogIntent(runtimeWatchdogDatabase(prisma),candidate.id,false) === "ordinary") await finalizeOpenTerminalBills(candidate.id);
+      } catch { /* unknown binding or schema: retain funds */ }
+      // Retained/failed closes must not permanently occupy the oldest batch.
+      // Do not overwrite a concurrent update or change execution timestamps.
+      await prisma.job.updateMany({where:{id:candidate.id,updatedAt:candidate.updatedAt,bill:{is:{status:"running"}}},data:{updatedAt:new Date()}});
+    }
     if (!jobId) await recoverStuckConfirmations();
   } catch (error) {
     console.error("[watchdog] terminal sweep failed", error);
@@ -40,6 +51,21 @@ export async function tickWatchdog(jobId?: string) {
   const results: { jobId: string; action: string }[] = [];
   for (const job of jobs) {
     if (!job.bill) continue;
+    // Classify before adapter status/cancel: either may trigger generic close.
+    let route: "ordinary"|"pending"|"blocked";
+    try { route = await runtimeWatchdogIntent(runtimeWatchdogDatabase(prisma),job.id,false); }
+    catch { results.push({jobId:job.id,action:"runtime_binding_unknown"}); continue; }
+    if (route !== "ordinary") {
+      if (route === "blocked") { results.push({jobId:job.id,action:"runtime_binding_unknown"}); continue; }
+      const elapsedSec=job.startedAt ? Math.max(1,Math.round((Date.now()-job.startedAt.getTime())/1000)) : 1;
+      const current=accruedFen({cpus:job.cpus,elapsedSec,tokenFen:job.bill.tokenFen,forceAccruedFen:job.forceAccruedFen});
+      if (current >= job.bill.frozenFen) {
+        try { route=await runtimeWatchdogIntent(runtimeWatchdogDatabase(prisma),job.id,true); }
+        catch { route="blocked"; }
+      }
+      results.push({jobId:job.id,action:route === "blocked" ? "runtime_binding_unknown" : "runtime_pending"});
+      continue;
+    }
     const adapter = getAdapter(job.adapter);
     let elapsedSec = 1;
     let adapterStatus = job.status;
@@ -77,11 +103,7 @@ export async function tickWatchdog(jobId?: string) {
         }
         await prisma.job.update({
           where: { id: job.id },
-          data: {
-            logTail: st.logTail,
-            // Leave completed/failed/cancelled to syncJob so bills still settle.
-            status: ["completed", "failed", "cancelled"].includes(st.status) ? job.status : st.status,
-          },
+          data: { logTail: st.logTail, status: st.status === "completed" ? job.status : st.status },
         });
       } catch {
         elapsedSec = job.startedAt ? Math.max(1, Math.round((Date.now() - job.startedAt.getTime()) / 1000)) : 1;

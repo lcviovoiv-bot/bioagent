@@ -1,0 +1,37 @@
+{
+  "type": "single-file-test-overlay",
+  "base_validation_manifest_sha256": "f964e39c975b8d6b3799862eb8c39e7c047186b8914e92528a4b3d6e73ce6451",
+  "source": "D:\\BioAgent-funding-origin-20261102",
+  "destination": "D:\\BioAgent-funding-final-validation-20261102",
+  "overlay_file": "tests/runtime-billing-close-wallet.test.ts",
+  "prior_base_file_sha256": "37c98a306e0c8aa213f5ff8b4c6a05a448938637a593de81685b2aed2a8d464b",
+  "source_file_sha256_before": "b1e8d8315bae8ad3c565c7fc375d0862bb7fea5d3fdc1abea4f0134cf2f983f0",
+  "overlay_file_sha256": "b1e8d8315bae8ad3c565c7fc375d0862bb7fea5d3fdc1abea4f0134cf2f983f0",
+  "source_file_sha256_after": "b1e8d8315bae8ad3c565c7fc375d0862bb7fea5d3fdc1abea4f0134cf2f983f0",
+  "source_revision": "no git; base snapshot plus explicit single-test overlay",
+  "previous_wallet_test_result": {
+    "command": "tsx --test --test-concurrency=1 tests/runtime-billing-close-wallet.test.ts",
+    "exit_code": 1,
+    "tests": 19,
+    "pass": 18,
+    "fail": 1,
+    "log": "validation-logs/runtime-billing-close-wallet.log",
+    "failure": "expected runtime_funding_not_approving; actual funding_epoch_unverified"
+  },
+  "overlay_copy_mismatches": 0,
+  "overlay_wallet_test": {
+    "command": "tsx --test --test-concurrency=1 tests/runtime-billing-close-wallet.test.ts",
+    "exit_code": 0,
+    "tests": 19,
+    "pass": 19,
+    "fail": 0,
+    "skipped": 0,
+    "log": "validation-logs/runtime-billing-close-wallet.overlay.log"
+  },
+  "overlay_tsc": {
+    "command": "tsc --noEmit --incremental false",
+    "exit_code": 0,
+    "log": "validation-logs/tsc-noemit.overlay.log"
+  },
+  "source_hash_reconfirmed": "b1e8d8315bae8ad3c565c7fc375d0862bb7fea5d3fdc1abea4f0134cf2f983f0"
+}

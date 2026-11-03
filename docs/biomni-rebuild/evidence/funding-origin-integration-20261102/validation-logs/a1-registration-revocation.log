@@ -1,0 +1,17 @@
+=== a1-registration-revocation ===
+✔ refuses a receipt id the static list withdraws (5.5142ms)
+✔ allows a static list that does not name this receipt (0.1683ms)
+✔ asks the broker with the full binding and the bearer token (22.8128ms)
+✔ refuses when the broker says the registration was revoked (4.1841ms)
+✔ refuses broker answers it cannot prove are live (15.8834ms)
+✔ refuses when the broker does not answer inside the window (3007.8947ms)
+✔ a configured receipt without any revocation source stays blocked (0.6207ms)
+✔ withdrawal sources parse from a comma list, a JSON array or a URL (0.4835ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3274.6186

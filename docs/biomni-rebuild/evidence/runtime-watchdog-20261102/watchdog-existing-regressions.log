@@ -1,0 +1,182 @@
+Prisma schema loaded from prisma\schema.prisma
+Datasource "db": SQLite database "ledger-loop.db" at "file:C:/Users/LC/AppData/Local/Temp/biogenius-control-ledger-loop-cXhXS2/ledger-loop.db"
+
+Your database is now in sync with your Prisma schema. Done in 315ms
+
+▶ demo seed alignment
+  ✖ lists the same phone, password, and balance in Go and Prisma (0.5566ms)
+✖ demo seed alignment (107.955ms)
+[analysis-script] run failed analysis script timeout
+[analysis-script] run failed analysis script timeout
+▶ proxy ledger closed loop
+  ✔ flag off still freezes and settles Prisma (43917.4997ms)
+  ✔ proxy on freezes Go, settles Go on terminal, and leaves Prisma untouched (171.0048ms)
+  ✔ cancel forfeits Go and does not refund the Prisma wallet (140.2727ms)
+  ✔ watchdog forfeits Go instead of crediting Prisma (122.07ms)
+  ✔ wallet GET says the Go user is missing for the session phone (62.1971ms)
+✔ proxy ledger closed loop (44413.6925ms)
+Prisma schema loaded from prisma\schema.prisma
+Datasource "db": SQLite database "job-cancel-reapprove.db" at "file:./job-cancel-reapprove.db"
+
+Error: Schema engine error:
+
+▶ cancel then reapprove
+  ✖ returns the plan to locked and the next approve creates a new job and freeze
+  ✖ a stuck confirming plan with a cancelled job approves into a fresh job
+✖ cancel then reapprove (1476.3499ms)
+▶ failed before start
+  ✖ resets a locked plan when adapter submit throws and releases the freeze
+  ✖ rolls the plan back to locked when the freeze throws
+  ✖ releases a freeze when confirm was interrupted before submit
+✖ failed before start (0.6542ms)
+▶ terminal bills and deletion
+  ✖ watchdog closes the bill when the adapter reports failed
+  ✖ settle releases the freeze
+  ✖ does not freeze the same job twice
+  ✖ releases an open bill before deleting a failed job, and refuses staging_out
+✖ terminal bills and deletion (0.0479ms)
+▶ orphan freeze invariant
+  ✖ dry-run reports a freeze with no open bill and apply releases it
+  ✖ does not treat a control-plane mirror bill as a local freeze
+✖ orphan freeze invariant (0.0609ms)
+ℹ tests 17
+ℹ suites 6
+ℹ pass 5
+ℹ fail 1
+ℹ cancelled 11
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 47397.2848
+
+✖ failing tests:
+
+test at tests\control-ledger-loop.test.ts:160:3
+✖ lists the same phone, password, and balance in Go and Prisma (0.5566ms)
+  Error: ENOENT: no such file or directory, open 'D:\BioAgent-runtime-watchdog-20261102\control\internal\db\db.go'
+      at readFileSync (node:fs:484:20)
+      at TestContext.<anonymous> (D:\BioAgent-runtime-watchdog-20261102\tests\control-ledger-loop.test.ts:161:16)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.start (node:internal/test_runner/test:1242:17)
+      at node:internal/test_runner/test:1867:71
+      at node:internal/per_context/primordials:504:82
+      at new Promise (<anonymous>)
+      at new SafePromise (node:internal/per_context/primordials:478:3)
+      at node:internal/per_context/primordials:504:9 {
+    errno: -4058,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: 'D:\\BioAgent-runtime-watchdog-20261102\\control\\internal\\db\\db.go'
+  }
+
+test at tests\job-cancel-reapprove.test.ts:57:3
+✖ returns the plan to locked and the next approve creates a new job and freeze
+  'test did not finish before its parent and was cancelled'
+
+test at tests\job-cancel-reapprove.test.ts:96:3
+✖ a stuck confirming plan with a cancelled job approves into a fresh job
+  'test did not finish before its parent and was cancelled'
+
+test at tests\job-cancel-reapprove.test.ts:56:1
+✖ cancel then reapprove (1476.3499ms)
+  Error: Command failed: npx prisma db push --skip-generate --accept-data-loss
+      at genericNodeError (node:internal/errors:985:15)
+      at wrappedFn (node:internal/errors:539:14)
+      at checkExecSyncError (node:child_process:942:11)
+      at execSync (node:child_process:1014:15)
+      at TestContext.<anonymous> (D:\BioAgent-runtime-watchdog-20261102\tests\job-cancel-reapprove.test.ts:18:3)
+      at async TestHook.run (node:internal/test_runner/test:1389:7) {
+    status: 1,
+    signal: null,
+    output: [ null, null, null ],
+    pid: 39120,
+    stdout: null,
+    stderr: null
+  }
+
+test at tests\job-cancel-reapprove.test.ts:134:3
+✖ resets a locked plan when adapter submit throws and releases the freeze
+  'test did not finish before its parent and was cancelled'
+
+test at tests\job-cancel-reapprove.test.ts:175:3
+✖ rolls the plan back to locked when the freeze throws
+  'test did not finish before its parent and was cancelled'
+
+test at tests\job-cancel-reapprove.test.ts:203:3
+✖ releases a freeze when confirm was interrupted before submit
+  'test did not finish before its parent and was cancelled'
+
+test at tests\job-cancel-reapprove.test.ts:133:1
+✖ failed before start (0.6542ms)
+  Error: Command failed: npx prisma db push --skip-generate --accept-data-loss
+      at genericNodeError (node:internal/errors:985:15)
+      at wrappedFn (node:internal/errors:539:14)
+      at checkExecSyncError (node:child_process:942:11)
+      at execSync (node:child_process:1014:15)
+      at TestContext.<anonymous> (D:\BioAgent-runtime-watchdog-20261102\tests\job-cancel-reapprove.test.ts:18:3)
+      at async TestHook.run (node:internal/test_runner/test:1389:7) {
+    status: 1,
+    signal: null,
+    output: [ null, null, null ],
+    pid: 39120,
+    stdout: null,
+    stderr: null
+  }
+
+test at tests\job-cancel-reapprove.test.ts:253:3
+✖ watchdog closes the bill when the adapter reports failed
+  'test did not finish before its parent and was cancelled'
+
+test at tests\job-cancel-reapprove.test.ts:283:3
+✖ settle releases the freeze
+  'test did not finish before its parent and was cancelled'
+
+test at tests\job-cancel-reapprove.test.ts:315:3
+✖ does not freeze the same job twice
+  'test did not finish before its parent and was cancelled'
+
+test at tests\job-cancel-reapprove.test.ts:340:3
+✖ releases an open bill before deleting a failed job, and refuses staging_out
+  'test did not finish before its parent and was cancelled'
+
+test at tests\job-cancel-reapprove.test.ts:252:1
+✖ terminal bills and deletion (0.0479ms)
+  Error: Command failed: npx prisma db push --skip-generate --accept-data-loss
+      at genericNodeError (node:internal/errors:985:15)
+      at wrappedFn (node:internal/errors:539:14)
+      at checkExecSyncError (node:child_process:942:11)
+      at execSync (node:child_process:1014:15)
+      at TestContext.<anonymous> (D:\BioAgent-runtime-watchdog-20261102\tests\job-cancel-reapprove.test.ts:18:3)
+      at async TestHook.run (node:internal/test_runner/test:1389:7) {
+    status: 1,
+    signal: null,
+    output: [ null, null, null ],
+    pid: 39120,
+    stdout: null,
+    stderr: null
+  }
+
+test at tests\job-cancel-reapprove.test.ts:432:3
+✖ dry-run reports a freeze with no open bill and apply releases it
+  'test did not finish before its parent and was cancelled'
+
+test at tests\job-cancel-reapprove.test.ts:465:3
+✖ does not treat a control-plane mirror bill as a local freeze
+  'test did not finish before its parent and was cancelled'
+
+test at tests\job-cancel-reapprove.test.ts:431:1
+✖ orphan freeze invariant (0.0609ms)
+  Error: Command failed: npx prisma db push --skip-generate --accept-data-loss
+      at genericNodeError (node:internal/errors:985:15)
+      at wrappedFn (node:internal/errors:539:14)
+      at checkExecSyncError (node:child_process:942:11)
+      at execSync (node:child_process:1014:15)
+      at TestContext.<anonymous> (D:\BioAgent-runtime-watchdog-20261102\tests\job-cancel-reapprove.test.ts:18:3)
+      at async TestHook.run (node:internal/test_runner/test:1389:7) {
+    status: 1,
+    signal: null,
+    output: [ null, null, null ],
+    pid: 39120,
+    stdout: null,
+    stderr: null
+  }

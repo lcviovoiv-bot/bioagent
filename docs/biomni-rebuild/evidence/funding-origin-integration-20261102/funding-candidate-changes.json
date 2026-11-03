@@ -1,0 +1,147 @@
+[
+  {
+    "path": "src/lib/billing/wallet.ts",
+    "sha256": "634d25f663b8c33b201d3501593cec661b11bb432cabe8ec26c3d6ba5624006c",
+    "matchesTestSnapshot": true
+  },
+  {
+    "path": "src/lib/hpc/agent-runtime.ts",
+    "sha256": "3f921df5ea73a17b6a21097468dcad75c2a923241c32c1403897394dbb09e84b",
+    "matchesTestSnapshot": true
+  },
+  {
+    "path": "src/lib/organizations/usage.ts",
+    "sha256": "88f755ced1b047e4085b15ce4f9947b6fe27c936d8511352050f1d5b9c08f6af",
+    "matchesTestSnapshot": true
+  },
+  {
+    "path": "src/lib/agent/runtime/a1-model-registration.ts",
+    "sha256": "95be2a35557de89d8c3628b80d363049625df6ce235f147e3da2cd99efd1b52c",
+    "matchesTestSnapshot": true
+  },
+  {
+    "path": "src/lib/agent/runtime/a1-registration-persisted-binding.ts",
+    "sha256": "9245320d6b04afbce3c4c9a8b9fa7b9132c6c5b479aef32b640e730b4dbeee57",
+    "matchesTestSnapshot": true
+  },
+  {
+    "path": "src/lib/agent/runtime/billing.ts",
+    "sha256": "6a8c3bae535243e8abc2a395b711fe8d017da1e378931d358dbff1ff27979eac",
+    "matchesTestSnapshot": true
+  },
+  {
+    "path": "src/lib/agent/runtime/runtime-billing-close-intent.ts",
+    "sha256": "89edf0ff84a4dde927541f173f17b986f21fb3fcd28fbaf286c4032477ca21dc",
+    "matchesTestSnapshot": true
+  },
+  {
+    "path": "src/lib/agent/runtime/runtime-funding-context.ts",
+    "sha256": "36e4b1f52ecd487000d51533035b34648e8945f3f507bb84e2d7e1a9e84084bd",
+    "matchesTestSnapshot": true
+  },
+  {
+    "path": "src/lib/agent/runtime/runtime-funding-origin.ts",
+    "sha256": "c1286ced8dc630f542ad6e460505aad501169fc678e6ea621d041b560dd0937d",
+    "matchesTestSnapshot": true
+  },
+  {
+    "path": "src/lib/agent/runtime/runtime-never-started-cancel.ts",
+    "sha256": "cbcf121bda9768286dd35c68ce60dfeaaa45015d4a99ca83cd094c3393babe79",
+    "matchesTestSnapshot": true
+  },
+  {
+    "path": "src/lib/agent/runtime/runtime-no-funds-quota-close.ts",
+    "sha256": "8f20a385c1e554e2b9f49260d1b04a3f8af7b144c2241dd7ccc512501bb50cc4",
+    "matchesTestSnapshot": true
+  },
+  {
+    "path": "src/lib/agent/runtime/terminal-billing.ts",
+    "sha256": "db2447aeabcc1e03a58fc4a27ec9d78d0dc7d08eda3d9174f75a8a2e438feb10",
+    "matchesTestSnapshot": true
+  },
+  {
+    "path": "src/app/api/agent-runs/route.ts",
+    "sha256": "dc5caa5e5e0fcabb829727ca6bfa505ac2d6b20f91b832a4768af5f2f76b7f77",
+    "matchesTestSnapshot": true
+  },
+  {
+    "path": "src/app/api/agent-runs/[id]/cancel/route.ts",
+    "sha256": "a2e4a66cb9dd2974ab5e02257d80fcc8dbf3acb1f25d7b43806c68010ea2e923",
+    "matchesTestSnapshot": true
+  },
+  {
+    "path": "src/app/api/agent-runs/[id]/plans/[revision]/approve/route.ts",
+    "sha256": "960227ea97ec68fe55a249bb9ca34480f62be372d02acdcad177295a439a9022",
+    "matchesTestSnapshot": true
+  },
+  {
+    "path": "services/biomni-worker/worker.ts",
+    "sha256": "c7893c0b09815f55c1726f20e0cd3dc56b2f710148b0574625d5b6218b7cd081",
+    "matchesTestSnapshot": true
+  },
+  {
+    "path": "prisma/schema.prisma",
+    "sha256": "39d84511a6066cb6d5ef9309c0d355a7cb408b18abbfe9a12be29cf9b90c7421",
+    "matchesTestSnapshot": true
+  },
+  {
+    "path": "prisma/sql/20261102_runtime_funding_origin.md",
+    "sha256": "00afd0e916c0bf444ad7df0270c989a9a6ed7285798efa4d95edea1e49abdf06",
+    "matchesTestSnapshot": true
+  },
+  {
+    "path": "prisma/sql/20261102_runtime_funding_origin.sql",
+    "sha256": "709229c8f04f219b499f3b0faa2b11e990cbf8ed30d6347d833ddbfde51a47d3",
+    "matchesTestSnapshot": true
+  },
+  {
+    "path": "prisma/sql/20261102_runtime_never_started_cancel.md",
+    "sha256": "108ee8685054d8f3fab1331cbb96a3db3227f05f6f3d833712668201b871ca26",
+    "matchesTestSnapshot": true
+  },
+  {
+    "path": "prisma/sql/20261102_runtime_no_funds_quota_close.sql",
+    "sha256": "5bb51001e51a2ab038cd0d00bf042a5164b75236f809093bf469b81be8e49d19",
+    "matchesTestSnapshot": true
+  },
+  {
+    "path": "tests/a1-registration-v3.test.ts",
+    "sha256": "97bf7fa4ce1188f974becef200510a7eaca2f589474e8b2f6ff9f69002c34c2c",
+    "matchesTestSnapshot": true
+  },
+  {
+    "path": "tests/agent-runtime.test.ts",
+    "sha256": "1664650bb99415748617a7f3b6211cf9b251d839ad9ce161601884d895f561e5",
+    "matchesTestSnapshot": true
+  },
+  {
+    "path": "tests/runtime-billing-close-wallet.test.ts",
+    "sha256": "b1e8d8315bae8ad3c565c7fc375d0862bb7fea5d3fdc1abea4f0134cf2f983f0",
+    "matchesTestSnapshot": true
+  },
+  {
+    "path": "tests/runtime-funding-origin.test.ts",
+    "sha256": "a8573d398b77a957d872c80c69b55421c78463b143b4a517a6965aef0114630d",
+    "matchesTestSnapshot": true
+  },
+  {
+    "path": "tests/runtime-funding-wiring.test.ts",
+    "sha256": "916b6ba97ec1c03f4fa3cb635ce92603534dcd14032f8ac619857156fd89e06b",
+    "matchesTestSnapshot": true
+  },
+  {
+    "path": "tests/runtime-never-started-cancel.test.ts",
+    "sha256": "59cd92fca6fb00938ba360a8103b421b0d91b1eae80953ef1de49cbb70100245",
+    "matchesTestSnapshot": true
+  },
+  {
+    "path": "tests/runtime-no-funds-quota-close.test.ts",
+    "sha256": "7bd633f0817bfe478bcf856ce9fd3e4e721203af0f2806a2176705bf45fcbd2a",
+    "matchesTestSnapshot": true
+  },
+  {
+    "path": "docs/a1-registration-v3.md",
+    "sha256": "0abef873e498c7bd1c965ca293cdf4139aec3bc463d75b568d96faa269be1950",
+    "matchesTestSnapshot": false
+  }
+]

@@ -1,15 +1,16 @@
 import { createPrivateKey, createPublicKey, sign, verify, type KeyObject } from "node:crypto";
 
 /** Dedicated authorization protocol. A valid ticket STILL requires online grant claim.
+ * V2 binds the exact persisted dispatch attempt; V1 is intentionally rejected.
  * Caller is trusted control plane: never sign arbitrary request-body claims. */
 export type ExecutionTicket = {
-  version: 1; action: "stage" | "execute"; issuer: string; audience: string; kid: string; jti: string;
+  version: 2; action: "stage" | "execute"; issuer: string; audience: string; kid: string; jti: string; dispatchId: string;
   runId: string; revisionId: string; userId: string; projectId: string;
   approvedContentDigest: string; issuedAt: number; notBefore: number; expiresAt: number;
 };
-export type TicketExpectation = Pick<ExecutionTicket, "action" | "issuer" | "audience" | "runId" | "revisionId" | "userId" | "projectId" | "approvedContentDigest">;
-const PREFIX = "BAEG1";
-const KEYS = ["version", "action", "issuer", "audience", "kid", "jti", "runId", "revisionId", "userId", "projectId", "approvedContentDigest", "issuedAt", "notBefore", "expiresAt"];
+export type TicketExpectation = Pick<ExecutionTicket, "action" | "issuer" | "audience" | "dispatchId" | "runId" | "revisionId" | "userId" | "projectId" | "approvedContentDigest">;
+const PREFIX = "BAEG2";
+const KEYS = ["version", "action", "issuer", "audience", "kid", "jti", "dispatchId", "runId", "revisionId", "userId", "projectId", "approvedContentDigest", "issuedAt", "notBefore", "expiresAt"];
 const ID = /^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}$/;
 function invalid(): never { throw new Error("execution_ticket_invalid"); }
 function id(v: unknown): string { return typeof v === "string" && ID.test(v) ? v : invalid(); }
@@ -21,8 +22,8 @@ function checked(v: unknown): ExecutionTicket {
   if (keys.length !== KEYS.length || keys.some(k => typeof k !== "string" || !KEYS.includes(k))) return invalid();
   for (const key of KEYS) { const d = Object.getOwnPropertyDescriptor(v, key); if (!d || !("value" in d) || !d.enumerable) return invalid(); }
   const x = v as Record<string, unknown>;
-  if (x.version !== 1 || (x.action !== "stage" && x.action !== "execute") || typeof x.approvedContentDigest !== "string" || !/^[0-9a-f]{64}$/.test(x.approvedContentDigest)) return invalid();
-  const payload: ExecutionTicket = { version: 1, action: x.action as ExecutionTicket["action"], issuer: id(x.issuer), audience: id(x.audience), kid: id(x.kid), jti: id(x.jti),
+  if (x.version !== 2 || (x.action !== "stage" && x.action !== "execute") || typeof x.approvedContentDigest !== "string" || !/^[0-9a-f]{64}$/.test(x.approvedContentDigest)) return invalid();
+  const payload: ExecutionTicket = { version: 2, action: x.action as ExecutionTicket["action"], issuer: id(x.issuer), audience: id(x.audience), kid: id(x.kid), jti: id(x.jti), dispatchId: id(x.dispatchId),
     runId: id(x.runId), revisionId: id(x.revisionId), userId: id(x.userId), projectId: id(x.projectId), approvedContentDigest: x.approvedContentDigest,
     issuedAt: time(x.issuedAt), notBefore: time(x.notBefore), expiresAt: time(x.expiresAt) };
   if (payload.notBefore < payload.issuedAt || payload.expiresAt <= payload.notBefore || payload.expiresAt - payload.issuedAt > 60_000) return invalid();
@@ -65,7 +66,7 @@ export function verifyExecutionTicket(token: string, publicKeys: ReadonlyMap<str
     const signature = decode(parts[2]); if (signature.length !== 64) return invalid();
     if (!verify("sha256", Buffer.from(`${PREFIX}.${parts[1]}`, "ascii"), { key, dsaEncoding: "ieee-p1363" }, signature)) return invalid();
     if (nowMs < payload.issuedAt || nowMs < payload.notBefore || nowMs >= payload.expiresAt) return invalid();
-    for (const key of ["action", "issuer", "audience", "runId", "revisionId", "userId", "projectId", "approvedContentDigest"] as const) {
+    for (const key of ["action", "issuer", "audience", "dispatchId", "runId", "revisionId", "userId", "projectId", "approvedContentDigest"] as const) {
       if (payload[key] !== expected[key]) return invalid();
     }
     return payload;

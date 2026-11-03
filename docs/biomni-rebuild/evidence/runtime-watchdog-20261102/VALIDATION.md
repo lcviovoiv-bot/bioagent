@@ -1,0 +1,11 @@
+# Runtime watchdog funding preservation
+
+Candidate based on PR430 b86e6fdb78167f10faaadf14b69b2ed299f76f24. Runtime jobs are identified through persisted Job and AgentRun binding. Budget exhaustion records cancellation intent but does not call the legacy adapter cancel/finalizer or release/forfeit either local or control freezes. Missing or legacy grant schema still permits committing cancellation intent; ambiguous ownership, duplicate bindings and null external IDs do not select an arbitrary run.
+
+Independent review found and corrected a generic confirming-plan recovery bypass and oldest-batch starvation. Recovery now checks every sibling before any mutation. Retained terminal bills rotate by compare-and-set updatedAt without changing execution timestamps/state/lease. The review withdrew an initial elapsed-time finding after verifying that the worker already sets Job.startedAt. Final reviewer found no remaining P1/P2 within this slice; root close-fence integration remains outstanding.
+
+Actual owned SQLite and Prisma tests: 6 pass, zero skip. They cover local/control mirrors, adapter stubs that must never be called, historical active grants, missing/old schema, ambiguous binding, ordinary-job behavior, global plan recovery and 25 retained jobs followed by an ordinary bill. Adapter cases are test doubles, not real RPC. Full tsc --noEmit --incremental false exited0.
+
+An expanded first regression attempt failed: the isolated snapshot lacked control source and test-env scripts, and the Windows job-cancel-reapprove suite failed its Prisma schema-engine setup. Its full failure log is preserved. Exact dcb3d65949c0f382ced0c4782e251076d39a4155 scripts/control were restored using git archive. The restored control-ledger suite passed6/6; its Go-side HTTP ledger is a test double, not a real Go/PostgreSQL service. Expected analysis-script timeout diagnostics are preserved and do not prove execution success. The Windows job-cancel-reapprove suite is not claimed passing. Remote Linux CI now explicitly runs all three suites and must pass on this exact new head before integration.
+
+This patch does not establish actual cleanup, trusted stop/funding evidence, a durable all-entrypoint close fence, or a production GO. Other direct billing/funding compensation paths still need that integration. No production database or payment provider was changed.

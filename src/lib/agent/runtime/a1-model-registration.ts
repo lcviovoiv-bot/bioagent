@@ -527,3 +527,70 @@ export function selectRegistrationKey(
   if (key.retiredAt !== undefined && key.retiredAt.getTime() <= now.getTime()) return null;
   return key.secret;
 }
+
+/** Node HMAC registration v3. Not the Python usage-receipt protocol. */
+export type RegistrationBindingV3 = Required<RegistrationBinding> & {
+  model: string; configVersion: number; inputHash: string; approvedContentDigest: string;
+};
+export type RegistrationReceiptPayloadV3 = RegistrationBindingV3 & {
+  schemaVersion: 3; keyId: string; issuedAt: string; validUntil: string; receiptId: string;
+};
+const payloadFieldsV3 = [...payloadFieldsV2, "inputHash", "approvedContentDigest"] as const;
+
+function canonicalRegistrationV3(value: unknown): string {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(INVALID);
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) throw new Error(INVALID);
+  const keys = Reflect.ownKeys(value);
+  if (keys.length !== payloadFieldsV3.length || keys.some(k => typeof k !== "string" || !payloadFieldsV3.includes(k as typeof payloadFieldsV3[number]))) throw new Error(INVALID);
+  const p: Record<string, unknown> = {};
+  for (const k of payloadFieldsV3) {
+    const d = Object.getOwnPropertyDescriptor(value, k);
+    if (!d || !("value" in d) || !d.enumerable) throw new Error(INVALID);
+    p[k] = d.value;
+  }
+  if (p.schemaVersion !== 3 || p.locked !== true) throw new Error(INVALID);
+  for (const k of ["runId", "revisionId", "model", "keyId", "provider", "region", "organizationId"] as const)
+    if (typeof p[k] !== "string" || !IDENTITY.test(p[k])) throw new Error(INVALID);
+  for (const k of ["policyHash", "inputHash", "approvedContentDigest"] as const)
+    if (typeof p[k] !== "string" || !POLICY_HASH.test(p[k])) throw new Error(INVALID);
+  for (const k of ["credentialScope", "receiptId"] as const)
+    if (typeof p[k] !== "string" || p[k].length < 1 || p[k].length > 128 || /[^\x20-\x7e]/.test(p[k])) throw new Error(INVALID);
+  if (typeof p.receiptId !== "string" || p.receiptId.trim() !== p.receiptId || p.receiptId.trim().length === 0) throw new Error(INVALID);
+  if (!Number.isSafeInteger(p.configVersion) || Number(p.configVersion) < 1) throw new Error(INVALID);
+  for (const k of ["issuedAt", "validUntil"] as const) {
+    const t = p[k];
+    if (typeof t !== "string" || !ISO_TIMESTAMP.test(t) || !Number.isFinite(Date.parse(t)) || new Date(t).toISOString() !== t) throw new Error(INVALID);
+  }
+  if (Date.parse(p.issuedAt as string) > Date.parse(p.validUntil as string)) throw new Error(INVALID);
+  return JSON.stringify(p);
+}
+export function signRegistrationReceiptV3(payload: RegistrationReceiptPayloadV3, secret: string): string {
+  if (typeof secret !== "string" || secret.trim().length < MIN_SECRET_LENGTH) throw new Error("a1_model_registration_secret_weak");
+  const body = Buffer.from(canonicalRegistrationV3(payload), "utf8").toString("base64url");
+  return `${body}.${signature(secret, body).toString("base64url")}`;
+}
+/** Cryptographic admission prerequisite only; does not claim/dispatch a grant or check revocation. */
+export function verifyGuardianRegistrationReceiptV3(
+  token: string, binding: RegistrationBindingV3, keys: RegistrationKeys | null, fallbackSecret: string | null,
+): RegistrationReceiptPayloadV3 {
+  if (typeof token !== "string" || token.length > 16384) throw new Error(INVALID);
+  const parts = token.split(".");
+  if (parts.length !== 2 || parts.some(p => !BASE64URL.test(p) || Buffer.from(p, "base64url").toString("base64url") !== p)) throw new Error(INVALID);
+  const secret = selectRegistrationKey(keys, receiptKeyId(token), fallbackSecret);
+  if (typeof secret !== "string" || secret.trim().length < MIN_SECRET_LENGTH) throw new Error(INVALID);
+  const expected = signature(secret, parts[0]), presented = Buffer.from(parts[1], "base64url");
+  if (expected.length !== presented.length || !timingSafeEqual(expected, presented)) throw new Error(INVALID);
+  let value: unknown;
+  try { value = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8")); } catch { throw new Error(INVALID); }
+  const canonical = canonicalRegistrationV3(value);
+  if (Buffer.from(canonical, "utf8").toString("base64url") !== parts[0]) throw new Error(INVALID);
+  const p = value as RegistrationReceiptPayloadV3;
+  for (const k of ["runId", "revisionId", "policyHash", "model", "configVersion", "provider", "region", "locked", "organizationId", "credentialScope", "inputHash", "approvedContentDigest"] as const)
+    if (p[k] !== binding[k]) throw new Error("a1_model_registration_receipt_mismatch");
+  if (Date.parse(p.validUntil) <= Date.now()) throw new Error("a1_model_registration_receipt_expired");
+  if (Date.parse(p.issuedAt) > Date.now()) throw new Error(INVALID);
+  return p;
+}
+
+

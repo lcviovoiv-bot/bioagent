@@ -11,11 +11,36 @@ import { reviewRuntimePlan, verifyRuntimeSubmission } from "@/lib/agent/runtime/
 import { readReviewedSequence } from "@/lib/agent/runtime/reviewed-input";
 import { a1WorkerConfigurationError } from "@/lib/agent/runtime/a1-proposal";
 import { captureApprovedInputEvidence } from "@/lib/agent/runtime/approved-input-evidence";
-import { freezeA1ModelPolicy } from "@/lib/agent/runtime/a1-model-policy";
+import { freezeA1ModelPolicy, verifyA1ModelPolicy } from "@/lib/agent/runtime/a1-model-policy";
+
+import { assertNoRuntimeCloseIntent } from "@/lib/agent/runtime/runtime-billing-close-intent";
+import { closeGrantSql } from "@/lib/agent/runtime/runtime-billing-close-guard";
+import type { Prisma } from "@prisma/client";
+
+import { freezeExecutionPolicySnapshot } from "@/lib/agent/runtime/a1-execution-policy-snapshot";
 
 export const dynamic = "force-dynamic";
 
 type Budget = { cpuSeconds: number; memoryMb: number; maxToolCalls: number; maxCostFen: number };
+
+/** Caller owns transaction; acquire the SQLite writer lock before binding/fence reads. */
+async function assertApprovalUnfenced(tx: Prisma.TransactionClient, id: string, userId: string, requireFunded: boolean): Promise<void> {
+  const locked=await tx.$executeRawUnsafe('UPDATE AgentRun SET id=id WHERE id=? AND userId=?',id,userId);
+  if(locked!==1) throw new Error("runtime_approval_binding_invalid");
+  const run=await tx.agentRun.findFirst({where:{id,userId},select:{id:true,userId:true,projectId:true,billingJobId:true}});
+  if(!run) throw new Error("runtime_approval_binding_invalid");
+  if(!run.billingJobId) {
+    if(requireFunded) throw new Error("runtime_approval_binding_invalid");
+    await assertNoRuntimeCloseIntent(closeGrantSql(tx),{runId:run.id});
+    return;
+  }
+  const job=await tx.job.findUnique({where:{id:run.billingJobId},include:{bill:true}});
+  if(!job || !job.bill || job.userId!==run.userId || job.projectId!==run.projectId || job.adapter!=="agent-runtime" || job.externalId!==`agent-runtime:${run.id}` || job.bill.userId!==run.userId || job.bill.status!=="running") throw new Error("runtime_approval_binding_invalid");
+  await assertNoRuntimeCloseIntent(closeGrantSql(tx),{runId:run.id,jobId:job.id,billId:job.bill.id});
+}
+function fenceError(error:unknown): boolean {
+  return error instanceof Error && /^(runtime_close_fenced|close_schema_not_ready|runtime_approval_binding_invalid)$/.test(error.message);
+}
 
 export async function POST(req: Request, ctx: { params: Promise<{ id: string; revision: string }> }) {
   const userId = await requireLinkedUser(req);
@@ -74,6 +99,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; re
 
   try {
     await prisma.$transaction(async (tx) => {
+      await assertApprovalUnfenced(tx,id,userId,false);
       const latest = await tx.agentPlanRevision.findFirst({ where: { runId: id }, orderBy: { revision: "desc" }, select: { id: true } });
       if (latest?.id !== planRevision.id) throw new Error("revision_superseded");
       const stagedInputs = await captureApprovedInputEvidence(tx, { planId: plan.id, runId: id, revision: revisionNumber,
@@ -82,20 +108,35 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; re
       if (changed.count !== 1) throw new Error("revision_approval_race");
       const updated = await tx.agentRun.updateMany({ where: { id, userId, status: "waiting_for_approval", inputHash: freshHash, cancelRequestedAt: null }, data: { status: "approving", approvedPlanRevisionId: planRevision.id } });
       if (updated.count !== 1) throw new Error("run_approval_race");
-      if (isA1) await freezeA1ModelPolicy(tx, { runId: id, revisionId: planRevision.id, revision: revisionNumber, userId, projectId: run.projectId, inputHash: freshHash });
+      let executionPolicy;
+      if (isA1) {
+        const binding = { runId: id, revisionId: planRevision.id, revision: revisionNumber, userId, projectId: run.projectId, inputHash: freshHash };
+        await freezeA1ModelPolicy(tx, binding);
+        // The same approval transaction binds the reviewed original bytes and
+        // operator policy. Failure rolls back approval and never reaches funding.
+        executionPolicy = await freezeExecutionPolicySnapshot({
+          execute: (sql, ...values) => tx.$executeRawUnsafe(sql, ...values),
+          query: <T>(sql: string, ...values: (string | number | null)[]) => tx.$queryRawUnsafe<T[]>(sql, ...values),
+        }, { ...binding, planJson: planRevision.planJson, budgetJson: planRevision.budgetJson }, verifyA1ModelPolicy);
+      }
       const last = await tx.agentRunEvent.findFirst({ where: { runId: id }, orderBy: { seq: "desc" }, select: { seq: true } });
-      await tx.agentRunEvent.create({ data: { id: randomUUID(), runId: id, seq: (last?.seq ?? 0) + 1, type: "approval_evidence", payloadJson: JSON.stringify({ revision: revisionNumber, inputHash: freshHash, approvedByUserId: userId, scientificReview, stagedInputs, ...(referenceMounts?.mounts.length ? { referenceMounts } : {}) }) } });
+      await tx.agentRunEvent.create({ data: { id: randomUUID(), runId: id, seq: (last?.seq ?? 0) + 1, type: "approval_evidence", payloadJson: JSON.stringify({ revision: revisionNumber, inputHash: freshHash, approvedByUserId: userId, scientificReview, stagedInputs, ...(executionPolicy ? { executionPolicy } : {}), ...(referenceMounts?.mounts.length ? { referenceMounts } : {}) }) } });
     });
   } catch (error) {
-    if (error instanceof Error && /^a1_model_policy_/.test(error.message)) return NextResponse.json({ error: error.message }, { status: 503 });
+    if (fenceError(error)) return NextResponse.json({ error: (error as Error).message }, { status: 409 });
+    if (error instanceof Error && /^a1_(?:model|execution)_policy_/.test(error.message)) return NextResponse.json({ error: error.message }, { status: 503 });
     if (error instanceof Error && /approval_race|approval_input_metadata_changed|revision_superseded/.test(error.message)) return NextResponse.json({ error: error.message }, { status: 409 });
     throw error;
   }
   try {
     await fundApprovedRuntime({ runId: id, userId, plan, request: req });
-    const funded = await prisma.agentRun.updateMany({ where: { id, userId, status: "approving", cancelRequestedAt: null }, data: { status: "queued" } });
-    if (funded.count !== 1) throw new Error("runtime_approval_cancelled");
+    await prisma.$transaction(async tx => {
+      await assertApprovalUnfenced(tx,id,userId,true);
+      const funded = await tx.agentRun.updateMany({ where: { id, userId, status: "approving", cancelRequestedAt: null }, data: { status: "queued" } });
+      if (funded.count !== 1) throw new Error("runtime_approval_cancelled");
+    });
   } catch (error) {
+    if (fenceError(error)) return NextResponse.json({ error: (error as Error).message }, { status: 409 });
     const cancelled = await prisma.agentRun.findUnique({ where: { id }, select: { cancelRequestedAt: true } });
     const billingJob = await prisma.job.findUnique({ where: { id: `ar_${id}` }, include: { bill: true } });
     if (billingJob && !billingJob.bill && parseWorkflowMeta(billingJob.workflowMetaJson).billingAuthority === "control" && !JSON.parse(billingJob.workflowMetaJson || "{}").controlFreezeRejected) {
@@ -104,9 +145,11 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; re
       return NextResponse.json({ error: "funding_outcome_unknown" }, { status: 503 });
     }
     const status = cancelled?.cancelRequestedAt ? "cancelled" : "failed";
-    await prisma.agentRun.updateMany({ where: { id, userId, status: { in: ["approving", "cancelling"] } }, data: { status, endedAt: new Date(), errorCode: status === "failed" ? "runtime_funding_failed" : null } });
-    await closeRuntimeBilling(id, status, req);
-    await appendRunEvent(id, status, { errorCode: status === "failed" ? "runtime_funding_failed" : "user_request" });
+    const changed = await prisma.agentRun.updateMany({ where: { id, userId, status: { in: ["approving", "cancelling"] } }, data: { status, endedAt: new Date(), errorCode: status === "failed" ? "runtime_funding_failed" : null } });
+    if (changed.count === 1) {
+      await closeRuntimeBilling(id, status, req);
+      await appendRunEvent(id, status, { errorCode: status === "failed" ? "runtime_funding_failed" : "user_request" });
+    }
     return NextResponse.json({ error: error instanceof Error ? error.message : "runtime_funding_failed" }, { status: 409 });
   }
   await appendRunEvent(id, "plan_approved", { revision: revisionNumber, inputHash: freshHash, budget, approvedByUserId: userId });

@@ -1,13 +1,14 @@
 {
-  "publicKey": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE5M3jKyK3fayCMzF2gjMFzAE0b/4S\nvWcrAjqXBZ0JoSMB9nWuxSTEk9Ho8E+oTEM98cyA1M/0sQ1g+TuR8qbGMQ==\n-----END PUBLIC KEY-----\n",
-  "token": "BAEG1.eyJ2ZXJzaW9uIjoxLCJhY3Rpb24iOiJleGVjdXRlIiwiaXNzdWVyIjoiYmlvYWdlbnQtY29udHJvbCIsImF1ZGllbmNlIjoiYTEtd29ya2VyIiwia2lkIjoiZml4dHVyZS1rZXkiLCJqdGkiOiJmaXh0dXJlLXRpY2tldCIsInJ1bklkIjoiZml4dHVyZS1ydW4iLCJyZXZpc2lvbklkIjoiZml4dHVyZS1yZXYiLCJ1c2VySWQiOiJmaXh0dXJlLXVzZXIiLCJwcm9qZWN0SWQiOiJmaXh0dXJlLXByb2plY3QiLCJhcHByb3ZlZENvbnRlbnREaWdlc3QiOiJhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhIiwiaXNzdWVkQXQiOjEwMDAsIm5vdEJlZm9yZSI6MTAwMCwiZXhwaXJlc0F0IjoyMDAwfQ.VRMrMJEaJTdLLYcviImvcnQhDEmqfr7ULnFXQVTW74XoqqMkacOobkz-Uet6Ve8P1OeBn17QinEQMtNUSekfjQ",
+  "publicKey": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAECbf32FSQ/mr1lOm/JfbSDGiTPiFZ\nxcL9A8o8mjZkQC5AjtLRCfGkpGqJgNeoa5gUg+pw4GrsYKZiqq2Yd/a/cg==\n-----END PUBLIC KEY-----\n",
+  "token": "BAEG2.eyJ2ZXJzaW9uIjoyLCJhY3Rpb24iOiJleGVjdXRlIiwiaXNzdWVyIjoiYmlvYWdlbnQtY29udHJvbCIsImF1ZGllbmNlIjoiYTEtd29ya2VyIiwia2lkIjoiZml4dHVyZS1rZXkiLCJqdGkiOiJmaXh0dXJlLXRpY2tldCIsImRpc3BhdGNoSWQiOiJmaXh0dXJlLWRpc3BhdGNoIiwicnVuSWQiOiJmaXh0dXJlLXJ1biIsInJldmlzaW9uSWQiOiJmaXh0dXJlLXJldiIsInVzZXJJZCI6ImZpeHR1cmUtdXNlciIsInByb2plY3RJZCI6ImZpeHR1cmUtcHJvamVjdCIsImFwcHJvdmVkQ29udGVudERpZ2VzdCI6ImFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWEiLCJpc3N1ZWRBdCI6MTAwMCwibm90QmVmb3JlIjoxMDAwLCJleHBpcmVzQXQiOjIwMDB9.hZUtaE1bJJFCAjO50GV1C-aVrFd8bnVKDkqIKsBqiQ3yLX_IFlzlOkiBTxbmJV_bCU4XW720cgs96oyy70I0bQ",
   "expected": {
-    "version": 1,
+    "version": 2,
     "action": "execute",
     "issuer": "bioagent-control",
     "audience": "a1-worker",
     "kid": "fixture-key",
     "jti": "fixture-ticket",
+    "dispatchId": "fixture-dispatch",
     "runId": "fixture-run",
     "revisionId": "fixture-rev",
     "userId": "fixture-user",

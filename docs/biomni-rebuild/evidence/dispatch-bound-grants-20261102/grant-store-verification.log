@@ -1,0 +1,23 @@
+✔ concurrent connections issue once and claim at most once; replay reconciles (43.7522ms)
+✔ invalid clocks roll back; unchanged duration rollback does not extend stored deadline; unknown cancel stays pending (32.9918ms)
+✔ another revision's claimed or unknown execution blocks issue and first claim (62.4851ms)
+✔ stale revision cannot report successful cancellation; current cancel includes older holders (23.1645ms)
+✔ Prisma adapter uses owned SQLite; cancellation milliseconds decode as DateTime (133.6498ms)
+✔ cancel before claim blocks start; claim before cancel requires external cleanup (47.8951ms)
+✔ lost claim response and expired lease never grant a second start (27.8716ms)
+✔ renew exact holder only, checks dispatch ownership and expires to unknown (27.6671ms)
+✔ binding, content mutation, approval withdrawal, and queued run fail closed (28.04ms)
+✔ dispatch turnover, replay and competing claims retain one start (34.3812ms)
+✔ authority loss commits unknown and holder can inspect without current approval (119.4489ms)
+✔ readiness rejects old and constraint-stripped tables (22.5979ms)
+✔ explicit SQL matches model and a no-op Prisma db push preserves rows and checks (490.2407ms)
+✔ status commits authority loss before restoration and rejects wrong holder without mutation (90.0091ms)
+✔ missing run or revision still commits unknown for an authenticated holder (91.5711ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1652.1923

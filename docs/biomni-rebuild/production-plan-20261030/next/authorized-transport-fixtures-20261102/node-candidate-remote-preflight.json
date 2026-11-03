@@ -1,0 +1,65 @@
+{
+  "main": "ab8c9d1221642950b84f819a15a5fb58f43cbede",
+  "prs": [
+    {
+      "number": 438,
+      "head": "521f49c146ccc4d2b6eabd0eddbaededb4d5af80",
+      "state": "open",
+      "draft": true,
+      "branch": "codex/a1-funding-origin-integration-20261102"
+    },
+    {
+      "number": 437,
+      "head": "f73a15fd7693d48b4612104fcf96a9c8655fc3e6",
+      "state": "open",
+      "draft": true,
+      "branch": "codex/a1-guardian-sender-20261102"
+    },
+    {
+      "number": 434,
+      "head": "0aa96b33e1df4890b5ed1dacd2867d5da5e80160",
+      "state": "open",
+      "draft": true,
+      "branch": "codex/bioagent-capture-ui-20261102"
+    },
+    {
+      "number": 362,
+      "head": "120e6f6528557242e1b951776148ef3a99af7739",
+      "state": "open",
+      "draft": false,
+      "branch": "codex/biomni-full-research-plan-20261030"
+    }
+  ],
+  "ci": [
+    {
+      "name": "public-brand",
+      "id": 41423687123,
+      "status": "queued",
+      "conclusion": null
+    },
+    {
+      "name": "sku-matrix",
+      "id": 41423687186,
+      "status": "queued",
+      "conclusion": null
+    },
+    {
+      "name": "agent-guards",
+      "id": 41423687116,
+      "status": "queued",
+      "conclusion": null
+    },
+    {
+      "name": "ci",
+      "id": 41423687351,
+      "status": "queued",
+      "conclusion": null
+    },
+    {
+      "name": "biomni-integration",
+      "id": 41423687207,
+      "status": "completed",
+      "conclusion": "failure"
+    }
+  ]
+}

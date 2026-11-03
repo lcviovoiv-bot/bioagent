@@ -1,3 +1,6 @@
+import {closeNoFundsQuota} from "@/lib/agent/runtime/runtime-no-funds-quota-close";
+import { prepareNeverStartedCancellation } from "@/lib/agent/runtime/runtime-never-started-cancel";
+import { closeGrantSql } from "@/lib/agent/runtime/runtime-billing-close-guard";
 import { NextResponse } from "next/server";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { prisma } from "@/lib/db";
@@ -16,9 +19,32 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     const run = await prisma.agentRun.findFirst({ where: { id, userId } });
     if (!run) return NextResponse.json({ error: "run_not_found" }, { status: 404 });
     if (RUN_TERMINAL.has(run.status)) return NextResponse.json({ run, alreadyTerminal: true });
+    if (["queued","approving","cancelling"].includes(run.status)) {
+      try {
+        await prisma.$transaction(tx => closeNoFundsQuota(tx,id,userId,Date.now()));
+        const completed=await prisma.agentRun.findFirstOrThrow({where:{id,userId}});
+        return NextResponse.json({run:completed,cancellationPending:false});
+      } catch { /* No-funds evidence is unavailable; preserve existing cancellation path. */ }
+    }
     if (run.status === "cancelling") return NextResponse.json({ run, cancellationPending: true });
 
-    const immediate = run.status === "waiting_for_approval" || run.status === "queued";
+    if (run.status === "queued") {
+      try {
+        await prisma.$transaction(tx => prepareNeverStartedCancellation(closeGrantSql(tx),id,userId,Date.now()));
+      } catch (error) {
+        // Preserve queued CAS provenance: do not fabricate terminal evidence.
+        const code=error instanceof Error && /^never_started_[a-z_]+$/.test(error.message) ? error.message : "never_started_unconfirmed";
+        const pending=await prisma.agentRun.updateMany({where:{id,userId,status:"queued",cancelRequestedAt:run.cancelRequestedAt},data:{cancelRequestedAt:run.cancelRequestedAt ?? new Date(),errorCode:code}});
+        if(!pending.count) continue;
+        const current=await prisma.agentRun.findFirstOrThrow({where:{id,userId}});
+        return NextResponse.json({run:current,cancellationPending:true,reason:code});
+      }
+      try { await closeRuntimeBilling(id,"cancelled",req); } catch { /* intent is durable; reconcile later */ }
+      const current=await prisma.agentRun.findFirstOrThrow({where:{id,userId}});
+      return NextResponse.json({run:current,cancellationPending:!current.billingSettledAt});
+    }
+
+    const immediate = run.status === "waiting_for_approval";
     const outcomeUnknown = run.status === "execution_unknown" || run.status === "funding_unknown";
     // During approval, funding can already be in flight. Record cancellation
     // intent and let the approval/funding owner perform compensation after it

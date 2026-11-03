@@ -1,6 +1,15 @@
+import { fundingEpochDigest, type FundingEpochVerifier } from "../src/lib/agent/runtime/runtime-funding-origin";
+import { setFundingFixtureResolverForTests } from "../src/lib/agent/runtime/runtime-funding-context";
+const fixtureEnvNames = ["NODE_ENV", "BIOGENIUS_TEST_MODE", "BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE"] as const;
+const originalFixtureEnv = Object.fromEntries(fixtureEnvNames.map(key => [key, process.env[key]]));
+process.env.NODE_ENV = "test";
+process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
+// Only authorizes synthetic epochs in this newly owned fixture database.
+const fixtureVerifier: FundingEpochVerifier = async claim => ({authorized:true,epochId:claim.epochId,protocol:claim.protocol,authority:claim.authority,scopeJson:claim.scopeJson,evidenceDigest:claim.evidenceDigest});
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -27,6 +36,24 @@ before(async () => {
   const { DatabaseSync } = await import("node:sqlite");
   new DatabaseSync(join(root, "test.db")).close();
   execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], { env: process.env, stdio: "pipe" });
+  // This is the newly owned test DB, before any test data exists. Prisma cannot
+  // express the canonical CHECK constraints or unique-index readiness contract.
+  const migrated = new DatabaseSync(join(root, "test.db"));
+  try {
+    migrated.exec("BEGIN IMMEDIATE");
+    for (const table of ["AgentExecutionGrant", "RuntimeBillingCloseEvidence", "RuntimeBillingCloseIntent", "RuntimeExecutionProvenance", "RuntimeNeverStartedCancelProof", "RuntimeFundingDecision", "RuntimeFundingOrigin", "RuntimeFundingEpoch"]) {
+      const count = migrated.prepare(`SELECT count(*) AS n FROM "${table}"`).get();
+      assert.equal(Number(count?.n),0,`refusing to replace nonempty ${table}`);
+      migrated.exec(`DROP TABLE "${table}"`);
+    }
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_a1_execution_grant.sql"),"utf8"));
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_billing_close_intent.sql"),"utf8"));
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_execution_provenance.sql"),"utf8"));
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_never_started_cancel.sql"),"utf8"));
+    migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_funding_origin.sql"),"utf8"));
+    migrated.exec("COMMIT");
+  } catch (error) { migrated.exec("ROLLBACK"); throw error; } finally { migrated.close(); }
+  setFundingFixtureResolverForTests(async identity => ({epochId:`fixture-${identity.userId}`,options:{testOnlyVerifier:fixtureVerifier}}));
   ({ prisma } = await import("../src/lib/db"));
   // Local test authority only; production must still reject a missing policy.
   await prisma.platformConfig.create({ data: {
@@ -38,6 +65,17 @@ before(async () => {
       inputMicrofenPerMillion: 10, outputMicrofenPerMillion: 20,
       maxCostMicrofen: 100, maxRequests: 2, maxPromptTokens: 1000, maxCompletionTokens: 100 }),
   } });
+  // Synthetic operator policy in this private DB only: no image is pulled or
+  // deployed. These caps fit the approved 1 CPU / 1280 MiB / 600 s test plan.
+  await prisma.platformConfig.create({ data: {
+    namespace: "a1-execution", key: "docker-policy", version: 1, updatedByAdminId: "synthetic-test",
+    valueJson: JSON.stringify({ schema: 1, executorSelector: "a1-broker-docker-v1",
+      policyVersion: "a1-docker-policy-candidate-v1", outputPolicyVersion: "a1-output-policy-candidate-v1",
+      image: `fixture.invalid/synthetic-only-not-for-deployment@sha256:${"a".repeat(64)}`,
+      resources: { total_memory_mib: 512, controller_memory_mib: 64, payload_memory_mib: 448,
+        total_cpu_millis: 1000, controller_cpu_millis: 100, payload_cpu_millis: 900,
+        cumulative_cpu_millis: 30000, pids: 64, scratch_mib: 64, wall_seconds: 30 } }),
+  } });
   ({ createUserSession: createSession } = await import("../src/lib/auth"));
   ({ POST: post } = await import("../src/app/api/plans/route"));
   ({ lockChatPlan: lock } = await import("../src/lib/plan/lock"));
@@ -45,10 +83,24 @@ before(async () => {
 });
 
 after(async () => {
+  setFundingFixtureResolverForTests(undefined);
+  for (const key of fixtureEnvNames) {
+    const previous = originalFixtureEnv[key];
+    if (previous === undefined) delete process.env[key]; else process.env[key] = previous;
+  }
   await prisma?.$disconnect();
   await Promise.all(blobDirs.map((dir) => rm(dir, { recursive: true, force: true })));
   await rm(root, { recursive: true, force: true });
 });
+
+
+async function seedFundingEpoch(userId: string, projectId: string) {
+  // Test-only authority; this is not evidence of a production funding epoch.
+  const scopeJson = JSON.stringify({projectId,userId,version:1});
+  const evidenceJson = JSON.stringify({deploymentId:"synthetic-runtime-fixture",inFlightReconciled:true,oldEntrypointsDisabled:true,verificationRecordId:"synthetic-runtime-fixture"});
+  const epoch = {epochId:`fixture-${userId}`,protocol:"local-funding-origin-v1" as const,authority:"local" as const,scopeJson,evidenceJson};
+  await prisma.$executeRawUnsafe("INSERT INTO RuntimeFundingEpoch VALUES(?,?,?,?,?,?,?)",epoch.epochId,epoch.protocol,epoch.authority,scopeJson,evidenceJson,fundingEpochDigest(epoch),"active");
+}
 
 async function owner() {
   const id = randomUUID();
@@ -69,6 +121,7 @@ test("A1 top-level resource limits persist into the frozen approval and run budg
   assert.equal(plan.cpus, 1); assert.equal(plan.memMb, 1280); assert.equal(plan.timeSec, 600);
   assert.equal(JSON.parse(plan.paramsJson).memMb, 256, "body.params is opaque and cannot override top-level resource input");
 
+  await seedFundingEpoch(f.user.id, plan.projectId);
   await lock(plan.id, f.user.id);
   const approved = await confirm(new Request(`http://localhost/api/plans/${plan.id}/confirm`, {
     method: "POST", headers: { authorization: `Bearer ${f.token}`, "content-type": "application/json" }, body: "{}",
