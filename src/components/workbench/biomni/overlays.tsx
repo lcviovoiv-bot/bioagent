@@ -630,8 +630,8 @@ export function HelpMenu({
   onReport?: () => void;
 }) {
   const items = [
-    { label: "文档", icon: <BookOpen className="h-4 w-4" />, href: "/about" },
-    { label: "观看教程", icon: <GraduationCap className="h-4 w-4" />, href: "https://mp.weixin.qq.com/s/zRfqt5atbfFeRi19zGLtrA", external: true },
+    { label: "文档", icon: <BookOpen className="h-4 w-4" />, href: "/docs" },
+    { label: "观看教程", icon: <GraduationCap className="h-4 w-4" />, href: "/docs/quickstart", external: false },
     { label: "常见问题", icon: <MessageCircle className="h-4 w-4" />, href: "/faq" },
     { label: "能力目录", icon: <Hash className="h-4 w-4" />, href: "/capabilities" },
   ];

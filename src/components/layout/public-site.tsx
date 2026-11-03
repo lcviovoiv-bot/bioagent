@@ -5,6 +5,7 @@ import { PRODUCT_NAME_EN, PRODUCT_NAME_ZH } from "@/lib/brand";
 import { COMPANY_NAME, DISAMBIGUATION_BLOCK, ICP_BEIAN, ICP_BEIAN_URL } from "@/lib/geo/facts";
 
 const LINKS = [
+  { href: "/docs", id: "docs", label: "文档" },
   { href: "/about", id: "about", label: "关于" },
   { href: "/pricing", id: "pricing", label: "定价" },
   { href: "/capabilities", id: "capabilities", label: "能力目录" },

@@ -24,7 +24,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
         <Link href="/" aria-label="BioAgent 首页" className="mb-7 inline-flex self-center"><BrandLogo size={38} wordmarkClassName="text-[29px]" /></Link>
         {children}
         <footer className="mt-7 text-center text-xs leading-6 text-muted-foreground">
-          <Link href="/about" className="hover:underline">关于我们</Link><span className="mx-2">·</span><Link href="/pricing" className="hover:underline">计费说明</Link><br />
+          <Link href="/docs" className="hover:underline">文档中心</Link><span className="mx-2">·</span><Link href="/about" className="hover:underline">关于我们</Link><span className="mx-2">·</span><Link href="/pricing" className="hover:underline">计费说明</Link><br />
           <Link href="/terms" className="hover:underline">服务条款</Link> 和 <Link href="/privacy" className="hover:underline">隐私政策</Link>
           <span className="mx-2">·</span><a href="mailto:bioagent@mail.grokbot.com" className="hover:underline">联系我们</a>
           <p className="mt-2">{COMPANY_NAME}</p>
