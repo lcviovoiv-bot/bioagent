@@ -34,5 +34,11 @@ export async function confirmA1ChatPlan(req: Request, plan: {
   if (!["queued", "running", "completed"].includes(run.status)) return NextResponse.json({ error: "a1_run_requires_review", status: run.status, runId: run.id }, { status: 409 });
   const job = run.billingJobId ? await prisma.job.findFirst({ where: { id: run.billingJobId, userId: plan.userId, projectId: plan.projectId, adapter: "agent-runtime" } }) : null;
   if (!job) return NextResponse.json({ error: "runtime_financial_binding_required" }, { status: 409 });
+  // Match HPC confirmAndSubmit: hide the task-card after a funded runtime job exists.
+  // Idempotent createRun still returns the prior run when plan is already confirmed.
+  await prisma.analysisPlan.updateMany({
+    where: { id: plan.id, userId: plan.userId, status: "locked" },
+    data: { status: "confirmed", workflowStage: "execute" },
+  });
   return NextResponse.json({ job, run, computeTarget: "agent-runtime" });
 }

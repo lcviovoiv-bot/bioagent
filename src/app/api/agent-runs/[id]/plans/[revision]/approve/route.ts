@@ -90,7 +90,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; re
     const references = await preflightReferenceBindings({ bindings: params.referenceBindings, ownerScope: { ownerId: userId, projectId: run.projectId } });
     // WB5B: validated bindings become an identity-only mount snapshot attached
     // to the approval evidence; non-empty mounts still require a real verified
-    // readonly consumer (fail-closed) — preflight success alone is not a mount.
+    // readonly consumer (fail-closed) 鈥?preflight success alone is not a mount.
     referenceMounts = buildApprovedReferenceMounts({
       runId: id, ownerId: userId, projectId: run.projectId, inputHash: freshHash, revision: revisionNumber, bindings: references.bindings,
     });
@@ -153,7 +153,14 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; re
     return NextResponse.json({ error: error instanceof Error ? error.message : "runtime_funding_failed" }, { status: 409 });
   }
   await appendRunEvent(id, "plan_approved", { revision: revisionNumber, inputHash: freshHash, budget, approvedByUserId: userId });
-  await appendRunEvent(id, "queued", { message: "已批准，等待受控 worker 领取" });
+  await appendRunEvent(id, "queued", { message: "宸叉壒鍑嗭紝绛夊緟鍙楁帶 worker 棰嗗彇" });
+  // Task-card / Research pane both require plan.status==="locked" to approve.
+  // Flip to confirmed once the runtime job is funded so LockedPlanTaskCard hides
+  // and a second freeze cannot be started from the same plan card.
+  await prisma.analysisPlan.updateMany({
+    where: { id: plan.id, userId, status: "locked" },
+    data: { status: "confirmed", workflowStage: "execute" },
+  });
   const updatedRun = await prisma.agentRun.findFirstOrThrow({ where: { id, userId } });
   return NextResponse.json({ run: updatedRun, revision: revisionNumber });
 }

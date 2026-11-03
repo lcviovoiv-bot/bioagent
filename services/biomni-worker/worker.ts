@@ -114,7 +114,7 @@ export async function workOneAgentRun(
   },15_000);
   try {
     const approvedPlan = candidate.planId ? await prisma.analysisPlan.findFirst({ where: { id: candidate.planId, userId: candidate.userId, projectId: candidate.projectId } }) : null;
-    if (!approvedPlan || approvedPlan.status !== "locked" || await hashPlanInputs(approvedPlan) !== candidate.inputHash) throw new Error("approved_plan_inputs_changed");
+    if (!approvedPlan || (approvedPlan.status !== "locked" && approvedPlan.status !== "confirmed") || await hashPlanInputs(approvedPlan) !== candidate.inputHash) throw new Error("approved_plan_inputs_changed");
     const params = plan.params && typeof plan.params === "object" ? plan.params as Record<string, unknown> : {};
     const effectiveToolName = typeof plan.biomniTool === "string" ? plan.biomniTool
       : typeof params.biomniTool === "string" ? params.biomniTool : "";
