@@ -8,8 +8,7 @@ import { readLocale } from "@/lib/i18n/server";
 
 export const metadata = publicPageMetadata({
   title: "定价",
-  description:
-    `智生云算（${PRODUCT_NAME_EN}）定价：免费版开箱即用，Pro 与团队订阅尚未开放，企业需求请联系我们。`,
+  description: `智生云算（${PRODUCT_NAME_EN}）Free 与 Pro 订阅按日用量计费；独立预付额度可在账单页充值。`,
   path: "/pricing",
 });
 
@@ -42,32 +41,17 @@ const TIERS: Tier[] = [
   },
   {
     name: "Pro",
-    price: "¥100",
+    price: "$100",
     period: "/月",
-    tagline: "为研究者解锁更高生产力。",
+    tagline: "以每日额度支持更高强度的研究工作。",
     cta: "立即开始",
     ctaHref: "/register?plan=pro",
     primary: true,
     features: [
-      "教育邮箱（.edu）规划价格为 ¥50/月",
-      "每日用量为免费版的 10 倍",
-      "更多并发任务",
-      "更高算力与更大内存",
-      "HPC 作业优先访问",
-      "更多能力即将上线",
-    ],
-  },
-  {
-    name: "团队",
-    price: "¥100",
-    period: "/席位/月",
-    tagline: "为初创公司与学术实验室加速研究。",
-    cta: "立即开始",
-    ctaHref: "/register?plan=team",
-    features: [
-      "集中式管理员工作区与账单",
-      "管理团队成员的管理员控制",
-      "团队协作功能即将上线",
+      "学术价格：$50/月（符合条件者）",
+      "每日额度约为 Free 的 10 倍",
+      "LLM 与算力用量共用每日额度",
+      "额度耗尽后进入等待队列；队列满时等待次日重置",
     ],
   },
   {
@@ -89,9 +73,8 @@ const TIERS: Tier[] = [
 
 const TIERS_EN: Tier[] = [
   { ...TIERS[0], name: "Free", tagline: "Explore BioAgent with the free plan.", cta: "Get started", features: ["No credit card required", "Private, secure data workspace", "You retain intellectual property in your content", "Concurrent tasks and scalable computing", "High-performance computing (CPU and GPU jobs)"] },
-  { ...TIERS[1], period: "/month", tagline: "Planned for researchers.", features: ["Planned education price: ¥50/month with an .edu email", "10 times the free daily usage", "More concurrent tasks", "More compute and memory", "Priority access to HPC jobs", "More capabilities planned"] },
-  { ...TIERS[2], name: "Team", period: "/seat/month", tagline: "Planned for startups and academic labs.", features: ["Central administrator workspace and billing", "Administrator controls for team members", "Team collaboration is planned"] },
-  { ...TIERS[3], name: "Enterprise", price: "Custom", tagline: "Secure deployment for your organization.", cta: "Contact our team", features: ["Connect internal data, tools and workflows", "Unlimited daily usage with scalable compute and storage", "Flexible deployment: multi-tenant, single-tenant or customer-hosted VPC", "White-glove onboarding and support", "SSO and role-based access control", "Enterprise-grade encryption and compliance"] },
+  { ...TIERS[1], period: "/month", tagline: "A larger daily allowance for research.", features: ["Academic price: $50/month for eligible researchers", "About 10 times the Free daily allowance", "LLM and compute share the daily allowance", "Tasks wait in a queue when the allowance is used; if the queue is full, wait for the next daily reset"] },
+  { ...TIERS[2], name: "Enterprise", price: "Custom", tagline: "Secure deployment for your organization.", cta: "Contact our team", features: ["Connect internal data, tools and workflows", "Unlimited daily usage with scalable compute and storage", "Flexible deployment: multi-tenant, single-tenant or customer-hosted VPC", "White-glove onboarding and support", "SSO and role-based access control", "Enterprise-grade encryption and compliance"] },
 ];
 
 export default async function PricingPage() {
@@ -101,7 +84,7 @@ export default async function PricingPage() {
     <PublicSite current="pricing">
       <h1 className="text-3xl font-semibold tracking-tight">{en ? "Pricing" : "定价"}</h1>
       <p className="mt-4 leading-relaxed text-muted-foreground">
-        {en ? "Explore the free plan. Pro and Team subscriptions are not yet available; prices and benefits are planned. Contact us about Enterprise." : "从免费版开始探索。Pro 与团队订阅尚未开放，所列价格和权益均为规划内容；企业需求请联系我们。"}
+        {en ? "Free and Pro subscriptions are not yet available. The daily subscription allowance counts LLM and compute usage together. Prepaid balance is separate and can be added from Billing." : "Free 与 Pro 订阅尚未开放。订阅日额度合并计算 LLM 与算力用量；预付额度独立管理，可在账单页充值。"}
       </p>
 
       <div className="mt-10 grid gap-6 md:grid-cols-2">
@@ -139,7 +122,7 @@ export default async function PricingPage() {
                 </li>
               ))}
             </ul>
-            {index === 1 || index === 2 ? (
+            {index === 1 ? (
               <span className="mt-6 inline-flex items-center justify-center rounded-lg border border-input px-4 py-2.5 text-sm text-muted-foreground">{en ? "Subscription not yet available" : "订阅尚未开放"}</span>
             ) : (
             <Link
@@ -157,6 +140,18 @@ export default async function PricingPage() {
           </section>
         ))}
       </div>
+
+      <section className="mt-8 rounded-xl border border-border bg-card p-6">
+        <h2 className="text-lg font-semibold">{en ? "Separate prepaid balance" : "独立预付额度"}</h2>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+          {en
+            ? "Prepaid funds are separate from the Free/Pro daily allowance. Daily quota exhaustion does not trigger an automatic prepaid purchase. Add funds in Billing when you choose to use prepaid balance."
+            : "预付余额与 Free/Pro 订阅日额度分开管理。日额度用完不会自动转为预付扣款；需要使用预付余额时，可在账单页自行充值。"}
+        </p>
+        <Link href="/wallet" className="mt-4 inline-flex text-sm font-medium underline underline-offset-4 hover:text-foreground">
+          {en ? "Open Billing" : "打开账单与充值"}
+        </Link>
+      </section>
 
       <p className="mt-10 text-sm text-muted-foreground">
         {en ? "Questions about pricing? See " : "对定价有疑问？查看"}{" "}

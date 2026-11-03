@@ -630,7 +630,6 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
     };
   }, [walletFen]);
 
-  const usage = 0;
   const balance = typeof fen === "number" ? (fen / 100).toFixed(0) : null;
 
   return (
@@ -645,13 +644,13 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
             className={cn(primaryBtnCls, "px-3 py-1.5 text-sm")}
           >
             <Rocket className="mr-1 h-3.5 w-3.5" />
-            {locale === "en" ? "Explore Pro · ¥100/month (not yet available)" : "了解 Pro · ¥100/月（尚未开放）"}
+            {locale === "en" ? "Pro · $100/month (not yet available)" : "Pro · $100/月（尚未开放）"}
           </button>
         }
       >
         <div className="space-y-4">
           <div className="inline text-sm text-muted-foreground">
-            免费访问包含每日使用限额。超出限额后响应可能变慢，使用量过高时将暂停至次日。
+            Free / Pro 订阅按每日额度计量，LLM 与算力共用额度；额度耗尽后排队，队列满时等到次日重置。预付余额独立于订阅额度，不会因日额度用完而自动扣款。订阅额度、排队和用量数据目前尚未接入。
             <a
               href="/pricing"
               className="ml-1 inline font-medium text-muted-foreground underline decoration-muted-foreground/60 underline-offset-4 transition-colors hover:text-foreground"
@@ -668,7 +667,7 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
               </div>
               {balance !== null && (
                 <div className="flex justify-between py-2">
-                  <span className="text-muted-foreground">账户余额</span>
+                  <span className="text-muted-foreground">预付余额（账户钱包）</span>
                   <span className="font-medium tabular-nums">¥{balance}</span>
                 </div>
               )}
@@ -676,17 +675,8 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
 
             <div className="space-y-2 pt-4">
               <div className="border-t border-border/30 pt-4" />
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">每日用量</span>
-                <span className="font-medium">{usage}%</span>
-              </div>
-              <div role="progressbar" className="relative h-2 w-full overflow-hidden rounded-full bg-secondary">
-                <div
-                  className="h-full flex-1 bg-primary transition-all"
-                  style={{ width: `${Math.max(usage, 2)}%` }}
-                />
-              </div>
-              <p className="text-sm text-muted-foreground">按日重置</p>
+              <p className="text-sm text-muted-foreground">当前服务未提供可核验的订阅日用量或队列状态。</p>
+              <a href="/wallet" className="inline-flex text-sm font-medium text-primary underline underline-offset-4 hover:text-foreground">管理预付额度与充值 →</a>
             </div>
           </div>
 
@@ -755,14 +745,12 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
 }
 
 /* ---------------------------------------------------------------- *
- * 升级到 Pro 弹窗（按月 / 按年）
+ * Pro 订阅说明
  * ---------------------------------------------------------------- */
 
-type BillingPeriod = "monthly" | "yearly";
-
 const PRO_PERKS = {
-  zh: ["10倍于免费版的每日使用限额", "更多并发会话容量", "HPC作业优先访问"],
-  en: ["10 times the free daily usage limit", "More concurrent sessions", "Priority access to HPC jobs"],
+  zh: ["每日额度约为 Free 的 10 倍", "LLM 与算力用量共用每日额度", "额度耗尽后排队，队列满时等待次日重置"],
+  en: ["About 10 times the Free daily allowance", "LLM and compute share the daily allowance", "Tasks queue after the allowance is used; if the queue is full, wait for the next daily reset"],
 } as const;
 
 function UpgradeDialog({
@@ -772,7 +760,6 @@ function UpgradeDialog({
   open: boolean;
   onOpenChange: (v: boolean) => void;
 }) {
-  const [period, setPeriod] = useState<BillingPeriod>("monthly");
   const { locale } = useI18n();
   const en = locale === "en";
 
@@ -783,42 +770,13 @@ function UpgradeDialog({
           <DialogTitle>{en ? "Pro subscription is not yet available" : "Pro 订阅尚未开放"}</DialogTitle>
         </DialogHeader>
 
-        <p className="text-sm text-muted-foreground">{en ? "Prices and benefits are planned; subscriptions and payments are not yet available." : "以下价格和权益为规划内容，订阅与付款尚未开放。"}</p>
-        <div className="grid grid-cols-2 gap-3">
-          <button
-            type="button"
-            aria-pressed={period === "monthly"}
-            onClick={() => setPeriod("monthly")}
-            className={cn(
-              "relative flex flex-col items-start gap-1 rounded-lg border p-4 text-left transition-colors",
-              period === "monthly" ? "border-primary ring-2 ring-primary/30" : "border-border/60",
-            )}
-          >
-            <span className="text-sm font-medium">{en ? "Monthly" : "按月"}</span>
-            <span className="text-lg font-semibold tabular-nums">
-              ¥100 <span className="text-sm font-normal text-muted-foreground">{en ? "/month" : "/月"}</span>
-            </span>
-            <span className="text-xs text-muted-foreground">{en ? "Planned monthly price" : "规划月付价格"}</span>
-          </button>
-
-          <button
-            type="button"
-            aria-pressed={period === "yearly"}
-            onClick={() => setPeriod("yearly")}
-            className={cn(
-              "relative flex flex-col items-start gap-1 rounded-lg border p-4 text-left transition-colors",
-              period === "yearly" ? "border-primary ring-2 ring-primary/30" : "border-border/60",
-            )}
-          >
-            <span className="absolute -top-2.5 right-3 inline-flex items-center rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">
-              {en ? "Planned annual price" : "规划年付价格"}
-            </span>
-            <span className="text-sm font-medium">{en ? "Yearly" : "按年"}</span>
-            <span className="text-lg font-semibold tabular-nums">
-              {en ? "About ¥83.34" : "约 ¥83.34"} <span className="text-sm font-normal text-muted-foreground">{en ? "/month" : "/月"}</span>
-            </span>
-            <span className="text-xs text-muted-foreground">{en ? "¥1,000 per year; monthly equivalent rounded up, not a monthly charge." : "实际年付 ¥1,000，月均向上取整，并非逐月扣款。"}</span>
-          </button>
+        <p className="text-sm text-muted-foreground">{en ? "Pro subscription purchase is not yet available. The listed prices are USD per month." : "Pro 订阅目前尚未开放购买。以下为美元月价。"}</p>
+        <div className="rounded-lg border border-border/60 p-4">
+          <div className="flex items-baseline justify-between gap-4">
+            <span className="text-sm font-medium">{en ? "Monthly" : "月付"}</span>
+            <span className="text-xl font-semibold tabular-nums">$100<span className="ml-1 text-sm font-normal text-muted-foreground">{en ? "/month" : "/月"}</span></span>
+          </div>
+          <p className="mt-2 text-sm text-muted-foreground">{en ? "Academic price: $50/month for eligible researchers." : "符合条件的学术用户：$50/月。"}</p>
         </div>
 
         <ul className="space-y-2 text-sm">
@@ -839,7 +797,7 @@ function UpgradeDialog({
             {en ? "Close" : "关闭"}
           </button>
           <button type="button" disabled className={cn(primaryBtnCls, "px-3 py-1.5 text-sm cursor-not-allowed opacity-60")}>
-            {en ? "Subscription unavailable" : "订阅与付款尚未开放"}
+            {en ? "Subscription unavailable" : "订阅尚未开放"}
           </button>
         </div>
       </DialogContent>
