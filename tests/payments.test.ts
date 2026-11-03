@@ -216,6 +216,12 @@ describe("production notify", () => {
     assert.equal(wallet.availableFen, 2050);
     const paid = await prisma.paymentOrder.findUniqueOrThrow({ where: { id: order.id } });
     assert.equal(paid.status, "paid");
+    const { rechargeOrderIdForPaymentOrder } = await import("../src/lib/billing/payment-recharge-link");
+    const linkedRecharge = await prisma.rechargeOrder.findUniqueOrThrow({ where: { id: rechargeOrderIdForPaymentOrder(order.id) } });
+    assert.equal(linkedRecharge.status, "test");
+    assert.equal(linkedRecharge.userId, uid);
+    assert.equal(linkedRecharge.amountFen, order.amountFen);
+    assert.equal(await prisma.rechargeOrder.count({ where: { id: rechargeOrderIdForPaymentOrder(order.id) } }), 1);
     await prisma.$disconnect();
   });
 });
@@ -297,6 +303,11 @@ describe("control proxy credits Go and leaves Prisma wallet alone", () => {
       assert.equal(ledgers, 0);
       const recharge = await prisma.rechargeOrder.count({ where: { userId: uid } });
       assert.equal(recharge, 1);
+      const { rechargeOrderIdForPaymentOrder } = await import("../src/lib/billing/payment-recharge-link");
+      const linkedRecharge = await prisma.rechargeOrder.findUniqueOrThrow({ where: { id: rechargeOrderIdForPaymentOrder(order.id) } });
+      assert.equal(linkedRecharge.status, "test");
+      assert.equal(linkedRecharge.userId, uid);
+      assert.equal(linkedRecharge.amountFen, order.amountFen);
       assert.equal(hits.filter((h) => h.url === "/v1/wallet/recharge").length, 1);
       const posted = JSON.parse(hits.find((h) => h.url === "/v1/wallet/recharge")?.body || "{}") as {
         idempotencyKey?: string;

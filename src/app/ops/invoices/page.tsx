@@ -35,12 +35,22 @@ type InvoiceRequestRow = {
     amountFen: number;
     rechargeOrder: {
       id: string;
+      userId: string;
       amountFen: number;
       status: string;
       note: string;
       createdAt: string;
       paidAt: string | null;
     };
+    paymentLinkStatus: "verified" | "legacy" | "unverified";
+    paymentOrder: {
+      id: string;
+      channel: string;
+      instrument: string;
+      paymentMode: string | null;
+      providerOrderId: string;
+      paidAt: string | null;
+    } | null;
   }[];
 };
 
@@ -269,6 +279,10 @@ export default function OpsInvoicesPage() {
                             充值单 {item.rechargeOrder.id} · 本次开票 {creditsFromFen(item.amountFen)}
                             <div>订单 {creditsFromFen(item.rechargeOrder.amountFen)} · {item.rechargeOrder.status === "completed" ? "已支付" : item.rechargeOrder.status}</div>
                             {item.rechargeOrder.paidAt ? <div>支付时间 {new Date(item.rechargeOrder.paidAt).toLocaleString("zh-CN")}</div> : null}
+                            {item.paymentLinkStatus === "verified" && item.paymentOrder ? <div>
+                              支付订单 {item.paymentOrder.id} · {item.paymentOrder.channel}/{item.paymentOrder.instrument} · {item.paymentOrder.paymentMode}
+                              {item.paymentOrder.paidAt ? ` · ${new Date(item.paymentOrder.paidAt).toLocaleString("zh-CN")}` : ""}
+                            </div> : <div>{item.paymentLinkStatus === "legacy" ? "历史充值单：无可靠支付订单映射" : "支付订单映射未验证"}</div>}
                           </div>)}
                         </div>
                       </td>

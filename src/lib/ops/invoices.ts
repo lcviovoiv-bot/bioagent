@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { isInvoiceStatus } from "@/lib/billing/invoice-rules";
+import { isVerifiedInvoicePaymentLink, paymentOrderIdFromRechargeOrderId } from "@/lib/billing/payment-recharge-link";
 
 export async function listOpsInvoices(input: {
   status?: string;
@@ -40,7 +41,7 @@ export async function listOpsInvoices(input: {
         items: {
           include: {
             rechargeOrder: {
-              select: { id: true, amountFen: true, status: true, note: true, createdAt: true, paidAt: true },
+              select: { id: true, userId: true, amountFen: true, status: true, note: true, createdAt: true, paidAt: true },
             },
           },
         },
@@ -53,6 +54,29 @@ export async function listOpsInvoices(input: {
   ]);
 
   const requestIds = requests.map((request) => request.id);
+  const paymentOrderIds = [...new Set(requests.flatMap((request) =>
+    request.items.flatMap((item) => {
+      const id = paymentOrderIdFromRechargeOrderId(item.rechargeOrderId);
+      return id ? [id] : [];
+    }),
+  ))];
+  const paymentOrders = paymentOrderIds.length
+    ? await prisma.paymentOrder.findMany({
+        where: { id: { in: paymentOrderIds } },
+        select: {
+          id: true,
+          userId: true,
+          amountFen: true,
+          status: true,
+          paymentMode: true,
+          channel: true,
+          instrument: true,
+          providerOrderId: true,
+          paidAt: true,
+        },
+      })
+    : [];
+  const paymentById = new Map(paymentOrders.map((payment) => [payment.id, payment]));
   const emailEvents = requestIds.length
     ? await prisma.opsAudit.findMany({
         where: {
@@ -70,6 +94,16 @@ export async function listOpsInvoices(input: {
   return {
     requests: requests.map((request) => ({
       ...request,
+      items: request.items.map((item) => {
+        const paymentOrderId = paymentOrderIdFromRechargeOrderId(item.rechargeOrderId);
+        const paymentOrder = paymentOrderId ? paymentById.get(paymentOrderId) : undefined;
+        const verified = paymentOrder ? isVerifiedInvoicePaymentLink(item.rechargeOrder, paymentOrder) : false;
+        return {
+          ...item,
+          paymentLinkStatus: !paymentOrderId ? "legacy" : verified ? "verified" : "unverified",
+          paymentOrder: verified ? paymentOrder : null,
+        };
+      }),
       emailSentAt: latestEmailByRequest.get(request.id)?.createdAt ?? null,
       emailSentBy: latestEmailByRequest.get(request.id)?.admin.username ?? null,
     })),

@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { authHeaders } from "@/lib/client-auth";
 import { useI18n } from "@/lib/i18n";
 import { LOCALES } from "@/lib/i18n/messages";
+import { PRO_FREE_DAILY_BUDGET_RATIO, SUBSCRIPTION_POLICY, formatCnyFen, formatUsageBudget } from "@/lib/billing/subscription-policy";
 import { SettingsCard, SettingsSwitch, Segmented } from "@/components/workbench/biomni/SettingsLayout";
 import {
   Dialog,
@@ -644,13 +645,15 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
             className={cn(primaryBtnCls, "px-3 py-1.5 text-sm")}
           >
             <Rocket className="mr-1 h-3.5 w-3.5" />
-            {locale === "en" ? "Pro · $100/month (not yet available)" : "Pro · $100/月（尚未开放）"}
+            {locale === "en" ? `Pro · ${formatCnyFen(SUBSCRIPTION_POLICY.plans.pro.monthlyPriceFen)}/month (not yet available)` : `Pro · ${formatCnyFen(SUBSCRIPTION_POLICY.plans.pro.monthlyPriceFen)}/月（尚未开放）`}
           </button>
         }
       >
         <div className="space-y-4">
           <div className="inline text-sm text-muted-foreground">
-            Free / Pro 订阅按每日额度计量，LLM 与算力共用额度；额度耗尽后排队，队列满时等到次日重置。预付余额独立于订阅额度，不会因日额度用完而自动扣款。订阅额度、排队和用量数据目前尚未接入。
+            {locale === "en"
+              ? `Proposed defaults: Free has ${formatCnyFen(SUBSCRIPTION_POLICY.plans.free.dailyUsageBudgetFenEquivalent)} equivalent daily usage, ${SUBSCRIPTION_POLICY.plans.free.concurrentSessionLimit} concurrent session, and a ${SUBSCRIPTION_POLICY.plans.free.pendingQueueCapacity}-task queue; Pro has ${formatCnyFen(SUBSCRIPTION_POLICY.plans.pro.dailyUsageBudgetFenEquivalent)} equivalent (${PRO_FREE_DAILY_BUDGET_RATIO}x), ${SUBSCRIPTION_POLICY.plans.pro.concurrentSessionLimit} concurrent sessions, and a ${SUBSCRIPTION_POLICY.plans.pro.pendingQueueCapacity}-task queue. LLM and compute share the budget; it resets at ${SUBSCRIPTION_POLICY.resetAt} ${SUBSCRIPTION_POLICY.resetTimeZone}. Prepaid is separate and is not charged automatically when daily usage runs out. Enforcement and usage data are not connected yet.`
+              : `拟议初始值：Free 每日预算 ${formatUsageBudget(SUBSCRIPTION_POLICY.plans.free.dailyUsageBudgetFenEquivalent)}、最多 ${SUBSCRIPTION_POLICY.plans.free.concurrentSessionLimit} 个并发会话和 ${SUBSCRIPTION_POLICY.plans.free.pendingQueueCapacity} 个排队任务；Pro 每日预算 ${formatUsageBudget(SUBSCRIPTION_POLICY.plans.pro.dailyUsageBudgetFenEquivalent)}（${PRO_FREE_DAILY_BUDGET_RATIO} 倍）、最多 ${SUBSCRIPTION_POLICY.plans.pro.concurrentSessionLimit} 个并发会话和 ${SUBSCRIPTION_POLICY.plans.pro.pendingQueueCapacity} 个排队任务。LLM 与算力共用预算，每天 ${SUBSCRIPTION_POLICY.resetAt}（${SUBSCRIPTION_POLICY.resetTimeZone}）重置。预付余额独立，不会因日额度用完而自动扣款。额度、队列和用量数据尚未接入。`}
             <a
               href="/pricing"
               className="ml-1 inline font-medium text-muted-foreground underline decoration-muted-foreground/60 underline-offset-4 transition-colors hover:text-foreground"
@@ -675,7 +678,7 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
 
             <div className="space-y-2 pt-4">
               <div className="border-t border-border/30 pt-4" />
-              <p className="text-sm text-muted-foreground">当前服务未提供可核验的订阅日用量或队列状态。</p>
+              <p className="text-sm text-muted-foreground">{locale === "en" ? "Subscription usage and queue status are not available yet." : "当前服务未提供可核验的订阅日用量或队列状态。"}</p>
               <a href="/wallet" className="inline-flex text-sm font-medium text-primary underline underline-offset-4 hover:text-foreground">管理预付额度与充值 →</a>
             </div>
           </div>
@@ -748,11 +751,6 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
  * Pro 订阅说明
  * ---------------------------------------------------------------- */
 
-const PRO_PERKS = {
-  zh: ["每日额度约为 Free 的 10 倍", "LLM 与算力用量共用每日额度", "额度耗尽后排队，队列满时等待次日重置"],
-  en: ["About 10 times the Free daily allowance", "LLM and compute share the daily allowance", "Tasks queue after the allowance is used; if the queue is full, wait for the next daily reset"],
-} as const;
-
 function UpgradeDialog({
   open,
   onOpenChange,
@@ -770,17 +768,23 @@ function UpgradeDialog({
           <DialogTitle>{en ? "Pro subscription is not yet available" : "Pro 订阅尚未开放"}</DialogTitle>
         </DialogHeader>
 
-        <p className="text-sm text-muted-foreground">{en ? "Pro subscription purchase is not yet available. The listed prices are USD per month." : "Pro 订阅目前尚未开放购买。以下为美元月价。"}</p>
+        <p className="text-sm text-muted-foreground">{en ? "Pro subscription purchase is not yet available. The values below are proposed defaults and are not enforced." : "Pro 订阅目前尚未开放购买。以下为拟议默认值，尚未执行。"}</p>
         <div className="rounded-lg border border-border/60 p-4">
           <div className="flex items-baseline justify-between gap-4">
             <span className="text-sm font-medium">{en ? "Monthly" : "月付"}</span>
-            <span className="text-xl font-semibold tabular-nums">$100<span className="ml-1 text-sm font-normal text-muted-foreground">{en ? "/month" : "/月"}</span></span>
+            <span className="text-xl font-semibold tabular-nums">{formatCnyFen(SUBSCRIPTION_POLICY.plans.pro.monthlyPriceFen)}<span className="ml-1 text-sm font-normal text-muted-foreground">{en ? "/month" : "/月"}</span></span>
           </div>
-          <p className="mt-2 text-sm text-muted-foreground">{en ? "Academic price: $50/month for eligible researchers." : "符合条件的学术用户：$50/月。"}</p>
+          <p className="mt-2 text-sm text-muted-foreground">{en ? `Academic price: ${formatCnyFen(SUBSCRIPTION_POLICY.plans.pro.academicMonthlyPriceFen)}/month for eligible researchers.` : `符合条件的学术用户：${formatCnyFen(SUBSCRIPTION_POLICY.plans.pro.academicMonthlyPriceFen)}/月。`}</p>
+          <p className="mt-2 text-sm text-muted-foreground">{en
+            ? `Daily budget ${formatCnyFen(SUBSCRIPTION_POLICY.plans.pro.dailyUsageBudgetFenEquivalent)} equivalent (10x Free); up to ${SUBSCRIPTION_POLICY.plans.pro.pendingQueueCapacity} queued tasks and ${SUBSCRIPTION_POLICY.plans.pro.concurrentSessionLimit} concurrent sessions. Resets at ${SUBSCRIPTION_POLICY.resetAt} ${SUBSCRIPTION_POLICY.resetTimeZone}.`
+            : `每日预算 ${formatUsageBudget(SUBSCRIPTION_POLICY.plans.pro.dailyUsageBudgetFenEquivalent)}（Free 的 ${PRO_FREE_DAILY_BUDGET_RATIO} 倍）；最多 ${SUBSCRIPTION_POLICY.plans.pro.pendingQueueCapacity} 个排队任务和 ${SUBSCRIPTION_POLICY.plans.pro.concurrentSessionLimit} 个并发会话。每天 ${SUBSCRIPTION_POLICY.resetAt}（${SUBSCRIPTION_POLICY.resetTimeZone}）重置。`}</p>
         </div>
 
         <ul className="space-y-2 text-sm">
-          {PRO_PERKS[en ? "en" : "zh"].map((perk) => (
+          {(en
+            ? ["LLM and compute share the daily budget.", "If the pending queue is full, new tasks wait until the next daily reset."]
+            : ["LLM 与算力共用每日预算。", "排队名额满后，新任务等到次日重置。"]
+          ).map((perk) => (
             <li key={perk} className="flex items-start gap-2">
               <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <span className="text-muted-foreground">{perk}</span>

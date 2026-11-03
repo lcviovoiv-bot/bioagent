@@ -5,6 +5,7 @@ import { PRODUCT_NAME_EN } from "@/lib/brand";
 import { publicPageMetadata } from "@/lib/geo/facts";
 import { cn } from "@/lib/utils";
 import { readLocale } from "@/lib/i18n/server";
+import { PRO_FREE_DAILY_BUDGET_RATIO, SUBSCRIPTION_POLICY, SUBSCRIPTION_POLICY_ENABLED, formatCnyFen, formatUsageBudget } from "@/lib/billing/subscription-policy";
 
 export const metadata = publicPageMetadata({
   title: "定价",
@@ -27,31 +28,32 @@ type Tier = {
 const TIERS: Tier[] = [
   {
     name: "免费",
-    price: "¥0",
+    price: formatCnyFen(SUBSCRIPTION_POLICY.plans.free.monthlyPriceFen),
     tagline: "开箱即用，开始探索智生云算的完整免费能力。",
     cta: "免费开始",
     ctaHref: "/register",
     features: [
       "无需信用卡",
-      "私密、安全的数据工作区",
-      "你生成的所有内容，知识产权归你",
-      "支持并发任务与可扩展的算力",
-      "支持高性能计算（CPU 与 GPU 作业）",
+      `每日用量预算：${formatUsageBudget(SUBSCRIPTION_POLICY.plans.free.dailyUsageBudgetFenEquivalent)}`,
+      `LLM 与算力共用每日预算；每天 ${SUBSCRIPTION_POLICY.resetAt}（${SUBSCRIPTION_POLICY.resetTimeZone}）重置`,
+      `最多 ${SUBSCRIPTION_POLICY.plans.free.concurrentSessionLimit} 个并发会话`,
+      `额度耗尽后最多排队 ${SUBSCRIPTION_POLICY.plans.free.pendingQueueCapacity} 个任务；队列满时等到次日重置`,
     ],
   },
   {
     name: "Pro",
-    price: "$100",
+    price: formatCnyFen(SUBSCRIPTION_POLICY.plans.pro.monthlyPriceFen),
     period: "/月",
     tagline: "以每日额度支持更高强度的研究工作。",
     cta: "立即开始",
     ctaHref: "/register?plan=pro",
     primary: true,
     features: [
-      "学术价格：$50/月（符合条件者）",
-      "每日额度约为 Free 的 10 倍",
-      "LLM 与算力用量共用每日额度",
-      "额度耗尽后进入等待队列；队列满时等待次日重置",
+      `学术价格：${formatCnyFen(SUBSCRIPTION_POLICY.plans.pro.academicMonthlyPriceFen)}/月（符合条件者）`,
+      `每日用量预算：${formatUsageBudget(SUBSCRIPTION_POLICY.plans.pro.dailyUsageBudgetFenEquivalent)}，为 Free 的 ${PRO_FREE_DAILY_BUDGET_RATIO} 倍`,
+      `LLM 与算力共用每日预算；每天 ${SUBSCRIPTION_POLICY.resetAt}（${SUBSCRIPTION_POLICY.resetTimeZone}）重置`,
+      `最多 ${SUBSCRIPTION_POLICY.plans.pro.concurrentSessionLimit} 个并发会话`,
+      `额度耗尽后最多排队 ${SUBSCRIPTION_POLICY.plans.pro.pendingQueueCapacity} 个任务；队列满时等到次日重置`,
     ],
   },
   {
@@ -72,8 +74,8 @@ const TIERS: Tier[] = [
 ];
 
 const TIERS_EN: Tier[] = [
-  { ...TIERS[0], name: "Free", tagline: "Explore BioAgent with the free plan.", cta: "Get started", features: ["No credit card required", "Private, secure data workspace", "You retain intellectual property in your content", "Concurrent tasks and scalable computing", "High-performance computing (CPU and GPU jobs)"] },
-  { ...TIERS[1], period: "/month", tagline: "A larger daily allowance for research.", features: ["Academic price: $50/month for eligible researchers", "About 10 times the Free daily allowance", "LLM and compute share the daily allowance", "Tasks wait in a queue when the allowance is used; if the queue is full, wait for the next daily reset"] },
+  { ...TIERS[0], name: "Free", tagline: "Explore BioAgent with the free plan.", cta: "Get started", features: ["No credit card required", `Daily usage budget: ${formatCnyFen(SUBSCRIPTION_POLICY.plans.free.dailyUsageBudgetFenEquivalent)} equivalent`, `LLM and compute share the daily budget; resets at ${SUBSCRIPTION_POLICY.resetAt} ${SUBSCRIPTION_POLICY.resetTimeZone}`, `Up to ${SUBSCRIPTION_POLICY.plans.free.concurrentSessionLimit} concurrent sessions`, `Up to ${SUBSCRIPTION_POLICY.plans.free.pendingQueueCapacity} pending tasks; if full, wait for the next daily reset`] },
+  { ...TIERS[1], period: "/month", tagline: "A larger daily allowance for research.", features: [`Academic price: ${formatCnyFen(SUBSCRIPTION_POLICY.plans.pro.academicMonthlyPriceFen)}/month for eligible researchers`, `Daily usage budget: ${formatCnyFen(SUBSCRIPTION_POLICY.plans.pro.dailyUsageBudgetFenEquivalent)} equivalent, ${PRO_FREE_DAILY_BUDGET_RATIO} times Free`, `LLM and compute share the daily budget; resets at ${SUBSCRIPTION_POLICY.resetAt} ${SUBSCRIPTION_POLICY.resetTimeZone}`, `Up to ${SUBSCRIPTION_POLICY.plans.pro.concurrentSessionLimit} concurrent sessions`, `Up to ${SUBSCRIPTION_POLICY.plans.pro.pendingQueueCapacity} pending tasks; if full, wait for the next daily reset`] },
   { ...TIERS[2], name: "Enterprise", price: "Custom", tagline: "Secure deployment for your organization.", cta: "Contact our team", features: ["Connect internal data, tools and workflows", "Unlimited daily usage with scalable compute and storage", "Flexible deployment: multi-tenant, single-tenant or customer-hosted VPC", "White-glove onboarding and support", "SSO and role-based access control", "Enterprise-grade encryption and compliance"] },
 ];
 
@@ -84,7 +86,9 @@ export default async function PricingPage() {
     <PublicSite current="pricing">
       <h1 className="text-3xl font-semibold tracking-tight">{en ? "Pricing" : "定价"}</h1>
       <p className="mt-4 leading-relaxed text-muted-foreground">
-        {en ? "Free and Pro subscriptions are not yet available. The daily subscription allowance counts LLM and compute usage together. Prepaid balance is separate and can be added from Billing." : "Free 与 Pro 订阅尚未开放。订阅日额度合并计算 LLM 与算力用量；预付额度独立管理，可在账单页充值。"}
+        {en
+          ? `Free and Pro subscriptions are not yet available. These are proposed limits, not active enforcement. The policy is ${SUBSCRIPTION_POLICY_ENABLED ? "enabled" : "disabled"}; prepaid balance is separate and can be added from Billing.`
+          : `Free 与 Pro 订阅尚未开放。以下为拟议额度和排队上限，目前尚未执行。每日 ${SUBSCRIPTION_POLICY.resetAt}（${SUBSCRIPTION_POLICY.resetTimeZone}）重置；预付额度独立管理，可在账单页充值。`}
       </p>
 
       <div className="mt-10 grid gap-6 md:grid-cols-2">

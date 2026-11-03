@@ -10,6 +10,7 @@ import {
 import { callControl, passthrough, transportFailure } from "@/lib/control/proxy";
 import { CHANNEL_LABEL, instrumentLabel, type PaymentChannel } from "@/lib/payments/catalog";
 import { PaymentError, sandboxPaymentsEnabled } from "@/lib/payments/orders";
+import { rechargeOrderIdForPaymentOrder } from "@/lib/billing/payment-recharge-link";
 import { assertVerifiedNotifyMatchesOrder, claimVerifiedNotify, providerTransactionKey, type VerifiedNotify } from "@/lib/payments/notify";
 
 export function paymentCreditKey(orderId: string): string {
@@ -84,9 +85,10 @@ async function markOrderPaid(
     if (claimed.count === 1) {
       await tx.rechargeOrder.create({
         data: {
+          id: rechargeOrderIdForPaymentOrder(order.id),
           userId: order.userId,
           amountFen: order.amountFen,
-          status: "completed",
+          status: verified.mode === "live" ? "completed" : "test",
           note,
           paidAt: now,
         },

@@ -2,6 +2,7 @@ import { readFundingDecision, readFundingOrigin, recordFundingDecision, type Fun
 import { resolveFundingContext } from "@/lib/agent/runtime/runtime-funding-context";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { rechargeOrderIdForPaymentOrder } from "@/lib/billing/payment-recharge-link";
 import { estimateFrozenFen } from "@/lib/money";
 import { assertJobRuntimeFundingOpen, closeGrantSql, guardRuntimeWalletClose } from "@/lib/agent/runtime/runtime-billing-close-guard";
 import { completeRuntimeClose } from "@/lib/agent/runtime/runtime-billing-close-intent";
@@ -224,6 +225,7 @@ export async function rechargeInTx(
   userId: string,
   amountFen: number,
   note = "充值",
+  options: { paymentOrderId?: string; status?: "completed" | "test" } = {},
 ) {
   if (!Number.isInteger(amountFen) || amountFen <= 0) {
     throw new Error("充值金额必须为正整数分");
@@ -244,9 +246,10 @@ export async function rechargeInTx(
   });
   await tx.rechargeOrder.create({
     data: {
+      ...(options.paymentOrderId ? { id: rechargeOrderIdForPaymentOrder(options.paymentOrderId) } : {}),
       userId,
       amountFen,
-      status: "completed",
+      status: options.status ?? "completed",
       ledgerId: ledger.id,
       note,
       paidAt: new Date(),

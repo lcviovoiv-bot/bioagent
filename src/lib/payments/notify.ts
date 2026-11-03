@@ -402,7 +402,10 @@ export async function creditVerifiedNotify(verified: VerifiedNotify) {
       verified.mode === "sandbox"
         ? `沙箱 notify 入账 · ${label}`
         : `${CHANNEL_LABEL[channel]} notify 验签入账 · ${label}`;
-    const wallet = await rechargeInTx(tx, order.userId, order.amountFen, note);
+    const wallet = await rechargeInTx(tx, order.userId, order.amountFen, note, {
+      paymentOrderId: order.id,
+      status: verified.mode === "live" ? "completed" : "test",
+    });
     const confirmed = await tx.paymentOrder.updateMany({
       where: { id: order.id, status: "pending", providerOrderId: verified.providerOrderId,
         providerTxnKey: providerTransactionKey(verified), walletAuthority: "local",
