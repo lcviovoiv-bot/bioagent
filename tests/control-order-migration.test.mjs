@@ -6,6 +6,21 @@ import { tmpdir } from 'node:os';
 import { join, dirname, basename } from 'node:path';
 import { migratePaymentOrders } from '../scripts/payment-migration.mjs';
 import { migrateControlOrders, assertControlOrderReady } from '../scripts/control-order-migration.mjs';
+test('WAL two connections serialize close and provider claim in both orders',()=>fixture(db=>{
+  migrateControlOrders(db); db.exec('PRAGMA journal_mode=WAL');
+  const filename=db.prepare('PRAGMA database_list').all()[0].file, other=new DatabaseSync(filename);
+  try {
+    db.prepare(ctrlInsert).run('cpo_closefirst'); db.prepare(ctrlInsert).run('cpo_claimfirst');
+    db.exec("BEGIN IMMEDIATE; UPDATE ControlPaymentOrder SET status='closed' WHERE id='cpo_closefirst'; COMMIT");
+    const first=JSON.stringify(['wechat','merchant','tx1']);
+    assert.throws(()=>other.prepare("UPDATE ControlPaymentOrder SET providerOrderId='tx1',providerTxnKey=?,controlCreditKey='payment:cpo_closefirst' WHERE id='cpo_closefirst'").run(first));
+    assert.equal(db.prepare("SELECT count(*) n FROM PaymentProviderClaim WHERE ownerOrderId='cpo_closefirst'").get().n,0);
+    const second=JSON.stringify(['wechat','merchant','tx2']);
+    other.prepare("UPDATE ControlPaymentOrder SET providerOrderId='tx2',providerTxnKey=?,controlCreditKey='payment:cpo_claimfirst' WHERE id='cpo_claimfirst'").run(second);
+    assert.throws(()=>db.exec("UPDATE ControlPaymentOrder SET status='closed' WHERE id='cpo_claimfirst'"));
+    assert.equal(db.prepare("SELECT count(*) n FROM PaymentProviderClaim WHERE ownerOrderId='cpo_claimfirst'").get().n,1);
+  } finally {other.close()}
+}));
 function fixture(fn) {
   const tempRoot=realpathSync.native(tmpdir()), dir=mkdtempSync(join(tempRoot,'control-order-test-')), db=new DatabaseSync(join(dir,'test.sqlite'));
   try { db.exec(`CREATE TABLE PaymentOrder (id TEXT NOT NULL PRIMARY KEY, userId TEXT NOT NULL, channel TEXT NOT NULL, instrument TEXT NOT NULL DEFAULT 'checkout', amountFen INTEGER NOT NULL, providerOrderId TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending', controlCreditStatus TEXT NOT NULL DEFAULT 'none', controlLedgerId TEXT NOT NULL DEFAULT '', controlCreditKey TEXT NOT NULL DEFAULT '')`); fn(db); }
@@ -70,3 +85,76 @@ test('surrogate historical keys and mismatched order snapshot fail without rewri
     assert.equal(db.prepare("SELECT providerTxnKey FROM PaymentOrder WHERE id='old'").get().providerTxnKey,key);
   });
 });
+import paymentLegacy from '../scripts/payment-v2-legacy-ddl.json' with { type: 'json' };
+import legacyDDL from '../scripts/control-order-legacy-ddl.json' with { type: 'json' };
+test('legacy upgrade preserves rows and claims, is idempotent and rejects unknown schema atomically',()=>fixture(db=>{
+  migrateControlOrders(db); db.prepare(ctrlInsert).run('cpo_old');
+  const key=JSON.stringify(['wechat','merchant','txn']);
+  db.prepare("UPDATE ControlPaymentOrder SET providerOrderId='txn',providerTxnKey=?,controlCreditKey='payment:cpo_old' WHERE id='cpo_old'").run(key);
+  db.exec('DROP TRIGGER control_update_guard'); db.exec('DROP TRIGGER claim_local_close_guard'); db.exec(legacyDDL.control_update_guard);
+  const before=db.prepare('SELECT * FROM ControlPaymentOrder').all(), claims=db.prepare('SELECT * FROM PaymentProviderClaim').all();
+  migrateControlOrders(db); migrateControlOrders(db); assertControlOrderReady(db);
+  assert.deepEqual(db.prepare('SELECT * FROM ControlPaymentOrder').all(),before); assert.deepEqual(db.prepare('SELECT * FROM PaymentProviderClaim').all(),claims);
+  db.exec('DROP TRIGGER control_update_guard'); db.exec('DROP TRIGGER claim_local_close_guard'); db.exec(legacyDDL.control_update_guard); db.exec('DROP TRIGGER claim_no_delete');
+  assert.throws(()=>migrateControlOrders(db));
+  assert.equal(db.prepare("SELECT sql FROM sqlite_master WHERE name='control_update_guard'").get().sql,legacyDDL.control_update_guard);
+  assert.deepEqual(db.prepare('SELECT * FROM ControlPaymentOrder').all(),before); assert.deepEqual(db.prepare('SELECT * FROM PaymentProviderClaim').all(),claims);
+}));
+test('close is terminal and cannot consume a claim, receipt or partial payment state',()=>fixture(db=>{
+  migrateControlOrders(db);
+  for(const id of ['cpo_close','cpo_claim','cpo_partial','cpo_paid']) db.prepare(ctrlInsert).run(id);
+  db.exec("UPDATE ControlPaymentOrder SET status='closed' WHERE id='cpo_close'");
+  const key=JSON.stringify(['wechat','merchant','txn']);
+  assert.throws(()=>db.prepare("UPDATE ControlPaymentOrder SET status='pending',providerOrderId='txn',providerTxnKey=? WHERE id='cpo_close'").run(key));
+  assert.throws(()=>db.prepare("UPDATE ControlPaymentOrder SET providerOrderId='txn',providerTxnKey=? WHERE id='cpo_close'").run(key));
+  assert.throws(()=>db.exec("UPDATE ControlPaymentOrder SET controlCreditKey='payment:cpo_close' WHERE id='cpo_close'"));
+  db.prepare("UPDATE ControlPaymentOrder SET providerOrderId='txn',providerTxnKey=?,controlCreditKey='payment:cpo_claim' WHERE id='cpo_claim'").run(key);
+  assert.throws(()=>db.exec("UPDATE ControlPaymentOrder SET status='closed' WHERE id='cpo_claim'"));
+  assert.throws(()=>db.exec("DELETE FROM PaymentProviderClaim WHERE ownerOrderId='cpo_claim'"));
+  db.exec("UPDATE ControlPaymentOrder SET providerOrderId='preallocated' WHERE id='cpo_partial'");
+  assert.throws(()=>db.exec("UPDATE ControlPaymentOrder SET status='closed' WHERE id='cpo_partial'"));
+  const paidKey=JSON.stringify(['wechat','merchant','paidtxn']);
+  db.prepare("UPDATE ControlPaymentOrder SET providerOrderId='paidtxn',providerTxnKey=?,controlCreditKey='payment:cpo_paid' WHERE id='cpo_paid'").run(paidKey);
+  db.exec("UPDATE ControlPaymentOrder SET status='paid',controlLedgerId='l',controlWriterEpoch='e',controlReceiptCreatedAt='t' WHERE id='cpo_paid'");
+  assert.throws(()=>db.exec("UPDATE ControlPaymentOrder SET status='closed' WHERE id='cpo_paid'"));
+  assert.equal(db.prepare('SELECT count(*) n FROM PaymentProviderClaim').get().n,2);
+  assertControlOrderReady(db);
+}));
+test('local close is terminal, refuses claims and supports old closed history',()=>fixture(db=>{
+  migrateControlOrders(db);
+  for(const id of ['local_close','local_claim','local_partial','local_paid']) db.prepare(localInsert).run(id,'u','wechat',100,'CNY','CNY_TOPUP_V1','live','app','merchant','local');
+  db.exec("UPDATE PaymentOrder SET status='closed' WHERE id='local_close'");
+  const key=JSON.stringify(['wechat','merchant','localtxn']);
+  assert.throws(()=>db.prepare("UPDATE PaymentOrder SET status='pending',providerOrderId='localtxn',providerTxnKey=? WHERE id='local_close'").run(key));
+  assert.throws(()=>db.prepare("UPDATE PaymentOrder SET providerOrderId='localtxn',providerTxnKey=? WHERE id='local_close'").run(key));
+  assert.throws(()=>db.exec("UPDATE PaymentOrder SET controlCreditStatus='credited' WHERE id='local_close'"));
+  db.prepare("UPDATE PaymentOrder SET providerOrderId='localtxn',providerTxnKey=? WHERE id='local_claim'").run(key);
+  assert.throws(()=>db.exec("UPDATE PaymentOrder SET status='closed' WHERE id='local_claim'"));
+  db.exec("UPDATE PaymentOrder SET providerOrderId='preallocated' WHERE id='local_partial'");
+  assert.throws(()=>db.exec("UPDATE PaymentOrder SET status='closed' WHERE id='local_partial'"));
+  db.exec("UPDATE PaymentOrder SET status='paid' WHERE id='local_paid'");
+  assert.throws(()=>db.exec("UPDATE PaymentOrder SET status='closed' WHERE id='local_paid'"));
+  assert.equal(db.prepare('SELECT count(*) n FROM PaymentProviderClaim').get().n,1); assertControlOrderReady(db);
+}));
+test('v2 payment and control upgrade is atomic and preserves legacy closed rows',()=>fixture(db=>{
+  migrateControlOrders(db);
+  db.prepare(localInsert).run('old','u','wechat',100,'CNY','CNY_TOPUP_V1','live','app','merchant','local');
+  for(const [name,sql] of Object.entries(paymentLegacy.triggers)){db.exec('DROP TRIGGER '+name);db.exec(sql)}
+  db.exec('DROP TRIGGER control_update_guard'); db.exec('DROP TRIGGER claim_local_close_guard'); db.exec(legacyDDL.control_update_guard);
+  db.exec("UPDATE PaymentOrder SET status='closed',providerOrderId='historic' WHERE id='old'");
+  const before=db.prepare("SELECT * FROM PaymentOrder WHERE id='old'").get();
+  migrateControlOrders(db); migrateControlOrders(db); assertControlOrderReady(db);
+  assert.deepEqual(db.prepare("SELECT * FROM PaymentOrder WHERE id='old'").get(),before);
+  db.exec("UPDATE PaymentOrder SET status='closed' WHERE id='old'");
+  assert.throws(()=>db.exec("UPDATE PaymentOrder SET status='pending' WHERE id='old'"));
+  assert.throws(()=>db.exec("UPDATE PaymentOrder SET controlCreditKey='changed' WHERE id='old'"));
+}));
+test('unknown v2 payment trigger aborts migration without partially upgrading',()=>fixture(db=>{
+  migrateControlOrders(db);
+  for(const [name,sql] of Object.entries(paymentLegacy.triggers)){db.exec('DROP TRIGGER '+name);db.exec(sql)}
+  db.exec('DROP TRIGGER control_update_guard'); db.exec('DROP TRIGGER claim_local_close_guard'); db.exec(legacyDDL.control_update_guard);
+  db.exec('DROP TRIGGER payment_snapshot_delete'); db.exec("CREATE TRIGGER payment_snapshot_delete BEFORE DELETE ON PaymentOrder BEGIN SELECT RAISE(ABORT,'unknown'); END");
+  assert.throws(()=>migrateControlOrders(db),/incompatible_named_trigger/);
+  assert.equal(db.prepare("SELECT sql FROM sqlite_master WHERE name='control_update_guard'").get().sql,legacyDDL.control_update_guard);
+  assert.equal(db.prepare("SELECT sql FROM sqlite_master WHERE name='payment_snapshot_update'").get().sql,paymentLegacy.triggers.payment_snapshot_update);
+}));
