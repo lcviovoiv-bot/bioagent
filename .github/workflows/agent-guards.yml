@@ -23,6 +23,8 @@ jobs:
       with:
         python-version: '3.12'
     - run: npm ci
+    - name: Generate Prisma Client before type checking
+      run: npm run prisma:generate
     - name: Public JSX brand identity
       run: node scripts/check-public-brand-jsx.mjs
     - name: Public JSX brand regression tests
