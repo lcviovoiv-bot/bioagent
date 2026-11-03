@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { BioAgentShell } from "@/components/workbench/biomni/BiomniShell";
 import { SettingsLayout } from "@/components/workbench/biomni/SettingsLayout";
-import { TeamPanel } from "@/components/workbench/biomni/settings-panels";
+import { OrganizationTeamPanel } from "@/components/workbench/biomni/OrganizationTeamPanel";
 
 export const metadata: Metadata = {
   title: { absolute: "设置 · 团队" },
@@ -12,7 +12,7 @@ export default function SettingsTeamPage() {
   return (
     <BioAgentShell activeRail="projects">
       <SettingsLayout>
-        <TeamPanel />
+        <OrganizationTeamPanel />
       </SettingsLayout>
     </BioAgentShell>
   );

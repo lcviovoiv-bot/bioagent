@@ -1,0 +1,17 @@
+✔ discovery is authenticated, bounded and private on success and errors (17181.5107ms)
+✔ only own active legal memberships in active organizations are projected, with stable paging (350.2965ms)
+✔ revoked membership and expired session disappear or fail on the next request (32.7253ms)
+prisma:error 
+Invalid `prisma.$queryRaw()` invocation:
+
+
+Raw query failed. Code: `1`. Message: `no such table: Organization`
+✔ database failure is 503 and never a misleading empty list (27.3129ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19761.8992

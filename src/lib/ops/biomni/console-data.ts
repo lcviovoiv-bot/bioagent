@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
+import { invocationDurationMs, loadAgentRunQueueMetrics } from "./runtime-metrics";
 import { BIOAGENT_ADMIN_CATALOG } from "./catalog";
 import { biomniTool, biomniToolNames } from "@/lib/agent/biomni/registry";
 import { BIOAGENT_SKILLS } from "@/lib/biomni/skills-index";
@@ -11,7 +12,7 @@ type CatalogEntry = (typeof BIOAGENT_ADMIN_CATALOG)[number];
 const C: Record<string, ConsoleColumn[]> = {
   jobs: [{ key: "id", label: "任务 ID" }, { key: "pipeline", label: "分析能力" }, { key: "status", label: "状态", format: "status" }, { key: "adapter", label: "执行器" }, { key: "cpus", label: "CPU 核数", format: "number" }, { key: "memMb", label: "内存（MB）", format: "number" }, { key: "leaseUntil", label: "工作租约到期", format: "date" }, { key: "createdAt", label: "创建时间", format: "date" }],
   users: [{ key: "id", label: "用户 ID" }, { key: "nickname", label: "昵称" }, { key: "organization", label: "组织" }, { key: "createdAt", label: "注册时间", format: "date" }],
-  tools: [{ key: "id", label: "调用 ID" }, { key: "runId", label: "运行 ID" }, { key: "toolName", label: "工具" }, { key: "module", label: "模块" }, { key: "kind", label: "接入方式", format: "status" }, { key: "status", label: "调用状态", format: "status" }, { key: "startedAt", label: "开始时间", format: "date" }, { key: "endedAt", label: "结束时间", format: "date" }],
+  tools: [{ key: "id", label: "调用 ID" }, { key: "runId", label: "运行 ID" }, { key: "toolName", label: "工具" }, { key: "module", label: "模块" }, { key: "kind", label: "接入方式", format: "status" }, { key: "status", label: "调用状态", format: "status" }, { key: "startedAt", label: "开始时间", format: "date" }, { key: "endedAt", label: "结束时间", format: "date" }, { key: "durationMs", label: "记录耗时（毫秒）", format: "number" }],
   organizations: [{ key: "id", label: "组织 ID" }, { key: "name", label: "组织名称" }, { key: "slug", label: "标识" }, { key: "status", label: "状态", format: "status" }, { key: "members", label: "活跃成员", format: "number" }, { key: "createdAt", label: "创建时间", format: "date" }],
   plans: [{ key: "organizationId", label: "组织 ID" }, { key: "organization", label: "组织" }, { key: "dailyLimitFen", label: "日额度（元）", format: "money" }, { key: "dailyLimitScope", label: "日额度语义" }, { key: "maxConcurrent", label: "并发上限", format: "number" }, { key: "maxCpuCores", label: "CPU 上限", format: "number" }, { key: "maxMemoryMb", label: "内存上限（MB）", format: "number" }, { key: "timezone", label: "额度时区" }],
   ledgers: [{ key: "id", label: "流水 ID" }, { key: "userId", label: "用户 ID" }, { key: "kind", label: "类型", format: "status" }, { key: "amountFen", label: "金额（元）", format: "money" }, { key: "availableAfterFen", label: "可用余额（元）", format: "money" }, { key: "createdAt", label: "时间", format: "date" }],
@@ -53,7 +54,7 @@ const SECTION_WINDOW_DEFINITION: Partial<Record<AdminConsoleSection, string>> = 
   "enterprise-orgs": "Organization 全量分页，按 createdAt 倒序、id 倒序；成员数只统计 active 成员。",
   "query-analytics": "Conversation/Message 全量计数，role 聚合按 role 升序分页；不受 days 约束，不读取正文。",
   "tool-calls": "AgentToolInvocation 全量分页，按 startedAt 倒序、id 倒序；分面计数排除 status 筛选但保留搜索范围。",
-  queue: "Job 全量分页（默认仅 queued/planning/running），按 createdAt 升序、id 升序；不读取租约令牌。",
+  queue: "Job 全量分页（默认仅 queued/planning/running），按 createdAt 升序、id 升序；不读取租约令牌。AgentRun 卡片默认 queued/running，搜索 id/engineVersion，保留状态筛选；两表独立计数，不做跨表去重；days 不适用。",
   reports: "AgentArtifact 全量分页，按 createdAt 倒序、id 倒序；仅元数据，不含 URI 与正文。",
   credits: "WalletLedger 全量分页，按 createdAt 倒序、id 倒序；分面按 kind 汇总，保留搜索范围。",
   "billing-usage": "TaskBill 全量分页，按 createdAt 倒序、id 倒序；分面按 status 汇总实扣分。",
@@ -232,18 +233,20 @@ export async function loadBioAgentAdminConsole(db: Db, query: ConsoleQuery): Pro
       db.agentToolInvocation.findMany({ where, orderBy: [{ startedAt: "desc" }, { id: "desc" }], skip: query.skip, take: query.take, select: { id: true, toolName: true, status: true, runId: true, startedAt: true, endedAt: true } }),
       db.agentToolInvocation.count({ where }), db.agentToolInvocation.groupBy({ by: ["status"], where: facet, _count: { _all: true } }),
     ]);
-    result = page(rows, query, (r) => ({ id: r.id, runId: r.runId, toolName: r.toolName, module: r.toolName.split(".")[0] || "tool", kind: "recorded call", status: r.status, startedAt: r.startedAt.toISOString(), endedAt: r.endedAt?.toISOString() ?? null }), C.tools, {
+    result = page(rows, query, (r) => ({ id: r.id, runId: r.runId, toolName: r.toolName, module: r.toolName.split(".")[0] || "tool", kind: "recorded call", status: r.status, startedAt: r.startedAt.toISOString(), endedAt: r.endedAt?.toISOString() ?? null, durationMs: invocationDurationMs(r.startedAt, r.endedAt) }), C.tools, {
       total, source: "AgentToolInvocation (arguments/results omitted)",
       metrics: all.map((r) => ({ label: `${r.status} 笔数`, value: r._count._all })).sort((a, b) => a.label.localeCompare(b.label)),
     }, true);
   } else if (query.section === "queue") {
+    const observedAt = new Date();
+    const runMetrics = await loadAgentRunQueueMetrics(db, query, observedAt);
     const active = ["queued", "planning", "running"];
     const where = { status: query.status || { in: active }, ...(query.q ? { OR: [{ id: { contains: query.q } }, { pipelineId: { contains: query.q } }] } : {}) };
     const [rows, total] = await Promise.all([
       db.job.findMany({ where, orderBy: [{ createdAt: "asc" }, { id: "asc" }], skip: query.skip, take: query.take, select: { id: true, pipelineId: true, adapter: true, status: true, cpus: true, memMb: true, workerLeaseUntil: true, createdAt: true } }),
       db.job.count({ where }),
     ]);
-    result = page(rows, query, (r) => ({ id: r.id, pipeline: r.pipelineId, status: r.status, adapter: r.adapter, cpus: r.cpus, memMb: r.memMb, leaseUntil: r.workerLeaseUntil?.toISOString() ?? null, createdAt: r.createdAt.toISOString() }), C.jobs, { total, source: "Job (lease tokens and workflow payloads omitted)", metrics: [{ label: "匹配任务", value: total }] }, true);
+    result = page(rows, query, (r) => ({ id: r.id, pipeline: r.pipelineId, status: r.status, adapter: r.adapter, cpus: r.cpus, memMb: r.memMb, leaseUntil: r.workerLeaseUntil?.toISOString() ?? null, createdAt: r.createdAt.toISOString() }), C.jobs, { total, source: "Job rows + AgentRun counts (lease tokens and workflow payloads omitted)", availability: "partial", notice: "表格仅为 Job；AgentRun 独立计数，两者可能关联同一工作，不能相加为去重任务总量。租约过期不代表恢复成功。", metrics: [{ label: "匹配任务", value: total, hint: "Job；按当前搜索/状态过滤，不包含 AgentRun" }, ...runMetrics] }, true);
   } else if (query.section === "enterprise-orgs") {
     const where = { ...(query.status ? { status: query.status } : {}), ...(query.q ? { OR: [{ id: { contains: query.q } }, { name: { contains: query.q } }, { slug: { contains: query.q } }] } : {}) };
     const [rows, total, members] = await Promise.all([

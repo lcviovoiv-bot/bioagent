@@ -7,12 +7,12 @@ let settleBill: typeof import("../src/lib/billing/wallet").settleBill;
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "child_process";
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { PrismaClient } from "@prisma/client";
+import { createNotificationMigrationFixture } from "./helpers/notification-migration-fixture";
 
-const dbPath = join(mkdtempSync(join(tmpdir(), "biomni-wb03-")), "wb03.db");
+const fixture = createNotificationMigrationFixture("cross-pr-billing-integration-");
+const dbPath = fixture.path;
 const dbUrl = `file:${dbPath.replace(/\\/g, "/")}`;
 process.env.DATABASE_URL = dbUrl;
 
@@ -28,6 +28,7 @@ before(async () => {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
   });
+  fixture.installCanonicalNotifications();
   // WB-03R2: deployment order is db push (columns) then the SQL migration (triggers).
   execFileSync("python", [resolve("scripts/apply-biomni-schema.py"), dbPath, "--apply"], { stdio: "pipe" });
 });

@@ -1,0 +1,87 @@
+{
+  "testedSha": "dcf0171cd005f959a87b393e12df3e055cb15379",
+  "base": "http://127.0.0.1:44031",
+  "mode": "real local Next server + disposable SQLite; one labeled latency test delays an unchanged real response",
+  "passed": [
+    "anonymous discovery and mutation rejected; workbench redirects to login",
+    "member page shows read-only role; direct list and mutation both denied by server",
+    "owner sees mounted manager only for own organization; foreign ID read and write rejected",
+    "controlled latency: delayed unchanged real org-a response cannot overwrite selected org-c members"
+  ],
+  "screenshots": [
+    "member-denied.png",
+    "owner-mounted.png",
+    "failure.png"
+  ],
+  "diagnostics": [
+    {
+      "user": "anonymous",
+      "event": "requestfailed",
+      "path": "/api/organizations",
+      "error": "net::ERR_ABORTED"
+    },
+    {
+      "user": "anonymous",
+      "event": "requestfailed",
+      "path": "/api/organizations",
+      "error": "net::ERR_ABORTED"
+    },
+    {
+      "user": "member-a",
+      "event": "requestfailed",
+      "path": "/api/organizations",
+      "error": "net::ERR_ABORTED"
+    },
+    {
+      "user": "admin-a",
+      "event": "requestfailed",
+      "path": "/api/organizations",
+      "error": "net::ERR_ABORTED"
+    },
+    {
+      "user": "admin-a",
+      "event": "requestfailed",
+      "path": "/api/organizations/org-a/members",
+      "error": "net::ERR_ABORTED"
+    },
+    {
+      "user": "admin-a",
+      "event": "requestfailed",
+      "path": "/api/organizations/org-c/members",
+      "error": "net::ERR_ABORTED"
+    },
+    {
+      "user": "admin-a",
+      "event": "requestfailed",
+      "path": "/workbench/settings/team",
+      "error": "net::ERR_ABORTED"
+    },
+    {
+      "user": "admin-a",
+      "event": "requestfailed",
+      "path": "/api/organizations/org-a/members",
+      "error": "net::ERR_ABORTED"
+    },
+    {
+      "user": "admin-a",
+      "event": "requestfailed",
+      "path": "/api/organizations/org-a/members",
+      "error": "net::ERR_ABORTED"
+    },
+    {
+      "user": "admin-a",
+      "event": "requestfailed",
+      "path": "/api/organizations/org-c/members",
+      "error": "net::ERR_ABORTED"
+    },
+    {
+      "user": "admin-a",
+      "event": "requestfailed",
+      "path": "/api/organizations/org-a/members",
+      "error": "net::ERR_ABORTED"
+    }
+  ],
+  "ok": false,
+  "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n403 !== 200\n",
+  "failureUrl": "http://127.0.0.1:44031/workbench/settings/team"
+}

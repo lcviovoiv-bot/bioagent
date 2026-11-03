@@ -1,0 +1,35 @@
+✔ anonymous and forged identity are rejected; normal members cannot mutate (273.527ms)
+✔ owner revokes membership with immutable before/after audit; revoked member immediately loses read access (70.3092ms)
+✔ grant org-admin then revoke role changes the next request's read authority (72.2802ms)
+✔ foreign organization and missing/foreign targets fail closed without mutation (93.5267ms)
+✔ primary owner, self, stale state, arbitrary roles and cross-origin writes are rejected (76.9118ms)
+✔ current actor revocation and inactive organizations are rechecked (81.8588ms)
+✔ invalid primary owner blocks changes; session revoked before request is rejected (55.2151ms)
+prisma:error 
+Invalid `db.organizationAuditEvent.create()` invocation in
+E:\ResDomain\_tmp\rbac-sparse-20261028\src\lib\organizations\scoped-audit.ts:247:37
+
+  244 const detailJson = JSON.stringify(canonicalDetailObject(safeDetail));
+  245 
+  246 try {
+→ 247   await db.organizationAuditEvent.create(
+Foreign key constraint violated: `foreign key`
+prisma:error 
+Invalid `db.organizationAuditEvent.create()` invocation in
+E:\ResDomain\_tmp\rbac-sparse-20261028\src\lib\organizations\scoped-audit.ts:247:37
+
+  244 const detailJson = JSON.stringify(canonicalDetailObject(safeDetail));
+  245 
+  246 try {
+→ 247   await db.organizationAuditEvent.create(
+Foreign key constraint violated: `foreign key`
+✔ audit insertion failure rolls membership update back (51.7067ms)
+✔ competing changes cannot both commit against the same expected state (58.2715ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1949.6285

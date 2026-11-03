@@ -1,0 +1,42 @@
+{
+  "testedSha": "1bedfaaedf5271eeffe4e733d13ee9fa6025a1cd",
+  "base": "http://127.0.0.1:44031",
+  "mode": "real local Next server + disposable SQLite; one labeled latency test delays an unchanged real response",
+  "passed": [
+    "anonymous discovery and mutation rejected; workbench redirects to login",
+    "member page shows read-only role; direct list and mutation both denied by server"
+  ],
+  "screenshots": [
+    "member-denied.png",
+    "failure.png"
+  ],
+  "diagnostics": [
+    {
+      "user": "anonymous",
+      "event": "requestfailed",
+      "path": "/api/organizations",
+      "error": "net::ERR_ABORTED"
+    },
+    {
+      "user": "anonymous",
+      "event": "requestfailed",
+      "path": "/workbench/settings/team",
+      "error": "net::ERR_ABORTED"
+    },
+    {
+      "user": "anonymous",
+      "event": "requestfailed",
+      "path": "/api/organizations",
+      "error": "net::ERR_ABORTED"
+    },
+    {
+      "user": "member-a",
+      "event": "requestfailed",
+      "path": "/api/organizations",
+      "error": "net::ERR_ABORTED"
+    }
+  ],
+  "ok": false,
+  "error": "TimeoutError: locator.waitFor: Timeout 60000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('region', { name: '组织成员管理' }) to be visible\u001b[22m\n",
+  "failureUrl": "http://127.0.0.1:44031/workbench/settings/team"
+}

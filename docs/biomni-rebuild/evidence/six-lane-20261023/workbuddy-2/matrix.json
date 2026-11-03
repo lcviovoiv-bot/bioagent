@@ -99,7 +99,7 @@
     "api": [
       "/api/ops/biomni/console?section=queue"
     ],
-    "note": "当前Job队列、CPU/内存与租约到期；未覆盖全部AgentRun恢复队列。"
+    "note": "Job队列表格及独立AgentRun状态/过期租约计数；不跨表去重，不把租约过期视为恢复成功。"
   },
   {
     "id": "reports",

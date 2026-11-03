@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { reauthorizeSuperAdmin, requireSuperAdmin, requireSuperAdminCredential } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { isRunAdmissionKey, isRunAdmissionValue } from "@/lib/ops/biomni/run-admission-policy";
 
 export const dynamic = "force-dynamic";
 const ALLOWED_NAMESPACES = new Set(["flags", "model-routing", "skills", "capabilities"]);
@@ -80,6 +81,8 @@ export async function PUT(req: Request) {
   if (typeof reason !== "string" || reason.trim().length < 8 || reason.length > 500) return invalid("reason_required");
   if (typeof requestId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{7,119}$/.test(requestId)) return invalid("request_id_required");
   if (!Number.isSafeInteger(expectedVersion) || (expectedVersion as number) < 0) return invalid("expected_version_required");
+  // Reserved policy contract only: runtime admission is not wired by this route.
+  if (isRunAdmissionKey(namespace, key) && !isRunAdmissionValue(value)) return invalid("invalid_admission_policy");
   if (!isSafeConfig(value)) return invalid("config_contains_secret_or_exceeds_limits");
   let afterJson: string;
   try {

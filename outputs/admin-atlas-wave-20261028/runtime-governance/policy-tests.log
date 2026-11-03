@@ -1,0 +1,26 @@
+Prisma schema loaded from prisma\schema.prisma
+Datasource "db": SQLite database "admin.db" at "file:C:/Users/LC/AppData/Local/Temp/biomni-admin-ybxRW4/admin.db"
+
+Your database is now in sync with your Prisma schema. Done in 353ms
+
+▶ Biomni platform administration
+  ✔ requires platform super-admin on global overview/catalog/config endpoints (3821.4336ms)
+  ✔ serves real database metrics and explicitly marks unavailable LLM metrics (138.6964ms)
+  ✔ keeps exactly 28 route entries and distinguishes incomplete areas (108.1422ms)
+  ✔ publishes versioned config atomically and handles identical retries idempotently (219.3822ms)
+  ✔ rejects unsupported namespaces, missing reasons and secret material (107.5386ms)
+✔ Biomni platform administration (8950.8056ms)
+✔ strict contract accepts only one boolean enabled property (173.4806ms)
+✔ default policy is explicit, errors are fail closed, and API remains super-only (15.1007ms)
+✔ designated key rejects malformed values without creating config or change history (8.6098ms)
+✔ stored policy versions, idempotency and restoring prior value preserve history (35.9613ms)
+✔ corrupt persisted JSON, shapes and versions never silently enable admission (42.5755ms)
+✔ unrelated config keys retain their existing generic value contract (5.8521ms)
+ℹ tests 11
+ℹ suites 1
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 20738.8839

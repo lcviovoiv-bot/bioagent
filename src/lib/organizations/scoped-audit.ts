@@ -18,7 +18,7 @@ import type { PrismaClient } from "@prisma/client";
 import { assertOrganizationAuditReady } from "./audit-schema";
 
 /** 首批审计 action 白名单。 */
-export const ORGANIZATION_AUDIT_ACTIONS = ["organization.summary.read", "organization.members.read"] as const;
+export const ORGANIZATION_AUDIT_ACTIONS = ["organization.summary.read", "organization.members.read", "organization.members.change"] as const;
 export type OrganizationAuditAction = (typeof ORGANIZATION_AUDIT_ACTIONS)[number];
 
 /** 审计 outcome 严格枚举。 */
@@ -40,6 +40,12 @@ export type OrganizationAuditDetail = {
   skip?: number;
   count?: number;
   errorCode?: string;
+  targetUserId?: string;
+  beforeRole?: "owner" | "member";
+  afterRole?: "owner" | "member";
+  beforeStatus?: "active" | "revoked";
+  afterStatus?: "active" | "revoked";
+  reason?: string;
 };
 
 /** 受控 errorCode 白名单（拒绝任意 Error.message/stack 写入审计）。 */
@@ -86,6 +92,13 @@ function canonicalDetailObject(detail: OrganizationAuditDetail): Record<string, 
     skip: detail.skip ?? null,
     count: detail.count ?? null,
     errorCode: detail.errorCode ?? null,
+    // Preserve the canonical hash of historical read events.
+    ...(detail.targetUserId === undefined ? {} : {
+      targetUserId: detail.targetUserId,
+      beforeRole: detail.beforeRole ?? null, beforeStatus: detail.beforeStatus ?? null,
+      afterRole: detail.afterRole ?? null, afterStatus: detail.afterStatus ?? null,
+      reason: detail.reason ?? null,
+    }),
   };
 }
 
@@ -96,6 +109,14 @@ export function sanitizeAuditDetail(input: Record<string, unknown>): Organizatio
   if (typeof input.skip === "number" && Number.isSafeInteger(input.skip) && input.skip >= 0) out.skip = input.skip;
   if (typeof input.count === "number" && Number.isSafeInteger(input.count) && input.count >= 0) out.count = input.count;
   if (typeof input.errorCode === "string" && ALLOWED_AUDIT_ERROR_CODES.has(input.errorCode)) out.errorCode = input.errorCode;
+  if (boundedId(input.targetUserId, 128)) {
+    out.targetUserId = input.targetUserId;
+    if (input.beforeRole === "owner" || input.beforeRole === "member") out.beforeRole = input.beforeRole;
+    if (input.afterRole === "owner" || input.afterRole === "member") out.afterRole = input.afterRole;
+    if (input.beforeStatus === "active" || input.beforeStatus === "revoked") out.beforeStatus = input.beforeStatus;
+    if (input.afterStatus === "active" || input.afterStatus === "revoked") out.afterStatus = input.afterStatus;
+    if (boundedId(input.reason, 500) && input.reason.trim().length >= 8) out.reason = input.reason.trim();
+  }
   return out;
 }
 
@@ -193,6 +214,12 @@ export async function writeOrganizationAuditEvent(
   input: OrganizationAuditEventInput,
 ): Promise<{ ok: true; created: boolean } | { ok: false; reason: string }> {
   if (!validEvent(input)) return { ok: false, reason: "organization_audit_invalid_input" };
+  if (input.action === "organization.members.change" && input.outcome === "success") {
+    const detail = sanitizeAuditDetail(input.detail);
+    if (!detail.targetUserId || !detail.beforeRole || !detail.afterRole || !detail.beforeStatus || !detail.afterStatus || !detail.reason || input.actor.role !== "org-admin") {
+      return { ok: false, reason: "organization_audit_invalid_input" };
+    }
+  }
   try {
     await assertOrganizationAuditReady(db);
   } catch {
@@ -206,6 +233,10 @@ export async function writeOrganizationAuditEvent(
     skip: input.detail.skip,
     count: input.detail.count,
     errorCode: input.detail.errorCode,
+    targetUserId: input.detail.targetUserId,
+    beforeRole: input.detail.beforeRole, beforeStatus: input.detail.beforeStatus,
+    afterRole: input.detail.afterRole, afterStatus: input.detail.afterStatus,
+    reason: input.detail.reason,
   });
   const safeInput: OrganizationAuditEventInput = { ...input, detail: safeDetail };
 

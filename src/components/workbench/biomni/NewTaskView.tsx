@@ -260,6 +260,7 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
                       key={a.id}
                       type="button"
                       aria-label={a.label}
+                      onClick={() => router.push(`/workbench/apps/${a.id}`)}
                       className="flex items-center gap-2.5 rounded-lg border border-border/50 bg-background px-3 py-2.5 text-left transition-colors hover:bg-muted/50"
                     >
                       <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-md bg-muted">

@@ -1,0 +1,872 @@
+▲ Next.js 16.3.4 (webpack)
+- Local:         http://127.0.0.1:44031
+- Network:       http://127.0.0.1:44031
+✓ Ready in 40s
+✓ Running next.config.ts took 15.6s
+○ Compiling /instrumentation ...
+⚠ ./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+⚠ ./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+⚠ ./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+ GET /workbench/settings/team 200 in 20.1s (next.js: 19.8s, application-code: 295ms)
+⚠ ./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+⚠ ./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+⚠ ./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+ GET /api/auth/me 401 in 3.3s (next.js: 3.1s, application-code: 180ms)
+ GET /api/conversations 401 in 3.2s (next.js: 3.1s, application-code: 181ms)
+ GET /api/organizations?take=25&skip=0 401 in 3.2s (next.js: 3.1s, application-code: 179ms)
+ GET /api/projects 401 in 3.3s (next.js: 3.1s, application-code: 179ms)
+ GET /api/conversations 401 in 7ms (next.js: 2ms, application-code: 5ms)
+ GET /api/projects 401 in 6ms (next.js: 2.0ms, application-code: 4ms)
+ GET /api/auth/me 401 in 7ms (next.js: 3ms, application-code: 4ms)
+⚠ ./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+ GET /workbench/settings/team 200 in 156ms (next.js: 72ms, application-code: 84ms)
+⚠ ./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+ GET /api/auth/me 401 in 2.9s (next.js: 2.7s, application-code: 138ms)
+ GET /api/conversations 401 in 2.9s (next.js: 2.7s, application-code: 139ms)
+ GET /api/projects 401 in 2.9s (next.js: 2.7s, application-code: 138ms)
+ GET /api/auth/me 401 in 9ms (next.js: 3ms, application-code: 6ms)
+ GET /api/conversations 401 in 8ms (next.js: 2ms, application-code: 6ms)
+ GET /api/projects 401 in 8ms (next.js: 2ms, application-code: 6ms)
+ GET /login 200 in 3.1s (next.js: 2.9s, application-code: 138ms)
+ GET /login 200 in 70ms (next.js: 5ms, application-code: 65ms)
+ GET /login 200 in 47ms (next.js: 4ms, application-code: 43ms)
+ GET /login 200 in 26ms (next.js: 4ms, application-code: 22ms)
+ GET /api/organizations 401 in 14ms (next.js: 6ms, application-code: 8ms)
+⚠ ./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+⚠ ./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+ PATCH /api/organizations/org-a/members 401 in 2.4s (next.js: 2.3s, application-code: 15ms)
+ GET /workbench/settings/team 200 in 146ms (next.js: 24ms, application-code: 122ms)
+ GET /login 200 in 86ms (next.js: 7ms, application-code: 80ms)
+ GET /api/organizations?take=25&skip=0 200 in 124ms (next.js: 4ms, application-code: 119ms)
+ GET /api/auth/me 200 in 113ms (next.js: 4ms, application-code: 108ms)
+ GET /api/conversations 200 in 42ms (next.js: 5ms, application-code: 37ms)
+ GET /api/auth/me 200 in 17ms (next.js: 2ms, application-code: 15ms)
+ GET /api/conversations 200 in 12ms (next.js: 2ms, application-code: 9ms)
+ GET /api/organizations?take=25&skip=0 200 in 68ms (next.js: 1.9ms, application-code: 66ms)
+ GET /api/auth/me 200 in 17ms (next.js: 2.0ms, application-code: 15ms)
+ GET /api/conversations 200 in 12ms (next.js: 2.0ms, application-code: 10ms)
+ GET /api/auth/me 200 in 18ms (next.js: 2ms, application-code: 16ms)
+ GET /api/conversations 200 in 12ms (next.js: 2ms, application-code: 9ms)
+ GET /api/projects 200 in 175ms (next.js: 21ms, application-code: 155ms)
+ GET /api/projects 200 in 13ms (next.js: 2ms, application-code: 10ms)
+ GET /api/projects 200 in 11ms (next.js: 2ms, application-code: 9ms)
+ GET /api/projects 200 in 10ms (next.js: 2ms, application-code: 8ms)
+ GET /api/organizations/org-a/members 403 in 25ms (next.js: 7ms, application-code: 18ms)
+ PATCH /api/organizations/org-a/members 403 in 8ms (next.js: 2ms, application-code: 6ms)
+ GET /workbench/settings/team 200 in 76ms (next.js: 7ms, application-code: 70ms)
+⚠ ./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+ GET /login 200 in 50ms (next.js: 25ms, application-code: 25ms)
+ GET /workbench/settings/team 200 in 54ms (next.js: 7ms, application-code: 47ms)
+[browser] Can't perform a React state update on a component that hasn't mounted yet. This indicates that you have a side-effect in your render function that asynchronously tries to update the component. Move this work to useEffect instead. 
+⚠ ./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+ GET /login 200 in 47ms (next.js: 20ms, application-code: 26ms)
+ GET /workbench/settings/team 200 in 57ms (next.js: 7ms, application-code: 50ms)
+⚠ ./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+ GET /login 200 in 73ms (next.js: 33ms, application-code: 40ms)
+ GET /workbench/settings/team 200 in 81ms (next.js: 11ms, application-code: 70ms)
+⚠ ./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+⚠ ./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+⚠ ./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+⚠ ./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+ GET /workbench/settings/team 200 in 102ms (next.js: 14ms, application-code: 88ms)
+ GET /api/organizations?take=25&skip=0 401 in 22ms (next.js: 13ms, application-code: 9ms)
+ GET /api/auth/me 401 in 22ms (next.js: 15ms, application-code: 6ms)
+ GET /api/projects 401 in 17ms (next.js: 10ms, application-code: 7ms)
+ GET /api/conversations 401 in 10ms (next.js: 3ms, application-code: 7ms)
+ GET /api/organizations?take=25&skip=0 401 in 8ms (next.js: 2ms, application-code: 6ms)
+ GET /api/auth/me 401 in 8ms (next.js: 2ms, application-code: 6ms)
+ GET /api/projects 401 in 7ms (next.js: 2ms, application-code: 5ms)
+ GET /api/conversations 401 in 8ms (next.js: 2ms, application-code: 6ms)
+ GET /api/auth/me 401 in 9ms (next.js: 3ms, application-code: 7ms)
+ GET /api/projects 401 in 7ms (next.js: 2ms, application-code: 5ms)
+ GET /api/conversations 401 in 11ms (next.js: 4ms, application-code: 7ms)
+ GET /api/projects 401 in 9ms (next.js: 3ms, application-code: 7ms)
+ GET /api/auth/me 401 in 10ms (next.js: 2ms, application-code: 8ms)
+ GET /api/conversations 401 in 10ms (next.js: 3ms, application-code: 7ms)
+ GET /login 200 in 134ms (next.js: 6ms, application-code: 128ms)
+ GET /login 200 in 120ms (next.js: 28ms, application-code: 92ms)
+ GET /login 200 in 61ms (next.js: 15ms, application-code: 46ms)
+ GET /login 200 in 29ms (next.js: 4ms, application-code: 24ms)
+ GET /api/organizations 401 in 8ms (next.js: 1.8ms, application-code: 6ms)
+ PATCH /api/organizations/org-a/members 401 in 28ms (next.js: 20ms, application-code: 8ms)
+ GET /workbench/settings/team 200 in 53ms (next.js: 3ms, application-code: 50ms)
+ GET /api/organizations?take=25&skip=0 200 in 33ms (next.js: 2ms, application-code: 31ms)
+ GET /api/auth/me 200 in 37ms (next.js: 2ms, application-code: 35ms)
+ GET /api/conversations 200 in 23ms (next.js: 2ms, application-code: 21ms)
+ GET /api/projects 200 in 34ms (next.js: 2ms, application-code: 32ms)
+ GET /api/auth/me 200 in 26ms (next.js: 3ms, application-code: 24ms)
+ GET /api/conversations 200 in 20ms (next.js: 2ms, application-code: 18ms)
+ GET /api/organizations?take=25&skip=0 200 in 45ms (next.js: 2ms, application-code: 43ms)
+ GET /api/projects 200 in 37ms (next.js: 3ms, application-code: 34ms)
+ GET /api/auth/me 200 in 25ms (next.js: 4ms, application-code: 20ms)
+ GET /api/conversations 200 in 16ms (next.js: 2ms, application-code: 14ms)
+ GET /api/auth/me 200 in 20ms (next.js: 3ms, application-code: 17ms)
+ GET /api/conversations 200 in 13ms (next.js: 2ms, application-code: 11ms)
+ GET /api/projects 200 in 34ms (next.js: 3ms, application-code: 31ms)
+ GET /api/projects 200 in 15ms (next.js: 3ms, application-code: 12ms)
+ GET /api/organizations/org-a/members 403 in 20ms (next.js: 2ms, application-code: 18ms)
+ PATCH /api/organizations/org-a/members 403 in 10ms (next.js: 3ms, application-code: 7ms)
+ GET /workbench/settings/team 200 in 66ms (next.js: 3ms, application-code: 64ms)
+⚠ ./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+ GET /login 200 in 77ms (next.js: 7ms, application-code: 69ms)
+ GET /workbench/settings/team 200 in 53ms (next.js: 4ms, application-code: 48ms)
+ GET /api/organizations 200 in 10ms (next.js: 2ms, application-code: 8ms)
+⚠ ./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+ GET /login 200 in 47ms (next.js: 6ms, application-code: 41ms)
+ GET /workbench/settings/team 200 in 43ms (next.js: 20ms, application-code: 24ms)
+⚠ ./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+⚠ ./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+⚠ ./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+⚠ ./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+⚠ ./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+⚠ ./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+ GET /workbench/settings/team 200 in 52ms (next.js: 4ms, application-code: 48ms)
+ GET /api/organizations?take=25&skip=0 200 in 93ms (next.js: 2ms, application-code: 91ms)
+ GET /api/auth/me 200 in 88ms (next.js: 49ms, application-code: 39ms)
+ GET /api/conversations 200 in 36ms (next.js: 3ms, application-code: 33ms)
+ GET /api/organizations?take=25&skip=0 200 in 43ms (next.js: 3ms, application-code: 40ms)
+ GET /api/projects 200 in 76ms (next.js: 3ms, application-code: 73ms)
+ GET /api/auth/me 200 in 27ms (next.js: 2ms, application-code: 25ms)
+ GET /api/conversations 200 in 20ms (next.js: 5ms, application-code: 15ms)
+ GET /api/auth/me 200 in 23ms (next.js: 3ms, application-code: 21ms)
+ GET /api/conversations 200 in 18ms (next.js: 3ms, application-code: 15ms)
+ GET /api/projects 200 in 37ms (next.js: 2ms, application-code: 34ms)
+ GET /api/auth/me 200 in 22ms (next.js: 2ms, application-code: 20ms)
+ GET /api/conversations 200 in 16ms (next.js: 2ms, application-code: 14ms)
+ GET /api/projects 200 in 12ms (next.js: 1.7ms, application-code: 11ms)
+ GET /api/projects 200 in 10ms (next.js: 2ms, application-code: 8ms)
+ GET /api/organizations/org-a/members?take=25&skip=0 200 in 191ms (next.js: 9ms, application-code: 182ms)
+⚠ ./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+⚠ ./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/projects/route.ts
+[?25h
