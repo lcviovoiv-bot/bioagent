@@ -50,7 +50,7 @@ export async function assertRuntimeGrantFunded(tx: GrantSql, runId: string): Pro
     ||(metadata as Record<string,unknown>).agentRuntimeRunId!==runId||(metadata as Record<string,unknown>).billingAuthority!=="local"
     ||!Number.isSafeInteger(amount)||amount<1)throw Error("runtime_financial_binding_required");
   await assertNoRuntimeCloseIntent(tx,{runId,jobId:row.jobId,billId:row.billId});
-  const context=await resolveFundingContext({runId,userId:row.userId,projectId:row.projectId});
+  const context=await resolveFundingContext({runId,userId:row.userId,projectId:row.projectId}, tx.query);
   const origin=await readFundingOrigin(tx,runId,context.options);
   if(origin.epochId!==context.epochId||origin.jobId!==row.jobId)throw Error("runtime_funding_epoch_mismatch");
   // This reader validates the test-verifier-authorized epoch, decision digest and exact bill/freeze-ledger references.

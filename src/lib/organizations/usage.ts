@@ -76,7 +76,7 @@ async function retryTransaction<T>(db: PrismaClient, fn: (tx: Prisma.Transaction
 async function assertRuntimeQuotaNotClosed(tx:Prisma.TransactionClient,jobId:string):Promise<void> {
   const run=await tx.agentRun.findUnique({where:{billingJobId:jobId},select:{id:true,userId:true,projectId:true}});
   if(!run) throw new OrganizationPolicyError("runtime_reservation_binding_invalid");
-  const context=await resolveFundingContext({runId:run.id,userId:run.userId,projectId:run.projectId});
+  const context=await resolveFundingContext({runId:run.id,userId:run.userId,projectId:run.projectId}, closeGrantSql(tx).query);
   const origin=await readFundingOrigin(closeGrantSql(tx),run.id,context.options);
   if(origin.epochId!==context.epochId) throw new OrganizationPolicyError("runtime_reservation_epoch_mismatch");
   const decision=await readFundingDecision(closeGrantSql(tx),run.id,context.options);
