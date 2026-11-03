@@ -65,7 +65,7 @@ class RpcContractTests(unittest.TestCase):
         )
         self.calls = 0
 
-        def executor(plan, budget, config, run_id, revision):
+        def executor(plan, budget, config, run_id, revision, reference=None):
             self.calls += 1
             return {"status": "completed", "text": plan["params"]["goal"], "artifacts": []}
 

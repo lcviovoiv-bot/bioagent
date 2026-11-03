@@ -13,6 +13,9 @@ deploy/tencent-cloud/ensure-sqlite-additive.sh text eol=lf
 deploy/tencent-cloud/biomni-isolation-check/** text eol=lf
 src/lib/sqlite-additive.ts text eol=lf
 prisma/sql/20261009_analysis_plan_species.sql text eol=lf
+# check-sku-matrix.mjs compares rendered bytes against this file; CRLF on
+# Windows checkout (core.autocrlf) would otherwise make it "differ" spuriously.
+docs/sku-capability-matrix.md text eol=lf
 # Pinned upstream Biomni source. Its content identity hash is the lock; keeping
 # it LF everywhere avoids autocrlf introducing spurious EOL diffs vs the archive.
 upstream/biomni/** text=auto eol=lf

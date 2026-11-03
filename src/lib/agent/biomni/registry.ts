@@ -401,19 +401,119 @@ export const BIOAGENT_TOOLS: BioAgentToolMeta[] = [
   },
 ];
 
+/**
+ * Normalise an upstream Python type string (from the locked official-source
+ * projection) into one of BioAgent's five parameter types. Complex structures
+ * (dict / numpy.ndarray / tuple / callable / array-like / DataFrame) are carried
+ * as `string` — the caller serialises them as JSON (or, for large arrays, by a
+ * data-lake path reference), and the official A1 runtime parses them on arrival.
+ */
+function normaliseParamType(t: string): BioAgentParam["type"] {
+  const s = t.toLowerCase();
+  if (s === "bool") return "boolean";
+  if (s === "str") return "string";
+  if (s === "float") return "number";
+  // integer: pure int tokens
+  if (/^int$|^int\b/.test(s) && !/str|dict|tuple|float|list|array|callable|float/.test(s)) return "integer";
+  // string[]: an array of strings only
+  if (/(^|\W)list\[str\]|list\s+of\s+str|union\[str,\s*list\[str\]\]|str\|list\[str\]|list\[str\]/.test(s) && !/float|int|dict|tuple/.test(s)) return "string[]";
+  // everything else (dict, ndarray, list-of-non-string, tuple, callable, DataFrame) -> string (JSON)
+  return "string";
+}
+
+/** Module-level defaults for runtime needs, refined per-tool by name below. */
+function needsForModule(module: string): BioAgentToolMeta["needs"] {
+  switch (module) {
+    case "database":
+    case "literature":
+    case "protocols":
+      return ["network"];
+    case "genomics":
+    case "molecular_biology":
+      return ["python", "large-data"];
+    default:
+      return ["python"];
+  }
+}
+
+/** GPU / large-data refinements keyed by tool-name signals. */
+function refineNeeds(module: string, name: string, base: BioAgentToolMeta["needs"]): BioAgentToolMeta["needs"] {
+  const n = name.toLowerCase();
+  if (/scvi|esm|embedding|structure|fold|predict_structure|alphafold/.test(n)) return ["python", "gpu", "large-data"];
+  if (/gpu|esm|_embed|structure/.test(n)) return ["python", "gpu"];
+  if (/hic|chipseq|peak_calling|adata|anndata|scrna|single_cell|rna_seq|bulk_rna/.test(n)) return ["python", "large-data"];
+  return base;
+}
+
+/** SKU mapping: known specialised pipelines, otherwise the generic A1 entry. */
+function pipelineFor(module: string, name: string): string {
+  const n = name.toLowerCase();
+  if (/scvi|scrna|single_cell|celltype|anndata|adata/.test(n)) return "scrna-seq-v1";
+  if (/chipseq|peak_calling|macs2/.test(n)) return "chipseq-v1";
+  if (/hic|chromatin_interaction/.test(n)) return "hic-v1";
+  if (/esm|embedding|structure|fold/.test(n)) return "structure-query-v1";
+  if (/knockout|sgrna|clone|primer|oligo|assembly/.test(n)) return "molbio-clone-v1";
+  return "biogenius-v1";
+}
+
+function toRoutedParam(p: { name: string; type: string; description: string }, required: boolean): BioAgentParam {
+  return {
+    name: p.name,
+    type: normaliseParamType(p.type),
+    required,
+    description: `${p.description}（${p.type}）`,
+  };
+}
+
+/**
+ * Data-driven projection: every upstream tool not already declared explicitly
+ * in BIOAGENT_TOOLS becomes a `routed` tool. This is what turns the 198
+ * catalog-only tools into "you can route this to a real SKU" — a routed tool
+ * drafts a confirm-gated A1 plan (see routeToA1Proposal), it never executes
+ * inside the chat turn.
+ */
+function routedProjection(): BioAgentToolMeta[] {
+  const explicit = new Set(BIOAGENT_TOOLS.map((t) => t.name));
+  return OFFICIAL_BIOMNI_TOOLS.filter((t) => !explicit.has(t.name)).map((t) => {
+    const params: BioAgentParam[] = [
+      ...(t.required_parameters ?? []).map((p) => toRoutedParam(p, true)),
+      ...(t.optional_parameters ?? []).map((p) => toRoutedParam(p, false)),
+    ];
+    return {
+      name: t.name,
+      module: t.module,
+      kind: "routed" as const,
+      summary: t.description,
+      needs: refineNeeds(t.module, t.name, needsForModule(t.module)),
+      pipelineId: pipelineFor(t.module, t.name),
+      params,
+    };
+  });
+}
+
+/**
+ * The full bridge: explicit native/routed tools plus the data-driven routed
+ * projection of every remaining locked upstream tool. This is the "all tools
+ * are runnable (routable)" table.
+ */
+export const ALL_BIOAGENT_TOOLS: BioAgentToolMeta[] = [...BIOAGENT_TOOLS, ...routedProjection()];
+
 export function biomniTool(name: string): BioAgentToolMeta | undefined {
-  return BIOAGENT_TOOLS.find((t) => t.name === name);
+  return ALL_BIOAGENT_TOOLS.find((t) => t.name === name);
 }
 
 export function biomniToolNames(kind?: BioAgentToolKind): string[] {
-  return BIOAGENT_TOOLS.filter((t) => !kind || t.kind === kind).map((t) => t.name);
+  return ALL_BIOAGENT_TOOLS.filter((t) => !kind || t.kind === kind).map((t) => t.name);
 }
 
 /** Short digest injected into the system prompt so 智生 knows the toolbox. */
 export function biomniCatalogDigest(): string {
-  const native = BIOAGENT_TOOLS.filter((t) => t.kind === "native")
+  const native = ALL_BIOAGENT_TOOLS.filter((t) => t.kind === "native")
     .map((t) => `${t.name}(${t.params.filter((p) => p.required).map((p) => p.name).join(", ")})`)
     .join("、");
+  // Only the explicitly-declared routed tools are named here; the projected
+  // catalog-only tools are countable but not enumerated (they are reachable
+  // via list_official_biomni_tools / propose_official_biomni_research).
   const routed = BIOAGENT_TOOLS.filter((t) => t.kind === "routed")
     .map((t) => t.name)
     .join("、");
@@ -436,7 +536,16 @@ export type BioAgentToolSchema = {
 
 /** Read-only tools by default; proposal-ready turns also expose A1 proposals. */
 export function biomniToolSchemas(options: { includeRouted?: boolean } = {}): BioAgentToolSchema[] {
-  return BIOAGENT_TOOLS.filter((t) => t.kind === "native" || options.includeRouted).map((t) => {
+  // Proposal-ready schemas expose only the EXPLICITLY declared routed tools
+  // (the hand-written A1 proposal surface), never the data-driven projection
+  // of the full locked source catalog. Dumping all ~200 projected tools into
+  // the model function schemas would blow past the contract's <128 budget and
+  // defeat the purpose of propose_official_biomni_research (which is the
+  // single routed entry point that resolves catalog names on demand).
+  const visible = options.includeRouted
+    ? BIOAGENT_TOOLS.filter((t) => t.kind === "native" || t.kind === "routed")
+    : ALL_BIOAGENT_TOOLS.filter((t) => t.kind === "native");
+  return visible.map((t) => {
     const properties: Record<string, unknown> = {};
     const required: string[] = [];
     for (const p of t.params) {

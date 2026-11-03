@@ -87,7 +87,7 @@ export function countSigDigits(token: string): number {
  * Half a unit in the last significant place the model chose to write.
  *
  * This is what fixes the failure that let a memorised figure through: an
- * allowance built from facts contains derived ratios (e.g. 64102/9×100 =
+ * allowance built from facts contains derived ratios (e.g. 63677/9×100 =
  * 63677.78), and a flat 1% tolerance on *that* value opened a ±637 window wide
  * enough to admit an unrelated 64,102. Tying tolerance to the reply's own
  * precision closes it — five significant digits means the claim must be exact.
@@ -133,7 +133,7 @@ export function buildAllowance(facts: Fact[], opts: { query?: string } = {}): Se
   if (opts.query) for (const h of extractNumbers(opts.query)) push(set, h.value);
 
   // Depth-1 combinations between facts: this is what makes "8 样本" from
-  // samples=8, "共 64110 列值" (8 × 64102 + header) or "占 50%" (4/8) legal
+  // samples=8, "共 509424 列值" (8 × 63677 + header) or "占 50%" (4/8) legal
   // without opening the door to an unrelated memorised figure.
   const pairs = [...base, ...base.map((v) => v)];
   for (let i = 0; i < pairs.length; i++) {

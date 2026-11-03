@@ -24,7 +24,15 @@ export async function readReviewedSequence(input: { userId: string; projectId: s
     if (stat.isSymbolicLink()) throw new Error("reviewed_input_symlink");
     if (current === root) break;
   }
-  if (await realpath(path) !== path) throw new Error("reviewed_input_path_invalid");
+  // The lstat walk above already proves no path component is a symlink. Keep a
+  // realpath escape check, but compare case-insensitively on Windows (realpath
+  // normalises drive/case and resolves junctions, so a byte-equal comparison
+  // would false-positive on a runner whose checkout lives behind a junction).
+  const resolvedPath = await realpath(path);
+  const resolvedRoot = await realpath(root);
+  const insideRoot = resolvedPath === resolvedRoot
+    || resolvedPath.toLowerCase().startsWith(resolvedRoot.toLowerCase() + sep);
+  if (!insideRoot) throw new Error("reviewed_input_path_invalid");
   const handle = await open(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
   let bytes: Buffer;
   try {

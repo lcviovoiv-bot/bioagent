@@ -46,7 +46,7 @@ Validation run (local, Windows, NODE_ENV=test):
 
 CI (GitHub Actions) on the PR branch: `agent-guards` (tsc + four guard tests), `catalog-drift`, `public-brand`, `sku-matrix`, `settle-and-figures` — all pass.
 
-Not done (still planned): A01–A17 acceptance, real scientific replay (airway), live HPC/GPU execution, reference-resource local availability, and T29 migration. `data/biomni-tools/inventory.json` reports `sourceVersionHashesMatch: false` — the inventory's upstream source does not hash-match `UPSTREAM.lock.json`; reconcile in T01 before using it as the tool-coverage denominator.
+Not done (still planned): A01–A17 acceptance, real scientific replay (airway), live HPC/GPU execution, reference-resource local availability, and T29 migration. The earlier tool-inventory source-hash concern is resolved — T01 (below) corrected `sourceVersionHashesMatch` to `true`, so the inventory may now serve as the tool-coverage denominator.
 
 ### 2026-10-21 — T01 source lock correction
 
@@ -57,7 +57,7 @@ Resolved the two defects that blocked using the tool inventory as the coverage d
 
 Result: `sourceVersionHashesMatch: true`; both trees hash to `7d860b03fa7324193aeecd1441f660c10b167a706155ba0af50a8620413c4ca8`. Tool counts are stable: 229 public module functions, 28 class methods, 224 unique schemas (223 matched to an implementation, 1 schema-only, 6 function-only, 0 parse failures).
 
-Remaining for full T01: the per-tool registered/discoverable/runnable/validated/blocked matrix (T10) and per-item evidence+license binding are not yet produced; the inventory gives static AST presence only.
+T01's source-hash correction is complete (see above). Still open for full coverage — tracked under T10 — are the per-tool registered/discoverable/runnable/validated/blocked matrix and per-item evidence + license binding; the inventory today yields static AST presence only (`static_function_present_not_executed` and `schema_only_unverified`), not execution proof.
 
 ## Remaining acceptance
 

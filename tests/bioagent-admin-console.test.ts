@@ -239,6 +239,9 @@ describe("BioAgent admin console read API", () => {
 
   it("does not fabricate records for unsupported upstream management sections", async () => {
     const { db, superToken } = await setup();
+    // WB3A landed in-app notifications, so "notifications" is now `partial`
+    // (real persisted records) rather than `unavailable`; it no longer belongs
+    // in the unsupported-section list below.
     for (const section of ["llm-metrics", "compactions", "invitations", "shared-drives", "apps", "coupons", "prompt-debug", "evaluations", "enterprise-signal", "bms-signal"]) {
       const response = await getConsole(request(`/api/ops/biomni/console?section=${section}`, superToken));
       assert.equal(response.status, 200, section);

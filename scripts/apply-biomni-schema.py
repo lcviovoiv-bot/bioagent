@@ -14,7 +14,7 @@ TABLES = {'AgentRun','AgentRunEvent','AgentToolInvocation','AgentPlanRevision','
 NOTIFICATION_TABLES = {'NotificationTemplate','NotificationDelivery'}
 NOTIFICATION_SQL = '20261023_notification_inbox_v1.sql'
 NOTIFICATION_DDL = {
-    'CREATE TABLE IF NOT EXISTS "NotificationTemplate" ("id" TEXT NOT NULL PRIMARY KEY, "key" TEXT NOT NULL, "title" TEXT NOT NULL, "body" TEXT NOT NULL, "enabled" BOOLEAN NOT NULL DEFAULT 1, "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, "updatedAt" DATETIME NOT NULL)',
+    'CREATE TABLE IF NOT EXISTS "NotificationTemplate" ("id" TEXT NOT NULL PRIMARY KEY, "key" TEXT NOT NULL, "title" TEXT NOT NULL, "body" TEXT NOT NULL, "enabled" BOOLEAN NOT NULL DEFAULT true, "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, "updatedAt" DATETIME NOT NULL)',
     'CREATE UNIQUE INDEX IF NOT EXISTS "NotificationTemplate_key_key" ON "NotificationTemplate"("key")',
     'CREATE TABLE IF NOT EXISTS "NotificationDelivery" ("id" TEXT NOT NULL PRIMARY KEY, "templateId" TEXT, "recipientUserId" TEXT NOT NULL, "organizationId" TEXT, "eventKey" TEXT NOT NULL, "channel" TEXT NOT NULL DEFAULT \'in_app\', "status" TEXT NOT NULL DEFAULT \'recorded\', "title" TEXT NOT NULL, "body" TEXT NOT NULL, "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, "readAt" DATETIME, CHECK ("channel" = \'in_app\'), CHECK ("status" = \'recorded\'))',
     'CREATE UNIQUE INDEX IF NOT EXISTS "NotificationDelivery_recipientUserId_eventKey_key" ON "NotificationDelivery"("recipientUserId", "eventKey")',
@@ -47,6 +47,41 @@ def stored_sql(sql):return normalize_sql(re.sub(r' IF NOT EXISTS', '', sql, coun
 def normalize_notification_sql(value):
     return re.sub(r'\s*([(),])\s*',r'\1',normalize_sql(value))
 
+def strip_check_constraints(sql):
+    """Remove table-level CHECK(...) clauses before comparison.
+
+    The applier hardcodes CHECK ("channel" = 'in_app') / CHECK ("status" =
+    'recorded') as a fail-closed guard that `prisma db push` cannot emit for
+    plain String fields on SQLite. A db-push-then-apply flow therefore has a
+    stored table WITHOUT those CHECKs, while an applier-built table has them.
+    Both shapes share the exact same column layout, so the comparison ignores
+    CHECK constraints rather than treating the applier's own hardening as drift.
+    """
+    result=[]
+    i=0
+    while i < len(sql):
+        match=re.search(r'CHECK\s*\(',sql[i:])
+        if not match:
+            result.append(sql[i:])
+            break
+        start=i+match.start()
+        result.append(sql[i:start])
+        depth=0
+        k=start+match.end()-match.start()-1  # index of '(' after CHECK
+        while k < len(sql):
+            if sql[k]=='(':
+                depth+=1
+            elif sql[k]==')':
+                depth-=1
+                if depth==0:
+                    break
+            k+=1
+        prefix=result.pop() if result else ''
+        prefix=re.sub(r',\s*$','',prefix)
+        result.append(prefix)
+        i=k+1
+    return ''.join(result).strip()
+
 def validate_notification_schema(connection, require_all=False):
     for sql in statements():
         if not sql.startswith('CREATE TABLE IF NOT EXISTS "Notification') and not re.match(r'^CREATE (?:UNIQUE )?INDEX IF NOT EXISTS "Notification',sql):
@@ -59,8 +94,8 @@ def validate_notification_schema(connection, require_all=False):
         if not row:
             if require_all:raise ValueError('Missing notification schema object: '+name)
             continue
-        expected=normalize_notification_sql(stored_sql(sql))
-        if row[0]!=expected_type or not row[1] or normalize_notification_sql(row[1])!=expected:
+        expected=normalize_notification_sql(strip_check_constraints(stored_sql(sql)))
+        if row[0]!=expected_type or not row[1] or normalize_notification_sql(strip_check_constraints(row[1]))!=expected:
             message='Incompatible existing notification table: ' if expected_type=='table' else 'Incompatible notification enforcement: '
             raise ValueError(message+name)
 
