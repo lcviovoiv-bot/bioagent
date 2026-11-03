@@ -392,7 +392,7 @@
   {
     "branch": "fix/a1-model-policy-platformconfig-seed",
     "sha": "5bb8e0a4873ae63b2b38647d965f15813fe47995",
-    "includedInFinalIntegrationHistory": false
+    "includedInFinalIntegrationHistory": true
   },
   {
     "branch": "fix/delivery-test-spatial-agent",
@@ -436,7 +436,7 @@
   },
   {
     "branch": "main",
-    "sha": "616399ecdb456762c72250b159494c3b4f1243d3",
+    "sha": "820b7f3651dd84e6a12532dd29df4db74dcd6399",
     "includedInFinalIntegrationHistory": true
   }
 ]

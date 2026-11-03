@@ -15,7 +15,7 @@ This is **not** an env-var gate. Worker URL/token (`BIOGENIUS_A1_WORKER_URL`,
 
 ## Clear the model-policy error (config only)
 1. Validate JSON with the parser used in production:
-   `npx tsx scripts/ops/validate-a1-model-policy.ts scripts/ops/examples/a1-platform-model-policy.example.json`
+   `node --import tsx scripts/ops/validate-a1-model-policy.ts scripts/ops/examples/a1-platform-model-policy.example.json`
 2. Publish via super-admin ops API (preferred) — `PUT /api/ops/biomni/config`:
    - `namespace`: `model-routing`
    - `key`: `a1-platform-model-policy`
@@ -46,6 +46,8 @@ image is chosen.
   `a1_adapter_unconfigured` / `a1_adapter_requires_https`, not model policy
 
 ## Test plan
-- `npx tsx --test tests/a1-model-policy-db.test.ts` — missing config rejects
+- `node --import tsx --test tests/a1-model-policy-db.test.ts` — missing config rejects
   with `policy_unavailable`; after create, freeze succeeds
-- `npx tsx scripts/ops/validate-a1-model-policy.ts scripts/ops/examples/a1-platform-model-policy.example.json`
+- `node --import tsx scripts/ops/validate-a1-model-policy.ts scripts/ops/examples/a1-platform-model-policy.example.json`
+
+The example rates, ceilings and distant expiry demonstrate parser shape only. They are not an approved production tariff or deployment policy. Replace them with independently verified current rates and a bounded expiry before publishing; validate does not attest accuracy or authorize a configuration write.

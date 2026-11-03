@@ -1,3 +1,13 @@
+# Final integration status — 2026-11-03
+
+All 88 live branch tips in final-branch-inventory.json are ancestors of the completed integration. PRs #211, #408 and #448 are resolved. #453, created concurrently during reconciliation, is included after model-policy and super-admin authorization validation. Source choices preserve main's later safeguards and explicitly reject unsupported capability flips and stale replacements. See [blockers and resolutions](blockers-and-resolutions.md) and [feature snapshot decisions](feature-branch-resolutions.md).
+
+Validation: 119 targeted tests passed; 2 Linux-only tests skipped on Windows. TypeScript noEmit and diff --check passed. Live payment cutover and both legacy A1 capability gates remain closed. No production migrations, configuration writes or deployments occurred.
+
+Below are historical intermediate records. Their incomplete/pending counts describe earlier states, not the completed integration.
+
+---
+
 # Repository inventory and integration — 2026-11-03
 
 Baseline: origin/main 505d0845. branches.json inventories all 399 GitHub branch names and exact tips; 316 are ancestors of baseline main, 83 are not. content.json counts every tracked tree entry and byte by top-level area (submodules have no local blob size).
