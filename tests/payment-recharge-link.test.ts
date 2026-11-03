@@ -19,6 +19,9 @@ describe("payment order to invoiceable recharge mapping", () => {
     amountFen: 2500,
     status: "paid",
     paymentMode: "live",
+    providerOrderId: "provider_txn_123",
+    providerTxnKey: JSON.stringify(["wechat", "merchant_test", "provider_txn_123"]),
+    paidAt: new Date("2026-01-01T00:00:00.000Z"),
   };
 
   it("uses a reserved server-side recharge id and resolves an exact valid payment", () => {
@@ -33,6 +36,7 @@ describe("payment order to invoiceable recharge mapping", () => {
     assert.equal(isVerifiedInvoicePaymentLink(recharge, { ...payment, status: "pending" }), false);
     assert.equal(isVerifiedInvoicePaymentLink(recharge, { ...payment, paymentMode: "sandbox" }), false);
     assert.equal(isVerifiedInvoicePaymentLink({ ...recharge, status: "test" }, payment), false);
+    assert.equal(isVerifiedInvoicePaymentLink(recharge, { ...payment, providerTxnKey: null }), false);
   });
 
   it("keeps historical recharge ids unmapped instead of guessing", () => {

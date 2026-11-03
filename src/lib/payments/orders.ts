@@ -178,6 +178,7 @@ export async function completeSandboxPayment(input: { userId: string; orderId: s
     if (claimed.count !== 1) throw new PaymentError("订单状态已变化，请重试", 409);
     const wallet = await rechargeInTx(
       tx, input.userId, order.amountFen, `${CHANNEL_LABEL[channel]}到账 · ${label}`,
+      { paymentOrderId: order.id, status: "test" },
     );
     const paid = await tx.paymentOrder.findUniqueOrThrow({ where: { id: order.id } });
     return { order: paid, wallet, alreadyPaid: false };

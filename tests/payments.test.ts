@@ -89,6 +89,11 @@ describe("payment order sandbox credit", () => {
     assert.equal(wallet.availableFen, 10200);
     const ledgers = await prisma.walletLedger.findMany({ where: { userId: uid, kind: "recharge" } });
     assert.equal(ledgers.length, 1);
+    const { rechargeOrderIdForPaymentOrder } = await import("../src/lib/billing/payment-recharge-link");
+    const recharge = await prisma.rechargeOrder.findUniqueOrThrow({ where: { id: rechargeOrderIdForPaymentOrder(order.id) } });
+    assert.equal(recharge.status, "test");
+    assert.equal(recharge.userId, uid);
+    assert.equal(recharge.amountFen, order.amountFen);
     await prisma.$disconnect();
   });
 });

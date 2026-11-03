@@ -72,6 +72,7 @@ export async function listOpsInvoices(input: {
           channel: true,
           instrument: true,
           providerOrderId: true,
+          providerTxnKey: true,
           paidAt: true,
         },
       })

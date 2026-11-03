@@ -30,6 +30,7 @@ type Order = {
   note: string;
   createdAt: string;
   paidAt: string | null;
+  invoiceEligibility: "verified" | "legacy" | "unverified" | "not_paid";
 };
 
 type InvoiceReq = {
@@ -108,7 +109,11 @@ export default function InvoicesPage() {
   }, []);
 
   const invoiceable = useMemo(
-    () => orders.filter((o) => o.status === "completed" && o.remainingFen > 0),
+    () => orders.filter((o) => o.invoiceEligibility === "verified" && o.status === "completed" && o.remainingFen > 0),
+    [orders],
+  );
+  const manualReviewOrders = useMemo(
+    () => orders.filter((o) => o.status === "completed" && o.invoiceEligibility !== "verified"),
     [orders],
   );
 
@@ -219,6 +224,16 @@ export default function InvoicesPage() {
       </div>
       <h1 className="mt-4 text-2xl font-semibold text-foreground">开票</h1>
       <p className="mt-1 text-sm text-muted-foreground">仅可对已完成的充值订单申请增值税发票，不能超过已付金额，也不能重复开具同一笔额度。</p>
+      {manualReviewOrders.length > 0 && (
+        <div className="mt-2 text-xs text-amber-700 dark:text-amber-300">
+          <p>以下历史或沙箱充值无法在线申请开票。请联系人工支持核对付款凭证；系统不会根据金额或时间猜测支付订单。</p>
+          <ul className="mt-1 list-inside list-disc">
+            {manualReviewOrders.map((order) => <li key={order.id}>
+              {creditsFromFen(order.amountFen)} 积分 · {order.note || "充值"} · {new Date(order.createdAt).toLocaleString("zh-CN")}
+            </li>)}
+          </ul>
+        </div>
+      )}
       {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
       {message && <p className="mt-3 text-sm text-emerald-600 dark:text-emerald-400">{message}</p>}
       {loading && <p className="mt-3 text-sm text-muted-foreground">加载中…</p>}

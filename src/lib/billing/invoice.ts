@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { validateInvoiceProfile, type InvoiceProfileInput } from "@/lib/billing/invoice-profile";
+import { isVerifiedInvoicePaymentLink, paymentOrderIdFromRechargeOrderId } from "@/lib/billing/payment-recharge-link";
 import { sandboxPaymentsEnabled } from "@/lib/payments/orders";
 import {
   InvoiceError,
@@ -20,6 +21,30 @@ function allocationsOf(order: {
     status: item.request.status,
   }));
 }
+
+async function findVerifiedInvoicePayments(
+  tx: Pick<typeof prisma, "paymentOrder">,
+  orders: { id: string; userId: string; amountFen: number; status: string }[],
+) {
+  const paymentOrderIds = orders.flatMap((order) => {
+    const id = paymentOrderIdFromRechargeOrderId(order.id);
+    return id ? [id] : [];
+  });
+  const payments = paymentOrderIds.length
+    ? await tx.paymentOrder.findMany({
+        where: { id: { in: paymentOrderIds } },
+        select: { id: true, userId: true, amountFen: true, status: true, paymentMode: true, providerOrderId: true, providerTxnKey: true, paidAt: true },
+      })
+    : [];
+  const paymentById = new Map(payments.map((payment) => [payment.id, payment]));
+  return new Map(orders.map((order) => {
+    const id = paymentOrderIdFromRechargeOrderId(order.id);
+    const payment = id ? paymentById.get(id) : undefined;
+    return [order.id, Boolean(payment && isVerifiedInvoicePaymentLink(order, payment))];
+  }));
+}
+
+const verifiedPaymentRequiredMessage = "仅已核验的真实支付订单可在线开票；历史或沙箱充值请联系人工支持";
 
 export function toInvoiceableOrder<
   T extends {
@@ -48,9 +73,30 @@ export async function listInvoiceDashboard(userId: string) {
       include: { items: true },
     }),
   ]);
+  const paymentOrderIds = [...new Set(orders.flatMap((order) => {
+    const id = paymentOrderIdFromRechargeOrderId(order.id);
+    return id ? [id] : [];
+  }))];
+  const payments = paymentOrderIds.length
+    ? await prisma.paymentOrder.findMany({
+        where: { id: { in: paymentOrderIds } },
+        select: { id: true, userId: true, amountFen: true, status: true, paymentMode: true, providerOrderId: true, providerTxnKey: true, paidAt: true },
+      })
+    : [];
+  const paymentById = new Map(payments.map((payment) => [payment.id, payment]));
   return {
     profiles,
-    orders: orders.map(toInvoiceableOrder),
+    orders: orders.map((order) => {
+      const available = toInvoiceableOrder(order);
+      const paymentOrderId = paymentOrderIdFromRechargeOrderId(order.id);
+      const payment = paymentOrderId ? paymentById.get(paymentOrderId) : undefined;
+      const verified = Boolean(payment && isVerifiedInvoicePaymentLink(order, payment));
+      return {
+        ...available,
+        remainingFen: verified ? available.remainingFen : 0,
+        invoiceEligibility: verified ? "verified" : order.status !== "completed" ? "not_paid" : paymentOrderId ? "unverified" : "legacy",
+      };
+    }),
     requests,
   };
 }
@@ -122,10 +168,12 @@ export async function submitInvoiceRequest(input: {
       include: orderWithAllocations,
     });
     if (orders.length !== ids.length) throw new InvoiceError("充值订单不存在或无权开票");
+    const verifiedPayments = await findVerifiedInvoicePayments(tx, orders);
 
     for (const item of items) {
       const order = orders.find((row) => row.id === item.rechargeOrderId)!;
       if (order.status !== "completed") throw new InvoiceError("仅已完成的充值订单可开票");
+      if (!verifiedPayments.get(order.id)) throw new InvoiceError(verifiedPaymentRequiredMessage);
       assertCanAllocate({
         orderAmountFen: order.amountFen,
         allocations: allocationsOf(order),
@@ -165,37 +213,60 @@ export async function fulfillInvoiceRequest(input: {
   invoiceUrl?: string;
   adminNote?: string;
 }) {
-  const request = await prisma.invoiceRequest.findUnique({ where: { id: input.requestId } });
-  if (!request) throw new InvoiceError("申请不存在");
-  if (request.status !== "pending") throw new InvoiceError("仅待开票申请可处理");
-
-  if (input.action === "reject") {
-    const adminNote = (input.adminNote || "").trim();
-    if (!adminNote) throw new InvoiceError("驳回请填写原因");
-    return prisma.invoiceRequest.update({
-      where: { id: request.id },
-      data: { status: "rejected", adminNote },
+  const adminNote = (input.adminNote || "").trim();
+  if (input.action === "reject" && !adminNote) throw new InvoiceError("驳回请填写原因");
+  return prisma.$transaction(async (tx) => {
+    const request = await tx.invoiceRequest.findUnique({
+      where: { id: input.requestId },
+      include: { items: { include: { rechargeOrder: { select: { id: true, userId: true, amountFen: true, status: true } } } } },
     });
-  }
+    if (!request) throw new InvoiceError("申请不存在");
+    if (request.status !== "pending") throw new InvoiceError("仅待开票申请可处理");
 
-  const stub = await taxControl.issue({
-    requestId: request.id,
-    title: request.titleSnapshot,
-    taxId: request.taxIdSnapshot,
-    amountFen: request.amountFen,
-    invoiceType: request.invoiceType,
-  });
-  const invoiceNumber = (input.invoiceNumber || stub.invoiceNumber).trim();
-  if (!invoiceNumber) throw new InvoiceError("请填写发票号码");
-  return prisma.invoiceRequest.update({
-    where: { id: request.id },
-    data: {
-      status: "issued",
-      invoiceNumber,
-      invoiceUrl: (input.invoiceUrl || stub.invoiceUrl).trim(),
-      adminNote: (input.adminNote || "").trim(),
-      issuedAt: new Date(),
-    },
+    if (input.action === "reject") {
+      const changed = await tx.invoiceRequest.updateMany({
+        where: { id: request.id, status: "pending" },
+        data: { status: "rejected", adminNote },
+      });
+      if (changed.count !== 1) throw new InvoiceError("申请状态已变化，请刷新后重试");
+      return tx.invoiceRequest.findUniqueOrThrow({ where: { id: request.id } });
+    }
+
+    const verifiedPayments = await findVerifiedInvoicePayments(tx, request.items.map((item) => item.rechargeOrder));
+    if (request.items.reduce((sum, item) => sum + item.amountFen, 0) !== request.amountFen) {
+      throw new InvoiceError("申请金额与订单分配不一致");
+    }
+    for (const item of request.items) {
+      if (item.requestId !== request.id || item.rechargeOrder.userId !== request.userId || item.amountFen <= 0 ||
+          item.amountFen > item.rechargeOrder.amountFen || item.rechargeOrder.status !== "completed" ||
+          !verifiedPayments.get(item.rechargeOrder.id)) {
+        throw new InvoiceError(verifiedPaymentRequiredMessage);
+      }
+    }
+
+    // The current provider is a local manual-entry stub. If a real tax provider
+    // is added later, its external call must not be placed inside this transaction.
+    const stub = await taxControl.issue({
+      requestId: request.id,
+      title: request.titleSnapshot,
+      taxId: request.taxIdSnapshot,
+      amountFen: request.amountFen,
+      invoiceType: request.invoiceType,
+    });
+    const invoiceNumber = (input.invoiceNumber || stub.invoiceNumber).trim();
+    if (!invoiceNumber) throw new InvoiceError("请填写发票号码");
+    const changed = await tx.invoiceRequest.updateMany({
+      where: { id: request.id, status: "pending" },
+      data: {
+        status: "issued",
+        invoiceNumber,
+        invoiceUrl: (input.invoiceUrl || stub.invoiceUrl).trim(),
+        adminNote,
+        issuedAt: new Date(),
+      },
+    });
+    if (changed.count !== 1) throw new InvoiceError("申请状态已变化，请刷新后重试");
+    return tx.invoiceRequest.findUniqueOrThrow({ where: { id: request.id } });
   });
 }
 /** Record that the operator manually sent the issued invoice using an external email client. */

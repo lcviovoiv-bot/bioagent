@@ -14,7 +14,7 @@ export function paymentOrderIdFromRechargeOrderId(rechargeOrderId: string): stri
 
 export function isVerifiedInvoicePaymentLink(
   recharge: { id: string; userId: string; amountFen: number; status: string },
-  payment: { id: string; userId: string; amountFen: number; status: string; paymentMode: string | null },
+  payment: { id: string; userId: string; amountFen: number; status: string; paymentMode: string | null; providerOrderId?: string; providerTxnKey?: string | null; paidAt?: Date | string | null },
 ): boolean {
   return (
     recharge.status === "completed" &&
@@ -22,6 +22,9 @@ export function isVerifiedInvoicePaymentLink(
     payment.userId === recharge.userId &&
     payment.amountFen === recharge.amountFen &&
     payment.status === "paid" &&
-    payment.paymentMode === "live"
+    payment.paymentMode === "live" &&
+    Boolean(payment.providerOrderId?.trim()) &&
+    Boolean(payment.providerTxnKey?.trim()) &&
+    Boolean(payment.paidAt)
   );
 }

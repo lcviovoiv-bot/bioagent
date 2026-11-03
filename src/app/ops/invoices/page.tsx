@@ -236,6 +236,7 @@ export default function OpsInvoicesPage() {
               <tbody>
                 {requests.map((req) => {
                   const d = draftFor(req.id);
+                  const canIssue = req.items.length > 0 && req.items.every((item) => item.paymentLinkStatus === "verified");
                   return (
                     <tr key={req.id} className="border-t border-border align-top hover:bg-accent/40">
                       <td className="px-4 py-2.5">
@@ -314,6 +315,9 @@ export default function OpsInvoicesPage() {
                       <td className="px-4 py-2.5">
                         {req.status === "pending" ? (
                           <div className="min-w-[200px] space-y-2">
+                            {!canIssue ? <p className="text-xs text-amber-700 dark:text-amber-300">
+                              关联支付未核验，不能在线开票。请联系客户人工支持；可驳回申请。
+                            </p> : null}
                             <input
                               className={fieldClass}
                               placeholder="发票号码"
@@ -351,6 +355,7 @@ export default function OpsInvoicesPage() {
                               <button
                                 type="button"
                                 className="rounded-lg bg-primary px-3 py-1.5 text-xs text-primary-foreground hover:bg-[var(--accent-hover)]"
+                                disabled={!canIssue}
                                 onClick={() => void fulfill(req.id, "issue")}
                               >
                                 标记已开票

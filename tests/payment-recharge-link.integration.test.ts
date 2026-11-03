@@ -87,3 +87,42 @@ it("local verified notify replay creates exactly one server-mapped test recharge
   assert.equal(await prisma.rechargeOrder.count({ where: { id: linkedRecharge.id } }), 1);
   assert.equal(await prisma.userWallet.findUniqueOrThrow({ where: { userId } }).then((wallet) => wallet.availableFen), 1200);
 });
+
+it("sandbox checkout completion stays non-invoiceable and reuses its payment link on replay", async () => {
+  const userId = "user-sandbox-complete";
+  const orderId = "pay_sandbox_complete";
+  await prisma.user.create({
+    data: {
+      id: userId,
+      nickname: "sandbox",
+      orgName: "test",
+      phone: "13900000002",
+      wallet: { create: { availableFen: 0, frozenFen: 0 } },
+    },
+  });
+  await prisma.paymentOrder.create({
+    data: {
+      id: orderId,
+      userId,
+      channel: "wechat",
+      amountFen: 1500,
+      status: "pending",
+      currency: "CNY",
+      quoteVersion: "CNY_TOPUP_V1",
+      paymentMode: "sandbox",
+      walletAuthority: "local",
+    },
+  });
+
+  const { completeSandboxPayment } = await import("../src/lib/payments/orders");
+  const { rechargeOrderIdForPaymentOrder } = await import("../src/lib/billing/payment-recharge-link");
+  assert.equal((await completeSandboxPayment({ userId, orderId })).alreadyPaid, false);
+  assert.equal((await completeSandboxPayment({ userId, orderId })).alreadyPaid, true);
+  const linkedRecharge = await prisma.rechargeOrder.findUniqueOrThrow({
+    where: { id: rechargeOrderIdForPaymentOrder(orderId) },
+  });
+  assert.equal(linkedRecharge.status, "test");
+  assert.equal(linkedRecharge.userId, userId);
+  assert.equal(linkedRecharge.amountFen, 1500);
+  assert.equal(await prisma.rechargeOrder.count({ where: { id: linkedRecharge.id } }), 1);
+});
