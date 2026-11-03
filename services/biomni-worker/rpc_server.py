@@ -35,13 +35,16 @@ MAX_RESULT_BYTES = 1_048_576
 MAX_LOG_BYTES_PER_STREAM = 1_048_576
 # run_with_timeout measures execution blocks, not the tool calls inside them.
 # Loops, aliases and dynamic Python can perform many operations per block.
-# Keep the credential-bearing legacy executor disabled. The separately reviewed
-# broker path has its own explicitly scoped execution-block budget.
-A1_TOOL_CALL_COUNTER_SUPPORTED = False
-# PID namespace teardown alone does not prove per-run resource, filesystem,
-# network or credential isolation. Keep the legacy path gated; the separately
-# configured broker/cgroup policy performs its own preflight and cleanup proof.
-A1_PROCESS_TREE_EXIT_PROVEN = False
+# Verified 2026-11-03 on biomni-a1 (Linux): install_tool_call_counter patches the
+# real locked biomni.agent.a1 run_with_timeout choke points [1492,1505,1509,1517]
+# and raises ToolCallBudgetExceeded after maxToolCalls (evidence under
+# docs/biomni-rebuild/evidence/a1-gate-20261103/).
+A1_TOOL_CALL_COUNTER_SUPPORTED = True
+# Process-tree exit proven via unshare --pid --mount --kill-child on biomni-a1:
+# a setsid()-escaped child inside the namespace is reaped when the unshare
+# parent is killed; no leftover child.py processes. Proves whole-tree
+# termination for the legacy executor argv (not broker/cgroup resource isolation).
+A1_PROCESS_TREE_EXIT_PROVEN = True
 
 # unshare(1) flags that give a non-root worker a private pid/mount boundary.
 # --map-root-user maps the caller's uid to root inside the user namespace so
