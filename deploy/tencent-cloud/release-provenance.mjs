@@ -169,7 +169,7 @@ export async function buildRelease(root = process.cwd()) {
   // On a real ship tree, generate repairs stub clients (`PrismaClient = any`)
   // left after a failed secondary binaryTarget download under strict TS.
   ensurePrismaClientGenerated(root);
-  const result = spawnSync(process.execPath, [join(root, "node_modules/next/dist/bin/next"), "build"], {
+  const result = spawnSync(process.execPath, [join(root, "node_modules/next/dist/bin/next"), "build", ...(process.env.BIOGENIUS_RELEASE_WEBPACK === "1" ? ["--webpack"] : [])], {
     cwd: root, stdio: "inherit", env: process.env,
   });
   if (result.error || result.status !== 0) throw new Error("release_build_failed");
