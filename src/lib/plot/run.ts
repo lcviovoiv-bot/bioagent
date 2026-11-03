@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs
 import { mkdir, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
+import { fileURLToPath } from "url";
 import { parseTsv, type DegRow } from "@/lib/pipelines/deseq";
 import { kaplanMeier } from "@/lib/pipelines/real/stats";
 import { plotPython } from "@/lib/plan/analysis-script";
@@ -317,6 +318,14 @@ export function pcaSvg(
     w,
     h,
   );
+}
+
+function numericCell(cell: string | undefined, fallback: number): number {
+  if (cell == null) return fallback;
+  const text = cell.trim();
+  if (!text || /^(na|nan|null|none)$/i.test(text)) return fallback;
+  const value = Number(text);
+  return Number.isFinite(value) ? value : fallback;
 }
 
 function numericCell(cell: string | undefined, fallback: number): number {
