@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db";
 import { isRunAdmissionKey, isRunAdmissionValue } from "@/lib/ops/biomni/run-admission-policy";
 
 export const dynamic = "force-dynamic";
-const ALLOWED_NAMESPACES = new Set(["flags", "model-routing", "skills", "capabilities"]);
+const ALLOWED_NAMESPACES = new Set(["flags", "model-routing", "skills", "capabilities", "a1-execution"]);
 const PUT_FIELDS = new Set(["namespace", "key", "value", "reason", "requestId", "expectedVersion"]);
 
 class ReauthorizationFailed extends Error {
