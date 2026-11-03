@@ -3,14 +3,16 @@
  *
  * This module is configuration only. No billing, queue, or scheduler path reads
  * it yet; keep this false until those paths enforce the same policy atomically.
- * Usage budgets are CNY-fen-equivalent accounting units, not wallet credits,
- * cash, or fixed prices for individual SKUs.
+ * Daily usage points are a separate metering unit, not wallet credits, cash, or
+ * fixed prices for individual SKUs. Five subscription usage points represent
+ * one fen-equivalent of metered LLM and compute usage.
  */
 export const SUBSCRIPTION_POLICY_ENABLED = false;
 
 export const SUBSCRIPTION_POLICY = {
   currency: "CNY",
-  usageUnit: "CNY-fen-equivalent",
+  usageUnit: "subscription-usage-point",
+  subscriptionUsagePointsPerFen: 5,
   resetTimeZone: "Asia/Shanghai",
   resetAt: "00:00",
   monthlyEquivalentDays: 30,
@@ -18,6 +20,7 @@ export const SUBSCRIPTION_POLICY = {
     free: {
       monthlyPriceFen: 0,
       dailyUsageBudgetFenEquivalent: 10,
+      dailyUsagePoints: 50,
       pendingQueueCapacity: 2,
       concurrentSessionLimit: 1,
     },
@@ -25,6 +28,7 @@ export const SUBSCRIPTION_POLICY = {
       monthlyPriceFen: 10_000,
       academicMonthlyPriceFen: 5_000,
       dailyUsageBudgetFenEquivalent: 100,
+      dailyUsagePoints: 500,
       pendingQueueCapacity: 20,
       concurrentSessionLimit: 3,
     },
@@ -33,15 +37,40 @@ export const SUBSCRIPTION_POLICY = {
   excludedFunding: ["workspace-prepaid-wallet", "flat-price-sku"] as const,
 } as const;
 
-export const PRO_FREE_DAILY_BUDGET_RATIO =
-  SUBSCRIPTION_POLICY.plans.pro.dailyUsageBudgetFenEquivalent /
-  SUBSCRIPTION_POLICY.plans.free.dailyUsageBudgetFenEquivalent;
+export const PRO_FREE_DAILY_USAGE_POINT_RATIO =
+  SUBSCRIPTION_POLICY.plans.pro.dailyUsagePoints /
+  SUBSCRIPTION_POLICY.plans.free.dailyUsagePoints;
+
+export const SUBSCRIPTION_USAGE_POINTS_PER_FEN = SUBSCRIPTION_POLICY.subscriptionUsagePointsPerFen;
 
 export function formatCnyFen(fen: number): string {
   const yuan = fen / 100;
   return `¥${Number.isInteger(yuan) ? yuan.toFixed(0) : yuan.toFixed(2)}`;
 }
 
-export function formatUsageBudget(fenEquivalent: number): string {
-  return `${formatCnyFen(fenEquivalent)} 等值`;
+export function formatDailyUsagePoints(points: number): string {
+  return `${points} 订阅用量积分`;
+}
+
+/**
+ * Meter integer fen-equivalent LLM and compute costs together. This never
+ * reads or mutates the wallet.
+ */
+export function meterSubscriptionUsagePoints(input: {
+  llmCostFenEquivalent: number;
+  computeCostFenEquivalent: number;
+}): number {
+  const costs = [input.llmCostFenEquivalent, input.computeCostFenEquivalent];
+  if (costs.some((cost) => typeof cost !== "number" || !Number.isSafeInteger(cost) || cost < 0)) {
+    throw new RangeError("subscription_usage_cost_invalid");
+  }
+  const totalFenEquivalent = costs[0] + costs[1];
+  if (!Number.isSafeInteger(totalFenEquivalent)) {
+    throw new RangeError("subscription_usage_cost_invalid");
+  }
+  const usagePoints = totalFenEquivalent * SUBSCRIPTION_USAGE_POINTS_PER_FEN;
+  if (!Number.isSafeInteger(usagePoints)) {
+    throw new RangeError("subscription_usage_cost_invalid");
+  }
+  return usagePoints;
 }

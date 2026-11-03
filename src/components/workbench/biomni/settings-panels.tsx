@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { authHeaders } from "@/lib/client-auth";
 import { useI18n } from "@/lib/i18n";
 import { LOCALES } from "@/lib/i18n/messages";
-import { PRO_FREE_DAILY_BUDGET_RATIO, SUBSCRIPTION_POLICY, formatCnyFen, formatUsageBudget } from "@/lib/billing/subscription-policy";
+import { PRO_FREE_DAILY_USAGE_POINT_RATIO, SUBSCRIPTION_POLICY, formatCnyFen, formatDailyUsagePoints } from "@/lib/billing/subscription-policy";
 import { SettingsCard, SettingsSwitch, Segmented } from "@/components/workbench/biomni/SettingsLayout";
 import {
   Dialog,
@@ -652,8 +652,8 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
         <div className="space-y-4">
           <div className="inline text-sm text-muted-foreground">
             {locale === "en"
-              ? `Proposed defaults: Free has ${formatCnyFen(SUBSCRIPTION_POLICY.plans.free.dailyUsageBudgetFenEquivalent)} equivalent daily usage, ${SUBSCRIPTION_POLICY.plans.free.concurrentSessionLimit} concurrent session, and a ${SUBSCRIPTION_POLICY.plans.free.pendingQueueCapacity}-task queue; Pro has ${formatCnyFen(SUBSCRIPTION_POLICY.plans.pro.dailyUsageBudgetFenEquivalent)} equivalent (${PRO_FREE_DAILY_BUDGET_RATIO}x), ${SUBSCRIPTION_POLICY.plans.pro.concurrentSessionLimit} concurrent sessions, and a ${SUBSCRIPTION_POLICY.plans.pro.pendingQueueCapacity}-task queue. LLM and compute share the budget; it resets at ${SUBSCRIPTION_POLICY.resetAt} ${SUBSCRIPTION_POLICY.resetTimeZone}. Prepaid is separate and is not charged automatically when daily usage runs out. Enforcement and usage data are not connected yet.`
-              : `拟议初始值：Free 每日预算 ${formatUsageBudget(SUBSCRIPTION_POLICY.plans.free.dailyUsageBudgetFenEquivalent)}、最多 ${SUBSCRIPTION_POLICY.plans.free.concurrentSessionLimit} 个并发会话和 ${SUBSCRIPTION_POLICY.plans.free.pendingQueueCapacity} 个排队任务；Pro 每日预算 ${formatUsageBudget(SUBSCRIPTION_POLICY.plans.pro.dailyUsageBudgetFenEquivalent)}（${PRO_FREE_DAILY_BUDGET_RATIO} 倍）、最多 ${SUBSCRIPTION_POLICY.plans.pro.concurrentSessionLimit} 个并发会话和 ${SUBSCRIPTION_POLICY.plans.pro.pendingQueueCapacity} 个排队任务。LLM 与算力共用预算，每天 ${SUBSCRIPTION_POLICY.resetAt}（${SUBSCRIPTION_POLICY.resetTimeZone}）重置。预付余额独立，不会因日额度用完而自动扣款。额度、队列和用量数据尚未接入。`}
+              ? `Proposed defaults: Free has ${SUBSCRIPTION_POLICY.plans.free.dailyUsagePoints} subscription usage points per day, ${SUBSCRIPTION_POLICY.plans.free.concurrentSessionLimit} concurrent session, and a ${SUBSCRIPTION_POLICY.plans.free.pendingQueueCapacity}-task queue; Pro has ${SUBSCRIPTION_POLICY.plans.pro.dailyUsagePoints} points (${PRO_FREE_DAILY_USAGE_POINT_RATIO}x), ${SUBSCRIPTION_POLICY.plans.pro.concurrentSessionLimit} concurrent sessions, and a ${SUBSCRIPTION_POLICY.plans.pro.pendingQueueCapacity}-task queue. LLM and compute share the allowance; it resets at ${SUBSCRIPTION_POLICY.resetAt} ${SUBSCRIPTION_POLICY.resetTimeZone}. Five subscription points represent 1 fen-equivalent of usage; they are not wallet credits. Prepaid is separate and is not charged automatically when daily usage runs out. Enforcement and usage data are not connected yet.`
+              : `拟议初始值：Free 每日 ${formatDailyUsagePoints(SUBSCRIPTION_POLICY.plans.free.dailyUsagePoints)}、最多 ${SUBSCRIPTION_POLICY.plans.free.concurrentSessionLimit} 个并发会话和 ${SUBSCRIPTION_POLICY.plans.free.pendingQueueCapacity} 个排队任务；Pro 每日 ${formatDailyUsagePoints(SUBSCRIPTION_POLICY.plans.pro.dailyUsagePoints)}（${PRO_FREE_DAILY_USAGE_POINT_RATIO} 倍）、最多 ${SUBSCRIPTION_POLICY.plans.pro.concurrentSessionLimit} 个并发会话和 ${SUBSCRIPTION_POLICY.plans.pro.pendingQueueCapacity} 个排队任务。LLM 与算力共用额度，每天 ${SUBSCRIPTION_POLICY.resetAt}（${SUBSCRIPTION_POLICY.resetTimeZone}）重置。每 1 分等值用量计 5 个订阅积分；订阅积分不是钱包积分。预付余额独立，日额度用完不会自动扣款。额度、队列和用量数据尚未接入。`}
             <a
               href="/pricing"
               className="ml-1 inline font-medium text-muted-foreground underline decoration-muted-foreground/60 underline-offset-4 transition-colors hover:text-foreground"
@@ -776,8 +776,8 @@ function UpgradeDialog({
           </div>
           <p className="mt-2 text-sm text-muted-foreground">{en ? `Academic price: ${formatCnyFen(SUBSCRIPTION_POLICY.plans.pro.academicMonthlyPriceFen)}/month for eligible researchers.` : `符合条件的学术用户：${formatCnyFen(SUBSCRIPTION_POLICY.plans.pro.academicMonthlyPriceFen)}/月。`}</p>
           <p className="mt-2 text-sm text-muted-foreground">{en
-            ? `Daily budget ${formatCnyFen(SUBSCRIPTION_POLICY.plans.pro.dailyUsageBudgetFenEquivalent)} equivalent (10x Free); up to ${SUBSCRIPTION_POLICY.plans.pro.pendingQueueCapacity} queued tasks and ${SUBSCRIPTION_POLICY.plans.pro.concurrentSessionLimit} concurrent sessions. Resets at ${SUBSCRIPTION_POLICY.resetAt} ${SUBSCRIPTION_POLICY.resetTimeZone}.`
-            : `每日预算 ${formatUsageBudget(SUBSCRIPTION_POLICY.plans.pro.dailyUsageBudgetFenEquivalent)}（Free 的 ${PRO_FREE_DAILY_BUDGET_RATIO} 倍）；最多 ${SUBSCRIPTION_POLICY.plans.pro.pendingQueueCapacity} 个排队任务和 ${SUBSCRIPTION_POLICY.plans.pro.concurrentSessionLimit} 个并发会话。每天 ${SUBSCRIPTION_POLICY.resetAt}（${SUBSCRIPTION_POLICY.resetTimeZone}）重置。`}</p>
+            ? `Daily allowance ${SUBSCRIPTION_POLICY.plans.pro.dailyUsagePoints} subscription usage points (${PRO_FREE_DAILY_USAGE_POINT_RATIO}x Free); up to ${SUBSCRIPTION_POLICY.plans.pro.pendingQueueCapacity} queued tasks and ${SUBSCRIPTION_POLICY.plans.pro.concurrentSessionLimit} concurrent sessions. Five points equal one fen-equivalent of usage. Resets at ${SUBSCRIPTION_POLICY.resetAt} ${SUBSCRIPTION_POLICY.resetTimeZone}. These points are not wallet credits.`
+            : `每日额度 ${formatDailyUsagePoints(SUBSCRIPTION_POLICY.plans.pro.dailyUsagePoints)}（Free 的 ${PRO_FREE_DAILY_USAGE_POINT_RATIO} 倍）；最多 ${SUBSCRIPTION_POLICY.plans.pro.pendingQueueCapacity} 个排队任务和 ${SUBSCRIPTION_POLICY.plans.pro.concurrentSessionLimit} 个并发会话。每 1 分等值用量计 5 个订阅积分。每天 ${SUBSCRIPTION_POLICY.resetAt}（${SUBSCRIPTION_POLICY.resetTimeZone}）重置；订阅积分不是钱包积分。`}</p>
         </div>
 
         <ul className="space-y-2 text-sm">
