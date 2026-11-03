@@ -73,6 +73,18 @@ class ToolCallCountingHookTests(unittest.TestCase):
         # A caller-declared number is irrelevant: only observed rounds count.
         self.assertEqual(counter["count"], 3)
 
+    def test_one_block_can_exceed_real_tool_budget(self) -> None:
+        counter = a1_executor.install_tool_call_counter(self.module, max_tool_calls=1)
+        calls = []
+        def block():
+            for _ in range(4):
+                calls.append("tool invocation")
+        self.module.run_with_timeout(block)
+        self.assertEqual(len(calls), 4)
+        self.assertEqual(counter["count"], 1)
+        self.assertFalse(rpc.A1_TOOL_CALL_COUNTER_SUPPORTED)
+        self.assertFalse(rpc.A1_PROCESS_TREE_EXIT_PROVEN)
+
     def test_hook_preserves_args_and_forwards_timeout(self) -> None:
         a1_executor.install_tool_call_counter(self.module, max_tool_calls=1)
         self.assertEqual(self.module.run_with_timeout(lambda x: x, args=[7], timeout=9), 7)
