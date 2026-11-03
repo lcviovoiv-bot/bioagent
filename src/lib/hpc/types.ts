@@ -10,6 +10,37 @@ export type JobStatus =
 
 export type AdapterName = "mock" | "local" | "tianhe-yh" | "tianhe-stub" | "hpc-agent" | "biogenius" | "agent-runtime";
 
+export const ADAPTER_NAMES: readonly AdapterName[] = [
+  "mock",
+  "local",
+  "tianhe-yh",
+  "tianhe-stub",
+  "hpc-agent",
+  "biogenius",
+];
+
+/**
+ * Adapter used when `HPC_ADAPTER` is unset: production submits cluster work to
+ * Tianhe by default instead of silently running (or refusing) it in-process;
+ * dev/test keep the local in-process runner. Per-SKU overrides in
+ * `resolveApproveAdapter` still pin `requiresTianhe:"local"` SKUs to the local
+ * runner, so light SKUs are never dragged onto yhbatch.
+ */
+export function defaultAdapterName(env: NodeJS.ProcessEnv = process.env): AdapterName {
+  return env.NODE_ENV === "production" ? "tianhe-yh" : "local";
+}
+
+/**
+ * Effective adapter: an explicit `HPC_ADAPTER` wins (unknown values fall back
+ * to local, matching the old lenient behavior); unset uses the
+ * environment-appropriate default.
+ */
+export function effectiveAdapterName(env: NodeJS.ProcessEnv = process.env): AdapterName {
+  const explicit = (env.HPC_ADAPTER || "").trim();
+  if (!explicit) return defaultAdapterName(env);
+  return (ADAPTER_NAMES as readonly string[]).includes(explicit) ? (explicit as AdapterName) : "local";
+}
+
 export type SubmitRequest = {
   jobId: string;
   pipelineId: string;

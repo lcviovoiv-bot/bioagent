@@ -48,7 +48,6 @@ export function matchPipelineIntent(query: string): PipelineIntent | null {
 
   if (hit(q, /文献检索|pubmed|arxiv|scholar/i)) return pack("literature-search-v1");
   if (hit(q, /实验方案|protocols? lookup|thermo.?fisher 方案/i)) return pack("protocols-lookup-v1");
-  if (hit(q, /液体工作站|pylabrobot/i)) return pack("lab-liquid-handler-v1");
   if (hit(q, /uniprot|clinvar|数据库查询|opentarget|encode 库/i)) return pack("database-query-v1");
   if (hit(q, /admet|药物安全|ddi\b|fda 不良/i)) return pack("pharmacology-admet-v1");
   if (hit(q, /酶动力学|圆二色|itc\b|生化光谱/i)) return pack("enzyme-kinetics-v1");
@@ -139,8 +138,26 @@ export function matchPipelineIntent(query: string): PipelineIntent | null {
   if (hit(q, /单细胞|scrna|scRNA|sc-?rna|10x|cellranger/i)) return pack("scrna-seq-v1");
   if (hit(q, /富集|go\/kegg|kegg|reactome|\bGO\b/i)) return pack("enrichment-v1");
   if (hit(q, /发表级|图版|plot-pro|组图/i)) return pack("plot-pro-v1", { kind: "volcano" });
-  if (hit(q, /画图|火山|pca|plot|柱状图/i)) {
-    const kind = /pca/i.test(q) ? "pca" : /柱|bar/i.test(q) ? "bar" : "volcano";
+  if (hit(q, /画图|火山|pca|plot|柱状图|热图|箱线|小提琴|点图|散点|生存|ma[-_ ]?plot|umap|tsne|t-?sne/i)) {
+    const kind = /pca|主成分/i.test(q)
+      ? "pca"
+      : /ma[-_ ]?plot|ma图/i.test(q)
+        ? "ma_plot"
+        : /热图|heatmap|clustermap|clustergram|热力图/i.test(q)
+          ? "heatmap"
+          : /柱状|柱图|\bbar\b|直方/i.test(q)
+            ? "bar"
+            : /箱线|boxplot|\bbox\b|箱图/i.test(q)
+              ? "box"
+              : /小提琴|violin/i.test(q)
+                ? "violin"
+                : /点图|dotplot|enrichment/i.test(q)
+                  ? "dot"
+                  : /散点|umap|tsne|t-?sne|scatter/i.test(q)
+                    ? "scatter"
+                    : /生存|kaplan|km|survival/i.test(q)
+                      ? "km"
+                      : "volcano";
     return pack("plot-agent-v1", { kind }, 1);
   }
   if (hit(q, /fastq|全流程|fastp|hisat/i) && hit(q, /rna|转录组|bulk/i)) {

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 /**
  * Production gates: catalog SKUs are data-driven and submittable. Called-VCF
- * WGS/WES pass the submit gate. Sandbox money defaults off in production.
+ * WGS/WES pass the submit gate.
  */
 describe("production gating", () => {
   it("catalog SKUs stay submittable in production (data-driven local runners)", async () => {
