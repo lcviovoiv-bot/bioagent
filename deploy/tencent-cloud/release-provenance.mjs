@@ -99,14 +99,15 @@ export function cachedPrismaSchemaIdentity(schema) {
   let key = null;
   let lines = [];
   for (const line of schema.split(/\r?\n/)) {
-    const tokens = (line.match(/"(?:\\.|[^"\\])*"|\/\/[^\n]*|\S/g) ?? []).filter(token => !token.startsWith("//"));
-    const text = tokens.join("");
-    if (!text) continue;
+    const tokens = (line.match(/"(?:\\.|[^"\\])*"|\/\/[^\n]*|[A-Za-z_][A-Za-z0-9_]*|[0-9]+|\S/g) ?? []).filter(token => !token.startsWith("//"));
+    const text = JSON.stringify(tokens);
+    if (!tokens.length) continue;
     if (key === null) {
-      if (!/^(?:generator|datasource|model|enum|type|view)[A-Za-z_][A-Za-z0-9_]*\{$/.test(text) || blocks.has(text)) throw new Error("release_cached_prisma_schema_invalid");
-      key = text;
+      if (tokens.length !== 3 || !["generator", "datasource", "model", "enum", "type", "view"].includes(tokens[0]) || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(tokens[1]) || tokens[2] !== "{") throw new Error("release_cached_prisma_schema_invalid");
+      key = `${tokens[0]}:${tokens[1]}`;
+      if (blocks.has(key)) throw new Error("release_cached_prisma_schema_invalid");
       lines = [];
-    } else if (text === "}") {
+    } else if (tokens.length === 1 && tokens[0] === "}") {
       blocks.set(key, lines.sort());
       key = null;
     } else lines.push(text);

@@ -12,3 +12,8 @@ test('different quoted defaults, types, and model ownership reject reuse',()=>{
 test('truncated or unsupported schemas fail closed',()=>{
  for(const value of ['',original.slice(0,-1),'unexpected'])assert.throws(()=>identity(value),/release_cached_prisma_schema_invalid/);
 });
+
+test('lexical token boundaries distinguish field and enum identities',()=>{
+ const enums='enum AB {\n one\n}\nenum B {\n one\n}\n';
+ assert.notEqual(identity(enums+'model T {\n x AB\n}'),identity(enums+'model T {\n xA B\n}'));
+});

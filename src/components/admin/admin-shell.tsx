@@ -103,6 +103,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         {visible.length === 0 && <p className="px-2 py-6 text-[13px] text-muted-foreground">没有匹配的模块。</p>}
       </nav>
       <div className="shrink-0 border-t border-border p-3">
+        <Link href="/ops/invoices" className="mb-2 flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs font-medium hover:bg-accent">开票申请与邮件登记<ChevronRight size={12} className="ml-auto" /></Link>
         <Link href="/ops" className="mb-3 flex items-center gap-2 rounded-lg px-2 py-2 text-xs text-muted-foreground hover:bg-accent"><Settings2 size={14} />运维与客户服务<ChevronRight size={12} className="ml-auto" /></Link>
         <div className="flex items-center gap-2 px-2">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">{admin ? admin.slice(0, 2).toUpperCase() : "BA"}</span>
