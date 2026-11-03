@@ -1,6 +1,6 @@
 import { beforeEach, afterEach, it } from "node:test";
 import assert from "node:assert/strict";
-import { runScientificDialogue, modelClarificationCard } from "../src/lib/agent/scientific-dialogue";
+import { runScientificDialogue, modelClarificationCard, replyClaimsCreatedProposal } from "../src/lib/agent/scientific-dialogue";
 import { researchAnswersForTurn } from "../src/lib/agent/clarification-context";
 import type { CardRecord } from "../src/lib/agent/clarification-state";
 import { PIPELINES } from "../src/lib/pipelines/catalog";
@@ -68,25 +68,25 @@ it("preserves actual tool observations and prevents duplicate proposal requests"
   assert.deepEqual(executed, ["propose_official_biomni_research"]);
 });
 
-it("repairs a prose-only draft claim once and returns only after plan-card evidence", async () => {
+it("repairs a false task-created claim once, then accepts actual task evidence", async () => {
   const requests: Record<string, unknown>[] = [];
   const proposalCalls: string[] = [];
   let hasPlanCard = false;
   globalThis.fetch = (async (_url, init) => {
     const body = JSON.parse(String(init?.body));
     requests.push(body);
-    if (requests.length === 1) return completion({ content: "草稿已生成，请审阅并锁定任务卡版本，明确批准预算。" });
+    if (requests.length === 1) return completion({ content: "任务卡已生成，请审阅。" });
     if (requests.length === 2) {
-      assert.match(JSON.stringify(body.messages), /previous prose is not evidence/i);
+      assert.match(JSON.stringify(body.messages), /server has no evidence/i);
       assert.ok(body.tools.some((tool: { function: { name: string } }) => tool.function.name === "propose_official_biomni_research"));
-      assert.ok(!body.tools.some((tool: { function: { name: string } }) => tool.function.name === "ask_clarification"));
+      assert.ok(body.tools.some((tool: { function: { name: string } }) => tool.function.name === "ask_clarification"));
       return completion({ tool_calls: [call("propose_official_biomni_research", { goal: "Use the submitted answers and project evidence." })] });
     }
-    return completion({ content: "The draft task card is ready to review." });
+    return completion({ content: "The task was created successfully." });
   }) as typeof fetch;
   const result = await runScientificDialogue({
     query: "Form answers: paired design; use observed airway data; include requested contrasts.",
-    history: [], context: { preferredLanguage: "en", projectId: "project-1" },
+    history: [], context: { preferredLanguage: "en", projectId: "project-1", plan_mode: true },
     requireProposalEvidence: true,
     hasProposalEvidence: () => hasPlanCard,
     runTool: async (name) => {
@@ -97,32 +97,29 @@ it("repairs a prose-only draft claim once and returns only after plan-card evide
   });
   assert.equal(requests.length, 3);
   assert.deepEqual(proposalCalls, ["propose_official_biomni_research"]);
-  assert.equal(result.reply, "The draft task card is ready to review.");
+  assert.equal(result.reply, "The task was created successfully.");
   assert.equal(result.clarification, undefined);
   assert.equal(result.totalTokens, 60);
 });
 
-it("does not open another clarification form when proposal evidence is required", async () => {
+it("allows a legitimate follow-up clarification after form answers", async () => {
   const requests: Record<string, unknown>[] = [];
   let hasPlanCard = false;
   globalThis.fetch = (async (_url, init) => {
     const body = JSON.parse(String(init?.body));
     requests.push(body);
-    if (requests.length === 1) return completion({ tool_calls: [call("ask_clarification", form)] });
-    if (requests.length === 2) {
-      assert.ok(!body.tools.some((tool: { function: { name: string } }) => tool.function.name === "ask_clarification"));
-      return completion({ tool_calls: [call("propose_official_biomni_research", { goal: "Use the submitted design answers; state unresolved prerequisites." })] });
-    }
-    return completion({ content: "A draft card is ready for review." });
+    if (requests.length === 1) return completion({ content: "The missing donor grouping still changes the analysis.", tool_calls: [call("ask_clarification", form)] });
+    assert.ok(body.tools.some((tool: { function: { name: string } }) => tool.function.name === "ask_clarification"));
+    return completion({ content: "Which donor grouping should be used?", tool_calls: [call("ask_clarification", form)] });
   }) as typeof fetch;
   const result = await runScientificDialogue({
     query: "The researcher submitted the completed design answers.", history: [], context: { preferredLanguage: "en" },
     requireProposalEvidence: true, hasProposalEvidence: () => hasPlanCard,
     runTool: async () => { hasPlanCard = true; return "Plan card created."; },
   });
-  assert.equal(requests.length, 3);
-  assert.equal(result.clarification, undefined);
-  assert.equal(result.reply, "A draft card is ready for review.");
+  assert.equal(requests.length, 1);
+  assert.ok(result.clarification);
+  assert.equal(result.reply, "The missing donor grouping still changes the analysis.");
 });
 
 it("replaces a repeated prose-only draft claim with a truthful no-card reply", async () => {
@@ -141,7 +138,7 @@ it("replaces a repeated prose-only draft claim with a truthful no-card reply", a
   });
   assert.equal(requests, 2, "one repair round only");
   assert.equal(toolCalls, 0);
-  assert.equal(result.reply, "本轮尚未创建可锁定的计划卡，也没有锁定、批准或执行任务。请重试生成计划卡后再审阅预算。");
+  assert.equal(result.reply, "目前没有收到任务已创建的服务端确认，因此我不能说任务卡已经生成。你可以重试创建任务，或补充仍未明确的研究条件。");
   assert.equal(result.clarification, undefined);
 });
 
@@ -150,7 +147,7 @@ it("does not treat a rejected proposal tool request as plan-card evidence", asyn
   let proposalCalls = 0;
   globalThis.fetch = (async () => ++requests === 1
     ? completion({ tool_calls: [call("propose_official_biomni_research", { goal: "proposal that the server rejects" })] })
-    : completion({ content: "已创建任务草稿卡，请锁定并批准。" })) as typeof fetch;
+    : completion({ content: "已创建任务草稿卡，请查看。" })) as typeof fetch;
   const result = await runScientificDialogue({
     query: "完成的研究条件",
     history: [], context: { preferredLanguage: "zh" },
@@ -160,8 +157,41 @@ it("does not treat a rejected proposal tool request as plan-card evidence", asyn
   });
   assert.equal(requests, 2);
   assert.equal(proposalCalls, 1, "a rejected proposal is never retried in the same turn");
-  assert.equal(result.reply, "本轮尚未创建可锁定的计划卡，也没有锁定、批准或执行任务。请重试生成计划卡后再审阅预算。");
+  assert.equal(result.reply, "目前没有收到任务已创建的服务端确认，因此我不能说任务卡已经生成。你可以重试创建任务，或补充仍未明确的研究条件。");
   assert.equal(result.clarification, undefined);
+});
+
+it("does not force task creation after a non-claiming answer and detects explicit creation claims", async () => {
+  let requests = 0;
+  globalThis.fetch = (async () => { requests++; return completion({ content: "配对设计通常使用配对检验；如果样本不独立，应考虑线性混合模型。" }); }) as typeof fetch;
+  const result = await runScientificDialogue({
+    query: "我已提交问卷，能解释一下配对设计吗？", history: [], context: { preferredLanguage: "zh" },
+    requireProposalEvidence: true, hasProposalEvidence: () => false,
+    runTool: async () => { throw new Error("a conceptual answer must not create a task"); },
+  });
+  assert.equal(requests, 1);
+  assert.match(result.reply, /配对设计通常/);
+  assert.equal(replyClaimsCreatedProposal("任务卡已生成，请查看。"), true);
+  assert.equal(replyClaimsCreatedProposal("The task was created successfully."), true);
+  assert.equal(replyClaimsCreatedProposal("我可以为你创建任务卡。"), false);
+});
+
+it("keeps asking a focused clarification during the one-round false-claim repair", async () => {
+  let requests = 0;
+  globalThis.fetch = (async (_url, init) => {
+    requests++;
+    if (requests === 1) return completion({ content: "已创建任务卡，请查看。" });
+    const body = JSON.parse(String(init?.body));
+    assert.ok(body.tools.some((tool: { function: { name: string } }) => tool.function.name === "ask_clarification"));
+    return completion({ content: "请确认分组字段对应的列名。", tool_calls: [call("ask_clarification", form)] });
+  }) as typeof fetch;
+  const result = await runScientificDialogue({
+    query: "分析这批数据", history: [], context: { preferredLanguage: "zh" },
+    requireProposalEvidence: true, hasProposalEvidence: () => false, runTool: async () => "unused",
+  });
+  assert.equal(requests, 2);
+  assert.ok(result.clarification);
+  assert.match(result.reply, /确认分组字段/);
 });
 
 it("never executes model-invented tools or computation in explore mode", async () => {
