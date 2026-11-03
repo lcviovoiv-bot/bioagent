@@ -1,0 +1,901 @@
+[
+  {
+    "ref": "origin/check-public-brand-literals",
+    "result": "conflict",
+    "paths": [
+      ".github/workflows/public-brand.yml",
+      "scripts/check-public-brand.mjs",
+      "src/lib/hpc/jobs.ts"
+    ]
+  },
+  {
+    "ref": "origin/check-sku-matrix-drift",
+    "result": "conflict",
+    "paths": [
+      ".github/workflows/sku-matrix.yml",
+      "scripts/check-sku-matrix.mjs"
+    ]
+  },
+  {
+    "ref": "origin/codex/a1-approval-execution-policy-20261102",
+    "result": "conflict",
+    "paths": [
+      "prisma/schema.prisma",
+      "prisma/sql/20261102_runtime_never_started_cancel.md",
+      "services/biomni-worker/worker.ts",
+      "src/app/api/agent-runs/[id]/cancel/route.ts",
+      "src/app/api/agent-runs/[id]/plans/[revision]/approve/route.ts",
+      "src/app/api/agent-runs/route.ts",
+      "src/lib/agent/runtime/a1-execution-grant-store.ts",
+      "src/lib/agent/runtime/billing.ts",
+      "src/lib/agent/runtime/runtime-billing-close-intent.ts",
+      "src/lib/agent/runtime/runtime-never-started-cancel.ts",
+      "src/lib/billing/wallet.ts",
+      "src/lib/hpc/agent-runtime.ts",
+      "src/lib/organizations/usage.ts",
+      "tests/a1-approved-content-resolver.test.ts",
+      "tests/a1-execution-grant-store.test.ts",
+      "tests/agent-runtime.test.ts",
+      "tests/runtime-billing-close-intent.test.ts",
+      "tests/runtime-billing-close-wallet.test.ts",
+      "tests/runtime-execution-provenance.test.ts",
+      "tests/runtime-never-started-cancel.test.ts"
+    ]
+  },
+  {
+    "ref": "origin/codex/a1-approval-snapshot-20261102",
+    "result": "conflict",
+    "paths": [
+      "services/biomni-worker/rpc_server.py"
+    ]
+  },
+  {
+    "ref": "origin/codex/a1-approved-content-resolver-20261102",
+    "result": "conflict",
+    "paths": [
+      ".github/workflows/biomni-integration.yml",
+      "prisma/schema.prisma",
+      "prisma/sql/20261102_a1_execution_grant.md",
+      "prisma/sql/20261102_a1_execution_grant.sql",
+      "prisma/sql/20261102_runtime_never_started_cancel.md",
+      "services/biomni-worker/worker.ts",
+      "src/app/api/agent-runs/[id]/cancel/route.ts",
+      "src/app/api/agent-runs/[id]/plans/[revision]/approve/route.ts",
+      "src/app/api/agent-runs/route.ts",
+      "src/lib/agent/runtime/a1-execution-grant-schema.ts",
+      "src/lib/agent/runtime/a1-execution-grant-store.ts",
+      "src/lib/agent/runtime/a1-execution-policy-snapshot.ts",
+      "src/lib/agent/runtime/billing.ts",
+      "src/lib/agent/runtime/runtime-billing-close-intent.ts",
+      "src/lib/agent/runtime/runtime-never-started-cancel.ts",
+      "src/lib/billing/wallet.ts",
+      "src/lib/billing/watchdog.ts",
+      "src/lib/hpc/agent-runtime.ts",
+      "src/lib/organizations/usage.ts",
+      "tests/a1-approved-content-resolver.test.ts",
+      "tests/a1-execution-grant-store.test.ts",
+      "tests/a1-plan-resource-limits.test.ts",
+      "tests/agent-runtime.test.ts",
+      "tests/approved-a1-input-staging.test.ts",
+      "tests/runtime-billing-close-intent.test.ts",
+      "tests/runtime-billing-close-wallet.test.ts",
+      "tests/runtime-execution-provenance.test.ts",
+      "tests/runtime-never-started-cancel.test.ts"
+    ]
+  },
+  {
+    "ref": "origin/codex/a1-cancel-tombstone-20261028",
+    "result": "conflict",
+    "paths": [
+      "services/biomni-worker/adapter.ts",
+      "services/biomni-worker/rpc_server.py",
+      "tests/biomni-adapter-outcome.test.ts"
+    ]
+  },
+  {
+    "ref": "origin/codex/a1-close-provenance-draft-20261102",
+    "result": "conflict",
+    "paths": [
+      ".github/workflows/biomni-integration.yml",
+      "prisma/schema.prisma",
+      "services/biomni-worker/adapter.ts",
+      "services/biomni-worker/test_authorized_route_boundary.py",
+      "services/biomni-worker/worker.ts",
+      "src/app/api/agent-runs/[id]/plans/[revision]/approve/route.ts",
+      "src/app/api/agent-runs/route.ts",
+      "src/lib/agent/runtime/a1-dispatch-authority.ts",
+      "src/lib/agent/runtime/a1-effect-admission.ts",
+      "src/lib/agent/runtime/a1-exec-admission.ts",
+      "src/lib/agent/runtime/a1-execution-monitor.ts",
+      "src/lib/agent/runtime/a1-grant-authority.ts",
+      "src/lib/agent/runtime/a1-grant-service.ts",
+      "src/lib/agent/runtime/a1-guardian-bootstrap.ts",
+      "src/lib/agent/runtime/a1-runtime-principal.ts",
+      "src/lib/agent/runtime/a1-worker-heartbeat.ts",
+      "src/lib/agent/runtime/billing.ts",
+      "src/lib/agent/runtime/runtime-billing-close-intent.ts",
+      "src/lib/agent/runtime/runtime-funding-context.ts",
+      "src/lib/agent/runtime/runtime-funding-origin.ts",
+      "src/lib/agent/runtime/runtime-never-started-cancel.ts",
+      "src/lib/agent/runtime/runtime-no-funds-quota-close.ts",
+      "src/lib/billing/wallet.ts",
+      "src/lib/organizations/usage.ts",
+      "tests/a1-dispatch-authority.test.ts",
+      "tests/a1-dispatch-worker.test.ts",
+      "tests/a1-execution-monitor.test.ts",
+      "tests/a1-execution-outcome-receipt.test.ts",
+      "tests/a1-grant-authority-routes.test.ts",
+      "tests/a1-plan-resource-limits.test.ts",
+      "tests/a1-runtime-safe-integers.test.ts",
+      "tests/agent-runtime-reconcile.test.ts",
+      "tests/agent-runtime.test.ts",
+      "tests/approved-a1-input-staging.test.ts",
+      "tests/biomni-adapter-outcome.test.ts",
+      "tests/scientific-data-adapter.test.ts"
+    ]
+  },
+  {
+    "ref": "origin/codex/a1-cost-boundary-tests-20261028",
+    "result": "conflict",
+    "paths": [
+      "prisma/schema.prisma",
+      "services/biomni-worker/adapter.ts",
+      "services/biomni-worker/rpc_server.py",
+      "services/biomni-worker/test_rpc.py",
+      "services/biomni-worker/worker.ts",
+      "src/app/api/agent-runs/[id]/plans/[revision]/approve/route.ts",
+      "tests/agent-runtime.test.ts",
+      "tests/biomni-adapter-outcome.test.ts"
+    ]
+  },
+  {
+    "ref": "origin/codex/a1-model-policy-freeze-20261028",
+    "result": "conflict",
+    "paths": [
+      "services/biomni-worker/adapter.ts",
+      "services/biomni-worker/rpc_server.py",
+      "services/biomni-worker/test_rpc.py",
+      "tests/biomni-adapter-outcome.test.ts"
+    ]
+  },
+  {
+    "ref": "origin/codex/a1-v2-local-gate-20261102",
+    "result": "conflict",
+    "paths": [
+      "docs/biomni-rebuild/evidence/windows378-approval-snapshot-20261102/generate-node-vector-378.ts",
+      "docs/biomni-rebuild/production-plan-20261030/next/guardian-reviewed-boundary-20261102/guardian-exec-wip-20261102-02/checkpoint-status.json",
+      "docs/biomni-rebuild/production-plan-20261030/next/guardian-reviewed-boundary-20261102/guardian-exec-wip-20261102-02/linux-ipc-smoke.log",
+      "docs/biomni-rebuild/production-plan-20261030/next/guardian-reviewed-boundary-20261102/guardian-role-custody-20261102-04/changed-manifest.json",
+      "docs/biomni-rebuild/production-plan-20261030/next/guardian-reviewed-boundary-20261102/guardian-role-custody-20261102-04/commands.txt",
+      "docs/biomni-rebuild/production-plan-20261030/next/guardian-reviewed-boundary-20261102/guardian-role-custody-20261102-04/results.json",
+      "docs/biomni-rebuild/production-plan-20261030/next/guardian-reviewed-boundary-20261102/guardian-role-custody-20261102-04/source-manifest.json",
+      "docs/biomni-rebuild/production-plan-20261030/next/guardian-reviewed-boundary-20261102/guardian-role-custody-20261102-04/test_a1_guardian_role_isolation.py.log",
+      "docs/biomni-rebuild/production-plan-20261030/next/guardian-reviewed-boundary-20261102/guardian-role-custody-20261102-04/test_a1_guardian_write_boundary.py.log",
+      "services/biomni-worker/a1_guardian_launcher.py",
+      "services/biomni-worker/a1_guardian_restricted_engine.py",
+      "services/biomni-worker/a1_node_grant_client.py",
+      "services/biomni-worker/model_ledger.py",
+      "services/biomni-worker/rpc_server.py",
+      "services/biomni-worker/test_authorized_route_boundary.py",
+      "tests/test_a1_guardian_exec_frame.py",
+      "tests/test_a1_guardian_launcher_cli.py",
+      "tests/test_a1_guardian_launcher_fence.py",
+      "tests/test_a1_guardian_write_boundary.py"
+    ]
+  },
+  {
+    "ref": "origin/codex/bioagent-dialogue-foundation-20261023",
+    "result": "conflict",
+    "paths": [
+      "src/app/api/agent-runs/[id]/artifacts/archive/route.ts",
+      "src/app/api/agent-runs/[id]/events/route.ts",
+      "src/app/forgot-password/page.tsx",
+      "src/app/globals.css",
+      "src/components/auth/login-panel.tsx",
+      "src/components/workbench/ChatPane.tsx",
+      "src/lib/agent/runtime/artifact-archive.ts",
+      "src/lib/agent/runtime/event-stream.ts",
+      "tests/agent-artifact-archive.test.ts",
+      "tests/agent-events-resume.test.ts",
+      "tests/auth-native-ui.test.tsx"
+    ]
+  },
+  {
+    "ref": "origin/codex/bioagent-public-brand-20261102",
+    "result": "conflict",
+    "paths": [
+      "src/app/pricing/page.tsx"
+    ]
+  },
+  {
+    "ref": "origin/codex/bioagent-skill-reference-brand-20261102",
+    "result": "conflict",
+    "paths": [
+      "package-lock.json",
+      "package.json",
+      "src/components/workbench/biomni/SkillDetailView.tsx"
+    ]
+  },
+  {
+    "ref": "origin/codex/biomni-batch2-integration-20261030",
+    "result": "conflict",
+    "paths": [
+      "src/app/register/page.tsx",
+      "src/lib/agent/llm-client.ts"
+    ]
+  },
+  {
+    "ref": "origin/codex/biomni-review-main-20261023",
+    "result": "conflict",
+    "paths": [
+      "\"docs/biomni-rebuild/plan-20261022/09_\\344\\273\\273\\345\\212\\241\\347\\212\\266\\346\\200\\201\\344\\270\\216\\346\\211\\247\\350\\241\\214\\346\\270\\205\\345\\215\\225.json\"",
+      "\"docs/biomni-rebuild/plan-20261022/12_PR\\344\\270\\216\\345\\256\\241\\346\\237\\245\\345\\277\\253\\347\\205\\247.json\"",
+      "\"docs/biomni-rebuild/plan-20261022/15_\\344\\270\\273\\346\\216\\247\\345\\256\\241\\346\\237\\245\\344\\270\\216\\346\\264\\276\\345\\267\\245.json\"",
+      "\"docs/biomni-rebuild/plan-20261022/39_WorkBuddy\\344\\270\\213\\344\\270\\200\\346\\211\\271\\345\\205\\255\\345\\214\\205.md\"",
+      "docs/biomni-rebuild/plan-20261022/README.md",
+      "docs/biomni-rebuild/plan-20261022/validation.json"
+    ]
+  },
+  {
+    "ref": "origin/codex/biomni-wave5-closeout-20261023",
+    "result": "conflict",
+    "paths": [
+      "\"docs/biomni-rebuild/plan-20261022/08_\\346\\234\\200\\346\\226\\260\\346\\211\\247\\350\\241\\214\\346\\200\\273\\350\\256\\241\\345\\210\\222.md\"",
+      "\"docs/biomni-rebuild/plan-20261022/09_\\344\\273\\273\\345\\212\\241\\347\\212\\266\\346\\200\\201\\344\\270\\216\\346\\211\\247\\350\\241\\214\\346\\270\\205\\345\\215\\225.json\"",
+      "\"docs/biomni-rebuild/plan-20261022/11_AGENT\\346\\264\\276\\345\\267\\245\\344\\270\\216\\344\\272\\244\\346\\216\\245.md\"",
+      "\"docs/biomni-rebuild/plan-20261022/12_PR\\344\\270\\216\\345\\256\\241\\346\\237\\245\\345\\277\\253\\347\\205\\247.json\"",
+      "\"docs/biomni-rebuild/plan-20261022/14_\\346\\211\\247\\350\\241\\214\\351\\224\\201.json\"",
+      "\"docs/biomni-rebuild/plan-20261022/15_\\344\\270\\273\\346\\216\\247\\345\\256\\241\\346\\237\\245\\344\\270\\216\\346\\264\\276\\345\\267\\245.json\"",
+      "\"docs/biomni-rebuild/plan-20261022/42_\\346\\211\\247\\350\\241\\214\\351\\205\\215\\347\\275\\256.json\"",
+      "docs/biomni-rebuild/plan-20261022/README.md",
+      "docs/biomni-rebuild/plan-20261022/agents/WorkBuddy-1.md",
+      "docs/biomni-rebuild/plan-20261022/agents/WorkBuddy-2.md",
+      "docs/biomni-rebuild/plan-20261022/agents/WorkBuddy-3.md",
+      "docs/biomni-rebuild/plan-20261022/agents/WorkBuddy-4.md",
+      "docs/biomni-rebuild/plan-20261022/agents/WorkBuddy-5.md",
+      "docs/biomni-rebuild/plan-20261022/agents/WorkBuddy-6.md",
+      "docs/biomni-rebuild/plan-20261022/build_plan.py",
+      "docs/biomni-rebuild/plan-20261022/validation.json"
+    ]
+  },
+  {
+    "ref": "origin/codex/ci-prisma-generate-20261028",
+    "result": "tree-equivalent-merged"
+  },
+  {
+    "ref": "origin/codex/clarification-completion-cas-recovery-20261028",
+    "result": "effective-change",
+    "paths": [
+      "docs/biomni-rebuild/clarification-revision-contract.md",
+      "src/lib/agent/clarification-recovery.ts"
+    ]
+  },
+  {
+    "ref": "origin/codex/clarification-provenance-contract-20261028",
+    "result": "conflict",
+    "paths": [
+      "docs/biomni-rebuild/clarification-revision-contract.md",
+      "src/lib/agent/clarification-recovery.ts",
+      "tests/clarification-completion-fencing.test.ts"
+    ]
+  },
+  {
+    "ref": "origin/codex/cny-provider-reconcile-20261102",
+    "result": "tree-equivalent-merged"
+  },
+  {
+    "ref": "origin/codex/dialogue-model-snapshot-20261030",
+    "result": "tree-equivalent-merged"
+  },
+  {
+    "ref": "origin/codex/llm-runtime-parameters-20261030",
+    "result": "conflict",
+    "paths": [
+      "src/lib/agent/engine.ts",
+      "src/lib/agent/scientific-dialogue.ts"
+    ]
+  },
+  {
+    "ref": "origin/codex/payment-v2-tianhe-harness-20261102",
+    "result": "tree-equivalent-merged"
+  },
+  {
+    "ref": "origin/codex/rea-archive-20261023",
+    "result": "conflict",
+    "paths": [
+      "\"docs/biomni-rebuild/plan-20261022/08_\\346\\234\\200\\346\\226\\260\\346\\211\\247\\350\\241\\214\\346\\200\\273\\350\\256\\241\\345\\210\\222.md\"",
+      "\"docs/biomni-rebuild/plan-20261022/09_\\344\\273\\273\\345\\212\\241\\347\\212\\266\\346\\200\\201\\344\\270\\216\\346\\211\\247\\350\\241\\214\\346\\270\\205\\345\\215\\225.json\"",
+      "\"docs/biomni-rebuild/plan-20261022/11_AGENT\\346\\264\\276\\345\\267\\245\\344\\270\\216\\344\\272\\244\\346\\216\\245.md\"",
+      "\"docs/biomni-rebuild/plan-20261022/12_PR\\344\\270\\216\\345\\256\\241\\346\\237\\245\\345\\277\\253\\347\\205\\247.json\"",
+      "\"docs/biomni-rebuild/plan-20261022/14_\\346\\211\\247\\350\\241\\214\\351\\224\\201.json\"",
+      "\"docs/biomni-rebuild/plan-20261022/15_\\344\\270\\273\\346\\216\\247\\345\\256\\241\\346\\237\\245\\344\\270\\216\\346\\264\\276\\345\\267\\245.json\"",
+      "\"docs/biomni-rebuild/plan-20261022/42_\\346\\211\\247\\350\\241\\214\\351\\205\\215\\347\\275\\256.json\"",
+      "docs/biomni-rebuild/plan-20261022/README.md",
+      "docs/biomni-rebuild/plan-20261022/agents/WorkBuddy-1.md",
+      "docs/biomni-rebuild/plan-20261022/agents/WorkBuddy-2.md",
+      "docs/biomni-rebuild/plan-20261022/agents/WorkBuddy-3.md",
+      "docs/biomni-rebuild/plan-20261022/agents/WorkBuddy-4.md",
+      "docs/biomni-rebuild/plan-20261022/agents/WorkBuddy-5.md",
+      "docs/biomni-rebuild/plan-20261022/agents/WorkBuddy-6.md",
+      "docs/biomni-rebuild/plan-20261022/build_plan.py",
+      "docs/biomni-rebuild/plan-20261022/validation.json",
+      "docs/biomni-rebuild/rea-20261020/INDEX.md"
+    ]
+  },
+  {
+    "ref": "origin/codex/sms-compaction-integration-20261102",
+    "result": "tree-equivalent-merged"
+  },
+  {
+    "ref": "origin/codex/t35-history-20261028",
+    "result": "tree-equivalent-merged"
+  },
+  {
+    "ref": "origin/codex/t35-sqlite-prototype-20261028",
+    "result": "tree-equivalent-merged"
+  },
+  {
+    "ref": "origin/codex/wif-kms-offline-20261030",
+    "result": "conflict",
+    "paths": [
+      ".github/workflows/biomni-integration.yml",
+      "docs/biomni-rebuild/next/WIF_STS_KMS_OFFLINE_PLAN_20261030.md"
+    ]
+  },
+  {
+    "ref": "origin/codex/windows-a1-host-preflight-20261102",
+    "result": "tree-equivalent-merged"
+  },
+  {
+    "ref": "origin/config/wif-preprod-20261030",
+    "result": "conflict",
+    "paths": [
+      "deploy/broker/broker-preprod.env.example",
+      "services/biomni-worker/ledgered_broker_http.py"
+    ]
+  },
+  {
+    "ref": "origin/cursor/analysis-plan-species-sqlite-6946",
+    "result": "conflict",
+    "paths": [
+      "deploy/tencent-cloud/README.md",
+      "src/lib/db.ts",
+      "src/lib/hpc/jobs.ts",
+      "tests/sqlite-additive.test.ts"
+    ]
+  },
+  {
+    "ref": "origin/cursor/batch-d-longtail-skus-4abb",
+    "result": "conflict",
+    "paths": [
+      "control/internal/catalog/skus.json",
+      "deploy/hpc-agent/biogenius_hpc_agent.py",
+      "docs/batch-d-leftovers.md",
+      "docs/phase1-tianhe-deploy.md",
+      "docs/sku-capability-matrix.md",
+      "pipelines/tianhe/analysis.py",
+      "scripts/render-sku-matrix.ts",
+      "src/lib/geo/public-skus.ts",
+      "src/lib/pipelines/catalog.ts",
+      "src/lib/pipelines/real/budget.ts",
+      "src/lib/pipelines/real/ids.ts",
+      "src/lib/pipelines/real/registry.ts",
+      "src/lib/pipelines/real/runners/longtail.ts",
+      "src/lib/pipelines/upstream-projects.ts",
+      "tests/batch-d-longtail.test.ts",
+      "tests/geo-public.test.ts",
+      "tests/hpc-agent.test.py",
+      "tests/ngs-tianhe-batch-b.test.ts",
+      "tests/stage1-tianhe-e2e.test.ts"
+    ]
+  },
+  {
+    "ref": "origin/cursor/batch-e-fail-closed-skus-ed44",
+    "result": "conflict",
+    "paths": [
+      "control/internal/catalog/skus.json",
+      "deploy/hpc-agent/biogenius_hpc_agent.py",
+      "docs/batch-d-leftovers.md",
+      "docs/phase1-tianhe-deploy.md",
+      "docs/sku-capability-matrix.md",
+      "pipelines/tianhe/analysis.py",
+      "scripts/render-sku-matrix.ts",
+      "src/lib/genomes/stage.ts",
+      "src/lib/hpc/jobs.ts",
+      "src/lib/pipelines/catalog.ts",
+      "src/lib/pipelines/external-deps.ts",
+      "src/lib/pipelines/independent-projects.ts",
+      "src/lib/pipelines/real/budget.ts",
+      "src/lib/pipelines/real/ids.ts",
+      "src/lib/pipelines/real/registry.ts",
+      "src/lib/pipelines/real/runners/database-query.ts",
+      "src/lib/pipelines/real/runners/ngs-orchestrator.ts",
+      "src/lib/pipelines/upstream-projects.ts",
+      "tests/batch-d-longtail.test.ts",
+      "tests/batch-e-fail-closed.test.ts",
+      "tests/delivery.test.ts",
+      "tests/hpc-agent.test.py",
+      "tests/stage1-tianhe-e2e.test.ts"
+    ]
+  },
+  {
+    "ref": "origin/cursor/batch-f-fail-closed-b7cd",
+    "result": "conflict",
+    "paths": [
+      "control/internal/catalog/skus.json",
+      "deploy/hpc-agent/biogenius_hpc_agent.py",
+      "docs/phase1-tianhe-deploy.md",
+      "docs/sku-capability-matrix.md",
+      "pipelines/tianhe/analysis.py",
+      "scripts/render-sku-matrix.ts",
+      "src/lib/geo/public-skus.ts",
+      "src/lib/pipelines/catalog.ts",
+      "src/lib/pipelines/external-deps.ts",
+      "src/lib/pipelines/formal-use.ts",
+      "src/lib/pipelines/independent-projects.ts",
+      "src/lib/pipelines/real/budget.ts",
+      "src/lib/pipelines/real/ids.ts",
+      "src/lib/pipelines/real/registry.ts",
+      "src/lib/pipelines/upstream-projects.ts",
+      "tests/batch-f-fail-closed.test.ts",
+      "tests/hpc-agent.test.py",
+      "tests/stage1-tianhe-e2e.test.ts"
+    ]
+  },
+  {
+    "ref": "origin/cursor/batch-h-fail-closed-6784",
+    "result": "conflict",
+    "paths": [
+      "control/internal/catalog/skus.json",
+      "deploy/hpc-agent/biogenius_hpc_agent.py",
+      "docs/batch-d-leftovers.md",
+      "docs/phase1-tianhe-deploy.md",
+      "docs/sku-capability-matrix.md",
+      "pipelines/tianhe/analysis.py",
+      "scripts/render-sku-matrix.ts",
+      "src/lib/geo/public-skus.ts",
+      "src/lib/pipelines/catalog.ts",
+      "src/lib/pipelines/real/ids.ts",
+      "src/lib/pipelines/real/runners/batch-h.ts",
+      "src/lib/pipelines/upstream-projects.ts",
+      "tests/batch-d-longtail.test.ts",
+      "tests/batch-h-fail-closed.test.ts",
+      "tests/geo-public.test.ts",
+      "tests/stage1-tianhe-e2e.test.ts"
+    ]
+  },
+  {
+    "ref": "origin/cursor/batch-i-fail-closed-e90c",
+    "result": "conflict",
+    "paths": [
+      "control/internal/catalog/skus.json",
+      "docs/batch-d-leftovers.md",
+      "docs/phase1-tianhe-deploy.md",
+      "docs/sku-capability-matrix.md",
+      "scripts/render-sku-matrix.ts",
+      "src/lib/geo/public-skus.ts",
+      "src/lib/pipelines/catalog.ts",
+      "src/lib/pipelines/external-deps.ts",
+      "src/lib/pipelines/formal-use.ts",
+      "src/lib/pipelines/independent-projects.ts",
+      "src/lib/pipelines/real/registry.ts",
+      "src/lib/pipelines/upstream-projects.ts",
+      "tests/batch-i-fail-closed.test.ts",
+      "tests/pipeline-flows.test.ts"
+    ]
+  },
+  {
+    "ref": "origin/cursor/batch-j-fail-closed-ab1d",
+    "result": "conflict",
+    "paths": [
+      "control/internal/catalog/skus.json",
+      "data/demo/skus/lab-liquid-handler-v1/protocol.py",
+      "docs/batch-d-leftovers.md",
+      "docs/batch-j.md",
+      "docs/phase1-tianhe-deploy.md",
+      "docs/sku-capability-matrix.md",
+      "scripts/render-sku-matrix.ts",
+      "src/lib/geo/public-skus.ts",
+      "src/lib/pipelines/catalog.ts",
+      "src/lib/pipelines/real/budget.ts",
+      "src/lib/pipelines/real/ids.ts",
+      "src/lib/pipelines/real/registry.ts",
+      "src/lib/pipelines/real/runners/batch-j.ts",
+      "src/lib/pipelines/upstream-projects.ts",
+      "tests/batch-j-fail-closed.test.ts"
+    ]
+  },
+  {
+    "ref": "origin/cursor/batch-k-imaging-fail-closed-62bb",
+    "result": "conflict",
+    "paths": [
+      "control/internal/catalog/skus.json",
+      "docs/batch-d-leftovers.md",
+      "docs/phase1-tianhe-deploy.md",
+      "docs/sku-capability-matrix.md",
+      "scripts/render-sku-matrix.ts",
+      "src/lib/geo/public-skus.ts",
+      "src/lib/pipelines/catalog.ts",
+      "src/lib/pipelines/external-deps.ts",
+      "src/lib/pipelines/formal-use.ts",
+      "src/lib/pipelines/real/budget.ts",
+      "src/lib/pipelines/real/registry.ts",
+      "src/lib/pipelines/real/runners/batch-k.ts",
+      "src/lib/pipelines/upstream-projects.ts",
+      "tests/batch-k-fail-closed.test.ts"
+    ]
+  },
+  {
+    "ref": "origin/cursor/batch-l-fail-closed-398a",
+    "result": "conflict",
+    "paths": [
+      "control/internal/catalog/skus.json",
+      "docs/batch-d-leftovers.md",
+      "docs/sku-capability-matrix.md",
+      "pipelines/tianhe/analysis.py",
+      "scripts/render-sku-matrix.ts",
+      "src/lib/hpc/local.ts",
+      "src/lib/pipelines/analysis-chain.ts",
+      "src/lib/pipelines/catalog.ts",
+      "src/lib/pipelines/external-deps.ts",
+      "src/lib/pipelines/formal-use.ts",
+      "src/lib/pipelines/independent-projects.ts",
+      "src/lib/pipelines/local-analyze.ts",
+      "src/lib/pipelines/real/gpu-weights.ts",
+      "src/lib/pipelines/upstream-projects.ts",
+      "tests/batch-l-fail-closed.test.ts",
+      "tests/local-analyze.test.ts",
+      "tests/pipeline-flows.test.ts"
+    ]
+  },
+  {
+    "ref": "origin/cursor/bioagent-cloud-urls-ce7e",
+    "result": "conflict",
+    "paths": [
+      "deploy/tencent-cloud/build-and-ship-win.sh",
+      "public/llms.txt",
+      "src/lib/geo/facts.ts",
+      "tests/geo-public.test.ts"
+    ]
+  },
+  {
+    "ref": "origin/cursor/broker-oidc-issuer-f27f",
+    "result": "conflict",
+    "paths": [
+      ".github/workflows/biomni-integration.yml"
+    ]
+  },
+  {
+    "ref": "origin/cursor/enable-hpc-agent-dispatch-2a30",
+    "result": "conflict",
+    "paths": [
+      "deploy/tencent-cloud/README.md",
+      "deploy/tencent-cloud/biogenius.env.example",
+      "deploy/tencent-cloud/enable-hpc-agent-dispatch.sh",
+      "src/lib/hpc/approve-adapter.ts",
+      "tests/plan-lock-approve.test.ts"
+    ]
+  },
+  {
+    "ref": "origin/cursor/fix-agent-metrics-route-export-650a",
+    "result": "tree-equivalent-merged"
+  },
+  {
+    "ref": "origin/cursor/fix-gpu-weights-client-fs-f987",
+    "result": "conflict",
+    "paths": [
+      "src/lib/hpc/jobs.ts",
+      "src/lib/pipelines/catalog.ts",
+      "src/lib/pipelines/real/gpu-weight-ids.ts",
+      "src/lib/pipelines/real/gpu-weights.ts",
+      "tests/batch-l-fail-closed.test.ts"
+    ]
+  },
+  {
+    "ref": "origin/cursor/fix-old-deg-file-lookup-8f54",
+    "result": "conflict",
+    "paths": [
+      ".github/workflows/ci.yml",
+      "src/lib/agent/engine.ts",
+      "src/lib/hpc/jobs.ts",
+      "tests/agent-data-tools.test.ts"
+    ]
+  },
+  {
+    "ref": "origin/cursor/fix-stale-plan-inputs-f957",
+    "result": "conflict",
+    "paths": [
+      "src/app/api/plans/[id]/confirm/route.ts",
+      "src/app/api/plans/[id]/route.ts",
+      "src/components/workbench/JobsPane.tsx",
+      "src/lib/hpc/jobs.ts",
+      "src/lib/plan/input-binding.ts"
+    ]
+  },
+  {
+    "ref": "origin/cursor/geo-third-party-seeds-59d7",
+    "result": "conflict",
+    "paths": [
+      "public/llms.txt",
+      "src/app/about/page.tsx",
+      "src/lib/geo/facts.ts",
+      "src/lib/geo/jsonld.ts",
+      "tests/geo-public.test.ts"
+    ]
+  },
+  {
+    "ref": "origin/cursor/gpu-sku-inference-7e55",
+    "result": "conflict",
+    "paths": [
+      "docs/phase1-tianhe-deploy.md",
+      "scripts/sync-tianhe-pipelines.sh",
+      "src/lib/hpc/approve-adapter.ts",
+      "src/lib/hpc/jobs.ts",
+      "src/lib/pipelines/catalog.ts",
+      "src/lib/pipelines/local-analyze.ts"
+    ]
+  },
+  {
+    "ref": "origin/cursor/harden-biogenius-gateway-install-gate-28b1",
+    "result": "tree-equivalent-merged"
+  },
+  {
+    "ref": "origin/cursor/harden-stage1-runners-35a9",
+    "result": "conflict",
+    "paths": [
+      "deploy/hpc-agent/biogenius_hpc_agent.py",
+      "deploy/hpc-agent/start-agent.sh",
+      "docs/phase1-tianhe-deploy.md",
+      "src/lib/hpc/tianhe.ts",
+      "tests/hpc-agent.test.py",
+      "tests/stage1-tianhe-e2e.test.ts",
+      "tests/tianhe.test.ts"
+    ]
+  },
+  {
+    "ref": "origin/cursor/ngs-tianhe-pipelines-b140",
+    "result": "conflict",
+    "paths": [
+      "control/internal/catalog/skus.json",
+      "deploy/hpc-agent/biogenius_hpc_agent.py",
+      "docs/phase1-tianhe-deploy.md",
+      "docs/sku-capability-matrix.md",
+      "pipelines/tianhe/analysis.py",
+      "scripts/render-sku-matrix.ts",
+      "src/lib/geo/public-skus.ts",
+      "src/lib/pipelines/catalog.ts",
+      "src/lib/pipelines/formal-use.ts",
+      "src/lib/pipelines/real/ids.ts",
+      "src/lib/pipelines/real/registry.ts",
+      "tests/geo-public.test.ts",
+      "tests/hpc-agent.test.py",
+      "tests/ngs-tianhe-batch-b.test.ts",
+      "tests/real-runners.test.ts"
+    ]
+  },
+  {
+    "ref": "origin/cursor/plot-pro-non-pca-kinds-f634",
+    "result": "conflict",
+    "paths": [
+      ".gitattributes"
+    ]
+  },
+  {
+    "ref": "origin/cursor/proxy-settle-ledger-5bf5",
+    "result": "conflict",
+    "paths": [
+      ".env.example",
+      "control/README.md",
+      "control/internal/billing/handler.go",
+      "control/internal/billing/wallet.go",
+      "control/internal/db/db.go",
+      "src/app/api/jobs/route.ts",
+      "src/app/api/ops/payments/reconciliation/route.ts",
+      "src/app/api/plans/[id]/confirm/route.ts",
+      "src/app/api/wallet/route.ts",
+      "src/lib/billing/plan-confirm-freeze.ts",
+      "src/lib/control/session-user.ts",
+      "src/lib/hpc/jobs.ts",
+      "src/lib/payments/control-credit.ts",
+      "src/lib/payments/reconcile.ts",
+      "tests/control-ledger-loop.test.ts",
+      "tests/control-proxy.test.ts",
+      "tests/payment-reconcile.test.ts"
+    ]
+  },
+  {
+    "ref": "origin/cursor/remove-header-pipeline-blurb-d2ff",
+    "result": "conflict",
+    "paths": [
+      "src/components/workbench/Workbench.tsx"
+    ]
+  },
+  {
+    "ref": "origin/cursor/remove-home-footer-fadb",
+    "result": "conflict",
+    "paths": [
+      "src/components/layout/public-site.tsx",
+      "tests/geo-public.test.ts"
+    ]
+  },
+  {
+    "ref": "origin/cursor/sandbox-96-session-8e74",
+    "result": "conflict",
+    "paths": [
+      "control/internal/catalog/skus.json",
+      "data/knowledge/compliance-human-genetics.md",
+      "docs/INVESTOR-PIPELINE-INVENTORY.md",
+      "docs/batch-d-leftovers.md",
+      "docs/phase1-tianhe-deploy.md",
+      "docs/sku-capability-matrix.md",
+      "scripts/render-sku-matrix.ts",
+      "src/lib/hpc/jobs.ts",
+      "src/lib/hpc/local.ts",
+      "src/lib/pipelines/catalog.ts",
+      "src/lib/pipelines/formal-use.ts",
+      "src/lib/pipelines/real/framework.ts",
+      "src/lib/pipelines/real/runners/batch-k.ts",
+      "src/lib/pipelines/real/sandbox-session.ts",
+      "src/lib/pipelines/stub.ts",
+      "tests/batch-k-fail-closed.test.ts"
+    ]
+  },
+  {
+    "ref": "origin/cursor/sc-spatial-tianhe-62d7",
+    "result": "conflict",
+    "paths": [
+      "docs/phase1-tianhe-deploy.md",
+      "docs/sku-capability-matrix.md",
+      "pipelines/tianhe/analysis.py",
+      "scripts/render-sku-matrix.ts",
+      "src/lib/geo/public-skus.ts",
+      "src/lib/pipelines/catalog.ts",
+      "src/lib/pipelines/external-deps.ts",
+      "src/lib/pipelines/real/budget.ts",
+      "src/lib/pipelines/real/ids.ts",
+      "src/lib/pipelines/real/registry.ts",
+      "tests/delivery.test.ts",
+      "tests/formal-use.test.ts",
+      "tests/geo-public.test.ts",
+      "tests/stage1-tianhe-e2e.test.ts"
+    ]
+  },
+  {
+    "ref": "origin/cursor/sku-batch-b-e2e-0a8e",
+    "result": "conflict",
+    "paths": [
+      "docs/sku-e2e-gap-ledger.md",
+      "tests/sku-batch-b-e2e.test.ts"
+    ]
+  },
+  {
+    "ref": "origin/cursor/sku-e2e-gap-coverage-69c7",
+    "result": "conflict",
+    "paths": [
+      "docs/sku-e2e-gap-ledger.md",
+      "src/lib/hpc/local.ts"
+    ]
+  },
+  {
+    "ref": "origin/cursor/strip-panel-meta-73ee",
+    "result": "conflict",
+    "paths": [
+      "src/components/workbench/ChatPane.tsx",
+      "src/components/workbench/JobsPane.tsx",
+      "src/components/workbench/PipelineCatalog.tsx",
+      "src/components/workbench/PlanPane.tsx",
+      "src/lib/agent/engine.ts",
+      "src/lib/workbench/mode.ts"
+    ]
+  },
+  {
+    "ref": "origin/cursor/tencent-prod-defaults-738d",
+    "result": "conflict",
+    "paths": [
+      "README.md",
+      "deploy/tencent-cloud/README.md",
+      "deploy/tencent-cloud/biogenius.env.example",
+      "deploy/tencent-cloud/deploy.sh"
+    ]
+  },
+  {
+    "ref": "origin/cursor/tianhe-auto-channel-7a08",
+    "result": "conflict",
+    "paths": [
+      ".env.example",
+      "package.json",
+      "scripts/tianhe-yh-smoke.sh",
+      "scripts/tianhe-yh-smoke.ts",
+      "src/lib/hpc/gateway.ts",
+      "src/lib/hpc/his.ts"
+    ]
+  },
+  {
+    "ref": "origin/cursor/tianhe-empty-out-fail-ec30",
+    "result": "conflict",
+    "paths": [
+      "src/lib/hpc/jobs.ts",
+      "src/lib/hpc/tianhe.ts"
+    ]
+  },
+  {
+    "ref": "origin/cursor/unblock-wgs-wes-sandbox-b155",
+    "result": "conflict",
+    "paths": [
+      "control/internal/catalog/skus.json",
+      "data/knowledge/compliance-human-genetics.md",
+      "deploy/hpc-agent/biogenius_hpc_agent.py",
+      "docs/INVESTOR-PIPELINE-INVENTORY.md",
+      "docs/batch-d-leftovers.md",
+      "docs/phase1-tianhe-deploy.md",
+      "docs/sku-capability-matrix.md",
+      "pipelines/tianhe/analysis.py",
+      "scripts/render-sku-matrix.ts",
+      "src/app/about/page.tsx",
+      "src/app/api/chat/stream/route.ts",
+      "src/lib/agent/engine.ts",
+      "src/lib/geo/public-skus.ts",
+      "src/lib/pipelines/catalog.ts",
+      "src/lib/pipelines/formal-use.ts",
+      "src/lib/pipelines/independent-projects.ts",
+      "src/lib/pipelines/real/ids.ts",
+      "src/lib/pipelines/real/registry.ts",
+      "src/lib/pipelines/real/runners/batch-k.ts",
+      "src/lib/pipelines/real/runners/ngs-orchestrator.ts",
+      "src/lib/pipelines/real/runners/variants.ts",
+      "src/lib/pipelines/stub.ts",
+      "tests/batch-k-fail-closed.test.ts",
+      "tests/formal-use.test.ts",
+      "tests/geo-public.test.ts",
+      "tests/jobs-flow.test.ts",
+      "tests/local-analyze.test.ts",
+      "tests/production-gates.test.ts"
+    ]
+  },
+  {
+    "ref": "origin/cursor/volcano-job-thumbnail-6b05",
+    "result": "conflict",
+    "paths": [
+      "src/app/api/files/[...path]/route.ts",
+      "src/lib/plot/captions.ts"
+    ]
+  },
+  {
+    "ref": "origin/feat/broker-close-alias-v2",
+    "result": "conflict",
+    "paths": [
+      "services/biomni-worker/ledgered_broker_http.py"
+    ]
+  },
+  {
+    "ref": "origin/fix-reviewed-inprocess-20261030",
+    "result": "conflict",
+    "paths": [
+      "services/biomni-worker/worker.ts"
+    ]
+  },
+  {
+    "ref": "origin/fix/delivery-test-spatial-agent",
+    "result": "tree-equivalent-merged"
+  },
+  {
+    "ref": "origin/fix/invoice-proxy-auth",
+    "result": "tree-equivalent-merged"
+  },
+  {
+    "ref": "origin/fix/prisma-generate-before-ship",
+    "result": "tree-equivalent-merged"
+  },
+  {
+    "ref": "origin/fix/recharge-and-plan-refresh",
+    "result": "conflict",
+    "paths": [
+      "src/components/workbench/PlanPane.tsx",
+      "src/components/workbench/Workbench.tsx"
+    ]
+  },
+  {
+    "ref": "origin/guard-deploy-no-host-build",
+    "result": "tree-equivalent-merged"
+  }
+]

@@ -1,0 +1,458 @@
+[
+  {
+    "ref": "origin/check-public-brand-literals",
+    "sha": "ee9567accba75942066a3adc699ac94bf7d3cda5",
+    "equivalentCommits": [
+      "ee9567accba75942066a3adc699ac94bf7d3cda5"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/check-sku-matrix-drift",
+    "sha": "5aa21b1f249ddc8907eb764aeef3c1405f74f8ad",
+    "equivalentCommits": [
+      "f9541ee4ea3f3bbf2dee8c2a9ea5c84bd81f5bea"
+    ],
+    "uniqueMergeCommits": [
+      "5aa21b1f249ddc8907eb764aeef3c1405f74f8ad"
+    ],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/codex/a1-approval-execution-policy-20261102",
+    "sha": "cce37a8666822658f43012b66e8b7523741c52e2",
+    "equivalentCommits": [
+      "cce37a8666822658f43012b66e8b7523741c52e2"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/codex/a1-approval-snapshot-20261102",
+    "sha": "0800cdb73b06bc33728205a6a01e32b14fe15d6d",
+    "equivalentCommits": [
+      "0800cdb73b06bc33728205a6a01e32b14fe15d6d"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/codex/a1-cancel-tombstone-20261028",
+    "sha": "a0a627a683058fa090a3831aa92c59a6047dc920",
+    "equivalentCommits": [
+      "a0a627a683058fa090a3831aa92c59a6047dc920"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/codex/a1-model-policy-freeze-20261028",
+    "sha": "b97e139c750e92897497d88cc025b6f0619fc117",
+    "equivalentCommits": [
+      "b97e139c750e92897497d88cc025b6f0619fc117"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/codex/bioagent-public-brand-20261102",
+    "sha": "8ffd50ddcaeea7a6d5296c8a9b4ed68813945e2a",
+    "equivalentCommits": [
+      "8ffd50ddcaeea7a6d5296c8a9b4ed68813945e2a"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/codex/bioagent-skill-reference-brand-20261102",
+    "sha": "a9449204b31bfc4aa14fb50e1f8a6c1dd2e43907",
+    "equivalentCommits": [
+      "a9449204b31bfc4aa14fb50e1f8a6c1dd2e43907"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/codex/wif-kms-offline-20261030",
+    "sha": "91759bacddf771c223ba8adb2e7de39cdb8e6205",
+    "equivalentCommits": [
+      "91759bacddf771c223ba8adb2e7de39cdb8e6205"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/config/wif-preprod-20261030",
+    "sha": "31a043dbd7ec49c99985ec63d25dbda30f348e90",
+    "equivalentCommits": [
+      "d149bba8d6062f10a65420918cad3c2d3e0b3c32",
+      "31a043dbd7ec49c99985ec63d25dbda30f348e90"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/cursor/analysis-plan-species-sqlite-6946",
+    "sha": "397abbeb6edbc13004de968990495f47d7ceba47",
+    "equivalentCommits": [
+      "397abbeb6edbc13004de968990495f47d7ceba47"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/cursor/batch-d-longtail-skus-4abb",
+    "sha": "c5b2e51f641fa73b22c0455beab476c14b8baf3f",
+    "equivalentCommits": [
+      "c5b2e51f641fa73b22c0455beab476c14b8baf3f"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/cursor/batch-e-fail-closed-skus-ed44",
+    "sha": "20061b7445cd2d34771957261b3f6f2d9f6b387f",
+    "equivalentCommits": [
+      "20061b7445cd2d34771957261b3f6f2d9f6b387f"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/cursor/batch-f-fail-closed-b7cd",
+    "sha": "b5ca22c7a8a90798639f90ded7f07994c2c7a2c8",
+    "equivalentCommits": [
+      "b5ca22c7a8a90798639f90ded7f07994c2c7a2c8"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/cursor/batch-h-fail-closed-6784",
+    "sha": "23ac502e91d1be4d26c32c73eb72b1e605564d2b",
+    "equivalentCommits": [
+      "23ac502e91d1be4d26c32c73eb72b1e605564d2b"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/cursor/batch-i-fail-closed-e90c",
+    "sha": "1a3806db6c5711e3d083ec6d8555f19bd105e03f",
+    "equivalentCommits": [
+      "1a3806db6c5711e3d083ec6d8555f19bd105e03f"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/cursor/batch-j-fail-closed-ab1d",
+    "sha": "e610d8af8469b97fbf5f49c42f1616788ed92a83",
+    "equivalentCommits": [
+      "e610d8af8469b97fbf5f49c42f1616788ed92a83"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/cursor/batch-k-imaging-fail-closed-62bb",
+    "sha": "af6013f131865994faeebaab68ce9312abe40ee1",
+    "equivalentCommits": [
+      "af6013f131865994faeebaab68ce9312abe40ee1"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/cursor/batch-l-fail-closed-398a",
+    "sha": "198723a42b8180e38795553d4944538cf09e8d82",
+    "equivalentCommits": [
+      "198723a42b8180e38795553d4944538cf09e8d82"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/cursor/bioagent-cloud-urls-ce7e",
+    "sha": "2d5c20414790781b113fed08f397434cd4499249",
+    "equivalentCommits": [
+      "2d5c20414790781b113fed08f397434cd4499249"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/cursor/broker-oidc-issuer-f27f",
+    "sha": "4d55585e9cd4e2c18c84cc62869d6a5e9c3b39f4",
+    "equivalentCommits": [
+      "4d55585e9cd4e2c18c84cc62869d6a5e9c3b39f4"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/cursor/enable-hpc-agent-dispatch-2a30",
+    "sha": "5c39ac9814f70bdac359e6be4ad21609a4a1fde9",
+    "equivalentCommits": [
+      "5c39ac9814f70bdac359e6be4ad21609a4a1fde9"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/cursor/fix-gpu-weights-client-fs-f987",
+    "sha": "3f2671107e8666613acc357ca1e3880845167b65",
+    "equivalentCommits": [
+      "3f2671107e8666613acc357ca1e3880845167b65"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/cursor/fix-old-deg-file-lookup-8f54",
+    "sha": "9664136035f3a9bc53241f2d937d5bbc53c92e18",
+    "equivalentCommits": [
+      "9664136035f3a9bc53241f2d937d5bbc53c92e18"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/cursor/fix-stale-plan-inputs-f957",
+    "sha": "1238c2333c8085e73224cb9348190abf058fa6e6",
+    "equivalentCommits": [
+      "1238c2333c8085e73224cb9348190abf058fa6e6"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/cursor/geo-third-party-seeds-59d7",
+    "sha": "dba116d2903882825724fdad657135146214bbad",
+    "equivalentCommits": [
+      "dba116d2903882825724fdad657135146214bbad"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/cursor/gpu-sku-inference-7e55",
+    "sha": "5e75d931b6dd13b48675c4c38319686a54ca6f40",
+    "equivalentCommits": [
+      "5e75d931b6dd13b48675c4c38319686a54ca6f40"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/cursor/harden-stage1-runners-35a9",
+    "sha": "9a0d3174195a7b8c2c6d39d8293cc212b7cdd7c6",
+    "equivalentCommits": [
+      "9a0d3174195a7b8c2c6d39d8293cc212b7cdd7c6"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/cursor/ngs-tianhe-pipelines-b140",
+    "sha": "c63780181f870376920244d2cbf1a0b2ce253157",
+    "equivalentCommits": [
+      "c63780181f870376920244d2cbf1a0b2ce253157"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/cursor/plot-pro-non-pca-kinds-f634",
+    "sha": "d2a18d04509a350efd20746b1905a1146ac18b49",
+    "equivalentCommits": [
+      "d2a18d04509a350efd20746b1905a1146ac18b49"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/cursor/proxy-settle-ledger-5bf5",
+    "sha": "8fdebd2b726c8fb93df8be908671cd46caab9701",
+    "equivalentCommits": [
+      "528534ddb4167645ce53d407299c23d05a3e733e",
+      "8fdebd2b726c8fb93df8be908671cd46caab9701"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/cursor/remove-header-pipeline-blurb-d2ff",
+    "sha": "25944a9e4eb7658f9eaebf327183d7de669fd9b6",
+    "equivalentCommits": [
+      "25944a9e4eb7658f9eaebf327183d7de669fd9b6"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/cursor/remove-home-footer-fadb",
+    "sha": "c1502935abffe9ab42e82ae13af49706d81e49e4",
+    "equivalentCommits": [
+      "c1502935abffe9ab42e82ae13af49706d81e49e4"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/cursor/sandbox-96-session-8e74",
+    "sha": "8a5de4391d0a9973f6a38fdca3a5f4ba829fb9ea",
+    "equivalentCommits": [
+      "8a5de4391d0a9973f6a38fdca3a5f4ba829fb9ea"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/cursor/sc-spatial-tianhe-62d7",
+    "sha": "2191273e04453fb18dbdb541c5bd8c2418e41e49",
+    "equivalentCommits": [
+      "2191273e04453fb18dbdb541c5bd8c2418e41e49"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/cursor/sku-batch-b-e2e-0a8e",
+    "sha": "883f89bb9d0b6849feacee63d807a63ae6c5f4d0",
+    "equivalentCommits": [
+      "883f89bb9d0b6849feacee63d807a63ae6c5f4d0"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/cursor/sku-e2e-gap-coverage-69c7",
+    "sha": "61c8533bd11758148f9236fd2a27c0b24983b43b",
+    "equivalentCommits": [
+      "61c8533bd11758148f9236fd2a27c0b24983b43b"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/cursor/strip-panel-meta-73ee",
+    "sha": "08d1f2501a69e94321fc28c92cff5e2920915b02",
+    "equivalentCommits": [
+      "08d1f2501a69e94321fc28c92cff5e2920915b02"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/cursor/tencent-prod-defaults-738d",
+    "sha": "339674b2e544f9dcb3e3e5f064d3d64141758413",
+    "equivalentCommits": [
+      "4321f219d59e1e55caad173c082f5bc6474ae98c"
+    ],
+    "uniqueMergeCommits": [
+      "339674b2e544f9dcb3e3e5f064d3d64141758413"
+    ],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/cursor/tianhe-auto-channel-7a08",
+    "sha": "65cc39e856d8820f36beca04fa51208652344d77",
+    "equivalentCommits": [
+      "65cc39e856d8820f36beca04fa51208652344d77"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/cursor/tianhe-empty-out-fail-ec30",
+    "sha": "39fa7de20af29cfefd0b578e27d8ba51e82a074b",
+    "equivalentCommits": [
+      "39fa7de20af29cfefd0b578e27d8ba51e82a074b"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/cursor/unblock-wgs-wes-sandbox-b155",
+    "sha": "f6eea8671f60c68c1bbc6f5095a1041603ad0a93",
+    "equivalentCommits": [
+      "f6eea8671f60c68c1bbc6f5095a1041603ad0a93"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/cursor/volcano-job-thumbnail-6b05",
+    "sha": "12b555acf3fdb5f6597d162c056fdf48cde690b1",
+    "equivalentCommits": [
+      "12b555acf3fdb5f6597d162c056fdf48cde690b1"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/fix-reviewed-inprocess-20261030",
+    "sha": "b242f00aa9fab52d8feac37d615dc5d96662ce42",
+    "equivalentCommits": [
+      "b242f00aa9fab52d8feac37d615dc5d96662ce42"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  },
+  {
+    "ref": "origin/fix/recharge-and-plan-refresh",
+    "sha": "c423778a2d0a524cbcf744dc6c61869975cbed52",
+    "equivalentCommits": [
+      "c423778a2d0a524cbcf744dc6c61869975cbed52"
+    ],
+    "uniqueMergeCommits": [],
+    "resolution": "historical patches already incorporated; retain later main source and intentional reverts",
+    "treeUnchanged": true
+  }
+]
