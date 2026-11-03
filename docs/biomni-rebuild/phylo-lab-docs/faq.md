@@ -1,235 +1,228 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
-> Use this file to discover all available pages before exploring further.
+# 常见问题
 
-# FAQ
+> 关于 Biomni Lab 的常见问题解答
 
-> Frequently asked questions about Biomni Lab
+这里汇总了使用 Biomni Lab 时最常见的问题。
 
-Find answers to common questions about using Biomni Lab.
+## 通用
 
-## General
+> [accordion] Biomni Lab 是什么？
+>
+> Biomni Lab 是面向生物医学与生命科学研究的 AI 研究助手。它将大语言模型与专业的生物信息学工具、数据库和计算资源相结合，帮助你分析数据、加速研究进程。
 
-> [accordion] What is Biomni Lab?
+> [accordion] 使用 Biomni Lab 需要生物信息学背景吗？
 >
-> Biomni Lab is an AI-powered research assistant designed for biomedical and life sciences research. It combines large language models with specialized bioinformatics tools, databases, and computational resources to help you analyze data and accelerate your research.
+> 不需要。Biomni Lab 面向各技术水平的研究者设计。你可以用日常语言描述想完成的工作，技术细节由 Biomni Lab 处理。不过，对你所在研究领域的专业知识有助于提出更好的问题并更准确地解读结果。
 
-> [accordion] Do I need bioinformatics experience to use Biomni Lab?
+> [accordion] Biomni Lab 支持哪些类型的研究？
 >
-> No. Biomni Lab is designed to be accessible to researchers at all skill levels. You can describe what you want to accomplish in plain language, and Biomni Lab will handle the technical details. However, having domain knowledge about your research area helps you ask better questions and interpret results.
+> Biomni Lab 专注于生物医学与生命科学研究，包括：
+>
+> * 基因组学与转录组学
+> * 蛋白质组学与结构生物学
+> * 单细胞分析
+> * 通路与网络分析
+> * 生物统计学与机器学习
+> * 文献与数据库检索
 
-> [accordion] What types of research does Biomni Lab support?
->
-> Biomni Lab specializes in biomedical and life sciences research, including:
->
-> * Genomics and transcriptomics
-> * Proteomics and structural biology
-> * Single-cell analysis
-> * Pathway and network analysis
-> * Biostatistics and machine learning
-> * Literature and database searches
+## 可信度与准确性
 
-## Trust & Accuracy
+> [accordion] 我的数据安全吗？
+>
+> 安全。我们不会将你的数据共享给其他用户。详情请参阅隐私政策。
 
-> [accordion] Is my data secure?
+> [accordion] 可以信任 Biomni Lab 的结果吗？你们如何防止 AI 幻觉？
 >
-> Yes. We do not share your data with other users. See our privacy policy for details.
+> Biomni Lab 内置了多重保障机制来确保结果准确可靠：
+>
+> **引用与出处**
+>
+> * 所有数据库查询均直接链接到原始记录（UniProt、NCBI、PDB 等）
+> * 文献引用包含 DOI 和已发表论文的链接
+> * 工具参数与方法均附有官方出处
+>
+> **审查模式**
+>
+> * 在任意会话顶部点击**审查**按钮即可验证结果
+> * 查看所有论断及其支撑证据
+> * 核对数据来源并识别其中的假设
+>
+> **防幻觉机制**
+>
+> * 论断会与权威数据库交叉比对
+> * 不确定的结果会标注置信度指标
+> * 输入输出数据会按预期格式进行校验
+> * 所有步骤均留有日志，确保可复现
+>
+> 这些措施能显著减少错误，但对于临床应用或准备发表的研究，我们仍建议通过独立来源验证关键结论。
 
-> [accordion] Can I trust Biomni Lab's results? How do you prevent AI hallucinations?
+> [accordion] 如何验证 Biomni Lab 的结果？
 >
-> Biomni Lab is built with multiple safeguards to ensure accurate, reliable results:
+> 点击任意会话顶部的**审查**按钮进入审查模式，可以看到：
 >
-> **Citations & References**
+> * 所有论断及其支撑证据
+> * 数据库记录与文献的直接链接
+> * 分析中使用的数据来源
+> * 任何假设或保留说明
 >
-> * All database queries link directly to source records (UniProt, NCBI, PDB, etc.)
-> * Literature references include DOIs and links to published papers
-> * Tool parameters and methods are documented with official references
->
-> **Review Mode**
->
-> * Click the **Review** button at the top of any session to verify results
-> * See all claims with their supporting evidence
-> * Check data sources and identify assumptions
->
-> **Hallucination Guardrails**
->
-> * Claims are cross-referenced against authoritative databases
-> * Uncertain results are flagged with confidence indicators
-> * Input/output data is validated against expected formats
-> * All steps are logged for reproducibility
->
-> While these measures significantly reduce errors, we recommend verifying critical findings through independent sources—especially for clinical applications or publication-ready research.
+> 你也可以直接让 Biomni Lab 解释其推理过程，或为某条论断补充引用。
 
-> [accordion] How do I verify Biomni Lab's results?
->
-> Use the **Review** button at the top of any session to enter review mode. This shows:
->
-> * All claims and statements with supporting evidence
-> * Direct links to database records and literature
-> * Data sources used in the analysis
-> * Any assumptions or caveats
->
-> You can also ask Biomni Lab to explain its reasoning or provide additional citations for any claim.
+## 文件与数据
 
-## Files & Data
+> [accordion] Biomni Lab 支持哪些文件格式？
+>
+> 支持常见的生物信息学格式，包括：
+>
+> * **序列**：FASTA、FASTQ、FASTQ.GZ
+> * **比对**：SAM、BAM、CRAM
+> * **变异**：VCF、BCF、GVCF
+> * **表格**：CSV、TSV、XLSX、TXT
+> * **注释**：GFF、GTF、BED
+> * **图片**：PNG、JPG、SVG、PDF
 
-> [accordion] What file formats does Biomni Lab support?
+> [accordion] 单个文件的最大上传大小是多少？
 >
-> Biomni Lab supports common bioinformatics formats including:
->
-> * **Sequences**: FASTA, FASTQ, FASTQ.GZ
-> * **Alignments**: SAM, BAM, CRAM
-> * **Variants**: VCF, BCF, GVCF
-> * **Tabular**: CSV, TSV, XLSX, TXT
-> * **Annotations**: GFF, GTF, BED
-> * **Images**: PNG, JPG, SVG, PDF
+> 单个文件上限为 10 GB。如需处理更大的文件，请联系支持团队。
 
-> [accordion] What is the maximum file size I can upload?
+> [accordion] 我的文件会保留多长时间？
 >
-> The maximum file size is 10 GB per file. Contact support if you need to process larger files.
+> 文件在你的账号存续期间一直保留，随时可以下载或删除。
 
-> [accordion] How long are my files stored?
+> [accordion] 可以上传压缩文件吗？
 >
-> Files are stored for the duration of your account and can be downloaded or deleted at any time.
+> 可以。Biomni Lab 支持 gzip 压缩文件（.gz）用于序列等大文件。建议对 FASTQ 文件进行压缩，以节省上传时间和存储空间。
 
-> [accordion] Can I upload compressed files?
->
-> Yes. Biomni Lab supports gzip-compressed files (.gz) for sequences and other large files. This is recommended for FASTQ files to save upload time and storage space.
+## 分析与工具
 
-## Analysis & Tools
+> [accordion] 有哪些生物信息学工具可用？
+>
+> Biomni Lab 可以调用大量常用工具，包括：
+>
+> * **序列比对**：Bowtie2、BWA、STAR、HISAT2
+> * **变异检测**：GATK、BCFtools、FreeBayes
+> * **RNA-seq**：DESeq2、edgeR、featureCounts
+> * **单细胞**：Seurat、Scanpy
+> * **结构预测**：AlphaFold
+> * **可视化**：ggplot2、matplotlib、seaborn
+>
+> 完整列表请参阅[资源](https://docs.biomni.phylo.bio/features/resources.md)页面。
 
-> [accordion] What bioinformatics tools are available?
+> [accordion] 分析需要多长时间？
 >
-> Biomni Lab has access to many popular tools including:
+> 分析时间取决于：
 >
-> * **Alignment**: Bowtie2, BWA, STAR, HISAT2
-> * **Variant calling**: GATK, BCFtools, FreeBayes
-> * **RNA-seq**: DESeq2, edgeR, featureCounts
-> * **Single-cell**: Seurat, Scanpy
-> * **Structure**: AlphaFold
-> * **Visualization**: ggplot2, matplotlib, seaborn
+> * 数据规模与复杂度
+> * 使用的工具
+> * 当前系统负载
 >
-> See the [Resources](https://docs.biomni.phylo.bio/features/resources.md) page for a complete list.
+> 简单查询几秒内完成。一个典型 RNA-seq 样本的比对大约需要 10-30 分钟。大规模基因组分析可能需要数小时。长时间运行的任务会持续显示进度更新。
 
-> [accordion] How long do analyses take?
+> [accordion] 可以运行自定义脚本吗？
 >
-> Analysis time varies depending on:
->
-> * Data size and complexity
-> * Tools being used
-> * Current system load
->
-> Simple queries complete in seconds. Alignment of a typical RNA-seq sample takes 10-30 minutes. Large genome analyses may take several hours. Biomni Lab shows progress updates during long-running tasks.
+> Biomni Lab 可以编写并执行 Python 和 R 代码用于分析。如有特殊需求，你可以让 Biomni Lab 实现自定义分析流程。但出于安全考虑，不能上传和运行任意可执行文件。
 
-> [accordion] Can I run custom scripts?
+## 计算与限制
+
+> [accordion] 可用的计算资源有哪些？
 >
-> Biomni Lab can write and execute Python and R code for your analyses. If you have specific requirements, you can ask Biomni Lab to implement custom analysis pipelines. However, you cannot upload and run arbitrary executable files for security reasons.
-
-## Compute & Limits
-
-> [accordion] What are the compute resources available?
+> 每个分析会话可以使用：
 >
-> Each analysis session has access to:
+> * **CPU**：多核并行计算
+> * **内存**：足以支撑绝大多数生物信息学流程的 RAM
+> * **GPU**：供特定工具使用（标注有 HPC 标记），如 AlphaFold 和深度学习模型
+> * **存储**：分析期间用于中间文件的临时工作区
 >
-> * **CPU**: Multi-core processing for parallel computations
-> * **Memory**: Sufficient RAM for most bioinformatics workflows
-> * **GPU**: Available for specific tools (marked with HPC badge) like AlphaFold and deep learning models
-> * **Storage**: Temporary workspace for intermediate files during analysis
+> Pro 用户在各方面享有更高的资源上限。详见[定价常见问题](https://docs.biomni.phylo.bio/pricing-faq.md)。
+
+> [accordion] 对分析次数有限制吗？
 >
-> Pro users get higher resource limits across the board. See the [Pricing FAQ](https://docs.biomni.phylo.bio/pricing-faq.md) for details.
+> 有。用量按实际消耗的大模型和计算资源计量，而非简单的消息条数。每个方案都有每日用量额度，每天重置，Pro 用户的每日额度是 Free 用户的 10 倍。同时可以并发运行的会话数也有上限（Free：最多 5 个，Pro：最多 10 个）。你可以在[设置](https://biomni.phylo.bio/settings)页面查看当前用量。
 
-> [accordion] Are there limits on how many analyses I can run?
+> [accordion] 达到限制会怎样？
 >
-> Yes. Usage is tracked based on the underlying LLM and compute resources consumed — not a simple message count. Each plan has a daily usage allowance that resets every day, and Pro users get 10x the daily allowance of Free users. You can also run multiple sessions concurrently (Free: up to 5, Pro: up to 10). You can check your current usage on the [Settings](https://biomni.phylo.bio/settings) page.
+> * **每日用量上限**：任务将排队等待，直到次日用量重置。详见[定价常见问题](https://docs.biomni.phylo.bio/pricing-faq.md)。
+> * **文件大小上限**：上传会失败并给出错误提示。请尝试压缩文件或联系支持团队。
+> * **存储上限**：需要先删除文件才能继续上传。请先下载重要结果。
 
-> [accordion] What happens if I hit a limit?
+## 项目与组织
+
+> [accordion] Quick Task 和项目有什么区别？
 >
-> * **Daily usage limit**: Your tasks are queued until your usage resets the next day. See the [Pricing FAQ](https://docs.biomni.phylo.bio/pricing-faq.md) for more details.
-> * **File size limit**: Upload will fail with an error message. Try compressing the file or contact support.
-> * **Storage limit**: You'll need to delete files before uploading more. Download important results first.
+> * **Quick Task**：独立的分析会话，适合一次性问题或探索性工作，也很适合试用功能。
+> * **项目**：面向相关分析的组织化工作区，帮助你系统地管理文件、任务和结果，支撑持续性的研究工作。
 
-## Projects & Organization
-
-> [accordion] What's the difference between a Quick Task and a Project?
+> [accordion] 可以为项目单独设置上下文、指令或技能吗？
 >
-> * **Quick Task**: A standalone analysis session for one-off questions or explorations. Good for trying things out.
-> * **Project**: An organized workspace for related analyses. Projects help you keep files, tasks, and results organized for ongoing research.
-
-> [accordion] Can I give a project its own context, instructions, or skills?
+> 可以。进入[设置](https://biomni.phylo.bio/settings) → 项目并选择一个项目，你可以设置：
 >
-> Yes. Go to [Settings](https://biomni.phylo.bio/settings) → Projects and pick a project. You can set:
+> * **项目上下文** —— 智能体在此项目中开始任何任务之前应了解的信息，例如物种、检测平台或常用数据集
+> * **自定义指令** —— 智能体在此项目中的响应方式，例如始终展示其运行过的代码
+> * **自动附加技能** —— 每次新建任务时自动附加到第一条消息的技能
 >
-> * **Project context** — what the agent should know before starting any task here, such as the organism, assay, or dataset you work with
-> * **Custom instructions** — how the agent should respond in this project, for example always showing the code it ran
-> * **Auto attached skills** — skills added to the first message of every new task in the project
+> 这些设置对此后创建的任务生效。任何人仍然可以按任务单独附加其他技能。
+
+> [accordion] 一个项目应该附加多少个技能？
 >
-> These apply to tasks created from then on. Anyone can still attach other skills task by task.
+> 只附加你每次确实都用得上的那几个。每个自动附加的技能都会在项目内每个任务开始时被读取，即使该任务并不使用它——这会占用上下文空间，并增加智能体遵循错误指令的风险。其余技能请按任务单独附加。
 
-> [accordion] How many skills should I attach to a project?
+> [accordion] 可以与团队协作吗？
 >
-> As few as you genuinely need every time. Every auto attached skill is read at the start of every task in the project, even when that task does not use it — taking up context and increasing the odds the agent follows the wrong instruction. Attach the rest task by task instead.
+> 可以。你可以邀请成员加入你的组织并共享项目。团队成员可以查看并参与共享项目，同时各自的个人工作保持私密。
 
-> [accordion] Can I collaborate with my team?
+> [accordion] 可以导出结果吗？
 >
-> Yes. You can invite team members to your organization and share projects with them. Team members can view and contribute to shared projects while keeping personal work private.
-
-> [accordion] Can I export my results?
+> 可以。所有结果均可下载，包括：
 >
-> Yes. All results can be downloaded including:
+> * 生成的文件（BAM、VCF、CSV 等）
+> * 图表与可视化
+> * 分析报告
+> * 对话记录
+
+## 账号与计费
+
+详细的定价、方案对比、学术折扣和计费问题，请参阅 **[定价常见问题](https://docs.biomni.phylo.bio/pricing-faq.md)**。
+
+> [accordion] 如何注销账号？
 >
-> * Generated files (BAM, VCF, CSV, etc.)
-> * Figures and visualizations
-> * Analysis reports
-> * Chat transcripts
+> 联系 [support@phylo.bio](mailto:support@phylo.bio) 处理账号事务。注销后数据将保留 30 天。
 
-## Account & Billing
+## 故障排查
 
-For detailed pricing, plan comparisons, academic discounts, and billing questions, see the **[Pricing FAQ](https://docs.biomni.phylo.bio/pricing-faq.md)**.
-
-> [accordion] How do I delete my account?
+> [accordion] 分析运行时间过长怎么办？
 >
-> Contact [support@phylo.bio](mailto:support@phylo.bio) to manage your account. Your data will be retained for 30 days after cancellation.
+> * 确认输入文件格式正确
+> * 大文件请确保已压缩（.gz）
+> * 考虑将分析拆分为更小的批次
+> * 如果分析似乎卡住了，请联系支持团队
 
-## Troubleshooting
-
-> [accordion] My analysis is taking too long. What should I do?
+> [accordion] Biomni Lab 没理解我的请求，如何改进？
 >
-> * Check that your input files are in the correct format
-> * For large files, ensure they're compressed (.gz)
-> * Consider breaking the analysis into smaller batches
-> * Contact support if an analysis seems stuck
+> * 更具体地描述你想完成的工作
+> * 使用 @ 引用点名输入文件
+> * 指定你想使用的工具或方法
+> * 将复杂请求拆分为更小的步骤
+> * 详细技巧请参阅[提示词指南](https://docs.biomni.phylo.bio/how-to-prompt.md)
 
-> [accordion] Biomni Lab doesn't understand my request. How can I improve it?
+> [accordion] 遇到错误怎么办？
 >
-> * Be more specific about what you want to accomplish
-> * Mention your input files using @ references
-> * Specify the tools or methods you want to use
-> * Break complex requests into smaller steps
-> * See [How to Prompt](https://docs.biomni.phylo.bio/how-to-prompt.md) for detailed tips
+> * 查看错误信息中的具体问题（文件格式错误、数据缺失等）
+> * 尝试用更多细节重新描述请求
+> * 如果错误持续出现，使用右上角的 bug 图标上报
+> * 更多信息请参阅[问题上报](https://docs.biomni.phylo.bio/support/bug-reporting.md)页面
 
-> [accordion] I got an error. What should I do?
+> [accordion] 文件上传失败是什么原因？
 >
-> * Check the error message for specific issues (wrong file format, missing data, etc.)
-> * Try rephrasing your request with more details
-> * If the error persists, report it using the bug icon in the top-right corner
-> * Check the [Bug Reporting](https://docs.biomni.phylo.bio/support/bug-reporting.md) page for more information
-
-> [accordion] My file upload failed. What went wrong?
+> 常见原因：
 >
-> Common causes:
+> * 文件超过大小上限
+> * 不支持的文件格式
+> * 网络中断
+> * 文件损坏
 >
-> * File exceeds size limit
-> * Unsupported file format
-> * Network interruption
-> * File is corrupted
->
-> Try compressing large files, checking the format, and ensuring a stable connection.
+> 建议压缩大文件、检查格式并确保网络连接稳定。
 
-## Still Have Questions?
+## 还有问题？
 
-* **[Join our Slack](https://join.slack.com/t/biomnigroup/shared_invite/zt-478z7aarm-~JC0jFpGZZorug6FhcuZFA)** - Chat with the community and Biomni Lab team
-* **[Contact Support](https://docs.biomni.phylo.bio/support/customer-support.md)** - Get help from our support team
-* **[Report a Bug](https://docs.biomni.phylo.bio/support/bug-reporting.md)** - Let us know if something isn't working
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+* **[加入 Slack](https://join.slack.com/t/biomnigroup/shared_invite/zt-478z7aarm-~JC0jFpGZZorug6FhcuZFA)** —— 与社区和 Biomni Lab 团队交流
+* **[联系支持](https://docs.biomni.phylo.bio/support/customer-support.md)** —— 获取支持团队的帮助
+* **[上报问题](https://docs.biomni.phylo.bio/support/bug-reporting.md)** —— 告诉我们哪里出了问题

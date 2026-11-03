@@ -1,12 +1,8 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
-> Use this file to discover all available pages before exploring further.
-
 # Rate limits
 
-> Request limits for each Phylo API endpoint
+> 各 Phylo API 端点的请求限制
 
-Limits are per API key, per minute.
+限制按 API key、按分钟计算。
 
 | Endpoints | Requests per minute |
 | - | - |
@@ -18,17 +14,15 @@ Limits are per API key, per minute.
 | `GET /v1/experimental/files/{file_id}/content` `GET /v1/experimental/tasks/{task_id}/results/{result_id}/download` | 300 |
 | All other `GET` endpoints | 600 |
 
-At most 10 tasks can run at once.
+最多同时运行 10 个 task。
 
-Each response includes these headers:
+每个响应包含以下 header：
 
-| Header | Meaning |
+| Header | 含义 |
 | - | - |
-| `phylo-ratelimit-requests-limit` | Requests allowed per minute |
-| `phylo-ratelimit-requests-remaining` | Requests left this minute |
-| `phylo-ratelimit-requests-reset` | When the count resets (RFC 3339, UTC) |
+| `phylo-ratelimit-requests-limit` | 每分钟允许的请求数 |
+| `phylo-ratelimit-requests-remaining` | 本分钟剩余请求数 |
+| `phylo-ratelimit-requests-reset` | 计数重置时间（RFC 3339，UTC） |
 
-Over the limit, the API returns `429` with `error.type` `rate_limit_error` and a `retry-after` header in seconds.
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+超过限制时，API 返回 `429`，`error.type` 为 `rate_limit_error`，
+并在 `retry-after` header 中给出建议等待秒数。

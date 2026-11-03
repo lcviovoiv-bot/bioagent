@@ -1,12 +1,8 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
-> Use this file to discover all available pages before exploring further.
+# 更新项目
 
-# Update a project
+> 重命名项目或编辑其描述。
 
-> Rename a project or edit its description.
-
-Only the fields you send change. Send an empty string, such as `"description": ""`, to clear a field.
+仅你发送的字段会被修改。发送空字符串（如 `"description": ""`）可清空字段。
 
 
 ## OpenAPI
@@ -133,5 +129,3 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

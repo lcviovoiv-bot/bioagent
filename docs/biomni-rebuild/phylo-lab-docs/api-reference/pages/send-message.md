@@ -1,30 +1,26 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
-> Use this file to discover all available pages before exploring further.
+# 发送消息
 
-# Send a message
+> 向 agent 发送消息并获取其回复。
 
-> Send a message to the agent and get its reply.
+发送到已有任务。先用 `POST /tasks` 创建任务。如果 agent 仍在工作，响应中包含到目前为止的回复；其余内容通过 `GET /tasks/{task_id}/messages/{id}` 获取。
 
-Sends to an existing task. Create one with `POST /tasks` first. If the agent is still working, the response holds the reply so far; the rest arrives on `GET /tasks/{task_id}/messages/{id}`.
+### 模型层级
 
-### Model tier
+`model` 设置新任务的层级：
 
-`model` sets the tier for a new task:
+* `standard`：默认的速度与能力平衡
+* `fast`：使用更轻量模型，延迟更低
+* `max`：最高能力的模型
 
-* `standard`: the default balance of speed and capability
-* `fast`: lower latency on a lighter model
-* `max`: the highest-capability model
+未知值返回 `422`。层级在任务创建时固定，因此传入 `task_id` 时会被忽略。`POST /tasks` 不接受层级参数。
 
-An unknown value returns `422`. The tier is fixed when the task is created, so it is ignored when you pass `task_id`. `POST /tasks` does not accept a tier.
+### 技能
 
-### Skills
+`skill` 在你的消息上运行技能。传入来自[列出技能](https://docs.biomni.phylo.bio/api-reference/pages/list-skills.md)的 id 或 name；你的 `content` 是输入内容。未知技能返回 `404`。传入 `task_id` 时会被忽略。
 
-`skill` runs a skill on your message. Pass an id or name from [List skills](https://docs.biomni.phylo.bio/api-reference/pages/list-skills.md); your `content` is the input. An unknown skill returns `404`. Ignored when you pass `task_id`.
+### 附加文件
 
-### Attached files
-
-`file_ids` must reference files already finalized in the task's project. A file that cannot be read is skipped: the message still sends, without that attachment.
+`file_ids` 必须引用已在任务所属项目中完成上传的文件。无法读取的文件会被跳过：消息仍会发送，但不包含该附件。
 
 
 ## OpenAPI
@@ -223,5 +219,3 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

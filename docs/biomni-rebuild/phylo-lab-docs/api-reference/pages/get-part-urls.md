@@ -1,14 +1,10 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
-> Use this file to discover all available pages before exploring further.
+# 获取分片上传 URL
 
-# Get multipart part URLs
+> 获取分片上传中各分片的上传 URL。
 
-> Get upload URLs for a multipart upload's parts.
+仅在 `POST /experimental/files` 返回 `upload_type: "multipart"` 时使用。传入该响应中的 `upload_id` 和你准备上传的分片编号；每个分片会获得一个 PUT URL。
 
-Used only when `POST /experimental/files` returned `upload_type: "multipart"`. Pass the `upload_id` from that response and the part numbers you are about to upload; each one gets a PUT URL.
-
-You can request parts in batches. PUT each chunk to its URL, keep the `ETag` from each response, then pass every `{part_number, etag}` to `POST /experimental/files/{file_id}/finalize`.
+你可以分批请求分片 URL。将每个分片数据 PUT 到其对应的 URL，保留每个响应中的 `ETag`，然后将所有 `{part_number, etag}` 传递给 `POST /experimental/files/{file_id}/finalize`。
 
 
 ## OpenAPI
@@ -117,5 +113,3 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

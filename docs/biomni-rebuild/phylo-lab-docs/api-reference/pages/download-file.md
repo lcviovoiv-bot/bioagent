@@ -1,12 +1,8 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
-> Use this file to discover all available pages before exploring further.
+# 下载文件
 
-# Download a file
+> 下载输入文件或结果文件。
 
-> Download an input or result file.
-
-Returns `302 Found` with a `Location` header pointing at a download link that expires in about 5 minutes. Use a client that follows redirects, such as `curl -L`.
+返回 `302 Found`，`Location` 头指向一个约 5 分钟后过期的下载链接。请使用支持重定向的客户端，例如 `curl -L`。
 
 
 ## OpenAPI
@@ -55,5 +51,3 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

@@ -1,12 +1,8 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
-> Use this file to discover all available pages before exploring further.
+# 获取消息
 
-# Get a message
+> 按 id 查询单条消息。
 
-> Look up a single message by id.
-
-Works for a message you sent, an agent reply, or the `message_id` returned by a completed scientific review. A reply in progress has `status: "running"`; read it again for the content written since.
+适用于你发送的消息、agent 回复，或已完成科学审查返回的 `message_id`。正在进行中的回复具有 `status: "running"`；再次读取可获取此后写入的内容。
 
 
 ## OpenAPI
@@ -296,5 +292,3 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

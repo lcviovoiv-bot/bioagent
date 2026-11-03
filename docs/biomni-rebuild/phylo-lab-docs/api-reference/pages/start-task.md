@@ -1,16 +1,12 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
-> Use this file to discover all available pages before exploring further.
+# 启动任务
 
-# Start a task
+> 在项目中创建一个空闲任务，或通过初始消息立即启动。
 
-> Create an idle task inside a project, or start it immediately with initial messages.
+任务共享项目的文件，并以 `idle` 状态启动。在你通过 `POST /tasks/{id}/messages` 发送第一条消息之前，它保持空闲状态；发送消息后状态变为 `running`。使用 `GET /tasks/{id}` 读取状态，使用 `POST /tasks/{id}/cancel` 停止任务。
 
-The task shares the project's files and starts in `idle`. It stays idle until you send the first message with `POST /tasks/{id}/messages`, which moves it to `running`. Read its status with `GET /tasks/{id}` and stop it with `POST /tasks/{id}/cancel`.
+`model` 选择 agent 运行的层级。它在任务创建时固定，之后无法更改，因此要在不同层级上工作需要启动新任务。省略此参数则使用默认层级。
 
-`model` picks the tier the agent runs on. It is fixed when the task is created and cannot be changed afterwards, so start a new task to work on a different tier. Omit it to take the default.
-
-Pass `initial_messages` to skip that second call: the messages are delivered to the task in the order you list them and the agent starts on the last one, reading the ones before it as the conversation so far. The task comes back as `running`.
+传入 `initial_messages` 可跳过第二次调用：消息按你列出的顺序送达任务，agent 从最后一条消息开始工作，将之前的消息作为已有对话阅读。任务返回时状态为 `running`。
 
 
 ## OpenAPI
@@ -280,5 +276,3 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

@@ -1,40 +1,35 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
-> Use this file to discover all available pages before exploring further.
-
 # Quickstart
 
-> From an API key to running an agent task and downloading its results
+> 从 API key 到运行 agent task 并下载结果
 
-## Prerequisites
+## 前提条件
 
-* [A Phylo account](https://biomni.phylo.bio) on a Pro or Team plan, with a
-  prepaid balance. API usage draws only on the prepaid balance, not on your
-  daily credit allowance. See [Plan and billing](https://docs.biomni.phylo.bio/api/authentication.md#plan-and-billing).
-* [An API key](https://docs.biomni.phylo.bio/api/authentication.md)
+* [Phylo 账号](https://biomni.phylo.bio)，使用 Pro 或 Team 套餐，
+  且有预付费余额。API 用量仅从预付费余额中扣除，不会使用每日的 credit
+  额度。参见[套餐与计费](https://docs.biomni.phylo.bio/api/authentication.md#plan-and-billing)。
+* [API key](https://docs.biomni.phylo.bio/api/authentication.md)
 
-The steps below assume your key is set as `PHYLO_API_KEY`:
+以下步骤假设您的 key 已设置为 `PHYLO_API_KEY`：
 
 ```bash theme={null}
 export PHYLO_API_KEY="<your-api-key>"
 ```
 
-To test your API key, try listing projects:
+测试 API key 是否生效，可以尝试列出 projects：
 
 ```bash theme={null}
 curl https://api.phylo.bio/v1/projects \
   -H "Authorization: Bearer $PHYLO_API_KEY"
 ```
 
-Note that `https://api.phylo.bio/v1` is the self-serve base URL. If you're an
-Enterprise customer, contact your Phylo representative for your API base URL.
+请注意，`https://api.phylo.bio/v1` 是自助平台的 base URL。
+如果您是 Enterprise 客户，请联系您的 Phylo 代表获取 API base URL。
 
-## Using a Biomni agent
+## 使用 Biomni agent
 
-**1. Create a project**
+**1. 创建 project**
 
-To get started, let's create a project. Projects group related tasks and
-files:
+首先创建一个 project。Project 用于将相关的 task 和文件分组管理：
 
 ```bash theme={null}
 PROJECT_ID=$(curl -s -X POST https://api.phylo.bio/v1/projects \
@@ -43,7 +38,7 @@ PROJECT_ID=$(curl -s -X POST https://api.phylo.bio/v1/projects \
   -d '{"title": "BRCA1 variant workup"}' | jq -r '.id')
 ```
 
-This returns something like:
+返回结果类似如下：
 
 ```json theme={null}
 {
@@ -56,10 +51,9 @@ This returns something like:
 }
 ```
 
-**2. Start a task**
+**2. 启动 task**
 
-Now that we have a project, let's start a task. A task is one conversation
-with the agent:
+有了 project 之后，开始一个 task。Task 是与 agent 的一次对话：
 
 ```bash theme={null}
 TASK_ID=$(curl -s -X POST https://api.phylo.bio/v1/experimental/tasks \
@@ -75,7 +69,7 @@ TASK_ID=$(curl -s -X POST https://api.phylo.bio/v1/experimental/tasks \
   }' | jq -r '.id')
 ```
 
-This returns something like:
+返回结果类似如下：
 
 ```json theme={null}
 {
@@ -89,17 +83,17 @@ This returns something like:
 }
 ```
 
-**3. Check the status**
+**3. 查看状态**
 
-Now that the agent is working, let's check on it. `status` moves from
-`running` to `completed`, `failed`, or `cancelled`:
+agent 正在执行，检查一下进度。`status` 会从 `running` 变为
+`completed`、`failed` 或 `cancelled`：
 
 ```bash theme={null}
 curl -s https://api.phylo.bio/v1/experimental/tasks/$TASK_ID \
   -H "Authorization: Bearer $PHYLO_API_KEY" | jq -r '.status'
 ```
 
-The full record returns something like:
+完整的记录返回类似如下：
 
 ```json theme={null}
 {
@@ -114,13 +108,12 @@ The full record returns something like:
 }
 ```
 
-Agent tasks can run for hours, so design for long-running work rather than
-blocking a single request on the result.
+Agent task 可能运行数小时，因此应按长时间运行的模式设计，
+而非在单个请求中阻塞等待结果。
 
-**4. Download the results**
+**4. 下载结果**
 
-Now that the task is done, let's collect its output. Save the files the
-agent wrote:
+task 完成后，获取其输出。保存 agent 生成的文件：
 
 ```bash theme={null}
 curl -s "https://api.phylo.bio/v1/experimental/tasks/$TASK_ID/results?with_urls=true" \
@@ -129,7 +122,7 @@ curl -s "https://api.phylo.bio/v1/experimental/tasks/$TASK_ID/results?with_urls=
   | xargs -L1 curl -s
 ```
 
-The results list returns something like:
+结果列表返回类似如下：
 
 ```json theme={null}
 {
@@ -152,12 +145,11 @@ The results list returns something like:
 }
 ```
 
-`download_url` is presigned and short-lived, so fetch it soon after listing.
+`download_url` 是预签名链接且有效期较短，请在获取列表后尽快下载。
 
-**5. Send a message**
+**5. 发送消息**
 
-Now that we have results, let's keep the conversation going. Ask a
-follow-up in the same task:
+获取了结果之后，继续对话。在同一 task 中发送追问消息：
 
 ```bash theme={null}
 curl -s -X POST https://api.phylo.bio/v1/experimental/tasks/$TASK_ID/messages \
@@ -166,7 +158,7 @@ curl -s -X POST https://api.phylo.bio/v1/experimental/tasks/$TASK_ID/messages \
   -d '{"content": "Which of those three variants has the strongest PARP inhibitor evidence?"}'
 ```
 
-This returns your message and the agent's reply so far:
+返回您的消息以及 agent 目前的回复：
 
 ```json theme={null}
 {
@@ -206,18 +198,15 @@ This returns your message and the agent's reply so far:
 }
 ```
 
-## Where to go next
+## 接下来去哪里
 
-Congratulations, you just ran a Biomni agent! That loop is the foundation, and
-there is a lot more the agent can do:
+恭喜，您刚刚运行了一个 Biomni agent！上述循环是基础操作，
+agent 还能做更多事情：
 
-* [Upload a file](https://docs.biomni.phylo.bio/api-reference/pages/upload-file.md) and attach it to a message
-  with `file_ids`, so the agent works on your own data.
-* [Run a scientific review](https://docs.biomni.phylo.bio/api-reference/pages/review-task.md) to have a reviewer
-  agent check a finished task's analysis for scientific accuracy.
-* [Start a task](https://docs.biomni.phylo.bio/api-reference/pages/start-task.md) with `plan_mode`, and the
-  agent writes a plan for you to approve before it starts work.
-* [Errors](https://docs.biomni.phylo.bio/api/errors.md) covers status codes, retries, and backoff.
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+* [上传文件](https://docs.biomni.phylo.bio/api-reference/pages/upload-file.md)并通过 `file_ids` 附加到消息中，
+  让 agent 处理您自己的数据。
+* [运行科学审查](https://docs.biomni.phylo.bio/api-reference/pages/review-task.md)，让 reviewer agent
+  检查已完成 task 的分析结果的科学准确性。
+* 以 `plan_mode` [启动 task](https://docs.biomni.phylo.bio/api-reference/pages/start-task.md)，
+  agent 会先生成计划供您审批，然后再开始工作。
+* [错误处理](https://docs.biomni.phylo.bio/api/errors.md)涵盖状态码、重试与退避策略。

@@ -1,16 +1,12 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
-> Use this file to discover all available pages before exploring further.
+# 运行科学审查
 
-# Run a scientific review
+> 检查已完成任务分析的科学准确性。
 
-> Check a completed task's analysis for scientific accuracy.
+审查 agent 会重新阅读已完成任务的分析，并检查其科学准确性、数据的正确使用、无依据的声明以及已说明的局限性。处于 `idle` 或仍在 `running` 的任务没有可审查的内容。
 
-A reviewer agent re-reads a completed task's analysis and checks it for scientific accuracy, correct use of the data, unsupported claims, and stated limitations. A task that is `idle` or still `running` has nothing to review.
+审查在后台运行。此调用立即返回 `status: "running"`，不返回审查本身。审查完成后，`GET /tasks/{task_id}` 的 `reviews` 中会出现新条目。使用该条目的 `message_id` 通过 `GET /tasks/{task_id}/messages/{message_id}` 读取审查结果。
 
-The review runs in the background. This call returns immediately with `status: "running"` and does not return the review itself. When it finishes, a new entry appears in `reviews` on `GET /tasks/{task_id}`. Read the findings with `GET /tasks/{task_id}/messages/{message_id}` using that entry's exact `message_id`.
-
-Calling this while a review is running returns the running state. Calling it after a review finishes starts a new one that replaces the previous result.
+在审查运行期间调用此接口会返回运行中的状态。在审查完成后调用会启动新的审查，替换之前的结果。
 
 
 ## OpenAPI
@@ -86,5 +82,3 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

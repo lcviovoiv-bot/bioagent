@@ -1,12 +1,8 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
-> Use this file to discover all available pages before exploring further.
+# 删除任务
 
-# Delete a task
+> 删除任务及其消息。
 
-> Delete a task and its messages.
-
-The task becomes inaccessible immediately. Files the agent produced belong to the project and are not deleted.
+该任务将立即变得不可访问。agent 生成的文件属于项目所有，不会被删除。
 
 
 ## OpenAPI
@@ -73,5 +69,3 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

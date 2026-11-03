@@ -1,12 +1,8 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
-> Use this file to discover all available pages before exploring further.
+# 取消回复
 
-# Cancel a reply
+> 在 agent 正在撰写回复时停止它。
 
-> Stop the agent while it is writing this reply.
-
-Cancels the task the message belongs to, since the agent works on one reply at a time. Equivalent to `POST /tasks/{task_id}/cancel`.
+取消该消息所属的 task，因为 agent 每次只处理一个回复。等同于 `POST /tasks/{task_id}/cancel`。
 
 
 ## OpenAPI
@@ -123,5 +119,3 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
