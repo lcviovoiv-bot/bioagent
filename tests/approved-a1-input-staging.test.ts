@@ -304,7 +304,7 @@ test("staging refuses a hardlink substitution on the source file", async (t) => 
  * Worker + adapter wiring: fail-closed, never prompt-only file names
  * ------------------------------------------------------------------ */
 
-test("an approved A1 plan with input files verifies staging then fails closed (no RPC submission, honest refund)", async () => {
+test("an approved A1 plan with input files verifies staging then fails closed (no RPC submission, funds stay frozen)", async () => {
   const f = await owner();
   const { createA1Proposal } = await import("../src/lib/agent/runtime/a1-proposal");
   // Real bytes under the real blobs root the worker reads via blobRoot().
@@ -338,6 +338,7 @@ test("an approved A1 plan with input files verifies staging then fails closed (n
       issuedAt: new Date(receipt.issuedAt), validUntil: new Date(receipt.validUntil),
     } });
     const keys = ["BIOGENIUS_A1_MODEL_REGISTRATION_SECRET", "BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS", "BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL", "BIOGENIUS_A1_DATA_POLICY", "BIOGENIUS_A1_MODEL_CLOSE"] as const;
+    const frozenBefore = (await prisma.userWallet.findUniqueOrThrow({ where: { userId: f.user.id } })).frozenFen;
     const saved = keys.map(key => process.env[key]);
     try {
       process.env[keys[0]] = secret;
@@ -353,7 +354,16 @@ test("an approved A1 plan with input files verifies staging then fails closed (n
     const ended = await prisma.agentRun.findUniqueOrThrow({ where: { id: data.run.id } });
     assert.equal(ended.status, "failed");
     assert.equal(ended.errorCode, "input_staging_adapter_unavailable");
-    assert.equal((await prisma.userWallet.findUniqueOrThrow({ where: { userId: f.user.id } })).frozenFen, 0, "pre-execution refusal refunds honestly");
+    // A local prestart fence is not financial no-effect proof (worker.ts keeps
+    // the close path closed), so the freeze must survive until the terminal
+    // billing reconciler obtains trusted evidence.
+    assert.equal(ended.billingSettledAt, null);
+    assert.ok(await prisma.agentRunEvent.findFirst({ where: { runId: data.run.id, type: "billing_close_pending" } }));
+    assert.equal(
+      (await prisma.userWallet.findUniqueOrThrow({ where: { userId: f.user.id } })).frozenFen,
+      frozenBefore,
+      "a prestart refusal must not release funds without financial no-effect proof",
+    );
   } finally {
     await rm(join(resolve(process.cwd(), "blobs"), f.user.id), { recursive: true, force: true }).catch(() => undefined);
   }

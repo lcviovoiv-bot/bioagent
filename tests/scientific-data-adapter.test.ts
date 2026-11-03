@@ -323,15 +323,19 @@ test("A1 dispatch is blocked before any broker upload until model registration i
   const run = await prisma.agentRun.findUniqueOrThrow({ where: { id: runId } });
   assert.equal(run.status, "failed");
   assert.equal(run.errorCode, "a1_model_registration_unconfirmed");
-  assert.ok(run.billingSettledAt);
+  // The refusal is pre-execution, but a local gate refusal is not financial
+  // no-effect proof: settlement stays deferred to the close-evidence reconciler.
+  assert.equal(run.billingSettledAt, null);
+  assert.ok(await prisma.agentRunEvent.findFirst({ where: { runId, type: "billing_close_pending" } }));
   assert.equal(uploadRequests, 0, "the gate must refuse before any approved input reaches the broker");
   assert.equal(executeRequests, 0);
   assert.equal(await prisma.agentRunEvent.count({ where: { runId, type: "scientific_remote_dispatch" } }), 0);
   const bill = await prisma.taskBill.findUniqueOrThrow({ where: { jobId } });
   const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId } });
-  assert.equal(bill.status, "settled");
+  assert.equal(bill.status, "running");
   assert.equal(bill.actualFen, 0);
-  assert.equal(wallet.frozenFen, 0);
+  assert.equal(wallet.frozenFen, 1_000);
+  assert.equal(await prisma.walletLedger.count({ where: { billId: bill.id, kind: "settle" } }), 0);
 });
 
 test("scientific input upload refusal sends no execute request and leaves no dispatch receipt", async () => {
@@ -433,7 +437,7 @@ test("scientific recovery settles a retired cancellation tombstone only on local
   assert.equal(terminalRemoteOutcome({ ...remote, endedAt: undefined }, startedAt, { scientificData: true, locallyCancelled: true }), null);
 });
 
-test("scientific controller failure refunds once only after matching dispatch and cleanup proof", async () => {
+test("scientific controller failure stays unknown until authorized-v2 terminal evidence is integrated", async () => {
   const runtime = await import("../services/biomni-worker/worker");
   const store = await import("../src/lib/agent/runtime/store");
   const preflight = await import("../src/lib/agent/runtime/preflight");
@@ -483,12 +487,16 @@ test("scientific controller failure refunds once only after matching dispatch an
     assert.equal(await runtime.workOneAgentRun(), false);
     assert.equal((await prisma.userWallet.findUniqueOrThrow({ where: { userId } })).frozenFen, 1000);
     proof = true;
-    assert.equal(await runtime.workOneAgentRun(), true);
-    assert.equal((await prisma.agentRun.findUniqueOrThrow({ where: { id: runId } })).status, "failed");
-    assert.equal((await prisma.userWallet.findUniqueOrThrow({ where: { userId } })).frozenFen, 0);
+    // authorized-v2 terminal evidence is not integrated, so even a
+    // cleanup-verified controller failure must stay unknown and funded.
+    assert.equal(await runtime.workOneAgentRun(), false);
+    const closed = await prisma.agentRun.findUniqueOrThrow({ where: { id: runId } });
+    assert.equal(closed.status, "execution_unknown");
+    assert.equal(closed.billingSettledAt, null);
+    assert.equal((await prisma.userWallet.findUniqueOrThrow({ where: { userId } })).frozenFen, 1_000);
     assert.equal((await prisma.taskBill.findUniqueOrThrow({ where: { jobId } })).actualFen, 0);
     assert.equal(await runtime.workOneAgentRun(), false);
-    assert.equal(await prisma.walletLedger.count({ where: { billId: `bill_${runId}`, kind: "settle" } }), 1);
+    assert.equal(await prisma.walletLedger.count({ where: { billId: `bill_${runId}`, kind: "settle" } }), 0);
     assert.equal(posts, 0, "reconciliation must never replay execution or provider requests");
   } finally { globalThis.fetch = originalFetch; }
 });

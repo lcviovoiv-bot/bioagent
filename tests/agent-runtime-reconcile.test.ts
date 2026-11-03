@@ -197,7 +197,7 @@ describe("remote execution outcome reconciliation", () => {
     assert.equal(actual, "6aa67662d8ce67271e05e96dfaffaf7d1d3755defa0d7c5f2c04cb0174b1bc53");
   });
 
-  it("recovers a digest-matched completion once and settles the frozen wallet", async () => {
+  it("keeps an authorized-v2 completion unknown until terminal evidence is integrated", async () => {
     const seeded = await seedUnknown("completed");
     const artifactBytes = Buffer.from("verified recovered artifact\n", "utf8");
     const staged = await stageRunArtifact({
@@ -211,7 +211,7 @@ describe("remote execution outcome reconciliation", () => {
     const originalFetch = globalThis.fetch;
     globalThis.fetch = async (input, init) => {
       const url = new URL(String(input));
-      assert.equal(url.pathname, `/v1/approved-runs/${seeded.run.id}`);
+      assert.equal(url.pathname, `/v2/authorized-runs/${seeded.run.id}`);
       assert.equal(init?.method, "GET");
       assert.equal(new Headers(init?.headers).get("idempotency-key"), `${seeded.run.id}:1`);
       assert.equal(new Headers(init?.headers).get("authorization"), `Bearer ${process.env.BIOGENIUS_A1_WORKER_TOKEN}`);
@@ -224,29 +224,25 @@ describe("remote execution outcome reconciliation", () => {
       });
     };
     try {
-      assert.equal(await workOneAgentRun(), true);
+      assert.equal(await workOneAgentRun(), false);
     } finally { globalThis.fetch = originalFetch; }
 
     assert.equal(gets, 1);
     assert.equal(posts, 0);
+    // authorized-v2 terminal evidence is not integrated: getApprovedRunStatus
+    // returns null for every non reviewed-v1 protocol, so a digest-matched
+    // completion must stay unknown rather than settle from an unverified body.
     const run = await appPrisma.agentRun.findUniqueOrThrow({ where: { id: seeded.run.id } });
-    assert.equal(run.status, "completed");
-    assert.ok(run.billingSettledAt);
-    const artifacts = await appPrisma.agentArtifact.findMany({ where: { runId: run.id } });
-    assert.equal(artifacts.length, 1);
-    assert.equal(artifacts[0].uri, staged.uri);
-    assert.deepEqual(await resolveRunArtifactBytes({ runId: run.id, uri: artifacts[0].uri, sha256: artifacts[0].sha256, sizeBytes: artifacts[0].sizeBytes }), artifactBytes);
-    const events = await appPrisma.agentRunEvent.findMany({ where: { runId: run.id }, orderBy: { seq: "asc" } });
-    assert.deepEqual(events.map((event) => event.type), ["artifact", "completed"]);
+    assert.equal(run.status, "execution_unknown");
+    assert.equal(run.billingSettledAt, null);
     const bill = await appPrisma.taskBill.findUniqueOrThrow({ where: { jobId: seeded.jobId } });
     const wallet = await appPrisma.userWallet.findUniqueOrThrow({ where: { userId: seeded.userId } });
-    assert.equal(bill.status, "settled");
-    assert.equal(bill.actualFen, coreHourFen(1, 3) + pipelinePriceFen("biogenius-v1", 1, 30));
-    assert.equal(wallet.frozenFen, 0);
-    assert.equal(wallet.availableFen + bill.actualFen, 3_000);
-    assert.equal(await appPrisma.walletLedger.count({ where: { billId: bill.id, kind: "settle" } }), 1);
+    assert.equal(bill.status, "running");
+    assert.equal(wallet.frozenFen, 1_000);
+    assert.equal(await appPrisma.agentArtifact.count({ where: { runId: run.id } }), 0);
+    assert.equal(await appPrisma.walletLedger.count({ where: { billId: bill.id, kind: "settle" } }), 0);
     assert.equal(await workOneAgentRun(), false);
-    assert.equal(await appPrisma.walletLedger.count({ where: { billId: bill.id, kind: "settle" } }), 1);
+    await appPrisma.agentRun.update({ where: { id: run.id }, data: { status: "funding_unknown" } });
   });
 
   it("keeps completion unknown when a recovered artifact is missing or tampered", async () => {
@@ -344,7 +340,7 @@ describe("remote execution outcome reconciliation", () => {
     await appPrisma.agentRun.updateMany({ where: { id: { in: fixtures.map(({ fixture }) => fixture.run.id) } }, data: { status: "funding_unknown" } });
   });
 
-  it("settles a digest-matched whitelisted pre-execution failure", async () => {
+  it("keeps a digest-matched whitelisted pre-execution failure unknown", async () => {
     const failed = await seedUnknown("proven-failed");
     const originalFetch = globalThis.fetch;
     globalThis.fetch = async (input) => {
@@ -359,25 +355,28 @@ describe("remote execution outcome reconciliation", () => {
       });
     };
     try {
-      assert.equal(await workOneAgentRun(), true);
+      assert.equal(await workOneAgentRun(), false);
       assert.equal(await workOneAgentRun(), false);
     } finally { globalThis.fetch = originalFetch; }
 
+    // Same authorized-v2 gap: even a whitelisted pre-execution failure cannot
+    // be closed until the remote terminal proof protocol exists.
     const run = await appPrisma.agentRun.findUniqueOrThrow({ where: { id: failed.run.id } });
     const bill = await appPrisma.taskBill.findUniqueOrThrow({ where: { jobId: failed.jobId } });
     const wallet = await appPrisma.userWallet.findUniqueOrThrow({ where: { userId: failed.userId } });
-    assert.equal(run.status, "failed");
-    assert.ok(run.billingSettledAt);
-    assert.equal(bill.status, "settled");
-    assert.equal(wallet.frozenFen, 0);
-    assert.equal(wallet.availableFen, 3000);
-    assert.equal(await appPrisma.agentRunEvent.count({ where: { runId: failed.run.id, type: "failed" } }), 1);
+    assert.equal(run.status, "execution_unknown");
+    assert.equal(run.billingSettledAt, null);
+    assert.equal(bill.status, "running");
+    assert.equal(wallet.frozenFen, 1_000);
+    assert.equal(await appPrisma.agentRunEvent.count({ where: { runId: failed.run.id, type: "failed" } }), 0);
+    await appPrisma.agentRun.update({ where: { id: run.id }, data: { status: "funding_unknown" } });
   });
 
   // The HTTP fixture tests adapter/recovery semantics only; it is not evidence
   // that Linux namespaces, cgroups, seccomp or filesystem/network isolation ran.
   it("recovers a selected reviewed result only from its exact dispatch receipt and restages provenance", async () => {
     const seeded = await seedReviewedUnknown("reviewed-recovered");
+    await appPrisma.agentRun.updateMany({ where: { status: "execution_unknown", id: { not: seeded.run.id } }, data: { status: "funding_unknown" } });
     const previousPolicy = process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY;
     process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY = "bwrap-cgroup-v2-deny-v1";
     const sourceLock = JSON.parse(readFileSync(resolve("services/biomni-worker/SOURCE.lock.json"), "utf8")) as { files: Record<string, string> };
@@ -407,7 +406,11 @@ describe("remote execution outcome reconciliation", () => {
     assert.equal(posts, 0);
     const run = await appPrisma.agentRun.findUniqueOrThrow({ where: { id: seeded.run.id } });
     assert.equal(run.status, "completed");
-    assert.ok(run.billingSettledAt);
+    // Execution is terminal, but billing close now requires the trusted
+    // close-evidence protocol. Until it is satisfied the run stays unsettled and
+    // the durable terminal row drives the retrying reconciler.
+    assert.equal(run.billingSettledAt, null);
+    assert.ok(await appPrisma.agentRunEvent.findFirst({ where: { runId: run.id, type: "billing_close_pending" } }));
     const artifacts = await appPrisma.agentArtifact.findMany({ where: { runId: run.id } });
     assert.equal(artifacts.length, 1);
     assert.equal(artifacts[0].name, "restriction-sites.json");
@@ -417,7 +420,7 @@ describe("remote execution outcome reconciliation", () => {
     assert.equal(artifact.provenance.sourceSha256, sourceLock.files["biomni/tool/molecular_biology.py"]);
     const receipt = await appPrisma.agentRunEvent.findFirstOrThrow({ where: { runId: run.id, type: "reviewed_remote_dispatch" } });
     assert.equal(receipt.payloadJson.includes("GAATTC"), false);
-    assert.equal(await appPrisma.walletLedger.count({ where: { billId: `bill_${run.id}`, kind: "settle" } }), 1);
+    assert.equal(await appPrisma.walletLedger.count({ where: { billId: `bill_${run.id}`, kind: "settle" } }), 0);
   });
 
   it("rejects reviewed results with a different source hash without settling or staging artifacts", async () => {
@@ -495,8 +498,9 @@ describe("remote execution outcome reconciliation", () => {
     const run = await appPrisma.agentRun.findUniqueOrThrow({ where: { id: seeded.run.id } });
     assert.equal(run.status, "failed");
     assert.equal(run.errorCode, "sandbox_timeout");
-    assert.ok(run.billingSettledAt);
-    assert.equal(await appPrisma.walletLedger.count({ where: { billId: `bill_${run.id}`, kind: "settle" } }), 1);
+    assert.equal(run.billingSettledAt, null);
+    assert.ok(await appPrisma.agentRunEvent.findFirst({ where: { runId: run.id, type: "billing_close_pending" } }));
+    assert.equal(await appPrisma.walletLedger.count({ where: { billId: `bill_${run.id}`, kind: "settle" } }), 0);
   });
 
   it("keeps reviewed runtime failures and cancellations unknown without authenticated cleanup proof", async () => {
@@ -559,9 +563,10 @@ describe("remote execution outcome reconciliation", () => {
     const bill = await appPrisma.taskBill.findUniqueOrThrow({ where: { jobId: seeded.jobId } });
     const wallet = await appPrisma.userWallet.findUniqueOrThrow({ where: { userId: seeded.userId } });
     assert.equal(run.status, "cancelled");
-    assert.ok(run.billingSettledAt);
-    assert.equal(bill.status, "settled");
-    assert.equal(wallet.frozenFen, 0);
+    assert.equal(run.billingSettledAt, null);
+    assert.ok(await appPrisma.agentRunEvent.findFirst({ where: { runId: run.id, type: "billing_close_pending" } }));
+    assert.equal(bill.status, "running");
+    assert.equal(wallet.frozenFen, 1_000);
   });
 
   it("keeps completed results frozen when the durable remote time is invalid", async () => {
@@ -656,36 +661,39 @@ describe("remote execution outcome reconciliation", () => {
     }
   });
 
-  it("settles cancellation after structured 503s that prove the remote child never started", async () => {
+  it("fails closed before dispatch when no dispatch authority is configured", async () => {
+    // Dispatch now requires the A1 grant authority. Without it the worker must
+    // stop before any remote call, so a 503-based cancellation proof can never
+    // be produced and the run closes as a pre-execution failure with funds
+    // still frozen until the close-evidence reconciler runs.
     const disabled = await seedUnknown("cancel-a1-disabled");
     const counter = await seedUnknown("cancel-counter-disabled");
     for (const fixture of [disabled, counter]) {
       await appPrisma.agentRun.update({ where: { id: fixture.run.id }, data: { status: "queued" } });
     }
-    const statusByRunId = new Map([[disabled.run.id, "a1_adapter_disabled"], [counter.run.id, "tool_call_budget_enforcement_unavailable"]]);
+    let requests = 0;
     const originalFetch = globalThis.fetch;
-    globalThis.fetch = async (input, init) => {
-      assert.equal(init?.method, "POST");
-      const runId = JSON.parse(String(init?.body)).runId as string;
-      const error = statusByRunId.get(runId);
-      assert.ok(error);
-      await appPrisma.agentRun.update({ where: { id: runId }, data: { status: "cancelling", cancelRequestedAt: new Date() } });
-      return jsonResponse(503, { error });
+    globalThis.fetch = async () => {
+      requests += 1;
+      throw new Error("dispatch must be blocked before any remote call");
     };
     try {
       assert.equal(await workOneAgentRun(), true);
       assert.equal(await workOneAgentRun(), true);
     } finally { globalThis.fetch = originalFetch; }
+    assert.equal(requests, 0, "no remote dispatch without a dispatch authority");
 
     for (const fixture of [disabled, counter]) {
       const run = await appPrisma.agentRun.findUniqueOrThrow({ where: { id: fixture.run.id } });
       const bill = await appPrisma.taskBill.findUniqueOrThrow({ where: { jobId: fixture.jobId } });
       const wallet = await appPrisma.userWallet.findUniqueOrThrow({ where: { userId: fixture.userId } });
-      assert.equal(run.status, "cancelled");
-      assert.ok(run.billingSettledAt);
-      assert.equal(bill.status, "settled");
-      assert.equal(wallet.frozenFen, 0);
-      assert.equal(wallet.availableFen, 3000);
+      assert.equal(run.status, "failed");
+      assert.equal(run.errorCode, "dispatch_authority_unconfigured");
+      assert.equal(run.billingSettledAt, null);
+      assert.ok(await appPrisma.agentRunEvent.findFirst({ where: { runId: run.id, type: "billing_close_pending" } }));
+      assert.equal(bill.status, "running");
+      assert.equal(wallet.frozenFen, 1_000);
+      assert.equal(await appPrisma.walletLedger.count({ where: { billId: bill.id, kind: "settle" } }), 0);
     }
   });
 
@@ -704,13 +712,17 @@ describe("remote execution outcome reconciliation", () => {
     };
     try {
       const results = await Promise.all([workOneAgentRun(), workOneAgentRun()]);
-      assert.equal(results.filter(Boolean).length, 1);
+      // authorized-v2 never resolves here, so neither poll may claim the run.
+      assert.equal(results.filter(Boolean).length, 0);
     } finally { globalThis.fetch = originalFetch; }
     assert.equal(arrivals, 2);
     assert.equal(await appPrisma.agentArtifact.count({ where: { runId: seeded.run.id } }), 0);
-    assert.equal(await appPrisma.agentRunEvent.count({ where: { runId: seeded.run.id, type: "completed" } }), 1);
+    assert.equal(await appPrisma.agentRunEvent.count({ where: { runId: seeded.run.id, type: "completed" } }), 0);
+    const run = await appPrisma.agentRun.findUniqueOrThrow({ where: { id: seeded.run.id } });
+    assert.equal(run.status, "execution_unknown");
+    assert.equal(run.billingSettledAt, null);
     const bill = await appPrisma.taskBill.findUniqueOrThrow({ where: { jobId: seeded.jobId } });
-    assert.equal(await appPrisma.walletLedger.count({ where: { billId: bill.id, kind: "settle" } }), 1);
+    assert.equal(await appPrisma.walletLedger.count({ where: { billId: bill.id, kind: "settle" } }), 0);
   });
   it("refuses unknown recovery without a dispatch provenance marker", async () => {
     const seeded = await seedUnknown("missing-dispatch-marker", { provenance: false });
