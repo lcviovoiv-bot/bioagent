@@ -1,0 +1,20 @@
+{
+  "base": "python@sha256:d50fb7611f86d04a3b0471b46d7557818d88983fc3136726336b2a4c657aa30b",
+  "localImageId": "sha256:b94016c961896f3d819d7a996fde7230621ef7a645f85a15cf4622d0031156ed",
+  "architecture": "linux/amd64",
+  "files": [
+    {
+      "path": "docker/production/Dockerfile",
+      "sha256": "0001c49b9b9bee965cc7a78cfa6bd101516768bd748dee5a9a028f8c959a837c"
+    },
+    {
+      "path": "docker/production/a1-payload",
+      "sha256": "09c0b5688f47f9b5c6865b2ad3b51967c2a89e37974d77ababb310aab24c1552"
+    },
+    {
+      "path": "a1_sandbox_payload.py",
+      "sha256": "83fe8ecf331c8b50d619abf9807d6c522a5021a0cdc0dfd86d36557576ff3333"
+    }
+  ],
+  "productionReady": false
+}

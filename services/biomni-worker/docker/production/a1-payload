@@ -1,0 +1,5 @@
+#!/bin/sh
+# The caller must provide isolation and lifecycle enforcement. This process is
+# untrusted and must never be treated as the controller.
+cd /work || exit 78
+exec /usr/bin/env -i PATH=/usr/bin:/bin LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONNOUSERSITE=1 /usr/local/bin/python3 -I -B /opt/bioagent/lib/a1_sandbox_payload.py
