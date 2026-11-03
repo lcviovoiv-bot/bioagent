@@ -242,7 +242,7 @@ describe("BioAgent admin console read API", () => {
     // WB3A landed in-app notifications, so "notifications" is now `partial`
     // (real persisted records) rather than `unavailable`; it no longer belongs
     // in the unsupported-section list below.
-    for (const section of ["llm-metrics", "compactions", "invitations", "shared-drives", "apps", "coupons", "prompt-debug", "evaluations", "enterprise-signal", "bms-signal"]) {
+    for (const section of ["compactions", "invitations", "shared-drives", "apps", "coupons", "prompt-debug", "evaluations", "enterprise-signal", "bms-signal"]) {
       const response = await getConsole(request(`/api/ops/biomni/console?section=${section}`, superToken));
       assert.equal(response.status, 200, section);
       const body = await response.json();
@@ -250,6 +250,35 @@ describe("BioAgent admin console read API", () => {
       assert.equal(body.rows.length, 0, section);
       assert.ok(body.notice.length > 0, section);
     }
+    await db.$disconnect();
+  });
+
+  it("shows persisted model authorization receipts without exposing receipt secrets or claiming call telemetry", async () => {
+    const { db, suffix, superToken } = await setup();
+    const now = new Date();
+    await db.agentModelApproval.create({ data: {
+      runId: `model-run-${suffix}`, revisionId: `model-revision-${suffix}`, revision: 1,
+      userId: `model-user-${suffix}`, projectId: `model-project-${suffix}`, inputHash: "input-hash",
+      configVersion: 1, configHash: "config-hash", policyJson: "{}", policyHash: "policy-hash",
+    } });
+    await db.agentModelRegistrationReceipt.create({ data: {
+      receiptId: `private-receipt-${suffix}`, runId: `model-run-${suffix}`, revisionId: `model-revision-${suffix}`,
+      policyHash: "policy-hash", model: "test-model", configVersion: 1,
+      receiptToken: "PRIVATE_RECEIPT_TOKEN_MARKER", payloadJson: "PRIVATE_RECEIPT_PAYLOAD_MARKER",
+      issuedAt: now, validUntil: new Date(now.getTime() + 60_000), status: "issued",
+    } });
+    const response = await getConsole(request(`/api/ops/biomni/console?section=llm-metrics&q=${encodeURIComponent(`model-run-${suffix}`)}`, superToken));
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.availability, "partial");
+    assert.equal(body.total, 1);
+    assert.equal(body.rows[0].runId, `model-run-${suffix}`);
+    assert.equal(body.rows[0].model, "test-model");
+    assert.equal(body.metrics.find((metric: { label: string }) => metric.label === "已批准运行").value, 1);
+    assert.match(body.notice, /不代表模型已实际调用/);
+    assert.equal(JSON.stringify(body).includes("PRIVATE_RECEIPT_TOKEN_MARKER"), false);
+    assert.equal(JSON.stringify(body).includes("PRIVATE_RECEIPT_PAYLOAD_MARKER"), false);
+    assert.equal(JSON.stringify(body).includes(`private-receipt-${suffix}`), false);
     await db.$disconnect();
   });
 

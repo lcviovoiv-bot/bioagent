@@ -93,7 +93,9 @@ async function main() {
     const org = await db.organization.create({data:{name:'Synthetic Lab',slug:'synthetic-lab',ownerUserId:user.id}});
     await db.organizationEntitlement.create({data:{organizationId:org.id,dailyLimitFen:null,maxConcurrent:1,maxCpuCores:1,maxMemoryMb:512,timezone:'UTC'}});
     await db.platformConfigChange.create({data:{namespace:'flags',key:'synthetic-config',version:1,beforeJson:'{}',afterJson:'{"secret":"PRIVATE_CONFIG_MARKER"}',adminUserId:'super',reason:'PRIVATE_REASON_MARKER',requestId:'synthetic-request'}});
-    const unsupported = new Set(['llm-metrics','compactions','invitations','shared-drives','apps','coupons','prompt-debug','evaluations','enterprise-signal','bms-signal']);
+    await db.agentModelApproval.create({data:{runId:'synthetic-model-run',revisionId:'synthetic-model-revision',revision:1,userId:user.id,projectId:project.id,inputHash:'input-hash',configVersion:1,configHash:'config-hash',policyJson:'{}',policyHash:'policy-hash'}});
+    await db.agentModelRegistrationReceipt.create({data:{receiptId:'synthetic-model-receipt',runId:'synthetic-model-run',revisionId:'synthetic-model-revision',policyHash:'policy-hash',model:'synthetic-model',configVersion:1,receiptToken:'PRIVATE_RECEIPT_TOKEN',payloadJson:'PRIVATE_RECEIPT_PAYLOAD',issuedAt:new Date(),validUntil:new Date(Date.now()+60_000),status:'issued'}});
+    const unsupported = new Set(['compactions','invitations','shared-drives','apps','coupons','prompt-debug','evaluations','enterprise-signal','bms-signal']);
     const request = (section:string, token?:string, extra='') => new Request(`http://isolated.test/api/ops/biomni/console?section=${encodeURIComponent(section)}&take=1&skip=0&days=2${extra}`, {headers:token ? {cookie:`zs_ops=${token}-token`} : {}});
     const results = [];
     const errors: {section:string;role:string;status:number;cacheControl:string|null}[]=[];
@@ -111,7 +113,7 @@ async function main() {
       assert.equal(await db.opsAudit.count(),before+1);
       if (unsupported.has(entry.id)) { assert.equal(body.availability,'unavailable'); assert.deepEqual(body.rows,[]); assert.deepEqual(body.metrics,[]); assert.equal(body.total,0); }
       else assert.notEqual(body.availability,'unavailable');
-      if (['users','queue','tool-calls','reports','enterprise-orgs','organization-plans','credits','billing-usage','changelogs','model-routing','query-analytics','notifications'].includes(entry.id)) assert.equal(body.total,1,entry.id);
+      if (['users','queue','tool-calls','reports','enterprise-orgs','organization-plans','credits','billing-usage','changelogs','model-routing','query-analytics','notifications','llm-metrics'].includes(entry.id)) assert.equal(body.total,1,entry.id);
       if(entry.id==='users') assert.equal(body.rows[0].id,user.id);
       if(entry.id==='queue') assert.equal(body.rows[0].id,job.id);
       if(entry.id==='tool-calls') assert.equal(body.rows[0].toolName,'test.synthetic');
@@ -120,6 +122,7 @@ async function main() {
       if(entry.id==='billing-usage') assert.equal(body.rows[0].actualFen,500);
       if(entry.id==='query-analytics') {assert.equal(body.rows[0].kind,'user');assert.equal(body.rows[0].count,1);}
       if(entry.id==='notifications') {assert.equal(body.rows[0].title,'Synthetic notice');assert.equal(body.rows[0].status,'recorded');}
+      if(entry.id==='llm-metrics') {assert.equal(body.rows[0].model,'synthetic-model');assert.equal(body.metrics.find((m:any)=>m.label==='已批准运行').value,1);assert(body.notice.includes('不代表模型已实际调用'));}
       if(entry.id==='organization-plans') { assert.equal(body.rows[0].dailyLimitFen,null); assert.equal(body.rows[0].organization,'Synthetic Lab'); }
       if(['dashboard','dashboard/legacy','insights'].includes(entry.id)) { assert.equal(body.metrics.find((m:any)=>m.label==='任务').value,1); assert.equal(body.metrics.find((m:any)=>m.format==='money').value,500); assert.equal(body.series.reduce((sum:number,r:any)=>sum+r.value,0),1); }
       assert.equal(JSON.stringify(body).includes('PRIVATE_'),false,entry.id);

@@ -32,6 +32,15 @@ const C: Record<string, ConsoleColumn[]> = {
     { key: "readAt", label: "已读时间", format: "date" },
     { key: "createdAt", label: "记录时间", format: "date" },
   ],
+  modelRegistrations: [
+    { key: "runId", label: "运行 ID" },
+    { key: "model", label: "登记模型" },
+    { key: "status", label: "授权状态", format: "status" },
+    { key: "issuedAt", label: "签发时间", format: "date" },
+    { key: "validUntil", label: "有效期至", format: "date" },
+    { key: "consumedAt", label: "预留消费时间", format: "date" },
+    { key: "revokedAt", label: "撤销时间", format: "date" },
+  ],
 };
 
 const NO_WINDOW: ConsoleWindow = {
@@ -112,7 +121,6 @@ function matches(value: string | null | undefined, q: string) {
 }
 
 const unavailable: Partial<Record<AdminConsoleSection, string>> = {
-  "llm-metrics": "当前没有模型调用、token 数和时延的持久化事件。",
   compactions: "当前没有上下文压缩事件表，无法显示压缩前后记录。",
   invitations: "当前没有组织邀请记录或邀请状态。",
   "shared-drives": "当前没有共享盘及访问控制记录。",
@@ -177,6 +185,41 @@ export async function loadBioAgentAdminConsole(db: Db, query: ConsoleQuery): Pro
     result = { ...empty(entry, query, "partial", "Conversation.count + Message.groupBy(role)", "只统计消息数量和角色；不读取或展示搜索词、提示词或消息正文。", C.queries),
       metrics: [{ label: "对话数", value: conversations, hint: "全量累计，不受 days 约束" }, { label: "消息数", value: messages, hint: "全量累计，不受 days 约束" }],
       rows: rows.slice(query.skip, query.skip + query.take), total: rows.length };
+  } else if (query.section === "llm-metrics") {
+    // Model registrations and approvals are persisted policy evidence, not
+    // provider-call telemetry. Never expose receipt tokens or their payload.
+    const where = query.q
+      ? { OR: [{ model: { contains: query.q } }, { runId: { contains: query.q } }, { status: { contains: query.q } }] }
+      : {};
+    const [rows, total, approvals, byStatus, byModel] = await Promise.all([
+      db.agentModelRegistrationReceipt.findMany({
+        where,
+        orderBy: [{ createdAt: "desc" }, { receiptId: "desc" }],
+        skip: query.skip,
+        take: query.take,
+        select: { runId: true, model: true, status: true, issuedAt: true, validUntil: true, consumedAt: true, revokedAt: true },
+      }),
+      db.agentModelRegistrationReceipt.count({ where }),
+      db.agentModelApproval.count(),
+      db.agentModelRegistrationReceipt.groupBy({ by: ["status"], where, _count: { _all: true } }),
+      db.agentModelRegistrationReceipt.groupBy({ by: ["model"], where, _count: { _all: true } }),
+    ]);
+    result = page(rows, query, (r) => ({
+      runId: r.runId, model: r.model, status: r.status,
+      issuedAt: r.issuedAt.toISOString(), validUntil: r.validUntil.toISOString(),
+      consumedAt: r.consumedAt?.toISOString() ?? null, revokedAt: r.revokedAt?.toISOString() ?? null,
+    }), C.modelRegistrations, {
+      total,
+      availability: "partial",
+      source: "AgentModelRegistrationReceipt, AgentModelApproval (receiptToken/payload omitted)",
+      notice: "仅为经批准运行的模型登记凭据与生命周期；不代表模型已实际调用，也没有token、provider时延或实际模型成本统计。列表按搜索过滤；批准数为全量。",
+      metrics: [
+        { label: "匹配模型登记", value: total },
+        { label: "已批准运行", value: approvals, hint: "全量累计，不受搜索条件约束" },
+        ...byStatus.map((row) => ({ label: `登记状态 · ${row.status}`, value: row._count._all })),
+        ...byModel.map((row) => ({ label: `登记模型 · ${row.model}`, value: row._count._all })),
+      ],
+    }, true);
   } else if (query.section === "notifications") {
     // WB3A: real in-app delivery records. `partial`, not `implemented`: only
     // in_app/recorded rows exist — this view must never read as external
@@ -367,7 +410,7 @@ export async function loadBioAgentAdminConsole(db: Db, query: ConsoleQuery): Pro
   result.window = windowFor(query.section, query.days);
   if (!result.description) result.description = entry.note;
   const statusSupported = ["tool-calls", "queue", "enterprise-orgs", "credits", "billing-usage", "skills", "capabilities"].includes(query.section);
-  const searchSupported = ["users", "tool-calls", "queue", "enterprise-orgs", "organization-plans", "credits", "changelogs", "model-routing", "reports", "skills", "capabilities", "integrations", "notifications"].includes(query.section);
+  const searchSupported = ["users", "tool-calls", "queue", "enterprise-orgs", "organization-plans", "credits", "changelogs", "model-routing", "reports", "skills", "capabilities", "integrations", "notifications", "llm-metrics"].includes(query.section);
   if (query.status && !statusSupported) result.notice = [result.notice, "本入口不支持状态筛选，已忽略该筛选条件。"].filter(Boolean).join(" ");
   if (query.q && !searchSupported) result.notice = [result.notice, "本入口不支持文本搜索，已忽略该搜索条件。"].filter(Boolean).join(" ");
   return result;

@@ -2,7 +2,7 @@ import { BIOAGENT_ADMIN_CATALOG } from "./catalog";
 
 const NAMES: Record<string, string> = {
   dashboard: "运行总览", "dashboard/legacy": "经典仪表盘", insights: "运行洞察",
-  "llm-metrics": "模型指标", "query-analytics": "查询分析", "tool-calls": "工具调用",
+  "llm-metrics": "模型授权记录", "query-analytics": "查询分析", "tool-calls": "工具调用",
   compactions: "上下文压缩", queue: "任务队列", reports: "报告与产物",
   users: "用户管理", invitations: "邀请管理", "enterprise-orgs": "企业组织",
   "organization-plans": "组织套餐与额度", "shared-drives": "共享空间",
@@ -16,7 +16,7 @@ const DESCRIPTIONS: Record<string, string> = {
   dashboard: "掌握平台运行、任务处理与组织使用情况。",
   "dashboard/legacy": "以简洁列表查看平台的基础运行指标。",
   insights: "查看任务状态分布与运行趋势，发现需要处理的问题。",
-  "llm-metrics": "查看模型调用、延迟和 token 消耗的可用情况。",
+  "llm-metrics": "查看已批准的模型登记与生命周期，不代表实际调用或 token 用量。",
   "query-analytics": "以聚合指标了解会话使用，不展示用户对话正文。",
   "tool-calls": "查看真实工具调用的状态、所属运行和时间。",
   compactions: "管理上下文压缩记录与可追溯版本。",
@@ -57,11 +57,17 @@ export const REFERENCE_ADMIN_SECTION = {
 
 export const ATLAS_ADMIN_SECTION = { id: "atlas-inventory", name: "Atlas 本地预检", englishName: "Atlas Inventory", group: "内容与产品", href: "/admin/atlas-inventory", description: "检查本地文件结构与固定摘要；授权和数据接入仍待验证。" } as const;
 
-export const ADMIN_SECTIONS = [...BIOAGENT_ADMIN_CATALOG.map((entry) => ({
+// Keep the upstream 28-name catalog as provenance, but only expose sections
+// backed by a working data source. The legacy dashboard duplicates Dashboard;
+// planned/blocked sections have no record model and formerly rendered empty
+// states that looked like real zero-valued service data.
+export const ADMIN_SECTIONS = [...BIOAGENT_ADMIN_CATALOG.filter((entry) =>
+  entry.id !== "dashboard/legacy" && (entry.status === "implemented" || entry.status === "partial"),
+).map((entry) => ({
   id: entry.id, name: NAMES[entry.id] ?? entry.label, englishName: entry.label,
   group: entry.group, href: `/admin/${entry.id}`,
   description: DESCRIPTIONS[entry.id] ?? entry.note,
-})), REFERENCE_ADMIN_SECTION, ATLAS_ADMIN_SECTION];
+})), REFERENCE_ADMIN_SECTION];
 export const ADMIN_GROUPS = [...new Set(ADMIN_SECTIONS.map((entry) => entry.group))];
 export function findAdminSection(id: string) { return ADMIN_SECTIONS.find((entry) => entry.id === id); }
 
