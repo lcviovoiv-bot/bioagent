@@ -40,7 +40,7 @@ export async function validateNeverStartedCloseFunding(tx:GrantSql,input:{runId:
  if(input.completed){decision=await readCompletedNeverStartedFundingDecision(tx,input.runId);}
  else{
   if(process.env.NODE_ENV!=="test"||process.env.BIOGENIUS_TEST_MODE!=="1")throw Error("never_started_funding_isolation_unproven");
-  const context=await resolveFundingContext({runId:input.runId,userId:input.userId,projectId:input.projectId});
+  const context=await resolveFundingContext({runId:input.runId,userId:input.userId,projectId:input.projectId}, tx.query);
   decision=await readFundingDecision(tx,input.runId,context.options);
   if(!decision||decision.epochId!==context.epochId)throw Error("never_started_funding_binding_invalid");
  }
@@ -73,7 +73,7 @@ export async function prepareNeverStartedCancellation(tx:GrantSql,runId:string,u
  if(rows.length!==1)throw Error("never_started_ineligible");const r=rows[0];
  // The old isolated-fixture flag is not funding authority. Even tests must
  // resolve a server-owned epoch and verify the immutable creation/freeze chain.
- const context=await resolveFundingContext({runId,userId,projectId:r.projectId});
+ const context=await resolveFundingContext({runId,userId,projectId:r.projectId}, tx.query);
  const origin=await readFundingOrigin(tx,runId,context.options);
  const decision=await readFundingDecision(tx,runId,context.options);
  if(origin.epochId!==context.epochId || origin.runId!==runId || origin.jobId!==r.jobId || origin.userId!==userId || origin.projectId!==r.projectId || origin.authority!=="local" ||

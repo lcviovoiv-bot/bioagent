@@ -42,7 +42,7 @@ export async function closeNoFundsQuota(tx:Prisma.TransactionClient,runId:string
  await quotaReady(tx);const sql=closeGrantSql(tx);await assertGrantSchemaReady(sql);
  const run=await tx.agentRun.findFirst({where:{id:runId,userId},select:{id:true,userId:true,projectId:true,status:true,billingJobId:true,startedAt:true,cancelRequestedAt:true,workerLeaseToken:true,workerLeaseUntil:true,attempt:true,billingSettledAt:true}});
  if(!run || !run.billingJobId)throw Error("quota_close_binding_invalid");
- const context=await resolveFundingContext({runId,userId:run.userId,projectId:run.projectId});const origin=await readFundingOrigin(sql,runId,context.options);
+ const context=await resolveFundingContext({runId,userId:run.userId,projectId:run.projectId}, sql.query);const origin=await readFundingOrigin(sql,runId,context.options);
  if(origin.epochId!==context.epochId || origin.jobId!==run.billingJobId || origin.userId!==userId || origin.projectId!==run.projectId)throw Error("quota_close_binding_invalid");
  const job=await tx.job.findUnique({where:{id:origin.jobId},select:{id:true,userId:true,projectId:true,status:true,startedAt:true,endedAt:true}});
  if(!job || job.userId!==userId || job.projectId!==run.projectId)throw Error("quota_close_binding_invalid");

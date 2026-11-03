@@ -45,7 +45,7 @@ export async function fundApprovedRuntime(input: {
     if (run.userId !== input.userId || run.projectId !== input.plan.projectId || run.status !== "approving" || run.cancelRequestedAt) throw new Error("runtime_approval_cancelled");
     await assertNoRuntimeCloseIntent(closeGrantSql(tx),{runId:run.id,jobId});
     if(metadata.billingAuthority!=="local") throw new Error("runtime_control_funding_adapter_required");
-    const funding=await resolveFundingContext({runId:run.id,userId:run.userId,projectId:run.projectId});
+    const funding=await resolveFundingContext({runId:run.id,userId:run.userId,projectId:run.projectId}, closeGrantSql(tx).query);
     const storedOrigin=await readFundingOrigin(closeGrantSql(tx),run.id,funding.options);
     if(storedOrigin.epochId!==funding.epochId) throw new Error("runtime_funding_epoch_mismatch");
     const decision=await readFundingDecision(closeGrantSql(tx),run.id,funding.options);
@@ -101,7 +101,7 @@ export async function assertRuntimeFunded(runId: string) {
     const run=await tx.agentRun.findUniqueOrThrow({where:{id:runId}});
     const job=run.billingJobId ? await tx.job.findFirst({where:{id:run.billingJobId,userId:run.userId,projectId:run.projectId,adapter:"agent-runtime"},include:{bill:true}}) : null;
     if(!job || !job.bill || job.bill.status!=="running" || job.externalId!==`agent-runtime:${run.id}` || parseWorkflowMeta(job.workflowMetaJson).agentRuntimeRunId!==runId) throw new Error("runtime_financial_binding_required");
-    const context=await resolveFundingContext({runId:run.id,userId:run.userId,projectId:run.projectId});
+    const context=await resolveFundingContext({runId:run.id,userId:run.userId,projectId:run.projectId}, closeGrantSql(tx).query);
     const storedOrigin=await readFundingOrigin(closeGrantSql(tx),run.id,context.options);
     if(storedOrigin.epochId!==context.epochId) throw new Error("runtime_funding_epoch_mismatch");
     const decision=await readFundingDecision(closeGrantSql(tx),run.id,context.options);

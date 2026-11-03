@@ -3,6 +3,7 @@ import {createHash} from "node:crypto";
 import type {GrantSql} from "./a1-execution-grant-store";
 import {assertNoRuntimeCloseIntent} from "./runtime-billing-close-intent";
 import {assertProvenanceSchemaReady} from "./runtime-execution-provenance";
+import {productionEvidenceMatches,readProductionFundingAuthority} from "./runtime-funding-authority";
 
 export const FUNDING_TABLE_DDLS = [
  `CREATE TABLE IF NOT EXISTS RuntimeFundingEpoch (
@@ -57,16 +58,14 @@ export async function assertFundingSchemaReady(tx:GrantSql):Promise<void>{
 }
 export type FundingEpochClaim={epochId:string;protocol:"local-funding-origin-v1";authority:"local";scopeJson:string;evidenceJson:string;evidenceDigest:string};
 export type FundingEpochAttestation={epochId:string;protocol:"local-funding-origin-v1";authority:"local";scopeJson:string;evidenceDigest:string;authorized:true};
-/** A future authoritative verifier must independently authenticate isolation.
- * The current implementation accepts an injectable verifier ONLY in explicit test fixtures.
- * There is no production implementation and no production activation switch. */
+/** Fixture verifier remains injectable only under the test gate.
+ * Production uses hardwired pin match via runtime-funding-authority (no callback, no enable switch). */
 export type FundingEpochVerifier=(claim:Readonly<FundingEpochClaim>)=>Promise<FundingEpochAttestation>;
 export type FundingFixtureOptions={testOnlyVerifier?:FundingEpochVerifier};
 type Epoch=FundingEpochClaim & {state:string};
 export function fundingEpochDigest(input:Omit<FundingEpochClaim,"evidenceDigest">):string {return hash(JSON.stringify({epochId:input.epochId,protocol:input.protocol,authority:input.authority,scopeJson:input.scopeJson,evidenceJson:input.evidenceJson}));}
 async function trustedEpoch(tx:GrantSql,epochId:string,userId:string,projectId:string,options?:FundingFixtureOptions):Promise<void>{
- // Check mode on every call, not only at registration. Production always denies.
- if(process.env.NODE_ENV!=="test" || process.env.BIOGENIUS_TEST_MODE!=="1" || process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE!=="1" || !options?.testOnlyVerifier)fail("funding_epoch_unverified");
+ const fixtureOk=process.env.NODE_ENV==="test" && process.env.BIOGENIUS_TEST_MODE==="1" && process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE==="1" && typeof options?.testOnlyVerifier==="function";
  const rows=await tx.query<Epoch>("SELECT * FROM RuntimeFundingEpoch WHERE epochId=?",epochId);if(rows.length!==1)fail("funding_epoch_missing");const e=rows[0];
  if(e.state!=="active"||e.protocol!=="local-funding-origin-v1"||e.authority!=="local"||!e.epochId||fundingEpochDigest(e)!==e.evidenceDigest)fail("funding_epoch_invalid");
  let scope:unknown,evidence:unknown;try{scope=JSON.parse(e.scopeJson);evidence=JSON.parse(e.evidenceJson);}catch{return fail("funding_epoch_invalid");}
@@ -74,8 +73,13 @@ async function trustedEpoch(tx:GrantSql,epochId:string,userId:string,projectId:s
  const sc=scope as Record<string,unknown>,ev=evidence as Record<string,unknown>;
  if(sc.version!==1||sc.userId!==userId||sc.projectId!==projectId||canonical(sc)!==e.scopeJson||canonical(ev)!==e.evidenceJson||typeof ev.deploymentId!=="string"||!ev.deploymentId||typeof ev.verificationRecordId!=="string"||!ev.verificationRecordId||ev.oldEntrypointsDisabled!==true||ev.inFlightReconciled!==true)fail("funding_epoch_invalid");
  const claim:FundingEpochClaim={epochId:e.epochId,protocol:e.protocol,authority:e.authority,scopeJson:e.scopeJson,evidenceJson:e.evidenceJson,evidenceDigest:e.evidenceDigest};
- const a=await options.testOnlyVerifier(Object.freeze(claim));
- if(!a||a.authorized!==true||a.epochId!==claim.epochId||a.protocol!==claim.protocol||a.authority!==claim.authority||a.scopeJson!==claim.scopeJson||a.evidenceDigest!==claim.evidenceDigest)fail("funding_epoch_unverified");
+ if(fixtureOk){
+  const a=await options!.testOnlyVerifier!(Object.freeze(claim));
+  if(!a||a.authorized!==true||a.epochId!==claim.epochId||a.protocol!==claim.protocol||a.authority!==claim.authority||a.scopeJson!==claim.scopeJson||a.evidenceDigest!==claim.evidenceDigest)fail("funding_epoch_unverified");
+  return;
+ }
+ const authority=readProductionFundingAuthority();
+ if(!authority||!productionEvidenceMatches(ev,authority))fail("funding_epoch_unverified");
 }
 export type FundingOrigin={runId:string;jobId:string;userId:string;projectId:string;epochId:string;protocol:"local-funding-origin-v1";authority:"local"};
 export type FundingDecision=FundingOrigin & {kind:"local_freeze"|"no_funds_close";billId:string|null;freezeLedgerId:string|null;amountFen:number;requestDigest:string;payloadDigest:string};

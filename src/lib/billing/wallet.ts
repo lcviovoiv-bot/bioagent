@@ -54,7 +54,7 @@ export async function freezeForJob(input: {
          metadata.controlBillId || (existing && (existing.billingAuthority!=="local" || existing.controlBillId))) {
         throw new Error("runtime_local_funding_authority_required");
       }
-      const context=await resolveFundingContext({runId:run.id,userId:run.userId,projectId:run.projectId});
+      const context=await resolveFundingContext({runId:run.id,userId:run.userId,projectId:run.projectId}, closeGrantSql(tx).query);
       runtimeFunding={runId:run.id,options:context.options};
       const storedOrigin=await readFundingOrigin(closeGrantSql(tx),run.id,context.options);
       if(storedOrigin.epochId!==context.epochId) throw new Error("runtime_funding_epoch_mismatch");

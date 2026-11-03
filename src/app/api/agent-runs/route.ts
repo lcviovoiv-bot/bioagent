@@ -79,7 +79,7 @@ export async function POST(req: Request) {
         idempotencyKey: body.idempotencyKey as string, inputHash, budgetJson: JSON.stringify(budget),
       } });
       await insertNewRunProvenance(closeGrantSql(tx),created);
-      const funding = await resolveFundingContext({runId:created.id,userId:created.userId,projectId:created.projectId});
+      const funding = await resolveFundingContext({runId:created.id,userId:created.userId,projectId:created.projectId}, closeGrantSql(tx).query);
       await insertNewFundingOrigin(closeGrantSql(tx),{runId:created.id,jobId:`ar_${created.id}`,userId:created.userId,projectId:created.projectId,epochId:funding.epochId},funding.options);
       await tx.agentPlanRevision.create({ data: {
         id: randomUUID(), runId, revision: 1, status: "awaiting_approval",
