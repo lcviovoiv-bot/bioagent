@@ -9,19 +9,6 @@ class Failure extends Error {
   constructor(code) { super(code); this.code = code; }
 }
 
-// Admission limits owned by the worker itself. The caller already rejects every
-// one of them before it reads a byte, but the worker is the component that
-// allocates for them: a mis-sized `workerData` (refactor, future caller, bug)
-// must fail closed here instead of widening the shared extraction budget.
-// Written as plain numeric products/sums so the tests can compare them with the
-// caller's constants by reading this file, without executing this module.
-const MAX_INPUT_BYTES = 50 * 1024 * 1024;
-const MAX_ENTRIES = 20;
-/** Metadata budget for the manifest — not payload, so a separate ceiling. */
-const MAX_METADATA_BYTES = 256 * 1024;
-/** Payload plus entry headers and central directory. */
-const MAX_ZIP_BYTES = 50 * 1024 * 1024 + 2 * 1024 * 1024;
-
 // The parent acknowledges each stage before work starts. Besides enabling
 // cancellation before the next stage, this gives tests a deterministic boundary.
 async function stage(name) {
@@ -84,21 +71,6 @@ async function verifyStreamed(obj, limit, expectedSha256, budget) {
 
 async function run() {
   const { entries, manifest, manifestEntry, totalBytes, maxZipBytes } = workerData;
-  // Fail closed on every admission dimension before any allocation: a worker
-  // that trusts `workerData` is only as bounded as its current caller, and the
-  // shared extraction budget below is seeded from `totalBytes` + `manifestBytes`.
-  if (!Array.isArray(entries)) throw new Failure("storage_unavailable");
-  if (entries.length > MAX_ENTRIES) throw new Failure("too_large");
-  if (!Number.isSafeInteger(totalBytes) || totalBytes < 0 || totalBytes > MAX_INPUT_BYTES) {
-    throw new Failure("too_large");
-  }
-  const manifestBytes = Buffer.byteLength(manifest, "utf8");
-  if (manifestBytes > MAX_METADATA_BYTES) throw new Failure("too_large");
-  // The ZIP ceiling is a memory ceiling too: it is the size of the buffer this
-  // worker accumulates, so a caller-supplied value above it must not be honoured.
-  if (!Number.isSafeInteger(maxZipBytes) || maxZipBytes <= 0 || maxZipBytes > MAX_ZIP_BYTES) {
-    throw new Failure("too_large");
-  }
   const zip = new JSZip();
   for (const entry of entries) zip.file(entry.safeEntry, entry.bytes, { binary: true, date: new Date(0) });
   zip.file(manifestEntry, Buffer.from(manifest, "utf8"), { binary: true, date: new Date(0) });
@@ -127,10 +99,10 @@ async function run() {
   catch { throw new Failure("storage_unavailable"); }
   const files = Object.keys(reloaded.files).filter((path) => !reloaded.files[path].dir);
   if (files.length !== entries.length + 1) throw new Failure("storage_unavailable");
+  const manifestBytes = Buffer.byteLength(manifest, "utf8");
   // One extraction budget for the whole re-read: every decompressed byte is
   // debited as it streams, so the aggregate cannot exceed what was admitted
-  // (the payload budget plus the manifest, both checked before allocation) even
-  // if the entries disagree with it.
+  // (MAX_ARCHIVE_BYTES payload + manifest) even if entries disagree with it.
   const budget = { remaining: totalBytes + manifestBytes };
   let actualTotal = 0;
   for (const entry of entries) {
