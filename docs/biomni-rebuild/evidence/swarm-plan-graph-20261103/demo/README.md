@@ -4,13 +4,15 @@
 
 ```bash
 npm install
-npm run verify     # 无浏览器，53 条断言（模型 + 布局 + 子图 + 消息内联 + 传输层）
+npm run verify     # 无浏览器，57 条断言（模型 + 布局 + 子图 + 消息内联 + 传输层 + i18n）
 npm run typecheck  # 对 ../src 一起做类型检查，零错误
 npm run dev        # http://localhost:5178
 npm run build      # 产物在 dist/
 ```
 
 `npm run verify` 会用 esbuild 把 `../src/*.ts` 打成 ESM 再在 Node 里跑，因此它同时充当**编译健全性检查**——还原代码里如果有悬空引用或写错的导出，这一步就会失败。
+
+`src/i18n-shim.tsx` 不是自己编文案——它把 `../i18n/` 下三个文件合并：新增 31 键、旧图 4 键、以及**被新 UI 借用的 6 个既有键**。第三类最容易漏：只搬新键的话节点卡片会显示原始键名。有一条断言专门守这个。
 
 `npm run typecheck` 是另一道闸：`tsconfig.json` 里用 `paths` 把 `react` / `reactflow` / `zod` / `dagre` / `next-intl` 钉到 `demo/node_modules`（`next-intl` 钉到 `src/i18n-shim.tsx`），所以**直接对 `../src` 做 `strict` 类型检查**也是零错误的。
 

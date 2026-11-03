@@ -174,7 +174,42 @@ hover 一个节点时，同时向上（沿 `target→source`）和向下（沿 `
 4. **挂载（两条，别只做一条）**：
    - **任务视图**：`swarm_plan` 解析成功后**合并进子任务图**（占位 + step/decision 节点），不是单独一张卡片。失败静默，建议加 `console.warn`。
    - **消息内联**：markdown 渲染器里加 `swarm` 围栏分支（`src/markdown-swarm-block.ts`）。这条路径失败要**退回代码块**，别照搬任务视图的"静默"——用户在消息里本来就该看见原文。
-5. **i18n**：`i18n/taskView.swarm.new-keys.json` 31 个键，`taskGraphFilter_*` / `swarmKind_*` 是**模板拼接**（`t(\`taskGraphFilter_${status}\`)`），不要写成独立 if 分支。
+5. **i18n**：见下面这节，**只搬 31 个新键是不够的**。
+
+### i18n 覆盖审计
+
+把新 UI 实际调用的键全部扫出来，与线上目录逐条比对，结论是三类键、一个死键：
+
+| 类别 | 数量 | 文件 |
+|---|---|---|
+| 本次新增 | 31 | `i18n/taskView.swarm.new-keys.json` |
+| 旧图已在用 | 4 | `i18n/taskView.taskGraph.preexisting.json` |
+| **被新 UI 借用** | **6** | `i18n/taskView.borrowed-by-swarm.json` |
+| 上线了但无人调用 | 1 | `swarmLegendStarts` |
+
+31 个新键与线上**逐字节一致**（重新拉了一次 RSC 载荷做全量 diff，0 处差异）。真正容易漏的是那 6 个借用键：
+
+```
+startedTasksTitle     Tasks
+startedTasksLoading   Loading tasks
+startedTasksError     Couldn't load tasks.
+startedTasksNested    {count, plural, one {# task} other {# tasks}}
+untitledTask          Untitled task
+childTaskTodos        {done} / {total} to-dos
+```
+
+节点卡片会调 `untitledTask` / `childTaskTodos` / `startedTasksNested`。只搬新键的话，这三处会直接显示原始键名——而且是**最显眼的三个位置**（标题占位、todo 进度、嵌套计数）。我第一版 demo 就是自己编了 `"{count} nested"`，后来才发现线上是 ICU 复数，实际渲染成 `7 tasks`。
+
+两处模板拼接，别写成 if 分支：
+
+```ts
+t(`taskGraphFilter_${status}`)   // all / running / done / failed / planned
+t(`swarmKind_${kind}`)           // root / task / step / decision
+```
+
+**死键 `swarmLegendStarts`**（"Starts"）值得单独说：图例只渲染 `uses`、`branch`、`step`、`decision`、`planned` 五种，**没有 `starts` 那一行**。也就是说图上最常见的容器边（每个 task 都有一条）在图例里完全没解释，而对应文案却已经上线了。这更像是漏做，不像有意省略——落地时建议补上。
+
+`demo/scripts/verify.mjs` 加了 4 条断言守着这件事：组件调用的每个字面键都必须在目录里、三个文件不许重叠、两个模板族必须覆盖全部取值、`swarmLegendStarts` 必须仍然无人调用（哪天被用上了说明上游补了图例）。
 
 > 上游没做、值得补的两点：解析失败没有任何用户可见提示；`swarm_plan` 一旦变大（1000 任务上限）没有截断策略，`taskGraphTruncated` 这个既有文案目前只被旧图用到。
 
@@ -324,16 +359,17 @@ const RETRY_DELAYS = [250, 1000, 3000];
 ```bash
 cd demo
 npm install
-npm run verify     # 53 条断言，无浏览器
+npm run verify     # 57 条断言，无浏览器
 npm run typecheck  # 对 ../src 一起做 strict 检查，零错误
 npm run dev
 ```
 
-`npm run verify` 用 esbuild 把 `../src/*.ts` 打成 ESM 再在 Node 里跑断言，所以它同时是编译健全性检查。53 条覆盖：
+`npm run verify` 用 esbuild 把 `../src/*.ts` 打成 ESM 再在 Node 里跑断言，所以它同时是编译健全性检查。57 条覆盖：
 
 - **模型**：strict schema 拒绝未知键、字符串简写归一化、四条连边规则、嵌套计数相乘
 - **布局**：隐藏边数量与目标、回环降级为 `animated`、branch 压制 uses、stage 分块、标签去重
 - **子任务图**：公共前缀剥离、1×N 全连、扇出按后缀配对且**不**全连、后缀配不上时轮转兜底、占位 `count` 是缺口、step/decision 不吃 session、状态提升、上下游推断 step 状态、无悬空边、根折叠只剩根、折叠隐藏子树
+- **i18n**：组件调用的每个字面键都在目录里、三个键文件互不重叠、两个模板族取值齐全、死键仍然无人调用
 - **消息内联**：围栏语言用正则取、只剥一个尾部换行、单行无语言仍是行内 code、`swarm` 标签 + 可解析才换图、非法计划退回代码块、`pre` 用字符串全等判断透传（`language-swarm extra` 不匹配）
 - **传输层**：路径拼接与 id 编码、cookie + `X-Platform`、5xx/429/408 走 250/1000/3000 梯子、未开启标志时一次就完、网络异常同梯子且只上报路径、401 闩锁只跳一次、auth 页与后台轮询豁免、replay 仅非企业豁免、建会话 body 无 plan、`readSwarmPlan` 对缺失/坏 JSON/非法计划一律返回 null
 
@@ -373,11 +409,12 @@ swarm-plan-graph-20261103/
 │   └── ui-kit.tsx                              ← 替身：Dialog / Toast / Badge / 图标
 ├── demo/
 │   ├── README.md                               ← 怎么跑、复刻了什么、偏离在哪
-│   ├── scripts/verify.mjs                      ← 53 条无头断言
+│   ├── scripts/verify.mjs                      ← 57 条无头断言
 │   └── src/                                    ← App / 三份示例 / 子图面板 / 聊天内联 / i18n shim
 ├── i18n/
 │   ├── taskView.swarm.new-keys.json            ← 本次新增 31 键
-│   └── taskView.taskGraph.preexisting.json     ← 既有 4 键（对照用）
+│   ├── taskView.taskGraph.preexisting.json     ← 旧图已在用 4 键
+│   └── taskView.borrowed-by-swarm.json         ← 新 UI 借用的 6 个既有键
 └── evidence/
     ├── build-fingerprints.json                 ← 构建指纹前后对照
     ├── module-chunk-map.md                     ← 模块↔chunk 映射、testid 清单

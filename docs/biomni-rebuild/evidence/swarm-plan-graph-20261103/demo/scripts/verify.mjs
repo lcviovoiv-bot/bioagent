@@ -9,7 +9,7 @@
  *   npm run verify
  */
 import assert from "node:assert/strict";
-import { mkdirSync, rmSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -479,6 +479,57 @@ check("the pre renderer compares the class name exactly", () => {
   assert.equal(md.preShouldPassThrough("plain string"), false);
   assert.equal(md.preShouldPassThrough(null), false);
 });
+
+console.log("\n[8] i18n coverage");
+
+{
+  const i18nDir = resolve(repoRoot, "i18n");
+  const readJson = (name) => JSON.parse(readFileSync(resolve(i18nDir, name), "utf8"));
+  const added = readJson("taskView.swarm.new-keys.json");
+  const preexistingKeys = readJson("taskView.taskGraph.preexisting.json");
+  const borrowed = readJson("taskView.borrowed-by-swarm.json");
+  const catalogue = { ...borrowed, ...preexistingKeys, ...added };
+
+  const srcDir = resolve(repoRoot, "src");
+  const used = new Map();
+  for (const file of readdirSync(srcDir).filter((f) => /\.tsx?$/.test(f))) {
+    const text = readFileSync(resolve(srcDir, file), "utf8");
+    for (const m of text.matchAll(/\bt\(\s*"([a-z][A-Za-z0-9_]*)"\s*[,)]/g)) {
+      if (!used.has(m[1])) used.set(m[1], file);
+    }
+  }
+
+  check("every literal i18n key the components call exists in the catalogue", () => {
+    const missing = [...used.keys()].filter((k) => !(k in catalogue));
+    assert.deepEqual(missing, [], `missing: ${missing.join(", ")}`);
+  });
+
+  check("the three key files do not overlap", () => {
+    const sets = [Object.keys(added), Object.keys(preexistingKeys), Object.keys(borrowed)].map((k) => new Set(k));
+    for (let i = 0; i < sets.length; i += 1) {
+      for (let j = i + 1; j < sets.length; j += 1) {
+        const overlap = [...sets[i]].filter((k) => sets[j].has(k));
+        assert.deepEqual(overlap, []);
+      }
+    }
+  });
+
+  check("template-built families cover every value they can be called with", () => {
+    for (const status of ["all", "running", "done", "failed", "planned"]) {
+      assert.ok(`taskGraphFilter_${status}` in catalogue, `taskGraphFilter_${status}`);
+    }
+    for (const kind of ["root", "task", "step", "decision"]) {
+      assert.ok(`swarmKind_${kind}` in catalogue, `swarmKind_${kind}`);
+    }
+  });
+
+  check("swarmLegendStarts ships but nothing calls it", () => {
+    assert.ok("swarmLegendStarts" in catalogue, "the key exists upstream");
+    assert.equal(used.has("swarmLegendStarts"), false, "and no component asks for it");
+  });
+
+  console.log(`      ${used.size} literal keys in use, ${Object.keys(catalogue).length} in the catalogue`);
+}
 
 console.log(`\n${passed} checks passed\n`);
 console.log("stages:", graph.stages.map((s) => `${s.data.label} ${Math.round(s.data.width)}x${Math.round(s.data.height)}`).join("  "));

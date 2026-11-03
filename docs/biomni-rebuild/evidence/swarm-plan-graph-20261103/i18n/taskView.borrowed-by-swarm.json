@@ -1,0 +1,8 @@
+{
+  "startedTasksTitle": "Tasks",
+  "startedTasksLoading": "Loading tasks",
+  "startedTasksError": "Couldn't load tasks.",
+  "startedTasksNested": "{count, plural, one {# task} other {# tasks}}",
+  "untitledTask": "Untitled task",
+  "childTaskTodos": "{done} / {total} to-dos"
+}
