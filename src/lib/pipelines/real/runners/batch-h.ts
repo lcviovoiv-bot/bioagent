@@ -3,6 +3,7 @@ import { inflateRawSync } from "zlib";
 import { join } from "path";
 import { RunnerUserError, type RealRunner, type RunnerContext } from "@/lib/pipelines/real/types";
 import { parseTable, tsv } from "@/lib/pipelines/real/tables";
+import { bacterialTransformationProtocol, goldenGateAssemblyProtocol, oligoAnnealingProtocol } from "@/lib/pipelines/real/protocol-templates";
 
 const PROTOCOL_INDEX = "data/protocols/index.tsv";
 const CHI2_MEDIAN = 0.45493642311957266;
@@ -572,11 +573,67 @@ export const protocolsRunner: RealRunner = {
     const fromParam = String(ctx.params.query ?? ctx.params.q ?? "").trim();
     const file = namedText(ctx.inputs, ["query.txt", "protocol_query.txt"]);
     const query = fromParam || file?.text.trim() || "";
-    if (!query) throw new RunnerUserError("需要查询词（query.txt 或参数 query）。空查询不会返回整库。");
-    if (crawlRequested(ctx, query)) {
-      throw new RunnerUserError("实验方案检索只查仓库内离线索引。抓取网页未接通，作业失败，不返回占位方案。");
+    const planFile = namedText(ctx.inputs, ["plan.json", "protocol_plan.json"]);
+    if (query) {
+      if (crawlRequested(ctx, query)) throw new RunnerUserError("实验方案检索只查仓库内离线索引。抓取网页未接通，作业失败，不返回占位方案。");
+    } else if (!planFile) {
+      throw new RunnerUserError("需要查询词（query.txt 或参数 query），或提供 plan.json 生成新方案。");
     }
-    let indexText: string;
+    if (planFile) {
+      let plan: Record<string, unknown>;
+      try {
+        plan = JSON.parse(planFile.text) as Record<string, unknown>;
+      } catch {
+        throw new RunnerUserError("plan.json 不是合法 JSON。");
+      }
+      const kind = String(plan.kind ?? "").trim().toLowerCase();
+      let protocol: { id: string; title: string; summary: string; steps: { title: string; detail: string }[]; warnings: string[] };
+      try {
+        if (kind === "anneal" || kind === "annealing") {
+          protocol = oligoAnnealingProtocol({
+            primer1: String(plan.primer1 ?? ""),
+            primer2: String(plan.primer2 ?? ""),
+            concentrationUm: plan.concentrationUm === undefined ? undefined : Number(plan.concentrationUm),
+          });
+        } else if (kind === "golden-gate" || kind === "goldengate") {
+          const inserts = Array.isArray(plan.insertLengths) ? (plan.insertLengths as unknown[]).map((value) => Number(value)) : [];
+          protocol = goldenGateAssemblyProtocol({
+            insertLengths: inserts,
+            vectorLength: Number(plan.vectorLength ?? 0),
+            enzyme: plan.enzyme as "BsaI" | "BsmBI" | "BbsI" | undefined,
+            vectorMassNg: plan.vectorMassNg === undefined ? undefined : Number(plan.vectorMassNg),
+            cycles: plan.cycles === undefined ? undefined : Number(plan.cycles),
+          });
+        } else if (kind === "transform" || kind === "transformation") {
+          protocol = bacterialTransformationProtocol({
+            antibiotic: String(plan.antibiotic ?? ""),
+            method: plan.method as "heat-shock" | "electroporation" | undefined,
+            plasmidLengthBp: plan.plasmidLengthBp === undefined ? undefined : Number(plan.plasmidLengthBp),
+            hasRepeats: Boolean(plan.hasRepeats),
+          });
+        } else {
+          throw new RunnerUserError("plan.json 的 kind 必须是 anneal、golden-gate 或 transform。");
+        }
+      } catch (error) {
+        if (error instanceof RunnerUserError) throw error;
+        throw new RunnerUserError(`方案生成失败：${(error as Error).message}`);
+      }
+      const lines = [`# ${protocol.title}`, "", protocol.summary, "", "## 步骤"];
+      protocol.steps.forEach((step, index) => lines.push(`${index + 1}. **${step.title}**：${step.detail}`));
+      if (protocol.warnings.length) {
+        lines.push("", "## 注意");
+        protocol.warnings.forEach((warning) => lines.push(`- ${warning}`));
+      }
+      const markdown = lines.join("\n");
+      ctx.log(`[protocols] generated=${protocol.id} steps=${protocol.steps.length} warnings=${protocol.warnings.length}`);
+      return {
+        logs: [],
+        summary: `已生成方案「${protocol.title}」：${protocol.steps.length} 步${protocol.warnings.length ? `，${protocol.warnings.length} 条注意事项` : ""}。`,
+        method: "按 plan.json 的参数调用仓库内模板生成确定性步骤；不抓取 protocols.io 或厂商网站。",
+        limitations: "模板是规则化文本，不含实际酶活、缓冲液优化或温度梯度验证。",
+        outputs: [{ id: "protocols.plan", filename: "protocol_plan.md", kind: "text", contents: markdown }],
+      };
+    }    let indexText: string;
     try {
       indexText = await readFile(join(process.cwd(), PROTOCOL_INDEX), "utf8");
     } catch {
