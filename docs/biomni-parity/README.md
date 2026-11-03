@@ -1,0 +1,37 @@
+# Biomni 复刻台账（BioAgent 侧）
+
+配套文件：`PARITY-MATRIX.md`（逐工具矩阵）、`matrix.csv`（机器可读）。
+
+## 方法
+
+1. **Biomni 侧**：以 `upstream/biomni/biomni/tool_description/<domain>.py` 为准，逐函数提取用途（22 个学科域）。
+2. **BioAgent 侧**：以 `control/internal/catalog/skus.json`（68 个 SKU）、`src/lib/pipelines/real/registry.ts` 与 `runners/*.ts` 为对照，定位到文件。
+3. **证据侧**：以 `docs/biomni-rebuild/rea-20261103/` 的 8 份深挖报告为准，把实测结论映射到代码。
+4. 每条打 `full / partial / fail-closed / missing`，并注明依赖，**不把「目录里有」当成「能跑」**。
+
+## 结论
+
+共 **264** 条映射：完全复刻 **16**、部分复刻 **72**、明确拒绝 **50**、未实现 **126**。
+
+**不存在 100% 复刻路径。** Biomni 的深层能力依赖 GPU 权重（UCE / State / Transcriptformer / ESM / TxGNN / ChatNT / ADMET / nnU-Net / DiffDock）、数据湖（IMA、Synapse、ARCHS4、DDInter、CellTypist 权重）或外部服务（Addgene、Ensembl BioMart、pLannotate）；天河计算节点无外网，生产机 1.9 GB 内存。
+
+**可复刻的部分集中在纯算法与规则层**：引物/PCR/酶切片段、Golden Gate 组装、序列比对、质粒注释规则、FBA/ODE 小模型、图像解码与配准、统计类（TGI / 稳定性 / 剂量学 / densitometry）。
+
+## 优先复刻清单（纯算法，无外部依赖）
+
+| 优先级 | 缺口 | 建议落点 |
+|---|---|---|
+| P0 | 引物设计 / 验证引物铺设 / Golden Gate 寡核苷酸 | `molbio-clone-v1` 新增设计子命令 |
+| P0 | PCR 模拟、酶切片段与黏性末端、序列比对 | 复用 `src/lib/pipelines/real/runners/sequence.ts` 的 Tm/酶表 |
+| P1 | 实验方案生成（退火 / Golden Gate / 转化） | `protocols-lookup-v1` 从 3 张卡扩为参数化模板 |
+| P1 | 二聚化平衡 / 信号网络 / RAS ODE / 代谢扰动 | 新 `systems-biology-v1`（等价 Python 积分器） |
+| P2 | Western blot densitometry / ROI / 细胞形态 | 图像解码 + skimage 等价算子 |
+| P2 | 圆二色谱 / ITC / RNA 二级结构特征 | 纯数值拟合，新增 assay runner |
+
+## 明确不复刻（写进能力边界）
+
+- 具名外部程序：MACS2、HOMER、Cell Ranger、Bismark、Juicer、CNVkit、ASCAT、LUMPY、SnpEff（需授权库）。
+- GPU / 权重类：UCE、State、Transcriptformer、ESM、scGPT、ChatNT、TxGNN、nnU-Net、DiffDock / Vina。
+- 外部服务 / 数据湖：IMA 图谱、Synapse、Addgene、ARCHS4、Ensembl BioMart、DDInter、CellTypist 权重。
+
+> 这些项保持 **fail-closed**：请求即失败，不返回占位结果。这是产品契约，不是缺陷。
