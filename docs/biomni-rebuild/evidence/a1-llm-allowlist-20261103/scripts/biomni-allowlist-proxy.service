@@ -1,0 +1,14 @@
+[Unit]
+Description=BioAgent A1 allowlisted CONNECT proxy (loopback :3128)
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/bin/biomni-allowlist-proxy.py
+Restart=on-failure
+RestartSec=2
+User=ubuntu
+Group=ubuntu
+
+[Install]
+WantedBy=multi-user.target
