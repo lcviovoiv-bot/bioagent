@@ -8,7 +8,7 @@ import { hashPlanInputs } from "./store";
 export async function confirmA1ChatPlan(req: Request, plan: {
   id: string; userId: string; projectId: string; conversationId: string | null;
   pipelineId: string; paramsJson: string; cpus: number; memMb: number; timeSec: number; estimateFen: number; sampleCount: number;
-}, body: { useDemoData?: boolean; inputFileIds?: unknown; conversationId?: string; acknowledgedWarnings?: unknown }) {
+}, body: { useDemoData?: boolean; inputFileIds?: unknown; conversationId?: string; acknowledgedWarnings?: unknown }, options: { idempotencyKey?: string } = {}) {
   if (body.useDemoData || body.inputFileIds !== undefined) {
     return NextResponse.json({ error: "A1 仅执行已锁定输入；修改文件后请重新生成并锁定计划。", code: "a1_locked_inputs_required" }, { status: 409 });
   }
@@ -16,7 +16,7 @@ export async function confirmA1ChatPlan(req: Request, plan: {
   const inputHash = await hashPlanInputs(plan);
   const request = (payload: unknown) => new Request(req.url, { method: "POST", headers: req.headers, body: JSON.stringify(payload), signal: req.signal });
   const { POST: createRun } = await import("@/app/api/agent-runs/route");
-  const created = await createRun(request({ projectId: plan.projectId, planId: plan.id, ...(plan.conversationId ? { conversationId: plan.conversationId } : {}), idempotencyKey: `chat-a1:${plan.id}` }));
+  const created = await createRun(request({ projectId: plan.projectId, planId: plan.id, ...(plan.conversationId ? { conversationId: plan.conversationId } : {}), idempotencyKey: options.idempotencyKey || `chat-a1:${plan.id}` }));
   if (!created.ok) return created;
   const data = await created.json() as { run: { id: string; status: string; inputHash: string } };
   if (data.run.inputHash !== inputHash) return NextResponse.json({ error: "plan_inputs_changed" }, { status: 409 });
