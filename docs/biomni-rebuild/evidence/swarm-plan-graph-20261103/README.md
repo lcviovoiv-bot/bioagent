@@ -132,31 +132,98 @@ hover 一个节点时，同时向上（沿 `target→source`）和向下（沿 `
 
 ---
 
-## 8. 未覆盖 / 不确定
+## 8. 布局与节点渲染（已补齐）
 
-- 画布依赖的**布局实现**（模块 `45422`）与**节点渲染**（`19625`）只做了接口识别，未逐行还原——都是通用 dagre 式布局与卡片渲染，与本次增量无关。
-- `swarm_plan` 的**后端生成逻辑**（谁写的、什么时候写）无法从公开前端推断，只确认前端读取路径。
-- `5564` 中还有一处 `child-task-graph` 的边构造（基于 `builds_on` + `parent_session_id` 拼 `uses` 边），属于既有能力，本次仅新增了工具条与筛选，未完整还原。
-- 08:02 基线是 DOM 快照，只含首屏 43 个 chunk；按路由懒加载的 chunk（如 `3211`、`7676`）无法直接做前后对比，故"是否全新"依据的是 i18n 键与模块 `11409` 的从无到有。
+上一版把模块 `45422`（布局）、`66661`（节点）、`19625`（图例）只做了接口识别，现已逐常量还原。布局是这套图能不能读的关键，四条规则按序执行：
+
+| # | 规则 | 为什么 |
+|---|---|---|
+| ① | `branch` 边覆盖同一对节点的 `uses` 边 | 决策分支语义更强，两条叠在一起会变成双线 |
+| ② | `starts` 边指向**已有真实依赖**的节点时 `hidden: true` | 容器边不进画面，但保留在图里，悬浮聚焦的 BFS 还能走通 |
+| ③ | 边标签去重，键为 `out:src:label` / `in:tgt:label` | 同一个 label 从同一节点出/入多次时只画一次，避免叠字 |
+| ④ | 会成环的 `branch` 从 dagre 图里摘掉，改用 `type:"default" + animated` 直线画 | dagre 只吃 DAG；摘掉后布局仍是 DAG，画面仍然是真话 |
+
+几何常量取自 bundle，未做调整：
+
+```ts
+export const NODE_WIDTH = 232;
+const RANK_SPACING = {
+  TB: { nodesep: 20, ranksep: 64 },
+  LR: { nodesep: 18, ranksep: 88 },
+} as const;
+```
+
+节点高度不是定值，是算出来的——这直接决定了 dagre 的布局结果，必须一致：
+
+```ts
+export function nodeHeight({ kind, role, note, todos, expanded, childCount }) {
+  return (kind === "step" || kind === "decision" ? 56 : 72)
+    + 16 * Number(Boolean(role)) + 16 * Number(Boolean(note))
+    + 22 * Number(childCount > 0)
+    + (expanded && todos.length > 0 ? 12 + 20 * todos.length : 0);
+}
+```
+
+stage 分组框由 `buildStageBoxes` 按**连续 rank** 切段生成——同一 stage 的节点如果被别的 stage 隔开，会拆成两个框，而不是合并。
 
 ---
 
-## 9. 文件索引
+## 9. 可跑的复刻 demo
+
+`demo/` 是一个最小可跑工程：`import { SwarmPlanGraph } from "../../src/swarm-plan-graph"`，渲染的就是还原产物本身，没有二次实现。
+
+```bash
+cd demo
+npm install
+npm run verify     # 17 条断言，无浏览器
+npm run dev
+```
+
+`npm run verify` 用 esbuild 把 `../src/*.ts` 打成 ESM 再在 Node 里跑断言，所以它同时是编译健全性检查。覆盖：strict schema 拒绝未知键、字符串简写归一化、四条连边规则、嵌套计数相乘、隐藏边数量与目标、回环降级为 `animated`、branch 压制 uses、stage 分块、标签去重。全部通过。
+
+截图：`evidence/images/demo-inline-card.png`（内联态）、`evidence/images/demo-expanded-dialog.png`（弹窗态）。
+
+有一处**有意偏离**：线上挂载时算一次 `fitView`，此时节点高度尚未测量完，首屏会偏；demo 里等 `useNodesInitialized()` 之后补一次重排。代码中有注释标明。
+
+---
+
+## 10. 未覆盖 / 不确定
+
+- `swarm_plan` 的**后端生成逻辑**（谁写的、什么时候写）无法从公开前端推断，只确认前端读取路径。
+- `5564` 中还有一处 `child-task-graph` 的边构造（基于 `builds_on` + `parent_session_id` 拼 `uses` 边），属于既有能力，本次仅新增了工具条与筛选，未完整还原。
+- 08:02 基线是 DOM 快照，只含首屏 43 个 chunk；按路由懒加载的 chunk（如 `3211`、`7676`）无法直接做前后对比，故"是否全新"依据的是 i18n 键与模块 `11409` 的从无到有。
+- `ui-kit.tsx` 是**替身**，不是还原：线上用的是项目内 shadcn 组件（Dialog / Toast / StatusBadge / 图标集），这里只写了行为等价的最小实现，样式类名不是线上的。
+
+---
+
+## 11. 文件索引
 
 ```
 swarm-plan-graph-20261103/
 ├── README.md                                   ← 本文件
 ├── src/
-│   ├── swarm-plan-model.ts                     ← 模块 11409 还原（可直接用）
-│   ├── swarm-plan-graph.tsx                    ← chunk 3211 还原
-│   ├── task-graph-canvas.tsx                   ← 模块 38552 还原（画布）
-│   └── swarm-node-details.tsx                  ← 模块 38552 `w` 还原（侧栏）
+│   ├── swarm-plan-model.ts                     ← 模块 11409 还原（零 UI 依赖，可直接用）
+│   ├── task-graph-types.ts                     ← 共享类型（拆出来避免循环导入）
+│   ├── task-graph-layout.ts                    ← 模块 45422 还原（dagre 布局四规则）
+│   ├── task-graph-node.tsx                     ← 模块 66661 还原（nodeHeight + 卡片）
+│   ├── task-graph-legend.tsx                   ← 模块 19625 还原（条件图例）
+│   ├── task-graph-canvas.tsx                   ← 模块 38552 还原（画布交互）
+│   ├── swarm-node-details.tsx                  ← 模块 38552 `w` 还原（侧栏）
+│   ├── swarm-plan-graph.tsx                    ← chunk 3211 还原（卡片 + 弹窗）
+│   └── ui-kit.tsx                              ← 替身：Dialog / Toast / Badge / 图标
+├── demo/
+│   ├── README.md                               ← 怎么跑、复刻了什么、偏离在哪
+│   ├── scripts/verify.mjs                      ← 17 条无头断言
+│   └── src/                                    ← App / 示例计划 / i18n shim / 样式
 ├── i18n/
 │   ├── taskView.swarm.new-keys.json            ← 本次新增 31 键
 │   └── taskView.taskGraph.preexisting.json     ← 既有 4 键（对照用）
 └── evidence/
     ├── build-fingerprints.json                 ← 构建指纹前后对照
-    └── module-chunk-map.md                     ← 模块↔chunk 映射、testid 清单
+    ├── module-chunk-map.md                     ← 模块↔chunk 映射、testid 清单
+    └── images/
+        ├── demo-inline-card.png                ← demo 内联态截图
+        └── demo-expanded-dialog.png            ← demo 弹窗态截图
 ```
 
-还原说明：`src/` 为**逐函数对照反编译**结果——控制流、常量、边界条件（1..1000、minZoom 0.05、2400×1600、padding 0.08、opacity 0.12）均取自线上代码；变量名、类型、注释为重写。跨模块依赖用 `declare` 占位，未臆造实现。
+还原说明：`src/` 为**逐函数对照反编译**结果——控制流、常量、边界条件（1..1000、minZoom 0.05、2400×1600、padding 0.08、opacity 0.12、232px 卡片、56/72 基础高）均取自线上代码；变量名、类型、注释为重写。跨模块依赖中，`reactflow` / `dagre` / `zod` / `html-to-image` 为真实依赖，仅项目内部的 shadcn 组件用 `ui-kit.tsx` 替身。

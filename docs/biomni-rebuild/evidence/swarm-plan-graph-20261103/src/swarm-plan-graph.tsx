@@ -19,6 +19,11 @@ import { useTranslations } from "next-intl";
 import { ReactFlowProvider } from "reactflow";
 
 import { TaskGraphCanvas } from "./task-graph-canvas";
+import { TaskGraphLegend } from "./task-graph-legend";
+import { layoutTaskGraph } from "./task-graph-layout";
+import { nodeHeight } from "./task-graph-node";
+import type { TaskGraphEdge, TaskGraphNode, TaskGraphNodeData } from "./task-graph-types";
+import { Dialog, DialogContent, DialogTitle, ExpandIcon } from "./ui-kit";
 import {
   buildSwarmEdges,
   countPlanTasks,
@@ -28,36 +33,13 @@ import {
   type SwarmPlanTask,
 } from "./swarm-plan-model";
 
-/** Shape shared by every node in the task-graph kit (swarm, child-task, pipeline). */
-export interface TaskGraphNodeData {
-  kind: "root" | "task" | "step" | "decision";
-  label: string;
-  fullName: string;
-  isRoot?: boolean;
-  role?: string | null;
-  note?: string | null;
-  output?: string | null;
-  stage?: string | null;
-  count?: number;
-  planned?: boolean;
-  status?: string | null;
-  dimmed?: boolean;
-  todos?: unknown[];
-}
-
-export interface TaskGraphNode {
-  id: string;
-  data: TaskGraphNodeData;
-  height: number;
-}
-
-export interface TaskGraphEdge {
-  id: string;
-  source: string;
-  target: string;
-  kind: "starts" | "uses" | "branch";
-  label: string | null;
-}
+export type {
+  TaskGraph,
+  TaskGraphEdge,
+  TaskGraphKind,
+  TaskGraphNode,
+  TaskGraphNodeData,
+} from "./task-graph-types";
 
 /** Entry point: the component only takes the raw `swarm_plan` JSON string. */
 export function SwarmPlanGraph({ source }: { source: string }) {
@@ -125,7 +107,7 @@ function SwarmFlow({ plan, embedded }: { plan: SwarmPlan; embedded: boolean }) {
 
   const graph = useMemo(() => {
     const { nodes, edges } = buildGraph(plan, t("taskGraphRoot"));
-    return layoutGraph(nodes, edges, direction);
+    return layoutTaskGraph(nodes, edges, direction);
   }, [plan, t, direction]);
 
   return (
@@ -139,7 +121,7 @@ function SwarmFlow({ plan, embedded }: { plan: SwarmPlan; embedded: boolean }) {
         miniMap={!embedded}
         exportName="swarm-plan"
       >
-        <FlowNodes edges={graph.edges} nodes={graph.nodes} />
+        <TaskGraphLegend graph={graph} />
       </TaskGraphCanvas>
     </ReactFlowProvider>
   );
@@ -164,7 +146,14 @@ function buildGraph(
       fullName: rootLabel,
       isRoot: true,
     },
-    height: nodeHeight({ kind: "root", role: null, note: null, todos: [], expanded: false, childCount: 0 }),
+    height: nodeHeight({
+      kind: "root",
+      role: null,
+      note: null,
+      todos: [],
+      expanded: false,
+      childCount: 0,
+    }),
   };
 
   const nodes: TaskGraphNode[] = [
@@ -209,33 +198,3 @@ const EMPTY_NODE_DATA: TaskGraphNodeData = {
   label: "",
   fullName: "",
 };
-
-/* ---------------------------------------------------------------- placeholders */
-/* These three come from other modules of the same bundle and are out of scope
- * for this capture: the node renderer kit, the dagre-style layout, the dialog
- * primitives. Signatures are what the call sites require. */
-declare function nodeHeight(args: {
-  kind: string;
-  role: string | null;
-  note: string | null;
-  todos: unknown[];
-  expanded: boolean;
-  childCount: number;
-}): number;
-declare function layoutGraph(
-  nodes: TaskGraphNode[],
-  edges: TaskGraphEdge[],
-  direction: "LR" | "TB",
-): unknown;
-declare function FlowNodes(props: { nodes: unknown; edges: unknown }): JSX.Element;
-declare function ExpandIcon(props: { className?: string }): JSX.Element;
-declare function Dialog(props: {
-  open: boolean;
-  onOpenChange: (v: boolean) => void;
-  children: React.ReactNode;
-}): JSX.Element;
-declare function DialogContent(props: {
-  className?: string;
-  children: React.ReactNode;
-}): JSX.Element;
-declare function DialogTitle(props: { children: React.ReactNode }): JSX.Element;

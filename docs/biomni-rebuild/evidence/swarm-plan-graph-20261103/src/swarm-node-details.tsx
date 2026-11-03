@@ -3,32 +3,34 @@
  *
  * Opens on node click, floats over the canvas top-right (w-72, absolute).
  * Shows the plan metadata plus the resolved "who feeds me / whom I feed"
- * relationship lists, which are the only way to read the edge labels on a
- * dense swarm graph.
+ * relationship lists, which are the only way to read edge labels on a dense
+ * swarm graph.
  *
  * data-testid anchors: swarm-flow-details, swarm-flow-open-task
  */
 "use client";
 
 import { useTranslations } from "next-intl";
+import type { Edge, Node } from "reactflow";
 
-import type { TaskGraphEdge, TaskGraphNode } from "./swarm-plan-graph";
+import { ArrowIcon, CloseIcon, StatusBadge, TodoList } from "./ui-kit";
+import type { TaskGraph, TaskGraphNodeData } from "./task-graph-types";
 
 export interface SwarmNodeDetailsProps {
-  node: TaskGraphNode;
-  graph: { nodes: TaskGraphNode[]; edges: TaskGraphEdge[] };
+  node: Node;
+  graph: TaskGraph;
   onClose: () => void;
   onOpen?: (href: string) => void;
 }
 
 export function SwarmNodeDetails({ node, graph, onClose, onOpen }: SwarmNodeDetailsProps) {
   const t = useTranslations("taskView");
-  const { data } = node;
+  const data = node.data as TaskGraphNodeData;
 
-  /** Upstream = edges whose `uses` kind points at this node. */
-  const upstream = collectNeighbourLabels(graph, node, "in", ["uses"]);
+  /** Upstream = `uses` edges pointing at this node. */
+  const upstream = collectNeighbourLabels(graph.edges, node.id, "in", ["uses"]);
   /** Downstream = `uses` + `branch` edges leaving this node. */
-  const downstream = collectNeighbourLabels(graph, node, "out", ["uses", "branch"]);
+  const downstream = collectNeighbourLabels(graph.edges, node.id, "out", ["uses", "branch"]);
 
   const rows: Array<[string, string | null | undefined]> = [
     [t("swarmDetailRole"), data.role],
@@ -100,26 +102,18 @@ export function SwarmNodeDetails({ node, graph, onClose, onOpen }: SwarmNodeDeta
  * from the relationship lists.
  */
 function collectNeighbourLabels(
-  graph: { nodes: TaskGraphNode[]; edges: TaskGraphEdge[] },
-  node: TaskGraphNode,
+  edges: Edge[],
+  nodeId: string,
   dir: "in" | "out",
   kinds: string[],
 ): string[] {
-  const labels = new Map(graph.nodes.map((n) => [n.id, n.data.label]));
-
-  return graph.edges
-    .filter((edge) => kinds.includes(String((edge as TaskGraphEdge & { data?: { kind?: string } }).data?.kind ?? edge.kind)))
-    .filter((edge) => (dir === "in" ? edge.target : edge.source) === node.id)
+  return edges
+    .filter((edge) => kinds.includes(String((edge.data as { kind?: string })?.kind)))
+    .filter((edge) => (dir === "in" ? edge.target : edge.source) === nodeId)
     .map((edge) => {
-      const peer = labels.get(dir === "in" ? edge.source : edge.target) ?? "";
-      const label = edge.label;
-      return label ? `${peer} (${String(label)})` : peer;
+      const peerId = dir === "in" ? edge.source : edge.target;
+      const peer = String((edge.data as { peerLabel?: string })?.peerLabel ?? peerId);
+      return edge.label ? `${peer} (${String(edge.label)})` : peer;
     })
     .filter(Boolean);
 }
-
-/* --------------------------------------------------------------- placeholders */
-declare function StatusBadge(props: { status: string; tracksReadState: boolean }): JSX.Element;
-declare function TodoList(props: { todos: unknown[] }): JSX.Element;
-declare function CloseIcon(props: { className?: string }): JSX.Element;
-declare function ArrowIcon(props: { className?: string }): JSX.Element;

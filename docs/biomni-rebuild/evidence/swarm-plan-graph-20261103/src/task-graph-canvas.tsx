@@ -9,8 +9,8 @@
  *
  * What is new in this build (vs. the 08:02 snapshot):
  *   - hover focus: hovering a node keeps only its ancestors + descendants lit,
- *     everything else dims to opacity .12 (edges lose their labels too)
- *   - search box that filters/dims non-matching nodes and fits the viewport to hits
+ *     everything else dims to opacity .25 and its edges to .12
+ *   - search box that dims non-matching nodes and fits the viewport to hits
  *   - status filter (all / running / done / failed / planned)
  *   - LR <-> TB layout toggle
  *   - PNG export via html-to-image at a fixed 2400x1600 canvas
@@ -22,21 +22,31 @@
  */
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   Background,
   Controls,
   MiniMap,
   ReactFlow,
-  useNodesState,
+  getNodesBounds,
+  getViewportForBounds,
+  useNodesInitialized,
   useReactFlow,
-  type Node,
   type Edge,
+  type Node,
 } from "reactflow";
 
 import { SwarmNodeDetails } from "./swarm-node-details";
-import type { TaskGraphEdge, TaskGraphNode, TaskGraphNodeData } from "./swarm-plan-graph";
+import { nodeTypes } from "./task-graph-node";
+import type { TaskGraph } from "./task-graph-types";
+import {
+  DownloadIcon,
+  LayoutLRIcon,
+  LayoutTBIcon,
+  SearchIcon,
+  toast,
+} from "./ui-kit";
 
 const STATUS_FILTERS = ["all", "running", "done", "failed", "planned"] as const;
 type StatusFilter = (typeof STATUS_FILTERS)[number];
@@ -45,7 +55,7 @@ type StatusFilter = (typeof STATUS_FILTERS)[number];
 const RUNNING_STATUSES = new Set(["running", "pending", "pausing", "queued"]);
 
 export interface TaskGraphCanvasProps {
-  graph: { nodes: TaskGraphNode[]; edges: TaskGraphEdge[]; stages?: Node[] };
+  graph: TaskGraph;
   direction: "LR" | "TB";
   onDirectionChange: (d: "LR" | "TB") => void;
   onOpen?: (href: string) => void;
@@ -77,6 +87,19 @@ export function TaskGraphCanvas({
   const t = useTranslations("taskView");
   const containerRef = useRef<HTMLDivElement>(null);
   const { fitView, getNodes } = useReactFlow();
+  const nodesInitialized = useNodesInitialized();
+
+  /**
+   * The upstream build relies on ReactFlow's one-shot `fitView` prop. In a
+   * dialog (or any container that is sized after mount) that fires against a
+   * zero-height viewport and clamps to minZoom, so refit once the nodes have
+   * actually been measured.
+   */
+  useEffect(() => {
+    if (!fit || !nodesInitialized) return;
+    const frame = requestAnimationFrame(() => fitView({ padding: 0.1 }));
+    return () => cancelAnimationFrame(frame);
+  }, [fit, nodesInitialized, fitView]);
 
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -96,13 +119,20 @@ export function TaskGraphCanvas({
 
   const nodes = useMemo(() => {
     const dimmed = graph.nodes.map((node) => {
+      const data = node.data as { dimmed?: boolean };
       const shouldDim =
         (focusSet !== null && !focusSet.has(node.id)) ||
-        (filtering && !(matchesQuery(node.data, query) && matchesStatus(node.data, status)));
-      return node.data.dimmed === shouldDim ? node : { ...node, data: { ...node.data, dimmed: shouldDim } };
+        (filtering &&
+          !(
+            matchesQuery(node.data as never, query) &&
+            matchesStatus(node.data as never, status)
+          ));
+      return data.dimmed === shouldDim
+        ? node
+        : { ...node, data: { ...node.data, dimmed: shouldDim } };
     });
-    // Stage lanes (if any) always stay lit.
-    return [...(graph.stages ?? []), ...dimmed];
+    // Stage lanes always stay lit.
+    return [...graph.stages, ...dimmed];
   }, [graph, focusSet, filtering, query, status]);
 
   const edges = useMemo(() => {
@@ -110,14 +140,14 @@ export function TaskGraphCanvas({
     return graph.edges.map((edge) =>
       focusSet.has(edge.source) && focusSet.has(edge.target)
         ? edge
-        : { ...edge, style: { ...(edge as Edge).style, opacity: 0.12 }, label: undefined },
+        : { ...edge, style: { ...edge.style, opacity: 0.12 }, label: undefined },
     );
   }, [graph.edges, focusSet]);
 
   const selected = graph.nodes.find((n) => n.id === selectedId) ?? null;
 
   const fitToMatches = useCallback(() => {
-    const matched = graph.nodes.filter((n) => matchesQuery(n.data, query));
+    const matched = graph.nodes.filter((n) => matchesQuery(n.data as never, query));
     if (matched.length === 0) return;
     fitView({ nodes: matched.map(({ id }) => ({ id })), padding: 0.3, duration: 200 });
   }, [fitView, graph.nodes, query]);
@@ -163,8 +193,8 @@ export function TaskGraphCanvas({
   return (
     <div ref={containerRef} className="relative h-full bg-background" data-testid="swarm-flow">
       <ReactFlow
-        nodes={nodes as Node[]}
-        edges={edges as Edge[]}
+        nodes={nodes}
+        edges={edges}
         nodeTypes={nodeTypes}
         fitView={fit}
         minZoom={0.05}
@@ -234,7 +264,11 @@ export function TaskGraphCanvas({
           onClick={() => onDirectionChange(direction === "TB" ? "LR" : "TB")}
           testId="swarm-flow-direction"
         >
-          {direction === "TB" ? <LayoutLRIcon className="h-3.5 w-3.5" /> : <LayoutTBIcon className="h-3.5 w-3.5" />}
+          {direction === "TB" ? (
+            <LayoutLRIcon className="h-3.5 w-3.5" />
+          ) : (
+            <LayoutTBIcon className="h-3.5 w-3.5" />
+          )}
         </IconButton>
 
         <IconButton label={t("taskGraphExport")} onClick={exportPng} testId="swarm-flow-export">
@@ -288,7 +322,7 @@ function IconButton({
 }
 
 /** Ancestors + descendants of `startId`, inclusive. */
-function collectNeighbourhood(edges: TaskGraphEdge[], startId: string): Set<string> {
+function collectNeighbourhood(edges: Edge[], startId: string): Set<string> {
   const keep = new Set([startId]);
   for (const [from, to] of [
     ["target", "source"],
@@ -309,7 +343,10 @@ function collectNeighbourhood(edges: TaskGraphEdge[], startId: string): Set<stri
   return keep;
 }
 
-function matchesQuery(data: TaskGraphNodeData, rawQuery: string): boolean {
+function matchesQuery(
+  data: { label?: string; fullName?: string; role?: string | null; note?: string | null },
+  rawQuery: string,
+): boolean {
   const q = rawQuery.trim().toLowerCase();
   if (!q) return true;
   return [data.label, data.fullName, data.role, data.note].some((value) =>
@@ -317,7 +354,10 @@ function matchesQuery(data: TaskGraphNodeData, rawQuery: string): boolean {
   );
 }
 
-function matchesStatus(data: TaskGraphNodeData, filter: StatusFilter): boolean {
+function matchesStatus(
+  data: { status?: string | null; planned?: boolean },
+  filter: StatusFilter,
+): boolean {
   switch (filter) {
     case "all":
       return true;
@@ -335,27 +375,9 @@ function matchesStatus(data: TaskGraphNodeData, filter: StatusFilter): boolean {
 /** Minimap dot colour by node semantics. */
 function minimapColor(node: Node): string {
   if (node.type === "stage") return "transparent";
-  const data = node.data as TaskGraphNodeData;
+  const data = node.data as { isRoot?: boolean; planned?: boolean; status?: string | null };
   if (data.isRoot) return "hsl(var(--muted-foreground) / 0.8)";
   if (data.planned) return "hsl(var(--muted-foreground) / 0.15)";
   if (data.status === "error") return "hsl(var(--destructive) / 0.7)";
   return "hsl(var(--muted-foreground) / 0.4)";
 }
-
-/* --------------------------------------------------------------- placeholders */
-/* Out of scope for this capture: node renderer kit, dagre layout, icons, toast. */
-declare const nodeTypes: Record<string, unknown>;
-declare function getNodesBounds(nodes: Node[]): unknown;
-declare function getViewportForBounds(
-  bounds: unknown,
-  width: number,
-  height: number,
-  minZoom: number,
-  maxZoom: number,
-  padding: number,
-): { x: number; y: number; zoom: number };
-declare const toast: { error: (msg: string) => void };
-declare function SearchIcon(props: { className?: string; "aria-hidden"?: string }): JSX.Element;
-declare function DownloadIcon(props: { className?: string }): JSX.Element;
-declare function LayoutLRIcon(props: { className?: string }): JSX.Element;
-declare function LayoutTBIcon(props: { className?: string }): JSX.Element;
