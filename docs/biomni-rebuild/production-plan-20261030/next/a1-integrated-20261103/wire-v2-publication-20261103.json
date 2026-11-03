@@ -1,0 +1,19 @@
+{
+  "state": "verified",
+  "head": "b26b9f7470340f9748ffde281e513ea2a3d889b0",
+  "sourceFiles": [
+    "services/biomni-worker/a1_docker_wire_transport.py",
+    "services/biomni-worker/a1_guardian_launcher.py",
+    "services/biomni-worker/a1_guardian_restricted_engine.py",
+    "tests/test_a1_docker_wire_gate.py",
+    "tests/test_a1_docker_wire_linux.py",
+    "tests/test_a1_guardian_exec_frame.py",
+    "tests/test_a1_guardian_launcher_cli.py",
+    "tests/test_a1_guardian_launcher_fence.py",
+    "tests/test_a1_guardian_stop_lifecycle.py",
+    "tests/test_a1_guardian_write_boundary.py",
+    "tests/test_a1_sender_initialization.py",
+    "tests/test_a1_wire_containment.py"
+  ],
+  "productionChanged": false
+}

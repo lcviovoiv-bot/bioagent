@@ -1,0 +1,24 @@
+{
+  "id": 41489905226,
+  "head": "62a95405246fbe4a80111b9c5db8d932a0527afe",
+  "status": "completed",
+  "conclusion": "failure",
+  "jobs": [
+    {
+      "id": 125429890422,
+      "name": "linux-contracts",
+      "status": "completed",
+      "conclusion": "success",
+      "failedSteps": []
+    },
+    {
+      "id": 125429890589,
+      "name": "node-integration",
+      "status": "completed",
+      "conclusion": "failure",
+      "failedSteps": [
+        "Approval, execution outcomes and artifact custody"
+      ]
+    }
+  ]
+}

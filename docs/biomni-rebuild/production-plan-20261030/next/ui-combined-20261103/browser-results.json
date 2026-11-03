@@ -1,0 +1,220 @@
+{
+  "base": "d31ee50035045ade730af6c396f15a6c2adfd097",
+  "head": "ccdd32effcd5aefaba53df424749d69f86a5b2a3",
+  "results": [
+    {
+      "locale": "zh",
+      "label": "desktop",
+      "slug": "pipelines",
+      "width": 1280,
+      "height": 720,
+      "client": 1280,
+      "scroll": 1280,
+      "headingLeft": 392,
+      "colors": {
+        "before": "rgb(255, 255, 255)",
+        "after": "rgb(8, 15, 13)"
+      }
+    },
+    {
+      "locale": "zh",
+      "label": "desktop",
+      "slug": "skills",
+      "width": 1280,
+      "height": 720,
+      "client": 1280,
+      "scroll": 1280,
+      "headingLeft": 400,
+      "colors": {
+        "before": "rgb(255, 255, 255)",
+        "after": "rgb(8, 15, 13)"
+      }
+    },
+    {
+      "locale": "zh",
+      "label": "desktop",
+      "slug": "whats-new",
+      "width": 1280,
+      "height": 720,
+      "client": 1280,
+      "scroll": 1280,
+      "headingLeft": 460.5,
+      "colors": {
+        "before": "rgb(255, 255, 255)",
+        "after": "rgb(8, 15, 13)"
+      }
+    },
+    {
+      "locale": "zh",
+      "label": "mobile",
+      "slug": "pipelines",
+      "width": 390,
+      "height": 844,
+      "client": 390,
+      "scroll": 390,
+      "headingLeft": 76,
+      "colors": {
+        "before": "rgb(255, 255, 255)",
+        "after": "rgb(8, 15, 13)"
+      }
+    },
+    {
+      "locale": "zh",
+      "label": "mobile",
+      "slug": "skills",
+      "width": 390,
+      "height": 844,
+      "client": 390,
+      "scroll": 390,
+      "headingLeft": 80,
+      "colors": {
+        "before": "rgb(255, 255, 255)",
+        "after": "rgb(8, 15, 13)"
+      }
+    },
+    {
+      "locale": "zh",
+      "label": "mobile",
+      "slug": "whats-new",
+      "width": 390,
+      "height": 844,
+      "client": 390,
+      "scroll": 390,
+      "headingLeft": 80,
+      "colors": {
+        "before": "rgb(255, 255, 255)",
+        "after": "rgb(8, 15, 13)"
+      }
+    },
+    {
+      "locale": "en",
+      "label": "desktop",
+      "slug": "pipelines",
+      "width": 1280,
+      "height": 720,
+      "client": 1280,
+      "scroll": 1280,
+      "headingLeft": 392,
+      "colors": {
+        "before": "rgb(255, 255, 255)",
+        "after": "rgb(8, 15, 13)"
+      }
+    },
+    {
+      "locale": "en",
+      "label": "desktop",
+      "slug": "skills",
+      "width": 1280,
+      "height": 720,
+      "client": 1280,
+      "scroll": 1280,
+      "headingLeft": 400,
+      "colors": {
+        "before": "rgb(255, 255, 255)",
+        "after": "rgb(8, 15, 13)"
+      }
+    },
+    {
+      "locale": "en",
+      "label": "desktop",
+      "slug": "whats-new",
+      "width": 1280,
+      "height": 720,
+      "client": 1280,
+      "scroll": 1280,
+      "headingLeft": 460.5,
+      "colors": {
+        "before": "rgb(255, 255, 255)",
+        "after": "rgb(8, 15, 13)"
+      }
+    },
+    {
+      "locale": "en",
+      "label": "mobile",
+      "slug": "pipelines",
+      "width": 390,
+      "height": 844,
+      "client": 390,
+      "scroll": 390,
+      "headingLeft": 76,
+      "colors": {
+        "before": "rgb(255, 255, 255)",
+        "after": "rgb(8, 15, 13)"
+      }
+    },
+    {
+      "locale": "en",
+      "label": "mobile",
+      "slug": "skills",
+      "width": 390,
+      "height": 844,
+      "client": 390,
+      "scroll": 390,
+      "headingLeft": 80,
+      "colors": {
+        "before": "rgb(255, 255, 255)",
+        "after": "rgb(8, 15, 13)"
+      }
+    },
+    {
+      "locale": "en",
+      "label": "mobile",
+      "slug": "whats-new",
+      "width": 390,
+      "height": 844,
+      "client": 390,
+      "scroll": 390,
+      "headingLeft": 80,
+      "colors": {
+        "before": "rgb(255, 255, 255)",
+        "after": "rgb(8, 15, 13)"
+      }
+    }
+  ],
+  "checks": [
+    "pipeline controls render",
+    "reference topology renders",
+    "topology zoom",
+    "topology node detail",
+    "topology detail closes",
+    "pipeline detail selection",
+    "catalog-related RNA content",
+    "module tab",
+    "module page two",
+    "mobile sidebar open",
+    "mobile sidebar close",
+    "skills menu renders",
+    "skills menu opens",
+    "unsupported creation disclosed",
+    "feature page one",
+    "feature page two",
+    "feature page three",
+    "account control renders",
+    "account menu entry",
+    "account menu navigates",
+    "language setting renders",
+    "Chinese locale persisted",
+    "Chinese survives navigation",
+    "Chinese survives reload",
+    "locale selector available",
+    "English locale persisted",
+    "English survives navigation",
+    "English survives reload",
+    "skill search visible",
+    "stable id and display label",
+    "search by display label",
+    "skill detail label and stable route",
+    "results refresh renders",
+    "results download disabled",
+    "results refresh requests projects (blocked locally)"
+  ],
+  "blockedRequests": 126,
+  "networkPolicy": "Only local non-API GET requests continued; external DNS and all API requests blocked.",
+  "result": "passed",
+  "testedCommit": "ccdd32effcd5aefaba53df424749d69f86a5b2a3",
+  "testedTree": "56a743e2b22796bcdbef4669ab0f63f2c4cf28b1",
+  "sourceHeads": {
+    "pr434": "0aa96b33e1df4890b5ed1dacd2867d5da5e80160",
+    "pr441": "124f0f43a5541bc0c7454e0d1fa8f1cfd05d219f"
+  }
+}

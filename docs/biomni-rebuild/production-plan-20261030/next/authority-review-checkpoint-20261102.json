@@ -1,0 +1,100 @@
+{
+  "observedAt": "2026-11-02T07:56:39.356836+00:00",
+  "main": "3841fcebd867271acce9320ec4bf2fbe5420761d",
+  "production": "NO-GO",
+  "brand": {
+    "zh": "智生云算",
+    "en": "BioAgent",
+    "support": "bioagent@mail.grokbot.com"
+  },
+  "candidate": {
+    "path": "D:\\BioAgent-grant-authority-20261102",
+    "pushed": false,
+    "authorityManifest": "9525F00810662CA434B6081A8275D4EBDB2344098F938E1AEBBD2B26B754408D",
+    "dispatchManifestSupersededPendingRedirectFix": "e43788176c02921a7880f2f46c1a23df142582589c32bf1b577f69f3f6538a77",
+    "reviewFinding": "Redirect P1 implementation fixed: A1 execute/status/cancel redirect:error; implementer reports 13/13 including real 307/308 v1 traps. Independent combined review and tests pending.",
+    "fundingReview": "same-writer-transaction check reviewed; combined independent tests pending",
+    "safe53": "BIGINT readiness and data preservation reviewed; no production migration performed",
+    "dispatchManifest": "41b6e2802d8c838ab7bf78bd65ec80dc12ec25ce3b9c2bc4bb772b0e7e4d5a4f"
+  },
+  "ci": [
+    {
+      "sha": "f1b19fe7550430ce0d97621a84255702241c1c2d",
+      "runs": [
+        {
+          "id": 41405017023,
+          "name": "biomni-integration",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "id": 41405016917,
+          "name": "public-brand",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 41405016912,
+          "name": "sku-matrix",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 41405016928,
+          "name": "agent-guards",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 41405017008,
+          "name": "ci",
+          "status": "queued",
+          "conclusion": null
+        }
+      ]
+    },
+    {
+      "sha": "0aa96b33e1df4890b5ed1dacd2867d5da5e80160",
+      "runs": [
+        {
+          "id": 41403791838,
+          "name": "biomni-integration",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 41403792104,
+          "name": "public-brand",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 41403792117,
+          "name": "sku-matrix",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 41403791892,
+          "name": "agent-guards",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 41403791841,
+          "name": "ci",
+          "status": "queued",
+          "conclusion": null
+        }
+      ]
+    }
+  ],
+  "sourceDelta": "main-delta-3841fceb.json; new sources and deletions under independent correction review",
+  "next": [
+    "Finish redirect P1 and independent combined review",
+    "Publish reviewed source and evidence with branch-head CAS",
+    "Implement real Python v2 online authority and guardian final effect fence",
+    "Prove cleanup and actual usage before started settlement",
+    "Real local 378 A1 task/isolation/monitoring/rollback and full exact-head CI before GO"
+  ]
+}

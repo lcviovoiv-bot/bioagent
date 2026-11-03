@@ -1,0 +1,21 @@
+▶ A1 adapter uncertain HTTP outcomes
+  ✔ does not turn a storage-error status into a recoverable terminal outcome (7.0053ms)
+  ✔ matches the Python canonical digest with scientific wire extras (0.4484ms)
+  ✔ sends the canonical execution digest with cancellation (2.0495ms)
+  ✔ reads a reviewed-v1 cancellation tombstone and rejects it as authorized-v2 evidence (5.1832ms)
+  ✔ still rejects a status outside the contract (0.4284ms)
+  ✔ keeps a claim storage fault unknown rather than inferring no prior execution (0.6049ms)
+  ✔ preserves uncertainty for lost-response-then-duplicate without automatic retries (0.8316ms)
+  ✔ preserves uncertainty for concurrent-ambiguous-commit without automatic retries (0.5685ms)
+  ✔ still treats a cancellation storage fault as an unknown outcome (0.4854ms)
+  ✔ treats HTTP 502 with a non-JSON body as unknown, not success (0.4803ms)
+  ✔ treats HTTP 504 with a non-JSON body as unknown, not success (0.3255ms)
+✔ A1 adapter uncertain HTTP outcomes (19.4423ms)
+ℹ tests 11
+ℹ suites 1
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 557.2766

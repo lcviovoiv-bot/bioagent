@@ -1,0 +1,2 @@
+# Preserve captured evidence bytes so recorded hashes remain reproducible.
+* -text

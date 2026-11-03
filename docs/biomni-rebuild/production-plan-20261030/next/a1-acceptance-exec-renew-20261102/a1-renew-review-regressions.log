@@ -1,0 +1,95 @@
+✔ adapter protects authority headers and unchanged effect digest; legacy success is unknown (15.6164ms)
+✔ A1 status and cancellation stay in v2 without legacy fallback (14.3844ms)
+✔ concurrent connections issue once and claim at most once; replay reconciles (69.832ms)
+✔ invalid clocks roll back; unchanged duration rollback does not extend stored deadline; unknown cancel stays pending (76.2274ms)
+✔ another revision's claimed or unknown execution blocks issue and first claim (139.3148ms)
+✔ stale revision cannot report successful cancellation; current cancel includes older holders (66.1679ms)
+✔ Prisma adapter uses owned SQLite; cancellation milliseconds decode as DateTime (108.1448ms)
+✔ cancel before claim blocks start; claim before cancel requires external cleanup (99.5713ms)
+✔ lost claim response and expired lease never grant a second start (51.0093ms)
+✔ renew exact holder only, checks dispatch ownership and expires to unknown (68.3526ms)
+✔ binding, content mutation, approval withdrawal, and queued run fail closed (58.2253ms)
+✔ dispatch turnover, replay and competing claims retain one start (61.0786ms)
+✔ authority loss commits unknown and holder can inspect without current approval (241.3123ms)
+✔ readiness rejects old and constraint-stripped tables (57.9888ms)
+✔ explicit SQL matches model and a no-op Prisma db push preserves rows and checks (575.2352ms)
+✔ status commits authority loss before restoration and rejects wrong holder without mutation (177.0083ms)
+✔ missing run or revision still commits unknown for an authenticated holder (213.527ms)
+✔ claim before close blocks preparation; close before claim fences new starts permanently (112.6006ms)
+✔ missing close schema blocks issue and first claim but existing holder can stop and inspect (67.428ms)
+✔ dispatch and first claim require persisted runtime billing binding (172.7901ms)
+✔ real route + Prisma + frozen resolver + P256: concurrent claim starts once and replays reconcile (1335.1244ms)
+✔ strict body, URL, bearer and ambiguous Authorization rejection do not claim (73.9522ms)
+✔ wrong principal instance, holder, request digest and ticket authority fail closed (218.5324ms)
+✔ long tasks renew with current principal after initial claim ticket expires (180.9405ms)
+✔ principal revocation serializes before claim and renew in the same SQLite writer transaction (245.8084ms)
+✔ cancellation and approval drift prevent first claim; unknown and expired holders never renew (693.6579ms)
+✔ close fence, changed Node lease, missing binding and revoked control key refuse claim (359.4066ms)
+✔ funding epoch quarantine serializes before claim, renew and status and never extends execution (409.0257ms)
+✔ bill.running alone is not funding authority and production mode never borrows the test verifier (152.0996ms)
+✔ bootstrap atomically claims and registers generation; only one concurrent caller receives projection (155.9059ms)
+✔ already claimed grant cannot bootstrap from a new or empty guardian database (112.5273ms)
+prisma:error 
+Invalid `prisma.$executeRawUnsafe()` invocation:
+
+
+Raw query failed. Code: `1811`. Message: `guardian_binding_immutable`
+✔ invalid or reused storage generation never leaves a partially claimed second grant (176.2012ms)
+✔ bootstrap rejects duplicate and escaped-alias keys without changing authority (69.5172ms)
+prisma:error 
+Invalid `prisma.$executeRawUnsafe()` invocation:
+
+
+Raw query failed. Code: `1811`. Message: `started_effect_immutable`
+✔ Docker semantic slots prevent new-operation replay and enforce observed exact-container DAG (445.4529ms)
+✔ a legacy claim without durable guardian bootstrap cannot admit effects (109.003ms)
+✔ effect denial commits sticky unknown; same-token heartbeat cannot revive the holder (140.8329ms)
+✔ late A1 heartbeat never resurrects an expired Node lease or claimed execution (123.7318ms)
+✔ A1 heartbeat samples time after the writer barrier and never revives an expired lease (160.3649ms)
+✔ A1 heartbeat rechecks expiry after funding validation (111.6515ms)
+✔ production monitor observes real claimed grant then commits cancellation quarantine (231.9874ms)
+✔ exec admission enforces single send, ordered completion and frozen tool budget (422.3592ms)
+prisma:error 
+Invalid `prisma.$executeRawUnsafe()` invocation:
+
+
+Raw query failed. Code: `1811`. Message: `exec_admission_immutable`
+✔ unknown exec response commits session quarantine and cannot mint another slot (265.5995ms)
+✔ exec source digest and remaining wall budget cannot be replaced by caller claims (212.7335ms)
+✔ slow frozen-policy reads cannot renew or preserve an expired holder (268.0195ms)
+prisma:error 
+Invalid `prisma.$executeRawUnsafe()` invocation:
+
+
+Raw query failed. Code: `275`. Message: `CHECK constraint failed: (state='finished' AND responseDigest IS NOT NULL AND length(responseDigest)=64 AND responseDigest NOT GLOB '*[^0-9a-f]*') OR (state<>'finished' AND responseDigest IS NULL)`
+prisma:error 
+Invalid `prisma.$executeRawUnsafe()` invocation:
+
+
+Raw query failed. Code: `275`. Message: `CHECK constraint failed: (state='finished' AND responseDigest IS NOT NULL AND length(responseDigest)=64 AND responseDigest NOT GLOB '*[^0-9a-f]*') OR (state<>'finished' AND responseDigest IS NULL)`
+prisma:error 
+Invalid `prisma.$executeRawUnsafe()` invocation:
+
+
+Raw query failed. Code: `275`. Message: `CHECK constraint failed: typeof(sequence)='integer' AND sequence BETWEEN 1 AND 100`
+prisma:error 
+Invalid `prisma.$executeRawUnsafe()` invocation:
+
+
+Raw query failed. Code: `275`. Message: `CHECK constraint failed: typeof(sequence)='integer' AND sequence BETWEEN 1 AND 100`
+prisma:error 
+Invalid `prisma.$executeRawUnsafe()` invocation:
+
+
+Raw query failed. Code: `275`. Message: `CHECK constraint failed: typeof(sequence)='integer' AND sequence BETWEEN 1 AND 100`
+✔ exec persisted ledger rejects NULL finished evidence and invalid numeric types (192.2991ms)
+✔ concurrent same-slot exec requests commit exactly one operation (210.7327ms)
+✔ missing canonical principal schema refuses rather than migrating or falling back (65.9277ms)
+ℹ tests 47
+ℹ suites 0
+ℹ pass 47
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10715.8304

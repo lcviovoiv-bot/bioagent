@@ -1,0 +1,5 @@
+0731a26c192c367906477db849c55e00037383359c8e23c20c6b7e78d3cd840c  /vol8/home/hnyy_lc/pr420-auth-c663eb4b-verify-20261102/auth-fulltest-7282375.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /vol8/home/hnyy_lc/pr420-auth-c663eb4b-verify-20261102/auth-fulltest-7282375.err
+11ba0db9cee484bf1ed5decf1f437114228352f71a93a762df7f77307e37d138  /vol8/home/hnyy_lc/pr420-auth-c663eb4b-verify-20261102/go-test-fulltest-7282375.jsonl
+f04890c7c47d80b14f1bbe0c89840174bd00c5bf4f839b04db2e54b48e087af9  /vol8/home/hnyy_lc/pr420-auth-c663eb4b-verify-20261102/go-test-fulltest-7282375.stderr.log
+5a053e37d3581b13611cbf28b9057f59365b0e37fc37a4e534f69748dec28886  /vol8/home/hnyy_lc/pr420-auth-c663eb4b-verify-20261102/go-test-summary-fulltest-7282375.txt

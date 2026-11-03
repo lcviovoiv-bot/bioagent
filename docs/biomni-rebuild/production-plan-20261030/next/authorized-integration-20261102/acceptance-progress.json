@@ -1,0 +1,809 @@
+{
+  "productionAccepted": false,
+  "productionChanged": false,
+  "verdict": "NO_GO",
+  "integration": {
+    "pr": 439,
+    "head": "133c0e029d259da22c40c52ec195e20fa6088d28",
+    "parents": {
+      "node": "f4409cc6195ac201048aed4c8700eb27eda8478a",
+      "guardian": "3b1f44b561e9060618f419d887f80157e295e0dd"
+    },
+    "threeWayConflicts": 0,
+    "sourceChangesFromNode": 222,
+    "previousCombinedCI": {
+      "head": "32fff086106e26f612cbf1b32deeb954332a09be",
+      "typecheck": "success",
+      "grantGroup": "success",
+      "watchdogGroup": "success",
+      "outcomeGroup": "failure",
+      "linuxContracts": "failure: unavailable-gateway fixture expected obsolete404"
+    },
+    "latestFix": "Reviewed run-wide closing seal; corrupt persistent records deny authority and reject healthy replay. Clean exact-base overlay validated. Exact new-head CI still required.",
+    "outcomeTests": {
+      "total": 297,
+      "passed": 283,
+      "failed": 14
+    },
+    "previousExactHeadCI": [
+      {
+        "id": 41430943411,
+        "name": "sku-matrix",
+        "status": "queued",
+        "conclusion": null
+      },
+      {
+        "id": 41430943299,
+        "name": "public-brand",
+        "status": "queued",
+        "conclusion": null
+      },
+      {
+        "id": 41430943353,
+        "name": "ci",
+        "status": "queued",
+        "conclusion": null
+      },
+      {
+        "id": 41430943413,
+        "name": "agent-guards",
+        "status": "queued",
+        "conclusion": null
+      },
+      {
+        "id": 41430943422,
+        "name": "biomni-integration",
+        "status": "completed",
+        "conclusion": "failure",
+        "jobs": [
+          {
+            "id": 125229059189,
+            "name": "node-integration",
+            "conclusion": "failure",
+            "steps": [
+              {
+                "name": "Set up job",
+                "conclusion": "success"
+              },
+              {
+                "name": "Run actions/checkout@v4",
+                "conclusion": "success"
+              },
+              {
+                "name": "Run actions/setup-node@v4",
+                "conclusion": "success"
+              },
+              {
+                "name": "Run npm ci --no-audit --no-fund",
+                "conclusion": "success"
+              },
+              {
+                "name": "Run npx prisma generate",
+                "conclusion": "success"
+              },
+              {
+                "name": "Run npx tsc --noEmit",
+                "conclusion": "success"
+              },
+              {
+                "name": "Execution grant persistence and approved content binding",
+                "conclusion": "success"
+              },
+              {
+                "name": "Runtime watchdog preserves unsettled execution funds",
+                "conclusion": "success"
+              },
+              {
+                "name": "Approval, execution outcomes and artifact custody",
+                "conclusion": "failure"
+              },
+              {
+                "name": "Post Run actions/setup-node@v4",
+                "conclusion": "skipped"
+              },
+              {
+                "name": "Post Run actions/checkout@v4",
+                "conclusion": "success"
+              },
+              {
+                "name": "Complete job",
+                "conclusion": "success"
+              }
+            ]
+          },
+          {
+            "id": 125229059641,
+            "name": "linux-contracts",
+            "conclusion": "success",
+            "steps": [
+              {
+                "name": "Set up job",
+                "conclusion": "success"
+              },
+              {
+                "name": "Run actions/checkout@v4",
+                "conclusion": "success"
+              },
+              {
+                "name": "Run actions/setup-python@v5",
+                "conclusion": "success"
+              },
+              {
+                "name": "Install Python test dependencies",
+                "conclusion": "success"
+              },
+              {
+                "name": "Execution ticket TypeScript to Python interoperability",
+                "conclusion": "success"
+              },
+              {
+                "name": "Broker, custody, ledger and scientific contracts",
+                "conclusion": "success"
+              },
+              {
+                "name": "Post Run actions/setup-python@v5",
+                "conclusion": "success"
+              },
+              {
+                "name": "Post Run actions/checkout@v4",
+                "conclusion": "success"
+              },
+              {
+                "name": "Complete job",
+                "conclusion": "success"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "funding": {
+    "pr": 440,
+    "head": "35cfc005d5e96051a5ea056e80bf8b8b6a448c5b",
+    "sourceReview": "passed_after_three_checkpoints",
+    "compiledPackages": 6,
+    "testsPassed": 11,
+    "subtestsPassed": 6,
+    "postgresGate": "failed_real_PG16.4",
+    "tianheAttemptJob": "7282836",
+    "tianheAttemptResult": "Observe direct scope FOR UPDATE denied for restricted role; old billing fixtures missing explicit funding install; no production change",
+    "productionApproved": false,
+    "repairCheckpoint": "v5_in_progress",
+    "repairManifestSha256": "d519d2d518b9af5f87deb68bb68635e8705eac9d3ea87f0b25f23a1f096cfd39",
+    "repairReview": "v4_P1_fixture_URL_override",
+    "repairTianheRetest": "assigned",
+    "v4ActualValidation": {
+      "job": "7282849",
+      "sourceManifestSha256": "d519d2d518b9af5f87deb68bb68635e8705eac9d3ea87f0b25f23a1f096cfd39",
+      "sourceHashesMatched": 59,
+      "funding": {
+        "pass": 12,
+        "fail": 0,
+        "skip": 0
+      },
+      "billing": {
+        "pass": 30,
+        "fail": 0,
+        "skip": 0
+      },
+      "jobs": {
+        "pass": 11,
+        "fail": 1,
+        "skip": 0
+      },
+      "auth": {
+        "pass": 1,
+        "fail": 0,
+        "skip": 0
+      },
+      "failure": "TestInsufficientBalanceNoSubmit expected failed job row",
+      "slurmState": "FAILED",
+      "exit": "1:0",
+      "cleanup": "PG_STOP_EXIT=0; RUN_ROOT_REMOVED",
+      "safetyGate": "not_passed: fixture URL query overrides; running PG environment/socket observation unavailable after job expired"
+    },
+    "v5": {
+      "manifestSha256": "3c9a48068d7c5aa560243673e3d9fef6834363dcc416bf62f2bd2abfca2be4d0",
+      "sourceFiles": 62,
+      "sourceReview": "P1_PG_target_guard_static_closed",
+      "lightPackagesPass": 7,
+      "tianhe": "7282865 PRETEST FAILED92:0: inet address CIDR text mismatch; zero tests/DDL; owned cluster stopped/removed",
+      "openP2": "legitimate insufficient-balance failed/no-bill job remains rejected by funding snapshot; new verifiable never-send provenance design pending",
+      "published": true
+    },
+    "v5_1": {
+      "manifestSha256": "498275f87e19ae02350dd87d5b1ee4fcae5413aaf36f106bd36fc88b597524a0",
+      "sourceReview": "two-file host(inet_server_addr()) normalization approved; target protection unchanged",
+      "tianhe": {
+        "job": "7282874",
+        "status": "COMPLETED",
+        "exit": "0:0",
+        "passed": 61,
+        "failed": 0,
+        "skipped": 0,
+        "sourceHashesMatched": 62,
+        "preDdlIdentityVerified": true,
+        "testProcessEnvironmentVerified": true,
+        "ownedClusterRemoved": true
+      },
+      "published": true,
+      "remainingP2": "failed/no-bill snapshot provenance pending v6"
+    },
+    "v6": {
+      "designSha256": "36175fe0f7011ccbb014fa74f11ab5740753bfb624961a4d34182c9cf26de733",
+      "status": "conditionally reviewed; implementation assigned",
+      "scope": "fresh failed-only same-transaction never-send provenance; no historical certification"
+    }
+  },
+  "guardianActual": {
+    "scope": "real_sender_boundary_only",
+    "result": "passed",
+    "instrumentation": false,
+    "sourceCheckpoint": "guardian-logging-policy-20261102-07",
+    "sourceManifestSha256": "a23289f8614fdf5582252049332c64845c1e0d7c5d7aad6230c530ba6e551f7f",
+    "sourceFiles": 94,
+    "payloadImage": "bioagent-a1-authorized-candidate@sha256:b7b4259af4abec3e004b976ff3b73e0f7bc920453921b044bc40719bb85e1f75",
+    "cliSha256": "e966e0e6ea215b74fdbee17fbe7ed8bff15b65930bfc8e131652ceae4ed0210e",
+    "guardianUid": 10001,
+    "senderPid": 26,
+    "capEff": "0000000000000000",
+    "noNewPrivileges": 1,
+    "initialDeadline": 17840.903792769,
+    "observedAliveAfterInitial": 17841.103920496,
+    "denyAckAt": 17841.104342547,
+    "senderDeadAndExecUnknownAt": 17842.306363477,
+    "postDenyFrame": "rejected",
+    "actualInputSum": 10,
+    "payloadCid": "6fd866f8f5b68ffe08cceaa654e6952fd5d04c3cff219357caffc288aabdc365",
+    "daemonId": "4ae420d9-e221-42a2-bb27-d55795e61444",
+    "cleanupObservation": "exact_container_absent",
+    "cleanupSettlement": "unknown",
+    "nodeAuthority": "synthetic_no_Node_HTTP",
+    "modelProvider": "not_called",
+    "productionDeployment": false
+  },
+  "modelBridge": {
+    "design": "reviewed_conditional_implementation_plan",
+    "implementationAccepted": false,
+    "path": "model-bridge-design-20261102/implementation-plan.md",
+    "implementationStatus": "Python immutable provider bytes and durable ledger seal in progress; full actual controller chain pending",
+    "crossLanguageRegistration": {
+      "nodeTestsPass": 4,
+      "tscExit": 0,
+      "fixtureSha256": "9ede0134a0ee7a6aaf83b16f9578129bbc007608cab511b1958aa4063b073385",
+      "status": "local_implementation_pending_independent_review",
+      "routesWired": false,
+      "providerCalled": false
+    },
+    "bootstrap": {
+      "head": "098e2928f65f6ea823375fcf16d3f0b96b078cab",
+      "sourceReview": "passed_read_only_scope",
+      "routeTestsPass": 29,
+      "contractTestsPass": 4,
+      "tscExit": 0,
+      "providerAuthorized": false
+    },
+    "python08": {
+      "tests": 82,
+      "passed": 79,
+      "skipped": 3,
+      "ownedManifestSha256": "f4ddfb5b6b9fcda9b90d700f2390416deb327cca9950bb09efd1f4cf3108d0f7",
+      "review": "P1_legacy_constructor_can_bypass_guardian_identity_and_exclusive_lease",
+      "published": false,
+      "repair": "queued_for_Python_owner"
+    },
+    "deploymentPin": {
+      "head": "83e47437724b3b5d0ad432271aacfb028898138a",
+      "routeTestsPass": 30,
+      "sourceReview": "passed",
+      "scope": "operator metadata read only, no runtime ledger create"
+    },
+    "python09": {
+      "head": "6135cec52f103a51becf4e834a01f7308fe41a3f",
+      "sourceReview": "P1 legacy reopen and P2 unlocked recovery closed",
+      "independentTests": 87,
+      "passed": 84,
+      "skipped": 3,
+      "failed": 0,
+      "providerCalled": false,
+      "finalWriteGateAndActualControllerChain": "not_implemented",
+      "linuxVerification": {
+        "job": "7282932",
+        "python": "3.11.18 existing account runtime",
+        "passed": 87,
+        "failed": 0,
+        "skipped": 0,
+        "sourceHashesMatched": 106,
+        "posixOwnerModeSymlinkTestsExecuted": true,
+        "temporaryRootRemoved": true,
+        "providerCalled": false
+      }
+    },
+    "registration": {
+      "head": "71a10ae6b5f0827d5cb9353c2870b9490d7f955b",
+      "routeTestsPass": 33,
+      "independentSqliteNegativeCases": 27,
+      "sourceReview": "passed",
+      "providerAuthorized": false,
+      "guardianClient": "assigned",
+      "modelAdmitReportAndSharedClosingSeal": "pending"
+    },
+    "python10": {
+      "head": "cd9327cfc0a37292b11d505544c88b2dadcea647",
+      "sourceReview": "three exact files approved",
+      "testsFinalPassed": 62,
+      "firstRunErrors": 1,
+      "unchangedSourceRetry": "15 tests passed; initial 1-second local HTTP timeout retained",
+      "scope": "synthetic authority over actual loopback HTTP/SQLite; credential custody mocked; no real Node/provider/launcher",
+      "linuxVerification": {
+        "job": "7282944",
+        "passed": 62,
+        "failed": 0,
+        "skipped": 0,
+        "astFiles": 107,
+        "sourceHashesMatchedBeforeAndAfter": 110,
+        "ownedFilesMatched": 3,
+        "retryCount": 0,
+        "python": "3.11.18 existing account runtime",
+        "scope": "synthetic authority over loopback HTTP and SQLite; no actual Node/provider/launcher",
+        "temporaryRootRemoved": true,
+        "windowsInitialTimeoutAndRetryRetained": true,
+        "evidence": "docs/biomni-rebuild/production-plan-20261030/next/authorized-integration-20261102/model10-linux-tianhe/README.md"
+      }
+    },
+    "closingSeal": {
+      "sourceReviewed": true,
+      "cleanSnapshotVerified": true,
+      "head": "133c0e029d259da22c40c52ec195e20fa6088d28",
+      "checkpointSha256": "5e1f4a21e8f044f2f0a362e692a6c01fb81652daedfeae33bb93e00645e607da",
+      "externalModelHighWater": "unknown",
+      "guardianStopAckImplemented": false,
+      "financialAcceptance": false,
+      "evidence": "docs/biomni-rebuild/production-plan-20261030/next/authorized-integration-20261102/closing-seal/review-gate.json"
+    }
+  },
+  "remaining": [
+    "Actual Node HTTP authority to guardian to payload; trusted cleanup and settlement (real sender-only slice passed)",
+    "Production funding isolation and historical obligation/source proof",
+    "Real upstream A1 model admission/provider ledger bridge and runtime",
+    "Sealed terminal usage/artifact/charge proof and remaining outcome tests",
+    "All exact-head CI and production rollback/real tasks"
+  ],
+  "ciRunnerRecovery": {
+    "host": "DESKTOP-PDFF378",
+    "runnerIds": [
+      40,
+      41
+    ],
+    "localListenerProcessesObserved": 0,
+    "logs": "TLS session deletion/EOF before listener exit",
+    "startAttempt": "Runner.Listener.exe run, runner7 id40, hidden, existing configuration",
+    "result": "automatic approval rejected: blocked by policy; action not executed",
+    "credentialsChanged": false,
+    "permissionsChanged": false,
+    "globalConfigChanged": false,
+    "nextAction": "user may start existing runner; do not bypass tool rejection"
+  },
+  "latestRemoteObservation": {
+    "main": "b269e23d709fc2b2043223016d8d14c44ed3cf31",
+    "prs": [
+      {
+        "number": 439,
+        "head": "cd9327cfc0a37292b11d505544c88b2dadcea647",
+        "state": "open",
+        "draft": true,
+        "runs": [
+          {
+            "id": 41444453077,
+            "name": "biomni-integration",
+            "status": "completed",
+            "conclusion": "failure",
+            "jobs": [
+              {
+                "id": 125273985305,
+                "name": "linux-contracts",
+                "conclusion": "success",
+                "steps": [
+                  {
+                    "name": "Set up job",
+                    "conclusion": "success"
+                  },
+                  {
+                    "name": "Run actions/checkout@v4",
+                    "conclusion": "success"
+                  },
+                  {
+                    "name": "Run actions/setup-python@v5",
+                    "conclusion": "success"
+                  },
+                  {
+                    "name": "Install Python test dependencies",
+                    "conclusion": "success"
+                  },
+                  {
+                    "name": "Execution ticket TypeScript to Python interoperability",
+                    "conclusion": "success"
+                  },
+                  {
+                    "name": "Broker, custody, ledger and scientific contracts",
+                    "conclusion": "success"
+                  },
+                  {
+                    "name": "Post Run actions/setup-python@v5",
+                    "conclusion": "success"
+                  },
+                  {
+                    "name": "Post Run actions/checkout@v4",
+                    "conclusion": "success"
+                  },
+                  {
+                    "name": "Complete job",
+                    "conclusion": "success"
+                  }
+                ]
+              },
+              {
+                "id": 125273985694,
+                "name": "node-integration",
+                "conclusion": "failure",
+                "steps": [
+                  {
+                    "name": "Set up job",
+                    "conclusion": "success"
+                  },
+                  {
+                    "name": "Run actions/checkout@v4",
+                    "conclusion": "success"
+                  },
+                  {
+                    "name": "Run actions/setup-node@v4",
+                    "conclusion": "success"
+                  },
+                  {
+                    "name": "Run npm ci --no-audit --no-fund",
+                    "conclusion": "success"
+                  },
+                  {
+                    "name": "Run npx prisma generate",
+                    "conclusion": "success"
+                  },
+                  {
+                    "name": "Run npx tsc --noEmit",
+                    "conclusion": "success"
+                  },
+                  {
+                    "name": "Execution grant persistence and approved content binding",
+                    "conclusion": "success"
+                  },
+                  {
+                    "name": "Runtime watchdog preserves unsettled execution funds",
+                    "conclusion": "success"
+                  },
+                  {
+                    "name": "Approval, execution outcomes and artifact custody",
+                    "conclusion": "failure"
+                  },
+                  {
+                    "name": "Post Run actions/setup-node@v4",
+                    "conclusion": "skipped"
+                  },
+                  {
+                    "name": "Post Run actions/checkout@v4",
+                    "conclusion": "success"
+                  },
+                  {
+                    "name": "Complete job",
+                    "conclusion": "success"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": 41444453111,
+            "name": "sku-matrix",
+            "status": "queued",
+            "conclusion": null
+          },
+          {
+            "id": 41444453172,
+            "name": "agent-guards",
+            "status": "queued",
+            "conclusion": null
+          },
+          {
+            "id": 41444453092,
+            "name": "ci",
+            "status": "queued",
+            "conclusion": null
+          },
+          {
+            "id": 41444453114,
+            "name": "public-brand",
+            "status": "queued",
+            "conclusion": null
+          }
+        ]
+      },
+      {
+        "number": 440,
+        "head": "35cfc005d5e96051a5ea056e80bf8b8b6a448c5b",
+        "state": "open",
+        "draft": true
+      },
+      {
+        "number": 362,
+        "head": "eb2f7fe23cf24abf275e5c585fbc2259428c7af4",
+        "state": "open",
+        "draft": false
+      }
+    ]
+  },
+  "productionApproved": false,
+  "fundingNextValidation": {
+    "sourceReviewApproved": true,
+    "realPostgresPassed": true,
+    "productionApproved": false,
+    "reviewer": "/root/started_close_security_plan",
+    "manifestSha256": "8429f178ed125fdebc509c4306c642624e80add991fce7f819259427016cd4c8",
+    "matchedSourceFiles": 65,
+    "tianheJob": "7282970",
+    "topLevelPassed": 65,
+    "nestedPassed": 73,
+    "failed": 0,
+    "skipped": 0,
+    "concurrentReferenceCasesPassed": 6,
+    "preDdlIdentityVerified": true,
+    "isolatedClusterStoppedAndRemoved": true,
+    "initialCompileCwdErrorRetained": true,
+    "acceptanceBoundary": "Reviewed source and real isolated PostgreSQL integration only. Historical drain, legitimate balance origin and Node production funding epoch are still unverified. No production activation.",
+    "status": "component source review and real PostgreSQL validation passed; draft PR440 updated",
+    "head": "e349b1d62f33db2f1509da194c798217a1360098",
+    "pr": "https://github.com/lcviovoiv-bot/BioGenius/pull/440"
+  },
+  "latestCompletedCIAudit": {
+    "reviewedAtUtc": "2026-11-02T12:52:35.229719+00:00",
+    "scope": "read-only remote main delta and exact cd9327 Node CI evidence; no source edits, runner launch, remote mutation or paid call",
+    "head": "cd9327cfc0a37292b11d505544c88b2dadcea647",
+    "runId": 41444453077,
+    "nodeJobId": 125273985694,
+    "mainDelta": {
+      "previous": "ab8c9d1221642950b84f819a15a5fb58f43cbede",
+      "latest": "b269e23d709fc2b2043223016d8d14c44ed3cf31",
+      "aheadCommits": 11,
+      "changedFiles": 7,
+      "changedRootEntries": [
+        "docs"
+      ],
+      "candidateChangesOverlapNewMainPaths": [],
+      "mergeBase": "dcb3d65949c0f382ced0c4782e251076d39a4155",
+      "conclusion": "No new runtime/workflow/package source drift from the 11 main commits; no overlapping candidate edits among their seven docs paths."
+    },
+    "nodeCounts": {
+      "grant": {
+        "tests": 134,
+        "pass": 134,
+        "fail": 0,
+        "skip": 0
+      },
+      "watchdog": {
+        "tests": 23,
+        "pass": 23,
+        "fail": 0,
+        "skip": 0
+      },
+      "outcomeArtifacts": {
+        "tests": 297,
+        "pass": 283,
+        "fail": 14,
+        "skip": 0
+      },
+      "combined": {
+        "tests": 454,
+        "pass": 440,
+        "fail": 14,
+        "skip": 0
+      }
+    },
+    "typecheck": "success per exact jobs API and downloaded log",
+    "linuxJob": "success per exact run jobs API; no independent Linux log/test recount in this audit",
+    "comparison": {
+      "baselineLog": "D:\\BioAgent-authorized-execution-20261102\\ci-098e29-node.log",
+      "baselineOutcomes": {
+        "tests": 297,
+        "pass": 283,
+        "fail": 14
+      },
+      "identicalLeafNames": 14,
+      "identicalDiagnosticBlocksExcludingTimestampAndDuration": 14,
+      "newFailureNames": [],
+      "changedDiagnostics": [],
+      "aggregateFailedSuitesExcludedFromLeafCount": 2,
+      "conclusion": "No newly observed failing test/assertion relative to this baseline; this is not proof that all new behavior is correct."
+    },
+    "failureCategories": {
+      "recovery_contract_or_harness": 5,
+      "unreached_worker_transport_scenario": 2,
+      "adapter_fixture_contract": 3,
+      "direct_positive_financial_gap": 4
+    },
+    "failures": [
+      {
+        "name": "recovers a digest-matched completion once and settles the frozen wallet",
+        "category": "recovery_contract_or_harness",
+        "source": "tests/agent-runtime-reconcile.test.ts:226",
+        "firstAssertionMeaning": "false != true; v1 fixture against authorized-v2 recovery; production v2 terminal verifier remains unavailable",
+        "ciLogLine": 2073,
+        "preservePositiveFinancialAndOnceOnlyAssertions": true
+      },
+      {
+        "name": "settles a digest-matched whitelisted pre-execution failure",
+        "category": "recovery_contract_or_harness",
+        "source": "tests/agent-runtime-reconcile.test.ts:361",
+        "firstAssertionMeaning": "false != true; status errorCode alone is not backed pre-execution/cleanup proof",
+        "ciLogLine": 2107,
+        "preservePositiveFinancialAndOnceOnlyAssertions": true
+      },
+      {
+        "name": "recovers a selected reviewed result only from its exact dispatch receipt and restages provenance",
+        "category": "recovery_contract_or_harness",
+        "source": "tests/agent-runtime-reconcile.test.ts:405",
+        "firstAssertionMeaning": "3 GETs != 1; earlier unresolved execution_unknown fixtures remain in shared batch; selected reviewed positive expectation must remain",
+        "ciLogLine": 2129,
+        "preservePositiveFinancialAndOnceOnlyAssertions": true
+      },
+      {
+        "name": "accepts reviewed runtime failure only as authenticated terminal proof",
+        "category": "direct_positive_financial_gap",
+        "source": "tests/agent-runtime-reconcile.test.ts:497",
+        "firstAssertionMeaning": "terminal failed reached but billingSettledAt remains null",
+        "ciLogLine": 2163,
+        "preservePositiveFinancialAndOnceOnlyAssertions": true
+      },
+      {
+        "name": "accepts reviewed cancellation only when local intent and remote cleanup proof both exist",
+        "category": "direct_positive_financial_gap",
+        "source": "tests/agent-runtime-reconcile.test.ts:561",
+        "firstAssertionMeaning": "terminal cancelled reached but billingSettledAt remains null",
+        "ciLogLine": 2191,
+        "preservePositiveFinancialAndOnceOnlyAssertions": true
+      },
+      {
+        "name": "retains funds after runtime budget errors and interrupted response bodies",
+        "category": "unreached_worker_transport_scenario",
+        "source": "tests/agent-runtime-reconcile.test.ts:626",
+        "firstAssertionMeaning": "failed != execution_unknown; fixture lacks current dispatch authority/frozen binding; pre-POST failure prevents intended transport branch",
+        "ciLogLine": 2225,
+        "preservePositiveFinancialAndOnceOnlyAssertions": true
+      },
+      {
+        "name": "settles cancellation after structured 503s that prove the remote child never started",
+        "category": "unreached_worker_transport_scenario",
+        "source": "tests/agent-runtime-reconcile.test.ts:660",
+        "firstAssertionMeaning": "failed != cancelled; fixture does not reach mocked POST/cancel race; raw 503 alone must not become zero-charge proof",
+        "ciLogLine": 2249,
+        "preservePositiveFinancialAndOnceOnlyAssertions": true
+      },
+      {
+        "name": "uses a terminal CAS so concurrent polls cannot create duplicate artifacts or settlements",
+        "category": "recovery_contract_or_harness",
+        "source": "tests/agent-runtime-reconcile.test.ts:683",
+        "firstAssertionMeaning": "0 winners != 1; authorized-v2 recovery currently returns no terminal evidence; this does not establish a CAS implementation regression",
+        "ciLogLine": 2273,
+        "preservePositiveFinancialAndOnceOnlyAssertions": true
+      },
+      {
+        "name": "an approved A1 plan with input files verifies staging then fails closed (no RPC submission, honest refund)",
+        "category": "direct_positive_financial_gap",
+        "source": "tests/approved-a1-input-staging.test.ts:352",
+        "firstAssertionMeaning": "pre-execution refusal reached and RPC submission count is zero, but frozenFen remains 802 instead of 0",
+        "ciLogLine": 2583,
+        "preservePositiveFinancialAndOnceOnlyAssertions": true
+      },
+      {
+        "name": "reads a settled cancellation tombstone that retired past its retention window",
+        "category": "adapter_fixture_contract",
+        "source": "tests/biomni-adapter-outcome.test.ts:70",
+        "firstAssertionMeaning": "undefined vs cancellation_retention_expired; no explicit reviewed-v1 protocol, default authorized-v2 recovery denies",
+        "ciLogLine": 2734,
+        "preservePositiveFinancialAndOnceOnlyAssertions": true
+      },
+      {
+        "name": "settles a claim-time storage fault as a proven pre-execution failure",
+        "category": "adapter_fixture_contract",
+        "source": "tests/biomni-adapter-outcome.test.ts:118",
+        "firstAssertionMeaning": "dispatch_authority_required vs execution_storage_unavailable; missing required dispatch preparation/observer prevents target",
+        "ciLogLine": 2763,
+        "preservePositiveFinancialAndOnceOnlyAssertions": true
+      },
+      {
+        "name": "A1 adapter includes empty approved input context and persists its receipt before execute POST",
+        "category": "adapter_fixture_contract",
+        "source": "tests/scientific-data-adapter.test.ts:190",
+        "firstAssertionMeaning": "dispatch_authority_required; direct adapter fixture lacks current authority hooks",
+        "ciLogLine": 3228,
+        "preservePositiveFinancialAndOnceOnlyAssertions": true
+      },
+      {
+        "name": "A1 dispatch is blocked before any broker upload until model registration is acknowledged",
+        "category": "direct_positive_financial_gap",
+        "source": "tests/scientific-data-adapter.test.ts:272",
+        "firstAssertionMeaning": "expected a1_model_registration_unconfirmed failure reached, but billingSettledAt remains null; freeze 1000 remains unresolved",
+        "ciLogLine": 3244,
+        "preservePositiveFinancialAndOnceOnlyAssertions": true
+      },
+      {
+        "name": "scientific controller failure refunds once only after matching dispatch and cleanup proof",
+        "category": "recovery_contract_or_harness",
+        "source": "tests/scientific-data-adapter.test.ts:432",
+        "firstAssertionMeaning": "false != true; raw cleanupVerified fixture is insufficient for authorized-v2; terminal/usage/cleanup backing still needed",
+        "ciLogLine": 3284,
+        "preservePositiveFinancialAndOnceOnlyAssertions": true
+      }
+    ],
+    "causalSourceRefs": {
+      "authorizedV2TerminalLookupNotIntegrated": "services/biomni-worker/adapter.ts:304-333",
+      "dispatchAndObserverRequired": "services/biomni-worker/adapter.ts:224-225",
+      "workerRecoveryProtocolSelection": "services/biomni-worker/worker.ts:591",
+      "terminalFailureCallsCloseConsumer": "services/biomni-worker/worker.ts:810-816",
+      "closeConsumerRequiresEvidence": "src/lib/agent/runtime/runtime-billing-close-intent.ts:75-102",
+      "onlyRetainedConcreteWriterQueuedCancel": "src/lib/agent/runtime/runtime-never-started-cancel.ts:108-113"
+    },
+    "acceptance": "Not complete. Four direct financial failures remain explicit blockers; the other ten fail first at contract/harness prerequisites and do not waive positive settlement/refund/CAS goals. Need real causal preflight/terminal/cleanup/usage/amount backing rather than changing expectations or treating raw status/errorCode/cleanupVerified as sufficient.",
+    "evidence": {
+      "log": "ci-cd9327-node.log",
+      "logSha256": "2224c5e204aae2e2d0d57f6885c4a4abd426ce97acb032a2a557f868eeba6b00",
+      "logBytes": 249422,
+      "api": [
+        "run.json",
+        "jobs.json",
+        "main_delta.json",
+        "previous-root-tree.json",
+        "latest-root-tree.json",
+        "docs-overlap.json"
+      ],
+      "exactSourceManifest": "source-manifest.json",
+      "failureDiagnostics": "failures.json",
+      "comparison": "failure-comparison.json"
+    },
+    "limitations": [
+      "No tests or runner started in this audit.",
+      "Existing pure green contracts and Linux job success do not prove a full production A1 model/usage/cleanup/financial task.",
+      "Other queued workflows were not re-polled individually; their supplied snapshot is not evidence of completion.",
+      "Two source acquisition attempts retained local scripts: first corrected a wrong repository path, then a network connection timeout; exact source files were subsequently retrieved successfully."
+    ]
+  },
+  "remainingAcceptanceGaps": [
+    "Node closing-seal component reviewed and clean-tested; actual guardian seal acknowledgement, external model high-water and complete effects drain remain unimplemented/unverified.",
+    "Node model admission/report and trusted guardian final-write gate/controller/launcher are not fully integrated with an actual provider.",
+    "Production funding epoch, legitimate balance origin and historical in-flight drain remain unverified; Go tests do not activate these.",
+    "Causal preflight/terminal cleanup, actual usage and once-only charge/refund positive assertions remain incomplete.",
+    "Current candidate exact-head workflows must all pass; previous CI had 14 failures. Windows runner launch was rejected by tool policy; do not bypass."
+  ],
+  "latestCompletedCI": {
+    "head": "c82eb8b21a94e99a0ca41bbb50808192d89e7caf",
+    "runId": 41449479000,
+    "linux": "success",
+    "typecheck": "success",
+    "grantPassed": 134,
+    "watchdogPassed": 23,
+    "outcomeTests": 297,
+    "outcomePassed": 284,
+    "outcomeFailed": 13,
+    "newFailures": 0,
+    "scope": "prior head only; not acceptance of later closing seal commit",
+    "evidence": "docs/biomni-rebuild/production-plan-20261030/next/authorized-integration-20261102/ci-c82eb8/README.md"
+  },
+  "nextImplementationDesigns": {
+    "modelSender": {
+      "path": "docs/biomni-rebuild/production-plan-20261030/next/authorized-integration-20261102/model-sender-design-11/implementation-design.md",
+      "status": "independent review permits pure contracts, state machine and negative tests only; network sender and provider invocation not accepted"
+    },
+    "productionFunding": {
+      "path": "docs/biomni-rebuild/production-plan-20261030/next/authorized-integration-20261102/production-funding-design/production-funding-authority-proposal.json",
+      "status": "read-only proposal; no production verifier activation or database access"
+    }
+  },
+  "lastEvidenceUpdateUtc": "2026-11-02T14:19:44.433912+00:00"
+}

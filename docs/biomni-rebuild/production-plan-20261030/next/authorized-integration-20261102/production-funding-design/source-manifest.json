@@ -1,0 +1,50 @@
+[
+  {
+    "path": "D:\\BioAgent-authorized-execution-20261102\\src\\lib\\agent\\runtime\\runtime-funding-context.ts",
+    "sha256": "36E4B1F52ECD487000D51533035B34648E8945F3F507BB84E2D7E1A9E84084BD"
+  },
+  {
+    "path": "D:\\BioAgent-authorized-execution-20261102\\src\\lib\\agent\\runtime\\runtime-funding-origin.ts",
+    "sha256": "C1286CED8DC630F542AD6E460505AAD501169FC678E6EA621D041B560DD0937D"
+  },
+  {
+    "path": "D:\\BioAgent-authorized-execution-20261102\\src\\lib\\auth.ts",
+    "sha256": "5E30995B65DB83676A5069A8A85984BEB973F3178C7804F81FF29F7B23EF99B6"
+  },
+  {
+    "path": "D:\\BioAgent-authorized-execution-20261102\\src\\lib\\control\\billing.ts",
+    "sha256": "F63CB691FA6C846741BF4960B827DC05522E9B626368F8347EAD970401B057DF"
+  },
+  {
+    "path": "D:\\BioAgent-funding-isolation-20261102-v6.1\\control\\internal\\funding\\snapshot.go",
+    "sha256": "660029F876FE885525FD90CD9C9171CEA5723DA2FC2D4EA6A698731E301DBCEF"
+  },
+  {
+    "path": "D:\\BioAgent-funding-isolation-20261102-v6.1\\control\\internal\\funding\\schema.sql",
+    "sha256": "761D807981B65438F6BCB070226E30E88BE155AA1119665D7427E78BB498B334"
+  },
+  {
+    "path": "D:\\BioAgent-funding-isolation-20261102-v6.1\\control\\internal\\funding\\read.go",
+    "sha256": "27CAA4EACFD46EEA0D4539F64519905996EA592FE3472678361AEFB79112AA3B"
+  },
+  {
+    "path": "D:\\BioAgent-funding-isolation-20261102-v6.1\\control\\internal\\funding\\readiness.go",
+    "sha256": "0A7BA2E00E1AA9582472F36FA3E959E21323EB25F61DD71ED01EF799866614D1"
+  },
+  {
+    "path": "D:\\BioAgent-funding-isolation-20261102-v6.1\\control\\internal\\funding\\operator.go",
+    "sha256": "F3D8C4CE5AE448228CA94114C4D11722ECE3698AB0B074B169000670CEA32F69"
+  },
+  {
+    "path": "D:\\BioAgent-funding-isolation-20261102-v6.1\\control\\cmd\\funding-admin\\main.go",
+    "sha256": "E0A823A68519ABBF4DD00DA35623D7DE136225CD9A5BED76BA5201F96C53ADFB"
+  },
+  {
+    "path": "D:\\BioAgent-funding-isolation-20261102-v6.1\\control\\internal\\billing\\handler.go",
+    "sha256": "6A2A20C77BB7AF6B88065D7AF24D709EEE9B11CF42F6BF28984C9C5099C5B42C"
+  },
+  {
+    "path": "D:\\BioAgent-funding-isolation-20261102-v6.1\\control\\internal\\auth\\service.go",
+    "sha256": "4E7B98700D3B7118A55CA64CCC5F1C9FCC82100AE3A0265B3949FB0217696A7A"
+  }
+]

@@ -1,0 +1,6 @@
+Help inspected:
+- scontrol update --help (shows update <SPECIFICATIONS>)
+- man scontrol, JOBS - SPECIFICATIONS FOR UPDATE COMMAND: ReqNodeList=<nodes> sets the job's list of required node; blank clears it.
+- man scontrol notes only pending jobs may be changed for some resource params. Planned update command: scontrol update JobId=7282375 ReqNodeList=cn6162
+scontrol update JobId=7282375 ReqNodeList=cn6162; ssh exit=0
+Audit note: The one authorized scontrol update was issued exactly once. The caller captured SSH exit 0 and after-state confirms ReqNodeList=cn6162. The remote UPDATE_RC field printed blank because PowerShell expanded $update_rc locally before sending the command; no retry was made. Update command emitted no error text. Do not infer a separate remote scontrol exit code from the blank field.

@@ -1,0 +1,2 @@
+COMMAND=python -B test_model_guardian_storage.py -v
+EXIT=0

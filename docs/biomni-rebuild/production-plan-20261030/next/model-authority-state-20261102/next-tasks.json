@@ -1,0 +1,25 @@
+{
+  "productionAccepted": false,
+  "tasks": [
+    {
+      "id": "MODEL-STATE-WIRING",
+      "status": "pending",
+      "acceptance": "Connect validated Node holder plus model bootstrap replies to state machine; exact child epoch/sequence denial and both real stop acknowledgements; test crashes and stale refreshes on actual378 Linux containers."
+    },
+    {
+      "id": "MODEL-REPORT-CONTRACT",
+      "status": "unimplemented",
+      "acceptance": "Implement settled/reserved_unknown/commit_unknown/proven_absent distinction and actual sole-ledger witnesses; never fabricate row digests or infer refunds."
+    },
+    {
+      "id": "OUTCOME-RECOVERY-12",
+      "status": "open",
+      "acceptance": "Resolve current12 failures with authenticated v2 outcome/cleanup and financial proofs; retain wallet, unknown and exact-once assertions."
+    },
+    {
+      "id": "GCP-NETWORK",
+      "status": "blocked-path-only",
+      "acceptance": "Establish approved working STS/KMS route; verify actual credit balance before provisioning; no token-probe loop."
+    }
+  ]
+}

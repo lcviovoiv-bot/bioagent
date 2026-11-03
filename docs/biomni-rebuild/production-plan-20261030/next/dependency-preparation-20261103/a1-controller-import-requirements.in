@@ -1,0 +1,12 @@
+# Controller import dependency candidate only, not scientific tool/runtime acceptance.
+# Source verified against services/biomni-worker/SOURCE.lock.json on 2026-11-03.
+# langgraph pin comes from upstream biomni_env/environment.yml.
+pydantic
+langchain
+python-dotenv
+pandas
+langgraph==0.3.18
+langchain-openai
+requests
+tqdm
+pyyaml

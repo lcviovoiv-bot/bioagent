@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "protocol": "bioagent-a1-v2-model-bridge-proposed-v1",
+  "status": "design_review_conditional_implementation_only",
+  "productionAccepted": false,
+  "providerCallsAuthorized": false,
+  "nodeOwner": "root_node_owner",
+  "pythonOwner": "guardian_python_owner",
+  "goOwnerMayEditBridge": false,
+  "ledgerAuthority": "existing ModelLedger only",
+  "nodeMetadataIsMonetaryLedger": false,
+  "payer": "platform",
+  "binding": ["runId", "revisionId", "revision", "userId", "projectId", "dispatchId", "executionId", "instance", "startNonce", "epoch", "guardianGeneration", "storageGeneration", "requestDigest", "approvedContentDigest", "modelPolicyHash", "daemonId", "containerId"],
+  "privateControllerDescriptor": {
+    "schema": 2,
+    "delivery": "exclusive inherited pipe; trusted supervisor; exact controller UID",
+    "fields": ["schema", "socketPath", "guardianUid", "bindingDigest", "execCapability", "modelCapability", "publicModelIdentity"],
+    "forbidden": ["nodeBearer", "providerApiKey", "ledgerBearer", "controllerServiceBearer", "payloadChosenEndpoint"]
+  },
+  "routes": {
+    "model-bootstrap": {"method": "POST", "authority": "same run writer transaction and active guardian principal", "result": "exact frozen model policy and binding; no model send authorization"},
+    "model-register": {"method": "POST", "authority": "same current holder and generations", "pins": ["ledgerInstanceId", "registrationDigest", "modelPolicyHash", "contextRegistryDigest", "providerProfileDigest"], "acceptsBearer": false},
+    "model-admit": {"method": "POST", "oneUse": true, "requiresTrustedStartedContainer": true, "maximumPermitMs": 2000, "replay": "reconcile only; never resend", "monetaryColumns": []},
+    "model-report": {"method": "POST", "observations": ["settled", "unknown"], "authorizesProviderSend": false, "financiallyFinalizes": false}
+  },
+  "requestIdentity": ["modelSequence", "invocationId", "requestId", "operationId", "inputBodySha256", "providerBodySha256", "effectiveCompletionLimit", "registrationDigest", "ledgerInstanceId", "providerProfileDigest"],
+  "requestLimits": {"streaming": false, "callerTools": false, "callerUrls": false, "callerHeaders": false, "controllerSelectsSequence": false, "controllerSelectsRates": false, "byteLimits": "must fit all current IPC/sender/journal limits; reject oversized config before send"},
+  "sendOrder": ["strict parse and freeze final provider bytes", "trusted prompt bound on final-byte hash", "durable guardian request allocation", "Node one-use model admission", "ModelLedger.reserve", "fresh local permit and lease validation", "durable final-send transition", "gated nonblocking provider request writes", "required usage validation", "ModelLedger.finalize or held unknown", "authenticated Node model-report", "bounded controller delivery"],
+  "finalGate": {"checks": ["identity", "generation", "exact provider bytes", "local deny", "holder lease", "wall deadline", "Node permit", "policy expiry"], "eachPartialWrite": true, "checksBeforeHeaders": true, "locksAcrossDnsTlsSelectRead": false, "retries": 0, "redirects": false, "proxyFallback": false, "nodeAndProviderDistributedAtomicityClaimed": false},
+  "sealOrder": ["Node common closing seal with admission high-water", "guardian local deny and ModelLedger persistent new-reservation seal", "drain and reconcile already admitted requests", "complete immutable usage snapshot and ledger close", "Root verified terminal/cleanup/amount producer"],
+  "unknown": {"holdsQuote": true, "newRequestIdEscapesUnknown": false, "retriesProvider": false, "missingUsageMeansZero": false},
+  "knownP1Prerequisites": ["missing frozen policy delivery", "legacy registration-before-dispatch cycle", "unwired actual controller execute branch and trusted cross-UID supervisor", "final-byte provider write authorization seam", "persistent reserve seal and restart-safe reconciliation", "real runtime/source/context/provider custody verification"],
+  "implementationConditions": ["preserve legacy gates outside new explicit v2 branch", "no new monetary ledger or price change", "one immutable registered approval/ledger instance per run", "no implicit old-ledger migration or reset", "real upstream go chain tests", "independent review before completion or draft publication"],
+  "outOfScope": ["production provider invocation", "funding gate activation", "wallet settlement implementation", "Go code changes", "new cloud resources", "KMS", "credential or ACL modifications"]
+}

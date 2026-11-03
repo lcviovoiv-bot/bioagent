@@ -1,0 +1,3058 @@
+diff --git a/docs/biomni-rebuild/production-plan-20261030/next/cny-pricing-ui-20261102/browser.cjs b/docs/biomni-rebuild/production-plan-20261030/next/cny-pricing-ui-20261102/browser.cjs
+new file mode 100644
+index 00000000..4a2b6fd3
+--- /dev/null
++++ b/docs/biomni-rebuild/production-plan-20261030/next/cny-pricing-ui-20261102/browser.cjs
+@@ -0,0 +1,53 @@
++const { spawn, execFileSync } = require('node:child_process');
++const fs = require('node:fs/promises');
++const path = require('node:path');
++const net = require('node:net');
++const output = 'D:/WorkBuddyCI/bioagent-cny-pricing-evidence-20261102';
++const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
++
++async function run() {
++  const head=execFileSync('git',['rev-parse','HEAD'],{cwd:'D:/WorkBuddyCI/bioagent-cny-pricing-ui-20261102',encoding:'utf8'}).trim();
++  if(head!=='d31ee50035045ade730af6c396f15a6c2adfd097')throw Error('unexpected tested revision');
++  const port = await new Promise((resolve,reject) => { const server=net.createServer(); server.on('error',reject); server.listen(0,'127.0.0.1',()=>{const port=server.address().port;server.close(()=>resolve(port));}); });
++  const profile=path.join(output,`private-browser-${Date.now()}`);
++  const chrome=spawn('C:/Program Files/Google/Chrome/Application/chrome.exe',[
++    '--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check','--disable-background-networking','--disable-sync','--disable-extensions','--metrics-recording-only',
++    '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1',`--remote-debugging-port=${port}`,`--user-data-dir=${profile}`,'about:blank',
++  ],{windowsHide:true,stdio:'ignore'});
++  let ws;
++  try {
++    let pages=[];
++    for(let i=0;i<100;i++){try{pages=await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();if(pages.some(p=>p.type==='page'&&p.url==='about:blank'))break;}catch{}await sleep(100);}
++    const page=pages.find(p=>p.type==='page'&&p.url==='about:blank');if(!page)throw Error('no blank page');
++    ws=new WebSocket(page.webSocketDebuggerUrl);await new Promise((ok,fail)=>{ws.onopen=ok;ws.onerror=fail});
++    let seq=0;const pending=new Map(),blocked=[];
++    const send=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});
++    ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id&&pending.has(m.id)){const p=pending.get(m.id);pending.delete(m.id);m.error?p.reject(Error(m.error.message)):p.resolve(m.result);}
++      if(m.method==='Fetch.requestPaused'){let allowed=false;try{const u=new URL(m.params.request.url);allowed=u.hostname==='127.0.0.1'&&u.port==='43327'&&!u.pathname.startsWith('/api/')&&m.params.request.method==='GET';}catch{}if(!allowed)blocked.push({method:m.params.request.method,url:m.params.request.url});void send(allowed?'Fetch.continueRequest':'Fetch.failRequest',allowed?{requestId:m.params.requestId}:{requestId:m.params.requestId,errorReason:'BlockedByClient'});}};
++    await send('Page.enable');await send('Runtime.enable');await send('Network.enable');await send('Network.setBypassServiceWorker',{bypass:true});await send('Fetch.enable',{patterns:[{urlPattern:'*',requestStage:'Request'}]});
++    const evaluate=async expression=>{const r=await send('Runtime.evaluate',{expression,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;};
++    const capture=async name=>{const image=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});await fs.writeFile(path.join(output,name),Buffer.from(image.data,'base64'));};
++    await send('Page.addScriptToEvaluateOnNewDocument',{source:"if (location.hostname === '127.0.0.1') { const m = document.cookie.match(/(?:^|; )bioagent\\.locale=(zh|en)/); if (m) localStorage.setItem('bioagent.locale', m[1]); }"});
++    const results=[];
++    async function until(expr,label){for(let i=0;i<300;i++){if(await evaluate(expr))return;await sleep(100)}throw Error('Timed out '+label+'; '+(await evaluate('document.body?.innerText.slice(0,1000)')))}
++    for(const locale of ['zh','en']) for(const [label,width,height,mobile] of [['desktop',1280,720,false],['mobile',390,844,true]]) {
++      await send('Network.setCookie',{name:'bioagent.locale',value:locale,url:'http://127.0.0.1:43327/'});
++      await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});
++      await send('Page.navigate',{url:'http://127.0.0.1:43327/pricing'});
++      await until("document.body?.innerText.includes('bioagent@mail.grokbot.com')",'pricing render');
++      const pricing=await evaluate("JSON.stringify({text:document.body.innerText,scroll:document.documentElement.scrollWidth,width:innerWidth,links:Array.from(document.querySelectorAll('a')).map(a=>a.getAttribute('href'))})");
++      const p=JSON.parse(pricing);if(p.scroll>width||!p.text.includes('¥100')||!p.text.includes('¥50')||p.links.some(h=>h?.includes('plan=pro')||h?.includes('plan=team'))||!p.text.includes(locale==='en'?'not yet available':'尚未开放'))throw Error('pricing '+JSON.stringify({locale,label,p}));
++      await capture('pricing-'+locale+'-'+label+'.png');
++      await send('Page.navigate',{url:'http://127.0.0.1:43327/workbench/settings'});
++      await until("Array.from(document.querySelectorAll('button')).some(b=>b.textContent.includes('Pro') && b.textContent.includes('¥100'))",'billing render');
++      for(let attempt=0;attempt<50;attempt++){ if(await evaluate("!!document.querySelector('[role=dialog]')")) break; await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.textContent.includes('Pro') && b.textContent.includes('¥100'))?.click()"); await sleep(200); }
++      await until("!!document.querySelector('[role=dialog]')",'dialog render');
++      const dialog=JSON.parse(await evaluate("JSON.stringify((()=>{const d=document.querySelector('[role=dialog]');const r=d.getBoundingClientRect();return {text:d.innerText,buttons:Array.from(d.querySelectorAll('button')).map(b=>({text:b.innerText,disabled:b.disabled})),left:r.left,right:r.right,scroll:d.scrollWidth,client:d.clientWidth,doc:document.documentElement.scrollWidth}})())"));
++      if(!dialog.text.includes('83.34')||!dialog.text.includes('1,000')||!dialog.text.includes(locale==='en'?'not a monthly charge':'并非逐月扣款')||!dialog.buttons.some(b=>b.disabled&&b.text.includes(locale==='en'?'unavailable':'尚未开放'))||dialog.left<0||dialog.right>width||dialog.scroll>dialog.client+1||dialog.doc>width)throw Error('dialog '+JSON.stringify({locale,label,dialog}));
++      await capture('dialog-'+locale+'-'+label+'.png');results.push({locale,label,pricingScroll:p.scroll,dialog});
++    }
++    await fs.writeFile(path.join(output,'results.json'),JSON.stringify({base:'d31ee50035045ade730af6c396f15a6c2adfd097',results,blockedRequests:blocked.length,networkPolicy:'Only local non-API GET requests; external DNS and API requests blocked',result:'passed'},null,2));
++    console.log(JSON.stringify({result:'passed',cases:results.length,blockedRequests:blocked.length}));
++  } finally {if(ws)ws.close();chrome.kill();}
++}
++run().catch(e=>{console.error(e);process.exitCode=1});
+diff --git a/docs/biomni-rebuild/production-plan-20261030/next/cny-pricing-ui-20261102/cny-pricing.patch b/docs/biomni-rebuild/production-plan-20261030/next/cny-pricing-ui-20261102/cny-pricing.patch
+new file mode 100644
+index 00000000..9a6389ab
+--- /dev/null
++++ b/docs/biomni-rebuild/production-plan-20261030/next/cny-pricing-ui-20261102/cny-pricing.patch
+@@ -0,0 +1,245 @@
++From cd262fce9dcd94b872b165c414cdc0ff902820a0 Mon Sep 17 00:00:00 2001
++From: Codex <codex@openai.com>
++Date: Mon, 2 Nov 2026 23:24:45 +0800
++Subject: [PATCH] fix(ui): clarify planned pricing in CNY
++
++---
++ src/app/pricing/page.tsx                      | 39 ++++++++++-------
++ .../workbench/biomni/settings-panels.tsx      | 42 ++++++++++---------
++ 2 files changed, 48 insertions(+), 33 deletions(-)
++
++diff --git a/src/app/pricing/page.tsx b/src/app/pricing/page.tsx
++index cf43512c..ebb62f5a 100644
++--- a/src/app/pricing/page.tsx
+++++ b/src/app/pricing/page.tsx
++@@ -4,11 +4,12 @@ import { PublicSite } from "@/components/layout/public-site";
++ import { PRODUCT_NAME_EN } from "@/lib/brand";
++ import { publicPageMetadata } from "@/lib/geo/facts";
++ import { cn } from "@/lib/utils";
+++import { readLocale } from "@/lib/i18n/server";
++ 
++ export const metadata = publicPageMetadata({
++   title: "定价",
++   description:
++-    `智生云算（${PRODUCT_NAME_EN}）定价：免费版开箱即用，Pro 版解锁更高每日限额与 HPC 优先访问，团队版与企业版面向课题组和机构提供集中管理与灵活部署。`,
+++    `智生云算（${PRODUCT_NAME_EN}）定价：免费版开箱即用，Pro 与团队订阅尚未开放，企业需求请联系我们。`,
++   path: "/pricing",
++ });
++ 
++@@ -41,31 +42,28 @@ const TIERS: Tier[] = [
++   },
++   {
++     name: "Pro",
++-    price: "$100",
+++    price: "¥100",
++     period: "/月",
++     tagline: "为研究者解锁更高生产力。",
++     cta: "立即开始",
++     ctaHref: "/register?plan=pro",
++     primary: true,
++-    badge: "最受欢迎",
++     features: [
++-      "教育邮箱（.edu）可享 $50/月",
+++      "教育邮箱（.edu）规划价格为 ¥50/月",
++       "每日用量为免费版的 10 倍",
++       "更多并发任务",
++       "更高算力与更大内存",
++       "HPC 作业优先访问",
++-      "随时取消",
++       "更多能力即将上线",
++     ],
++   },
++   {
++     name: "团队",
++-    price: "$100",
+++    price: "¥100",
++     period: "/席位/月",
++     tagline: "为初创公司与学术实验室加速研究。",
++     cta: "立即开始",
++     ctaHref: "/register?plan=team",
++-    badge: "限时折扣",
++     features: [
++       "集中式管理员工作区与账单",
++       "管理团队成员的管理员控制",
++@@ -89,16 +87,25 @@ const TIERS: Tier[] = [
++   },
++ ];
++ 
++-export default function PricingPage() {
+++const TIERS_EN: Tier[] = [
+++  { ...TIERS[0], name: "Free", tagline: "Explore BioAgent with the free plan.", cta: "Get started", features: ["No credit card required", "Private, secure data workspace", "You retain intellectual property in your content", "Concurrent tasks and scalable computing", "High-performance computing (CPU and GPU jobs)"] },
+++  { ...TIERS[1], period: "/month", tagline: "Planned for researchers.", features: ["Planned education price: ¥50/month with an .edu email", "10 times the free daily usage", "More concurrent tasks", "More compute and memory", "Priority access to HPC jobs", "More capabilities planned"] },
+++  { ...TIERS[2], name: "Team", period: "/seat/month", tagline: "Planned for startups and academic labs.", features: ["Central administrator workspace and billing", "Administrator controls for team members", "Team collaboration is planned"] },
+++  { ...TIERS[3], name: "Enterprise", price: "Custom", tagline: "Secure deployment for your organization.", cta: "Contact our team", features: ["Connect internal data, tools and workflows", "Unlimited daily usage with scalable compute and storage", "Flexible deployment: multi-tenant, single-tenant or customer-hosted VPC", "White-glove onboarding and support", "SSO and role-based access control", "Enterprise-grade encryption and compliance"] },
+++];
+++
+++export default async function PricingPage() {
+++  const en = (await readLocale()) === "en";
+++  const tiers = en ? TIERS_EN : TIERS;
++   return (
++     <PublicSite current="pricing">
++-      <h1 className="text-3xl font-semibold tracking-tight">定价</h1>
+++      <h1 className="text-3xl font-semibold tracking-tight">{en ? "Pricing" : "定价"}</h1>
++       <p className="mt-4 leading-relaxed text-muted-foreground">
++-        从免费版开始探索，确认方案后再按需升级。Pro、团队与企业版面向研究、协作与机构部署的不同需求。
+++        {en ? "Explore the free plan. Pro and Team subscriptions are not yet available; prices and benefits are planned. Contact us about Enterprise." : "从免费版开始探索。Pro 与团队订阅尚未开放，所列价格和权益均为规划内容；企业需求请联系我们。"}
++       </p>
++ 
++       <div className="mt-10 grid gap-6 md:grid-cols-2">
++-        {TIERS.map((tier) => (
+++        {tiers.map((tier, index) => (
++           <section
++             key={tier.name}
++             className={cn(
++@@ -132,6 +139,9 @@ export default function PricingPage() {
++                 </li>
++               ))}
++             </ul>
+++            {index === 1 || index === 2 ? (
+++              <span className="mt-6 inline-flex items-center justify-center rounded-lg border border-input px-4 py-2.5 text-sm text-muted-foreground">{en ? "Subscription not yet available" : "订阅尚未开放"}</span>
+++            ) : (
++             <Link
++               href={tier.ctaHref}
++               className={cn(
++@@ -143,16 +153,17 @@ export default function PricingPage() {
++             >
++               {tier.cta}
++             </Link>
+++            )}
++           </section>
++         ))}
++       </div>
++ 
++       <p className="mt-10 text-sm text-muted-foreground">
++-        对定价有疑问？查看{" "}
+++        {en ? "Questions about pricing? See " : "对定价有疑问？查看"}{" "}
++         <Link href="/faq" className="font-medium underline underline-offset-4 hover:text-foreground">
++-          定价常见问题
+++          {en ? "pricing FAQ" : "定价常见问题"}
++         </Link>
++-        ，或联系{" "}
+++        {en ? ", or contact " : "，或联系"}{" "}
++         <a href="mailto:bioagent@mail.grokbot.com" className="font-medium underline underline-offset-4 hover:text-foreground">
++           bioagent@mail.grokbot.com
++         </a>
++diff --git a/src/components/workbench/biomni/settings-panels.tsx b/src/components/workbench/biomni/settings-panels.tsx
++index a20ec6ad..c7551c17 100644
++--- a/src/components/workbench/biomni/settings-panels.tsx
+++++ b/src/components/workbench/biomni/settings-panels.tsx
++@@ -602,6 +602,7 @@ export function PrivacyPanel() {
++ 
++ export function BillingPanel({ walletFen }: { walletFen?: number }) {
++   const [fen, setFen] = useState<number | undefined>(walletFen);
+++  const { locale } = useI18n();
++   const [upgradeOpen, setUpgradeOpen] = useState(false);
++   const [couponOpen, setCouponOpen] = useState(false);
++   const [coupon, setCoupon] = useState("");
++@@ -644,7 +645,7 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
++             className={cn(primaryBtnCls, "px-3 py-1.5 text-sm")}
++           >
++             <Rocket className="mr-1 h-3.5 w-3.5" />
++-            升级到 Pro · $100/月
+++            {locale === "en" ? "Explore Pro · ¥100/month (not yet available)" : "了解 Pro · ¥100/月（尚未开放）"}
++           </button>
++         }
++       >
++@@ -759,12 +760,10 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
++ 
++ type BillingPeriod = "monthly" | "yearly";
++ 
++-const PRO_PERKS = [
++-  "10倍于免费版的每日使用限额",
++-  "更多并发会话容量",
++-  "HPC作业优先访问",
++-  "随时取消",
++-] as const;
+++const PRO_PERKS = {
+++  zh: ["10倍于免费版的每日使用限额", "更多并发会话容量", "HPC作业优先访问"],
+++  en: ["10 times the free daily usage limit", "More concurrent sessions", "Priority access to HPC jobs"],
+++} as const;
++ 
++ function UpgradeDialog({
++   open,
++@@ -774,32 +773,37 @@ function UpgradeDialog({
++   onOpenChange: (v: boolean) => void;
++ }) {
++   const [period, setPeriod] = useState<BillingPeriod>("monthly");
+++  const { locale } = useI18n();
+++  const en = locale === "en";
++ 
++   return (
++     <Dialog open={open} onOpenChange={onOpenChange}>
++       <DialogContent className="max-w-md">
++         <DialogHeader>
++-          <DialogTitle>升级到 Pro</DialogTitle>
+++          <DialogTitle>{en ? "Pro subscription is not yet available" : "Pro 订阅尚未开放"}</DialogTitle>
++         </DialogHeader>
++ 
+++        <p className="text-sm text-muted-foreground">{en ? "Prices and benefits are planned; subscriptions and payments are not yet available." : "以下价格和权益为规划内容，订阅与付款尚未开放。"}</p>
++         <div className="grid grid-cols-2 gap-3">
++           <button
++             type="button"
+++            aria-pressed={period === "monthly"}
++             onClick={() => setPeriod("monthly")}
++             className={cn(
++               "relative flex flex-col items-start gap-1 rounded-lg border p-4 text-left transition-colors",
++               period === "monthly" ? "border-primary ring-2 ring-primary/30" : "border-border/60",
++             )}
++           >
++-            <span className="text-sm font-medium">按月</span>
+++            <span className="text-sm font-medium">{en ? "Monthly" : "按月"}</span>
++             <span className="text-lg font-semibold tabular-nums">
++-              $100 <span className="text-sm font-normal text-muted-foreground">/月</span>
+++              ¥100 <span className="text-sm font-normal text-muted-foreground">{en ? "/month" : "/月"}</span>
++             </span>
++-            <span className="text-xs text-muted-foreground">按月计费</span>
+++            <span className="text-xs text-muted-foreground">{en ? "Planned monthly price" : "规划月付价格"}</span>
++           </button>
++ 
++           <button
++             type="button"
+++            aria-pressed={period === "yearly"}
++             onClick={() => setPeriod("yearly")}
++             className={cn(
++               "relative flex flex-col items-start gap-1 rounded-lg border p-4 text-left transition-colors",
++@@ -807,18 +811,18 @@ function UpgradeDialog({
++             )}
++           >
++             <span className="absolute -top-2.5 right-3 inline-flex items-center rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">
++-              最超值
+++              {en ? "Planned annual price" : "规划年付价格"}
++             </span>
++-            <span className="text-sm font-medium">按年</span>
+++            <span className="text-sm font-medium">{en ? "Yearly" : "按年"}</span>
++             <span className="text-lg font-semibold tabular-nums">
++-              $83.34 <span className="text-sm font-normal text-muted-foreground">/月</span>
+++              {en ? "About ¥83.34" : "约 ¥83.34"} <span className="text-sm font-normal text-muted-foreground">{en ? "/month" : "/月"}</span>
++             </span>
++-            <span className="text-xs text-muted-foreground">$1,000/年 · 免费 2 个月</span>
+++            <span className="text-xs text-muted-foreground">{en ? "¥1,000 per year; monthly equivalent rounded up, not a monthly charge." : "实际年付 ¥1,000，月均向上取整，并非逐月扣款。"}</span>
++           </button>
++         </div>
++ 
++         <ul className="space-y-2 text-sm">
++-          {PRO_PERKS.map((perk) => (
+++          {PRO_PERKS[en ? "en" : "zh"].map((perk) => (
++             <li key={perk} className="flex items-start gap-2">
++               <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
++               <span className="text-muted-foreground">{perk}</span>
++@@ -832,10 +836,10 @@ function UpgradeDialog({
++             onClick={() => onOpenChange(false)}
++             className={cn(outlineBtnCls, "px-3 py-1.5 text-sm")}
++           >
++-            取消
+++            {en ? "Close" : "关闭"}
++           </button>
++-          <button type="button" className={cn(primaryBtnCls, "px-3 py-1.5 text-sm")}>
++-            添加付款方式
+++          <button type="button" disabled className={cn(primaryBtnCls, "px-3 py-1.5 text-sm cursor-not-allowed opacity-60")}>
+++            {en ? "Subscription unavailable" : "订阅与付款尚未开放"}
++           </button>
++         </div>
++       </DialogContent>
++-- 
++2.53.0.windows.3
++
+diff --git a/docs/biomni-rebuild/production-plan-20261030/next/cny-pricing-ui-20261102/results.json b/docs/biomni-rebuild/production-plan-20261030/next/cny-pricing-ui-20261102/results.json
+new file mode 100644
+index 00000000..62bf70a5
+--- /dev/null
++++ b/docs/biomni-rebuild/production-plan-20261030/next/cny-pricing-ui-20261102/results.json
+@@ -0,0 +1,148 @@
++{
++  "base": "d31ee50035045ade730af6c396f15a6c2adfd097",
++  "results": [
++    {
++      "locale": "zh",
++      "label": "desktop",
++      "pricingScroll": 1265,
++      "dialog": {
++        "text": "Pro 订阅尚未开放\n\n以下价格和权益为规划内容，订阅与付款尚未开放。\n\n按月\n¥100 /月\n规划月付价格\n规划年付价格\n按年\n约 ¥83.34 /月\n实际年付 ¥1,000，月均向上取整，并非逐月扣款。\n10倍于免费版的每日使用限额\n更多并发会话容量\nHPC作业优先访问\n关闭\n订阅与付款尚未开放\n关闭",
++        "buttons": [
++          {
++            "text": "按月\n¥100 /月\n规划月付价格",
++            "disabled": false
++          },
++          {
++            "text": "规划年付价格\n按年\n约 ¥83.34 /月\n实际年付 ¥1,000，月均向上取整，并非逐月扣款。",
++            "disabled": false
++          },
++          {
++            "text": "关闭",
++            "disabled": false
++          },
++          {
++            "text": "订阅与付款尚未开放",
++            "disabled": true
++          },
++          {
++            "text": "关闭",
++            "disabled": false
++          }
++        ],
++        "left": 448,
++        "right": 832,
++        "scroll": 384,
++        "client": 384,
++        "doc": 1280
++      }
++    },
++    {
++      "locale": "zh",
++      "label": "mobile",
++      "pricingScroll": 390,
++      "dialog": {
++        "text": "Pro 订阅尚未开放\n\n以下价格和权益为规划内容，订阅与付款尚未开放。\n\n按月\n¥100 /月\n规划月付价格\n规划年付价格\n按年\n约 ¥83.34 /月\n实际年付 ¥1,000，月均向上取整，并非逐月扣款。\n10倍于免费版的每日使用限额\n更多并发会话容量\nHPC作业优先访问\n关闭\n订阅与付款尚未开放\n关闭",
++        "buttons": [
++          {
++            "text": "按月\n¥100 /月\n规划月付价格",
++            "disabled": false
++          },
++          {
++            "text": "规划年付价格\n按年\n约 ¥83.34 /月\n实际年付 ¥1,000，月均向上取整，并非逐月扣款。",
++            "disabled": false
++          },
++          {
++            "text": "关闭",
++            "disabled": false
++          },
++          {
++            "text": "订阅与付款尚未开放",
++            "disabled": true
++          },
++          {
++            "text": "关闭",
++            "disabled": false
++          }
++        ],
++        "left": 0,
++        "right": 390,
++        "scroll": 390,
++        "client": 390,
++        "doc": 390
++      }
++    },
++    {
++      "locale": "en",
++      "label": "desktop",
++      "pricingScroll": 1265,
++      "dialog": {
++        "text": "Pro subscription is not yet available\n\nPrices and benefits are planned; subscriptions and payments are not yet available.\n\nMonthly\n¥100 /month\nPlanned monthly price\nPlanned annual price\nYearly\nAbout ¥83.34 /month\n¥1,000 per year; monthly equivalent rounded up, not a monthly charge.\n10 times the free daily usage limit\nMore concurrent sessions\nPriority access to HPC jobs\nClose\nSubscription unavailable\n关闭",
++        "buttons": [
++          {
++            "text": "Monthly\n¥100 /month\nPlanned monthly price",
++            "disabled": false
++          },
++          {
++            "text": "Planned annual price\nYearly\nAbout ¥83.34 /month\n¥1,000 per year; monthly equivalent rounded up, not a monthly charge.",
++            "disabled": false
++          },
++          {
++            "text": "Close",
++            "disabled": false
++          },
++          {
++            "text": "Subscription unavailable",
++            "disabled": true
++          },
++          {
++            "text": "关闭",
++            "disabled": false
++          }
++        ],
++        "left": 448,
++        "right": 832,
++        "scroll": 384,
++        "client": 384,
++        "doc": 1280
++      }
++    },
++    {
++      "locale": "en",
++      "label": "mobile",
++      "pricingScroll": 390,
++      "dialog": {
++        "text": "Pro subscription is not yet available\n\nPrices and benefits are planned; subscriptions and payments are not yet available.\n\nMonthly\n¥100 /month\nPlanned monthly price\nPlanned annual price\nYearly\nAbout ¥83.34 /month\n¥1,000 per year; monthly equivalent rounded up, not a monthly charge.\n10 times the free daily usage limit\nMore concurrent sessions\nPriority access to HPC jobs\nClose\nSubscription unavailable\n关闭",
++        "buttons": [
++          {
++            "text": "Monthly\n¥100 /month\nPlanned monthly price",
++            "disabled": false
++          },
++          {
++            "text": "Planned annual price\nYearly\nAbout ¥83.34 /month\n¥1,000 per year; monthly equivalent rounded up, not a monthly charge.",
++            "disabled": false
++          },
++          {
++            "text": "Close",
++            "disabled": false
++          },
++          {
++            "text": "Subscription unavailable",
++            "disabled": true
++          },
++          {
++            "text": "关闭",
++            "disabled": false
++          }
++        ],
++        "left": 0,
++        "right": 390,
++        "scroll": 390,
++        "client": 390,
++        "doc": 390
++      }
++    }
++  ],
++  "blockedRequests": 56,
++  "networkPolicy": "Only local non-API GET requests; external DNS and API requests blocked",
++  "result": "passed"
++}
+\ No newline at end of file
+diff --git a/docs/biomni-rebuild/production-plan-20261030/next/cny-pricing-ui-20261102/review-scope.json b/docs/biomni-rebuild/production-plan-20261030/next/cny-pricing-ui-20261102/review-scope.json
+new file mode 100644
+index 00000000..3ebb7aa7
+--- /dev/null
++++ b/docs/biomni-rebuild/production-plan-20261030/next/cny-pricing-ui-20261102/review-scope.json
+@@ -0,0 +1,11 @@
++{
++  "localCommit": "cd262fce9dcd94b872b165c414cdc0ff902820a0",
++  "base": "d31ee50035045ade730af6c396f15a6c2adfd097",
++  "sourceHashes": {
++    "src/app/pricing/page.tsx": "d96201d221c646af834b099d48ac49034185b73c76f0d969dce7a13859913be6",
++    "src/components/workbench/biomni/settings-panels.tsx": "d530e9f3ee26ae02bd6236d1506767c8c90241404a7cfed42d02d39bebb8ace7"
++  },
++  "review": "UI owner independent review passed; main inspected full two-file diff",
++  "validation": "owner reports tsc, scoped eslint and zh/en desktop/390px browser acceptance; browser blocks external network and API; not payment or production acceptance",
++  "productionChanged": false
++}
+\ No newline at end of file
+diff --git a/docs/biomni-rebuild/production-plan-20261030/next/skill-label-20261102/validation.json b/docs/biomni-rebuild/production-plan-20261030/next/skill-label-20261102/validation.json
+new file mode 100644
+index 00000000..461bc457
+--- /dev/null
++++ b/docs/biomni-rebuild/production-plan-20261030/next/skill-label-20261102/validation.json
+@@ -0,0 +1,28 @@
++{
++  "base": "fbc70858c1964c4bca3e4e8dd827574cf51a16c0",
++  "scope": "UI-only skill display name and matching search; captured source metadata/IDs/routes/licensing unchanged",
++  "changedSourceHashes": {
++    "src/lib/biomni/skills-i18n.ts": "115f88e59e8818e6cb40fb74a0dd6c9505709462fe5f8195a02d24e2e18b3047",
++    "src/components/workbench/biomni/SkillsView.tsx": "a87b0199e9bfe833e18ef49ef95a2392eb5c4ac740418fcba571f935812988fd",
++    "src/components/workbench/biomni/SkillDetailView.tsx": "f5cc138b47b031c558d55a6a40dcf7ab0d920cbaf6b5591101a6d33b39e5ff35"
++  },
++  "tests": {
++    "existingSkillBrandSuites": "3 passed, 0 failed/skipped",
++    "renderedDetail": "SSR h2 shows bioagent-create-skill; original metadata id/name remains phylo-create-skill; other names unchanged",
++    "diffCheck": "passed"
++  },
++  "validationCorrection": [
++    "initial inherited sparse checkout omitted tsconfig causing module alias failure",
++    "restoring tsconfig exposed missing data inventory in the broader test",
++    "restored tsconfig and three data JSON files byte-for-byte from git HEAD; both suites then passed"
++  ],
++  "dependencies": "existing shared node_modules used without regeneration",
++  "priorPricingCI": {
++    "head": "fbc70858c1964c4bca3e4e8dd827574cf51a16c0",
++    "run": 41472103565,
++    "linux": "success",
++    "node": "success"
++  },
++  "newHeadCI": "pending",
++  "productionChanged": false
++}
+\ No newline at end of file
+diff --git a/docs/ui-capture-78b926e-map.md b/docs/ui-capture-78b926e-map.md
+new file mode 100644
+index 00000000..546a9dcc
+--- /dev/null
++++ b/docs/ui-capture-78b926e-map.md
+@@ -0,0 +1,25 @@
++# UI capture mapping: 78b926e
++
++Source commit: `78b926e144e0b139e135f51931b2597299c3e9f5`. Its `index.json` change and 35 new capture files cover 17 page states. The original capture PNGs remain in `_ui_capture`; their accompanying HTML contains personalized shell content, so they are not used as product assets. Pixel-level sensitive-information review could not be completed because the PNG blobs were unavailable locally.
++
++| Capture slug (`_ui_capture/pages/`) | BioAgent route / component | 中文 / English | Status and validation |
++| --- | --- | --- | --- |
++| `ui__whats_new_1` | `/workbench/whats-new`, `WhatsNewView` page 1 | 从新任务开始 / Start a new task | Feature guide linking to the existing new-task route; not an upstream release claim. |
++| `ui__whats_new_2` | same, page 2 | 浏览工作文件 / Browse your files | Feature guide linking to existing files. |
++| `ui__whats_new_3` | same, page 3 | 探索技能目录 / Explore the skills catalog | Feature guide linking to existing skills. |
++| `ui__skills_new_menu` | `/workbench/skills`, `SkillsView` | 上传技能、使用 BioAgent Lab 创建 / Upload skill, Create with BioAgent Lab | Both actions explicitly unavailable; no simulated creation. |
++| `pipelines__tab_pipelines` | `/workbench/pipelines`, `PipelinesView` | 流水线 / Pipelines | Upstream references and actual BioAgent catalog status are separate. |
++| `pipelines__tab_modules` | same, modules page 1 | 模块参考 / Module references | 30 upstream documentation links; module execution unavailable. |
++| `pipelines__modules_page2` | same, modules page 2 | 模块参考 / Module references | 30 more upstream documentation links; module execution unavailable. |
++| `pipelines__pipeline_fetchngs` | same, FetchNGS selection | 参考流程 / Reference workflow | Upstream inputs and outputs; original interactive diagram retained with an unverified-reference notice. |
++| `pipelines__pipeline_rnaseq` | same, RNA-seq selection | 上游参考输入、输出 / Upstream reference inputs, outputs | Related BioAgent count-matrix and FASTQ analyses shown with their catalog states and differing scope. |
++| `pipelines__pipeline_sarek` | same, Sarek selection | 上游参考输入、输出 / Upstream reference inputs, outputs | Reference only; no mapped BioAgent catalog entry. |
++| `pipelines__pipeline_scrnaseq` | same, scRNA-seq selection | 上游参考输入、输出 / Upstream reference inputs, outputs | Related BioAgent count-matrix analysis; not a FASTQ workflow. |
++| `pipelines__pipeline_chipseq` | same, ChIP-seq selection | 上游参考输入、输出 / Upstream reference inputs, outputs | Related BioAgent peak-summary analysis; not alignment or peak calling. |
++| `pipelines__pipeline_atacseq` | same, ATAC-seq selection | 上游参考输入、输出 / Upstream reference inputs, outputs | Related BioAgent peak-count analysis; not alignment or peak calling. |
++| `pipelines__pipeline_methylseq` | same, Methyl-seq selection | 上游参考输入、输出 / Upstream reference inputs, outputs | Reference only; no mapped BioAgent catalog entry. |
++| `pipelines__pipeline_nanoseq` | same, Nano-seq selection | 上游参考输入、输出 / Upstream reference inputs, outputs | Reference only; no mapped BioAgent catalog entry. |
++| `pipelines__pipeline_raredisease` | same, Rare disease selection | 上游参考输入、输出 / Upstream reference inputs, outputs | Reference only; BioAgent's existing human WGS/WES refusal is disclosed. |
++| `pipelines__pipeline_oncoanalyser` | same, Oncoanalyser selection | 上游参考输入、输出 / Upstream reference inputs, outputs | Reference only; no mapped BioAgent catalog entry. |
++
++Full bilingual reference input/output strings and source URLs are in `src/lib/biomni/pipeline-io.ts`; the two sets of 30 module names and source links are in `src/lib/biomni/module-references.json`. `tests/pipeline-reference-ui.test.ts` checks all ten detail selections and both module pages in both languages, the three feature-guide links and the skill-menu wording. Browser verification covers desktop/mobile and light/dark rendering in both languages, navigation, pagination, reference topology, the mobile sidebar, and locale persistence. Full screenshots and a detailed mapping are retained outside the repository as local evidence.
+diff --git a/src/app/pricing/page.tsx b/src/app/pricing/page.tsx
+index cf43512c..ebb62f5a 100644
+--- a/src/app/pricing/page.tsx
++++ b/src/app/pricing/page.tsx
+@@ -4,11 +4,12 @@ import { PublicSite } from "@/components/layout/public-site";
+ import { PRODUCT_NAME_EN } from "@/lib/brand";
+ import { publicPageMetadata } from "@/lib/geo/facts";
+ import { cn } from "@/lib/utils";
++import { readLocale } from "@/lib/i18n/server";
+ 
+ export const metadata = publicPageMetadata({
+   title: "定价",
+   description:
+-    `智生云算（${PRODUCT_NAME_EN}）定价：免费版开箱即用，Pro 版解锁更高每日限额与 HPC 优先访问，团队版与企业版面向课题组和机构提供集中管理与灵活部署。`,
++    `智生云算（${PRODUCT_NAME_EN}）定价：免费版开箱即用，Pro 与团队订阅尚未开放，企业需求请联系我们。`,
+   path: "/pricing",
+ });
+ 
+@@ -41,31 +42,28 @@ const TIERS: Tier[] = [
+   },
+   {
+     name: "Pro",
+-    price: "$100",
++    price: "¥100",
+     period: "/月",
+     tagline: "为研究者解锁更高生产力。",
+     cta: "立即开始",
+     ctaHref: "/register?plan=pro",
+     primary: true,
+-    badge: "最受欢迎",
+     features: [
+-      "教育邮箱（.edu）可享 $50/月",
++      "教育邮箱（.edu）规划价格为 ¥50/月",
+       "每日用量为免费版的 10 倍",
+       "更多并发任务",
+       "更高算力与更大内存",
+       "HPC 作业优先访问",
+-      "随时取消",
+       "更多能力即将上线",
+     ],
+   },
+   {
+     name: "团队",
+-    price: "$100",
++    price: "¥100",
+     period: "/席位/月",
+     tagline: "为初创公司与学术实验室加速研究。",
+     cta: "立即开始",
+     ctaHref: "/register?plan=team",
+-    badge: "限时折扣",
+     features: [
+       "集中式管理员工作区与账单",
+       "管理团队成员的管理员控制",
+@@ -89,16 +87,25 @@ const TIERS: Tier[] = [
+   },
+ ];
+ 
+-export default function PricingPage() {
++const TIERS_EN: Tier[] = [
++  { ...TIERS[0], name: "Free", tagline: "Explore BioAgent with the free plan.", cta: "Get started", features: ["No credit card required", "Private, secure data workspace", "You retain intellectual property in your content", "Concurrent tasks and scalable computing", "High-performance computing (CPU and GPU jobs)"] },
++  { ...TIERS[1], period: "/month", tagline: "Planned for researchers.", features: ["Planned education price: ¥50/month with an .edu email", "10 times the free daily usage", "More concurrent tasks", "More compute and memory", "Priority access to HPC jobs", "More capabilities planned"] },
++  { ...TIERS[2], name: "Team", period: "/seat/month", tagline: "Planned for startups and academic labs.", features: ["Central administrator workspace and billing", "Administrator controls for team members", "Team collaboration is planned"] },
++  { ...TIERS[3], name: "Enterprise", price: "Custom", tagline: "Secure deployment for your organization.", cta: "Contact our team", features: ["Connect internal data, tools and workflows", "Unlimited daily usage with scalable compute and storage", "Flexible deployment: multi-tenant, single-tenant or customer-hosted VPC", "White-glove onboarding and support", "SSO and role-based access control", "Enterprise-grade encryption and compliance"] },
++];
++
++export default async function PricingPage() {
++  const en = (await readLocale()) === "en";
++  const tiers = en ? TIERS_EN : TIERS;
+   return (
+     <PublicSite current="pricing">
+-      <h1 className="text-3xl font-semibold tracking-tight">定价</h1>
++      <h1 className="text-3xl font-semibold tracking-tight">{en ? "Pricing" : "定价"}</h1>
+       <p className="mt-4 leading-relaxed text-muted-foreground">
+-        从免费版开始探索，确认方案后再按需升级。Pro、团队与企业版面向研究、协作与机构部署的不同需求。
++        {en ? "Explore the free plan. Pro and Team subscriptions are not yet available; prices and benefits are planned. Contact us about Enterprise." : "从免费版开始探索。Pro 与团队订阅尚未开放，所列价格和权益均为规划内容；企业需求请联系我们。"}
+       </p>
+ 
+       <div className="mt-10 grid gap-6 md:grid-cols-2">
+-        {TIERS.map((tier) => (
++        {tiers.map((tier, index) => (
+           <section
+             key={tier.name}
+             className={cn(
+@@ -132,6 +139,9 @@ export default function PricingPage() {
+                 </li>
+               ))}
+             </ul>
++            {index === 1 || index === 2 ? (
++              <span className="mt-6 inline-flex items-center justify-center rounded-lg border border-input px-4 py-2.5 text-sm text-muted-foreground">{en ? "Subscription not yet available" : "订阅尚未开放"}</span>
++            ) : (
+             <Link
+               href={tier.ctaHref}
+               className={cn(
+@@ -143,16 +153,17 @@ export default function PricingPage() {
+             >
+               {tier.cta}
+             </Link>
++            )}
+           </section>
+         ))}
+       </div>
+ 
+       <p className="mt-10 text-sm text-muted-foreground">
+-        对定价有疑问？查看{" "}
++        {en ? "Questions about pricing? See " : "对定价有疑问？查看"}{" "}
+         <Link href="/faq" className="font-medium underline underline-offset-4 hover:text-foreground">
+-          定价常见问题
++          {en ? "pricing FAQ" : "定价常见问题"}
+         </Link>
+-        ，或联系{" "}
++        {en ? ", or contact " : "，或联系"}{" "}
+         <a href="mailto:bioagent@mail.grokbot.com" className="font-medium underline underline-offset-4 hover:text-foreground">
+           bioagent@mail.grokbot.com
+         </a>
+diff --git a/src/app/workbench/pipelines/page.tsx b/src/app/workbench/pipelines/page.tsx
+index c6c3d4a8..b51ec57c 100644
+--- a/src/app/workbench/pipelines/page.tsx
++++ b/src/app/workbench/pipelines/page.tsx
+@@ -1,6 +1,7 @@
+ import type { Metadata } from "next";
+ import { BioAgentShell } from "@/components/workbench/biomni/BiomniShell";
+ import { PipelinesView } from "@/components/workbench/biomni/PipelinesView";
++import { buildRelatedStatus } from "@/lib/biomni/pipeline-hub-status";
+ 
+ export const metadata: Metadata = {
+   title: { absolute: "流水线" },
+@@ -8,9 +9,10 @@ export const metadata: Metadata = {
+ };
+ 
+ export default function PipelinesPage() {
++  const relatedStatus = buildRelatedStatus();
+   return (
+-    <BioAgentShell activeRail="pipelines">
+-      <PipelinesView />
++    <BioAgentShell activeRail="pipelines" compactSidebarOnMobile>
++      <PipelinesView relatedStatus={relatedStatus} />
+     </BioAgentShell>
+   );
+ }
+diff --git a/src/app/workbench/skills/[id]/page.tsx b/src/app/workbench/skills/[id]/page.tsx
+index 7f805440..21802c10 100644
+--- a/src/app/workbench/skills/[id]/page.tsx
++++ b/src/app/workbench/skills/[id]/page.tsx
+@@ -26,7 +26,7 @@ export default async function SkillDetailPage({ params }: { params: Promise<{ id
+   if (!skill) notFound();
+   const adapted = adaptSkillBranding(skill.detailId ? getSkillMarkdown(skill.detailId) : "");
+   return (
+-    <BioAgentShell activeRail="skills">
++    <BioAgentShell activeRail="skills" compactSidebarOnMobile>
+       <SkillDetailView
+         skill={skill}
+         markdown={adapted.markdown}
+diff --git a/src/app/workbench/skills/page.tsx b/src/app/workbench/skills/page.tsx
+index 846c6c5c..dcf54f3e 100644
+--- a/src/app/workbench/skills/page.tsx
++++ b/src/app/workbench/skills/page.tsx
+@@ -9,7 +9,7 @@ export const metadata: Metadata = {
+ 
+ export default function SkillsPage() {
+   return (
+-    <BioAgentShell activeRail="skills">
++    <BioAgentShell activeRail="skills" compactSidebarOnMobile>
+       <SkillsView />
+     </BioAgentShell>
+   );
+diff --git a/src/app/workbench/whats-new/page.tsx b/src/app/workbench/whats-new/page.tsx
+new file mode 100644
+index 00000000..1ed214eb
+--- /dev/null
++++ b/src/app/workbench/whats-new/page.tsx
+@@ -0,0 +1,16 @@
++import type { Metadata } from "next";
++import { BioAgentShell } from "@/components/workbench/biomni/BiomniShell";
++import { WhatsNewView } from "@/components/workbench/biomni/WhatsNewView";
++
++export const metadata: Metadata = {
++  title: { absolute: "What's New" },
++  robots: { index: false, follow: false },
++};
++
++export default function WhatsNewPage() {
++  return (
++    <BioAgentShell activeRail="projects" compactSidebarOnMobile>
++      <WhatsNewView />
++    </BioAgentShell>
++  );
++}
+diff --git a/src/components/workbench/biomni/BiomniShell.tsx b/src/components/workbench/biomni/BiomniShell.tsx
+index ee5b66f0..6093d810 100644
+--- a/src/components/workbench/biomni/BiomniShell.tsx
++++ b/src/components/workbench/biomni/BiomniShell.tsx
+@@ -88,6 +88,7 @@ export function BioAgentShell({
+   children,
+   variant = "project",
+   onOpenFile,
++  compactSidebarOnMobile = false,
+ }: {
+   activeRail: RailKey;
+   children: ReactNode;
+@@ -97,10 +98,12 @@ export function BioAgentShell({
+    */
+   variant?: "project" | "picker";
+   onOpenFile?: (name: string) => void;
++  compactSidebarOnMobile?: boolean;
+ }) {
+   const router = useRouter();
+   const pathname = usePathname();
+   const { t, formatRelative } = useI18n();
++  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+ 
+   const [tasks, setTasks] = useState<SidebarTask[]>([]);
+   const [files, setFiles] = useState<ListedFile[]>([]);
+@@ -276,6 +279,11 @@ export function BioAgentShell({
+ 
+   return (
+     <div className="flex h-screen w-full overflow-hidden bg-background">
++      {compactSidebarOnMobile && (
++        <button type="button" aria-label={t("sidebar.sidebar")} aria-expanded={mobileSidebarOpen} onClick={() => setMobileSidebarOpen((open) => !open)} className="fixed right-3 top-3 z-50 rounded-md border border-border bg-card p-2 text-foreground shadow-sm md:hidden">
++          <PanelLeft className="h-4 w-4" />
++        </button>
++      )}
+       <input
+         ref={fileInputRef}
+         type="file"
+@@ -297,7 +305,7 @@ export function BioAgentShell({
+       </div>
+ 
+       <div
+-        className="relative flex h-screen shrink-0 flex-col border-r border-sidebar-border bg-sidebar shadow-2xl"
++        className={cn("relative flex h-screen shrink-0 flex-col border-r border-sidebar-border bg-sidebar shadow-2xl", compactSidebarOnMobile && (mobileSidebarOpen ? "absolute left-[60px] top-0 z-40 md:relative md:left-auto" : "hidden md:flex"))}
+         style={{ width: sidebar.width }}
+       >
+         {/* 项目选择器 */}
+@@ -566,7 +574,7 @@ export function BioAgentShell({
+         />
+       </div>
+ 
+-      <div className="flex h-screen min-w-0 flex-1 flex-col overflow-hidden bg-background">
++      <div className={cn("flex h-screen min-w-0 flex-1 flex-col overflow-hidden bg-background", compactSidebarOnMobile && "pt-14 md:pt-0")}>
+         {children}
+       </div>
+ 
+diff --git a/src/components/workbench/biomni/BiomniWorkbench.tsx b/src/components/workbench/biomni/BiomniWorkbench.tsx
+index 68ba7a1d..4c007000 100644
+--- a/src/components/workbench/biomni/BiomniWorkbench.tsx
++++ b/src/components/workbench/biomni/BiomniWorkbench.tsx
+@@ -42,7 +42,6 @@ import {
+   ChatTopbar,
+   Composer,
+   HResizer,
+-  IconButton,
+   SectionBar,
+   useDragHeight,
+   useDragWidth,
+@@ -639,62 +638,20 @@ function ResultsColumns({
+   );
+ }
+ 
+-/** 右侧分区里"结果"那一块带工具条（搜索 / 视图 / 排序），其余只有空态。 */
+-function ResultsToolbar({
++/** 搜索紧接标题工具栏；计数保留给辅助技术，不再单独占一行。 */
++function ResultsFilter({
+   filter,
+   onFilter,
+-  sortAsc,
+-  onToggleSort,
+   count,
+-  view,
+-  onView,
+ }: {
+   filter: string;
+   onFilter: (v: string) => void;
+-  sortAsc: boolean;
+-  onToggleSort: () => void;
+   count: number;
+-  view: "list" | "columns";
+-  onView: (v: "list" | "columns") => void;
+ }) {
+   const { t } = useI18n();
+   return (
+     <>
+-      <div className="flex flex-shrink-0 items-center gap-1 border-b border-border/60 px-2 py-1">
+-        <IconButton title={t("common.refresh")}>
+-          <RefreshCw className="h-3.5 w-3.5" />
+-        </IconButton>
+-        <div className="flex items-center gap-0.5 rounded-md bg-foreground/[0.08] p-0.5">
+-          <IconButton
+-            title={t("panel.listView")}
+-            active={view === "list"}
+-            onClick={() => onView("list")}
+-          >
+-            <List className="h-3.5 w-3.5" />
+-          </IconButton>
+-          <IconButton
+-            title={t("panel.columnsView")}
+-            active={view === "columns"}
+-            onClick={() => onView("columns")}
+-          >
+-            <Columns2 className="h-3.5 w-3.5" />
+-          </IconButton>
+-        </div>
+-        <div className="flex-1" />
+-        <button
+-          type="button"
+-          onClick={onToggleSort}
+-          className="inline-flex h-6 items-center gap-1 rounded px-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+-          aria-label={sortAsc ? t("panel.sortDesc") : t("panel.sortAsc")}
+-        >
+-          <ArrowUpDown className="h-3 w-3" />
+-          {t("panel.time")}
+-        </button>
+-        <IconButton title={t("common.downloadAll")}>
+-          <Download className="h-3.5 w-3.5" />
+-        </IconButton>
+-      </div>
+-      <div className="flex-shrink-0 px-2 pb-1 pt-1.5">
++      <div className="flex-shrink-0 px-2 py-1.5">
+         <div className="relative">
+           <Search className="absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" />
+           <input
+@@ -715,7 +672,7 @@ function ResultsToolbar({
+             </button>
+           )}
+         </div>
+-        <div className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground">
++        <div className="sr-only" role="status" aria-live="polite">
+           <span className="truncate">{t("panel.totalCount", { count })}</span>
+         </div>
+       </div>
+@@ -735,6 +692,7 @@ function DockPanel({
+   empty,
+   onDeleteFile,
+   onPreviewFile,
++  onRefresh,
+   onClose,
+ }: {
+   index: number;
+@@ -744,15 +702,26 @@ function DockPanel({
+   empty: { titleKey: MessageKey; hintKey: MessageKey };
+   onDeleteFile: (f: ResultFile) => void;
+   onPreviewFile: (f: ResultFile) => void;
++  onRefresh: () => Promise<void>;
+   onClose: () => void;
+ }) {
+-  const { t } = useI18n();
++  const { t, locale } = useI18n();
+   const label = t(PANEL_LABEL[panelKey]);
+   const first = index === 0;
+   const drag = useDragHeight(220, 90, 720, `bioagent.dock.${panelKey}`);
+   const [filter, setFilter] = useState("");
+   const [sortAsc, setSortAsc] = useState(false);
+   const [view, setView] = useState<"list" | "columns">("columns");
++  const [refreshing, setRefreshing] = useState(false);
++  const refresh = async () => {
++    if (refreshing) return;
++    setRefreshing(true);
++    try {
++      await onRefresh();
++    } finally {
++      setRefreshing(false);
++    }
++  };
+   /** 标题栏下箭头：最小化到只剩标题条 */
+   const [collapsed, setCollapsed] = useState(false);
+   const isResults = panelKey === "results";
+@@ -822,26 +791,60 @@ function DockPanel({
+       >
+         <SectionBar
+           title={label}
++          className={isResults ? "gap-1 px-2 [&>div]:shrink-0 [&>div:first-child_button]:px-0 [&>div:first-child_span]:text-xs [&>div:last-child]:gap-0" : undefined}
+           collapsed={collapsed}
+           onToggle={() => setCollapsed((v) => !v)}
+           right={
+             <>
+               {isResults && (
+                 <>
+-                  <IconButton title={t("common.refresh")}>
+-                    <RefreshCw className="h-3.5 w-3.5" />
+-                  </IconButton>
++                  <button
++                    type="button"
++                    title={t("common.refresh")}
++                    aria-label={t("common.refresh")}
++                    aria-busy={refreshing}
++                    disabled={refreshing}
++                    onClick={() => void refresh()}
++                    className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
++                  >
++                    <RefreshCw className={cn("h-3.5 w-3.5", refreshing && "animate-spin")} />
++                  </button>
++                  <div className="flex items-center rounded-md bg-muted p-0.5">
++                    {(["list", "columns"] as const).map((mode) => (
++                      <button
++                        key={mode}
++                        type="button"
++                        title={t(mode === "list" ? "panel.listView" : "panel.columnsView")}
++                        aria-label={t(mode === "list" ? "panel.listView" : "panel.columnsView")}
++                        aria-pressed={view === mode}
++                        onClick={() => setView(mode)}
++                        className={cn(
++                          "inline-flex h-6 w-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
++                          view === mode && "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground",
++                        )}
++                      >
++                        {mode === "list" ? <List className="h-3.5 w-3.5" /> : <Columns2 className="h-3.5 w-3.5" />}
++                      </button>
++                    ))}
++                  </div>
+                   <button
+                     type="button"
+                     onClick={() => setSortAsc((v) => !v)}
++                    aria-label={sortAsc ? t("panel.sortDesc") : t("panel.sortAsc")}
+                     className="inline-flex h-6 items-center gap-1 rounded px-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                   >
+                     <ArrowUpDown className="h-3 w-3" />
+                     {t("panel.time")}
+                   </button>
+-                  <IconButton title={t("common.downloadAll")}>
++                  <button
++                    type="button"
++                    disabled
++                    title={`${t("common.downloadAll")} — ${locale === "en" ? "Not available yet" : "暂不可用"}`}
++                    aria-label={`${t("common.downloadAll")} — ${locale === "en" ? "Not available yet" : "暂不可用"}`}
++                    className="inline-flex h-6 w-6 cursor-not-allowed items-center justify-center rounded-md text-muted-foreground opacity-50"
++                  >
+                     <Download className="h-3.5 w-3.5" />
+-                  </IconButton>
++                  </button>
+                 </>
+               )}
+               {panelKey === "compute" && (
+@@ -884,14 +887,10 @@ function DockPanel({
+         {!collapsed && (
+           <>
+             {isResults && (
+-              <ResultsToolbar
++              <ResultsFilter
+                 filter={filter}
+                 onFilter={setFilter}
+-                sortAsc={sortAsc}
+-                onToggleSort={() => setSortAsc((v) => !v)}
+                 count={shown.length}
+-                view={view}
+-                onView={setView}
+               />
+             )}
+             {panelKey === "compute" ? (
+@@ -1496,6 +1495,7 @@ export function ChatView({
+                 empty={PANEL_EMPTY[p.key]}
+                 onDeleteFile={(f) => void deleteFile(f)}
+                 onPreviewFile={setPreviewFile}
++                onRefresh={loadFiles}
+                 onClose={() => setPanels((v) => ({ ...v, [p.key]: false }))}
+               />
+             ))}
+diff --git a/src/components/workbench/biomni/PipelineTopology.tsx b/src/components/workbench/biomni/PipelineTopology.tsx
+new file mode 100644
+index 00000000..b712200d
+--- /dev/null
++++ b/src/components/workbench/biomni/PipelineTopology.tsx
+@@ -0,0 +1,305 @@
++"use client";
++
++import { useCallback, useEffect, useRef, useState } from "react";
++import { Focus, Minus, Plus, X } from "lucide-react";
++import { cn } from "@/lib/utils";
++import { useI18n } from "@/lib/i18n";
++
++const NODES = [
++  { id: "SRA_IDS_TO_RUNINFO", label: "SRA IDS TO RUNINFO", x: 24, y: 200 },
++  { id: "SRA_RUNINFO_TO_FTP", label: "SRA RUNINFO TO FTP", x: 200, y: 200 },
++  { id: "SRA_FASTQ_FTP", label: "SRA FASTQ FTP", x: 396, y: 56 },
++  {
++    id: "FASTQ_DOWNLOAD_PREFETCH_FASTERQDUMP_SRATOOLS",
++    label: "FASTQ DOWNLOAD PREFETCH FASTERQDUMP SRATOOLS",
++    x: 396,
++    y: 148,
++  },
++  { id: "ASPERA_CLI", label: "ASPERA CLI", x: 396, y: 264 },
++  { id: "FASTQDL", label: "FASTQDL", x: 396, y: 344 },
++  { id: "MULTIQC_MAPPINGS_CONFIG", label: "MULTIQC MAPPINGS CONFIG", x: 640, y: 200 },
++];
++
++const EDGES: [string, string][] = [
++  ["SRA_IDS_TO_RUNINFO", "SRA_RUNINFO_TO_FTP"],
++  ["SRA_RUNINFO_TO_FTP", "SRA_FASTQ_FTP"],
++  ["SRA_RUNINFO_TO_FTP", "FASTQ_DOWNLOAD_PREFETCH_FASTERQDUMP_SRATOOLS"],
++  ["SRA_RUNINFO_TO_FTP", "ASPERA_CLI"],
++  ["SRA_RUNINFO_TO_FTP", "FASTQDL"],
++  ["SRA_RUNINFO_TO_FTP", "MULTIQC_MAPPINGS_CONFIG"],
++  ["SRA_FASTQ_FTP", "MULTIQC_MAPPINGS_CONFIG"],
++  ["FASTQ_DOWNLOAD_PREFETCH_FASTERQDUMP_SRATOOLS", "MULTIQC_MAPPINGS_CONFIG"],
++  ["ASPERA_CLI", "MULTIQC_MAPPINGS_CONFIG"],
++  ["FASTQDL", "MULTIQC_MAPPINGS_CONFIG"],
++];
++
++const NODE_W = 168;
++const NODE_H = 40;
++const WORLD_W = 880;
++const WORLD_H = 460;
++
++const MIN_SCALE = 0.4;
++const MAX_SCALE = 2.5;
++
++export function PipelineTopology() {
++  const { locale } = useI18n();
++  const en = locale === "en";
++  const byId = new Map(NODES.map((n) => [n.id, n]));
++  const boxRef = useRef<HTMLDivElement | null>(null);
++  const [scale, setScale] = useState(1);
++  const [offset, setOffset] = useState({ x: 0, y: 0 });
++  const [selected, setSelected] = useState<string | null>(null);
++  const drag = useRef<{ startX: number; startY: number; baseX: number; baseY: number } | null>(null);
++
++  const clampScale = useCallback((s: number) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, s)), []);
++
++  /* 居中：把整张图适配到可视区域内 */
++  const fitCenter = useCallback(() => {
++    const box = boxRef.current;
++    if (!box) return;
++    const bw = box.clientWidth;
++    const bh = box.clientHeight;
++    const s = clampScale(Math.min(bw / WORLD_W, bh / WORLD_H, 1));
++    setScale(s);
++    setOffset({ x: (bw - WORLD_W * s) / 2, y: (bh - WORLD_H * s) / 2 });
++  }, [clampScale]);
++
++  /* 初始与窗口尺寸变化时重新居中 */
++  useEffect(() => {
++    fitCenter();
++    const box = boxRef.current;
++    if (!box) return;
++    const ro = new ResizeObserver(fitCenter);
++    ro.observe(box);
++    return () => ro.disconnect();
++  }, [fitCenter]);
++
++  const zoomBy = (factor: number) => {
++    const box = boxRef.current;
++    if (!box) return;
++    const cx = box.clientWidth / 2;
++    const cy = box.clientHeight / 2;
++    setScale((prev) => {
++      const next = clampScale(prev * factor);
++      setOffset((o) => ({
++        x: cx - ((cx - o.x) / prev) * next,
++        y: cy - ((cy - o.y) / prev) * next,
++      }));
++      return next;
++    });
++  };
++
++  const onWheel = (e: React.WheelEvent) => {
++    e.preventDefault();
++    const box = boxRef.current;
++    if (!box) return;
++    const rect = box.getBoundingClientRect();
++    const px = e.clientX - rect.left;
++    const py = e.clientY - rect.top;
++    setScale((prev) => {
++      const next = clampScale(prev * (e.deltaY < 0 ? 1.12 : 1 / 1.12));
++      setOffset((o) => ({
++        x: px - ((px - o.x) / prev) * next,
++        y: py - ((py - o.y) / prev) * next,
++      }));
++      return next;
++    });
++  };
++
++  const selectedNode = selected ? byId.get(selected) : null;
++
++  return (
++    <div className="relative mt-3">
++      <div
++        ref={boxRef}
++        aria-label={en ? "Workflow topology" : "流水线拓扑"}
++        className="relative h-[480px] cursor-grab touch-none select-none overflow-hidden rounded-xl border border-border active:cursor-grabbing"
++        style={{
++          backgroundImage:
++            "radial-gradient(circle, color-mix(in srgb, var(--foreground) 10%, transparent) 1px, transparent 1px)",
++          backgroundSize: "16px 16px",
++        }}
++        onWheel={onWheel}
++        onPointerDown={(e) => {
++          if (e.button !== 0) return;
++          (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
++          drag.current = { startX: e.clientX, startY: e.clientY, baseX: offset.x, baseY: offset.y };
++        }}
++        onPointerMove={(e) => {
++          const d = drag.current;
++          if (!d) return;
++          setOffset({ x: d.baseX + (e.clientX - d.startX), y: d.baseY + (e.clientY - d.startY) });
++        }}
++        onPointerUp={() => {
++          drag.current = null;
++        }}
++        onPointerCancel={() => {
++          drag.current = null;
++        }}
++        onClick={(e) => {
++          /* 点击空白处取消选中 */
++          if (e.target === e.currentTarget || (e.target as HTMLElement).tagName === "svg") {
++            setSelected(null);
++          }
++        }}
++      >
++        <div
++          className="absolute left-0 top-0 origin-top-left"
++          style={{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})`, width: WORLD_W, height: WORLD_H }}
++        >
++          <svg className="absolute inset-0 pointer-events-none" width={WORLD_W} height={WORLD_H} aria-hidden>
++            {EDGES.map(([from, to]) => {
++              const a = byId.get(from);
++              const b = byId.get(to);
++              if (!a || !b) return null;
++              const x1 = a.x + NODE_W;
++              const y1 = a.y + NODE_H / 2;
++              const x2 = b.x;
++              const y2 = b.y + NODE_H / 2;
++              const mid = Math.max(30, (x2 - x1) / 2);
++              return (
++                <path
++                  key={`${from}-${to}`}
++                  d={`M ${x1} ${y1} C ${x1 + mid} ${y1}, ${x2 - mid} ${y2}, ${x2} ${y2}`}
++                  fill="none"
++                  stroke="color-mix(in srgb, var(--foreground) 28%, transparent)"
++                  strokeWidth={1.2}
++                />
++              );
++            })}
++          </svg>
++
++          {NODES.map((n) => (
++            <button
++              key={n.id}
++              type="button"
++              onClick={(e) => {
++                e.stopPropagation();
++                setSelected(n.id);
++              }}
++              aria-pressed={selected === n.id}
++              className={cn(
++                "absolute flex items-center rounded-md border px-3 py-1.5 shadow-sm transition-colors",
++                selected === n.id
++                  ? "border-primary bg-accent ring-2 ring-primary/30"
++                  : "border-border bg-background hover:bg-muted",
++              )}
++              style={{ left: n.x, top: n.y, width: NODE_W, height: NODE_H }}
++            >
++              <span className="truncate font-mono text-[11px] font-medium leading-tight">
++                {n.label}
++              </span>
++            </button>
++          ))}
++        </div>
++
++        {/* 左下角：放大 / 缩小 / 居中 */}
++        <div className="absolute bottom-3 left-3 flex flex-col overflow-hidden rounded-lg border border-border bg-card shadow-sm">
++          <button
++            type="button"
++            aria-label={en ? "Zoom in" : "放大"}
++            title={en ? "Zoom in" : "放大"}
++            onClick={(e) => {
++              e.stopPropagation();
++              zoomBy(1.2);
++            }}
++            className="flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
++          >
++            <Plus className="h-4 w-4" />
++          </button>
++          <button
++            type="button"
++            aria-label={en ? "Zoom out" : "缩小"}
++            title={en ? "Zoom out" : "缩小"}
++            onClick={(e) => {
++              e.stopPropagation();
++              zoomBy(1 / 1.2);
++            }}
++            className="flex h-8 w-8 items-center justify-center border-t border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
++          >
++            <Minus className="h-4 w-4" />
++          </button>
++          <button
++            type="button"
++            aria-label={en ? "Fit to view" : "居中"}
++            title={en ? "Fit to view" : "居中"}
++            onClick={(e) => {
++              e.stopPropagation();
++              fitCenter();
++            }}
++            className="flex h-8 w-8 items-center justify-center border-t border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
++          >
++            <Focus className="h-4 w-4" />
++          </button>
++        </div>
++
++        {/* 右下角：小地图 */}
++        <div
++          aria-label={en ? "Minimap" : "小地图"}
++          className="absolute bottom-3 right-3 hidden rounded-lg border border-border bg-card/90 p-1.5 shadow-sm sm:block"
++        >
++          <svg width={176} height={Math.round((WORLD_H / WORLD_W) * 176)} aria-hidden>
++            <g transform={`scale(${176 / WORLD_W})`}>
++              {EDGES.map(([from, to]) => {
++                const a = byId.get(from);
++                const b = byId.get(to);
++                if (!a || !b) return null;
++                return (
++                  <line
++                    key={`mm-${from}-${to}`}
++                    x1={a.x + NODE_W / 2}
++                    y1={a.y + NODE_H / 2}
++                    x2={b.x + NODE_W / 2}
++                    y2={b.y + NODE_H / 2}
++                    stroke="color-mix(in srgb, var(--foreground) 25%, transparent)"
++                    strokeWidth={2}
++                  />
++                );
++              })}
++              {NODES.map((n) => (
++                <rect
++                  key={`mm-${n.id}`}
++                  x={n.x}
++                  y={n.y}
++                  width={NODE_W}
++                  height={NODE_H}
++                  rx={4}
++                  fill={selected === n.id ? "var(--primary)" : "color-mix(in srgb, var(--foreground) 30%, transparent)"}
++                />
++              ))}
++            </g>
++          </svg>
++        </div>
++
++        {/* 右上角：选中节点详情 */}
++        {selectedNode && (
++          <div
++            role="dialog"
++            aria-label={en ? "Process details" : "进程详情"}
++            className="absolute right-3 top-3 w-64 rounded-xl border border-border bg-card p-3 shadow-lg"
++          >
++            <div className="flex items-start justify-between gap-2">
++              <div className="min-w-0">
++                <p className="break-words font-mono text-sm font-semibold leading-snug">
++                  {selectedNode.label}
++                </p>
++                <p className="mt-1 text-xs text-muted-foreground">{en ? "Top-level process" : "顶层进程"}</p>
++              </div>
++              <button
++                type="button"
++                aria-label={en ? "Close" : "关闭"}
++                onClick={(e) => {
++                  e.stopPropagation();
++                  setSelected(null);
++                }}
++                className="flex-shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
++              >
++                <X className="h-4 w-4" />
++              </button>
++            </div>
++          </div>
++        )}
++      </div>
++    </div>
++  );
++}
+diff --git a/src/components/workbench/biomni/PipelinesView.tsx b/src/components/workbench/biomni/PipelinesView.tsx
+index 3fedbd3f..4f2c17c3 100644
+--- a/src/components/workbench/biomni/PipelinesView.tsx
++++ b/src/components/workbench/biomni/PipelinesView.tsx
+@@ -1,567 +1,156 @@
+ "use client";
+ 
+-import { useCallback, useEffect, useRef, useState } from "react";
++import { useState } from "react";
+ import Link from "next/link";
+-import { ArrowRight, ArrowUpRight, Focus, Minus, Plus, X } from "lucide-react";
+-import { cn } from "@/lib/utils";
+-
+-/* 复刻 /pipelines：流水线中心（自定义流水线 + 技能入口 + 目录 / 详情 / 拓扑） */
+-
+-type Pipeline = {
+-  id: string;
+-  desc: string;
+-  version?: string;
+-  inputs?: string[];
+-  outputs?: string[];
+-  docs?: string;
+-};
+-
+-const PIPELINES: Pipeline[] = [
+-  {
+-    id: "fetchngs",
+-    desc: "从公共数据库获取元数据和原始 FastQ 文件的流水线",
+-    version: "1.13.0",
+-    inputs: ["SRA、ENA、DDBJ 或 GEO 登录号及下载选项"],
+-    outputs: [
+-      "下载的 FASTQ 文件",
+-      "用于下游分析的样本表（samplesheet）和研究元数据",
+-    ],
+-    docs: "https://nf-co.re/fetchngs/1.13.0/docs/usage",
+-  },
+-  {
+-    id: "rnaseq",
+-    desc: "RNA 测序分析流水线，用于基因/异构体定量与全面质量控制。",
+-  },
+-  {
+-    id: "sarek",
+-    desc: "开源分析流水线，用于从全基因组或靶向测序中检测种系或体细胞变异。",
+-  },
+-  {
+-    id: "scrnaseq",
+-    desc: "处理 10x Genomics 单细胞 RNA 测序数据的流水线",
+-  },
+-  { id: "chipseq", desc: "ChIP-seq 峰值检测与差异分析流水线。" },
+-  { id: "atacseq", desc: "ATAC-seq 峰值检测与差异分析流水线。" },
+-  {
+-    id: "methylseq",
+-    desc: "甲基化（亚硫酸氢盐测序）最佳实践分析流水线，属于 nf-core 社区。",
++import { ArrowUpRight } from "lucide-react";
++import { useI18n } from "@/lib/i18n";
++import { PIPELINE_REFERENCES, RELATED_COPY } from "@/lib/biomni/pipeline-hub";
++import MODULE_REFERENCES from "@/lib/biomni/module-references.json";
++import { pipelineIO } from "@/lib/biomni/pipeline-io";
++import { PipelineTopology } from "@/components/workbench/biomni/PipelineTopology";
++
++type Status = "live" | "configured" | "demo" | "stub" | "coming_soon";
++export type RelatedStatus = Record<string, { status: Status; runnable: boolean }>;
++
++const COPY = {
++  zh: {
++    eyebrow: "工作流参考", title: "流水线", intro: "浏览 nf-core 参考流程，了解 BioAgent 中相关分析的实际能力。",
++    pipelines: "流水线", modules: "模块", custom: "开始自己的分析", customDesc: "从任务工作台描述需求并选择可用分析。",
++    openTask: "打开任务工作台", reference: "nf-core 参考流程", disclaimer: "此页介绍上游参考流程，并不表示 BioAgent 可以运行对应的 nf-core 流程。",
++    related: "BioAgent 相关分析", relatedNote: "以下是相关的 BioAgent 目录项目，输入、输出和执行范围可能不同。",
++    unmapped: "此参考流程尚未关联 BioAgent 目录项目。", upstream: "查看 nf-core 文档", status: "目录状态",
++    rareDiseaseNote: "BioAgent 暂不承接人源全基因组或全外显子组测序分析。",
++    inputs: "上游参考输入", outputs: "上游参考输出", topology: "流程拓扑", topologyNote: "请在上游文档中查看该参考流程的步骤；此处不展示未经验证的执行图。",
++    topologyReference: "以下是 FetchNGS 参考图。连接与模块对应关系尚未验证，实际步骤取决于输入和配置。", skillHeading: "相关技能参考",
++    live: "可用", configured: "已配置", demo: "演示", stub: "模板", coming_soon: "尚未开放",
++    notRunnable: "当前不在可提交的用户流程中", runnable: "可在任务工作台选择",
++    moduleTitle: "模块参考", moduleIntro: "模块条目来自上游资料；BioAgent 的模块库尚未开放执行。",
++    moduleSource: "查看 nf-core 模块文档", previous: "上一页", next: "下一页", page: "页",
+   },
+-  { id: "nanoseq", desc: "对 Nanopore 数据进行解复用、质控与比对的流水线" },
+-  { id: "raredisease", desc: "对罕见病患者的全基因组/全外显子组测序进行变异检测与评分" },
+-  { id: "oncoanalyser", desc: "全面的肿瘤 DNA/RNA 分析与报告流水线" },
+-];
+-
+-const SKILL_CARDS = [
+-  {
+-    href: "/workbench/skills/skill_3b0f28f5e91e373bd891d0fcc1078bde",
+-    title: "从分析开始",
+-    badge: "从这里开始",
+-    desc: "将分析或笔记本转换为流水线。",
+-  },
+-  {
+-    href: "/workbench/skills/skill_a17672704d3aebe3732a6019c9abf454",
+-    title: "创建可复用模块",
+-    desc: "将工具或分析步骤封装为可复用模块。",
++  en: {
++    eyebrow: "WORKFLOW REFERENCES", title: "Pipelines", intro: "Browse nf-core references and see the actual scope of related BioAgent analyses.",
++    pipelines: "Pipelines", modules: "Modules", custom: "Start your own analysis", customDesc: "Describe your task and choose an available analysis in the workbench.",
++    openTask: "Open task workbench", reference: "nf-core reference workflow", disclaimer: "This page describes an upstream reference; it does not mean BioAgent can run the corresponding nf-core workflow.",
++    related: "Related BioAgent analyses", relatedNote: "These are related BioAgent catalog entries; inputs, outputs and execution scope can differ.",
++    unmapped: "No BioAgent catalog entry is mapped to this reference yet.", upstream: "View nf-core documentation", status: "Catalog status",
++    rareDiseaseNote: "BioAgent does not currently accept human whole-genome or whole-exome sequencing analyses.",
++    inputs: "Upstream reference inputs", outputs: "Upstream reference outputs", topology: "Workflow topology", topologyNote: "See the upstream documentation for workflow steps; an unverified execution graph is not shown here.",
++    topologyReference: "This is a FetchNGS reference diagram. Connections and module mappings are unverified; actual steps depend on the inputs and configuration.", skillHeading: "Related skill references",
++    live: "Available", configured: "Configured", demo: "Demonstration", stub: "Template", coming_soon: "Not available",
++    notRunnable: "Not currently in the user-submittable workflows", runnable: "Selectable in the task workbench",
++    moduleTitle: "Module references", moduleIntro: "Module entries come from upstream material; execution from the BioAgent module library is not available.",
++    moduleSource: "View nf-core module documentation", previous: "Previous", next: "Next", page: "Page",
+   },
+-  {
+-    href: "/workbench/skills/skill_d4b0864d45f94e9f8e11e696a7908ea5",
+-    title: "为 HPC 验证",
+-    desc: "在 HPC 运行前检查流水线。",
+-  },
+-];
+-
+-/* 拓扑节点（取自抓包的真实进程名） */
+-const NODES = [
+-  { id: "SRA_IDS_TO_RUNINFO", label: "SRA IDS TO RUNINFO", x: 24, y: 200 },
+-  { id: "SRA_RUNINFO_TO_FTP", label: "SRA RUNINFO TO FTP", x: 200, y: 200 },
+-  { id: "SRA_FASTQ_FTP", label: "SRA FASTQ FTP", x: 396, y: 56 },
+-  {
+-    id: "FASTQ_DOWNLOAD_PREFETCH_FASTERQDUMP_SRATOOLS",
+-    label: "FASTQ DOWNLOAD PREFETCH FASTERQDUMP SRATOOLS",
+-    x: 396,
+-    y: 148,
+-  },
+-  { id: "ASPERA_CLI", label: "ASPERA CLI", x: 396, y: 264 },
+-  { id: "FASTQDL", label: "FASTQDL", x: 396, y: 344 },
+-  { id: "MULTIQC_MAPPINGS_CONFIG", label: "MULTIQC MAPPINGS CONFIG", x: 640, y: 200 },
+-];
+-
+-const EDGES: [string, string][] = [
+-  ["SRA_IDS_TO_RUNINFO", "SRA_RUNINFO_TO_FTP"],
+-  ["SRA_RUNINFO_TO_FTP", "SRA_FASTQ_FTP"],
+-  ["SRA_RUNINFO_TO_FTP", "FASTQ_DOWNLOAD_PREFETCH_FASTERQDUMP_SRATOOLS"],
+-  ["SRA_RUNINFO_TO_FTP", "ASPERA_CLI"],
+-  ["SRA_RUNINFO_TO_FTP", "FASTQDL"],
+-  ["SRA_RUNINFO_TO_FTP", "MULTIQC_MAPPINGS_CONFIG"],
+-  ["SRA_FASTQ_FTP", "MULTIQC_MAPPINGS_CONFIG"],
+-  ["FASTQ_DOWNLOAD_PREFETCH_FASTERQDUMP_SRATOOLS", "MULTIQC_MAPPINGS_CONFIG"],
+-  ["ASPERA_CLI", "MULTIQC_MAPPINGS_CONFIG"],
+-  ["FASTQDL", "MULTIQC_MAPPINGS_CONFIG"],
+-];
+-
+-const NODE_W = 168;
+-const NODE_H = 40;
+-const WORLD_W = 880;
+-const WORLD_H = 460;
++} as const;
+ 
+-const MIN_SCALE = 0.4;
+-const MAX_SCALE = 2.5;
++const SKILLS = [
++  { id: "pipeline-from-analysis", zh: "从分析开始", en: "Start from an analysis" },
++  { id: "pipeline-module-author", zh: "创建可复用模块", en: "Create reusable modules" },
++  { id: "pipeline-hpc-validate", zh: "为 HPC 验证", en: "Validate for HPC" },
++] as const;
+ 
+-function Topology() {
+-  const byId = new Map(NODES.map((n) => [n.id, n]));
+-  const boxRef = useRef<HTMLDivElement | null>(null);
+-  const [scale, setScale] = useState(1);
+-  const [offset, setOffset] = useState({ x: 0, y: 0 });
+-  const [selected, setSelected] = useState<string | null>(null);
+-  const drag = useRef<{ startX: number; startY: number; baseX: number; baseY: number } | null>(null);
+-
+-  const clampScale = useCallback((s: number) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, s)), []);
+-
+-  /* 居中：把整张图适配到可视区域内 */
+-  const fitCenter = useCallback(() => {
+-    const box = boxRef.current;
+-    if (!box) return;
+-    const bw = box.clientWidth;
+-    const bh = box.clientHeight;
+-    const s = clampScale(Math.min(bw / WORLD_W, bh / WORLD_H, 1));
+-    setScale(s);
+-    setOffset({ x: (bw - WORLD_W * s) / 2, y: (bh - WORLD_H * s) / 2 });
+-  }, [clampScale]);
+-
+-  /* 初始与窗口尺寸变化时重新居中 */
+-  useEffect(() => {
+-    fitCenter();
+-    const box = boxRef.current;
+-    if (!box) return;
+-    const ro = new ResizeObserver(fitCenter);
+-    ro.observe(box);
+-    return () => ro.disconnect();
+-  }, [fitCenter]);
+-
+-  const zoomBy = (factor: number) => {
+-    const box = boxRef.current;
+-    if (!box) return;
+-    const cx = box.clientWidth / 2;
+-    const cy = box.clientHeight / 2;
+-    setScale((prev) => {
+-      const next = clampScale(prev * factor);
+-      setOffset((o) => ({
+-        x: cx - ((cx - o.x) / prev) * next,
+-        y: cy - ((cy - o.y) / prev) * next,
+-      }));
+-      return next;
+-    });
+-  };
+-
+-  const onWheel = (e: React.WheelEvent) => {
+-    e.preventDefault();
+-    const box = boxRef.current;
+-    if (!box) return;
+-    const rect = box.getBoundingClientRect();
+-    const px = e.clientX - rect.left;
+-    const py = e.clientY - rect.top;
+-    setScale((prev) => {
+-      const next = clampScale(prev * (e.deltaY < 0 ? 1.12 : 1 / 1.12));
+-      setOffset((o) => ({
+-        x: px - ((px - o.x) / prev) * next,
+-        y: py - ((py - o.y) / prev) * next,
+-      }));
+-      return next;
+-    });
+-  };
+-
+-  const selectedNode = selected ? byId.get(selected) : null;
+-
+-  return (
+-    <div className="relative mt-3">
+-      <div
+-        ref={boxRef}
+-        aria-label="流水线拓扑"
+-        className="relative h-[480px] cursor-grab touch-none select-none overflow-hidden rounded-xl border border-border active:cursor-grabbing"
+-        style={{
+-          backgroundImage:
+-            "radial-gradient(circle, hsl(30 10% 15% / 0.10) 1px, transparent 1px)",
+-          backgroundSize: "16px 16px",
+-        }}
+-        onWheel={onWheel}
+-        onPointerDown={(e) => {
+-          if (e.button !== 0) return;
+-          (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+-          drag.current = { startX: e.clientX, startY: e.clientY, baseX: offset.x, baseY: offset.y };
+-        }}
+-        onPointerMove={(e) => {
+-          const d = drag.current;
+-          if (!d) return;
+-          setOffset({ x: d.baseX + (e.clientX - d.startX), y: d.baseY + (e.clientY - d.startY) });
+-        }}
+-        onPointerUp={() => {
+-          drag.current = null;
+-        }}
+-        onPointerCancel={() => {
+-          drag.current = null;
+-        }}
+-        onClick={(e) => {
+-          /* 点击空白处取消选中 */
+-          if (e.target === e.currentTarget || (e.target as HTMLElement).tagName === "svg") {
+-            setSelected(null);
+-          }
+-        }}
+-      >
+-        <div
+-          className="absolute left-0 top-0 origin-top-left"
+-          style={{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})`, width: WORLD_W, height: WORLD_H }}
+-        >
+-          <svg className="absolute inset-0 pointer-events-none" width={WORLD_W} height={WORLD_H} aria-hidden>
+-            {EDGES.map(([from, to]) => {
+-              const a = byId.get(from);
+-              const b = byId.get(to);
+-              if (!a || !b) return null;
+-              const x1 = a.x + NODE_W;
+-              const y1 = a.y + NODE_H / 2;
+-              const x2 = b.x;
+-              const y2 = b.y + NODE_H / 2;
+-              const mid = Math.max(30, (x2 - x1) / 2);
+-              return (
+-                <path
+-                  key={`${from}-${to}`}
+-                  d={`M ${x1} ${y1} C ${x1 + mid} ${y1}, ${x2 - mid} ${y2}, ${x2} ${y2}`}
+-                  fill="none"
+-                  stroke="hsl(30 10% 15% / 0.28)"
+-                  strokeWidth={1.2}
+-                />
+-              );
+-            })}
+-          </svg>
+-
+-          {NODES.map((n) => (
+-            <button
+-              key={n.id}
+-              type="button"
+-              onClick={(e) => {
+-                e.stopPropagation();
+-                setSelected(n.id);
+-              }}
+-              aria-pressed={selected === n.id}
+-              className={cn(
+-                "absolute flex items-center rounded-md border px-3 py-1.5 shadow-sm transition-colors",
+-                selected === n.id
+-                  ? "border-primary bg-accent ring-2 ring-primary/30"
+-                  : "border-border bg-background hover:bg-muted",
+-              )}
+-              style={{ left: n.x, top: n.y, width: NODE_W, height: NODE_H }}
+-            >
+-              <span className="truncate font-mono text-[11px] font-medium leading-tight">
+-                {n.label}
+-              </span>
+-            </button>
+-          ))}
+-        </div>
+-
+-        {/* 左下角：放大 / 缩小 / 居中 */}
+-        <div className="absolute bottom-3 left-3 flex flex-col overflow-hidden rounded-lg border border-border bg-card shadow-sm">
+-          <button
+-            type="button"
+-            aria-label="放大"
+-            title="放大"
+-            onClick={(e) => {
+-              e.stopPropagation();
+-              zoomBy(1.2);
+-            }}
+-            className="flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+-          >
+-            <Plus className="h-4 w-4" />
+-          </button>
+-          <button
+-            type="button"
+-            aria-label="缩小"
+-            title="缩小"
+-            onClick={(e) => {
+-              e.stopPropagation();
+-              zoomBy(1 / 1.2);
+-            }}
+-            className="flex h-8 w-8 items-center justify-center border-t border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+-          >
+-            <Minus className="h-4 w-4" />
+-          </button>
+-          <button
+-            type="button"
+-            aria-label="居中"
+-            title="居中"
+-            onClick={(e) => {
+-              e.stopPropagation();
+-              fitCenter();
+-            }}
+-            className="flex h-8 w-8 items-center justify-center border-t border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+-          >
+-            <Focus className="h-4 w-4" />
+-          </button>
+-        </div>
+-
+-        {/* 右下角：小地图 */}
+-        <div
+-          aria-label="小地图"
+-          className="absolute bottom-3 right-3 hidden rounded-lg border border-border bg-card/90 p-1.5 shadow-sm sm:block"
+-        >
+-          <svg width={176} height={Math.round((WORLD_H / WORLD_W) * 176)} aria-hidden>
+-            <g transform={`scale(${176 / WORLD_W})`}>
+-              {EDGES.map(([from, to]) => {
+-                const a = byId.get(from);
+-                const b = byId.get(to);
+-                if (!a || !b) return null;
+-                return (
+-                  <line
+-                    key={`mm-${from}-${to}`}
+-                    x1={a.x + NODE_W / 2}
+-                    y1={a.y + NODE_H / 2}
+-                    x2={b.x + NODE_W / 2}
+-                    y2={b.y + NODE_H / 2}
+-                    stroke="hsl(30 10% 15% / 0.25)"
+-                    strokeWidth={2}
+-                  />
+-                );
+-              })}
+-              {NODES.map((n) => (
+-                <rect
+-                  key={`mm-${n.id}`}
+-                  x={n.x}
+-                  y={n.y}
+-                  width={NODE_W}
+-                  height={NODE_H}
+-                  rx={4}
+-                  fill={selected === n.id ? "var(--primary)" : "hsl(30 10% 15% / 0.30)"}
+-                />
+-              ))}
+-            </g>
+-          </svg>
+-        </div>
+-
+-        {/* 右上角：选中节点详情 */}
+-        {selectedNode && (
+-          <div
+-            role="dialog"
+-            aria-label="进程详情"
+-            className="absolute right-3 top-3 w-64 rounded-xl border border-border bg-card p-3 shadow-lg"
+-          >
+-            <div className="flex items-start justify-between gap-2">
+-              <div className="min-w-0">
+-                <p className="break-words font-mono text-sm font-semibold leading-snug">
+-                  {selectedNode.label}
+-                </p>
+-                <p className="mt-1 text-xs text-muted-foreground">顶层进程</p>
+-              </div>
+-              <button
+-                type="button"
+-                aria-label="关闭"
+-                onClick={(e) => {
+-                  e.stopPropagation();
+-                  setSelected(null);
+-                }}
+-                className="flex-shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+-              >
+-                <X className="h-4 w-4" />
+-              </button>
+-            </div>
+-          </div>
+-        )}
+-      </div>
+-    </div>
+-  );
+-}
+-
+-export function PipelinesView() {
++export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedStatus }) {
++  const { locale } = useI18n();
++  const t = COPY[locale];
+   const [tab, setTab] = useState<"pipelines" | "modules">("pipelines");
+-  const [selected, setSelected] = useState("fetchngs");
+-  const current = PIPELINES.find((p) => p.id === selected) ?? PIPELINES[0];
++  const [selected, setSelected] = useState<string>("fetchngs");
++  const [modulePage, setModulePage] = useState(0);
++  const current = PIPELINE_REFERENCES.find((pipeline) => pipeline.id === selected) ?? PIPELINE_REFERENCES[0];
++  const details = pipelineIO[current.id];
++  const related = current.related.filter((id) => relatedStatus[id] && RELATED_COPY[id]);
+ 
+   return (
+-    <main className="h-full overflow-y-auto bg-background">
+-      <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8">
+-        <header className="mb-6 flex items-center gap-4">
+-          <div className="flex min-w-0 flex-col">
+-            <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+-              流水线中心
+-            </span>
+-            <h1 className="truncate text-2xl font-normal leading-tight">流水线</h1>
+-          </div>
+-          <div className="flex-1" />
++    <main className="h-full min-h-0 overflow-y-auto bg-background text-foreground">
++      <div className="mx-auto w-full max-w-7xl px-4 py-7 sm:px-8 lg:py-10">
++        <header className="mb-7">
++          <p className="text-xs font-medium tracking-widest text-muted-foreground">{t.eyebrow}</p>
++          <h1 className="mt-1 text-2xl font-semibold">{t.title}</h1>
++          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{t.intro}</p>
+         </header>
+-
+-        <div
+-          role="tablist"
+-          aria-label="流水线"
+-          className="mb-5 inline-flex h-10 items-center justify-center rounded-md bg-muted p-1 text-muted-foreground"
+-        >
+-          <button
+-            type="button"
+-            role="tab"
+-            aria-selected={tab === "pipelines"}
+-            onClick={() => setTab("pipelines")}
+-            className={cn(
+-              "inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium transition-colors",
+-              tab === "pipelines" ? "bg-background text-foreground shadow-sm" : "hover:text-foreground",
+-            )}
+-          >
+-            流水线
+-          </button>
+-          <button
+-            type="button"
+-            role="tab"
+-            aria-selected={tab === "modules"}
+-            onClick={() => setTab("modules")}
+-            className={cn(
+-              "inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium transition-colors",
+-              tab === "modules" ? "bg-background text-foreground shadow-sm" : "hover:text-foreground",
+-            )}
+-          >
+-            模块
+-          </button>
++        <div role="tablist" aria-label={t.title} className="mb-6 flex w-fit gap-1 rounded-lg bg-muted p-1">
++          {(["pipelines", "modules"] as const).map((item) => (
++            <button key={item} type="button" role="tab" aria-selected={tab === item} onClick={() => setTab(item)}
++              className={`rounded-md px-4 py-2 text-sm focus-visible:outline-2 focus-visible:outline-ring ${tab === item ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
++              {t[item]}
++            </button>
++          ))}
+         </div>
+-
+         {tab === "modules" ? (
+-          <div className="rounded-2xl border border-dashed border-border p-8 text-sm text-muted-foreground">
+-            模块库尚未开放。可先用「创建可复用模块」技能把工具封装成模块。
+-          </div>
++          <section className="rounded-xl border border-border bg-card p-6">
++            <h2 className="text-lg font-semibold">{t.moduleTitle}</h2>
++            <p className="mt-2 text-sm text-muted-foreground">{t.moduleIntro}</p>
++            <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
++              {MODULE_REFERENCES[modulePage].map((module) => (
++                <li key={module.name} className="rounded-lg border border-border p-4">
++                  <p className="break-all font-medium">{module.name}</p>
++                  <a href={module.url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1 text-sm text-[var(--link)] hover:underline">
++                    {t.moduleSource}<ArrowUpRight aria-hidden="true" className="h-4 w-4" />
++                  </a>
++                </li>
++              ))}
++            </ul>
++            <nav aria-label={t.moduleTitle} className="mt-6 flex items-center justify-center gap-4 text-sm">
++              <button type="button" disabled={modulePage === 0} onClick={() => setModulePage((page) => page - 1)} className="rounded-md border border-border px-3 py-2 hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50">{t.previous}</button>
++              <span aria-live="polite" className="text-muted-foreground">{t.page} {modulePage + 1} / {MODULE_REFERENCES.length}</span>
++              <button type="button" disabled={modulePage === MODULE_REFERENCES.length - 1} onClick={() => setModulePage((page) => page + 1)} className="rounded-md border border-border px-3 py-2 hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50">{t.next}</button>
++            </nav>
++          </section>
+         ) : (
+-          <div className="space-y-6">
+-            {/* 自定义流水线 */}
+-            <div className="rounded-2xl border border-dashed border-border p-5">
+-              <div className="flex flex-wrap items-center justify-between gap-4">
+-                <div>
+-                  <h2 className="font-semibold">自定义流水线</h2>
+-                  <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+-                    通过引导式计划和验证选项，将分析或笔记本构建为可复现的流水线。
+-                  </p>
+-                </div>
+-                <Link
+-                  href="/workbench/new"
+-                  className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-[var(--accent-hover)]"
+-                >
+-                  构建自定义流水线
+-                </Link>
+-              </div>
+-
+-              <div className="mt-4 border-t border-border pt-4">
+-                <h3 className="text-sm font-medium">使用 Nextflow 技能构建</h3>
+-                <div className="mt-3 grid gap-2 sm:grid-cols-3">
+-                  {SKILL_CARDS.map((s) => (
+-                    <Link
+-                      key={s.href}
+-                      href={s.href}
+-                      className="group flex min-h-28 flex-col rounded-xl border border-border bg-background p-3 transition-colors hover:bg-muted/50"
+-                    >
+-                      <span className="flex items-start justify-between gap-2">
+-                        <span className="text-sm font-semibold">{s.title}</span>
+-                        {s.badge && (
+-                          <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+-                            {s.badge}
+-                          </span>
+-                        )}
+-                      </span>
+-                      <span className="mt-1 text-xs leading-5 text-muted-foreground">
+-                        {s.desc}
+-                      </span>
+-                      <span className="mt-auto flex items-center gap-1 pt-2 text-xs font-normal text-muted-foreground">
+-                        打开技能
+-                        <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+-                      </span>
+-                    </Link>
++          <>
++            <section className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card p-5">
++              <div><h2 className="font-semibold">{t.custom}</h2><p className="mt-1 text-sm text-muted-foreground">{t.customDesc}</p></div>
++              <Link href="/workbench/new" className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90">{t.openTask}</Link>
++            </section>
++            <section className="mb-6 rounded-xl border border-border bg-card p-5">
++              <h2 className="font-semibold">{t.skillHeading}</h2>
++              <ul className="mt-3 grid gap-2 sm:grid-cols-3">{SKILLS.map((skill) => (
++                <li key={skill.id}><Link href={`/workbench/skills/${skill.id}`} className="block rounded-lg border border-border px-4 py-3 text-sm text-[var(--link)] hover:bg-muted">{skill[locale]}</Link></li>
++              ))}</ul>
++            </section>
++            <div className="grid gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
++              <nav aria-label={t.pipelines} className="rounded-xl border border-border bg-card p-2">
++                <div className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-1">
++                  {PIPELINE_REFERENCES.map((pipeline) => (
++                    <button key={pipeline.id} type="button" aria-pressed={selected === pipeline.id} onClick={() => setSelected(pipeline.id)}
++                      className={`rounded-lg px-3 py-2 text-left text-sm focus-visible:outline-2 focus-visible:outline-ring ${selected === pipeline.id ? "bg-muted font-semibold text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
++                      {pipeline.title}
++                    </button>
+                   ))}
+                 </div>
+-              </div>
+-            </div>
+-
+-            {/* 目录 + 详情 */}
+-            <div className="grid items-start gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
+-              <nav aria-label="流水线" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
+-                {PIPELINES.map((p) => (
+-                  <button
+-                    key={p.id}
+-                    type="button"
+-                    onClick={() => setSelected(p.id)}
+-                    className={cn(
+-                      "rounded-xl border p-4 text-left transition-colors",
+-                      p.id === selected
+-                        ? "border-border bg-accent"
+-                        : "border-border hover:bg-muted",
+-                    )}
+-                  >
+-                    <span className="text-sm font-medium">{p.id}</span>
+-                    <span className="mt-1 block text-xs leading-5 text-muted-foreground">
+-                      {p.desc}
+-                    </span>
+-                  </button>
+-                ))}
+               </nav>
+-
+-              <section
+-                aria-label={current.id}
+-                className="min-w-0 rounded-2xl border border-border bg-card p-5"
+-              >
+-                <div className="flex flex-wrap items-start justify-between gap-4">
+-                  <div className="min-w-0">
+-                    <h2 className="text-xl font-semibold">{current.id}</h2>
+-                    <p className="mt-2 text-sm text-muted-foreground">{current.desc}</p>
+-                    <p className="mt-2 text-xs text-muted-foreground">
+-                      版本：{current.version ?? "—"}
+-                    </p>
+-                  </div>
+-                  <Link
+-                    href="/workbench/new"
+-                    className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-[var(--accent-hover)]"
+-                  >
+-                    运行此流水线
+-                  </Link>
++              <section className="min-w-0 rounded-xl border border-border bg-card p-5 sm:p-7">
++                <p className="text-xs text-muted-foreground">{t.reference}</p>
++                <h2 className="mt-1 text-xl font-semibold">{current.title}</h2>
++                <p className="mt-2 text-sm text-muted-foreground">{current[locale]}</p>
++                <p className="mt-4 rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">{t.disclaimer}</p>
++                {current.id === "raredisease" && <p className="mt-3 text-sm text-muted-foreground">{t.rareDiseaseNote}</p>}
++                <div className="mt-6 grid gap-5 sm:grid-cols-2">
++                  {([[t.inputs, details.inputs[locale]], [t.outputs, details.outputs[locale]]] as const).map(([heading, entries]) => (
++                    <section key={heading}><h3 className="font-medium">{heading}</h3><ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">{entries.map((entry) => <li key={entry}>{entry}</li>)}</ul></section>
++                  ))}
++                </div>
++                <section className="mt-6"><h3 className="font-medium">{t.topology}</h3><p className="mt-2 text-sm text-muted-foreground">{current.id === "fetchngs" ? t.topologyReference : t.topologyNote}</p>{current.id === "fetchngs" && <PipelineTopology />}</section>
++                <a href={details.sourceUrl} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-1 text-sm text-[var(--link)] hover:underline">
++                  {t.upstream}<ArrowUpRight aria-hidden="true" className="h-4 w-4" />
++                </a>
++                <div className="mt-8 border-t border-border pt-6">
++                  <h3 className="font-semibold">{t.related}</h3><p className="mt-1 text-sm text-muted-foreground">{t.relatedNote}</p>
++                  {related.length === 0 ? <p className="mt-5 text-sm text-muted-foreground">{t.unmapped}</p> : (
++                    <ul className="mt-4 space-y-3">
++                      {related.map((id) => {
++                        const copy = RELATED_COPY[id]; const capability = relatedStatus[id];
++                        return <li key={id} className="rounded-lg border border-border p-4">
++                          <p className="font-medium">{copy.title[locale]}</p>
++                          <p className="mt-1 text-sm text-muted-foreground">{copy[locale]}</p>
++                          <p className="mt-3 text-xs text-muted-foreground">{t.status}: {t[capability.status]} · {capability.runnable ? t.runnable : t.notRunnable}</p>
++                        </li>;
++                      })}
++                    </ul>
++                  )}
+                 </div>
+-
+-                {current.inputs && current.outputs ? (
+-                  <div className="mt-5 grid gap-4 sm:grid-cols-2">
+-                    <section className="rounded-xl bg-muted/40 p-4">
+-                      <h3 className="text-sm font-medium">所需输入</h3>
+-                      <ul className="mt-2 list-inside list-disc space-y-1 text-sm text-muted-foreground">
+-                        {current.inputs.map((t) => (
+-                          <li key={t}>{t}</li>
+-                        ))}
+-                      </ul>
+-                    </section>
+-                    <section className="rounded-xl bg-muted/40 p-4">
+-                      <h3 className="text-sm font-medium">生成的输出</h3>
+-                      <ul className="mt-2 list-inside list-disc space-y-1 text-sm text-muted-foreground">
+-                        {current.outputs.map((t) => (
+-                          <li key={t}>{t}</li>
+-                        ))}
+-                      </ul>
+-                    </section>
+-                  </div>
+-                ) : (
+-                  <p className="mt-5 rounded-xl bg-muted/40 p-4 text-sm text-muted-foreground">
+-                    该流水线的输入/输出清单尚未采集，接入后在此展示。
+-                  </p>
+-                )}
+-
+-                {current.docs && (
+-                  <a
+-                    href={current.docs}
+-                    target="_blank"
+-                    rel="noreferrer"
+-                    className="mt-4 inline-flex items-center gap-1 text-sm underline underline-offset-4"
+-                  >
+-                    流水线文档
+-                    <ArrowUpRight className="h-3.5 w-3.5" />
+-                  </a>
+-                )}
+-
+-                {current.id === "fetchngs" && (
+-                  <>
+-                    <h3 className="mt-6 font-medium">流水线拓扑</h3>
+-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
+-                      探索连接、展开分组并调整视图。这是参考图，实际步骤取决于输入和配置。模块对应关系尚未验证，因此保留进程标签。
+-                    </p>
+-                    <Topology />
+-                  </>
+-                )}
+               </section>
+             </div>
+-          </div>
++          </>
+         )}
+       </div>
+     </main>
+diff --git a/src/components/workbench/biomni/SkillDetailView.tsx b/src/components/workbench/biomni/SkillDetailView.tsx
+index 7b792de5..7ffdd34f 100644
+--- a/src/components/workbench/biomni/SkillDetailView.tsx
++++ b/src/components/workbench/biomni/SkillDetailView.tsx
+@@ -18,7 +18,7 @@ import {
+ import { mdComponents } from "@/components/workbench/biomni/BiomniWorkbench";
+ import { cn } from "@/lib/utils";
+ import type { BioAgentSkillMeta } from "@/lib/biomni/skills-index";
+-import { categoryZh, skillDescZh, updatedZh } from "@/lib/biomni/skills-i18n";
++import { categoryZh, skillDescZh, skillDisplayName, updatedZh } from "@/lib/biomni/skills-i18n";
+ import {
+   SKILL_PACKAGES,
+   flattenPackage,
+@@ -165,7 +165,7 @@ export function SkillDetailView({
+                     </span>
+                   </div>
+ 
+-                  <h2 className="mt-3 text-3xl leading-tight">{skill.name}</h2>
++                  <h2 className="mt-3 text-3xl leading-tight">{skillDisplayName(skill.id, skill.name)}</h2>
+                   {brandingNotice && <p className="mt-3 text-sm text-muted-foreground">{brandingNotice}</p>}
+ 
+                   <div className="mt-4 max-w-4xl">
+diff --git a/src/components/workbench/biomni/SkillsView.tsx b/src/components/workbench/biomni/SkillsView.tsx
+index 7683ae23..250295d3 100644
+--- a/src/components/workbench/biomni/SkillsView.tsx
++++ b/src/components/workbench/biomni/SkillsView.tsx
+@@ -1,23 +1,27 @@
+ "use client";
+ 
+-import { useMemo, useState } from "react";
++import { useMemo, useRef, useState } from "react";
+ import Link from "next/link";
+ import { Check, ChevronDown, Plus, Search } from "lucide-react";
+ import { BIOAGENT_SKILLS, SKILL_CATEGORIES } from "@/lib/biomni/skills-index";
+-import { categoryZh, skillDescZh, updatedZh } from "@/lib/biomni/skills-i18n";
++import { categoryZh, skillDescZh, skillDisplayName, updatedZh } from "@/lib/biomni/skills-i18n";
+ import { cn } from "@/lib/utils";
++import { useI18n } from "@/lib/i18n";
+ 
+ /* 复刻 /skills（Skill Hub）：抬头 + 搜索 + Source 筛选行 + 卡片网格 */
+ 
+ const SOURCES = [
+-  { id: "all", label: "全部", count: BIOAGENT_SKILLS.length },
+-  { id: "mine", label: "我的", count: 0 },
+-  { id: "lab", label: "智生云算", count: BIOAGENT_SKILLS.length },
+-  { id: "team", label: "团队", count: 0 },
+-  { id: "community", label: "社区", count: 0 },
++  { id: "all", zh: "全部", en: "All", count: BIOAGENT_SKILLS.length },
++  { id: "mine", zh: "我的", en: "Mine", count: 0 },
++  { id: "lab", zh: "智生云算", en: "BioAgent", count: BIOAGENT_SKILLS.length },
++  { id: "team", zh: "团队", en: "Team", count: 0 },
++  { id: "community", zh: "社区", en: "Community", count: 0 },
+ ];
+ 
+ export function SkillsView() {
++  const { locale } = useI18n();
++  const menuRef = useRef<HTMLDetailsElement>(null);
++  const summaryRef = useRef<HTMLElement>(null);
+   const [q, setQ] = useState("");
+   const [source, setSource] = useState("all");
+   const [category, setCategory] = useState("");
+@@ -30,7 +34,8 @@ export function SkillsView() {
+       if (category && s.category !== category) return false;
+       if (!k) return true;
+       return (
+-        s.name.toLowerCase().includes(k) ||
++        skillDisplayName(s.id, s.name).toLowerCase().includes(k) ||
++        s.id.toLowerCase().includes(k) ||
+         s.description.toLowerCase().includes(k) ||
+         skillDescZh(s.id, s.description).toLowerCase().includes(k) ||
+         s.category.toLowerCase().includes(k) ||
+@@ -50,18 +55,39 @@ export function SkillsView() {
+                 <div className="mb-6 flex items-center gap-4">
+                   <div className="flex min-w-0 flex-col">
+                     <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+-                      技能中心
++                      {locale === "en" ? "Skill Hub" : "技能中心"}
+                     </span>
+-                    <h1 className="truncate text-2xl font-normal leading-tight">技能</h1>
++                    <h1 className="truncate text-2xl font-normal leading-tight">{locale === "en" ? "Skills" : "技能"}</h1>
+                   </div>
+                   <div className="flex-1" />
+-                  <button
+-                    type="button"
+-                    className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md border border-border bg-background px-3 py-2 text-sm font-medium transition-colors hover:bg-muted"
++                  <details
++                    ref={menuRef}
++                    className="relative shrink-0"
++                    onKeyDown={(event) => {
++                      if (event.key === "Escape" && menuRef.current?.open) {
++                        menuRef.current.open = false;
++                        summaryRef.current?.focus();
++                      }
++                    }}
+                   >
+-                    <Plus className="h-4 w-4" />
+-                    新建技能
+-                  </button>
++                    <summary
++                      ref={summaryRef}
++                      className="flex cursor-pointer list-none items-center justify-center gap-2 whitespace-nowrap rounded-md border border-border bg-background px-3 py-2 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden"
++                    >
++                      <Plus className="h-4 w-4" aria-hidden="true" />
++                      {locale === "en" ? "New skill" : "新建技能"}
++                    </summary>
++                    <div className="absolute right-0 z-30 mt-1 w-64 max-w-[calc(100vw-2.5rem)] rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-lg">
++                      <div className="rounded px-3 py-2 text-sm text-muted-foreground">
++                        <div>{locale === "en" ? "Upload skill" : "上传技能"}</div>
++                        <div className="mt-0.5 text-xs">{locale === "en" ? "Not available yet" : "暂不可用"}</div>
++                      </div>
++                      <div className="rounded px-3 py-2 text-sm text-muted-foreground">
++                        <div>{locale === "en" ? "Create with BioAgent Lab" : "使用 BioAgent Lab 创建"}</div>
++                        <div className="mt-0.5 text-xs">{locale === "en" ? "Not available yet" : "暂不可用"}</div>
++                      </div>
++                    </div>
++                  </details>
+                 </div>
+ 
+                 {/* 搜索 */}
+@@ -70,8 +96,8 @@ export function SkillsView() {
+                   <input
+                     value={q}
+                     onChange={(e) => setQ(e.target.value)}
+-                    placeholder="搜索技能名称、描述或分类…"
+-                    aria-label="搜索技能"
++                    placeholder={locale === "en" ? "Search skill names, descriptions or categories…" : "搜索技能名称、描述或分类…"}
++                    aria-label={locale === "en" ? "Search skills" : "搜索技能"}
+                     className="w-full rounded-full border border-border bg-background py-2.5 pl-12 pr-4 text-sm outline-none transition-colors placeholder:text-muted-foreground"
+                   />
+                 </div>
+@@ -79,7 +105,7 @@ export function SkillsView() {
+                 {/* Source 行 */}
+                 <div className="mb-8 flex flex-wrap items-center gap-3">
+                   <span className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
+-                    来源
++                    {locale === "en" ? "Source" : "来源"}
+                   </span>
+                   <div className="flex flex-wrap gap-2">
+                     {SOURCES.map((s) => {
+@@ -93,10 +119,10 @@ export function SkillsView() {
+                             "inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm transition-colors",
+                             active
+                               ? "border-primary text-foreground"
+-                              : "border-black/10 text-muted-foreground hover:bg-muted",
++                              : "border-border text-muted-foreground hover:bg-muted",
+                           )}
+                         >
+-                          {s.label}
++                          {s[locale]}
+                           <span
+                             className={cn(
+                               "text-xs tabular-nums",
+@@ -117,7 +143,7 @@ export function SkillsView() {
+                         onClick={() => setCatOpen((v) => !v)}
+                         className="flex items-center justify-between gap-2 rounded-md border border-border bg-background px-3 py-2 text-sm transition-colors hover:bg-muted"
+                       >
+-                        <span>{category ? categoryZh(category) : "全部分类"}</span>
++                        <span>{category ? (locale === "en" ? category : categoryZh(category)) : (locale === "en" ? "All categories" : "全部分类")}</span>
+                         <ChevronDown className="h-4 w-4 opacity-50" />
+                       </button>
+                       {catOpen && (
+@@ -130,7 +156,7 @@ export function SkillsView() {
+                             }}
+                             className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-muted"
+                           >
+-                            全部分类
++                            {locale === "en" ? "All categories" : "全部分类"}
+                             {!category && <Check className="h-3.5 w-3.5" />}
+                           </button>
+                           {SKILL_CATEGORIES.map((c) => (
+@@ -143,7 +169,7 @@ export function SkillsView() {
+                               }}
+                               className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-muted"
+                             >
+-                              <span className="truncate">{categoryZh(c)}</span>
++                              <span className="truncate">{locale === "en" ? c : categoryZh(c)}</span>
+                               {category === c && <Check className="h-3.5 w-3.5 shrink-0" />}
+                             </button>
+                           ))}
+@@ -156,7 +182,7 @@ export function SkillsView() {
+                 {/* 网格 */}
+                 {list.length === 0 ? (
+                   <div className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
+-                    没有匹配的技能。
++                    {locale === "en" ? "No matching skills." : "没有匹配的技能。"}
+                   </div>
+                 ) : (
+                   <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))]">
+@@ -165,38 +191,38 @@ export function SkillsView() {
+                         <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                           <span className="text-[11px] font-semibold">B</span>
+                         </span>
+-                        <span className="text-lg">来自智生云算</span>
++                        <span className="text-lg">{locale === "en" ? "From BioAgent" : "来自智生云算"}</span>
+                         <span className="text-[11px] text-muted-foreground">
+-                          {list.length} 个
++                          {locale === "en" ? `${list.length} skills` : `${list.length} 个`}
+                         </span>
+-                        <span className="h-px flex-1 bg-black/[0.14]" />
++                        <span className="h-px flex-1 bg-border" />
+                       </div>
+ 
+                       {list.map((s) => (
+                         <article
+                           key={s.id}
+-                          className="group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border border-border bg-background p-5 text-left transition-all hover:border-black/20"
++                          className="group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border border-border bg-background p-5 text-left transition-all hover:border-primary/30"
+                         >
+                           <div className="flex items-start justify-between gap-3">
+                             <div className="min-w-0 flex-1">
+                               <Link href={`/workbench/skills/${s.id}`}>
+                                 <h3 className="truncate text-lg leading-7 hover:underline">
+-                                  {s.name}
++                                  {skillDisplayName(s.id, s.name)}
+                                 </h3>
+                               </Link>
+                               <p className="mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+-                                {categoryZh(s.category)}
++                                {locale === "en" ? s.category : categoryZh(s.category)}
+                               </p>
+                             </div>
+                             <div className="flex shrink-0 flex-col items-end gap-1.5" />
+                           </div>
+ 
+                           <p className="mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground">
+-                            {skillDescZh(s.id, s.description)}
++                            {locale === "en" ? (s.id === "phylo-create-skill" ? s.description.replace("Phylo BioAgent skills", "BioAgent skills") : s.description) : skillDescZh(s.id, s.description)}
+                           </p>
+ 
+                           <time className="mt-3 text-xs text-muted-foreground">
+-                            {updatedZh(s.updated)}
++                            {locale === "en" ? s.updated.replace(/(\d{4})年(\d{1,2})月(\d{1,2})日/, "$1-$2-$3") : updatedZh(s.updated)}
+                           </time>
+ 
+                           <div className="mt-auto flex items-center justify-between gap-3 pt-5">
+@@ -204,7 +230,7 @@ export function SkillsView() {
+                               <span className="flex h-[22px] w-[22px] items-center justify-center rounded-md bg-muted text-[9px] font-semibold">
+                                 B
+                               </span>
+-                              <span className="truncate">智生云算</span>
++                              <span className="truncate">{locale === "en" ? "BioAgent" : "智生云算"}</span>
+                             </span>
+                             <button
+                               type="button"
+@@ -218,13 +244,13 @@ export function SkillsView() {
+                               {s.enabled ? (
+                                 <>
+                                   <Check className="h-3.5 w-3.5 text-primary group-hover/ctl:hidden" />
+-                                  <span className="group-hover/ctl:hidden">已启用</span>
++                                  <span className="group-hover/ctl:hidden">{locale === "en" ? "Enabled" : "已启用"}</span>
+                                   <span className="hidden text-muted-foreground group-hover/ctl:inline">
+-                                    停用
++                                    {locale === "en" ? "Disable" : "停用"}
+                                   </span>
+                                 </>
+                               ) : (
+-                                "启用"
++                                locale === "en" ? "Enable" : "启用"
+                               )}
+                             </button>
+                           </div>
+diff --git a/src/components/workbench/biomni/WhatsNewView.tsx b/src/components/workbench/biomni/WhatsNewView.tsx
+new file mode 100644
+index 00000000..9b8f4554
+--- /dev/null
++++ b/src/components/workbench/biomni/WhatsNewView.tsx
+@@ -0,0 +1,72 @@
++"use client";
++
++import { useState } from "react";
++import Link from "next/link";
++import { ArrowRight, ChevronLeft, ChevronRight, FileText, FlaskConical, MessageSquarePlus } from "lucide-react";
++import { useI18n } from "@/lib/i18n";
++
++const ITEMS = [
++  {
++    icon: MessageSquarePlus,
++    href: "/workbench/new",
++    zh: { title: "从新任务开始", description: "在工作台输入问题，开始一个新的 BioAgent 对话。", link: "新建任务" },
++    en: { title: "Start a new task", description: "Enter a question in the workbench to start a new BioAgent conversation.", link: "New task" },
++  },
++  {
++    icon: FileText,
++    href: "/workbench/files",
++    zh: { title: "浏览工作文件", description: "在云盘中浏览、搜索和预览工作文件。", link: "打开云盘" },
++    en: { title: "Browse your files", description: "Browse, search and preview work files in your drive.", link: "Open files" },
++  },
++  {
++    icon: FlaskConical,
++    href: "/workbench/skills",
++    zh: { title: "探索技能目录", description: "按名称、描述或分类查找技能，并查看技能详情。", link: "浏览技能" },
++    en: { title: "Explore the skills catalog", description: "Find skills by name, description or category and view their details.", link: "Browse skills" },
++  },
++];
++
++export function WhatsNewView() {
++  const { locale } = useI18n();
++  const [page, setPage] = useState(0);
++  const item = ITEMS[page];
++  const copy = item[locale];
++  const Icon = item.icon;
++  const en = locale === "en";
++
++  return (
++    <div className="h-full min-h-0 overflow-y-auto bg-background text-foreground">
++      <main className="mx-auto flex min-h-full w-full max-w-3xl flex-col px-5 py-8 sm:px-8 sm:py-12">
++        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">BioAgent</p>
++        <h1 className="mt-2 text-3xl font-semibold tracking-tight">{en ? "What's New" : "功能介绍"}</h1>
++        <p className="mt-2 text-sm text-muted-foreground">{en ? "Discover features available in BioAgent." : "了解 BioAgent 中可用的功能。"}</p>
++
++        <article className="mt-8 overflow-hidden rounded-2xl border border-border bg-card text-card-foreground">
++          <div className="flex min-h-48 items-center justify-center bg-muted/50 sm:min-h-64" aria-hidden="true">
++            <div className="flex h-24 w-24 items-center justify-center rounded-3xl border border-border bg-background shadow-sm">
++              <Icon className="h-10 w-10 text-primary" strokeWidth={1.5} />
++            </div>
++          </div>
++          <div className="p-6 sm:p-8">
++            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{en ? "Feature guide" : "功能指南"}</p>
++            <h2 className="mt-2 text-2xl font-semibold">{copy.title}</h2>
++            <p className="mt-3 text-sm leading-6 text-muted-foreground">{copy.description}</p>
++            <Link href={item.href} className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline">
++              {copy.link}<ArrowRight className="h-4 w-4" />
++            </Link>
++          </div>
++        </article>
++
++        <nav aria-label={en ? "Feature pages" : "功能介绍分页"} className="mt-6 flex items-center justify-center gap-4">
++          <button type="button" onClick={() => setPage(page - 1)} disabled={page === 0} aria-label={en ? "Previous page" : "上一页"} className="rounded-md border border-border p-2 hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40">
++            <ChevronLeft className="h-4 w-4" />
++          </button>
++          <span aria-live="polite" className="text-sm tabular-nums text-muted-foreground">{page + 1} / {ITEMS.length}</span>
++          <button type="button" onClick={() => setPage(page + 1)} disabled={page === ITEMS.length - 1} aria-label={en ? "Next page" : "下一页"} className="rounded-md border border-border p-2 hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40">
++            <ChevronRight className="h-4 w-4" />
++          </button>
++        </nav>
++      </main>
++    </div>
++  );
++}
+diff --git a/src/components/workbench/biomni/overlays.tsx b/src/components/workbench/biomni/overlays.tsx
+index 070402da..ef9b05b2 100644
+--- a/src/components/workbench/biomni/overlays.tsx
++++ b/src/components/workbench/biomni/overlays.tsx
+@@ -753,7 +753,8 @@ export function AccountMenu({
+   onSettings: () => void;
+   onSignOut: () => void;
+ }) {
+-  const { t } = useI18n();
++  const { t, locale } = useI18n();
++  const router = useRouter();
+   return (
+     <div className="fixed inset-0 z-40" onClick={onClose}>
+       <div
+@@ -764,7 +765,7 @@ export function AccountMenu({
+         style={{
+           position: "fixed",
+           left: anchor.left + anchor.width + 10,
+-          top: Math.max(8, anchor.top + anchor.height - 152),
++          top: Math.max(8, anchor.top + anchor.height - 192),
+         }}
+       >
+         <div className="flex items-center gap-3 px-2 py-2.5">
+@@ -786,6 +787,18 @@ export function AccountMenu({
+           <Settings className="h-4 w-4 text-muted-foreground" />
+           {t("account.settings")}
+         </button>
++        <button
++          type="button"
++          role="menuitem"
++          onClick={() => {
++            onClose();
++            router.push("/workbench/whats-new");
++          }}
++          className="flex w-full cursor-pointer select-none items-center gap-2.5 rounded-sm px-2 py-2 text-sm outline-none transition-colors hover:bg-accent"
++        >
++          <BookOpen className="h-4 w-4 text-muted-foreground" />
++          {locale === "en" ? "What's New" : "功能介绍"}
++        </button>
+         <div role="separator" className="-mx-1 my-1 h-px bg-muted" />
+         <button
+           type="button"
+diff --git a/src/components/workbench/biomni/settings-panels.tsx b/src/components/workbench/biomni/settings-panels.tsx
+index a20ec6ad..c7551c17 100644
+--- a/src/components/workbench/biomni/settings-panels.tsx
++++ b/src/components/workbench/biomni/settings-panels.tsx
+@@ -602,6 +602,7 @@ export function PrivacyPanel() {
+ 
+ export function BillingPanel({ walletFen }: { walletFen?: number }) {
+   const [fen, setFen] = useState<number | undefined>(walletFen);
++  const { locale } = useI18n();
+   const [upgradeOpen, setUpgradeOpen] = useState(false);
+   const [couponOpen, setCouponOpen] = useState(false);
+   const [coupon, setCoupon] = useState("");
+@@ -644,7 +645,7 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
+             className={cn(primaryBtnCls, "px-3 py-1.5 text-sm")}
+           >
+             <Rocket className="mr-1 h-3.5 w-3.5" />
+-            升级到 Pro · $100/月
++            {locale === "en" ? "Explore Pro · ¥100/month (not yet available)" : "了解 Pro · ¥100/月（尚未开放）"}
+           </button>
+         }
+       >
+@@ -759,12 +760,10 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
+ 
+ type BillingPeriod = "monthly" | "yearly";
+ 
+-const PRO_PERKS = [
+-  "10倍于免费版的每日使用限额",
+-  "更多并发会话容量",
+-  "HPC作业优先访问",
+-  "随时取消",
+-] as const;
++const PRO_PERKS = {
++  zh: ["10倍于免费版的每日使用限额", "更多并发会话容量", "HPC作业优先访问"],
++  en: ["10 times the free daily usage limit", "More concurrent sessions", "Priority access to HPC jobs"],
++} as const;
+ 
+ function UpgradeDialog({
+   open,
+@@ -774,32 +773,37 @@ function UpgradeDialog({
+   onOpenChange: (v: boolean) => void;
+ }) {
+   const [period, setPeriod] = useState<BillingPeriod>("monthly");
++  const { locale } = useI18n();
++  const en = locale === "en";
+ 
+   return (
+     <Dialog open={open} onOpenChange={onOpenChange}>
+       <DialogContent className="max-w-md">
+         <DialogHeader>
+-          <DialogTitle>升级到 Pro</DialogTitle>
++          <DialogTitle>{en ? "Pro subscription is not yet available" : "Pro 订阅尚未开放"}</DialogTitle>
+         </DialogHeader>
+ 
++        <p className="text-sm text-muted-foreground">{en ? "Prices and benefits are planned; subscriptions and payments are not yet available." : "以下价格和权益为规划内容，订阅与付款尚未开放。"}</p>
+         <div className="grid grid-cols-2 gap-3">
+           <button
+             type="button"
++            aria-pressed={period === "monthly"}
+             onClick={() => setPeriod("monthly")}
+             className={cn(
+               "relative flex flex-col items-start gap-1 rounded-lg border p-4 text-left transition-colors",
+               period === "monthly" ? "border-primary ring-2 ring-primary/30" : "border-border/60",
+             )}
+           >
+-            <span className="text-sm font-medium">按月</span>
++            <span className="text-sm font-medium">{en ? "Monthly" : "按月"}</span>
+             <span className="text-lg font-semibold tabular-nums">
+-              $100 <span className="text-sm font-normal text-muted-foreground">/月</span>
++              ¥100 <span className="text-sm font-normal text-muted-foreground">{en ? "/month" : "/月"}</span>
+             </span>
+-            <span className="text-xs text-muted-foreground">按月计费</span>
++            <span className="text-xs text-muted-foreground">{en ? "Planned monthly price" : "规划月付价格"}</span>
+           </button>
+ 
+           <button
+             type="button"
++            aria-pressed={period === "yearly"}
+             onClick={() => setPeriod("yearly")}
+             className={cn(
+               "relative flex flex-col items-start gap-1 rounded-lg border p-4 text-left transition-colors",
+@@ -807,18 +811,18 @@ function UpgradeDialog({
+             )}
+           >
+             <span className="absolute -top-2.5 right-3 inline-flex items-center rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">
+-              最超值
++              {en ? "Planned annual price" : "规划年付价格"}
+             </span>
+-            <span className="text-sm font-medium">按年</span>
++            <span className="text-sm font-medium">{en ? "Yearly" : "按年"}</span>
+             <span className="text-lg font-semibold tabular-nums">
+-              $83.34 <span className="text-sm font-normal text-muted-foreground">/月</span>
++              {en ? "About ¥83.34" : "约 ¥83.34"} <span className="text-sm font-normal text-muted-foreground">{en ? "/month" : "/月"}</span>
+             </span>
+-            <span className="text-xs text-muted-foreground">$1,000/年 · 免费 2 个月</span>
++            <span className="text-xs text-muted-foreground">{en ? "¥1,000 per year; monthly equivalent rounded up, not a monthly charge." : "实际年付 ¥1,000，月均向上取整，并非逐月扣款。"}</span>
+           </button>
+         </div>
+ 
+         <ul className="space-y-2 text-sm">
+-          {PRO_PERKS.map((perk) => (
++          {PRO_PERKS[en ? "en" : "zh"].map((perk) => (
+             <li key={perk} className="flex items-start gap-2">
+               <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+               <span className="text-muted-foreground">{perk}</span>
+@@ -832,10 +836,10 @@ function UpgradeDialog({
+             onClick={() => onOpenChange(false)}
+             className={cn(outlineBtnCls, "px-3 py-1.5 text-sm")}
+           >
+-            取消
++            {en ? "Close" : "关闭"}
+           </button>
+-          <button type="button" className={cn(primaryBtnCls, "px-3 py-1.5 text-sm")}>
+-            添加付款方式
++          <button type="button" disabled className={cn(primaryBtnCls, "px-3 py-1.5 text-sm cursor-not-allowed opacity-60")}>
++            {en ? "Subscription unavailable" : "订阅与付款尚未开放"}
+           </button>
+         </div>
+       </DialogContent>
+diff --git a/src/lib/biomni/module-references.json b/src/lib/biomni/module-references.json
+new file mode 100644
+index 00000000..050d97c9
+--- /dev/null
++++ b/src/lib/biomni/module-references.json
+@@ -0,0 +1,246 @@
++[
++  [
++    {
++      "name": "aardvark/compare",
++      "url": "https://nf-co.re/modules/aardvark_compare"
++    },
++    {
++      "name": "aardvark/merge",
++      "url": "https://nf-co.re/modules/aardvark_merge"
++    },
++    {
++      "name": "abacas",
++      "url": "https://nf-co.re/modules/abacas"
++    },
++    {
++      "name": "abra2",
++      "url": "https://nf-co.re/modules/abra2"
++    },
++    {
++      "name": "abricate/run",
++      "url": "https://nf-co.re/modules/abricate_run"
++    },
++    {
++      "name": "abricate/summary",
++      "url": "https://nf-co.re/modules/abricate_summary"
++    },
++    {
++      "name": "abritamr/run",
++      "url": "https://nf-co.re/modules/abritamr_run"
++    },
++    {
++      "name": "abyss/abysspe",
++      "url": "https://nf-co.re/modules/abyss_abysspe"
++    },
++    {
++      "name": "adapterremoval",
++      "url": "https://nf-co.re/modules/adapterremoval"
++    },
++    {
++      "name": "adapterremovalfixprefix",
++      "url": "https://nf-co.re/modules/adapterremovalfixprefix"
++    },
++    {
++      "name": "admixture",
++      "url": "https://nf-co.re/modules/admixture"
++    },
++    {
++      "name": "affy/justrma",
++      "url": "https://nf-co.re/modules/affy_justrma"
++    },
++    {
++      "name": "agat/convertbed2gff",
++      "url": "https://nf-co.re/modules/agat_convertbed2gff"
++    },
++    {
++      "name": "agat/convertgff2bed",
++      "url": "https://nf-co.re/modules/agat_convertgff2bed"
++    },
++    {
++      "name": "agat/convertspgff2gtf",
++      "url": "https://nf-co.re/modules/agat_convertspgff2gtf"
++    },
++    {
++      "name": "agat/convertspgff2tsv",
++      "url": "https://nf-co.re/modules/agat_convertspgff2tsv"
++    },
++    {
++      "name": "agat/convertspgxf2gxf",
++      "url": "https://nf-co.re/modules/agat_convertspgxf2gxf"
++    },
++    {
++      "name": "agat/spaddintrons",
++      "url": "https://nf-co.re/modules/agat_spaddintrons"
++    },
++    {
++      "name": "agat/spextractsequences",
++      "url": "https://nf-co.re/modules/agat_spextractsequences"
++    },
++    {
++      "name": "agat/spfilterbyorfsize",
++      "url": "https://nf-co.re/modules/agat_spfilterbyorfsize"
++    },
++    {
++      "name": "agat/spfilterfeaturefromkilllist",
++      "url": "https://nf-co.re/modules/agat_spfilterfeaturefromkilllist"
++    },
++    {
++      "name": "agat/spflagshortintrons",
++      "url": "https://nf-co.re/modules/agat_spflagshortintrons"
++    },
++    {
++      "name": "agat/spkeeplongestisoform",
++      "url": "https://nf-co.re/modules/agat_spkeeplongestisoform"
++    },
++    {
++      "name": "agat/spmergeannotations",
++      "url": "https://nf-co.re/modules/agat_spmergeannotations"
++    },
++    {
++      "name": "agat/spstatistics",
++      "url": "https://nf-co.re/modules/agat_spstatistics"
++    },
++    {
++      "name": "agat/sqstatbasic",
++      "url": "https://nf-co.re/modules/agat_sqstatbasic"
++    },
++    {
++      "name": "agrvate",
++      "url": "https://nf-co.re/modules/agrvate"
++    },
++    {
++      "name": "ale",
++      "url": "https://nf-co.re/modules/ale"
++    },
++    {
++      "name": "alignoth",
++      "url": "https://nf-co.re/modules/alignoth"
++    },
++    {
++      "name": "allelecounter",
++      "url": "https://nf-co.re/modules/allelecounter"
++    }
++  ],
++  [
++    {
++      "name": "ampcombi",
++      "url": "https://nf-co.re/modules/ampcombi"
++    },
++    {
++      "name": "ampcombi2/cluster",
++      "url": "https://nf-co.re/modules/ampcombi2_cluster"
++    },
++    {
++      "name": "ampcombi2/complete",
++      "url": "https://nf-co.re/modules/ampcombi2_complete"
++    },
++    {
++      "name": "ampcombi2/parsetables",
++      "url": "https://nf-co.re/modules/ampcombi2_parsetables"
++    },
++    {
++      "name": "ampir",
++      "url": "https://nf-co.re/modules/ampir"
++    },
++    {
++      "name": "amplify/predict",
++      "url": "https://nf-co.re/modules/amplify_predict"
++    },
++    {
++      "name": "amps",
++      "url": "https://nf-co.re/modules/amps"
++    },
++    {
++      "name": "amrfinderplus/run",
++      "url": "https://nf-co.re/modules/amrfinderplus_run"
++    },
++    {
++      "name": "amrfinderplus/update",
++      "url": "https://nf-co.re/modules/amrfinderplus_update"
++    },
++    {
++      "name": "amulety/antiberta2",
++      "url": "https://nf-co.re/modules/amulety_antiberta2"
++    },
++    {
++      "name": "amulety/antiberty",
++      "url": "https://nf-co.re/modules/amulety_antiberty"
++    },
++    {
++      "name": "amulety/balmpaired",
++      "url": "https://nf-co.re/modules/amulety_balmpaired"
++    },
++    {
++      "name": "amulety/embed",
++      "url": "https://nf-co.re/modules/amulety_embed"
++    },
++    {
++      "name": "amulety/esm2",
++      "url": "https://nf-co.re/modules/amulety_esm2"
++    },
++    {
++      "name": "amulety/translate",
++      "url": "https://nf-co.re/modules/amulety_translate"
++    },
++    {
++      "name": "anarcii",
++      "url": "https://nf-co.re/modules/anarcii"
++    },
++    {
++      "name": "angsd/contamination",
++      "url": "https://nf-co.re/modules/angsd_contamination"
++    },
++    {
++      "name": "angsd/docounts",
++      "url": "https://nf-co.re/modules/angsd_docounts"
++    },
++    {
++      "name": "angsd/dosaf",
++      "url": "https://nf-co.re/modules/angsd_dosaf"
++    },
++    {
++      "name": "angsd/gl",
++      "url": "https://nf-co.re/modules/angsd_gl"
++    },
++    {
++      "name": "angsd/realsfs",
++      "url": "https://nf-co.re/modules/angsd_realsfs"
++    },
++    {
++      "name": "angsd/soapsnpcalibration",
++      "url": "https://nf-co.re/modules/angsd_soapsnpcalibration"
++    },
++    {
++      "name": "anndata/barcodes",
++      "url": "https://nf-co.re/modules/anndata_barcodes"
++    },
++    {
++      "name": "anndata/convert",
++      "url": "https://nf-co.re/modules/anndata_convert"
++    },
++    {
++      "name": "anndata/getsize",
++      "url": "https://nf-co.re/modules/anndata_getsize"
++    },
++    {
++      "name": "annosine",
++      "url": "https://nf-co.re/modules/annosine"
++    },
++    {
++      "name": "annotsv/annotsv",
++      "url": "https://nf-co.re/modules/annotsv_annotsv"
++    },
++    {
++      "name": "annotsv/installannotations",
++      "url": "https://nf-co.re/modules/annotsv_installannotations"
++    },
++    {
++      "name": "anota2seq/anota2seqrun",
++      "url": "https://nf-co.re/modules/anota2seq_anota2seqrun"
++    },
++    {
++      "name": "antismash/antismash",
++      "url": "https://nf-co.re/modules/antismash_antismash"
++    }
++  ]
++]
+diff --git a/src/lib/biomni/pipeline-hub-status.ts b/src/lib/biomni/pipeline-hub-status.ts
+new file mode 100644
+index 00000000..ac67baa7
+--- /dev/null
++++ b/src/lib/biomni/pipeline-hub-status.ts
+@@ -0,0 +1,13 @@
++import { PIPELINES, USER_RUNNABLE_PIPELINE_IDS, pipelineCapabilityStatus } from "@/lib/pipelines/catalog";
++import { PIPELINE_REFERENCES } from "@/lib/biomni/pipeline-hub";
++
++/** Derive visible state from the same catalog and runnable list used by the product. */
++export function buildRelatedStatus() {
++  const known = new Set(PIPELINES.map((pipeline) => pipeline.id));
++  const runnable = new Set<string>(USER_RUNNABLE_PIPELINE_IDS);
++  return Object.fromEntries(
++    PIPELINE_REFERENCES.flatMap((reference) => reference.related)
++      .filter((id) => known.has(id))
++      .map((id) => [id, { status: pipelineCapabilityStatus(id), runnable: runnable.has(id) }]),
++  );
++}
+diff --git a/src/lib/biomni/pipeline-hub.ts b/src/lib/biomni/pipeline-hub.ts
+new file mode 100644
+index 00000000..d20ce4b2
+--- /dev/null
++++ b/src/lib/biomni/pipeline-hub.ts
+@@ -0,0 +1,24 @@
++/** The captured nf-core reference topics. These are not promises that the
++ * corresponding nf-core workflows can be executed by BioAgent. */
++export const PIPELINE_REFERENCES = [
++  { id: "fetchngs", title: "FetchNGS", zh: "从公共测序数据库获取数据的参考流程", en: "Reference workflow for retrieving public sequencing data", related: [] },
++  { id: "rnaseq", title: "RNA-seq", zh: "RNA 测序分析参考流程", en: "Reference workflow for RNA sequencing analysis", related: ["bulk-rnaseq-v1", "bulk-rnaseq-fastq-v1"] },
++  { id: "sarek", title: "Sarek", zh: "基因组变异分析参考流程", en: "Reference workflow for genomic variant analysis", related: [] },
++  { id: "scrnaseq", title: "scRNA-seq", zh: "单细胞 RNA 测序参考流程", en: "Reference workflow for single-cell RNA sequencing", related: ["scrna-seq-v1"] },
++  { id: "chipseq", title: "ChIP-seq", zh: "ChIP 测序分析参考流程", en: "Reference workflow for ChIP sequencing", related: ["chipseq-v1"] },
++  { id: "atacseq", title: "ATAC-seq", zh: "染色质可及性分析参考流程", en: "Reference workflow for chromatin accessibility analysis", related: ["atac-bulk-v1"] },
++  { id: "methylseq", title: "Methyl-seq", zh: "DNA 甲基化测序参考流程", en: "Reference workflow for DNA methylation sequencing", related: [] },
++  { id: "nanoseq", title: "Nano-seq", zh: "纳米孔测序数据分析参考流程", en: "Reference workflow for nanopore sequencing data", related: [] },
++  { id: "raredisease", title: "Rare disease", zh: "罕见病基因组分析参考流程", en: "Reference workflow for rare disease genomics", related: [] },
++  { id: "oncoanalyser", title: "Oncoanalyser", zh: "肿瘤测序分析参考流程", en: "Reference workflow for cancer sequencing analysis", related: [] },
++] as const;
++
++/** Translations of catalog entries only; capability and inclusion come from
++ * the real catalog, and these are related analyses rather than nf-core ports. */
++export const RELATED_COPY: Record<string, { title: { zh: string; en: string }; zh: string; en: string }> = {
++  "bulk-rnaseq-v1": { title: { zh: "Bulk RNA-Seq 标准分析", en: "Bulk RNA-seq standard analysis" }, zh: "计数矩阵的演示分析，不处理 FASTQ。", en: "Demonstration analysis of count matrices; does not process FASTQ." },
++  "bulk-rnaseq-fastq-v1": { title: { zh: "Bulk RNA-Seq FASTQ 分析", en: "Bulk RNA-seq FASTQ analysis" }, zh: "FASTQ 输入的 BioAgent 分析流程。", en: "BioAgent analysis workflow for FASTQ input." },
++  "scrna-seq-v1": { title: { zh: "单细胞 RNA-Seq 标准", en: "Single-cell RNA-seq standard" }, zh: "基因×细胞计数矩阵的质控、归一化与聚类，不处理 FASTQ。", en: "QC, normalization and clustering of gene-by-cell count matrices; does not process FASTQ." },
++  "chipseq-v1": { title: { zh: "ChIP-Seq / CUT&Tag", en: "ChIP-seq / CUT&Tag" }, zh: "汇总已调用的 narrowPeak/BED，不进行 FASTQ 比对或 MACS2 峰检测。", en: "Summarizes called narrowPeak/BED data; does not align FASTQ or run MACS2 peak calling." },
++  "atac-bulk-v1": { title: { zh: "ATAC-Seq（bulk）", en: "ATAC-seq (bulk)" }, zh: "对已定量的峰计数做差异分析，不进行比对或峰检测。", en: "Differential analysis of quantified peak counts; no alignment or peak calling." },
++};
+diff --git a/src/lib/biomni/pipeline-io.ts b/src/lib/biomni/pipeline-io.ts
+new file mode 100644
+index 00000000..e83f61f8
+--- /dev/null
++++ b/src/lib/biomni/pipeline-io.ts
+@@ -0,0 +1,121 @@
++/** Public nf-core reference descriptions, captured from the linked usage pages. */
++export type PipelineIO = {
++  inputs: { zh: readonly string[]; en: readonly string[] };
++  outputs: { zh: readonly string[]; en: readonly string[] };
++  sourceUrl: `https://nf-co.re/${string}`;
++};
++
++export const pipelineIO = {
++  atacseq: {
++    inputs: {
++      zh: ['包含样本和重复信息的样本表', '单端或双端 FASTQ 文件', '参考基因组'],
++      en: ['Samplesheet with sample and replicate metadata', 'Single-end or paired-end FASTQ files', 'A reference genome'],
++    },
++    outputs: {
++      zh: ['开放染色质峰及差异可及性结果', '比对后的 reads', '质量控制报告'],
++      en: ['Accessible chromatin peaks and differential accessibility results', 'Aligned reads', 'Quality-control reports'],
++    },
++    sourceUrl: 'https://nf-co.re/atacseq/2.1.2/docs/usage',
++  },
++  chipseq: {
++    inputs: {
++      zh: ['关联 ChIP 和输入对照重复的样本表', '单端或双端 FASTQ 文件', '参考基因组'],
++      en: ['Samplesheet linking ChIP and input-control replicates', 'Single-end or paired-end FASTQ files', 'A reference genome'],
++    },
++    outputs: {
++      zh: ['检出的峰及差异结合结果', '比对后的 reads', '质量控制报告'],
++      en: ['Called peaks and differential binding results', 'Aligned reads', 'Quality-control reports'],
++    },
++    sourceUrl: 'https://nf-co.re/chipseq/2.1.0/docs/usage',
++  },
++  fetchngs: {
++    inputs: {
++      zh: ['SRA、ENA、DDBJ 或 GEO 登录号及下载选项'],
++      en: ['SRA, ENA, DDBJ, or GEO accessions and download options'],
++    },
++    outputs: {
++      zh: ['下载的 FASTQ 文件', '用于下游分析的样本表和研究元数据'],
++      en: ['Downloaded FASTQ files', 'A samplesheet and study metadata for downstream analysis'],
++    },
++    sourceUrl: 'https://nf-co.re/fetchngs/1.13.0/docs/usage',
++  },
++  methylseq: {
++    inputs: {
++      zh: ['样本表及单端或双端亚硫酸氢盐测序 FASTQ 文件', '参考基因组'],
++      en: ['Samplesheet and single-end or paired-end bisulfite FASTQ files', 'A reference genome'],
++    },
++    outputs: {
++      zh: ['各样本的甲基化检出结果及汇总报告', '去重后的比对 reads', '质量控制报告'],
++      en: ['Per-sample methylation calls and summary reports', 'Deduplicated aligned reads', 'Quality-control reports'],
++    },
++    sourceUrl: 'https://nf-co.re/methylseq/4.2.0/docs/usage',
++  },
++  nanoseq: {
++    inputs: {
++      zh: ['样本表及 Oxford Nanopore FASTQ 文件', '用于比对和定量的可选参考 FASTA 和 GTF 文件'],
++      en: ['Samplesheet and Oxford Nanopore FASTQ files', 'Optional reference FASTA and GTF for alignment and quantification'],
++    },
++    outputs: {
++      zh: ['启用时生成经过质量控制和比对的 reads', '配置后生成变异检出和表达定量结果', '质量控制报告'],
++      en: ['Quality-controlled and aligned reads when enabled', 'Variant calls and expression quantification when configured', 'Quality-control reports'],
++    },
++    sourceUrl: 'https://nf-co.re/nanoseq/3.1.0/docs/usage',
++  },
++  oncoanalyser: {
++    inputs: {
++      zh: ['肿瘤／正常样本表及 DNA 和／或 RNA FASTQ 或 BAM/CRAM 文件和索引', '癌症分析模式及参考配置'],
++      en: ['Tumor/normal samplesheet with DNA and/or RNA FASTQ or BAM/CRAM files and indexes', 'Cancer analysis mode and reference configuration'],
++    },
++    outputs: {
++      zh: ['体细胞和生殖系变异检出结果', '拷贝数、结构变异、融合及表达结果', '综合癌症汇总和质量控制报告'],
++      en: ['Somatic and germline variant calls', 'Copy-number, structural-variant, fusion, and expression results', 'Integrated cancer summary and quality-control reports'],
++    },
++    sourceUrl: 'https://nf-co.re/oncoanalyser/3.0.0/docs/usage',
++  },
++  raredisease: {
++    inputs: {
++      zh: ['包含 FASTQ 文件和家系元数据的家族样本表', '必需的参考文件，以及用于 WES 的目标区间'],
++      en: ['Family samplesheet with FASTQ files and pedigree metadata', 'Required reference files and, for WES, target intervals'],
++    },
++    outputs: {
++      zh: ['SNV、插入缺失、结构变异和重复扩增检出结果', '启用时生成注释并排序的候选变异', '质量控制报告'],
++      en: ['SNV, indel, structural-variant, and repeat-expansion calls', 'Annotated and ranked candidate variants when enabled', 'Quality-control reports'],
++    },
++    sourceUrl: 'https://nf-co.re/raredisease/3.1.2/docs/usage',
++  },
++  rnaseq: {
++    inputs: {
++      zh: ['样本表及单端或双端 FASTQ 文件', '基因组和基因注释，或预置基因组'],
++      en: ['Samplesheet and single-end or paired-end FASTQ files', 'A genome and gene annotation, or a bundled genome'],
++    },
++    outputs: {
++      zh: ['基因和转录本计数及表达量表', '质量控制报告', '启用时生成基因组比对 reads'],
++      en: ['Gene and transcript count and expression tables', 'Quality-control reports', 'Genome-aligned reads when enabled'],
++    },
++    sourceUrl: 'https://nf-co.re/rnaseq/3.27.0/docs/usage',
++  },
++  sarek: {
++    inputs: {
++      zh: ['样本表中的患者和样本元数据', 'FASTQ 文件或比对后的 BAM/BAI 文件', '参考基因组及变异检测选项'],
++      en: ['Patient and sample metadata in a samplesheet', 'FASTQ files or aligned BAM/BAI files', 'A reference genome and variant-calling options'],
++    },
++    outputs: {
++      zh: ['生殖系或体细胞变异检出结果（VCF）', '比对后的 reads 和质量控制报告', '启用时生成变异注释文件'],
++      en: ['Germline or somatic variant calls (VCF)', 'Aligned reads and quality-control reports', 'Variant annotation files when enabled'],
++    },
++    sourceUrl: 'https://nf-co.re/sarek/3.10.0/docs/usage',
++  },
++  scrnaseq: {
++    inputs: {
++      zh: ['样本表及 10x 单细胞双端 FASTQ 文件', '受支持的基因组和单细胞实验方案'],
++      en: ['Samplesheet and 10x single-cell paired-end FASTQ files', 'A supported genome and single-cell protocol'],
++    },
++    outputs: {
++      zh: ['细胞 × 基因计数矩阵', '细胞识别和测序质量控制报告', '可用于分析的细胞元数据'],
++      en: ['Cell-by-gene count matrices', 'Cell-calling and sequencing quality-control reports', 'Analysis-ready cell metadata'],
++    },
++    sourceUrl: 'https://nf-co.re/scrnaseq/4.2.0/docs/usage',
++  },
++} as const satisfies Record<string, PipelineIO>;
++
++export type PipelineIOId = keyof typeof pipelineIO;
+diff --git a/src/lib/biomni/skills-i18n.ts b/src/lib/biomni/skills-i18n.ts
+index 73032267..f2d26d7a 100644
+--- a/src/lib/biomni/skills-i18n.ts
++++ b/src/lib/biomni/skills-i18n.ts
+@@ -214,6 +214,11 @@ export function skillDescZh(id: string, fallback: string): string {
+   return SKILL_DESC_ZH[id] ?? fallback;
+ }
+ 
++/** Product display only: preserve upstream IDs, routes and captured source. */
++export function skillDisplayName(id: string, fallback: string): string {
++  return id === "phylo-create-skill" ? "bioagent-create-skill" : fallback;
++}
++
+ /** 取中文分类名；未知分类原样返回。 */
+ export function categoryZh(category: string): string {
+   return CATEGORY_ZH[category] ?? category;
+diff --git a/tests/pipeline-reference-ui.test.ts b/tests/pipeline-reference-ui.test.ts
+new file mode 100644
+index 00000000..f847d4a8
+--- /dev/null
++++ b/tests/pipeline-reference-ui.test.ts
+@@ -0,0 +1,89 @@
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import React, { act } from "react";
++import { JSDOM } from "jsdom";
++import { PIPELINE_REFERENCES } from "../src/lib/biomni/pipeline-hub";
++import { pipelineIO } from "../src/lib/biomni/pipeline-io";
++import modules from "../src/lib/biomni/module-references.json";
++import { getBioAgentSkillMeta } from "../src/lib/biomni/skills-index";
++import { buildRelatedStatus } from "../src/lib/biomni/pipeline-hub-status";
++import { PIPELINES, USER_RUNNABLE_PIPELINE_IDS, pipelineCapabilityStatus } from "../src/lib/pipelines/catalog";
++
++test("captured references cover ten workflows and two pages of safe upstream module links", () => {
++  assert.equal(PIPELINE_REFERENCES.length, 10);
++  assert.deepEqual(new Set(PIPELINE_REFERENCES.map((item) => item.id)), new Set(Object.keys(pipelineIO)));
++  for (const item of Object.values(pipelineIO)) {
++    assert.equal(item.inputs.zh.length, item.inputs.en.length);
++    assert.equal(item.outputs.zh.length, item.outputs.en.length);
++    assert.equal(new URL(item.sourceUrl).hostname, "nf-co.re");
++  }
++  assert.deepEqual(modules.map((page) => page.length), [30, 30]);
++  for (const item of modules.flat()) assert.equal(new URL(item.url).hostname, "nf-co.re");
++  const mapped = buildRelatedStatus();
++  for (const [id, state] of Object.entries(mapped)) {
++    assert.ok(PIPELINES.some((pipeline) => pipeline.id === id));
++    assert.equal(state.status, pipelineCapabilityStatus(id));
++    assert.equal(state.runnable, (USER_RUNNABLE_PIPELINE_IDS as readonly string[]).includes(id));
++  }
++  assert.equal(Object.keys(mapped).length, 5);
++});
++
++test("pipeline references switch details and paginate module references in both locales", async () => {
++  const dom = new JSDOM("<!doctype html><div id='root'></div>", { url: "http://localhost/workbench/pipelines", pretendToBeVisual: true });
++  const g = globalThis as unknown as Record<string, unknown>;
++  g.window = dom.window; g.document = dom.window.document; g.HTMLElement = dom.window.HTMLElement;
++  g.self = dom.window; g.localStorage = dom.window.localStorage; g.IS_REACT_ACT_ENVIRONMENT = true;
++  g.ResizeObserver = class { observe() {} disconnect() {} };
++  Object.defineProperty(g, "navigator", { configurable: true, value: dom.window.navigator });
++  const { createRoot } = await import("react-dom/client");
++  const { LocaleProvider } = await import("../src/lib/i18n");
++  const { PipelinesView } = await import("../src/components/workbench/biomni/PipelinesView");
++  const { WhatsNewView } = await import("../src/components/workbench/biomni/WhatsNewView");
++  const { SkillsView } = await import("../src/components/workbench/biomni/SkillsView");
++  const container = document.getElementById("root")!;
++  const root = createRoot(container);
++  try {
++    for (const locale of ["zh", "en"] as const) {
++      const statuses = {
++        "bulk-rnaseq-v1": { status: "demo" as const, runnable: true },
++        "bulk-rnaseq-fastq-v1": { status: "configured" as const, runnable: true },
++        "scrna-seq-v1": { status: "stub" as const, runnable: false },
++        "chipseq-v1": { status: "live" as const, runnable: false },
++        "atac-bulk-v1": { status: "coming_soon" as const, runnable: false },
++      };
++      await act(async () => { root.render(React.createElement(LocaleProvider, { key: locale, initialLocale: locale }, React.createElement(PipelinesView, { relatedStatus: statuses }))); });
++      for (const id of ["pipeline-from-analysis", "pipeline-module-author", "pipeline-hpc-validate"]) {
++        assert.ok(getBioAgentSkillMeta(id));
++        assert.ok(container.querySelector(`a[href="/workbench/skills/${id}"]`));
++      }
++      for (const item of PIPELINE_REFERENCES) {
++        const button = [...container.querySelectorAll("button")].find((node) => node.textContent?.trim() === item.title);
++        assert.ok(button, `missing ${item.id} in ${locale}`);
++        await act(async () => { button.click(); });
++        assert.match(container.textContent ?? "", new RegExp(item.title, "i"));
++        assert.equal(container.querySelector(`a[href="${pipelineIO[item.id].sourceUrl}"]`) !== null, true);
++        if (item.related.length) assert.match(container.textContent ?? "", locale === "zh" ? /目录状态/ : /Catalog status/);
++      }
++      const moduleTab = [...container.querySelectorAll("[role=tab]")].find((node) => node.textContent?.trim() === (locale === "zh" ? "模块" : "Modules")) as HTMLButtonElement;
++      await act(async () => { moduleTab.click(); });
++      assert.match(container.textContent ?? "", /aardvark\/compare/);
++      const next = [...container.querySelectorAll("button")].find((node) => node.textContent?.trim() === (locale === "zh" ? "下一页" : "Next"));
++      assert.ok(next);
++      await act(async () => { next.click(); });
++      assert.match(container.textContent ?? "", /ampcombi/);
++      assert.doesNotMatch(container.textContent ?? "", /aardvark\/compare/);
++      await act(async () => { root.render(React.createElement(LocaleProvider, { key: `${locale}-news`, initialLocale: locale }, React.createElement(WhatsNewView))); });
++      for (const href of ["/workbench/new", "/workbench/files", "/workbench/skills"]) {
++        assert.ok(container.querySelector(`a[href="${href}"]`), `missing update link ${href}`);
++        const nextNews = container.querySelector(`button[aria-label="${locale === "zh" ? "下一页" : "Next page"}"]`) as HTMLButtonElement;
++        if (!nextNews.disabled) await act(async () => { nextNews.click(); });
++      }
++      await act(async () => { root.render(React.createElement(LocaleProvider, { key: `${locale}-skills`, initialLocale: locale }, React.createElement(SkillsView))); });
++      assert.match(container.textContent ?? "", locale === "zh" ? /上传技能/ : /Upload skill/i);
++      assert.match(container.textContent ?? "", locale === "zh" ? /暂不可用/ : /Not available yet/i);
++    }
++  } finally {
++    await act(async () => { root.unmount(); });
++    dom.window.close();
++  }
++});

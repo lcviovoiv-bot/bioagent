@@ -1,0 +1,25 @@
+{
+  "head": "c663eb4b8d2eb05f051000fe9273439ba8857c8b",
+  "parent": "01610de38c5edb0a995da960a9799696c54d1964",
+  "tree": "4ddcae3818f46fe9fd492efbaaf0fba150a1c81f",
+  "files": [
+    {
+      "path": ".github/workflows/biomni-integration.yml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "813d44cc98a0c5fa75d5ac9418f642cbef58db92"
+    },
+    {
+      "path": "docs/biomni-rebuild/evidence/auth-service-20261102/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6ff790ebc9499adb51a2bb4b7116ecbd8f6889fa"
+    },
+    {
+      "path": "docs/biomni-rebuild/evidence/auth-service-20261102/auth-ci-command.log",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d37f3ad9002bb4f9831af0d6c512f11fa724365a"
+    }
+  ]
+}

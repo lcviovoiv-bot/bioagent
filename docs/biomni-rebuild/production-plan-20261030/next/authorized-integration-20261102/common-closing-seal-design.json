@@ -1,0 +1,35 @@
+{
+  "status": "implementation_design_pending_review",
+  "productionApproved": false,
+  "owner": "root Node",
+  "scope": "durable common closing barrier before model admit and terminal reconciliation",
+  "table": "A1ClosingSeal immutable row per run and dispatch; exact schema/operator install only",
+  "producer": {
+    "authority": "authenticated dispatch-bound guardian or separate trusted reconciler; stop-only operation must work after execution lease expiry or funding quarantine without restoring authority",
+    "transaction": "same AgentRun first write lock as all grant/effect operations",
+    "binding": "server-derived run/revision/holder/generations/content/request identity and registered model ledger/config pin",
+    "capture": "canonical complete admitted Docker/exec/model operation identity high-water; states remain reconcilable, no inference of cleanup or zero use",
+    "replay": "same binding/reason returns same sealed record; never replaces or extends lease",
+    "effects": "deny new admissions/renewals; does not recall a previously issued permit or erase existing obligations"
+  },
+  "consumers": [
+    "production dispatch preparation",
+    "claim/bootstrap/renew",
+    "docker create/start admission",
+    "exec frame admission",
+    "model bootstrap/register/admit",
+    "worker heartbeat"
+  ],
+  "observationPath": "authenticated late reports may reconcile exact previously admitted operations after seal/expiry, but cannot renew, reserve, admit, send, create new IDs, refund or finalize user charge; separate from active holder authority",
+  "financialBoundary": "seal alone never writes terminal state, close intent or amount; trusted cleanup/usage/charge producer remains required",
+  "preflightBoundary": "this post-dispatch seal does not prove absence of earlier broker registration/upload; before-dispatch phase coverage still required for zero-charge refusal",
+  "tests": [
+    "concurrent seal versus each admission permits one serialization order",
+    "old issued permit remains explicit obligation",
+    "replay immutable and changed binding/high-water rejected",
+    "expired/quarantined run can stop but cannot restart",
+    "late report matches admitted identity only; no new sequence after seal",
+    "schema missing/tampered fails closed",
+    "positive cleanup/refund/CAS tests preserved"
+  ]
+}

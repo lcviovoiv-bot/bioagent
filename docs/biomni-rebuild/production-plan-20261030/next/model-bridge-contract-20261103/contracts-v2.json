@@ -1,0 +1,466 @@
+{
+  "schema": 1,
+  "status": "review_amended_implementation_contract_not_production_acceptance",
+  "protocol": "a1-model-evidence-v1",
+  "canonical": {
+    "encoding": "UTF-8 strict, recursively sorted ASCII keys, compact JSON, ensure_ascii=false, no Unicode normalization",
+    "reject": [
+      "duplicate/unknown keys",
+      "surrogate code points",
+      "noninteger or unsafe numbers",
+      "negative zero"
+    ],
+    "maxProofTokenBytes": 16384,
+    "hash": "SHA-256 lowercase hex"
+  },
+  "definitions": {
+    "ExistingBinding": {
+      "exactFields": {
+        "runId": "id",
+        "revisionId": "id",
+        "revision": "safeInt>=1",
+        "userId": "id",
+        "projectId": "id",
+        "dispatchId": "id",
+        "executionId": "id",
+        "instance": "id",
+        "startNonce": "id",
+        "epoch": "safeInt>=1",
+        "guardianGeneration": "sha256",
+        "storageGeneration": "sha256",
+        "requestDigest": "sha256(dispatch request)",
+        "approvedContentDigest": "sha256",
+        "modelPolicyHash": "sha256"
+      },
+      "conditions": [
+        "Exact existing a1_model_registration.BINDING_FIELDS; existing canonical digest unchanged."
+      ]
+    },
+    "PolicyPin": {
+      "exactFields": {
+        "namespace": "literal:model-routing",
+        "key": "literal:a1-platform-model-policy",
+        "configVersion": "safeInt>=1",
+        "configHash": "sha256",
+        "modelPolicyHash": "sha256"
+      },
+      "conditions": []
+    },
+    "ExistingDeploymentPin": {
+      "exactFields": {
+        "schema": "literal:1",
+        "deploymentId": "id",
+        "configVersion": "safeInt>=1",
+        "configHash": "sha256",
+        "ledgerSchemaId": "literal:model-ledger-guardian-v1",
+        "ledgerInstanceId": "sha256",
+        "contextRegistryDigest": "sha256",
+        "providerProfileDigest": "sha256"
+      },
+      "conditions": [
+        "Exact existing PIN_FIELDS; external namespace=a1-guardian-model, key=deploymentId."
+      ]
+    },
+    "PromptCeiling": {
+      "exactFields": {
+        "tokens": "safeInt>=1",
+        "validatorId": "id",
+        "payloadDigest": "sha256"
+      },
+      "conditions": [
+        "payloadDigest equals providerBodySha256; validatorId equals immutable approval prompt_validator_id."
+      ]
+    },
+    "PreparedMetadataV1": {
+      "exactFields": {
+        "schema": "literal:1",
+        "bindingDigest": "sha256",
+        "registrationDigest": "sha256",
+        "policyPin": "PolicyPin",
+        "deploymentPin": "ExistingDeploymentPin",
+        "inputBodySha256": "sha256",
+        "providerBodySha256": "sha256",
+        "model": "id",
+        "providerProfileDigest": "sha256",
+        "promptCeiling": "PromptCeiling",
+        "completionLimit": "safeInt>=1"
+      },
+      "conditions": [
+        "providerProfileDigest equals deploymentPin.providerProfileDigest and actual prepared provider profile."
+      ]
+    },
+    "ModelIdentityV1": {
+      "exactFields": {
+        "schema": "literal:1",
+        "binding": "ExistingBinding",
+        "bindingDigest": "sha256",
+        "registrationDigest": "sha256",
+        "policyPin": "PolicyPin",
+        "deploymentPin": "ExistingDeploymentPin",
+        "sequence": "safeInt>=1",
+        "requestId": "hex32bytes",
+        "operationId": "hex32bytes",
+        "inputBodySha256": "sha256",
+        "modelRequestDigest": "sha256(domain+PreparedMetadataV1)",
+        "providerBodySha256": "sha256",
+        "model": "id",
+        "promptCeiling": "PromptCeiling",
+        "completionLimit": "safeInt>=1"
+      },
+      "conditions": [
+        "All server-derived binding values are compared to Node DB, not trusted from caller.",
+        "registrationDigest is the existing registrationId and binds pinned ledgerInstanceId+bindingDigest."
+      ]
+    },
+    "CallRowProjectionV1": {
+      "exactFields": {
+        "runId": "id",
+        "revision": "canonical positive decimal string",
+        "requestId": "hex32bytes",
+        "payloadDigest": "sha256",
+        "promptCeiling": "safeInt>=1",
+        "completionLimit": "safeInt>=1",
+        "reservedCostMicrofen": "safeInt>=0",
+        "status": "reserved|unknown|overrun|settled",
+        "promptUsage": "safeInt>=0|null",
+        "completionUsage": "safeInt>=0|null",
+        "actualCostMicrofen": "safeInt>=0|null",
+        "responseSha256": "sha256|null",
+        "responseBytes": "safeInt>=0|null"
+      },
+      "conditions": [
+        "Exact actual row; payloadDigest=providerBodySha256; null remains null.",
+        "Settled requires real bounded BLOB, matching SHA and length, validated actual usage/cost."
+      ]
+    },
+    "ApprovalTotalsProjectionV1": {
+      "exactFields": {
+        "requestCount": "safeInt>=0",
+        "committedCostMicrofen": "safeInt>=0",
+        "reservedCostMicrofen": "safeInt>=0",
+        "blocked": "boolean",
+        "sealed": "boolean",
+        "capabilityRevoked": "boolean"
+      },
+      "conditions": [
+        "Read in the same SQLite snapshot as the call and immutable registration.",
+        "No amount is recalculated/normalized to make overrun look settled."
+      ]
+    },
+    "LedgerCallProjectionV1": {
+      "exactFields": {
+        "schema": "literal:1",
+        "domain": "literal:a1-model-ledger-call-v1",
+        "ledgerSchemaId": "literal:model-ledger-guardian-v1",
+        "ledgerInstanceId": "sha256",
+        "ledgerSchemaDigest": "sha256",
+        "registrationDigest": "sha256",
+        "bindingDigest": "sha256",
+        "approvalPolicyDigest": "sha256(nonsecret approval+rate snapshot)",
+        "presence": "present|absent",
+        "call": "CallRowProjectionV1|null",
+        "approval": "ApprovalTotalsProjectionV1"
+      },
+      "conditions": [
+        "presence absent iff call null and actual same-ledger query absent; never from an exception.",
+        "Presence absent alone is not proven_absent: require permanent barrier, exact seal, exclusive lease and never-observed/never-armed proof."
+      ]
+    },
+    "JournalFactRef": {
+      "exactFields": {
+        "journalSchemaId": "literal:a1-model-bridge-journal-v1",
+        "journalInstanceId": "hex32bytes",
+        "storageGeneration": "sha256",
+        "eventSequence": "safeInt>=1",
+        "eventDigest": "sha256",
+        "previousEventDigest": "sha256|null"
+      },
+      "conditions": []
+    },
+    "AllocationProjectionV1": {
+      "exactFields": {
+        "schema": "literal:1",
+        "identityDigest": "sha256",
+        "allocated": "literal:true",
+        "fact": "JournalFactRef",
+        "previousCompletedProofId": "sha256|null"
+      },
+      "conditions": [
+        "Read from actual committed/fsynced guardian journal; previous null only for sequence1."
+      ]
+    },
+    "SendingProjectionV1": {
+      "exactFields": {
+        "schema": "literal:1",
+        "identityDigest": "sha256",
+        "admissionDigest": "sha256",
+        "reservationProjectionDigest": "sha256",
+        "state": "literal:sending_consumed",
+        "fact": "JournalFactRef"
+      },
+      "conditions": [
+        "No raw process monotonic timestamps cross to Node as independently trusted authority.",
+        "sending_consumed is permanent and never re-arms on restart."
+      ]
+    },
+    "ChildObservationV1": {
+      "exactFields": {
+        "schema": "literal:1",
+        "senderInstanceId": "hex32bytes|null",
+        "state": "never_created|deny_ack|exited",
+        "operationId": "hex32bytes",
+        "wasArmed": "literal:false",
+        "denyEpoch": "safeInt>=1",
+        "controlSequence": "safeInt>=1|null",
+        "exitCode": "integer|null"
+      },
+      "conditions": [
+        "Observed from held child/process identity or exact ACK, not caller PID/boolean.",
+        "never_created requires no unresolved construction; expired/unknown ACK is not deny_ack."
+      ]
+    },
+    "DeliveryProjectionV1": {
+      "exactFields": {
+        "schema": "literal:1",
+        "identityDigest": "sha256",
+        "responseSha256": "sha256",
+        "responseBytes": "safeInt>=1",
+        "offerFact": "JournalFactRef",
+        "receiptFact": "JournalFactRef",
+        "nonceSha256": "sha256",
+        "receiptDigest": "sha256",
+        "controllerSessionId": "hex32bytes",
+        "offerAttempts": "literal:1",
+        "state": "literal:received_no_replay"
+      },
+      "conditions": [
+        "Receipt requires same authenticated model controller + exact challenge over full raw response.",
+        "No claim of semantic A1 consumption or human understanding."
+      ]
+    },
+    "QuarantineProjectionV1": {
+      "exactFields": {
+        "schema": "literal:1",
+        "dispatchId": "id",
+        "identityDigest": "sha256",
+        "reason": "fixed stable code",
+        "fact": "JournalFactRef",
+        "permanent": "literal:true"
+      },
+      "conditions": []
+    },
+    "AllocationFactsV1": {
+      "exactFields": {
+        "allocation": "AllocationProjectionV1",
+        "registrationDigest": "sha256",
+        "precedingSettledProjectionDigest": "sha256|null",
+        "precedingDeliveryProofId": "sha256|null"
+      },
+      "conditions": []
+    },
+    "SettledFactsV1": {
+      "exactFields": {
+        "ledger": "LedgerCallProjectionV1",
+        "sending": "SendingProjectionV1",
+        "delivery": "DeliveryProjectionV1|null"
+      },
+      "conditions": [
+        "Actual ledger.call.status=settled and presence=present; original provider send consumed. delivery=null means no verified receipt, not proof of no delivery.",
+        "Durably report settled independently of controller liveness. Later verified receipt appends another settled proof; never overwrite historical facts.",
+        "Same core identity required; aggregates reflect actual readback. Distinct supplemental proofIds allowed; exact replay idempotent.",
+        "Quarantine is irreversible; next sequence requires settled, verified received_no_replay, durable no-resend, no quarantine, and fresh authority.",
+        "Response exceeding IPC delivery limit still finalizes and reports true settled when provider/ledger limits allow; no offer and quarantine."
+      ]
+    },
+    "ReservedUnknownFactsV1": {
+      "exactFields": {
+        "ledger": "LedgerCallProjectionV1",
+        "sending": "SendingProjectionV1|null",
+        "responseSha256": "literal:null",
+        "quarantine": "QuarantineProjectionV1"
+      },
+      "conditions": [
+        "Actual call.status in reserved|unknown|overrun, presence=present."
+      ]
+    },
+    "CommitUnknownFactsV1": {
+      "exactFields": {
+        "ledger": "literal:null",
+        "allocationBarrier": "NeverArmedBarrierV1",
+        "quarantine": "QuarantineProjectionV1"
+      },
+      "conditions": [
+        "Reserve commit uncertain; no reservation ever observed, no sending or finalize attempt; barrier proves never armed."
+      ]
+    },
+    "ProvenAbsentFactsV1": {
+      "exactFields": {
+        "ledger": "LedgerCallProjectionV1",
+        "allocationBarrier": "NeverArmedBarrierV1",
+        "child": "ChildObservationV1",
+        "quarantine": "QuarantineProjectionV1"
+      },
+      "conditions": [
+        "Actual same-ledger presence=absent and approval.sealed=true, exclusive broker lease held; never observed reservation or armed child."
+      ]
+    },
+    "ModelEvidenceV1": {
+      "exactFields": {
+        "schema": "literal:1",
+        "protocol": "literal:a1-model-evidence-v1",
+        "alg": "literal:Ed25519",
+        "deploymentId": "id",
+        "signerId": "id",
+        "kid": "id",
+        "identity": "ModelIdentityV1",
+        "identityDigest": "sha256",
+        "kind": "allocation|settled|reserved_unknown|commit_unknown|proven_absent",
+        "journal": "JournalFactRef",
+        "facts": "kind-specific FactsV1",
+        "issuedAtMs": "safeInt>=0"
+      },
+      "conditions": [
+        "All envelope bytes signed; proofId derived externally as SHA256(protocol+newline+C(envelope)), not a caller authority.",
+        "Existing runtime principal/public-key registry/fingerprint is independently verified; service bearer is necessary but insufficient.",
+        "Sign ASCII(a1-model-evidence-v1. + base64url(C(envelope))); proofId=SHA256(a1-model-evidence-v1\\n + C(envelope)), outside hashed body.",
+        "Reuse current ExecutionOutcomeKeyRegistry identity and fixed dispatch SPKI fingerprint; validate algorithm, status, current and issuedAtMs windows; revoked/disabled rejected. Independent verifier with WeakMap provenance; old outcome domain unchanged.",
+        "Late reports use frozen admission pins but current key/registry security; unavailable means pending. Trusted signer accepts witness facts only. Actual custody remains unavailable until configured and verified."
+      ]
+    },
+    "NeverArmedBarrierV1": {
+      "exactFields": {
+        "schema": "literal:1",
+        "identityDigest": "sha256",
+        "admissionDigest": "sha256",
+        "state": "literal:never_armed_barrier",
+        "fact": "JournalFactRef"
+      },
+      "conditions": [
+        "Permanent allocation-specific denial covers construction and arm races; no fabricated reservation digest, PID or journal boolean alone proves denial."
+      ]
+    }
+  },
+  "http": {
+    "model-admit": {
+      "exactBodyFields": [
+        "executionId",
+        "instance",
+        "startNonce",
+        "epoch",
+        "requestDigest",
+        "guardianGeneration",
+        "storageGeneration",
+        "identity",
+        "allocationProof"
+      ],
+      "firstReply": {
+        "schema": 1,
+        "action": "admit",
+        "identityDigest": "sha256",
+        "sequence": "safeInt",
+        "requestId": "hex32bytes",
+        "operationId": "hex32bytes",
+        "serverNowMs": "safeInt",
+        "deadlineMs": "safeInt"
+      },
+      "replayReply": "same immutable identity and original deadline, action=reconcile; no send",
+      "maxBodyBytes": 65536
+    },
+    "model-report": {
+      "exactBodyFields": [
+        "executionId",
+        "instance",
+        "startNonce",
+        "epoch",
+        "requestDigest",
+        "guardianGeneration",
+        "storageGeneration",
+        "identityDigest",
+        "sequence",
+        "requestId",
+        "operationId",
+        "variant",
+        "proof"
+      ],
+      "reply": {
+        "schema": 1,
+        "action": "observed|reconcile",
+        "identityDigest": "sha256",
+        "proofId": "sha256",
+        "variant": "one of four",
+        "dispatchQuarantined": "boolean"
+      },
+      "maxBodyBytes": 65536
+    },
+    "note": "Only these operations gain 65536-byte limit. Other operations remain 12288. Proof <=16384; validate field and encoding budgets before allocation; strict path/method/parser allowlists."
+  },
+  "ipc": {
+    "transport": "existing GuardianServer/call + private descriptor FD; distinct model cap/socket, fixed controller SO_PEERCRED",
+    "descriptorFields": [
+      "socketPath",
+      "serverUid",
+      "capability"
+    ],
+    "modelInvoke": {
+      "method": "execute",
+      "exactParams": [
+        "kind",
+        "capability",
+        "runId",
+        "revision",
+        "dispatchRequestDigest",
+        "clientInvocationId",
+        "bodyBase64"
+      ],
+      "kind": "model_invoke"
+    },
+    "offer": {
+      "exactResultFields": [
+        "status",
+        "requestId",
+        "operationId",
+        "sequence",
+        "identityDigest",
+        "responseSha256",
+        "bodyBase64",
+        "deliveryNonce"
+      ],
+      "status": "delivery_offer"
+    },
+    "deliveryAck": {
+      "method": "execute",
+      "exactParams": [
+        "kind",
+        "capability",
+        "runId",
+        "revision",
+        "dispatchRequestDigest",
+        "requestId",
+        "operationId",
+        "sequence",
+        "responseSha256",
+        "deliveryNonce",
+        "receiptDigest"
+      ],
+      "kind": "model_delivery_ack"
+    },
+    "deliveryCommitted": {
+      "exactResultFields": [
+        "status",
+        "identityDigest",
+        "proofId"
+      ],
+      "status": "delivery_committed"
+    },
+    "responseReplay": false,
+    "providerRetries": 0,
+    "maxRawBodyBytes": 24000,
+    "maxRawResponseBytes": 24000,
+    "maxFrameBytes": 65536
+  },
+  "unresolvedReviewDecisions": [
+    "Actual signer custody and production integration remain unimplemented; no production activation.",
+    "Shared entrypoint integration and external closing high-water remain mandatory, not proved by this contract."
+  ],
+  "supersedes": "contracts-v1.json"
+}

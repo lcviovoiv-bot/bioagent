@@ -1,0 +1,222 @@
+{
+  "kind": "explicit_reviewed_publication_scope_not_deployment_approval",
+  "remoteBase": "f73a15fd7693d48b4612104fcf96a9c8655fc3e6",
+  "nodeContract": "521f49c146ccc4d2b6eabd0eddbaededb4d5af80",
+  "sourceCheckpoint": "guardian-role-custody-20261102-04",
+  "implementationCount": 11,
+  "testCount": 11,
+  "supportCount": 6,
+  "files": [
+    {
+      "path": "services/biomni-worker/a1_authorized_dispatch.py",
+      "group": "implementation",
+      "source": "D:\\BioAgent-authorized-execution-20261102-evidence\\guardian-role-custody-20261102-04\\source\\services\\biomni-worker\\a1_authorized_dispatch.py",
+      "sha256": "7865b73707825e07545c935e7bfcfe57aca7a685aa5968ed0a8e2f6d7d1561d2",
+      "sharedCandidateMatches": true
+    },
+    {
+      "path": "services/biomni-worker/a1_control_adapter.py",
+      "group": "implementation",
+      "source": "D:\\BioAgent-authorized-execution-20261102-evidence\\guardian-role-custody-20261102-04\\source\\services\\biomni-worker\\a1_control_adapter.py",
+      "sha256": "dccf1d3b9d3c73f9fb07c1e2fdd1f6a110888b6145f4de05ced87b5f307a3f3d",
+      "sharedCandidateMatches": true
+    },
+    {
+      "path": "services/biomni-worker/a1_control_main.py",
+      "group": "implementation",
+      "source": "D:\\BioAgent-authorized-execution-20261102-evidence\\guardian-role-custody-20261102-04\\source\\services\\biomni-worker\\a1_control_main.py",
+      "sha256": "a76827ceb5b3999b51187a99d5727e041c2a3d8cc7eb8c2e23941fa63b59d827",
+      "sharedCandidateMatches": true
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_effect_fence.py",
+      "group": "implementation",
+      "source": "D:\\BioAgent-authorized-execution-20261102-evidence\\guardian-role-custody-20261102-04\\source\\services\\biomni-worker\\a1_guardian_effect_fence.py",
+      "sha256": "9b0260905658859ca2176f521b1963bfeb4af3cd5e6123192c5a3acdbcc14d96",
+      "sharedCandidateMatches": true
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_execution_session.py",
+      "group": "implementation",
+      "source": "D:\\BioAgent-authorized-execution-20261102-evidence\\guardian-role-custody-20261102-04\\source\\services\\biomni-worker\\a1_guardian_execution_session.py",
+      "sha256": "c14363a286655e284ec3f533057103d270f28d1ed28b2519c77815379e2b6f28",
+      "sharedCandidateMatches": true
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_launcher.py",
+      "group": "implementation",
+      "source": "D:\\BioAgent-authorized-execution-20261102-evidence\\guardian-role-custody-20261102-04\\source\\services\\biomni-worker\\a1_guardian_launcher.py",
+      "sha256": "4828575cfe2abf162ad516e0cf3a2e921b0e153cc0f716c0bc3b1cea5408dce5",
+      "sharedCandidateMatches": true
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_payload_bootstrap.py",
+      "group": "implementation",
+      "source": "D:\\BioAgent-authorized-execution-20261102-evidence\\guardian-role-custody-20261102-04\\source\\services\\biomni-worker\\a1_guardian_payload_bootstrap.py",
+      "sha256": "5b66531f8aa986465b774a95c17d0a86a17073cec95a18ba6abff912553d40fd",
+      "sharedCandidateMatches": true
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_restricted_engine.py",
+      "group": "implementation",
+      "source": "D:\\BioAgent-authorized-execution-20261102-evidence\\guardian-role-custody-20261102-04\\source\\services\\biomni-worker\\a1_guardian_restricted_engine.py",
+      "sha256": "a20cbce56d62d669e99c346a464b261f74894bd463a201f27ff58348e32532ae",
+      "sharedCandidateMatches": true
+    },
+    {
+      "path": "services/biomni-worker/a1_node_grant_client.py",
+      "group": "implementation",
+      "source": "D:\\BioAgent-authorized-execution-20261102-evidence\\guardian-role-custody-20261102-04\\source\\services\\biomni-worker\\a1_node_grant_client.py",
+      "sha256": "41d145021f4cec205631da8802c35e92165ae313e27c8cb43268d97ea121ec58",
+      "sharedCandidateMatches": true
+    },
+    {
+      "path": "services/biomni-worker/rpc_server.py",
+      "group": "implementation",
+      "source": "D:\\BioAgent-authorized-execution-20261102-evidence\\guardian-role-custody-20261102-04\\source\\services\\biomni-worker\\rpc_server.py",
+      "sha256": "e0cd3ad7be9968ddb61c8bebf9ea6bd1fb77e441a9356ce45cc252678f9111e5",
+      "sharedCandidateMatches": true
+    },
+    {
+      "path": "services/biomni-worker/a1_docker_transport.py",
+      "group": "implementation",
+      "source": "D:\\BioAgent-authorized-execution-20261102-evidence\\guardian-role-custody-20261102-04\\source\\services\\biomni-worker\\a1_docker_transport.py",
+      "sha256": "944c9c03d4e2dd6156bfa171abb632a461ab2c3187e5e4ca7d19dc662565a2a2",
+      "sharedCandidateMatches": true
+    },
+    {
+      "path": "tests/test_a1_authorized_client_boundary.py",
+      "group": "test",
+      "source": "D:\\BioAgent-authorized-execution-20261102-evidence\\guardian-role-custody-20261102-04\\source\\tests\\test_a1_authorized_client_boundary.py",
+      "sha256": "767866bcdf04a69149ae454180d39b8ed6ac847a6d1c4c54a320a07e66b8b5ae",
+      "sharedCandidateMatches": true
+    },
+    {
+      "path": "tests/test_a1_gateway_startup.py",
+      "group": "test",
+      "source": "D:\\BioAgent-authorized-execution-20261102-evidence\\guardian-role-custody-20261102-04\\source\\tests\\test_a1_gateway_startup.py",
+      "sha256": "8faf8bbd050402d74b957644ed3c387f3ae665aa7cedcb2369f9247f43630487",
+      "sharedCandidateMatches": true
+    },
+    {
+      "path": "tests/test_a1_guardian_effect_fence.py",
+      "group": "test",
+      "source": "D:\\BioAgent-authorized-execution-20261102-evidence\\guardian-role-custody-20261102-04\\source\\tests\\test_a1_guardian_effect_fence.py",
+      "sha256": "c628e633fac531e57d9f4535ceedd7793520826c3f42da29751f588db35d5466",
+      "sharedCandidateMatches": true
+    },
+    {
+      "path": "tests/test_a1_guardian_exec_client.py",
+      "group": "test",
+      "source": "D:\\BioAgent-authorized-execution-20261102-evidence\\guardian-role-custody-20261102-04\\source\\tests\\test_a1_guardian_exec_client.py",
+      "sha256": "a029c1a3a1528d057181de59ef6f68ecd74768fbda17947995d01310abbf22a4",
+      "sharedCandidateMatches": true
+    },
+    {
+      "path": "tests/test_a1_guardian_exec_frame.py",
+      "group": "test",
+      "source": "D:\\BioAgent-authorized-execution-20261102-evidence\\guardian-role-custody-20261102-04\\source\\tests\\test_a1_guardian_exec_frame.py",
+      "sha256": "09990d6b4c20fc5d981e3127c725df07c98ed471f02df37761b14248a762c863",
+      "sharedCandidateMatches": true
+    },
+    {
+      "path": "tests/test_a1_guardian_launcher_cli.py",
+      "group": "test",
+      "source": "D:\\BioAgent-authorized-execution-20261102-evidence\\guardian-role-custody-20261102-04\\source\\tests\\test_a1_guardian_launcher_cli.py",
+      "sha256": "0b91b54b26d78816b15605c983e3eb2c80212b56a306973beaf972a9810be7ad",
+      "sharedCandidateMatches": true
+    },
+    {
+      "path": "tests/test_a1_guardian_launcher_fence.py",
+      "group": "test",
+      "source": "D:\\BioAgent-authorized-execution-20261102-evidence\\guardian-role-custody-20261102-04\\source\\tests\\test_a1_guardian_launcher_fence.py",
+      "sha256": "a00a43d3c39f43741b687526c96886a307505d2070cd2c4f0fbef65c9fd0e32c",
+      "sharedCandidateMatches": true
+    },
+    {
+      "path": "tests/test_a1_guardian_payload_bootstrap.py",
+      "group": "test",
+      "source": "D:\\BioAgent-authorized-execution-20261102-evidence\\guardian-role-custody-20261102-04\\source\\tests\\test_a1_guardian_payload_bootstrap.py",
+      "sha256": "aac744ccdd93adca86b51865299384a8444e2c0911ccaaabb4effe5ca6214c87",
+      "sharedCandidateMatches": true
+    },
+    {
+      "path": "tests/test_a1_guardian_write_boundary.py",
+      "group": "test",
+      "source": "D:\\BioAgent-authorized-execution-20261102-evidence\\guardian-role-custody-20261102-04\\source\\tests\\test_a1_guardian_write_boundary.py",
+      "sha256": "3d34138356c844f9cdfc88a58929a7e31fc51fab196e505536d0a391c390f043",
+      "sharedCandidateMatches": true
+    },
+    {
+      "path": "tests/test_a1_guardian_role_isolation.py",
+      "group": "test",
+      "source": "D:\\BioAgent-authorized-execution-20261102-evidence\\guardian-role-custody-20261102-04\\source\\tests\\test_a1_guardian_role_isolation.py",
+      "sha256": "c0cf222c676e708314452240df4c5706518432f4e65b57a545af352a0d52e3d0",
+      "sharedCandidateMatches": true
+    },
+    {
+      "path": "services/biomni-worker/test_authorized_route_boundary.py",
+      "group": "test",
+      "source": "D:\\BioAgent-authorized-execution-20261102-evidence\\guardian-role-custody-20261102-04\\source\\services\\biomni-worker\\test_authorized_route_boundary.py",
+      "sha256": "ecb4070c9c885ca1e6f3f841e5853de9fee9caa7aae19ddd7b5af94a9907ba76",
+      "sharedCandidateMatches": true
+    },
+    {
+      "path": "authorized-number-vectors.json",
+      "group": "support",
+      "source": "D:\\BioAgent-authorized-execution-20261102\\authorized-number-vectors.json",
+      "sha256": "2e69b23e29d00f8ab630aa686ea01cf29c8a37c0fad11e670fe0041afc767030",
+      "sharedCandidateMatches": true
+    },
+    {
+      "path": "authorized-projection-vector.json",
+      "group": "support",
+      "source": "D:\\BioAgent-authorized-execution-20261102\\authorized-projection-vector.json",
+      "sha256": "d7ba10bead280768fd03d204f83431f3cb58cccdc6ba6e00b12b346ce2e474ec",
+      "sharedCandidateMatches": true
+    },
+    {
+      "path": "tests/fixtures/a1-authorized-number-vectors.cjs",
+      "group": "support",
+      "source": "D:\\BioAgent-authorized-execution-20261102\\tests\\fixtures\\a1-authorized-number-vectors.cjs",
+      "sha256": "264f92de79da5782ad5cb71e31fd8ae3378e8bc5ae8f16dbbd55b725410e04c3",
+      "sharedCandidateMatches": true
+    },
+    {
+      "path": "tests/fixtures/a1-authorized-projection-vector.ts",
+      "group": "support",
+      "source": "D:\\BioAgent-authorized-execution-20261102\\tests\\fixtures\\a1-authorized-projection-vector.ts",
+      "sha256": "91e075a76f70f3b9adcdbf7c3ae37147a014ca81f89d49bba5d11ea36b93d0d4",
+      "sharedCandidateMatches": true
+    },
+    {
+      "path": "services/biomni-worker/docker/authorized/Dockerfile",
+      "group": "support",
+      "source": "D:\\BioAgent-authorized-execution-20261102\\services\\biomni-worker\\docker\\authorized\\Dockerfile",
+      "sha256": "8c4d480ae088dd494ab7db36a4921c21264a2670ed6509240f0a11807ae83d76",
+      "sharedCandidateMatches": true
+    },
+    {
+      "path": "services/biomni-worker/docker/authorized/a1-payload",
+      "group": "support",
+      "source": "D:\\BioAgent-authorized-execution-20261102\\services\\biomni-worker\\docker\\authorized\\a1-payload",
+      "sha256": "c4e85fd714c4d2c5b3564efdbab076edec779b95bcebcc3e470dd57720fcfcc5",
+      "sharedCandidateMatches": true
+    }
+  ],
+  "existingRegressionToRunWithoutUnrelatedFormattingCommit": "tests/test_a1_control_adapter.py",
+  "notes": [
+    "Source/test allowlist only: do not publish all 63 Python differences.",
+    "Compare each exact remote blob, skip files already identical; CAS remote head before publication.",
+    "Projection generator depends on PR438 Node code; static vectors and combined local evidence do not prove PR437 standalone regeneration.",
+    "Docker recipe is reviewed but no full scientific payload image build/runtime acceptance is certified.",
+    "No model sender/provider/funding/cleanup/amount producer implementation is in this reviewed set.",
+    "Final-write P1 closed: independent 7/7 write-boundary tests passed on checkpoint03.",
+    "Role-custody P1 closed: independent 6/6 role-isolation tests passed on checkpoint04; DAC checks do not certify ACL/extra endpoint/capability isolation.",
+    "Independent exec frame/client tests passed 18/18 on checkpoint02; implementation owner reports combined checkpoint04 39/39.",
+    "Controller orchestration remains blocked on model admission; helper existence is not actual A1 controller integration.",
+    "Long stdout beyond current sender/journal bounds fails unknown; full output/cleanup/usage custody is not certified."
+  ],
+  "productionAccepted": false,
+  "reviewStatus": "approved_for_draft_push_only"
+}

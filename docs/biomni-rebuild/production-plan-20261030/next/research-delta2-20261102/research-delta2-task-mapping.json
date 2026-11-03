@@ -1,0 +1,109 @@
+{
+  "sourceCommit": "ab8c9d1221642950b84f819a15a5fb58f43cbede",
+  "predecessor": "8a8912324af10a80267b856128454628f9e82eb1",
+  "sources": [
+    {
+      "sourceId": "REA-DELTA2-20261102-001",
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖增量索引_20261102.md",
+      "local": "D:\\BioAgent-main-delta-review-20261102\\sources\\深挖增量索引_20261102.md",
+      "gitBlobSha": "11670d530d38cd70b564b591c008cb5abec26ebd",
+      "sha256": "deb5845c227c8f5385ed03d869b39c5d4be8e72e7b39f832639ea756e2247a67",
+      "sourceCommit": "ab8c9d1221642950b84f819a15a5fb58f43cbede",
+      "status": "not_adjudicated",
+      "retainedFullText": true,
+      "productionAccepted": false,
+      "existingSupplement": "REA-DELTA-20261102-GOV",
+      "taskRefs": [
+        "T01",
+        "T28"
+      ],
+      "acceptanceCriteria": [
+        "每条索引保留来源commit与全文，分开外部研究结论和本地实现/真实运行验收。"
+      ],
+      "implementationAccepted": false,
+      "correctionOfSnapshot": "8a8912324af10a80267b856128454628f9e82eb1"
+    },
+    {
+      "sourceId": "REA-DELTA2-20261102-002",
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_SessionSettings处理决定_20261102.md",
+      "local": "D:\\BioAgent-main-delta-review-20261102\\sources\\深挖报告_SessionSettings处理决定_20261102.md",
+      "gitBlobSha": "06efc69ef1afb1a65cd9e4a399900634df073355",
+      "sha256": "fa4c3ed890a2aef1104e173cbee06c3629f7ee2ea7bae7f0724208692ebfdb88",
+      "sourceCommit": "ab8c9d1221642950b84f819a15a5fb58f43cbede",
+      "status": "not_adjudicated",
+      "retainedFullText": true,
+      "productionAccepted": false,
+      "existingSupplement": "REA-DELTA-20261102-SETTINGS",
+      "taskRefs": [
+        "T23",
+        "T35"
+      ],
+      "acceptanceCriteria": [
+        "原平台当前settings只作带时间的读取快照，不直接复制为BioAgent默认值。",
+        "取得合法字段schema或已授权UI请求后，验证权限、最小变更、读回、实际行为与恢复；保留GET405与PATCH422负例。",
+        "对已完成session和未知字段禁止推测性改写；手动review可用不证明auto-review已实现。"
+      ],
+      "implementationAccepted": false,
+      "correctionOfSnapshot": null
+    },
+    {
+      "sourceId": "REA-DELTA2-20261102-003",
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_模块目录覆盖审计_20261102.md",
+      "local": "D:\\BioAgent-main-delta-review-20261102\\sources\\深挖报告_模块目录覆盖审计_20261102.md",
+      "gitBlobSha": "a3982bf2fbfddedfd33db21ed69ed2071df55f65",
+      "sha256": "527a051fb309c2bac8fefd6a359e597de45414246a7820a09381ac944788ae4f",
+      "sourceCommit": "ab8c9d1221642950b84f819a15a5fb58f43cbede",
+      "status": "not_adjudicated",
+      "retainedFullText": true,
+      "productionAccepted": false,
+      "existingSupplement": "REA-DELTA-20261102-CATALOG",
+      "taskRefs": [
+        "T01",
+        "T20",
+        "T28"
+      ],
+      "acceptanceCriteria": [
+        "目录总数修正为2211=2088Modules+123Subworkflows；74页与每页30按类型分别重算，2088仅/modules/链接不能代表全部组件。",
+        "为2088模块和123子工作流分别记录索引/输入输出参数/结构/版本/实际执行验收等级；缺原始inventory保持未验收。",
+        "优先平台实际引用、skill引用、自定义main.nf及验证模块；旧1211索引与51样本不能证明全量实现。"
+      ],
+      "implementationAccepted": false,
+      "correctionOfSnapshot": "8a8912324af10a80267b856128454628f9e82eb1"
+    },
+    {
+      "sourceId": "REA-DELTA2-20261102-004",
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_真实HPC运行_20261102.md",
+      "local": "D:\\BioAgent-main-delta-review-20261102\\sources\\深挖报告_真实HPC运行_20261102.md",
+      "gitBlobSha": "80b09f62b5b7057bb75d780d6128cdb3d3065407",
+      "sha256": "b4c489bc53ca781ee397b3c83d1b4d8085200f585f9c559d3455550314fb9f86",
+      "sourceCommit": "ab8c9d1221642950b84f819a15a5fb58f43cbede",
+      "status": "not_adjudicated",
+      "retainedFullText": true,
+      "productionAccepted": false,
+      "existingSupplement": "REA-DELTA-20261102-PROVENANCE",
+      "taskRefs": [
+        "T19",
+        "T20",
+        "T21",
+        "T22"
+      ],
+      "acceptanceCriteria": [
+        "外部报告run e977ef34-a24a-4e72-b2e7-3b5697a6b2fb仅作为Biomni平台参考，不计BioAgent378或天河验收。",
+        "在BioAgent受批链路验证输入哈希→提交→running→4任务/实际状态→回调→归档hash；保留dag、log、report、timeline、trace，禁止保存签名URL。",
+        "验证CPU/GPU资源与并发quota的申请/释放、异常和取消；报告4CPU16GB及active归零不替代本系统证据。",
+        "大pipeline与科学解读尚未验证；重型验证放天河，禁止扩为未经授权付费执行。"
+      ],
+      "implementationAccepted": false,
+      "correctionOfSnapshot": null
+    }
+  ],
+  "retainedNonemptyLines": 421,
+  "status": "not_adjudicated",
+  "productionAccepted": false,
+  "corrections": [
+    "2211 total components =2088 Modules+123Subworkflows; prior2088 count was Modules only",
+    "SessionSettings decision retains existing external settings and does not establish valid PATCH schema",
+    "New reported externalHPC run supplements history but is not BioAgent production acceptance"
+  ],
+  "originalInstructionsAreEvidenceOnly": true
+}

@@ -1,0 +1,9 @@
+Prior PR403 evidence at head 20fcbf189ea99d1f9183a0126c7f83b5fe7165c1:
+Path: docs/biomni-rebuild/evidence/tianhe-production-20261031/a1-inventory-7277893.log
+Recorded output begins:
+aarch64
+node=cn128 job=7277893
+Read-only live accounting: sacct -j 7277893 --format=JobID,JobName,Partition,State,ExitCode,Elapsed,NodeList -P
+7277893|a1-node-inventory|mt_test|COMPLETED|0:0|00:00:01|cn128
+7277893.batch||COMPLETED|0:0|00:00:01|cn128
+This confirms only this mt_test/cn128 node is aarch64; it does not establish the architecture of all Tianhe partitions.

@@ -1,0 +1,47 @@
+{
+  "repository": "lcviovoiv-bot/BioGenius",
+  "prNumber": 439,
+  "runId": 41462916585,
+  "runNumber": 758,
+  "runStatus": "completed",
+  "runConclusion": "failure",
+  "event": "pull_request",
+  "workflowName": "biomni-integration",
+  "runAttempt": 1,
+  "headSha": "9458e847260d9155d07f934a58ba7cef7a9cf62d",
+  "expectedHeadSha": "9458e847260d9155d07f934a58ba7cef7a9cf62d",
+  "prHeadSha": "9458e847260d9155d07f934a58ba7cef7a9cf62d",
+  "jobs": {
+    "node-integration": {
+      "id": 125336264265,
+      "name": "node-integration",
+      "status": "completed",
+      "conclusion": "failure",
+      "started_at": "2026-11-02T14:32:40Z",
+      "completed_at": "2026-11-02T14:35:29Z",
+      "runner_name": "GitHub Actions 1000002244",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "logBytes": 252307,
+      "logSha256": "95392dcb1c2a54e7be3a04d6ffe53452cf59beb21f2110984ea2fc009cbc7697"
+    },
+    "linux-contracts": {
+      "id": 125336264112,
+      "name": "linux-contracts",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-11-02T14:32:40Z",
+      "completed_at": "2026-11-02T14:33:25Z",
+      "runner_name": "GitHub Actions 1000002243",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "logBytes": 122173,
+      "logSha256": "7a0817dc23efd70b45be548982d52ff7a017795a014e02b1872ee83e0aff6a23"
+    }
+  },
+  "comparisonSource": "E:\\ResDomain\\outputs\\pr439-c82eb8-node-log-audit-20261102\\results\\pr439-c82eb8-node.log",
+  "comparisonSourceSha256": "02c021284bcd052c4fb81785cb02a018ff73df1a25ea845667584a2115f5a16c",
+  "redirectHandling": "signed URL kept in memory and supplied to curl via stdin config; not logged or persisted"
+}

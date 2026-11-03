@@ -1,0 +1,23 @@
+2026-11-02 02:10:39.522 UTC [20329] LOG:  starting PostgreSQL 17.11 on aarch64-conda-linux-gnu, compiled by aarch64-conda-linux-gnu-cc (conda-forge gcc 15.3.0-4) 15.3.0, 64-bit
+2026-11-02 02:10:39.524 UTC [20329] LOG:  listening on IPv4 address "127.0.0.1", port 42055
+2026-11-02 02:10:39.535 UTC [20329] LOG:  listening on Unix socket "/vol8/home/hnyy_lc/control-payment-v2-verify-20261102/socket-7282055/.s.PGSQL.42055"
+2026-11-02 02:10:39.545 UTC [20332] LOG:  database system was shut down at 2026-11-02 02:10:38 UTC
+2026-11-02 02:10:39.556 UTC [20329] LOG:  database system is ready to accept connections
+2026-11-02 02:12:02.028 UTC [28919] ERROR:  duplicate key value violates unique constraint "users_phone_key"
+2026-11-02 02:12:02.028 UTC [28919] DETAIL:  Key (phone)=(13900006621) already exists.
+2026-11-02 02:12:02.028 UTC [28919] STATEMENT:  
+	INSERT INTO users(id, phone, password_hash, display_name)
+	VALUES ($1, $2, $3, $4)
+2026-11-02 02:12:08.154 UTC [29108] ERROR:  injected ledger failure
+2026-11-02 02:12:08.154 UTC [29108] CONTEXT:  PL/pgSQL function fail_t_d247b5f822c18e655af3c60b9860d4ab() line 1 at RAISE
+2026-11-02 02:12:08.154 UTC [29108] STATEMENT:  INSERT INTO wallet_ledger(id,user_id,kind,amount,balance_available,balance_frozen,note,idempotency_key,created_at) VALUES($1,$2,'recharge',$3,$4,$5,'verified CNY payment v2',$6,now())
+2026-11-02 02:12:08.428 UTC [29111] ERROR:  canceling statement due to user request
+2026-11-02 02:12:08.428 UTC [29111] CONTEXT:  while updating tuple (0,4) in relation "payment_authority"
+2026-11-02 02:12:08.428 UTC [29111] STATEMENT:  UPDATE payment_authority SET active_writer_epoch='next-lock-test' WHERE singleton=1
+2026-11-02 02:12:12.774 UTC [20329] LOG:  received fast shutdown request
+2026-11-02 02:12:12.779 UTC [20329] LOG:  aborting any active transactions
+2026-11-02 02:12:12.782 UTC [20329] LOG:  background worker "logical replication launcher" (PID 20335) exited with exit code 1
+2026-11-02 02:12:12.782 UTC [20330] LOG:  shutting down
+2026-11-02 02:12:12.785 UTC [20330] LOG:  checkpoint starting: shutdown immediate
+2026-11-02 02:12:13.809 UTC [20330] LOG:  checkpoint complete: wrote 1996 buffers (12.2%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.326 s, sync=0.681 s, total=1.027 s; sync files=719, longest=0.007 s, average=0.001 s; distance=9476 kB, estimate=9476 kB; lsn=0/1E34750, redo lsn=0/1E34750
+2026-11-02 02:12:13.917 UTC [20329] LOG:  database system is shut down

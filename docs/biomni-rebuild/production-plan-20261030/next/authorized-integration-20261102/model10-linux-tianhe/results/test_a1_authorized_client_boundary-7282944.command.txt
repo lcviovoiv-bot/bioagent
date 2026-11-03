@@ -1,0 +1,2 @@
+COMMAND=python -B test_a1_authorized_client_boundary.py -v
+EXIT=0

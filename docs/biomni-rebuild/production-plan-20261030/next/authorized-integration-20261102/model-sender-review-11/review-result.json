@@ -1,0 +1,80 @@
+{
+  "designSha256": "BD3CB18238A654B71EA9ACCD8BFF19120E44842F0D34BDABBF875A1241693AEA",
+  "inspectedSourceCount": 13,
+  "inspectedSourceHashMismatches": 0,
+  "decision": "Approve the next pure contract/state-machine and counterexample-test slice with the attached clarifications. Do not implement a network sender, configure production, open guardian-v2 execution or call a public provider in this slice.",
+  "rootDecisionsApplied": [
+    "Four report variants; commit_unknown/proven_absent have null ledger digest",
+    "Genuine closed/allocated/transaction-backed absence, never missing-row shortcut",
+    "Separate sender UID/namespace; no Node/ledger/daemon access",
+    "Prewarmed unarmed helper and fixed-host handshake-only TLS preconnect",
+    "Permit remains <=2s, never extended/reissued after ambiguity"
+  ],
+  "blockingOriginalPlanGapsResolvedByRequiredContract": [
+    {
+      "severity": "P1_design_blocker",
+      "file": "proposed-contract.json",
+      "area": "modelReport.unresolved",
+      "required": "Freeze the four discriminated report variants and actual ledger projection/absence proof semantics before any sender wiring."
+    },
+    {
+      "severity": "P1_design_blocker",
+      "file": "implementation-design.md",
+      "area": "Renewal/shared closing",
+      "required": "Adopt epoch/lock/dual-ACK state machine; a pre-seal in-flight renew cannot extend either sender after the deny latch. EffectFence.stop ACK alone is insufficient."
+    },
+    {
+      "severity": "P1_design_blocker",
+      "file": "implementation-design.md",
+      "area": "Process custody",
+      "required": "Implement the selected actual separate UID/namespace through trusted supervisor in a later reviewed slice; spawn alone cannot enforce no Node/ledger/daemon access."
+    }
+  ],
+  "nextSliceOwnership": {
+    "rootNode": [
+      "src/lib/agent/runtime/a1-model-admission-contract.ts (new pure validators/union/identity digests, no route)",
+      "tests/a1-model-admission-contract.test.ts",
+      "shared tests/fixtures/a1-model-call-contract-v1.json and explicit source-hashed generator"
+    ],
+    "guardianPython": [
+      "services/biomni-worker/a1_guardian_model_contract.py (new exact cross-language contract)",
+      "services/biomni-worker/a1_guardian_model_state.py (pure transition/deadline/ACK decisions, not network authority)",
+      "model_ledger.py narrow actual call/readback projection seam only if included in a separately frozen owned slice; never new amounts/tariff/reset",
+      "tests/test_a1_guardian_model_contract.py + tests/test_a1_guardian_model_state.py"
+    ],
+    "notThisSlice": [
+      "No model-admit/report HTTP routes or production DDL until the exact schema is reviewed",
+      "No SSLObject/socket sender implementation, provider credential/config provisioning or endpoint traffic",
+      "No generic phase acceptance in EffectFence.begin_send",
+      "No a1_control_main guardian-v2/get_llm branch opening",
+      "No Go owner writes to Node/Python"
+    ]
+  },
+  "requiredCounterexamples": [
+    "All four report variants; bool/unsafe numbers/unknown fields/duplicate JSON/cross-holder/pin/body/sequence mismatches; Node and Python digest vectors identical.",
+    "Node admitted but reserve never begun; reserve commit raises after actual commit; reserve never commits; actual pending writer blocks absence proof; sealed ledger+readback distinguishes real absence without fake digest.",
+    "Missing row with live queued reserve is not absence. Closed allocation + real closed_runs seal + BEGIN IMMEDIATE readback is required.",
+    "Renew begins in epoch E, seal increments epoch, renew returns late: no child deadline extension; expiry is absorbing even if newer Node lease exists.",
+    "Write ACK without ledger seal and ledger seal without child ACK both remain pending; restart/crash after each separate commit remains denied with quotes/identities preserved.",
+    "Actual late settled readback after unknown can append reconciliation evidence but cannot reopen grant/session or clear consumed slot.",
+    "Reserved unknown retains quote; prepared cache/replay never returns is_new or authorizes a second send; no new ledger/call identity after ambiguity."
+  ],
+  "laterControlledTransportAcceptance": [
+    "Real controlled local TLS server, exact plaintext headers/body; zero HTTP application bytes before arm even though preconnect TLS bytes exist.",
+    "Actual partial header/body ciphertext writes crossing every deadline; deny barrier order; pending BIO discard; raw close without TLS unwrap/flush.",
+    "Slow DNS/TLS/read and blocked SQLite do not block immediate deny; parent can terminate the exact owned helper; no unbounded resolver threads.",
+    "Distinct UID/groups/mount/namespace and inherited FD inventory prove no Node credential, ledger path or daemon socket access; source lock/dependencies verified.",
+    "Inject >2s connection/handshake delay: preconnect may complete before admit, then warm critical path must fit permit; post-admit cold path must fail closed, not get more time.",
+    "No public provider traffic in this review or next slice. Real mainland latency/availability remains unmeasured; no mock result can establish it."
+  ],
+  "sourceNotes": [
+    "model_broker.py:207/229 and ledgered_model_broker.py:68/94/105 are real prepared-byte/sole-ledger seams.",
+    "a1_guardian_restricted_engine.py:284 SenderLease supplies useful same-lock deny/write monotonic behavior, but exact model identity/pin extension is required.",
+    "a1_guardian_launcher.py:139 existing renew refreshes ordinary holder and Docker sender only; it cannot be relabeled model-policy authority.",
+    "a1_guardian_effect_fence.py:147 model phases remain rejected; :232 stop currently seals only that journal, not the model ledger or both child writers."
+  ],
+  "practicality": "Do not place cold spawn/import/DNS/TCP/TLS in the <=2s permit critical path. Explicit prewarm/preconnect keeps handshake outside it without authorizing HTTP. Admission round trip + reserve/journal durable commits + IPC + actual gated writes still consume the remaining permit and need measurement. No guarantee for mainland production latency has been measured.",
+  "productionAccepted": false,
+  "publicProviderCalls": 0,
+  "runtimeCodeEdited": false
+}

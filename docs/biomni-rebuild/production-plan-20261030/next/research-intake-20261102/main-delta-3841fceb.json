@@ -1,0 +1,107 @@
+{
+  "base": "6e5d8fe84d929de51571d003badc28b6c1ba4252",
+  "head": "3841fcebd867271acce9320ec4bf2fbe5420761d",
+  "total_commits": 95,
+  "files": [
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_HPC运行时_20261102.md",
+      "status": "added",
+      "sha": "472a744ee922827f6c2a2e2128f1902a9d38007d"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_审查流程_20261102.md",
+      "status": "added",
+      "sha": "945db92ac3f37d7ce51fd8e1aa5c220ab700e0db"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_文件结果生命周期_20261102.md",
+      "status": "added",
+      "sha": "24dff8c69a46c3b2bab6a319a2784cde54bd5884"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/05_流水线解析/pipelines_business_ids.txt",
+      "status": "removed",
+      "sha": "3338b1c37f29c541470e4c04e47e9a2580539662"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/05_流水线解析/pipelines_full_parsed.json",
+      "status": "removed",
+      "sha": "5777c3ebc652a898d21c990a8f666fa69c8e3b4d"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/05_流水线解析/sourcecode/biomni/skill-packages.ts",
+      "status": "removed",
+      "sha": "28f4c66444c26c367614fae94386d70585a7796b"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/05_流水线解析/sourcecode/biomni/skills-content.ts",
+      "status": "removed",
+      "sha": "2e33469f7de299d7789d6b3c321ec89724e09fa5"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/05_流水线解析/sourcecode/biomni/skills-index.ts",
+      "status": "removed",
+      "sha": "a537b12a6732c18246da426aceee6457a7314b06"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/05_流水线解析/sourcecode/pipelines/analysis-chain.ts",
+      "status": "removed",
+      "sha": "65734455502db1d30af0e0bf234f1c33cc9c9b74"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/05_流水线解析/sourcecode/pipelines/bioskills.ts",
+      "status": "removed",
+      "sha": "d0305257d2aee3c873a879d37da2147c49bc379e"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/05_流水线解析/sourcecode/pipelines/catalog.ts",
+      "status": "removed",
+      "sha": "e7c0ccec62e859cd44977da605c94722dbdf65cb"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/05_流水线解析/sourcecode/pipelines/external-deps.ts",
+      "status": "removed",
+      "sha": "6a76592740fbb01655a856732ca154149d2d0a05"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/05_流水线解析/sourcecode/pipelines/formal-use.ts",
+      "status": "removed",
+      "sha": "fbd23bd9864f2b4d27f0150c09d41ce05547f5d2"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/05_流水线解析/sourcecode/pipelines/hub-hierarchy.ts",
+      "status": "removed",
+      "sha": "a363645972492675ff17a83a6df06827cd0a4845"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/05_流水线解析/sourcecode/pipelines/independent-projects.ts",
+      "status": "removed",
+      "sha": "31322a201518eaa85a022bb48479966583e8a168"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/05_流水线解析/sourcecode/pipelines/nextflow.ts",
+      "status": "removed",
+      "sha": "820b70b8f635827cb85affae7f5feef30ad6f789"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/05_流水线解析/sourcecode/pipelines/upstream-map.ts",
+      "status": "removed",
+      "sha": "3aec732858e46f17ebeba6426dba365548b15b3d"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/05_流水线解析/sourcecode/pipelines/upstream-projects.ts",
+      "status": "removed",
+      "sha": "ba515292b7953c4fa57fd3c04c58af1b170f726f"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/INDEX.md",
+      "status": "modified",
+      "sha": "91e4262f8d8e7e734af3fedca15d52b5fb4d318f"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/线上功能与源码实现映射报告_20261102.md",
+      "status": "removed",
+      "sha": "c99e3dd49bec2f9d75ba137938da3ad590814fe5"
+    }
+  ]
+}

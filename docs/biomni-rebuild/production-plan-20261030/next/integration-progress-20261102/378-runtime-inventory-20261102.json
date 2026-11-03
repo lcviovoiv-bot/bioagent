@@ -1,0 +1,14 @@
+{
+  "recordedAt": "2026-11-02T05:52:29.4545165Z",
+  "host": "DESKTOP-PDFF378",
+  "serviceNameMatches": [],
+  "selectedPorts": [
+    18791,
+    18792,
+    3000,
+    8787
+  ],
+  "listeners": [],
+  "scope": "Read-only Windows service-name and selected TCP listener inventory only; does not exclude aliases, Docker/WSL, remote deployments, or other ports",
+  "productionReady": false
+}

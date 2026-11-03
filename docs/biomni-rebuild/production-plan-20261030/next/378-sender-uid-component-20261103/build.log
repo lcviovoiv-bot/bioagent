@@ -1,0 +1,41 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 242B 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/bioagent-python-uid-test-base:20261103
+#2 DONE 0.1s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [1/4] FROM docker.io/library/bioagent-python-uid-test-base:20261103@sha256:d50fb7611f86d04a3b0471b46d7557818d88983fc3136726336b2a4c657aa30b
+#4 resolve docker.io/library/bioagent-python-uid-test-base:20261103@sha256:d50fb7611f86d04a3b0471b46d7557818d88983fc3136726336b2a4c657aa30b 0.0s done
+#4 CACHED
+
+#5 [internal] load build context
+#5 transferring context: 16.43kB 0.0s done
+#5 DONE 0.0s
+
+#6 [2/4] COPY a1_guardian_provider_sender.py /candidate/a1_guardian_provider_sender.py
+#6 DONE 0.0s
+
+#7 [3/4] COPY tests/test_sender.py /candidate/tests/test_sender.py
+#7 DONE 0.1s
+
+#8 [4/4] WORKDIR /candidate
+#8 DONE 0.1s
+
+#9 exporting to image
+#9 exporting layers 0.1s done
+#9 exporting manifest sha256:efe302bfcc06e9e340bc533a5eba1ed0b257169270ed95e772da681a559337c0 0.0s done
+#9 exporting config sha256:ede07d60e804448e24786f7682f1f07ec26aaf467e90b41b2badb598e6e23667 0.0s done
+#9 exporting attestation manifest sha256:cd5f19989ef61bc2744ef02c1f97c2ea5a3de0b2e9affedff44123ead5502086 0.0s done
+#9 exporting manifest list sha256:532a08a1b77c37bb3a582c61947017643e74c6a48f16bf46dc9892a79026602e 0.0s done
+#9 naming to docker.io/library/bioagent-sender-uid-test:20261103-c3 done
+#9 unpacking to docker.io/library/bioagent-sender-uid-test:20261103-c3 0.0s done
+#9 DONE 0.2s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/ixfulxea42v7nwfcf4y8eyum7

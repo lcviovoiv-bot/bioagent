@@ -1,0 +1,19 @@
+{
+  "recordType": "root transcription of two independent review messages",
+  "decision": "interface freeze approved; runtime not approved",
+  "contractSha256": "af0e7f329fb1b9d5d6df554c75e88fa35eeb5355517dd59775b68a556a9a3c29",
+  "vectorSha256": "244f5797a01a225b72166bff5510da199514558c5b031a77285b190d142972ce",
+  "independentVerification": {
+    "canonicalIdentityProofAndEd25519": 4,
+    "oldDomainRejected": 4,
+    "syntheticLedgerFacts": true
+  },
+  "requiredImplementationFixes": [
+    "Persist quarantine before signing oversized/lost-delivery settled proof",
+    "Load v3 schema and valid reason enum",
+    "Preserve original quarantine trigger allocation identity on later reports",
+    "Never clear dispatch latch through null/replay",
+    "Add late receipt, replay, no-next-sequence and invalid-reason/missing-quarantine interoperability negatives"
+  ],
+  "productionChanged": false
+}

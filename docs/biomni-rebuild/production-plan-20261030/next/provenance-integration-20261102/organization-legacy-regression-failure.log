@@ -1,0 +1,34 @@
+▶ organization admission policy
+  ✔ uses civil midnight including DST rather than adding 24 hours (55.3797ms)
+  ✔ denies a nonmember before revealing or reserving usage (26.0812ms)
+  ✔ reserves once with a persisted first snapshot, rejects changed retries and releases only unused allowance (61.5288ms)
+  ✔ compares retries against the first snapshot, not the mutable job row (33.1817ms)
+  ✔ rejects the first reserve without a matching owner-consistent job and project (48.4109ms)
+  ✖ quarantines pre-migration rows with unknown snapshots but still lets close converge (3.234ms)
+  ✔ concurrent reserves of the same job converge to exactly one reservation (38.0227ms)
+  ✔ reports db-push-only deployments (columns without triggers) as not migration-ready (2.6999ms)
+  ✔ hard blocks projected usage before an over-budget reservation exists (50.7988ms)
+  ✔ counts running jobs from the previous allowance window (41.827ms)
+  ✔ treats null allowance independently from money and enforces machine limits (32.7312ms)
+✖ organization admission policy (1059.6564ms)
+ℹ tests 11
+ℹ suites 1
+ℹ pass 10
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2230.6086
+
+✖ failing tests:
+
+test at tests\organization-usage.test.ts:116:3
+✖ quarantines pre-migration rows with unknown snapshots but still lets close converge (3.234ms)
+  Error: close_job_missing
+      at prepareJobRuntimeClose (D:\BioAgent-org-regression-20261102\src\lib\agent\runtime\runtime-billing-close-guard.ts:11:75)
+      at async <anonymous> (D:\BioAgent-org-regression-20261102\src\lib\organizations\usage.ts:144:18)
+      at async Proxy._transactionWithCallback (D:\WorkBuddyCI\workbench-evidence-20261030\node_modules\@prisma\client\runtime\library.js:130:8000)
+      at async retryTransaction (D:\BioAgent-org-regression-20261102\src\lib\organizations\usage.ts:60:18)
+      at async TestContext.<anonymous> (D:\BioAgent-org-regression-20261102\tests\organization-usage.test.ts:121:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7)

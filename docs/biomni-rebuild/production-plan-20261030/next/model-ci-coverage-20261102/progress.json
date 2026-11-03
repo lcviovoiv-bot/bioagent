@@ -1,0 +1,12 @@
+{
+  "currentHead": "9458e847260d9155d07f934a58ba7cef7a9cf62d",
+  "productionApproved": false,
+  "correction": "Reject earlier exploration proposal to treat an allowlisted storage error as proof no launch occurred; prior launch/duplicate lookup and v2 guardian path invalidate that inference.",
+  "nextTasks": [
+    "Complete real model admission/report and dual stop acknowledgements using reviewed state machine.",
+    "Produce durable authenticated no-start and cleanup/usage witnesses before any refund or terminal closure.",
+    "Repair remaining recovery fixtures only against the actual v2 proof contract; retain wallet, cleanup and exact-once assertions.",
+    "Resolve broker-to-Google network reachability before another credentialed WIF probe.",
+    "Verify actual credit balance/account type before provisioning paid cloud capacity."
+  ]
+}

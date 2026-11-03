@@ -1,0 +1,42 @@
+✖ cancelled runtime must not establish its first quota reservation (1154.4024ms)
+✖ only unstarted, uncancelled approving runtime may first reserve (53.8796ms)
+✔ approving first reserve and existing reservation replay retain normal behavior (60.9773ms)
+✔ ordinary jobs still reserve without runtime close schema (37.784ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 2
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1574.4704
+
+✖ failing tests:
+
+test at tests\runtime-organization-reservation-status.test.ts:14:1
+✖ cancelled runtime must not establish its first quota reservation (1154.4024ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (D:\BioAgent-close-intent-20261102\tests\runtime-organization-reservation-status.test.ts:14:115)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /runtime_reservation_not_approving/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at tests\runtime-organization-reservation-status.test.ts:15:1
+✖ only unstarted, uncancelled approving runtime may first reserve (53.8796ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (D:\BioAgent-close-intent-20261102\tests\runtime-organization-reservation-status.test.ts:15:201)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /runtime_reservation_not_approving/,
+    operator: 'rejects',
+    diff: 'simple'
+  }

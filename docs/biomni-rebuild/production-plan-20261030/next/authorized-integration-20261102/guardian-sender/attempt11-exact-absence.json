@@ -1,0 +1,12 @@
+[
+  {
+    "cid": "c255d09eec70da924af70a0c019492879f8dc73c36b4738ae53e7e265d223798",
+    "exitCode": 1,
+    "output": "[]\nerror: no such object: c255d09eec70da924af70a0c019492879f8dc73c36b4738ae53e7e265d223798"
+  },
+  {
+    "cid": "6fd866f8f5b68ffe08cceaa654e6952fd5d04c3cff219357caffc288aabdc365",
+    "exitCode": 1,
+    "output": "[]\nerror: no such object: 6fd866f8f5b68ffe08cceaa654e6952fd5d04c3cff219357caffc288aabdc365"
+  }
+]

@@ -1,0 +1,73 @@
+{
+  "sourceHead": "b86e6fdb78167f10faaadf14b69b2ed299f76f24",
+  "codePR": 430,
+  "integrationRun": 41389285728,
+  "productionGo": false,
+  "completedEvidence": [
+    "dispatch-bound grant and BAEG2 code pushed",
+    "two holder-authority race fixes independently reviewed",
+    "owned SQLite/Prisma 15 tests",
+    "workflow authorization step 48 tests",
+    "exact-head Linux and Node integration successful"
+  ],
+  "notEquivalentTo": [
+    "all workflows green",
+    "actual authenticated RPC connected",
+    "production isolation or cleanup acceptance",
+    "production deployment"
+  ],
+  "nextTasks": [
+    {
+      "id": "A1-CANCEL-CLOSE-FENCE",
+      "owner": "root",
+      "status": "design_review",
+      "acceptance": [
+        "run writer lock serializes claim and cancellation",
+        "cancel intent commits even when readiness is unknown",
+        "all revisions claimed/unknown veto financial close",
+        "durable close fence prevents later issue/claim before external release",
+        "local settlement and control release cannot bypass same authority",
+        "legacy untracked execution requires independent cleanup evidence, not absence of rows"
+      ]
+    },
+    {
+      "id": "A1-WATCHDOG-BYPASS",
+      "owner": "dispatch_bound_store",
+      "status": "implementing_isolated_candidate",
+      "acceptance": [
+        "persistent Job and AgentRun binding identifies runtime jobs",
+        "watchdog cap requests cancellation without releasing/consuming freeze while stop is unconfirmed",
+        "no generic terminal finalizer bypass",
+        "local/control paths and failed cancellation covered",
+        "ordinary jobs retain behavior"
+      ]
+    },
+    {
+      "id": "A1-PYTHON-V2-ONLINE",
+      "owner": "01a17749-9b6e-7ba1-83e0-63ff9c77cb7e",
+      "status": "implementing",
+      "acceptance": [
+        "strict BAEG2 dispatch binding",
+        "journal holder persisted before claim",
+        "response loss reconciles without respawn",
+        "independent stop fence on control-plane loss",
+        "credential maps instance; no raw Node lease transported",
+        "trusted cleanup required before final close"
+      ]
+    },
+    {
+      "id": "CNY-REFUND-SUBLEDGER",
+      "owner": "01a181c7-0fd0-7800-a79b-9eec82b0f36f",
+      "status": "implementing_offline_core",
+      "acceptance": [
+        "CNY subledger and independent refund hold",
+        "historical USD and unknown currency not relabeled",
+        "payment-row lock enforces succeeded plus unresolved <= paid",
+        "durable dispatch and unknown outcome retention",
+        "cross-old/new receipt double-credit prevention and legacy FK migration resolved before enable",
+        "heavy PostgreSQL tests on Tianhe",
+        "real provider acceptance remains required"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,2589 @@
+{
+  "schema": 1,
+  "sourceCommit": "7662a7ea8125c3dd260118fb13414a4767679274",
+  "deltaDocuments": 5,
+  "deltaSegments": 188,
+  "deltaTasks": 8,
+  "baselineCountsRecomputed": false,
+  "sourceEvidenceIsImplementationAcceptance": false,
+  "sources": [
+    {
+      "path": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+      "blobSha": "a8a4ef3cbd22e6aaa4b74b244cb572b886894409",
+      "sha256": "a34fe5b68ddb513dca500520d27a8bdbcbd2b2c6ac524a6149f3ed43d8cd7719",
+      "bytes": 4994,
+      "sourceCommit": "7662a7ea8125c3dd260118fb13414a4767679274",
+      "classification": "external_research_not_implementation_acceptance"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "blobSha": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "sha256": "74d0c340ebf7dae457fab0f091e011aa0a6bd0f37fb9166fedb67115411cf21e",
+      "bytes": 5583,
+      "sourceCommit": "7662a7ea8125c3dd260118fb13414a4767679274",
+      "classification": "external_research_not_implementation_acceptance"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "blobSha": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "sha256": "76924816f435486e6a9e80a0ee964e7b154f5eb1f589bf3dc8385de5b19a74a7",
+      "bytes": 5140,
+      "sourceCommit": "7662a7ea8125c3dd260118fb13414a4767679274",
+      "classification": "external_research_not_implementation_acceptance"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_失败run与resubmit语义_20261103.md",
+      "blobSha": "882267944636e4f7c1bbac3169c4f718f132a5e7",
+      "sha256": "320881daf38f307c9f6ba8740990337322463215116ca51bae618fcbed80e79d",
+      "bytes": 4075,
+      "sourceCommit": "7662a7ea8125c3dd260118fb13414a4767679274",
+      "classification": "external_research_not_implementation_acceptance"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "blobSha": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "sha256": "ad59531c68e114353a70b5c3b9d65d548a81305e29c4d7dac9a62d0f3799c7f0",
+      "bytes": 4966,
+      "sourceCommit": "7662a7ea8125c3dd260118fb13414a4767679274",
+      "classification": "external_research_not_implementation_acceptance"
+    }
+  ],
+  "corrections": {
+    "preserveOriginals": true,
+    "supersedesClaims": [
+      "empty reports/logs means missing endpoint",
+      "three fetchngs containers bounds platform",
+      "new HPC runs not executed",
+      "fetchngs file tree represents rnaseq scale"
+    ],
+    "runnerGenerationExplanation": "unverified"
+  },
+  "tasks": [
+    {
+      "id": "DELTA45-RNASEQ",
+      "owner": "HPC/Nextflow implementation owner",
+      "related": [
+        "W3.3",
+        "R-40060962c617c7f8",
+        "R-53459d4c44764fb8"
+      ],
+      "acceptance": [
+        "在 BioAgent 自有入口对冻结版本/输入运行复杂 rnaseq，保留提交、终态、exit、任务/process/容器digest、资源和逐文件清单回执；外部80 tasks/38 process/59容器/16C32G12h仅是来源样本，不是所有版本强制常数。",
+        "逐文件核对size与可用hash，关联DAG节点→模块/子工作流→实际镜像/任务，不能用静态目录替代真实执行。",
+        "重型验证仅在已授权天河；不因外部样本成功标记本系统已验收。"
+      ],
+      "implementation_status": "not_adjudicated",
+      "production_acceptance": false
+    },
+    {
+      "id": "DELTA46-REPORTS",
+      "owner": "HPC reports/API owner",
+      "related": [
+        "R-d7b5a86471f30da8",
+        "R-53459d4c44764fb8"
+      ],
+      "acceptance": [
+        "来源证据分别保留7 run × info/reports/logs/tasks的状态码和返回体；本系统另以真实合法资源成功、未认证、跨租户、无效ID和错误method复验。",
+        "空body/空数组、404、未授权、未采集与有报告必须区分；报告可用性读取实际reports，不从completed/failed状态推断。",
+        "从实际dag.dot提取并校验DAG；独立JSON DAG端点缺失不等于无DAG。runner代际假设保持未证实。"
+      ],
+      "implementation_status": "not_adjudicated",
+      "production_acceptance": false
+    },
+    {
+      "id": "DELTA46-CORRECTIONS",
+      "owner": "coordination",
+      "related": [
+        "W3.3"
+      ],
+      "acceptance": [
+        "保留旧矩阵及本轮原文，显式记录三处更正：reports/logs空≠404；fetchngs三容器≠平台上限；新run已执行、日限是排期约束。",
+        "更正fetchngs文件树规模不能代表rnaseq；来源472文件存在不等于字节完整。所有依赖旧结论的任务必须重新裁定，不能继承旧完成标签。"
+      ],
+      "implementation_status": "not_adjudicated",
+      "production_acceptance": false
+    },
+    {
+      "id": "DELTA47-DOWNLOAD",
+      "owner": "file-transfer owner to be reassigned",
+      "related": [
+        "R-53459d4c44764fb8"
+      ],
+      "acceptance": [
+        "外部批量zip页面Cookie与单文件JSON预签名URL两步链路作为参考；BioAgent实现必须独立验证用户/租户/资源权限、URL过期及不得泄露凭据。",
+        "以result_id而非显示folder识别结果，覆盖双folder前缀、嵌套目录、同名文件、遍历与命名碰撞。",
+        "以472项来源清单为规模参考；逐文件size/hash核验、截断报错且不得标记完整。明确来源2.50GB清单/1.98GB落盘与BAM缺515MB。",
+        "报告五件套路径与下载结果对应；失败/中断可追踪到具体文件，不以HTTP200或文件存在认定成功。"
+      ],
+      "implementation_status": "not_adjudicated",
+      "production_acceptance": false
+    },
+    {
+      "id": "DELTA47-TRANSFER-BOUNDARIES",
+      "owner": "file-transfer owner to be reassigned",
+      "related": [
+        "R-53459d4c44764fb8"
+      ],
+      "acceptance": [
+        "独立验证Range/206/Content-Range与偏移、服务端忽略Range、ETag变化、断点拼接和最终长度/hash；来源BAM尾段仍未补，不能记为通过。",
+        "验证批量体积限制、并发/限流重试与超过200MB的真实multipart完成及中断清理；未执行则明确未验证。",
+        "大体积验证安排已授权天河，不新增付费计算或对外平台付费实验。"
+      ],
+      "implementation_status": "not_adjudicated",
+      "production_acceptance": false
+    },
+    {
+      "id": "DELTA48-RESUBMIT",
+      "owner": "HPC lifecycle owner",
+      "related": [
+        "T21",
+        "R-53459d4c44764fb8"
+      ],
+      "acceptance": [
+        "resubmit创建新run并保留原始配置快照、来源parent、幂等与权限证据；不能将外部Nextflow name/session复用强制套作本系统约定。",
+        "resubmitted_from与resume_count分开；重提交不假定缓存/已完成产物继承。真正-resume需可验证缓存命中及对应任务结果。",
+        "验证失效profile/输入变化/重复提交/原run状态的拒绝或明确转换；现有外部空提交failed样本不能替代绑定pipeline后的失败/恢复测试。"
+      ],
+      "implementation_status": "not_adjudicated",
+      "production_acceptance": false
+    },
+    {
+      "id": "DELTA48-DIAGNOSTICS",
+      "owner": "HPC lifecycle and observability owners",
+      "related": [
+        "T21",
+        "R-53459d4c44764fb8"
+      ],
+      "acceptance": [
+        "区分未绑定pipeline的空提交与已绑定pipeline后失败；200但缺诊断字段显示不可得，不能编造失败原因。",
+        "本系统失败应关联run、任务、exit、可用日志、配置快照及会话消息时间线；未能还原因果保持未知。",
+        "为真正计算失败、输入无效、提交失败、权限拒绝和诊断不可用分别保留实际证据。"
+      ],
+      "implementation_status": "not_adjudicated",
+      "production_acceptance": false
+    },
+    {
+      "id": "DELTA-OPEN-COVERAGE",
+      "owner": "coordination and relevant feature owners",
+      "related": [
+        "W3.3",
+        "T21"
+      ],
+      "acceptance": [
+        "开放项分别保留：GPU真实run、cancelled中途取消且停止/无新写入、resume_count>0与真实缓存、额度满队列策略、runner代际、模块静态目录与真实运行对照。",
+        "保留索引中会话settings合法schema、billing、admin/分享、外部vendor/MCP、上传/下载限额等未验证项；与既有计划逐项交叉裁定，不能因调研覆盖表打勾而验收实现。",
+        "需要外部付费/权限/未授权云资源的实验记录前置条件；不自动购买、提额或访问未授权服务。"
+      ],
+      "implementation_status": "not_adjudicated",
+      "production_acceptance": false
+    }
+  ],
+  "segments": [
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+      "sourceBlob": "a8a4ef3cbd22e6aaa4b74b244cb572b886894409",
+      "startCharacter": 0,
+      "endCharacter": 20,
+      "text": "# 增量深挖索引（2026-11-03）",
+      "sha256": "b8e774ad6b221943ce5258417ecee9f1348fad5cdda3cb4562caef61855b5c4f",
+      "taskIds": [
+        "DELTA46-CORRECTIONS",
+        "DELTA-OPEN-COVERAGE"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+      "sourceBlob": "a8a4ef3cbd22e6aaa4b74b244cb572b886894409",
+      "startCharacter": 22,
+      "endCharacter": 118,
+      "text": "承接 `rea-20261102` 的 44 轮。本目录补的是 2026-11-02 索引里**结构性缺失**的部分：\n多步骤 pipeline 执行、报告链数据面、全量下载链路、失败诊断面。",
+      "sha256": "e10a917e050e86c3799dd56f999b3244607df376af05574aee18bed1a315b895",
+      "taskIds": [
+        "DELTA46-CORRECTIONS",
+        "DELTA-OPEN-COVERAGE"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+      "sourceBlob": "a8a4ef3cbd22e6aaa4b74b244cb572b886894409",
+      "startCharacter": 120,
+      "endCharacter": 127,
+      "text": "## 本日新增",
+      "sha256": "2248028571894bc902aeee8d675f3bed455d85134b24877e50a8cdb40ca264ca",
+      "taskIds": [
+        "DELTA46-CORRECTIONS",
+        "DELTA-OPEN-COVERAGE"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+      "sourceBlob": "a8a4ef3cbd22e6aaa4b74b244cb572b886894409",
+      "startCharacter": 129,
+      "endCharacter": 432,
+      "text": "| 轮次 | 方向 | 报告 |\n|---|---|---|\n| 45 | rnaseq 全链路执行（80 task / 59 容器 / 16C32G12h） | `深挖报告_rnaseq全链路执行_20261103.md` |\n| 46 | 报告链数据面订正（推翻三处结论） | `深挖报告_报告链数据面订正_20261103.md` |\n| 47 | 全量结果下载链路（472 文件 / 2.5 GB） | `深挖报告_全量结果下载链路_20261103.md` |\n| 48 | 失败 run 与 resubmit 语义 | `深挖报告_失败run与resubmit语义_20261103.md` |",
+      "sha256": "17c5709dfa18dffa0caf9215ed691ba114926dfb97ae1df88235d075901d9544",
+      "taskIds": [
+        "DELTA46-CORRECTIONS",
+        "DELTA-OPEN-COVERAGE"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+      "sourceBlob": "a8a4ef3cbd22e6aaa4b74b244cb572b886894409",
+      "startCharacter": 434,
+      "endCharacter": 453,
+      "text": "## 对 20261102 结论的订正",
+      "sha256": "3ae0240b29958f628532a55eed15c811923d8e90770021f0a732e53f3d278fad",
+      "taskIds": [
+        "DELTA46-CORRECTIONS",
+        "DELTA-OPEN-COVERAGE"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+      "sourceBlob": "a8a4ef3cbd22e6aaa4b74b244cb572b886894409",
+      "startCharacter": 455,
+      "endCharacter": 511,
+      "text": "以下三行在 `深挖总覆盖矩阵_20261102.md` 中记为\"完成/边界\"，实测为**误判**，以本目录为准：",
+      "sha256": "5a122f09be6ba18b7d4084c498a02296e26189ebdf8d960a5e5f6061f7b667bd",
+      "taskIds": [
+        "DELTA46-CORRECTIONS",
+        "DELTA-OPEN-COVERAGE"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+      "sourceBlob": "a8a4ef3cbd22e6aaa4b74b244cb572b886894409",
+      "startCharacter": 513,
+      "endCharacter": 932,
+      "text": "| 矩阵原文 | 实测 | 性质 |\n|---|---|---|\n| `HPC DAG/reports/logs｜完成｜run 级 DAG 404；reports/logs 空` | 端点全 200；rnaseq 与 e977ef34 返回 5 个报告键；DAG 在 `dag.dot`（608 条边） | **错误**：把空数据记成接口缺失 |\n| `HPC 容器 provenance｜边界｜仅 fetchngs 3 个 process` | rnaseq 单 run 提供 59 个 process 级容器（58 ECR mirror + 1 wave） | **错误**：用最简 pipeline 推断平台上限 |\n| `HPC 新 run｜边界｜需要消耗日限/额度；未执行` | 11-02 当天实际执行 fetchngs + rnaseq 两次真实 run，均 completed | **过期**：受日限约束，非能力边界 |",
+      "sha256": "23568ad8532e070d13624a1aeb9d0df39ecc240fcf169836335c1622ea496296",
+      "taskIds": [
+        "DELTA46-CORRECTIONS",
+        "DELTA-OPEN-COVERAGE"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+      "sourceBlob": "a8a4ef3cbd22e6aaa4b74b244cb572b886894409",
+      "startCharacter": 934,
+      "endCharacter": 945,
+      "text": "另有一行属于口径问题：",
+      "sha256": "1948f45d3537555712ff01eca99e885de5cd78012cc038007514db6141fb809c",
+      "taskIds": [
+        "DELTA46-CORRECTIONS",
+        "DELTA-OPEN-COVERAGE"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+      "sourceBlob": "a8a4ef3cbd22e6aaa4b74b244cb572b886894409",
+      "startCharacter": 947,
+      "endCharacter": 1047,
+      "text": "| 矩阵原文 | 实测 |\n|---|---|\n| `文件结果树｜完成｜6 文件夹 + 5 文件` | 那是 fetchngs 规模；rnaseq 为 472 文件 / 2.5 GB / 多层目录 |",
+      "sha256": "cda83f1a5a99a80051f5e38ce0f3ca939a30c67d361c57a20cb764591d1edc28",
+      "taskIds": [
+        "DELTA46-CORRECTIONS",
+        "DELTA-OPEN-COVERAGE"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+      "sourceBlob": "a8a4ef3cbd22e6aaa4b74b244cb572b886894409",
+      "startCharacter": 1049,
+      "endCharacter": 1064,
+      "text": "## 缺口审计（48 轮全景）",
+      "sha256": "8c4242ba98fa7194da2f4752e004bb93e71188dd6fd35debe04300c26b31e899",
+      "taskIds": [
+        "DELTA46-CORRECTIONS",
+        "DELTA-OPEN-COVERAGE"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+      "sourceBlob": "a8a4ef3cbd22e6aaa4b74b244cb572b886894409",
+      "startCharacter": 1066,
+      "endCharacter": 1111,
+      "text": "按\"面\"盘点，标出**仍然开放**的缺口。✅ 已覆盖 ／ ⚠️ 部分覆盖 ／ ❌ 未覆盖。",
+      "sha256": "7c2dac37a406e05f60d4345745bf5f4699acd226e4d16cd5a5d41ca7290a5858",
+      "taskIds": [
+        "DELTA46-CORRECTIONS",
+        "DELTA-OPEN-COVERAGE"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+      "sourceBlob": "a8a4ef3cbd22e6aaa4b74b244cb572b886894409",
+      "startCharacter": 1113,
+      "endCharacter": 1120,
+      "text": "### 执行链",
+      "sha256": "1aef58b0b573234cd56effd8d0d8f9419221460bfcd62cff2a633b0298f6833e",
+      "taskIds": [
+        "DELTA46-CORRECTIONS",
+        "DELTA-OPEN-COVERAGE"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+      "sourceBlob": "a8a4ef3cbd22e6aaa4b74b244cb572b886894409",
+      "startCharacter": 1122,
+      "endCharacter": 1530,
+      "text": "| 面 | 状态 | 说明 |\n|---|---|---|\n| 单步 pipeline（fetchngs） | ✅ | 4 task / 3 容器 |\n| 多步骤 pipeline（rnaseq） | ✅ | 本日 45 轮 |\n| 调度排队行为 | ⚠️ | 只记录了 queue_ms 分布，未测配额打满时的排队策略 |\n| GPU 通道 | ❌ | `gpu_process_labels` 恒空，从未跑过 GPU run |\n| run 取消（cancelled） | ❌ | 状态机只观察到 submitted/running/completed/failed |\n| resume（`-resume` 续跑） | ❌ | `resume_count` 全为 0，未验证 |\n| 重提交（resubmit） | ✅ | 本日 48 轮 |\n| 失败诊断 | ✅（边界） | 结论是\"不可得\"，本身即结论 |",
+      "sha256": "6093af3aeed93832368a617c6b1188f43f09afa66f696437498534148ff09a73",
+      "taskIds": [
+        "DELTA46-CORRECTIONS",
+        "DELTA-OPEN-COVERAGE"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+      "sourceBlob": "a8a4ef3cbd22e6aaa4b74b244cb572b886894409",
+      "startCharacter": 1532,
+      "endCharacter": 1541,
+      "text": "### 报告与产物",
+      "sha256": "8112548d058ae0b9a7f1d78d792b3bc882d74925ca20631cefad5ff69b333809",
+      "taskIds": [
+        "DELTA46-CORRECTIONS",
+        "DELTA-OPEN-COVERAGE"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+      "sourceBlob": "a8a4ef3cbd22e6aaa4b74b244cb572b886894409",
+      "startCharacter": 1543,
+      "endCharacter": 1725,
+      "text": "| 面 | 状态 | 说明 |\n|---|---|---|\n| Nextflow report / timeline / dag / trace / log | ✅ | 本日 46 轮，5 件齐 |\n| MultiQC 报告包 | ✅ | 290 个文件补齐（47 轮） |\n| 报告包生成条件 | ⚠️ | 已排除 status；runner 代际假设未闭环 |",
+      "sha256": "edd06b5cb3545700b2045418f06bdae6a94d80c9b5a26781b67015d62cf919d3",
+      "taskIds": [
+        "DELTA46-CORRECTIONS",
+        "DELTA-OPEN-COVERAGE"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+      "sourceBlob": "a8a4ef3cbd22e6aaa4b74b244cb572b886894409",
+      "startCharacter": 1727,
+      "endCharacter": 1736,
+      "text": "### 文件与下载",
+      "sha256": "4966c82d1696a4829a57e779d06901014537b2a021ea0697c04bbb9dc813bc79",
+      "taskIds": [
+        "DELTA46-CORRECTIONS",
+        "DELTA-OPEN-COVERAGE"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+      "sourceBlob": "a8a4ef3cbd22e6aaa4b74b244cb572b886894409",
+      "startCharacter": 1738,
+      "endCharacter": 2021,
+      "text": "| 面 | 状态 | 说明 |\n|---|---|---|\n| 结果树遍历 | ✅ | 472 文件全量 |\n| 批量下载 | ✅（边界） | 需页面 Cookie，token 不可独立用 |\n| 逐文件下载 | ✅ | JSON 包装预签名 URL |\n| 完整性校验 | ✅ | size 逐文件比对，发现无标记截断 |\n| 断点续传（Range） | ❌ | BAM 尾段 515 MB 未补 |\n| multipart 真实上传 | ❌ | 仅初始化/abort，未做 >200MB 实传 |\n| 下载并发上限 | ❌ | 并发 4 未触发限流，上限未知 |",
+      "sha256": "b3bc727d0d1111e8d26dba1dd60ec29e51fa31a212c3a778ce903d015b16505d",
+      "taskIds": [
+        "DELTA46-CORRECTIONS",
+        "DELTA-OPEN-COVERAGE"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+      "sourceBlob": "a8a4ef3cbd22e6aaa4b74b244cb572b886894409",
+      "startCharacter": 2023,
+      "endCharacter": 2032,
+      "text": "### 会话与权限",
+      "sha256": "146078ecfeec115dc72c90d376071e4136c2a253645933ed6936c91be0e099eb",
+      "taskIds": [
+        "DELTA46-CORRECTIONS",
+        "DELTA-OPEN-COVERAGE"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+      "sourceBlob": "a8a4ef3cbd22e6aaa4b74b244cb572b886894409",
+      "startCharacter": 2034,
+      "endCharacter": 2311,
+      "text": "| 面 | 状态 | 说明 |\n|---|---|---|\n| Session 标题/移动/分组 | ✅ | 11-02 已闭环 |\n| Session settings 合法 schema | ❌ | 未知字段均 422，schema 未暴露 |\n| 审查 review | ✅ | 含失败样本 |\n| Billing | ❌ | 读端点 404，需真实付费 |\n| Admin / 分享发布 | ❌ | 403 / flag=false |\n| 外部 API vendor / MCP | ❌ | 7 个未配置，GitHub/Linear 未连接 |",
+      "sha256": "dded1dbf94a571b041c28efc459aa4ad42b9e035bba39adeba6689e5845005a5",
+      "taskIds": [
+        "DELTA46-CORRECTIONS",
+        "DELTA-OPEN-COVERAGE"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+      "sourceBlob": "a8a4ef3cbd22e6aaa4b74b244cb572b886894409",
+      "startCharacter": 2313,
+      "endCharacter": 2321,
+      "text": "### 组件目录",
+      "sha256": "94e8f0a8f8d5c69a9946716983da69909109eb8cec67cc52173756512a30c387",
+      "taskIds": [
+        "DELTA46-CORRECTIONS",
+        "DELTA-OPEN-COVERAGE"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+      "sourceBlob": "a8a4ef3cbd22e6aaa4b74b244cb572b886894409",
+      "startCharacter": 2323,
+      "endCharacter": 2504,
+      "text": "| 面 | 状态 | 说明 |\n|---|---|---|\n| 2088 Modules 字段/容器 | ✅ | 9249 input / 14342 output / 2062 镜像 |\n| 123 Subworkflows 组合 | ✅ | 514 include 边 |\n| 模块的真实运行验证 | ❌ | 只有静态源码，没有\"某模块在平台跑过\"的对照 |",
+      "sha256": "c4646e921e0f64fa966a21d4bb45d9a8f576c5d92a4a48ce9f85fc29a97ac3e9",
+      "taskIds": [
+        "DELTA46-CORRECTIONS",
+        "DELTA-OPEN-COVERAGE"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+      "sourceBlob": "a8a4ef3cbd22e6aaa4b74b244cb572b886894409",
+      "startCharacter": 2506,
+      "endCharacter": 2525,
+      "text": "## 仍然开放的缺口（按解锁条件分类）",
+      "sha256": "bfa6459c1446fecc8a212868e171717f8739258477c8fa460d17d826e797cd03",
+      "taskIds": [
+        "DELTA46-CORRECTIONS",
+        "DELTA-OPEN-COVERAGE"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+      "sourceBlob": "a8a4ef3cbd22e6aaa4b74b244cb572b886894409",
+      "startCharacter": 2527,
+      "endCharacter": 2537,
+      "text": "**需要消耗额度**",
+      "sha256": "74267426698e1260ec3b9bd40527e23d5f8bf21394a49b7fcc2029ccded062b7",
+      "taskIds": [
+        "DELTA46-CORRECTIONS",
+        "DELTA-OPEN-COVERAGE"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+      "sourceBlob": "a8a4ef3cbd22e6aaa4b74b244cb572b886894409",
+      "startCharacter": 2539,
+      "endCharacter": 2657,
+      "text": "1. GPU run（验证 `gpu_process_labels` 的真实取值）\n2. run 中途取消（cancelled 状态机）\n3. `-resume` 续跑（`resume_count > 0`）\n4. 配额打满时的排队策略",
+      "sha256": "0c278c07368e032dfb36b0e4de053a02c6c9018cf04b7453583dbd705872c031",
+      "taskIds": [
+        "DELTA46-CORRECTIONS",
+        "DELTA-OPEN-COVERAGE"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+      "sourceBlob": "a8a4ef3cbd22e6aaa4b74b244cb572b886894409",
+      "startCharacter": 2659,
+      "endCharacter": 2670,
+      "text": "**需要权限或付费**",
+      "sha256": "84937b9d17b29f377b3b5372b5bf3a7b7837b5c63905c8f47579aeb91b92cc52",
+      "taskIds": [
+        "DELTA46-CORRECTIONS",
+        "DELTA-OPEN-COVERAGE"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+      "sourceBlob": "a8a4ef3cbd22e6aaa4b74b244cb572b886894409",
+      "startCharacter": 2672,
+      "endCharacter": 2777,
+      "text": "5. Session settings 合法 schema\n6. Billing 读接口\n7. Admin / 分享发布 / publication\n8. 官方 Phylo deck player bundle",
+      "sha256": "d1ac383e350ab56593783e5d3bfc3969bd285351e51377cd6bfac4ae73d7177c",
+      "taskIds": [
+        "DELTA46-CORRECTIONS",
+        "DELTA-OPEN-COVERAGE"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+      "sourceBlob": "a8a4ef3cbd22e6aaa4b74b244cb572b886894409",
+      "startCharacter": 2779,
+      "endCharacter": 2790,
+      "text": "**纯未做，成本低**",
+      "sha256": "44eba1834eb22e6dc9d71ae20d01af5e2419a9ba3444d228b66993e90d3c3dbc",
+      "taskIds": [
+        "DELTA46-CORRECTIONS",
+        "DELTA-OPEN-COVERAGE"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+      "sourceBlob": "a8a4ef3cbd22e6aaa4b74b244cb572b886894409",
+      "startCharacter": 2792,
+      "endCharacter": 2879,
+      "text": "9. BAM 尾段 Range 续传（515 MB）\n10. 下载并发上限探测\n11. 模块静态字段 ↔ 真实运行的交叉验证\n12. 失败 run 与会话消息时间线的关联还原",
+      "sha256": "3317e26d27a61e55efda30230dab98edeac081ff3da5d83b133f48c959fc9046",
+      "taskIds": [
+        "DELTA46-CORRECTIONS",
+        "DELTA-OPEN-COVERAGE"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+      "sourceBlob": "a8a4ef3cbd22e6aaa4b74b244cb572b886894409",
+      "startCharacter": 2881,
+      "endCharacter": 2886,
+      "text": "## 结束",
+      "sha256": "3761fd88e6b75d818da78286eedcb12b9cfb25c58574918b98558f54b0201b0a",
+      "taskIds": [
+        "DELTA46-CORRECTIONS",
+        "DELTA-OPEN-COVERAGE"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+      "sourceBlob": "a8a4ef3cbd22e6aaa4b74b244cb572b886894409",
+      "startCharacter": 2888,
+      "endCharacter": 2901,
+      "text": "本日四轮的共同方法论修正：",
+      "sha256": "ee9358c2eff594fd264359d291fb360d55c93adf2fc9ede3ac704667530331c1",
+      "taskIds": [
+        "DELTA46-CORRECTIONS",
+        "DELTA-OPEN-COVERAGE"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+      "sourceBlob": "a8a4ef3cbd22e6aaa4b74b244cb572b886894409",
+      "startCharacter": 2903,
+      "endCharacter": 2970,
+      "text": "```text\n空数组 ≠ 接口不存在\nstatus ≠ 数据可用性\n最简样本 ≠ 平台能力上限\n状态码 200 ≠ 结论成立\n```",
+      "sha256": "ea346d9dda14b9de16ce97698543dee94a133caa8b7c588774250cc29ae1d655",
+      "taskIds": [
+        "DELTA46-CORRECTIONS",
+        "DELTA-OPEN-COVERAGE"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+      "sourceBlob": "a8a4ef3cbd22e6aaa4b74b244cb572b886894409",
+      "startCharacter": 2972,
+      "endCharacter": 3016,
+      "text": "前三轮 44 次深挖里出现的三处误判，都源于把\"观测到的空/少\"直接写成\"平台没有\"。\n",
+      "sha256": "fe3924e8393d55539e35b6c9180a1f30643c4c3c45a3d79c738d3119323608ea",
+      "taskIds": [
+        "DELTA46-CORRECTIONS",
+        "DELTA-OPEN-COVERAGE"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 0,
+      "endCharacter": 33,
+      "text": "# 深挖报告 · rnaseq 全链路执行（2026-11-03）",
+      "sha256": "4ddab82213a9cb463a4bfbf4076a91c9ebe32f2ff3971fc5b78092fda24214e9",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 35,
+      "endCharacter": 186,
+      "text": "> 轮次 45｜补 2026-11-02 索引中缺失的最大一块：**多步骤 nf-core pipeline 的真实执行链**。\n> 此前的\"真实 HPC Run 执行\"（轮次 36）只覆盖 fetchngs：4 个 task、3 个容器、单步取数，\n> 覆盖不到多任务调度、大配额、报告链与全量下载。",
+      "sha256": "2648d87bc8f7f0b03eb79d3f015918aae8443c5b5bf1b7b8e7378545a98f5656",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 188,
+      "endCharacter": 193,
+      "text": "## 目标",
+      "sha256": "1eec834a811e23673c0d87d7964b7fffd3cc32f4e88cff51595cf5484b9f7fbc",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 195,
+      "endCharacter": 240,
+      "text": "验证 rnaseq 不是为了得出生物学结论，而是把 fetchngs 覆盖不到的链路补上：",
+      "sha256": "dc07a35b0f9b3cc8633aa7595642fce3fca0dc5a264b26d5466149f56d28d6c2",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 242,
+      "endCharacter": 415,
+      "text": "| 维度 | fetchngs | rnaseq |\n|---|---|---|\n| 任务数 | 4 | 80 |\n| 进程种类 | 1 | 38 |\n| 容器 | 3 | 59 |\n| 资源 | 4C / 16G / 2h | 16C / 32G / 12h |\n| 产物 | 单一 SRA 转换 | 比对 / 定量 / QC / 报告全链 |",
+      "sha256": "3c200e2ab97569fdd195c7717d787dee29f48a2694e192a691cc0911ebcd805e",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 417,
+      "endCharacter": 453,
+      "text": "判据是**产物是否齐、报告链是否闭合、下载链是否走通**，不是数据本身。",
+      "sha256": "8c0b2e54c8d4766566bdb6a48a373fa52f11a40a7e08b7df5d84eada70090709",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 455,
+      "endCharacter": 460,
+      "text": "## 实测",
+      "sha256": "c6c0416181bd3155004c500e164facdbf1adddf8370f6ffe18c053ccb3b66d38",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 462,
+      "endCharacter": 474,
+      "text": "### run 基本事实",
+      "sha256": "92f54bfce3937bf07db28f26365c014ee0593d689af2e34cd6418e1dca1e7d59",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 476,
+      "endCharacter": 819,
+      "text": "```text\nrun_id       7fc66f0c-6789-4c53-b2cd-def17af27168\npipeline     nf-core/rnaseq 3.27.0\nnextflow     26.04.6\ncreated      2026-11-02T12:41:39Z\ncompleted    2026-11-02T13:41:08Z\nduration     59m29s\nresources    16 CPU / 32 GB / 12 h / gpu=false\ntasks        80 / 80 completed / exit_code 全 0\nparams       input, outdir, genome, aligner\n```",
+      "sha256": "8796eac3cdc8fe2a4f8b33208f3dfb64df0dc4ae12e36da0aa128e76a2496109",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 821,
+      "endCharacter": 829,
+      "text": "### 调度行为",
+      "sha256": "8d9d1ccfe6cbe94b0ace0878fa9304a68a055312f7f58119faeaa8602dcffd16",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 831,
+      "endCharacter": 945,
+      "text": "```text\nqueue_ms  max  259446  (4m19s)\nrun_ms    max 1052000  (17m32s)\nrun_ms    sum 7714172  (≈2.14 h CPU 时间)\n```",
+      "sha256": "6d9ca5e1d1897414883e5a2aacd4b3e1b0aa7e2ce71ff9dd1265f31f3ab12ca0",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 947,
+      "endCharacter": 1048,
+      "text": "最长排队 4 分 19 秒出现在基因组索引类进程（HISAT2_BUILD / SALMON_INDEX / KALLISTO_INDEX 等\n一次性前置步骤），说明调度器对无依赖的长任务不做额外等待。",
+      "sha256": "b0995f85bbe15b793382e22c7de33d9121ffad5439b83ae07b1255b4e3a5e280",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 1050,
+      "endCharacter": 1058,
+      "text": "### 进程覆盖",
+      "sha256": "2bf229bfe94083b4f4dc9c86ca796e54df5723acd9dfd6d81cd2a04d51461b32",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 1060,
+      "endCharacter": 1096,
+      "text": "80 个 task 分布在 38 个唯一 process 路径，主链路：",
+      "sha256": "3fb86ce7799fcba5856bd5732ae3aed6794c4a437c7ecf68e6203c456cf2e452",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 1098,
+      "endCharacter": 1745,
+      "text": "```text\nFQ_LINT → FASTQC → TRIMGALORE → FQ_SUBSAMPLE → SALMON_QUANT\nPREPARE_GENOME_REFERENCES   (SAMTOOLS_FAIDX / CUSTOM_GTFFILTER / MAKE_TRANSCRIPTS_FASTA)\nPREPARE_GENOME_INDICES      (HISAT2_BUILD / HISAT2_EXTRACTSPLICESITES / SALMON_INDEX)\nFASTQ_ALIGN_HISAT2          (HISAT2_ALIGN / SAMTOOLS_SORT / SAMTOOLS_INDEX / BAM_STATS_SAMTOOLS)\nBAM_MARKDUPLICATES_PICARD   (PICARD_MARKDUPLICATES / SAMTOOLS_INDEX / BAM_STATS_SAMTOOLS)\nSTRINGTIE_STRINGTIE → BEDTOOLS_GENOMECOV_COMBINED → UCSC_BEDCLIP → UCSC_BEDGRAPHTOBIGWIG\nBAM_QC_RNASEQ               (RSEQC_* × 6 / DUPRADAR / QUALIMAP_RNASEQ / SAMTOOLS_SORT)\nMULTIQC_RNASEQ              (MULTIQC)\n```",
+      "sha256": "82058e25a221bf9542e8e34e123d0b7e81eaf8a058c174f0ec057baa1e1d61fd",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 1747,
+      "endCharacter": 1841,
+      "text": "8 样本并行段（FQ_LINT / FASTQC / TRIMGALORE / SALMON_QUANT 各 8 个 task）说明并发调度正常，\n且 16 CPU 配额下未出现排队饿死。",
+      "sha256": "7af9da4a8d3b51aed5208d14224c3fb3e9d313136fad47aa849d56c979c470b9",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 1843,
+      "endCharacter": 1860,
+      "text": "### 容器 provenance",
+      "sha256": "19531944c21994723e3976349cd4bc273ea7946a2b3a638d1ecf138efb951d48",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 1862,
+      "endCharacter": 2050,
+      "text": "```text\ncontainers   59\nregistry     58 × ECR mirror + 1 × community.wave.seqera.io\n镜像格式     970835057079.dkr.ecr.us-west-2.amazonaws.com/phylo-hpc-tools/nf-core-mirror@sha256:<digest>\n```",
+      "sha256": "65a15422cdb16bd06194f1b4c3efec32a82a0b5b22aee0c6ecdd88f134f14f5b",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 2052,
+      "endCharacter": 2154,
+      "text": "**这是对既有结论的关键修正**：此前索引写\"仅 fetchngs 有 3 个容器，其余 4 条无 containers\"，\n并据此得出\"容器是 process 级，无法映射 51 个模块的容器/资源\"。",
+      "sha256": "9a9a8030dcbbfa2496a7a691b1049c6a317a45f2c9932550fa8b30fe0d141077",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 2156,
+      "endCharacter": 2329,
+      "text": "rnaseq 单次 run 就提供 59 个 process 级容器，全部 sha256 固定摘要，且全部走 ECR mirror\n而非上游 quay/galaxy 镜像——印证了\"上游镜像 ≠ 平台实际镜像\"这条判断，同时说明\nprocess 级 provenance 的覆盖密度取决于**跑了多复杂的 pipeline**，不是平台能力上限。",
+      "sha256": "c1471bd1fc9cc2f35584c6cb6d5816c914593e7997f88827c8bc9185504c07a4",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 2331,
+      "endCharacter": 2339,
+      "text": "### 结果规模",
+      "sha256": "049339fc7ba3a52595369ae1976602de7308828d40b4d013c65508d96e8e25ba",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 2341,
+      "endCharacter": 2515,
+      "text": "```text\n文件数     472\n总体积     2.5 GB\n目录层级   outputs/{fastqc, fq_lint, hisat2, trimgalore, multiqc, pipeline_info} + reports\n最大单文件 N61311_control.markdup.sorted.bam  1975 MB\n```",
+      "sha256": "07fefb4b6fe41ccc7ca84c7820f50b88da6064408b0c3d9fe2f4b650be4ad5ff",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 2517,
+      "endCharacter": 2571,
+      "text": "对比矩阵中记录的\"文件结果树 6 文件夹 + 5 文件\"——那是 fetchngs 的规模，不能代表结果面。",
+      "sha256": "be0c887ef0f16a37b677d2ebf2fa2487416edc5c14af9959272657f72e623b0c",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 2573,
+      "endCharacter": 2581,
+      "text": "## 状态/字段",
+      "sha256": "488a2ecdd0bfff7817a919178773ad5abffd19c8aefe70157fb6b450f714a270",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 2583,
+      "endCharacter": 2642,
+      "text": "`GET /v2/agent/{session}/hpc-pipelines/{run_id}/info` 返回字段：",
+      "sha256": "cfaf8255f58260c0d632b7601fca1e189bf935523ceaba5b51f2fce4e3544d14",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 2644,
+      "endCharacter": 2860,
+      "text": "```text\nrun_id, status, pipeline_url, pipeline_name, created_at, completed_at,\nrevision, profile, resources, nextflow_run_name, nextflow_session_id,\nparams, user_config, resubmitted_from, resume_count, provenance\n```",
+      "sha256": "3e6229e9f13687efdc83b3de2bf4583866e57a52dddc50eee0229374df3b0eab",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 2862,
+      "endCharacter": 2881,
+      "text": "其中 `provenance` 结构：",
+      "sha256": "2927f27bd3de0bd41cdfcbea83e88bee8c4690f99f2f5d580cc9ac1b088c6b31",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 2883,
+      "endCharacter": 3088,
+      "text": "```text\nrun_name, session_id, repository, revision, commit_id, script_id, script_name,\nmanifest_name, manifest_version, nextflow_version, profile, resume,\ncontainer_engine, containers[{process, image}]\n```",
+      "sha256": "446780983ae16235487e3f8a19e6ba5de75cb6ee48bb630111cd9874dd2966b3",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 3090,
+      "endCharacter": 3224,
+      "text": "注意 `repository` / `revision` / `commit_id` / `container_engine` 均为 null，\n即平台不暴露上游仓库与引擎信息，只能通过 `manifest_name` + `manifest_version` 反推。",
+      "sha256": "01bc8825f8a86237cdbdba43da44cbbf1a203a339cb0ecac7913a93e00943321",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 3226,
+      "endCharacter": 3231,
+      "text": "## 结论",
+      "sha256": "555b4b5dcd1fd12067dbf6b2c4e7b2a53ee98f47305719546dbcff760018d392",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 3233,
+      "endCharacter": 3513,
+      "text": "1. rnaseq 作为链路验证载体是成立的：80 task / 38 process / 59 容器 / 59 分钟，\n   完整走通 submitted → running → completed。\n2. 大配额（16C/32G/12h）可正常申请并生效，`resources` 字段如实回显。\n3. 容器 provenance 的密度与 pipeline 复杂度正相关，**不能**用 fetchngs 的 3 个容器\n   推断平台能力边界。\n4. 结果面规模远超此前记录，472 文件 / 2.5 GB 才是一次多步骤 pipeline 的正常量级。",
+      "sha256": "2c3aaaf740e5f1baa3d5904f008b3b77c4e46d5a3986cc1e25005e9dcc2935a2",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 3515,
+      "endCharacter": 3520,
+      "text": "## 边界",
+      "sha256": "1418aef8779aa9ccbf2439ec35979c64cdaa005bbc4458933e8ac9cba516edb3",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 3522,
+      "endCharacter": 3670,
+      "text": "- 只跑了一个样本子集（8 样本），未做全队列。\n- 未修改 `user_config`，`params` 只用了 4 个必填项。\n- 未触发 resume / resubmit 路径（`resume_count=0`）。\n- 未对比不同 aligner（star / salmon）的调度差异。",
+      "sha256": "1605ef4b42d27b3badffffa4ba53a6b36d3c52b16b25bf9a9f1ca30ca15f5b9c",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 3672,
+      "endCharacter": 3677,
+      "text": "## 未做",
+      "sha256": "ce30d02fcfe6132a835bc9dc47070582054ece659e8026313ee2a8586015d4b8",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 3679,
+      "endCharacter": 3788,
+      "text": "- 未验证 GPU 通道（rnaseq 无 GPU 需求，`gpu_process_labels=[]`）。\n- 未验证 run 中途取消（cancelled 状态）的行为。\n- 未做 12 小时长任务的超时边界测试。",
+      "sha256": "ce761630abe689c386d202a5a47887fe506cc7bb965fed455307aa38d69cb715",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 3790,
+      "endCharacter": 3795,
+      "text": "## 证据",
+      "sha256": "dff66da3d48d20677e3160e63a1cbcba300422be30d56fe0492ae8fb47fb0fc4",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 3797,
+      "endCharacter": 4029,
+      "text": "```text\nD:\\Bioserver\\_rea_web\\rnaseq_run_api.json      info/reports/logs/tasks 原始返回\nD:\\Bioserver\\_rea_web\\rnaseq_files.json        472 文件清单（result_id/name/size/folder）\nC:\\Users\\LC\\Desktop\\biomni_rnaseq_7fc66f0c\\    全量落盘（472/472）\n```",
+      "sha256": "cbc287874aab1746f11cbc449897abe8f949876e5b63294000af7748a8ede908",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "sourceBlob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "startCharacter": 4031,
+      "endCharacter": 4063,
+      "text": "预签名 URL、Cookie、AWS 临时凭据均未写入本报告。\n",
+      "sha256": "3d56ebd5c4be07d21a7ab6ae569f2a65224268bf42b388151eb48dd6dbc881c7",
+      "taskIds": [
+        "DELTA45-RNASEQ"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 0,
+      "endCharacter": 29,
+      "text": "# 深挖报告 · 全量结果下载链路（2026-11-03）",
+      "sha256": "f1b8b100734205594b67de234f98d64c6dcd1d5a88b1bf6200d3de75e8cd715e",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 31,
+      "endCharacter": 133,
+      "text": "> 轮次 47｜44 轮索引中完全没有覆盖的一面：**结果全量下载**。\n> 此前只记录\"下载/预览为 1 小时 S3 预签名 URL\"，没有验证过 472 个文件怎么完整落地、\n> 怎么发现下载不完整。",
+      "sha256": "8b8394f4b5ca62eaea8244c2faabacec9224884b0b41d388193cf3120d93fc24",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 135,
+      "endCharacter": 140,
+      "text": "## 目标",
+      "sha256": "1eec834a811e23673c0d87d7964b7fffd3cc32f4e88cff51595cf5484b9f7fbc",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 142,
+      "endCharacter": 212,
+      "text": "把 rnaseq 的 472 个结果文件从平台完整取回，并验证：\n批量下载端点是否可脱离浏览器使用、逐文件下载返回什么、中断后如何识别残缺。",
+      "sha256": "55b0f2933608c0b9a887f170c7cd38dd06fd0d7cf2fbb988edc376708e9ec86a",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 214,
+      "endCharacter": 219,
+      "text": "## 实测",
+      "sha256": "c6c0416181bd3155004c500e164facdbf1adddf8370f6ffe18c053ccb3b66d38",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 221,
+      "endCharacter": 229,
+      "text": "### 起点状态",
+      "sha256": "1fedfe36c6a18e81e64c09aae395747f75db03853c57b81350642f5b4446c850",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 231,
+      "endCharacter": 347,
+      "text": "```text\n清单文件   472 / 2.5 GB\n本地已有   159 / 1.7 GB\n缺口       313 个文件，合计仅 242 MB\n异常       1 个文件截断（BAM 1460 / 1975 MB）\n```",
+      "sha256": "a02b19854f1a19a481801d51be52e44f967eff4cb2a525e4cb1191593dfe12c4",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 349,
+      "endCharacter": 415,
+      "text": "缺口只有 242 MB 而文件数 313，说明缺的全是小文件——\n290 个在 `multiqc/` 目录下，本地该目录根本不存在。",
+      "sha256": "b3453d9d6f0c74fe81fd35cd20ebf9e4573c2aa552d740f157b5e6014091112d",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 417,
+      "endCharacter": 427,
+      "text": "### 批量下载端点",
+      "sha256": "b37f4460b1066be25f836b0a97f23a1d6807c3c92f9588bc2852ec1a44016a26",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 429,
+      "endCharacter": 606,
+      "text": "```text\nPOST /v2/files/results/bulk-download/prepare\nbody: {session_id, path:\"\", result_ids:[], folder_names:[...], dest_project_id:null, dest_path:\"\"}\n→ 200 {\"token\":\"<token>\"}",
+      "sha256": "9d392e7d35b0bc0270d0487bdd9b5ee9a0e7089930eb503f2b7e1b44eab654a5",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 608,
+      "endCharacter": 684,
+      "text": "GET  /v2/files/results/bulk-download?token=<token>\n→ 200 application/zip\n```",
+      "sha256": "f38e3ed20ac1ad729ac70747100d4c8737b5efafc4f890a694756703f7cc0ae4",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 686,
+      "endCharacter": 713,
+      "text": "**关键发现**：`token` 不能脱离浏览器使用。",
+      "sha256": "84c969546db9c8a77e8150943d581958715a0fcb185b18aa2ef6a5076a0b77c4",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 715,
+      "endCharacter": 745,
+      "text": "用 Node 直接 `https.get` 请求该 URL：",
+      "sha256": "f29a1a6d5556e603eb873dd717d1d2aeffb723c8acd5e931a5a65957d9475a63",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 747,
+      "endCharacter": 821,
+      "text": "```text\nHTTP 401 {\"detail\":\"Authentication required. Please sign in.\"}\n```",
+      "sha256": "6ca12abe705cafec7559d50ae88c0215cab8d756c03c45aed7ac55c144d0e367",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 823,
+      "endCharacter": 909,
+      "text": "即使 `prepare` 刚返回 200 且 token 有效，下载端点仍然要求页面 Cookie。\n即 token 只是**授权凭证的一部分**，不是独立可用的下载凭据。",
+      "sha256": "2c783b97f66dc794a51c239e1a86035f0497f55435b5d4023d81cad2e392ef32",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 911,
+      "endCharacter": 991,
+      "text": "结论：批量下载必须走浏览器上下文（`Page.navigate` 或 `Target.createTarget`），\n不能用独立 HTTP 客户端复制 URL。",
+      "sha256": "e7b669b8a24af388788cea32ef345c3ee3a7d3b793f1dac15444171e2b2424ec",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 993,
+      "endCharacter": 1004,
+      "text": "### 逐文件下载端点",
+      "sha256": "f37b75e047ea75bbb8394373feca1ee536b0490642b3eeb4d10f879f9720c4bd",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 1006,
+      "endCharacter": 1142,
+      "text": "```text\nGET /v2/files/results/{result_id}/download\n→ 200 application/json\n→ {\"download_url\":\"https://<bucket>/<key>?X-Amz-...（预签名）\"}\n```",
+      "sha256": "0472d86777b17b4a0da8250b4422a7cad5f0f5a6fca6c3f2d57a652b643c56f4",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 1144,
+      "endCharacter": 1187,
+      "text": "返回的是 **JSON 包装的预签名 URL**，不是 302 重定向，也不是文件流。",
+      "sha256": "541223792b6d9606e3e475fed1878b998f0261efd0af9e2cf73c08c8fa13a8df",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 1189,
+      "endCharacter": 1269,
+      "text": "这一点很重要：拿到 `download_url` 之后，**Node 直连该预签名 URL 可以正常下载**——\nS3 侧不校验 Cookie。所以正确姿势是：",
+      "sha256": "34b5f4fcb7ecfb8a8779a0fd406ec7a120bf1f232c23ec087d586a24b7147d36",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 1271,
+      "endCharacter": 1348,
+      "text": "```text\n页面内 fetch 取 download_url（带 Cookie）\n→ Node 直连预签名 URL 落盘（不带 Cookie）\n```",
+      "sha256": "7dc8b647e1216229ebb88a07b06370ac31245ee3e2229dacfedc0a9c0bfda70f",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 1350,
+      "endCharacter": 1381,
+      "text": "这样既满足鉴权，又避开把 2.5 GB 塞进浏览器下载管理器。",
+      "sha256": "acedde23e997c4713b893ce43f8ee326c4d58f3d4c41a5bb84a9597348da35a8",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 1383,
+      "endCharacter": 1394,
+      "text": "### 中断残留的识别",
+      "sha256": "96769c8accf6c71204c0e7f1e0b914ed2e6baa5086b623513a4de4b031a38eac",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 1396,
+      "endCharacter": 1422,
+      "text": "此前的批量 zip 方案在浏览器被关闭时中断，留下：",
+      "sha256": "73068724e8735ecc90294978f772fa158ef494775aaee0600de50f50af84ce7d",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 1424,
+      "endCharacter": 1507,
+      "text": "```text\nhisat2/N61311_control.markdup.sorted.bam   1460417303 字节（期望 1975066657）\n```",
+      "sha256": "fc3bdacda1133cf66e591aee6841ddbac86cdaf7e00d5a12fc453441764a8e6b",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 1509,
+      "endCharacter": 1611,
+      "text": "**没有 `.crdownload` 后缀，也没有任何标记**——一个看起来正常的 BAM 文件，实际少了 515 MB。\n这类残留在 `ls` 层面完全不可见，必须靠清单 size 逐文件比对才能发现。",
+      "sha256": "55d9fc0e408f25f35eda85a0fc6996f47af91c487177d2191b5a6a8fa0aec4e3",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 1613,
+      "endCharacter": 1621,
+      "text": "### 补齐结果",
+      "sha256": "cb7d2d6939996d850381f0eabadb00ecea1bf98ab060b24e39542ecbe05e7217",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 1623,
+      "endCharacter": 1789,
+      "text": "```text\n逐文件补下   295 成功 / 13 跳过（已存在且 size 匹配）/ 0 失败\n单独补下     5（reports 目录，见下）\n最终         472 / 472 存在\n体积         1.98 GB / 清单 2.50 GB\n剩余异常     1（BAM 截断，待 Range 续传）\n```",
+      "sha256": "d77636a61382262774d4f32f73c41dff7bec39393b7d78535ec4657521ca8196",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 1791,
+      "endCharacter": 1803,
+      "text": "### 一个路径语义陷阱",
+      "sha256": "d144375a17dcb65443379ed8f4e065b73bfe334a9dbbb15b7c5a0cfb286b76fc",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 1805,
+      "endCharacter": 1841,
+      "text": "`results/tree` 返回的 `folder` 字段前缀不统一：",
+      "sha256": "e2b0fe74f42b4516a8f962632e093fd573283201c4e438f91a82e7c9b948f6d8",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 1843,
+      "endCharacter": 1965,
+      "text": "```text\npipeline-<run>/outputs/multiqc/hisat2      ← 带 outputs\npipeline-<run>/reports                     ← 不带 outputs\n```",
+      "sha256": "617464782daf79cbef808b12c0ba97ff5e5186d2c10c6351378e96697b9088e1",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 1967,
+      "endCharacter": 2065,
+      "text": "按统一规则裁剪前缀会导致 `reports/` 下 5 个文件映射失败（表现为\"清单里有、但匹配不到\"）。\n处理方式是**双规则匹配**，或直接用 `result_id` 下载、不依赖路径字符串。",
+      "sha256": "6940e800173b0bd6562988885ec27b7b77fa1ba2276cae1d6124ede98c1b3e5d",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 2067,
+      "endCharacter": 2075,
+      "text": "## 状态/字段",
+      "sha256": "488a2ecdd0bfff7817a919178773ad5abffd19c8aefe70157fb6b450f714a270",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 2077,
+      "endCharacter": 2106,
+      "text": "`results/tree?path=` 返回的文件对象：",
+      "sha256": "24da638b0451355decbc65c2d137082b726aeff1f20592893d5417c1cb4be5ea",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 2108,
+      "endCharacter": 2192,
+      "text": "```text\nresult_id, mime_type, message_id, name, key, size, last_modified, folder\n```",
+      "sha256": "2e38ba5983119371e2bb383281e3e2186e0deabd74b6999ea1b7a78b8a61f60c",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 2194,
+      "endCharacter": 2263,
+      "text": "`key` 是完整 S3 对象键，包含 org / user / project / session 四段路径，\n可用于反推存储分区结构：",
+      "sha256": "08b92b5de46e82658a25438a6611df2fd4269403518534ddd9ac8903da11fdf8",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 2265,
+      "endCharacter": 2376,
+      "text": "```text\norgs/<org_id>/users/<user_id>/results/projects/<project_id>/sessions/<session_id>/<run>/outputs/...\n```",
+      "sha256": "74666a0f87f7109b05d36b67f9e0bd29a735b76e405dec4016c365d39878f383",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 2378,
+      "endCharacter": 2383,
+      "text": "## 结论",
+      "sha256": "555b4b5dcd1fd12067dbf6b2c4e7b2a53ee98f47305719546dbcff760018d392",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 2385,
+      "endCharacter": 2604,
+      "text": "1. 批量下载端点需要页面 Cookie，`token` 不可独立使用——这是与\"1 小时预签名 URL\"完全不同的\n   鉴权模型，此前记录未区分。\n2. 逐文件下载返回 JSON 包装的预签名 URL，可脱离浏览器消费，是补下载的正确路径。\n3. 浏览器下载中断产生的残缺文件**无任何标记**，必须用清单 size 做完整性校验。\n4. 结果树的 `folder` 前缀不一致，路径拼接不可靠，应以 `result_id` 为主键。",
+      "sha256": "211c429f17dde961c5372476a8779506f661281edb32ec74f986f369803aa05d",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 2606,
+      "endCharacter": 2611,
+      "text": "## 边界",
+      "sha256": "1418aef8779aa9ccbf2439ec35979c64cdaa005bbc4458933e8ac9cba516edb3",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 2613,
+      "endCharacter": 2707,
+      "text": "- 未验证批量下载 zip 的完整性（该方案中断过一次，未重试）。\n- 未验证 Range 续传是否被预签名 URL 支持（BAM 尾段待补）。\n- 未测试单次批量下载的文件数/体积上限。",
+      "sha256": "0f7023616bb0d80463bd77fb21dc6ab130dba5a442cc39f7c846f36b7f31cbc0",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 2709,
+      "endCharacter": 2714,
+      "text": "## 未做",
+      "sha256": "ce30d02fcfe6132a835bc9dc47070582054ece659e8026313ee2a8586015d4b8",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 2716,
+      "endCharacter": 2788,
+      "text": "- 未做 5 GB 级别的完整下载（仅做过 multipart 初始化与 abort）。\n- 未验证下载并发上限，本次并发设为 4，未触发限流。",
+      "sha256": "ffaf030fa56b8ca02290d13aa27bb9514900a3d7bd63fd87a3d950dfe692e549",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 2790,
+      "endCharacter": 2795,
+      "text": "## 证据",
+      "sha256": "dff66da3d48d20677e3160e63a1cbcba300422be30d56fe0492ae8fb47fb0fc4",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 2797,
+      "endCharacter": 3090,
+      "text": "```text\nD:\\Bioserver\\_rea_web\\dl_fill_gap.js      逐文件补下载器（含 size 校验与重试）\nD:\\Bioserver\\_rea_web\\dl_progress.log     295 成功 / 13 跳过 / 0 失败\nD:\\Bioserver\\_rea_web\\dl_failures.json    失败清单（空）\nD:\\Bioserver\\_rea_web\\rnaseq_gap.json     313 缺口清单\nD:\\Bioserver\\_rea_web\\rnaseq_files.json   472 文件基准清单\n```",
+      "sha256": "9a5cc7742b5f8cbaca29938aab014ee0ed84e0dadbe6e88798ed4cb86cdcc66b",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "sourceBlob": "fe47cd5a85fb9e46e009ea381e2d114c2bbb21e4",
+      "startCharacter": 3092,
+      "endCharacter": 3139,
+      "text": "预签名 URL、Cookie、`X-Amz-Security-Token` 均未写入本报告。\n",
+      "sha256": "07d1ca9639defb09c07018f55a37a4fb4f8447e8402ee107b16c3cb340f94ffc",
+      "taskIds": [
+        "DELTA47-DOWNLOAD",
+        "DELTA47-TRANSFER-BOUNDARIES"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_失败run与resubmit语义_20261103.md",
+      "sourceBlob": "882267944636e4f7c1bbac3169c4f718f132a5e7",
+      "startCharacter": 0,
+      "endCharacter": 41,
+      "text": "# 深挖报告 · 失败 run 与 resubmit 语义（2026-11-03）",
+      "sha256": "e11cad92b4668b9bf6a9c88021c441889fceb5862c518c65ff4fbe8baf18cb06",
+      "taskIds": [
+        "DELTA48-RESUBMIT",
+        "DELTA48-DIAGNOSTICS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_失败run与resubmit语义_20261103.md",
+      "sourceBlob": "882267944636e4f7c1bbac3169c4f718f132a5e7",
+      "startCharacter": 43,
+      "endCharacter": 162,
+      "text": "> 轮次 48｜7 条 run 中 3 条 failed，此前从未分析过失败原因，也没验证过 resubmit。\n> 本次回测发现两件事：**失败原因不可从 API 取得**，以及 **resubmit 会复用原 run 的命名空间**。",
+      "sha256": "067d0947af4707c1f2a1c02379d4d00ca88e57daec8c308d7151195174442d15",
+      "taskIds": [
+        "DELTA48-RESUBMIT",
+        "DELTA48-DIAGNOSTICS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_失败run与resubmit语义_20261103.md",
+      "sourceBlob": "882267944636e4f7c1bbac3169c4f718f132a5e7",
+      "startCharacter": 164,
+      "endCharacter": 169,
+      "text": "## 目标",
+      "sha256": "1eec834a811e23673c0d87d7964b7fffd3cc32f4e88cff51595cf5484b9f7fbc",
+      "taskIds": [
+        "DELTA48-RESUBMIT",
+        "DELTA48-DIAGNOSTICS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_失败run与resubmit语义_20261103.md",
+      "sourceBlob": "882267944636e4f7c1bbac3169c4f718f132a5e7",
+      "startCharacter": 171,
+      "endCharacter": 261,
+      "text": "1. 确认 failed run 是否提供失败原因（error / failure_reason / 退出码）。\n2. 确认 `resubmitted_from` 字段的实际语义。",
+      "sha256": "d4ea6f3ed47815ab956aae6bff5829cc232e2a0da63e9603e260075caf23e162",
+      "taskIds": [
+        "DELTA48-RESUBMIT",
+        "DELTA48-DIAGNOSTICS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_失败run与resubmit语义_20261103.md",
+      "sourceBlob": "882267944636e4f7c1bbac3169c4f718f132a5e7",
+      "startCharacter": 263,
+      "endCharacter": 268,
+      "text": "## 实测",
+      "sha256": "c6c0416181bd3155004c500e164facdbf1adddf8370f6ffe18c053ccb3b66d38",
+      "taskIds": [
+        "DELTA48-RESUBMIT",
+        "DELTA48-DIAGNOSTICS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_失败run与resubmit语义_20261103.md",
+      "sourceBlob": "882267944636e4f7c1bbac3169c4f718f132a5e7",
+      "startCharacter": 270,
+      "endCharacter": 293,
+      "text": "### 三条 failed run 的共同特征",
+      "sha256": "168735d4691cb7aceea0912f8158ad398162312dd24ea3257068178c767fe7f6",
+      "taskIds": [
+        "DELTA48-RESUBMIT",
+        "DELTA48-DIAGNOSTICS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_失败run与resubmit语义_20261103.md",
+      "sourceBlob": "882267944636e4f7c1bbac3169c4f718f132a5e7",
+      "startCharacter": 295,
+      "endCharacter": 655,
+      "text": "| run_id | created | completed | 时长 | resources | pipeline_url | params |\n|---|---|---|---|---|---|---|\n| ddfee583 | 2026-10-20T07:08:00Z | 07:10:32Z | 2m32s | 2C / 4G / 1h | null | null |\n| da277b08 | 2026-10-20T09:27:32Z | 09:29:24Z | 1m51s | 2C / 4G / 1h | null | null |\n| c4d4a175 | 2026-10-20T09:29:54Z | 09:30:08Z | **14s** | 2C / 4G / 1h | null | `{}` |",
+      "sha256": "2fa4085a30b6ccaf710673a9907609930df438603455a35ab9e2556defe7504d",
+      "taskIds": [
+        "DELTA48-RESUBMIT",
+        "DELTA48-DIAGNOSTICS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_失败run与resubmit语义_20261103.md",
+      "sourceBlob": "882267944636e4f7c1bbac3169c4f718f132a5e7",
+      "startCharacter": 657,
+      "endCharacter": 764,
+      "text": "三条全部：`pipeline_url=null`、`revision=null`、`params` 为 null 或空对象、\n资源为平台最小档 2C/4G/1h。即**没有绑定任何 pipeline 的空提交**。",
+      "sha256": "601269d66005a21109abadc8c090037e40d14a3456344de2f17725a81d721384",
+      "taskIds": [
+        "DELTA48-RESUBMIT",
+        "DELTA48-DIAGNOSTICS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_失败run与resubmit语义_20261103.md",
+      "sourceBlob": "882267944636e4f7c1bbac3169c4f718f132a5e7",
+      "startCharacter": 766,
+      "endCharacter": 777,
+      "text": "### 失败原因不可得",
+      "sha256": "452adcce7f19b01c15c43dc9a67ed5f740176866744e6b686c32899ba3ae67e4",
+      "taskIds": [
+        "DELTA48-RESUBMIT",
+        "DELTA48-DIAGNOSTICS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_失败run与resubmit语义_20261103.md",
+      "sourceBlob": "882267944636e4f7c1bbac3169c4f718f132a5e7",
+      "startCharacter": 779,
+      "endCharacter": 794,
+      "text": "`info` 返回的字段全集：",
+      "sha256": "9dfa7404274d4ae59118ae1f578d23ba879c799ca5359bc74b812827667f8b77",
+      "taskIds": [
+        "DELTA48-RESUBMIT",
+        "DELTA48-DIAGNOSTICS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_失败run与resubmit语义_20261103.md",
+      "sourceBlob": "882267944636e4f7c1bbac3169c4f718f132a5e7",
+      "startCharacter": 796,
+      "endCharacter": 1012,
+      "text": "```text\nrun_id, status, pipeline_url, pipeline_name, created_at, completed_at,\nrevision, profile, resources, nextflow_run_name, nextflow_session_id,\nparams, user_config, resubmitted_from, resume_count, provenance\n```",
+      "sha256": "3e6229e9f13687efdc83b3de2bf4583866e57a52dddc50eee0229374df3b0eab",
+      "taskIds": [
+        "DELTA48-RESUBMIT",
+        "DELTA48-DIAGNOSTICS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_失败run与resubmit语义_20261103.md",
+      "sourceBlob": "882267944636e4f7c1bbac3169c4f718f132a5e7",
+      "startCharacter": 1014,
+      "endCharacter": 1077,
+      "text": "**没有 error / error_message / failure_reason / exit_code 任何一个**。",
+      "sha256": "f714ccd3695c060a9c3b66040f3e424549340c4e94029b0597a24aacb28d58df",
+      "taskIds": [
+        "DELTA48-RESUBMIT",
+        "DELTA48-DIAGNOSTICS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_失败run与resubmit语义_20261103.md",
+      "sourceBlob": "882267944636e4f7c1bbac3169c4f718f132a5e7",
+      "startCharacter": 1079,
+      "endCharacter": 1088,
+      "text": "配套端点同样为空：",
+      "sha256": "7c37833c66352795d5195c42466a440447bd673b9b33f3b97ffba429b6fce355",
+      "taskIds": [
+        "DELTA48-RESUBMIT",
+        "DELTA48-DIAGNOSTICS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_失败run与resubmit语义_20261103.md",
+      "sourceBlob": "882267944636e4f7c1bbac3169c4f718f132a5e7",
+      "startCharacter": 1090,
+      "endCharacter": 1224,
+      "text": "```text\n/logs?tail=5   → 200，logs: []      （0 行）\n/tasks         → 200，tasks: []     （0 个）\n/reports       → 200，reports: {}   （0 键）\n```",
+      "sha256": "03cde36de7f6fa11145711bc44997558cbe3f127155f0c452cd0376dd2112c26",
+      "taskIds": [
+        "DELTA48-RESUBMIT",
+        "DELTA48-DIAGNOSTICS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_失败run与resubmit语义_20261103.md",
+      "sourceBlob": "882267944636e4f7c1bbac3169c4f718f132a5e7",
+      "startCharacter": 1226,
+      "endCharacter": 1335,
+      "text": "所以对 failed run 而言，可观测面只剩：`status` + 起止时间 + 资源档位。\n**失败原因在 API 层完全不可见**——这是真实的能力边界，且与\"接口 404\"不同，\n是\"接口正常但无诊断数据\"。",
+      "sha256": "4255a861d03c0c94150bf4e9e330e17e748818ba526d8592b187a6c4222a7656",
+      "taskIds": [
+        "DELTA48-RESUBMIT",
+        "DELTA48-DIAGNOSTICS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_失败run与resubmit语义_20261103.md",
+      "sourceBlob": "882267944636e4f7c1bbac3169c4f718f132a5e7",
+      "startCharacter": 1337,
+      "endCharacter": 1352,
+      "text": "### resubmit 语义",
+      "sha256": "54ebc444a0f1f42f050018d24395d326fc238159093a132503a1cecc99f824f2",
+      "taskIds": [
+        "DELTA48-RESUBMIT",
+        "DELTA48-DIAGNOSTICS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_失败run与resubmit语义_20261103.md",
+      "sourceBlob": "882267944636e4f7c1bbac3169c4f718f132a5e7",
+      "startCharacter": 1354,
+      "endCharacter": 1374,
+      "text": "`c4d4a175` 的 `info`：",
+      "sha256": "273e813088f1530133b0a69c319b15647226451cab15d8fd4b67cc04f98fe745",
+      "taskIds": [
+        "DELTA48-RESUBMIT",
+        "DELTA48-DIAGNOSTICS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_失败run与resubmit语义_20261103.md",
+      "sourceBlob": "882267944636e4f7c1bbac3169c4f718f132a5e7",
+      "startCharacter": 1376,
+      "endCharacter": 1699,
+      "text": "```text\nresubmitted_from     da277b08-40ad-4dff-9699-c130067dea02\nresume_count         0\nnextflow_run_name    phylo_da277b08-40ad-4dff-9699-c130067dea02   ← 复用原 run\nnextflow_session_id  da277b08-40ad-4dff-9699-c130067dea02          ← 复用原 run\nrun_id               c4d4a175-26db-432b-a692-7d1604e5af8d          ← 新 run_id\n```",
+      "sha256": "7d78c4ecbc5cea144443bd49efa602d03e962beee96317f6b0b1dbd9dc9e05e4",
+      "taskIds": [
+        "DELTA48-RESUBMIT",
+        "DELTA48-DIAGNOSTICS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_失败run与resubmit语义_20261103.md",
+      "sourceBlob": "882267944636e4f7c1bbac3169c4f718f132a5e7",
+      "startCharacter": 1701,
+      "endCharacter": 1704,
+      "text": "结论：",
+      "sha256": "dfb927167baf73375fcfc97c4d97397217feedb7434b9c41939b9f25f3091059",
+      "taskIds": [
+        "DELTA48-RESUBMIT",
+        "DELTA48-DIAGNOSTICS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_失败run与resubmit语义_20261103.md",
+      "sourceBlob": "882267944636e4f7c1bbac3169c4f718f132a5e7",
+      "startCharacter": 1706,
+      "endCharacter": 2026,
+      "text": "1. resubmit 生成**新的 run_id**，但 `nextflow_run_name` 与 `nextflow_session_id`\n   沿用被重提交的那条 run，即 Nextflow 侧的运行命名空间不重置。\n2. `resume_count=0` 表示这次不是 resume（续跑缓存），而是**重新提交**。\n   `resubmitted_from` 与 `resume_count` 是两个独立维度：\n   前者标记血缘，后者标记是否走 `-resume`。\n3. `c4d4a175` 只活了 14 秒，比它重提交的源 run（1m51s）更短——\n   说明重提交没有继承源 run 的任何已完成的中间产物。",
+      "sha256": "43d2cc0f168e8cc1270380f0f449a4b37bd83daf69895cf64806e2f8dcea88c8",
+      "taskIds": [
+        "DELTA48-RESUBMIT",
+        "DELTA48-DIAGNOSTICS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_失败run与resubmit语义_20261103.md",
+      "sourceBlob": "882267944636e4f7c1bbac3169c4f718f132a5e7",
+      "startCharacter": 2028,
+      "endCharacter": 2036,
+      "text": "## 状态/字段",
+      "sha256": "488a2ecdd0bfff7817a919178773ad5abffd19c8aefe70157fb6b450f714a270",
+      "taskIds": [
+        "DELTA48-RESUBMIT",
+        "DELTA48-DIAGNOSTICS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_失败run与resubmit语义_20261103.md",
+      "sourceBlob": "882267944636e4f7c1bbac3169c4f718f132a5e7",
+      "startCharacter": 2038,
+      "endCharacter": 2215,
+      "text": "```text\nresubmitted_from   源 run_id；非重提交时为 null\nresume_count       走 Nextflow -resume 的次数；本次均为 0\nnextflow_run_name  重提交时复用源 run 的名称\nnextflow_session_id 重提交时复用源 run 的 session\n```",
+      "sha256": "1b31460314b6ab90fc712b43f9df965ced19e1fffae88ee1a6a9c6a1a4393435",
+      "taskIds": [
+        "DELTA48-RESUBMIT",
+        "DELTA48-DIAGNOSTICS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_失败run与resubmit语义_20261103.md",
+      "sourceBlob": "882267944636e4f7c1bbac3169c4f718f132a5e7",
+      "startCharacter": 2217,
+      "endCharacter": 2222,
+      "text": "## 结论",
+      "sha256": "555b4b5dcd1fd12067dbf6b2c4e7b2a53ee98f47305719546dbcff760018d392",
+      "taskIds": [
+        "DELTA48-RESUBMIT",
+        "DELTA48-DIAGNOSTICS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_失败run与resubmit语义_20261103.md",
+      "sourceBlob": "882267944636e4f7c1bbac3169c4f718f132a5e7",
+      "startCharacter": 2224,
+      "endCharacter": 2490,
+      "text": "1. failed run **不暴露失败原因**，`info` 无 error 字段，logs/tasks/reports 全空。\n   要诊断只能靠 run 之前的上下文（提交时的消息、params），或从平台外部观察。\n2. 三条 failed run 都是\"无 pipeline 的空提交\"，失败发生在绑定 pipeline 之前，\n   所以没有任何 task 产生——这解释了 tasks 为 0，而不是调度失败。\n3. resubmit = 新 run_id + 复用 nextflow 命名空间 + 不继承中间产物。",
+      "sha256": "b6c53431b63d8fc9d0122d20bce1270b9b7671a70b5b9932327811e0e0fa800f",
+      "taskIds": [
+        "DELTA48-RESUBMIT",
+        "DELTA48-DIAGNOSTICS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_失败run与resubmit语义_20261103.md",
+      "sourceBlob": "882267944636e4f7c1bbac3169c4f718f132a5e7",
+      "startCharacter": 2492,
+      "endCharacter": 2497,
+      "text": "## 边界",
+      "sha256": "1418aef8779aa9ccbf2439ec35979c64cdaa005bbc4458933e8ac9cba516edb3",
+      "taskIds": [
+        "DELTA48-RESUBMIT",
+        "DELTA48-DIAGNOSTICS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_失败run与resubmit语义_20261103.md",
+      "sourceBlob": "882267944636e4f7c1bbac3169c4f718f132a5e7",
+      "startCharacter": 2499,
+      "endCharacter": 2600,
+      "text": "- 未主动制造一次带 pipeline 的失败 run（会消耗额度），因此\"pipeline 绑定后失败\"\n  的诊断面是否同样为空，未验证。\n- 未验证 `resume_count > 0` 的路径。",
+      "sha256": "48f933a18dfc568056f17c7587ad144ffa6794ea092ded6237d44afde4d1eecf",
+      "taskIds": [
+        "DELTA48-RESUBMIT",
+        "DELTA48-DIAGNOSTICS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_失败run与resubmit语义_20261103.md",
+      "sourceBlob": "882267944636e4f7c1bbac3169c4f718f132a5e7",
+      "startCharacter": 2602,
+      "endCharacter": 2607,
+      "text": "## 未做",
+      "sha256": "ce30d02fcfe6132a835bc9dc47070582054ece659e8026313ee2a8586015d4b8",
+      "taskIds": [
+        "DELTA48-RESUBMIT",
+        "DELTA48-DIAGNOSTICS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_失败run与resubmit语义_20261103.md",
+      "sourceBlob": "882267944636e4f7c1bbac3169c4f718f132a5e7",
+      "startCharacter": 2609,
+      "endCharacter": 2672,
+      "text": "- 未关联会话消息时间线来还原这三次空提交的触发原因。\n- 未测试 resubmit 对 completed run 的行为。",
+      "sha256": "3162d765d588ac913d0fcbd896ddbfb5c1dc492e3ef74a4a7779930eac67506b",
+      "taskIds": [
+        "DELTA48-RESUBMIT",
+        "DELTA48-DIAGNOSTICS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_失败run与resubmit语义_20261103.md",
+      "sourceBlob": "882267944636e4f7c1bbac3169c4f718f132a5e7",
+      "startCharacter": 2674,
+      "endCharacter": 2679,
+      "text": "## 证据",
+      "sha256": "dff66da3d48d20677e3160e63a1cbcba300422be30d56fe0492ae8fb47fb0fc4",
+      "taskIds": [
+        "DELTA48-RESUBMIT",
+        "DELTA48-DIAGNOSTICS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_失败run与resubmit语义_20261103.md",
+      "sourceBlob": "882267944636e4f7c1bbac3169c4f718f132a5e7",
+      "startCharacter": 2681,
+      "endCharacter": 2825,
+      "text": "```text\nD:\\Bioserver\\_rea_web\\probe_failed_runs.js   3 条 failed run 的 info 全量回测\nD:\\Bioserver\\_rea_web\\probe_all_runs.js      7 条 run × 4 端点\n```\n",
+      "sha256": "08f761877acc08c3660e593cfdcd19cf8aa68e5f6b2f8b07eacc3ce8ff572fc3",
+      "taskIds": [
+        "DELTA48-RESUBMIT",
+        "DELTA48-DIAGNOSTICS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 0,
+      "endCharacter": 29,
+      "text": "# 深挖报告 · 报告链数据面订正（2026-11-03）",
+      "sha256": "a987cf6f8cd6619cec46b0e7b5ab8bc4f25fbeb630ca943086f28ba25e9c51b8",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 31,
+      "endCharacter": 132,
+      "text": "> 轮次 46｜订正 `深挖总覆盖矩阵_20261102.md` 与 `深挖增量索引_20261102.md` 中的三处结论。\n> 这三处不是补充，是**错误**——把\"返回空数据\"记成了\"能力边界\"。",
+      "sha256": "493f97fa11d06f8313c127c3cd3c3bbd2db423a5d09382c277589efab8849564",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 134,
+      "endCharacter": 139,
+      "text": "## 目标",
+      "sha256": "1eec834a811e23673c0d87d7964b7fffd3cc32f4e88cff51595cf5484b9f7fbc",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 141,
+      "endCharacter": 210,
+      "text": "对 HPC run 的报告链数据面做一次全量回测，确认此前记录的\n\"run 级 DAG 404；reports/logs 为空\"是否成立。",
+      "sha256": "30a2943fa949c109d3bd9144aac84a46527ae53b4a7e1820c1a0abc59bf765c7",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 212,
+      "endCharacter": 217,
+      "text": "## 实测",
+      "sha256": "c6c0416181bd3155004c500e164facdbf1adddf8370f6ffe18c053ccb3b66d38",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 219,
+      "endCharacter": 262,
+      "text": "对 7 条 run 逐一请求四个端点，记录状态码与**返回体内容**（不只是状态码）：",
+      "sha256": "46c5042ce58e34a0c118a5aa02c019c4e7491cde1b5ba6c946eaa93ea6bf9277",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 264,
+      "endCharacter": 494,
+      "text": "```text\nGET /v2/agent/{session}/hpc-pipelines/{run_id}/info\nGET /v2/agent/{session}/hpc-pipelines/{run_id}/reports\nGET /v2/agent/{session}/hpc-pipelines/{run_id}/logs?tail=5\nGET /v2/agent/{session}/hpc-pipelines/{run_id}/tasks\n```",
+      "sha256": "a236577ddbd41fafa0c7e51c9713f9abed6e13a06816007247fb8636a3fc6a76",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 496,
+      "endCharacter": 857,
+      "text": "| run_id | status | reports | logs | tasks |\n|---|---|---|---|---|\n| ff022398 | completed | 0 键 | 0 行 | 4 |\n| ddfee583 | failed | 0 键 | 0 行 | 0 |\n| 589ab090 | completed | 0 键 | 0 行 | 0 |\n| da277b08 | failed | 0 键 | 0 行 | 0 |\n| c4d4a175 | failed | 0 键 | 0 行 | 0 |\n| e977ef34 | completed | **5 键** | **5 行** | 4 |\n| 7fc66f0c | completed | **5 键** | **5 行** | 80 |",
+      "sha256": "4b4c7920f24d0f58897699fe8be174c957ea32d1a8cbc2a8d3b62a7571ab4144",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 859,
+      "endCharacter": 959,
+      "text": "**7 条 run 的四个端点全部返回 200**，包括 reports 为空的那些——\n空的时候返回体是 `{\"run_id\":\"...\",\"reports\":{}}`（62 字节），不是 404。",
+      "sha256": "8a9d6bc967426ff18ea66b78ea1dc963fa2880d7140091c0dd453f412d582894",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 961,
+      "endCharacter": 969,
+      "text": "## 状态/字段",
+      "sha256": "488a2ecdd0bfff7817a919178773ad5abffd19c8aefe70157fb6b450f714a270",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 971,
+      "endCharacter": 1007,
+      "text": "`/reports` 命中时返回 5 个键，值为 S3 预签名 URL：",
+      "sha256": "bf0eda507a5f0f6eba4d269c40b658124ba5e5b38f611a02eedc3c041f094332",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 1009,
+      "endCharacter": 1177,
+      "text": "```text\nreport.html     Nextflow Workflow Report（plotly 图形）\ntimeline.html   时间线视图\ndag.dot         完整 DAG（Graphviz）\ntrace.txt       逐 task 执行表\nnextflow.log    完整运行日志\n```",
+      "sha256": "ab46863fb12a39ce80a479a80c60bcc126942314c02c67991d208fad8a0eec51",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 1179,
+      "endCharacter": 1286,
+      "text": "`/logs?tail=200` 命中时返回 `{\"run_id\",\"status\",\"logs\":[...]}`，首行为\n`=== Nextflow Runner ===`，rnaseq run 共 160 行。",
+      "sha256": "10419c141468959ff00dca2f731d891f67f92fa85392b136cf1c78fb20bb903b",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 1288,
+      "endCharacter": 1295,
+      "text": "## 三处订正",
+      "sha256": "a4dbb0b1ba47126be6321f1faefb8e39356ddbd8430321c7e6b7c186b91b2ba4",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 1297,
+      "endCharacter": 1335,
+      "text": "### 订正一：「reports/logs 为空」是数据为空，不是接口不支持",
+      "sha256": "93bff6dd982c4d11b5dd214ac25f50fa001d570fc8418ba3d98997ea16231a00",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 1337,
+      "endCharacter": 1341,
+      "text": "原记录：",
+      "sha256": "e3c0d63f9393414ec10adfc6ea1ceb1a127e8d0afb6d8d17192079f60fdf84ef",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 1343,
+      "endCharacter": 1411,
+      "text": "```text\nHPC DAG/reports/logs | 完成 | run 级 DAG 404；reports/logs 空\n```",
+      "sha256": "740c91aafb2c08296c05d832c7c9918e5977129344cbd0d5cfa7aee1a53ce1c7",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 1413,
+      "endCharacter": 1480,
+      "text": "实际情况：接口始终 200。此前的判断混淆了**HTTP 语义**与**业务语义**——\n200 + 空数组被读成\"这条路径走不通\"。",
+      "sha256": "8f3b208b3048c832138c08f2bb1f82ab2e4c71ad6e1496a65c99d94cfbd18eb6",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 1482,
+      "endCharacter": 1542,
+      "text": "正确表述应为：`reports` / `logs` 端点存在且稳定，返回体是否为空取决于该 run 是否\n落盘了报告包。",
+      "sha256": "939941a3479f9b3d2128a39f7985917ed5c1b88af24bf8019e873faea0af9252",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 1544,
+      "endCharacter": 1567,
+      "text": "### 订正二：判据不是 run status",
+      "sha256": "aebf294f88697d08657d03c4413b2b31d4526deb0b20ecee7d41a020b4dba01a",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 1569,
+      "endCharacter": 1587,
+      "text": "实测已排除\"完成就有报告\"这一解释：",
+      "sha256": "5edf487c55129041e25c8f588438f667c5f757c9a7b8482c2db98b23e9c8d8f9",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 1589,
+      "endCharacter": 1728,
+      "text": "- `ff022398`：completed，reports 0 键\n- `589ab090`：completed，reports 0 键\n- `e977ef34`：completed，reports 5 键\n- `7fc66f0c`：completed，reports 5 键",
+      "sha256": "20fd5bf52a23becefcff1d31f0e288f6fac915d4a0892b859de38675dc73bf79",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 1730,
+      "endCharacter": 1778,
+      "text": "同为 completed，一半有报告一半没有。**所以不能用 status 判断报告可用性**。",
+      "sha256": "47330dcc22ffed536cd25846487f5624e6fb7c95c8c6d28d0d1503b9a40f0ef1",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 1780,
+      "endCharacter": 1957,
+      "text": "剩余解释指向执行路径/runner 代际差异：e977ef34 与 7fc66f0c 是较晚的两次 run，\n其 `nextflow.log` 首行均为 `=== Nextflow Runner ===`，说明走了带报告落盘的 runner。\n早期 run 的 `info` 返回体明显更小（1081–1705 字节 vs 12257 字节），字段更少。",
+      "sha256": "2445557be3ebe79d695cf48d6bc9f7c6b7f35ed6cca10ab302c9411b7aa08af4",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 1959,
+      "endCharacter": 2044,
+      "text": "> 未取到 runner 版本号等直接证据，此条标记为**待证**，不作为结论使用。\n> 可复核方式：对任意新 run 请求 `/reports`，非空即说明走了新路径。",
+      "sha256": "50efab6541243d5deeed3860b7554fbcca15a133b63176bf1cb4f5d6e369c068",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 2046,
+      "endCharacter": 2079,
+      "text": "### 订正三：「run 级 DAG 404」不等于拿不到 DAG",
+      "sha256": "13e9e02a0fa40a8923d3324f2adc35dd66c73ae977430269703da5e73d250d7a",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 2081,
+      "endCharacter": 2132,
+      "text": "原记录把 DAG 的缺失归因于接口。实际 rnaseq run 的 `dag.dot` 就在报告包里：",
+      "sha256": "93b4c53bd4c4e5a2d164a38112848f53c4e2ccd6634e88ca8cc53b8b840bd3b4",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 2134,
+      "endCharacter": 2174,
+      "text": "```text\n文件大小   97797 字节\n边数       608\n```",
+      "sha256": "097ee3d460923f00905a6a7498d17cfff27100f94130b7fdb88623cd2ecbc835",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 2176,
+      "endCharacter": 2246,
+      "text": "即 DAG 以 Graphviz 文本形式随报告落盘，只是没有独立的 JSON DAG 端点。\n这是**载体不同**，不是**能力缺失**。",
+      "sha256": "5b5003864657023c6e8ade6c24303455d7e53ee4d652de350b59b54e653ab05a",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 2248,
+      "endCharacter": 2268,
+      "text": "### 附带订正：新 run 不是硬边界",
+      "sha256": "ccc783108ed0181deb79caf6fee4229faf9bb041aaf5ed4c76160c373b8329ee",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 2270,
+      "endCharacter": 2286,
+      "text": "原矩阵\"为什么停止\"第 1 条：",
+      "sha256": "4eee10a2f99a4fd13b4cc41f7b0e0c9a073c0e94ceca5a0b35f08ae84cb2c32b",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 2288,
+      "endCharacter": 2319,
+      "text": "```text\n消耗 HPC 日限/额度（新 run）\n```",
+      "sha256": "b71ad05f2d1c5f11bbbe425f0fb7729e5ba5e376f4b419137e026ca590cfdf8c",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 2321,
+      "endCharacter": 2433,
+      "text": "实际在 2026-11-02 当天先后执行了 fetchngs（e977ef34）与 rnaseq（7fc66f0c）两次真实 run，\n均正常完成。该条应改为\"受日限约束，单次可行、批量需排期\"，而非\"未执行的能力边界\"。",
+      "sha256": "b1b6c890af57210332f0bd96141c24c0df77878a0c027baec0048c308b6dc178",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 2435,
+      "endCharacter": 2440,
+      "text": "## 结论",
+      "sha256": "555b4b5dcd1fd12067dbf6b2c4e7b2a53ee98f47305719546dbcff760018d392",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 2442,
+      "endCharacter": 2658,
+      "text": "1. 报告链四个端点（info / reports / logs / tasks）全部可用，无 404。\n2. 报告包可用性与 run status **无关**，与执行路径有关；判别方式为直接请求 `/reports`。\n3. DAG 通过 `dag.dot` 提供，608 条边，可完整还原执行图。\n4. 原矩阵把三处\"空返回\"升级成了\"边界结论\"，导致后续所有依赖该结论的判断\n   （如\"无法映射模块容器/资源\"）都被污染。",
+      "sha256": "6e2b5b5a5a4aea1a52dee18af9dedfb5688baa9cfdc109acf41aadd278e7b3ec",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 2660,
+      "endCharacter": 2665,
+      "text": "## 边界",
+      "sha256": "1418aef8779aa9ccbf2439ec35979c64cdaa005bbc4458933e8ac9cba516edb3",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 2667,
+      "endCharacter": 2750,
+      "text": "- 只回测了本账号 7 条 run，样本有限。\n- 未取得 runner 版本号，代际假设未闭环。\n- 未尝试从 `dag.dot` 反推 module 级资源映射。",
+      "sha256": "86d24223b32b06e6beae6db1d4f1cf0b2f1927d7f391120cff4f5f421c32ab89",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 2752,
+      "endCharacter": 2757,
+      "text": "## 未做",
+      "sha256": "ce30d02fcfe6132a835bc9dc47070582054ece659e8026313ee2a8586015d4b8",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 2759,
+      "endCharacter": 2851,
+      "text": "- 未对 failed run 的 `review_error` 与报告缺失做关联分析。\n- 未验证 reports 预签名 URL 的有效期（按既有记录应为 1 小时，本次未计时）。",
+      "sha256": "64ebdc89c8ad19a4c5002a71940fff9067a3c8045c091490b3517ccec531d049",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 2853,
+      "endCharacter": 2858,
+      "text": "## 证据",
+      "sha256": "dff66da3d48d20677e3160e63a1cbcba300422be30d56fe0492ae8fb47fb0fc4",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 2860,
+      "endCharacter": 3063,
+      "text": "```text\nD:\\Bioserver\\_rea_web\\probe_all_runs.js        7 条 run × 4 端点回测脚本\nD:\\Bioserver\\_rea_web\\rnaseq_run_api.json      rnaseq run 完整返回\nC:\\Users\\LC\\Desktop\\biomni_rnaseq_7fc66f0c\\reports\\  5 个报告文件落盘\n```",
+      "sha256": "38bd54a3c547ec8e966664ca44eabe186337c4eb85a92d2b45645a238c895894",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    },
+    {
+      "source": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "sourceBlob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "startCharacter": 3065,
+      "endCharacter": 3092,
+      "text": "预签名 URL 未写入本报告（仅记录键名与字节数）。\n",
+      "sha256": "37d3d7ffb89603e9746cfc247cb97f0b5294a0ca7d9a2bd19a81cc6f4225750e",
+      "taskIds": [
+        "DELTA46-REPORTS",
+        "DELTA46-CORRECTIONS"
+      ],
+      "adjudication": "not_adjudicated"
+    }
+  ]
+}

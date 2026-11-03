@@ -1,0 +1,21 @@
+{
+  "observedAtUtc": "2026-11-02T15:12:08.398189+00:00",
+  "productionChanged": false,
+  "assignments": [
+    {
+      "thread": "01a17749-9b6e-7ba1-83e0-63ff9c77cb7e",
+      "scope": "TS adapter/outcome recovery in isolated snapshot; classify 12 failures and fix interrupted response execution_unknown with funds retained",
+      "exclude": "guardian launcher, model authority state, workflow, unified plan"
+    },
+    {
+      "thread": "01a181c7-0fd0-7800-a79b-9eec82b0f36f",
+      "scope": "payment order snapshot, strict callback and Go receipt writer integration after independent security design review",
+      "exclude": "pricing/settings UI, A1, workflow, unified plan"
+    },
+    {
+      "thread": "01a17812-1c03-7ac2-9fa8-37a1afd7d6ac",
+      "scope": "static CNY pricing and billing amount UI; preserve numbers and Chinese brand; explicitly unavailable subscriptions",
+      "exclude": "payment backend/schema/refunds, A1, workflow, unified plan"
+    }
+  ]
+}

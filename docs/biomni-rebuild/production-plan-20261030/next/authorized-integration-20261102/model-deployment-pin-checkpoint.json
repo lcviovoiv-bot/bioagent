@@ -1,0 +1,26 @@
+{
+  "scope": "operator_pinned_ledger_identity_read_only",
+  "baseIntegrationHead": "098e2928f65f6ea823375fcf16d3f0b96b078cab",
+  "routeTestsPass": 30,
+  "tscExit": 0,
+  "registrationAdmitReportImplemented": false,
+  "productionChanged": false,
+  "files": [
+    {
+      "path": "src/lib/agent/runtime/a1-model-deployment-pin.ts",
+      "sha256": "0720e67de7f8f57b7dc2f73a8b26a7f2eb35eef20f28d5c49a6e40eb32addd44"
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-model-bootstrap.ts",
+      "sha256": "5055d3e190f850d26e74fa0e4021a77dddca17029dd4f8c024c9f2b06b285c0a"
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-grant-service.ts",
+      "sha256": "385e4823e22c705f9aa83d85ce2dcada06045b3e7378930587f0109752408a8e"
+    },
+    {
+      "path": "tests/a1-grant-authority-routes.test.ts",
+      "sha256": "9e5cbe969e713b8014ae203a4a7c114385d90c5c9d8c92e6cc853e70a975b913"
+    }
+  ]
+}

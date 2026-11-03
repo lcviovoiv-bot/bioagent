@@ -111,3 +111,9 @@
 - 审计/映射/证据：单独 `docs/biomni-rebuild/evidence/20261030/` PR。
 - T17 大文件：Git LFS 或 release asset。
 - 每次推送前核对目标提交，不把旧提交证据混入新提交。
+
+## 2026-11-03 新增深挖订正与任务队列
+
+来源 main `7662a7ea8125c3dd260118fb13414a4767679274` 的 5 份文档已保留原文、blob SHA、SHA-256、来源与订正关系。全文按非空段落纳入 188 个来源片段，关联 8 项增量任务及验收标准，见 [task-intake.json](next/research-intake-20261103/task-intake.json)。这些是补充队列项，未重算既有任务/工作项总数；全部 `not_adjudicated`，调研或归档不构成实现验收。
+
+覆盖复杂 rnaseq、报告返回体与 dag.dot、历史矩阵订正、下载权限与截断完整性、Range/multipart/并发边界、resubmit 与 resume 区分、失败诊断和索引仍开放项。空报告不等于端点缺失，fetchngs 规模不代表平台上限，已实际执行的新 run 不再记成能力边界；runner 代际解释仍未证实。原始 472 文件存在不等于 2.50GB 字节完整，515MB 截断必须保留为缺口。来源平台观察与 BioAgent 自身验收分开；重型测试放已授权天河，不自动购买额度或启用新付费资源。

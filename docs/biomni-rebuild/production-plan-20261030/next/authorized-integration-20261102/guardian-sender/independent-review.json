@@ -1,0 +1,53 @@
+{
+  "kind": "independent_logging_fix_and_real_sender_slice_review",
+  "approvedForDraftIncrementalPush": true,
+  "productionAccepted": false,
+  "scope": "only logging engine change and focused new test relative to reviewed checkpoint04",
+  "sourceCheckpoint": "guardian-logging-policy-20261102-07",
+  "sourceManifestSha256": "a23289f8614fdf5582252049332c64845c1e0d7c5d7aad6230c530ba6e551f7f",
+  "files": [
+    {
+      "sha256": "5a60116190c94b7a51a71b0107f26d63ec775ad3cdbdf0683b307d05073439c6",
+      "path": "services/biomni-worker/a1_guardian_restricted_engine.py"
+    },
+    {
+      "sha256": "73ba6c5cd206d26ec4192808c3a7065c0d26e38a2218dc6302c6f2a9e21bb82d",
+      "path": "tests/test_a1_guardian_logging_policy.py"
+    }
+  ],
+  "independentUnitTests": {
+    "passed": 3,
+    "exitCode": 0,
+    "mutations": 10
+  },
+  "realEvidenceRoot": "D:\\BioAgent-authorized-execution-20261102-evidence\\guardian-sender-real-20261102-05",
+  "runtimeLog": {
+    "sha256": "2a6a7743d22e264c747f9e2e090dce39afe1f2438e16a23c2c536a78273672b0",
+    "path": "attempt11-runtime.log"
+  },
+  "acceptanceRecord": {
+    "sha256": "7bc64badaac12b9d4846b75c7945d90264b171299fe96b4a781b977dedebd6a1",
+    "path": "attempt11-acceptance.json"
+  },
+  "actualTarVerification": {
+    "sourceFiles": 94,
+    "scriptSha256": "664b5f8c82a51d6aa1465269e1170c4c28e5000e6a5ad923c062afae79140893",
+    "noRuntimeTraceOrMonkeypatch": true,
+    "preimportHashOwnershipChecks": true,
+    "hashMismatches": 0
+  },
+  "realSenderSlicePassed": [
+    "actual start and payload ready",
+    "sealed input sum 10",
+    "independent control renewal beyond initial lease",
+    "deny acknowledged; in-flight result unknown; no later frame accepted",
+    "exact outer and payload container IDs absent"
+  ],
+  "limitations": [
+    "Synthetic Node authority; no real Node HTTP/dispatcher/202 chain.",
+    "No model provider call, model ledger integration or financial settlement.",
+    "Cleanup observations do not constitute authenticated cleanup/usage/settlement proof.",
+    "No merge/deployment approval; original publication manifest must not silently absorb these new hashes.",
+    "Historical failed acceptance-status.json intentionally remains; successful record is attempt11-acceptance.json."
+  ]
+}

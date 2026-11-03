@@ -1,0 +1,67 @@
+{
+  "state": "work_in_progress_not_frozen_not_pushed",
+  "owner": "root",
+  "files": [
+    {
+      "path": "src/lib/agent/runtime/a1-grant-service.ts",
+      "sha256": "4e63967745087cf02d504a9d06ac2141856b29fcb72e1427b74a6f9c7fcd949a"
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-guardian-bootstrap.ts",
+      "sha256": "70f311cc71c87d15feb83756d11362ccfa2752e82f5b29371dc2ee1b73251225"
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-effect-admission.ts",
+      "sha256": "2945980deb524eed9e033a3efee047c432ea065959a8e71ccfab64c470cf418a"
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-strict-json.ts",
+      "sha256": "a69395a527f7d81c0d43ed6344965d2fb9cbff5eeeb8ad1aa55e76d181548d7d"
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-execution-policy-snapshot.ts",
+      "sha256": "43b748d0ac838edccc12bcf2b3a7a5b541749a22cf6abe6e1d274847240c8ace"
+    },
+    {
+      "path": "tests/a1-grant-authority-routes.test.ts",
+      "sha256": "429998011b43302c9262e1bcff65ad1d1271141cb5e317ef4846310f5bed6d8a"
+    },
+    {
+      "path": "prisma/sql/20261102_a1_guardian_bootstrap.sql",
+      "sha256": "36a7fd4c8eb09fc61cc58c6eb4e8ef9be659f712638abfb5fab4f9c349ad4b92"
+    },
+    {
+      "path": "prisma/sql/20261102_a1_guardian_bootstrap.md",
+      "sha256": "2db3ca65d4cc0c37e6b36ac002c723811703647dd5bfa143ed108ff565995e91"
+    },
+    {
+      "path": "prisma/sql/20261102_a1_effect_admission.sql",
+      "sha256": "9532a01219a09fe58b5c4886a8a7e844741db67c2899cb9316ec32f082884bad"
+    },
+    {
+      "path": "src/app/api/internal/a1/grants/[dispatchId]/bootstrap/route.ts",
+      "sha256": "6fa53f66133118d6e88bca1017a9bcc6d69a8d070ee00d330e4daf7572c09840"
+    },
+    {
+      "path": "src/app/api/internal/a1/grants/[dispatchId]/effect-admit/route.ts",
+      "sha256": "3e54a555df801b820d42da0c0c1ada0da4acd8d1a9898e3a05d0136e8f8e9f6f"
+    },
+    {
+      "path": "src/app/api/internal/a1/grants/[dispatchId]/fence-report/route.ts",
+      "sha256": "736b663048790eeed9793b4f38c300e2ac281f8716ed7de741b3751f78803432"
+    }
+  ],
+  "validation": {
+    "routeTestsPassed": 17,
+    "log": "node-effect-sticky-unknown.log",
+    "independentReview": "in progress; sticky unknown rollback P1 fixed pending review confirmation"
+  },
+  "remaining": [
+    "Worker accepted response must preserve live lease until authoritative terminal evidence",
+    "Actual A1 payload/inputstream and model/controller integration",
+    "Node model admission must bind real ledger reservations and budgets",
+    "Real cleanup and usage backing; no signature-only settlement",
+    "Independent full integrated review and actual task acceptance"
+  ],
+  "productionChanged": false
+}

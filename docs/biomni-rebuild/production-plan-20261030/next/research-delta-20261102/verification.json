@@ -1,0 +1,10 @@
+{
+  "status": "mapping_integrity_passed_not_content_adjudication",
+  "files": 33,
+  "planFiles": 14,
+  "lines": 2066,
+  "supplements": 19,
+  "acceptance": 64,
+  "sourceOverlaps": 0,
+  "checkpointSha256": "bcd789adf0d291f8370d4f60a1516aa26a0fb09d1b9e1c6acacba241f88fa5be"
+}

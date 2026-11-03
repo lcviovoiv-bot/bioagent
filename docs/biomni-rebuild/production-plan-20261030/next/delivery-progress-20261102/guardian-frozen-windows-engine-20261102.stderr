@@ -1,0 +1,7 @@
+test_bad_policy_and_owner_cannot_start_or_remove (test_a1_guardian_docker_engine.EngineTests.test_bad_policy_and_owner_cannot_start_or_remove) ... ok
+test_fixed_create_verify_start_and_exact_cleanup (test_a1_guardian_docker_engine.EngineTests.test_fixed_create_verify_start_and_exact_cleanup) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.006s
+
+OK
