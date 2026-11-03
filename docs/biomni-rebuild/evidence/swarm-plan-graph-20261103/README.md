@@ -16,6 +16,7 @@
 | UI | 任务视图内联「Swarm structure」卡片（380px）+ 85vh 展开弹窗；节点详情侧栏 |
 | 画布 | 共享图容器新增：搜索、状态筛选、LR/TB 布局切换、PNG 导出、悬浮聚焦与变暗、点击详情 |
 | 子图 | `5564` 里的 child-task-graph：真实 session + 计划占位 + 步骤节点三路合并，按后缀扇出配对 |
+| 接口 | `GET /v2/agent/:sid/child-tree` 是唯一携带 `swarm_plan` 的响应；81 条 `/v2` 路径里没有任何 plan 写接口 |
 | 文案 | `taskView.*` 新增 31 个键，删除 0 个 |
 | 未变 | 路由 58 条不变、`main-app` chunk 哈希不变、feature flags 不变、What's New 仍停在 10-28 |
 
@@ -219,23 +220,75 @@ if (sources.length <= 1 || targets.length <= 1) return cross(sources, targets);
 
 ---
 
-## 10. 可跑的复刻 demo
+---
+
+## 10. 传输层：`swarm_plan` 从哪来
+
+上一版把「后端生成逻辑」列在未覆盖里。这次把前端能看到的边界全画清了。
+
+### 接口清单
+
+`child-tree` 是唯一携带 `swarm_plan` 的响应：
+
+| 方法 | 路径 | 用途 |
+|---|---|---|
+| GET | `/v2/agent/:sid/child-tree` | **整棵子树 + `swarm_plan` + `session_status` + `truncated`** |
+| GET | `/v2/agent/:sid/children?limit&skip` | 直接子任务分页（`{children, total}`） |
+| GET | `/v2/agent/:sid/task-channel?before` | 事件流 |
+| GET | `/v2/agent/:sid/forks` | 分叉列表 |
+| PATCH | `/v2/agent/:sid/title` | 改名（`{session_name}`） |
+| DELETE | `/v2/agent/:sid` | 删除 |
+| POST | `/v2/agent/sessions/create` | 建会话 |
+
+`child-tree` 的响应在客户端**没有 zod 校验**——直接 `res.json()`，然后 `d.nodes` / `d.swarm_plan` / `d.session_status` / `d.truncated` 逐个防御式读取。所以 `swarm_plan` 是**字符串套字符串**：外层是响应 JSON，内层是计划 JSON，而内层那个才过 `.strict()`。
+
+### 结论：前端不写计划
+
+整个 bundle 里出现 **81 条不同的 `/v2/...` 路径**，没有一条带 `plan` 或 `swarm`。唯一沾边的写接口是建会话，而它的 body 是：
+
+```ts
+{ project_id, session_mode, llm?, model_profile?, session_name?, app_id?, app_context?, auto_mode? }
+```
+
+没有 `plan`，也没有 `swarm_plan`。所以计划只可能是**服务端 agent 循环写进去的**，前端纯读。这是静态分析能给出的最强结论——再往下就是猜了，所以停在这里。
+
+### 传输包装（三个容易抄错的点）
+
+```ts
+const DEFAULT_HEADERS = { "X-Platform": "web" };
+const RETRY_DELAYS = [250, 1000, 3000];
+```
+
+**① 纯 cookie 鉴权。** 每个请求都带 `credentials: "include"`，bundle 里没有任何 bearer token 或 `Authorization` 头。401 的处理是**硬跳转**到 `/v2/auth/workos/authorize`，带 `browser_timezone` 和 `return_to`。
+
+**② 重试是窄口的，而且要显式开启。** 只有 408 / 429 / 5xx 会重试，间隔 250 / 1000 / 3000 ms，最多 3 次；网络异常走同一套梯子。多数调用**不带** `retryTransientFailures`，所以默认是「一次就完」。重试耗尽后不抛错，而是把最后一次响应返回给调用方。
+
+**③ 401 跳转有一次性闩锁。** 一个模块级布尔量保证整页只跳一次，否则并发请求会同时触发多次跳转。`/auth/error`、`/login`、`/maintenance` 三个页面豁免；`/replay` 在非企业部署下也豁免（企业部署不开放公开 replay）。
+
+另外，`apiUrl` 不是构建期常量，而是运行时从 `__app_config__` 注入的（`getConfig().apiUrl`），所以同一个 bundle 可以指向不同后端。
+
+`src/agent-api.ts` 把这些都还原了，`fetch` / `sleep` / `onUnauthorized` / `currentPath` 全部可注入，因此 14 条断言能离线跑完重试梯子、闩锁和 401 豁免规则，不用真的发请求。
+
+---
+
+## 11. 可跑的复刻 demo
 
 `demo/` 是一个最小可跑工程：`import { SwarmPlanGraph } from "../../src/swarm-plan-graph"`，渲染的就是还原产物本身，没有二次实现。左上角两个 tab 分别对应 §8 的 plan 图和 §9 的子任务图。
 
 ```bash
 cd demo
 npm install
-npm run verify     # 32 条断言，无浏览器
+npm run verify     # 46 条断言，无浏览器
 npm run typecheck  # 对 ../src 一起做 strict 检查，零错误
 npm run dev
 ```
 
-`npm run verify` 用 esbuild 把 `../src/*.ts` 打成 ESM 再在 Node 里跑断言，所以它同时是编译健全性检查。32 条覆盖：
+`npm run verify` 用 esbuild 把 `../src/*.ts` 打成 ESM 再在 Node 里跑断言，所以它同时是编译健全性检查。46 条覆盖：
 
 - **模型**：strict schema 拒绝未知键、字符串简写归一化、四条连边规则、嵌套计数相乘
 - **布局**：隐藏边数量与目标、回环降级为 `animated`、branch 压制 uses、stage 分块、标签去重
 - **子任务图**：公共前缀剥离、1×N 全连、扇出按后缀配对且**不**全连、后缀配不上时轮转兜底、占位 `count` 是缺口、step/decision 不吃 session、状态提升、上下游推断 step 状态、无悬空边、根折叠只剩根、折叠隐藏子树
+- **传输层**：路径拼接与 id 编码、cookie + `X-Platform`、5xx/429/408 走 250/1000/3000 梯子、未开启标志时一次就完、网络异常同梯子且只上报路径、401 闩锁只跳一次、auth 页与后台轮询豁免、replay 仅非企业豁免、建会话 body 无 plan、`readSwarmPlan` 对缺失/坏 JSON/非法计划一律返回 null
 
 截图：`evidence/images/` 下四张——`demo-inline-card.png` / `demo-expanded-dialog.png`（plan 图内联与弹窗）、`demo-child-tasks-collapsed.png` / `demo-child-tasks-expanded.png`（子任务图默认一层与全展开）。
 
@@ -243,9 +296,9 @@ npm run dev
 
 ---
 
-## 11. 未覆盖 / 不确定
+## 12. 未覆盖 / 不确定
 
-- `swarm_plan` 的**后端生成逻辑**（谁写的、什么时候写）无法从公开前端推断，只确认前端读取路径。
+- `swarm_plan` 的**生成逻辑**仍然未知，但边界已经画清：前端 81 条 `/v2` 路径里没有任何 plan 写接口，`sessions/create` 的 body 也没有 plan 字段，所以它只可能由服务端 agent 循环写入 `child-tree` 的响应。具体谁写、何时写，静态分析到此为止。
 - 08:02 基线是 DOM 快照，只含首屏 43 个 chunk；按路由懒加载的 chunk（如 `3211`、`7676`）无法直接做前后对比，故"是否全新"依据的是 i18n 键与模块 `11409` 的从无到有。
 - 子任务图里 `session.builds_on` 的**真实写法**是从解析器反推的（必须是兄弟 session 的 `task_name`）。线上后端到底写的是什么，只验证了「按计划任务名写会解析不到」，没有真实数据佐证。
 - `active_child_count` 由后端给，但前端在 `countActiveChildren()` 里又算了一遍（自底向上）。两处数字不一致时以哪边为准，从代码看不出来。
@@ -253,7 +306,7 @@ npm run dev
 
 ---
 
-## 12. 文件索引
+## 13. 文件索引
 
 ```
 swarm-plan-graph-20261103/
@@ -268,10 +321,11 @@ swarm-plan-graph-20261103/
 │   ├── swarm-node-details.tsx                  ← 模块 38552 `w` 还原（侧栏）
 │   ├── swarm-plan-graph.tsx                    ← chunk 3211 还原（卡片 + 弹窗）
 │   ├── child-task-graph.ts                     ← 模块 35052 还原（子任务图 + 扇出配对）
+│   ├── agent-api.ts                            ← 模块 63031 / 8933 还原（接口 + 重试 + 401 闩锁）
 │   └── ui-kit.tsx                              ← 替身：Dialog / Toast / Badge / 图标
 ├── demo/
 │   ├── README.md                               ← 怎么跑、复刻了什么、偏离在哪
-│   ├── scripts/verify.mjs                      ← 32 条无头断言
+│   ├── scripts/verify.mjs                      ← 46 条无头断言
 │   └── src/                                    ← App / 两份示例 / 子图面板 / i18n shim
 ├── i18n/
 │   ├── taskView.swarm.new-keys.json            ← 本次新增 31 键

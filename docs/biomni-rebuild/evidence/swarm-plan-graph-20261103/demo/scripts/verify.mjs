@@ -28,6 +28,7 @@ await esbuild.build({
     model: resolve(repoRoot, "src/swarm-plan-model.ts"),
     layout: resolve(repoRoot, "src/task-graph-layout.ts"),
     tree: resolve(repoRoot, "src/child-task-graph.ts"),
+    api: resolve(repoRoot, "src/agent-api.ts"),
     sample: resolve(demoRoot, "src/sample-plan.ts"),
     treeSample: resolve(demoRoot, "src/sample-tree.ts"),
   },
@@ -61,6 +62,7 @@ const { SAMPLE_PLAN } = await load("sample");
 const { buildChildTaskGraph, commonLabelPrefix, stripLabelPrefix, pairFanOut, CHILD_ROOT_ID, PLANNED_ID_PREFIX } =
   await load("tree");
 const { TREE_PLAN, TREE_SESSIONS, ROOT_ID } = await load("treeSample");
+const { createApiClient, readSwarmPlan, shouldRedirectOnUnauthorized, RETRY_DELAYS } = await load("api");
 
 let passed = 0;
 const check = (label, fn) => {
@@ -276,6 +278,154 @@ check("collapsing a session hides its subtree", () => {
   assert.ok(ids.has("s1"));
   assert.ok(!ids.has("s8"), "nested child is hidden");
   assert.ok(!collapsed.edges.some((e) => e.target === "s8"));
+});
+
+console.log("\n[6] agent api");
+
+/** Minimal stand-in for the browser fetch, with a scripted response queue. */
+const makeClient = (script, overrides = {}) => {
+  const calls = [];
+  const slept = [];
+  const runtime = {
+    baseUrl: "https://api.example.test",
+    fetch: async (url, init) => {
+      calls.push({ url: String(url), init });
+      const next = script.shift() ?? { status: 200, body: {} };
+      if (next instanceof Error) throw next;
+      return new Response(JSON.stringify(next.body ?? {}), {
+        status: next.status ?? 200,
+        headers: { "content-type": "application/json" },
+      });
+    },
+    sleep: async (ms) => {
+      slept.push(ms);
+    },
+    ...overrides,
+  };
+  return { client: createApiClient(runtime), calls, slept };
+};
+
+{
+  const { client, calls } = makeClient([{ status: 200, body: { nodes: [], swarm_plan: null } }]);
+  const tree = await client.childTree("s 1");
+  check("child-tree hits the right path and encodes the id", () =>
+    assert.equal(calls[0].url, "https://api.example.test/v2/agent/s%201/child-tree"),
+  );
+  check("every request is cookie-authenticated and tagged X-Platform", () => {
+    assert.equal(calls[0].init.credentials, "include");
+    assert.equal(calls[0].init.headers["X-Platform"], "web");
+  });
+  check("child-tree response is passed through untouched", () => assert.deepEqual(tree.nodes, []));
+}
+
+{
+  const { client, calls, slept } = makeClient([{ status: 500 }, { status: 200 }]);
+  await client.fetch("https://api.example.test/x", { retryTransientFailures: true });
+  check("a 5xx is retried once, then succeeds", () => {
+    assert.equal(calls.length, 2);
+    assert.deepEqual(slept, [250]);
+  });
+}
+
+{
+  const { client, calls, slept } = makeClient([{ status: 429 }, { status: 429 }, { status: 408 }, { status: 503 }]);
+  const res = await client.fetch("https://api.example.test/x", { retryTransientFailures: true });
+  check("the retry ladder is 250/1000/3000 and then gives up with the response", () => {
+    assert.equal(calls.length, 4, "1 attempt + 3 retries");
+    assert.deepEqual(slept, [...RETRY_DELAYS]);
+    assert.equal(res.status, 503);
+  });
+}
+
+{
+  const { client, calls } = makeClient([{ status: 500 }, { status: 200 }]);
+  await client.fetch("https://api.example.test/x");
+  check("without the opt-in flag a 5xx is returned immediately", () => assert.equal(calls.length, 1));
+}
+
+{
+  const { client, calls, slept } = makeClient([new Error("boom"), new Error("boom"), { status: 200 }]);
+  await client.fetch("https://api.example.test/x", { retryTransientFailures: true });
+  check("network failures ride the same ladder", () => {
+    assert.equal(calls.length, 3);
+    assert.deepEqual(slept, [250, 1000]);
+  });
+}
+
+{
+  const failures = [];
+  const { client } = makeClient([new Error("boom"), new Error("boom"), new Error("boom"), new Error("boom")], {
+    onNetworkFailure: (info) => failures.push(info),
+  });
+  let thrown = null;
+  try {
+    await client.fetch("https://api.example.test/v2/agent/s1/child-tree?x=1", { retryTransientFailures: true });
+  } catch (error) {
+    thrown = error;
+  }
+  check("an exhausted ladder throws and reports the endpoint path only", () => {
+    assert.ok(thrown);
+    assert.equal(failures.length, 1);
+    assert.equal(failures[0].endpoint, "/v2/agent/s1/child-tree");
+    assert.equal(failures[0].method, "GET");
+  });
+}
+
+{
+  let redirects = 0;
+  const { client } = makeClient([{ status: 401 }, { status: 401 }], {
+    onUnauthorized: () => {
+      redirects += 1;
+    },
+  });
+  await client.fetch("https://api.example.test/x");
+  await client.fetch("https://api.example.test/x");
+  check("a 401 redirects to WorkOS at most once per client", () => assert.equal(redirects, 1));
+}
+
+{
+  let redirects = 0;
+  const { client } = makeClient([{ status: 401 }, { status: 401 }], {
+    currentPath: () => "/login",
+    onUnauthorized: () => {
+      redirects += 1;
+    },
+  });
+  await client.fetch("https://api.example.test/x");
+  await client.fetch("https://api.example.test/x", { skipSessionExpiryRedirect: true });
+  check("auth pages and background pollers never redirect", () => assert.equal(redirects, 0));
+}
+
+check("public replay pages are exempt only outside enterprise", () => {
+  assert.equal(shouldRedirectOnUnauthorized("/replay/abc", false), false);
+  assert.equal(shouldRedirectOnUnauthorized("/replay/abc", true), true);
+  assert.equal(shouldRedirectOnUnauthorized("/projects/p1", false), true);
+});
+
+{
+  const { client, calls } = makeClient([{ status: 200, body: { session_id: "s9" } }]);
+  await client.createSession("p1", { name: "QC run", autoMode: true });
+  const body = JSON.parse(calls[0].init.body);
+  check("session creation never carries a plan", () => {
+    assert.equal(calls[0].init.method, "POST");
+    assert.deepEqual(Object.keys(body).sort(), ["auto_mode", "project_id", "session_mode", "session_name"]);
+    assert.equal(body.project_id, "p1");
+    assert.equal(body.session_mode, "agent");
+    assert.ok(!("swarm_plan" in body) && !("plan" in body));
+  });
+}
+
+check("readSwarmPlan tolerates a missing, malformed, or invalid plan", () => {
+  assert.equal(readSwarmPlan(null), null);
+  assert.equal(readSwarmPlan({ nodes: [] }), null);
+  assert.equal(readSwarmPlan({ nodes: [], swarm_plan: "not json" }), null);
+  assert.equal(readSwarmPlan({ nodes: [], swarm_plan: JSON.stringify({ tasks: [] }) }), null);
+});
+
+check("readSwarmPlan parses a well-formed plan", () => {
+  const plan = readSwarmPlan({ nodes: [], swarm_plan: JSON.stringify(TREE_PLAN) });
+  assert.ok(plan);
+  assert.equal(plan.tasks.length, TREE_PLAN.tasks.length);
 });
 
 console.log(`\n${passed} checks passed\n`);

@@ -4,7 +4,7 @@
 
 ```bash
 npm install
-npm run verify     # 无浏览器，32 条断言（模型 + 布局 + 子任务图）
+npm run verify     # 无浏览器，46 条断言（模型 + 布局 + 子任务图 + 传输层）
 npm run typecheck  # 对 ../src 一起做类型检查，零错误
 npm run dev        # http://localhost:5178
 npm run build      # 产物在 dist/
@@ -25,6 +25,7 @@ npm run build      # 产物在 dist/
 | 图例 | `../src/task-graph-legend.tsx`（模块 `19625`） | 逐条件还原 |
 | 卡片 + 弹窗外壳 | `../src/swarm-plan-graph.tsx`（chunk `3211`） | 逐结构还原 |
 | 子任务图：三路合并 + 扇出配对 | `../src/child-task-graph.ts`（模块 `35052`） | 逐分支还原 |
+| 接口 + 重试 + 401 闩锁 | `../src/agent-api.ts`（模块 `63031` / `8933`） | 逐分支还原，依赖全部可注入 |
 
 `src/App.tsx` 没有重新实现任何东西——它 `import { SwarmPlanGraph } from "../../src/swarm-plan-graph"`，渲染的就是还原产物本身。
 
