@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { BrandLogo } from "@/components/brand/brand-mark";
 import { saveSession } from "@/lib/client-auth";
 import { AuthShell } from "@/components/auth/auth-shell";
 
