@@ -1,0 +1,4930 @@
+[
+  {
+    "section_id": "S-429476bf410059e5",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:1-2；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-a86179164b8d3797",
+    "task_ids": [
+      "T12",
+      "T14"
+    ],
+    "disposition": "implement",
+    "action": "用GEOparse/Bio.Entrez解析GEO/SRA研究元数据、物种、设计和accession，保存选择依据。",
+    "acceptance": [
+      "多run/空搜索/网络限流可处理；不默认取IdList首项，联系邮箱采用本系统配置。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:3-6；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-781a2a2377a98288",
+    "task_ids": [
+      "T12",
+      "T14"
+    ],
+    "disposition": "implement",
+    "action": "用GEOparse/Bio.Entrez解析GEO/SRA研究元数据、物种、设计和accession，保存选择依据。",
+    "acceptance": [
+      "多run/空搜索/网络限流可处理；不默认取IdList首项，联系邮箱采用本系统配置。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:7-29；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-a48d94e593a69072",
+    "task_ids": [
+      "T19",
+      "T21"
+    ],
+    "disposition": "implement",
+    "action": "构造一行一ID的fetchngs输入并锁定1.13.0及资源预算，支持单条和多条accession。",
+    "acceptance": [
+      "请求幂等，返回run_id仅表示受理；输入文件hash和被批准accession清单一致。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:30-33；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-fc207a97d5109165",
+    "task_ids": [
+      "T19",
+      "T16"
+    ],
+    "disposition": "correction",
+    "action": "串联fetchngs→RNA-seq时校验生成samplesheet并登记其中每个FASTQ引用。",
+    "acceptance": [
+      "仅samplesheet文件而缺FASTQ登记时拒绝下游提交；下游revision明确锁定。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:34-48；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "原示例只传samplesheet不能覆盖本指南全文件staging规则。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-a355316064bb6e9e",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:49-50；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-5c2038e4961466bb",
+    "task_ids": [
+      "T19"
+    ],
+    "disposition": "implement",
+    "action": "校验fetchngs扩展名白名单、无表头/空行及支持accession类型，展开研究到明确runs。",
+    "acceptance": [
+      "txt/表头/空行/非法ID有负例，SRR/ERR/DRR和GEO映射分别有正例。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:51-62；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-11af6172fb58f4ed",
+    "task_ids": [
+      "T19",
+      "T21"
+    ],
+    "disposition": "implement",
+    "action": "构造一行一ID的fetchngs输入并锁定1.13.0及资源预算，支持单条和多条accession。",
+    "acceptance": [
+      "请求幂等，返回run_id仅表示受理；输入文件hash和被批准accession清单一致。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:63-94；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-bb65ffaace67d257",
+    "task_ids": [
+      "T21",
+      "T22"
+    ],
+    "disposition": "implement",
+    "action": "实现下载方法选择、限次重试和FTP→sratools变更说明，记录reads命名与数据完整性差异。",
+    "acceptance": [
+      "失败重试有上限；方法切换产生新配置run，MD5与read-count核验不被文件存在替代。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:95-103；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "原平台Aspera故障不代表本平台永久不可用；sratools转换不保证压缩字节MD5一致。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-a8b1327171c41d9e",
+    "task_ids": [
+      "T19",
+      "T32"
+    ],
+    "disposition": "implement",
+    "action": "根据实际数据量、压缩展开和scratch需求提出资源预估并在调度前验权。",
+    "acceptance": [
+      "样例推荐不覆盖套餐限制；大于10文件不固定等于大数据，预算有来源。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:104-111；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-34895d69f62539b9",
+    "task_ids": [
+      "T22",
+      "T16"
+    ],
+    "disposition": "verification",
+    "action": "对fetchngs产物核验大小、校验和、read数、FASTQ格式及漏读并保存原始metadata。",
+    "acceptance": [
+      "exit0+所需产物校验后才成功；run_id、目录存在和无错误日志不单独算成功。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:112-121；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-49fb3f5c6f42fa6a",
+    "task_ids": [
+      "T19"
+    ],
+    "disposition": "implement",
+    "action": "校验fetchngs扩展名白名单、无表头/空行及支持accession类型，展开研究到明确runs。",
+    "acceptance": [
+      "txt/表头/空行/非法ID有负例，SRR/ERR/DRR和GEO映射分别有正例。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:122-130；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-356130769ae503c7",
+    "task_ids": [
+      "T19"
+    ],
+    "disposition": "implement",
+    "action": "校验fetchngs扩展名白名单、无表头/空行及支持accession类型，展开研究到明确runs。",
+    "acceptance": [
+      "txt/表头/空行/非法ID有负例，SRR/ERR/DRR和GEO映射分别有正例。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:131-138；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-2c352ffe9dfad43f",
+    "task_ids": [
+      "T19",
+      "T21"
+    ],
+    "disposition": "implement",
+    "action": "构造一行一ID的fetchngs输入并锁定1.13.0及资源预算，支持单条和多条accession。",
+    "acceptance": [
+      "请求幂等，返回run_id仅表示受理；输入文件hash和被批准accession清单一致。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:139-164；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-d1542ab784df3131",
+    "task_ids": [
+      "T22",
+      "T16"
+    ],
+    "disposition": "verification",
+    "action": "对fetchngs产物核验大小、校验和、read数、FASTQ格式及漏读并保存原始metadata。",
+    "acceptance": [
+      "exit0+所需产物校验后才成功；run_id、目录存在和无错误日志不单独算成功。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:165-172；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-5166e3233d3be89e",
+    "task_ids": [
+      "T22",
+      "T16"
+    ],
+    "disposition": "verification",
+    "action": "对fetchngs产物核验大小、校验和、read数、FASTQ格式及漏读并保存原始metadata。",
+    "acceptance": [
+      "exit0+所需产物校验后才成功；run_id、目录存在和无错误日志不单独算成功。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:173-181；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-87a323b484f5bce0",
+    "task_ids": [
+      "T19",
+      "T16",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "实现挂载路径→staging别名映射，samplesheet所有引用均登记input_files，串联作业绑定前run产物hash。",
+    "acceptance": [
+      "跨组织路径/漏文件/非法tmp路径拒绝，平台路径重写与自定义alias合同分别验证。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:182-200；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-fe5a2d5f608893c7",
+    "task_ids": [
+      "T19",
+      "T20"
+    ],
+    "disposition": "correction",
+    "action": "区分策展流水线自带非引擎profile与custom bundle禁用profile合同，按固定revision解析有效参数。",
+    "acceptance": [
+      "合法test/业务profile可用且显式参数仍校验；docker/conda等引擎profile拒绝。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:201-210；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "不能把custom技能的Never profile外推所有策展流水线；test不保证小数据。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-b5b48f305d655f3d",
+    "task_ids": [
+      "T21",
+      "T02"
+    ],
+    "disposition": "implement",
+    "action": "实现profile在resubmit的省略保留、空串清除、显式替换及换源自动清除，resume固定原配置。",
+    "acceptance": [
+      "五种变更均有断言，run配置快照与实际Nextflow参数一致。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:211-213；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-6243ccf66d4c3e3d",
+    "task_ids": [
+      "T22",
+      "T20"
+    ],
+    "disposition": "verification",
+    "action": "以固定pipeline自己的test profile做授权冒烟，锁定其输入和资源规模。",
+    "acceptance": [
+      "不手拼不匹配参考与样本；test_full成本单独确认，记录真实终态和产物。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:214-216；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-2e099f403e10b367",
+    "task_ids": [
+      "T21"
+    ],
+    "disposition": "implement",
+    "action": "按错误分类与can_resume选择同配置resume，非基础设施错误走修正重提。",
+    "acceptance": [
+      "can_resume非true拒绝续跑；状态、日志、suggested_action一致且无无限重试。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:217-220；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-7da9cd52af14117d",
+    "task_ids": [
+      "T21"
+    ],
+    "disposition": "implement",
+    "action": "按错误分类与can_resume选择同配置resume，非基础设施错误走修正重提。",
+    "acceptance": [
+      "can_resume非true拒绝续跑；状态、日志、suggested_action一致且无无限重试。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:221-229；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-59934d4808de0072",
+    "task_ids": [
+      "T21"
+    ],
+    "disposition": "implement",
+    "action": "按错误分类与can_resume选择同配置resume，非基础设施错误走修正重提。",
+    "acceptance": [
+      "can_resume非true拒绝续跑；状态、日志、suggested_action一致且无无限重试。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:230-233；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-514bb8b65e0d2d8c",
+    "task_ids": [
+      "T21",
+      "T19"
+    ],
+    "disposition": "implement",
+    "action": "修正params/resources/input或完整bundle时产生新run、保留父链和未变任务cache，处理旧revision与缓存过期。",
+    "acceptance": [
+      "代码变更重新preflight/冻结；缓存过期新建，不盲resume；七天为版本化策略。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:234-261；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-b36246362bb27785",
+    "task_ids": [
+      "T26",
+      "T32",
+      "T21"
+    ],
+    "disposition": "implement",
+    "action": "预算在run/resume/resubmit继承，扩额须绑定授权，区分budget_reached与credits_exhausted取消。",
+    "acceptance": [
+      "重复终态不重复扣费，停止后缓存与账本守恒；计费粒度可配置而非硬编码五分钟。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:262-281；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-8cc06a400f720c5a",
+    "task_ids": [
+      "T19",
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "冻结策展revision、必需schema、输入manifest与镜像策略，在资源预留前校验。",
+    "acceptance": [
+      "禁止执行器/镜像源覆盖但允许已批准工具参数；custom镜像需glibc/bash/procps且真实可拉取。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:282-295；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-8b85cbb9365bdc88",
+    "task_ids": [
+      "T24",
+      "T34"
+    ],
+    "disposition": "implement",
+    "action": "用真实task计数与current_process展示DAG进度，区分未执行分支与已完成任务。",
+    "acceptance": [
+      "计数与持久run事实一致；不由典型DAG模板预发完成或假定MULTIQC一定执行。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:296-323；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-02269156ab2db151",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:324-325；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-2f1d5b22cd446324",
+    "task_ids": [
+      "T21"
+    ],
+    "disposition": "verification",
+    "action": "故障注入Spot回收并验证可恢复状态、原bundle和缓存复用。",
+    "acceptance": [
+      "can_resume允许才恢复，后续exit与产物有证据；不能仅按错误文本忽略其他失败。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:326-329；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-5fbde498784aaa98",
+    "task_ids": [
+      "T19",
+      "T21"
+    ],
+    "disposition": "verification",
+    "action": "构造samplesheet漏input_files引用，补齐后以新run重提。",
+    "acceptance": [
+      "提交前定位缺路径且不预留计算资源；修正后hash和父链一致。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:330-333；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-293cf2e699ea1a4a",
+    "task_ids": [
+      "T21",
+      "T32"
+    ],
+    "disposition": "correction",
+    "action": "区分process内存申请与run内存上限，以日志证据制定OOM修正。",
+    "acceptance": [
+      "提高上限不冒充提高实际申请；超过套餐或预算阻断。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:334-337；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "不一律改128GB，也不在资源仍不足时降额盲重试。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-cf0827ab57ed8467",
+    "task_ids": [
+      "T19",
+      "T23"
+    ],
+    "disposition": "implement",
+    "action": "将缺列/参数错误映射到可修正表单，重新读取完整guide并重跑preflight。",
+    "acceptance": [
+      "错误定位具体列/参数；确定性校验失败不自动重复提交。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:338-341；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "search返回目录不等于get_pipeline_guide完整指南。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-646eab0f9d4d24f9",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:342-343；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-a3fd6d6b38d0e896",
+    "task_ids": [
+      "T21"
+    ],
+    "disposition": "implement",
+    "action": "将代码获取GitHub限流与ENA下载失败分开诊断并按Retry-After及can_resume恢复。",
+    "acceptance": [
+      "不改无关下载参数，重试有时间/次数界限且保留原revision。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:344-346；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-de53f13223881805",
+    "task_ids": [
+      "T19",
+      "T21",
+      "T32"
+    ],
+    "disposition": "implement",
+    "action": "为超过prefetch50G的accession校验展开scratch预算及ext.args配置内容替换。",
+    "acceptance": [
+      "保留既有工具配置，明确区分run上限与磁盘供给；未授权资源不足则blocked。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:347-351；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-c621294fe53d8b19",
+    "task_ids": [
+      "T19"
+    ],
+    "disposition": "implement",
+    "action": "校验fetchngs扩展名白名单、无表头/空行及支持accession类型，展开研究到明确runs。",
+    "acceptance": [
+      "txt/表头/空行/非法ID有负例，SRR/ERR/DRR和GEO映射分别有正例。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:352-354；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-a66a9158ace5a7ef",
+    "task_ids": [
+      "T19"
+    ],
+    "disposition": "implement",
+    "action": "校验fetchngs扩展名白名单、无表头/空行及支持accession类型，展开研究到明确runs。",
+    "acceptance": [
+      "txt/表头/空行/非法ID有负例，SRR/ERR/DRR和GEO映射分别有正例。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:355-357；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-fc4cb7192a2e0f06",
+    "task_ids": [
+      "T21",
+      "T22"
+    ],
+    "disposition": "implement",
+    "action": "实现下载方法选择、限次重试和FTP→sratools变更说明，记录reads命名与数据完整性差异。",
+    "acceptance": [
+      "失败重试有上限；方法切换产生新配置run，MD5与read-count核验不被文件存在替代。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:358-361；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "原平台Aspera故障不代表本平台永久不可用；sratools转换不保证压缩字节MD5一致。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-5f65b2d63305d433",
+    "task_ids": [
+      "T21",
+      "T22"
+    ],
+    "disposition": "implement",
+    "action": "实现下载方法选择、限次重试和FTP→sratools变更说明，记录reads命名与数据完整性差异。",
+    "acceptance": [
+      "失败重试有上限；方法切换产生新配置run，MD5与read-count核验不被文件存在替代。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md:362-368；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "原平台Aspera故障不代表本平台永久不可用；sratools转换不保证压缩字节MD5一致。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-1471dd8ee0fd4a3b",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_rnaseq_guide_v3.27.0.md:1-2；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-311b2b8cac2070ef",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_rnaseq_guide_v3.27.0.md:3-4；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-ad128a2e0d5294cf",
+    "task_ids": [
+      "T19",
+      "T14"
+    ],
+    "disposition": "implement",
+    "action": "建立RNA-seq3.27.0 samplesheet的sample/FASTQ配对/strandedness合同，csv安全生成并登记每个文件。",
+    "acceptance": [
+      "单端缺R2允许，配对错样本/缺列/非法strand拒绝，input_files与每行引用一致。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_rnaseq_guide_v3.27.0.md:5-28；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-bc9808ff13a7d644",
+    "task_ids": [
+      "T19",
+      "T14"
+    ],
+    "disposition": "implement",
+    "action": "建立RNA-seq3.27.0 samplesheet的sample/FASTQ配对/strandedness合同，csv安全生成并登记每个文件。",
+    "acceptance": [
+      "单端缺R2允许，配对错样本/缺列/非法strand拒绝，input_files与每行引用一致。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_rnaseq_guide_v3.27.0.md:29-68；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-01cb502badf69cd1",
+    "task_ids": [
+      "T14",
+      "T36",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "区分star_salmon/star_rsem/hisat2与捆绑genome/自带FASTA+GTF路径，锁定物种assembly/release。",
+    "acceptance": [
+      "GRCm39无捆绑索引时必须自带匹配参考；参数outdir与实际artifact位置一致。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_rnaseq_guide_v3.27.0.md:69-100；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "链特异设置影响量随数据变化，不能硬断50%损失。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-81ea17555a4b0b6c",
+    "task_ids": [
+      "T14",
+      "T36",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "区分star_salmon/star_rsem/hisat2与捆绑genome/自带FASTA+GTF路径，锁定物种assembly/release。",
+    "acceptance": [
+      "GRCm39无捆绑索引时必须自带匹配参考；参数outdir与实际artifact位置一致。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_rnaseq_guide_v3.27.0.md:101-114；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "链特异设置影响量随数据变化，不能硬断50%损失。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-eb6b53fca05beade",
+    "task_ids": [
+      "T19",
+      "T32"
+    ],
+    "disposition": "implement",
+    "action": "按aligner真实内存需求和套餐上限做可行性检查，STAR64GB历史要求与HISAT232GB分开。",
+    "acceptance": [
+      "资源不足在提交前给替代或blocked，100+样本48CPU/192GB建议不可越过授权上限。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_rnaseq_guide_v3.27.0.md:115-127；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-9f0895893ab71906",
+    "task_ids": [
+      "T14",
+      "T36",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "区分star_salmon/star_rsem/hisat2与捆绑genome/自带FASTA+GTF路径，锁定物种assembly/release。",
+    "acceptance": [
+      "GRCm39无捆绑索引时必须自带匹配参考；参数outdir与实际artifact位置一致。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_rnaseq_guide_v3.27.0.md:128-136；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "链特异设置影响量随数据变化，不能硬断50%损失。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-f7c9388ffdf94bcc",
+    "task_ids": [
+      "T19",
+      "T14"
+    ],
+    "disposition": "implement",
+    "action": "建立RNA-seq3.27.0 samplesheet的sample/FASTQ配对/strandedness合同，csv安全生成并登记每个文件。",
+    "acceptance": [
+      "单端缺R2允许，配对错样本/缺列/非法strand拒绝，input_files与每行引用一致。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_rnaseq_guide_v3.27.0.md:137-155；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-3082a1003b9d7f6b",
+    "task_ids": [
+      "T16",
+      "T25"
+    ],
+    "disposition": "implement",
+    "action": "收集gene counts/TPM/QC/BAM/bigWig并标记原始计数与归一化表达不同用途。",
+    "acceptance": [
+      "每产物有hash/来源，非链特异不假造分strand bigWig；DE入口拒绝将TPM冒充原始计数。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_rnaseq_guide_v3.27.0.md:156-163；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-cf24eea4304940da",
+    "task_ids": [
+      "T14"
+    ],
+    "disposition": "correction",
+    "action": "将样本名与实验设计分离，显式保存condition、donor、batch和重复单位。",
+    "acceptance": [
+      "PCA分组来自metadata不解析名字；名称更好看不当PCA分离验收。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_rnaseq_guide_v3.27.0.md:164-170；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-24658dde825d700c",
+    "task_ids": [
+      "T19",
+      "T16",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "实现挂载路径→staging别名映射，samplesheet所有引用均登记input_files，串联作业绑定前run产物hash。",
+    "acceptance": [
+      "跨组织路径/漏文件/非法tmp路径拒绝，平台路径重写与自定义alias合同分别验证。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_rnaseq_guide_v3.27.0.md:171-189；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-d3c24834bf75bada",
+    "task_ids": [
+      "T19",
+      "T20"
+    ],
+    "disposition": "correction",
+    "action": "区分策展流水线自带非引擎profile与custom bundle禁用profile合同，按固定revision解析有效参数。",
+    "acceptance": [
+      "合法test/业务profile可用且显式参数仍校验；docker/conda等引擎profile拒绝。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_rnaseq_guide_v3.27.0.md:190-199；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "不能把custom技能的Never profile外推所有策展流水线；test不保证小数据。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-68dc7d2c31263c56",
+    "task_ids": [
+      "T21",
+      "T02"
+    ],
+    "disposition": "implement",
+    "action": "实现profile在resubmit的省略保留、空串清除、显式替换及换源自动清除，resume固定原配置。",
+    "acceptance": [
+      "五种变更均有断言，run配置快照与实际Nextflow参数一致。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_rnaseq_guide_v3.27.0.md:200-202；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-a7fbb6868e99adb2",
+    "task_ids": [
+      "T22",
+      "T20"
+    ],
+    "disposition": "verification",
+    "action": "以固定pipeline自己的test profile做授权冒烟，锁定其输入和资源规模。",
+    "acceptance": [
+      "不手拼不匹配参考与样本；test_full成本单独确认，记录真实终态和产物。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_rnaseq_guide_v3.27.0.md:203-205；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-1630eda6cfa53e10",
+    "task_ids": [
+      "T21"
+    ],
+    "disposition": "implement",
+    "action": "按错误分类与can_resume选择同配置resume，非基础设施错误走修正重提。",
+    "acceptance": [
+      "can_resume非true拒绝续跑；状态、日志、suggested_action一致且无无限重试。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_rnaseq_guide_v3.27.0.md:206-209；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-96eef81625af511a",
+    "task_ids": [
+      "T21"
+    ],
+    "disposition": "implement",
+    "action": "按错误分类与can_resume选择同配置resume，非基础设施错误走修正重提。",
+    "acceptance": [
+      "can_resume非true拒绝续跑；状态、日志、suggested_action一致且无无限重试。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_rnaseq_guide_v3.27.0.md:210-218；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-acb7c50959abf5a2",
+    "task_ids": [
+      "T21"
+    ],
+    "disposition": "implement",
+    "action": "按错误分类与can_resume选择同配置resume，非基础设施错误走修正重提。",
+    "acceptance": [
+      "can_resume非true拒绝续跑；状态、日志、suggested_action一致且无无限重试。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_rnaseq_guide_v3.27.0.md:219-222；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-8ef8c038f2de8554",
+    "task_ids": [
+      "T21",
+      "T19"
+    ],
+    "disposition": "implement",
+    "action": "修正params/resources/input或完整bundle时产生新run、保留父链和未变任务cache，处理旧revision与缓存过期。",
+    "acceptance": [
+      "代码变更重新preflight/冻结；缓存过期新建，不盲resume；七天为版本化策略。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_rnaseq_guide_v3.27.0.md:223-250；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-1d090f5494afc7be",
+    "task_ids": [
+      "T26",
+      "T32",
+      "T21"
+    ],
+    "disposition": "implement",
+    "action": "预算在run/resume/resubmit继承，扩额须绑定授权，区分budget_reached与credits_exhausted取消。",
+    "acceptance": [
+      "重复终态不重复扣费，停止后缓存与账本守恒；计费粒度可配置而非硬编码五分钟。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_rnaseq_guide_v3.27.0.md:251-270；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-3b4b91e59e298d54",
+    "task_ids": [
+      "T19",
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "冻结策展revision、必需schema、输入manifest与镜像策略，在资源预留前校验。",
+    "acceptance": [
+      "禁止执行器/镜像源覆盖但允许已批准工具参数；custom镜像需glibc/bash/procps且真实可拉取。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_rnaseq_guide_v3.27.0.md:271-284；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-7d5ba9a1d3bf5f00",
+    "task_ids": [
+      "T24",
+      "T34"
+    ],
+    "disposition": "implement",
+    "action": "用真实task计数与current_process展示DAG进度，区分未执行分支与已完成任务。",
+    "acceptance": [
+      "计数与持久run事实一致；不由典型DAG模板预发完成或假定MULTIQC一定执行。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_rnaseq_guide_v3.27.0.md:285-312；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-6110f0f39e50c841",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_rnaseq_guide_v3.27.0.md:313-314；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-06bf091c1bbca0cc",
+    "task_ids": [
+      "T21"
+    ],
+    "disposition": "verification",
+    "action": "故障注入Spot回收并验证可恢复状态、原bundle和缓存复用。",
+    "acceptance": [
+      "can_resume允许才恢复，后续exit与产物有证据；不能仅按错误文本忽略其他失败。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_rnaseq_guide_v3.27.0.md:315-318；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-e912d1af504e52a8",
+    "task_ids": [
+      "T19",
+      "T21"
+    ],
+    "disposition": "verification",
+    "action": "构造samplesheet漏input_files引用，补齐后以新run重提。",
+    "acceptance": [
+      "提交前定位缺路径且不预留计算资源；修正后hash和父链一致。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_rnaseq_guide_v3.27.0.md:319-322；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-eaa3eb651d21e7e8",
+    "task_ids": [
+      "T21",
+      "T32"
+    ],
+    "disposition": "correction",
+    "action": "区分process内存申请与run内存上限，以日志证据制定OOM修正。",
+    "acceptance": [
+      "提高上限不冒充提高实际申请；超过套餐或预算阻断。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_rnaseq_guide_v3.27.0.md:323-326；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "不一律改128GB，也不在资源仍不足时降额盲重试。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-7166d488ed414a27",
+    "task_ids": [
+      "T19",
+      "T23"
+    ],
+    "disposition": "implement",
+    "action": "将缺列/参数错误映射到可修正表单，重新读取完整guide并重跑preflight。",
+    "acceptance": [
+      "错误定位具体列/参数；确定性校验失败不自动重复提交。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_rnaseq_guide_v3.27.0.md:327-330；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "search返回目录不等于get_pipeline_guide完整指南。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-dc7f3662b57a7805",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_rnaseq_guide_v3.27.0.md:331-332；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-b1366c52b4d33eb6",
+    "task_ids": [
+      "T19"
+    ],
+    "disposition": "verification",
+    "action": "覆盖逐行缺strandedness与auto检测结果记录。",
+    "acceptance": [
+      "缺值提交前拒绝；auto结果不足证据时显示unknown。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_rnaseq_guide_v3.27.0.md:333-335；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-9dadb239034f3219",
+    "task_ids": [
+      "T14",
+      "T28",
+      "T37"
+    ],
+    "disposition": "verification",
+    "action": "对低比对/零计数/Salmon索引失败检查物种build、seqname、注释ID与污染/QC。",
+    "acceptance": [
+      "错FASTA/GTF负例阻断；低比对需解释数据范围，不强行以70%作为普适通过线。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_rnaseq_guide_v3.27.0.md:336-339；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-b97834ffc7e70876",
+    "task_ids": [
+      "T14",
+      "T28",
+      "T37"
+    ],
+    "disposition": "verification",
+    "action": "对低比对/零计数/Salmon索引失败检查物种build、seqname、注释ID与污染/QC。",
+    "acceptance": [
+      "错FASTA/GTF负例阻断；低比对需解释数据范围，不强行以70%作为普适通过线。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_rnaseq_guide_v3.27.0.md:340-343；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-703406b0f6d31e1b",
+    "task_ids": [
+      "T19",
+      "T32"
+    ],
+    "disposition": "implement",
+    "action": "按aligner真实内存需求和套餐上限做可行性检查，STAR64GB历史要求与HISAT232GB分开。",
+    "acceptance": [
+      "资源不足在提交前给替代或blocked，100+样本48CPU/192GB建议不可越过授权上限。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_rnaseq_guide_v3.27.0.md:344-346；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-95c31c5c692a9cc3",
+    "task_ids": [
+      "T14",
+      "T28",
+      "T37"
+    ],
+    "disposition": "verification",
+    "action": "对低比对/零计数/Salmon索引失败检查物种build、seqname、注释ID与污染/QC。",
+    "acceptance": [
+      "错FASTA/GTF负例阻断；低比对需解释数据范围，不强行以70%作为普适通过线。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_rnaseq_guide_v3.27.0.md:347-353；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-742d00725250f033",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:1-2；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-541e84e507aec7bf",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:3-4；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-e0cd23dadd30a8d6",
+    "task_ids": [
+      "T19",
+      "T14"
+    ],
+    "disposition": "implement",
+    "action": "建立Sarek3.10.0 FASTQ/BAM两入口schema、patient/sample唯一性、肿瘤正常status配对与GATK前缀genome校验。",
+    "acceptance": [
+      "缺patient、错pair/status、BAM无索引、裸GRCh38有负例；所有输入记录manifest。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:5-43；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-4bc191f2ad00ba1c",
+    "task_ids": [
+      "T19",
+      "T14"
+    ],
+    "disposition": "implement",
+    "action": "建立Sarek3.10.0 FASTQ/BAM两入口schema、patient/sample唯一性、肿瘤正常status配对与GATK前缀genome校验。",
+    "acceptance": [
+      "缺patient、错pair/status、BAM无索引、裸GRCh38有负例；所有输入记录manifest。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:44-74；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-cc8d8fa4d406ce0d",
+    "task_ids": [
+      "T19",
+      "T14"
+    ],
+    "disposition": "implement",
+    "action": "建立Sarek3.10.0 FASTQ/BAM两入口schema、patient/sample唯一性、肿瘤正常status配对与GATK前缀genome校验。",
+    "acceptance": [
+      "缺patient、错pair/status、BAM无索引、裸GRCh38有负例；所有输入记录manifest。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:75-104；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-fa1a5b4483d1de6a",
+    "task_ids": [
+      "T14",
+      "T19",
+      "T36"
+    ],
+    "disposition": "implement",
+    "action": "显式选择caller/step/WES/intervals，区分注释工具与calling工具，阻断无授权vendor容器。",
+    "acceptance": [
+      "WES缺匹配BED拒绝，Sentieon/Parabricks无许可不可调度；vep缓存版本可追溯。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:105-135；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-38366a9644318800",
+    "task_ids": [
+      "T19",
+      "T14"
+    ],
+    "disposition": "implement",
+    "action": "建立Sarek3.10.0 FASTQ/BAM两入口schema、patient/sample唯一性、肿瘤正常status配对与GATK前缀genome校验。",
+    "acceptance": [
+      "缺patient、错pair/status、BAM无索引、裸GRCh38有负例；所有输入记录manifest。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:136-148；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-3099653e6a10f72d",
+    "task_ids": [
+      "T22",
+      "T16"
+    ],
+    "disposition": "verification",
+    "action": "验证Sarek实际选定caller产出VCF与QC/BAM，预处理完成与变异调用完成分别判定。",
+    "acceptance": [
+      "仅run_id或预处理结果不算calling成功；未选择tools明确scope而不假造VCF。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:149-160；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-9b52495ac24733d8",
+    "task_ids": [
+      "T19",
+      "T32"
+    ],
+    "disposition": "implement",
+    "action": "把WES/WGS规模建议转换数据量与套餐资源预估，区分CPU申请和时长上限。",
+    "acceptance": [
+      "48小时方案不在24小时套餐自动执行；批准预算与实际run可追溯。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:161-169；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-697a0b16eba179ae",
+    "task_ids": [
+      "T19",
+      "T14"
+    ],
+    "disposition": "implement",
+    "action": "建立Sarek3.10.0 FASTQ/BAM两入口schema、patient/sample唯一性、肿瘤正常status配对与GATK前缀genome校验。",
+    "acceptance": [
+      "缺patient、错pair/status、BAM无索引、裸GRCh38有负例；所有输入记录manifest。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:170-178；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-64971eddf7e127cf",
+    "task_ids": [
+      "T22",
+      "T16"
+    ],
+    "disposition": "verification",
+    "action": "验证Sarek实际选定caller产出VCF与QC/BAM，预处理完成与变异调用完成分别判定。",
+    "acceptance": [
+      "仅run_id或预处理结果不算calling成功；未选择tools明确scope而不假造VCF。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:179-187；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-920e4f8c1b83ff7e",
+    "task_ids": [
+      "T19",
+      "T16",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "实现挂载路径→staging别名映射，samplesheet所有引用均登记input_files，串联作业绑定前run产物hash。",
+    "acceptance": [
+      "跨组织路径/漏文件/非法tmp路径拒绝，平台路径重写与自定义alias合同分别验证。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:188-206；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-d0f464ea3fffa05c",
+    "task_ids": [
+      "T19",
+      "T20"
+    ],
+    "disposition": "correction",
+    "action": "区分策展流水线自带非引擎profile与custom bundle禁用profile合同，按固定revision解析有效参数。",
+    "acceptance": [
+      "合法test/业务profile可用且显式参数仍校验；docker/conda等引擎profile拒绝。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:207-216；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "不能把custom技能的Never profile外推所有策展流水线；test不保证小数据。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-5240b3d2ecae6586",
+    "task_ids": [
+      "T21",
+      "T02"
+    ],
+    "disposition": "implement",
+    "action": "实现profile在resubmit的省略保留、空串清除、显式替换及换源自动清除，resume固定原配置。",
+    "acceptance": [
+      "五种变更均有断言，run配置快照与实际Nextflow参数一致。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:217-219；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-bf60a400ef850fce",
+    "task_ids": [
+      "T22",
+      "T20"
+    ],
+    "disposition": "verification",
+    "action": "以固定pipeline自己的test profile做授权冒烟，锁定其输入和资源规模。",
+    "acceptance": [
+      "不手拼不匹配参考与样本；test_full成本单独确认，记录真实终态和产物。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:220-222；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-5eb44022cc9086d2",
+    "task_ids": [
+      "T21"
+    ],
+    "disposition": "implement",
+    "action": "按错误分类与can_resume选择同配置resume，非基础设施错误走修正重提。",
+    "acceptance": [
+      "can_resume非true拒绝续跑；状态、日志、suggested_action一致且无无限重试。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:223-226；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-039fae52caff4ff7",
+    "task_ids": [
+      "T21"
+    ],
+    "disposition": "implement",
+    "action": "按错误分类与can_resume选择同配置resume，非基础设施错误走修正重提。",
+    "acceptance": [
+      "can_resume非true拒绝续跑；状态、日志、suggested_action一致且无无限重试。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:227-235；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-42ce0ec194868129",
+    "task_ids": [
+      "T21"
+    ],
+    "disposition": "implement",
+    "action": "按错误分类与can_resume选择同配置resume，非基础设施错误走修正重提。",
+    "acceptance": [
+      "can_resume非true拒绝续跑；状态、日志、suggested_action一致且无无限重试。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:236-239；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-7fbc292fd49fc55e",
+    "task_ids": [
+      "T21",
+      "T19"
+    ],
+    "disposition": "implement",
+    "action": "修正params/resources/input或完整bundle时产生新run、保留父链和未变任务cache，处理旧revision与缓存过期。",
+    "acceptance": [
+      "代码变更重新preflight/冻结；缓存过期新建，不盲resume；七天为版本化策略。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:240-267；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-5a2943dd1d935088",
+    "task_ids": [
+      "T26",
+      "T32",
+      "T21"
+    ],
+    "disposition": "implement",
+    "action": "预算在run/resume/resubmit继承，扩额须绑定授权，区分budget_reached与credits_exhausted取消。",
+    "acceptance": [
+      "重复终态不重复扣费，停止后缓存与账本守恒；计费粒度可配置而非硬编码五分钟。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:268-287；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-6cedc7a6f6aab913",
+    "task_ids": [
+      "T19",
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "冻结策展revision、必需schema、输入manifest与镜像策略，在资源预留前校验。",
+    "acceptance": [
+      "禁止执行器/镜像源覆盖但允许已批准工具参数；custom镜像需glibc/bash/procps且真实可拉取。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:288-301；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-3ce7ff768c411f28",
+    "task_ids": [
+      "T24",
+      "T34"
+    ],
+    "disposition": "implement",
+    "action": "用真实task计数与current_process展示DAG进度，区分未执行分支与已完成任务。",
+    "acceptance": [
+      "计数与持久run事实一致；不由典型DAG模板预发完成或假定MULTIQC一定执行。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:302-329；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-37e94bde7778930d",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:330-331；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-1e32f7d5d5bb40db",
+    "task_ids": [
+      "T21"
+    ],
+    "disposition": "verification",
+    "action": "故障注入Spot回收并验证可恢复状态、原bundle和缓存复用。",
+    "acceptance": [
+      "can_resume允许才恢复，后续exit与产物有证据；不能仅按错误文本忽略其他失败。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:332-335；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-948a54aead6b3c14",
+    "task_ids": [
+      "T19",
+      "T21"
+    ],
+    "disposition": "verification",
+    "action": "构造samplesheet漏input_files引用，补齐后以新run重提。",
+    "acceptance": [
+      "提交前定位缺路径且不预留计算资源；修正后hash和父链一致。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:336-339；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-aa6eed2aaa524d2d",
+    "task_ids": [
+      "T21",
+      "T32"
+    ],
+    "disposition": "correction",
+    "action": "区分process内存申请与run内存上限，以日志证据制定OOM修正。",
+    "acceptance": [
+      "提高上限不冒充提高实际申请；超过套餐或预算阻断。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:340-343；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "不一律改128GB，也不在资源仍不足时降额盲重试。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-e224d07169469243",
+    "task_ids": [
+      "T19",
+      "T23"
+    ],
+    "disposition": "implement",
+    "action": "将缺列/参数错误映射到可修正表单，重新读取完整guide并重跑preflight。",
+    "acceptance": [
+      "错误定位具体列/参数；确定性校验失败不自动重复提交。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:344-347；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "search返回目录不等于get_pipeline_guide完整指南。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-df4e78ed10d66437",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:348-349；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-351aef761e850a16",
+    "task_ids": [
+      "T21"
+    ],
+    "disposition": "correction",
+    "action": "将Essential container exited归为需读任务日志的通用失败，先核tools再验证资源/命令/镜像。",
+    "acceptance": [
+      "不能仅此消息认定缺tools或排除OOM；根因判定引用具体stderr/exitcode。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:350-353；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-c35d4936cb34911e",
+    "task_ids": [
+      "T19",
+      "T14"
+    ],
+    "disposition": "implement",
+    "action": "建立Sarek3.10.0 FASTQ/BAM两入口schema、patient/sample唯一性、肿瘤正常status配对与GATK前缀genome校验。",
+    "acceptance": [
+      "缺patient、错pair/status、BAM无索引、裸GRCh38有负例；所有输入记录manifest。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:354-356；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-7dc4e71f847cc2ae",
+    "task_ids": [
+      "T22",
+      "T16"
+    ],
+    "disposition": "verification",
+    "action": "验证Sarek实际选定caller产出VCF与QC/BAM，预处理完成与变异调用完成分别判定。",
+    "acceptance": [
+      "仅run_id或预处理结果不算calling成功；未选择tools明确scope而不假造VCF。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:357-360；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-1398ec745deae1e1",
+    "task_ids": [
+      "T14",
+      "T28"
+    ],
+    "disposition": "verification",
+    "action": "无somatic variants时先核patient/status/纯度及方法检出能力，不把有变异作为成功硬条件。",
+    "acceptance": [
+      "合法零结果可通过且带不确定性；错配样本负例拒绝。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:361-364；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-7f2c35deeaeaf9b5",
+    "task_ids": [
+      "T21",
+      "T32"
+    ],
+    "disposition": "implement",
+    "action": "实现BQSR/HaplotypeCaller/GenotypeGVCFs/MarkDuplicates的进程资源与scratch诊断和有界重试。",
+    "acceptance": [
+      "run ceiling与实际process request分别记录；JVM80%仅固定模块配置，重提保留既有覆盖且不超预算。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:365-367；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-17a789aa3efa327b",
+    "task_ids": [
+      "T21",
+      "T32"
+    ],
+    "disposition": "implement",
+    "action": "实现BQSR/HaplotypeCaller/GenotypeGVCFs/MarkDuplicates的进程资源与scratch诊断和有界重试。",
+    "acceptance": [
+      "run ceiling与实际process request分别记录；JVM80%仅固定模块配置，重提保留既有覆盖且不超预算。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:368-371；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-59bf2a0829a053f9",
+    "task_ids": [
+      "T21",
+      "T32"
+    ],
+    "disposition": "implement",
+    "action": "实现BQSR/HaplotypeCaller/GenotypeGVCFs/MarkDuplicates的进程资源与scratch诊断和有界重试。",
+    "acceptance": [
+      "run ceiling与实际process request分别记录；JVM80%仅固定模块配置，重提保留既有覆盖且不超预算。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_sarek_guide.md:372-377；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-4b68f248d7ebc949",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-from-analysis__SKILL.md:1-9；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-642b7753e8190ad0",
+    "task_ids": [
+      "T20",
+      "T25",
+      "T34"
+    ],
+    "disposition": "implement",
+    "action": "分离本地构建、提交staged与reports目录，记录extract/map/gate/compose/validate完整时段及用户等待。",
+    "acceptance": [
+      "重建恢复bin执行位，S3挂载限制不破坏zip；用户等待与执行耗时分开且日志含handoff终点。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-from-analysis__SKILL.md:10-22；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-e4a03f1c72a283bd",
+    "task_ids": [
+      "T14",
+      "T16",
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "从notebook与Bash transcript抽取目标依赖图，逐项保留possibly_state/unresolved_names/unmatched_targets。",
+    "acceptance": [
+      "每个最终产物有完整输入步骤血缘，未捕获Bash步骤是明确缺口而非静默删除。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-from-analysis__SKILL.md:23-34；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-771789e97f19e452",
+    "task_ids": [
+      "T14",
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "按subworkflow→module→local映射并查source/freshness，分类flags，写带session_inputs和数据依赖检查的plan。",
+    "acceptance": [
+      "任何未解析参数/代码路径需裁定，gzip与VST检查过关后才冻结计划。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-from-analysis__SKILL.md:35-46；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-ea1b6faab080dc49",
+    "task_ids": [
+      "T15",
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "批准界面呈现步骤/版本/默认参数/容器/验证等级/预算，绑定不可变plan revision。",
+    "acceptance": [
+      "批准后component/flag/wiring变更使旧批准失效；可用镜像缺失不默认构建或丢步骤。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-from-analysis__SKILL.md:47-57；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-a4e9d20f24838e34",
+    "task_ids": [
+      "T20",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "实现幂等compose、版本topic正确接线、八检查和真实local/template数据运行记录。",
+    "acceptance": [
+      "软件版本收集无循环topic死锁；重复compose保留手改代码；stub不当脚本真实执行。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-from-analysis__SKILL.md:58-88；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-703da4dda9e3bddf",
+    "task_ids": [
+      "T20",
+      "T22"
+    ],
+    "disposition": "implement",
+    "action": "验证等级控制Build/stub/Full操作范围，HPC最多3纠错与容量3次15分钟单独计数。",
+    "acceptance": [
+      "未获Full范围不调度HPC；容量满无run且达到上限交付明确待执行状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-from-analysis__SKILL.md:89-107；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-748b4f3f68414a41",
+    "task_ids": [
+      "T16",
+      "T25"
+    ],
+    "disposition": "implement",
+    "action": "交付最终repo/保执行位zip/reports/比较结果/实际验证等级及异环境运行说明。",
+    "acceptance": [
+      "zip可重放且manifest完整；未HPC运行明确注明，时间记录包含全部验收阶段。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-from-analysis__SKILL.md:108-125；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-96fd12a471e95b4c",
+    "task_ids": [
+      "T15",
+      "T20",
+      "T22"
+    ],
+    "disposition": "correction",
+    "action": "将critical rules固化为版本化编排合同，协调必须local数据smoke与仅用户请求local运行的文本冲突。",
+    "acceptance": [
+      "区分脚本smoke、stub、交付容器运行、科学比较四种证据，不能互相替代。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-from-analysis__SKILL.md:126-139；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "技能归档仅研究材料，本轮不执行其STOP/工具指令；不据规则允许无限请求审批。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-134c43c0b1c35564",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-from-analysis__SKILL.md:140-142；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-497cb508eca7663d",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-hpc-validate__SKILL.md:1-9；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-880e74b36deb86e2",
+    "task_ids": [
+      "T19",
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "建立scratch→staged→reports存储分层及从staged恢复本地构建机制。",
+    "acceptance": [
+      "无bin目录也可恢复；exec位在本地及zip正确，报告不混入提交bundle。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-hpc-validate__SKILL.md:10-19；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-0f160c669a9025b8",
+    "task_ids": [
+      "T15",
+      "T22"
+    ],
+    "disposition": "implement",
+    "action": "把Build only/Build+stub/Full做成批准计划的验证级别，并区分custom与策展目录能力。",
+    "acceptance": [
+      "custom不因目录未发现而拒绝；未批准Full不发收费作业，验收报告写实际等级。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-hpc-validate__SKILL.md:20-31；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-56d2a7cf484a7038",
+    "task_ids": [
+      "T19",
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "按固定Nextflow版本运行preflight与有界stub，校验config层、include、typed wiring及镜像。",
+    "acceptance": [
+      "stub输入不入bundle；124超时有last-process诊断；版本topic无死锁；Seqera保留需真实可用证据。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-hpc-validate__SKILL.md:32-84；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-3873970831bd66f8",
+    "task_ids": [
+      "T19",
+      "T32"
+    ],
+    "disposition": "implement",
+    "action": "自定义bundle按输入alias与文件白名单staging，portable仅交付不提交，容量满按预算有界重试。",
+    "acceptance": [
+      "preflight/staged/submit hash相等；not_submitted明确说明；资源上限取当前套餐。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-hpc-validate__SKILL.md:85-111；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "旧32CPU/128GB/72h是最高档，不覆盖第56轮分档；custom禁profile不外推策展指南。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-e89e23d470e81a3e",
+    "task_ids": [
+      "T21",
+      "T04"
+    ],
+    "disposition": "implement",
+    "action": "回调驱动终态、结果回收与最多3修正重提，resume固定原bundle且只用于可恢复故障。",
+    "acceptance": [
+      "修代码产生新run，重复回调幂等，缓存不存在建新run；服务端可有丢失回调补偿。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-hpc-validate__SKILL.md:112-127；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-f2a956c3a38a2d0f",
+    "task_ids": [
+      "T25",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "按比较spec映射表键/列、VCF位点、解压后checksum和不可比较图件，记录差异及版本来源。",
+    "acceptance": [
+      "缺文件/列修正spec后复测；identical/differs/not_compared分开且不自动等于科学等效。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-hpc-validate__SKILL.md:128-161；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-82f91df9321c2899",
+    "task_ids": [
+      "T19",
+      "T20",
+      "T22"
+    ],
+    "disposition": "correction",
+    "action": "合并stub和HPC修正次数合同并显式区分真实容器验证与local smoke。",
+    "acceptance": [
+      "次数上限和停止原因机器可判；不把两次stub指引与三次总上限混成无限重试。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-hpc-validate__SKILL.md:162-174；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "原文内部local smoke要求需统一，禁止仅本地包结果替代交付容器。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-d590941b6e535225",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-hpc-validate__SKILL.md:175-177；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-cffb58308c6d0b57",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-module-author__SKILL.md:1-9；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-57ba7bc58c003689",
+    "task_ids": [
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "组件编辑只在scratch进行，技能目录与索引版本显式绑定。",
+    "acceptance": [
+      "staged镜像恢复后可改造且不污染共享存储；读取约定与实际vendored源码冲突显式记录。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-module-author__SKILL.md:10-15；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-b165ae135d755bff",
+    "task_ids": [
+      "T20",
+      "T06"
+    ],
+    "disposition": "implement",
+    "action": "实现Registry先查与离线回退，freshness七态、deprecated/optional_input_hazards前置门禁。",
+    "acceptance": [
+      "只有newer_available/not_in_index切registry_sha，unknown保留pin且告知，removed_upstream不vendor。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-module-author__SKILL.md:16-35；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-5d7258855921a239",
+    "task_ids": [
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "按实际commit vendor文件并记modules.json，处理requested_sha回退，分类structural/already_set/fixed/tunable参数。",
+    "acceptance": [
+      "短长别名/布尔多值/positional均有归属；回退snapshot后输入与flags取实际pin而非新版本。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-module-author__SKILL.md:36-67；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-8ca1502f6b31cdf5",
+    "task_ids": [
+      "T20",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "为local脚本选择覆盖直接及运行依赖的已有digest镜像，保留scaffold参数解析器并校验版本命令。",
+    "acceptance": [
+      "无container/缺解释器/未解析依赖不当通过；不任务启动临时安装；镜像可用需真实拉取运行。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-module-author__SKILL.md:68-108；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "包名覆盖不是完整依赖证明；自定义构建需明确可用与预算授权。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-b3b35e299c42ea87",
+    "task_ids": [
+      "T20",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "将ext.args、wiring、stub与每local模块数据smoke串成独立可追溯检查。",
+    "acceptance": [
+      "静态unverified需实际验证；local-module-runs含输入ID/命令/行数，缺失不得宣称可用。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-module-author__SKILL.md:109-115；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-3a3557c6c593bc9d",
+    "task_ids": [
+      "T20",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "落实不可原地改vendored、离线无网络、未知freshness与container-only必报的发布规则。",
+    "acceptance": [
+      "离线请求零网络；每组件完整commit与差异表齐全，改造转local并记来源。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-module-author__SKILL.md:116-125；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-34ae6be2f9ccf382",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-module-author__SKILL.md:126-128；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-d7e730eaaaf5af9e",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md:1-9；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-6908652038a2cf26",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md:10-11；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-a8f123145f0451b1",
+    "task_ids": [
+      "T14",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "把FASTQ→counts与下游DE、单细胞、组装和fusion工作流明确分流。",
+    "acceptance": [
+      "已有count矩阵不重复比对；count-ready不宣称完成差异检验，单样本不能DE。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md:12-24；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-1b791e29449f3e80",
+    "task_ids": [
+      "T14",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "把FASTQ→counts与下游DE、单细胞、组装和fusion工作流明确分流。",
+    "acceptance": [
+      "已有count矩阵不重复比对；count-ready不宣称完成差异检验，单样本不能DE。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md:25-32；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-f6a261f179f295e1",
+    "task_ids": [
+      "T14",
+      "T36"
+    ],
+    "disposition": "implement",
+    "action": "输入合同记录reads布局、物种/build/release、转录组与tx2gene及subset范围。",
+    "acceptance": [
+      "参考版本显式冻结，不用latest作可复现标识；未知关键信息不擅自按人类处理。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md:33-41；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-c502ea1cb9456827",
+    "task_ids": [
+      "T16",
+      "T25"
+    ],
+    "disposition": "implement",
+    "action": "生成计数矩阵、基因metadata、链特异/QC/assignment/图件/PDF/README完整manifest。",
+    "acceptance": [
+      "STAR特殊行不入矩阵；每图表来源可追溯，缺交付件明确失败。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md:42-53；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-186258729416e51d",
+    "task_ids": [
+      "T08",
+      "T09",
+      "T21",
+      "T32"
+    ],
+    "disposition": "implement",
+    "action": "检查实际CLI/R依赖与HPC工具，按本地subset和生产全基因组资源选择执行路径。",
+    "acceptance": [
+      "安装来源锁定，HPC参考库需实际可用；本地执行证据不替代HPC验证。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md:54-68；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-c146b3648f6bedce",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md:69-70；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-8cc43be6ba83baf2",
+    "task_ids": [
+      "T12",
+      "T19"
+    ],
+    "disposition": "correction",
+    "action": "通过ENA元数据解析精确下载URL，验证gzip/配对/reads长度分布及GEO→run映射。",
+    "acceptance": [
+      "不猜FTP路径，不只首条read推全数据长度；缺失配对或损坏压缩阻断。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md:71-79；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-981609f32c3a9289",
+    "task_ids": [
+      "T14",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "全量比对FASTA/GTF assembly与seqnames，按subset配置裁切注释并绑定hash。",
+    "acceptance": [
+      "chr22/22及GRCh37/38负例阻断；不只检查head几行。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md:80-87；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-c65d0ebc8cbf9436",
+    "task_ids": [
+      "T14",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "FastQC证据驱动是否修剪，保存adapter/read-length分布和参数。",
+    "acceptance": [
+      "无证据不强制修剪；sjdbOverhang依据固定输入读取策略。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md:88-91；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-160fa8c026b7aafb",
+    "task_ids": [
+      "T14",
+      "T19"
+    ],
+    "disposition": "correction",
+    "action": "确定性等量配对subset并计算小基因组SA参数，记录原始read顺序和选取规则。",
+    "acceptance": [
+      "R1/R2 ID逐对匹配、数量相同；并发本身不被无证据称必然破坏配对。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md:92-97；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-d67d8936737ee969",
+    "task_ids": [
+      "T21",
+      "T28",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "STAR索引/比对/GeneCounts与BAM完整性验证在锁定容器和资源下执行。",
+    "acceptance": [
+      "index hash/build/tool版本一致，quickcheck/flagstat可复核；约30分钟仅历史量级非SLA。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md:98-116；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-50db47832c21001a",
+    "task_ids": [
+      "T14",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "Salmon decoy索引、自动库型及tximport聚合保留方法与countsFromAbundance/offset策略。",
+    "acceptance": [
+      "tx2gene同release，STAR/Salmon不混矩阵；DESeq2输入路径经独立科学复核，不直接把TPM四舍五入冒充原始计数。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md:117-126；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-a8fd5bd6e3b1acba",
+    "task_ids": [
+      "T14",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "按STAR列选择实现0.8/0.2链特异阈值和多样本合并，少量/零assigned标不确定。",
+    "acceptance": [
+      "零分母不产生伪strand；特殊四行剔除，metadata与矩阵基因集合一致。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md:127-138；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-0ac1c62923360ebe",
+    "task_ids": [
+      "T14",
+      "T28"
+    ],
+    "disposition": "verification",
+    "action": "验证DESeq2加载的非负/整数/无NA/无重复和样本对应关系。",
+    "acceptance": [
+      "非法矩阵拒绝；加载成功明确仅输入格式验证不是DE结论。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md:139-143；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-1d8f8abc185117f6",
+    "task_ids": [
+      "T25",
+      "T16"
+    ],
+    "disposition": "implement",
+    "action": "从真实metrics与artifact生成四图组和PDF，引用实际方法文献并渲染检查。",
+    "acceptance": [
+      "数值可从表重算，PNG/SVG/PDF无裁切；示意图不生成实验数据或冒充结果。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md:144-158；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-9ef57ae09744e011",
+    "task_ids": [
+      "T25",
+      "T14"
+    ],
+    "disposition": "implement",
+    "action": "README交付可运行加载示例，colData按实际样本/配对设计填充而非省略号。",
+    "acceptance": [
+      "样本顺序相符、设计满秩且重复单位明确；单样本只加载不跑DE。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md:159-162；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-54afd5744e0def79",
+    "task_ids": [
+      "T25",
+      "T14"
+    ],
+    "disposition": "implement",
+    "action": "README交付可运行加载示例，colData按实际样本/配对设计填充而非省略号。",
+    "acceptance": [
+      "样本顺序相符、设计满秩且重复单位明确；单样本只加载不跑DE。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md:163-171；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-709d8875e7da9bcf",
+    "task_ids": [
+      "T14",
+      "T28"
+    ],
+    "disposition": "correction",
+    "action": "报告subset、链特异低信号、计数方法与重复需求限制，逐资源核实许可。",
+    "acceptance": [
+      "subset不外推生物学表达或固定95%未比对；不把开放网站概括为所有资源无约束。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md:172-184；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-8ed567b609a8d150",
+    "task_ids": [
+      "T18",
+      "T28"
+    ],
+    "disposition": "verification",
+    "action": "将chr22 airway、四样本Salmon与小鼠build错配做三个独立验收场景。",
+    "acceptance": [
+      "真实输入有来源/hash，正例产物齐全，错参考负例阻断，不预设显著结果。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md:185-190；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-2d344b0f4d4cc0f7",
+    "task_ids": [
+      "T12",
+      "T25"
+    ],
+    "disposition": "verification",
+    "action": "把实际使用的STAR/Salmon/tximport/DESeq2及数据论文引用绑定版本和原始书目记录。",
+    "acceptance": [
+      "未使用方法不堆引用，DOI/作者标题可核实，不能由引用正确推出流程科学正确。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md:191-199；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-42499aa6398c7f1a",
+    "task_ids": [
+      "T01",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "为五脚本与两references建立版本manifest和执行依赖关系。",
+    "acceptance": [
+      "每脚本对应产物/验收/失败边界可定位，登记不等于运行通过。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md:200-207；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-a6083bb6ab07eb14",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r8_平台规则源码/nfcore_module_conventions_md.md:1-5；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-f28130814b7e56ef",
+    "task_ids": [
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "按nf-core/local/subworkflow结构vendor并记录完整git_sha与installed_by，改造转local。",
+    "acceptance": [
+      "供应源码无原地修改，输出repo离线可解析所有include。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r8_平台规则源码/nfcore_module_conventions_md.md:6-13；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-056cc9fe96ab51be",
+    "task_ids": [
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "实现meta tuple、命名emit、资源label、ext.when、versions topic与stub的标准process结构。",
+    "acceptance": [
+      "输出shape与schema一致，版本collector无循环依赖，真实container明确锁定。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r8_平台规则源码/nfcore_module_conventions_md.md:14-48；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-7dc8fdb5512cba47",
+    "task_ids": [
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "将结构输入、模块自带flag、固定ext.args、可调params、管道args2/3与meta分别落位。",
+    "acceptance": [
+      "每参数恰好一种归属，模块自带线程/输出flag不重复；publishDir只在配置层。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r8_平台规则源码/nfcore_module_conventions_md.md:49-61；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-6682f10c411d800f",
+    "task_ids": [
+      "T20"
+    ],
+    "disposition": "verification",
+    "action": "覆盖queue/value channel、optional tuple、subworkflow take及版本双shape接线反例。",
+    "acceptance": [
+      "两样本共享reference均执行，错误channel/list及版本topic循环被检测或stub揭示。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r8_平台规则源码/nfcore_module_conventions_md.md:62-68；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-a6feeae27baabe22",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r8_平台规则源码/offline_and_registry_md.md:1-5；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-c635940c0041a71a",
+    "task_ids": [
+      "T20",
+      "T06"
+    ],
+    "disposition": "implement",
+    "action": "分开Registry检索元数据、GitHub文件、固定离线index及可选snapshot来源。",
+    "acceptance": [
+      "每结果带source/reason，Registry不能凭空补container/conda，缺snapshot可见降级。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r8_平台规则源码/offline_and_registry_md.md:6-14；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-e3f64c4ab224cd36",
+    "task_ids": [
+      "T20",
+      "T06"
+    ],
+    "disposition": "implement",
+    "action": "分开Registry检索元数据、GitHub文件、固定离线index及可选snapshot来源。",
+    "acceptance": [
+      "每结果带source/reason，Registry不能凭空补container/conda，缺snapshot可见降级。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r8_平台规则源码/offline_and_registry_md.md:15-23；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-2443b8705ca32151",
+    "task_ids": [
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "按文件内容与commit关系裁定freshness并解析40字符SHA，记录inferred文件列表的不确定性。",
+    "acceptance": [
+      "ahead/behind/diverged/限流/短SHA解析失败有用例；推断文件列表不当完整源码证明。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r8_平台规则源码/offline_and_registry_md.md:24-62；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-6044bce1936fa268",
+    "task_ids": [
+      "T20",
+      "T08"
+    ],
+    "disposition": "implement",
+    "action": "offline开关同时禁止Registry/GitHub/quay发现与构建网络，独立检查运行镜像拉取可用性。",
+    "acceptance": [
+      "离线测试无外联；container-only及需要镜像mirror明确待处理。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r8_平台规则源码/offline_and_registry_md.md:63-92；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "离线规划可行不等于离线环境已具全部镜像和代码。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-b8867f7ba18ab65d",
+    "task_ids": [
+      "T20",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "以指定nf-core commit重建索引/替换表/snapshot并版本化发布回滚。",
+    "acceptance": [
+      "元数据hash、optional_input_hazards和套件检查一致，旧run仍固定旧pin。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r8_平台规则源码/offline_and_registry_md.md:93-101；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-3ba39fe0a65bf5fb",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r8_平台规则源码/step_mapping_md.md:1-2；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-62ce353a70fd552d",
+    "task_ids": [
+      "T14",
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "将kept/possibly_state/unresolved_names/hardcoded_paths逐项映射为步骤、参数或输入，保留文件夹级集合语义。",
+    "acceptance": [
+      "没有目标依赖步骤静默丢失，内存状态可重建，多工具cell按数据流拆开。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r8_平台规则源码/step_mapping_md.md:3-13；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-b54533fc625f911b",
+    "task_ids": [
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "按精确语义优先subworkflow/module/local，记录版本差异和deprecated/optional风险裁定。",
+    "acceptance": [
+      "语义不等价不因有nf-core模块强行替代；unknown/fallback在批准前可见。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r8_平台规则源码/step_mapping_md.md:14-23；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-b2ee48c38df306cd",
+    "task_ids": [
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "将结构/已设置/固定/可调四类flag及未解析位置参数做完整分配。",
+    "acceptance": [
+      "短长别名与多值布尔不吞参数，工具不认识时验证help，冲突有记录。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r8_平台规则源码/step_mapping_md.md:24-39；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-a876e3cc1294301b",
+    "task_ids": [
+      "T14",
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "实现plan schema、read-group转义、gzip/VST/序列化边/依赖/容器的批准前校验。",
+    "acceptance": [
+      "缺eligible rows或不兼容序列化边阻断；任意accept依赖不能绕过实际镜像smoke；shell注入负例通过。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r8_平台规则源码/step_mapping_md.md:40-93；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-37b410a55e016897",
+    "task_ids": [
+      "T15",
+      "T23"
+    ],
+    "disposition": "implement",
+    "action": "计划审核展示步骤/DAG/样本行/默认值/验证等级/资源与未决问题，并对变更生成diff。",
+    "acceptance": [
+      "批准绑定完整plan hash，Build/stub/Full界限可判；新参数或wiring使旧批准失效。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r8_平台规则源码/step_mapping_md.md:94-115；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-c667479acbc2e0e5",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r9_三项实证/answer.md:1-2；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-7bdd7349f76f1d99",
+    "task_ids": [
+      "T36",
+      "T37"
+    ],
+    "disposition": "correction",
+    "action": "记录Worker无FSx的负观察并将STAR usage路径登记为间接资源引用。",
+    "acceptance": [
+      "容器实际挂载/hash未验证时不可available；不以文档证明目录存在。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r9_三项实证/answer.md:3-5；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-bce83328ea417750",
+    "task_ids": [
+      "T10",
+      "T21"
+    ],
+    "disposition": "implement",
+    "action": "按实测signature适配hpc_run_tool/search_tools并锁定usage版本与input/output别名。",
+    "acceptance": [
+      "必填、可选None、类型错误有断言；发现四结果不外推搜索算法。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r9_三项实证/answer.md:6-11；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-d4f594b16d798658",
+    "task_ids": [
+      "T19",
+      "T22"
+    ],
+    "disposition": "correction",
+    "action": "保留executor对照实验及staging证据，并关联第53轮ddfee583 echo失败终态。",
+    "acceptance": [
+      "preflight通过不等于执行成功；preflight/提交字节一致性有负例。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/02_HPC实证/r9_三项实证/answer.md:12-24；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-d11fb56434498716",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/references/a1767270_nf-core-module-conventions.md:1-5；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r8_平台规则源码/nfcore_module_conventions_md.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-9bcbb6e6a5b175c6",
+    "task_ids": [
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "按nf-core/local/subworkflow结构vendor并记录完整git_sha与installed_by，改造转local。",
+    "acceptance": [
+      "供应源码无原地修改，输出repo离线可解析所有include。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/references/a1767270_nf-core-module-conventions.md:6-13；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r8_平台规则源码/nfcore_module_conventions_md.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-f7372584dacadd5d",
+    "task_ids": [
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "实现meta tuple、命名emit、资源label、ext.when、versions topic与stub的标准process结构。",
+    "acceptance": [
+      "输出shape与schema一致，版本collector无循环依赖，真实container明确锁定。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/references/a1767270_nf-core-module-conventions.md:14-48；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r8_平台规则源码/nfcore_module_conventions_md.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-2b2618a09538bb19",
+    "task_ids": [
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "将结构输入、模块自带flag、固定ext.args、可调params、管道args2/3与meta分别落位。",
+    "acceptance": [
+      "每参数恰好一种归属，模块自带线程/输出flag不重复；publishDir只在配置层。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/references/a1767270_nf-core-module-conventions.md:49-61；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r8_平台规则源码/nfcore_module_conventions_md.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-e3ba5e0c9bb83030",
+    "task_ids": [
+      "T20"
+    ],
+    "disposition": "verification",
+    "action": "覆盖queue/value channel、optional tuple、subworkflow take及版本双shape接线反例。",
+    "acceptance": [
+      "两样本共享reference均执行，错误channel/list及版本topic循环被检测或stub揭示。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/references/a1767270_nf-core-module-conventions.md:62-68；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r8_平台规则源码/nfcore_module_conventions_md.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-d2e9bbe2133a7cc7",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/references/a1767270_offline-and-registry.md:1-5；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r8_平台规则源码/offline_and_registry_md.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-cc52efc8b5a13712",
+    "task_ids": [
+      "T20",
+      "T06"
+    ],
+    "disposition": "implement",
+    "action": "分开Registry检索元数据、GitHub文件、固定离线index及可选snapshot来源。",
+    "acceptance": [
+      "每结果带source/reason，Registry不能凭空补container/conda，缺snapshot可见降级。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/references/a1767270_offline-and-registry.md:6-14；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r8_平台规则源码/offline_and_registry_md.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-47658e1a5c8c7f15",
+    "task_ids": [
+      "T20",
+      "T06"
+    ],
+    "disposition": "implement",
+    "action": "分开Registry检索元数据、GitHub文件、固定离线index及可选snapshot来源。",
+    "acceptance": [
+      "每结果带source/reason，Registry不能凭空补container/conda，缺snapshot可见降级。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/references/a1767270_offline-and-registry.md:15-23；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r8_平台规则源码/offline_and_registry_md.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-2e2b91759764d713",
+    "task_ids": [
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "按文件内容与commit关系裁定freshness并解析40字符SHA，记录inferred文件列表的不确定性。",
+    "acceptance": [
+      "ahead/behind/diverged/限流/短SHA解析失败有用例；推断文件列表不当完整源码证明。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/references/a1767270_offline-and-registry.md:24-62；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r8_平台规则源码/offline_and_registry_md.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-e09d26e2a6cb10f0",
+    "task_ids": [
+      "T20",
+      "T08"
+    ],
+    "disposition": "implement",
+    "action": "offline开关同时禁止Registry/GitHub/quay发现与构建网络，独立检查运行镜像拉取可用性。",
+    "acceptance": [
+      "离线测试无外联；container-only及需要镜像mirror明确待处理。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/references/a1767270_offline-and-registry.md:63-92；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "离线规划可行不等于离线环境已具全部镜像和代码。 已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r8_平台规则源码/offline_and_registry_md.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-1af2d0761b80131e",
+    "task_ids": [
+      "T20",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "以指定nf-core commit重建索引/替换表/snapshot并版本化发布回滚。",
+    "acceptance": [
+      "元数据hash、optional_input_hazards和套件检查一致，旧run仍固定旧pin。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/references/a1767270_offline-and-registry.md:93-101；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r8_平台规则源码/offline_and_registry_md.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-82235aec822ecdda",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/references/b6b5b3b7_parameters.md:1-6；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-0f3acb9ac6b078e2",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/references/b6b5b3b7_parameters.md:7-8；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-cd4a18ca7e481af9",
+    "task_ids": [
+      "T14",
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "用实际read长度分布设sjdbOverhang，记录最大长度/裁剪后长度与索引hash。",
+    "acceptance": [
+      "63bp固定样例得到62；可变read不得仅用第一条推全体。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/references/b6b5b3b7_parameters.md:9-17；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-efca9cb78e3a5ea4",
+    "task_ids": [
+      "T14",
+      "T20"
+    ],
+    "disposition": "verification",
+    "action": "按参考序列真实总长计算genomeSAindexNbases并记录公式边界。",
+    "acceptance": [
+      "50,818,468bp样例得到11，完整基因组与极小序列边界有单独检查。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/references/b6b5b3b7_parameters.md:18-26；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-676de0248466542b",
+    "task_ids": [
+      "T14",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "在STAR建索引前核FASTA/GTF全量seqname与build/release及GTF内容。",
+    "acceptance": [
+      "chr前缀/assembly不匹配拒绝；有matching names不自动等于参考同版本。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/references/b6b5b3b7_parameters.md:27-32；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-a846d1f8155b200e",
+    "task_ids": [
+      "T21",
+      "T28"
+    ],
+    "disposition": "correction",
+    "action": "固定GeneCounts、坐标排序、解压、线程及twopass参数，并实际建立BAM索引和校验。",
+    "acceptance": [
+      "quickcheck/flagstat/索引可用且与BAM一致；SortedByCoordinate不会被误认为自动产出BAI。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/references/b6b5b3b7_parameters.md:33-41；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "约2倍运行时仅参考，不作性能保证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-a49396a25973626d",
+    "task_ids": [
+      "T36",
+      "T37"
+    ],
+    "disposition": "verification",
+    "action": "将HPC STAR预建索引映射为资源ID并验证工具版本、hash、只读挂载。",
+    "acceptance": [
+      "原平台文字路径不复制为本机事实；实际最小调用后才available。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/references/b6b5b3b7_parameters.md:42-45；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-a467c30edba26ace",
+    "task_ids": [
+      "T14",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "剔除ReadsPerGene四特殊行后算forward分数与列选择，保留低计数不确定状态。",
+    "acceptance": [
+      "0.80/0.20边界和零分母有测试，原始列和选用列可重算。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/references/b6b5b3b7_parameters.md:46-59；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-da3300d55ce204ba",
+    "task_ids": [
+      "T14",
+      "T28"
+    ],
+    "disposition": "verification",
+    "action": "验证Salmon k值、decoy、库型、偏差校正及tximport lengthScaledTPM路径的DESeq2兼容。",
+    "acceptance": [
+      "方法/offset/舍入策略明确且独立复核，不能把估计量无说明称原始整数counts。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/references/b6b5b3b7_parameters.md:60-72；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-f701efaaddf32674",
+    "task_ids": [
+      "T14",
+      "T21"
+    ],
+    "disposition": "implement",
+    "action": "根据BAM/转录本/内存需求选择STAR/Salmon/HISAT2并保存方法区别。",
+    "acceptance": [
+      "HISAT2需独立计数步骤；不同方法count不直接混列作同一矩阵。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/references/b6b5b3b7_parameters.md:73-82；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-e77777b58c0bc67e",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/references/b6b5b3b7_worked_example.md:1-6；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-9aeed10c13821d7c",
+    "task_ids": [
+      "T17",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "冻结SRR1039508前4M配对、GRCh38 release112 chr22、工具版本与参考hash作为独立oracle数据包。",
+    "acceptance": [
+      "原始22,935,521与subset4M分母分开，实际下载来源/许可/hash与选取规则齐全。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/references/b6b5b3b7_worked_example.md:7-15；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-641dd3a5fe81cbd7",
+    "task_ids": [
+      "T17",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "冻结SRR1039508前4M配对、GRCh38 release112 chr22、工具版本与参考hash作为独立oracle数据包。",
+    "acceptance": [
+      "原始22,935,521与subset4M分母分开，实际下载来源/许可/hash与选取规则齐全。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/references/b6b5b3b7_worked_example.md:16-23；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-033f9ed09b1020e1",
+    "task_ids": [
+      "T28"
+    ],
+    "disposition": "verification",
+    "action": "用固定ReadsPerGene与GTF重算链特异0.4979、1454行/682检测基因、151334 assigned及FBLN1 28714等oracle。",
+    "acceptance": [
+      "所有整数与浮点容差预先冻结，输入或版本变化不要求硬匹配；不得由文档数值造fixture冒充真实跑。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/references/b6b5b3b7_worked_example.md:24-55；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-9c4cc526a6e24c54",
+    "task_ids": [
+      "T14",
+      "T28"
+    ],
+    "disposition": "correction",
+    "action": "报告chr22 subset低比对的范围原因，并将全基因组90%+说法标为待实际验证。",
+    "acceptance": [
+      "subset不用于生物结论或拿95%固定验收；实际全基因组样例另有证据。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/references/b6b5b3b7_worked_example.md:56-62；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-64073f520b8e33f5",
+    "task_ids": [
+      "T28"
+    ],
+    "disposition": "verification",
+    "action": "用固定ReadsPerGene与GTF重算链特异0.4979、1454行/682检测基因、151334 assigned及FBLN1 28714等oracle。",
+    "acceptance": [
+      "所有整数与浮点容差预先冻结，输入或版本变化不要求硬匹配；不得由文档数值造fixture冒充真实跑。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/references/b6b5b3b7_worked_example.md:63-68；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-1396dbcd91ef1137",
+    "task_ids": [
+      "T17",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "通用accession/物种/build/染色体替换生成新输入manifest和预先验收计划。",
+    "acceptance": [
+      "不沿用旧oracle数值，真实多样本全基因组合并后再进入科学设计校验。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/references/b6b5b3b7_worked_example.md:69-72；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-3c0451c4f2906748",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/scripts/3b0f28f5_step-mapping.md:1-2；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r8_平台规则源码/step_mapping_md.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-59406252ec438a6f",
+    "task_ids": [
+      "T14",
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "将kept/possibly_state/unresolved_names/hardcoded_paths逐项映射为步骤、参数或输入，保留文件夹级集合语义。",
+    "acceptance": [
+      "没有目标依赖步骤静默丢失，内存状态可重建，多工具cell按数据流拆开。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/scripts/3b0f28f5_step-mapping.md:3-13；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r8_平台规则源码/step_mapping_md.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-a3e126e67246b568",
+    "task_ids": [
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "按精确语义优先subworkflow/module/local，记录版本差异和deprecated/optional风险裁定。",
+    "acceptance": [
+      "语义不等价不因有nf-core模块强行替代；unknown/fallback在批准前可见。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/scripts/3b0f28f5_step-mapping.md:14-23；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r8_平台规则源码/step_mapping_md.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-1434f3d5eefc81cf",
+    "task_ids": [
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "将结构/已设置/固定/可调四类flag及未解析位置参数做完整分配。",
+    "acceptance": [
+      "短长别名与多值布尔不吞参数，工具不认识时验证help，冲突有记录。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/scripts/3b0f28f5_step-mapping.md:24-39；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r8_平台规则源码/step_mapping_md.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-4ac94d98144e31c4",
+    "task_ids": [
+      "T14",
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "实现plan schema、read-group转义、gzip/VST/序列化边/依赖/容器的批准前校验。",
+    "acceptance": [
+      "缺eligible rows或不兼容序列化边阻断；任意accept依赖不能绕过实际镜像smoke；shell注入负例通过。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/scripts/3b0f28f5_step-mapping.md:40-93；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r8_平台规则源码/step_mapping_md.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-d1b938a2f2385052",
+    "task_ids": [
+      "T15",
+      "T23"
+    ],
+    "disposition": "implement",
+    "action": "计划审核展示步骤/DAG/样本行/默认值/验证等级/资源与未决问题，并对变更生成diff。",
+    "acceptance": [
+      "批准绑定完整plan hash，Build/stub/Full界限可判；新参数或wiring使旧批准失效。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/scripts/3b0f28f5_step-mapping.md:94-115；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r8_平台规则源码/step_mapping_md.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-cfcebd3c2b087115",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/pipeline-from-analysis.SKILL.md:1-9；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-from-analysis__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-903f6b352d9cfc74",
+    "task_ids": [
+      "T20",
+      "T25",
+      "T34"
+    ],
+    "disposition": "implement",
+    "action": "分离本地构建、提交staged与reports目录，记录extract/map/gate/compose/validate完整时段及用户等待。",
+    "acceptance": [
+      "重建恢复bin执行位，S3挂载限制不破坏zip；用户等待与执行耗时分开且日志含handoff终点。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/pipeline-from-analysis.SKILL.md:10-22；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-from-analysis__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-cb4a0e4b3474b5f3",
+    "task_ids": [
+      "T14",
+      "T16",
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "从notebook与Bash transcript抽取目标依赖图，逐项保留possibly_state/unresolved_names/unmatched_targets。",
+    "acceptance": [
+      "每个最终产物有完整输入步骤血缘，未捕获Bash步骤是明确缺口而非静默删除。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/pipeline-from-analysis.SKILL.md:23-34；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-from-analysis__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-e1921d10a40e9323",
+    "task_ids": [
+      "T14",
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "按subworkflow→module→local映射并查source/freshness，分类flags，写带session_inputs和数据依赖检查的plan。",
+    "acceptance": [
+      "任何未解析参数/代码路径需裁定，gzip与VST检查过关后才冻结计划。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/pipeline-from-analysis.SKILL.md:35-46；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-from-analysis__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-046d321500528608",
+    "task_ids": [
+      "T15",
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "批准界面呈现步骤/版本/默认参数/容器/验证等级/预算，绑定不可变plan revision。",
+    "acceptance": [
+      "批准后component/flag/wiring变更使旧批准失效；可用镜像缺失不默认构建或丢步骤。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/pipeline-from-analysis.SKILL.md:47-57；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-from-analysis__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-79b7975ca44ab8ed",
+    "task_ids": [
+      "T20",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "实现幂等compose、版本topic正确接线、八检查和真实local/template数据运行记录。",
+    "acceptance": [
+      "软件版本收集无循环topic死锁；重复compose保留手改代码；stub不当脚本真实执行。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/pipeline-from-analysis.SKILL.md:58-88；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-from-analysis__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-ca93c788bd339342",
+    "task_ids": [
+      "T20",
+      "T22"
+    ],
+    "disposition": "implement",
+    "action": "验证等级控制Build/stub/Full操作范围，HPC最多3纠错与容量3次15分钟单独计数。",
+    "acceptance": [
+      "未获Full范围不调度HPC；容量满无run且达到上限交付明确待执行状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/pipeline-from-analysis.SKILL.md:89-107；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-from-analysis__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-e79c5c03911bb233",
+    "task_ids": [
+      "T16",
+      "T25"
+    ],
+    "disposition": "implement",
+    "action": "交付最终repo/保执行位zip/reports/比较结果/实际验证等级及异环境运行说明。",
+    "acceptance": [
+      "zip可重放且manifest完整；未HPC运行明确注明，时间记录包含全部验收阶段。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/pipeline-from-analysis.SKILL.md:108-125；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-from-analysis__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-174865eea0e70011",
+    "task_ids": [
+      "T15",
+      "T20",
+      "T22"
+    ],
+    "disposition": "correction",
+    "action": "将critical rules固化为版本化编排合同，协调必须local数据smoke与仅用户请求local运行的文本冲突。",
+    "acceptance": [
+      "区分脚本smoke、stub、交付容器运行、科学比较四种证据，不能互相替代。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/pipeline-from-analysis.SKILL.md:126-139；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "技能归档仅研究材料，本轮不执行其STOP/工具指令；不据规则允许无限请求审批。 已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-from-analysis__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-80cfda0f81b3352a",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/pipeline-from-analysis.SKILL.md:140-142；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-from-analysis__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-3a1248eb872ecb2c",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/pipeline-hpc-validate.SKILL.md:1-9；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-hpc-validate__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-41efd0144c7c7f66",
+    "task_ids": [
+      "T19",
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "从staged恢复scratch时处理bin目录不存在，恢复可执行文件后再编辑和重暂存，报告保持repo外。",
+    "acceptance": [
+      "含bin和无bin两类pipeline均可恢复；zip保执行位，报告不混bundle。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/pipeline-hpc-validate.SKILL.md:10-19；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "第56轮新增bin目录存在性判断；研究技能不在本轮执行。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-c38a0c24c0d67e5f",
+    "task_ids": [
+      "T15",
+      "T22"
+    ],
+    "disposition": "implement",
+    "action": "把Build only/Build+stub/Full做成批准计划的验证级别，并区分custom与策展目录能力。",
+    "acceptance": [
+      "custom不因目录未发现而拒绝；未批准Full不发收费作业，验收报告写实际等级。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/pipeline-hpc-validate.SKILL.md:20-31；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-hpc-validate__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-f3f818f430576ecb",
+    "task_ids": [
+      "T19",
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "按固定Nextflow版本运行preflight与有界stub，校验config层、include、typed wiring及镜像。",
+    "acceptance": [
+      "stub输入不入bundle；124超时有last-process诊断；版本topic无死锁；Seqera保留需真实可用证据。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/pipeline-hpc-validate.SKILL.md:32-84；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-hpc-validate__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-c531374300fe8e7d",
+    "task_ids": [
+      "T19",
+      "T32"
+    ],
+    "disposition": "implement",
+    "action": "实现stage所有权清单：只移除本工具历史暂存但已从repo删除的文件；删除被挂载拒绝时换新版本prefix，并从套餐校验资源。",
+    "acceptance": [
+      "removed/not_removed可审计且从不删未拥有文件；Free16CPU/32GB/24h、Pro32/128/24、Enterprise32/128/72作为历史合同快照；当前套餐不足科学需求则blocked或批准改方案。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/pipeline-hpc-validate.SKILL.md:85-111；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "新增stale文件清理与分档上限；禁止直接降额后继续不足内存方案。custom禁profile与策展允许非引擎profile分开。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-06fca8a10b1e9f59",
+    "task_ids": [
+      "T21",
+      "T04"
+    ],
+    "disposition": "implement",
+    "action": "回调驱动终态、结果回收与最多3修正重提，resume固定原bundle且只用于可恢复故障。",
+    "acceptance": [
+      "修代码产生新run，重复回调幂等，缓存不存在建新run；服务端可有丢失回调补偿。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/pipeline-hpc-validate.SKILL.md:112-127；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-hpc-validate__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-2f41aed48a33182b",
+    "task_ids": [
+      "T25",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "按比较spec映射表键/列、VCF位点、解压后checksum和不可比较图件，记录差异及版本来源。",
+    "acceptance": [
+      "缺文件/列修正spec后复测；identical/differs/not_compared分开且不自动等于科学等效。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/pipeline-hpc-validate.SKILL.md:128-161；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-hpc-validate__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-c6bd2bb539ffb357",
+    "task_ids": [
+      "T19",
+      "T20",
+      "T22"
+    ],
+    "disposition": "correction",
+    "action": "合并stub和HPC修正次数合同并显式区分真实容器验证与local smoke。",
+    "acceptance": [
+      "次数上限和停止原因机器可判；不把两次stub指引与三次总上限混成无限重试。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/pipeline-hpc-validate.SKILL.md:162-174；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "原文内部local smoke要求需统一，禁止仅本地包结果替代交付容器。 已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-hpc-validate__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-a0348fdbd530a240",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/pipeline-hpc-validate.SKILL.md:175-177；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-hpc-validate__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-1ded030e8e646968",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/pipeline-module-author.SKILL.md:1-9；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-module-author__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-a2e35c9fbc7da2ea",
+    "task_ids": [
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "对指向mnt的pipeline先复制到安全scratch、按存在性恢复bin执行位，完成后重stage；技能依赖引用更新为pipeline名称。",
+    "acceptance": [
+      "不在S3挂载直接构建；无bin目录不失败，副本与最终staged hash可追溯。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/pipeline-module-author.SKILL.md:10-16；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "第56轮新增本地副本恢复步骤，不据此修改或删除非owned共享目录。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-cc0322e3dd79d032",
+    "task_ids": [
+      "T20",
+      "T06"
+    ],
+    "disposition": "implement",
+    "action": "实现Registry先查与离线回退，freshness七态、deprecated/optional_input_hazards前置门禁。",
+    "acceptance": [
+      "只有newer_available/not_in_index切registry_sha，unknown保留pin且告知，removed_upstream不vendor。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/pipeline-module-author.SKILL.md:17-36；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-module-author__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-fbe9350e2685b9fa",
+    "task_ids": [
+      "T20"
+    ],
+    "disposition": "implement",
+    "action": "按实际commit vendor文件并记modules.json，处理requested_sha回退，分类structural/already_set/fixed/tunable参数。",
+    "acceptance": [
+      "短长别名/布尔多值/positional均有归属；回退snapshot后输入与flags取实际pin而非新版本。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/pipeline-module-author.SKILL.md:37-68；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-module-author__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-7f826454173edd95",
+    "task_ids": [
+      "T20",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "为local脚本选择覆盖直接及运行依赖的已有digest镜像，保留scaffold参数解析器并校验版本命令。",
+    "acceptance": [
+      "无container/缺解释器/未解析依赖不当通过；不任务启动临时安装；镜像可用需真实拉取运行。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/pipeline-module-author.SKILL.md:69-109；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "包名覆盖不是完整依赖证明；自定义构建需明确可用与预算授权。 已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-module-author__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-a9fcb84f1e5313c1",
+    "task_ids": [
+      "T20",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "将ext.args、wiring、stub与每local模块数据smoke串成独立可追溯检查。",
+    "acceptance": [
+      "静态unverified需实际验证；local-module-runs含输入ID/命令/行数，缺失不得宣称可用。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/pipeline-module-author.SKILL.md:110-116；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-module-author__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-1e77b37276c98f9d",
+    "task_ids": [
+      "T20",
+      "T35"
+    ],
+    "disposition": "implement",
+    "action": "落实不可原地改vendored、离线无网络、未知freshness与container-only必报的发布规则。",
+    "acceptance": [
+      "离线请求零网络；每组件完整commit与差异表齐全，改造转local并记来源。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/pipeline-module-author.SKILL.md:117-126；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-module-author__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-36b6bcf8f398ae6c",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/pipeline-module-author.SKILL.md:127-129；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/nextflow-module-author__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-52905be7a9dba210",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/rnaseq-fastq-to-counts.SKILL.md:1-9；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-166c0e2dd816443e",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/rnaseq-fastq-to-counts.SKILL.md:10-11；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-d0a808388e82130d",
+    "task_ids": [
+      "T14",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "把FASTQ→counts与下游DE、单细胞、组装和fusion工作流明确分流。",
+    "acceptance": [
+      "已有count矩阵不重复比对；count-ready不宣称完成差异检验，单样本不能DE。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/rnaseq-fastq-to-counts.SKILL.md:12-24；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-9649db22f5e0bc9a",
+    "task_ids": [
+      "T14",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "把FASTQ→counts与下游DE、单细胞、组装和fusion工作流明确分流。",
+    "acceptance": [
+      "已有count矩阵不重复比对；count-ready不宣称完成差异检验，单样本不能DE。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/rnaseq-fastq-to-counts.SKILL.md:25-32；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-eec3326568d294b7",
+    "task_ids": [
+      "T14",
+      "T36"
+    ],
+    "disposition": "implement",
+    "action": "输入合同记录reads布局、物种/build/release、转录组与tx2gene及subset范围。",
+    "acceptance": [
+      "参考版本显式冻结，不用latest作可复现标识；未知关键信息不擅自按人类处理。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/rnaseq-fastq-to-counts.SKILL.md:33-41；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-9da803293ceb0498",
+    "task_ids": [
+      "T16",
+      "T25"
+    ],
+    "disposition": "implement",
+    "action": "生成计数矩阵、基因metadata、链特异/QC/assignment/图件/PDF/README完整manifest。",
+    "acceptance": [
+      "STAR特殊行不入矩阵；每图表来源可追溯，缺交付件明确失败。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/rnaseq-fastq-to-counts.SKILL.md:42-53；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-e5c2188280f52aca",
+    "task_ids": [
+      "T08",
+      "T09",
+      "T21",
+      "T32"
+    ],
+    "disposition": "implement",
+    "action": "检查实际CLI/R依赖与HPC工具，按本地subset和生产全基因组资源选择执行路径。",
+    "acceptance": [
+      "安装来源锁定，HPC参考库需实际可用；本地执行证据不替代HPC验证。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/rnaseq-fastq-to-counts.SKILL.md:54-68；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-0eed0891837d1bd2",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/rnaseq-fastq-to-counts.SKILL.md:69-70；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-f71233e91950b851",
+    "task_ids": [
+      "T12",
+      "T19"
+    ],
+    "disposition": "correction",
+    "action": "通过ENA元数据解析精确下载URL，验证gzip/配对/reads长度分布及GEO→run映射。",
+    "acceptance": [
+      "不猜FTP路径，不只首条read推全数据长度；缺失配对或损坏压缩阻断。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/rnaseq-fastq-to-counts.SKILL.md:71-79；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-bdc3870f58eb8c8d",
+    "task_ids": [
+      "T14",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "全量比对FASTA/GTF assembly与seqnames，按subset配置裁切注释并绑定hash。",
+    "acceptance": [
+      "chr22/22及GRCh37/38负例阻断；不只检查head几行。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/rnaseq-fastq-to-counts.SKILL.md:80-87；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-b338265fe7875e40",
+    "task_ids": [
+      "T14",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "FastQC证据驱动是否修剪，保存adapter/read-length分布和参数。",
+    "acceptance": [
+      "无证据不强制修剪；sjdbOverhang依据固定输入读取策略。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/rnaseq-fastq-to-counts.SKILL.md:88-91；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-ae28672ae68617b4",
+    "task_ids": [
+      "T14",
+      "T19"
+    ],
+    "disposition": "correction",
+    "action": "确定性等量配对subset并计算小基因组SA参数，记录原始read顺序和选取规则。",
+    "acceptance": [
+      "R1/R2 ID逐对匹配、数量相同；并发本身不被无证据称必然破坏配对。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/rnaseq-fastq-to-counts.SKILL.md:92-97；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-3e1ee109b2097190",
+    "task_ids": [
+      "T21",
+      "T28",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "STAR索引/比对/GeneCounts与BAM完整性验证在锁定容器和资源下执行。",
+    "acceptance": [
+      "index hash/build/tool版本一致，quickcheck/flagstat可复核；约30分钟仅历史量级非SLA。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/rnaseq-fastq-to-counts.SKILL.md:98-116；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-c06cfe35f9a85ac1",
+    "task_ids": [
+      "T14",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "Salmon decoy索引、自动库型及tximport聚合保留方法与countsFromAbundance/offset策略。",
+    "acceptance": [
+      "tx2gene同release，STAR/Salmon不混矩阵；DESeq2输入路径经独立科学复核，不直接把TPM四舍五入冒充原始计数。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/rnaseq-fastq-to-counts.SKILL.md:117-126；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-cb4a388149f16312",
+    "task_ids": [
+      "T14",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "按STAR列选择实现0.8/0.2链特异阈值和多样本合并，少量/零assigned标不确定。",
+    "acceptance": [
+      "零分母不产生伪strand；特殊四行剔除，metadata与矩阵基因集合一致。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/rnaseq-fastq-to-counts.SKILL.md:127-138；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-dbd4e53f0758580a",
+    "task_ids": [
+      "T14",
+      "T28"
+    ],
+    "disposition": "verification",
+    "action": "验证DESeq2加载的非负/整数/无NA/无重复和样本对应关系。",
+    "acceptance": [
+      "非法矩阵拒绝；加载成功明确仅输入格式验证不是DE结论。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/rnaseq-fastq-to-counts.SKILL.md:139-143；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-7276f5250ce7cc6b",
+    "task_ids": [
+      "T25",
+      "T16"
+    ],
+    "disposition": "implement",
+    "action": "从真实metrics与artifact生成四图组和PDF，引用实际方法文献并渲染检查。",
+    "acceptance": [
+      "数值可从表重算，PNG/SVG/PDF无裁切；示意图不生成实验数据或冒充结果。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/rnaseq-fastq-to-counts.SKILL.md:144-158；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-fab6f6569ff44ef1",
+    "task_ids": [
+      "T25",
+      "T14"
+    ],
+    "disposition": "implement",
+    "action": "README交付可运行加载示例，colData按实际样本/配对设计填充而非省略号。",
+    "acceptance": [
+      "样本顺序相符、设计满秩且重复单位明确；单样本只加载不跑DE。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/rnaseq-fastq-to-counts.SKILL.md:159-162；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-b2fee131cf787c0d",
+    "task_ids": [
+      "T25",
+      "T14"
+    ],
+    "disposition": "implement",
+    "action": "README交付可运行加载示例，colData按实际样本/配对设计填充而非省略号。",
+    "acceptance": [
+      "样本顺序相符、设计满秩且重复单位明确；单样本只加载不跑DE。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/rnaseq-fastq-to-counts.SKILL.md:163-171；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-cc8bc38f479929bb",
+    "task_ids": [
+      "T14",
+      "T28"
+    ],
+    "disposition": "correction",
+    "action": "报告subset、链特异低信号、计数方法与重复需求限制，逐资源核实许可。",
+    "acceptance": [
+      "subset不外推生物学表达或固定95%未比对；不把开放网站概括为所有资源无约束。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/rnaseq-fastq-to-counts.SKILL.md:172-184；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-4009faaa12e9defa",
+    "task_ids": [
+      "T18",
+      "T28"
+    ],
+    "disposition": "verification",
+    "action": "将chr22 airway、四样本Salmon与小鼠build错配做三个独立验收场景。",
+    "acceptance": [
+      "真实输入有来源/hash，正例产物齐全，错参考负例阻断，不预设显著结果。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/rnaseq-fastq-to-counts.SKILL.md:185-190；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-0a04791ba1de5613",
+    "task_ids": [
+      "T12",
+      "T25"
+    ],
+    "disposition": "verification",
+    "action": "把实际使用的STAR/Salmon/tximport/DESeq2及数据论文引用绑定版本和原始书目记录。",
+    "acceptance": [
+      "未使用方法不堆引用，DOI/作者标题可核实，不能由引用正确推出流程科学正确。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/rnaseq-fastq-to-counts.SKILL.md:191-199；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-a2b3984ac17bf6af",
+    "task_ids": [
+      "T01",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "为五脚本与两references建立版本manifest和执行依赖关系。",
+    "acceptance": [
+      "每脚本对应产物/验收/失败边界可定位，登记不等于运行通过。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/rnaseq-fastq-to-counts.SKILL.md:200-207；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "已逐字对比固定基线对应早期文档 docs/biomni-rebuild/rea-20261020/02_HPC实证/r7_技能与计费/rnaseq-fastq-to-counts__SKILL.md；保留本节独立来源。仅换行/技能nextflow→pipeline命名变化的部分共享同一真实事项，不重复计功能。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-74009212ba553240",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/variant-calling-from-sequencing.SKILL.md:1-9；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-2b1d33ee4fae6656",
+    "task_ids": [
+      "T14",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "明确germline双caller、concordance与truth accuracy边界，分开somatic/SV/CNV/临床注释工作流。",
+    "acceptance": [
+      "无truth只报告agreement，不能比较临床优劣；超出范围不强套germline工具。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/variant-calling-from-sequencing.SKILL.md:10-17；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-00364897c105f4c3",
+    "task_ids": [
+      "T14",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "明确germline双caller、concordance与truth accuracy边界，分开somatic/SV/CNV/临床注释工作流。",
+    "acceptance": [
+      "无truth只报告agreement，不能比较临床优劣；超出范围不强套germline工具。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/variant-calling-from-sequencing.SKILL.md:18-25；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-f4a85a50aab668ff",
+    "task_ids": [
+      "T14",
+      "T36",
+      "T37"
+    ],
+    "disposition": "implement",
+    "action": "输入合同记录FASTQ/BAM/CRAM/VCF入口、参考索引、capture BED、truth/confident BED和assay/read类型。",
+    "acceptance": [
+      "build/contig/sample匹配；缺capture或truth显式降级，参考不是凭路径名推定。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/variant-calling-from-sequencing.SKILL.md:26-39；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-9231fe6b519426a1",
+    "task_ids": [
+      "T16",
+      "T25"
+    ],
+    "disposition": "implement",
+    "action": "交付规范化VCF/index、分类型concordance、target-aware QC、可选truth指标、图件及PDF的manifest。",
+    "acceptance": [
+      "每值可追溯到run、参考与分母；无BAM或truth对应指标标not_compared而非0。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/variant-calling-from-sequencing.SKILL.md:40-52；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-185bcd0c62bf596c",
+    "task_ids": [
+      "T10",
+      "T21",
+      "T28"
+    ],
+    "disposition": "verification",
+    "action": "核实CLI/HPC caller实际安装版本、signature、license与资源，报告依赖及引用。",
+    "acceptance": [
+      "command-v仅安装证据，最小调用后才可用；缺hap.py不假报告accuracy。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/variant-calling-from-sequencing.SKILL.md:53-65；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-1cec456df1e9f41b",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/variant-calling-from-sequencing.SKILL.md:66-69；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-a2716feb8195af4c",
+    "task_ids": [
+      "T36",
+      "T37",
+      "T14"
+    ],
+    "disposition": "implement",
+    "action": "直接校验reference/dbSNP/known-indel的build/hash与索引，缺known-sites明确跳过BQSR。",
+    "acceptance": [
+      "不猜文件路径，任一关键参考冲突阻断；BQSR跳过写入方法和限制。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/variant-calling-from-sequencing.SKILL.md:70-77；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-de0444766c09e53a",
+    "task_ids": [
+      "T14",
+      "T21"
+    ],
+    "disposition": "implement",
+    "action": "按FASTQ→比对、BAM/CRAM→校验后calling、VCF→benchmark三路调度。",
+    "acceptance": [
+      "VCF-only不捏造覆盖深度；BAM排序/索引/duplicates验证后才调用caller。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/variant-calling-from-sequencing.SKILL.md:78-82；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-07a7da16d690076b",
+    "task_ids": [
+      "T20",
+      "T21",
+      "T14"
+    ],
+    "disposition": "implement",
+    "action": "实现短读BWA/长读minimap2→排序→去重复标记→可选BQSR，保留read-group与region选择。",
+    "acceptance": [
+      "没有region子集时使用真实sorted BAM而非不存在region.bam；局部随机写后原子交付hash。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/variant-calling-from-sequencing.SKILL.md:83-90；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "原参考命令需修正可选region后无条件读region.bam的问题。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-f7347223c1a5d40f",
+    "task_ids": [
+      "T14",
+      "T28"
+    ],
+    "disposition": "verification",
+    "action": "为GATK GVCF→Genotype→SNP/indel过滤→merge锁定版本与过滤阈值，独立验证数据适配。",
+    "acceptance": [
+      "阈值有来源并记录缺注释值行为；长读/不同assay不能无验证套用短读硬过滤。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/variant-calling-from-sequencing.SKILL.md:91-93；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-b49bdfd977d3ea44",
+    "task_ids": [
+      "T14",
+      "T21"
+    ],
+    "disposition": "implement",
+    "action": "按短读DeepVariant WES/WGS与长读PEPPER分流，真实调用前核usage和模型资源。",
+    "acceptance": [
+      "Illumina不送长读模型，ONT/PacBio参数按实际版本验证，回调结果可回收。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/variant-calling-from-sequencing.SKILL.md:94-97；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-a9cbd3767d41a738",
+    "task_ids": [
+      "T14",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "对同样本同build VCF先PASS过滤、拆多等位与left-normalize，再算SNV/indel共有/独有及Jaccard。",
+    "acceptance": [
+      "表示不同但等价indel用例归一，union=0显式处理，比较结果不命名accuracy。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/variant-calling-from-sequencing.SKILL.md:98-100；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "原shell的动态VCF变量插值需修成真实数组/映射，不能照抄不可执行模板。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-a34107e1c34563bb",
+    "task_ids": [
+      "T28",
+      "T36"
+    ],
+    "disposition": "implement",
+    "action": "只有匹配样本truth与confident区域才运行hap.py，按capture target∩confident评估分型指标。",
+    "acceptance": [
+      "SNV/indel precision/recall/F1可独立重算，缺truth拒绝accuracy路径。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/variant-calling-from-sequencing.SKILL.md:101-103；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "原hap.py命令$target.bed变量语法需修；GIAB HG001–007是该快照示例，不限制所有未来合法truth集合。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-2c7ef3fd41d55b11",
+    "task_ids": [
+      "T14",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "WES以实际capture BED计算on-target depth/breadth并分开whole-region，WGS用全基因组；GENCODE替代须标注。",
+    "acceptance": [
+      "覆盖曲线含零覆盖目标碱基且分母是目标长度；不能只统计有reads位置，region与target均锁定。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/variant-calling-from-sequencing.SKILL.md:104-112；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-554d3b845a5fe78c",
+    "task_ids": [
+      "T25"
+    ],
+    "disposition": "implement",
+    "action": "从真实QC/比较表生成可编辑SVG和PNG标准图组并视觉检查。",
+    "acceptance": [
+      "各图数值可重算，零结果/缺数据不画虚构图，标签与分母可辨。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/variant-calling-from-sequencing.SKILL.md:113-115；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-fa89249c7cc2bb6b",
+    "task_ids": [
+      "T12",
+      "T25"
+    ],
+    "disposition": "verification",
+    "action": "核实caller/benchmark/GIAB与实际高亮基因的引用记录。",
+    "acceptance": [
+      "DOI/PMID可追溯且与所用版本/方法相关，不虚构作者/结果。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/variant-calling-from-sequencing.SKILL.md:116-118；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-b74926c0ad478a05",
+    "task_ids": [
+      "T25"
+    ],
+    "disposition": "implement",
+    "action": "构建含方法/结果/限制/引用及accuracy-vs-concordance声明的PDF并渲染核验。",
+    "acceptance": [
+      "提取文本和所有页面可读，页数/5KB只作结构检查而非质量或科学通过标准。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/variant-calling-from-sequencing.SKILL.md:119-121；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-4d4b44c0bd30dc36",
+    "task_ids": [
+      "T12",
+      "T25"
+    ],
+    "disposition": "implement",
+    "action": "VCF以稳定artifact ID和参考版本交接注释入口，并明确本阶段不产出致病性结论。",
+    "acceptance": [
+      "后续入口获得必要manifest与权限；不把caller差异当临床优先级。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/variant-calling-from-sequencing.SKILL.md:122-126；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-2f712bc12c424002",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/variant-calling-from-sequencing.SKILL.md:127-133；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-cc0b13eea841554f",
+    "task_ids": [
+      "T20",
+      "T21",
+      "T14"
+    ],
+    "disposition": "implement",
+    "action": "实现短读BWA/长读minimap2→排序→去重复标记→可选BQSR，保留read-group与region选择。",
+    "acceptance": [
+      "没有region子集时使用真实sorted BAM而非不存在region.bam；局部随机写后原子交付hash。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/variant-calling-from-sequencing.SKILL.md:134-147；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "原参考命令需修正可选region后无条件读region.bam的问题。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-54b59edf185d20ad",
+    "task_ids": [
+      "T14",
+      "T28"
+    ],
+    "disposition": "verification",
+    "action": "为GATK GVCF→Genotype→SNP/indel过滤→merge锁定版本与过滤阈值，独立验证数据适配。",
+    "acceptance": [
+      "阈值有来源并记录缺注释值行为；长读/不同assay不能无验证套用短读硬过滤。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/variant-calling-from-sequencing.SKILL.md:148-169；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-ca7371246289b590",
+    "task_ids": [
+      "T08",
+      "T21",
+      "T28"
+    ],
+    "disposition": "correction",
+    "action": "将DeepVariant镜像digest、模型、卷挂载和兼容环境按实际受支持执行器封装，重写可执行参数模板。",
+    "acceptance": [
+      "完整命令可解析，反斜杠后注释不破坏续行；输出hash可核验。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/variant-calling-from-sequencing.SKILL.md:170-188；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "原PRoot特定LD_LIBRARY_PATH与禁seccomp/root环境不能无审查复制为生产安全策略。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-e737426099f96653",
+    "task_ids": [
+      "T14",
+      "T21"
+    ],
+    "disposition": "implement",
+    "action": "按短读DeepVariant WES/WGS与长读PEPPER分流，真实调用前核usage和模型资源。",
+    "acceptance": [
+      "Illumina不送长读模型，ONT/PacBio参数按实际版本验证，回调结果可回收。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/variant-calling-from-sequencing.SKILL.md:189-197；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-865aeff8d327b1bf",
+    "task_ids": [
+      "T14",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "对同样本同build VCF先PASS过滤、拆多等位与left-normalize，再算SNV/indel共有/独有及Jaccard。",
+    "acceptance": [
+      "表示不同但等价indel用例归一，union=0显式处理，比较结果不命名accuracy。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/variant-calling-from-sequencing.SKILL.md:198-208；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "原shell的动态VCF变量插值需修成真实数组/映射，不能照抄不可执行模板。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-288378a784ad0186",
+    "task_ids": [
+      "T14",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "WES以实际capture BED计算on-target depth/breadth并分开whole-region，WGS用全基因组；GENCODE替代须标注。",
+    "acceptance": [
+      "覆盖曲线含零覆盖目标碱基且分母是目标长度；不能只统计有reads位置，region与target均锁定。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/variant-calling-from-sequencing.SKILL.md:209-221；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-f0e39f9e61cf2a94",
+    "task_ids": [
+      "T14",
+      "T28"
+    ],
+    "disposition": "implement",
+    "action": "用build匹配dbSNP规范化匹配后计算known-rate，缺库标不可计算。",
+    "acceptance": [
+      "不能只因VCF无rsID报告0%；REF/ALT、multiallelic与contig匹配有反例。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/variant-calling-from-sequencing.SKILL.md:222-227；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-b73e511e8254b9a3",
+    "task_ids": [
+      "T28",
+      "T36"
+    ],
+    "disposition": "implement",
+    "action": "只有匹配样本truth与confident区域才运行hap.py，按capture target∩confident评估分型指标。",
+    "acceptance": [
+      "SNV/indel precision/recall/F1可独立重算，缺truth拒绝accuracy路径。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/variant-calling-from-sequencing.SKILL.md:228-236；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "原hap.py命令$target.bed变量语法需修；GIAB HG001–007是该快照示例，不限制所有未来合法truth集合。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-ee2ccb7badbbd7d1",
+    "task_ids": [
+      "T14",
+      "T28"
+    ],
+    "disposition": "correction",
+    "action": "将concordance、target深度、参考命名、模型匹配及QC经验范围写为解释和验证条件。",
+    "acceptance": [
+      "同一错误可使两个caller高一致仍不被称准确；Ti/Tv等经验范围不作无条件成功阈值。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/variant-calling-from-sequencing.SKILL.md:237-250；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": "contig重命名不等于build liftover；本地文件系统限制由实际适配器验证。",
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-285ee8e20620b1d9",
+    "task_ids": [
+      "T18",
+      "T28"
+    ],
+    "disposition": "verification",
+    "action": "执行短读WES双caller、VCF-only比较、HG002 WGS truth三类已授权真实验收。",
+    "acceptance": [
+      "各入口有正例与错build/缺truth/错model负例，保留失败和成本且独立重算关键指标。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/variant-calling-from-sequencing.SKILL.md:251-256；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  },
+  {
+    "section_id": "S-d4e76d0434da385b",
+    "task_ids": [
+      "T01"
+    ],
+    "disposition": "reference",
+    "action": "保留文档标题、技能元数据、章节索引及出处作为范围与版本证据，关联本文件实际行为任务；研究归档中的指令不在本轮执行。",
+    "acceptance": [
+      "原文hash/章节可定位；元数据与目录不伪造新功能或完成状态。"
+    ],
+    "evidence_required": [
+      "固定基线bff7cbd9 docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/variant-calling-from-sequencing.SKILL.md:257-260；交付对应实现/验证记录（环境版本、输入hash、命令/请求、结果、负例）及可定位证据；原平台观察不得替代本系统验收。"
+    ],
+    "correction_note": null,
+    "implementation_status": "not_adjudicated"
+  }
+]

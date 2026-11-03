@@ -1,0 +1,9 @@
+{
+  "source_commit": "78e6121d8408ddbb758ce14c752db61ca1f354ac",
+  "verified": true,
+  "payload_sha256": "9091fde1ef2d4114410ee0a055a71bd9cc530d55662596d308c181f6a773e243",
+  "signature_sha256": "318f64bdbee484f0ec16b3eaddb316ee20d30c1771d2fd2702223df2c06b1536",
+  "signature_bytes": 71,
+  "method": "Node crypto.verify sha256 using public key embedded in archived report, exact payload and DER signature",
+  "boundary": "Offline artifact verification only. Does not independently prove cloud invocation provenance, WIF/STS, broker integration, or production readiness."
+}

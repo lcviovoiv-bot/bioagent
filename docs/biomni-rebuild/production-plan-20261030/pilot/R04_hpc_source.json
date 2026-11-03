@@ -1,0 +1,281 @@
+{
+  "report_path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC层私有源码与镜像替换表_第56轮_20261028.md",
+  "report_sha256": "32cdc08893c9e6de065d7e2459954c4c01120b240afe9138cbbc62848e21f209",
+  "revision": "bff7cbd9",
+  "sections": [
+    {
+      "id": "R-bce1c50cc33eed37",
+      "start_line": 1,
+      "end_line": 10,
+      "text_sha256": "d23395eeb66df5bd916e23902dcadad5c8f48098f66667c6e820d8f42602d3f2",
+      "decision": "mapped",
+      "task_ids": ["T01"],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC层私有源码与镜像替换表_第56轮_20261028.md#L1-L10",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/pipeline-hpc-validate.SKILL.md",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/scripts/3b0f28f5_compose.py"
+      ],
+      "correction_of": [],
+      "notes": "标题/平台/取证方法/归档路径段，无产品需求断言，归入 T01 证据基线（来源可复核、归档路径可定位）。CDP 页面内 fetch + 授权登录态/只读 GET 是第三方观测手段，不是我方实现事实；不得据此声称我方具备同款端点、登录态或只读权限。"
+    },
+    {
+      "id": "R-63fc30c483be9e1a",
+      "start_line": 11,
+      "end_line": 23,
+      "text_sha256": "eb2875b69ee69994c9cf8dc69945769cbcf37d6b9e77cc01797ce3156621bf2d",
+      "decision": "mapped",
+      "task_ids": ["T19", "T20"],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC层私有源码与镜像替换表_第56轮_20261028.md#L11-L23",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/nf-core-index-replacements.json",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/scripts/3b0f28f5_compose.py",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/references/b6b5b3b7_parameters.md#L43-L44"
+      ],
+      "correction_of": [],
+      "notes": "本轮定位段：两条第4轮待办（overrides_sha、compose.py）+ 三处增量。①②的实质分别在 S4–S8 裁决；③（nextflow-*→pipeline-*、补抓 3 份文档、genomeDir 二次坐实）是第三方技能目录与文档细节，只作证据，不构成本项目任务。表内 141/16/58 与 8 项检查是平台侧事实，不代表本项目已实现或已部署。"
+    },
+    {
+      "id": "R-8b16af3d4c20a882",
+      "start_line": 24,
+      "end_line": 25,
+      "text_sha256": "14ae54504f5cc025bce6a70ad1f6485a1d22036de70cb06a1a67aceec77984f6",
+      "decision": "mapped",
+      "task_ids": ["T20"],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC层私有源码与镜像替换表_第56轮_20261028.md#L24-L25",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC层私有源码与镜像替换表_第56轮_20261028.md#L26-L41"
+      ],
+      "correction_of": [],
+      "notes": "纯章节标题（“二、核心成果一：overrides_sha 谜底”），本身无语义主张；随 S4–S7 归入 T20 的容器/覆盖层议题，不单独构成需求或验收。"
+    },
+    {
+      "id": "R-dc6bd9b6442d322f",
+      "start_line": 26,
+      "end_line": 41,
+      "text_sha256": "10f2f5f8709bfbe1c6476db6425415dc05fc11d7918be1ac7d94ca7977de3149",
+      "decision": "mapped",
+      "task_ids": ["T20", "T01"],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC层私有源码与镜像替换表_第56轮_20261028.md#L26-L41",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/04_HPC工具与技能文档/nfcore_index.json",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/scripts/a1767270_find_container.py#L50-L58"
+      ],
+      "correction_of": [],
+      "notes": "四字段与取值已实核（source=nf-core/modules、git_sha=7fb83dc4…、overrides_sha=c42a85a4…、components=2211）。git_sha 是可核验快照锚点；overrides_sha 在归档脚本中无任何消费逻辑（find_container.py 只读 container_replacements），其“镜像替换表锚点”语义来自该脚本注释引用的 dev/tools/build_nfcore_index.py，属注释级线索而非可复核实现。对我方 T20 的意义是边界：不可把无法核验的私有 sha 当 pin，只能锁定自有可核验 commit/digest，核不到即保持 unverified；T01 负责登记该差异。"
+    },
+    {
+      "id": "R-e651f079596f9261",
+      "start_line": 42,
+      "end_line": 54,
+      "text_sha256": "960d8d08c9a736514c4edde679d32d4c95ab6df0a8690e84e2001d2dff13f551",
+      "decision": "mapped",
+      "task_ids": ["T20", "T01"],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC层私有源码与镜像替换表_第56轮_20261028.md#L42-L54",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/nf-core-index-replacements.json",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/04_HPC工具与技能文档/nfcore_index.json"
+      ],
+      "correction_of": [],
+      "notes": "数值可复算：2211 组件（module 2088 + subworkflow 123）、141 条带 container_replacements、83 mirror + 58 biocontainers、全部 from=rnaseq/3.27.0。唯一工具数 1013 仅在区分大小写时成立（不区分得 1011），报告未写口径。该覆盖表是第三方平台私有层，不是本项目已部署内容；索引无结构化许可字段（仅 3 处 files[] 的 LICENSE 文件名、1 处描述提到 AGPL），故镜像许可无法由该证据判定，T01 的“许可”项在本报告范围内仍空白。"
+    },
+    {
+      "id": "R-faa729746044e808",
+      "start_line": 55,
+      "end_line": 71,
+      "text_sha256": "c4ac2b898d82fec105aa27f2f8a390235c3b21d287579fd515a863434e3274f9",
+      "decision": "needs_confirmation",
+      "task_ids": ["T20"],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC层私有源码与镜像替换表_第56轮_20261028.md#L55-L71",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/nf-core-index-replacements.json",
+        "docs/biomni-rebuild/reverse-20261028/Biomni第57轮_镜像替换表实时验证_20261028.md#L49-L76"
+      ],
+      "correction_of": [],
+      "notes": "16 个 ID 与 `<工具>_<依赖>-<8sha>` 命名可实核，但“平台 HPC 层私有镜像仓库的真实命名空间”缺证：索引条目 image=null，只给 mirror_image_id，无 registry host/namespace；`_pruned` 揭示“依赖裁剪”亦为命名推断而非实现取证。第57轮补了 ID→模块映射（含 Sentieon 商业软件、custom/gtffilter），仍无仓库地址与镜像许可。保留待确认：命名空间/许可不可得；这些 ID 不得进入我方容器清单或供应链事实，也不得写成“本项目已部署镜像”。"
+    },
+    {
+      "id": "R-8c1289407c31b016",
+      "start_line": 72,
+      "end_line": 77,
+      "text_sha256": "5719f2fec8a05d7d5b229d313e587c5ddc29673bebb8a19c8ad7ff2831764658",
+      "decision": "mapped",
+      "task_ids": ["T20", "T01"],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC层私有源码与镜像替换表_第56轮_20261028.md#L72-L77",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/nf-core-index-replacements.json"
+      ],
+      "correction_of": [],
+      "notes": "58 条 biocontainers 条目确为 quay.io/biocontainers/<tool>@sha256:<digest> digest-only（样例可核），“mirror 私有 / biocontainers 有公开等价物”是平台侧供应链判断，属第三方实现细节。我方 T20 只需自有可核验 digest 与未验证处理，不需复刻该映射；本段同样未提供许可信息。"
+    },
+    {
+      "id": "R-2ac2302fe84857c9",
+      "start_line": 78,
+      "end_line": 96,
+      "text_sha256": "5c81b1c1e5f6b7200b685d2ca002829a196cf049b3d0b1160f71f74749266ccf",
+      "decision": "mapped",
+      "task_ids": ["T19", "T20"],
+      "acceptance_ids": ["A07"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC层私有源码与镜像替换表_第56轮_20261028.md#L78-L96",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/scripts/3b0f28f5_compose.py#L305-L313",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/scripts/3b0f28f5_compose.py#L520-L521",
+        "src/lib/references/nextflow/preflight.ts#L5-L13",
+        "src/lib/references/nextflow/nf-core.ts#L1-L30"
+      ],
+      "correction_of": [],
+      "notes": "8 项判据与退出码已实核（compose.py 共 559 行；lint_module/check_ext_args/check_wiring/serialized_compatibility/gzipped_inputs/data_dependent_parameters/unresolved_dependencies + exit 3 container-only）。这是第三方 compose/preflight 的检查合同，语义落在 T20（compose 与组件/参数合同）与 T19（提交前校验、保留配置分层）；A07 中“一个无效配置 preflight 拒绝”是唯一可直接对应的验收出口，其余检查不等于我方已实现。报告自称“与 T21/T36 方向一致”不予采用：T21 是 run 生命周期、T36 是参考库登记，均非本段主题。我方 preflight.ts 当前只覆盖保留键/bundle 允许清单/容器固定三类，不声称与 8 项等价。"
+    },
+    {
+      "id": "R-52fb3fd5a412fc0e",
+      "start_line": 97,
+      "end_line": 98,
+      "text_sha256": "736210f10b53030207807034b2ac9b8227a20bc26df7ebe007ad77429394ee69",
+      "decision": "mapped",
+      "task_ids": ["T21"],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC层私有源码与镜像替换表_第56轮_20261028.md#L97-L98",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC层私有源码与镜像替换表_第56轮_20261028.md#L99-L131"
+      ],
+      "correction_of": [],
+      "notes": "纯章节标题（“四、增量成果三：HPC 提交流水线完整语义”）；随 S10–S12 归入 T21 的 HPC 提交/生命周期议题，不单独构成需求或验收。"
+    },
+    {
+      "id": "R-4fcd65ecf6ecb094",
+      "start_line": 99,
+      "end_line": 110,
+      "text_sha256": "dd965254c33d3c56c7e705c3a528218a13527a65b508208cbb954e3a07acf23b",
+      "decision": "mapped",
+      "task_ids": ["T21", "T10"],
+      "acceptance_ids": ["A07"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC层私有源码与镜像替换表_第56轮_20261028.md#L99-L110",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/pipeline-hpc-validate.SKILL.md#L104-L123",
+        "src/lib/hpc/lifecycle-contract.ts#L24-L27"
+      ],
+      "correction_of": [],
+      "notes": "六个 hpc_* 工具与 run/status/logs/cancel/resume/resubmit 语义已核（status 返回 error_message/suggested_action/can_resume/resume_available；resume 复用已 stage bundle；resubmit 返回新 run_id）。这正是 T21 同 run 生命周期合同的第三方形态，A07 要求成功/失败/cancel/resume/resubmit 各自带 bundle/task/日志/产物/usage。hpc_search_pipelines 与 hpc_get_pipeline_guide 只列策展流水线，属工具目录面（T10/A06），不能据此判断自定义流水线不可运行。具体函数名与参数是第三方 API 细节，我方按 T21 自有 adapter 实现，不复刻命名。"
+    },
+    {
+      "id": "R-ed7cbd59d55eabca",
+      "start_line": 111,
+      "end_line": 120,
+      "text_sha256": "b8ac1d94b69a5b9ec96149dc299cfc7e3d092924a2ac4a986cf9ede21d9ee412",
+      "decision": "mapped",
+      "task_ids": ["T21", "T32"],
+      "acceptance_ids": ["A07", "A15"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC层私有源码与镜像替换表_第56轮_20261028.md#L111-L120",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/pipeline-hpc-validate.SKILL.md#L108",
+        "src/lib/hpc/limits.ts#L1-L20"
+      ],
+      "correction_of": [],
+      "notes": "Free 16C/32G/24h、Pro 32C/128G/24h、Enterprise 32C/128G/72h 与三个 *_LIMIT_EXCEEDED 错误码已实核。这是平台套餐档位（第三方商业配置），数值本身不是我方需求；可迁移语义是“调度前按套餐/组织额度原子限额并给出可解释拒绝”（T32/A15），且不得硬编码平台档位或 75 额度。A07 负责“预算上限下的真实提交”，不因本段成立。"
+    },
+    {
+      "id": "R-ee2743c97488aa99",
+      "start_line": 121,
+      "end_line": 131,
+      "text_sha256": "acc1d3fccd6ddd169b86e80d05ecc8611ff0cd2428c338005d5b612bce16e035",
+      "decision": "mapped",
+      "task_ids": ["T19", "T20", "T37"],
+      "acceptance_ids": ["A07"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC层私有源码与镜像替换表_第56轮_20261028.md#L121-L131",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/pipeline-hpc-validate.SKILL.md#L15-L18",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/scripts/d4b0864d_preflight.py#L28-L32",
+        "src/lib/references/nextflow/preflight.ts#L11-L12",
+        "src/lib/references/readonly-mount.ts#L1-L20"
+      ],
+      "correction_of": [],
+      "notes": "已核：AWS Batch、/mnt/results 为 S3 挂载（chmod 被忽略、rename/symlink 失败）、/mnt/user-uploads、outputs/reports 目录、NXF_VER=26.04.6、pipeline_files 允许清单、15 个保留键（preflight.py#L28-L32 与报告逐字一致）、429=共享运行上限且无 run_id。可迁移语义：只读结果挂载与可写用户输入/输出分离（T37）、平台保留键与用户白名单分层（T19）、版本与 bundle 允许清单固定（T20）。AWS Batch、429 文案、具体挂载点是第三方运行时事实，我方目标为天河 yhbatch + local executor，不得照搬或据此声称 A07 已过。"
+    },
+    {
+      "id": "R-b1d43710a571bf93",
+      "start_line": 132,
+      "end_line": 144,
+      "text_sha256": "f59410767920ef9c76f67cc356f2cf6778ed1f5132102d36274bbd27266c4b2c",
+      "decision": "mapped",
+      "task_ids": ["T37", "T36", "T21"],
+      "acceptance_ids": ["A17"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC层私有源码与镜像替换表_第56轮_20261028.md#L132-L144",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/variant-calling-from-sequencing.SKILL.md#L55-L61",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/variant-calling-from-sequencing.SKILL.md#L95-L96",
+        "src/lib/references/registry.ts#L6-L26"
+      ],
+      "correction_of": [],
+      "notes": "已核：参考 FASTA(+.fai/.dict)、dbSNP/known-indel、GIAB truth set(HG001–HG007) 由用户提供或从 UCSC/Ensembl 取；环境预装 bwa/gatk/bcftools/samtools/bedtools/mosdepth/snpeff；hap.py+rtg-tools 需 conda；短读 DeepVariant 走 udocker google/deepvariant --model_type=WES/WGS；长读走 hpc_run_tool pepper-deepvariant。“variant calling 不预置参考”是平台策展选择；我方 10 类登记（registry.ts）不含 germline SNV/indel 的变异参考类别（最接近的是 sniffles 的结构变异 TRF bed），故本段只落在 T37 的“用户自带资源/错 build/缺库拒绝”与 T36 的目录边界登记，不能据此新增参考库类别；pepper-deepvariant 仅为第三方工具名（T21 工具执行面），不构成我方能力或 A17 证据。"
+    },
+    {
+      "id": "R-d7da81d6aab47b2a",
+      "start_line": 145,
+      "end_line": 158,
+      "text_sha256": "73dc9a45d82ddd0c092b15984ba111b41d57caa86d345a064a3d05679dddf7d7",
+      "decision": "mapped",
+      "task_ids": ["T36", "T37"],
+      "acceptance_ids": ["A17"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC层私有源码与镜像替换表_第56轮_20261028.md#L145-L158",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/references/b6b5b3b7_parameters.md#L43-L44",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/skills/rnaseq-fastq-to-counts.SKILL.md#L64",
+        "src/lib/references/registry.ts#L22"
+      ],
+      "correction_of": [],
+      "notes": "路径 /mnt/fsx/dbs/star/GRCh38_v2.7.11b 在本归档两份技能文档中一致出现（SKILL.md#L64、parameters.md#L43），第三处“usage 手册”不在本归档，需外部证据才能称三重背书。语义上这是平台宿主路径；我方 T36/T37 要求以 resource_id/version/manifest_hash 绑定、宿主路径不暴露前端，故该字面路径不作为我方配置，registry.ts 只把它记为 star 的 usageClue（unverified），不得据此声称 STAR 索引可用。A17 仍需 manifest/hash、assembly/index 兼容、只读挂载与最小真实调用。"
+    },
+    {
+      "id": "R-10a3c651f18da4ab",
+      "start_line": 159,
+      "end_line": 174,
+      "text_sha256": "9798f34ec385e5d469aea042a4ade82ca633ca1f9a70c286ad2f7b57dbad5cee",
+      "decision": "duplicate",
+      "task_ids": ["T20", "T21"],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC层私有源码与镜像替换表_第56轮_20261028.md#L159-L174",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC层私有源码与镜像替换表_第56轮_20261028.md#L42-L54",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC层私有源码与镜像替换表_第56轮_20261028.md#L78-L96",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC层私有源码与镜像替换表_第56轮_20261028.md#L121-L131"
+      ],
+      "correction_of": [],
+      "notes": "结论 1–5 是 §2–§6 的复述（141/16/58、8 项判据、HPC 链路、改名、参考库边界），与 S5/S8/S10/S12 等价，不新增任务。“下一步候选”（真跑 rnaseq、逐键实测 15 保留键、站点 diff）是第三方观测 backlog，不是我方 T19–T22/T37 的验收项；其中“参考库全表仍未通过容器内 ls 达成”是重要未验证边界，应保留在范围内，不能因本报告完结而视为已确认。"
+    },
+    {
+      "id": "R-d94b4e6c473e0b01",
+      "start_line": 175,
+      "end_line": 189,
+      "text_sha256": "9e3c0048fe721f6056304e65b2277394c2333f1cb2229b0d1deff618c53ae31a",
+      "decision": "corrected",
+      "task_ids": ["T01", "T20"],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC层私有源码与镜像替换表_第56轮_20261028.md#L175-L189",
+        "docs/biomni-rebuild/reverse-20261028/Biomni第57轮_镜像替换表实时验证_20261028.md#L10-L16",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/04_HPC工具与技能文档/nfcore_index.json",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/第56轮_HPC层私有源码泄露/nf-core-index-replacements.json"
+      ],
+      "correction_of": [
+        "docs/biomni-rebuild/reverse-20261028/Biomni第57轮_镜像替换表实时验证_20261028.md#L10-L16"
+      ],
+      "notes": "附录 10 项中 8 项在本轮归档可核（skills/、scripts/、references/），但证据口径需订正：①索引在归档中名为 nfcore_index.json（1,814,555 B），位于 05_源码与平台内容/04_HPC工具与技能文档/ 与 02_HPC实证/r7_技能与计费/，并不在第56轮目录；②“本轮重抓”与第57轮的定性（第56轮为离线归档，复用第24轮抓取 + 本地整理）冲突，需以一次具体抓取作为证据 revision；③replacements 文件实际 49,007 B（表内记“—”）。文件大小口径（13.7/16.0/21.0 KB）与实存字节基本一致，属 KiB/KB 混用，不影响结论。"
+    }
+  ],
+  "counts": {
+    "sections": 16,
+    "pending": 0,
+    "decided": 16,
+    "mapped": 13,
+    "corrected": 1,
+    "duplicate": 1,
+    "out_of_scope": 0,
+    "needs_confirmation": 1
+  }
+}

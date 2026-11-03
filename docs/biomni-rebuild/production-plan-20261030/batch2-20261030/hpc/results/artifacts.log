@@ -1,0 +1,64 @@
+(node:13898) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+▶ artifact archive route (Node HTTP disconnect)
+  ✔ observes a real socket disconnect at the ZIP generation boundary (187.917944ms)
+✔ artifact archive route (Node HTTP disconnect) (1225.793988ms)
+▶ cross-organization owners and artifact metadata
+  ✔ rejects another organization's user for single downloads and archives (201.154878ms)
+✔ cross-organization owners and artifact metadata (201.618959ms)
+▶ parseArchiveIds
+  ✔ accepts a unique list (0.428703ms)
+  ✔ rejects missing, empty and blank-element values (0.303062ms)
+  ✔ rejects duplicates and more than the max (0.370702ms)
+✔ parseArchiveIds (1.624489ms)
+▶ artifact archive route (entry-level)
+  ✔ round-trips Unicode artifact names and bytes through the UTF-8 manifest (154.726879ms)
+  ✔ downloads a verified ZIP of multiple artifacts with a leak-free manifest (152.840428ms)
+  ✔ keeps same-name artifacts from overwriting one another (144.288121ms)
+  ✔ archives many zero-byte and tiny files into a valid ZIP (247.112313ms)
+  ✔ rejects an invalid or missing session (22.466244ms)
+✔ artifact archive route (entry-level) (722.926755ms)
+▶ artifact archive route (budget and metadata)
+  ✔ rejects an over-long recorded name with 400 (39.104858ms)
+  ✔ accepts a boundary-length name and clamps the flat entry name (134.820749ms)
+  ✔ rejects an uncompressed total over the 50 MiB budget with 413 before reading (23.980433ms)
+  ✔ rejects a sizeBytes that overflows the numeric budget with 400 (23.53155ms)
+  ✔ keeps the compressed ZIP output within the archive budget (159.035443ms)
+  ✔ rejects an unbounded mediaType before reading any payload byte (24.259035ms)
+  ✔ rejects a blank mediaType before reading any payload byte (20.319973ms)
+  ✔ rejects multi-byte Unicode names that overrun the metadata budget via UTF-8 bytes (20.937356ms)
+✔ artifact archive route (budget and metadata) (447.148043ms)
+▶ artifact archive route (negative cases)
+  ✔ rejects cross-owner, cross-run and missing ids with a unified 404 (49.112533ms)
+  ✔ rejects a cross-project artifact (23.851613ms)
+  ✔ rejects tampered bytes with 409 and releases the file handle for cleanup (27.027831ms)
+  ✔ rejects Zip Slip, absolute, drive-letter and control-char names with 400 (35.702898ms)
+  ✔ rejects malformed ids (missing/duplicate/too-many) with 400 (24.156294ms)
+✔ artifact archive route (negative cases) (160.616472ms)
+▶ buildArtifactArchive (library-level)
+  ✔ keeps the archive slot busy after abort until the worker has exited (198.014759ms)
+  ✔ rejects concurrent archives while retaining the slot until the worker exits (220.207463ms)
+  ✔ reports client disconnect when ZIP generation fails after cancellation (107.554677ms)
+  ✔ stops after generation when the request disconnects, before ZIP verification (129.373498ms)
+  ✔ stops verifying entries when the request disconnects during decompression (140.46478ms)
+  ✔ fails the whole archive when any single artifact is missing (22.225623ms)
+  ✔ rejects unsafe names at the library layer (20.682594ms)
+  ✔ rejects over-budget before reading any payload byte (two-phase gate) (46.331397ms)
+  ✔ aborts on client disconnect before reading payload bytes (17.747939ms)
+  ✔ serializes payload reads (read concurrency is capped at one) (0.259302ms)
+✔ buildArtifactArchive (library-level) (904.303162ms)
+(node:14191) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+▶ active archive work over real TCP
+  ✔ positive control observes both real stages and returns a valid ZIP (550.99846ms)
+  ✔ terminates the real worker after compression has produced an intermediate chunk (529.898163ms)
+  ✔ terminates the real worker after entry decompression has begun (728.379905ms)
+✔ active archive work over real TCP (2867.519425ms)
+ℹ tests 36
+ℹ suites 8
+ℹ pass 36
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8700.981063

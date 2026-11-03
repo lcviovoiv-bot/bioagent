@@ -1,0 +1,47 @@
+{
+  "candidate_commit": "d2bebf3c3944860cea2a123d31a71460e90dc412",
+  "method": "independent read-only gh run view jobs + check-run annotations",
+  "runs": [
+    {
+      "name": "public-brand",
+      "id": 41021394512,
+      "url": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/41021394512",
+      "tests_executed": false,
+      "failure_class": "checkout_exit_128",
+      "annotation_excerpt": "git upload-pack: not our ref d2bebf3c3944860cea2a123d31a71460e90dc412"
+    },
+    {
+      "name": "agent-guards",
+      "id": 41021394436,
+      "url": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/41021394436",
+      "tests_executed": false,
+      "failure_class": "checkout_exit_128",
+      "annotation_excerpt": "git upload-pack: not our ref d2bebf3c3944860cea2a123d31a71460e90dc412"
+    },
+    {
+      "name": "sku-matrix",
+      "id": 41021394411,
+      "url": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/41021394411",
+      "tests_executed": false,
+      "failure_class": "checkout_exit_128",
+      "annotation_excerpt": "git upload-pack: not our ref d2bebf3c3944860cea2a123d31a71460e90dc412"
+    },
+    {
+      "name": "ci",
+      "id": 41021394508,
+      "url": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/41021394508",
+      "tests_executed": false,
+      "failure_class": "checkout_exit_128",
+      "annotation_excerpt": "git upload-pack: not our ref d2bebf3c3944860cea2a123d31a71460e90dc412"
+    },
+    {
+      "name": "biomni-integration",
+      "id": 41021394497,
+      "url": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/41021394497",
+      "tests_executed": false,
+      "failure_class": "billing_or_spending_limit_job_not_started",
+      "annotation_excerpt": "recent account payment failed or spending limit must be increased"
+    }
+  ],
+  "production_changed": false
+}

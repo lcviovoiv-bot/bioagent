@@ -1,0 +1,399 @@
+{
+  "report_path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC提交链路实证_20261020.md",
+  "report_sha256": "79d645c19edfeb002807384d5f70d661fa6ab8d2145b50783e06bbaac370d81d",
+  "revision": "bff7cbd9",
+  "sections": [
+    {
+      "id": "R-6f9486fcf2e54133",
+      "start_line": 1,
+      "end_line": 10,
+      "text_sha256": "28f51c2e8827585852b43ccbba28b882631546b4dd6abe6ee8ab4e7028f6cedf",
+      "decision": "mapped",
+      "task_ids": [
+        "T21",
+        "T22"
+      ],
+      "acceptance_ids": [
+        "A07"
+      ],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC提交链路实证_20261020.md#L1-L10",
+        "docs/biomni-rebuild/rea-20261020/02_HPC实证/hpc-submit-summary.json",
+        "docs/biomni-rebuild/rea-20261020/02_HPC实证/hpc-deep-json/info.json"
+      ],
+      "correction_of": [],
+      "notes": "前言只声明抓证对象（biomni.phylo.bio 会话 sess_fe126540427e）、手段与「fetch 直接 POST 提交成功、作业已完成」。这是一次第三方成功样板，不是本项目 HPC 执行；报告所称 D 盘 _rea_web 原件不在仓库，归档副本见 02_HPC实证/。T21/T22 仅取其「提交→终态→产物」的取证字段形状，A07 仍未取证。"
+    },
+    {
+      "id": "R-086771207d7294d8",
+      "start_line": 11,
+      "end_line": 22,
+      "text_sha256": "74a5b835379287462b5f680ee01242d6454d0a82e9dde137a4cb78a8b6383353",
+      "decision": "mapped",
+      "task_ids": [
+        "T19",
+        "T21",
+        "T22"
+      ],
+      "acceptance_ids": [
+        "A07"
+      ],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC提交链路实证_20261020.md#L11-L22",
+        "docs/biomni-rebuild/rea-20261020/02_HPC实证/hpc-post-probe.ndjson",
+        "docs/biomni-rebuild/rea-20261020/02_HPC实证/hpc-deep-json/info.json",
+        "src/lib/hpc/lifecycle-contract.ts#L24-L56"
+      ],
+      "correction_of": [],
+      "notes": "五问结论：提交口是 POST /v2/agent/{sid}/user_message（不是 /hpc-pipelines）；POST /hpc-pipelines 与 /hpc-jobs 均 405、/run|/submit 全 404（hpc-post-probe.ndjson 实测，Allow 头为空，故「前端只注册 GET」仍属推断）；真正建流水线的是 agent 侧 Python hpc_run_pipeline；三步=user_message→start_processing→SSE。对 T19 的意义是「不要照搬第三方提交入口，提交路径必须可诊断」；fetchngs 4/4 exit0 是第三方结果，不得计入 A07。"
+    },
+    {
+      "id": "R-b875217256c5934e",
+      "start_line": 23,
+      "end_line": 27,
+      "text_sha256": "7b56a9aa96f4b13db82d222e89968d94ffeae502c33c5f2ba99f399ff1f69d9b",
+      "decision": "mapped",
+      "task_ids": [
+        "T21"
+      ],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC提交链路实证_20261020.md#L23-L27",
+        "docs/biomni-rebuild/rea-20261020/04_脚本/hpc_submit.js#L78-L92",
+        "src/lib/hpc/agent-auth.ts#L1-L24",
+        "src/lib/hpc/limits.ts#L44-L58"
+      ],
+      "correction_of": [],
+      "notes": "鉴权面 = 浏览器 cookie + 头 X-Platform: web（前端 nr() 包装 credentials:include），API 基址 api.phylo.bio 与页面域分离。这是第三方会话鉴权，不可迁移：本项目 HPC 侧是 Bearer BIOGENIUS_AGENT_TOKEN + agent id 白名单（agent-auth.ts），用户侧走自身会话/RBAC（T27/T31）。若按 R38 对第三方 API 面的严格口径，本段可改判 out_of_scope；此处保留 mapped 以便队列可见「认证不可照搬」这一裁决。无独立验收。"
+    },
+    {
+      "id": "R-88b1157469883e55",
+      "start_line": 28,
+      "end_line": 54,
+      "text_sha256": "f3de4adc8cfd8369192c9e9be2b247af72649456da02e5ec585981d434795ef3",
+      "decision": "mapped",
+      "task_ids": [
+        "T19",
+        "T21",
+        "T26"
+      ],
+      "acceptance_ids": [
+        "A07",
+        "A11"
+      ],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC提交链路实证_20261020.md#L28-L54",
+        "docs/biomni-rebuild/rea-20261020/04_脚本/hpc_submit.js#L120-L160",
+        "docs/biomni-rebuild/rea-20261020/02_HPC实证/hpc-submit.ndjson",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_计费硬阻断与SSE回调协议全解_第26轮_20261020.md#L13-L27",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_计费硬阻断与SSE回调协议全解_第26轮_20261020.md#L58-L70",
+        "src/lib/hpc/limits.ts#L44-L58"
+      ],
+      "correction_of": [],
+      "notes": "Step1 报文（content/is_visible/is_clarification_response/attached_files 等）与 200/202/402/409/429 状态表。402 有第26轮真实响应体（daily_limit_exceeded / hard_blocked，日 75、Asia/Shanghai 重置）；409/429 的码值绑定来自前端 bundle 逆向与第26轮 L62-L68，未逐码实测，且第6轮在 HPC 路径另见 429 NEXTFLOW_DAILY_LIMIT_REACHED（每日 5 次），故 429 不是单一「队列满」。本项目对应物是作业准入与并行上限（RunningJobCapError status=429）与额度门禁（T26/T32）；75 额度、码值语义均不得照搬，也不是 A11/A15 的验收值。"
+    },
+    {
+      "id": "R-8d6fd8382d700ad8",
+      "start_line": 55,
+      "end_line": 62,
+      "text_sha256": "dd719fd603b953b767e16a25deca9dac45f3c84326224e9d7db774362d819ae3",
+      "decision": "mapped",
+      "task_ids": [
+        "T19",
+        "T21"
+      ],
+      "acceptance_ids": [
+        "A07"
+      ],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC提交链路实证_20261020.md#L55-L62",
+        "docs/biomni-rebuild/rea-20261020/04_脚本/hpc_submit.js#L150-L160",
+        "docs/biomni-rebuild/rea-20261020/02_HPC实证/hpc-submit.ndjson"
+      ],
+      "correction_of": [],
+      "notes": "Step2 start_processing?message_id=… 返回 200 {status:\"injected\"}：第三方把「投递消息」与「触发执行」拆成两次调用并以 message_id 关联。本项目是单次 adapter submit + 幂等键 + 事件流，没有 injected 态；T19/T21 不应引入二段式触发，否则会把重复提交与乱序触发风险带入。若按 R38 严格口径可改判 out_of_scope。"
+    },
+    {
+      "id": "R-85e76288c57f25f9",
+      "start_line": 63,
+      "end_line": 85,
+      "text_sha256": "951faf0cd13649bd4f989676cfcd564dc2ee08de58c6e451dc1df8bebcd2aa41",
+      "decision": "mapped",
+      "task_ids": [
+        "T04",
+        "T21"
+      ],
+      "acceptance_ids": [
+        "A08",
+        "A07"
+      ],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC提交链路实证_20261020.md#L63-L85",
+        "docs/biomni-rebuild/rea-20261020/02_HPC实证/hpc-submit-summary.json",
+        "docs/biomni-rebuild/rea-20261020/02_HPC实证/hpc-submit.ndjson",
+        "src/lib/agent/runtime/event-stream.ts#L10-L39",
+        "src/lib/agent/runtime/event-stream.ts#L99-L120",
+        "src/lib/hpc/status-poller.ts#L13-L52",
+        "src/app/api/agent-runs/[id]/events/route.ts"
+      ],
+      "correction_of": [],
+      "notes": "双流订阅（agent streaming + hpc-jobs/stream）共 5501 帧：hpc_pipeline_update 83、queue_wait 34、hpc_callback 2、tool_* 26×3。这是单次抓证计数，不是本项目事件合同，也不是「不丢事件」证明。本项目以持久 seq/cursor、分页、心跳、有界缓冲承担断线重连（event-stream.ts），并以 server-side status poller 补偿丢失回调（status-poller.ts）；前端不得把轮询结果当完成。"
+    },
+    {
+      "id": "R-dd7590405fab4711",
+      "start_line": 86,
+      "end_line": 126,
+      "text_sha256": "05fcac2029d2538ed1dd8a01661816c9509f21478e74c0e6478da0e3bccae480",
+      "decision": "mapped",
+      "task_ids": [
+        "T20",
+        "T21"
+      ],
+      "acceptance_ids": [
+        "A07"
+      ],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC提交链路实证_20261020.md#L86-L126",
+        "docs/biomni-rebuild/rea-20261020/02_HPC实证/parse-submit-out.txt#L1-L60",
+        "docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md#L150-L171",
+        "docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md#L282-L294",
+        "src/lib/references/nextflow/preflight.ts#L3-L13",
+        "src/lib/references/nextflow/nf-core.ts#L1-L22"
+      ],
+      "correction_of": [],
+      "notes": "Agent 侧真实提交代码：hpc_get_pipeline_guide→写 /mnt/results 输入→hpc_run_pipeline(pipeline_url, revision, params, input_files, resources)，立即返回 run_id + status=staging（非阻塞）。可对齐 T20 的「先检索策展指南再组合、检索与模型选择分离」与 T21 的「提交只入队、进度走事件」；但本项目是 nf-core pin + 天河 yhbatch，没有 pipeline_url / ECR 语义，资源上限来自 entitlement（limits.ts），不得照搬 cpus4/16GB/2h。"
+    },
+    {
+      "id": "R-e9a7b1053832a04b",
+      "start_line": 127,
+      "end_line": 158,
+      "text_sha256": "80fe60927088f6f1c2396129f7ae9e1571deb6c1adcc09b01e8288cbb86b08b5",
+      "decision": "corrected",
+      "task_ids": [
+        "T21",
+        "T04"
+      ],
+      "acceptance_ids": [
+        "A07",
+        "A08"
+      ],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC提交链路实证_20261020.md#L127-L158",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_计费硬阻断与SSE回调协议全解_第26轮_20261020.md#L83-L91",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_三项实证与挂载拓扑修正_深挖第5轮_20261020.md#L163-L175",
+        "docs/biomni-rebuild/rea-20261020/04_脚本/allsrc.js",
+        "docs/biomni-rebuild/rea-20261020/02_HPC实证/parse-submit-out.txt#L57-L84",
+        "src/lib/hpc/lifecycle-contract.ts#L24-L56"
+      ],
+      "correction_of": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_计费硬阻断与SSE回调协议全解_第26轮_20261020.md#L83-L91",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_三项实证与挂载拓扑修正_深挖第5轮_20261020.md#L163-L175"
+      ],
+      "notes": "报告把状态机写成 staging→submitted→running→completed 四态「实测」，需两处订正：①前端 bundle 枚举 11 态（queued/initializing/staging/resuming/submitted/running/cancelling/completed/failed/cancelled/expired），终态是 completed/failed/cancelled/expired，四态只是 happy path；②归档 ndjson 中 staging 帧在 submitted 之后仍重复出现（t≈62188，parse-submit-out L69-L72），第5轮亦记录 staging 连推 4 帧心跳，说明帧不保证单调，消费端必须按 prevState 增量合并（第26轮 L91）。本项目 lifecycle-contract 只有 5 态且缺 staging/cancelling/expired，这是 T21 的真实差距，不能按四态冻结。"
+    },
+    {
+      "id": "R-b23943c27261f75b",
+      "start_line": 159,
+      "end_line": 181,
+      "text_sha256": "54d69a358ba11646ba32421215262fa19365a3a5402f2434a12b4146194f75cb",
+      "decision": "mapped",
+      "task_ids": [
+        "T21",
+        "T04"
+      ],
+      "acceptance_ids": [
+        "A07",
+        "A08"
+      ],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC提交链路实证_20261020.md#L159-L181",
+        "docs/biomni-rebuild/rea-20261020/02_HPC实证/hpc-submit.ndjson#L3489",
+        "docs/biomni-rebuild/rea-20261020/04_脚本/hpc_submit.js#L160-L172",
+        "docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md#L282-L294",
+        "src/lib/hpc/lifecycle-contract.ts#L227-L237"
+      ],
+      "correction_of": [],
+      "notes": "hpc_callback 带 content + metadata{tool_id=pipeline:…, job_id, callback_dedup_key, status=completed, output_root, output_file_count=8}；「Do not poll」是平台注入的指令词，官方指南 L294 亦要求「submit once, terminal callback」。归档 2 帧同 dedup_key 与脚本同时订阅两条流一致，不能据此断言平台重投；去重/鉴权仍须由本项目 lastSeq/CAS 合同保证（T21）。另：callback 称 8 files，而 lineage 只索引 4 条输出，计数与清单口径不同，A09 不得拿计数当清单。"
+    },
+    {
+      "id": "R-4dc588af611b1e56",
+      "start_line": 182,
+      "end_line": 205,
+      "text_sha256": "a7efbae5877aaafa117f9a763e837457cd245a2d8890ed83c8c4efc1dd0e0903",
+      "decision": "mapped",
+      "task_ids": [
+        "T20",
+        "T21"
+      ],
+      "acceptance_ids": [
+        "A07"
+      ],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC提交链路实证_20261020.md#L182-L205",
+        "docs/biomni-rebuild/rea-20261020/02_HPC实证/hpc-deep-json/info.json",
+        "docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md#L201-L213",
+        "src/lib/references/nextflow/nf-core.ts#L1-L22"
+      ],
+      "correction_of": [],
+      "notes": "运行后端：Nextflow 26.04.6、profile=standard、resume=false，work/output/cache 在 s3://phylo-hpc-pipelines-prod-0/{run_id}/，容器 digest 来自 ECR 私有镜像与 quay.io，进度经 weblog 回推（hpc_pipeline_update 的数据源），资源 cpus4/16GB/2h/gpu=false。全部是第三方 AWS 环境；本项目 compose 只锁 nf-core commit/container（nf-core.ts 明确不伪造 SHA）且跑天河，不能把 S3/ECR/weblog 写成本项目架构，也不能称等价能力已具备。"
+    },
+    {
+      "id": "R-1d81a7d346595349",
+      "start_line": 206,
+      "end_line": 218,
+      "text_sha256": "a3e27f10ddbbf9cd25be421c73f53253d229b89d329e8443e9c1a05abdbd699f",
+      "decision": "mapped",
+      "task_ids": [
+        "T21",
+        "T22"
+      ],
+      "acceptance_ids": [
+        "A07"
+      ],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC提交链路实证_20261020.md#L206-L218",
+        "docs/biomni-rebuild/rea-20261020/02_HPC实证/hpc-deep-json/tasks.json",
+        "src/lib/hpc/execution-ledger.ts#L1-L52"
+      ],
+      "correction_of": [],
+      "notes": "4 个 task 的 attempts 字段齐全：task_key/task_id/attempt/status/exit_code(全 0)/submitted_at/started_at/completed_at/queue_ms/run_ms，总 4 分 10 秒。这正是 A07 要求的 task 退出码+日志+产物字段形状，可作 T22 取证模板；但这是第三方 fetchngs 的成功，A07 仍未取证。本项目 execution-ledger 记 phase/status/resources/cost，尚无 task 级 attempt 表，属于 T22 的实现缺口。"
+    },
+    {
+      "id": "R-517965d9b7dfbbc0",
+      "start_line": 219,
+      "end_line": 228,
+      "text_sha256": "b1e59e835cb1b5c66d89eae2de7de688f32ae73e6d4ff0bfa4cdd1a79ef75b74",
+      "decision": "mapped",
+      "task_ids": [
+        "T16",
+        "T21"
+      ],
+      "acceptance_ids": [
+        "A09"
+      ],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC提交链路实证_20261020.md#L219-L228",
+        "docs/biomni-rebuild/rea-20261020/02_HPC实证/hpc-deep-json/lineage_NFCORE_FETCHNGS_FETCHNGS_SRA_FASTQ_FTP.json",
+        "docs/biomni-rebuild/rea-20261020/02_HPC实证/hpc-deep-json/lineage_NFCORE_FETCHNGS_FETCHNGS_SRA_RUNINFO_TO_FTP.json",
+        "src/lib/agent/runtime/artifact.ts#L19-L40",
+        "src/lib/agent/runtime/artifact-archive.ts#L25-L40"
+      ],
+      "correction_of": [],
+      "notes": "lineage outputs 只给 relative_path + size（1524/605358/65/572，status=indexed），无 sha256、无 mediaType；与 A09「存在、非空、可解析、hash 一致、权限正确」相差 hash 与类型两项。本项目 artifact.ts 要求 name/mediaType/size/sha256/origin 齐全才可引用，artifact-archive 逐项校验字节+hash 并设 20 条/50MiB 上限后才打包；不能因 lineage 给了大小就宣称产物验收。"
+    },
+    {
+      "id": "R-d7884e3ff88926de",
+      "start_line": 229,
+      "end_line": 243,
+      "text_sha256": "a5d6d91aba1a25b4d11443436385e2f26c2623a8e399ec8e72b151984b9dd5d1",
+      "decision": "mapped",
+      "task_ids": [
+        "T24",
+        "T04"
+      ],
+      "acceptance_ids": [
+        "A09",
+        "A07"
+      ],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC提交链路实证_20261020.md#L229-L243",
+        "docs/biomni-rebuild/rea-20261020/02_HPC实证/hpc-deep-json/dag.json",
+        "src/lib/workbench/dag-machine.ts#L15-L30",
+        "src/lib/workbench/dag-machine.ts#L264-L280"
+      ],
+      "correction_of": [],
+      "notes": "DAG source=executed、9 节点/13 边，且只有被执行分支标 executed（Aspera/SRA-tools 分支未启用）。对应 T24 的「DAG/trace/report 可追溯 + 未支持功能明确不可用」与 dag-machine 的 GPU 来源/可追溯门禁；本项目 DAG 必须从实际 run/task 构造，不得预生成数组，也不得把未执行分支画成已执行。"
+    },
+    {
+      "id": "R-53aa48feb73d705e",
+      "start_line": 244,
+      "end_line": 250,
+      "text_sha256": "a0a787e949acfe4c1a09d95bdf3984767e50967e1b55efc976ac3e1fb31bc6cf",
+      "decision": "mapped",
+      "task_ids": [
+        "T25",
+        "T16"
+      ],
+      "acceptance_ids": [
+        "A09"
+      ],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC提交链路实证_20261020.md#L244-L250",
+        "docs/biomni-rebuild/rea-20261020/02_HPC实证/hpc-deep-json/reports.json",
+        "src/lib/pipelines/repro-package.ts#L1-L15",
+        "src/lib/agent/runtime/artifact.ts#L75-L100"
+      ],
+      "correction_of": [],
+      "notes": "5 份报告（dag.dot/nextflow.log/report.html/timeline.html/trace.txt）经 S3 预签名 URL 下载，归档已脱敏 AWSAccessKeyId/security-token。预签名直链不是本项目下载合同：T16 要求逐项鉴权 + 真实字节校验（artifact.ts/artifact-archive），T25 要求数值可从表重算并实际 replay 后才标可复现；「有 5 个报告链接」不等于 A09。"
+    },
+    {
+      "id": "R-9422684a2a36dc67",
+      "start_line": 251,
+      "end_line": 263,
+      "text_sha256": "632fe73c2849175d198c6518d10c7a2bca4ed7f0168ab598adab66795ff5f71e",
+      "decision": "mapped",
+      "task_ids": [
+        "T19",
+        "T21",
+        "T16"
+      ],
+      "acceptance_ids": [
+        "A07",
+        "A09"
+      ],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC提交链路实证_20261020.md#L251-L263",
+        "docs/biomni-rebuild/rea-20261020/02_HPC实证/hpc-post-probe.ndjson",
+        "docs/biomni-rebuild/rea-20261020/02_HPC实证/hpc-submit-json/pipe_ff022398-998d-4fd2-be20-de37a328e805_dag.json",
+        "docs/biomni-rebuild/rea-20261020/02_HPC实证/hpc-deep-json/lineage_out_results.json",
+        "src/lib/agent/runtime/artifact.ts#L75-L100"
+      ],
+      "correction_of": [],
+      "notes": "边界实测：DAG 运行中返回 425「only available after pipeline completes」，完成后才可取；/hpc-pipelines POST 405、/run|/submit 404；lineage/output?path=results 返回 {\"output\":null}，路径须与索引逐字一致；输出固定 /mnt/results/pipeline-{run_id}/outputs/，不写用户 shared-workspace；id_mappings.csv 与 .md5 在挂载点读出 0 字节，而 lineage 记为 65/506 字节。对 T19：错路径须可诊断；对 T21：终态后才开放 DAG；对 T16：按稳定 artifact ref 而非路径取件（artifactRef）。0 字节成因（agent 推测 FUSE/S3 回拷）未复核，不能写成平台缺陷结论。"
+    },
+    {
+      "id": "R-672f36be30765e64",
+      "start_line": 264,
+      "end_line": 279,
+      "text_sha256": "dcaa9894a8532f17427901528a8200c5b076862c35d4ad38dcb61b7546a8a41b",
+      "decision": "out_of_scope",
+      "task_ids": [],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC提交链路实证_20261020.md#L264-L279",
+        "docs/biomni-rebuild/rea-20261020/02_HPC实证/hpc-submit-summary.json",
+        "docs/biomni-rebuild/rea-20261020/02_HPC实证/hpc-submit.ndjson",
+        "docs/biomni-rebuild/rea-20261020/02_HPC实证/parse-submit-out.txt"
+      ],
+      "correction_of": [],
+      "notes": "D 盘 _rea_web 抓证工件清单（ndjson 6138 条/1.9MB、summary、json 目录、parse-out 136KB、脚本、指令文本），是一次性取证资产而非产品需求。已核归档副本：hpc-submit.ndjson 1,917,280 B/6138 行、parse-submit-out 136,852 B、messages-latest 310,457 B，与报告数字一致；语义由前文分段承载。原始 D 盘路径不在仓库，不能作为交付证据。"
+    },
+    {
+      "id": "R-330d99385e73a6f9",
+      "start_line": 280,
+      "end_line": 295,
+      "text_sha256": "31c01090bbf3ebd78d9a46404ba4403c741ce991ab3a2ab5f6f47a3970ec0dd1",
+      "decision": "out_of_scope",
+      "task_ids": [],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC提交链路实证_20261020.md#L280-L295",
+        "docs/biomni-rebuild/rea-20261020/04_脚本/hpc_submit.sh#L1-L31",
+        "docs/biomni-rebuild/rea-20261020/04_脚本/hpc_status.sh",
+        "docs/biomni-rebuild/rea-20261020/02_HPC实证/r13_biomni_tool公开接口/hpc_fetchngs_guide.md#L282-L294"
+      ],
+      "correction_of": [],
+      "notes": "「复用姿势」是第三方账号下的操作手册：hpc_status/submit/deep 三个 bash 脚本绑定 biomni.phylo.bio 登录态与 D:/Bioserver 路径，提交会扣第三方额度并受每日 5 次 Nextflow 限额约束。本项目 HPC 走天河 yhbatch 与 EXPLICIT_HPC_BUDGET 授权窗口，不能复用该脚本作提交通道；其「先只读体检再提交」顺序可作 T22 取证流程参考，但不构成需求或验收。"
+    }
+  ],
+  "counts": {
+    "sections": 17,
+    "pending": 0,
+    "decided": 17,
+    "mapped": 14,
+    "corrected": 1,
+    "duplicate": 0,
+    "out_of_scope": 2,
+    "needs_confirmation": 0
+  }
+}

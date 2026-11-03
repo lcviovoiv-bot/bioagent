@@ -1,0 +1,159 @@
+{
+  "candidate_commit": "3cd76d22fc56a17b4b3e9ea5cf50615f28307e2e",
+  "manifest": {
+    "candidate_commit": "3cd76d22fc56a17b4b3e9ea5cf50615f28307e2e",
+    "source_archive": "source-3cd76d22.tar",
+    "package_lock_sha256": "7d423f365b3601a432ca6b576028790ad6d0260861b04a0de5d7d3418b10df06",
+    "source_files": 10473,
+    "platform": "linux-arm64-glibc-openssl1.1",
+    "resource_request": {
+      "partition": "ft_test",
+      "nodes": 1,
+      "cpus": 4,
+      "memory": "24G",
+      "walltime": "00:20:00"
+    },
+    "scope": "offline install, private Prisma generation, mocked local tests and TypeScript; no live providers, production services, or paid resources",
+    "database_isolation": "fresh private remote directory; test files run sequentially; test databases stay in extracted scratch source or per-test temporary directories",
+    "files": [
+      {
+        "name": "source-3cd76d22.tar",
+        "sha256": "1d86b23fb542a7b73e58db94f8999cb964a1235c05392c969007af4d165c0a0d",
+        "bytes": 23398400
+      },
+      {
+        "name": "npm-offline-cache.tgz",
+        "sha256": "e28f0355f041a6b38cc57023616fa65d1c9dfec9e235b01e58309ab7da256f46",
+        "bytes": 238568984
+      },
+      {
+        "name": "dependency-manifest.json",
+        "sha256": "f89c7f2d4cd9e8ca32c5e2345b307494d4a1fc0c09d0255d3e365608f75f656c",
+        "bytes": 218858
+      },
+      {
+        "name": "libquery_engine-linux-arm64-openssl-1.1.x.so.node.gz",
+        "sha256": "99e0d4d7ba97449beac503c7a6eeb67903f426a57b96059bb10327c9baa9435c",
+        "bytes": 6925719
+      },
+      {
+        "name": "schema-engine-linux-arm64-openssl-1.1.x.gz",
+        "sha256": "998b75dead56d2191cb96963b12786e0a7197cf139a82433bf8c7594c063edcf",
+        "bytes": 7558765
+      }
+    ]
+  },
+  "platform": "Linux-4.19.46-FT3000+-cn-d-aarch64-with-glibc2.31",
+  "machine": "aarch64",
+  "python": "3.11.16 (main, Sep  2 2026, 23:41:26) [GCC 15.3.0]",
+  "job_id": "7277478",
+  "package_lock_sha256": "7d423f365b3601a432ca6b576028790ad6d0260861b04a0de5d7d3418b10df06",
+  "generation_override": {
+    "only_change": "binaryTargets = [native] in private schema.hpc.prisma",
+    "original_schema_sha256": "9a4a9b229ac1122ec7d345a378457a6cd286ced53c0aa10cbce75fa002264fbc",
+    "generation_schema_sha256": "10141e45f88f07f0bef52c6954f0cceec9f89d8d9a3d3de8a3d4e1c521020b70"
+  },
+  "scope": "offline install, private Prisma generation, mocked local tests and TypeScript; no live providers, production services, or paid resources",
+  "suites": [
+    {
+      "name": "npm-offline-install",
+      "command": [
+        "/vol8/home/hnyy_lc/opt/node/bin/node",
+        "/vol8/home/hnyy_lc/opt/node/lib/node_modules/npm/bin/npm-cli.js",
+        "ci",
+        "--offline",
+        "--ignore-scripts",
+        "--no-audit",
+        "--no-fund",
+        "--cache",
+        "/vol8/home/hnyy_lc/llm-phase2-20261030-3cd76d22-run1/npm-cache"
+      ],
+      "timeout_seconds": 240,
+      "exit_code": 0,
+      "duration_seconds": 38.88,
+      "log_sha256": "0c2867a3f0a1dfcaaed5b46f407093e0c4b8ca5e3d68efe4115b338dda5b643d"
+    },
+    {
+      "name": "prisma-generate",
+      "command": [
+        "/vol8/home/hnyy_lc/opt/node/bin/node",
+        "node_modules/prisma/build/index.js",
+        "generate",
+        "--schema",
+        "prisma/schema.hpc.prisma"
+      ],
+      "timeout_seconds": 120,
+      "exit_code": 0,
+      "duration_seconds": 2.76,
+      "log_sha256": "61aa74636206c600de946c546f9cea354e5321de330a48b3804414414b5937aa"
+    },
+    {
+      "name": "llm-regression",
+      "command": [
+        "/vol8/home/hnyy_lc/opt/node/bin/node",
+        "node_modules/tsx/dist/cli.mjs",
+        "--import",
+        "./scripts/test-env.ts",
+        "--test",
+        "--test-concurrency=1",
+        "tests/llm-client.test.ts",
+        "tests/agent-model-http.test.ts",
+        "tests/scientific-dialogue.test.ts",
+        "tests/context-compaction.test.ts",
+        "tests/dialogue-model-snapshot.test.ts"
+      ],
+      "timeout_seconds": 300,
+      "exit_code": 0,
+      "duration_seconds": 7.78,
+      "log_sha256": "0f2f0e8b81436d6f1e520e7a861d929bd4e671578a6a775bd4173e245007b5aa"
+    },
+    {
+      "name": "chat-memory-db",
+      "command": [
+        "/vol8/home/hnyy_lc/opt/node/bin/node",
+        "node_modules/tsx/dist/cli.mjs",
+        "--import",
+        "./scripts/test-env.ts",
+        "--test",
+        "--test-concurrency=1",
+        "tests/chat-memory.test.ts"
+      ],
+      "timeout_seconds": 240,
+      "exit_code": 1,
+      "duration_seconds": 10.66,
+      "log_sha256": "ae4cb88136f5d431a342b7a84ec78f3c524c58311a214c56729b2ed912dad5f3"
+    },
+    {
+      "name": "account-and-sms",
+      "command": [
+        "/vol8/home/hnyy_lc/opt/node/bin/node",
+        "node_modules/tsx/dist/cli.mjs",
+        "--import",
+        "./scripts/test-env.ts",
+        "--test",
+        "--test-concurrency=1",
+        "tests/public-account-lifecycle.test.ts",
+        "tests/public-sms-login-security.test.ts",
+        "tests/sms.test.ts"
+      ],
+      "timeout_seconds": 360,
+      "exit_code": 1,
+      "duration_seconds": 10.35,
+      "log_sha256": "eedcd1838d408f8d8511a64c178f954d7166fa5388bf9895fe7471f4421520d2"
+    },
+    {
+      "name": "typescript",
+      "command": [
+        "/vol8/home/hnyy_lc/opt/node/bin/node",
+        "node_modules/typescript/bin/tsc",
+        "--noEmit",
+        "--incremental",
+        "false"
+      ],
+      "timeout_seconds": 420,
+      "exit_code": 2,
+      "duration_seconds": 35.5,
+      "log_sha256": "ece71419a4e1789a97c4f05dc30656f38d6fe9f0a50167d43c5073e78d95ee5e"
+    }
+  ]
+}

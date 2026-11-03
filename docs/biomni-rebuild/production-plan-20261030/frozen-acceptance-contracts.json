@@ -1,0 +1,1745 @@
+{
+  "revision": "bff7cbd92dd6b0d412fc23de3a2c0865a8b1e739",
+  "sources": [
+    {
+      "path": "docs/biomni-rebuild/plan-20261022/09_任务状态与执行清单.json",
+      "sha256": "d12d7362bf3d9e809cb9fa6f006e85b2bed9a9fba19e54c7859e980cb2d5725e"
+    },
+    {
+      "path": "docs/biomni-rebuild/plan-20261022/10_验收与证据.json",
+      "sha256": "4ec9afa7dd4fabca01e8792c3af5d75666fc34290317e223b5d2f26ac5620c44"
+    },
+    {
+      "path": "docs/biomni-rebuild/plan-20261022/13_能力后台参考库范围.json",
+      "sha256": "50e29465efc7271e0aa7aa074885ebab52b618bb4e1165a060073184bf99a3da"
+    }
+  ],
+  "gates": [
+    {
+      "id": "G0",
+      "criterion": "复审修复、CI接线、最新PR审查和集成起点固定",
+      "met": false
+    },
+    {
+      "id": "G0-fixes",
+      "criterion": "最新远端SHA残余缺陷已修复且原反例进入实际CI；历史已修项不得重复派工",
+      "met": false
+    },
+    {
+      "id": "G0-ci",
+      "criterion": "177/181/184/185/186及新增199/200测试在集成head实际CI步骤执行",
+      "met": false
+    },
+    {
+      "id": "G0-review-new",
+      "criterion": "188至201本轮重点PR精确SHA复审，未完整审查的旧PR明确标记",
+      "met": false
+    },
+    {
+      "id": "G1",
+      "criterion": "集成线继承187；旧工作树保护；真实固定工具、账务、迁移与旧guard回归通过",
+      "met": false
+    },
+    {
+      "id": "G2-sandbox",
+      "criterion": "每run OS隔离/挂载/资源/网络及逃逸后代终止证明、持久namespace实测",
+      "met": false
+    },
+    {
+      "id": "G2-A1",
+      "criterion": "真实A1多轮工具循环、准确调用预算、失败修正与usage实测",
+      "met": false
+    },
+    {
+      "id": "G2-runtime",
+      "criterion": "独立worker/会话/事件与恢复真实运行通过",
+      "met": false
+    },
+    {
+      "id": "G3-tools",
+      "criterion": "signature桥接及分批真实工具正反例完成，矩阵诚实",
+      "met": false
+    },
+    {
+      "id": "G3-airway",
+      "criterion": "合法完整原始输入hash与科学环境/方案冻结",
+      "met": false
+    },
+    {
+      "id": "G3-science",
+      "criterion": "Airway真实DESeq2与独立重算/失败取消修订通过",
+      "met": false
+    },
+    {
+      "id": "G4-preflight",
+      "criterion": "已批准、已校验与实际提交的bundle字节hash相同",
+      "met": false
+    },
+    {
+      "id": "G4-compose",
+      "criterion": "可执行Nextflow compose及已核验commit/container固定",
+      "met": false
+    },
+    {
+      "id": "G4-lifecycle",
+      "criterion": "同一run生命周期适配器、乱序鉴权/轮询与幂等接线通过",
+      "met": false
+    },
+    {
+      "id": "G4-live",
+      "criterion": "预算授权的真实HPC成功/失败/cancel/resume和产物usage已取证",
+      "met": false
+    },
+    {
+      "id": "G5-evidence",
+      "criterion": "第50/51轮逐项事实与权限集合冻结，15字段等订正纳入",
+      "met": false
+    },
+    {
+      "id": "G5-rbac",
+      "criterion": "真实member/org-admin/platform-admin服务端矩阵、跨scope和撤权通过",
+      "met": false
+    },
+    {
+      "id": "G5-billing",
+      "criterion": "Local/Go各自权威真实冻结结算补偿和周期限额通过",
+      "met": false
+    },
+    {
+      "id": "G5-workbench",
+      "criterion": "真实运行的浏览器跨会话/断线/预览/审批/下载与视觉证据",
+      "met": false
+    },
+    {
+      "id": "G5-admin",
+      "criterion": "28入口均有真实职责、API、权限及逐状态/视觉证据或用户确认差异",
+      "met": false
+    },
+    {
+      "id": "G5-config",
+      "criterion": "版本化配置实际影响新run，区域出口、发布审批与回滚通过",
+      "met": false
+    },
+    {
+      "id": "G5-resources",
+      "criterion": "10类完整登记；上线项hash/兼容/许可/实际工具验证，不伪造available",
+      "met": false
+    },
+    {
+      "id": "G5-delivery",
+      "criterion": "数值从表重算、真实报告/授权ZIP和离线replay通过",
+      "met": false
+    },
+    {
+      "id": "G6-admin",
+      "criterion": "A14–A17完整端到端验证，管理变更影响实际run/账本/挂载",
+      "met": false
+    },
+    {
+      "id": "G7-acceptance",
+      "criterion": "A01–A17全过或用户明确接受差异，全面工具与独立科研评测完结",
+      "met": false
+    },
+    {
+      "id": "EXPLICIT_HPC_BUDGET",
+      "criterion": "具名隔离环境、数据、资源/费用上限与执行窗口已获用户授权",
+      "met": false
+    },
+    {
+      "id": "EXPLICIT_PRODUCTION_APPROVAL",
+      "criterion": "备份/恢复/灰度/回滚方案已审查且用户明确授权生产切换",
+      "met": false
+    }
+  ],
+  "acceptance_groups": [
+    {
+      "id": "A01",
+      "frozen_criterion": "审批与幂等：未批准/旧revision/欠费均不Submit；并发重复批准只1个作业、1次冻结，重放回调不重结算。",
+      "status": "partial",
+      "fully_accepted": false,
+      "evidence": [
+        "187真实固定工具审批/冻结/结算；168幂等、lease和恢复回归"
+      ],
+      "required_next_evidence": [
+        "统一Local/Go实测；并发/旧版本/欠费/原confirm旁路与回调重放不得重复Submit/冻结"
+      ],
+      "linked_tasks": [
+        "T02",
+        "T03",
+        "T14",
+        "T15",
+        "T19",
+        "T26"
+      ],
+      "record_fields": [
+        "head_sha",
+        "environment",
+        "input_manifest_hash",
+        "commands",
+        "exit_codes",
+        "actual_outputs_and_sha256",
+        "negative_cases",
+        "cost_and_authority",
+        "independent_reviewer",
+        "decision",
+        "limitations"
+      ]
+    },
+    {
+      "id": "A02",
+      "frozen_criterion": "Agent能力：固定科学输入完成检查、计划、工具/代码执行、真实失败后的修正、结果交付；每步有观测和来源；至少一个任务需要超过3次工具往返。",
+      "status": "not_demonstrated",
+      "fully_accepted": false,
+      "evidence": [
+        "固定上游函数真实执行；A1仍fail-closed"
+      ],
+      "required_next_evidence": [
+        "真实A1固定输入>3轮，实际失败修正与交付；观测、来源和预算停止证据"
+      ],
+      "linked_tasks": [
+        "T05",
+        "T06",
+        "T07",
+        "T18",
+        "T28"
+      ],
+      "record_fields": [
+        "head_sha",
+        "environment",
+        "input_manifest_hash",
+        "commands",
+        "exit_codes",
+        "actual_outputs_and_sha256",
+        "negative_cases",
+        "cost_and_authority",
+        "independent_reviewer",
+        "decision",
+        "limitations"
+      ]
+    },
+    {
+      "id": "A03",
+      "frozen_criterion": "科学设计：配对、缺样本、矩阵列错位、非整数counts、满秩失败和患者级重复单位分别有阳性/拒绝样例；不强迫数据出现显著性或预期PCA。",
+      "status": "partial",
+      "fully_accepted": false,
+      "evidence": [
+        "166设计矩阵/独立重复/阈值单测；187服务端ack与强制显著拒绝"
+      ],
+      "required_next_evidence": [
+        "患者级重复、缺样本、列错位与配对实际数据正反例，完整机器计划映射"
+      ],
+      "linked_tasks": [
+        "T14",
+        "T17",
+        "T28"
+      ],
+      "record_fields": [
+        "head_sha",
+        "environment",
+        "input_manifest_hash",
+        "commands",
+        "exit_codes",
+        "actual_outputs_and_sha256",
+        "negative_cases",
+        "cost_and_authority",
+        "independent_reviewer",
+        "decision",
+        "limitations"
+      ]
+    },
+    {
+      "id": "A04",
+      "frozen_criterion": "Airway重放：先确认原始counts/metadata是否在合法本地缓存可得，当前归档结果不充当输入；缺输入标blocked。固定R/DESeq2/apeglm、注释版本、过滤、contrast与shrinkage后重算。对齐823行归档仅是参照，不能硬编码823为科学真值；精确版本相同再要求预注册数值容差，版本不同提供原因与独立统计审查。",
+      "status": "not_demonstrated",
+      "fully_accepted": false,
+      "evidence": [
+        "172/187结构冻结与短fixture拒绝"
+      ],
+      "required_next_evidence": [
+        "合法64102×8输入hash、R/包/annotation锁及独立DESeq2重算；不能强制823行"
+      ],
+      "linked_tasks": [
+        "T17",
+        "T18",
+        "T25",
+        "T28"
+      ],
+      "record_fields": [
+        "head_sha",
+        "environment",
+        "input_manifest_hash",
+        "commands",
+        "exit_codes",
+        "actual_outputs_and_sha256",
+        "negative_cases",
+        "cost_and_authority",
+        "independent_reviewer",
+        "decision",
+        "limitations"
+      ]
+    },
+    {
+      "id": "A05",
+      "frozen_criterion": "三语言：Python变量跨块、R/Bash文件交接、stdout/stderr与plot捕获、超时/取消进程树和进程重启恢复各有用例。",
+      "status": "not_demonstrated",
+      "fully_accepted": false,
+      "evidence": [
+        "单一固定Python子进程；174观测合同"
+      ],
+      "required_next_evidence": [
+        "持久Python跨块、真实R/Bash文件共享、图/日志、超时进程树和重启恢复"
+      ],
+      "linked_tasks": [
+        "T05",
+        "T08",
+        "T09"
+      ],
+      "record_fields": [
+        "head_sha",
+        "environment",
+        "input_manifest_hash",
+        "commands",
+        "exit_codes",
+        "actual_outputs_and_sha256",
+        "negative_cases",
+        "cost_and_authority",
+        "independent_reviewer",
+        "decision",
+        "limitations"
+      ]
+    },
+    {
+      "id": "A06",
+      "frozen_criterion": "工具覆盖：以锁定schema集合为分母，逐工具报告registered/discoverable/runnable/validated/blocked，缺依赖、网络和许可分别呈现；native与Python同输入差异可解释。",
+      "status": "partial",
+      "fully_accepted": false,
+      "evidence": [
+        "224 schema静态分母、165矩阵、173检索；1个本轮真实上游工具"
+      ],
+      "required_next_evidence": [
+        "逐工具实际入口/依赖/许可/同输入差异与成功失败证据；无假validated"
+      ],
+      "linked_tasks": [
+        "T01",
+        "T06",
+        "T07",
+        "T10",
+        "T11",
+        "T12",
+        "T13",
+        "T28",
+        "T35"
+      ],
+      "record_fields": [
+        "head_sha",
+        "environment",
+        "input_manifest_hash",
+        "commands",
+        "exit_codes",
+        "actual_outputs_and_sha256",
+        "negative_cases",
+        "cost_and_authority",
+        "independent_reviewer",
+        "decision",
+        "limitations"
+      ]
+    },
+    {
+      "id": "A07",
+      "frozen_criterion": "HPC：一个有真实输出的小型Nextflow成功、一个无效配置preflight拒绝、一个执行失败、一次cancel、一次resume/resubmit，各含提交bundle哈希、task退出码、日志、产物和usage。",
+      "status": "not_demonstrated",
+      "fully_accepted": false,
+      "evidence": [
+        "preflight/compose/hash与生命周期合同；未live"
+      ],
+      "required_next_evidence": [
+        "预算授权真实Nextflow成功/失败/cancel/resume/resubmit、bundle/task/trace/log/artifact/usage"
+      ],
+      "linked_tasks": [
+        "T19",
+        "T20",
+        "T21",
+        "T22",
+        "T24",
+        "T28",
+        "T37"
+      ],
+      "record_fields": [
+        "head_sha",
+        "environment",
+        "input_manifest_hash",
+        "commands",
+        "exit_codes",
+        "actual_outputs_and_sha256",
+        "negative_cases",
+        "cost_and_authority",
+        "independent_reviewer",
+        "decision",
+        "limitations"
+      ]
+    },
+    {
+      "id": "A08",
+      "frozen_criterion": "SSE：重复/乱序/断线重连、服务重启恢复均不丢最终状态、不串run、不重复工具/账本；真实执行前不能显示完成。",
+      "status": "partial",
+      "fully_accepted": false,
+      "evidence": [
+        "ordered run events与SSE parser/route测试"
+      ],
+      "required_next_evidence": [
+        "真实worker和浏览器断线重连/乱序重复/重启/跨run/背压；不重复工具与费用"
+      ],
+      "linked_tasks": [
+        "T02",
+        "T03",
+        "T04",
+        "T23"
+      ],
+      "record_fields": [
+        "head_sha",
+        "environment",
+        "input_manifest_hash",
+        "commands",
+        "exit_codes",
+        "actual_outputs_and_sha256",
+        "negative_cases",
+        "cost_and_authority",
+        "independent_reviewer",
+        "decision",
+        "limitations"
+      ]
+    },
+    {
+      "id": "A09",
+      "frozen_criterion": "产物：每个宣称交付物存在、大小非空、类型可解析、哈希一致、权限正确；报告数值可从实际表重算；下载和批量zip可验。",
+      "status": "partial",
+      "fully_accepted": false,
+      "evidence": [
+        "187真实artifact单文件下载/字节hash/鉴权；无ZIP"
+      ],
+      "required_next_evidence": [
+        "授权ZIP、预览、解析性、非空、报告数值重算、图→表→脚本→plan追溯"
+      ],
+      "linked_tasks": [
+        "T16",
+        "T18",
+        "T23",
+        "T24",
+        "T25"
+      ],
+      "record_fields": [
+        "head_sha",
+        "environment",
+        "input_manifest_hash",
+        "commands",
+        "exit_codes",
+        "actual_outputs_and_sha256",
+        "negative_cases",
+        "cost_and_authority",
+        "independent_reviewer",
+        "decision",
+        "limitations"
+      ]
+    },
+    {
+      "id": "A10",
+      "frozen_criterion": "隔离：不同user/project会话互不可见；生成代码无法读取宿主凭据/其他项目，工具与网络授权由服务端实施；静态字符串扫描不能替代隔离验证。",
+      "status": "partial",
+      "fully_accepted": false,
+      "evidence": [
+        "owner/project/run绑定与文件路径检查；A1未启动"
+      ],
+      "required_next_evidence": [
+        "OS级跨用户/项目、凭据不可达、出口策略、读写挂载、逃逸后代进程拒绝/终止"
+      ],
+      "linked_tasks": [
+        "T05",
+        "T08",
+        "T09",
+        "T10",
+        "T13",
+        "T16",
+        "T22",
+        "T27",
+        "T31",
+        "T37"
+      ],
+      "record_fields": [
+        "head_sha",
+        "environment",
+        "input_manifest_hash",
+        "commands",
+        "exit_codes",
+        "actual_outputs_and_sha256",
+        "negative_cases",
+        "cost_and_authority",
+        "independent_reviewer",
+        "decision",
+        "limitations"
+      ]
+    },
+    {
+      "id": "A11",
+      "frozen_criterion": "计费：额度拒绝、冻结失败、部分成功、取消、超时、重试与重复回调均验证账本守恒及唯一权威。",
+      "status": "partial",
+      "fully_accepted": false,
+      "evidence": [
+        "原Local Job/TaskBill真实账本；取消/未知结算outbox回归"
+      ],
+      "required_next_evidence": [
+        "真实Go权威/跨服务故障/部分计费/超时/重放/限额，唯一账本守恒"
+      ],
+      "linked_tasks": [
+        "T02",
+        "T03",
+        "T07",
+        "T15",
+        "T18",
+        "T21",
+        "T22",
+        "T26",
+        "T32",
+        "T34"
+      ],
+      "record_fields": [
+        "head_sha",
+        "environment",
+        "input_manifest_hash",
+        "commands",
+        "exit_codes",
+        "actual_outputs_and_sha256",
+        "negative_cases",
+        "cost_and_authority",
+        "independent_reviewer",
+        "decision",
+        "limitations"
+      ]
+    },
+    {
+      "id": "A12",
+      "frozen_criterion": "回归与迁移：现有计划锁定/输入绑定/计费/HPC/public GEO/formal-use/additive SQLite guards保留；远端verify-bioagent提到跳过的旧catalog测试必须登记为缺口，不能用跳过后的绿灯代替目录可信性证明。",
+      "status": "partial",
+      "fully_accepted": false,
+      "evidence": [
+        "187五CI全绿；增量迁移与旧guards已跑"
+      ],
+      "required_next_evidence": [
+        "最新main集成/旧WIP回归、备份恢复；登记public catalog跳过项并补足，不删除旧guard"
+      ],
+      "linked_tasks": [
+        "T00",
+        "T01",
+        "T02",
+        "T28",
+        "T29"
+      ],
+      "record_fields": [
+        "head_sha",
+        "environment",
+        "input_manifest_hash",
+        "commands",
+        "exit_codes",
+        "actual_outputs_and_sha256",
+        "negative_cases",
+        "cost_and_authority",
+        "independent_reviewer",
+        "decision",
+        "limitations"
+      ]
+    },
+    {
+      "id": "A13",
+      "frozen_criterion": "视觉还原：固定页面、视口、缩放、字体资源和数据状态做截图对照；逐token/computed style核对颜色、布局、间距、按钮/输入框/焦点/hover、代码公式与DAG。第50轮仅有部分DOM计算样式，不足覆盖全部页面，缺失页面先补合法截图证据；不设置未经基线校准的任意“像素相似度百分比”。",
+      "status": "not_demonstrated",
+      "fully_accepted": false,
+      "evidence": [
+        "第50轮token与183静态视觉合同；Research入口"
+      ],
+      "required_next_evidence": [
+        "固定视口/字体/数据真实状态逐页截图与computed style，含后台/窄屏/焦点/错误态"
+      ],
+      "linked_tasks": [
+        "T04",
+        "T23",
+        "T24",
+        "T33"
+      ],
+      "record_fields": [
+        "head_sha",
+        "environment",
+        "input_manifest_hash",
+        "commands",
+        "exit_codes",
+        "actual_outputs_and_sha256",
+        "negative_cases",
+        "cost_and_authority",
+        "independent_reviewer",
+        "decision",
+        "limitations"
+      ]
+    },
+    {
+      "id": "A14",
+      "frozen_criterion": "组织/后台权限：member/org-admin/platform-admin完整读写矩阵，跨组织ID/文件/机器/导出与撤权用例，服务端scope校验和审计。",
+      "status": "partial",
+      "fully_accepted": false,
+      "evidence": [
+        "基础org/admin模型；188/189合同本轮只读审查，仍不等于真实路由验收"
+      ],
+      "required_next_evidence": [
+        "真实角色完整read/write矩阵、跨组织对象ID、共享/导出/撤权及服务端审计"
+      ],
+      "linked_tasks": [
+        "T27",
+        "T30",
+        "T31",
+        "T38",
+        "T29"
+      ],
+      "record_fields": [
+        "head_sha",
+        "environment",
+        "input_manifest_hash",
+        "commands",
+        "exit_codes",
+        "actual_outputs_and_sha256",
+        "negative_cases",
+        "cost_and_authority",
+        "independent_reviewer",
+        "decision",
+        "limitations"
+      ]
+    },
+    {
+      "id": "A15",
+      "frozen_criterion": "套餐额度：按配置timezone跨日、并发预留、空余额、取消重试与兑换幂等；调度前限额、唯一账本守恒，不硬编码原平台75额度。",
+      "status": "partial",
+      "fully_accepted": false,
+      "evidence": [
+        "org timezone窗口/原子reserve与close测试"
+      ],
+      "required_next_evidence": [
+        "真实调度前限额、跨日/DST/并发/null余额/coupon/取消重试守恒，无硬编码75"
+      ],
+      "linked_tasks": [
+        "T26",
+        "T32",
+        "T35",
+        "T38",
+        "T29"
+      ],
+      "record_fields": [
+        "head_sha",
+        "environment",
+        "input_manifest_hash",
+        "commands",
+        "exit_codes",
+        "actual_outputs_and_sha256",
+        "negative_cases",
+        "cost_and_authority",
+        "independent_reviewer",
+        "decision",
+        "limitations"
+      ]
+    },
+    {
+      "id": "A16",
+      "frozen_criterion": "管理后台：28参考入口逐项合同与真实查询，模型/技能/flags发布可追踪回滚，角色/加载/空/错误状态及视觉检查；页面HTTP200不代表完成。",
+      "status": "partial",
+      "fully_accepted": false,
+      "evidence": [
+        "28入口目录+基础ops查询/配置页面；不是28入口全部完成"
+      ],
+      "required_next_evidence": [
+        "逐入口真实API/职责/权限/页面状态，发布回滚实际影响run；实际模型工具指标与截图"
+      ],
+      "linked_tasks": [
+        "T30",
+        "T33",
+        "T34",
+        "T35",
+        "T38",
+        "T29"
+      ],
+      "record_fields": [
+        "head_sha",
+        "environment",
+        "input_manifest_hash",
+        "commands",
+        "exit_codes",
+        "actual_outputs_and_sha256",
+        "negative_cases",
+        "cost_and_authority",
+        "independent_reviewer",
+        "decision",
+        "limitations"
+      ]
+    },
+    {
+      "id": "A17",
+      "frozen_criterion": "参考库：10类均登记来源版本与未知项；上线项完成manifest/hash、assembly/index/tool兼容、只读挂载及最小真实调用；缺资源与不匹配阻断，GPU未验证不得称可运行。",
+      "status": "partial",
+      "fully_accepted": false,
+      "evidence": [
+        "190/196挂载合同本轮已审；无真实只读挂载和10类资源本轮可用证据"
+      ],
+      "required_next_evidence": [
+        "每类登记未知；上线项manifest/hash/兼容/只读实际挂载与最小工具调用；GPU真实验证"
+      ],
+      "linked_tasks": [
+        "T11",
+        "T36",
+        "T37",
+        "T38",
+        "T29"
+      ],
+      "record_fields": [
+        "head_sha",
+        "environment",
+        "input_manifest_hash",
+        "commands",
+        "exit_codes",
+        "actual_outputs_and_sha256",
+        "negative_cases",
+        "cost_and_authority",
+        "independent_reviewer",
+        "decision",
+        "limitations"
+      ]
+    }
+  ],
+  "admin_entries": [
+    {
+      "id": "dashboard",
+      "fully_accepted": false,
+      "status": "partial_existing_route",
+      "existing_route_hints": [
+        "/api/ops/biomni/overview"
+      ],
+      "route_hints_are_not_acceptance_proof": true,
+      "required_record": [
+        "page_intent",
+        "source_evidence_and_unknowns",
+        "effective_role_and_scope",
+        "actual_api_and_query_window",
+        "writes_and_version_rollback",
+        "loading_empty_error_forbidden_states",
+        "browser_screenshot",
+        "e2e_positive_and_negative"
+      ],
+      "unknown_semantics": false,
+      "candidate_page": "/admin/dashboard",
+      "candidate_api": "/api/ops/biomni/console?section=dashboard",
+      "candidate_availability": "available_or_partial",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
+    },
+    {
+      "id": "dashboard/legacy",
+      "fully_accepted": false,
+      "status": "not_end_to_end_validated",
+      "existing_route_hints": [],
+      "route_hints_are_not_acceptance_proof": true,
+      "required_record": [
+        "page_intent",
+        "source_evidence_and_unknowns",
+        "effective_role_and_scope",
+        "actual_api_and_query_window",
+        "writes_and_version_rollback",
+        "loading_empty_error_forbidden_states",
+        "browser_screenshot",
+        "e2e_positive_and_negative"
+      ],
+      "unknown_semantics": true,
+      "candidate_page": "/admin/dashboard/legacy",
+      "candidate_api": "/api/ops/biomni/console?section=dashboard/legacy",
+      "candidate_availability": "available_or_partial",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
+    },
+    {
+      "id": "insights",
+      "fully_accepted": false,
+      "status": "not_end_to_end_validated",
+      "existing_route_hints": [],
+      "route_hints_are_not_acceptance_proof": true,
+      "required_record": [
+        "page_intent",
+        "source_evidence_and_unknowns",
+        "effective_role_and_scope",
+        "actual_api_and_query_window",
+        "writes_and_version_rollback",
+        "loading_empty_error_forbidden_states",
+        "browser_screenshot",
+        "e2e_positive_and_negative"
+      ],
+      "unknown_semantics": false,
+      "candidate_page": "/admin/insights",
+      "candidate_api": "/api/ops/biomni/console?section=insights",
+      "candidate_availability": "available_or_partial",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
+    },
+    {
+      "id": "llm-metrics",
+      "fully_accepted": false,
+      "status": "not_end_to_end_validated",
+      "existing_route_hints": [],
+      "route_hints_are_not_acceptance_proof": true,
+      "required_record": [
+        "page_intent",
+        "source_evidence_and_unknowns",
+        "effective_role_and_scope",
+        "actual_api_and_query_window",
+        "writes_and_version_rollback",
+        "loading_empty_error_forbidden_states",
+        "browser_screenshot",
+        "e2e_positive_and_negative"
+      ],
+      "unknown_semantics": false,
+      "candidate_page": "/admin/llm-metrics",
+      "candidate_api": "/api/ops/biomni/console?section=llm-metrics",
+      "candidate_availability": "unavailable",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
+    },
+    {
+      "id": "query-analytics",
+      "fully_accepted": false,
+      "status": "not_end_to_end_validated",
+      "existing_route_hints": [],
+      "route_hints_are_not_acceptance_proof": true,
+      "required_record": [
+        "page_intent",
+        "source_evidence_and_unknowns",
+        "effective_role_and_scope",
+        "actual_api_and_query_window",
+        "writes_and_version_rollback",
+        "loading_empty_error_forbidden_states",
+        "browser_screenshot",
+        "e2e_positive_and_negative"
+      ],
+      "unknown_semantics": false,
+      "candidate_page": "/admin/query-analytics",
+      "candidate_api": "/api/ops/biomni/console?section=query-analytics",
+      "candidate_availability": "available_or_partial",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
+    },
+    {
+      "id": "tool-calls",
+      "fully_accepted": false,
+      "status": "not_end_to_end_validated",
+      "existing_route_hints": [],
+      "route_hints_are_not_acceptance_proof": true,
+      "required_record": [
+        "page_intent",
+        "source_evidence_and_unknowns",
+        "effective_role_and_scope",
+        "actual_api_and_query_window",
+        "writes_and_version_rollback",
+        "loading_empty_error_forbidden_states",
+        "browser_screenshot",
+        "e2e_positive_and_negative"
+      ],
+      "unknown_semantics": false,
+      "candidate_page": "/admin/tool-calls",
+      "candidate_api": "/api/ops/biomni/console?section=tool-calls",
+      "candidate_availability": "available_or_partial",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
+    },
+    {
+      "id": "compactions",
+      "fully_accepted": false,
+      "status": "not_end_to_end_validated",
+      "existing_route_hints": [],
+      "route_hints_are_not_acceptance_proof": true,
+      "required_record": [
+        "page_intent",
+        "source_evidence_and_unknowns",
+        "effective_role_and_scope",
+        "actual_api_and_query_window",
+        "writes_and_version_rollback",
+        "loading_empty_error_forbidden_states",
+        "browser_screenshot",
+        "e2e_positive_and_negative"
+      ],
+      "unknown_semantics": false,
+      "candidate_page": "/admin/compactions",
+      "candidate_api": "/api/ops/biomni/console?section=compactions",
+      "candidate_availability": "unavailable",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
+    },
+    {
+      "id": "queue",
+      "fully_accepted": false,
+      "status": "not_end_to_end_validated",
+      "existing_route_hints": [],
+      "route_hints_are_not_acceptance_proof": true,
+      "required_record": [
+        "page_intent",
+        "source_evidence_and_unknowns",
+        "effective_role_and_scope",
+        "actual_api_and_query_window",
+        "writes_and_version_rollback",
+        "loading_empty_error_forbidden_states",
+        "browser_screenshot",
+        "e2e_positive_and_negative"
+      ],
+      "unknown_semantics": false,
+      "candidate_page": "/admin/queue",
+      "candidate_api": "/api/ops/biomni/console?section=queue",
+      "candidate_availability": "available_or_partial",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
+    },
+    {
+      "id": "reports",
+      "fully_accepted": false,
+      "status": "not_end_to_end_validated",
+      "existing_route_hints": [],
+      "route_hints_are_not_acceptance_proof": true,
+      "required_record": [
+        "page_intent",
+        "source_evidence_and_unknowns",
+        "effective_role_and_scope",
+        "actual_api_and_query_window",
+        "writes_and_version_rollback",
+        "loading_empty_error_forbidden_states",
+        "browser_screenshot",
+        "e2e_positive_and_negative"
+      ],
+      "unknown_semantics": false,
+      "candidate_page": "/admin/reports",
+      "candidate_api": "/api/ops/biomni/console?section=reports",
+      "candidate_availability": "available_or_partial",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
+    },
+    {
+      "id": "users",
+      "fully_accepted": false,
+      "status": "partial_existing_route",
+      "existing_route_hints": [
+        "/api/ops/customers",
+        "/api/ops/customers/[id]"
+      ],
+      "route_hints_are_not_acceptance_proof": true,
+      "required_record": [
+        "page_intent",
+        "source_evidence_and_unknowns",
+        "effective_role_and_scope",
+        "actual_api_and_query_window",
+        "writes_and_version_rollback",
+        "loading_empty_error_forbidden_states",
+        "browser_screenshot",
+        "e2e_positive_and_negative"
+      ],
+      "unknown_semantics": false,
+      "candidate_page": "/admin/users",
+      "candidate_api": "/api/ops/biomni/console?section=users",
+      "candidate_availability": "available_or_partial",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
+    },
+    {
+      "id": "invitations",
+      "fully_accepted": false,
+      "status": "not_end_to_end_validated",
+      "existing_route_hints": [],
+      "route_hints_are_not_acceptance_proof": true,
+      "required_record": [
+        "page_intent",
+        "source_evidence_and_unknowns",
+        "effective_role_and_scope",
+        "actual_api_and_query_window",
+        "writes_and_version_rollback",
+        "loading_empty_error_forbidden_states",
+        "browser_screenshot",
+        "e2e_positive_and_negative"
+      ],
+      "unknown_semantics": false,
+      "candidate_page": "/admin/invitations",
+      "candidate_api": "/api/ops/biomni/console?section=invitations",
+      "candidate_availability": "unavailable",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
+    },
+    {
+      "id": "enterprise-orgs",
+      "fully_accepted": false,
+      "status": "partial_existing_route",
+      "existing_route_hints": [
+        "/api/ops/biomni/organizations"
+      ],
+      "route_hints_are_not_acceptance_proof": true,
+      "required_record": [
+        "page_intent",
+        "source_evidence_and_unknowns",
+        "effective_role_and_scope",
+        "actual_api_and_query_window",
+        "writes_and_version_rollback",
+        "loading_empty_error_forbidden_states",
+        "browser_screenshot",
+        "e2e_positive_and_negative"
+      ],
+      "unknown_semantics": false,
+      "candidate_page": "/admin/enterprise-orgs",
+      "candidate_api": "/api/ops/biomni/console?section=enterprise-orgs",
+      "candidate_availability": "available_or_partial",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
+    },
+    {
+      "id": "organization-plans",
+      "fully_accepted": false,
+      "status": "partial_existing_route",
+      "existing_route_hints": [
+        "/api/ops/biomni/organizations"
+      ],
+      "route_hints_are_not_acceptance_proof": true,
+      "required_record": [
+        "page_intent",
+        "source_evidence_and_unknowns",
+        "effective_role_and_scope",
+        "actual_api_and_query_window",
+        "writes_and_version_rollback",
+        "loading_empty_error_forbidden_states",
+        "browser_screenshot",
+        "e2e_positive_and_negative"
+      ],
+      "unknown_semantics": false,
+      "candidate_page": "/admin/organization-plans",
+      "candidate_api": "/api/ops/biomni/console?section=organization-plans",
+      "candidate_availability": "available_or_partial",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
+    },
+    {
+      "id": "shared-drives",
+      "fully_accepted": false,
+      "status": "not_end_to_end_validated",
+      "existing_route_hints": [],
+      "route_hints_are_not_acceptance_proof": true,
+      "required_record": [
+        "page_intent",
+        "source_evidence_and_unknowns",
+        "effective_role_and_scope",
+        "actual_api_and_query_window",
+        "writes_and_version_rollback",
+        "loading_empty_error_forbidden_states",
+        "browser_screenshot",
+        "e2e_positive_and_negative"
+      ],
+      "unknown_semantics": false,
+      "candidate_page": "/admin/shared-drives",
+      "candidate_api": "/api/ops/biomni/console?section=shared-drives",
+      "candidate_availability": "unavailable",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
+    },
+    {
+      "id": "skills",
+      "fully_accepted": false,
+      "status": "partial_existing_route",
+      "existing_route_hints": [
+        "/api/ops/biomni/catalog"
+      ],
+      "route_hints_are_not_acceptance_proof": true,
+      "required_record": [
+        "page_intent",
+        "source_evidence_and_unknowns",
+        "effective_role_and_scope",
+        "actual_api_and_query_window",
+        "writes_and_version_rollback",
+        "loading_empty_error_forbidden_states",
+        "browser_screenshot",
+        "e2e_positive_and_negative"
+      ],
+      "unknown_semantics": false,
+      "candidate_page": "/admin/skills",
+      "candidate_api": "/api/ops/biomni/console?section=skills",
+      "candidate_availability": "available_or_partial",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
+    },
+    {
+      "id": "capabilities",
+      "fully_accepted": false,
+      "status": "partial_existing_route",
+      "existing_route_hints": [
+        "/api/ops/biomni/catalog"
+      ],
+      "route_hints_are_not_acceptance_proof": true,
+      "required_record": [
+        "page_intent",
+        "source_evidence_and_unknowns",
+        "effective_role_and_scope",
+        "actual_api_and_query_window",
+        "writes_and_version_rollback",
+        "loading_empty_error_forbidden_states",
+        "browser_screenshot",
+        "e2e_positive_and_negative"
+      ],
+      "unknown_semantics": false,
+      "candidate_page": "/admin/capabilities",
+      "candidate_api": "/api/ops/biomni/console?section=capabilities",
+      "candidate_availability": "available_or_partial",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
+    },
+    {
+      "id": "changelogs",
+      "fully_accepted": false,
+      "status": "not_end_to_end_validated",
+      "existing_route_hints": [],
+      "route_hints_are_not_acceptance_proof": true,
+      "required_record": [
+        "page_intent",
+        "source_evidence_and_unknowns",
+        "effective_role_and_scope",
+        "actual_api_and_query_window",
+        "writes_and_version_rollback",
+        "loading_empty_error_forbidden_states",
+        "browser_screenshot",
+        "e2e_positive_and_negative"
+      ],
+      "unknown_semantics": false,
+      "candidate_page": "/admin/changelogs",
+      "candidate_api": "/api/ops/biomni/console?section=changelogs",
+      "candidate_availability": "available_or_partial",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
+    },
+    {
+      "id": "notifications",
+      "fully_accepted": false,
+      "status": "not_end_to_end_validated",
+      "existing_route_hints": [],
+      "route_hints_are_not_acceptance_proof": true,
+      "required_record": [
+        "page_intent",
+        "source_evidence_and_unknowns",
+        "effective_role_and_scope",
+        "actual_api_and_query_window",
+        "writes_and_version_rollback",
+        "loading_empty_error_forbidden_states",
+        "browser_screenshot",
+        "e2e_positive_and_negative"
+      ],
+      "unknown_semantics": false,
+      "candidate_page": "/admin/notifications",
+      "candidate_api": "/api/ops/biomni/console?section=notifications",
+      "candidate_availability": "unavailable",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
+    },
+    {
+      "id": "apps",
+      "fully_accepted": false,
+      "status": "not_end_to_end_validated",
+      "existing_route_hints": [],
+      "route_hints_are_not_acceptance_proof": true,
+      "required_record": [
+        "page_intent",
+        "source_evidence_and_unknowns",
+        "effective_role_and_scope",
+        "actual_api_and_query_window",
+        "writes_and_version_rollback",
+        "loading_empty_error_forbidden_states",
+        "browser_screenshot",
+        "e2e_positive_and_negative"
+      ],
+      "unknown_semantics": false,
+      "candidate_page": "/admin/apps",
+      "candidate_api": "/api/ops/biomni/console?section=apps",
+      "candidate_availability": "unavailable",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
+    },
+    {
+      "id": "integrations",
+      "fully_accepted": false,
+      "status": "not_end_to_end_validated",
+      "existing_route_hints": [],
+      "route_hints_are_not_acceptance_proof": true,
+      "required_record": [
+        "page_intent",
+        "source_evidence_and_unknowns",
+        "effective_role_and_scope",
+        "actual_api_and_query_window",
+        "writes_and_version_rollback",
+        "loading_empty_error_forbidden_states",
+        "browser_screenshot",
+        "e2e_positive_and_negative"
+      ],
+      "unknown_semantics": false,
+      "candidate_page": "/admin/integrations",
+      "candidate_api": "/api/ops/biomni/console?section=integrations",
+      "candidate_availability": "available_or_partial",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
+    },
+    {
+      "id": "credits",
+      "fully_accepted": false,
+      "status": "partial_existing_route",
+      "existing_route_hints": [
+        "/api/ops/ledgers",
+        "/api/ops/customers/[id]/wallet"
+      ],
+      "route_hints_are_not_acceptance_proof": true,
+      "required_record": [
+        "page_intent",
+        "source_evidence_and_unknowns",
+        "effective_role_and_scope",
+        "actual_api_and_query_window",
+        "writes_and_version_rollback",
+        "loading_empty_error_forbidden_states",
+        "browser_screenshot",
+        "e2e_positive_and_negative"
+      ],
+      "unknown_semantics": false,
+      "candidate_page": "/admin/credits",
+      "candidate_api": "/api/ops/biomni/console?section=credits",
+      "candidate_availability": "available_or_partial",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
+    },
+    {
+      "id": "coupons",
+      "fully_accepted": false,
+      "status": "not_end_to_end_validated",
+      "existing_route_hints": [],
+      "route_hints_are_not_acceptance_proof": true,
+      "required_record": [
+        "page_intent",
+        "source_evidence_and_unknowns",
+        "effective_role_and_scope",
+        "actual_api_and_query_window",
+        "writes_and_version_rollback",
+        "loading_empty_error_forbidden_states",
+        "browser_screenshot",
+        "e2e_positive_and_negative"
+      ],
+      "unknown_semantics": false,
+      "candidate_page": "/admin/coupons",
+      "candidate_api": "/api/ops/biomni/console?section=coupons",
+      "candidate_availability": "unavailable",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
+    },
+    {
+      "id": "billing-usage",
+      "fully_accepted": false,
+      "status": "not_end_to_end_validated",
+      "existing_route_hints": [],
+      "route_hints_are_not_acceptance_proof": true,
+      "required_record": [
+        "page_intent",
+        "source_evidence_and_unknowns",
+        "effective_role_and_scope",
+        "actual_api_and_query_window",
+        "writes_and_version_rollback",
+        "loading_empty_error_forbidden_states",
+        "browser_screenshot",
+        "e2e_positive_and_negative"
+      ],
+      "unknown_semantics": false,
+      "candidate_page": "/admin/billing-usage",
+      "candidate_api": "/api/ops/biomni/console?section=billing-usage",
+      "candidate_availability": "available_or_partial",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
+    },
+    {
+      "id": "prompt-debug",
+      "fully_accepted": false,
+      "status": "not_end_to_end_validated",
+      "existing_route_hints": [],
+      "route_hints_are_not_acceptance_proof": true,
+      "required_record": [
+        "page_intent",
+        "source_evidence_and_unknowns",
+        "effective_role_and_scope",
+        "actual_api_and_query_window",
+        "writes_and_version_rollback",
+        "loading_empty_error_forbidden_states",
+        "browser_screenshot",
+        "e2e_positive_and_negative"
+      ],
+      "unknown_semantics": false,
+      "candidate_page": "/admin/prompt-debug",
+      "candidate_api": "/api/ops/biomni/console?section=prompt-debug",
+      "candidate_availability": "unavailable",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
+    },
+    {
+      "id": "model-routing",
+      "fully_accepted": false,
+      "status": "partial_existing_route",
+      "existing_route_hints": [
+        "/api/ops/biomni/config"
+      ],
+      "route_hints_are_not_acceptance_proof": true,
+      "required_record": [
+        "page_intent",
+        "source_evidence_and_unknowns",
+        "effective_role_and_scope",
+        "actual_api_and_query_window",
+        "writes_and_version_rollback",
+        "loading_empty_error_forbidden_states",
+        "browser_screenshot",
+        "e2e_positive_and_negative"
+      ],
+      "unknown_semantics": false,
+      "candidate_page": "/admin/model-routing",
+      "candidate_api": "/api/ops/biomni/console?section=model-routing",
+      "candidate_availability": "available_or_partial",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
+    },
+    {
+      "id": "evaluations",
+      "fully_accepted": false,
+      "status": "not_end_to_end_validated",
+      "existing_route_hints": [],
+      "route_hints_are_not_acceptance_proof": true,
+      "required_record": [
+        "page_intent",
+        "source_evidence_and_unknowns",
+        "effective_role_and_scope",
+        "actual_api_and_query_window",
+        "writes_and_version_rollback",
+        "loading_empty_error_forbidden_states",
+        "browser_screenshot",
+        "e2e_positive_and_negative"
+      ],
+      "unknown_semantics": false,
+      "candidate_page": "/admin/evaluations",
+      "candidate_api": "/api/ops/biomni/console?section=evaluations",
+      "candidate_availability": "unavailable",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
+    },
+    {
+      "id": "enterprise-signal",
+      "fully_accepted": false,
+      "status": "not_end_to_end_validated",
+      "existing_route_hints": [],
+      "route_hints_are_not_acceptance_proof": true,
+      "required_record": [
+        "page_intent",
+        "source_evidence_and_unknowns",
+        "effective_role_and_scope",
+        "actual_api_and_query_window",
+        "writes_and_version_rollback",
+        "loading_empty_error_forbidden_states",
+        "browser_screenshot",
+        "e2e_positive_and_negative"
+      ],
+      "unknown_semantics": true,
+      "candidate_page": "/admin/enterprise-signal",
+      "candidate_api": "/api/ops/biomni/console?section=enterprise-signal",
+      "candidate_availability": "unavailable",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
+    },
+    {
+      "id": "bms-signal",
+      "fully_accepted": false,
+      "status": "not_end_to_end_validated",
+      "existing_route_hints": [],
+      "route_hints_are_not_acceptance_proof": true,
+      "required_record": [
+        "page_intent",
+        "source_evidence_and_unknowns",
+        "effective_role_and_scope",
+        "actual_api_and_query_window",
+        "writes_and_version_rollback",
+        "loading_empty_error_forbidden_states",
+        "browser_screenshot",
+        "e2e_positive_and_negative"
+      ],
+      "unknown_semantics": true,
+      "candidate_page": "/admin/bms-signal",
+      "candidate_api": "/api/ops/biomni/console?section=bms-signal",
+      "candidate_availability": "unavailable",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
+    }
+  ],
+  "resources": [
+    {
+      "resource_id": "alphafold2",
+      "family": "protein-structure",
+      "observed_platform_root": "/mnt/fsx/dbs/alphafold2/",
+      "observed_subpaths": [
+        "bfd/",
+        "mgnify/",
+        "pdb70/",
+        "pdb_mmcif/",
+        "pdb_seqres/",
+        "small_bfd/",
+        "uniprot/",
+        "uniref90/",
+        "params/"
+      ],
+      "target_root": null,
+      "version": null,
+      "sha256_manifest": null,
+      "bytes": null,
+      "source_url": null,
+      "license_status": "unverified",
+      "local_availability": "unverified",
+      "deployment_status": "planned",
+      "required_metadata": [
+        "source/version",
+        "file manifest/sha256",
+        "genome assembly/annotation release where applicable",
+        "index builder/version/parameters",
+        "tool and container compatibility",
+        "CPU/GPU/runtime profile",
+        "permission/license/retention",
+        "storage capacity",
+        "validation command and result"
+      ],
+      "snapshot_assessment": "原始文件版本/hash/数据实体/许可和实际GPU能力未在本轮验证；部分路径不是可用证明",
+      "allowed_next_action": "只读盘点本产品隔离环境、补元数据；获取大型库/权重前明确授权与容量预算",
+      "fully_accepted": false
+    },
+    {
+      "resource_id": "boltz",
+      "family": "protein-structure",
+      "observed_platform_root": "/mnt/fsx/dbs/boltz/",
+      "observed_subpaths": [
+        "cache"
+      ],
+      "target_root": null,
+      "version": null,
+      "sha256_manifest": null,
+      "bytes": null,
+      "source_url": null,
+      "license_status": "unverified",
+      "local_availability": "unverified",
+      "deployment_status": "planned",
+      "required_metadata": [
+        "source/version",
+        "file manifest/sha256",
+        "genome assembly/annotation release where applicable",
+        "index builder/version/parameters",
+        "tool and container compatibility",
+        "CPU/GPU/runtime profile",
+        "permission/license/retention",
+        "storage capacity",
+        "validation command and result"
+      ],
+      "snapshot_assessment": "原始文件版本/hash/数据实体/许可和实际GPU能力未在本轮验证；部分路径不是可用证明",
+      "allowed_next_action": "只读盘点本产品隔离环境、补元数据；获取大型库/权重前明确授权与容量预算",
+      "fully_accepted": false
+    },
+    {
+      "resource_id": "boltzgen",
+      "family": "protein-design",
+      "observed_platform_root": "/mnt/fsx/dbs/boltzgen/",
+      "observed_subpaths": [
+        "cache"
+      ],
+      "target_root": null,
+      "version": null,
+      "sha256_manifest": null,
+      "bytes": null,
+      "source_url": null,
+      "license_status": "unverified",
+      "local_availability": "unverified",
+      "deployment_status": "planned",
+      "required_metadata": [
+        "source/version",
+        "file manifest/sha256",
+        "genome assembly/annotation release where applicable",
+        "index builder/version/parameters",
+        "tool and container compatibility",
+        "CPU/GPU/runtime profile",
+        "permission/license/retention",
+        "storage capacity",
+        "validation command and result"
+      ],
+      "snapshot_assessment": "原始文件版本/hash/数据实体/许可和实际GPU能力未在本轮验证；部分路径不是可用证明",
+      "allowed_next_action": "只读盘点本产品隔离环境、补元数据；获取大型库/权重前明确授权与容量预算",
+      "fully_accepted": false
+    },
+    {
+      "resource_id": "esmc",
+      "family": "protein-language-model",
+      "observed_platform_root": "/mnt/fsx/dbs/esmc/",
+      "observed_subpaths": [
+        "ESMC-6B"
+      ],
+      "target_root": null,
+      "version": null,
+      "sha256_manifest": null,
+      "bytes": null,
+      "source_url": null,
+      "license_status": "unverified",
+      "local_availability": "unverified",
+      "deployment_status": "planned",
+      "required_metadata": [
+        "source/version",
+        "file manifest/sha256",
+        "genome assembly/annotation release where applicable",
+        "index builder/version/parameters",
+        "tool and container compatibility",
+        "CPU/GPU/runtime profile",
+        "permission/license/retention",
+        "storage capacity",
+        "validation command and result"
+      ],
+      "snapshot_assessment": "原始文件版本/hash/数据实体/许可和实际GPU能力未在本轮验证；部分路径不是可用证明",
+      "allowed_next_action": "只读盘点本产品隔离环境、补元数据；获取大型库/权重前明确授权与容量预算",
+      "fully_accepted": false
+    },
+    {
+      "resource_id": "rfantibody",
+      "family": "antibody-design",
+      "observed_platform_root": "/mnt/fsx/dbs/rfantibody/",
+      "observed_subpaths": [
+        "ProteinMPNN_v48_noise_0.2.pt",
+        "RF2_ab.pt",
+        "RFdiffusion_Ab.pt",
+        "examples"
+      ],
+      "target_root": null,
+      "version": null,
+      "sha256_manifest": null,
+      "bytes": null,
+      "source_url": null,
+      "license_status": "unverified",
+      "local_availability": "unverified",
+      "deployment_status": "planned",
+      "required_metadata": [
+        "source/version",
+        "file manifest/sha256",
+        "genome assembly/annotation release where applicable",
+        "index builder/version/parameters",
+        "tool and container compatibility",
+        "CPU/GPU/runtime profile",
+        "permission/license/retention",
+        "storage capacity",
+        "validation command and result"
+      ],
+      "snapshot_assessment": "原始文件版本/hash/数据实体/许可和实际GPU能力未在本轮验证；部分路径不是可用证明",
+      "allowed_next_action": "只读盘点本产品隔离环境、补元数据；获取大型库/权重前明确授权与容量预算",
+      "fully_accepted": false
+    },
+    {
+      "resource_id": "star",
+      "family": "alignment",
+      "observed_platform_root": "/mnt/fsx/dbs/star/",
+      "observed_subpaths": [
+        "GRCh38_v2.7.11b"
+      ],
+      "target_root": null,
+      "version": null,
+      "sha256_manifest": null,
+      "bytes": null,
+      "source_url": null,
+      "license_status": "unverified",
+      "local_availability": "unverified",
+      "deployment_status": "planned",
+      "required_metadata": [
+        "source/version",
+        "file manifest/sha256",
+        "genome assembly/annotation release where applicable",
+        "index builder/version/parameters",
+        "tool and container compatibility",
+        "CPU/GPU/runtime profile",
+        "permission/license/retention",
+        "storage capacity",
+        "validation command and result"
+      ],
+      "snapshot_assessment": "原始文件版本/hash/数据实体/许可和实际GPU能力未在本轮验证；部分路径不是可用证明",
+      "allowed_next_action": "只读盘点本产品隔离环境、补元数据；获取大型库/权重前明确授权与容量预算",
+      "fully_accepted": false
+    },
+    {
+      "resource_id": "annotations",
+      "family": "genome-annotation",
+      "observed_platform_root": "/mnt/fsx/dbs/annotations/",
+      "observed_subpaths": [
+        "grch38.gtf"
+      ],
+      "target_root": null,
+      "version": null,
+      "sha256_manifest": null,
+      "bytes": null,
+      "source_url": null,
+      "license_status": "unverified",
+      "local_availability": "unverified",
+      "deployment_status": "planned",
+      "required_metadata": [
+        "source/version",
+        "file manifest/sha256",
+        "genome assembly/annotation release where applicable",
+        "index builder/version/parameters",
+        "tool and container compatibility",
+        "CPU/GPU/runtime profile",
+        "permission/license/retention",
+        "storage capacity",
+        "validation command and result"
+      ],
+      "snapshot_assessment": "原始文件版本/hash/数据实体/许可和实际GPU能力未在本轮验证；部分路径不是可用证明",
+      "allowed_next_action": "只读盘点本产品隔离环境、补元数据；获取大型库/权重前明确授权与容量预算",
+      "fully_accepted": false
+    },
+    {
+      "resource_id": "checkm2",
+      "family": "genome-quality",
+      "observed_platform_root": "/mnt/fsx/dbs/checkm2/",
+      "observed_subpaths": [
+        "CheckM2_database/uniref100.KO.1.dmnd"
+      ],
+      "target_root": null,
+      "version": null,
+      "sha256_manifest": null,
+      "bytes": null,
+      "source_url": null,
+      "license_status": "unverified",
+      "local_availability": "unverified",
+      "deployment_status": "planned",
+      "required_metadata": [
+        "source/version",
+        "file manifest/sha256",
+        "genome assembly/annotation release where applicable",
+        "index builder/version/parameters",
+        "tool and container compatibility",
+        "CPU/GPU/runtime profile",
+        "permission/license/retention",
+        "storage capacity",
+        "validation command and result"
+      ],
+      "snapshot_assessment": "原始文件版本/hash/数据实体/许可和实际GPU能力未在本轮验证；部分路径不是可用证明",
+      "allowed_next_action": "只读盘点本产品隔离环境、补元数据；获取大型库/权重前明确授权与容量预算",
+      "fully_accepted": false
+    },
+    {
+      "resource_id": "sniffles",
+      "family": "structural-variation",
+      "observed_platform_root": "/mnt/fsx/dbs/sniffles/",
+      "observed_subpaths": [
+        "human_GRCh38_no_alt_analysis_set.trf.bed"
+      ],
+      "target_root": null,
+      "version": null,
+      "sha256_manifest": null,
+      "bytes": null,
+      "source_url": null,
+      "license_status": "unverified",
+      "local_availability": "unverified",
+      "deployment_status": "planned",
+      "required_metadata": [
+        "source/version",
+        "file manifest/sha256",
+        "genome assembly/annotation release where applicable",
+        "index builder/version/parameters",
+        "tool and container compatibility",
+        "CPU/GPU/runtime profile",
+        "permission/license/retention",
+        "storage capacity",
+        "validation command and result"
+      ],
+      "snapshot_assessment": "原始文件版本/hash/数据实体/许可和实际GPU能力未在本轮验证；部分路径不是可用证明",
+      "allowed_next_action": "只读盘点本产品隔离环境、补元数据；获取大型库/权重前明确授权与容量预算",
+      "fully_accepted": false
+    },
+    {
+      "resource_id": "bakta",
+      "family": "genome-annotation",
+      "observed_platform_root": "/mnt/fsx/dbs/bakta/",
+      "observed_subpaths": [
+        "db-light"
+      ],
+      "target_root": null,
+      "version": null,
+      "sha256_manifest": null,
+      "bytes": null,
+      "source_url": null,
+      "license_status": "unverified",
+      "local_availability": "unverified",
+      "deployment_status": "planned",
+      "required_metadata": [
+        "source/version",
+        "file manifest/sha256",
+        "genome assembly/annotation release where applicable",
+        "index builder/version/parameters",
+        "tool and container compatibility",
+        "CPU/GPU/runtime profile",
+        "permission/license/retention",
+        "storage capacity",
+        "validation command and result"
+      ],
+      "snapshot_assessment": "原始文件版本/hash/数据实体/许可和实际GPU能力未在本轮验证；部分路径不是可用证明",
+      "allowed_next_action": "只读盘点本产品隔离环境、补元数据；获取大型库/权重前明确授权与容量预算",
+      "fully_accepted": false
+    }
+  ],
+  "historical_status_only": true
+}

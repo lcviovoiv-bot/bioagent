@@ -1,0 +1,218 @@
+{
+  "report_path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_执行器底层与私有包边界_第23轮_20261020.md",
+  "report_sha256": "1080ae16cd2a98fb60e3c77b224674e8ecfb6c96681a152e6a0ee2f2c6a7697f",
+  "revision": "bff7cbd9",
+  "sections": [
+    {
+      "id": "R-a0dc8e68fba13589",
+      "start_line": 1,
+      "end_line": 7,
+      "text_sha256": "3ab56da9d09f5474e20116ea82fd2606780f91994fab1be08a429ef82e8b33e0",
+      "decision": "mapped",
+      "task_ids": ["T01"],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_执行器底层与私有包边界_第23轮_20261020.md#L1-L7",
+        "upstream/README.md#L1-L12",
+        "services/biomni-worker/UPSTREAM.lock.json",
+        "services/biomni-worker/SOURCE.lock.json"
+      ],
+      "correction_of": [],
+      "notes": "前言只声明逆向对象（开源 snap-stanford/Biomni）与本轮范围，不含需求断言；并入 T01 源码/能力基线，故无独立验收。"
+    },
+    {
+      "id": "R-4b5a276fb9aeb9ff",
+      "start_line": 8,
+      "end_line": 9,
+      "text_sha256": "6c5fbb7fa8b8974a2db644a88d31d5963c4c559f67df012a2a0765fed86e34e7",
+      "decision": "mapped",
+      "task_ids": ["T08", "T09"],
+      "acceptance_ids": ["A05"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_执行器底层与私有包边界_第23轮_20261020.md#L8-L9",
+        "upstream/biomni/biomni/tool/support_tools.py#L1-L44",
+        "upstream/biomni/biomni/utils.py#L25-L180"
+      ],
+      "correction_of": [],
+      "notes": "纯章节标题（utils.py + support_tools.py），本身无语义主张；按其正文章节归入同一任务组，不单独构成验收。"
+    },
+    {
+      "id": "R-25208df168f49ff1",
+      "start_line": 10,
+      "end_line": 23,
+      "text_sha256": "042004b1dfd780c507fb03d80aeb262af0579ec9039788d0f8e0b3d3691ac68a",
+      "decision": "mapped",
+      "task_ids": ["T08"],
+      "acceptance_ids": ["A05"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_执行器底层与私有包边界_第23轮_20261020.md#L10-L23",
+        "upstream/biomni/biomni/tool/support_tools.py#L7",
+        "upstream/biomni/biomni/tool/support_tools.py#L13-L44",
+        "upstream/biomni/biomni/utils.py#L183-L187",
+        "services/biomni-worker/a1_sandbox_payload.py#L155-L160",
+        "services/biomni-worker/a1_sandbox_payload.py#L224",
+        "tests/session-executor.test.ts#L34-L42"
+      ],
+      "correction_of": [],
+      "notes": "持久化 REPL 语义（跨 <execute> 块共享状态）是 T08 会话级常驻执行器与 A05 跨块用例的直接来源；公开 REPL 本身不是隔离边界，不能据此声称 A10/G2-sandbox 通过。"
+    },
+    {
+      "id": "R-d3e4a75a40f04c05",
+      "start_line": 24,
+      "end_line": 36,
+      "text_sha256": "3c6c2a1ed953a5b4316c63ab4c339a0ad39e1be02bfbec6fc1c924c9c5350a93",
+      "decision": "mapped",
+      "task_ids": ["T08", "T09"],
+      "acceptance_ids": ["A05"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_执行器底层与私有包边界_第23轮_20261020.md#L24-L36",
+        "upstream/biomni/biomni/utils.py#L183-L242",
+        "upstream/biomni/biomni/utils.py#L216-L235",
+        "services/biomni-worker/rpc_server.py#L587",
+        "tests/isolated-session.test.ts#L183"
+      ],
+      "correction_of": [],
+      "notes": "daemon 线程 + ctypes.PyThreadState_SetAsyncExc 强杀落在 T09 的超时/取消观测与 A05 的超时用例；报告自述“危险且非 100% 可靠”，该机制无法证明进程树退出，G2-sandbox 仍需独立整树终止证据。"
+    },
+    {
+      "id": "R-98116cf66ede01a6",
+      "start_line": 37,
+      "end_line": 49,
+      "text_sha256": "30c07a9388af7eb81dd61403d262ed8cffc03c949f227d358c6277a02398a38d",
+      "decision": "mapped",
+      "task_ids": ["T08", "T09"],
+      "acceptance_ids": ["A05"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_执行器底层与私有包边界_第23轮_20261020.md#L37-L49",
+        "upstream/biomni/biomni/utils.py#L25-L53",
+        "upstream/biomni/biomni/utils.py#L56-L144",
+        "upstream/biomni/biomni/utils.py#L148-L180",
+        "tests/test_a1_sandbox_session.py#L39-L48"
+      ],
+      "correction_of": [],
+      "notes": "三语言对照（Python 进程内 exec 有状态、R/Bash 临时文件子进程无状态）正是 A05 的语言差异分母；与第22轮 R-8f9a6d137baf6343（execute 节点）同主题，批量裁决时应合并去重。"
+    },
+    {
+      "id": "R-429437d41c21906a",
+      "start_line": 50,
+      "end_line": 66,
+      "text_sha256": "c327d03cbe7baff01f15c12f397b2767369d6e81106d5fc8f582bd19dff56b35",
+      "decision": "mapped",
+      "task_ids": ["T08", "T10"],
+      "acceptance_ids": ["A05", "A06"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_执行器底层与私有包边界_第23轮_20261020.md#L50-L66",
+        "upstream/biomni/biomni/utils.py#L1284-L1313",
+        "upstream/biomni/biomni/agent/a1.py#L1988-L1993",
+        "upstream/biomni/biomni/agent/a1.py#L1516",
+        "upstream/biomni/biomni/agent/a1.py#L333-L335"
+      ],
+      "correction_of": [],
+      "notes": "自定义工具注入持久命名空间 + builtins 双写，决定 agent.add_tool 的工具在 <execute> 内是否 runnable；对应 T08（namespace）与 T10（工具接线），A06 只按实际可运行状态登记。"
+    },
+    {
+      "id": "R-7e9c8c3445682c6c",
+      "start_line": 67,
+      "end_line": 79,
+      "text_sha256": "ded2859438f064273702d8b84ea4e5e3f01fcb4f042832505499e74359c34c70",
+      "decision": "mapped",
+      "task_ids": ["T08", "T25", "T11"],
+      "acceptance_ids": ["A05", "A09"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_执行器底层与私有包边界_第23轮_20261020.md#L67-L79",
+        "upstream/biomni/biomni/tool/support_tools.py#L47-L78",
+        "upstream/biomni/biomni/tool/support_tools.py#L81-L127",
+        "upstream/biomni/biomni/tool/support_tools.py#L129-L139",
+        "upstream/biomni/biomni/tool/support_tools.py#L141-L170",
+        "upstream/biomni/biomni/tool/support_tools.py#L199-L215",
+        "src/lib/plot/structure-render.ts"
+      ],
+      "correction_of": [],
+      "notes": "plot 机制（patch show/savefig → base64 → 报告内联图）落在 A05 图捕获与 T25/A09 报告产物链；锁定源中 run_python_repl 内的 _capture_matplotlib_plots() 已被注释（support_tools.py#L35），故只有经 show/savefig 的图会被捕获，不能写成“任意图自动捕获”；附带发现的 Synapse 下载（需 SYNAPSE_AUTH_TOKEN）与任意函数源码读取属 T11/权限边界，不得原样进产品。"
+    },
+    {
+      "id": "R-f10f30fb66ac430e",
+      "start_line": 80,
+      "end_line": 92,
+      "text_sha256": "f18fd71d2ab2e95745434800db80144a56a75743dba36dce2f03efc2898edccb",
+      "decision": "mapped",
+      "task_ids": ["T10", "T13"],
+      "acceptance_ids": ["A06"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_执行器底层与私有包边界_第23轮_20261020.md#L80-L92",
+        "upstream/biomni/biomni/agent/a1.py#L2541-L2620",
+        "src/lib/agent/biomni/official-source.ts#L3-L9",
+        "data/biomni-runtime/official-source.json",
+        "scripts/biomni-tool-inventory.py"
+      ],
+      "correction_of": [],
+      "notes": "schema→signature 桥接（type_map、KEYWORD_ONLY、None 过滤、__signature__、dict 包裹）即 T10，FastMCP 注册侧属 T13；第22轮 R-20b27bd77f61387a 已提出同名函数，本轮为细节展开，应与该段合并裁决。"
+    },
+    {
+      "id": "R-441b1ceba39c07df",
+      "start_line": 93,
+      "end_line": 108,
+      "text_sha256": "600536fbc0fbcd53854491fdcdbb6957081570537817e67eede53ebbc52a26f1",
+      "decision": "corrected",
+      "task_ids": ["T01", "T21"],
+      "acceptance_ids": ["A07"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_执行器底层与私有包边界_第23轮_20261020.md#L93-L108",
+        "docs/biomni-rebuild/rea-20261020/02_HPC实证/nextflow原始报告/hpc-artifacts/machine-packages.json",
+        "docs/biomni-rebuild/rea-20261020/03_证据数据/api-pull-json/v2_agent_sess_fe126540427e_machine_packages.json",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_私有HPC层破解与私有包溯源_第24轮_20261020.md#L46-L66"
+      ],
+      "correction_of": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_私有HPC层破解与私有包溯源_第24轮_20261020.md#R-98394bdfbc3f1fd9"
+      ],
+      "notes": "“硬边界/无法获取/6 个 hpc_* 函数/唯一路径是在会话内 import phylo_biomni_tool”已被第24轮订正：实际导入名为 biomni.tool（phylo_biomni_tool 导入失败）、HPC 工具面 45 项 + 3 条 pipeline、私有实现仅 .pyc；报告自引的 r16/pypi_biomni_tool.json 在归档中查无此文件（证据链第 2 条不可复核），machine-packages 与“开源树无 hpc_*”已复核。该 usage 手册不是私有实现源码，也不能当作我方 HPC 实现/验收证据（A07 仍未取证）。"
+    },
+    {
+      "id": "R-25c63ad7039c634b",
+      "start_line": 109,
+      "end_line": 118,
+      "text_sha256": "971830f4c0460e5933395619d8cb5853d85b947004edaa3670aea87e6a6f5b05",
+      "decision": "duplicate",
+      "task_ids": ["T08", "T25"],
+      "acceptance_ids": ["A05"],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_执行器底层与私有包边界_第23轮_20261020.md#L109-L118",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_执行器底层与私有包边界_第23轮_20261020.md#L10-L23",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_执行器底层与私有包边界_第23轮_20261020.md#L67-L79",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_执行器底层与私有包边界_第23轮_20261020.md#L93-L108"
+      ],
+      "correction_of": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_私有HPC层破解与私有包溯源_第24轮_20261020.md#R-98394bdfbc3f1fd9",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_全站点盲区总核对与环境构建层_第43轮_20261020.md#R-a72b25b1b659e7ae"
+      ],
+      "notes": "小结逐条复述①③⑤，与 R-25208df168f49ff1 / R-7e9c8c3445682c6c / R-441b1ceba39c07df 等价，不需新任务；其“全部可静态逆向已完毕、唯一未破解是私有 HPC 层”的定性被第24轮（45 工具 usage）与第43轮（当时仍缺 biomni_env/ 9 文件、protocols 未逐篇细读）订正，不得当作覆盖结论使用。"
+    },
+    {
+      "id": "R-9dc64c37ad7297fd",
+      "start_line": 119,
+      "end_line": 125,
+      "text_sha256": "d2b34312a4c93d41afd8ed194da6ae5b557fa967b43dcc1db1705c5fb95e4c69",
+      "decision": "needs_confirmation",
+      "task_ids": ["T12", "T28", "NEW-REA-DIGEST"],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_执行器底层与私有包边界_第23轮_20261020.md#L119-L125",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_私有HPC层破解与私有包溯源_第24轮_20261020.md#L1-L8",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_全站点盲区总核对与环境构建层_第43轮_20261020.md#L10-L33",
+        "docs/biomni-rebuild/reverse-20261028/"
+      ],
+      "correction_of": [],
+      "notes": "整段是给用户的三选一建议而非需求，且三支走向不同：①突破私有包已在第24轮执行（见 R-441b1ceba39c07df 的订正）；②《18 份报告合并总纲》属文档交付，建议另立 NEW-REA-DIGEST 或并入 T01；③task/hle.py、lab_bench.py、protocols/、eval/ 属 T12/T28 取证 backlog，第43轮已部分补读——是否纳入与如何立号需主控确认，不静默丢弃。"
+    }
+  ],
+  "counts": {
+    "sections": 11,
+    "pending": 0,
+    "decided": 11,
+    "mapped": 8,
+    "corrected": 1,
+    "duplicate": 1,
+    "out_of_scope": 0,
+    "needs_confirmation": 1
+  }
+}

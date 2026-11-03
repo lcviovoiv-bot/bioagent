@@ -1,0 +1,305 @@
+{
+  "report_path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU契约与Grafana细节_第40轮_20261020.md",
+  "report_sha256": "e8b051e605b3f54a2dafb63dff32e3729f7f9cf8097cc5dee2ec21b898363960",
+  "revision": "bff7cbd9",
+  "sections": [
+    {
+      "id": "R-49e77065372b4ebc",
+      "start_line": 1,
+      "end_line": 8,
+      "text_sha256": "04589b1cb7651e4d4a75cf79e26d5f29199925b7d4bf567387073997b74cda66",
+      "decision": "mapped",
+      "task_ids": [
+        "T01"
+      ],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU契约与Grafana细节_第40轮_20261020.md#L1-L8",
+        "docs/biomni-rebuild/03_报告阅读与订正索引.md#L42",
+        "docs/biomni-rebuild/production-plan-20261030/README.md#L15"
+      ],
+      "correction_of": [],
+      "notes": "前言只声明逆向对象与手段（前端 allsrc.js 逆向 + /v2/agent/{sid}/machines、/billing/balance 实测）及本轮两项范围，不含可执行需求；并入 T01 的来源/能力基线。所谓“实测”的原始响应 machines_full.json / billing_balance_full.json 位于 D:/Bioserver/_rea_web/r17/（见本报告 L135-140），不在本仓库，无法复核；README L15 明确第三方运行结果不能直接成为本项目实现事实。"
+    },
+    {
+      "id": "R-6ee469216437a561",
+      "start_line": 9,
+      "end_line": 10,
+      "text_sha256": "5441ce51c430e436821587ce792bb82adaed722acb907a87cc4ed5306e073486",
+      "decision": "mapped",
+      "task_ids": [
+        "T21",
+        "T24"
+      ],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU契约与Grafana细节_第40轮_20261020.md#L9-L10",
+        "src/lib/hpc/lifecycle-contract.ts#L171-L207",
+        "src/lib/workbench/dag-machine.ts#L100-L190"
+      ],
+      "correction_of": [],
+      "notes": "纯章节标题（GPU manage_machine 契约），本身无验收主张。manage_machine/machines 是 Biomni 托管平台内部接口，本项目没有也不应复制该 API；标题只能挂到本项目同主题门禁：T21 GPU 队列不可用即拒绝、不伪成功，T24 GPU 能力来源必须真实。挂标题不等于 GPU 能力已实现。"
+    },
+    {
+      "id": "R-ac0a16fa4790717d",
+      "start_line": 11,
+      "end_line": 20,
+      "text_sha256": "f2e6cfb85f59ad34504b6eb88f0168a9a504cbfa2f6c8fbe38c9fd088f932526",
+      "decision": "corrected",
+      "task_ids": [
+        "T24"
+      ],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU契约与Grafana细节_第40轮_20261020.md#L11-L20",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU模型路由与沙箱外联_第28轮_20261020.md#L10-L19",
+        "docs/biomni-rebuild/reverse-20261028/Biomni第64轮_phylodevmodel溯源与GPU通道featureflags_20261028.md#L31-L41",
+        "src/lib/workbench/dag-machine.ts#L100-L190",
+        "src/lib/pipelines/real/gpu-weight-ids.ts#L59-L69"
+      ],
+      "correction_of": [
+        "docs/biomni-rebuild/reverse-20261028/Biomni第64轮_phylodevmodel溯源与GPU通道featureflags_20261028.md#R-e74d165245434c14"
+      ],
+      "notes": "取值冲突且被误引：本段称当前账号 gpu_via_manage_machine: true，并注为“第 28 轮从 user 对象实测”；但第28轮该字段记为 false，且该轮自述手段是纯静态前端逆向、零额度（R-9448c50a734cf7f1），并非实测。更晚的第64轮实时 /v2/users/me 显示 gpu_access=False，per-user feature_flags 仅 4 项且不含 gpu_via_manage_machine，故“GPU 经 machines 新通道挂载”缺乏样本支持；本报告也没有落盘任何 user 对象响应。三方均属第三方账号观察，不能作为本项目依据。本项目不用该 user flag 作 GPU 授权（禁止客户端 flag 代替服务端授权），GPU 能力来源由 T24 assertGpuSourceReal（sku_table/runtime_env，unknown 即拒绝）与 T21 队列准入决定。"
+    },
+    {
+      "id": "R-21e4b088503e0ed3",
+      "start_line": 21,
+      "end_line": 46,
+      "text_sha256": "0015cbaf5ea236f25736c052098e06ce8c5eef9e02abc8836237bba15e6b6f12",
+      "decision": "corrected",
+      "task_ids": [
+        "T24"
+      ],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU契约与Grafana细节_第40轮_20261020.md#L21-L46",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU机器规格与模型路由运行时全解_第46轮_20261020.md#L22-L34",
+        "src/components/workbench/biomni/BiomniWorkbench.tsx#L280-L286",
+        "src/components/workbench/biomni/BiomniWorkbench.tsx#L357-L362"
+      ],
+      "correction_of": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU机器规格与模型路由运行时全解_第46轮_20261020.md#R-1374e808881fa93c"
+      ],
+      "notes": "端点表与机器对象是 Biomni 托管内部契约（GET /machines、/gpu-sandboxes、DELETE /gpu-sandboxes/{id}、/background-processes），本项目无对应实现。注释“gpu_count:1 → 声明有 1 GPU”被第46轮订正：worker-0 是 k8s 沙箱（provider_id=sandbox-…），type=cpu 且 gpu_count=1 只表计费类型/同机双用途，不表真实硬件，gpu 字段为 null。我方 compute 面板仍是静态 “worker-0” 复刻（无后端机器清单），不能把本段当作 T24 机器视图已真实的数据来源；T24 要求机器视图由实际 run/task/trace 构造。"
+    },
+    {
+      "id": "R-04b37d926f895745",
+      "start_line": 47,
+      "end_line": 64,
+      "text_sha256": "683845eebeb62d14dbc3b207de088055e6a67b5a04cfe4bf1b97e8b89b9f2c97",
+      "decision": "mapped",
+      "task_ids": [
+        "T32"
+      ],
+      "acceptance_ids": [
+        "A15"
+      ],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU契约与Grafana细节_第40轮_20261020.md#L47-L64",
+        "prisma/schema.prisma#L84-L94",
+        "src/lib/ops/biomni/entitlements.ts#L59-L83",
+        "src/lib/ops/biomni/console-data.ts#L267-L283",
+        "docs/biomni-rebuild/production-plan-20261030/task-contracts.json#L1007-L1039"
+      ],
+      "correction_of": [],
+      "notes": "语义可落本项目配额合同，但不是同一合同：①Biomni 把 machine_limits 挂在 /billing/balance，我方额度来自 OrganizationEntitlement（组织级 dailyLimitFen/maxConcurrent/maxCpuCores/maxMemoryMb），没有每机配额、没有 GPU 字段；②默认值 2 并发/8 核/32768MB 与报告免费档 2 机/8 核/32GB 数值同构，但语义不同（我方是组织并发+单机资源上限，不是 max_machines），不能声称照抄或已实现；③前端兜底 {1,1,16} 是 Biomni 私有默认，禁止写进我方配置；④T32 仍为 contract_fix_verified_pending_runtime、A15 partial，本段只提供分母与“调度前限额/不硬编码”的依据。"
+    },
+    {
+      "id": "R-a7d4b781fbdf5ef8",
+      "start_line": 65,
+      "end_line": 70,
+      "text_sha256": "2c4c696320b2e6d2c0e72d54bdae568974a65750810eb535ca974b9b03201bb6",
+      "decision": "needs_confirmation",
+      "task_ids": [
+        "T32",
+        "T34"
+      ],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU契约与Grafana细节_第40轮_20261020.md#L65-L70",
+        "prisma/schema.prisma#L84-L94",
+        "docs/biomni-rebuild/production-plan-20261030/task-contracts.json#L1007-L1039"
+      ],
+      "correction_of": [],
+      "notes": "8 个字段是 Biomni 前端枚举（gpu_count / gpu_sandboxes_count / gpu_access / gpuAvailable / gpuConcurrency / gpuTimeout / gpuAge / gpu_process_labels），gpu_access / hpc_pipeline_access / feature_flags 来自 /v2/users/me。我方现无 GPU 并发、超时、进程标签或机器配额模型（OrganizationEntitlement 只有并发/CPU/内存）。T32 下一步虽写“机器CPU/内存/GPU/并发/磁盘上限”，但 GPU 上限口径、gpu_age / gpu_process_labels 是否进入产品 UI 未定。需主控裁决：纳入 T32（额度）、T34（观测）或明确不纳入；裁决前不得按字段名建表或造 UI。"
+    },
+    {
+      "id": "R-bbd57a8314689381",
+      "start_line": 71,
+      "end_line": 79,
+      "text_sha256": "61fc3166eff8be61743a70fdb58aa9dbe98f62855d29b548f21490a5a57f7884",
+      "decision": "corrected",
+      "task_ids": [
+        "T21",
+        "T37"
+      ],
+      "acceptance_ids": [
+        "A07",
+        "A17"
+      ],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU契约与Grafana细节_第40轮_20261020.md#L71-L79",
+        "docs/biomni-rebuild/reverse-20261028/Biomni第79轮_GPU任务提交端到端验证与gpuaccess语义澄清_20261028.md#L54-L72",
+        "src/lib/hpc/lifecycle-contract.ts#L171-L207",
+        "src/lib/references/mount-preflight.ts#L121-L131",
+        "src/lib/references/registry.ts#L150-L165"
+      ],
+      "correction_of": [
+        "docs/biomni-rebuild/reverse-20261028/Biomni第79轮_GPU任务提交端到端验证与gpuaccess语义澄清_20261028.md#R-73c381a087d8c25c"
+      ],
+      "notes": "结论①“GPU 能力 = gpu_access flag（当前未开通）”已被第79轮订正：gpu_access=False 并不阻断 HPC API 程序化提交（create/status/cancel/list 全可用），更可能限制 UI 分配的 GPU 机器或真实调度，任务可长期 pending；故不能把 gpu_access 当唯一权威开关，也不能据此断言“无 GPU”。结论②③（machines 新/旧通道、60s 轮询）与④（billing 动态下发配额）都是 Biomni 内部行为，本项目不实现。可迁移的只有：GPU 可用性必须有真实来源——T21 无 GPU 队列即拒绝、不伪成功；T37 要求 gpuValidatedAt 证据，否则 gpu_not_validated。本段不含本项目 GPU 通过证据。"
+    },
+    {
+      "id": "R-4da857b6a90076c8",
+      "start_line": 80,
+      "end_line": 81,
+      "text_sha256": "f1cf5b0bdf90a166f4e146e19876ecb30a8ef624539464cc4d5dbb884c06884e",
+      "decision": "out_of_scope",
+      "task_ids": [],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU契约与Grafana细节_第40轮_20261020.md#L80-L81",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/09_沙箱安全与逃逸面/沙箱安全与逃逸面_第30轮静态_20261020.md#L72-L78"
+      ],
+      "correction_of": [],
+      "notes": "纯章节标题，主题是第三方 Grafana dashboard_url 补全。本仓库检索不到任何 grafana / dashboard_url / sandbox_metadata 实现（0 命中），该主题不构成本项目需求，故不挂任务；若日后要沙箱指标深链，应走 T34 真实事件口径重新立项，而不是照抄该字段。"
+    },
+    {
+      "id": "R-bdf408bb888b7c16",
+      "start_line": 82,
+      "end_line": 97,
+      "text_sha256": "3334d91042e7a1e814b604086ece383f69e5aeddf4d5f68343d448999f4998cf",
+      "decision": "out_of_scope",
+      "task_ids": [],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU契约与Grafana细节_第40轮_20261020.md#L82-L97",
+        "prisma/schema.prisma#L645-L659"
+      ],
+      "correction_of": [],
+      "notes": "整段是压缩后前端组件 n3 的实现细节（sandboxMetadata = tool_call.sandbox_metadata、sandbox_ids 去前缀、data-testid=sandbox-metrics-link、紫色 pill），属第三方前端还原，不是本项目合同。我方 AgentToolInvocation 只有 runId/callId/toolName/status/argsDigest/resultJson/errorCode/时间戳，没有 sandbox_metadata 字段；保留为观察，不据此改 schema 或 UI。"
+    },
+    {
+      "id": "R-89809280b7d07e72",
+      "start_line": 98,
+      "end_line": 108,
+      "text_sha256": "105461366009a71162f1da48e172ce8a42b90f8555d79fbe7588e959d508a275",
+      "decision": "corrected",
+      "task_ids": [
+        "T30"
+      ],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU契约与Grafana细节_第40轮_20261020.md#L98-L108",
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/09_沙箱安全与逃逸面/沙箱安全与逃逸面_第30轮静态_20261020.md#L50-L60",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU契约与Grafana细节_第40轮_20261020.md#L116-L121",
+        "prisma/schema.prisma#L645-L659"
+      ],
+      "correction_of": [
+        "docs/biomni-rebuild/rea-20261020/05_源码与平台内容/09_沙箱安全与逃逸面/沙箱安全与逃逸面_第30轮静态_20261020.md#L50-L60"
+      ],
+      "notes": "订正关系（基准=第30轮 L50-60）：本条自称“完整契约”，实为不完整且未取证：①第30轮同一 sandbox_metadata 结构含第三个字段 sandbox_awakened_at（唤醒时间，秒），本段漏掉；②本段只有前端代码路径，没有任何真实 tool_call 响应样本——本报告 L118 自认 dashboard_url 实测为空、普通 CPU 沙箱未返回 sandbox_metadata，故“后端动态注入”仍是推断。可迁移到 T30 的只是证据纪律：合同字段必须来自真实响应，不得凭压缩前端补全；不是让我方新增 sandbox_metadata 字段。"
+    },
+    {
+      "id": "R-7ef8257c46144b9e",
+      "start_line": 109,
+      "end_line": 115,
+      "text_sha256": "cc454f958d0a5158e6c9830b62de11440c200d088bf348d374fe65dda78f0562",
+      "decision": "out_of_scope",
+      "task_ids": [],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU契约与Grafana细节_第40轮_20261020.md#L109-L115",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU机器规格与模型路由运行时全解_第46轮_20261020.md#L26-L33",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU契约与Grafana细节_第40轮_20261020.md#L118"
+      ],
+      "correction_of": [],
+      "notes": "四条结论是第三方实现推断：①“每次工具调用动态注入 Grafana 链接”未被任何真实样本观测；②前端渲染条件只是代码路径；③sandbox_ids 与 provider_id 同源（第46轮实测 provider_id=sandbox-8d960d81903c）成立，但那是 Biomni 沙箱 ID，与我方 sandbox/容器标识无关；④“后端生成 URL、前端透传”只否定前端硬编码，仍不证明该 URL 存在。均为产品观察，不落本项目任务。"
+    },
+    {
+      "id": "R-c58567407ebc56e7",
+      "start_line": 116,
+      "end_line": 121,
+      "text_sha256": "a48b42cd5f39eeccb7b5f42cd4ce10ccc1c3d67abe520c36bd7104afe57f89b6",
+      "decision": "needs_confirmation",
+      "task_ids": [
+        "T34"
+      ],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU契约与Grafana细节_第40轮_20261020.md#L116-L121",
+        "src/app/api/ops/biomni/overview/route.ts#L43-L45",
+        "docs/biomni-rebuild/03_报告阅读与订正索引.md#L42"
+      ],
+      "correction_of": [],
+      "notes": "本段正确指出第30轮是静态推测，但又把“挂载位置/触发机制”称为实锤，同时承认 dashboard_url 实测为空——现有证据只能支持“前端读取 tool_call.sandbox_metadata.dashboard_url”，不能支持“后端运行时注入”。是否要在本产品提供“按实际沙箱实例跳转外部监控面板”的能力需主控确认；若做，必须由 T34 的真实持久事件派生入口，禁止硬编码 Grafana 域名或伪造链接。我方 overview 对未持久化的模型/token/成本指标显式返回 unavailable，可作为“不造静态指标”的既有基线。"
+    },
+    {
+      "id": "R-33e92852eac29a6c",
+      "start_line": 122,
+      "end_line": 134,
+      "text_sha256": "cd7c8dd6fc2777dfd7d4167ffe8b88a0a15725e3791911b259808d1676425ce4",
+      "decision": "duplicate",
+      "task_ids": [
+        "T32",
+        "T24"
+      ],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU契约与Grafana细节_第40轮_20261020.md#L122-L134",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU契约与Grafana细节_第40轮_20261020.md#L47-L64",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU契约与Grafana细节_第40轮_20261020.md#L21-L46",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU契约与Grafana细节_第40轮_20261020.md#L98-L108",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU契约与Grafana细节_第40轮_20261020.md#L11-L20"
+      ],
+      "correction_of": [],
+      "notes": "6 行“本轮增量”逐条复述前文：machine_limits 来源与免费档配额=§1.3（L47-64）；hibernated 状态=§1.2（L21-46）；dashboard_url 位置与 sandbox_metadata 结构=§2.2（L98-108）；GPU 双通道=§1.1（L11-20）。无新断言，按重复处理，不重复计数。"
+    },
+    {
+      "id": "R-279351ee94a9836d",
+      "start_line": 135,
+      "end_line": 140,
+      "text_sha256": "9ac8d31c94f14ce02e84bfc9eac6b243f6e55603448e4469d19555129341325d",
+      "decision": "out_of_scope",
+      "task_ids": [],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU契约与Grafana细节_第40轮_20261020.md#L135-L140"
+      ],
+      "correction_of": [],
+      "notes": "归档段只给外部证据位置：machines_full.json、billing_balance_full.json 在 D:/Bioserver/_rea_web/r17/，allsrc.js 在 D:/Bioserver/_rea_web/，均不在本仓库/工作树；报告 SHA-256 只覆盖本 md，不含这些原始响应。故本报告全部“实测”结论在本仓库内不可复核，属未验证边界，不得作为验收证据。归档清单本身不含需求。"
+    },
+    {
+      "id": "R-bab7bc92b925bef6",
+      "start_line": 141,
+      "end_line": 153,
+      "text_sha256": "6059a6a7c4ce05df3ae7fade15f0b077224e5ec8d4bf932ca86774ae660e39bd",
+      "decision": "corrected",
+      "task_ids": [],
+      "acceptance_ids": [],
+      "evidence": [
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU契约与Grafana细节_第40轮_20261020.md#L141-L153",
+        "docs/biomni-rebuild/03_报告阅读与订正索引.md#L42",
+        "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU契约与Grafana细节_第40轮_20261020.md#L116-L121",
+        "docs/biomni-rebuild/reverse-20261028/Biomni第79轮_GPU任务提交端到端验证与gpuaccess语义澄清_20261028.md#L54-L72"
+      ],
+      "correction_of": [
+        "docs/biomni-rebuild/03_报告阅读与订正索引.md#L42"
+      ],
+      "notes": "本段是研究任务清单的自评“7 项全部完成/逆向收官”，不是本项目验收。订正索引 L42 已限定：第40轮为“机器与dashboard字段合同；缺GPU开通/真实监控URL运行验证”；本报告 L118 也承认 dashboard_url 实测为空；第79轮又澄清 gpu_access 并非简单开关。因此不能把第5/7 项当已闭环，更不能据此声称本项目 GPU/隔离/监控通过；“完成”仅指档案补全动作本身。"
+    }
+  ],
+  "counts": {
+    "sections": 15,
+    "pending": 0,
+    "decided": 15,
+    "mapped": 3,
+    "corrected": 5,
+    "duplicate": 1,
+    "out_of_scope": 4,
+    "needs_confirmation": 2,
+    "truly_mapped": 3,
+    "mapped_with_acceptance": 1
+  }
+}

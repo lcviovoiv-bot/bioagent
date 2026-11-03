@@ -1,0 +1,8 @@
+{
+  "revision": "bff7cbd92dd6b0d412fc23de3a2c0865a8b1e739",
+  "sha256": {
+    "task-contracts.json": "012415a116c7b2e0a5fc7a9192db7d591704ec337858de1accfc9cce9c30a025",
+    "legacy-requirement-links.json": "954e8b753c1d07449c0de469e2999bfeb65a95de60ce47b2fc584cfd8f832482",
+    "frozen-acceptance-contracts.json": "81ce281a8e294ff848c403b9b7c8c118d4b1ea23e6f1f934d10d042980aacd21"
+  }
+}

@@ -1,0 +1,422 @@
+[
+  {
+    "task_id": "T02",
+    "path": "src/app/api/agent-runs/route.ts",
+    "sha256": "3e93f616115fd8a3b2a3e44de6fef005fdbe9224a9a5af2c67b8a561669eac44",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T02",
+    "path": "src/app/api/agent-runs/[id]/plans/[revision]/approve/route.ts",
+    "sha256": "e9fd18e088f78a2298d20f649af5d9bf80a88c4708338430396a55553a09f6ac",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T03",
+    "path": "services/biomni-worker/worker.ts",
+    "sha256": "8ec0cc5ed83e263f1e1cf9a54f392c6c1edc51c9d06e34cda75fdc1fe5660349",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T03",
+    "path": "tests/agent-worker-lease.test.ts",
+    "sha256": "305d466c0ef2ff41167023db817bb229d75b95f88b8422b2a9ac98d96642ae55",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T04",
+    "path": "src/lib/agent/runtime/event-stream.ts",
+    "sha256": "e477c7db83eb288d2c7de0a8d5a283a7e1d721979e516fd7e4beaddfbcf2d731",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T04",
+    "path": "src/app/api/agent-runs/[id]/events/route.ts",
+    "sha256": "c07b99988d0178a4a68462bfdddd62560de49bf06a04417de3a2621fbb7a23ad",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T05",
+    "path": "services/biomni-worker/a1_executor.py",
+    "sha256": "b15ca6eb1805175261d5892b526bdbc74126933ed011df77c26bc9f6cd031a6f",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T05",
+    "path": "services/biomni-worker/a1_control_main.py",
+    "sha256": "c7e1d89c5824e0b54b4633c76700859f8f8336886301901dcbb02c50dc020e98",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T06",
+    "path": "src/lib/agent/biomni/resource-retriever.ts",
+    "sha256": "60db3167f7a780d42c7e2c5a99906d42b2f0fc97b7a47cff7a6b193fcc85e11e",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T06",
+    "path": "src/lib/agent/engine.ts",
+    "sha256": "4d54b4262b2ed82ad31745f892ae4007eabe5d342482bbce36f163abf677d02f",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T07",
+    "path": "src/lib/agent/runtime/a1-model-registration.ts",
+    "sha256": "8214c8eb7f9bcd30d7d212e6b2f4a45825fd72209ee5af05f65ce778a3ac5312",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T07",
+    "path": "docs/biomni-rebuild/next/WIF_STS_KMS_OFFLINE_PLAN_20261030.md",
+    "sha256": "4969556da46d34613536983b2685d619a2fa1d3c965f7e79d098f6746617962b",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T08",
+    "path": "services/biomni-worker/a1_sandbox_session.py",
+    "sha256": "d080acf734002a8618372af0a111a8f9ee571224824e9b586ccbf2eac252f278",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T09",
+    "path": "services/biomni-worker/a1_executor.py",
+    "sha256": "b15ca6eb1805175261d5892b526bdbc74126933ed011df77c26bc9f6cd031a6f",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T09",
+    "path": "services/biomni-worker/a1_sandbox_session.py",
+    "sha256": "d080acf734002a8618372af0a111a8f9ee571224824e9b586ccbf2eac252f278",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T10",
+    "path": "pipelines/tianhe/biomni_invoke.py",
+    "sha256": "9922e1070eabdb98ad57f80e0f271a9e077247268ef91bec2a41be39c5368781",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T10",
+    "path": "src/lib/agent/biomni/registry.ts",
+    "sha256": "633409304743edff5d0603ece044a14b9b57ba19f9bd047cbfc9d7c9da34ac28",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T11",
+    "path": "src/lib/agent/biomni/data-lake-manifest.ts",
+    "sha256": "e8df9e1107b8a1b855a73cb581516aeb6d5cc823022170b4a49a18feb0e45375",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T14",
+    "path": "src/lib/agent/scientific-design.ts",
+    "sha256": "62e16625681518bfae17f416d0b278b78e189d28792b419d6bfc227a96b1b128",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T15",
+    "path": "src/lib/agent/runtime/a1-model-registration.ts",
+    "sha256": "8214c8eb7f9bcd30d7d212e6b2f4a45825fd72209ee5af05f65ce778a3ac5312",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T15",
+    "path": "src/lib/agent/airway-freeze.ts",
+    "sha256": "66ffdb644e98652d540ba2243c91bdb6f0542a8fc172f7037ace05ee1a6e7a83",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T16",
+    "path": "src/lib/agent/runtime/artifact.ts",
+    "sha256": "380228524aaead3f0639ba6cec7a344bf7af7088153bfbf93d315408e73deab7",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T16",
+    "path": "tests/agent-artifact-archive.test.ts",
+    "sha256": "0da5aabddfdea147be623779821e46ef17b81c933f87d0741933193f06b67010",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T17",
+    "path": "docs/biomni-rebuild/next/AIRWAY_823_SOURCE_TRACE_20261030.md",
+    "sha256": "fb0868e49cac763eebd0a38bc96c6df92f61d31fde8551ba40e0b6fa7e3c8665",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T17",
+    "path": "src/lib/agent/airway-freeze.ts",
+    "sha256": "66ffdb644e98652d540ba2243c91bdb6f0542a8fc172f7037ace05ee1a6e7a83",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T18",
+    "path": "src/lib/agent/airway-freeze.ts",
+    "sha256": "66ffdb644e98652d540ba2243c91bdb6f0542a8fc172f7037ace05ee1a6e7a83",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T18",
+    "path": "docs/biomni-rebuild/next/AIRWAY_823_SOURCE_TRACE_20261030.md",
+    "sha256": "fb0868e49cac763eebd0a38bc96c6df92f61d31fde8551ba40e0b6fa7e3c8665",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T19",
+    "path": "src/lib/references/nextflow/preflight.ts",
+    "sha256": "10ff28a1c39140d58f87afa9033ad0fb6c28b7f0eee0bb97f5584dcf09990de5",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T19",
+    "path": "src/lib/references/nextflow/submit-bundle.ts",
+    "sha256": "9ebdd318e3aa324aa27c4fc7aaba924f62caa92e10fd6e1ddd1c4a97fd9b2fcc",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T20",
+    "path": "src/lib/references/nextflow/nf-core.ts",
+    "sha256": "69c2d3ba66bfc191feb9b1fa2c37ec3819fdfcc84b3afbaacb219045f9c62b73",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T21",
+    "path": "src/lib/hpc/lifecycle-contract.ts",
+    "sha256": "a3d006325d5e8d64f47a1bc24977e3f5af91653c3d43da1868380fc7b15fa3e9",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T21",
+    "path": "src/lib/hpc/status-poller.ts",
+    "sha256": "67019f17bfcedad72ea8f6f406a9db97298ad15dbd68425f5d0a28fad9645be1",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T22",
+    "path": "src/lib/hpc/lifecycle-contract.ts",
+    "sha256": "a3d006325d5e8d64f47a1bc24977e3f5af91653c3d43da1868380fc7b15fa3e9",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T23",
+    "path": "src/components/workbench/ResearchRunPane.tsx",
+    "sha256": "867a8867c4db7d3efe2b4ce886acc36bc265131249bc325e56d267fa0877dad3",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T24",
+    "path": "src/lib/workbench/dag-machine.ts",
+    "sha256": "249e326427c30eeee03c3739eb7bed392191eb64a1cc19f7c9062fbf668e1360",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T24",
+    "path": "src/components/workbench/JobsPane.tsx",
+    "sha256": "b4a9fb761115f771de3505e06c7e450f4aeb6d4d245e7060ab972b0848c0c4e3",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T25",
+    "path": "src/lib/pipelines/repro-package.ts",
+    "sha256": "ac2feaf93f29e6c65c4b0b8f499a332b455a0f394b4a966db76c6b6592314fe4",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T26",
+    "path": "src/lib/agent/runtime/billing.ts",
+    "sha256": "4929293932b5b83d56eaa04093436f6a85fd8c0a3f6b71372046e626937f66c2",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T26",
+    "path": "src/lib/agent/runtime/a1-model-close.ts",
+    "sha256": "b95f64cac54d4462b568d3c021e2ecb20300350d6b9d6bc3dfb14fef8ee2b61c",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T27",
+    "path": "src/lib/organizations/rbac-contract.ts",
+    "sha256": "bb0e313b3e03464819a8a638c838c32a13d9fc0c74996abf8114cc6c928cdba5",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T27",
+    "path": "src/lib/organizations/org-audit.ts",
+    "sha256": "19021c11a2727ae7288243ac6e38fd4cbeb6fff6e5cfe7cd701f0a1aff3ce364",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T28",
+    "path": "docs/biomni-rebuild/next/AIRWAY_823_SOURCE_TRACE_20261030.md",
+    "sha256": "fb0868e49cac763eebd0a38bc96c6df92f61d31fde8551ba40e0b6fa7e3c8665",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T30",
+    "path": "src/app/api/ops/biomni/catalog/route.ts",
+    "sha256": "b1e0d97d58c98282547418bee4fa24582cdf58ffcab9eb7149e971a3eb3fac31",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T30",
+    "path": "docs/biomni-rebuild/evidence/admin-console-20261023/validation.json",
+    "sha256": "f4fa0a6ef4ab5a4259dae457ff556cf85d3c61aac522c9b050f3403fe654718c",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T31",
+    "path": "src/lib/organizations/rbac-contract.ts",
+    "sha256": "bb0e313b3e03464819a8a638c838c32a13d9fc0c74996abf8114cc6c928cdba5",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T31",
+    "path": "tests/organization-authorization-matrix.test.ts",
+    "sha256": "98dae741685dcd86d9e7cb23328e4db306a89c700ea079fa013995c7c0ba477e",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T32",
+    "path": "src/lib/organizations/usage.ts",
+    "sha256": "90f394f9e61af4c3ea6131080519709c2b74b9a8673ddff6911f094006136ef4",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T32",
+    "path": "src/lib/ops/biomni/entitlements.ts",
+    "sha256": "13dc4a57527bbb6d6032b9f28023d7973717dce688b81951522511aa78fcf8ea",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T33",
+    "path": "src/lib/ops/biomni/catalog.ts",
+    "sha256": "9b32db97855e4718e226312e6dd6c7f4e395f95050211613e10cb94790f07eda",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T33",
+    "path": "docs/biomni-rebuild/evidence/admin-console-20261023/validation.json",
+    "sha256": "f4fa0a6ef4ab5a4259dae457ff556cf85d3c61aac522c9b050f3403fe654718c",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T34",
+    "path": "src/lib/ops/biomni/catalog.ts",
+    "sha256": "9b32db97855e4718e226312e6dd6c7f4e395f95050211613e10cb94790f07eda",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T34",
+    "path": "src/lib/ops/biomni/console-data.ts",
+    "sha256": "efdc98c96bb02b7db00a3460ada0ea326e1a7182e338690f47de869d814113cb",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T35",
+    "path": "src/app/api/ops/biomni/config/route.ts",
+    "sha256": "d9676885ad4e1ac6e14899c5933b5f5f2a71b434737ae58c8a70f9c27cf125d2",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T35",
+    "path": "src/lib/ops/biomni/catalog.ts",
+    "sha256": "9b32db97855e4718e226312e6dd6c7f4e395f95050211613e10cb94790f07eda",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T36",
+    "path": "src/lib/references/registry.ts",
+    "sha256": "d6eb771968597ccfeb16460d1237aeff3f8e16108f3f662aaf88123449dc4b9e",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T37",
+    "path": "src/lib/references/mount-preflight.ts",
+    "sha256": "3b94225aea4e5f409b83b73211bcf69b7cd153384eeb4e2644621c4317aed8ce",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T37",
+    "path": "src/lib/references/registry.ts",
+    "sha256": "d6eb771968597ccfeb16460d1237aeff3f8e16108f3f662aaf88123449dc4b9e",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "T38",
+    "path": "src/lib/ops/biomni/backend-e2e-acceptance.ts",
+    "sha256": "dfc70408fd1a80ba517d80ab65abeeda1a252e936d07d1c4e3508a02309d6644",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "N01",
+    "path": "src/components/workbench/biomni/NewTaskView.tsx",
+    "sha256": "48a0973a295412599eac21a6d1918fbb6c08eecfb8f8d2ba654fcbd82835f902",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  },
+  {
+    "task_id": "N02",
+    "path": "src/components/workbench/biomni/NewTaskView.tsx",
+    "sha256": "48a0973a295412599eac21a6d1918fbb6c08eecfb8f8d2ba654fcbd82835f902",
+    "class": "source_or_document_presence_only",
+    "candidate_tree": "958a69cb60626535de2a2677ba8e0ed6309b67be"
+  }
+]

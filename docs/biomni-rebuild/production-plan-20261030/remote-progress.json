@@ -1,0 +1,96 @@
+{
+  "observed_at": "2026-10-30T02:26:55.4887732Z",
+  "research_baseline": "bff7cbd92dd6b0d412fc23de3a2c0865a8b1e739",
+  "main_observed": "1b22ab67b12fcabd59c4c9d842231a20ad3fa76e",
+  "research_tree_changed": false,
+  "pull_request": {
+    "mergeCommit": {
+      "oid": "1b22ab67b12fcabd59c4c9d842231a20ad3fa76e"
+    },
+    "state": "MERGED",
+    "statusCheckRollup": [
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-10-30T02:22:08Z",
+        "conclusion": "FAILURE",
+        "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/40989322838/job/123847637270",
+        "name": "agent-guards",
+        "startedAt": "2026-10-30T02:21:07Z",
+        "status": "COMPLETED",
+        "workflowName": "agent-guards"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-10-30T02:18:50Z",
+        "conclusion": "FAILURE",
+        "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/40989322822/job/123847636746",
+        "name": "catalog-drift",
+        "startedAt": "2026-10-30T02:18:09Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-10-30T02:18:06Z",
+        "conclusion": "FAILURE",
+        "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/40989322761/job/123847636520",
+        "name": "public-brand",
+        "startedAt": "2026-10-30T02:02:22Z",
+        "status": "COMPLETED",
+        "workflowName": "public-brand"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-10-30T02:03:50Z",
+        "conclusion": "FAILURE",
+        "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/40989322831/job/123847636662",
+        "name": "sku-matrix",
+        "startedAt": "2026-10-30T02:02:22Z",
+        "status": "COMPLETED",
+        "workflowName": "sku-matrix"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "0001-01-01T00:00:00Z",
+        "conclusion": "",
+        "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/40989322881/job/123847637441",
+        "name": "linux-contracts",
+        "startedAt": "2026-10-30T02:02:19Z",
+        "status": "QUEUED",
+        "workflowName": "biomni-integration"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-10-30T02:06:12Z",
+        "conclusion": "FAILURE",
+        "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/40989322822/job/123847637083",
+        "name": "settle-and-figures",
+        "startedAt": "2026-10-30T02:05:18Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "0001-01-01T00:00:00Z",
+        "conclusion": "",
+        "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/40989322881/job/123847637119",
+        "name": "node-integration",
+        "startedAt": "2026-10-30T02:02:19Z",
+        "status": "QUEUED",
+        "workflowName": "biomni-integration"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-10-30T02:05:13Z",
+        "conclusion": "FAILURE",
+        "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/40989322822/job/123847636932",
+        "name": "go-owned-postgres",
+        "startedAt": "2026-10-30T02:03:53Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      }
+    ],
+    "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/361"
+  },
+  "acceptance": "Not accepted: inspect exact-head CI and validate full registration lifecycle before production."
+}

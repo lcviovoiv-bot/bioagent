@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "candidate_sha": "a6eec6e363f0e3e422cf654ce573d5697d0c13c3",
+  "base_main_sha": "8420fb5597db510843b4868ed897eec3aa92b348",
+  "pull_request": 400,
+  "status": "implemented_reviewed_offline_validation_passed",
+  "production_switch": false,
+  "a1_enabled": false,
+  "integrated_original_commits": [
+    "6cb9d0a1b342f1b11049bb4d1f0affc8c90fc5e8",
+    "190b406a9c8deca496d5b1f23922d04ae932d6db",
+    "40cc796066766f84d06d2cc2afb27dea6f88be86",
+    "ae7cd6940aa87fd342fe1249ed387c91fa717aa4"
+  ],
+  "validation": {
+    "initial_mock_tests": {
+      "passed": 51,
+      "failed": 0
+    },
+    "final_context_tests": {
+      "passed": 7,
+      "failed": 0
+    },
+    "independent_review": "no_actionable_defects",
+    "tianhe": {
+      "run1": {
+        "job_id": 7277478,
+        "sha": "3cd76d22fc56a17b4b3e9ea5cf50615f28307e2e",
+        "status": "failed",
+        "llm_passed": 53,
+        "chat_memory_passed": 13,
+        "chat_memory_total": 14,
+        "typescript_exit": 2
+      },
+      "run2": {
+        "job_id": 7277483,
+        "sha": "a6eec6e363f0e3e422cf654ce573d5697d0c13c3",
+        "status": "passed",
+        "llm": 53,
+        "chat_memory": 14,
+        "account_sms": 17,
+        "file_download_boundary": 12,
+        "passed_total": 96,
+        "typescript_exit": 0,
+        "verified_log_hashes": 7
+      }
+    },
+    "plan_integrity": "pass"
+  },
+  "remaining": [
+    "enabled_compaction_database_fault_and_concurrency_matrix",
+    "provider_tokenizer_and_context_window",
+    "semantic_summary_and_history_retention",
+    "live_provider_capabilities_usage_and_quality",
+    "public_account_atomic_budget",
+    "public_upload_memory_limits",
+    "sms_concurrent_consumption_and_real_delivery",
+    "offhost_full_backup_restore",
+    "exact_sha_required_ci"
+  ],
+  "research_coverage": {
+    "assets": 750,
+    "documents": 143,
+    "sections": 2415,
+    "tasks": 41,
+    "work_items": 1686
+  },
+  "whole_task_acceptance_changed": false,
+  "merged_main_sha": "c34cb44e0ea82cf8ed7b9ac3f6135dd44d61a0ff",
+  "tree_sha": "70d24020159c46c7aa1e1145310d451434240c6d",
+  "release_authorized": true,
+  "release_status": "no_go_missing_release_and_a1_evidence"
+}

@@ -1,0 +1,65 @@
+{
+  "candidate_commit": "a6eec6e363f0e3e422cf654ce573d5697d0c13c3",
+  "base_commit": "3cd76d22fc56a17b4b3e9ea5cf50615f28307e2e",
+  "package_lock_sha256": "7d423f365b3601a432ca6b576028790ad6d0260861b04a0de5d7d3418b10df06",
+  "overlay_paths": [
+    "src/app/api/files/[...path]/route.ts",
+    "tests/chat-memory.test.ts",
+    "tests/sms.test.ts"
+  ],
+  "source_archive": {
+    "name": "source-3cd76d22.tar",
+    "sha256": "1d86b23fb542a7b73e58db94f8999cb964a1235c05392c969007af4d165c0a0d",
+    "bytes": 23398400,
+    "entry_count": 1646,
+    "file_count": 1297
+  },
+  "overlay_archive": {
+    "name": "overlay-a6eec6e3.tar",
+    "sha256": "c8b65a1fd41bfea6dd4c2e3902481cd8feefd31aa6d9784da83fb159d3e532ec",
+    "bytes": 51200,
+    "entry_count": 3
+  },
+  "platform": "linux-arm64-glibc-openssl1.1",
+  "resource_request": {
+    "partition": "ft_test",
+    "nodes": 1,
+    "cpus": 4,
+    "memory": "24G",
+    "walltime": "00:20:00"
+  },
+  "scope": "offline install, private Prisma generation, mocked local tests, DB and SMS regressions, file-download boundary, TypeScript; no live providers, production services, or paid resources",
+  "database_isolation": "fresh private remote run2 directory; test files run sequentially; each database remains inside extracted scratch source or test-owned temporary directory",
+  "files": [
+    {
+      "name": "source-3cd76d22.tar",
+      "sha256": "1d86b23fb542a7b73e58db94f8999cb964a1235c05392c969007af4d165c0a0d",
+      "bytes": 23398400
+    },
+    {
+      "name": "overlay-a6eec6e3.tar",
+      "sha256": "c8b65a1fd41bfea6dd4c2e3902481cd8feefd31aa6d9784da83fb159d3e532ec",
+      "bytes": 51200
+    },
+    {
+      "name": "npm-offline-cache.tgz",
+      "sha256": "e28f0355f041a6b38cc57023616fa65d1c9dfec9e235b01e58309ab7da256f46",
+      "bytes": 238568984
+    },
+    {
+      "name": "dependency-manifest.json",
+      "sha256": "f89c7f2d4cd9e8ca32c5e2345b307494d4a1fc0c09d0255d3e365608f75f656c",
+      "bytes": 218858
+    },
+    {
+      "name": "libquery_engine-linux-arm64-openssl-1.1.x.so.node.gz",
+      "sha256": "99e0d4d7ba97449beac503c7a6eeb67903f426a57b96059bb10327c9baa9435c",
+      "bytes": 6925719
+    },
+    {
+      "name": "schema-engine-linux-arm64-openssl-1.1.x.gz",
+      "sha256": "998b75dead56d2191cb96963b12786e0a7197cf139a82433bf8c7594c063edcf",
+      "bytes": 7558765
+    }
+  ]
+}

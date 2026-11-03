@@ -1,0 +1,1275 @@
+{
+  "source": "local unified-plan-20261028/plan.json; original contracts retained, historical counts require current revision reconciliation",
+  "tasks": [
+    {
+      "id": "T00",
+      "title": "保存并整合远端提交与本地改动",
+      "depends_on": [],
+      "acceptance": [
+        "明确17提交与所有本地修改去向",
+        "独立checkout内保留用户工作",
+        "不reset/clean"
+      ],
+      "owner_role": "主控/集成",
+      "entry_paths": [
+        "git worktrees",
+        "原工作树与备份清单"
+      ],
+      "affected_areas": [
+        "git baseline",
+        "src/lib/hpc/prod-offhost.ts"
+      ],
+      "acceptance_groups": [
+        "A12"
+      ],
+      "exit_gates": []
+    },
+    {
+      "id": "T01",
+      "title": "冻结源码与能力差异清单",
+      "depends_on": [
+        "T00"
+      ],
+      "acceptance": [
+        "锁定源码hash和schema集合",
+        "分别统计登记/发现/执行/验证",
+        "每项关联证据与许可"
+      ],
+      "owner_role": "工具/来源",
+      "entry_paths": [
+        "data/biomni-tools/inventory.json",
+        "data/biomni-tools/tool-matrix.json",
+        "services/biomni-worker/SOURCE.lock.json",
+        "upstream/biomni"
+      ],
+      "affected_areas": [
+        "upstream/biomni",
+        "src/lib/agent/biomni/registry.ts"
+      ],
+      "acceptance_groups": [
+        "A06",
+        "A12"
+      ],
+      "exit_gates": []
+    },
+    {
+      "id": "T02",
+      "title": "定义Run与计划版本数据合同",
+      "depends_on": [
+        "T00"
+      ],
+      "acceptance": [
+        "增量迁移不重置旧数据",
+        "输入hash和plan revision关联",
+        "唯一计费权威"
+      ],
+      "owner_role": "主控/数据模型",
+      "entry_paths": [
+        "prisma/schema.prisma",
+        "src/lib/agent/runtime/store.ts",
+        "scripts/apply-biomni-schema.py"
+      ],
+      "affected_areas": [
+        "prisma/schema.prisma",
+        "src/lib/agent/orchestrator.ts"
+      ],
+      "acceptance_groups": [
+        "A01",
+        "A08",
+        "A11",
+        "A12"
+      ],
+      "exit_gates": [
+        "G0"
+      ]
+    },
+    {
+      "id": "T03",
+      "title": "worker队列与运行恢复",
+      "depends_on": [
+        "T02"
+      ],
+      "acceptance": [
+        "lease/heartbeat/reentry",
+        "重复消息只建一个run",
+        "重启恢复或明确终止"
+      ],
+      "owner_role": "执行器",
+      "entry_paths": [
+        "services/biomni-worker/worker.ts",
+        "src/lib/agent/runtime/billing.ts",
+        "services/biomni-worker/rpc_server.py"
+      ],
+      "affected_areas": [
+        "new agent worker",
+        "src/lib/hpc/execution-ledger.ts"
+      ],
+      "acceptance_groups": [
+        "A01",
+        "A08",
+        "A11"
+      ],
+      "exit_gates": [
+        "G0",
+        "G1"
+      ]
+    },
+    {
+      "id": "T04",
+      "title": "持久事件与真实SSE",
+      "depends_on": [
+        "T03"
+      ],
+      "acceptance": [
+        "顺序号与关联ID",
+        "断线续传去重",
+        "无预发执行完成状态"
+      ],
+      "owner_role": "运行事件/前端",
+      "entry_paths": [
+        "src/app/api/agent-runs/[id]/events/route.ts",
+        "src/lib/agent/runtime-client.ts",
+        "src/components/workbench/ResearchRunPane.tsx"
+      ],
+      "affected_areas": [
+        "src/app/api/chat/stream/route.ts",
+        "new run event store"
+      ],
+      "acceptance_groups": [
+        "A08",
+        "A13"
+      ],
+      "exit_gates": [
+        "G1"
+      ]
+    },
+    {
+      "id": "T05",
+      "title": "接入A1优先的公开科研循环",
+      "depends_on": [
+        "T01",
+        "T03"
+      ],
+      "acceptance": [
+        "README/tutorial公开能力兼容",
+        "真实工具观测驱动下一步",
+        "超过3次工具往返样例",
+        "预算停止不假报成功"
+      ],
+      "owner_role": "执行器/A1",
+      "entry_paths": [
+        "services/biomni-worker/rpc_server.py",
+        "services/biomni-worker/a1_executor.py",
+        "services/biomni-worker/adapter.ts",
+        "src/lib/agent/engine.ts"
+      ],
+      "affected_areas": [
+        "new Python worker",
+        "src/lib/agent/engine.ts",
+        "biomni/agent/__init__.py"
+      ],
+      "acceptance_groups": [
+        "A02",
+        "A05",
+        "A10"
+      ],
+      "exit_gates": [
+        "G1",
+        "G2-sandbox"
+      ]
+    },
+    {
+      "id": "T06",
+      "title": "资源提示词检索与上下文",
+      "depends_on": [
+        "T01",
+        "T05"
+      ],
+      "acceptance": [
+        "工具/数据/软件/know-how分源",
+        "结果记录来源和选择",
+        "规则仅作入口建议"
+      ],
+      "owner_role": "Agent/检索",
+      "entry_paths": [
+        "src/lib/agent/biomni/resource-retriever.ts",
+        "src/lib/agent/engine.ts",
+        "data/biomni-retrieval"
+      ],
+      "affected_areas": [
+        "biomni/model/retriever.py",
+        "src/lib/agent/retrieval-index.ts"
+      ],
+      "acceptance_groups": [
+        "A02",
+        "A06"
+      ],
+      "exit_gates": [
+        "G2-A1"
+      ]
+    },
+    {
+      "id": "T07",
+      "title": "模型路由与可选ReAct引擎适配",
+      "depends_on": [
+        "T05"
+      ],
+      "acceptance": [
+        "provider能力与显式fallback",
+        "真实usage记录",
+        "A1核心协议能力不退化",
+        "ReAct进程策略不破坏会话namespace"
+      ],
+      "owner_role": "Agent/模型",
+      "entry_paths": [
+        "src/lib/agent/biomni/model-route.ts",
+        "tests/model-route.test.ts"
+      ],
+      "affected_areas": [
+        "biomni/llm.py",
+        "new engine adapter"
+      ],
+      "acceptance_groups": [
+        "A02",
+        "A06",
+        "A11"
+      ],
+      "exit_gates": [
+        "G0-fixes",
+        "G2-A1"
+      ]
+    },
+    {
+      "id": "T08",
+      "title": "隔离Python持久会话",
+      "depends_on": [
+        "T03"
+      ],
+      "acceptance": [
+        "同会话变量跨块",
+        "跨用户/项目隔离",
+        "挂载/网络/资源策略服务端执行"
+      ],
+      "owner_role": "执行器/隔离",
+      "entry_paths": [
+        "services/biomni-worker",
+        "新隔离执行服务与会话存储"
+      ],
+      "affected_areas": [
+        "new sandbox service"
+      ],
+      "acceptance_groups": [
+        "A05",
+        "A10"
+      ],
+      "exit_gates": [
+        "G1"
+      ]
+    },
+    {
+      "id": "T09",
+      "title": "R/Bash与超时取消观测",
+      "depends_on": [
+        "T08"
+      ],
+      "acceptance": [
+        "R/Bash文件共享且状态语义清晰",
+        "stdout/stderr/plot/exitcode",
+        "取消清理进程树"
+      ],
+      "owner_role": "执行器/三语言",
+      "entry_paths": [
+        "src/lib/agent/exec-observation.ts",
+        "新隔离R/Bash/Python适配器"
+      ],
+      "affected_areas": [
+        "new executor adapters"
+      ],
+      "acceptance_groups": [
+        "A05",
+        "A10"
+      ],
+      "exit_gates": [
+        "G2-sandbox"
+      ]
+    },
+    {
+      "id": "T10",
+      "title": "工具schema与signature桥接",
+      "depends_on": [
+        "T01",
+        "T08"
+      ],
+      "acceptance": [
+        "按signature绑定参数",
+        "无差别data_lake注入被消除",
+        "native与Python差异验证"
+      ],
+      "owner_role": "工具桥接",
+      "entry_paths": [
+        "src/lib/agent/biomni/registry.ts",
+        "pipelines/tianhe/biomni_invoke.py",
+        "data/biomni-tools/inventory.json"
+      ],
+      "affected_areas": [
+        "src/lib/agent/biomni/registry.ts",
+        "pipelines/tianhe/biomni_invoke.py"
+      ],
+      "acceptance_groups": [
+        "A06",
+        "A10"
+      ],
+      "exit_gates": [
+        "G2-sandbox",
+        "G2-A1"
+      ]
+    },
+    {
+      "id": "T11",
+      "title": "数据湖版本路径与许可策略",
+      "depends_on": [
+        "T01"
+      ],
+      "acceptance": [
+        "hash版本/路径映射",
+        "缓存/离线/配额",
+        "缺数据或权限明确blocked"
+      ],
+      "owner_role": "资源/数据湖",
+      "entry_paths": [
+        "data/biomni-data-lake/manifest.json",
+        "src/lib/agent/biomni/data-lake-manifest.ts",
+        "src/lib/agent/biomni/data-lake.ts"
+      ],
+      "affected_areas": [
+        "src/lib/agent/biomni/data-lake.ts",
+        "new resource manifest"
+      ],
+      "acceptance_groups": [
+        "A06",
+        "A17"
+      ],
+      "exit_gates": [
+        "G1"
+      ]
+    },
+    {
+      "id": "T12",
+      "title": "数据库协议与领域知识",
+      "depends_on": [
+        "T06",
+        "T10",
+        "T11"
+      ],
+      "acceptance": [
+        "schema和公开协议来源可追溯",
+        "逐领域成功/失败样例",
+        "不反序列化不可信pkl"
+      ],
+      "owner_role": "工具/领域协议",
+      "entry_paths": [
+        "src/lib/agent/biomni/db-protocol.ts",
+        "upstream/biomni/biomni/tool/schema_db",
+        "领域知识索引"
+      ],
+      "affected_areas": [
+        "biomni/tool/schema_db",
+        "biomni/know_how",
+        "existing RAG"
+      ],
+      "acceptance_groups": [
+        "A06"
+      ],
+      "exit_gates": [
+        "G3-tools"
+      ]
+    },
+    {
+      "id": "T13",
+      "title": "MCP与候选工具生成流水线",
+      "depends_on": [
+        "T10"
+      ],
+      "acceptance": [
+        "双向工具白名单",
+        "调用账本和错误传播",
+        "生成代码经审核验证后才注册"
+      ],
+      "owner_role": "工具/MCP",
+      "entry_paths": [
+        "src/lib/agent/biomni/mcp-pipeline.ts",
+        "新MCP消费/暴露适配器"
+      ],
+      "affected_areas": [
+        "new MCP adapter",
+        "new candidate tool pipeline"
+      ],
+      "acceptance_groups": [
+        "A06",
+        "A10"
+      ],
+      "exit_gates": [
+        "G3-tools"
+      ]
+    },
+    {
+      "id": "T14",
+      "title": "科学计划合同与检查",
+      "depends_on": [
+        "T02",
+        "T05"
+      ],
+      "acceptance": [
+        "配对/重复单位/满秩检查",
+        "预期输出和统计阈值可审查",
+        "不要求显著结果或PCA分离"
+      ],
+      "owner_role": "科学计划",
+      "entry_paths": [
+        "src/lib/agent/scientific-design.ts",
+        "src/lib/agent/runtime/preflight.ts",
+        "src/app/api/agent-runs/[id]/plans/[revision]/approve/route.ts"
+      ],
+      "affected_areas": [
+        "src/lib/agent/plan-steps.ts",
+        "src/lib/agent/orchestrator.ts",
+        "new plan schema"
+      ],
+      "acceptance_groups": [
+        "A03",
+        "A01"
+      ],
+      "exit_gates": [
+        "G1",
+        "G2-A1"
+      ]
+    },
+    {
+      "id": "T15",
+      "title": "绑定批准版本与资源预算",
+      "depends_on": [
+        "T14"
+      ],
+      "acceptance": [
+        "旧版本批准失效",
+        "冻结失败不Submit",
+        "重复批准幂等"
+      ],
+      "owner_role": "主控/审批账务",
+      "entry_paths": [
+        "src/app/api/plans",
+        "src/app/api/agent-runs",
+        "src/lib/agent/runtime/billing.ts",
+        "src/lib/billing/plan-confirm-freeze.ts"
+      ],
+      "affected_areas": [
+        "src/app/api/plans",
+        "src/lib/hpc/jobs.ts",
+        "src/lib/billing/plan-confirm-freeze.ts"
+      ],
+      "acceptance_groups": [
+        "A01",
+        "A11"
+      ],
+      "exit_gates": [
+        "G0",
+        "G1"
+      ]
+    },
+    {
+      "id": "T16",
+      "title": "Artifact manifest和权限下载",
+      "depends_on": [
+        "T02",
+        "T09"
+      ],
+      "acceptance": [
+        "hash/mime/bytes/来源齐全",
+        "单文件/批量下载权限",
+        "报告引用稳定artifact ID"
+      ],
+      "owner_role": "产物/交付",
+      "entry_paths": [
+        "src/lib/agent/runtime/artifact-storage.ts",
+        "src/lib/agent/runtime/artifact.ts",
+        "src/app/api/agent-runs/[id]/artifacts"
+      ],
+      "affected_areas": [
+        "new artifact store",
+        "src/app/api/jobs",
+        "existing object store"
+      ],
+      "acceptance_groups": [
+        "A09",
+        "A10"
+      ],
+      "exit_gates": [
+        "G1"
+      ]
+    },
+    {
+      "id": "T17",
+      "title": "冻结Airway输入与科学验收",
+      "depends_on": [
+        "T11",
+        "T14"
+      ],
+      "acceptance": [
+        "确认合法原始输入可得",
+        "锁定包/设计/阈值/容差",
+        "缺输入blocked不造数据"
+      ],
+      "owner_role": "科学验收/数据",
+      "entry_paths": [
+        "src/lib/agent/airway-freeze.ts",
+        "合法counts/metadata与R环境锁"
+      ],
+      "affected_areas": [
+        "test fixtures",
+        "03_证据数据/第49轮_DE分析实证"
+      ],
+      "acceptance_groups": [
+        "A04",
+        "A03"
+      ],
+      "exit_gates": [
+        "G1",
+        "G2-sandbox"
+      ]
+    },
+    {
+      "id": "T18",
+      "title": "首个真实科研纵向闭环",
+      "depends_on": [
+        "T04",
+        "T05",
+        "T09",
+        "T10",
+        "T15",
+        "T16",
+        "T17"
+      ],
+      "acceptance": [
+        "上传审核执行核查下载全程",
+        "独立重算关键统计",
+        "失败/取消/修订均有证据"
+      ],
+      "owner_role": "主控待办（Hermes退出活动派工）",
+      "entry_paths": [
+        "tests/verified-execution.e2e.test.ts",
+        "src/lib/agent/biomni/e2e-closure.ts",
+        "真实科学重放证据"
+      ],
+      "affected_areas": [
+        "isolated validation environment"
+      ],
+      "acceptance_groups": [
+        "A02",
+        "A04",
+        "A09",
+        "A11"
+      ],
+      "exit_gates": [
+        "G2-A1",
+        "G3-airway"
+      ]
+    },
+    {
+      "id": "T19",
+      "title": "preflight与提交bundle合同",
+      "depends_on": [
+        "T01",
+        "T15"
+      ],
+      "acceptance": [
+        "preflight与submit同hash",
+        "白名单和平台保留配置分离",
+        "词法兼容误拒可诊断"
+      ],
+      "owner_role": "资源/HPC",
+      "entry_paths": [
+        "src/lib/references/nextflow/preflight.ts",
+        "src/lib/references/nextflow/submit-bundle.ts",
+        "src/lib/agent/runtime/preflight.ts"
+      ],
+      "affected_areas": [
+        "new nextflow contract adapter",
+        "pipelines/tianhe",
+        "src/lib/hpc"
+      ],
+      "acceptance_groups": [
+        "A07",
+        "A01"
+      ],
+      "exit_gates": [
+        "G1"
+      ]
+    },
+    {
+      "id": "T20",
+      "title": "Nextflow compose与nf-core组件",
+      "depends_on": [
+        "T19"
+      ],
+      "acceptance": [
+        "八类检查保留",
+        "组件commit/container锁定",
+        "关键词检索与LLM选择分开"
+      ],
+      "owner_role": "资源/Nextflow",
+      "entry_paths": [
+        "src/lib/references/nextflow/nf-core.ts",
+        "nf-core索引与compose adapter"
+      ],
+      "affected_areas": [
+        "new compose adapter",
+        "new nf-core index"
+      ],
+      "acceptance_groups": [
+        "A07"
+      ],
+      "exit_gates": [
+        "G4-preflight"
+      ]
+    },
+    {
+      "id": "T21",
+      "title": "HPC工具与任务生命周期",
+      "depends_on": [
+        "T19",
+        "T20"
+      ],
+      "acceptance": [
+        "run/status/logs/cancel/resume/resubmit",
+        "回调去重鉴权与轮询补偿",
+        "GPU不可用不能伪成功"
+      ],
+      "owner_role": "资源/HPC回调",
+      "entry_paths": [
+        "src/lib/hpc/lifecycle-contract.ts",
+        "src/lib/hpc/tianhe.ts",
+        "src/lib/hpc/status-poller.ts"
+      ],
+      "affected_areas": [
+        "src/lib/hpc/adapter.ts",
+        "src/lib/hpc/tianhe.ts",
+        "src/lib/hpc/status-poller.ts"
+      ],
+      "acceptance_groups": [
+        "A07",
+        "A11"
+      ],
+      "exit_gates": [
+        "G0-fixes",
+        "G4-preflight",
+        "G4-compose"
+      ]
+    },
+    {
+      "id": "T22",
+      "title": "真实HPC成败与续跑验收",
+      "depends_on": [
+        "T21"
+      ],
+      "acceptance": [
+        "成功exit0与产物回收",
+        "失败/cancel/resume证据",
+        "预算授权后才用真实资源"
+      ],
+      "owner_role": "HPC验证",
+      "entry_paths": [
+        "隔离HPC smoke项目",
+        "调度任务证据目录"
+      ],
+      "affected_areas": [
+        "isolated HPC validation project"
+      ],
+      "acceptance_groups": [
+        "A07",
+        "A10",
+        "A11"
+      ],
+      "exit_gates": [
+        "G4-lifecycle",
+        "EXPLICIT_HPC_BUDGET"
+      ]
+    },
+    {
+      "id": "T23",
+      "title": "项目会话文件与视觉交互还原",
+      "depends_on": [
+        "T04",
+        "T15",
+        "T16"
+      ],
+      "acceptance": [
+        "跨会话不串数据",
+        "计划审核/澄清/修订",
+        "真实日志代码图件预览",
+        "原HSL与间距/按钮/字体fallback/响应式",
+        "同视口真实状态截图对照"
+      ],
+      "owner_role": "工作台/视觉",
+      "entry_paths": [
+        "src/components/workbench",
+        "src/app/workbench",
+        "src/lib/agent/biomni/visual-contract.ts",
+        "src/components/workbench/biomni/BiomniWorkbench.tsx",
+        "src/components/workbench/biomni/NewTaskView.tsx",
+        "src/app/workbench/t/[id]/page.tsx"
+      ],
+      "affected_areas": [
+        "src/components/workbench",
+        "src/app",
+        "第50轮CSS/token/组件计算样式"
+      ],
+      "acceptance_groups": [
+        "A08",
+        "A09",
+        "A13"
+      ],
+      "exit_gates": [
+        "G1",
+        "G2-runtime"
+      ]
+    },
+    {
+      "id": "T24",
+      "title": "作业DAG机器与额度界面",
+      "depends_on": [
+        "T21",
+        "T23"
+      ],
+      "acceptance": [
+        "DAG/trace/report可追溯",
+        "GPU能力来源真实",
+        "未支持功能明确不可用"
+      ],
+      "owner_role": "工作台/DAG",
+      "entry_paths": [
+        "src/lib/workbench/dag-machine.ts",
+        "src/components/workbench/JobsPane.tsx"
+      ],
+      "affected_areas": [
+        "src/components/workbench/JobsPane.tsx",
+        "new resource UI"
+      ],
+      "acceptance_groups": [
+        "A07",
+        "A09",
+        "A13"
+      ],
+      "exit_gates": [
+        "G0-fixes",
+        "G4-lifecycle",
+        "G5-workbench"
+      ]
+    },
+    {
+      "id": "T25",
+      "title": "报告与离线复现包",
+      "depends_on": [
+        "T16",
+        "T18"
+      ],
+      "acceptance": [
+        "数值从表重算",
+        "脚本环境输入输出manifest完整",
+        "实际replay后才标可复现"
+      ],
+      "owner_role": "交付/复现",
+      "entry_paths": [
+        "src/lib/pipelines/repro-package.ts",
+        "报告渲染与真实replay runner"
+      ],
+      "affected_areas": [
+        "new report renderer",
+        "existing plotting/reporting"
+      ],
+      "acceptance_groups": [
+        "A09",
+        "A04"
+      ],
+      "exit_gates": [
+        "G0-ci",
+        "G3-science"
+      ]
+    },
+    {
+      "id": "T26",
+      "title": "计费限额与补偿收口",
+      "depends_on": [
+        "T15",
+        "T21"
+      ],
+      "acceptance": [
+        "唯一权威",
+        "重复/取消/超时账本守恒",
+        "资源上限在调度前生效"
+      ],
+      "owner_role": "平台/账务",
+      "entry_paths": [
+        "src/lib/agent/runtime/billing.ts",
+        "src/lib/billing/billing-conservation.ts",
+        "src/lib/billing/wallet.ts",
+        "control"
+      ],
+      "affected_areas": [
+        "src/lib/billing",
+        "control",
+        "prisma/schema.prisma"
+      ],
+      "acceptance_groups": [
+        "A01",
+        "A11",
+        "A15"
+      ],
+      "exit_gates": [
+        "G0-fixes",
+        "G1",
+        "G4-lifecycle"
+      ]
+    },
+    {
+      "id": "T27",
+      "title": "组织权限共享与运维审计",
+      "depends_on": [
+        "T23",
+        "T26"
+      ],
+      "acceptance": [
+        "跨组织/用户隔离",
+        "敏感日志脱敏",
+        "管理/共享/导出权限明确"
+      ],
+      "owner_role": "平台/审计",
+      "entry_paths": [
+        "src/lib/organizations/org-audit.ts",
+        "现有auth/ACL/导出/ops审计"
+      ],
+      "affected_areas": [
+        "existing auth",
+        "new run authorization",
+        "new metrics"
+      ],
+      "acceptance_groups": [
+        "A10",
+        "A14"
+      ],
+      "exit_gates": [
+        "G0-review-new",
+        "G5-rbac"
+      ]
+    },
+    {
+      "id": "T28",
+      "title": "全面工具验证与独立科研评测",
+      "depends_on": [
+        "T12",
+        "T13",
+        "T18",
+        "T22",
+        "T25"
+      ],
+      "acceptance": [
+        "全量能力清单逐项决策",
+        "开发与held-out数据隔离",
+        "保存失败和成本"
+      ],
+      "owner_role": "独立验证/科学",
+      "entry_paths": [
+        "逐工具验证矩阵",
+        "项目本地research.md与held-out评测目录"
+      ],
+      "affected_areas": [
+        "tests",
+        "isolated evaluation ledger"
+      ],
+      "acceptance_groups": [
+        "A02",
+        "A03",
+        "A04",
+        "A06",
+        "A07",
+        "A12"
+      ],
+      "exit_gates": [
+        "G3-science",
+        "G4-live",
+        "G5-delivery"
+      ]
+    },
+    {
+      "id": "T29",
+      "title": "迁移回滚与灰度验收",
+      "depends_on": [
+        "T24",
+        "T25",
+        "T26",
+        "T27",
+        "T28",
+        "T38"
+      ],
+      "acceptance": [
+        "备份恢复验证",
+        "旧run固定旧engine",
+        "另有生产授权后方切换"
+      ],
+      "owner_role": "主控/发布",
+      "entry_paths": [
+        "迁移/恢复runbook",
+        "feature flags",
+        "部署验收记录"
+      ],
+      "affected_areas": [
+        "migrations",
+        "feature flags",
+        "deployment runbook"
+      ],
+      "acceptance_groups": [
+        "A12",
+        "A14",
+        "A15",
+        "A16",
+        "A17"
+      ],
+      "exit_gates": [
+        "G6-admin",
+        "G7-acceptance",
+        "EXPLICIT_PRODUCTION_APPROVAL"
+      ]
+    },
+    {
+      "id": "T30",
+      "title": "冻结第51轮管理API与证据合同",
+      "depends_on": [
+        "T01"
+      ],
+      "acceptance": [
+        "区分GET405/POST未验证",
+        "28入口逐项对应合同",
+        "84能力/27 flags按原始快照核对"
+      ],
+      "owner_role": "主控：后台UI/API/主题",
+      "entry_paths": [
+        "src/app/admin/",
+        "src/components/admin/",
+        "src/lib/ops/biomni/console-data.ts",
+        "src/app/api/ops/biomni/console/route.ts",
+        "tests/bioagent-admin-console.test.ts"
+      ],
+      "affected_areas": [
+        "r51-evidence-summary.json",
+        "src/app/api/ops"
+      ],
+      "acceptance_groups": [
+        "A14",
+        "A16"
+      ],
+      "exit_gates": [
+        "G1"
+      ]
+    },
+    {
+      "id": "T31",
+      "title": "组织成员与平台管理员RBAC",
+      "depends_on": [
+        "T02",
+        "T30"
+      ],
+      "acceptance": [
+        "member/org-admin/platform-admin分层",
+        "跨组织ID/文件/机器校验",
+        "权限撤销与审计"
+      ],
+      "owner_role": "平台/RBAC",
+      "entry_paths": [
+        "src/lib/organizations/rbac-contract.ts",
+        "src/lib/auth.ts",
+        "src/lib/organizations",
+        "src/app/api/ops"
+      ],
+      "affected_areas": [
+        "src/lib/auth.ts",
+        "prisma/schema.prisma",
+        "src/app/api/ops"
+      ],
+      "acceptance_groups": [
+        "A14",
+        "A10"
+      ],
+      "exit_gates": [
+        "G0-review-new",
+        "G1"
+      ]
+    },
+    {
+      "id": "T32",
+      "title": "套餐周期额度与机器资源授权",
+      "depends_on": [
+        "T26",
+        "T31"
+      ],
+      "acceptance": [
+        "按套餐timezone重置",
+        "原子预留/幂等/空余额",
+        "取消退款与资源上限",
+        "不硬编码75额度"
+      ],
+      "owner_role": "平台/额度",
+      "entry_paths": [
+        "src/lib/organizations/usage.ts",
+        "src/lib/ops/biomni/entitlements.ts",
+        "原钱包/Go control"
+      ],
+      "affected_areas": [
+        "src/lib/billing",
+        "control",
+        "new entitlement service"
+      ],
+      "acceptance_groups": [
+        "A15",
+        "A11"
+      ],
+      "exit_gates": [
+        "G0-fixes",
+        "G5-rbac",
+        "G5-billing"
+      ]
+    },
+    {
+      "id": "T33",
+      "title": "Biomni管理后台28入口与视觉体系",
+      "depends_on": [
+        "T23",
+        "T30",
+        "T31"
+      ],
+      "acceptance": [
+        "28入口逐项差异清单",
+        "真实数据/筛选/错误无权限状态",
+        "第50轮token截图对照",
+        "保留发票对账反馈审批"
+      ],
+      "owner_role": "平台/管理UI",
+      "entry_paths": [
+        "src/app/ops/biomni/page.tsx",
+        "src/components/ops/ops-shell.tsx",
+        "src/app/api/ops/biomni"
+      ],
+      "affected_areas": [
+        "src/app/ops",
+        "src/components/ops/ops-shell.tsx"
+      ],
+      "acceptance_groups": [
+        "A13",
+        "A16"
+      ],
+      "exit_gates": [
+        "G5-workbench",
+        "G5-rbac",
+        "G5-evidence"
+      ]
+    },
+    {
+      "id": "T34",
+      "title": "真实运行模型工具与队列指标",
+      "depends_on": [
+        "T04",
+        "T21",
+        "T33"
+      ],
+      "acceptance": [
+        "指标来源窗口与口径可追踪",
+        "tool calls/compactions/queue/evaluations",
+        "prompt debug脱敏",
+        "无静态假数据"
+      ],
+      "owner_role": "平台/遥测",
+      "entry_paths": [
+        "src/app/api/ops/biomni/overview/route.ts",
+        "src/app/api/ops/biomni/activity/route.ts",
+        "真实RunEvent/ToolInvocation/usage聚合"
+      ],
+      "affected_areas": [
+        "src/lib/ops",
+        "new telemetry queries",
+        "src/app/ops"
+      ],
+      "acceptance_groups": [
+        "A16",
+        "A11"
+      ],
+      "exit_gates": [
+        "G2-A1",
+        "G4-lifecycle",
+        "G5-admin"
+      ]
+    },
+    {
+      "id": "T35",
+      "title": "能力技能模型与产品开关发布治理",
+      "depends_on": [
+        "T06",
+        "T31",
+        "T33"
+      ],
+      "acceptance": [
+        "84能力映射可运行状态",
+        "global/org/user effective flags",
+        "模型区域与fallback硬约束",
+        "发布审批与回滚"
+      ],
+      "owner_role": "平台/配置发布",
+      "entry_paths": [
+        "src/app/api/ops/biomni/config/route.ts",
+        "版本化配置/skills/capabilities/flags",
+        "实际模型出口"
+      ],
+      "affected_areas": [
+        "src/lib/agent",
+        "new configuration/version store",
+        "src/app/ops"
+      ],
+      "acceptance_groups": [
+        "A16",
+        "A06",
+        "A15"
+      ],
+      "exit_gates": [
+        "G2-A1",
+        "G5-rbac",
+        "G5-admin"
+      ]
+    },
+    {
+      "id": "T36",
+      "title": "10类参考库注册与元数据治理",
+      "depends_on": [
+        "T11",
+        "T30"
+      ],
+      "acceptance": [
+        "10类partial清单分别登记",
+        "source/version/hash/index/assembly/tool兼容",
+        "缺元数据不可标available",
+        "不覆盖既有未提交resolver"
+      ],
+      "owner_role": "资源/参考库",
+      "entry_paths": [
+        "src/lib/references/registry.ts",
+        "src/lib/references/reference-governance.ts",
+        "pipelines/tianhe/reference.py"
+      ],
+      "affected_areas": [
+        "pipelines/tianhe/reference.py",
+        "07_参考库资源规划.json",
+        "new reference registry"
+      ],
+      "acceptance_groups": [
+        "A17"
+      ],
+      "exit_gates": [
+        "G1",
+        "G5-evidence"
+      ]
+    },
+    {
+      "id": "T37",
+      "title": "参考库只读挂载与资源preflight",
+      "depends_on": [
+        "T19",
+        "T36"
+      ],
+      "acceptance": [
+        "resource_id/version/hash绑定run",
+        "宿主路径与容器alias分离",
+        "错assembly/index/hash/缺库阻断",
+        "GPU权重真实运行后上线"
+      ],
+      "owner_role": "资源/挂载",
+      "entry_paths": [
+        "src/lib/references/mount-preflight.ts",
+        "src/lib/references/registry.ts",
+        "实际sandbox/HPC挂载适配器"
+      ],
+      "affected_areas": [
+        "src/lib/hpc",
+        "pipelines/tianhe/reference.py",
+        "new sandbox mount adapter"
+      ],
+      "acceptance_groups": [
+        "A17",
+        "A10",
+        "A07"
+      ],
+      "exit_gates": [
+        "G0-review-new",
+        "G2-sandbox",
+        "G4-preflight",
+        "G5-resources"
+      ]
+    },
+    {
+      "id": "T38",
+      "title": "后台计费权限参考库端到端验收",
+      "depends_on": [
+        "T32",
+        "T33",
+        "T34",
+        "T35",
+        "T37"
+      ],
+      "acceptance": [
+        "A14-A17完整验证",
+        "管理变更影响真实run和账本",
+        "后台页面不能200即完成",
+        "保留负例和回滚证据"
+      ],
+      "owner_role": "独立验证/后台",
+      "entry_paths": [
+        "隔离组织/管理员/资源验收环境",
+        "后台浏览器与真实账本证据",
+        "tests/bioagent-admin-console.test.ts",
+        "scripts/check-admin-console-isolation.py"
+      ],
+      "affected_areas": [
+        "isolated admin/resource validation environment"
+      ],
+      "acceptance_groups": [
+        "A14",
+        "A15",
+        "A16",
+        "A17"
+      ],
+      "exit_gates": [
+        "G5-rbac",
+        "G5-billing",
+        "G5-admin",
+        "G5-config",
+        "G5-resources",
+        "G4-live"
+      ]
+    },
+    {
+      "id": "N01",
+      "title": "Target Atlas 疾病靶点发现应用",
+      "acceptance": [
+        "疾病/靶点目录和数据来源许可",
+        "评分权重与结构化引用可追溯",
+        "证据缺口与不确定性展示",
+        "权限与真实数据端到端验收"
+      ]
+    },
+    {
+      "id": "N02",
+      "title": "MJFF T2T Parkinson's Atlas 靶点优先排序应用",
+      "acceptance": [
+        "独立产品与数据来源授权核实",
+        "排序评分定义与复现",
+        "结构化证据与权限",
+        "真实数据端到端验收"
+      ]
+    }
+  ]
+}
