@@ -608,7 +608,7 @@ export function ChatPane({
           finish();
         },
         onError: (message) => {
-          toast.error(message);
+          toast.error(message.message);
           finish();
         },
       },

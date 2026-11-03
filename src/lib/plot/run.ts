@@ -5,6 +5,8 @@ import { tmpdir } from "os";
 import { join } from "path";
 import { fileURLToPath } from "url";
 import { parseTsv, type DegRow } from "@/lib/pipelines/deseq";
+
+export type { DegRow };
 import { kaplanMeier } from "@/lib/pipelines/real/stats";
 import { plotPython } from "@/lib/plan/analysis-script";
 import {

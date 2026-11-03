@@ -34,6 +34,7 @@
   "exclude": [
     "node_modules",
     "upstream",
-    "tests"
+    "tests",
+    "docs"
   ]
 }
