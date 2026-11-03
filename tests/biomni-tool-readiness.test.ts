@@ -1,3 +1,4 @@
+import { handleToolReadiness } from "../src/lib/ops/biomni/tool-readiness-handler";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "child_process";
@@ -16,7 +17,6 @@ import {
 } from "../src/lib/auth";
 import {
   GET as getToolReadiness,
-  handleToolReadiness,
 } from "../src/app/api/ops/biomni/tool-readiness/route";
 import {
   TOOL_READINESS_STATES,
