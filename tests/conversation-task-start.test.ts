@@ -26,6 +26,7 @@ function fixture(overrides: {
   plan?: ConversationTaskPlan | null;
   projectExists?: boolean;
   conversationExists?: boolean;
+  lockedPlan?: ConversationTaskPlan;
   confirm?: (idempotencyKey: string, acknowledgedWarnings: unknown) => Promise<{ ok: boolean; status: number; body: Record<string, unknown> }>;
 } = {}) {
   const calls = { markers: [] as boolean[], locks: 0, confirms: [] as { idempotencyKey: string; acknowledgedWarnings: unknown }[] };
@@ -40,9 +41,9 @@ function fixture(overrides: {
       calls.markers.push(planMode);
       return { ...plan, paramsJson: JSON.stringify({ ...JSON.parse(plan.paramsJson), taskWorkflow: "biomni", planMode }) };
     },
-    lock: async () => {
+    lock: async (planId, userId) => {
       calls.locks++;
-      return { ...basePlan, status: "locked", paramsJson: JSON.stringify({ execution: "a1", goal: "Analyze sample data", planLocked: true }) };
+      return overrides.lockedPlan ?? { ...basePlan, id: planId, userId, status: "locked", paramsJson: JSON.stringify({ execution: "a1", goal: "Analyze sample data", taskWorkflow: "biomni", planMode: calls.markers.at(-1), planLocked: true }) };
     },
     confirm: async (_request, _plan, acknowledgedWarnings, idempotencyKey) => {
       calls.confirms.push({ idempotencyKey, acknowledgedWarnings });
@@ -127,11 +128,35 @@ describe("Biomni conversation task start", () => {
     assert.equal(blocked.reason, "plan_inputs_changed");
   });
 
+  it("blocks a lock that changes ownership, resources, budget, or scientific inputs before confirming", async () => {
+    const changedLock = fixture({ lockedPlan: {
+      ...basePlan,
+      status: "locked",
+      estimateFen: 999,
+      paramsJson: JSON.stringify({ execution: "a1", goal: "Changed analysis", taskWorkflow: "biomni", planMode: false, planLocked: true }),
+    } });
+    const result = await changedLock.starter(input());
+    assert.equal(result.state, "blocked");
+    assert.equal(result.reason, "conversation_task_plan_changed_during_lock");
+    assert.equal(changedLock.calls.confirms.length, 0);
+  });
+
   it("preserves waiting-for-review and warning acknowledgements", async () => {
     const pendingReview = fixture({ confirm: async () => ({ ok: false, status: 409, body: { error: "a1_run_requires_review", runId: "run-review" } }) });
     const result = await pendingReview.starter(input());
     assert.equal(result.state, "needs_review");
     assert.equal(result.reason, "a1_run_requires_review");
     assert.deepEqual(pendingReview.calls.confirms[0].acknowledgedWarnings, []);
+  });
+
+  it("returns completed on a successful completed run replay", async () => {
+    const completed = fixture({ confirm: async () => ({ ok: true, status: 200, body: { run: { id: "run-complete", status: "completed" }, job: { id: "job-complete", status: "completed", logTail: "done" } } }) });
+    const first = await completed.starter(input());
+    const replay = await completed.starter(input());
+    assert.equal(first.state, "completed");
+    assert.equal(replay.state, "completed");
+    assert.equal(first.runId, "run-complete");
+    assert.equal(replay.runId, "run-complete");
+    assert.equal(completed.calls.confirms[0].idempotencyKey, completed.calls.confirms[1].idempotencyKey);
   });
 });

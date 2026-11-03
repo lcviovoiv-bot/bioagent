@@ -21,7 +21,7 @@ export type ConversationTaskPlan = {
 
 export type ConversationTaskStartResult = {
   plan: ConversationTaskPlan | null;
-  state: "needs_review" | "queued" | "running" | "blocked";
+  state: "needs_review" | "queued" | "running" | "completed" | "blocked";
   reason?: string;
   run?: unknown;
   job?: unknown;
@@ -78,7 +78,20 @@ const dependencies: ConversationTaskStartDependencies = {
       return plan;
     }
     const changed = await prisma.analysisPlan.updateMany({
-      where: { id: plan.id, userId: plan.userId, projectId: plan.projectId, conversationId: plan.conversationId, status: "draft" },
+      where: {
+        id: plan.id,
+        userId: plan.userId,
+        projectId: plan.projectId,
+        conversationId: plan.conversationId,
+        status: "draft",
+        paramsJson: plan.paramsJson,
+        pipelineId: plan.pipelineId,
+        cpus: plan.cpus,
+        memMb: plan.memMb,
+        timeSec: plan.timeSec,
+        estimateFen: plan.estimateFen,
+        sampleCount: plan.sampleCount,
+      },
       data: { paramsJson: JSON.stringify({ ...params, taskWorkflow: "biomni", planMode }) },
     });
     if (changed.count !== 1) throw new Error("conversation_task_plan_changed_before_lock");
@@ -102,6 +115,29 @@ function blocked(plan: ConversationTaskPlan | null, reason: string): Conversatio
 function idempotencyKey(conversationId: string, turnKey: string) {
   const digest = createHash("sha256").update(`${conversationId}\0${turnKey}`).digest("hex");
   return `biomni-chat-a1:${digest}`;
+}
+
+function canonical(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  if (value && typeof value === "object") {
+    const object = value as Record<string, unknown>;
+    return `{${Object.keys(object).sort().map((key) => `${JSON.stringify(key)}:${canonical(object[key])}`).join(",")}}`;
+  }
+  return JSON.stringify(value) ?? "null";
+}
+
+function sameLockedPlan(expected: ConversationTaskPlan, locked: ConversationTaskPlan): boolean {
+  if (locked.id !== expected.id || locked.userId !== expected.userId || locked.projectId !== expected.projectId ||
+      locked.conversationId !== expected.conversationId || locked.pipelineId !== expected.pipelineId ||
+      locked.cpus !== expected.cpus || locked.memMb !== expected.memMb || locked.timeSec !== expected.timeSec ||
+      locked.estimateFen !== expected.estimateFen || locked.sampleCount !== expected.sampleCount || locked.status !== "locked") return false;
+  try {
+    const expectedParams = JSON.parse(expected.paramsJson) as Record<string, unknown>;
+    const lockedParams = JSON.parse(locked.paramsJson) as Record<string, unknown>;
+    delete lockedParams.lockedSummary;
+    delete lockedParams.planLocked;
+    return canonical(expectedParams) === canonical(lockedParams);
+  } catch { return false; }
 }
 
 export function createConversationTaskStarter(deps: ConversationTaskStartDependencies = dependencies) {
@@ -135,11 +171,12 @@ export function createConversationTaskStarter(deps: ConversationTaskStartDepende
 
     try {
       plan = await deps.persistWorkflowMarker(plan, input.planMode);
+      const expectedLockedPlan = plan;
       plan = await deps.lock(plan.id, input.userId);
+      if (!sameLockedPlan(expectedLockedPlan, plan)) return blocked(plan, "conversation_task_plan_changed_during_lock");
     } catch (error) {
       return blocked(plan, error instanceof Error ? error.message : "plan_lock_failed");
     }
-    if (plan.status !== "locked") return blocked(plan, `plan_requires_lock:${plan.status}`);
     if (input.planMode) return { plan, state: "needs_review" };
 
     let reply: ConfirmReply;
@@ -158,7 +195,7 @@ export function createConversationTaskStarter(deps: ConversationTaskStartDepende
     }
     const run = reply.body.run as { id?: string; status?: string } | undefined;
     const job = reply.body.job as { id?: string; status?: string; logTail?: string } | undefined;
-    const state = run?.status === "running" ? "running" : "queued";
+    const state = run?.status === "completed" ? "completed" : run?.status === "running" ? "running" : "queued";
     return {
       plan,
       state,
