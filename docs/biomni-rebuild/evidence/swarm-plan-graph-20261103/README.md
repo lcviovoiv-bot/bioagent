@@ -13,7 +13,7 @@
 |---|---|
 | 数据 | 任务/会话载荷新增 `swarm_plan` 字段（JSON 字符串，zod 严格校验） |
 | 模型 | 全新模块 `11409`：计划解析、边构造（starts / uses / branch）、嵌套数量相乘 |
-| UI | 任务视图内联「Swarm structure」卡片（380px）+ 85vh 展开弹窗；节点详情侧栏 |
+| UI | 助手消息里的 `swarm` 围栏代码块渲染成「Swarm structure」卡片（380px）+ 85vh 弹窗；任务视图把同一份计划合并进子任务图 |
 | 画布 | 共享图容器新增：搜索、状态筛选、LR/TB 布局切换、PNG 导出、悬浮聚焦与变暗、点击详情 |
 | 子图 | `5564` 里的 child-task-graph：真实 session + 计划占位 + 步骤节点三路合并，按后缀扇出配对 |
 | 接口 | `GET /v2/agent/:sid/child-tree` 是唯一携带 `swarm_plan` 的响应；81 条 `/v2` 路径里没有任何 plan 写接口 |
@@ -89,15 +89,59 @@ Schema（`.strict()`，多字段即解析失败）：
 
 ---
 
-## 5. UI 层：三个挂载点
+## 5. UI 层：同一份数据的两种呈现
 
-同一套画布被三处复用：
+上一版把「Swarm structure」卡片写成「任务视图内联卡片」，**这是错的**。追 chunk 的引用关系才发现：整份 bundle 里 `n.e(3211)` 只出现一次，在 markdown 渲染器里。任务视图从来不渲染这张卡片。
 
-| 挂载点 | 组件 | 关键参数 | 特征 |
-|---|---|---|---|
-| 任务视图内联卡片 | `SwarmPlanGraph`（chunk 3211） | `embedded`、`fit`、`exportName="swarm-plan"` | 高 380px，`panOnScroll` 关闭，页面可正常滚动；无 minimap |
-| 展开弹窗 | 同上，`Dialog` 内二次渲染 | `embedded={false}` | 85vh / 90vw，开启 minimap，滚轮缩放 |
-| 子任务图 | 任务页直接使用 `VX` | `statusFilter`、`miniMap`、`exportName="swarm"` | 右上角额外挂「Expand all / Collapse all」 |
+真实结构是两条传输、两个组件：
+
+| | 消息内联 | 任务视图 |
+|---|---|---|
+| 传输 | 助手消息里的 `swarm` 围栏代码块 | `child-tree` 响应的 `swarm_plan` 字段 |
+| 组件 | `SwarmPlanGraph`（chunk `3211`） | 合并进 `child-task-graph`（chunk `5564`） |
+| 形态 | 独立卡片 380px + 85vh 弹窗 | 虚线占位 + step/decision 节点，和真实 session 画在一张图里 |
+| 解析失败 | 退回代码块，原文仍可见 | **什么都不渲染** |
+
+同一份数据、两种容错，这个差异不是疏忽——消息里的代码块本来就是用户能看见的原文，退回原文是合理的；而任务视图那张图是自动生成的，没有"原文"可退。
+
+### 消息内联：`swarm` 围栏代码块
+
+助手输出这样一段，前端就把它换成图：
+
+````
+```swarm
+{"tasks":[{"name":"Load and QC counts","kind":"task"},
+          {"name":"Normalize per sample","kind":"step","under":"Load and QC counts"}]}
+```
+````
+
+`SWARM_SOURCE = "swarm"` 这个常量就是**围栏语言标签**，不是会话模式。渲染器里两个 override 必须配合：
+
+```tsx
+// code: 正则取语言 → 命中 swarm 且能解析 → 换成懒加载的图
+const lang = /language-(\w+)/.exec(className || "")?.[1] ?? "";
+const src = String(children).replace(/\n$/, "");
+return lang === SWARM_SOURCE && parseSwarmPlan(src)
+  ? <Suspense fallback={<RawCode>{src}</RawCode>}><SwarmPlanGraph source={src} /></Suspense>
+  : /* 语法高亮 / 纯代码块 */;
+
+// pre: 必须原样透传，否则会套成 <pre><graph/></pre>
+pre: ({ children }) =>
+  isSwarmBlock(children) ? children : <div><pre>{children}</pre></div>;
+```
+
+`pre` 那个判断用的是**字符串全等** `className === "language-swarm"`，而 `code` 用的是正则。所以 `language-swarm extra` 会被画成图、又被 `pre` 重新包一层——两个判断不一致是线上的真实行为，抄的时候别"顺手统一"。
+
+懒加载也值得注意：图不是单独一个 chunk，而是一次预载 9 个依赖再取 3211：
+
+```js
+React.lazy(() => Promise.all([
+  n.e(8815), n.e(161), n.e(7552), n.e(9547), n.e(9639),
+  n.e(9766), n.e(3639), n.e(7831), n.e(7676), n.e(3211),
+]).then(n.bind(n, 3211)))
+```
+
+加载期间显示的是**原始 JSON**（`RawCode`），不是骨架屏——所以慢网下你会先看到一坨 JSON 再变成图。
 
 卡片头部结构：标题 → 任务数 → `· repeats if …`（可截断，hover 显示全文）→ 右侧展开按钮。
 
@@ -127,7 +171,9 @@ hover 一个节点时，同时向上（沿 `target→source`）和向下（沿 `
 1. **数据契约**：任务/会话返回体加 `swarm_plan`（JSON 字符串）。建议存 TEXT 而非 JSONB——前端自己 zod 解析，后端不感知结构，升级不用迁移。
 2. **模型**：直接落地 `src/swarm-plan-model.ts`（零依赖除 zod），配单测覆盖四条连边规则 + 嵌套计数 + 环。
 3. **画布**：`src/task-graph-canvas.tsx` 依赖 `reactflow` + `html-to-image`（懒加载）。先做内联态（`embedded`），再做弹窗态。
-4. **挂载**：任务详情页解析 `swarm_plan`，成功则渲染 `<SwarmPlanGraph source={...} />`；失败静默（与上游一致），但建议加一条 `console.warn` 便于排查。
+4. **挂载（两条，别只做一条）**：
+   - **任务视图**：`swarm_plan` 解析成功后**合并进子任务图**（占位 + step/decision 节点），不是单独一张卡片。失败静默，建议加 `console.warn`。
+   - **消息内联**：markdown 渲染器里加 `swarm` 围栏分支（`src/markdown-swarm-block.ts`）。这条路径失败要**退回代码块**，别照搬任务视图的"静默"——用户在消息里本来就该看见原文。
 5. **i18n**：`i18n/taskView.swarm.new-keys.json` 31 个键，`taskGraphFilter_*` / `swarmKind_*` 是**模板拼接**（`t(\`taskGraphFilter_${status}\`)`），不要写成独立 if 分支。
 
 > 上游没做、值得补的两点：解析失败没有任何用户可见提示；`swarm_plan` 一旦变大（1000 任务上限）没有截断策略，`taskGraphTruncated` 这个既有文案目前只被旧图用到。
@@ -278,16 +324,17 @@ const RETRY_DELAYS = [250, 1000, 3000];
 ```bash
 cd demo
 npm install
-npm run verify     # 46 条断言，无浏览器
+npm run verify     # 53 条断言，无浏览器
 npm run typecheck  # 对 ../src 一起做 strict 检查，零错误
 npm run dev
 ```
 
-`npm run verify` 用 esbuild 把 `../src/*.ts` 打成 ESM 再在 Node 里跑断言，所以它同时是编译健全性检查。46 条覆盖：
+`npm run verify` 用 esbuild 把 `../src/*.ts` 打成 ESM 再在 Node 里跑断言，所以它同时是编译健全性检查。53 条覆盖：
 
 - **模型**：strict schema 拒绝未知键、字符串简写归一化、四条连边规则、嵌套计数相乘
 - **布局**：隐藏边数量与目标、回环降级为 `animated`、branch 压制 uses、stage 分块、标签去重
 - **子任务图**：公共前缀剥离、1×N 全连、扇出按后缀配对且**不**全连、后缀配不上时轮转兜底、占位 `count` 是缺口、step/decision 不吃 session、状态提升、上下游推断 step 状态、无悬空边、根折叠只剩根、折叠隐藏子树
+- **消息内联**：围栏语言用正则取、只剥一个尾部换行、单行无语言仍是行内 code、`swarm` 标签 + 可解析才换图、非法计划退回代码块、`pre` 用字符串全等判断透传（`language-swarm extra` 不匹配）
 - **传输层**：路径拼接与 id 编码、cookie + `X-Platform`、5xx/429/408 走 250/1000/3000 梯子、未开启标志时一次就完、网络异常同梯子且只上报路径、401 闩锁只跳一次、auth 页与后台轮询豁免、replay 仅非企业豁免、建会话 body 无 plan、`readSwarmPlan` 对缺失/坏 JSON/非法计划一律返回 null
 
 截图：`evidence/images/` 下四张——`demo-inline-card.png` / `demo-expanded-dialog.png`（plan 图内联与弹窗）、`demo-child-tasks-collapsed.png` / `demo-child-tasks-expanded.png`（子任务图默认一层与全展开）。
@@ -322,11 +369,12 @@ swarm-plan-graph-20261103/
 │   ├── swarm-plan-graph.tsx                    ← chunk 3211 还原（卡片 + 弹窗）
 │   ├── child-task-graph.ts                     ← 模块 35052 还原（子任务图 + 扇出配对）
 │   ├── agent-api.ts                            ← 模块 63031 / 8933 还原（接口 + 重试 + 401 闩锁）
+│   ├── markdown-swarm-block.ts                 ← 模块 39262 还原（swarm 围栏检测与降级）
 │   └── ui-kit.tsx                              ← 替身：Dialog / Toast / Badge / 图标
 ├── demo/
 │   ├── README.md                               ← 怎么跑、复刻了什么、偏离在哪
-│   ├── scripts/verify.mjs                      ← 46 条无头断言
-│   └── src/                                    ← App / 两份示例 / 子图面板 / i18n shim
+│   ├── scripts/verify.mjs                      ← 53 条无头断言
+│   └── src/                                    ← App / 三份示例 / 子图面板 / 聊天内联 / i18n shim
 ├── i18n/
 │   ├── taskView.swarm.new-keys.json            ← 本次新增 31 键
 │   └── taskView.taskGraph.preexisting.json     ← 既有 4 键（对照用）
@@ -337,7 +385,9 @@ swarm-plan-graph-20261103/
         ├── demo-inline-card.png                ← plan 图 · 内联态
         ├── demo-expanded-dialog.png            ← plan 图 · 弹窗态
         ├── demo-child-tasks-collapsed.png      ← 子任务图 · 默认一层
-        └── demo-child-tasks-expanded.png       ← 子任务图 · 全展开
+        ├── demo-child-tasks-expanded.png       ← 子任务图 · 全展开
+        ├── demo-chat-inline.png                ← 消息内联 · 围栏换成图
+        └── demo-chat-fallback.png              ← 消息内联 · 非法计划退回代码块
 ```
 
 还原说明：`src/` 为**逐函数对照反编译**结果——控制流、常量、边界条件（1..1000、minZoom 0.05、2400×1600、padding 0.08、opacity 0.12、232px 卡片、56/72 基础高）均取自线上代码；变量名、类型、注释为重写。跨模块依赖中，`reactflow` / `dagre` / `zod` / `html-to-image` 为真实依赖，仅项目内部的 shadcn 组件用 `ui-kit.tsx` 替身。

@@ -4,7 +4,7 @@
 
 ```bash
 npm install
-npm run verify     # 无浏览器，46 条断言（模型 + 布局 + 子任务图 + 传输层）
+npm run verify     # 无浏览器，53 条断言（模型 + 布局 + 子图 + 消息内联 + 传输层）
 npm run typecheck  # 对 ../src 一起做类型检查，零错误
 npm run dev        # http://localhost:5178
 npm run build      # 产物在 dist/
@@ -25,6 +25,7 @@ npm run build      # 产物在 dist/
 | 图例 | `../src/task-graph-legend.tsx`（模块 `19625`） | 逐条件还原 |
 | 卡片 + 弹窗外壳 | `../src/swarm-plan-graph.tsx`（chunk `3211`） | 逐结构还原 |
 | 子任务图：三路合并 + 扇出配对 | `../src/child-task-graph.ts`（模块 `35052`） | 逐分支还原 |
+| 消息内联：swarm 围栏检测与降级 | `../src/markdown-swarm-block.ts`（模块 `39262`） | 逐分支还原 |
 | 接口 + 重试 + 401 闩锁 | `../src/agent-api.ts`（模块 `63031` / `8933`） | 逐分支还原，依赖全部可注入 |
 
 `src/App.tsx` 没有重新实现任何东西——它 `import { SwarmPlanGraph } from "../../src/swarm-plan-graph"`，渲染的就是还原产物本身。
@@ -34,6 +35,8 @@ npm run build      # 产物在 dist/
 左上角两个 tab。
 
 **Swarm plan** —— 左侧内联卡片（380px 画布）＋ 展开弹窗，右侧是解析结果与可编辑的 `swarm_plan` JSON。改 JSON 点「重新渲染」即可看到 schema 拒绝/接受的分界，把 `.strict()` 的威力直接演示出来。
+
+**In chat** —— 模拟助手消息：一段 `swarm` 围栏代码块被换成图。点两个按钮切换「合法计划 / 非法计划」，能看到解析失败时退回代码块、原文仍可见——这是和任务视图不同的降级策略。
 
 **Child tasks** —— 渲染 `buildChildTaskGraph()` 的输出。样本（`src/sample-tree.ts`）是专门构造来踩分支的：两个任务各 2 个 session 走后缀配对、第 3 个后缀配不上走轮转兜底、一个计划任务没有 session 出占位、一个 `completed` 的父节点带着在跑的子任务被提升回 `running`、还有一个嵌套子任务用来试折叠。
 
@@ -45,6 +48,8 @@ npm run build      # 产物在 dist/
 - `demo-expanded-dialog.png` —— plan 图 85vh / 90vw 弹窗态，开启 minimap，stage 分组框可见
 - `demo-child-tasks-collapsed.png` —— 子任务图默认一层，嵌套子任务被收掉
 - `demo-child-tasks-expanded.png` —— 子任务图全展开，虚线卡片是 `plan:` 占位
+- `demo-chat-inline.png` —— 消息内联，围栏换成图
+- `demo-chat-fallback.png` —— 同一条消息，计划非法时退回代码块
 
 ## 与线上的一处有意偏离
 

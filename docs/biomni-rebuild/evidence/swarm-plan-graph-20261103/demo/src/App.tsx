@@ -11,8 +11,9 @@ import { CHILD_ROOT_ID, PLANNED_ID_PREFIX } from "../../src/child-task-graph";
 import { SAMPLE_PLAN } from "./sample-plan";
 import { TREE_PLAN, TREE_SESSIONS, ROOT_ID } from "./sample-tree";
 import { ChildTaskPanel } from "./ChildTaskPanel";
+import { ChatMessage } from "./ChatMessage";
 
-type View = "plan" | "tree";
+type View = "plan" | "tree" | "chat";
 
 const tabClass = (active: boolean) =>
   `rounded px-2 py-1 text-xs ${active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`;
@@ -56,6 +57,9 @@ export default function App() {
           <button type="button" onClick={() => setView("tree")} className={tabClass(view === "tree")}>
             Child tasks
           </button>
+          <button type="button" onClick={() => setView("chat")} className={tabClass(view === "chat")}>
+            In chat
+          </button>
         </nav>
       </header>
 
@@ -63,6 +67,8 @@ export default function App() {
         <div className="relative min-h-0 overflow-hidden rounded-lg border border-border bg-background">
           {view === "plan" ? (
             <SwarmPlanGraph source={committed} />
+          ) : view === "chat" ? (
+            <ChatMessage />
           ) : (
             <ChildTaskPanel
               sessions={TREE_SESSIONS}
@@ -117,6 +123,37 @@ export default function App() {
                 >
                   重新渲染
                 </button>
+              </section>
+            </>
+          ) : view === "chat" ? (
+            <>
+              <section>
+                <h2 className="mb-1 text-sm font-medium">这张图从哪来</h2>
+                <p className="mb-2 text-muted-foreground">
+                  不是任务视图那张卡片。它是助手消息里的一段 ```swarm 代码块，被 markdown 渲染器换成了图。
+                </p>
+                <pre className="overflow-auto rounded bg-muted/60 p-2 font-mono text-[10px] leading-relaxed">{`\`\`\`swarm
+{"tasks":[{"name":"Load and QC counts","kind":"task"}]}
+\`\`\``}</pre>
+              </section>
+
+              <section>
+                <h2 className="mb-1 text-sm font-medium">两个渲染器要配合</h2>
+                <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
+                  <li>
+                    <code>code</code> 用正则取语言，命中 <code>swarm</code> 且能解析，就换成懒加载的图（chunk 3211）
+                  </li>
+                  <li>
+                    <code>pre</code> 必须**原样透传**，否则会套成 <code>&lt;pre&gt;&lt;graph/&gt;&lt;/pre&gt;</code>；它用的是**字符串全等**比较，不是正则
+                  </li>
+                </ul>
+              </section>
+
+              <section>
+                <h2 className="mb-1 text-sm font-medium">降级不一样</h2>
+                <p className="text-muted-foreground">
+                  这条路径解析失败会退回代码块，原文还看得见；任务视图那条（<code>swarm_plan</code> 字段）解析失败什么都不渲染。同一份数据，两种容错。
+                </p>
               </section>
             </>
           ) : (

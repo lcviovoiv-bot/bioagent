@@ -29,6 +29,7 @@ await esbuild.build({
     layout: resolve(repoRoot, "src/task-graph-layout.ts"),
     tree: resolve(repoRoot, "src/child-task-graph.ts"),
     api: resolve(repoRoot, "src/agent-api.ts"),
+    md: resolve(repoRoot, "src/markdown-swarm-block.ts"),
     sample: resolve(demoRoot, "src/sample-plan.ts"),
     treeSample: resolve(demoRoot, "src/sample-tree.ts"),
   },
@@ -63,6 +64,7 @@ const { buildChildTaskGraph, commonLabelPrefix, stripLabelPrefix, pairFanOut, CH
   await load("tree");
 const { TREE_PLAN, TREE_SESSIONS, ROOT_ID } = await load("treeSample");
 const { createApiClient, readSwarmPlan, shouldRedirectOnUnauthorized, RETRY_DELAYS } = await load("api");
+const md = await load("md");
 
 let passed = 0;
 const check = (label, fn) => {
@@ -426,6 +428,56 @@ check("readSwarmPlan parses a well-formed plan", () => {
   const plan = readSwarmPlan({ nodes: [], swarm_plan: JSON.stringify(TREE_PLAN) });
   assert.ok(plan);
   assert.equal(plan.tasks.length, TREE_PLAN.tasks.length);
+});
+
+console.log("\n[7] markdown swarm fence");
+
+const fenceBody = JSON.stringify(TREE_PLAN);
+
+check("the language tag is read with a regex, not by prefix", () => {
+  assert.equal(md.fenceLanguage("language-swarm"), "swarm");
+  assert.equal(md.fenceLanguage("language-ts extra"), "ts");
+  assert.equal(md.fenceLanguage("language-"), "");
+  assert.equal(md.fenceLanguage(null), "");
+});
+
+check("exactly one trailing newline is stripped before parsing", () => {
+  assert.equal(md.fenceSource(`${fenceBody}\n`), fenceBody);
+  assert.equal(md.fenceSource(`${fenceBody}\n\n`), `${fenceBody}\n`);
+});
+
+check("a bare single-line span stays inline", () => {
+  assert.equal(md.isInlineCode(null, "npm run verify"), true);
+  assert.equal(md.isInlineCode(null, "line one\nline two"), false);
+  assert.equal(md.isInlineCode("language-swarm", "{}"), false);
+});
+
+check("only the swarm tag with a parseable body becomes a graph", () => {
+  assert.equal(md.shouldRenderPlanGraph("language-swarm", fenceBody), true);
+  assert.equal(md.shouldRenderPlanGraph("language-swarm", `${fenceBody}\n`), true, "trailing newline is fine");
+  assert.equal(md.shouldRenderPlanGraph("language-json", fenceBody), false, "a plain json fence is not a plan");
+  assert.equal(md.shouldRenderPlanGraph("language-swarm", "not json"), false);
+  assert.equal(md.shouldRenderPlanGraph("language-swarm", JSON.stringify({ tasks: [] })), false);
+});
+
+check("an invalid swarm fence degrades to a code block instead of vanishing", () => {
+  const broken = JSON.stringify({ tasks: [{ name: "x", nope: 1 }] });
+  assert.equal(md.shouldRenderPlanGraph("language-swarm", broken), false);
+  assert.equal(md.readFencePlan("language-swarm", broken), null);
+});
+
+check("the pre renderer passes a rendered graph through untouched", () => {
+  const child = { props: { className: "language-swarm", children: `${fenceBody}\n` } };
+  assert.equal(md.preShouldPassThrough(child), true);
+});
+
+check("the pre renderer compares the class name exactly", () => {
+  const withExtra = { props: { className: "language-swarm extra", children: fenceBody } };
+  assert.equal(md.preShouldPassThrough(withExtra), false, "the code renderer would still draw a graph, but pre re-wraps it");
+  assert.equal(md.preShouldPassThrough({ props: { className: "language-json", children: fenceBody } }), false);
+  assert.equal(md.preShouldPassThrough({ props: { className: "language-swarm", children: "not json" } }), false);
+  assert.equal(md.preShouldPassThrough("plain string"), false);
+  assert.equal(md.preShouldPassThrough(null), false);
 });
 
 console.log(`\n${passed} checks passed\n`);
