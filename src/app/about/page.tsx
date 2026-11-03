@@ -58,7 +58,7 @@ const SCENES: Array<{ domain: string; items: string }> = [
   {
     domain: "出图与交付",
     items:
-      "Plot Agent 生成科研用图、发表级图版扩展。每次作业交付 REPORT.md、task.log 与 outputs.json，导出图默认不带产品水印。",
+      "Plot Agent 生成科研用图、发表级图版扩展。作业交付 REPORT.md、task.log、outputs.json 这类可核对的产物，导出图默认不带产品水印。",
   },
 ];
 
