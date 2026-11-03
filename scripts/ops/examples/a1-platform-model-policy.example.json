@@ -1,0 +1,15 @@
+{
+  "enabled": true,
+  "model": "deepseek-chat",
+  "rateVersion": "v1",
+  "rateSource": "operator",
+  "inputMicrofenPerMillion": 10,
+  "outputMicrofenPerMillion": 20,
+  "promptValidatorId": "bound-v1",
+  "contextSource": "operator",
+  "validUntil": "2099-01-01T00:00:00.000Z",
+  "maxCostMicrofen": 1000000,
+  "maxRequests": 100,
+  "maxPromptTokens": 32000,
+  "maxCompletionTokens": 8000
+}
