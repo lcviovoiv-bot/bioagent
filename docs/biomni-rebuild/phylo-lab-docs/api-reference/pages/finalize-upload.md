@@ -1,8 +1,12 @@
-# 完成上传
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
 
-> 完成上传以使文件对 agent 可用。
+# Finalize an upload
 
-在将字节发送到 `POST /experimental/files` 返回的 `upload_url` 之后调用此接口。在此之前，文件已存储但对项目中的 task 不可见。
+> Finish an upload so the file becomes available to the agent.
+
+Call this after sending the bytes to the `upload_url` from `POST /experimental/files`. Until then, the file is stored but not visible to tasks in the project.
 
 
 ## OpenAPI
@@ -115,3 +119,5 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

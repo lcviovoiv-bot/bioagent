@@ -1,6 +1,10 @@
-# 获取项目
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
 
-> 按 id 获取项目。
+# Get a project
+
+> Get a project by id.
 
 
 
@@ -93,3 +97,5 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

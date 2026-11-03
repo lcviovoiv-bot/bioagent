@@ -1,8 +1,12 @@
-# 列出项目
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
 
-> 列出你的项目，最新的在前。
+# List projects
 
-存在一个默认项目用于存放未归类的任务。
+> List your projects, newest first.
+
+A default project exists for unfiled tasks.
 
 
 ## OpenAPI
@@ -156,3 +160,5 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

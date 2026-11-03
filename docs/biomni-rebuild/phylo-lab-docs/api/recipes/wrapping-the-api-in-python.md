@@ -1,39 +1,44 @@
-# 构建 Python 客户端
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
 
-在官方 Python SDK 推出之前，如果您希望使用 Python 库而非直接
-与 API 交互，可以使用此 recipe 作为 Phylo API 的基础 Python SDK。
+# Building a Python client
 
-## 前提条件
+Until we have an official Python SDK, if you'd like to use a Python library
+rather than interacting directly with the API, you can use this recipe for a
+basic Python SDK for the Phylo API.
 
-* [API key](https://docs.biomni.phylo.bio/api/authentication.md)
-* Python 3.10 或更高版本，并安装 `requests` 包
+## Prerequisites
 
-安装 `requests`，然后设置 API key：
+* [An API key](https://docs.biomni.phylo.bio/api/authentication.md)
+* Python 3.10 or later with the `requests` package
+
+Install `requests`, then set your API key:
 
 ```bash theme={null}
 python -m pip install requests
 export PHYLO_API_KEY="<your-api-key>"
 ```
 
-如需使用其他 API base URL，请设置 `PHYLO_BASE_URL` 环境变量。
+To use another API base URL, set the `PHYLO_BASE_URL` environment variable.
 
-## 此 recipe 中的函数
+## Functions in this recipe
 
-* `create_project()`：创建 project。
-* `list_projects()`：列出 API key 所属工作区中的 project。
-* `create_task()`：默认以 `max` 模型和 Auto 模式创建 task，
-  可选传入初始消息。
-* `upload_file()`：上传文件。
-* `send_message()`：向 task 发送消息和可选的文件附件。
-* `get_task()`：获取当前 task 的状态和元数据。
-* `wait_for_task()`：轮询直到 task 完成、失败或被取消。
-* `get_all_messages()`：获取 task 中的所有消息，包括 agent 的
-  tool 调用和结果。
-* `download_results()`：下载已完成 task 的所有结果文件。
+* `create_project()`: Creates a project.
+* `list_projects()`: Lists projects in the API key's workspace.
+* `create_task()`: Creates a task in `max` and Auto mode by default, with
+  optional initial messages.
+* `upload_file()`: Uploads files.
+* `send_message()`: Sends a message and optional file attachments to a task.
+* `get_task()`: Gets the current task status and metadata.
+* `wait_for_task()`: Polls until a task completes, fails, or is cancelled.
+* `get_all_messages()`: Fetches every message in a task, including the agent's
+  tool calls and results.
+* `download_results()`: Downloads every result file from a completed task.
 
-## 创建客户端
+## Create the client
 
-复制以下文件并保存为 `phylo_client.py`：
+Copy this file and save it as `phylo_client.py`:
 
 ```python phylo_client.py theme={null}
 import json
@@ -247,13 +252,13 @@ if __name__ == "__main__":
     print(json.dumps(PhyloClient().list_projects(), indent=2))
 ```
 
-运行以下命令，通过列出您的 project 来验证 API key：
+Run it to verify your API key by listing your projects:
 
 ```bash theme={null}
 python phylo_client.py
 ```
 
-要导入使用，请将 `phylo_client.py` 放在您的脚本旁边：
+To import it, place `phylo_client.py` beside your script:
 
 ```python theme={null}
 # some-directory/
@@ -266,3 +271,6 @@ phylo = PhyloClient()
 project = phylo.create_project(title="My API project")
 print(project["id"])
 ```
+
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

@@ -1,86 +1,93 @@
-# 退款政策
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
 
-> 付费 Biomni Lab 计划何时符合退款条件以及如何申请退款
+# Refund Policy
 
-**生效日期：** 2026 年 9 月 30 日
+> When paid Biomni Lab plans qualify for a refund and how to request one
 
-本政策适用于通过 Phylo 购买的付费 Biomni Lab 自助式计划（包括 Pro、Team、月付、年付及学术折扣计划）。企业、试点、SOW、发票、PO 或定制合同客户受其签署协议中的条款约束。
+**Effective date:** September 30, 2026
 
-## 取消订阅
+This policy applies to paid Biomni Lab self-serve plans purchased through Phylo (including Pro, Team, monthly, annual, and academic-discounted plans). Enterprise, pilot, SOW, invoice, PO, or custom-contract customers are governed by the terms in their signed agreement.
 
-* 您可以随时在 **Settings → Usage & Billing** 中取消自助式订阅。
-* 取消将停止未来的续订。除非根据本政策批准退款，否则您将在当前计费周期结束前继续保留对付费计划的访问权限。
-* 我们不会自动按比例退还周期中途取消的费用。
-* 在联系我们的团队按照以下条件处理退款之前，请仔细确认您已取消订阅。
+## Cancellation
 
-## 退款准则
+* You can cancel a self-serve subscription at any time from **Settings → Usage & Billing**.
+* Cancellation stops future renewals. Unless a refund is approved under this policy, you will keep access to the paid plan through the end of the current billing period.
+* We do not automatically prorate mid-cycle cancellations.
+* Please double check that you have cancelled your subscription before reaching out to our team to process a refund according to the qualifications below.
 
-当以下**所有**条件均满足时，我们可能会为当前计费周期提供全额退款：
+## Refund Guidelines
 
-1. **及时申请。** 退款申请在月付计划付款后 **3 天**内提交，或在年付计划付款后 **14 天**内提交。资格以收到申请的时间为准，即使支持团队在适用窗口期结束后才进行审核。
-2. **极少使用。** 自扣款以来，该账户对 Biomni Lab 的使用极少。退款资格由 Phylo 自行判断，依据包括 agent 运行次数、任务和工作流执行情况、额度消耗、付费计算、HPC 及其他计量平台资源的使用。
-3. **良好状态。** 账户未因服务条款违规、滥用、安全、欺诈或付款违规而被暂停、终止或审查。
-4. **该周期内首次退款。** 该申请不是针对同一订阅周期的重复退款申请，也不构成订阅-使用-退款的模式行为。
+We may provide a full refund for the current billing period when **all** of the following are true:
 
-## 账单错误
+1. **Timely request.** The refund request was submitted within **3 days** of the payment for a monthly plan or within **14 days** for an annual plan. Eligibility is based on the time the request is received, even if Support reviews it after the applicable window has closed.
+2. **Minimal usage.** Since the charge, the account has had minimal use of Biomni Lab. Refund eligibility is determined at Phylo’s discretion based on agent runs, task and workflow execution, credit consumption, paid compute, HPC, and other metered platform resources.
+3. **Good standing.** The account is not suspended, terminated, or under review for a Terms of Service, abuse, security, fraud, or payment violation.
+4. **First refund for the period.** The request is not a repeated refund request for the same subscription period or a pattern of subscribe-use-refund behavior.
 
-我们可能会退款或更正由**账单错误**引起的费用，包括：
+## Billing Errors
 
-* 您为同一订阅或交易被重复扣款；
-* 您被扣除了错误金额；
-* 您在确认取消后仍被扣款；
-* 您被扣除了错误计划或计费周期的费用；
-* 您在购买时符合学术折扣条件，但被按非学术价格扣款。
+We may refund or correct charges caused by **billing mistakes**, including:
 
-如果问题是学术折扣或机构资格问题，请联系 [support@phylo.bio](mailto:support@phylo.bio)，并提供应与账户关联的邮箱地址和机构信息。
+* You received a duplicate charge for the same subscription or transaction;
+* You were charged the wrong amount;
+* You were charged after a confirmed cancellation;
+* You were charged for the wrong plan or billing interval;
+* You were charged under the wrong academic/non-academic price when you were eligible for the academic discount at the time of purchase.
 
-## 服务问题
+If the issue is an academic discount or institution eligibility problem, please contact [support@phylo.bio](mailto:support@phylo.bio) with the email address and institution that should be associated with the account.
 
-由于 Biomni Lab 的使用可能涉及 agentic 工作流、模型调用、额度消耗、计算和长时间运行的任务，服务问题的退款将逐案审核。
+## Service Issues
 
-在以下情况下，我们可能会提供退款、部分退款或服务额度：
+Because Biomni Lab usage can involve agentic workflows, model calls, credit consumption, compute, and long-running tasks, refunds for service issues are reviewed case by case.
 
-* Phylo 方面的持续服务中断或平台缺陷阻止了付费计划的正常使用；
-* 账单或使用计量问题错误地消耗了额度或阻止了访问；
+We may provide a refund, partial refund, or service credit when:
 
-在以下情况下，我们通常**不**提供退款：
+* A sustained Phylo-side outage or platform defect prevented normal use of the paid plan;
+* A billing or usage-metering issue incorrectly consumed credits or blocked access;
 
-* AI 生成输出的正常差异；
-* 用户错误、不正确的提示或不合适的上传数据；
-* 产品中已说明的正常排队、速率限制或使用限制；
-* 在大量使用额度、计算或任务后的不满；
-* 超出 Phylo 合理控制范围的第三方模型或基础设施行为，除非其导致了实质性的 Phylo 方面服务故障。
+We generally do **not** provide refunds for:
 
-## Team 计划
+* Expected variability in AI-generated outputs;
+* User errors, incorrect prompts, or unsuitable uploaded data;
+* Normal queueing, rate limits, or usage limits disclosed in the product;
+* Dissatisfaction after substantial credit, compute, or task usage;
+* Third-party model or infrastructure behavior outside Phylo’s reasonable control, unless it caused a material Phylo-side service failure.
 
-对于 Team 计划：
+## Team Plans
 
-* 退款资格基于整个工作区或团队的使用情况，而不仅仅是账单管理员账户的使用情况。
-* 如果任何团队成员在计费周期内大量使用了付费额度、任务、agent、计算或其他付费资源，该计划可能不再符合全额退款条件。
-* 座位增加、升级或计划变更如果在及时申请且增加的座位或升级的权益几乎没有使用的情况下，可能会获得退款或额度。
+For Team plans:
 
-## 企业、发票、PO 及定制协议
+* Refund eligibility is based on usage across the entire workspace or team, not only the billing admin’s account.
+* If any team member has materially used paid credits, tasks, agents, compute, or other paid resources during the billing period, the plan may no longer qualify for a full refund.
+* Seat additions, upgrades, or plan changes may be refunded or credited if requested promptly and there was little or no usage associated with the added seats or upgraded entitlement.
 
-企业、试点、发票、采购订单、预付额度、承诺用量、单租户或定制部署客户受适用的已签署订单、MSA、SOW 或其他书面协议约束。
+## Enterprise, Invoice, PO, and Custom Agreements
 
-除非协议另有规定：
+Enterprise, pilot, invoice, purchase-order, prepaid-credit, committed-usage, single-tenant, or custom-deployment customers are handled under the applicable signed order form, MSA, SOW, or other written agreement.
 
-* 实施费用、入驻费用、预付额度、承诺用量和定制部署费用不可退还；
-* 未使用的承诺额度不可自动退还；
-* 服务额度、滚存或其他补救措施可根据合同或由 Phylo 自行决定提供。
+Unless the agreement says otherwise:
 
-## 如何申请退款
+* Implementation fees, onboarding fees, prepaid credits, committed usage, and custom deployment fees are non-refundable;
+* Unused committed credits are not automatically refundable;
+* Service credits, rollovers, or other remedies may be offered according to the contract or at Phylo’s discretion.
 
-如需申请退款，请联系 Phylo 支持（[support@phylo.bio](mailto:support@phylo.bio)），并提供：
+## How to Request a Refund
 
-* 与账户关联的邮箱地址，或 Team 计划的管理员邮箱；
-* 扣款日期和金额；
-* 简要说明申请原因；
-* 确认自扣款以来是否使用过该计划；以及
-* 任何支持性截图、发票或取消确认。
+To request a refund, contact Phylo Support ([support@phylo.bio](mailto:support@phylo.bio)) with:
 
-已批准的退款将退回原始付款方式。处理时间因支付提供商和银行而异，可能需要数个工作日。
+* The email address associated with the account, or the admin email for a Team plan;
+* The charge date and amount;
+* A brief explanation of the request;
+* Confirmation of whether the plan has been used since the charge; and
+* Any supporting screenshots, invoices, or cancellation confirmations.
 
-## Phylo 的裁量权
+Approved refunds are returned to the original payment method. Processing times vary by payment provider and bank and may take several business days.
 
-Phylo 可根据账户历史、使用情况、账单记录、服务可用性以及申请的具体情况，批准、拒绝、部分批准退款申请或提供服务额度。本政策旨在对客户公平，同时考虑到通过 Biomni Lab 消耗的 agent 运行、额度、计算和其他平台资源的实际成本。
+## Phylo’s Discretion
+
+Phylo may approve, deny, partially approve, or provide service credit for refund requests based on account history, usage, billing records, service availability, and the specific circumstances of the request. This policy is intended to be fair to customers while accounting for the real costs of agent runs, credits, compute, and other platform resources consumed through Biomni Lab.
+
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

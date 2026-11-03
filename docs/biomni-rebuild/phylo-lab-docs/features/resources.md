@@ -1,69 +1,99 @@
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
+
 # Resources
 
-> 指引 Biomni 使用科学数据库、工具和软件包
+> Point Biomni at scientific databases, tools, and packages
 
-Resources 告诉 Biomni 你的请求需要哪个科学数据库、工具或软件包。添加 resource 为 Biomni 提供上下文；发送请求即开始工作。
+Resources tell Biomni which scientific database, tool, or software package
+matters for your request. Adding a resource gives Biomni context; sending the
+request starts the work.
 
-Resources 面板是工作区可用目录的权威来源。它的更新频率高于本指南，且可能因套餐而异。
+The Resources panel is the source of truth for the catalog available in your
+workspace. It is updated more often than this guide and can vary by plan.
 
-## 从这里开始
+## Start here
 
-不确定是否需要 Resource？选择与你下一步匹配的起点：
+Not sure a Resource is what you need? Pick the starting point that matches your
+next step:
 
-| 你想要… | 从这里开始 | 在哪里找到 |
+| You want to… | Start with | Where to find it |
 | - | - | - |
-| 遵循可适配你文件的可复用科学方法，例如 DESeq2 差异表达工作流 | **[Skill](https://docs.biomni.phylo.bio/features/skills-and-capabilities.md)** | 左侧导航中的 **Skills**，或输入框中的 **+ → Skills**（键入 `+`） |
-| 以相同方式每次运行已建立的版本化 Nextflow 工作流，例如 nf-core/rnaseq | **[Pipeline](https://docs.biomni.phylo.bio/features/pipelines.md)** | 左侧导航中的 **Pipelines**（当工作区中 pipelines 可用时） |
-| 指引 Biomni 使用特定数据库、工具或软件包，例如 PubMed | **[Resource](https://docs.biomni.phylo.bio/features/resources.md)** | 输入框中的 **+ → Resources**（键入 `@`） |
-| 提供你自己的数据给 Biomni | **Files** | **+ → Upload files** 或 **Select from uploaded files** |
+| Follow a reusable scientific method that adapts to your files, such as a DESeq2 differential-expression workflow | **[Skill](https://docs.biomni.phylo.bio/features/skills-and-capabilities.md)** | **Skills** in the left navigation, or **+ → Skills** in the composer (type `+`) |
+| Run an established, versioned Nextflow workflow the same way every time, such as nf-core/rnaseq | **[Pipeline](https://docs.biomni.phylo.bio/features/pipelines.md)** | **Pipelines** in the left navigation, when pipelines are available in your workspace |
+| Point Biomni at a specific database, tool, or package, such as PubMed | **[Resource](https://docs.biomni.phylo.bio/features/resources.md)** | **+ → Resources** in the composer (type `@`) |
+| Give Biomni your own data | **Files** | **+ → Upload files**, or **Select from uploaded files** |
 
-你可以组合使用。例如，将一个 Skill 和一个数据库 Resource 附加到同一请求中，连同你的文件一起。
+You can combine them. For example, attach a Skill and a database Resource to
+the same request, together with your files.
 
-## 浏览 resources
+## Browse resources
 
-1. 在任务中，选择输入框中的 **+** 并选择 **Resources**，或在消息框中键入 `@`。
-2. 选择一个分类：**All**、**Database**、**Tools** 或 **Package**。当工作区中 pipelines 可用时，**Pipelines** 和 **Modules**（Nextflow 模块和子工作流）也会出现。
-3. 按名称搜索并选择一个 resource。它会被添加到你的消息中。
-4. 说明 Biomni 应如何使用它，然后发送。
+1. In a task, select **+** in the composer and choose **Resources**, or type `@`
+   in the message box.
+2. Choose a section: **All**, **Database**, **Tools**, or **Package**. When
+   pipelines are available in your workspace, **Pipelines** and **Modules**
+   (Nextflow modules and subworkflows) appear too.
+3. Search by name and select a resource. It is added to your message.
+4. Say how Biomni should use it, then send.
 
-各分类包含：
+The sections hold:
 
-* **Database** — 科学数据源，例如 PubMed、UniProt、PDB、Ensembl、ClinVar、GEO、Open Targets 和 GWAS Catalog。
-* **Tools** — 托管的科学功能和 HPC 工具。
-* **Package** — 可用于基于代码分析的 Python、R 和命令行软件包。
+* **Database** — scientific data sources such as PubMed, UniProt, PDB, Ensembl,
+  ClinVar, GEO, Open Targets, and GWAS Catalog.
+* **Tools** — managed scientific functions and HPC tools.
+* **Package** — Python, R, and command-line packages available for code-based
+  analysis.
 
-要浏览目录的独立页面，请在面板底部选择 **Open resources page**（如显示）。该页面将 resource 按数据库、工具和软件包分组。
+To browse the catalog on its own page, select **Open resources page** at the
+bottom of the panel, where shown. The page groups resources into Databases,
+Tools, and Packages.
 
-## 示例：从 PubMed 生成证据表
+## Example: an evidence table from PubMed
 
-从 Database 分类中添加 **PubMed**，然后提问：
+Add **PubMed** from the Database section, then ask:
 
 ```text theme={null}
 Search @PubMed for randomized studies published since 2022 on this intervention.
 Build an evidence table with population, endpoint, effect size, and limitations.
 ```
 
-收到回答后，打开几篇引用的研究，检查每一行是否与其来源匹配。
+When the answer arrives, open a few of the cited studies and check that each row
+matches its source.
 
-另一个工具示例：
+Another example, for a tool:
 
 ```text theme={null}
 Use @STAR for alignment and explain the reference build and parameters before
 submitting the run.
 ```
 
-## 附加 resource 不会运行它
+## Attaching a resource does not run it
 
-Resource 是请求的上下文。Biomni 在工作过程中仍会自行选择并执行适当的工具调用。如果你要求使用特定方法，请明确说明并解释任何固定参数或验证标准。之后，询问 Biomni 实际使用了哪些数据库和工具。
+A resource is context for the request. Biomni still chooses and executes the
+appropriate tool calls while working. If you require a specific method, say so
+explicitly and explain any fixed parameters or validation criteria. Afterwards,
+ask Biomni which databases and tools it actually used.
 
 > [!TIP]
 >
-> 你通常不需要按名称附加常见软件。当数据源或方法是科学要求的一部分时，才附加 resource。
+> You usually do not need to attach common software by name. Attach a resource when
+> the source or method is part of the scientific requirement.
 
-## 托管计算和 pipelines
+## Managed compute and pipelines
 
-计算密集型工具和 nf-core pipeline 在普通分析工作区之外运行。Biomni 搜索当前注册表，阅读选定的工具或 pipeline 指南，提交作业，并在任务中报告完成情况。
+Compute-intensive tools and nf-core pipelines run outside the ordinary analysis
+workspace. Biomni searches the current registry, reads the selected tool or
+pipeline guide, submits the job, and reports completion back to the task.
 
-可用性、版本、GPU 类型和资源限制可能因套餐和工作区而异。在规划工作流时，请使用产品内目录而非复制的工具列表。
+Availability, versions, GPU types, and resource limits can change by plan and
+workspace. Use the in-product catalog rather than a copied tool list when
+planning a workflow.
 
-要查找 pipeline，请在左侧导航中打开 **Pipelines**。关于准备和审查 Nextflow 运行的指南，请参阅 [Pipelines](https://docs.biomni.phylo.bio/features/pipelines.md)。
+To find a pipeline, open **Pipelines** in the left navigation. See
+[Pipelines](https://docs.biomni.phylo.bio/features/pipelines.md) for guidance on preparing and reviewing a
+Nextflow run.
+
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

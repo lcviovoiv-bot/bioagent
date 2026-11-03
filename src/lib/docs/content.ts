@@ -11,16 +11,16 @@ import {
 
 /**
  * Markdown bodies live in the repo's reference tree rather than under `src/`.
- * The docs are Chinese-only (translated from the scraped English original);
- * both lang keys point to the same directory so English requests fall back to
- * the Chinese content seamlessly.
- * `next.config.ts` traces the directory into the serverless bundle.
+ * English is the scraped original (phylo-lab-docs); Chinese is the maintained
+ * translation (phylo-lab-docs-zh). When a Chinese page is missing, the reader
+ * falls back to the English version so no page 404s.
+ * `next.config.ts` traces both directories into the serverless bundle.
  */
 const CONTENT_ROOT = path.join(process.cwd(), "docs", "biomni-rebuild");
 
 const LANG_DIR: Record<DocLang, string> = {
   en: "phylo-lab-docs",
-  zh: "phylo-lab-docs",
+  zh: "phylo-lab-docs-zh",
 };
 
 function readBody(slug: string, lang: DocLang): string | null {

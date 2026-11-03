@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { LOCALE_COOKIE, MESSAGES, type Locale, type MessageKey } from "@/lib/i18n/messages";
 
 export { LOCALE_COOKIE };
@@ -24,6 +25,7 @@ export function LocaleProvider({
   children: React.ReactNode;
 }) {
   const [locale, setLocaleState] = useState<Locale>(initialLocale);
+  const router = useRouter();
 
   // 以 cookie 为准，但允许其它标签页 / 旧 localStorage 偏好兜底
   useEffect(() => {
@@ -40,16 +42,22 @@ export function LocaleProvider({
     document.documentElement.lang = locale === "en" ? "en" : "zh-CN";
   }, [locale]);
 
-  const setLocale = useCallback((next: Locale) => {
-    setLocaleState(next);
-    try {
-      window.localStorage.setItem(LOCALE_COOKIE, next);
-    } catch {
-      /* 忽略 */
-    }
-    // 一年有效期，写 cookie 是为了让服务端首屏就渲染成正确语言，避免刷新闪一下
-    document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
-  }, []);
+  const setLocale = useCallback(
+    (next: Locale) => {
+      setLocaleState(next);
+      try {
+        window.localStorage.setItem(LOCALE_COOKIE, next);
+      } catch {
+        /* 忽略 */
+      }
+      // 一年有效期，写 cookie 是为了让服务端首屏就渲染成正确语言，避免刷新闪一下
+      document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
+      // 文档正文等服务端渲染内容读的是同一个 cookie，这里补一次刷新，
+      // 否则停留在 /docs 时切换语言只有导航与按钮变、正文不变。
+      router.refresh();
+    },
+    [router],
+  );
 
   const t = useCallback(
     (key: MessageKey, vars?: Record<string, string | number>) => {

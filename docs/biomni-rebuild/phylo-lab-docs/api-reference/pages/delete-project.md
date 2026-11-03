@@ -1,8 +1,12 @@
-# 删除项目
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
 
-> 删除项目及其中的所有内容。
+# Delete a project
 
-其中的 task 和文件将立即变得不可访问。此操作不可撤销。
+> Delete a project and everything in it.
+
+Its tasks and files become inaccessible immediately. This cannot be undone.
 
 
 ## OpenAPI
@@ -69,3 +73,5 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

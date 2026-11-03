@@ -1,8 +1,12 @@
-# 列出文件
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
 
-> 列出已上传到项目的文件。
+# List files
 
-返回元数据，而非文件内容。使用 `GET /experimental/files/{id}/content` 下载文件。在 `POST /experimental/tasks/{id}/messages` 的 `file_ids` 中传入文件的 `id` 可将其附加到任务。
+> List the files uploaded to a project.
+
+Returns metadata, not contents. Download a file with `GET /experimental/files/{id}/content`. Pass a file's `id` in `file_ids` on `POST /experimental/tasks/{id}/messages` to attach it to a task.
 
 
 ## OpenAPI
@@ -192,3 +196,5 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

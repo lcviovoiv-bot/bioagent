@@ -1,95 +1,115 @@
-# 提示词指南
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
 
-> 给 Biomni 一个明确的科学目标、正确的输入和有效的约束
+# How to Prompt
 
-你不需要在开始前编写正式的实验方案。一条好的请求会把科学目标和证据边界讲清楚，然后让 Biomni 去规划具体实现。
+> Give Biomni a clear scientific goal, the right inputs, and useful constraints
 
-## 从结果出发
+You do not need to write a formal protocol before starting. A strong request
+makes the scientific goal and evidence boundary clear, then lets Biomni plan the
+implementation.
 
-说清楚你需要知道什么、决定什么或交付什么。
+## Start with the outcome
 
-> [tab] 过于笼统
+Say what you need to learn, decide, or deliver.
+
+> [tab] Too broad
 >
 > ```text theme={null}
-> 分析我的数据。
+> Analyze my data.
 > ```
 
-> [tab] 可执行
+> [tab] Actionable
 >
 > ```text theme={null}
-> 在 @counts.csv 中找出处理组与对照组之间差异表达的基因，
-> 然后生成一份排序结果表和一张可直接投稿的火山图。
+> Identify genes that differ between treatment and control in @counts.csv,
+> then create a ranked result table and a publication-ready volcano plot.
 > ```
 
-## 补充实验背景
+## Include the experimental context
 
-添加那些会影响结果解释或方法选择的细节：
+Add details that change the interpretation or method:
 
-* 物种、参考基因组版本、检测平台、组织或细胞类型；
-* 队列定义、对照、重复及批次结构；
-* 单位、列含义和缺失值的约定方式；
-* 主要终点或核心研究问题；
-* 这项工作是探索性、验证性，还是准备发表。
-
-```text theme={null}
-这些是 12 位患者的配对肿瘤与癌旁正常 RNA-seq 样本。
-@metadata.csv 中的 Patient ID 是区组变量。使用 GRCh38 注释，
-同时报告效应量和校正后 p 值。
-```
-
-## 附加或指明证据来源
-
-文件、文件夹、云导入、技能、资源和连接器都通过 **+ 添加**。输入 `@` 搜索文件和科学资源，输入 `+` 搜索技能。
-
-当文件结构不明确时，不要只给一个文件名。说清楚哪个工作表、哪些列、哪些分组或标识符是关键的。
-
-## 给出约束但不要过度指定
-
-当科学上必须指定方法时就指定。否则给出约束，让 Biomni 自行选择方法并说明理由。
+* organism, reference build, assay, and tissue or cell type;
+* cohort definitions, controls, replicates, and batch structure;
+* units, column meanings, and missing-value conventions;
+* primary endpoint or research question; and
+* whether the work is exploratory, confirmatory, or intended for publication.
 
 ```text theme={null}
-使用适合配对计数数据的方法。运行之前，先说明你选择的设计公式、
-过滤规则和多重检验校正方式。
+These are paired tumor and adjacent-normal RNA-seq samples from 12 patients.
+Patient ID is the blocking variable in @metadata.csv. Use GRCh38 annotations and
+report both effect size and adjusted p-value.
 ```
 
-有用的约束包括：
+## Attach or mention the evidence
 
-* 必须使用或禁止使用的方法；
-* 质量阈值和纳入标准；
-* 资源或运行时长限制；
-* 需要检索的数据库或时间范围；
-* 输出格式、尺寸和命名规范；
-* 引用或可复现性要求。
+Use **+ Add** for files, folders, cloud imports, Skills, resources, and
+connectors. Type `@` to search files and scientific resources, or `+` to search
+Skills.
 
-## 要求可审查的输出
+Do not rely on a filename alone when its structure is ambiguous. Explain which
+sheet, columns, groups, or identifiers matter.
 
-把你需要用来审核或继续工作的产物要全：
+## State constraints without over-specifying
+
+Specify a method when it is scientifically required. Otherwise, state the
+constraint and ask Biomni to choose and justify the method.
 
 ```text theme={null}
-返回完整的 CSV 结果表、分析 notebook、每张图的 SVG 和 PNG 版本，
-以及一份简短的 README，说明输入、软件、参数和输出文件。
+Use a method appropriate for paired count data. Before running it, explain the
+design formula, filtering rule, and multiple-testing correction you chose.
 ```
 
-文献或数据库检索类任务，请让来源链接紧贴它所支撑的论断。数据分析类任务，请让 Biomni 将观察到的结果与解释分开呈现。
+Useful constraints include:
 
-## 利用后续对话推进
+* required or prohibited methods;
+* quality thresholds and inclusion criteria;
+* resource or runtime limits;
+* databases or date ranges to search;
+* output format, dimensions, and naming; and
+* citation or reproducibility requirements.
 
-把相关的修改留在同一任务中，Biomni 才能利用已有的对话上下文和生成的文件。
+## Ask for inspectable outputs
+
+Request the artifacts needed to audit or continue the work:
 
 ```text theme={null}
-图是对的，但只标注校正后 p 值最小的十个基因，并把坐标轴标签字号调大。
-不要重新运行统计模型。
+Return the full result table as CSV, the analysis notebook, SVG and PNG versions
+of each figure, and a short README describing inputs, software, parameters, and
+output files.
 ```
 
-如果目标发生了实质性变化，请新建任务。这样每次分析的证据、假设和结果都更容易审查。
+For literature or database research, ask for linked sources next to the claims
+they support. For data analysis, ask Biomni to separate observed results from
+interpretation.
 
-## 不确定时怎么办
+## Use follow-up turns
 
-让 Biomni 在动手之前先指出缺失的信息：
+Keep related refinement in the same task so Biomni can use the conversation and
+generated files.
 
 ```text theme={null}
-我想在这个 RNA-seq 实验中检验三个时间点之间的变化。先读 @metadata.csv，
-告诉我你在选择模型之前还需要哪些设计细节。现在先不要运行分析。
+The plot is correct, but label only the ten genes with the smallest adjusted
+p-values and increase the axis-label size. Do not rerun the statistical model.
 ```
 
-对于影响较大的结论，最后请加上一条明确的验证请求，并运行[科学审查](https://docs.biomni.phylo.bio/features/scientific-review.md)。
+If the goal changes substantially, start a new task. This keeps the evidence,
+assumptions, and results for each analysis easier to review.
+
+## When you are unsure
+
+Ask Biomni to identify missing information before it acts:
+
+```text theme={null}
+I want to test changes across three timepoints in this RNA-seq experiment. Read
+@metadata.csv and tell me what design details you still need before choosing a
+model. Do not run the analysis yet.
+```
+
+For high-impact conclusions, finish with an explicit verification request and
+run [Scientific Review](https://docs.biomni.phylo.bio/features/scientific-review.md).
+
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

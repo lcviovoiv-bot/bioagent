@@ -1,10 +1,14 @@
-# 列出消息
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
 
-> 按时间顺序列出任务的消息，最早的在前。
+# List messages
 
-你发送的消息具有 `role: "user"`，agent 的消息具有 `role: "assistant"`。每条 agent 回复是一条单独的消息，其 `content[]` 包含整个回复：文本、工具调用和结果。如果 Biomni 的安全机制重定向或停止了 agent，回复中还会包含一个 `system_notice` 块说明情况。仍在进行中的回复具有 `status: "running"`，并包含到目前为止的内容。
+> List a task's messages in order, oldest first.
 
-`limit`（默认 200，最大 500）限制的是底层读取的事件数，而非返回的消息数，因此预期返回的消息数会少于 `limit`。第一页是最近的一段对话。
+Your messages have `role: "user"` and the agent's have `role: "assistant"`. Each agent reply is a single message whose `content[]` holds the whole reply: text, tool calls, and results. If Biomni's safeguards redirected or stopped the agent, the reply also includes a `system_notice` block saying so. A reply still in progress has `status: "running"` with the content so far.
+
+`limit` (default 200, max 500) bounds the underlying events read, not the messages returned, so expect fewer messages than `limit`. The first page is the most recent stretch of the conversation.
 
 
 ## OpenAPI
@@ -318,3 +322,5 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

@@ -1,8 +1,12 @@
-# 下载结果
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
 
-> 获取任务结果文件的新下载链接。
+# Download a result
 
-为某个结果文件返回一个新的 `download_url`。`GET /tasks/{task_id}/results` 返回的 URL 有效期较短；当 URL 过期时调用此接口。
+> Get a fresh download link for one of a task's result files.
+
+Returns a new `download_url` for one result file. The URLs returned by `GET /tasks/{task_id}/results` are short-lived; call this when one has expired.
 
 
 ## OpenAPI
@@ -83,3 +87,5 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

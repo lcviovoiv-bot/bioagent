@@ -1,46 +1,74 @@
-# 协作
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
 
-> 与 Team 工作区的成员共享项目
+# Collaboration
 
-Team 工作区可以将项目共享给选定的活跃成员或整个工作区。Personal 工作区保持私密。
+> Share projects with members of your Team workspace
 
-项目共享包括项目的任务、文件、结果、笔记、Drive 内容以及其他项目拥有的资源。访问权限会根据当前工作区成员身份进行验证。
+Team workspaces can share a project with selected active members or with the
+whole workspace. Personal workspaces remain private.
+
+Project sharing includes the project's tasks, files, results, notes, Drive
+content, and other project-owned resources. Access is checked against current
+workspace membership.
 
 > [!NOTE]
 >
-> 对话访问权限转移功能对所有人开放，在应用中标注为 **Beta**。
+> Chat access handoff is available to everyone and is labeled **Beta** in the app.
 
-## 访问级别
+## Access levels
 
-| 角色 | 允许的操作 |
+| Role | What it allows |
 | - | - |
-| **Viewer** | 读取任务、文件、笔记和结果 |
-| **Editor** | 创建任务、继续转交给他们的对话、上传文件以及修改项目内容 |
-| **Admin** | 管理访问权限和项目设置，并在满足删除条件时删除项目 |
+| **Viewer** | Read tasks, files, notes, and results |
+| **Editor** | Create tasks, continue chats handed to them, upload files, and change project content |
+| **Admin** | Manage access and project settings, and delete the project when deletion requirements are met |
 
-每个任务都有一名拥有对话访问权的人，可以发送消息并控制任务。当任务属于共享项目时，此人可以在当前回复完成后，将对话访问权转移给一名活跃的项目 Editor 或 Admin。**Transfer** 按钮位于任务标题栏中 Share 旁边；对于未共享的项目，该按钮处于禁用状态，并提示只有共享项目中的会话才能被转移。前一位参与者会立即变为只读状态。如果当前参与者不再可用，项目 Admin 可以重新分配对话访问权。会话笔记和创建者归属仍属于原始任务创建者。
+Every task has one person with chat access who can send messages and control it.
+That person can hand off chat access to an active project Editor or Admin after
+the current response finishes when the task belongs to a shared project. The
+**Transfer** button is in the task header next to Share; for unshared projects it is
+disabled and explains that only sessions in shared projects can be transferred.
+The previous participant immediately becomes read-only. Project Admins can
+reassign chat access if the current participant is no longer available.
+Session notes and creator attribution remain with the original task creator.
 
-## 共享项目
+## Share a project
 
-如果你是项目 Admin：
+If you are a project Admin:
 
-1. 在项目侧边栏中，选择项目名称旁的 **Share**。
-2. 添加工作区成员并选择 Viewer、Editor 或 Admin。
-3. 保存更改。
+1. Select **Share** next to the project name in the project sidebar.
+2. Add a workspace member and choose Viewer, Editor, or Admin.
+3. Save the changes.
 
-你也可以授予整个工作区 Viewer 或 Editor 访问权。工作区管理员可以通过 **Settings → Permissions** 中的 **Allow members to share projects with the entire workspace** 关闭此功能。Admin 权限必须分配给单个成员。
+You can also grant the entire workspace Viewer or Editor access. Workspace
+admins can turn this off with **Allow members to share projects with the entire
+workspace** in **Settings → Permissions**.
+Admin access must be assigned to an individual member.
 
-## 在共享项目中工作
+## Working in a shared project
 
-* 任务会显示其创建者和当前拥有对话访问权的参与者。
-* 当前参与者可以使用 **Transfer** 让一名 Editor 或 Admin 继续对话。多名成员不能同时发送消息。
-* 项目文件和结果继承项目的访问级别。
-* Viewer 可以打开和下载可访问的文件，但不能启动计算或修改项目内容。
-* Editor 可以创建自己的任务和添加文件，但不能更改共享或项目级指令。
-* 项目上下文、自定义指令和自动附加的 Skills 对成员可见；只有 Admin 可以编辑它们。
+* Tasks display their creator and the participant with chat access.
+* The current participant can use **Transfer** to let one Editor or Admin
+  continue the conversation. Multiple members cannot send messages at the same
+  time.
+* Project files and results inherit the project's access level.
+* Viewers can open and download accessible files but cannot start compute or
+  change project content.
+* Editors can create their own tasks and add files, but cannot change sharing or
+  project-wide instructions.
+* Project context, custom instructions, and auto attached Skills are visible to
+  members; only Admins can edit them.
 
 > [!WARNING]
 >
-> 移除成员的项目访问权会阻止其未来访问，但不会删除他们已创建的工作。当其他成员仍拥有项目任务/文件，或计算和计费活动未结清时，项目删除将被阻止。
+> Removing a member's project access stops future access but does not delete work
+> they created. Project deletion is blocked while other members still own project
+> tasks/files or while compute and billing activity is unsettled.
 
-关于项目结构和设置，请参阅 [Projects & Drive](https://docs.biomni.phylo.bio/features/projects-and-drive.md)。
+For project structure and settings, see
+[Projects & Drive](https://docs.biomni.phylo.bio/features/projects-and-drive.md).
+
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

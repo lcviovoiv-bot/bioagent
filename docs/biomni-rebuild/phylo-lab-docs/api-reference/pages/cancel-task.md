@@ -1,8 +1,12 @@
-# 取消任务
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
 
-> 停止正在运行的任务。
+# Cancel a task
 
-请求体是可选的。省略它或发送 `"force": false` 进行优雅停止。`"force": true` 则立即取消。
+> Stop a running task.
+
+The body is optional. Omit it, or send `"force": false`, for a graceful stop. `"force": true` cancels immediately.
 
 
 ## OpenAPI
@@ -100,3 +104,5 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

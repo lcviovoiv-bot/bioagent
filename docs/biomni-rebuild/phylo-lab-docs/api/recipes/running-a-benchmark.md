@@ -1,49 +1,52 @@
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
+
 # Running a benchmark
 
-> 通过 Phylo API 对 Biomni 进行基准测试的模式
+> A pattern for benchmarking Biomni through the Phylo API
 
-在运行基准测试时，使用 Phylo API 来管理流程会很有帮助。
-本示例使用 BiomniBench-DA 任务 `da-18-7`，然后启动第二个 Biomni
-任务来对结果评分。使用 Opus 5 运行此 recipe 时，基准测试大约花费
-45 分钟。
+When running benchmarks, it can be helpful to manage them using the Phylo API.
+This example uses BiomniBench-DA task `da-18-7`, then starts a second Biomni
+task to score the result. When running this recipe with Opus 5, the benchmark
+took around 45 minutes.
 
-为确保在整个基准测试运行中使用我们指定的模型，此 recipe 设置了
-`disable_fallbacks`。
+To make sure we use the specific model we chose for the full benchmark run, this recipe sets `disable_fallbacks`.
 
-此 recipe 启动两个 Biomni task 来完成基准测试：
+This recipe launches two Biomni tasks for the benchmark:
 
-1. 第一个 task 运行 BiomniBench-DA 任务
-2. 第二个 task 对第一个 BiomniBench-DA 任务的运行结果进行评分
+1. The first task runs the BiomniBench-DA task
+2. The second task grades the results from the first BiomniBench-DA task
 
-## 前提条件
+## Prerequisites
 
-* [API key](https://docs.biomni.phylo.bio/api/authentication.md)
-* Python 3.10 或更高版本，并安装 `requests` 包
+* [An API key](https://docs.biomni.phylo.bio/api/authentication.md)
+* Python 3.10 or later with the `requests` package
 
-安装 `requests`，然后设置 API key：
+Install `requests`, then set your API key:
 
 ```bash theme={null}
 python -m pip install requests
 export PHYLO_API_KEY="<your-api-key>"
 ```
 
-脚本使用 `https://api.phylo.bio/v1`。如果您是 Enterprise 客户，
-请将 `PHYLO_BASE_URL` 环境变量设置为您的 Phylo 代表提供的
-API base URL。
+The script uses `https://api.phylo.bio/v1`. If you're an Enterprise customer,
+set `PHYLO_BASE_URL` environment variable to the API base URL shared by your
+Phylo representative.
 
-## 运行基准测试
+## Run the benchmark
 
-**1. 搭建 Python 客户端**
+**1. Set up a Python client**
 
-在本 recipe 中，我们将使用 Python 客户端 recipe。
-打开[构建 Python 客户端](https://docs.biomni.phylo.bio/api/recipes/wrapping-the-api-in-python.md)，
-将客户端保存为 `phylo_client.py`，并放在您运行基准测试的目录中。
-基准测试脚本会从该文件导入 `PhyloClient`。
+For the purposes of this recipe, we'll use the Python client recipe.
+Open [Building a Python client](https://docs.biomni.phylo.bio/api/recipes/wrapping-the-api-in-python.md),
+save the client as `phylo_client.py`, and place it in the directory where
+you will run the benchmark. The benchmark imports `PhyloClient` from that
+file.
 
-**2. 创建基准测试脚本**
+**2. Create the benchmark script**
 
-将以下脚本——包含基准测试和评分的 prompt——保存为
-`benchmark.py`，放在 `phylo_client.py` 旁边：
+Save this script – which includes prompts for the benchmark and scoring – as `benchmark.py` beside `phylo_client.py`:
 
 ```python benchmark.py theme={null}
 import json
@@ -284,30 +287,35 @@ if __name__ == "__main__":
     main()
 ```
 
-**3. 运行脚本**
+**3. Run the script**
 
-在包含两个 Python 文件的目录中运行基准测试：
+Run the benchmark from the directory containing both Python files:
 
 ```bash theme={null}
 python benchmark.py
 ```
 
-脚本会下载公开的 cBioPortal 研究归档文件，然后准备并上传三个
-基准测试文件（总计约 4.8 MB）。第一个 task 运行 BiomniBench-DA
-任务，第二个 task 对其结果评分。候选输出保存在
-`benchmark-results/<task-id>/` 目录下，同时包含完整的 agent trace
-文件 `messages.json`；评分输出保存在其 `judge/` 子目录中。
+The script downloads the public cBioPortal study archive, then stages and
+uploads three benchmark files totaling about 4.8 MB. The first task runs
+the BiomniBench-DA task, and the second task grades its results. Candidate
+output is saved under `benchmark-results/<task-id>/`, along with the full
+agent trace as `messages.json`; judge output is saved in its `judge/`
+subdirectory.
 
-## 将此适配为您的基准测试
+## Adapting this for your benchmark
 
-要将此适配为您自己的基准测试，您可以：
+To adapt this to your benchmark, you can either:
 
-1. 将 `PROMPT` 和 `JUDGE_PROMPT` 替换为您的基准测试 prompt 和评分标准。
-2. 以此为基础扩展为更大规模的分布式基准测试。
+1. Replace `PROMPT` and `JUDGE_PROMPT` with your benchmark prompt and rubric.
+2. Use this as a base for a larger distributed benchmark.
 
-如果选择同时启动多个基准测试 task，可能会触发账户的限制。
-这会表现为来自 Phylo API 或 Biomni agent 使用的内部工具（例如在
-HPC 上启动的 task）的 `429` 错误。如果遇到这些错误，请减少通过
-Phylo API 启动的 task 数量。
+If you choose to launch multiple benchmark tasks at once, you may hit the limits
+for your account. These will be reflected as `429` errors from either the Phylo
+API or internal tools used by the Biomni agent, such as tasks spawned on the
+HPC. If you encounter these errors, limit the number of tasks you start with
+the Phylo API.
 
-祝您基准测试顺利！
+Happy benchmarking!
+
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

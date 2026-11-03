@@ -1,6 +1,10 @@
-# 列出任务
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
 
-> 列出项目中的任务，最新的在前。
+# List tasks
+
+> List a project's tasks, newest first.
 
 
 
@@ -247,3 +251,5 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

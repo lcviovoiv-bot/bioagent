@@ -1,46 +1,63 @@
-# 个性化与记忆
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
 
-> 设置持久化偏好和项目特定指令
+# Personalization & Memory
 
-Biomni 在不同作用域内使用对话上下文、个人指令和项目设置。选择适合指令的最小作用域。
+> Set persistent preferences and project-specific instructions
 
-## 对话上下文
+Biomni uses conversation context, personal instructions, and project settings at
+different scopes. Choose the narrowest scope that fits the instruction.
 
-在任务中，Biomni 可以使用之前的消息、附加文件和生成的结果。将后续的细化调整保持在同一任务中：
+## Conversation context
+
+Within a task, Biomni can use earlier messages, attached files, and generated
+results. Keep follow-up refinements in the same task:
 
 ```text theme={null}
 Use the same filtered cohort, but stratify the result by treatment arm.
 ```
 
-当目标或证据边界发生实质性变化时，再开始新任务。
+Start a new task when the goal or evidence boundary changes substantially.
 
-## 个人指令
+## Personal instructions
 
-打开 **Settings → Personalization**，在 **Custom Instructions** 下添加条目。添加持久化偏好，例如：
+Open **Settings → Personalization** and add entries under **Custom
+Instructions**. Add durable preferences such as:
 
-* 首选编程语言；
-* 期望的图表或报告格式；
-* 使用术语和单位；或
-* 你希望跨任务保持的回复约定。
+* preferred programming language;
+* desired figure or report format;
+* terminology and units to use; or
+* response conventions you want across tasks.
 
-个人指令存储在当前工作区中与你用户关联，并在 Biomni 开始工作时纳入。你可以随时编辑或移除它们。
+Personal instructions are stored for your user in the active workspace and are
+included when Biomni starts work. You can edit or remove them at any time.
 
 > [!TIP]
 >
-> 将偏好写成直接指令："Use R for statistical analysis" 比 "I sometimes prefer R" 更清晰。
+> Write preferences as direct instructions: “Use R for statistical analysis” is
+> clearer than “I sometimes prefer R.”
 
-## 项目设置
+## Project settings
 
-使用 **Settings → Projects** 管理仅适用于某个项目的上下文或指令。项目设置包括：
+Use **Settings → Projects** for context or instructions that apply only to one
+project. Project settings include:
 
-* 项目上下文；
-* 有序的自定义指令；以及
-* 新任务首条消息自动附加的 Skills。
+* project context;
+* ordered custom instructions; and
+* auto attached Skills for the first message of new tasks.
 
-项目指令比个人指令更具针对性。更改会被新任务捕获，不会改写已有的对话。
+Project instructions are more specific than personal instructions. Changes are
+captured by new tasks and do not rewrite existing conversations.
 
-## 不应存储的内容
+## What not to store
 
-不要在个人或项目指令中放置密码、API key、access token、私钥或其他凭证。请使用已批准的连接和密钥管理流程。
+Do not put passwords, API keys, access tokens, private keys, or other credentials
+in personal or project instructions. Use approved connection and secret-management
+flows instead.
 
-关于项目级配置，请参阅 [Projects & Drive](https://docs.biomni.phylo.bio/features/projects-and-drive.md)。
+For project-level configuration, see
+[Projects & Drive](https://docs.biomni.phylo.bio/features/projects-and-drive.md).
+
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
