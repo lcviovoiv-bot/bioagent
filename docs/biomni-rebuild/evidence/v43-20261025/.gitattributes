@@ -1,0 +1,3 @@
+*.log -text
+pid-namespace-result.json -text
+pid-namespace-timed-result.json -text
