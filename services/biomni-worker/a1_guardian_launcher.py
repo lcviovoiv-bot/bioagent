@@ -72,6 +72,7 @@ class AuthorizedGuardianDispatcher:
         self._authority_lock=threading.Lock();self._effect_lock=threading.Lock()
         self._controller_capability=secrets.token_hex(32)
         self._stop=threading.Event()
+        self._lifecycle()
         self._sender=None; self._envelope=None; self._projection=None
         self._execution_thread=None
         self._state='reconcile' if not self._fence._fresh else 'ready'
@@ -115,42 +116,113 @@ class AuthorizedGuardianDispatcher:
                     raise PermissionError('guardian_holder_conflict')
                 return self._reply('reconcile')
             if self._stop.is_set(): return self._reply('deny_committed')
+            with self._lifecycle():
+                if self._closing:return self._reply(self._state)
+                epoch=self._epoch
             with closing(sqlite3.connect(self._path,timeout=.2)) as db, db:
                 db.execute('INSERT INTO authorized_intent VALUES(1,?,?)',(canonical(envelope),canonical(request)))
-            self._envelope=envelope; self._locator={'runId':request['runId'],'revision':request['revision']}
-            self._state='accepted'
-            self._execution_thread=threading.Thread(target=self._execute,args=(request,),daemon=True)
-            self._execution_thread.start()
-            return self._reply('accepted')
+            with self._lifecycle():
+                self._envelope=envelope; self._locator={'runId':request['runId'],'revision':request['revision']}
+                if not self._active(epoch):return self._reply(self._state)
+                self._state='accepted'
+                self._execution_thread=threading.Thread(target=self._execute,args=(request,),daemon=True)
+                self._execution_pending=True
+                self._execution_started=False
+                self._execution_start_complete=threading.Event()
+                thread=self._execution_thread;start_complete=self._execution_start_complete
+            try:
+                thread.start()
+                with self._lifecycle():self._execution_started=True
+            except BaseException:
+                self._close_lifecycle(quarantine=True)
+                raise
+            finally:start_complete.set()
+            with self._lifecycle():return self._reply('accepted' if self._active(epoch) else self._state)
+
+    def _lifecycle(self):
+        # Supports legacy __new__ fixtures; initialized before production publication.
+        lock=self.__dict__.setdefault('_lifecycle_lock',threading.Lock())
+        with lock:
+            for key,value in (('_epoch',0),('_closing',False),('_creating',False),('_bootstrapping',False),('_execution_pending',False),('_execution_started',False),('_execution_start_complete',threading.Event()),('_launches',0),('_launch_unresolved',False),('_stop_evidence',[])):
+                self.__dict__.setdefault(key,value)
+        return lock
+
+    def _active(self,epoch,sender=None):
+        return not self._closing and self._epoch==epoch and (sender is None or self._sender is sender)
+
+    def _require_active(self,epoch,sender=None):
+        with self._lifecycle():
+            if not self._active(epoch,sender):raise PermissionError('guardian_lifecycle_closed')
+
+    def _deny_sender(self,sender,epoch):
+        with self._lifecycle():
+            if self._has_deny_ack(sender,epoch):return True
+        ack=None
+        try:ack=sender.control('deny')
+        except BaseException:pass
+        valid=(type(ack) is dict and set(ack)=={'sequence','action','deny'}
+               and type(ack['sequence']) is int and ack['sequence']>0
+               and ack['action']=='deny' and ack['deny'] is True)
+        # ACK fences EXEC frames only, not Docker create/start or cleanup.
+        with self._lifecycle():
+            self._stop_evidence.append({'epoch':epoch,'sender':sender,'ack':ack,'execDenied':valid})
+            return self._has_deny_ack(sender,epoch)
+
+    def _has_deny_ack(self,sender,epoch):
+        return any(e.get('sender') is sender and e['epoch']==epoch and e.get('execDenied') is True
+                   for e in self._stop_evidence)
+
+    def _close_lifecycle(self,quarantine=False):
+        with self._lifecycle():
+            if not self._closing:self._closing=True;self._epoch+=1
+            self._stop.set()
+            epoch=self._epoch;sender=self._sender
+            self._launch_unresolved |= self._execution_pending or self._bootstrapping or self._creating or bool(self._launches)
+            unresolved=self._launch_unresolved
+            self._state='cancel_requested'
+        denied=self._deny_sender(sender,epoch) if sender is not None else True
+        # SQLite must never delay independent sender denial.
+        try:result=self._fence.quarantine() if quarantine else self._fence.stop()
+        except BaseException:result={'status':'cancel_requested'}
+        with self._lifecycle():
+            denied=sender is None or self._has_deny_ack(sender,epoch)
+            committed=(result.get('status')=='deny_committed' and denied and not unresolved
+                       and not self._creating and not self._launches)
+            self._state='deny_committed' if committed else 'cancel_requested'
+            self._stop_evidence.append({'epoch':epoch,'sender':sender,'fence':result,'launchUnresolved':bool(unresolved)})
+            return {'status':self._state,'cleanup':'unknown','drained':'unknown'}
 
     def control(self,method,params):
-        if type(params) is not dict or params!=self._locator:
-            raise PermissionError('guardian_locator_invalid')
-        if method=='status': return self._reply(self._state if self._state in ('accepted','running','reconcile','execution_unknown','deny_committed') else 'execution_unknown')
-        if method!='stop': raise ValueError('guardian_method_invalid')
-        self._stop.set()
-        result=self._fence.stop()
-        if self._sender is not None:
-            try:self._sender.control('deny')
-            except BaseException:pass
-        self._state='deny_committed' if result['status']=='deny_committed' else 'cancel_requested'
-        return self._reply(self._state)
+        if type(params) is not dict or params!=self._locator:raise PermissionError('guardian_locator_invalid')
+        if method=='status':return self._reply(self._state if self._state in ('accepted','running','reconcile','execution_unknown','deny_committed','cancel_requested') else 'execution_unknown')
+        if method!='stop':raise ValueError('guardian_method_invalid')
+        return self._reply(self._close_lifecycle()['status'])
+
+    def _renew_once(self):
+        with self._lifecycle():
+            if self._closing:return False
+            epoch=self._epoch;sender=self._sender;old=self._deadline;wall=self._wall_deadline
+        began=time.monotonic()
+        response=self._node_call('renew',self._envelope['dispatchId'],self._envelope)
+        duration=response.get('leaseDurationMs');now=response.get('serverNowMs');until=response.get('leaseUntil')
+        if (response.get('action')!='continue' or type(duration) is not int or not 3000<duration<=30000
+                or type(now) is not int or type(until) is not int or until-now!=duration):
+            raise PermissionError('guardian_renew_unknown')
+        deadline=began+duration/1000-3
+        with self._lifecycle():
+            if not self._active(epoch,sender) or self._sender is not sender or self._deadline!=old or time.monotonic()>=old:return False
+        if sender is not None:sender.control('renew',min(deadline,wall))
+        with self._lifecycle():
+            if (not self._active(epoch,sender) or self._sender is not sender
+                    or self._deadline!=old or time.monotonic()>=old):return False
+            self._deadline=deadline
+        return True
 
     def _renew(self):
         while not self._stop.wait(5):
             try:
-                began=time.monotonic()
-                response=self._node_call('renew',self._envelope['dispatchId'],self._envelope)
-                # Never extend from local wallclock or response-arrival time.
-                duration=response.get('leaseDurationMs')
-                now,until=response.get('serverNowMs'),response.get('leaseUntil')
-                if (response.get('action')!='continue' or type(duration) is not int or not 3000<duration<=30000
-                        or type(now) is not int or type(until) is not int or until-now!=duration):
-                    raise PermissionError('guardian_renew_unknown')
-                self._deadline=began+duration/1000-3
-                if self._sender is not None:self._sender.control('renew',min(self._deadline,self._wall_deadline))
-            except BaseException:
-                self._quarantine();return
+                if not self._renew_once():return
+            except BaseException:self._quarantine();return
 
     def _node_call(self,name,*args):
         if not self._authority_lock.acquire(timeout=.5): raise RuntimeError('guardian_authority_busy')
@@ -158,29 +230,41 @@ class AuthorizedGuardianDispatcher:
         finally:self._authority_lock.release()
 
     def _quarantine(self):
-        self._state='execution_unknown';self._stop.set()
-        try:self._fence.quarantine()
-        finally:
-            if self._sender is not None:
-                try:self._sender.control('deny')
-                except Exception:pass
+        self._close_lifecycle(quarantine=True)
 
     def _execute(self,request):
         try:
             from a1_node_grant_client import validate_projection
+            with self._lifecycle():
+                self._execution_pending=False
+                if self._closing:return
+                epoch=self._epoch;self._bootstrapping=True
             began=time.monotonic()
             response=self._node_call('bootstrap',self._envelope['dispatchId'],self._envelope,self._generation,self._storage)
             if response.get('action')!='start':
-                self._state='reconcile'; self._fence.stop(); return
+                self._close_lifecycle(); return
             projection=validate_projection(response['projection'],self._envelope,request,self._principal,self._generation,self._storage)
-            self._projection=projection
-            self._deadline=began+projection['leaseDurationMs']/1000-3
-            self._wall_deadline=began+projection['executionCaps']['resources']['wall_seconds']
-            if self._stop.is_set() or time.monotonic()>=self._deadline:
-                raise PermissionError('guardian_bootstrap_expired')
+            deadline=began+projection['leaseDurationMs']/1000-3
+            wall=began+projection['executionCaps']['resources']['wall_seconds']
+            self._require_active(epoch)
+            if time.monotonic()>=deadline:raise PermissionError('guardian_bootstrap_expired')
             self._fence.install(projection)
+            with self._lifecycle():
+                if not self._active(epoch):return
+                self._projection=projection;self._deadline=deadline;self._wall_deadline=wall
+                self._creating=True
+            sender=None
+            try:
+                sender=SupervisedDockerSender(self._engine_config,projection,request,deadline,wall,fence_path=self._path)
+                with self._lifecycle():
+                    adopted=self._active(epoch)
+                    if adopted:self._sender=sender;self._bootstrapping=False
+                    denial_epoch=self._epoch
+                if not adopted:
+                    self._deny_sender(sender,denial_epoch);sender.close();return
+            finally:
+                with self._lifecycle():self._creating=False
             threading.Thread(target=self._renew,daemon=True).start()
-            self._sender=SupervisedDockerSender(self._engine_config,projection,request,self._deadline,self._wall_deadline)
             with self._effect_lock:
                 created=self._phase('create',None)
                 self._node_call('fence_report',self._envelope['dispatchId'],self._envelope,
@@ -188,27 +272,31 @@ class AuthorizedGuardianDispatcher:
                 started=self._phase('start',created['receipt']['containerId'])
                 self._node_call('fence_report',self._envelope['dispatchId'],self._envelope,
                     {**started['command'],'observation':'started'})
-                self._container_id=created['receipt']['containerId'];self._state='running'
+                with self._lifecycle():
+                    if not self._active(epoch,sender):return
+                    self._container_id=created['receipt']['containerId'];self._state='running'
             until=time.monotonic()+min(projection['executionCaps']['resources']['wall_seconds'],
                                        projection['executionCaps']['resources']['cumulative_cpu_millis']/projection['executionCaps']['resources']['payload_cpu_millis'])
             while not self._stop.wait(.2):
                 if time.monotonic()>=min(until,self._deadline):
-                    self._stop.set(); self._fence.stop(); break
+                    self._close_lifecycle(); break
                 if not self._effect_lock.acquire(blocking=False):continue
                 try:observed=self._sender.send('observe',created['receipt']['containerId'])
                 finally:self._effect_lock.release()
                 if observed.get('running') is False:
                     self._persist_observation(observed)
-                    self._stop.set(); self._fence.stop(); break
+                    self._close_lifecycle(); break
             if not self._effect_lock.acquire(timeout=1):raise RuntimeError('guardian_effect_still_inflight')
-            try:self._persist_observation(self._sender.send('cleanup',created['receipt']['containerId']))
+            try:self._persist_observation(self._sender.contain())
             finally:self._effect_lock.release()
             # Output and stopped observations are local evidence only. No usage
             # settlement/cleanup backing verifier exists in this narrow slice.
-            self._state='execution_unknown'
+            with self._lifecycle():
+                if not self._closing:self._state='execution_unknown'
         except BaseException:
             self._quarantine()
         finally:
+            with self._lifecycle():self._bootstrapping=False
             if self._sender is not None: self._sender.close()
 
     def _persist_observation(self,observation):
@@ -218,17 +306,23 @@ class AuthorizedGuardianDispatcher:
 
     def shutdown(self):
         """Bounded best-effort service stop, never a cleanup/settlement receipt."""
-        self._stop.set()
-        result=self._fence.stop()
-        if self._sender is not None:
-            try:self._sender.control('deny')
-            except BaseException:pass
-        if self._execution_thread is not None:
-            self._execution_thread.join(timeout=4)
-        if self._sender is not None: self._sender.close()
+        result=self._close_lifecycle()
+        with self._lifecycle():
+            thread=self._execution_thread;start_complete=self._execution_start_complete
+        if thread is not None:
+            until=time.monotonic()+4
+            # Publication precedes start outside the lifecycle lock. Never join
+            # an unstarted thread; a late entry observes the permanent latch.
+            start_complete.wait(timeout=max(0,until-time.monotonic()))
+            with self._lifecycle():started=self._execution_started
+            if started:thread.join(timeout=max(0,until-time.monotonic()))
+        if self._sender is not None:self._sender.close()
         return result
 
     def _phase(self,phase,cid):
+        with self._lifecycle():
+            epoch=self._epoch;sender=self._sender
+            if not self._active(epoch,sender):raise PermissionError('guardian_lifecycle_closed')
         p=self._projection
         payload={'image':p['executionCaps']['image'],'resources':p['executionCaps']['resources'],'containerId':cid,
                  'daemonId':self._engine_config['daemon_id'],'ownerId':self._engine_config['owner_id']}
@@ -242,18 +336,24 @@ class AuthorizedGuardianDispatcher:
         now,end=result.get('serverNowMs'),result.get('deadlineMs')
         if type(now) is not int or type(end) is not int or not 0<end-now<=2000:
             raise PermissionError('guardian_admission_deadline')
-        deadline=min(self._deadline,began+(end-now)/1000-.1)
+        deadline=min(self._deadline,self._wall_deadline,began+(end-now)/1000-.1)
         local={'operationId':command['operationId'],'semanticSlot':'container:0','phase':phase,
                'phasePayloadDigest':command['payloadDigest'],'guardianGeneration':self._generation,'storageGeneration':self._storage,
                'containerId':cid,'daemonId':command['daemonId']}
         admission={**p,**local}
         if not self._fence.begin_send(local,admission,deadline): raise PermissionError('guardian_reconcile_only')
+        with self._lifecycle():
+            if not self._active(epoch,sender):raise PermissionError('guardian_lifecycle_closed')
+            self._launches+=1
         try:
-            receipt=self._sender.send(phase,cid)
+            receipt=sender.send(phase,cid,command=command,send_deadline=deadline)
             self._fence.finish(command['operationId'],receipt)
         except BaseException:
             self._fence.finish(command['operationId'])
             raise
+        finally:
+            with self._lifecycle():self._launches-=1
+        self._require_active(epoch,sender)
         return {'command':command,'receipt':receipt}
 
     def controller(self,method,params):

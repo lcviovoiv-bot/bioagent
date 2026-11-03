@@ -1,0 +1,133 @@
+diff --git a/tests/a1-approved-content-resolver.test.ts b/tests/a1-approved-content-resolver.test.ts
+index 18802c3e..31b2771c 100644
+--- a/tests/a1-approved-content-resolver.test.ts
++++ b/tests/a1-approved-content-resolver.test.ts
+@@ -1,3 +1,4 @@
++import { installPrestartFenceFixture } from "./fixtures/prestart-fence-setup";
+ import { CLOSING_SEAL_DDL,CLOSING_SEAL_TRIGGERS } from "../src/lib/agent/runtime/a1-closing-seal-schema";
+ import { PROVENANCE_DDL, PROVENANCE_TRIGGERS } from "../src/lib/agent/runtime/runtime-execution-provenance";
+ import { CLOSE_EVIDENCE_DDL, CLOSE_INTENT_DDL, CLOSE_INDEX_DDLS } from "../src/lib/agent/runtime/runtime-billing-close-intent";
+@@ -51,7 +52,8 @@ function fixture() {
+   CREATE TABLE AgentModelApproval(runId TEXT PRIMARY KEY,revisionId TEXT,revision INTEGER,userId TEXT,projectId TEXT,inputHash TEXT,configVersion INTEGER,configHash TEXT,policyJson TEXT,policyHash TEXT);
+   CREATE TABLE FixtureExecutionSnapshot(runId TEXT PRIMARY KEY,json TEXT);`);
+   db.exec(EXECUTION_GRANT_SQLITE_DDL); db.exec(CLOSING_SEAL_DDL); for(const sql of CLOSING_SEAL_TRIGGERS) db.exec(sql); db.exec(CLOSE_EVIDENCE_DDL); db.exec(CLOSE_INTENT_DDL); for(const ddl of CLOSE_INDEX_DDLS) db.exec(ddl);
+-  db.exec(PROVENANCE_DDL); for(const ddl of PROVENANCE_TRIGGERS) db.exec(ddl);
++  db.exec(PROVENANCE_DDL); for(const ddl of PROVENANCE_TRIGGERS) db.exec(ddl);
++  installPrestartFenceFixture(db);
+   const params={execution:"a1",inputFileIds:["file2","file1"],outputFiles:["result.tsv"]};
+   const plan={planId:"plan1",pipelineId:"a1",params,cpus:1,memMb:256,timeSec:10,sampleCount:1};
+   const inputPlan={id:"plan1",projectId:b.projectId,pipelineId:"a1",paramsJson:JSON.stringify(params),cpus:1,memMb:256,timeSec:10,sampleCount:1};
+diff --git a/tests/a1-closing-seal.test.ts b/tests/a1-closing-seal.test.ts
+index 74ddac2b..c64443e4 100644
+--- a/tests/a1-closing-seal.test.ts
++++ b/tests/a1-closing-seal.test.ts
+@@ -1,3 +1,4 @@
++import { installPrestartFenceFixture } from "./fixtures/prestart-fence-setup";
+ import {test} from "node:test";
+ import assert from "node:assert/strict";
+ import {DatabaseSync} from "node:sqlite";
+@@ -5,7 +6,7 @@ import {readFileSync} from "node:fs";
+ import {CLOSING_SEAL_DDL,CLOSING_SEAL_TRIGGERS,readClosingSeal,assertRunNotClosing} from "../src/lib/agent/runtime/a1-closing-seal-schema";
+ import {closingCanonical} from "../src/lib/agent/runtime/a1-closing-seal";
+ import type {GrantSql} from "../src/lib/agent/runtime/a1-execution-grant-store";
+-function fixture(){const db=new DatabaseSync(":memory:");const tx:GrantSql={execute:async(s,...v)=>Number(db.prepare(s).run(...v).changes),query:async<T>(s:string,...v:(string|number|null)[])=>db.prepare(s).all(...v) as T[]};return {db,tx};}
++function fixture(){const db=new DatabaseSync(":memory:");installPrestartFenceFixture(db);const tx:GrantSql={execute:async(s,...v)=>Number(db.prepare(s).run(...v).changes),query:async<T>(s:string,...v:(string|number|null)[])=>db.prepare(s).all(...v) as T[]};return {db,tx};}
+ test("closing seal explicit SQL matches canonical DDL and is immutable per run, not per dispatch",async()=>{
+  const {db,tx}=fixture();try{const sql=readFileSync("prisma/sql/20261102_a1_closing_seal.sql","utf8").replaceAll("\r\n","\n").replace(/^--.*\n/,"").trim();assert.equal(sql,[CLOSING_SEAL_DDL,...CLOSING_SEAL_TRIGGERS].join(";\n")+";");db.exec(sql);
+  assert.equal(await readClosingSeal(tx,"r"),null);await assertRunNotClosing(tx,"r");
+@@ -39,3 +40,11 @@ test("validated reads reject canonical/hash/identity/unknown-flag corruption but
+   await assert.rejects(assertRunNotClosing(tx,"r"),/a1_run_closing/);
+  }finally{db.close();}}
+ });
++
++test("missing prestart fence schema never admits an unsealed run",async()=>{
++ const {db,tx}=fixture();try{
++  db.exec(CLOSING_SEAL_DDL);for(const sql of CLOSING_SEAL_TRIGGERS)db.exec(sql);
++  db.exec("DROP TABLE RuntimePrestartFailureFence");
++  await assert.rejects(assertRunNotClosing(tx,"r"),/prestart_fence_schema_not_ready/);
++ }finally{db.close();}
++});
+diff --git a/tests/a1-grant-authority-routes.test.ts b/tests/a1-grant-authority-routes.test.ts
+index d154a8b8..1ed857ae 100644
+--- a/tests/a1-grant-authority-routes.test.ts
++++ b/tests/a1-grant-authority-routes.test.ts
+@@ -1,3 +1,4 @@
++import { installPrestartFenceFixture } from "./fixtures/prestart-fence-setup";
+ import { fundingEpochDigest, insertNewFundingOrigin, recordFundingDecision, type FundingEpochVerifier } from "../src/lib/agent/runtime/runtime-funding-origin";
+ import { setFundingFixtureResolverForTests } from "../src/lib/agent/runtime/runtime-funding-context";
+ import { estimateFrozenFen } from "../src/lib/money";
+@@ -33,8 +34,9 @@ before(async()=>{
+  execFileSync(process.execPath,[resolve("node_modules/prisma/build/index.js"),"db","push","--skip-generate"],{env:process.env,stdio:"pipe"});
+  const db=new DatabaseSync(dbFile);try{
+  db.exec("BEGIN IMMEDIATE");
+- for(const table of ["AgentExecutionGrant","RuntimeExecutionProvenance","RuntimeBillingCloseEvidence","RuntimeBillingCloseIntent","RuntimeFundingDecision","RuntimeFundingOrigin","RuntimeFundingEpoch"]){assert.equal(Number(db.prepare(`SELECT count(*) AS n FROM ${table}`).get()!.n),0);db.exec(`DROP TABLE ${table}`);}
++ for(const table of ["AgentExecutionGrant","RuntimeExecutionProvenance","RuntimeBillingCloseEvidence","RuntimeBillingCloseIntent","RuntimeFundingDecision","RuntimeFundingOrigin","RuntimeFundingEpoch","RuntimePrestartFailureFence"]){assert.equal(Number(db.prepare(`SELECT count(*) AS n FROM ${table}`).get()!.n),0);db.exec(`DROP TABLE ${table}`);}
+  for(const file of ["20261102_a1_execution_grant.sql","20261102_a1_closing_seal.sql","20261102_runtime_execution_provenance.sql","20261102_runtime_billing_close_intent.sql","20261102_runtime_execution_outcome.sql","20261102_a1_runtime_principal.sql","20261102_a1_guardian_bootstrap.sql","20261102_a1_effect_admission.sql","20261102_a1_started_effect.sql","20261102_a1_exec_admission.sql","20261102_a1_model_registration.sql","20261102_runtime_funding_origin.sql"])db.exec(readFileSync(resolve("prisma/sql",file),"utf8"));
++ installPrestartFenceFixture(db);
+  db.exec("COMMIT");}finally{db.close();}
+  setFundingFixtureResolverForTests(async identity=>({epochId:`fixture-${identity.userId}`,options:{testOnlyVerifier:fixtureVerifier}}));
+  ({prisma}=await import("../src/lib/db"));authority=await import("../src/lib/agent/runtime/a1-grant-authority");model=await import("../src/lib/agent/runtime/a1-model-policy");policy=await import("../src/lib/agent/runtime/a1-execution-policy-snapshot");({hashPlanInputRecords:hashPlan}=await import("../src/lib/agent/runtime/store"));
+diff --git a/tests/a1-runtime-safe-integers.test.ts b/tests/a1-runtime-safe-integers.test.ts
+index 5347e605..dc998596 100644
+--- a/tests/a1-runtime-safe-integers.test.ts
++++ b/tests/a1-runtime-safe-integers.test.ts
+@@ -1,3 +1,4 @@
++import { installPrestartFenceFixture } from "./fixtures/prestart-fence-setup";
+ import { CLOSING_SEAL_DDL,CLOSING_SEAL_TRIGGERS } from "../src/lib/agent/runtime/a1-closing-seal-schema";
+ import { test } from "node:test";
+ import assert from "node:assert/strict";
+@@ -27,7 +28,8 @@ function fixture(value:number,options:{legacyGrant?:boolean;legacyOutcome?:boole
+  CREATE TABLE AgentPlanRevision(id TEXT PRIMARY KEY,runId TEXT,status TEXT,approvedByUserId TEXT,approvedAt INTEGER,planJson TEXT,budgetJson TEXT,inputHash TEXT,revision BIGINT);`);
+  db.exec(options.legacyGrant?legacyGrant:EXECUTION_GRANT_SQLITE_DDL);db.exec(CLOSING_SEAL_DDL);for(const sql of CLOSING_SEAL_TRIGGERS)db.exec(sql);
+  db.exec(options.legacyOutcome?OUTCOME_DISPATCH_DDL.replaceAll(" BIGINT "," INTEGER "):OUTCOME_DISPATCH_DDL);
+- db.exec(options.legacyOutcome?OUTCOME_RECEIPT_DDL.replaceAll(" BIGINT "," INTEGER "):OUTCOME_RECEIPT_DDL);for(const ddl of OUTCOME_TRIGGERS)db.exec(ddl);
++ db.exec(options.legacyOutcome?OUTCOME_RECEIPT_DDL.replaceAll(" BIGINT "," INTEGER "):OUTCOME_RECEIPT_DDL);for(const ddl of OUTCOME_TRIGGERS)db.exec(ddl);
++ installPrestartFenceFixture(db);
+  const binding={runId:"run",revisionId:"revision",userId:"user",projectId:"project"},holder={executionId:"execution",instance:"instance",startNonce:"nonce",epoch:value};
+  const manifest:ApprovedContent={schema:1,...binding,revision:value,inputHash:hash,planDigest:hash,budgetDigest:hash,modelPolicyDigest:hash,executionPolicyDigest:hash,imageDigest:`sha256:${hash}`,inputs:[],outputs:[]};
+  const digest=approvedContentDigest(manifest),nodeLeaseHash=createHash("sha256").update("node-lease").digest("hex");
+diff --git a/tests/agent-runtime.test.ts b/tests/agent-runtime.test.ts
+index 0202350f..365b95c8 100644
+--- a/tests/agent-runtime.test.ts
++++ b/tests/agent-runtime.test.ts
+@@ -1,3 +1,4 @@
++import { installPrestartFenceFixture } from "./fixtures/prestart-fence-setup";
+ import { after, before, describe, it } from "node:test";
+ import assert from "node:assert/strict";
+ import { PrismaClient } from "@prisma/client";
+@@ -42,7 +43,7 @@ before(async () => {
+   const migrated = new sqlite.DatabaseSync(dbFile);
+   try {
+     migrated.exec("BEGIN IMMEDIATE");
+-    for (const table of ["AgentExecutionGrant", "RuntimeBillingCloseEvidence", "RuntimeBillingCloseIntent", "RuntimeExecutionProvenance", "RuntimeNeverStartedCancelProof", "RuntimeFundingDecision", "RuntimeFundingOrigin", "RuntimeFundingEpoch"]) {
++    for (const table of ["AgentExecutionGrant", "RuntimeBillingCloseEvidence", "RuntimeBillingCloseIntent", "RuntimeExecutionProvenance", "RuntimeNeverStartedCancelProof", "RuntimeFundingDecision", "RuntimeFundingOrigin", "RuntimeFundingEpoch", "RuntimePrestartFailureFence"]) {
+       const count = migrated.prepare(`SELECT count(*) AS n FROM "${table}"`).get();
+       assert.equal(Number(count?.n),0,`refusing to replace nonempty ${table}`);
+       migrated.exec(`DROP TABLE "${table}"`);
+@@ -53,6 +54,7 @@ before(async () => {
+     migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_execution_provenance.sql"),"utf8"));
+     migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_never_started_cancel.sql"),"utf8"));
+     migrated.exec(readFileSync(resolve("prisma/sql/20261102_runtime_funding_origin.sql"),"utf8"));
++    installPrestartFenceFixture(migrated);
+     migrated.exec("COMMIT");
+   } catch (error) { migrated.exec("ROLLBACK"); throw error; } finally { migrated.close(); }
+   setFundingFixtureResolverForTests(async identity => ({epochId:`fixture-${identity.userId}`,options:{testOnlyVerifier:fixtureVerifier}}));
+===================================================================
+--- /dev/null	
++++ b/tests/fixtures/prestart-fence-setup.ts	
+@@ -0,0 +1,15 @@
++/** Install real prestart DDL only into a freshly created, owned test database. */
++import { readFileSync } from "node:fs";
++import { resolve } from "node:path";
++import { EXECUTION_GRANT_SQLITE_DDL } from "../../src/lib/agent/runtime/a1-execution-grant-schema";
++import { OUTCOME_DISPATCH_DDL } from "../../src/lib/agent/runtime/runtime-execution-outcome-store";
++
++type FixtureDb = { exec(sql:string):void; prepare(sql:string):{ get(...args:string[]):unknown } };
++export function installPrestartFenceFixture(db:FixtureDb):void {
++ const has=(table:string)=>!!db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(table);
++ if(!has("AgentModelRegistrationReceipt")) db.exec(readFileSync(resolve("prisma/sql/20261030_a1_registration_receipt.sql"),"utf8"));
++ if(!has("AgentExecutionGrant")) db.exec(EXECUTION_GRANT_SQLITE_DDL);
++ if(!has("RuntimeExecutionOutcomeDispatchBinding")) db.exec(OUTCOME_DISPATCH_DDL);
++ if(has("RuntimePrestartFailureFence")) throw new Error("fixture_prestart_table_must_be_absent");
++ db.exec(readFileSync(resolve("prisma/sql/20261102_runtime_prestart_failure_fence.sql"),"utf8"));
++}

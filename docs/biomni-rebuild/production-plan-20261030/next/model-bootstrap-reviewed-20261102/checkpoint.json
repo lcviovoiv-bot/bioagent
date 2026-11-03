@@ -1,0 +1,46 @@
+{
+  "scope": "authenticated_model_policy_read_only",
+  "providerCallsAuthorized": false,
+  "registrationAdmitReportImplemented": false,
+  "baseIntegrationHead": "ee571934f77a2fdd4cc9a084dd85f93b0c43cb66",
+  "routeTests": {
+    "pass": 29,
+    "fail": 0
+  },
+  "contractTests": {
+    "pass": 4,
+    "fail": 0
+  },
+  "tscExit": 0,
+  "firstRouteAttempt": "new tests appended after intentional destructive schema test; reordered ahead of destructive test, no production schema modification",
+  "files": [
+    {
+      "path": "src/lib/agent/runtime/a1-guardian-model-registration.ts",
+      "sha256": "e738997fc4efd6710d05449c228921b91329700dcccea65cb232cc86235615b8"
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-model-bootstrap.ts",
+      "sha256": "2f04e0bd068b1f66e9d2c4dd9c19daf3c58ed30819e9ab641ea5382856f19f72"
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-grant-service.ts",
+      "sha256": "33ea73c190186c7855e01f6656083fcd96a48cf5523910e18d3007bc94d91b0d"
+    },
+    {
+      "path": "src/app/api/internal/a1/grants/[dispatchId]/model-bootstrap/route.ts",
+      "sha256": "43d74641459b178f4c6c3856721d19fb4c69eeaba6c05d3189b93c6fd8177350"
+    },
+    {
+      "path": "tests/a1-guardian-model-registration.test.ts",
+      "sha256": "f4866a3f10bf7b3c0027c8f9bc98aa6ca943c2c45c017e9286fb8819bb75f6d0"
+    },
+    {
+      "path": "tests/a1-grant-authority-routes.test.ts",
+      "sha256": "b128fc53bd939a63ce1c3f5c556330c8aaae5514cfed6a832a6a8c11328e0953"
+    },
+    {
+      "path": "tests/fixtures/a1-model-registration-v1.json",
+      "sha256": "9ede0134a0ee7a6aaf83b16f9578129bbc007608cab511b1958aa4063b073385"
+    }
+  ]
+}

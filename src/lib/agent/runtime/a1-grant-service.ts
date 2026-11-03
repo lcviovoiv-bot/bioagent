@@ -1,3 +1,7 @@
+import { createClosingSeal, type ClosingReason } from "./a1-closing-seal";
+import { readClosingSeal } from "./a1-closing-seal-schema";
+import { registerGuardianModel, MODEL_REGISTER_FIELDS, type ModelRegistrationCommand } from "./a1-model-register";
+import { readGuardianModelBootstrap } from "./a1-model-bootstrap";
 import { admitExecFrame, reportExecFrame, type ExecCommand } from "./a1-exec-admission";
 import { parseAuthorityJson } from "./a1-strict-json";
 import { admitDockerEffect, recordCreatedEffect, recordStartedEffect, type DockerCommand } from "./a1-effect-admission";
@@ -11,8 +15,8 @@ import { assertNoRuntimeCloseIntent } from "./runtime-billing-close-intent";
 import type { Holder } from "./a1-execution-grant-store";
 
 export const RUNTIME_HOLDER_LEASE_MS = 30_000;
-type Operation = "claim" | "renew" | "status" | "bootstrap" | "effect-admit" | "fence-report" | "exec-admit" | "exec-report";
-type Body = Holder & { requestDigest:string; ticket?:string; guardianGeneration?:string; storageGeneration?:string; operationId?:string; phase?:DockerCommand["phase"]|"docker_exec"; payloadDigest?:string; containerId?:string|null; daemonId?:string; observation?:string;slot?:string;sequence?:number;language?:ExecCommand["language"];sourceSha256?:string;maxRuntimeMs?:number;responseDigest?:string|null };
+type Operation = "closing-seal" | "model-register" | "model-bootstrap" | "claim" | "renew" | "status" | "bootstrap" | "effect-admit" | "fence-report" | "exec-admit" | "exec-report";
+type Body = Holder & Partial<ModelRegistrationCommand> & { requestDigest:string; reason?:ClosingReason; ticket?:string; guardianGeneration?:string; storageGeneration?:string; operationId?:string; phase?:DockerCommand["phase"]|"docker_exec"; payloadDigest?:string; containerId?:string|null; daemonId?:string; observation?:string;slot?:string;sequence?:number;language?:ExecCommand["language"];sourceSha256?:string;maxRuntimeMs?:number;responseDigest?:string|null };
 const SHA=/^[a-f0-9]{64}$/;
 const ID=/^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}$/;
 const MAX_BODY=12_288;
@@ -29,12 +33,12 @@ async function readBody(request:Request,operation:Operation):Promise<Body>{
  try{while(true){const part=await reader.read();if(part.done)break;size+=part.value.byteLength;if(size>MAX_BODY){await reader.cancel();throw new InvalidRequest();}chunks.push(part.value);}}finally{reader.releaseLock();}
  let value:unknown;try{value=parseAuthorityJson(new TextDecoder("utf-8",{fatal:true}).decode(Buffer.concat(chunks)));}catch{throw new InvalidRequest();}
  if(!value||typeof value!=="object"||Array.isArray(value))throw new InvalidRequest();
- const v=value as Record<string,unknown>, fields=["executionId","instance","startNonce","epoch","requestDigest",...((operation==="claim"||operation==="bootstrap")?["ticket"]:[]),...(["bootstrap","effect-admit","fence-report","exec-admit","exec-report"].includes(operation)?["guardianGeneration","storageGeneration"]:[]),...(["effect-admit","fence-report","exec-admit","exec-report"].includes(operation)?["operationId","phase","payloadDigest","containerId","daemonId"]:[]),...(["fence-report","exec-report"].includes(operation)?["observation"]:[]),...(["exec-admit","exec-report"].includes(operation)?["slot","sequence","language","sourceSha256","maxRuntimeMs"]:[]),...(operation==="exec-report"?["responseDigest"]:[])];
+ const v=value as Record<string,unknown>, fields=["executionId","instance","startNonce","epoch","requestDigest",...((operation==="claim"||operation==="bootstrap")?["ticket"]:[]),...(["bootstrap","model-bootstrap","model-register","effect-admit","fence-report","exec-admit","exec-report"].includes(operation)?["guardianGeneration","storageGeneration"]:[]),...(["effect-admit","fence-report","exec-admit","exec-report"].includes(operation)?["operationId","phase","payloadDigest","containerId","daemonId"]:[]),...(["fence-report","exec-report"].includes(operation)?["observation"]:[]),...(["exec-admit","exec-report"].includes(operation)?["slot","sequence","language","sourceSha256","maxRuntimeMs"]:[]),...(operation==="exec-report"?["responseDigest"]:[]),...(operation==="model-register"?MODEL_REGISTER_FIELDS:[]),...(operation==="closing-seal"?["reason"]:[])];
  if(Object.keys(v).length!==fields.length||Object.keys(v).some(k=>!fields.includes(k)))throw new InvalidRequest();
  for(const k of ["executionId","instance","startNonce"])if(typeof v[k]!=="string"||!ID.test(v[k] as string))throw new InvalidRequest();
  if(!Number.isSafeInteger(v.epoch)||Number(v.epoch)<1||Object.is(v.epoch,-0)||typeof v.requestDigest!=="string"||!SHA.test(v.requestDigest)
   ||((operation==="claim"||operation==="bootstrap")&&(typeof v.ticket!=="string"||v.ticket.length<1||v.ticket.length>8192)))throw new InvalidRequest();
- if(["bootstrap","effect-admit","fence-report","exec-admit","exec-report"].includes(operation)&&[v.guardianGeneration,v.storageGeneration].some(x=>typeof x!=="string"||!SHA.test(x)))throw new InvalidRequest();
+ if(["bootstrap","model-bootstrap","model-register","effect-admit","fence-report","exec-admit","exec-report"].includes(operation)&&[v.guardianGeneration,v.storageGeneration].some(x=>typeof x!=="string"||!SHA.test(x)))throw new InvalidRequest();
  if(["effect-admit","fence-report"].includes(operation)){
   if(typeof v.operationId!=="string"||!SHA.test(v.operationId)||typeof v.payloadDigest!=="string"||!SHA.test(v.payloadDigest)||typeof v.daemonId!=="string"||!ID.test(v.daemonId)||!["docker_create","docker_start"].includes(String(v.phase)))throw new InvalidRequest();
   if(operation==="fence-report"?(!((v.phase==="docker_create"&&v.observation==="created")||(v.phase==="docker_start"&&v.observation==="started"))||typeof v.containerId!=="string"||!SHA.test(v.containerId)):(v.phase==="docker_create"?v.containerId!==null:typeof v.containerId!=="string"||!SHA.test(v.containerId)))throw new InvalidRequest();
@@ -46,6 +50,8 @@ async function readBody(request:Request,operation:Operation):Promise<Body>{
    ||!Number.isSafeInteger(v.maxRuntimeMs)||Number(v.maxRuntimeMs)<1||Number(v.maxRuntimeMs)>604800000)throw new InvalidRequest();
   if(operation==="exec-report"&&(!(v.observation==="finished"||v.observation==="unknown")||(v.observation==="finished"?typeof v.responseDigest!=="string"||!SHA.test(v.responseDigest):v.responseDigest!==null)))throw new InvalidRequest();
  }
+ if(operation==="model-register" && MODEL_REGISTER_FIELDS.some(k=>typeof v[k]!=="string" || !SHA.test(v[k] as string)))throw new InvalidRequest();
+ if(operation==="closing-seal"&&!["guardian_stop","authority_lost","reconcile_required"].includes(String(v.reason)))throw new InvalidRequest();
  return v as Body;
 }
 function json(body:unknown,status=200){return Response.json(body,{status,headers:{"cache-control":"no-store"}});}
@@ -56,10 +62,30 @@ export async function handleRuntimeGrantRequest(request:Request,dispatchId:strin
   const bearer=runtimeServiceBearer(request),body=await readBody(request,operation);
   const result=await withPrismaGrantAuthority(async(tx,store)=>{
    // FIRST SQL statement is a write. Do not resolve principal or binding before this lock.
-   const touched=await tx.execute("UPDATE AgentRun SET id=id WHERE id IN (SELECT runId FROM AgentExecutionGrant WHERE dispatchId=?)",dispatchId);
+   const touched=await tx.execute("UPDATE AgentRun SET id=id WHERE id IN (SELECT runId FROM RuntimeExecutionOutcomeDispatchBinding WHERE dispatchId=?)",dispatchId);
    if(touched!==1)deny();
    const principal=await authenticateRuntimePrincipal(tx,bearer);
    await assertExecutionOutcomeSchemaReady(tx);
+   // Stop/observation authority is immutable identity, not a live execution lease.
+   const fixedRows=await tx.query<Record<string,unknown>>(`SELECT d.*,r.userId AS ownerUserId,r.projectId AS ownerProjectId,p.revision AS boundRevision
+    FROM RuntimeExecutionOutcomeDispatchBinding d JOIN AgentRun r ON r.id=d.runId JOIN AgentPlanRevision p ON p.id=d.revisionId AND p.runId=d.runId WHERE d.dispatchId=?`,dispatchId);
+   if(fixedRows.length!==1)deny();const fixed=fixedRows[0];
+   if(fixed.userId!==fixed.ownerUserId||fixed.projectId!==fixed.ownerProjectId||Number(fixed.revision)!==Number(fixed.boundRevision)||!Number.isSafeInteger(Number(fixed.revision))||Number(fixed.revision)<1||!Number.isSafeInteger(Number(fixed.epoch))||Number(fixed.epoch)<1)deny();
+   for(const field of ["instance","deploymentId","signerId","kid"] as const)if(fixed[field]!==principal[field])deny();
+   if(fixed.keyFingerprint!==principal.outcomeKeyFingerprint)deny();
+   for(const field of ["executionId","instance","startNonce","requestDigest"] as const)if(fixed[field]!==body[field])deny();
+   if(Number(fixed.epoch)!==body.epoch)deny();
+   if(operation==="closing-seal")return createClosingSeal(tx,fixed,body.reason!);
+   const seal=await readClosingSeal(tx,String(fixed.runId));
+   if((operation==="status"||operation==="renew")&&seal)return {action:"stop_required",state:"unknown",authority:false,leaseUntil:null,cancelPending:true,sealId:seal.sealId};
+   if(operation==="fence-report"||operation==="exec-report"){
+    const observed={executionId:body.executionId,instance:body.instance,startNonce:body.startNonce,epoch:body.epoch,dispatchId,requestDigest:body.requestDigest,guardianGeneration:body.guardianGeneration!,storageGeneration:body.storageGeneration!,leaseUntil:0,now:Date.now()};
+    if(operation==="exec-report")return reportExecFrame(tx,observed,{operationId:body.operationId!,phase:"docker_exec",slot:body.slot!,sequence:body.sequence!,payloadDigest:body.payloadDigest!,sourceSha256:body.sourceSha256!,language:body.language!,maxRuntimeMs:body.maxRuntimeMs!,containerId:body.containerId!,daemonId:body.daemonId!},body.observation as "finished"|"unknown",body.responseDigest!);
+    if(body.phase!=="docker_create"&&body.phase!=="docker_start")deny();
+    const command={operationId:body.operationId!,phase:body.phase,payloadDigest:body.payloadDigest!,containerId:body.containerId!,daemonId:body.daemonId!};
+    return body.observation==="started"?recordStartedEffect(tx,observed,command):recordCreatedEffect(tx,observed,command);
+   }
+
    const rows=await tx.query<Record<string,unknown>>(`SELECT d.*,g.nodeLeaseHash,g.dispatchId AS currentDispatchId,
      g.approvedContentDigest AS currentContentDigest,g.userId AS grantUserId,g.projectId AS grantProjectId,
      r.userId AS runUserId,r.projectId AS runProjectId,r.workerLeaseToken,r.billingJobId,
@@ -110,18 +136,29 @@ export async function handleRuntimeGrantRequest(request:Request,dispatchId:strin
     const status=await store.holderStatus(binding,holder,dispatchId);
     return {action:"reconcile",...status};
    }
-   if(operation==="exec-admit"||operation==="exec-report"){
+   if(operation==="model-register"){
+    const current=await store.holderStatus(binding,holder,dispatchId);
+    if(!current.authority||current.leaseUntil===null)return {denied:true as const};
+    const command=Object.fromEntries(MODEL_REGISTER_FIELDS.map(k=>[k,body[k]!])) as ModelRegistrationCommand;
+    return registerGuardianModel(tx,{...holder,dispatchId,requestDigest:body.requestDigest,guardianGeneration:body.guardianGeneration!,storageGeneration:body.storageGeneration!,leaseUntil:current.leaseUntil,now:Date.now()},principal.deploymentId,command);
+   }
+   if(operation==="model-bootstrap"){
+    const current=await store.holderStatus(binding,holder,dispatchId);
+    if(!current.authority||current.leaseUntil===null)return {denied:true as const};
+    return readGuardianModelBootstrap(tx,{...holder,dispatchId,requestDigest:body.requestDigest,guardianGeneration:body.guardianGeneration!,storageGeneration:body.storageGeneration!,leaseUntil:current.leaseUntil,now:Date.now()},principal.deploymentId);
+   }
+   if(operation==="exec-admit"){
     const current=await store.holderStatus(binding,holder,dispatchId);if(!current.authority||current.leaseUntil===null)return {denied:true as const};
     const ctx={...holder,dispatchId,requestDigest:body.requestDigest,guardianGeneration:body.guardianGeneration!,storageGeneration:body.storageGeneration!,leaseUntil:current.leaseUntil,now:Date.now()};
     const command:ExecCommand={operationId:body.operationId!,phase:"docker_exec",slot:body.slot!,sequence:body.sequence!,payloadDigest:body.payloadDigest!,sourceSha256:body.sourceSha256!,language:body.language!,maxRuntimeMs:body.maxRuntimeMs!,containerId:body.containerId!,daemonId:body.daemonId!};
-    return operation==="exec-admit"?admitExecFrame(tx,ctx,command):reportExecFrame(tx,ctx,command,body.observation as "finished"|"unknown",body.responseDigest!);
+    return admitExecFrame(tx,ctx,command);
    }
-   if(operation==="effect-admit"||operation==="fence-report"){
+   if(operation==="effect-admit"){
     if(body.phase!=="docker_create"&&body.phase!=="docker_start")deny();
     const current=await store.holderStatus(binding,holder,dispatchId);if(!current.authority||current.leaseUntil===null)return {denied:true as const};
     const ctx={...holder,dispatchId,requestDigest:body.requestDigest,guardianGeneration:body.guardianGeneration!,storageGeneration:body.storageGeneration!,leaseUntil:current.leaseUntil,now:Date.now()};
     const command={operationId:body.operationId!,phase:body.phase!,payloadDigest:body.payloadDigest!,containerId:body.containerId!,daemonId:body.daemonId!};
-    return operation==="effect-admit"?admitDockerEffect(tx,ctx,command):body.observation==="started"?recordStartedEffect(tx,ctx,command):recordCreatedEffect(tx,ctx,command);
+    return admitDockerEffect(tx,ctx,command);
    }
    if(operation==="renew"){
     const renewed=await store.renew(binding,holder,dispatchId,RUNTIME_HOLDER_LEASE_MS);

@@ -1,3 +1,4 @@
+import { assertDispatchNotClosing } from "./a1-closing-seal-schema";
 import { assertGuardianBootstrapSchema, type GuardianGeneration } from "./a1-guardian-bootstrap";
 import type { GrantSql, Holder } from "./a1-execution-grant-store";
 
@@ -17,7 +18,7 @@ export const EFFECT_ADMISSION_TRIGGERS = [
 export type DockerCommand = {operationId:string;phase:"docker_create"|"docker_start";payloadDigest:string;containerId:string|null;daemonId:string};
 type Context = Holder & GuardianGeneration & {dispatchId:string;requestDigest:string;leaseUntil:number;now:number};
 const normalize=(s:string)=>s.replace(/\bIF\s+NOT\s+EXISTS\b/gi,"").replace(/\s+/g," ").trim().replace(/;$/,"");
-async function requireBinding(tx:GrantSql,c:Context) {
+async function requireBinding(tx:GrantSql,c:Context,observation=false) {
  await assertGuardianBootstrapSchema(tx);
  const schema=await tx.query<{sql:string}>("SELECT sql FROM sqlite_master WHERE type='table' AND name='A1EffectAdmission'");
  if(schema.length!==1||normalize(schema[0].sql)!==normalize(EFFECT_ADMISSION_DDL))throw Error("effect_admission_schema_not_ready");
@@ -28,7 +29,7 @@ async function requireBinding(tx:GrantSql,c:Context) {
  const rows=await tx.query<Record<string,unknown>>("SELECT * FROM A1GuardianBootstrap WHERE dispatchId=?",c.dispatchId);
  if(rows.length!==1)throw Error("guardian_bootstrap_missing");
  for(const key of ["executionId","instance","startNonce","guardianGeneration","storageGeneration","requestDigest"] as const)if(rows[0][key]!==c[key])throw Error("guardian_generation_mismatch");
- if(Number(rows[0].epoch)!==c.epoch||!Number.isSafeInteger(c.now)||!Number.isSafeInteger(c.leaseUntil)||c.leaseUntil<=c.now)throw Error("guardian_lease_expired");
+ if(Number(rows[0].epoch)!==c.epoch||!Number.isSafeInteger(c.now)||(!observation&&(!Number.isSafeInteger(c.leaseUntil)||c.leaseUntil<=c.now)))throw Error("guardian_lease_expired");
 }
 function commandValid(command:DockerCommand) {
  const sha=/^[a-f0-9]{64}$/;
@@ -39,7 +40,7 @@ function commandValid(command:DockerCommand) {
  * A returned admission is a short, generation-bound opportunity for the guardian's final fence,
  * never proof of sending or a reusable bearer permit. */
 export async function admitDockerEffect(tx:GrantSql,c:Context,command:DockerCommand) {
- commandValid(command);await requireBinding(tx,c);
+ commandValid(command);await requireBinding(tx,c);await assertDispatchNotClosing(tx,c.dispatchId);
  const rows=await tx.query<Record<string,unknown>>("SELECT * FROM A1EffectAdmission WHERE dispatchId=? AND phase=?",c.dispatchId,command.phase);
  if(rows.length) {
   if(rows.length!==1||Object.entries(command).some(([key,value])=>rows[0][key]!==value))throw Error("effect_slot_conflict");
@@ -55,7 +56,7 @@ export async function admitDockerEffect(tx:GrantSql,c:Context,command:DockerComm
 }
 /** Trusted guardian observation unlocks only this holder's exact start slot. Not cleanup/usage evidence. */
 export async function recordCreatedEffect(tx:GrantSql,c:Context,command:DockerCommand) {
- await requireBinding(tx,c);
+ await requireBinding(tx,c,true);
  if(command.phase!=="docker_create"||typeof command.containerId!=="string"||!/^[a-f0-9]{64}$/.test(command.containerId))throw Error("effect_observation_invalid");
  commandValid({...command,containerId:null});
  const rows=await tx.query<Record<string,unknown>>("SELECT * FROM A1EffectAdmission WHERE dispatchId=? AND phase='docker_create'",c.dispatchId);
@@ -77,7 +78,7 @@ export const STARTED_EFFECT_TRIGGERS = [
 ] as const;
 /** Authenticated guardian observation opens the exec DAG only, never settlement. */
 export async function recordStartedEffect(tx:GrantSql,c:Context,command:DockerCommand) {
- commandValid(command);await requireBinding(tx,c);
+ commandValid(command);await requireBinding(tx,c,true);
  if(command.phase!=="docker_start")throw Error("effect_observation_invalid");
  for(const [type,name,sql] of [["table","A1StartedEffect",STARTED_EFFECT_DDL],...STARTED_EFFECT_TRIGGERS.map(sql=>["trigger",sql.split(" ")[2],sql])]){
   const rows=await tx.query<{sql:string}>("SELECT sql FROM sqlite_master WHERE type=? AND name=?",type,name);

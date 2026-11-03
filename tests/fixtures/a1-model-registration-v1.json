@@ -1,0 +1,134 @@
+{
+  "schema": 1,
+  "binding": {
+    "runId": "run-\u79d1\u7814",
+    "revisionId": "rev-1",
+    "revision": 1,
+    "userId": "user-\u03b1",
+    "projectId": "project-\ud83e\uddec",
+    "dispatchId": "dispatch-1",
+    "executionId": "execution-1",
+    "instance": "guardian-1",
+    "startNonce": "nonce-1",
+    "epoch": 7,
+    "guardianGeneration": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "storageGeneration": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "requestDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "approvedContentDigest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "modelPolicyHash": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+  },
+  "bindingCanonicalUtf8": "{\"approvedContentDigest\":\"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"dispatchId\":\"dispatch-1\",\"epoch\":7,\"executionId\":\"execution-1\",\"guardianGeneration\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"instance\":\"guardian-1\",\"modelPolicyHash\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"projectId\":\"project-\ud83e\uddec\",\"requestDigest\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"revision\":1,\"revisionId\":\"rev-1\",\"runId\":\"run-\u79d1\u7814\",\"startNonce\":\"nonce-1\",\"storageGeneration\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"userId\":\"user-\u03b1\"}",
+  "bindingDigest": "b2685b9106432171c6ecfc497c26e4cb785042d269967f46edff0be770705b00",
+  "reorderedBinding": {
+    "modelPolicyHash": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "approvedContentDigest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "requestDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "storageGeneration": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "guardianGeneration": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "epoch": 7,
+    "startNonce": "nonce-1",
+    "instance": "guardian-1",
+    "executionId": "execution-1",
+    "dispatchId": "dispatch-1",
+    "projectId": "project-\ud83e\uddec",
+    "userId": "user-\u03b1",
+    "revision": 1,
+    "revisionId": "rev-1",
+    "runId": "run-\u79d1\u7814"
+  },
+  "registration": {
+    "schema": 1,
+    "ledgerSchemaId": "model-ledger-guardian-v1",
+    "ledgerInstanceId": "1111111111111111111111111111111111111111111111111111111111111111",
+    "bindingDigest": "b2685b9106432171c6ecfc497c26e4cb785042d269967f46edff0be770705b00",
+    "modelPolicyHash": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "approvedContentDigest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "contextRegistryDigest": "2222222222222222222222222222222222222222222222222222222222222222",
+    "providerProfileDigest": "3333333333333333333333333333333333333333333333333333333333333333"
+  },
+  "registrationCanonicalUtf8": "{\"approvedContentDigest\":\"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"bindingDigest\":\"b2685b9106432171c6ecfc497c26e4cb785042d269967f46edff0be770705b00\",\"contextRegistryDigest\":\"2222222222222222222222222222222222222222222222222222222222222222\",\"ledgerInstanceId\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"ledgerSchemaId\":\"model-ledger-guardian-v1\",\"modelPolicyHash\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"providerProfileDigest\":\"3333333333333333333333333333333333333333333333333333333333333333\",\"schema\":1}",
+  "registrationDigest": "b4f617b60dad0c565cca4568a30e04c5d6706428a58ff55867de6842af99fd25",
+  "invalidBindings": [
+    {
+      "case": "unknown-field",
+      "value": {
+        "runId": "run-\u79d1\u7814",
+        "revisionId": "rev-1",
+        "revision": 1,
+        "userId": "user-\u03b1",
+        "projectId": "project-\ud83e\uddec",
+        "dispatchId": "dispatch-1",
+        "executionId": "execution-1",
+        "instance": "guardian-1",
+        "startNonce": "nonce-1",
+        "epoch": 7,
+        "guardianGeneration": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "storageGeneration": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "requestDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "approvedContentDigest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "modelPolicyHash": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "extra": "not-allowed"
+      }
+    },
+    {
+      "case": "unsafe-epoch",
+      "value": {
+        "runId": "run-\u79d1\u7814",
+        "revisionId": "rev-1",
+        "revision": 1,
+        "userId": "user-\u03b1",
+        "projectId": "project-\ud83e\uddec",
+        "dispatchId": "dispatch-1",
+        "executionId": "execution-1",
+        "instance": "guardian-1",
+        "startNonce": "nonce-1",
+        "epoch": 9007199254740992,
+        "guardianGeneration": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "storageGeneration": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "requestDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "approvedContentDigest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "modelPolicyHash": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      }
+    },
+    {
+      "case": "boolean-revision",
+      "value": {
+        "runId": "run-\u79d1\u7814",
+        "revisionId": "rev-1",
+        "revision": true,
+        "userId": "user-\u03b1",
+        "projectId": "project-\ud83e\uddec",
+        "dispatchId": "dispatch-1",
+        "executionId": "execution-1",
+        "instance": "guardian-1",
+        "startNonce": "nonce-1",
+        "epoch": 7,
+        "guardianGeneration": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "storageGeneration": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "requestDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "approvedContentDigest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "modelPolicyHash": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      }
+    },
+    {
+      "case": "unpaired-surrogate",
+      "value": {
+        "runId": "run-\u79d1\u7814",
+        "revisionId": "rev-1",
+        "revision": 1,
+        "userId": "\ud800",
+        "projectId": "project-\ud83e\uddec",
+        "dispatchId": "dispatch-1",
+        "executionId": "execution-1",
+        "instance": "guardian-1",
+        "startNonce": "nonce-1",
+        "epoch": 7,
+        "guardianGeneration": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "storageGeneration": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "requestDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "approvedContentDigest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "modelPolicyHash": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      }
+    }
+  ]
+}

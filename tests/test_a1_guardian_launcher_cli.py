@@ -66,8 +66,10 @@ class LauncherCLITests(unittest.TestCase):
         config={'daemon_id':daemon,'owner_id':'a'*64}
         launcher._validate_engine_ids(config)
         engine=RestrictedDockerEngine.__new__(RestrictedDockerEngine)
-        engine._json=lambda *_:{'ID':daemon,'OSType':'linux','CgroupVersion':'2',
-                                'MemoryLimit':True,'SwapLimit':True,'CpuCfsQuota':True,'PidsLimit':True}
+        from types import SimpleNamespace
+        engine._read_context=lambda:(None,0)
+        engine._wire=SimpleNamespace(info=lambda *_:{'ID':daemon,'OSType':'linux','CgroupVersion':'2',
+                                'MemoryLimit':True,'SwapLimit':True,'CpuCfsQuota':True,'PidsLimit':True})
         self.assertEqual(engine._daemon(),daemon)
         self.assertEqual(config['daemon_id'],daemon)
         with self.assertRaises(ValueError): launcher._validate_engine_ids({'daemon_id':daemon,'owner_id':daemon})

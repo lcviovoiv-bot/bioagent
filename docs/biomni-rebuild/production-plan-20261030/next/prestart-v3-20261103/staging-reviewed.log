@@ -1,0 +1,20 @@
+✔ a reserved model receipt without no-effect proof keeps staging failure funds frozen (1908.9906ms)
+✔ a historical grant keeps a fenced staging failure execution unknown (252.2449ms)
+prisma:error 
+Invalid `tx.agentRunEvent.create()` invocation in
+D:\BioAgent-prestart-validate-v3-102b-20261103\services\biomni-worker\worker.ts:782:27
+
+  779 
+  780 async function appendEventTx(tx: Prisma.TransactionClient, runId: string, type: string, payload: unknown) {
+  781   const last = await tx.agentRunEvent.findFirst({ where: { runId }, orderBy: { seq: "desc" }, select: { seq: true } });
+→ 782   return tx.agentRunEvent.create(
+Foreign key constraint violated: `foreign key`
+✔ a failed fence terminal event rolls back and preserves unknown funds (236.0207ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2605.3132

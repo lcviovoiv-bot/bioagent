@@ -1,3 +1,5 @@
+import { hasPrestartFence } from "./runtime-prestart-failure-close";
+import { assertRunNotClosing, readClosingSeal } from "./a1-closing-seal-schema";
 import { markRuntimeStarted } from "./runtime-execution-provenance";
 import { assertNoRuntimeCloseIntent } from "./runtime-billing-close-intent";
 import { createHash, randomBytes } from "node:crypto";
@@ -137,6 +139,7 @@ export class ExecutionGrantStore {
   }
 
   private async assertDispatchUnfenced(tx: GrantSql,b: Binding): Promise<void> {
+    await assertRunNotClosing(tx,b.runId);
     const rows=await tx.query<{jobId:string;billId:string}>(`SELECT j.id AS jobId, bill.id AS billId
       FROM AgentRun r JOIN Job j ON j.id=r.billingJobId JOIN TaskBill bill ON bill.jobId=j.id
       WHERE r.id=? AND r.userId=? AND r.projectId=? AND j.userId=r.userId AND j.projectId=r.projectId
@@ -172,6 +175,7 @@ export class ExecutionGrantStore {
     if (!Number.isSafeInteger(leaseMs) || leaseMs < 1 || leaseMs > 300_000) fail("invalid_lease_duration");
     return this.db.transaction(async tx => {
       const a=await this.authority(tx,b), now=this.time(leaseMs), g=await this.required(tx,b);
+      await assertRunNotClosing(tx,b.runId);
       this.dispatch(g,dispatchId);
       if (g.state !== "issued") {
         if (!sameHolder(g,h)) fail("already_claimed");
@@ -199,6 +203,12 @@ export class ExecutionGrantStore {
       const now=this.time(leaseMs), g=await this.required(tx,b);
       this.dispatch(g,dispatchId);
       if (!sameHolder(g,h)) fail("renew_denied");
+      const prestartClosed=await hasPrestartFence(tx,b.runId);
+      const existingSeal=await readClosingSeal(tx,b.runId);
+      if(prestartClosed || existingSeal){
+        if(g.state==="claimed")await tx.execute("UPDATE AgentExecutionGrant SET state='unknown',cancelPending=1 WHERE runId=? AND revisionId=?",b.runId,b.revisionId);
+        return {action:"stop_required",grant:publicGrant(await this.required(tx,b))};
+      }
       const a=await this.findAuthority(tx,b);
       let unchanged = false;
       try { if (a) { await this.unchanged(tx,a,g); unchanged=true; } } catch { /* loss of content authority requires stopping */ }
@@ -218,6 +228,12 @@ export class ExecutionGrantStore {
       const g=await this.required(tx,b),now=this.time();
       this.dispatch(g,dispatchId);
       if (!sameHolder(g,h)) fail("holder_mismatch");
+      const prestartClosed=await hasPrestartFence(tx,b.runId);
+      const existingSeal=await readClosingSeal(tx,b.runId);
+      if(prestartClosed || existingSeal){
+        if(g.state==="claimed"){await tx.execute("UPDATE AgentExecutionGrant SET state='unknown',cancelPending=1 WHERE runId=? AND revisionId=?",b.runId,b.revisionId);g.state="unknown";}
+        return {state:g.state,authority:false,leaseUntil:g.leaseUntil,cancelPending:true};
+      }
       const a=await this.findAuthority(tx,b);
       let unchanged=false; try { if (a) { await this.unchanged(tx,a,g); unchanged=true; } } catch { /* report lost authority */ }
       let freshNow:number;try{freshNow=this.time();}catch{freshNow=NaN;}

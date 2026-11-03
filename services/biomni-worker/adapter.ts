@@ -68,11 +68,10 @@ export const RPC_PRE_EXECUTION_FAILURE_CODES = new Set([
   // from Popen itself. Timeout/result/child failures are deliberately absent.
   "approved_plan_prompt_missing", "tool_call_budget_enforcement_unavailable",
   "process_tree_termination_unavailable", "a1_process_start_failed",
-  // The claim write happens before Popen, so a storage fault there proves no
-  // child was started: the run is refundable rather than unknowable.
-  // cancellation_storage_unavailable is deliberately absent because a
-  // cancellation can arrive after the child already exists.
-  "execution_storage_unavailable",
+  // Storage failures are not no-start witnesses: a duplicate lookup can fail
+  // after an earlier request launched a child and lost its response. Neither
+  // execution_storage_unavailable nor cancellation_storage_unavailable proves
+  // that this run is safe to restart or refund.
 ]);
 
 export function isRpcPreExecutionFailureCode(code: unknown): code is string {

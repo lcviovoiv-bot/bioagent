@@ -1,3 +1,5 @@
+import { OUTCOME_DISPATCH_DDL } from "../src/lib/agent/runtime/runtime-execution-outcome-store";
+import { CLOSING_SEAL_DDL,CLOSING_SEAL_TRIGGERS } from "../src/lib/agent/runtime/a1-closing-seal-schema";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -12,7 +14,9 @@ function fixture(){
  CREATE TABLE AgentPlanRevision(id TEXT PRIMARY KEY,runId TEXT,revision INTEGER,status TEXT);
  INSERT INTO AgentRun VALUES('r','u','p','plan','completed','j'); INSERT INTO Job VALUES('j','u','p','plan','agent-runtime','agent-runtime:r','{}');
  INSERT INTO TaskBill VALUES('b','j','u','running','local','',100); INSERT INTO AgentPlanRevision VALUES('rev1','r',1,'approved'),('rev2','r',2,'approved');`);
- db.exec(EXECUTION_GRANT_SQLITE_DDL);db.exec(CLOSE_EVIDENCE_DDL);db.exec(CLOSE_INTENT_DDL);for(const ddl of CLOSE_INDEX_DDLS) db.exec(ddl);
+ db.exec(EXECUTION_GRANT_SQLITE_DDL); db.exec(CLOSING_SEAL_DDL); for(const sql of CLOSING_SEAL_TRIGGERS) db.exec(sql);db.exec(CLOSE_EVIDENCE_DDL);db.exec(CLOSE_INTENT_DDL);for(const ddl of CLOSE_INDEX_DDLS) db.exec(ddl);
+ db.exec(OUTCOME_DISPATCH_DDL); db.exec(readFileSync(resolve("prisma/sql/20261030_a1_registration_receipt.sql"),"utf8"));
+ db.exec(readFileSync(resolve("prisma/sql/20261102_runtime_prestart_failure_fence.sql"),"utf8"));
  const tx:GrantSql={execute:async(sql,...v)=>Number(db.prepare(sql).run(...v).changes),query:async<T>(sql:string,...v:(string|number|null)[])=>db.prepare(sql).all(...v) as T[]};
  async function transact<T>(fn:(tx:GrantSql)=>Promise<T>){db.exec('BEGIN IMMEDIATE');try{const v=await fn(tx);db.exec('COMMIT');return v;}catch(e){db.exec('ROLLBACK');throw e;}}
  // Synthetic evidence illustrates the contract; it is not a real cleanup or funding attestation.
@@ -74,7 +78,9 @@ test("real Prisma SQLite returns safe numeric amounts across intent transitions 
  CREATE TABLE AgentPlanRevision(id TEXT PRIMARY KEY,runId TEXT,revision INTEGER,status TEXT);
  INSERT INTO AgentRun VALUES('r','u','p','plan','completed','j'); INSERT INTO Job VALUES('j','u','p','plan','agent-runtime','agent-runtime:r','{}');
  INSERT INTO TaskBill VALUES('b','j','u','running','local','',100); INSERT INTO AgentPlanRevision VALUES('rev1','r',1,'approved');`);
- raw.exec(EXECUTION_GRANT_SQLITE_DDL);raw.exec(CLOSE_EVIDENCE_DDL);raw.exec(CLOSE_INTENT_DDL);for(const ddl of CLOSE_INDEX_DDLS)raw.exec(ddl);raw.close();
+ raw.exec(EXECUTION_GRANT_SQLITE_DDL); raw.exec(CLOSING_SEAL_DDL); for(const sql of CLOSING_SEAL_TRIGGERS) raw.exec(sql);raw.exec(CLOSE_EVIDENCE_DDL);raw.exec(CLOSE_INTENT_DDL);for(const ddl of CLOSE_INDEX_DDLS)raw.exec(ddl);
+ raw.exec(OUTCOME_DISPATCH_DDL); raw.exec(readFileSync(resolve("prisma/sql/20261030_a1_registration_receipt.sql"),"utf8"));
+ raw.exec(readFileSync(resolve("prisma/sql/20261102_runtime_prestart_failure_fence.sql"),"utf8")); raw.close();
  const { PrismaClient }=await import("@prisma/client");
  const { prismaGrantDatabase }=await import("../src/lib/agent/runtime/a1-execution-grant-store");
  const client=new PrismaClient({datasources:{db:{url:`file:${path.replaceAll("\\","/")}`}}});const adapter=prismaGrantDatabase(client);

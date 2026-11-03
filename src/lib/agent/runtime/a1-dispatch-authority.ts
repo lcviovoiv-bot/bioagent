@@ -1,3 +1,4 @@
+import { assertRunNotClosing } from "./a1-closing-seal-schema";
 import { createPrivateKey, createPublicKey, randomBytes } from "node:crypto";
 import { lstat, readFile } from "node:fs/promises";
 import { isAbsolute } from "node:path";
@@ -42,7 +43,7 @@ export async function prepareA1Dispatch(deps:DispatchAuthorityDependencies,b:Bin
  if (!/^[0-9a-f]{64}$/.test(requestDigest)) throw new Error("dispatch_request_digest_invalid");
  return deps.db.transaction(async tx => {
   if (await tx.execute("UPDATE AgentRun SET id=id WHERE id=?",b.runId)!==1) throw new Error("run_missing");
-  await deps.assertFunded(tx,b.runId);
+  await assertRunNotClosing(tx,b.runId);await deps.assertFunded(tx,b.runId);
   await assertExecutionOutcomeSchemaReady(tx);
   await assertEpochSchema(tx);
   const now=(deps.now??Date.now)();

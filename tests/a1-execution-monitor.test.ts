@@ -1,7 +1,11 @@
+import { CLOSING_SEAL_DDL,CLOSING_SEAL_TRIGGERS } from "../src/lib/agent/runtime/a1-closing-seal-schema";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { OUTCOME_DISPATCH_DDL } from "../src/lib/agent/runtime/runtime-execution-outcome-store";
 import { waitForA1Execution, A1ExecutionMonitorUnknown, type A1ExecutionMonitorDependencies } from "../src/lib/agent/runtime/a1-execution-monitor";
 import { ExecutionGrantStore, EXECUTION_GRANT_SQLITE_DDL, type GrantSql } from "../src/lib/agent/runtime/a1-execution-grant-store";
 import { approvedContentDigest, approvedContentJson, type ApprovedContent } from "../src/lib/agent/runtime/a1-approved-content";
@@ -18,13 +22,16 @@ function fixture(state:"issued"|"claimed"="issued") {
   const db=new DatabaseSync(":memory:");
   db.exec(`CREATE TABLE AgentRun(id TEXT PRIMARY KEY,userId TEXT,projectId TEXT,status TEXT,approvedPlanRevisionId TEXT,cancelRequestedAt INTEGER,workerLeaseToken TEXT,workerLeaseUntil INTEGER,startedAt INTEGER);
     CREATE TABLE AgentPlanRevision(id TEXT PRIMARY KEY,runId TEXT,revision INTEGER,inputHash TEXT,planJson TEXT,budgetJson TEXT,status TEXT,approvedByUserId TEXT,approvedAt INTEGER);
-    CREATE TABLE RuntimeExecutionOutcomeDispatchBinding(runId TEXT,revisionId TEXT,userId TEXT,projectId TEXT,revision INTEGER,dispatchId TEXT,executionId TEXT,instance TEXT,startNonce TEXT,epoch INTEGER,requestDigest TEXT,approvedContentDigest TEXT);
     CREATE TABLE A1GuardianBootstrap(dispatchId TEXT,executionId TEXT,instance TEXT,startNonce TEXT,epoch INTEGER,requestDigest TEXT,guardianGeneration TEXT,storageGeneration TEXT);
     ${EXECUTION_GRANT_SQLITE_DDL};`);
+  db.exec(CLOSING_SEAL_DDL);for(const sql of CLOSING_SEAL_TRIGGERS)db.exec(sql);
+  db.exec(readFileSync(resolve("prisma/sql/20261030_a1_registration_receipt.sql"), "utf8"));
+  db.exec(OUTCOME_DISPATCH_DDL);
+  db.exec(readFileSync(resolve("prisma/sql/20261102_runtime_prestart_failure_fence.sql"), "utf8"));
   db.prepare("INSERT INTO AgentRun VALUES(?,?,?,?,?,?,?,?,?)").run(b.runId,b.userId,b.projectId,"running",b.revisionId,null,token,100000,1000);
   db.prepare("INSERT INTO AgentPlanRevision VALUES(?,?,?,?,?,?,?,?,?)").run(b.revisionId,b.runId,7,sha,"{}","{}","approved",b.userId,1);
   const content=approvedContentDigest(manifest);
-  db.prepare("INSERT INTO RuntimeExecutionOutcomeDispatchBinding VALUES(?,?,?,?,?,?,?,?,?,?,?,?)").run(b.runId,b.revisionId,b.userId,b.projectId,7,dispatchId,holder.executionId,holder.instance,holder.startNonce,holder.epoch,sha,content);
+  db.prepare("INSERT INTO RuntimeExecutionOutcomeDispatchBinding VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").run(b.runId,b.revisionId,dispatchId,7,b.userId,b.projectId,content,sha,"deployment","signer","key",sha,holder.executionId,holder.instance,holder.startNonce,holder.epoch);
   db.prepare("INSERT INTO AgentExecutionGrant(runId,revisionId,userId,projectId,approvedContentDigest,manifestJson,dispatchId,nodeLeaseHash,state,executionId,instance,startNonce,epoch,leaseUntil) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
     .run(b.runId,b.revisionId,b.userId,b.projectId,content,approvedContentJson(manifest),dispatchId,createHash("sha256").update(token).digest("hex"),state,
       ...(state==="claimed"?[holder.executionId,holder.instance,holder.startNonce,holder.epoch,1500]:[null,null,null,null,null]));

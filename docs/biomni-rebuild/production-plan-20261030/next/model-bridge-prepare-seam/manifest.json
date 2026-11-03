@@ -1,0 +1,34 @@
+{
+  "sourceSnapshot": "D:/BioAgent-authorized-execution-20261102; remote base verification pending",
+  "files": [
+    {
+      "path": "services/biomni-worker/model_broker.py",
+      "baseSha256": "98d1c787d69e11c46500b73f3756a220ee6791a92aa46e1711b32e5ec69106a4",
+      "candidateSha256": "7ef3569df30a517d96205325ed7fb0b34fc7c6833d224620e9db2efe838ae038"
+    },
+    {
+      "path": "services/biomni-worker/ledgered_model_broker.py",
+      "baseSha256": "6c7f4b2b970a46db607e0b3d437ec3b379e368fda9f4776b206168a3ecc8aa30",
+      "candidateSha256": "3cc4d37b36aae7a1132609acee1276e9ddd530f753e44a376f75ebc348a0cf66"
+    }
+  ],
+  "tests": 12,
+  "scope": "pure prepare and real temporary ledger finalization; no provider or IPC delivery",
+  "remoteBase": "62a95405246fbe4a80111b9c5db8d932a0527afe",
+  "remoteVerification": [
+    {
+      "path": "services/biomni-worker/model_broker.py",
+      "baseBlob": "68acc1c2a9af1f33e9348cb5fae16a566651f47a",
+      "remoteSha256": "98d1c787d69e11c46500b73f3756a220ee6791a92aa46e1711b32e5ec69106a4",
+      "normalizedSame": true,
+      "exactSame": true
+    },
+    {
+      "path": "services/biomni-worker/ledgered_model_broker.py",
+      "baseBlob": "8e8f0fd80f3f7c53653d5a9cf2490610f0f1cb00",
+      "remoteSha256": "6c7f4b2b970a46db607e0b3d437ec3b379e368fda9f4776b206168a3ecc8aa30",
+      "normalizedSame": true,
+      "exactSame": true
+    }
+  ]
+}

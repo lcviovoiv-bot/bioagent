@@ -1,0 +1,208 @@
+{
+  "schema": 1,
+  "status": "frozen_pending_independent_review",
+  "workspace": "D:\\BioAgent-authorized-execution-20261102",
+  "parentReportedRuntimeBaseline": "PR439 cd9327; later c82eb8b21a94e99a0ca41bbb50808192d89e7caf only parent-owned fixture changes",
+  "files": [
+    {
+      "path": "src/lib/agent/runtime/a1-closing-seal-schema.ts",
+      "sha256": "5D03021A70F837441A832894CE40D73BE74A8899628DDABC57E0803DFC7912D5",
+      "bytes": 2633
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-closing-seal.ts",
+      "sha256": "933AB6753F5F1E3602A5C82DFFEC74E91917306429F871F296D296A19D6AC0F5",
+      "bytes": 6092
+    },
+    {
+      "path": "src/app/api/internal/a1/grants/[dispatchId]/closing-seal/route.ts",
+      "sha256": "B8A0B7F3AB3298A081D676B193089EF7A275456F51DA7D112A8FFA0160F1A435",
+      "bytes": 304
+    },
+    {
+      "path": "prisma/sql/20261102_a1_closing_seal.sql",
+      "sha256": "A3655B5E7E1AE78299F8DF12106CAD47B6B2C6351793AADE8793F17F3A0F18CB",
+      "bytes": 1073
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-grant-service.ts",
+      "sha256": "43B3FD760FA754EA42FD7B3529B097541D10B57C8382F3A6DA837FB0E1FE960E",
+      "bytes": 18327
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-execution-grant-store.ts",
+      "sha256": "CDCE20655EA36C30DA998E2C935D80C89C32E5FE94D121526DD7D0535E53CACE",
+      "bytes": 17022
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-dispatch-authority.ts",
+      "sha256": "98EF67B203943371701E47748BD4310755B422529AA8CAF850D5ACDDB56EFC3C",
+      "bytes": 9399
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-effect-admission.ts",
+      "sha256": "1CBBB50A3CECA7BA4BCA2841C3169A153EEA6C868D004DADC8A0B58D908E54F2",
+      "bytes": 9486
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-exec-admission.ts",
+      "sha256": "3629623D06689F1C9717C5680A185DACDEE6251C15E2842772B322C8C3D51500",
+      "bytes": 10213
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-model-bootstrap.ts",
+      "sha256": "417A313D6B349E2852BEE33738D303BB6EC11CDBC0E20A18296DA8C89AACE33B",
+      "bytes": 3965
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-worker-heartbeat.ts",
+      "sha256": "92F1D9A2D4C7F71D2A2CCA6A9E3855E21585622F8864100898268EAD98D1DD7B",
+      "bytes": 2070
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-execution-monitor.ts",
+      "sha256": "2B27324ECB362C2F31A6D3E2FF6DB053DDAE84523E4E1E07726E5B0341F1FBD4",
+      "bytes": 13086
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-guardian-bootstrap.ts",
+      "sha256": "DEFD3A28B104DD5435B0A1F5D0E96BC47290C46300ED8963F6D3D925A4B79ADC",
+      "bytes": 6209
+    },
+    {
+      "path": "tests/a1-closing-seal.test.ts",
+      "sha256": "FE1371723AB0A8491CB23B19881053D38EE580CA22E9FF8814C52EC01E0C3C14",
+      "bytes": 2715
+    },
+    {
+      "path": "tests/a1-grant-authority-routes.test.ts",
+      "sha256": "17D3B6D71495CA4427B3F906ED03D5785809D8CAA3D947C1CE9309EBDF0FC44F",
+      "bytes": 62064
+    },
+    {
+      "path": "tests/a1-approved-content-resolver.test.ts",
+      "sha256": "FFDCF51C8EFD28242F4E1DAA5B663B3B0E0CAFD90C82800890EE2C7B56D54791",
+      "bytes": 14949
+    },
+    {
+      "path": "tests/a1-dispatch-authority.test.ts",
+      "sha256": "EB6E527C60CED7257FC4399546DEF8609ABBFC50CBEE1DB75DEB7C69526AF8CE",
+      "bytes": 11588
+    },
+    {
+      "path": "tests/a1-dispatch-worker.test.ts",
+      "sha256": "A5EF565B52FC1444FFF5E8442E8A9369793E879D1C34CD84EBF331EE3E785D26",
+      "bytes": 16816
+    },
+    {
+      "path": "tests/a1-execution-grant-store.test.ts",
+      "sha256": "FA0FA48A0FE75A3CC2B06F34A27AF2E5BD85C3A1A7DFD00B49793CD51BF0CAF8",
+      "bytes": 26273
+    },
+    {
+      "path": "tests/a1-execution-monitor.test.ts",
+      "sha256": "BAF03E747ADF0B87966BA35A1E20AA459441B330A164EA251A0A8D6CEAFF70A6",
+      "bytes": 8704
+    },
+    {
+      "path": "tests/a1-execution-outcome-receipt.test.ts",
+      "sha256": "B128A285EF01FC54AD754A9B37FAC9E03F052A61C04A7D761160A33188609B94",
+      "bytes": 20766
+    },
+    {
+      "path": "tests/a1-guardian-projection-cross-language.test.ts",
+      "sha256": "1639EB03925BF54A78CAF371FFFAB1B9BB75A4F5095410A599D86CAC6171A9FC",
+      "bytes": 15767
+    },
+    {
+      "path": "tests/a1-plan-resource-limits.test.ts",
+      "sha256": "36D9D5228F176D771905E7102DD1ED313302456A8DB6BB9901C199A3AE16C342",
+      "bytes": 11338
+    },
+    {
+      "path": "tests/agent-runtime-reconcile.test.ts",
+      "sha256": "CA585B477E83C3059957CD8D94A777E8CDC892038DBAC8605C1775FB16F76FF3",
+      "bytes": 45806
+    },
+    {
+      "path": "tests/agent-runtime.test.ts",
+      "sha256": "940C31582C9575D30719AD21F9F46BE96C23D1E77C4F0599126F7ED7D026C135",
+      "bytes": 31312
+    },
+    {
+      "path": "tests/approved-a1-input-staging.test.ts",
+      "sha256": "B41BEA5C76F3D08B5411B345E34B7AC229E1B856E0FE7F5B8873FC0870374516",
+      "bytes": 29891
+    },
+    {
+      "path": "tests/runtime-billing-close-intent.test.ts",
+      "sha256": "175775E9FE7061AD04F2AFCBC992308FFA76B8128A5449104869EF2CC05A6663",
+      "bytes": 10388
+    },
+    {
+      "path": "tests/runtime-execution-provenance.test.ts",
+      "sha256": "420B1FE1FD6D07018E8812C9C8297322647931645E44DF8CF83433F330F5C0FA",
+      "bytes": 11765
+    },
+    {
+      "path": "tests/scientific-data-adapter.test.ts",
+      "sha256": "C85142A9D25AC52F5751C2A1E3EB4BA004B0C75CED76C0DADDBE599329617F18",
+      "bytes": 29874
+    },
+    {
+      "path": "tests/a1-runtime-safe-integers.test.ts",
+      "sha256": "420DB4AFD352913C505FCA00820E6FC00D77A0FDA4325A7BDB5355964EC836F3",
+      "bytes": 9423
+    }
+  ],
+  "logs": [
+    {
+      "path": "closing-seal-tests-initial.log",
+      "sha256": "1E33DE99E611711D6CF21C02D653474662DFCB6602F2D8A3B27672E86A320EBF"
+    },
+    {
+      "path": "closing-seal-routes-retest.log",
+      "sha256": "C037BBBA87A7A19171CD5A93B00D57589DE83F2C0D845083B93FA71D04CCDF30"
+    },
+    {
+      "path": "closing-seal-expanded-initial.log",
+      "sha256": "65607D252F2311D54AAA06394E740B4C739EFF382757B44CB2A6EB9C0EAA5F35"
+    },
+    {
+      "path": "closing-seal-final-tests.log",
+      "sha256": "32916A8001E7D4113545DBD15E2962D793B3FF19BE3713CCA478134F43BC6D38"
+    },
+    {
+      "path": "closing-seal-baseline-grant-tests.log",
+      "sha256": "84EEDA3D7F920A3D2A7342AC5A12C8165151DDBA64AB4FF127540F4222593394"
+    },
+    {
+      "path": "closing-seal-tsc.log",
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    },
+    {
+      "path": "closing-seal-final-tsc.log",
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    }
+  ],
+  "verification": {
+    "initial": "73 tests: 71 pass, 1 fail (new fixture used status instead of state), 1 optional Prisma skip",
+    "prismaEnabledBaseline": "52/52 pass including previously skipped store Prisma test",
+    "final": "113 tests: 112 pass, 0 fail, 1 optional Prisma skip",
+    "typescript": "initial tsc exit 0; final tsc log empty, completed session no longer available for exit retrieval",
+    "expandedInitial": "SQL artifact comparison failed due CRLF comments; normalization fixed",
+    "routesRetest": "38/38 pass"
+  },
+  "boundaries": [
+    "Explicit operator SQL installation only; missing canonical schema denies authority.",
+    "Seal is run-wide, stops new authority and snapshots known Node identities across revisions.",
+    "External model operation high-water remains explicitly unknown; registration is not complete external obligation inventory.",
+    "No claim that existing permits are recalled, guardian has stopped, external effects drained, cleanup proven, or financial settlement allowed.",
+    "Exact existing Docker/exec reports reconcile after seal; new IDs and admissions deny.",
+    "No Python closing client or new model-admission implementation in this batch.",
+    "No production changes or push."
+  ],
+  "excludedConcurrentFiles": [
+    "tests/biomni-adapter-outcome.test.ts"
+  ]
+}

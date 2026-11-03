@@ -1,0 +1,7 @@
+{
+  "base": "fb4f77a0d48b56765ab9bed02caceaa4363a9549",
+  "path": "tests/scientific-data-adapter.test.ts",
+  "baseBlob": "33fd9c889c5304818c536f058e0d9a67f7d2991a",
+  "fileSha256": "8a8c63e3b385d5fffd528f0036c2c6c4115353e25f1cf03ecc228fe1bba77221",
+  "patchSha256": "e38f9c3e4ab24d0b25a3166203988520b15d2b89aa53faeee26253eacdb1645f"
+}

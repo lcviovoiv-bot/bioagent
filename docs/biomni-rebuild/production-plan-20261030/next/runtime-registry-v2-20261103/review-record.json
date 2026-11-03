@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "candidatePatchSha256": "0c6ceb634ac06b1116e9df8929489a3764ad34284b5bdf740d550f84c688334d",
+  "review": "independent change-reviewer approved exact staged patch after TEMP shadow fix",
+  "tests": {
+    "sqlitePassed": 8,
+    "independentlyRerun": true,
+    "scope": "registry only"
+  },
+  "limitations": [
+    "production caller purpose/pins and same transaction integration not verified",
+    "custody and DB permissions not accepted",
+    "no production keys provisioned or migration applied"
+  ],
+  "files": [
+    {
+      "path": "prisma/sql/20261103_a1_runtime_outcome_registry.sql",
+      "sha256": "a9ff12c2337266f726752467b50e2c2871dbbedd836748009152c6b7f02e3ce3"
+    },
+    {
+      "path": "scripts/validate-runtime-outcome-provision.ts",
+      "sha256": "befa8af98cf0183a2986d45b90c29f7a1cfdc4ae9ad6569013628dd4455c0e24"
+    },
+    {
+      "path": "src/lib/agent/runtime/a1-runtime-outcome-registry.ts",
+      "sha256": "4213b5ecd3026d662badb3198e33d0448d6edb00bc25f28e34dbc871e9334f14"
+    },
+    {
+      "path": "tests/a1-runtime-outcome-registry.test.ts",
+      "sha256": "953f3f085909d7e410fc119578937ca59c550b425d925fdf5b284b41abc0caf5"
+    },
+    {
+      "path": ".github/workflows/biomni-integration.yml",
+      "sha256": "a782a3c773dcf45400169bc4955617268718d5b4658490c65b4074970a78ab71"
+    }
+  ]
+}

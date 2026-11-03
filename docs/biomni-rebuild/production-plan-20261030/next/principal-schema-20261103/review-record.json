@@ -1,0 +1,25 @@
+{
+  "review": "independent security review approved exact source and tests",
+  "testsPassed": 6,
+  "scope": "shared principal and ticket reader main/TEMP shadow regressions",
+  "windowsMigrationTest": "CRLF normalized only; full DDL and trigger comparisons retained; owner verified registry 8/8 on CRLF and combined model tests 44/44",
+  "remaining": "additional shared authority readers under audit; not complete production runtime validation",
+  "files": [
+    {
+      "path": "src/lib/agent/runtime/a1-runtime-principal.ts",
+      "sha256": "81c2bae87bbd5dcc399c24e6d1a65e0eef44c48a8e5d6d0a393723e13b87d5f5"
+    },
+    {
+      "path": "tests/a1-runtime-principal-schema.test.ts",
+      "sha256": "41d55d24f7cef84f25b9d18ee815d3e76feeece455f067e6b7e9ae789aa535df"
+    },
+    {
+      "path": "tests/a1-runtime-outcome-registry.test.ts",
+      "sha256": "d73b6756df99a2908f4763dc7b9a2ff040a2a20ba208c65980e4a2a186e7604a"
+    },
+    {
+      "path": ".github/workflows/biomni-integration.yml",
+      "sha256": "a0d12e0ace9c7dbee66728573188805f0cdd22f9110b000294a71a14be71e5d4"
+    }
+  ]
+}

@@ -1,0 +1,148 @@
+✖ main empty with an exact TEMP registration and fake matching row fails closed (2.7493ms)
+✔ TEMP-only canonical table and triggers never satisfy main schema (0.6644ms)
+✖ rejects TEMP case variant table (0.5168ms)
+✖ rejects TEMP case variant view (0.455ms)
+✖ rejects TEMP trigger targeting main (0.4748ms)
+✖ rejects TEMP trigger reserved name (0.448ms)
+✖ rejects TEMP index reserved name (0.9863ms)
+✖ rejects TEMP index table name (0.5065ms)
+✖ rejects TEMP index targeting case variant table (0.6238ms)
+✔ preserves exact main DDL and all immutable triggers (2.2498ms)
+✔ real register persists main across connections, reconciles, and closing blocks reuse (110.5227ms)
+✖ real register refuses a TEMP shadow before writing main (6.9558ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 3
+ℹ fail 9
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 510.7462
+
+✖ failing tests:
+
+test at tests\a1-model-registration-schema.test.ts:30:1
+✖ main empty with an exact TEMP registration and fake matching row fails closed (2.7493ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (D:\BioAgent-registration-schema-20261103\tests\a1-model-registration-schema.test.ts:36:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /model_registration_schema_not_ready/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at tests\a1-model-registration-schema.test.ts:56:13
+✖ rejects TEMP case variant table (0.5168ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (D:\BioAgent-registration-schema-20261103\tests\a1-model-registration-schema.test.ts:57:72)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /model_registration_schema_not_ready/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at tests\a1-model-registration-schema.test.ts:56:13
+✖ rejects TEMP case variant view (0.455ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (D:\BioAgent-registration-schema-20261103\tests\a1-model-registration-schema.test.ts:57:72)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /model_registration_schema_not_ready/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at tests\a1-model-registration-schema.test.ts:56:13
+✖ rejects TEMP trigger targeting main (0.4748ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (D:\BioAgent-registration-schema-20261103\tests\a1-model-registration-schema.test.ts:57:72)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /model_registration_schema_not_ready/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at tests\a1-model-registration-schema.test.ts:56:13
+✖ rejects TEMP trigger reserved name (0.448ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (D:\BioAgent-registration-schema-20261103\tests\a1-model-registration-schema.test.ts:57:72)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /model_registration_schema_not_ready/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at tests\a1-model-registration-schema.test.ts:56:13
+✖ rejects TEMP index reserved name (0.9863ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (D:\BioAgent-registration-schema-20261103\tests\a1-model-registration-schema.test.ts:57:72)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /model_registration_schema_not_ready/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at tests\a1-model-registration-schema.test.ts:56:13
+✖ rejects TEMP index table name (0.5065ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (D:\BioAgent-registration-schema-20261103\tests\a1-model-registration-schema.test.ts:57:72)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /model_registration_schema_not_ready/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at tests\a1-model-registration-schema.test.ts:56:13
+✖ rejects TEMP index targeting case variant table (0.6238ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (D:\BioAgent-registration-schema-20261103\tests\a1-model-registration-schema.test.ts:57:72)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /model_registration_schema_not_ready/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at tests\a1-model-registration-schema.test.ts:107:1
+✖ real register refuses a TEMP shadow before writing main (6.9558ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (D:\BioAgent-registration-schema-20261103\tests\a1-model-registration-schema.test.ts:110:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /model_registration_schema_not_ready/,
+    operator: 'rejects',
+    diff: 'simple'
+  }

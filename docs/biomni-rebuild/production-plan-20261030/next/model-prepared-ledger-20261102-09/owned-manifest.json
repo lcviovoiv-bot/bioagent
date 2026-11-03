@@ -1,0 +1,34 @@
+[
+  {
+    "path": "services/biomni-worker/model_broker.py",
+    "sha256": "98d1c787d69e11c46500b73f3756a220ee6791a92aa46e1711b32e5ec69106a4"
+  },
+  {
+    "path": "services/biomni-worker/ledgered_model_broker.py",
+    "sha256": "6c7f4b2b970a46db607e0b3d437ec3b379e368fda9f4776b206168a3ecc8aa30"
+  },
+  {
+    "path": "services/biomni-worker/model_ledger.py",
+    "sha256": "fe0c7792431ed054bfd65200ed9eab48dad410fce48b8990c11437797656905b"
+  },
+  {
+    "path": "services/biomni-worker/a1_model_registration.py",
+    "sha256": "355d15c3a78b71753d940ca611f24c76ceea2f5dafac0bb941c000e8778b71cd"
+  },
+  {
+    "path": "tests/test_model_prepared_wire.py",
+    "sha256": "74c5573eae083fd9b86fe80b1bd0752bd9b213f164b7e7a8ecb4529682220a27"
+  },
+  {
+    "path": "tests/test_model_guardian_storage.py",
+    "sha256": "dbcc9bc630145613fc2ff669f9b97993462adb59f34659ceb1021b1fc582a830"
+  },
+  {
+    "path": "tests/test_a1_model_registration_contract.py",
+    "sha256": "f6a88267bad0c069a1cbae2a8bc12c76b49ed96fd8eacaa9c57b3d59f42b5e5b"
+  },
+  {
+    "path": "tests/fixtures/a1-model-registration-v1.json",
+    "sha256": "9ede0134a0ee7a6aaf83b16f9578129bbc007608cab511b1958aa4063b073385"
+  }
+]

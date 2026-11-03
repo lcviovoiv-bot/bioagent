@@ -1,0 +1,124 @@
+{
+  "changes": [
+    {
+      "path": "services/biomni-worker/a1_docker_wire_transport.py",
+      "baseBlob": null,
+      "candidateBlob": "7fdfbcc2b4c0de68376b1f7f754c25331b9d3e31",
+      "sha256": "44d1a14642be55b8a2e24ef291ada183d2b08db922e206130262c85878f6b4da"
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_launcher.py",
+      "baseBlob": "688779389559ae8f97cacd9a4ca53b6375d01da1",
+      "candidateBlob": "54c176f0e740d2be57ac378eb9ab366ad3ee2dce",
+      "sha256": "bdb57315c6cf1577ac6cc60c9420355e67e6348e46f7fc5a71ebb858162d6dd7"
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_restricted_engine.py",
+      "baseBlob": "66fc50e99df600799724264926f043639476e80b",
+      "candidateBlob": "8d0d3a6133567f479a9d877a4988bfa7a4178798",
+      "sha256": "603f0d7b73fe734b815095b8967876a4b2e97bad55ae391644ed5c5b60849fa3"
+    },
+    {
+      "path": "tests/test_a1_docker_wire_gate.py",
+      "baseBlob": null,
+      "candidateBlob": "e8215cc5fb4988a37bf7755011594b6165df7c56",
+      "sha256": "c306132ee8b05fdbac3b2f14ecf97bce3f63c1e4c1c5df136ba0f8c511f14a32"
+    },
+    {
+      "path": "tests/test_a1_docker_wire_linux.py",
+      "baseBlob": null,
+      "candidateBlob": "6f674d385ba60872369e875900751b43c9ede62a",
+      "sha256": "38782471016638e805f586c95a7ef15311a93cd3d3e5cf3363e12351c38cde4f"
+    },
+    {
+      "path": "tests/test_a1_guardian_exec_frame.py",
+      "baseBlob": "673988a9701f1270db85809d6dc8350a980c234b",
+      "candidateBlob": "bf9244eda91196f131c4158bbf86cb05739248af",
+      "sha256": "0a7d07e8607903d1375bd870426d56dcb3a1c1722ae644f94de082dedbd7c876"
+    },
+    {
+      "path": "tests/test_a1_guardian_launcher_cli.py",
+      "baseBlob": "3e978cb48782b88a45fb843c832457c18ccc125e",
+      "candidateBlob": "3fa8182bac9ca94064e81ca8ba573abd210b1067",
+      "sha256": "35b59e5b80ca1ee24cbea2f8b46af56eb8cf3793fc37a92fbcf0d8b7a1999373"
+    },
+    {
+      "path": "tests/test_a1_guardian_launcher_fence.py",
+      "baseBlob": "dbd56d31bf95e60fbf53358400649cb37a4cf21c",
+      "candidateBlob": "a5238e9cb99dbb098f3c1f1db34450a73c739d3b",
+      "sha256": "c4a74bbe3235a54326d96c4427c617232338ae643dfacd753d0a744a2162bcb2"
+    },
+    {
+      "path": "tests/test_a1_guardian_stop_lifecycle.py",
+      "baseBlob": "65cf38fe940d0cc08363ea3ef7cacb276ff850fd",
+      "candidateBlob": "ab52327210c939a5f796a6ba3684f4d9e8a2e5a0",
+      "sha256": "6188b7f1d8cb8dde69ec42f5c06a99201c1e9e3b92a8f079c2ab8ce5a34298ee"
+    },
+    {
+      "path": "tests/test_a1_guardian_write_boundary.py",
+      "baseBlob": "a98bf76e5e671e677edb6f6f22358eecb7caac23",
+      "candidateBlob": "7dd4b5b289969798a7b4dfa66e2f3c63969698bc",
+      "sha256": "e0d9b62379c8ef17bb7e8bdcc8d1a58d4fe23703a6f46df29045daa9d0a45e13"
+    },
+    {
+      "path": "tests/test_a1_sender_initialization.py",
+      "baseBlob": null,
+      "candidateBlob": "5d3397ad80af98f3383a72d830c87178b76f2fc1",
+      "sha256": "e8a124ad16424561578e89324c6e5ff987409ff3a3c757b116421d6442dba280"
+    },
+    {
+      "path": "tests/test_a1_wire_containment.py",
+      "baseBlob": null,
+      "candidateBlob": "ccfa1606fe65f4683f8854ac0035c4754bd0755d",
+      "sha256": "94d0ac7a2891f58450e2fd83c84d6b871b769477472040e66c4a0a329a951702"
+    },
+    {
+      "path": "tests/test_sandbox_rpc.py",
+      "baseBlob": "d05ae63001d1a979da847a017f9a84d173508bce",
+      "candidateBlob": "d07f1686526aad62ae3330834bb2d0188b052368",
+      "sha256": "56e0f4f8facbe5388dc346427ca43cec7f5a6acbc17eec2ab27ea9d4607e56a9"
+    }
+  ],
+  "lineEndingOnly": [
+    "tests/figure-publication.test.py",
+    "tests/gateway-auth.test.py",
+    "tests/gateway-gates.test.py",
+    "tests/hpc-agent.test.py",
+    "tests/reference-biomni-invoke.test.py",
+    "tests/test_a1_artifact_export.py",
+    "tests/test_a1_control_adapter.py",
+    "tests/test_a1_control_runner.py",
+    "tests/test_a1_docker_cleanup.py",
+    "tests/test_a1_docker_offline_probe.py",
+    "tests/test_a1_docker_policy.py",
+    "tests/test_a1_execution_limits.py",
+    "tests/test_a1_model_approval_migration.py",
+    "tests/test_a1_r_runtime_config.py",
+    "tests/test_a1_rpc_cancel_injection.py",
+    "tests/test_a1_sandbox_session.py",
+    "tests/test_airway_combined_acceptance.py",
+    "tests/test_airway_full_comparison.py",
+    "tests/test_airway_input_inventory.py",
+    "tests/test_airway_scientific_acceptance.py",
+    "tests/test_biomni_isolation_check.py",
+    "tests/test_biomni_migration.py",
+    "tests/test_broker_oidc.py",
+    "tests/test_ci_owned_postgres.py",
+    "tests/test_ledger_close_controller.py",
+    "tests/test_ledgered_broker_http.py",
+    "tests/test_ledgered_model_broker.py",
+    "tests/test_llm_profile.py",
+    "tests/test_model_broker.py",
+    "tests/test_model_broker_http_ledger.py",
+    "tests/test_model_ledger.py",
+    "tests/test_model_request_journal.py",
+    "tests/test_notification_migration.py",
+    "tests/test_official_compute_source.py",
+    "tests/test_official_source_projection.py",
+    "tests/test_organization_reservation_migration.py",
+    "tests/test_sandbox_backend.py",
+    "tests/test_sandbox_startup.py",
+    "tests/test_scientific_rpc.py",
+    "tests/test_v49_model_credential.py"
+  ]
+}

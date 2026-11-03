@@ -1,0 +1,642 @@
+{
+  "version": "wire-v2",
+  "baseZipSha256": "a9034b77b0fffe6e49bd187d27ac9eb4e120eb7805909cd854d328bbb3762b3d",
+  "changes": [
+    {
+      "path": "services/biomni-worker/a1_docker_wire_transport.py",
+      "baseSha256": "94eacf395976b1c6e80caa005712071b831503c631b7605c903645cefccd5ace",
+      "sha256": "44d1a14642be55b8a2e24ef291ada183d2b08db922e206130262c85878f6b4da"
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_restricted_engine.py",
+      "baseSha256": "1d30f4e52cd5db009df4fae509cb9f31fbc6bec8c0aed3142816864c501f7fc5",
+      "sha256": "603f0d7b73fe734b815095b8967876a4b2e97bad55ae391644ed5c5b60849fa3"
+    },
+    {
+      "path": "tests/test_a1_docker_wire_gate.py",
+      "baseSha256": "b60a4f75c111c3547f4a90eab400e887b935097c71e367e037cf905ade6d78c8",
+      "sha256": "c306132ee8b05fdbac3b2f14ecf97bce3f63c1e4c1c5df136ba0f8c511f14a32"
+    },
+    {
+      "path": "tests/test_a1_guardian_write_boundary.py",
+      "baseSha256": "10d0cd870acdce86d5117eb783f6e346511203fa01948a69385330e5677a3ff1",
+      "sha256": "e0d9b62379c8ef17bb7e8bdcc8d1a58d4fe23703a6f46df29045daa9d0a45e13"
+    },
+    {
+      "path": "tests/test_a1_sender_initialization.py",
+      "baseSha256": null,
+      "sha256": "e8a124ad16424561578e89324c6e5ff987409ff3a3c757b116421d6442dba280"
+    },
+    {
+      "path": "tests/test_a1_wire_containment.py",
+      "baseSha256": "35774bd5d167fc6c59f57cfd740f1c043df45163c8f5f4681f05b391e68bfa48",
+      "sha256": "94d0ac7a2891f58450e2fd83c84d6b871b769477472040e66c4a0a329a951702"
+    }
+  ],
+  "localValidation": "84 run: 78 pass, 6 Linux skip; exact raw log local-tests-v2.log. Includes inherited legacy repetitions.",
+  "incrementalCoverage": [
+    "15 initialization fault scenarios in five methods: every socketpair, process factory/start/partial-start, helper and sender bad readiness/timeout, expired post-ready deadline, watcher start. Explicit close/EOF and .5s/.5s bounded join/kill/join assertions, no GC.",
+    "Containment permits stop/remove despite resource/image policy drift, rejects known CID/daemon/name/owner/holder replacement.",
+    "Expiry tests arm real permits, assert permit/holder/execution expiry failure codes; positive valid-permit write control.",
+    "Reset/broken-pipe error cause and one-attempt checks; lost child response triggers containment with no resend."
+  ],
+  "fixes": [
+    "All partially initialized sockets/processes centrally owned and explicitly aborted; helper liveness EOF sent before reap.",
+    "ContainmentTarget separates immutable ownership from business compliance; no image availability/resource policy prerequisite for stopping owned CID.",
+    "Legacy boundary fixtures genuinely arm operation permits.",
+    "Normalize response reset as unknown WireError with cause; preserve original v1 Linux failure and pre-fix v2 package/log."
+  ],
+  "failureCorrections": [
+    "v1 review blocked initialization cleanup, business-policy containment reuse and vacuous expiry fixtures. v1 frozen files and independent Linux evidence remain untouched.",
+    "Initial new fault-matrix fixture raised class-scope NameError; replaced context class alias with SimpleNamespace. Original output remains in tool transcript, not fabricated as a replay log.",
+    "Independent wire-v1 Linux job7283195 ft_test/cn6153 UID2046: five passed, lost-create test errored on raw ConnectionResetError. Root retains original evidence E:/ResDomain/outputs/a1-docker-wire-linux-20261103. Wire-v2 wraps read/write/select OSError as WireError with original cause, preserves gate PermissionError, adds no retry and verifies sender channel loss explicitly triggers containment EOF. No Linux assertions relaxed; original six Linux tests unchanged."
+  ],
+  "linuxCommand": "python3 -m unittest discover -s tests -p test_a1_docker_wire_linux.py -v",
+  "limits": [
+    "Linux v2 execution pending independent runner; v1 Linux results are not substituted.",
+    "No real Docker daemon, UID deployment isolation, independent kill-domain or durable reconciler acceptance.",
+    "Containment observation remains bounded 30s with durable pending; no cleanup/refund proof."
+  ],
+  "files": [
+    {
+      "path": "services/biomni-worker/a1_approval_snapshot.py",
+      "sha256": "fd194c6326479835d768609c69d7395505dc6534345160a40cc44f75a0ee5bc5"
+    },
+    {
+      "path": "services/biomni-worker/a1_authorized_dispatch.py",
+      "sha256": "7865b73707825e07545c935e7bfcfe57aca7a685aa5968ed0a8e2f6d7d1561d2"
+    },
+    {
+      "path": "services/biomni-worker/a1_control_adapter.py",
+      "sha256": "dccf1d3b9d3c73f9fb07c1e2fdd1f6a110888b6145f4de05ced87b5f307a3f3d"
+    },
+    {
+      "path": "services/biomni-worker/a1_control_main.py",
+      "sha256": "a76827ceb5b3999b51187a99d5727e041c2a3d8cc7eb8c2e23941fa63b59d827"
+    },
+    {
+      "path": "services/biomni-worker/a1_control_runner.py",
+      "sha256": "91568c1e5ad54d7deac3a8f35630beb6a08956aa94f930e76805f464b46459d7"
+    },
+    {
+      "path": "services/biomni-worker/a1_docker_cleanup.py",
+      "sha256": "3eb4df82b62a36f4359f4495118e95316c51eeaf5f387996e889e9239df24927"
+    },
+    {
+      "path": "services/biomni-worker/a1_docker_deadline_stream.py",
+      "sha256": "98cad731b4400264e81630aba88881539c7e13d7b6e432e3617fdb80cf1c0e86"
+    },
+    {
+      "path": "services/biomni-worker/a1_docker_executor.py",
+      "sha256": "2400921ca1e2b0897542fc2871a49a160598e22cc2910b6c5f594ca5ce5222e5"
+    },
+    {
+      "path": "services/biomni-worker/a1_docker_frames.py",
+      "sha256": "736cfaafad0d38fe542b5ce648655ad135ad131adf6e08089f375344177dfe7b"
+    },
+    {
+      "path": "services/biomni-worker/a1_docker_grant_binding.py",
+      "sha256": "c6b4a05e72c226af48ea304cda1f81cc2f196e6d002879254935384252d559af"
+    },
+    {
+      "path": "services/biomni-worker/a1_docker_identity.py",
+      "sha256": "8cd21ee76ab25812fba6657d764ff26da4d7b891983229ddb5e8573da071778b"
+    },
+    {
+      "path": "services/biomni-worker/a1_docker_input_bridge.py",
+      "sha256": "e833fee8f36a6c34333649323453496421230d7cd606e7885d7220f2ee1f2118"
+    },
+    {
+      "path": "services/biomni-worker/a1_docker_input_stream.py",
+      "sha256": "6afc2ca05974a357b36758009949dda8060151e1752365985d8175c2eece707e"
+    },
+    {
+      "path": "services/biomni-worker/a1_docker_offline_probe.py",
+      "sha256": "161781d66f4b3cc996dcb5c99ff33e9600fa348bcd98c439a459bfeaf12d0e49"
+    },
+    {
+      "path": "services/biomni-worker/a1_docker_policy.py",
+      "sha256": "103e823df226cad1101340754766679e4552ebb17d0c953e188ce39081b974e9"
+    },
+    {
+      "path": "services/biomni-worker/a1_docker_sealed.py",
+      "sha256": "7c0ac2d7c5993b7083524c4fc6f49518905f82c1b0308f0541a13098eb07161b"
+    },
+    {
+      "path": "services/biomni-worker/a1_docker_session.py",
+      "sha256": "b094727587f2bf73d924623e046847c252b2da57dff19183d2f7f941b0913bda"
+    },
+    {
+      "path": "services/biomni-worker/a1_docker_transport.py",
+      "sha256": "944c9c03d4e2dd6156bfa171abb632a461ab2c3187e5e4ca7d19dc662565a2a2"
+    },
+    {
+      "path": "services/biomni-worker/a1_docker_watchdog.py",
+      "sha256": "1da792962882774f998a7fffa5893bdc2de1a71b61eca1b59e867b785f2a8942"
+    },
+    {
+      "path": "services/biomni-worker/a1_docker_wire_transport.py",
+      "sha256": "44d1a14642be55b8a2e24ef291ada183d2b08db922e206130262c85878f6b4da"
+    },
+    {
+      "path": "services/biomni-worker/a1_effect_guardian.py",
+      "sha256": "f993ce79f77171c7cb0000545d926e17568a5e5cc395d511f3cb5d7e4296a80b"
+    },
+    {
+      "path": "services/biomni-worker/a1_execution_ticket_v2.py",
+      "sha256": "043b8b6181dbb12934b168812598a12b16344b38de2af814f6c6273213a15dc1"
+    },
+    {
+      "path": "services/biomni-worker/a1_executor.py",
+      "sha256": "3cd1885c7f82fcfec6411b054780c78cb7ff5f0286fe72e47fb0227313633774"
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_docker_engine.py",
+      "sha256": "b182b6331df0ebda415b9ac9049f89202cf6a23c3e444fbe686a2f23a6fb8747"
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_docker_sender.py",
+      "sha256": "6277a39136e7c4eef316ffea3f516dd8e131cd1f867ba15cf4e7876f18aa0060"
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_effect_fence.py",
+      "sha256": "9b0260905658859ca2176f521b1963bfeb4af3cd5e6123192c5a3acdbcc14d96"
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_execution_session.py",
+      "sha256": "c14363a286655e284ec3f533057103d270f28d1ed28b2519c77815379e2b6f28"
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_host.py",
+      "sha256": "e0f70a16eceee627667fac7a072f0dcb7f28306fd2dd599e842c41928c6f116e"
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_ipc.py",
+      "sha256": "4dab0fbb0d41987e2c596c1f8891ee7120672c67f91f505ff51eb99c4abd4736"
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_launcher.py",
+      "sha256": "bdb57315c6cf1577ac6cc60c9420355e67e6348e46f7fc5a71ebb858162d6dd7"
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_model_registration_client.py",
+      "sha256": "ba4a250bf4b7cf0be21cbc5081ac8c0442bbf81ba56307dd0329b2f4d07d9595"
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_model_sender.py",
+      "sha256": "3e8333ab40ffa6ef94d8893055ca24e56c792354c9f709ccb5e61a25d215ae24"
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_payload_bootstrap.py",
+      "sha256": "5b66531f8aa986465b774a95c17d0a86a17073cec95a18ba6abff912553d40fd"
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_restricted_engine.py",
+      "sha256": "603f0d7b73fe734b815095b8967876a4b2e97bad55ae391644ed5c5b60849fa3"
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_sender_router.py",
+      "sha256": "24da197b9ddda7cc3f23907979bce5e223e5ada53fdc83369bde04f482e062d1"
+    },
+    {
+      "path": "services/biomni-worker/a1_guardian_service.py",
+      "sha256": "ab570a9f145ed13afa3121369853b6b1aa15ce893d00a117ba19cbbe5810a204"
+    },
+    {
+      "path": "services/biomni-worker/a1_model_authority_state.py",
+      "sha256": "2abcce132f9f3e3deade501e808aefd7fb844c318a63772cc309c5dcf9c3db30"
+    },
+    {
+      "path": "services/biomni-worker/a1_model_registration.py",
+      "sha256": "355d15c3a78b71753d940ca611f24c76ceea2f5dafac0bb941c000e8778b71cd"
+    },
+    {
+      "path": "services/biomni-worker/a1_node_grant_client.py",
+      "sha256": "9c0ada40d9a403db4954b1ee3bc0e2ab1a4e31918392992636efa1cf7d3d7a84"
+    },
+    {
+      "path": "services/biomni-worker/a1_sandbox_payload.py",
+      "sha256": "83fe8ecf331c8b50d619abf9807d6c522a5021a0cdc0dfd86d36557576ff3333"
+    },
+    {
+      "path": "services/biomni-worker/a1_sandbox_session.py",
+      "sha256": "334b3a56c1bd7f46b2eb1667147a91f6b03be746076b4085967ce8a7564d8a0b"
+    },
+    {
+      "path": "services/biomni-worker/broker_oidc.py",
+      "sha256": "bca41cf4a6639f2a2a438c29bb637d21e8ac879de5b9afc07142e94349377e26"
+    },
+    {
+      "path": "services/biomni-worker/input_vault.py",
+      "sha256": "8ed020ef799efe75e040a0663bc968651f11a4a6731760cbe663a1586600408a"
+    },
+    {
+      "path": "services/biomni-worker/ledgered_broker_http.py",
+      "sha256": "af8af25236ca091e76646f829c930dbe275af13b504f21ae9c4785928bfd08c2"
+    },
+    {
+      "path": "services/biomni-worker/ledgered_model_broker.py",
+      "sha256": "6c7f4b2b970a46db607e0b3d437ec3b379e368fda9f4776b206168a3ecc8aa30"
+    },
+    {
+      "path": "services/biomni-worker/llm_profile.py",
+      "sha256": "5378d6be565021ca5fe60f7cb528101d25310caf060d771780702e3994a45d59"
+    },
+    {
+      "path": "services/biomni-worker/model_broker.py",
+      "sha256": "98d1c787d69e11c46500b73f3756a220ee6791a92aa46e1711b32e5ec69106a4"
+    },
+    {
+      "path": "services/biomni-worker/model_ledger.py",
+      "sha256": "fe0c7792431ed054bfd65200ed9eab48dad410fce48b8990c11437797656905b"
+    },
+    {
+      "path": "services/biomni-worker/model_request_journal.py",
+      "sha256": "650a672b3d4179db082f8caa6ce56d0ca82757375d9cdeb4ac7a9625c59cb117"
+    },
+    {
+      "path": "services/biomni-worker/reviewed_tool.py",
+      "sha256": "84c2577d41ee72b05a91432cbd84751df73c167ea997e3d463a31d645d2e98fb"
+    },
+    {
+      "path": "services/biomni-worker/rpc_server.py",
+      "sha256": "e0cd3ad7be9968ddb61c8bebf9ea6bd1fb77e441a9356ce45cc252678f9111e5"
+    },
+    {
+      "path": "services/biomni-worker/sandbox_backend.py",
+      "sha256": "df657a8a2ec20bdd9b78bc1a77bb7e3a2fe78a9850a1d700c837fa8e0f64d74b"
+    },
+    {
+      "path": "services/biomni-worker/scientific_data.py",
+      "sha256": "2e1082e794d1ba30afcef807bf8e540279d5e71886cee1289b4e72f5f9d5dabe"
+    },
+    {
+      "path": "services/biomni-worker/test_authorized_route_boundary.py",
+      "sha256": "ada498b785b62f6f8c32376481a5ff674f28bbddb232089cdc069d087353d131"
+    },
+    {
+      "path": "services/biomni-worker/test_rpc.py",
+      "sha256": "8f4ba122f2cedb8b5f19a5ba8e9f6b5f397395eccf7c36275dd899c79391ebc9"
+    },
+    {
+      "path": "tests/check-approved-content-vector.py",
+      "sha256": "f67d2313ea18bbae49d8fc4acc182ed0888195a0f3b7c638ef6a1631c67a8367"
+    },
+    {
+      "path": "tests/check-execution-ticket-vector.py",
+      "sha256": "ec33481aeb05e5c35d61e46c3bdcfbdaf39fa1167a0932e65816fce86d305cc5"
+    },
+    {
+      "path": "tests/figure-publication.test.py",
+      "sha256": "4e487759ba25b10e200f7e5fa694389b92b52499ea2616cd3c0e4a5bfea30f97"
+    },
+    {
+      "path": "tests/gateway-auth.test.py",
+      "sha256": "74dfb0754a4febe5be2c6aaaa6e9baee0d0686e2338b1ecfd027b56f2b03cd90"
+    },
+    {
+      "path": "tests/gateway-gates.test.py",
+      "sha256": "90f5e61d3f1ce1541fe7750a82c852d30d035f5a6c9f636fb9fcf16f9cf5cd7c"
+    },
+    {
+      "path": "tests/generate-python-execution-ticket-vector.py",
+      "sha256": "4b2aee72b00d1441b65c15081544e74dc8d8da96ee3b366f33a80df5ccf8a004"
+    },
+    {
+      "path": "tests/hpc-agent.test.py",
+      "sha256": "486a1e35a03210cec09d2f00e601026a12cfd2ce23a3347684174af5decb3f9b"
+    },
+    {
+      "path": "tests/reference-biomni-invoke.test.py",
+      "sha256": "cb893541ded803837b43586fd65adf10f12ca741fda4dd63012fc1d0499178ac"
+    },
+    {
+      "path": "tests/test_a1_approval_snapshot.py",
+      "sha256": "942ccdcede3090b27e8307ab8c97821fc0affe3e48b3b7159f0906ee0745dde6"
+    },
+    {
+      "path": "tests/test_a1_artifact_export.py",
+      "sha256": "a96eb2968c30e8b6094402655422e0cb6f7c9e4da6e20f7cbb6121926cceb91a"
+    },
+    {
+      "path": "tests/test_a1_authorized_client_boundary.py",
+      "sha256": "767866bcdf04a69149ae454180d39b8ed6ac847a6d1c4c54a320a07e66b8b5ae"
+    },
+    {
+      "path": "tests/test_a1_control_adapter.py",
+      "sha256": "1d397f6756c0ce5ef2a8db743f4eea57144299c25a96535711995dff4eb48e88"
+    },
+    {
+      "path": "tests/test_a1_control_runner.py",
+      "sha256": "dafec26019c2e3ac833afbe4f5fec2e9d329a7d130b286cecb81b1ce78fa6fd8"
+    },
+    {
+      "path": "tests/test_a1_docker_cleanup.py",
+      "sha256": "fc694d65ec17a1c1e12adc904b47a6250fd58129ddbdbaa0e95b1994fc4f1d65"
+    },
+    {
+      "path": "tests/test_a1_docker_deadline_stream.py",
+      "sha256": "7f472f7e679d4affc267128d97dd5f5ca83a6b46ec5853acaaf5822c24aa93c3"
+    },
+    {
+      "path": "tests/test_a1_docker_executor.py",
+      "sha256": "d748bc262d7c4eb7b84a19103116895fc02319a0661ddd68e9a70abb01c90e9b"
+    },
+    {
+      "path": "tests/test_a1_docker_grant_binding.py",
+      "sha256": "8b5a5f80a29bb8a2cda72d0b17367c1b4e4d496c0101f97e5a0f69df8261b17c"
+    },
+    {
+      "path": "tests/test_a1_docker_identity.py",
+      "sha256": "2057a5affdbc165b97f3bc88e3d8d72acd528fe14c300f07c394f4e2b3a33f85"
+    },
+    {
+      "path": "tests/test_a1_docker_input_bridge.py",
+      "sha256": "c95aa1cab14fb79e821536a3070cc371144f9b3027a5663775ee533a7771fe44"
+    },
+    {
+      "path": "tests/test_a1_docker_input_stream.py",
+      "sha256": "f1db58e8480abeaec0d012d7488a070dd812731c563f1dc05a673894a28299e5"
+    },
+    {
+      "path": "tests/test_a1_docker_offline_probe.py",
+      "sha256": "4dde2d56c8a255cf1b9c2c13e0c81a7765f05bcd44a3c063656f64aed2b2a85c"
+    },
+    {
+      "path": "tests/test_a1_docker_policy.py",
+      "sha256": "b3770028b4974054f13ba70c2ae1829f0cad165142ac45a4fc77ce74152e63e2"
+    },
+    {
+      "path": "tests/test_a1_docker_selector.py",
+      "sha256": "4beefc62a1d22accaaa35d5bc9fc0bbe8554a47762d40aed887971b6e30d7238"
+    },
+    {
+      "path": "tests/test_a1_docker_watchdog.py",
+      "sha256": "0b81bfc71ca6b36e0aff052341415cde9c46b5d148f0d6eb9c682f2c3d6c83bc"
+    },
+    {
+      "path": "tests/test_a1_docker_wire_gate.py",
+      "sha256": "c306132ee8b05fdbac3b2f14ecf97bce3f63c1e4c1c5df136ba0f8c511f14a32"
+    },
+    {
+      "path": "tests/test_a1_docker_wire_linux.py",
+      "sha256": "38782471016638e805f586c95a7ef15311a93cd3d3e5cf3363e12351c38cde4f"
+    },
+    {
+      "path": "tests/test_a1_effect_guardian.py",
+      "sha256": "7d083a1c0d060f150c3200b6d82cf8feba8d8202d2075c043c8b12ca11deffdb"
+    },
+    {
+      "path": "tests/test_a1_execution_limits.py",
+      "sha256": "74fdf0c4c997be5ffc56b2106aece60d412d4347c67676315bd52f92104df391"
+    },
+    {
+      "path": "tests/test_a1_execution_ticket_v2.py",
+      "sha256": "2ee094a72ee930cb3da38d7cb6d0640c5c511f067b7b60e66ad5441cacfb393f"
+    },
+    {
+      "path": "tests/test_a1_gateway_startup.py",
+      "sha256": "8faf8bbd050402d74b957644ed3c387f3ae665aa7cedcb2369f9247f43630487"
+    },
+    {
+      "path": "tests/test_a1_guardian_docker_engine.py",
+      "sha256": "0d1b13282637c4879780110b518251812ae7d7710413391b919edcc1ce37fc21"
+    },
+    {
+      "path": "tests/test_a1_guardian_docker_sender.py",
+      "sha256": "1a516968eaef8bcf794b29ae6906fdc46561e2de7a4d6c35ef19a902f4516d04"
+    },
+    {
+      "path": "tests/test_a1_guardian_effect_fence.py",
+      "sha256": "c628e633fac531e57d9f4535ceedd7793520826c3f42da29751f588db35d5466"
+    },
+    {
+      "path": "tests/test_a1_guardian_exec_client.py",
+      "sha256": "a029c1a3a1528d057181de59ef6f68ecd74768fbda17947995d01310abbf22a4"
+    },
+    {
+      "path": "tests/test_a1_guardian_exec_frame.py",
+      "sha256": "0a7d07e8607903d1375bd870426d56dcb3a1c1722ae644f94de082dedbd7c876"
+    },
+    {
+      "path": "tests/test_a1_guardian_host.py",
+      "sha256": "302e6ba7887f08ace0336ef0f22d3b1245fd7eaa627880bde66a20794c55bdda"
+    },
+    {
+      "path": "tests/test_a1_guardian_ipc.py",
+      "sha256": "f0d7d0b68b6b2c2f5b0ae550006af8f675f0d3561f8169c992ab2fbed3093a44"
+    },
+    {
+      "path": "tests/test_a1_guardian_launcher_cli.py",
+      "sha256": "35b59e5b80ca1ee24cbea2f8b46af56eb8cf3793fc37a92fbcf0d8b7a1999373"
+    },
+    {
+      "path": "tests/test_a1_guardian_launcher_fence.py",
+      "sha256": "c4a74bbe3235a54326d96c4427c617232338ae643dfacd753d0a744a2162bcb2"
+    },
+    {
+      "path": "tests/test_a1_guardian_logging_policy.py",
+      "sha256": "73ba6c5cd206d26ec4192808c3a7065c0d26e38a2218dc6302c6f2a9e21bb82d"
+    },
+    {
+      "path": "tests/test_a1_guardian_model_sender.py",
+      "sha256": "f836ef26cb7c0079a3fc8d8b40c94a841e90ecc5ae223b3d46747c8b665e0cb6"
+    },
+    {
+      "path": "tests/test_a1_guardian_payload_bootstrap.py",
+      "sha256": "aac744ccdd93adca86b51865299384a8444e2c0911ccaaabb4effe5ca6214c87"
+    },
+    {
+      "path": "tests/test_a1_guardian_recovery_process.py",
+      "sha256": "bbe36b9a05734221823641321118b8cbad93f08242dbd13f1f943c81cb7d6346"
+    },
+    {
+      "path": "tests/test_a1_guardian_role_isolation.py",
+      "sha256": "c0cf222c676e708314452240df4c5706518432f4e65b57a545af352a0d52e3d0"
+    },
+    {
+      "path": "tests/test_a1_guardian_sender_integration.py",
+      "sha256": "d5bf9270a4e560fc984469d7d33a2d373d3d582cacf379e729ca899d97dabe34"
+    },
+    {
+      "path": "tests/test_a1_guardian_sender_router.py",
+      "sha256": "dcde2c2068bc10143a347c5b0c04542c0adcdf29dc97206dd25f0ed715f6ace9"
+    },
+    {
+      "path": "tests/test_a1_guardian_service.py",
+      "sha256": "727c93f2cf521b7881894452a2e1953b8f3e37a13ed4c40369575fc8509392c8"
+    },
+    {
+      "path": "tests/test_a1_guardian_stop_lifecycle.py",
+      "sha256": "6188b7f1d8cb8dde69ec42f5c06a99201c1e9e3b92a8f079c2ab8ce5a34298ee"
+    },
+    {
+      "path": "tests/test_a1_guardian_write_boundary.py",
+      "sha256": "e0d9b62379c8ef17bb7e8bdcc8d1a58d4fe23703a6f46df29045daa9d0a45e13"
+    },
+    {
+      "path": "tests/test_a1_model_approval_migration.py",
+      "sha256": "5713465e70b74407511b453b8a1481235be609acbca19fdb243f0d666e3417b2"
+    },
+    {
+      "path": "tests/test_a1_model_authority_state.py",
+      "sha256": "17172ddb86666cb54bb4de9df6c0ae19dda3085887332e9b16508e97da8e7a5b"
+    },
+    {
+      "path": "tests/test_a1_model_registration_client.py",
+      "sha256": "e27c8a492a109242353a405c5398dee62c084eee8abe86cbff5963b8b6acfa68"
+    },
+    {
+      "path": "tests/test_a1_model_registration_contract.py",
+      "sha256": "f6a88267bad0c069a1cbae2a8bc12c76b49ed96fd8eacaa9c57b3d59f42b5e5b"
+    },
+    {
+      "path": "tests/test_a1_online_grant_gate.py",
+      "sha256": "5c0f7407c333957495aede44f88e2047f1e4c3b5cc1afde6923b05292630bac9"
+    },
+    {
+      "path": "tests/test_a1_r_runtime_config.py",
+      "sha256": "0cf6984c46b10a136479ad9a0a2b771757bc58d16795c1aed9e22452108afce3"
+    },
+    {
+      "path": "tests/test_a1_rpc_cancel_injection.py",
+      "sha256": "1177e7da2d11660572ff315fea286184a0967326c7f10bed85a1146fbd96cde5"
+    },
+    {
+      "path": "tests/test_a1_sandbox_session.py",
+      "sha256": "528842edbb8a274ded8760fc6be5aaeae7457aeaee42b0f92cd18fa8b34054c1"
+    },
+    {
+      "path": "tests/test_a1_sender_initialization.py",
+      "sha256": "e8a124ad16424561578e89324c6e5ff987409ff3a3c757b116421d6442dba280"
+    },
+    {
+      "path": "tests/test_a1_wire_containment.py",
+      "sha256": "94d0ac7a2891f58450e2fd83c84d6b871b769477472040e66c4a0a329a951702"
+    },
+    {
+      "path": "tests/test_airway_combined_acceptance.py",
+      "sha256": "a085d9af42ded96d9e9ebcf9221e515965e09992a162fb8b8955613b39068717"
+    },
+    {
+      "path": "tests/test_airway_full_comparison.py",
+      "sha256": "bc09a4e284f4287fc82669fc90acd0d122cc620ed28d7d800372812cec715fe7"
+    },
+    {
+      "path": "tests/test_airway_input_inventory.py",
+      "sha256": "d45ef034218cb4099434faacb46672354b9c5b28c71c499fd1995623a23815c5"
+    },
+    {
+      "path": "tests/test_airway_scientific_acceptance.py",
+      "sha256": "c4317489795e00d64064f2f66ebfef5369daf988975b25c0d7fecbb6e596e3b1"
+    },
+    {
+      "path": "tests/test_biomni_isolation_check.py",
+      "sha256": "e4dd825b7d4a75ad981affd4f8925f216c1dbeffcecdc6132f3284bf80489452"
+    },
+    {
+      "path": "tests/test_biomni_migration.py",
+      "sha256": "7609fd88167ad822daed377b3fb7632e468962f2cd72732dd1779ed31fe73154"
+    },
+    {
+      "path": "tests/test_broker_oidc.py",
+      "sha256": "cca0fcb64ed245d8258f4a5166a1b064c58007a54ee743bcbf33d7aba64ea9dc"
+    },
+    {
+      "path": "tests/test_ci_owned_postgres.py",
+      "sha256": "99a73cbe5582d4403bfa2fcc64b3281fa0d2064af4d604354ac6ff6b74542dca"
+    },
+    {
+      "path": "tests/test_input_vault.py",
+      "sha256": "3c8320e019a7f5d4fbfa61fab14348b9873374cb6c6c0e6d4e71354c26b59aca"
+    },
+    {
+      "path": "tests/test_ledger_close_controller.py",
+      "sha256": "2bcc2c65643220607e7459f015639e2e47da92575d81f3369b3e6edf354e4fb3"
+    },
+    {
+      "path": "tests/test_ledgered_broker_http.py",
+      "sha256": "04a6bcb93e25609a11e19565a8d10eb5ff8cc4a12e6ff87c037905aff13080c7"
+    },
+    {
+      "path": "tests/test_ledgered_model_broker.py",
+      "sha256": "80fabc81fc9491ee0d52d93fdcfc6d7eff607e4dbf85843d255beed10f0f9805"
+    },
+    {
+      "path": "tests/test_llm_profile.py",
+      "sha256": "70818b01958c6242cbd4af3201e3245261ef9e76af623ad67228fa48ad39797e"
+    },
+    {
+      "path": "tests/test_model_broker.py",
+      "sha256": "a263637515f8beea8844ded5b167c36f004816094d1266abcdb0df767b572afb"
+    },
+    {
+      "path": "tests/test_model_broker_http_ledger.py",
+      "sha256": "909e032f7519f0bbd28264b12b6589496c1dc0308bb037798fa24d882ef0ee48"
+    },
+    {
+      "path": "tests/test_model_guardian_storage.py",
+      "sha256": "dbcc9bc630145613fc2ff669f9b97993462adb59f34659ceb1021b1fc582a830"
+    },
+    {
+      "path": "tests/test_model_ledger.py",
+      "sha256": "99be3c67b138bf1f394a06ef7504b9785b1d2411bfef063fcc6a421c9e9cd750"
+    },
+    {
+      "path": "tests/test_model_ledger_content_digest.py",
+      "sha256": "055d1c5523896fe730893c9874f16f3ed4b01954206197dda3fcaa0fd08e7d41"
+    },
+    {
+      "path": "tests/test_model_ledger_ddl_recovery.py",
+      "sha256": "be30fceafb36b5d98115e2b2d76997f94883fe5ac8e19382fe3ceb3f96826bc5"
+    },
+    {
+      "path": "tests/test_model_prepared_wire.py",
+      "sha256": "74c5573eae083fd9b86fe80b1bd0752bd9b213f164b7e7a8ecb4529682220a27"
+    },
+    {
+      "path": "tests/test_model_request_journal.py",
+      "sha256": "18b2dd923b94ec7afce9e45351b8f363302af86f5c381ef98dd95a926b47ac0b"
+    },
+    {
+      "path": "tests/test_notification_migration.py",
+      "sha256": "e8143096418eee4b3b28915ce98493ae2e9741d0b726ac94345999cff3c24ebc"
+    },
+    {
+      "path": "tests/test_official_compute_source.py",
+      "sha256": "e0ba7f708ccbdc0fda11fdd1cadef73ab3c1743b1d294e5ef3d1b20d03277df7"
+    },
+    {
+      "path": "tests/test_official_source_projection.py",
+      "sha256": "478e72c49974ebf1584cd8eb4acf91ea0fea1c42c5cae207b958f8342c17b94f"
+    },
+    {
+      "path": "tests/test_organization_reservation_migration.py",
+      "sha256": "14573c753b30ce62bdbac58d6b245e9cd5723267d9dc4b7f8a78e3937efe90b3"
+    },
+    {
+      "path": "tests/test_sandbox_backend.py",
+      "sha256": "2c7331fedff93ed27075ff4db3945b7678a8bfdd4b50171dac84fd4c7ee500d9"
+    },
+    {
+      "path": "tests/test_sandbox_rpc.py",
+      "sha256": "56e0f4f8facbe5388dc346427ca43cec7f5a6acbc17eec2ab27ea9d4607e56a9"
+    },
+    {
+      "path": "tests/test_sandbox_startup.py",
+      "sha256": "ab125a8de6d42737f03f63106ba53e80e2a616e6958beed65cf06dcb75343e1a"
+    },
+    {
+      "path": "tests/test_scientific_data.py",
+      "sha256": "a62aadd9d51d33855680a22698f68ba8d1739dc23a993e0158b75f6c2339a435"
+    },
+    {
+      "path": "tests/test_scientific_rpc.py",
+      "sha256": "c6c8f192084ca44619377db7adf2cff15f4d2ccb12bd483626cfe00c6d8018da"
+    },
+    {
+      "path": "tests/test_v49_model_credential.py",
+      "sha256": "b18190e338a383fd0098cd8d9ffca97eb63e8444e23313059b65284f8c502af3"
+    }
+  ]
+}

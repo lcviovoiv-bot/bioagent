@@ -1,3 +1,4 @@
+import { CLOSING_SEAL_DDL,CLOSING_SEAL_TRIGGERS } from "../src/lib/agent/runtime/a1-closing-seal-schema";
 import {test} from 'node:test';import assert from 'node:assert/strict';import {createRequire} from 'node:module';import {mkdtempSync,rmSync} from 'node:fs';import {tmpdir} from 'node:os';import {join} from 'node:path';
 import {PROVENANCE_DDL,PROVENANCE_TRIGGERS,insertNewRunProvenance,markRuntimeStarted,assertStartedRecovery} from '../src/lib/agent/runtime/runtime-execution-provenance';
 import {CLOSE_EVIDENCE_DDL,CLOSE_INTENT_DDL,CLOSE_INDEX_DDLS} from '../src/lib/agent/runtime/runtime-billing-close-intent';import type {GrantSql} from '../src/lib/agent/runtime/a1-execution-grant-store';
@@ -37,7 +38,7 @@ import type {ApprovedContent} from '../src/lib/agent/runtime/a1-approved-content
 test('first grant claim atomically marks started; denied claim cannot mark',async()=>{const f=fixture();try{
  f.db.exec(`ALTER TABLE AgentRun ADD COLUMN approvedPlanRevisionId TEXT;UPDATE AgentRun SET approvedPlanRevisionId='v';
  CREATE TABLE AgentPlanRevision(id TEXT PRIMARY KEY,runId TEXT,status TEXT,approvedByUserId TEXT,approvedAt INTEGER,planJson TEXT,budgetJson TEXT,inputHash TEXT,revision INTEGER);
- INSERT INTO AgentPlanRevision VALUES('v','r','approved','u',1,'{}','{}','${'a'.repeat(64)}',1);`);f.db.exec(EXECUTION_GRANT_SQLITE_DDL);
+ INSERT INTO AgentPlanRevision VALUES('v','r','approved','u',1,'{}','{}','${'a'.repeat(64)}',1);`);f.db.exec(EXECUTION_GRANT_SQLITE_DDL); f.db.exec(CLOSING_SEAL_DDL); for(const sql of CLOSING_SEAL_TRIGGERS) f.db.exec(sql);
  await f.a(tx=>insertNewRunProvenance(tx,{id:'r',userId:'u',projectId:'p'}));
  const sha='a'.repeat(64);const m:ApprovedContent={schema:1,runId:'r',revisionId:'v',userId:'u',projectId:'p',revision:1,inputHash:sha,planDigest:sha,budgetDigest:sha,modelPolicyDigest:sha,executionPolicyDigest:sha,imageDigest:`sha256:${sha}`,inputs:[],outputs:['out']};
  const store=new ExecutionGrantStore({transaction:f.a},async()=>m,()=>1000),binding={runId:'r',revisionId:'v',userId:'u',projectId:'p'},holder={executionId:'e',instance:'i',startNonce:'n',epoch:1};

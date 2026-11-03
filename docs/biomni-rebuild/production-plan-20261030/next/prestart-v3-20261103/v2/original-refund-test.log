@@ -1,0 +1,28 @@
+✖ an approved A1 plan with input files verifies staging then fails closed (no RPC submission, honest refund) (1736.2467ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1927.5651
+
+✖ failing tests:
+
+test at tests\approved-a1-input-staging.test.ts:2:20286
+✖ an approved A1 plan with input files verifies staging then fails closed (no RPC submission, honest refund) (1736.2467ms)
+  AssertionError [ERR_ASSERTION]: pre-execution refusal refunds honestly
+  
+  802 !== 0
+  
+      at TestContext.<anonymous> (D:\BioAgent-prestart-validate-v2-102b-20261103\tests\approved-a1-input-staging.test.ts:356:12)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 802,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

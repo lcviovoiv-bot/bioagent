@@ -7,9 +7,12 @@ Run it in its own account/network namespace with a private config file.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import hashlib
+import hmac
+import secrets
 import os
 from pathlib import Path
 import re
@@ -25,6 +28,9 @@ from llm_profile import validate_broker_profile, broker_temperature
 UPSTREAM = "https://api.deepseek.com/chat/completions"
 _MODEL = re.compile(r"deepseek-[a-z0-9][a-z0-9._-]{0,63}\Z")
 _ROLES = {"system", "user", "assistant"}
+PREPARED_MAX_REQUEST_BYTES = 24_000
+PREPARED_MAX_RESPONSE_BYTES = 24_000
+MODEL_BRIDGE_MAX_RESPONSE_BYTES = 1_048_576
 
 
 class BrokerError(Exception):
@@ -52,6 +58,22 @@ class BrokerConfig:
     max_concurrency: int = 4
     timeout_seconds: int = 90
     thinking_disabled: bool = False
+
+
+@dataclass(frozen=True)
+class PreparedModelRequest:
+    """Trusted in-process value: exact final bytes, never reconstructed at send.
+
+    This is not a Node admission or a provider-write gate. Guardian must still
+    supply the separately reviewed final sender and persistent reservation.
+    """
+    provider_bytes: bytes = field(repr=False)
+    input_body_sha256: str
+    provider_body_sha256: str
+    provider_profile_digest: str
+    model: str
+    effective_completion_limit: int
+    _stamp: bytes = field(repr=False, compare=False)
 
 
 def _private_file(path: Path) -> bytes:
@@ -158,13 +180,100 @@ class ModelBroker:
         self._lock = threading.Lock()
         self._requests = 0
         self._completion_tokens = 0
+        profile_environment = dict(os.environ)
+        try:
+            validate_broker_profile(config.model, UPSTREAM, profile_environment)
+            self._profile_temperature = broker_temperature(profile_environment)
+        except (ValueError, TypeError):
+            raise BrokerError(503, "broker_model_profile_mismatch") from None
+        self._prepared_config = config
+        self._prepare_key = secrets.token_bytes(32)
+        profile = {'schema': 1, 'endpoint': UPSTREAM, 'model': config.model,
+                   'thinkingDisabled': config.thinking_disabled,
+                   'temperatureOverride': self._profile_temperature,
+                   'maxRequestBytes': config.max_request_bytes,
+                   'maxResponseBytes': config.max_response_bytes,
+                   'maxCompletionTokens': config.max_completion_tokens}
+        self.provider_profile_digest = hashlib.sha256(json.dumps(
+            profile, sort_keys=True, separators=(',', ':'), ensure_ascii=True,
+            allow_nan=False).encode('ascii')).hexdigest()
+
+    def _prepared_stamp(self, request: PreparedModelRequest) -> bytes:
+        metadata = [request.input_body_sha256, request.provider_body_sha256,
+                    request.provider_profile_digest, request.model,
+                    request.effective_completion_limit]
+        return hmac.digest(self._prepare_key, json.dumps(metadata, separators=(',', ':'),
+                          ensure_ascii=True, allow_nan=False).encode('ascii'), 'sha256')
+
+    def prepare(self, body: bytes) -> PreparedModelRequest:
+        """Preserve the legacy prepared envelope limits; no provider I/O."""
+        return self._prepare_with_response_limit(body, PREPARED_MAX_RESPONSE_BYTES)
+
+    def prepare_for_model_bridge(self, body: bytes) -> PreparedModelRequest:
+        """Prepare for the separate guardian model bridge, without provider I/O.
+
+        Larger responses are ledger facts, not permission to enlarge controller
+        IPC offers. The bridge must settle/read back allowed responses and deny
+        oversized delivery. This method never authorizes a provider send.
+        """
+        return self._prepare_with_response_limit(body, MODEL_BRIDGE_MAX_RESPONSE_BYTES)
+
+    def _prepare_with_response_limit(self, body: bytes, response_limit: int) -> PreparedModelRequest:
+        """Internal parser with a fixed entrypoint-specific response ceiling."""
+        if type(body) is not bytes:
+            raise BrokerError(400, 'broker_request_invalid')
+        if self.config != self._prepared_config:
+            raise BrokerError(503, 'broker_prepared_profile_changed')
+        # Request envelopes retain their existing IPC cap. Only the explicit
+        # model-bridge entrypoint accepts larger ledger-bound responses.
+        if (self.config.max_request_bytes > PREPARED_MAX_REQUEST_BYTES
+                or self.config.max_response_bytes > response_limit):
+            raise BrokerError(503, 'broker_prepared_limits_invalid')
+        if len(body) > self.config.max_request_bytes:
+            raise BrokerError(413, 'broker_request_too_large')
+        parsed = _parse_request(body, self.config, profile_temperature=self._profile_temperature)
+        payload = parsed['payload']
+        if len(payload) > self.config.max_request_bytes:
+            raise BrokerError(413, 'broker_request_too_large')
+        values = (payload, hashlib.sha256(body).hexdigest(), hashlib.sha256(payload).hexdigest(),
+                  self.provider_profile_digest, self.config.model, parsed['max_tokens'])
+        unsigned = PreparedModelRequest(*values, b'')
+        return PreparedModelRequest(*values, self._prepared_stamp(unsigned))
+
+    def validate_prepared(self, request: PreparedModelRequest) -> None:
+        if (type(request) is not PreparedModelRequest or self.config != self._prepared_config
+                or any(type(value) is not str or re.fullmatch('[0-9a-f]{64}',value) is None for value in
+                       (request.input_body_sha256,request.provider_body_sha256,request.provider_profile_digest))
+                or type(request.provider_bytes) is not bytes
+                or len(request.provider_bytes) > self.config.max_request_bytes
+                or hashlib.sha256(request.provider_bytes).hexdigest() != request.provider_body_sha256
+                or request.model != self.config.model
+                or request.provider_profile_digest != self.provider_profile_digest
+                or type(request.effective_completion_limit) is not int
+                or not 1 <= request.effective_completion_limit <= self.config.max_completion_tokens
+                or type(request._stamp) is not bytes
+                or not hmac.compare_digest(request._stamp, self._prepared_stamp(request))):
+            raise BrokerError(403, 'broker_prepared_request_invalid')
+
+    def complete_prepared(self, request: PreparedModelRequest) -> bytes:
+        """Exact-byte seam, not v2 authorization: transport must be trusted/gated.
+
+        The legacy default HTTP transport has no final-write authorization gate;
+        v2 production wiring must not enable it merely by using this method.
+        """
+        self.validate_prepared(request)
+        return self._complete_payload(request.provider_bytes, request.effective_completion_limit,
+                                      exact_response_model=request.model)
 
     def complete(self, body: bytes) -> bytes:
         cfg = self.config
         if len(body) > cfg.max_request_bytes:
             raise BrokerError(413, "broker_request_too_large")
         request = _parse_request(body, cfg)
-        reserved = request["max_tokens"]
+        return self._complete_payload(request['payload'], request['max_tokens'])
+
+    def _complete_payload(self, payload: bytes, reserved: int, *, exact_response_model=None) -> bytes:
+        cfg = self.config
         if not self._slots.acquire(blocking=False):
             raise BrokerError(429, "broker_busy")
         try:
@@ -174,9 +283,11 @@ class ModelBroker:
                 self._requests += 1
                 self._completion_tokens += reserved
             try:
-                upstream = self._transport(request["payload"], cfg.api_key, cfg.timeout_seconds, cfg.max_response_bytes)
+                upstream = self._transport(payload, cfg.api_key, cfg.timeout_seconds, cfg.max_response_bytes)
                 _validate_response(upstream, cfg)
                 decoded = json.loads(upstream.decode("utf-8"))
+                if exact_response_model is not None and decoded.get('model') != exact_response_model:
+                    raise BrokerError(502, 'broker_upstream_model_mismatch')
                 if _contains_secret(decoded, (cfg.api_key, cfg.client_token)):
                     raise BrokerError(502, "broker_upstream_unavailable")
                 return upstream
@@ -215,7 +326,10 @@ def _validate_config(cfg: BrokerConfig) -> None:
         raise BrokerError(503, "broker_configuration_invalid")
 
 
-def _parse_request(body: bytes, cfg: BrokerConfig) -> dict[str, Any]:
+_LIVE_PROFILE = object()
+
+
+def _parse_request(body: bytes, cfg: BrokerConfig, *, profile_temperature=_LIVE_PROFILE) -> dict[str, Any]:
     try:
         value = json.loads(body.decode("utf-8"), object_pairs_hook=_unique_object)
     except (UnicodeError, ValueError):
@@ -257,7 +371,7 @@ def _parse_request(body: bytes, cfg: BrokerConfig) -> dict[str, Any]:
         if field in value:
             result[field] = value[field]
     try:
-        shared_temperature = broker_temperature()
+        shared_temperature = broker_temperature() if profile_temperature is _LIVE_PROFILE else profile_temperature
         if shared_temperature is not None:
             result["temperature"] = shared_temperature
     except ValueError:

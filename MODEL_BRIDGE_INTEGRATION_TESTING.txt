@@ -1,0 +1,24 @@
+Model bridge repository-shaped integration candidate
+
+Base PR439 commit: 8d2608ea112e8ab5d22aa17bf999db4ff8561129.
+Approved component source: frozen stage2-candidate-3. This is a minimal repository-shaped source closure, not a checkout of full latestmain.
+Seven new modules and contracts-v3.json are in services/biomni-worker. The one shared model_ledger.py is in that same directory; there is no deps directory or duplicate billing implementation.
+Six shared dependencies match the pinned commit Git blobs byte-for-byte. model_ledger.py is the separately approved lease-v2 override dc5178826d4eb1dea2c2e5dd321ba8f672b0304e25c0eca0c81819bbaa66968a; the pinned commit still has fe0c7792431ed054bfd65200ed9eab48dad410fce48b8990c11437797656905b. This exception is explicit and not represented as already published at that commit.
+Shared dependency copies support isolated source-closure tests. They are not additions to install over arbitrary repository revisions. Integration additions patch excludes all seven shared dependencies. The approved ledger seam is delivered separately for root-owned serial integration.
+No launcher, Node client, control runner, closing path, production guard or service was changed. No push or deployment was performed.
+
+Dependencies / isolated environment
+CPython 3.11 or 3.12; cryptography==45.0.5; httpx==0.28.1; langchain-openai==0.3.35; openai==2.54.0.
+Use an existing private environment with these exact versions or a separately approved test venv. requirements-model-bridge-test.txt is test-only. A crypto-only environment cannot run the LLM tests.
+
+Exact Linux test command (working directory must be the extracted repository-shaped root):
+python -B -m unittest discover -s tests/a1_model_bridge -p 'test_*.py' -v
+
+Suite size: 40 tests. Linux nonroot should run 39 and explicitly skip the distinct-UID root-only component test. Real POSIX journal, key-custody, full ledger bridge and receipt tests must execute on Linux, not be replaced by simulated permissions.
+The root-only test requires actual setuid/setgid ability to UID/GID 65534 and Linux /proc access. Run it only inside an authorized disposable, network-disabled test container; it does not validate the production launcher/custody path.
+All Node/provider responses are marked test fixtures. Fake TLS tests use real local socketpair writes with deterministic SSL transitions. No real provider requests are authorized or made.
+
+Evidence boundary
+Prior candidate3 Linux 39 pass / 1 root skip and Docker sender 3 pass / 0 skip apply to the prior standalone layout, not this new tree.
+New layout local Windows checks: 37 core tests = 22 passed / 15 real-platform skips; 3 real ChatOpenAI transport tests passed in the separate A1 test venv. Runtime imports were verified to resolve the single services/biomni-worker directory. Linux full-suite validation of this layout remains pending.
+Seven production modules are byte-identical to candidate3. Eight test files change only import/root/subprocess module-search paths; class/function ASTs are unchanged after normalizing those paths. Fixtures and test dependency requirements retain exact bytes.

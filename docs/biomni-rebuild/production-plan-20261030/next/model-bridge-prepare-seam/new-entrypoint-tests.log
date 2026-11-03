@@ -1,0 +1,8 @@
+test_bridge_large_response_is_ledger_fact_not_legacy_ipc (__main__.ModelBridgePreparedLimitTests.test_bridge_large_response_is_ledger_fact_not_legacy_ipc) ... ok
+test_bridge_response_limit_and_request_limit_remain_bounded (__main__.ModelBridgePreparedLimitTests.test_bridge_response_limit_and_request_limit_remain_bounded) ... ok
+test_bridge_retains_prompt_validator_and_profile_instance_stamp (__main__.ModelBridgePreparedLimitTests.test_bridge_retains_prompt_validator_and_profile_instance_stamp) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.069s
+
+OK

@@ -1,3 +1,4 @@
+import { assertDispatchNotClosing } from "./a1-closing-seal-schema";
 import { createHash } from "node:crypto";
 import type { GrantSql } from "./a1-execution-grant-store";
 import { assertEffectContextBinding, STARTED_EFFECT_DDL, STARTED_EFFECT_TRIGGERS, type EffectContext } from "./a1-effect-admission";
@@ -31,8 +32,8 @@ function valid(v:ExecCommand){
  const digest=sha(JSON.stringify({language:v.language,maxRuntimeMs:v.maxRuntimeMs,sourceSha256:v.sourceSha256}));
  if(digest!==v.payloadDigest)throw Error("exec_payload_digest_invalid");
 }
-async function ready(tx:GrantSql,c:EffectContext){
- await assertEffectContextBinding(tx,c);
+async function ready(tx:GrantSql,c:EffectContext,observation=false){
+ await assertEffectContextBinding(tx,c,observation);
  for(const [type,name,sql] of [["table","A1StartedEffect",STARTED_EFFECT_DDL],["table","A1ExecAdmission",EXEC_ADMISSION_DDL],...STARTED_EFFECT_TRIGGERS.map(sql=>["trigger",sql.split(" ")[2],sql]),...EXEC_ADMISSION_TRIGGERS.map(sql=>["trigger",sql.split(" ")[2],sql])]){
   const rows=await tx.query<{sql:string}>("SELECT sql FROM sqlite_master WHERE type=? AND name=?",type,name);
   if(rows.length!==1||norm(rows[0].sql)!==norm(sql))throw Error("exec_admission_schema_not_ready");
@@ -55,7 +56,7 @@ async function limits(tx:GrantSql,c:EffectContext){
 }
 /** A permit authorizes only one send transition. It is never an execution result. */
 export async function admitExecFrame(tx:GrantSql,c:EffectContext,command:ExecCommand){
- valid(command);await ready(tx,c);
+ valid(command);await ready(tx,c);await assertDispatchNotClosing(tx,c.dispatchId);
  const started=await tx.query<{containerId:string;daemonId:string}>("SELECT containerId,daemonId FROM A1StartedEffect WHERE dispatchId=?",c.dispatchId);
  if(started.length!==1||started[0].containerId!==command.containerId||started[0].daemonId!==command.daemonId)throw Error("exec_start_unconfirmed");
  const bounds=await limits(tx,c),now=Date.now();
@@ -72,7 +73,7 @@ export async function admitExecFrame(tx:GrantSql,c:EffectContext,command:ExecCom
 }
 /** A finished frame advances the tool sequence only, never cleanup/usage/settlement. */
 export async function reportExecFrame(tx:GrantSql,c:EffectContext,command:ExecCommand,observation:"finished"|"unknown",responseDigest:string|null){
- valid(command);await ready(tx,c);
+ valid(command);await ready(tx,c,true);
  if(!["finished","unknown"].includes(observation)||(observation==="finished"?typeof responseDigest!=="string"||!hex.test(responseDigest):responseDigest!==null))throw Error("exec_report_invalid");
  const rows=await tx.query<Record<string,unknown>>("SELECT * FROM A1ExecAdmission WHERE dispatchId=? AND sequence=?",c.dispatchId,command.sequence);
  if(rows.length!==1||!matches(rows[0],command))throw Error("exec_report_conflict");

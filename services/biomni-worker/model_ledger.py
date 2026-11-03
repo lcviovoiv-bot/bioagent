@@ -9,9 +9,10 @@ exists, production callers must refuse model requests.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from contextlib import closing
+from contextlib import closing, contextmanager
 import hashlib
 import hmac
+import json
 import os
 from pathlib import Path
 import re
@@ -21,6 +22,9 @@ import stat
 import threading
 from typing import Optional
 
+
+_GUARDIAN_MODE = object()
+_LEGACY_MODE = object()
 
 _MAX_INT = 9_000_000_000_000_000
 _MAX_RESPONSE_BYTES = 1_048_576
@@ -40,6 +44,9 @@ class _BrokerLease:
     """OS-held ownership; never unlink the lock inode while another process waits."""
 
     def __init__(self, path: Path):
+        self._reader_lock = threading.RLock()
+        self._reader_owner = None
+        self._reader_depth = 0
         self.fd = None
         fd = None
         try:
@@ -74,9 +81,28 @@ class _BrokerLease:
             raise LedgerError("ledger_broker_ownership_unavailable") from None
 
     def close(self) -> None:
-        fd, self.fd = self.fd, None
-        if fd is not None:
-            os.close(fd)
+        # Drain read witnesses before releasing the OS ownership lock. A second
+        # process cannot acquire this lease while a witness snapshot is active.
+        with self._reader_lock:
+            if self._reader_depth and self._reader_owner == threading.get_ident():
+                raise LedgerError('ledger_broker_reader_active')
+            fd, self.fd = self.fd, None
+            if fd is not None:
+                os.close(fd)
+
+    @contextmanager
+    def hold_reader(self):
+        with self._reader_lock:
+            if self.fd is None:
+                raise LedgerError('ledger_broker_ownership_unavailable')
+            self._reader_owner = threading.get_ident()
+            self._reader_depth += 1
+            try:
+                yield
+            finally:
+                self._reader_depth -= 1
+                if self._reader_depth == 0:
+                    self._reader_owner = None
 
 
 @dataclass(frozen=True)
@@ -174,70 +200,7 @@ def _validate_approval(approval: Approval, rate: RateCard) -> None:
         raise LedgerError("ledger_rate_scope_mismatch")
 
 
-class ModelLedger:
-    """SQLite-backed per-run quota and one-shot request ledger.
-
-    The database's parent directory must already exist and be private (0700)
-    and owned by this account on POSIX. Database files are created 0600 and
-    symlinks, hard links, wrong owners, and permissive modes are rejected.
-    Non-POSIX mode checks are best-effort; production must run on POSIX with
-    the private-directory guarantees enforced.
-    """
-
-    def __init__(self, path: os.PathLike[str] | str):
-        self.path = Path(path).absolute()
-        self._lock = threading.RLock()
-        self._check_parent()
-        self._ensure_db_file()
-        self._initialize()
-
-    def _check_parent(self) -> None:
-        parent = self.path.parent
-        try:
-            info = parent.lstat()
-            if not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode):
-                raise LedgerError("ledger_private_storage_unavailable")
-            if os.name == "posix":
-                if info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) != 0o700:
-                    raise LedgerError("ledger_private_storage_unavailable")
-        except LedgerError:
-            raise
-        except OSError:
-            raise LedgerError("ledger_private_storage_unavailable") from None
-
-    def _ensure_db_file(self) -> None:
-        try:
-            info = self.path.lstat()
-        except FileNotFoundError:
-            try:
-                fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0), 0o600)
-                os.close(fd)
-                info = self.path.lstat()
-            except OSError:
-                raise LedgerError("ledger_private_storage_unavailable") from None
-        except OSError:
-            raise LedgerError("ledger_private_storage_unavailable") from None
-        if not stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode):
-            raise LedgerError("ledger_private_storage_unavailable")
-        if os.name == "posix" and (info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) != 0o600 or info.st_nlink != 1):
-            raise LedgerError("ledger_private_storage_unavailable")
-
-    def _connect(self) -> sqlite3.Connection:
-        self._check_parent()
-        self._ensure_db_file()
-        try:
-            db = sqlite3.connect(str(self.path), timeout=30, isolation_level=None)
-            db.execute("PRAGMA busy_timeout=30000")
-            db.execute("PRAGMA synchronous=FULL")
-            return db
-        except (sqlite3.Error, OSError):
-            raise LedgerError("ledger_storage_unavailable") from None
-
-    def _initialize(self) -> None:
-        with closing(self._connect()) as db:
-            try:
-                db.execute("PRAGMA journal_mode=DELETE")
-                db.executescript("""
+_BASE_SCHEMA = """
                     CREATE TABLE IF NOT EXISTS approvals (
                         run_id TEXT NOT NULL,
                         revision TEXT NOT NULL,
@@ -300,7 +263,280 @@ class ModelLedger:
                         capability TEXT NOT NULL,
                         FOREIGN KEY (run_id) REFERENCES approvals(run_id)
                     );
-                """)
+"""
+
+
+class ModelLedger:
+    """SQLite-backed per-run quota and one-shot request ledger.
+
+    The database's parent directory must already exist and be private (0700)
+    and owned by this account on POSIX. Database files are created 0600 and
+    symlinks, hard links, wrong owners, and permissive modes are rejected.
+    Non-POSIX mode checks are best-effort; production must run on POSIX with
+    the private-directory guarantees enforced.
+    """
+
+    def __init__(self, path: os.PathLike[str] | str):
+        self._storage_mode = _LEGACY_MODE
+        self.path = Path(path).absolute()
+        self._lock = threading.RLock()
+        self._expected_ledger_instance = None
+        self._file_identity = None
+        self._guardian_broker_lease = None
+        self._check_parent()
+        self._ensure_db_file()
+        self._initialize()
+
+    @staticmethod
+    def _schema_digest(db):
+        rows=db.execute("SELECT type,name,tbl_name,sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY type,name").fetchall()
+        return hashlib.sha256(json.dumps(rows,separators=(',',':'),ensure_ascii=True).encode('ascii')).hexdigest()
+
+    @classmethod
+    def create_guardian(cls, path):
+        """Explicit fresh provisioning only; no old file, migration or reset."""
+        obj=cls.__new__(cls)
+        obj._storage_mode = _GUARDIAN_MODE
+        obj.path=Path(path).absolute();obj._lock=threading.RLock()
+        obj._expected_ledger_instance=None;obj._file_identity=None;obj._guardian_broker_lease=None
+        obj._check_parent()
+        try:
+            fd=os.open(obj.path,os.O_CREAT|os.O_EXCL|os.O_WRONLY|getattr(os,'O_NOFOLLOW',0),0o600)
+            try:
+                info=os.fstat(fd);obj._file_identity=(info.st_dev,info.st_ino)
+            finally:os.close(fd)
+        except OSError:
+            raise LedgerError('ledger_fresh_storage_required') from None
+        # Failure deliberately leaves the incomplete file for audited recovery.
+        # No legacy initializer is called and all schema+identity commit together.
+        from a1_model_registration import LEDGER_SCHEMA_ID
+        instance=secrets.token_hex(32)
+        with closing(obj._connect()) as db:
+            try:
+                db.execute('BEGIN IMMEDIATE')
+                for statement in _BASE_SCHEMA.split(';'):
+                    if statement.strip():db.execute(statement)
+                db.execute('''CREATE TABLE guardian_identity (
+                    singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+                    instance_id TEXT NOT NULL CHECK(length(instance_id)=64),
+                    schema_id TEXT NOT NULL, schema_digest TEXT NOT NULL CHECK(length(schema_digest)=64))''')
+                db.execute('''CREATE TABLE guardian_registrations (
+                    run_id TEXT PRIMARY KEY, revision TEXT NOT NULL,
+                    binding_json TEXT NOT NULL, metadata_json TEXT NOT NULL,
+                    registration_digest TEXT NOT NULL CHECK(length(registration_digest)=64),
+                    FOREIGN KEY(run_id,revision) REFERENCES approvals(run_id,revision))''')
+                for table,key in (('guardian_identity','singleton'),('guardian_registrations','run_id')):
+                    for action in ('UPDATE','DELETE'):
+                        db.execute(f"CREATE TRIGGER {table}_no_{action.lower()} BEFORE {action} ON {table} BEGIN SELECT RAISE(ABORT,'guardian_immutable'); END")
+                    db.execute(f"CREATE TRIGGER {table}_no_replace BEFORE INSERT ON {table} WHEN EXISTS(SELECT 1 FROM {table} WHERE {key}=NEW.{key}) BEGIN SELECT RAISE(ABORT,'guardian_immutable'); END")
+                schema_digest=cls._schema_digest(db)
+                db.execute('INSERT INTO guardian_identity VALUES(1,?,?,?)',(instance,LEDGER_SCHEMA_ID,schema_digest))
+                db.commit()
+            except (sqlite3.Error,OSError):
+                db.rollback();raise LedgerError('ledger_storage_unavailable') from None
+        obj._expected_ledger_instance=instance
+        return obj
+
+    @classmethod
+    def open_guardian(cls,path,expected_instance_id):
+        """Expected identity comes from trusted registration backing, never this DB."""
+        _digest(expected_instance_id)
+        obj=cls.__new__(cls)
+        obj._storage_mode = _GUARDIAN_MODE
+        obj.path=Path(path).absolute();obj._lock=threading.RLock()
+        obj._expected_ledger_instance=expected_instance_id;obj._guardian_broker_lease=None
+        obj._check_parent()
+        try:
+            info=obj.path.lstat();obj._file_identity=(info.st_dev,info.st_ino)
+        except OSError:raise LedgerError('ledger_identity_unavailable') from None
+        with closing(obj._connect()):pass
+        return obj
+
+    def _verify_guardian_identity(self,db):
+        from a1_model_registration import LEDGER_SCHEMA_ID
+        try:
+            rows=db.execute('SELECT singleton,instance_id,schema_id,schema_digest FROM guardian_identity').fetchall()
+            if (len(rows)!=1 or rows[0][:3]!=(1,self._expected_ledger_instance,LEDGER_SCHEMA_ID)
+                    or rows[0][3]!=self._schema_digest(db)):
+                raise LedgerError('ledger_identity_mismatch')
+        except sqlite3.Error:raise LedgerError('ledger_identity_unavailable') from None
+
+    def guardian_identity(self):
+        if self._expected_ledger_instance is None:raise LedgerError('ledger_identity_unavailable')
+        with closing(self._connect()) as db:
+            row=db.execute('SELECT instance_id,schema_id,schema_digest FROM guardian_identity WHERE singleton=1').fetchone()
+        return dict(zip(('ledgerInstanceId','ledgerSchemaId','ledgerSchemaDigest'),row))
+
+    def _require_guardian_lease(self):
+        if self._storage_mode is _GUARDIAN_MODE and (
+                self._guardian_broker_lease is None or self._guardian_broker_lease.fd is None):
+            raise LedgerError('ledger_broker_ownership_unavailable')
+
+    @contextmanager
+    def guardian_witness_connection(self):
+        """Read-only verified snapshot holding the same OS lease through close.
+
+        Only guardian-opened objects are accepted; this never creates storage,
+        mutates a row, opens another billing ledger, or returns credentials.
+        """
+        if self._expected_ledger_instance is None:
+            raise LedgerError('ledger_identity_unavailable')
+        with self._lock:
+            lease = self._guardian_broker_lease
+            if lease is None:
+                raise LedgerError('ledger_broker_ownership_unavailable')
+            with lease.hold_reader(), closing(self._connect()) as db:
+                db.execute('PRAGMA query_only=ON')
+                db.execute('BEGIN')
+                self._verify_guardian_identity(db)
+                try:
+                    yield db
+                finally:
+                    db.rollback()
+
+    def register_guardian(self,approval,rate,binding,context_registry_digest,provider_profile_digest):
+        """Persist an exact public authority binding; never another quota ledger."""
+        self._require_guardian_lease()
+        if self._expected_ledger_instance is None:raise LedgerError('ledger_identity_unavailable')
+        _validate_approval(approval,rate)
+        from a1_model_registration import binding_digest,registration_digest,canonical,LEDGER_SCHEMA_ID
+        try:
+            bound=binding_digest(binding)
+            if (binding['runId']!=approval.run_id or str(binding['revision'])!=approval.revision
+                    or binding['approvedContentDigest']!=approval.approved_content_digest):
+                raise ValueError()
+            metadata={'schema':1,'ledgerSchemaId':LEDGER_SCHEMA_ID,'ledgerInstanceId':self._expected_ledger_instance,
+                      'bindingDigest':bound,'modelPolicyHash':binding['modelPolicyHash'],
+                      'approvedContentDigest':approval.approved_content_digest,
+                      'contextRegistryDigest':context_registry_digest,'providerProfileDigest':provider_profile_digest}
+            digest=registration_digest(metadata)
+            binding_json=canonical(binding).decode('utf-8');metadata_json=canonical(metadata).decode('utf-8')
+        except (ValueError,TypeError,UnicodeError):raise LedgerError('ledger_registration_invalid') from None
+        expected=(approval.revision,approval.approved_input_hash,approval.model,approval.rate_version,
+                  rate.input_microfen_per_million,rate.output_microfen_per_million,approval.max_cost_microfen,
+                  approval.max_requests,approval.max_prompt_tokens,approval.max_completion_tokens,approval.prompt_validator_id)
+        with self._lock,closing(self._connect()) as db:
+            try:
+                db.execute('BEGIN IMMEDIATE')
+                row=db.execute('''SELECT revision,approved_input_hash,model,rate_version,input_rate,output_rate,
+                    max_cost,max_requests,max_prompt,max_completion,prompt_validator_id FROM approvals WHERE run_id=?''',(approval.run_id,)).fetchone()
+                if row!=expected or self._content_digest(db,approval.run_id,approval.revision)!=approval.approved_content_digest:
+                    raise LedgerError('ledger_approval_mismatch')
+                if db.execute('SELECT 1 FROM revoked_capabilities WHERE run_id=?',(approval.run_id,)).fetchone():
+                    raise LedgerError('ledger_capability_invalid')
+                prior=db.execute('SELECT revision,binding_json,metadata_json,registration_digest FROM guardian_registrations WHERE run_id=?',(approval.run_id,)).fetchone()
+                values=(approval.revision,binding_json,metadata_json,digest)
+                if prior is not None and prior!=values:raise LedgerError('ledger_registration_immutable')
+                if prior is None:
+                    if db.execute('SELECT 1 FROM closed_runs WHERE run_id=?',(approval.run_id,)).fetchone():raise LedgerError('ledger_run_closed')
+                    db.execute('INSERT INTO guardian_registrations VALUES(?,?,?,?,?)',(approval.run_id,)+values)
+                db.commit()
+                return {**metadata,'registrationDigest':digest}
+            except LedgerError:db.rollback();raise
+            except sqlite3.Error:db.rollback();raise LedgerError('ledger_storage_unavailable') from None
+
+    def seal_new_reservations_controller(self,run_id,revision):
+        """Durable pre-drain barrier; retain issuance and every outstanding quote."""
+        _text(run_id);_text(revision)
+        with self._lock,closing(self._connect()) as db:
+            try:
+                db.execute('BEGIN IMMEDIATE')
+                if db.execute('SELECT 1 FROM approvals WHERE run_id=? AND revision=?',(run_id,revision)).fetchone() is None:
+                    raise LedgerError('ledger_approval_missing')
+                db.execute('INSERT OR IGNORE INTO closed_runs(run_id,revision) VALUES(?,?)',(run_id,revision))
+                db.commit()
+            except LedgerError:db.rollback();raise
+            except sqlite3.Error:db.rollback();raise LedgerError('ledger_storage_unavailable') from None
+
+    def guardian_registration_controller(self,run_id,revision):
+        """Authenticated backing seam for trusted reconciliation; no issuance/send."""
+        _text(run_id);_text(revision)
+        if self._expected_ledger_instance is None:raise LedgerError('ledger_identity_unavailable')
+        from a1_model_registration import binding_digest,registration_digest
+        with self._lock,closing(self._connect()) as db:
+            row=db.execute('SELECT binding_json,metadata_json,registration_digest FROM guardian_registrations WHERE run_id=? AND revision=?',(run_id,revision)).fetchone()
+        if row is None:raise LedgerError('ledger_registration_missing')
+        try:
+            binding=json.loads(row[0]);metadata=json.loads(row[1])
+            if (binding['runId']!=run_id or str(binding['revision'])!=revision
+                    or metadata['bindingDigest']!=binding_digest(binding)
+                    or metadata['ledgerInstanceId']!=self._expected_ledger_instance
+                    or registration_digest(metadata)!=row[2]):raise ValueError()
+        except (ValueError,TypeError,KeyError):raise LedgerError('ledger_registration_invalid') from None
+        return {**metadata,'registrationDigest':row[2]}
+
+    def _check_parent(self) -> None:
+        parent = self.path.parent
+        try:
+            info = parent.lstat()
+            if not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode):
+                raise LedgerError("ledger_private_storage_unavailable")
+            if os.name == "posix":
+                if info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) != 0o700:
+                    raise LedgerError("ledger_private_storage_unavailable")
+        except LedgerError:
+            raise
+        except OSError:
+            raise LedgerError("ledger_private_storage_unavailable") from None
+
+    def _ensure_db_file(self) -> None:
+        try:
+            info = self.path.lstat()
+        except FileNotFoundError:
+            try:
+                fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0), 0o600)
+                os.close(fd)
+                info = self.path.lstat()
+            except OSError:
+                raise LedgerError("ledger_private_storage_unavailable") from None
+        except OSError:
+            raise LedgerError("ledger_private_storage_unavailable") from None
+        if not stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode):
+            raise LedgerError("ledger_private_storage_unavailable")
+        if os.name == "posix" and (info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) != 0o600 or info.st_nlink != 1):
+            raise LedgerError("ledger_private_storage_unavailable")
+
+    @staticmethod
+    def _reject_guardian_schema_for_legacy(db):
+        # Even incomplete/empty guardian metadata is never a legacy database.
+        # Check every connection, before initializer DDL or other mutations.
+        rows = db.execute("SELECT name,tbl_name,sql FROM sqlite_master").fetchall()
+        if any(any("guardian_" in str(value).lower() for value in row if value is not None)
+               for row in rows):
+            raise LedgerError("ledger_guardian_open_required")
+
+    def _connect(self) -> sqlite3.Connection:
+        self._check_parent()
+        if self._file_identity is not None:
+            try:
+                info=self.path.lstat()
+                if (info.st_dev,info.st_ino)!=self._file_identity:raise LedgerError('ledger_identity_mismatch')
+            except OSError:raise LedgerError('ledger_identity_unavailable') from None
+        self._ensure_db_file()
+        try:
+            db = sqlite3.connect(str(self.path), timeout=30, isolation_level=None)
+            try:
+                if self._storage_mode is _LEGACY_MODE:
+                    self._reject_guardian_schema_for_legacy(db)
+                elif self._storage_mode is not _GUARDIAN_MODE:
+                    raise LedgerError("ledger_identity_unavailable")
+            except BaseException:
+                db.close()
+                raise
+            db.execute("PRAGMA busy_timeout=30000")
+            db.execute("PRAGMA synchronous=FULL")
+            if self._expected_ledger_instance is not None:
+                try:self._verify_guardian_identity(db)
+                except BaseException:db.close();raise
+            return db
+        except (sqlite3.Error, OSError):
+            raise LedgerError("ledger_storage_unavailable") from None
+
+    def _initialize(self) -> None:
+        with closing(self._connect()) as db:
+            try:
+                db.execute("PRAGMA journal_mode=DELETE")
+                db.executescript(_BASE_SCHEMA)
             except sqlite3.Error:
                 raise LedgerError("ledger_storage_unavailable") from None
         self._ensure_db_file()
@@ -344,6 +580,7 @@ class ModelLedger:
         The database contains bearer secrets and must be inaccessible to run
         processes. Never expose this method through the run-facing broker API.
         """
+        self._require_guardian_lease()
         _validate_approval(approval, rate)
         expected = (approval.run_id, approval.revision, approval.approved_input_hash,
                     approval.model, approval.rate_version, rate.input_microfen_per_million,
@@ -413,6 +650,7 @@ class ModelLedger:
         self._check_parent()
         self._ensure_db_file()
         lease = _BrokerLease(self.path.with_name(self.path.name + ".broker.lock"))
+        if self._expected_ledger_instance is not None:self._guardian_broker_lease=lease
         try:
             lease.recovered_calls = self.recover_interrupted_calls()
         except Exception:
@@ -463,6 +701,7 @@ class ModelLedger:
         The broker must call this once before accepting work after a restart.
         It must not be called by a second live broker sharing the same database.
         """
+        self._require_guardian_lease()
         with self._lock, closing(self._connect()) as db:
             try:
                 db.execute("BEGIN IMMEDIATE")
@@ -611,6 +850,7 @@ class ModelLedger:
                 payload_digest: str, prompt_token_ceiling: PromptTokenCeiling,
                 completion_limit: int) -> Reservation:
         """Persist reservation before provider I/O; duplicate IDs never reauthorize a send."""
+        self._require_guardian_lease()
         _text(run_id); _text(revision); _text(request_id)
         _digest(payload_digest)
         _integer(completion_limit, "completion_limit", minimum=1)
