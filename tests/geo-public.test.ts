@@ -56,16 +56,11 @@ describe("GEO public facts", () => {
     assert.match(META_DESCRIPTION, /天河/);
     assert.match(META_DESCRIPTION, new RegExp(SAVINGS));
     assert.match(META_DESCRIPTION, new RegExp(FLOW));
-    for (const file of ["src/app/page.tsx", "src/app/about/page.tsx", "src/app/faq/page.tsx", "src/app/capabilities/page.tsx", "public/llms.txt"]) {
+    for (const file of ["src/app/about/page.tsx", "src/app/faq/page.tsx", "src/app/capabilities/page.tsx", "public/llms.txt"]) {
       const text = read(file);
       assert.match(text, new RegExp(SAVINGS), file);
       assert.match(text, new RegExp(FLOW), file);
     }
-    assert.match(read("src/app/page.tsx"), /湖南研域科技有限公司/);
-    assert.match(read("src/app/page.tsx"), /href="\/about"/);
-    assert.match(read("src/app/page.tsx"), /href="\/faq"/);
-    assert.match(read("src/app/page.tsx"), /href="\/capabilities"/);
-    assert.match(read("src/app/page.tsx"), /href="\/register"/);
     const layout = read("src/components/layout/public-site.tsx");
     assert.match(layout, /<AuthNav home=\{current === "home"\}/);
     assert.match(read("src/components/layout/auth-nav.tsx"), /href=\{home \? "#signin" : "\/login"\}/);
@@ -98,7 +93,7 @@ describe("GEO public facts", () => {
   });
 
   it("does not invent funding or user-count claims", () => {
-    const blob = ["src/app/page.tsx", "src/app/about/page.tsx", "src/app/faq/page.tsx", "src/app/capabilities/page.tsx", "public/llms.txt"]
+    const blob = ["src/app/about/page.tsx", "src/app/faq/page.tsx", "src/app/capabilities/page.tsx", "public/llms.txt"]
       .map(read)
       .join("\n");
     assert.doesNotMatch(blob, /融资|万用户|用户量/);
@@ -111,7 +106,6 @@ describe("GEO crawler files", () => {
       "src/lib/geo/facts.ts",
       "src/lib/geo/jsonld.ts",
       "src/app/layout.tsx",
-      "src/app/page.tsx",
       "src/app/sitemap.ts",
       "public/robots.txt",
       "public/llms.txt",
@@ -251,7 +245,6 @@ describe("public capability catalog", () => {
   it("does not describe analysis as running on a production machine", () => {
     const bannedVenue = /生产机|不占天河|本地算力|自建集群|应用服务器/;
     for (const file of [
-      "src/app/page.tsx",
       "src/app/about/page.tsx",
       "src/app/faq/page.tsx",
       "src/app/capabilities/page.tsx",

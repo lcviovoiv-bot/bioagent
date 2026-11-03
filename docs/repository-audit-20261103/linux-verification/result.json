@@ -1,0 +1,11 @@
+{
+  "sourceCommit": "ee2a5755ab0f4e5bda133468af78468ebadcdf82",
+  "host": "biomni-a1",
+  "kernel": "6.8.0-1070-gcp",
+  "python": "3.10.12",
+  "testsRun": 2,
+  "failures": 0,
+  "errors": 0,
+  "skipped": [],
+  "passedWithoutSkips": true
+}

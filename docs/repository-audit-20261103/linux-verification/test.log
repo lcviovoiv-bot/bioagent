@@ -1,0 +1,21 @@
+test_grandchild_survives_killpg (execution_limits_remote.DescendantSurvivalCounterexampleTests) ... ok
+test_escaped_grandchild_reaped_by_pid_namespace_teardown (execution_limits_remote.PidNamespaceWholeTreeExitTests) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 2.060s
+
+OK
+{
+  "sourceCommit": "ee2a5755ab0f4e5bda133468af78468ebadcdf82",
+  "host": "biomni-a1",
+  "kernel": "6.8.0-1070-gcp",
+  "python": "3.10.12",
+  "testsRun": 2,
+  "failures": 0,
+  "errors": 0,
+  "skipped": [],
+  "passedWithoutSkips": true
+}
+
+REMOTE_TEST_EXIT=0
+active

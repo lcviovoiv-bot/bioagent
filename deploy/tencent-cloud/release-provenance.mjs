@@ -91,7 +91,39 @@ function runPrismaGenerate(root, prismaCli) {
   if (result.error || result.status !== 0) throw new Error("release_prisma_generate_failed");
 }
 
+// Reuse is explicit and fails closed if the installed client describes a different
+// schema. Keep quoted strings intact; only comments, spacing and declaration
+// order within the same block are ignored (Prisma formatter reorders indexes).
+export function cachedPrismaSchemaIdentity(schema) {
+  const blocks = new Map();
+  let key = null;
+  let lines = [];
+  for (const line of schema.split(/\r?\n/)) {
+    const tokens = (line.match(/"(?:\\.|[^"\\])*"|\/\/[^\n]*|\S/g) ?? []).filter(token => !token.startsWith("//"));
+    const text = tokens.join("");
+    if (!text) continue;
+    if (key === null) {
+      if (!/^(?:generator|datasource|model|enum|type|view)[A-Za-z_][A-Za-z0-9_]*\{$/.test(text) || blocks.has(text)) throw new Error("release_cached_prisma_schema_invalid");
+      key = text;
+      lines = [];
+    } else if (text === "}") {
+      blocks.set(key, lines.sort());
+      key = null;
+    } else lines.push(text);
+  }
+  if (key !== null || !blocks.size) throw new Error("release_cached_prisma_schema_invalid");
+  return JSON.stringify([...blocks].sort(([a], [b]) => a.localeCompare(b)));
+}
+
 function ensurePrismaClientGenerated(root) {
+  if (process.env.BIOGENIUS_RELEASE_REUSE_PRISMA_CLIENT === "1") {
+    const schema = readFileSyncFs(join(root, "prisma/schema.prisma"), "utf8");
+    const cached = readFileSyncFs(join(root, "node_modules/.prisma/client/schema.prisma"), "utf8");
+    if (cachedPrismaSchemaIdentity(schema) !== cachedPrismaSchemaIdentity(cached)) throw new Error("release_cached_prisma_schema_mismatch");
+    console.log("[release] using installed schema-matched Prisma client; generation skipped");
+    return;
+  }
+
   const tsxCli = join(root, "node_modules/tsx/dist/cli.mjs");
   const script = join(root, "scripts/prisma-generate-windows.ts");
   if (existsSync(tsxCli) && existsSync(script)) {
