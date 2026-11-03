@@ -1,0 +1,16 @@
+<div> .flex-1 h-screen overflow-hidden transition-[padding] duration-300 ease-in-out
+<div> aria-label=Notifications (F8) role=region .
+  <ol> .fixed top-0 z-[100] flex max-h-screen w-full flex-col-reverse p-4 sm:bottom-0 sm:right-0 sm:top-auto sm:flex-col md:max-
+<title> .
+  · Biomni Lab
+<meta> .
+<meta> .
+<meta> .
+<meta> .
+<meta> .
+<meta> .
+<meta> .
+<meta> .
+<meta> .
+<link> href=/favicon.ico .
+<next-route-announcer> .

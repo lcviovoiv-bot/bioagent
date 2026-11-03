@@ -1,0 +1,300 @@
+<div> .flex-1 h-screen overflow-hidden transition-[padding] duration-300 ease-in-out
+  <main> .h-full overflow-y-auto bg-background
+    <div> .mx-auto max-w-7xl px-5 py-8 sm:px-8
+      <header> .mb-6 flex items-center gap-4
+        <div> .flex min-w-0 flex-col
+          <span> .text-[10px] uppercase tracking-wider text-muted-foreground
+            · 流水线中心
+          <h1> .truncate font-display text-2xl font-normal leading-tight
+            · 流水线
+        <div> .flex-1
+      <div> .
+        <div> aria-label=流水线 role=tablist .inline-flex h-10 items-center justify-center rounded-md bg-muted p-1 text-muted-foreground mb-5
+          <button> type=button role=tab id=radix-_r_e_-trigger-pipelines .inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-backgro
+            · 流水线
+          <button> type=button role=tab id=radix-_r_e_-trigger-modules .inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-backgro
+            · 模块
+        <div> role=tabpanel id=radix-_r_e_-content-pipelines .mt-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-o
+          <div> .space-y-6
+            <div> .rounded-2xl border border-dashed p-5
+              <div> .flex flex-wrap items-center justify-between gap-4
+                <div> .
+                  <h2> .font-semibold
+                    · 自定义流水线
+                  <p> .mt-1 max-w-2xl text-sm text-muted-foreground
+                    · 通过引导式计划和验证选项，将分析或笔记本构建为可复现的流水线。
+                <a> .inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background tr
+                  · 构建自定义流水线
+              <div> .mt-4 border-t pt-4
+                <h3> .text-sm font-medium
+                  · 使用 Nextflow 技能构建
+                <div> .mt-3 grid gap-2 sm:grid-cols-3
+                  <a> href=/skills/skill_3b0f28f5e91e373bd891d0fcc1078bde .group flex min-h-28 flex-col rounded-xl border bg-background p-3 transition-colors hover:bg-muted/50 focus-visible:outli
+                    <span> .flex items-start justify-between gap-2
+                      <span> .text-sm font-semibold
+                        · 从分析开始
+                      <span> .shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground
+                        · 从这里开始
+                    <span> .mt-1 text-xs leading-5 text-muted-foreground
+                      · 将分析或笔记本转换为流水线。
+                    <span> .mt-auto flex items-center gap-1 pt-2 text-xs font-normal text-muted-foreground
+                      · 打开技能
+                      <svg> .lucide lucide-arrow-right h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5
+                      <path> .
+                    <path> .
+            <a> href=/skills/skill_a17672704d3aebe3732a6019c9abf454 .group flex min-h-28 flex-col rounded-xl border bg-background p-3 transition-colors hover:bg-muted/50 focus-visible:outli
+              <span> .flex items-start justify-between gap-2
+                <span> .text-sm font-semibold
+                  · 创建可复用模块
+              <span> .mt-1 text-xs leading-5 text-muted-foreground
+                · 将工具或分析步骤封装为可复用模块。
+              <span> .mt-auto flex items-center gap-1 pt-2 text-xs font-normal text-muted-foreground
+                · 打开技能
+                <svg> .lucide lucide-arrow-right h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5
+                <path> .
+              <path> .
+      <a> href=/skills/skill_d4b0864d45f94e9f8e11e696a7908ea5 .group flex min-h-28 flex-col rounded-xl border bg-background p-3 transition-colors hover:bg-muted/50 focus-visible:outli
+        <span> .flex items-start justify-between gap-2
+          <span> .text-sm font-semibold
+            · 为 HPC 验证
+        <span> .mt-1 text-xs leading-5 text-muted-foreground
+          · 在 HPC 运行前检查流水线。
+        <span> .mt-auto flex items-center gap-1 pt-2 text-xs font-normal text-muted-foreground
+          · 打开技能
+          <svg> .lucide lucide-arrow-right h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5
+          <path> .
+        <path> .
+<div> .grid items-start gap-5 lg:grid-cols-[260px_minmax(0,1fr)]
+  <nav> aria-label=流水线 .grid gap-2 sm:grid-cols-2 lg:grid-cols-1
+    <button> type=button .rounded-xl border p-4 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-v
+      <span> .text-sm font-medium
+        · fetchngs
+      <span> .mt-1 block text-xs leading-5 text-muted-foreground
+        · Pipeline to fetch metadata and raw FastQ files from public databases
+    <button> type=button .rounded-xl border p-4 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-v
+      <span> .text-sm font-medium
+        · rnaseq
+      <span> .mt-1 block text-xs leading-5 text-muted-foreground
+        · RNA sequencing analysis pipeline for gene/isoform quantification and extensive quality control.
+    <button> type=button .rounded-xl border p-4 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-v
+      <span> .text-sm font-medium
+        · sarek
+      <span> .mt-1 block text-xs leading-5 text-muted-foreground
+        · An open-source analysis pipeline to detect germline or somatic variants from whole genome or targeted sequenci
+    <button> type=button .rounded-xl border p-4 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-v
+      <span> .text-sm font-medium
+        · scrnaseq
+      <span> .mt-1 block text-xs leading-5 text-muted-foreground
+        · Pipeline for processing 10x Genomics single cell rnaseq data
+    <button> type=button .rounded-xl border p-4 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-v
+      <span> .text-sm font-medium
+        · chipseq
+      <span> .mt-1 block text-xs leading-5 text-muted-foreground
+        · ChIP-seq peak-calling and differential analysis pipeline.
+    <button> type=button .rounded-xl border p-4 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-v
+      <span> .text-sm font-medium
+        · atacseq
+      <span> .mt-1 block text-xs leading-5 text-muted-foreground
+        · ATACSeq peak-calling and differential analysis pipeline.
+    <button> type=button .rounded-xl border p-4 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-v
+      <span> .text-sm font-medium
+        · methylseq
+      <span> .mt-1 block text-xs leading-5 text-muted-foreground
+        · Methylation (Bisulfite-Sequencing) Best Practice analysis pipeline, part of the nf-core community.
+    <button> type=button .rounded-xl border p-4 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-v
+      <span> .text-sm font-medium
+        · nanoseq
+      <span> .mt-1 block text-xs leading-5 text-muted-foreground
+        · A pipeline to demultiplex, QC and map Nanopore data
+    <button> type=button .rounded-xl border p-4 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-v
+      <span> .text-sm font-medium
+        · raredisease
+      <span> .mt-1 block text-xs leading-5 text-muted-foreground
+        · call and score variants from WGS/WES of rare disease patients
+    <button> type=button .rounded-xl border p-4 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-v
+      <span> .text-sm font-medium
+        · oncoanalyser
+      <span> .mt-1 block text-xs leading-5 text-muted-foreground
+        · A comprehensive cancer DNA/RNA analysis and reporting pipeline
+  <section> aria-label=fetchngs .min-w-0 rounded-2xl border bg-card p-5
+    <div> .flex flex-wrap items-start justify-between gap-4
+      <div> .min-w-0
+        <h2> .text-xl font-semibold
+          · fetchngs
+        <p> .mt-2 text-sm text-muted-foreground
+          · Pipeline to fetch metadata and raw FastQ files from public databases
+        <p> .mt-2 text-xs text-muted-foreground
+          · 版本：1.13.0
+      <a> .inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background tr
+        · 运行此流水线
+    <div> .mt-5 grid gap-4 sm:grid-cols-2
+      <section> .rounded-xl bg-muted/40 p-4
+        <h3> .text-sm font-medium
+          · 所需输入
+        <ul> .mt-2 list-inside list-disc space-y-1 text-sm text-muted-foreground
+          <li> .
+            · SRA, ENA, DDBJ, or GEO accessions and download options
+      <section> .rounded-xl bg-muted/40 p-4
+        <h3> .text-sm font-medium
+          · 生成的输出
+        <ul> .mt-2 list-inside list-disc space-y-1 text-sm text-muted-foreground
+          <li> .
+            · Downloaded FASTQ files
+          <li> .
+            · A samplesheet and study metadata for downstream analysis
+    <a> href=https://nf-co.re/fetchngs/1.13.0/docs/usage .mt-4 inline-flex items-center gap-1 text-sm underline underline-offset-4
+      · 流水线文档
+      <svg> .lucide lucide-arrow-up-right h-3.5 w-3.5
+      <path> .
+    <path> .
+<h3> .mt-6 font-medium
+  · 流水线拓扑
+<p> .mt-1 text-xs leading-5 text-muted-foreground
+  · 探索连接、展开分组并调整视图。这是参考图，实际步骤取决于输入和配置。模块对应关系尚未验证，因此保留进程标签。
+<div> aria-label=流水线拓扑 .mt-3 h-[480px] overflow-hidden rounded-xl border
+  <div> .relative w-full h-full
+    <div> role=application id=rf__wrapper .react-flow light
+      <div> .react-flow__renderer
+        <div> .react-flow__pane draggable
+          <div> .react-flow__viewport xyflow__viewport react-flow__container
+            <div> .react-flow__edges
+              <svg> .
+              <g> aria-label=Edge from SRA_IDS_TO_RUNINFO to SRA_RUNINFO_TO_FTP role=img id=SRA_IDS_TO_RUNINFO SRA_RUNINFO_TO_FTP .react-flow__edge react-flow__edge-default nopan inactive
+              <path> .react-flow__edge-path
+            <path> .react-flow__edge-interaction
+      <svg> .
+      <g> aria-label=Edge from SRA_RUNINFO_TO_FTP to SRA_FASTQ_FTP role=img id=SRA_RUNINFO_TO_FTP SRA_FASTQ_FTP .react-flow__edge react-flow__edge-default nopan inactive
+      <path> .react-flow__edge-path
+    <path> .react-flow__edge-interaction
+<svg> .
+<g> role=img id=SRA_RUNINFO_TO_FTP FASTQ_DOWNLOAD_PREFETCH_FASTERQDUMP_SRATOOLS .react-flow__edge react-flow__edge-default nopan inactive
+<path> .react-flow__edge-path
+<path> .react-flow__edge-interaction
+<svg> .
+<g> aria-label=Edge from SRA_RUNINFO_TO_FTP to ASPERA_CLI role=img id=SRA_RUNINFO_TO_FTP ASPERA_CLI .react-flow__edge react-flow__edge-default nopan inactive
+<path> .react-flow__edge-path
+<path> .react-flow__edge-interaction
+<svg> .
+<g> aria-label=Edge from SRA_RUNINFO_TO_FTP to FASTQDL role=img id=SRA_RUNINFO_TO_FTP FASTQDL .react-flow__edge react-flow__edge-default nopan inactive
+<path> .react-flow__edge-path
+<path> .react-flow__edge-interaction
+<svg> .
+<g> aria-label=Edge from SRA_RUNINFO_TO_FTP to MULTIQC_MAPPINGS_CONFIG role=img id=SRA_RUNINFO_TO_FTP MULTIQC_MAPPINGS_CONFIG .react-flow__edge react-flow__edge-default nopan inactive
+<path> .react-flow__edge-path
+<path> .react-flow__edge-interaction
+<svg> .
+<g> aria-label=Edge from SRA_FASTQ_FTP to MULTIQC_MAPPINGS_CONFIG role=img id=SRA_FASTQ_FTP MULTIQC_MAPPINGS_CONFIG .react-flow__edge react-flow__edge-default nopan inactive
+<path> .react-flow__edge-path
+<path> .react-flow__edge-interaction
+<svg> .
+<g> role=img id=FASTQ_DOWNLOAD_PREFETCH_FASTERQDUMP_SRATOOLS MULTIQC_MAPPINGS_CONFIG .react-flow__edge react-flow__edge-default nopan inactive
+<path> .react-flow__edge-path
+<path> .react-flow__edge-interaction
+<svg> .
+<g> aria-label=Edge from ASPERA_CLI to MULTIQC_MAPPINGS_CONFIG role=img id=ASPERA_CLI MULTIQC_MAPPINGS_CONFIG .react-flow__edge react-flow__edge-default nopan inactive
+<path> .react-flow__edge-path
+<path> .react-flow__edge-interaction
+<svg> .
+<g> aria-label=Edge from FASTQDL to MULTIQC_MAPPINGS_CONFIG role=img id=FASTQDL MULTIQC_MAPPINGS_CONFIG .react-flow__edge react-flow__edge-default nopan inactive
+<path> .react-flow__edge-path
+<path> .react-flow__edge-interaction
+<div> .react-flow__edgelabel-renderer
+<div> .react-flow__nodes
+  <div> role=group id=SRA_IDS_TO_RUNINFO .react-flow__node react-flow__node-process
+    <div> id=SRA_IDS_TO_RUNINFO .react-flow__handle react-flow__handle-left nodrag nopan !bg-border !w-1.5 !h-1.5 target connectable connectablestart con
+    <div> .h-full w-full rounded-md border px-3 py-1.5 flex flex-col justify-center transition-opacity duration-200 bg-background b
+      <div> .flex items-center gap-1.5 min-w-0
+        <span> .text-[11px] font-mono font-medium truncate
+          · SRA IDS TO RUNINFO
+    <div> id=SRA_IDS_TO_RUNINFO .react-flow__handle react-flow__handle-right nodrag nopan !bg-border !w-1.5 !h-1.5 source connectable connectablestart co
+  <div> role=group id=SRA_RUNINFO_TO_FTP .react-flow__node react-flow__node-process
+    <div> id=SRA_RUNINFO_TO_FTP .react-flow__handle react-flow__handle-left nodrag nopan !bg-border !w-1.5 !h-1.5 target connectable connectablestart con
+    <div> .h-full w-full rounded-md border px-3 py-1.5 flex flex-col justify-center transition-opacity duration-200 bg-background b
+      <div> .flex items-center gap-1.5 min-w-0
+        <span> .text-[11px] font-mono font-medium truncate
+          · SRA RUNINFO TO FTP
+    <div> id=SRA_RUNINFO_TO_FTP .react-flow__handle react-flow__handle-right nodrag nopan !bg-border !w-1.5 !h-1.5 source connectable connectablestart co
+  <div> role=group id=SRA_FASTQ_FTP .react-flow__node react-flow__node-process
+    <div> id=SRA_FASTQ_FTP .react-flow__handle react-flow__handle-left nodrag nopan !bg-border !w-1.5 !h-1.5 target connectable connectablestart con
+    <div> .h-full w-full rounded-md border px-3 py-1.5 flex flex-col justify-center transition-opacity duration-200 bg-background b
+      <div> .flex items-center gap-1.5 min-w-0
+        <span> .text-[11px] font-mono font-medium truncate
+          · SRA FASTQ FTP
+    <div> id=SRA_FASTQ_FTP .react-flow__handle react-flow__handle-right nodrag nopan !bg-border !w-1.5 !h-1.5 source connectable connectablestart co
+  <div> role=group id=FASTQ_DOWNLOAD_PREFETCH_FASTERQDUMP_SRATOOLS .react-flow__node react-flow__node-process
+    <div> id=FASTQ_DOWNLOAD_PREFETCH_FASTERQDUMP_SRATOOLS .react-flow__handle react-flow__handle-left nodrag nopan !bg-border !w-1.5 !h-1.5 target connectable connectablestart con
+    <div> .h-full w-full rounded-md border px-3 py-1.5 flex flex-col justify-center transition-opacity duration-200 bg-background b
+      <div> .flex items-center gap-1.5 min-w-0
+        <span> .text-[11px] font-mono font-medium truncate
+          · FASTQ DOWNLOAD PREFETCH FASTERQDUMP SRATOOLS
+    <div> id=FASTQ_DOWNLOAD_PREFETCH_FASTERQDUMP_SRATOOLS .react-flow__handle react-flow__handle-right nodrag nopan !bg-border !w-1.5 !h-1.5 source connectable connectablestart co
+  <div> role=group id=ASPERA_CLI .react-flow__node react-flow__node-process
+    <div> id=ASPERA_CLI .react-flow__handle react-flow__handle-left nodrag nopan !bg-border !w-1.5 !h-1.5 target connectable connectablestart con
+    <div> .h-full w-full rounded-md border px-3 py-1.5 flex flex-col justify-center transition-opacity duration-200 bg-background b
+      <div> .flex items-center gap-1.5 min-w-0
+        <span> .text-[11px] font-mono font-medium truncate
+          · ASPERA CLI
+    <div> id=ASPERA_CLI .react-flow__handle react-flow__handle-right nodrag nopan !bg-border !w-1.5 !h-1.5 source connectable connectablestart co
+  <div> role=group id=FASTQDL .react-flow__node react-flow__node-process
+    <div> id=FASTQDL .react-flow__handle react-flow__handle-left nodrag nopan !bg-border !w-1.5 !h-1.5 target connectable connectablestart con
+    <div> .h-full w-full rounded-md border px-3 py-1.5 flex flex-col justify-center transition-opacity duration-200 bg-background b
+      <div> .flex items-center gap-1.5 min-w-0
+        <span> .text-[11px] font-mono font-medium truncate
+          · FASTQDL
+    <div> id=FASTQDL .react-flow__handle react-flow__handle-right nodrag nopan !bg-border !w-1.5 !h-1.5 source connectable connectablestart co
+  <div> role=group id=MULTIQC_MAPPINGS_CONFIG .react-flow__node react-flow__node-process
+    <div> id=MULTIQC_MAPPINGS_CONFIG .react-flow__handle react-flow__handle-left nodrag nopan !bg-border !w-1.5 !h-1.5 target connectable connectablestart con
+    <div> .h-full w-full rounded-md border px-3 py-1.5 flex flex-col justify-center transition-opacity duration-200 bg-background b
+      <div> .flex items-center gap-1.5 min-w-0
+        <span> .text-[11px] font-mono font-medium truncate
+          · MULTIQC MAPPINGS CONFIG
+    <div> id=MULTIQC_MAPPINGS_CONFIG .react-flow__handle react-flow__handle-right nodrag nopan !bg-border !w-1.5 !h-1.5 source connectable connectablestart co
+<div> .react-flow__viewport-portal
+<svg> id=rf__background .react-flow__background
+<pattern> id=pattern-1 .
+  <circle> .react-flow__background-pattern dots
+<rect> .
+<div> aria-label=Control Panel id=rf__controls .react-flow__panel react-flow__controls vertical !bg-background !border-border !shadow-sm [&amp;&gt;button]:!bg-backgroun
+  <button> type=button aria-label=Zoom In .react-flow__controls-button react-flow__controls-zoomin
+    <svg> .
+    <path> .
+<button> type=button aria-label=Zoom Out .react-flow__controls-button react-flow__controls-zoomout
+  <svg> .
+  <path> .
+<button> type=button aria-label=Fit View .react-flow__controls-button react-flow__controls-fitview
+  <svg> .
+  <path> .
+<div> id=rf__minimap .react-flow__panel react-flow__minimap !bg-background !border !border-border !rounded-md bottom right
+  <svg> role=img .react-flow__minimap-svg
+  <title> id=react-flow__minimap-desc-1 .
+    · Mini Map
+  <rect> .react-flow__minimap-node !fill-border
+<rect> .react-flow__minimap-node !fill-border
+<rect> .react-flow__minimap-node !fill-border
+<rect> .react-flow__minimap-node !fill-border
+<rect> .react-flow__minimap-node !fill-border
+<rect> .react-flow__minimap-node !fill-border
+<rect> .react-flow__minimap-node !fill-border
+<path> .react-flow__minimap-mask
+<div> id=react-flow__node-desc-1 .
+  · Press enter or space to select a node. You can then use the arrow keys to move the node around. Press delete t
+<div> id=react-flow__edge-desc-1 .
+  · Press enter or space to select an edge. You can then press delete to remove it or escape to cancel.
+<div> id=react-flow__aria-live-1 .
+<div> role=tabpanel id=radix-_r_e_-content-modules .mt-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-o
+<div> aria-label=Notifications (F8) role=region .
+  <ol> .fixed top-0 z-[100] flex max-h-screen w-full flex-col-reverse p-4 sm:bottom-0 sm:right-0 sm:top-auto sm:flex-col md:max-
+<title> .
+  · Biomni Lab
+<meta> .
+<meta> .
+<meta> .
+<meta> .
+<meta> .
+<meta> .
+<meta> .
+<meta> .
+<meta> .
+<link> href=/favicon.ico .
+<next-route-announcer> .
+<iframe> id=pylon-frame .

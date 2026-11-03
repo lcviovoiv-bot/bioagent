@@ -1,0 +1,513 @@
+<div> .flex-1 h-screen overflow-hidden transition-[padding] duration-300 ease-in-out
+  <div> .flex flex-col w-full h-full bg-background
+    <div> .h-14 border-b bg-background flex items-center px-4 flex-shrink-0
+      <div> .flex min-w-0 max-w-full items-center gap-1.5 text-sm
+        <button> title=Quick Tasks .font-medium hover:text-foreground text-muted-foreground transition-colors truncate min-w-0 max-w-[clamp(5rem,28vw,24rem)] shrink
+          · Quick Tasks
+        <span> .text-muted-foreground flex-shrink-0
+          · /
+        <span> title=Analyze gene expression data .font-medium truncate min-w-0 max-w-[clamp(8rem,40vw,36rem)] shrink
+          · Analyze gene expression data
+        <div> .ml-1 flex shrink-0 items-center gap-1.5
+          <button> type=button title=分享此会话 .inline-flex items-center justify-center whitespace-nowrap text-sm font-medium ring-offset-background transition-colors focus-visib
+            <div> .relative
+              <svg> .lucide lucide-share2 h-4 w-4
+              <circle> .
+            <circle> .
+          <circle> .
+        <line> .
+      <line> .
+<span> .text-xs hidden sm:inline
+  · 分享
+<span> .inline-flex
+  <button> type=button aria-label=Hand off chat access .inline-flex items-center justify-center whitespace-nowrap text-sm font-medium ring-offset-background transition-colors focus-visib
+    <svg> .lucide lucide-arrow-right-left h-4 w-4
+    <path> .
+  <path> .
+<path> .
+<path> .
+<span> .hidden text-xs sm:inline
+  · Transfer
+<button> type=button id=radix-_r_1i_ .justify-center whitespace-nowrap text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-vis
+  <svg> .lucide lucide-settings2 h-4 w-4
+  <path> .
+<path> .
+<circle> .
+<circle> .
+<span> .hidden sm:inline text-xs
+  · 布局
+<div> .ml-auto flex flex-shrink-0 items-center pl-3
+  <span> aria-label=Agent runtime 29s id=task-runtime-readout .flex flex-shrink-0 items-center gap-1.5 text-xs text-muted-foreground
+    <span> .relative flex h-1.5 w-1.5 flex-shrink-0
+      <span> .relative inline-flex h-1.5 w-1.5 rounded-full bg-muted-foreground/30
+    <span> .font-mono tabular-nums
+      · 29s
+<div> .relative flex flex-1 min-h-0 
+  <div> .flex flex-col relative transition-all duration-100 ease-out
+    <div> .hidden
+    <div> .flex-1 overflow-y-auto min-h-0 [&amp;::-webkit-scrollbar]:w-4 [&amp;::-webkit-scrollbar-track]:bg-transparent [&amp;::-webkit-scro
+      <div> .p-4 pt-6 space-y-4 px-8 
+        <div> .h-0 !mt-0
+        <div> id=msg-msg_394d3d8a86291cbf .
+          <div> .w-full group
+            <div> .flex items-start justify-end
+              <div> .p-3 rounded-lg bg-sidebar text-foreground max-w-[70%]
+                <div> id=user-message .min-w-0 break-words [word-break:break-word] [&amp;_hr:last-child]:hidden text-foreground
+                  <div> .prose prose-base max-w-full break-words min-w-0 overflow-wrap-anywhere prose-pre:whitespace-pre-wrap prose-pre:break-words prose-p
+                    <p> .mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere
+                      · I have RNA-seq data and want to perform differential gene expression analysis. Can you help me identify significantly di
+            <div> id=prompt-actions .mt-1 flex items-center justify-end gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 max-md:opac
+              <button> type=button aria-label=重试 id=prompt-retry .p-1 rounded transition-colors text-muted-foreground cursor-default opacity-40
+                <svg> .lucide lucide-rotate-cw h-3.5 w-3.5
+                <path> .
+              <path> .
+        <button> type=button aria-label=Copy .p-1 rounded hover:bg-muted/50 transition-colors
+          <svg> .lucide lucide-copy h-3 w-3 text-muted-foreground
+          <rect> .
+        <path> .
+<div> .mt-2
+  <details> id=trace-section-msg_394d3d8a86291cbf .scroll-mt-24 rounded-r-lg border-l-2 pl-3 outline-none group border-muted
+    <summary> .cursor-pointer text-[15px] text-muted-foreground hover:text-foreground mb-2 list-none flex items-center
+      <div> .flex items-center gap-1.5
+        <svg> .h-3.5 w-3.5 transition-transform group-open:rotate-90
+        <path> .
+    <span> .
+      · Show traces
+<div> .relative
+  <div> .max-h-[300px] overflow-y-auto space-y-2 px-1 -mx-1 [&amp;::-webkit-scrollbar]:w-2 [&amp;::-webkit-scrollbar-track]:bg-transparent 
+    <div> .space-y-2 w-full min-w-0 
+      <div> id=trace-chatcmpl-tool-a2fd9ca538784471 .scroll-mt-24 border rounded-lg overflow-hidden w-full min-w-0 outline-none transition-all 
+        <div> role=button .group/trace-row w-full min-h-8 px-3 py-1.5 hover:bg-muted/50 transition-colors flex items-center justify-between gap-2 min-w-0 tex
+          <div> .flex items-center gap-2 min-w-0 flex-1
+            <svg> .lucide lucide-code-xml h-4 w-4 translate-y-px text-muted-foreground flex-shrink-0
+            <path> .
+          <path> .
+        <path> .
+    <div> .min-w-0 flex-1
+      <span> .flex min-w-0 items-center gap-2
+        <span> .block min-w-0 truncate text-xs font-medium
+          · Check for uploaded data files
+  <div> .flex items-center gap-2 flex-shrink-0
+    <div> .flex items-center gap-1 text-muted-foreground
+      <svg> .lucide lucide-clock h-3 w-3
+      <circle> .
+    <polyline> .
+<span> .text-[10px] font-mono tabular-nums
+  · 191ms
+<svg> .lucide lucide-chevron-right h-3.5 w-3.5 text-muted-foreground
+<path> .
+<div> .space-y-2 w-full min-w-0 
+  <div> id=trace-chatcmpl-tool-bfbec51fea0e8b75 .scroll-mt-24 border rounded-lg overflow-hidden w-full min-w-0 outline-none transition-all 
+    <div> role=button .group/trace-row w-full min-h-8 px-3 py-1.5 hover:bg-muted/50 transition-colors flex items-center justify-between gap-2 min-w-0 tex
+      <div> .flex items-center gap-2 min-w-0 flex-1
+        <svg> .lucide lucide-wrench h-4 w-4 translate-y-px text-muted-foreground flex-shrink-0
+        <path> .
+    <div> .min-w-0 flex-1
+      <span> .flex min-w-0 items-center gap-2
+        <span> .block min-w-0 truncate text-xs font-medium
+          · Planning RNA-seq differential expression workflow
+  <div> .flex items-center gap-2 flex-shrink-0
+    <div> .flex items-center gap-1 text-muted-foreground
+      <svg> .lucide lucide-clock h-3 w-3
+      <circle> .
+    <polyline> .
+<span> .text-[10px] font-mono tabular-nums
+  · 0ms
+<svg> .lucide lucide-chevron-right h-3.5 w-3.5 text-muted-foreground
+<path> .
+<div> .w-full min-w-0
+  <div> .biomni-assistant-output min-w-0 flex-1 pl-3
+    <div> id=streaming-text-root .prose prose-base max-w-full break-words min-w-0 overflow-wrap-anywhere prose-pre:whitespace-pre-wrap prose-pre:break-words prose-p
+      <p> .mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere
+        · I checked the workspace and there are no data files uploaded yet — so before planning the analysis, I need to know what 
+<div> id=msg-msg_8523170a18ef633c .
+  <div> .w-full
+    <div> .flex items-start justify-start
+      <div> .p-3 rounded-lg w-full
+        <div> .biomni-assistant-output min-w-0 break-words [word-break:break-word] [&amp;_hr:last-child]:hidden text-foreground 
+          <div> id=streaming-text-root .prose prose-base max-w-full break-words min-w-0 overflow-wrap-anywhere prose-pre:whitespace-pre-wrap prose-pre:break-words prose-p
+            <p> .mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere
+              · No data files are in the workspace yet, so I'll need either an upload from you or a public dataset to work from. A few q
+  <div> .mt-2
+<div> id=msg-msg_e6e8433130e5a63a .
+  <div> .w-full
+    <div> .flex items-start justify-start
+      <div> .p-3 rounded-lg w-full
+        <div> .biomni-assistant-output min-w-0 break-words [word-break:break-word] [&amp;_hr:last-child]:hidden text-foreground 
+          <div> .space-y-3
+            <p> .text-sm text-muted-foreground
+              · Before I proceed, I'd like to clarify a few things:
+            <div> .space-y-2
+              <div> .
+                <h3> .text-sm font-medium text-foreground
+                  · 1. Data source
+                <p> .text-sm text-foreground mt-0.5
+                  · What data do you have, and where is it?
+              <div> aria-label=Data source role=radiogroup .flex flex-col gap-1.5 pl-1
+                <div> role=radio .flex items-start gap-3 p-1.5 rounded-md text-left transition-colors cursor-pointer hover:bg-muted/30
+                  <div> .shrink-0
+                    <svg> .lucide lucide-circle h-4 w-4 text-muted-foreground/70 stroke-[2.5]
+                    <circle> .
+              <div> .flex-1 min-w-0
+                <span> .text-sm select-text text-foreground
+                  · Raw counts matrix
+                <p> .text-xs text-muted-foreground mt-0.5 select-text
+                  · A gene x sample count table (CSV/TSV) you'll upload — ideal for DESeq2/edgeR
+            <div> role=radio .flex items-start gap-3 p-1.5 rounded-md text-left transition-colors cursor-pointer hover:bg-muted/30
+              <div> .shrink-0
+                <svg> .lucide lucide-circle h-4 w-4 text-muted-foreground/70 stroke-[2.5]
+                <circle> .
+          <div> .flex-1 min-w-0
+            <span> .text-sm select-text text-foreground
+              · FASTQ files
+            <p> .text-xs text-muted-foreground mt-0.5 select-text
+              · Raw sequencing reads that need alignment/quantification first (heavier workflow)
+        <div> role=radio .flex items-start gap-3 p-1.5 rounded-md text-left transition-colors cursor-pointer hover:bg-muted/30
+          <div> .shrink-0
+            <svg> .lucide lucide-circle h-4 w-4 text-muted-foreground/70 stroke-[2.5]
+            <circle> .
+      <div> .flex-1 min-w-0
+        <span> .text-sm select-text text-foreground
+          · Public dataset
+        <p> .text-xs text-muted-foreground mt-0.5 select-text
+          · Pull from GEO/SRA/TCGA — tell me the accession or describe the study
+    <div> role=radio .flex items-start gap-3 p-1.5 rounded-md text-left transition-colors cursor-pointer hover:bg-muted/30
+      <div> .shrink-0
+        <svg> .lucide lucide-circle h-4 w-4 text-muted-foreground/70 stroke-[2.5]
+        <circle> .
+  <div> .flex-1 min-w-0
+    <span> .text-sm select-text text-foreground
+      · Not sure yet
+    <p> .text-xs text-muted-foreground mt-0.5 select-text
+      · I'll help you find or prepare a suitable dataset
+<div> .space-y-1.5
+  <div> role=radio .flex items-start gap-3 p-1.5 rounded-md text-left transition-colors cursor-pointer hover:bg-muted/30
+    <div> .shrink-0
+      <svg> .lucide lucide-circle h-4 w-4 text-muted-foreground/70 stroke-[2.5]
+      <circle> .
+<span> .text-sm select-text text-foreground
+  · Other
+<div> .space-y-2
+  <div> .
+    <h3> .text-sm font-medium text-foreground
+      · 2. Comparison
+    <p> .text-sm text-foreground mt-0.5
+      · What comparison do you want to make (treatment vs control, disease vs healthy, etc.)?
+  <div> aria-label=Comparison role=radiogroup .flex flex-col gap-1.5 pl-1
+    <div> role=radio .flex items-start gap-3 p-1.5 rounded-md text-left transition-colors cursor-pointer hover:bg-muted/30
+      <div> .shrink-0
+        <svg> .lucide lucide-circle h-4 w-4 text-muted-foreground/70 stroke-[2.5]
+        <circle> .
+  <div> .flex-1 min-w-0
+    <span> .text-sm select-text text-foreground
+      · Two groups
+    <p> .text-xs text-muted-foreground mt-0.5 select-text
+      · One pairwise contrast, e.g. treated vs control — tell me the groups when we get there
+<div> role=radio .flex items-start gap-3 p-1.5 rounded-md text-left transition-colors cursor-pointer hover:bg-muted/30
+  <div> .shrink-0
+    <svg> .lucide lucide-circle h-4 w-4 text-muted-foreground/70 stroke-[2.5]
+    <circle> .
+<div> .flex-1 min-w-0
+  <span> .text-sm select-text text-foreground
+    · Multiple groups
+  <p> .text-xs text-muted-foreground mt-0.5 select-text
+    · Several conditions with one primary contrast of interest
+<div> role=radio .flex items-start gap-3 p-1.5 rounded-md text-left transition-colors cursor-pointer hover:bg-muted/30
+  <div> .shrink-0
+    <svg> .lucide lucide-circle h-4 w-4 text-muted-foreground/70 stroke-[2.5]
+    <circle> .
+<div> .flex-1 min-w-0
+  <span> .text-sm select-text text-foreground
+    · Paired / time-course
+  <p> .text-xs text-muted-foreground mt-0.5 select-text
+    · Matched samples (before/after) or multiple time points
+<div> role=radio .flex items-start gap-3 p-1.5 rounded-md text-left transition-colors cursor-pointer bg-primary/30 ring-1 ring-primary/50 hover:bg-p
+  <div> .shrink-0
+    <svg> .lucide lucide-circle-check h-4 w-4 text-primary stroke-[2.5]
+    <circle> .
+  <path> .
+<div> .flex-1 min-w-0
+  <span> .text-sm select-text font-medium text-foreground
+    · You decide
+  <p> .text-xs text-muted-foreground mt-0.5 select-text
+    · I'll infer the design from the sample metadata once data is available
+<div> .space-y-1.5
+  <div> role=radio .flex items-start gap-3 p-1.5 rounded-md text-left transition-colors cursor-pointer hover:bg-muted/30
+    <div> .shrink-0
+      <svg> .lucide lucide-circle h-4 w-4 text-muted-foreground/70 stroke-[2.5]
+      <circle> .
+<span> .text-sm select-text text-foreground
+  · Other
+<div> .space-y-2
+  <div> .
+    <h3> .text-sm font-medium text-foreground
+      · 3. Thresholds
+    <p> .text-sm text-foreground mt-0.5
+      · How strict should the significance criteria be?
+  <div> aria-label=Thresholds role=radiogroup .flex flex-col gap-1.5 pl-1
+    <div> role=radio .flex items-start gap-3 p-1.5 rounded-md text-left transition-colors cursor-pointer hover:bg-muted/30
+      <div> .shrink-0
+        <svg> .lucide lucide-circle h-4 w-4 text-muted-foreground/70 stroke-[2.5]
+        <circle> .
+  <div> .flex-1 min-w-0
+    <span> .text-sm select-text text-foreground
+      · Standard (recommended)
+    <p> .text-xs text-muted-foreground mt-0.5 select-text
+      · FDR-adjusted p &lt; 0.05, |log2 fold change| &gt; 1 — good balance for most studies
+<div> role=radio .flex items-start gap-3 p-1.5 rounded-md text-left transition-colors cursor-pointer hover:bg-muted/30
+  <div> .shrink-0
+    <svg> .lucide lucide-circle h-4 w-4 text-muted-foreground/70 stroke-[2.5]
+    <circle> .
+<div> .flex-1 min-w-0
+  <span> .text-sm select-text text-foreground
+    · Strict
+  <p> .text-xs text-muted-foreground mt-0.5 select-text
+    · FDR &lt; 0.01 and |log2FC| &gt; 2 — fewer, higher-confidence hits
+<div> role=radio .flex items-start gap-3 p-1.5 rounded-md text-left transition-colors cursor-pointer hover:bg-muted/30
+  <div> .shrink-0
+    <svg> .lucide lucide-circle h-4 w-4 text-muted-foreground/70 stroke-[2.5]
+    <circle> .
+<div> .flex-1 min-w-0
+  <span> .text-sm select-text text-foreground
+    · Lenient
+  <p> .text-xs text-muted-foreground mt-0.5 select-text
+    · FDR &lt; 0.1, |log2FC| &gt; 0.5 — exploratory, more hits to follow up
+<div> role=radio .flex items-start gap-3 p-1.5 rounded-md text-left transition-colors cursor-pointer hover:bg-muted/30
+  <div> .shrink-0
+    <svg> .lucide lucide-circle h-4 w-4 text-muted-foreground/70 stroke-[2.5]
+    <circle> .
+<div> .flex-1 min-w-0
+  <span> .text-sm select-text text-foreground
+    · You decide
+  <p> .text-xs text-muted-foreground mt-0.5 select-text
+    · I'll pick based on sample size and data quality
+<div> .space-y-1.5
+  <div> role=radio .flex items-start gap-3 p-1.5 rounded-md text-left transition-colors cursor-pointer hover:bg-muted/30
+    <div> .shrink-0
+      <svg> .lucide lucide-circle h-4 w-4 text-muted-foreground/70 stroke-[2.5]
+      <circle> .
+<span> .text-sm select-text text-foreground
+  · Other
+<div> .space-y-2
+  <div> .
+    <h3> .text-sm font-medium text-foreground
+      · 4. Deliverables
+    <p> .text-sm text-foreground mt-0.5
+      · Beyond the DE table and volcano plot, what outputs do you want?
+  <div> aria-label=Deliverables role=radiogroup .flex flex-col gap-1.5 pl-1
+    <div> role=radio .flex items-start gap-3 p-1.5 rounded-md text-left transition-colors cursor-pointer hover:bg-muted/30
+      <div> .shrink-0
+        <svg> .lucide lucide-circle h-4 w-4 text-muted-foreground/70 stroke-[2.5]
+        <circle> .
+  <div> .flex-1 min-w-0
+    <span> .text-sm select-text text-foreground
+      · Just the essentials
+    <p> .text-xs text-muted-foreground mt-0.5 select-text
+      · DE results table + volcano plot
+<div> role=radio .flex items-start gap-3 p-1.5 rounded-md text-left transition-colors cursor-pointer hover:bg-muted/30
+  <div> .shrink-0
+    <svg> .lucide lucide-circle h-4 w-4 text-muted-foreground/70 stroke-[2.5]
+    <circle> .
+<div> .flex-1 min-w-0
+  <span> .text-sm select-text text-foreground
+    · Add QC + heatmap
+  <p> .text-xs text-muted-foreground mt-0.5 select-text
+    · Sample clustering/PCA QC plots and a top-gene heatmap
+<div> role=radio .flex items-start gap-3 p-1.5 rounded-md text-left transition-colors cursor-pointer hover:bg-muted/30
+  <div> .shrink-0
+    <svg> .lucide lucide-circle h-4 w-4 text-muted-foreground/70 stroke-[2.5]
+    <circle> .
+<div> .flex-1 min-w-0
+  <span> .text-sm select-text text-foreground
+    · Add enrichment
+  <p> .text-xs text-muted-foreground mt-0.5 select-text
+    · Also run GO/pathway enrichment on the significant genes
+<div> role=radio .flex items-start gap-3 p-1.5 rounded-md text-left transition-colors cursor-pointer hover:bg-muted/30
+  <div> .shrink-0
+    <svg> .lucide lucide-circle h-4 w-4 text-muted-foreground/70 stroke-[2.5]
+    <circle> .
+<div> .flex-1 min-w-0
+  <span> .text-sm select-text text-foreground
+    · Full report
+  <p> .text-xs text-muted-foreground mt-0.5 select-text
+    · Everything above plus a written summary report
+<div> .space-y-1.5
+  <div> role=radio .flex items-start gap-3 p-1.5 rounded-md text-left transition-colors cursor-pointer hover:bg-muted/30
+    <div> .shrink-0
+      <svg> .lucide lucide-circle h-4 w-4 text-muted-foreground/70 stroke-[2.5]
+      <circle> .
+<span> .text-sm select-text text-foreground
+  · Other
+<div> .pt-1
+  <button> .inline-flex items-center justify-center whitespace-nowrap text-sm font-medium ring-offset-background transition-colors focus-visib
+    <svg> .lucide lucide-send h-4 w-4 stroke-[3]
+    <path> .
+  <path> .
+· Submit
+<div> .
+<div> .pointer-events-none relative
+  <div> .absolute inset-x-0 -top-16 h-16
+<div> .pb-0.5
+  <div> id=composer-stack-region .px-8 
+    <div> id=rotating-tip .flex items-start gap-2 text-[13px] text-muted-foreground pb-1.5 px-4
+      <svg> .lucide lucide-sparkles h-3.5 w-3.5 flex-shrink-0 mt-0.5
+      <path> .
+    <path> .
+  <path> .
+<path> .
+<path> .
+<span> .transition-opacity duration-300
+  <span> .
+    · Use the
+    <svg> .lucide lucide-share2 inline h-3.5 w-3.5 -mt-0.5
+    <circle> .
+  <circle> .
+<circle> .
+<line> .
+<line> .
+· Share button in the header to share a session replay with your team
+<div> .pb-4 space-y-2
+  <div> .relative
+    <div> .rounded-lg bg-card text-card-foreground shadow-lg border
+      <div> .p-2
+        <div> .flex flex-col gap-0
+          <div> .relative w-full
+            <div> .pointer-events-none absolute text-muted-foreground left-4 top-2 text-base
+              · 问我任何问题...
+            <div> placeholder=问我任何问题... role=textbox .outline-none whitespace-pre-wrap break-words px-4 pt-4 pb-2 text-base leading-normal w-full !pt-2 !pb-0 overflow-y-auto
+          <div> .flex items-center justify-between gap-2
+            <div> .flex min-w-0 flex-wrap items-center gap-1.5
+              <button> type=button aria-label=Add to your message id=unified-add-trigger .inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-c
+                <svg> .lucide lucide-plus h-4 w-4
+                <path> .
+              <path> .
+        <input> type=file id=unified-add-file-input .hidden
+        <input> type=file id=unified-add-folder-input .hidden
+        <div> .flex items-center gap-2 px-3 py-1.5
+          <button> type=button aria-label=自动 value=on role=switch .peer inline-flex shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:out
+            <span> .pointer-events-none block rounded-full bg-background shadow-sm ring-0 transition-transform data-[state=unchecked]:translate-x-0 h-
+          <span> .text-sm text-muted-foreground
+            · 自动
+          <span> aria-label=自动回答澄清问题并批准计划审核。 .inline-flex h-4 w-4 cursor-pointer items-center justify-center text-muted-foreground/70 hover:text-muted-foreground data-[state=de
+            <svg> .lucide lucide-circle-help h-3.5 w-3.5
+            <circle> .
+          <path> .
+        <path> .
+<div> .shrink-0 flex items-center gap-2
+  <div> .flex flex-wrap items-center justify-end gap-2
+    <div> id=model-profile-selector .hidden shrink-0 sm:inline-flex
+      <div> .hidden shrink-0 items-center px-2 py-1.5 sm:flex
+        <button> type=button id=radix-_r_1v_ .flex h-7 items-center gap-1 rounded-md px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground
+          <span> .truncate
+            · Standard
+          <svg> .lucide lucide-chevron-down h-3.5 w-3.5 shrink-0
+          <path> .
+<span> .inline-flex
+  <button> aria-label=Send id=task-composer-send .inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium ring-offset-background transition-colors focus
+    <svg> .lucide lucide-send h-4 w-4 stroke-[3]
+    <path> .
+  <path> .
+<input> type=file .hidden
+<input> type=file .hidden
+<div> .relative w-2 flex-shrink-0 cursor-col-resize hover:bg-primary/50
+<div> .relative overflow-hidden
+  <div> .flex flex-col h-full bg-background border-l
+    <div> .flex flex-col min-h-0 overflow-hidden border-b-0
+      <div> .flex items-center justify-between px-3 bg-muted/50 min-h-[40px] select-none shrink-0 border-b-2 border-b-primary
+        <div> role=button title=Collapse .flex items-center gap-1 min-w-0 flex-1 cursor-pointer
+          <span> .flex h-6 w-6 -ml-1 shrink-0 items-center justify-center text-muted-foreground
+            <svg> .lucide lucide-chevron-down h-3.5 w-3.5
+            <path> .
+      <span> .text-sm font-medium truncate
+        · 待办
+    <div> .flex items-center gap-1
+      <button> title=关闭 .inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-c
+        <svg> .lucide lucide-x h-3.5 w-3.5
+        <path> .
+      <path> .
+<div> .flex-1 min-h-0 relative animate-in fade-in duration-200
+  <div> .absolute inset-0 flex items-center justify-center p-4
+    <div> .flex flex-col items-center text-center text-muted-foreground
+      <img> .w-24 h-24 mb-3 opacity-50
+      <p> .text-sm
+        · 暂无待办列表
+      <p> .text-xs mt-1
+        · 多步骤任务会显示待办项
+<div> .h-1 flex-shrink-0 cursor-row-resize hover:bg-primary/30 transition-colors
+<div> .flex flex-col min-h-0 overflow-hidden border-t border-border
+  <div> .flex items-center justify-between px-3 bg-muted/50 min-h-[40px] select-none shrink-0 border-b-2 border-b-primary
+    <div> role=button title=Collapse .flex items-center gap-1 min-w-0 flex-1 cursor-pointer
+      <span> .flex h-6 w-6 -ml-1 shrink-0 items-center justify-center text-muted-foreground
+        <svg> .lucide lucide-chevron-down h-3.5 w-3.5
+        <path> .
+  <span> .text-sm font-medium truncate
+    · 结果
+<div> .flex items-center gap-1
+  <div> .flex items-center gap-1
+    <button> title=Refresh results from storage .inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-c
+      <svg> .lucide lucide-refresh-cw h-3.5 w-3.5
+      <path> .
+    <path> .
+  <path> .
+<path> .
+<button> title=关闭 .inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-c
+  <svg> .lucide lucide-x h-3.5 w-3.5
+  <path> .
+<path> .
+<div> .flex-1 min-h-0 flex flex-col animate-in fade-in duration-200
+  <div> .flex-1 flex items-center justify-center p-4
+    <div> .flex flex-col items-center text-center text-muted-foreground
+      <img> .w-24 h-24 mb-3 opacity-50
+      <p> .text-sm
+        · 暂无结果
+      <p> .text-xs mt-1
+        · 文件将显示在此处
+<div> .flex flex-col min-h-0 overflow-hidden border-t border-border bg-muted/50
+  <div> .flex items-center justify-between px-3 bg-muted/50 min-h-[40px] select-none shrink-0 border-b-2 border-b-primary
+    <div> role=button title=Expand .flex items-center gap-1 min-w-0 flex-1 cursor-pointer
+      <span> .flex h-6 w-6 -ml-1 shrink-0 items-center justify-center text-muted-foreground
+        <svg> .lucide lucide-chevron-right h-3.5 w-3.5
+        <path> .
+  <span> .text-sm font-medium truncate
+    · 计算
+  <span> .
+    <button> type=button .inline-flex items-center justify-center text-muted-foreground transition-colors hover:text-foreground data-[state=delayed-open]:te
+      <svg> .lucide lucide-circle-help h-3.5 w-3.5
+      <circle> .
+    <path> .
+  <path> .
+<div> .flex items-center gap-1
+  <button> title=关闭 .inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-c
+    <svg> .lucide lucide-x h-3.5 w-3.5
+    <path> .
+  <path> .
+<div> .flex flex-col min-h-0 overflow-hidden border-t border-border bg-muted/50
+  <div> .flex flex-col h-full
+    <div> .flex items-center justify-between px-3 bg-muted/50 min-h-[40px] select-none shrink-0 border-b-2 border-b-primary
+      <div> role=button title=Expand .flex items-center gap-1 min-w-0 flex-1 cursor-pointer
+        <span> .flex h-6 w-6 -ml-1 shrink-0 items-center justify-center text-muted-foreground
+          <svg> .lucide lucide-chevron-right h-3.5 w-3.5
+          <path> .
+    <span> .text-sm font-medium truncate
+      · 笔记
+  <div> .flex items-center gap-1
+    <button> title=关闭 .inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-c
+      <svg> .lucide lucide-x h-3.5 w-3.5
+      <path> .
+    <path> .
+<div> aria-label=Notifications (F8) role=region .
+  <ol> .fixed top-0 z-[100] flex max-h-screen w-full flex-col-reverse p-4 sm:bottom-0 sm:right-0 sm:top-auto sm:flex-col md:max-w-[420px]
+<title> .
+  · Biomni Lab
+<meta> .
+<meta> .
+<meta> .
+<meta> .
+<meta> .
+<meta> .
+<meta> .
+<meta> .
+<meta> .
+<link> href=/favicon.ico .
+<next-route-announcer> .
+<iframe> id=pylon-frame title=Pylon Chat Widget .

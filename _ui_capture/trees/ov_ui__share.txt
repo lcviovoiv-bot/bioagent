@@ -1,0 +1,49 @@
+<div> role=dialog data-state=open id=radix-_r_1b_ .fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-
+  <div> .flex flex-col space-y-1.5 text-center sm:text-left min-w-0
+    <h2> id=radix-_r_1c_ .text-lg font-semibold leading-none tracking-tight flex items-center gap-2
+      <svg> .lucide lucide-share2 h-5 w-5
+      <circle> .
+    <circle> .
+  <circle> .
+<line> .
+<line> .
+· 分享会话
+<p> id=radix-_r_1d_ .text-sm text-muted-foreground break-words
+  · Analyze gene expression data
+<div> .min-w-0 space-y-4 py-4
+  <div> .space-y-3
+    <p> .text-sm text-muted-foreground
+      · 创建公开链接，让任何人无需登录即可查看此会话的回放。您可以随时撤销访问权限。
+    <div> .space-y-2
+      <span> .text-sm font-medium
+        · Access
+      <div> .space-y-1.5
+        <label> .flex items-center gap-2 cursor-pointer text-sm
+          <input> type=radio .h-3.5 w-3.5
+          · Anyone with the link
+        <label> .flex items-center gap-2 cursor-pointer text-sm
+          <input> type=radio .h-3.5 w-3.5
+          · Only invited users
+    <label> .block cursor-pointer py-1
+      <div> .flex items-start gap-3
+        <input> type=checkbox .mt-0.5 h-4 w-4 rounded border-border
+        <div> .space-y-1
+          <div> .text-sm font-medium
+            · 包含Biomni生成的文件
+          <p> .text-xs leading-5 text-muted-foreground
+            · 分享此会话中Biomni生成的结果文件，以便查看者可以从回放中预览和下载。
+          <p> .text-xs leading-5 text-muted-foreground
+            · 这仅适用于会话回放中Biomni生成的文件。
+    <button> .inline-flex items-center justify-center whitespace-nowrap text-sm font-medium ring-offset-background transition-colors f
+      <svg> .lucide lucide-link2 h-4 w-4
+      <path> .
+    <path> .
+  <line> .
+· 创建分享链接
+<button> type=button .absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-n
+  <svg> .lucide lucide-x h-4 w-4
+  <path> .
+<path> .
+<span> .sr-only
+  · Close
+<span> .

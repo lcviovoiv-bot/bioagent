@@ -1,0 +1,322 @@
+﻿=== TARGET APP detail
+iframe 12 0 undefined
+iframe 47 34 Target Atlas
+iframe 6438 3643 Target Atlas 鈥?Alzheimer's Disease
+already open APP detail
+waitDetail 6438 Target Atlas 鈥?Alzheimer's Disease | Column Weights | APP in AD ok=true
+DUMP ui__app_target_atlas__target_detail__iframe 6438 Target Atlas 鈥?Alzheimer's Disease | Column Weights | APP in AD
+DUMP ui__app_target_atlas__target_detail 601 
+subtab Genetics
+DUMP ui__app_target_atlas__target_detail__genetics__iframe 3751 APP amyloid beta precursor protein | References | References | References | Executive Summary
+DUMP ui__app_target_atlas__target_detail__genetics 601 
+subtab Expression
+DUMP ui__app_target_atlas__target_detail__expression__iframe 3751 APP amyloid beta precursor protein | References | References | References | Executive Summary
+DUMP ui__app_target_atlas__target_detail__expression 601 
+=== MJFF TMEM175 detail
+iframe 11 0 undefined
+iframe 1332 3451 Parkinson's Disease Therapeutic Target Prioritization
+mjff detailBtn Open details for TMEM175: Expert Rank 1, DA Expr. 59.23, therapeutic direction Activate
+waitDetail 1541 Parkinson's Disease Therapeutic Target Prioritization | TMEM175 | Expert Rank | DA Expr. | Column Weights ok=true
+DUMP ui__app_mjff_t2t_parkinsons__target_detail__iframe 1541 Parkinson's Disease Therapeutic Target Prioritization | TMEM175 | Expert Rank | DA Expr. | Column Weights
+DUMP ui__app_mjff_t2t_parkinsons__target_detail 618 
+DONE
+{
+  "success": [
+    {
+      "slug": "ui__app_target_atlas__target_detail__iframe",
+      "nodes": 6438,
+      "hash": "5715ec87c517",
+      "headings": [
+        "Target Atlas 鈥?Alzheimer's Disease",
+        "Column Weights",
+        "APP in AD"
+      ],
+      "markers": [
+        "Atlas",
+        "Target",
+        "Disease",
+        "Gene",
+        "Score",
+        "Dashboard",
+        "Swap axes",
+        "Alzheimer",
+        "APP",
+        "Column",
+        "Weight",
+        "TARGET SUMMARY",
+        "Genetics"
+      ],
+      "bodySample": "Target Atlas 鈥?Alzheimer's Disease 147 targets Target Atlas is in beta. Data are sourced and reviewed using AI agents, with expert input. Errors may remain. Help us improve by reporting issues to support@phylo.bio. Column Weights Dashboard Disease: Ulcerative Colitis Crohn's Dise"
+    },
+    {
+      "slug": "ui__app_target_atlas__target_detail",
+      "nodes": 601,
+      "hash": "c48432672fdb",
+      "markers": [
+        "MJFF",
+        "Parkinson",
+        "Atlas",
+        "Target Atlas",
+        "T2T",
+        "beta",
+        "2脳2",
+        "Filter",
+        "Welcome",
+        "disease",
+        "Alzheimer"
+      ],
+      "bodySample": "椤圭洰 鎶€鑳?娴佹按绾?甯姪 CL PROJECT 蹇€熶换鍔?鎼滅储 Ctrl+K 浠诲姟 鏂板缓浠诲姟 绛夊緟杈撳叆 2 Analyze gene expression data 1w ago Explore a GEO dataset 1w ago Target Atlas (beta) 30m ago MJFF T2T Parkinson's Atlas 30m ago MJFF T2T Parkinson's Atlas 34m ago MJFF T2T Parkinson's Atlas 34m ago Data Analysis Complete Pipel"
+    },
+    {
+      "slug": "ui__app_target_atlas__target_detail__genetics__iframe",
+      "nodes": 3751,
+      "hash": "ee25eee6eaf1",
+      "headings": [
+        "APP amyloid beta precursor protein",
+        "References",
+        "References",
+        "References",
+        "Executive Summary",
+        "Genetics",
+        "Genetic evidence summary",
+        "Alzheimer's disease",
+        "GWAS associations",
+        "Alzheimer's disease",
+        "Rare and clinical variants",
+        "Alzheimer's disease",
+        "Baseline Tissue Expression",
+        "Reactome Pathways",
+        "Expression in DLPFC (CZI CELLxGENE scRNAseq)",
+        "Published AD Atlas DEG Evidence",
+        "Competitive Landscape",
+        "Clinical-stage programs & trials",
+        "Preclinical programs",
+        "Safety Profile",
+        "Genetic Constraint (gnomAD) 鈸?,
+        "Gene Essentiality (DepMap) 鈸?,
+        "Mouse Phenotypes (MGI) 鈸?,
+        "Tissue Specificity 鈸?,
+        "Tissue Distribution 鈥?Vital Organs 鈸?,
+        "Literature",
+        "Literature review",
+        "Gaps & Opportunities",
+        "In Alzheimer's disease",
+        "Key Gaps",
+        "Opportunities"
+      ],
+      "markers": [
+        "Atlas",
+        "Target",
+        "2脳2",
+        "Disease",
+        "Gene",
+        "Evidence",
+        "Dashboard",
+        "Alzheimer",
+        "APP",
+        "Executive Summary",
+        "Genetics"
+      ],
+      "bodySample": "Target Atlas Dashboard 2脳2 View APP amyloid beta precursor protein On this page DS Executive Summary GEN Genetics EX Baseline Expression RP Reactome Pathways CX CELLxGENE PA AD Atlases CL Competitive Landscape LR Literature SF Safety Profile GO Gaps & Opportunities 伪 cleavage int"
+    },
+    {
+      "slug": "ui__app_target_atlas__target_detail__genetics",
+      "nodes": 601,
+      "hash": "7f8fe96fee49",
+      "markers": [
+        "MJFF",
+        "Parkinson",
+        "Atlas",
+        "Target Atlas",
+        "T2T",
+        "beta",
+        "2脳2",
+        "Filter",
+        "Welcome",
+        "disease",
+        "APP"
+      ],
+      "bodySample": "椤圭洰 鎶€鑳?娴佹按绾?甯姪 CL PROJECT 蹇€熶换鍔?鎼滅储 Ctrl+K 浠诲姟 鏂板缓浠诲姟 绛夊緟杈撳叆 2 Analyze gene expression data 1w ago Explore a GEO dataset 1w ago Target Atlas (beta) 30m ago MJFF T2T Parkinson's Atlas 30m ago MJFF T2T Parkinson's Atlas 34m ago MJFF T2T Parkinson's Atlas 34m ago Data Analysis Complete Pipel"
+    },
+    {
+      "slug": "ui__app_target_atlas__target_detail__expression__iframe",
+      "nodes": 3751,
+      "hash": "ee25eee6eaf1",
+      "headings": [
+        "APP amyloid beta precursor protein",
+        "References",
+        "References",
+        "References",
+        "Executive Summary",
+        "Genetics",
+        "Genetic evidence summary",
+        "Alzheimer's disease",
+        "GWAS associations",
+        "Alzheimer's disease",
+        "Rare and clinical variants",
+        "Alzheimer's disease",
+        "Baseline Tissue Expression",
+        "Reactome Pathways",
+        "Expression in DLPFC (CZI CELLxGENE scRNAseq)",
+        "Published AD Atlas DEG Evidence",
+        "Competitive Landscape",
+        "Clinical-stage programs & trials",
+        "Preclinical programs",
+        "Safety Profile",
+        "Genetic Constraint (gnomAD) 鈸?,
+        "Gene Essentiality (DepMap) 鈸?,
+        "Mouse Phenotypes (MGI) 鈸?,
+        "Tissue Specificity 鈸?,
+        "Tissue Distribution 鈥?Vital Organs 鈸?,
+        "Literature",
+        "Literature review",
+        "Gaps & Opportunities",
+        "In Alzheimer's disease",
+        "Key Gaps",
+        "Opportunities"
+      ],
+      "markers": [
+        "Atlas",
+        "Target",
+        "2脳2",
+        "Disease",
+        "Gene",
+        "Evidence",
+        "Dashboard",
+        "Alzheimer",
+        "APP",
+        "Executive Summary",
+        "Genetics"
+      ],
+      "bodySample": "Target Atlas Dashboard 2脳2 View APP amyloid beta precursor protein On this page DS Executive Summary GEN Genetics EX Baseline Expression RP Reactome Pathways CX CELLxGENE PA AD Atlases CL Competitive Landscape LR Literature SF Safety Profile GO Gaps & Opportunities 伪 cleavage int"
+    },
+    {
+      "slug": "ui__app_target_atlas__target_detail__expression",
+      "nodes": 601,
+      "hash": "c8394c27dfc6",
+      "markers": [
+        "MJFF",
+        "Parkinson",
+        "Atlas",
+        "Target Atlas",
+        "T2T",
+        "beta",
+        "2脳2",
+        "Filter",
+        "Welcome",
+        "disease",
+        "APP"
+      ],
+      "bodySample": "椤圭洰 鎶€鑳?娴佹按绾?甯姪 CL PROJECT 蹇€熶换鍔?鎼滅储 Ctrl+K 浠诲姟 鏂板缓浠诲姟 绛夊緟杈撳叆 2 Analyze gene expression data 1w ago Explore a GEO dataset 1w ago Target Atlas (beta) 30m ago MJFF T2T Parkinson's Atlas 30m ago MJFF T2T Parkinson's Atlas 34m ago MJFF T2T Parkinson's Atlas 34m ago Data Analysis Complete Pipel"
+    },
+    {
+      "slug": "ui__app_mjff_t2t_parkinsons__target_detail__iframe",
+      "nodes": 1541,
+      "hash": "d3e90cdb12a2",
+      "headings": [
+        "Parkinson's Disease Therapeutic Target Prioritization",
+        "TMEM175",
+        "Expert Rank",
+        "DA Expr.",
+        "Column Weights"
+      ],
+      "markers": [
+        "Parkinson",
+        "Target",
+        "T2T",
+        "2脳2",
+        "Disease",
+        "Gene",
+        "Evidence",
+        "Rank",
+        "Score",
+        "Therapies",
+        "Dashboard",
+        "Swap axes",
+        "TMEM175",
+        "Column",
+        "Weight",
+        "Open TMEM175 profile",
+        "Genetics"
+      ],
+      "bodySample": "Parkinson's Disease Therapeutic Target Prioritization The Michael J. Fox Foundation for Parkinson's Research - Targets to Therapies (T2T) Column Weights Dashboard Target Selection: All Top 59 Top 21 Pathway: All Endolysosome Inflammation Mitochondrial Protein Aggregation Unknown/"
+    },
+    {
+      "slug": "ui__app_mjff_t2t_parkinsons__target_detail",
+      "nodes": 618,
+      "hash": "da172806cf19",
+      "markers": [
+        "MJFF",
+        "Parkinson",
+        "Atlas",
+        "Target Atlas",
+        "T2T",
+        "beta",
+        "2脳2",
+        "Filter",
+        "Welcome",
+        "Therapies"
+      ],
+      "bodySample": "椤圭洰 鎶€鑳?娴佹按绾?甯姪 CL PROJECT 蹇€熶换鍔?鎼滅储 Ctrl+K 浠诲姟 鏂板缓浠诲姟 绛夊緟杈撳叆 2 Analyze gene expression data 1w ago Explore a GEO dataset 1w ago Target Atlas (beta) 30m ago MJFF T2T Parkinson's Atlas 31m ago MJFF T2T Parkinson's Atlas 34m ago MJFF T2T Parkinson's Atlas 35m ago Data Analysis Complete Pipel"
+    }
+  ],
+  "notes": [
+    {
+      "targetDetail": {
+        "headings": [
+          "Target Atlas 鈥?Alzheimer's Disease",
+          "Column Weights",
+          "APP in AD"
+        ],
+        "markers": [
+          "Atlas",
+          "Target",
+          "Disease",
+          "Gene",
+          "Score",
+          "Dashboard",
+          "Swap axes",
+          "Alzheimer",
+          "APP",
+          "Column",
+          "Weight",
+          "TARGET SUMMARY",
+          "Genetics"
+        ],
+        "bodySample": "Target Atlas 鈥?Alzheimer's Disease 147 targets Target Atlas is in beta. Data are sourced and reviewed using AI agents, with expert input. Errors may remain. Help us improve by reporting issues to support@phylo.bio. Column Weights Dashboard Disease: Ulcerative Colitis Crohn's Disease Lupus (SLE) Rheumatoid Arthritis Sj枚gren's Syndrome Multiple Sclerosis Heart Failure Dilated Cardiomyopathy Ischemic Heart Disease (MI/CAD) Chronic Kidney Disease Alzheimer's Disease ALS Frontotemporal Dementia Progr"
+      }
+    },
+    {
+      "mjffDetail": {
+        "headings": [
+          "Parkinson's Disease Therapeutic Target Prioritization",
+          "TMEM175",
+          "Expert Rank",
+          "DA Expr.",
+          "Column Weights"
+        ],
+        "markers": [
+          "Parkinson",
+          "Target",
+          "T2T",
+          "2脳2",
+          "Disease",
+          "Gene",
+          "Evidence",
+          "Rank",
+          "Score",
+          "Therapies",
+          "Dashboard",
+          "Swap axes",
+          "TMEM175",
+          "Column",
+          "Weight",
+          "Open TMEM175 profile",
+          "Genetics"
+        ],
+        "bodySample": "Parkinson's Disease Therapeutic Target Prioritization The Michael J. Fox Foundation for Parkinson's Research - Targets to Therapies (T2T) Column Weights Dashboard Target Selection: All Top 59 Top 21 Pathway: All Endolysosome Inflammation Mitochondrial Protein Aggregation Unknown/Other Genetic Variant: All Causal Gene Risk Gene None N/A Drug Class: All Enzyme Epigenetic GPCR Ion Channel Kinase Ligand NR Other TF Transporter not available Discovery Group: All Group I Group II Group III Disease Mod"
+      }
+    }
+  ],
+  "failures": []
+}

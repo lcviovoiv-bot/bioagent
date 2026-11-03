@@ -1,0 +1,25 @@
+<div> role=dialog data-state=open id=radix-_r_r_ .z-50 text-popover-foreground outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=close
+  <div> .flex h-full w-full flex-col overflow-hidden bg-popover text-popover-foreground rounded-none
+    <label> id=radix-_r_3s_ .
+    <div> role=listbox aria-label=Suggestions id=radix-_r_3r_ .overflow-y-auto overflow-x-hidden max-h-80 pt-1
+      <div> .
+        <div> role=option id=radix-_r_3u_ title=快速任务 .relative flex cursor-default gap-2 select-none items-center rounded-sm py-1.5 text-sm outline-none data-[disabled=true]:
+          <span> .truncate max-w-[240px] block
+            · 快速任务
+            <span> .text-muted-foreground ml-1
+              · (默认)
+        <div> .sticky bottom-0 mt-1 border-t border-border bg-popover p-1
+          <div> role=option id=radix-_r_3v_ title=所有最近任务 .relative flex cursor-default gap-2 select-none items-center rounded-sm py-1.5 text-sm outline-none data-[disabled=true]:
+            <svg> .lucide lucide-history h-4 w-4 text-muted-foreground
+            <path> .
+          <path> .
+        <path> .
+    <span> .truncate
+      · 所有最近任务
+  <div> role=option id=radix-_r_40_ .relative flex cursor-default gap-2 select-none items-center rounded-sm py-1.5 text-sm outline-none data-[disabled=true]:
+    <svg> .lucide lucide-plus h-4 w-4 text-muted-foreground
+    <path> .
+  <path> .
+<span> .truncate
+  · 创建新项目
+<span> .

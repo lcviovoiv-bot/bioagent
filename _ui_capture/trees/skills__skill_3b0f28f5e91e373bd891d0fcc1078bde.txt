@@ -1,0 +1,710 @@
+<div> .flex-1 h-screen overflow-hidden transition-[padding] duration-300 ease-in-out
+  <div> id=skills-hub .flex h-full min-h-0 flex-col overflow-hidden bg-background
+    <div> .flex min-h-0 flex-1 overflow-hidden
+      <div> .flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-background
+        <div> .h-full min-h-0 flex-1 overflow-hidden
+          <section> .h-full min-h-0 min-w-0 flex-1 overflow-hidden
+            <div> .flex min-h-0 flex-col h-full overflow-y-auto
+              <div> .border-b border-black/10 bg-card px-6 py-6
+                <div> .flex flex-wrap items-start justify-between gap-4
+                  <div> .
+                    <div> .mb-3
+                      <div> .flex flex-wrap items-center gap-2
+                        <button> type=button .inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium ring-offset-background transition-co
+                          <svg> .lucide lucide-arrow-left h-4 w-4
+                          <path> .
+                        <path> .
+                    · 返回中心
+              <div> .flex items-center gap-2
+                <span> .inline-flex items-center border transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 bo
+                  · Beta
+              <h2> .mt-3 text-3xl leading-tight
+                · pipeline-from-analysis
+              <div> .mt-4 max-w-4xl
+                <div> .prose prose-base break-words min-w-0 overflow-wrap-anywhere prose-pre:whitespace-pre-wrap prose-pre:break-words prose-pr
+                  <p> .mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere
+                    · Use when a user wants to turn this analysis, notebook, or Biomni session into a reproducible or rerunnable Nex
+              <div> .mt-3 flex flex-wrap items-center gap-2
+                <span> .rounded-md border border-black/10 bg-background px-2.5 py-1 text-xs text-muted-foreground
+                  · data_analysis
+                <span> .rounded-md border border-black/10 bg-background px-2.5 py-1 text-xs text-muted-foreground
+                  · Last Updated 2026年10月21日
+              <p> .mt-3 text-xs text-muted-foreground
+                · Copy this skill to create your own editable version.
+            <div> .flex items-center gap-3 self-start
+              <button> type=button aria-label=Disable skill .group/ctl inline-flex h-9 items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-4 text-xs font-sem
+                <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+                <path> .
+            <span> .group-hover/ctl:hidden
+              · Enabled
+            <span> .hidden text-muted-foreground group-hover/ctl:inline
+              · Disable
+          <button> type=button aria-label=Skill actions id=radix-_r_1u_ .inline-flex h-9 w-9 items-center justify-center text-foreground transition-colors hover:text-muted-foreground disabled:c
+            <svg> .lucide lucide-ellipsis h-5 w-5
+            <circle> .
+          <circle> .
+        <circle> .
+<div> .flex min-h-0 flex-col flex-none
+  <div> .border-b border-black/10 px-6 py-4
+    <div> role=tablist .h-10 items-center justify-center p-1 text-muted-foreground grid w-full max-w-xs grid-cols-2 rounded-xl bg-muted/50
+      <button> type=button role=tab id=radix-_r_e_-trigger-overview .inline-flex items-center justify-center whitespace-nowrap px-3 py-1.5 text-sm font-medium ring-offset-background transit
+        <svg> .lucide lucide-eye mr-1.5 h-4 w-4
+        <path> .
+      <circle> .
+  · Overview
+<button> type=button role=tab id=radix-_r_e_-trigger-files .inline-flex items-center justify-center whitespace-nowrap px-3 py-1.5 text-sm font-medium ring-offset-background transit
+  <svg> .lucide lucide-folder-tree mr-1.5 h-4 w-4
+  <path> .
+<path> .
+<path> .
+<path> .
+· Files
+<div> role=tabpanel id=radix-_r_e_-content-overview .ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset
+  <div> .px-6 py-6
+    <div> .rounded-[28px] border border-black/10 bg-card shadow-[0_16px_40px_rgba(39,34,26,0.06)]
+      <div> .border-b border-black/10 px-5 py-4
+        <div> .
+          <p> .text-sm font-medium
+            · Primary markdown
+          <p> .mt-1 text-xs text-muted-foreground
+            · Main guidance loaded from the skill package.
+      <div> .px-5 py-5
+        <div> .prose prose-base break-words min-w-0 overflow-wrap-anywhere prose-pre:whitespace-pre-wrap prose-pre:break-words prose-pr
+          <h1> .text-2xl mt-6 mb-4 first:mt-0 break-words font-bold
+            · Turn this session's analysis into a Nextflow pipeline
+          <p> .mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere
+            · Use the printed
+            <strong> .font-semibold break-words
+              · Skill Directory
+            · as
+            <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+              · SKILL_DIR
+            · . Pick a short kebab-case
+            <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+              · NAME
+            · . Paths:
+          <ul> .list-disc list-outside ml-5 mb-3 last:mb-0 space-y-1
+            <li> .leading-normal break-words overflow-wrap-anywhere
+              <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+                · REPO=/workspace/$NAME
+              · : the local build. Write, lint and stub-run the pipeline only here.
+            <li> .leading-normal break-words overflow-wrap-anywhere
+              <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+                · STAGED=/mnt/results/$NAME
+              · : the copy submitted to HPC and handed to the user (step 6).
+            <li> .leading-normal break-words overflow-wrap-anywhere
+              <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+                · REPORTS=/workspace/$NAME-reports
+              · : steps.json, plan.json and reports. Mirror whole report files to
+              <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+                · /mnt/results
+              · at handoff.
+          <p> .mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere
+            <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+              · /mnt/results
+            · is an S3-backed mount:
+            <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+              · chmod
+            · is silently ignored, rename and symlinks fail, and
+            <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+              · zip
+            · can't write there directly, so building,
+            <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+              · nextflow run
+            · and
+            <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+              · zip
+            · fail there. If
+            <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+              · REPO
+            · is gone, rebuild it from
+            <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+              · STAGED
+            · (see pipeline-hpc-validate). Read
+            <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+              · references/step-mapping.md
+            · before step 2. This skill works with two others:
+            <strong> .font-semibold break-words
+              · pipeline-module-author
+            · (components) and
+            <strong> .font-semibold break-words
+              · pipeline-hpc-validate
+            · (validation). Load each when its step comes, and use its own printed Skill Directory: call them
+            <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+              · MOD_DIR
+            · and
+            <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+              · VAL_DIR
+            · below.
+          <p> .mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere
+            · Time each step with a local log:
+            <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+              · python3 "$SKILL_DIR/scripts/timings.py" start &lt;step&gt; --reports "$REPORTS" --log "$REPORTS/timings.jsonl"
+            · before it and
+            <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+              · ... end &lt;step&gt; ...
+            · after it, for
+            <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+              · extract
+            · ,
+            <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+              · map
+            · ,
+            <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+              · gate
+            · (add
+            <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+              · --wait
+            · to its start: that's the user's time, not yours), and
+            <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+              · compose
+            · . The orchestrator owns the complete
+            <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+              · validate
+            · interval: start it immediately before step 5, keep it open across preflight, the stub run, staging/submission,
+            <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+              · timings.py summary
+            · .
+          <h2> .text-xl mt-5 mb-3 break-words font-semibold
+            · 1. Extract
+          <div> .my-4 w-full
+            <div> .bg-muted rounded-md p-4 overflow-hidden
+              <pre> .text-xs font-mono text-foreground whitespace-pre-wrap break-words break-all m-0 p-0 bg-transparent
+                <div> .my-4 w-full
+                  <div> .relative bg-muted rounded-md overflow-hidden
+                    <div> .absolute top-2 right-2 z-10
+                      <button> type=button aria-label=Copy .p-1 rounded hover:bg-muted/50 transition-colors
+                        <svg> .lucide lucide-copy h-4 w-4 text-muted-foreground
+                        <rect> .
+                      <path> .
+              <div> .p-4 pr-10
+                <code> .block text-xs font-mono text-foreground whitespace-pre-wrap break-words
+                  · mkdir -p "$REPORTS" python3 "$SKILL_DIR/scripts/extract_trace.py" /mnt/results/execution_trace/*.ipynb --trans
+    <ul> .list-disc list-outside ml-5 mb-3 last:mb-0 space-y-1
+      <li> .leading-normal break-words overflow-wrap-anywhere
+        · Confirm the targets with the user: the final deliverables of the analysis. The defaults are files and folders 
+        <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+          · /mnt/results
+        · that no later cell reads. Re-run with
+        <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+          · --target
+        · if they're wrong.
+      <li> .leading-normal break-words overflow-wrap-anywhere
+        · Read every kept cell, every
+        <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+          · possibly_state
+        · cell, every
+        <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+          · unresolved_names
+        · entry and every
+        <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+          · unmatched_targets
+        · entry. Lineage is a heuristic (file paths, folders, and variables shared between python/R cells); check that n
+      <li> .leading-normal break-words overflow-wrap-anywhere
+        · The notebook may not hold every step: the agent can run tools through its Bash tool, outside the notebook.
+        <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+          · --transcript
+        · adds Bash-tool commands as timestamped
+        <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+          · bash
+        · cells; cross-check
+        <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+          · steps.json
+        · against
+        <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+          · NOTES.md
+        · and the session's outputs. Any step that produced a deliverable (or an input to one) but isn't in
+        <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+          · kept
+        · is an open question at the gate; never drop it silently.
+      <li> .leading-normal break-words overflow-wrap-anywhere
+        · If the user supplied scripts or notebooks instead, treat them the same way.
+    <h2> .text-xl mt-5 mb-3 break-words font-semibold
+      · 2. Map and write the checked plan
+    <p> .mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere
+      · Group the kept cells into steps, and choose a component for each one using
+      <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+        · references/step-mapping.md
+      · (subworkflow → module → local). Use
+      <strong> .font-semibold break-words
+        · pipeline-module-author
+      <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+        · nfcore_index.py search/show
+      · for every choice (search asks the Nextflow Registry first and falls back to the offline index), then
+      <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+        · nfcore_index.py freshness &lt;name&gt; --save /workspace/nfcore-latest
+      · for each chosen nf-core component to decide its commit. Sort every nf-core step's command with
+      <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+        · module_flags.py
+      · : use
+      <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+        · --name &lt;module&gt;
+      · (the pinned index) for
+      <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+        · current
+      · ,
+      <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+        · pinned_newer
+      · or
+      <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+        · unknown
+      · , and
+      <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+        · --main-nf &lt;component.saved_to&gt;/main.nf
+      · for
+      <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+        · newer_available
+      · or
+      <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+        · not_in_index
+      · . Neither needs a repo yet. Never pick a module or its inputs from memory.
+    <p> .mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere
+      · After mapping, write
+      <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+        · $REPORTS/plan.json
+      · with its
+      <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+        · components
+      · list (schema in the reference), each local step's session code next to it (
+      <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+        · code
+      · is relative to
+      <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+        · plan.json
+      · ), and the session's input file names in
+      <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+        · session_inputs
+      · . For DESeq2 VST, compute and record
+      <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+        · data_checks.deseq2.vst_eligible_rows
+      · before the gate. Run:
+    <div> .my-4 w-full
+      <div> .bg-muted rounded-md p-4 overflow-hidden
+        <pre> .text-xs font-mono text-foreground whitespace-pre-wrap break-words break-all m-0 p-0 bg-transparent
+          <div> .my-4 w-full
+            <div> .relative bg-muted rounded-md overflow-hidden
+              <div> .absolute top-2 right-2 z-10
+                <button> type=button aria-label=Copy .p-1 rounded hover:bg-muted/50 transition-colors
+                  <svg> .lucide lucide-copy h-4 w-4 text-muted-foreground
+                  <rect> .
+                <path> .
+        <div> .p-4 pr-10
+          <code> .block text-xs font-mono text-foreground whitespace-pre-wrap break-words
+            · python3 "$SKILL_DIR/scripts/compose.py" "$REPORTS/plan.json" --check-plan
+<p> .mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere
+  · Fix every reported error and repeat until it is clean. A non-FASTQ
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · .gz
+  · input needs nf-core
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · gunzip
+  · (unless its consumer reads
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · .gz
+  · : list it in
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · gz_ok
+  · ), and
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · vst_nsub
+  · must leave a margin.
+<h2> .text-xl mt-5 mb-3 break-words font-semibold
+  · 3. Approval gate
+<p> .mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere
+  · Containers are not a gate question: every step gets an existing image (biocontainers, then a recorded mirror, 
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · hpc_build_image
+  · is not availability, and a build is never the default. Show the user everything listed under "Approval gate" i
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · references/step-mapping.md
+  · , including the validation-level choice (Build only / Build + stub run / Full validation).
+  <strong> .font-semibold break-words
+    · STOP. Do not write the pipeline until the user explicitly approves.
+  · Revise and re-present if asked. If any component, flag, default, or wiring changes after approval, show the co
+<h2> .text-xl mt-5 mb-3 break-words font-semibold
+  · 4. Compose
+<ol> .list-decimal list-outside ml-5 mb-3 last:mb-0 space-y-1
+  <li> .leading-normal break-words overflow-wrap-anywhere
+    <p> .mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere
+      · After approval, pick each local module's container with pipeline-module-author's
+      <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+        · find_container.py
+      · (its step 2b), then build everything in one command:
+    <div> .my-4 w-full
+      <div> .bg-muted rounded-md p-4 overflow-hidden
+        <pre> .text-xs font-mono text-foreground whitespace-pre-wrap break-words break-all m-0 p-0 bg-transparent
+          <div> .my-4 w-full
+            <div> .relative bg-muted rounded-md overflow-hidden
+              <div> .absolute top-2 right-2 z-10
+                <button> type=button aria-label=Copy .p-1 rounded hover:bg-muted/50 transition-colors
+                  <svg> .lucide lucide-copy h-4 w-4 text-muted-foreground
+                  <rect> .
+                <path> .
+        <div> .p-4 pr-10
+          <code> .block text-xs font-mono text-foreground whitespace-pre-wrap break-words
+            · python3 "$,SKILL_DIR/scripts/compose.py," "$,REPORTS/plan.json," --repo "$REPO" \ --module-author-dir "$MOD_DI
+<p> .mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere
+  · It copies the template (first run only), vendors every nf-core component, scaffolds the local modules, replace
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · validate_local_scripts.py
+  · , preflight,
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · lint_module.py
+  · on
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · modules/local/*
+  · ,
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · check_ext_args.py
+  · and the typed static wiring check. Read its JSON:
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · vendored[].source
+  · (flag
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · container-only
+  · in the plan; exit 3),
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · container_overrides
+  · (replacements written to
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · conf/modules.config
+  · ),
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · retained_upstream_images
+  · (images it couldn't replace, with the reason; informational),
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · checks
+  · (exit 1 if any failed) and
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · next_steps
+  · . The wiring check is conservative and heuristic: it does not evaluate closures or operators beyond its listed
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · unverified
+  · means the stub run decides. It respects
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · NEXTFLOW_SKILLS_OFFLINE=1
+  · ; pass
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · --offline
+  · to force offline mode (snapshot, then container-only).
+<li> .leading-normal break-words overflow-wrap-anywhere
+  <p> .mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere
+    · Do the
+    <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+      · next_steps
+    · : keep the generated argument parser in each new
+    <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+      · bin/
+    · script, put the session logic below it, and wire the steps in
+    <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+      · workflows/pipeline.nf
+    · in plan order (includes with
+    <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+      · ../modules/...
+    · relative paths, structural inputs passed explicitly). Adapt
+    <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+      · subworkflows/local/samplesheet_fastq
+    · if the analysis doesn't start from FASTQ.
+<li> .leading-normal break-words overflow-wrap-anywhere
+  <p> .mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere
+    · Rerun the same
+    <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+      · compose.py
+    · command after wiring
+    <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+      · workflows/pipeline.nf
+    · . It never overwrites an existing module or
+    <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+      · bin/
+    · script and doesn't re-fetch vendored components; it re-renders and re-checks. Repeat until it exits 0 with no
+    <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+      · next_steps
+    · .
+<p> .mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere
+  · Keep the template's
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · modules/local/software_versions
+  · and its
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · SOFTWARE_VERSIONS(channel.topic('versions')...)
+  · wiring exactly as shipped. It reads the versions topic, so giving it a meta input or a versions output deadloc
+<p> .mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere
+  · Fallback, if
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · compose.py
+  · can't be used: copy
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · templates/pipeline/.
+  · into
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · REPO
+  · , then run the same scripts one by one:
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · vendor_nfcore.py
+  · and
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · scaffold_local_module.py
+  · per component (pipeline-module-author),
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · render_configs.py plan.json --repo "$REPO"
+  · ,
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · lint_module.py
+  · ,
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · check_ext_args.py
+  · ,
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · check_wiring.py
+  · and
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · preflight.py
+  · .
+<p> .mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere
+  · Never add platform-owned settings (executor, queue, workDir, errorStrategy, maxRetries, resourceLimits, wave, 
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · nextflow.config
+  · or
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · conf/base.config
+  · /
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · conf/modules.config
+  · , not even in comments. They belong only in
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · conf/portable.config
+  · .
+<p> .mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere
+  · Before HPC, give every local module a data run:
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · python3 "$MOD_DIR/scripts/smoke_local_module.py"
+  · on the exact upstream output (or a session intermediate reshaped to that output), recorded in
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · $REPORTS/local-module-runs.json
+  · with a cheap invariant such as row count. Compose lists a local module without one as a warning; the stub run 
+<p> .mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere
+  · Also run the final analysis steps implemented by vendored nf-core script/template modules on session-equivalen
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · ext.args
+  · /
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · params
+  · , run it, and record the result and cheap invariants in the reports. This applies to R/Python templates such a
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · deseq2/differential
+  · ; a successful stub run is not evidence that their real data behavior works.
+<h2> .text-xl mt-5 mb-3 break-words font-semibold
+  · 5. Validate (only the level the user chose)
+<div> .my-4 w-full
+  <div> .bg-muted rounded-md p-4 overflow-hidden
+    <pre> .text-xs font-mono text-foreground whitespace-pre-wrap break-words break-all m-0 p-0 bg-transparent
+      <div> .my-4 w-full
+        <div> .relative bg-muted rounded-md overflow-hidden
+          <div> .absolute top-2 right-2 z-10
+            <button> type=button aria-label=Copy .p-1 rounded hover:bg-muted/50 transition-colors
+              <svg> .lucide lucide-copy h-4 w-4 text-muted-foreground
+              <rect> .
+            <path> .
+    <div> .p-4 pr-10
+      <code> .block text-xs font-mono text-foreground whitespace-pre-wrap break-words
+        · python3 "$SKILL_DIR/scripts/timings.py" start validate --reports "$REPORTS" --log "$REPORTS/timings.jsonl"
+<p> .mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere
+  · Load
+  <strong> .font-semibold break-words
+    · pipeline-hpc-validate
+  · and run exactly the level chosen at the gate (default
+  <strong> .font-semibold break-words
+    · Build + stub run
+  · ). Never go past it without asking.
+<ul> .list-disc list-outside ml-5 mb-3 last:mb-0 space-y-1
+  <li> .leading-normal break-words overflow-wrap-anywhere
+    <strong> .font-semibold break-words
+      · Build only:
+    · its step 1 without the stub run (preflight, then
+    <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+      · nextflow lint
+    · ).
+  <li> .leading-normal break-words overflow-wrap-anywhere
+    <strong> .font-semibold break-words
+      · Build + stub run:
+    · its step 1 (preflight, then the time-boxed stub run; no
+    <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+      · nextflow lint
+    · ).
+  <li> .leading-normal break-words overflow-wrap-anywhere
+    <strong> .font-semibold break-words
+      · Full validation:
+    · step 1, stage to
+    <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+      · STAGED
+    · , one HPC run on the approved data with
+    <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+      · hpc_run_pipeline(pipeline_files=…)
+    · (HPC runs custom repos;
+    <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+      · hpc_search_pipelines
+    · and
+    <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+      · hpc_get_pipeline_guide
+    · cover only curated pipelines), wait for the platform's message, at most 3 correction cycles (
+    <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+      · hpc_resubmit_pipeline
+    · for fixes,
+    <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+      · hpc_resume_pipeline
+    · only for infrastructure failures), then the concordance report.
+<p> .mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere
+  · For each HPC correction cycle, keep the same
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · validate
+  · timing interval open; do not add timing imports or flags to the validation package scripts. End the interval a
+<p> .mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere
+  · If submission gets 429 "Pipeline capacity reached" or a busy-slot response, keep the
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · validate
+  · step open and use a bounded poll-and-retry: check capacity/status, wait a short interval, and retry submission
+<h2> .text-xl mt-5 mb-3 break-words font-semibold
+  · 6. Hand off
+<ol> .list-decimal list-outside ml-5 mb-3 last:mb-0 space-y-1
+  <li> .leading-normal break-words overflow-wrap-anywhere
+    · Re-stage the final repo and write the zip, with
+    <strong> .font-semibold break-words
+      · pipeline-hpc-validate
+    · 's
+    <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+      · submission.py
+    · :
+    <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+      · python3 "$VAL_DIR/scripts/submission.py" "$REPO" --staged-prefix "$STAGED" --stage --zip "/mnt/results/$NAME.z
+    · The zip is written through a local temporary file and copied over, and it keeps
+    <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+      · bin/
+    · scripts executable; the
+    <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+      · STAGED
+    · folder can't.
+  <li> .leading-normal break-words overflow-wrap-anywhere
+    · Tell the user:
+    <ul> .list-disc list-outside ml-5 mb-3 last:mb-0 space-y-1
+      <li> .leading-normal break-words overflow-wrap-anywhere
+        · where the repo (
+        <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+          · STAGED
+        · ) and the zip are, and which validation level ran and what it showed;
+      <li> .leading-normal break-words overflow-wrap-anywhere
+        · for
+        <strong> .font-semibold break-words
+          · Full validation
+        · : where the HPC outputs (
+        <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+          · /mnt/results/pipeline-&lt;run_id&gt;/outputs/
+        · ) and the concordance report are, and what's identical, what differs (with the likely cause from the provenanc
+      <li> .leading-normal break-words overflow-wrap-anywhere
+        · for the other levels: that no HPC run was made, and ask whether they want one now (and on which data);
+      <li> .leading-normal break-words overflow-wrap-anywhere
+        · how to run it elsewhere (README "Run it elsewhere");
+      <li> .leading-normal break-words overflow-wrap-anywhere
+        · copy whole report files, including
+        <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+          · timings.jsonl
+        · , to
+        <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+          · /mnt/results/$NAME-reports/
+        · , then run
+        <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+          · python3 "$SKILL_DIR/scripts/timings.py" summary --reports "$REPORTS" --log "$REPORTS/timings.jsonl"
+        · .
+<div> .my-4 w-full
+  <div> .bg-muted rounded-md p-4 overflow-hidden
+    <pre> .text-xs font-mono text-foreground whitespace-pre-wrap break-words break-all m-0 p-0 bg-transparent
+      <div> .my-4 w-full
+        <div> .relative bg-muted rounded-md overflow-hidden
+          <div> .absolute top-2 right-2 z-10
+            <button> type=button aria-label=Copy .p-1 rounded hover:bg-muted/50 transition-colors
+              <svg> .lucide lucide-copy h-4 w-4 text-muted-foreground
+              <rect> .
+            <path> .
+    <div> .p-4 pr-10
+      <code> .block text-xs font-mono text-foreground whitespace-pre-wrap break-words
+        · python3 "$SKILL_DIR/scripts/timings.py" end validate --reports "$REPORTS" --log "$REPORTS/timings.jsonl"
+<p> .mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere
+  · Don't say the pipeline is validated or scientifically equivalent. Say what was run and what the comparison sho
+<h2> .text-xl mt-5 mb-3 break-words font-semibold
+  · Critical Rules
+<ol> .list-decimal list-outside ml-5 mb-3 last:mb-0 space-y-1
+  <li> .leading-normal break-words overflow-wrap-anywhere
+    · Search (Registry first, offline index as fallback) before choosing any component; never guess module inputs or
+  <li> .leading-normal break-words overflow-wrap-anywhere
+    · STOP at the approval gate and wait for an explicit yes; run only the validation level chosen there.
+  <li> .leading-normal break-words overflow-wrap-anywhere
+    · nf-core first (subworkflow, then module), splitting session code at every stage a module covers; local modules
+  <li> .leading-normal break-words overflow-wrap-anywhere
+    · Vendor everything; the Registry is for discovery only, so never use Registry includes or
+    <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+      · nextflow module install
+    · ; the pipeline must run with no network access to nf-core or the Registry.
+  <li> .leading-normal break-words overflow-wrap-anywhere
+    · Submitted configs contain no platform-owned keys;
+    <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+      · conf/portable.config
+    · is never submitted or included.
+  <li> .leading-normal break-words overflow-wrap-anywhere
+    · Build in
+    <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+      · /workspace
+    · , never on
+    <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+      · /mnt/results
+    · ; only the staged copy is submitted and handed off. Keep stub inputs/config outside the repo.
+  <li> .leading-normal break-words overflow-wrap-anywhere
+    · No hard-coded
+    <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+      · /mnt
+    · paths in pipeline code, and no input data in the repo.
+  <li> .leading-normal break-words overflow-wrap-anywhere
+    · Concordance is evidence for the user, not a verdict.
+  <li> .leading-normal break-words overflow-wrap-anywhere
+    · The pipeline's software is its container images. Never ship or rely on a
+    <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+      · conda
+    · or PATH-based profile (locally installed tools) as the tested software, and never install tools in the sandbox
+  <li> .leading-normal break-words overflow-wrap-anywhere
+    · A custom pipeline always runs on HPC through
+    <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+      · hpc_run_pipeline(pipeline_files=…)
+    · ;
+    <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+      · hpc_search_pipelines
+    · lists curated pipelines only.
+  <li> .leading-normal break-words overflow-wrap-anywhere
+    · List nf-core defaults and script-added flags that differ from the session at the gate; decide keep, set to the
+    <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+      · ext.args
+    · /
+    <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+      · params
+    · , or document expected drift. Never ship a known data-dependent default that fails on the validation data.
+<h2> .text-xl mt-5 mb-3 break-words font-semibold
+  · Attribution
+<p> .mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere
+  · The plan → approval → per-component validation → compose → end-to-end run process is adapted from Seqera's
+  <code> .bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-foreground break-words
+    · create-workflow
+  · skill (nextflow-io/agent-skills, Apache-2.0).
+<div> role=tabpanel id=radix-_r_e_-content-files .ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset
+<div> aria-label=Notifications (F8) role=region .
+  <ol> .fixed top-0 z-[100] flex max-h-screen w-full flex-col-reverse p-4 sm:bottom-0 sm:right-0 sm:top-auto sm:flex-col md:max-
+<title> .
+  · Biomni Lab
+<meta> .
+<meta> .
+<meta> .
+<meta> .
+<meta> .
+<meta> .
+<meta> .
+<meta> .
+<meta> .
+<link> href=/favicon.ico .
+<next-route-announcer> .
+<iframe> id=pylon-frame .

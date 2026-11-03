@@ -1,0 +1,17 @@
+<div> role=menu data-state=open id=radix-_r_32_ .z-50 overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md data-[state=open]:animate-in dat
+  <div> role=menuitem .relative flex cursor-pointer select-none items-center gap-2 rounded-sm outline-none transition-colors focus:bg-accent fo
+    · 重命名
+  <div> role=menuitem data-state=closed id=radix-_r_3j_ .flex cursor-pointer gap-2 select-none items-center rounded-sm outline-none focus:bg-accent data-[state=open]:bg-accent [
+    · 移动到项目...
+    <svg> .lucide lucide-chevron-right ml-auto
+    <path> .
+<div> role=menuitem data-state=closed id=radix-_r_3m_ .flex cursor-pointer gap-2 select-none items-center rounded-sm outline-none focus:bg-accent data-[state=open]:bg-accent [
+  · 移动到分组...
+  <svg> .lucide lucide-chevron-right ml-auto
+  <path> .
+<div> role=menuitem id=project-sidebar-task-fork .relative flex cursor-pointer select-none items-center gap-2 rounded-sm outline-none transition-colors focus:bg-accent fo
+  · 创建副本
+<div> role=separator .-mx-1 my-1 h-px bg-muted
+<div> role=menuitem .relative flex cursor-pointer select-none items-center gap-2 rounded-sm outline-none transition-colors focus:bg-accent da
+  · 删除
+<span> .
