@@ -157,6 +157,10 @@ export class LocalRunnerAdapter implements HpcAdapter {
     return { externalId, commandDigest: undefined };
   }
 
+  private throwIfCancelled(rec: Rec) {
+    if (rec.cancelled) throw new LocalCancelledError();
+  }
+
   private async run(externalId: string, rec: Rec) {
     try {
       rec.log = await runLocalPipeline(rec.req, {
