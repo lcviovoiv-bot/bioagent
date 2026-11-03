@@ -68,13 +68,110 @@ it("preserves actual tool observations and prevents duplicate proposal requests"
   assert.deepEqual(executed, ["propose_official_biomni_research"]);
 });
 
+it("repairs a prose-only draft claim once and returns only after plan-card evidence", async () => {
+  const requests: Record<string, unknown>[] = [];
+  const proposalCalls: string[] = [];
+  let hasPlanCard = false;
+  globalThis.fetch = (async (_url, init) => {
+    const body = JSON.parse(String(init?.body));
+    requests.push(body);
+    if (requests.length === 1) return completion({ content: "草稿已生成，请审阅并锁定任务卡版本，明确批准预算。" });
+    if (requests.length === 2) {
+      assert.match(JSON.stringify(body.messages), /previous prose is not evidence/i);
+      assert.ok(body.tools.some((tool: { function: { name: string } }) => tool.function.name === "propose_official_biomni_research"));
+      assert.ok(!body.tools.some((tool: { function: { name: string } }) => tool.function.name === "ask_clarification"));
+      return completion({ tool_calls: [call("propose_official_biomni_research", { goal: "Use the submitted answers and project evidence." })] });
+    }
+    return completion({ content: "The draft task card is ready to review." });
+  }) as typeof fetch;
+  const result = await runScientificDialogue({
+    query: "Form answers: paired design; use observed airway data; include requested contrasts.",
+    history: [], context: { preferredLanguage: "en", projectId: "project-1" },
+    requireProposalEvidence: true,
+    hasProposalEvidence: () => hasPlanCard,
+    runTool: async (name) => {
+      proposalCalls.push(name);
+      hasPlanCard = true; // Simulate the server-owned onProposal callback materializing its plan card.
+      return "Created plan card plan-1; status draft; no approval or execution.";
+    },
+  });
+  assert.equal(requests.length, 3);
+  assert.deepEqual(proposalCalls, ["propose_official_biomni_research"]);
+  assert.equal(result.reply, "The draft task card is ready to review.");
+  assert.equal(result.clarification, undefined);
+  assert.equal(result.totalTokens, 60);
+});
+
+it("does not open another clarification form when proposal evidence is required", async () => {
+  const requests: Record<string, unknown>[] = [];
+  let hasPlanCard = false;
+  globalThis.fetch = (async (_url, init) => {
+    const body = JSON.parse(String(init?.body));
+    requests.push(body);
+    if (requests.length === 1) return completion({ tool_calls: [call("ask_clarification", form)] });
+    if (requests.length === 2) {
+      assert.ok(!body.tools.some((tool: { function: { name: string } }) => tool.function.name === "ask_clarification"));
+      return completion({ tool_calls: [call("propose_official_biomni_research", { goal: "Use the submitted design answers; state unresolved prerequisites." })] });
+    }
+    return completion({ content: "A draft card is ready for review." });
+  }) as typeof fetch;
+  const result = await runScientificDialogue({
+    query: "The researcher submitted the completed design answers.", history: [], context: { preferredLanguage: "en" },
+    requireProposalEvidence: true, hasProposalEvidence: () => hasPlanCard,
+    runTool: async () => { hasPlanCard = true; return "Plan card created."; },
+  });
+  assert.equal(requests.length, 3);
+  assert.equal(result.clarification, undefined);
+  assert.equal(result.reply, "A draft card is ready for review.");
+});
+
+it("replaces a repeated prose-only draft claim with a truthful no-card reply", async () => {
+  let requests = 0;
+  let toolCalls = 0;
+  globalThis.fetch = (async () => {
+    requests++;
+    return completion({ content: "草稿已准备好，请锁定计划并批准预算。" });
+  }) as typeof fetch;
+  const result = await runScientificDialogue({
+    query: "已提交的研究条件",
+    history: [], context: { preferredLanguage: "zh" },
+    requireProposalEvidence: true,
+    hasProposalEvidence: () => false,
+    runTool: async () => { toolCalls++; return "unexpected"; },
+  });
+  assert.equal(requests, 2, "one repair round only");
+  assert.equal(toolCalls, 0);
+  assert.equal(result.reply, "本轮尚未创建可锁定的计划卡，也没有锁定、批准或执行任务。请重试生成计划卡后再审阅预算。");
+  assert.equal(result.clarification, undefined);
+});
+
+it("does not treat a rejected proposal tool request as plan-card evidence", async () => {
+  let requests = 0;
+  let proposalCalls = 0;
+  globalThis.fetch = (async () => ++requests === 1
+    ? completion({ tool_calls: [call("propose_official_biomni_research", { goal: "proposal that the server rejects" })] })
+    : completion({ content: "已创建任务草稿卡，请锁定并批准。" })) as typeof fetch;
+  const result = await runScientificDialogue({
+    query: "完成的研究条件",
+    history: [], context: { preferredLanguage: "zh" },
+    requireProposalEvidence: true,
+    hasProposalEvidence: () => false,
+    runTool: async () => { proposalCalls++; return "error: proposal rejected; no plan was created"; },
+  });
+  assert.equal(requests, 2);
+  assert.equal(proposalCalls, 1, "a rejected proposal is never retried in the same turn");
+  assert.equal(result.reply, "本轮尚未创建可锁定的计划卡，也没有锁定、批准或执行任务。请重试生成计划卡后再审阅预算。");
+  assert.equal(result.clarification, undefined);
+});
+
 it("never executes model-invented tools or computation in explore mode", async () => {
   let requests = 0, executed = 0;
   globalThis.fetch = (async () => ++requests === 1
     ? completion({ tool_calls: [call("propose_official_biomni_research", { goal: "not permitted in explore" }), call("shell", { command: "unsafe" }, "call-2")] })
     : completion({ content: "Here are methods to consider." })) as typeof fetch;
-  await runScientificDialogue({ query: "Explore treatment effects", mode: "explore", history: [], context: {}, runTool: async () => { executed++; return "unexpected"; } });
+  const result = await runScientificDialogue({ query: "Explore treatment effects", mode: "explore", history: [], context: {}, requireProposalEvidence: true, hasProposalEvidence: () => false, runTool: async () => { executed++; return "unexpected"; } });
   assert.equal(executed, 0);
+  assert.equal(result.reply, "Here are methods to consider.", "evidence repair does not activate in explore mode");
 });
 
 it("uses stored question meanings while a successor is being submitted", () => {

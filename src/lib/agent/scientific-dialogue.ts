@@ -62,6 +62,10 @@ export type ResearchAnswer = ClarificationAnswer & {
 
 export type ScientificDialogueInput = {
   query: string; history: HistoryTurn[]; context: Record<string, unknown>; mode?: string;
+  /** Require a real plan card after a completed analysis clarification submission. */
+  requireProposalEvidence?: boolean;
+  /** Server-owned evidence; model text or a tool request alone is not proof of a plan. */
+  hasProposalEvidence?: () => boolean;
   signal?: AbortSignal;
   config?: LlmConfig;
   runTool: (name: string, argumentsJson: string) => Promise<string>;
@@ -72,6 +76,16 @@ export type ScientificDialogueInput = {
   onCompaction?: (audit: CompactionAudit) => void | Promise<void>;
 };
 
+const PROPOSAL_REPAIR_PROMPT = `The completed clarification submission requires a real draft plan card. Your previous prose is not evidence that a plan exists. Use propose_official_biomni_research now, preserving the researcher's original goal and the submitted answers. Use only observed project files and facts. Do not invent samples, inputs, methods, results, budgets, or approvals; put any unresolved prerequisites or assumptions explicitly in the draft goal. Do not ask another clarification question. The tool creates a draft only; do not claim it is locked, approved, funded, submitted, or executed.`;
+
+const PROPOSAL_NOT_CREATED_ZH = "本轮尚未创建可锁定的计划卡，也没有锁定、批准或执行任务。请重试生成计划卡后再审阅预算。";
+const PROPOSAL_NOT_CREATED_EN = "No lockable plan card was created this turn. Nothing was locked, approved, or executed. Retry to generate a plan card before reviewing its budget.";
+
+function proposalNotCreatedReply(context: Record<string, unknown>): string {
+  const language = typeof context.preferredLanguage === "string" ? context.preferredLanguage.toLowerCase() : "";
+  return language.startsWith("en") || language.includes("english") ? PROPOSAL_NOT_CREATED_EN : PROPOSAL_NOT_CREATED_ZH;
+}
+
 /** No classifier call, closed scientific slot vocabulary, or keyword fallback.
  * The server still owns validation, tool authorization and execution approval. */
 export async function runScientificDialogue(input: ScientificDialogueInput): Promise<{
@@ -80,8 +94,8 @@ export async function runScientificDialogue(input: ScientificDialogueInput): Pro
   const compactionConfig = input.contextCompaction === undefined ? undefined : validateContextCompactionConfig(input.contextCompaction);
   const resolvedConfig = compactionConfig?.enabled ? input.config ?? resolveLlmConfig() : input.config;
   const mayPropose = input.mode !== "explore" && input.mode !== "catalog";
+  const requireProposalEvidence = input.requireProposalEvidence === true && mayPropose;
   const tools = [askClarificationSchema, ...researchResourceSchemas, ...dataToolSchemas(), ...biomniToolSchemas({ includeRouted: mayPropose })];
-  const allowed = new Set(tools.map(tool => tool.function.name));
   const now = new Date().toLocaleString("en-GB", { timeZone: "Asia/Shanghai", hour12: false });
   const messages: LlmMessage[] = [
     { role: "system", content: `${SCIENTIFIC_DIALOGUE_PROMPT}\nCurrent time (Asia/Shanghai): ${now}. Mode: ${input.mode ?? "orchestrate"}.` },
@@ -92,17 +106,23 @@ export async function runScientificDialogue(input: ScientificDialogueInput): Pro
   const protectedMessageIndices = [0, messages.length - 2, messages.length - 1];
   let totalTokens = 0;
   let proposed = false;
+  let proposalRepairAttempted = false;
   for (let round = 0; round <= 12; round++) {
+    const roundTools = proposalRepairAttempted
+      ? tools.filter(tool => tool.function.name !== "ask_clarification")
+      : tools;
+    const allowed = new Set(roundTools.map(tool => tool.function.name));
     input.signal?.throwIfAborted();
     input.onProgress?.({ phase: "model", label: "正在结合研究问题与真实数据推理" });
-    const compacted = compactContext({ messages, tools, protectedMessageIndices, config: compactionConfig, tokenCounter: input.contextTokenCounter,
+    const protectedMessageIndices = [0, messages.length - 2, messages.length - 1];
+    const compacted = compactContext({ messages, tools: roundTools, protectedMessageIndices, config: compactionConfig, tokenCounter: input.contextTokenCounter,
       measurement: "provider_request_body_utf8_bytes",
-      measurePayload: value => Buffer.byteLength(JSON.stringify(buildLlmRequestBody(resolvedConfig!, [...value], tools)), "utf8") });
+      measurePayload: value => Buffer.byteLength(JSON.stringify(buildLlmRequestBody(resolvedConfig!, [...value], roundTools)), "utf8") });
     // Await durable accounting before sending; a failed callback must fail this round closed.
     if (compacted.audit) await input.onCompaction?.(compacted.audit);
     if (compacted.messages !== messages) messages.splice(0, messages.length, ...compacted.messages);
     input.signal?.throwIfAborted();
-    const result = await chatCompletion({ messages, tools, signal: input.signal, config: resolvedConfig });
+    const result = await chatCompletion({ messages, tools: roundTools, signal: input.signal, config: resolvedConfig });
     totalTokens += result.totalTokens;
     input.onUsage?.(totalTokens);
     const message = result.message;
@@ -110,14 +130,27 @@ export async function runScientificDialogue(input: ScientificDialogueInput): Pro
     if (!calls.length) {
       const reply = message.content?.trim();
       if (!reply) throw new Error("scientific_dialogue_empty_response");
+      if (requireProposalEvidence && !input.hasProposalEvidence?.()) {
+        if (!proposalRepairAttempted && !proposed && round < 12) {
+          proposalRepairAttempted = true;
+          messages.push({ role: "assistant", content: reply });
+          messages.push({ role: "system", content: PROPOSAL_REPAIR_PROMPT });
+          continue;
+        }
+        return { reply: proposalNotCreatedReply(input.context), totalTokens };
+      }
       return { reply, totalTokens };
     }
-    if (round === 12) return { reply: "The tool-call budget for this turn was reached. Review the observations and continue the research.", totalTokens };
+    if (round === 12) return { reply: requireProposalEvidence && !input.hasProposalEvidence?.() ? proposalNotCreatedReply(input.context) : "The tool-call budget for this turn was reached. Review the observations and continue the research.", totalTokens };
     const asks = calls.filter(call => call.function.name === "ask_clarification");
     if (asks.length === 1 && calls.length === 1 && !proposed) {
       const card = modelClarificationCard(asks[0].function.arguments ?? "{}");
-      if (card) return { reply: message.content?.trim() || card.description || card.title, clarification: card, totalTokens };
+      if (card && !requireProposalEvidence) return { reply: message.content?.trim() || card.description || card.title, clarification: card, totalTokens };
+      if (card && requireProposalEvidence && !proposalRepairAttempted && !proposed) {
+        proposalRepairAttempted = true;
+      }
     }
+    if (requireProposalEvidence && asks.length) proposalRepairAttempted = true;
     messages.push({ role: "assistant", content: message.content ?? "", tool_calls: calls });
     for (const call of calls) {
       input.signal?.throwIfAborted();
@@ -125,7 +158,9 @@ export async function runScientificDialogue(input: ScientificDialogueInput): Pro
       let output: string;
       const routed = biomniTool(name)?.kind === "routed";
       if (asks.length) {
-        output = JSON.stringify({ error: "invalid_clarification", detail: "Use one valid ask_clarification call by itself, before proposing work. Question and option IDs must be unique and the form must satisfy the schema." });
+        output = JSON.stringify({ error: "invalid_clarification", detail: requireProposalEvidence
+          ? "The researcher has completed the clarification form for this turn. Do not ask another questionnaire; create the draft with propose_official_biomni_research using the submitted answers and state unresolved prerequisites in the plan."
+          : "Use one valid ask_clarification call by itself, before proposing work. Question and option IDs must be unique and the form must satisfy the schema." });
       } else if (!allowed.has(name)) {
         output = JSON.stringify({ error: "tool_not_available" });
       } else if (routed && proposed) {
