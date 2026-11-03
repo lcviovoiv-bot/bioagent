@@ -321,6 +321,20 @@ class RpcContractTests(unittest.TestCase):
         mismatch.exception.close()
         self.assertEqual(self.calls, 1)
 
+    def test_a1_child_env_allowlist_forwards_deepseek_custom_keys(self) -> None:
+        # Sync check vs live biomni-a1 LLM allowlist patch (no secrets, no Popen).
+        required = {
+            "OPENAI_BASE_URL", "OPENAI_API_BASE",
+            "DEEPSEEK_API_KEY", "DEEPSEEK_BASE_URL", "DEEPSEEK_MODEL",
+            "BIOMNI_CUSTOM_API_KEY", "BIOMNI_CUSTOM_BASE_URL",
+            "BIOMNI_LLM", "BIOMNI_LLM_MODEL", "BIOMNI_SOURCE", "BIOMNI_TEMPERATURE",
+            "OPENAI_API_KEY", "HTTPS_PROXY", "SSL_CERT_FILE",
+        }
+        missing = required - rpc.A1_CHILD_ENV_ALLOWLIST
+        self.assertFalse(missing, f"A1_CHILD_ENV_ALLOWLIST missing {sorted(missing)}")
+        self.assertNotIn("PYTHONPATH", rpc.A1_CHILD_ENV_ALLOWLIST)
+        self.assertNotIn("BIOMNI_RPC_TOKEN", rpc.A1_CHILD_ENV_ALLOWLIST)
+
     def test_a1_executor_fails_closed_without_exact_tool_counter(self) -> None:
         with patch.object(rpc, "A1_TOOL_CALL_COUNTER_SUPPORTED", False), \
                 patch.object(rpc.subprocess, "Popen") as launch, \

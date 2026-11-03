@@ -43,6 +43,20 @@ A1_TOOL_CALL_COUNTER_SUPPORTED = False
 # configured broker/cgroup policy performs its own preflight and cleanup proof.
 A1_PROCESS_TREE_EXIT_PROVEN = False
 
+# Env keys forwarded into the A1 child Popen (execute_a1). Keep in sync with the
+# live biomni-a1 allowlist patch; do not pass PYTHONPATH or arbitrary host secrets.
+A1_CHILD_ENV_ALLOWLIST = frozenset({
+    "PATH", "HOME", "LANG", "LC_ALL", "VIRTUAL_ENV",
+    "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy",
+    "SSL_CERT_FILE", "SSL_CERT_DIR", "REQUESTS_CA_BUNDLE",
+    "OPENAI_API_KEY", "OPENAI_BASE_URL", "OPENAI_API_BASE",
+    "ANTHROPIC_API_KEY", "AZURE_OPENAI_API_KEY", "AZURE_OPENAI_ENDPOINT",
+    "GOOGLE_API_KEY", "GEMINI_API_KEY", "AWS_REGION", "AWS_DEFAULT_REGION", "AWS_PROFILE",
+    "DEEPSEEK_API_KEY", "DEEPSEEK_BASE_URL", "DEEPSEEK_MODEL",
+    "BIOMNI_CUSTOM_API_KEY", "BIOMNI_CUSTOM_BASE_URL",
+    "BIOMNI_LLM", "BIOMNI_LLM_MODEL", "BIOMNI_SOURCE", "BIOMNI_TEMPERATURE",
+})
+
 # unshare(1) flags that give a non-root worker a private pid/mount boundary.
 # --map-root-user maps the caller's uid to root inside the user namespace so
 # pid/mount namespaces may be created without CAP_SYS_ADMIN in the parent.
@@ -589,15 +603,9 @@ def execute_a1(plan: dict[str, Any], budget: dict[str, int], config: Config, run
         stdin_path = workdir / "request.json"
         stdin_path.write_text(json.dumps(request, ensure_ascii=False), encoding="utf-8")
         with stdin_path.open("rb") as stdin:
-            env = {k: v for k, v in os.environ.items() if k in {
-                # Never pass the source tree through PYTHONPATH: Python imports
-                # sitecustomize before this child can verify and add sourceRoot.
-                "PATH", "HOME", "LANG", "LC_ALL", "VIRTUAL_ENV",
-                "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy",
-                "SSL_CERT_FILE", "SSL_CERT_DIR", "REQUESTS_CA_BUNDLE",
-                "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "AZURE_OPENAI_API_KEY", "AZURE_OPENAI_ENDPOINT",
-                "GOOGLE_API_KEY", "GEMINI_API_KEY", "AWS_REGION", "AWS_DEFAULT_REGION", "AWS_PROFILE",
-            }}
+            # Never pass the source tree through PYTHONPATH: Python imports
+            # sitecustomize before this child can verify and add sourceRoot.
+            env = {k: v for k, v in os.environ.items() if k in A1_CHILD_ENV_ALLOWLIST}
             env.update({"BIOMNI_DATA_PATH": str(config.data_path), "HOME": str(workdir), "TMPDIR": str(workdir), "PYTHONDONTWRITEBYTECODE": "1"})
             try:
                 executor_path = str(Path(__file__).resolve().parent / "a1_executor.py")
