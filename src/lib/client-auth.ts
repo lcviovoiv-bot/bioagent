@@ -25,3 +25,13 @@ export function clearSession() {
   localStorage.removeItem(USER_KEY);
   localStorage.removeItem(TOKEN_KEY);
 }
+
+export function fileAuthQuery() {
+  if (typeof window === "undefined") return "";
+  const userId = localStorage.getItem(USER_KEY) || "";
+  const token = localStorage.getItem(TOKEN_KEY) || "";
+  const p = new URLSearchParams();
+  if (userId) p.set("userId", userId);
+  if (token) p.set("token", token);
+  return p.toString();
+}
