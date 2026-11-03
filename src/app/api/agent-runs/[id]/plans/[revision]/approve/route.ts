@@ -154,6 +154,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; re
   }
   await appendRunEvent(id, "plan_approved", { revision: revisionNumber, inputHash: freshHash, budget, approvedByUserId: userId });
   await appendRunEvent(id, "queued", { message: "已批准，等待受控 worker 领取" });
+  // Task-card / Research pane both require plan.status==="locked" to approve.
+  // Flip to confirmed once the runtime job is funded so LockedPlanTaskCard hides
+  // and a second freeze cannot be started from the same plan card.
+  await prisma.analysisPlan.updateMany({
+    where: { id: plan.id, userId, status: "locked" },
+    data: { status: "confirmed", workflowStage: "execute" },
+  });
   const updatedRun = await prisma.agentRun.findFirstOrThrow({ where: { id, userId } });
   return NextResponse.json({ run: updatedRun, revision: revisionNumber });
 }
