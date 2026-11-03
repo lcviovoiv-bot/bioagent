@@ -74,7 +74,7 @@ async function ensureResultPlansBound(input: {
   });
   const byId = new Map(plans.map((plan) => [plan.id, plan]));
   for (const id of planIds) {
-    let plan = byId.get(id);
+    const plan = byId.get(id);
     if (!plan) return false;
     if (plan.userId !== input.userId) return false;
     if (plan.conversationId !== null && plan.conversationId !== input.conversationId) return false;

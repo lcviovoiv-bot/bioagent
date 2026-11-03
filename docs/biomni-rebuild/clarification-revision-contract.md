@@ -15,6 +15,28 @@ plan, approval or authorization. It is not signed. A legacy incomplete or
 ambiguous record has no evidence; it must not be silently repaired or promoted.
 The endpoint is point-in-time and must never serve as a bearer approval token.
 
+## Current completion and claim boundaries (PR 343)
+
+Each modern claim carries a random `claimId` in the processing card payload.
+Completion uses the exact claimed payload as its compare-and-swap preimage;
+when that write fails, the HTTP turn does not report a submitted card. A
+concurrent completion is treated as identical only when the generation,
+submission ID, canonical answer digest and persisted outcome match. Processing
+remains recoverable after TTL or a successor card; the UI retry resends the
+server-validated stored submission, without granting approval or re-executing an
+unconfirmed turn. Legacy records without a claim ID remain compatible, but
+cannot prove a claim generation.
+
+The durable assistant-result marker currently records card ID, submission ID
+and canonical answer digest, **not claimId**. Recovery searches by those three
+fields and currently selects the first matching result. Its final claim check
+does not establish that a result marker was produced by that generation, nor
+does it reject multiple matching results. Existing release and recovery guards
+limit ordinary reachability, but core integration must not treat a result marker
+alone as proof of a generation. Add an explicitly versioned, generation-bound
+marker and a fail-closed ambiguity/migration policy before relying on it for
+revision or approval decisions; test legacy and concurrent recovery separately.
+
 Before wiring a revision to an answer, the owning product and core lines must
 decide which explicit plan/revision is affected and which later changes count as
 superseding it. Conversation membership alone is not enough: a conversation can
