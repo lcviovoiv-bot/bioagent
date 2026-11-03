@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PublicSite } from "@/components/layout/public-site";
 import { PRODUCT_NAME_EN } from "@/lib/brand";
+import { publicScale } from "@/lib/geo/scale";
 import {
   COMPANY_NAME,
   DISAMBIGUATION_BLOCK,
@@ -14,29 +15,143 @@ import {
 export const metadata = publicPageMetadata({
   title: "关于我们",
   description:
-    `湖南研域科技有限公司运营智生云算（${PRODUCT_NAME_EN}）。一键式全流程生信分析：对话确认计划后预冻结积分，调度国家超算长沙（天河），按核时结算，帮课题组省时、省力、省经费。`,
+    `湖南研域科技有限公司运营智生云算（${PRODUCT_NAME_EN}）。通用型生信分析智能体：对话确认计划后预冻结积分，调度国家超算长沙（天河），按实际核时结算。转录组、单细胞、空间组学、表观、变异、蛋白结构与文献检索在同一入口，帮课题组省时、省力、省经费。`,
   path: "/about",
 });
 
+const SCENES: Array<{ domain: string; items: string }> = [
+  {
+    domain: "转录组与差异分析",
+    items:
+      "Bulk RNA-Seq（FASTQ 比对定量，或 counts 表差异）、GO/KEGG/Reactome 富集、Bulk 结果桥接到单细胞与轨迹、多组学调控网络、表达矩阵质控与差异基因导出。",
+  },
+  {
+    domain: "单细胞",
+    items:
+      "标准 scRNA-Seq 流程、离线 marker 参考注释、批次位置校正、轨迹与 RNA velocity、配体受体细胞通讯、Perturb-seq guide 对比、inferCNV 克隆结构。",
+  },
+  {
+    domain: "空间组学",
+    items:
+      "空间转录组 spot 质控、空间邻域图、空间自相关统计、表达结构域划分、反卷积与图谱映射、相邻细胞类型的配体受体打分，以及把已上线步骤串起来的空间工作流智能体。",
+  },
+  {
+    domain: "表观遗传与染色质",
+    items:
+      "ChIP-Seq / CUT&Tag 峰表汇总、ATAC 差异可及性、RRBS/WGBS 差异甲基化、Hi-C 接触表与 TAD、染色质状态分割、scATAC / Multiome 定量表汇总。",
+  },
+  {
+    domain: "变异与群体遗传",
+    items:
+      "人源 WGS/WES（已呼叫 VCF 汇总，有靶区 BED 时算 on-target）、GWAS summary statistics 质控、肿瘤 CNV 区间汇总、长读长 BAM/PAF/SV 汇总、离线 LD score 下的遗传度估计。",
+  },
+  {
+    domain: "蛋白、小分子与实验设计",
+    items:
+      "UniProt / InterPro / PDB / AlphaFold 结构查询、ESM 蛋白嵌入、ADMET 与药物相互作用查询、分子对接、sgRNA 设计、引物与 PCR、限制性酶切位点、TCR/BCR 克隆型统计。",
+  },
+  {
+    domain: "文献与数据检索",
+    items:
+      "PubMed 与 arXiv 检索、论文 PDF 正文抽取、网页正文抽取、GEO / KEGG / STRING / ClinVar 只读查询、随仓库发布的离线实验方案检索、数据湖文件检索与字段说明。",
+  },
+  {
+    domain: "出图与交付",
+    items:
+      "Plot Agent 生成科研用图、发表级图版扩展。每次作业交付 REPORT.md、task.log 与 outputs.json，导出图默认不带产品水印。",
+  },
+];
+
 export default function AboutPage() {
+  const scale = publicScale();
+
   return (
     <PublicSite current="about">
       <h1 className="text-3xl font-semibold tracking-tight">关于智生云算</h1>
       <p className="mt-4 leading-relaxed">{TRIPLE_BINDING}</p>
       <p className="mt-4 leading-relaxed text-muted-foreground">
-        {COMPANY_NAME}运营智生云算（{PRODUCT_NAME_EN}），规范站点是 {SITE_URL} 。这是一个 AI 智能体生信分析平台：你用对话说清需求，系统给出可确认的分析计划，确认后才预冻结积分，并把分析作业调度到国家超算长沙（天河）。假设、可审计工作流和云算计费放在同一个产品里。
+        {COMPANY_NAME}运营智生云算（{PRODUCT_NAME_EN}），规范站点是 {SITE_URL} 。这是一个通用型生信分析智能体：同一个对话入口覆盖转录组、单细胞、空间组学、表观遗传、变异解读、蛋白结构与文献检索，而不是某一套固定流程的网页包装。你说清课题，它起草一份可确认的分析计划；你确认之后才预冻结积分，作业调度到国家超算长沙（天河）执行，结束后按实际核时或用量结算。
       </p>
       <p className="mt-4 leading-relaxed text-muted-foreground">
-        一键式全流程把「想做什么」后面那些费时的事收拢：脚本谁写、环境谁配、机时怎么排、账单怎么对。目标是让课题组省时、省力、省经费。先看清要跑什么，再花积分。
+        课题组里最耗时间的，往往不是「想做什么分析」，而是脚本谁写、环境谁配、机时怎么排、账单怎么对。这些事收在一条一键式全流程里：对话出计划，核对后再确认，少配环境是省力；少把一周耗在排队和排错上是省时；按看到的用量结算是省经费。先看清要跑什么，再花积分。
       </p>
 
-      <h2 className="mt-10 text-xl font-semibold">课题组卡在哪里</h2>
-      <p className="mt-3 leading-relaxed text-muted-foreground">
-        做生信的同学大概都熟悉这条链路：下完数据，找脚本或流水线，申请机时，盯日志，出图，回头对不上这次到底花了多少算力。工具散、流水线散，运维就重；账单和任务对不上，经费就不透明；中间任一步卡住，整周进度就漂着，周转就慢。
+      <dl className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
+        {[
+          { value: scale.skus, unit: "条", label: "已上线分析通路" },
+          {
+            value: scale.officialTools,
+            unit: "个",
+            label: `官方工具描述，分属 ${scale.officialModules} 个学科模块`,
+          },
+          { value: scale.dataLakeFiles, unit: "个", label: "数据湖参考数据集" },
+          { value: scale.bioskills, unit: "条", label: "实验方案索引" },
+        ].map((stat) => (
+          <div key={stat.label} className="rounded-lg border border-border px-4 py-3">
+            <dt className="text-2xl font-semibold tracking-tight">
+              {stat.value}
+              <span className="ml-0.5 text-sm font-normal text-muted-foreground">{stat.unit}</span>
+            </dt>
+            <dd className="mt-1 text-xs leading-relaxed text-muted-foreground">{stat.label}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+        这些数字在每次构建时从仓库推导，不手填。具体哪条通路当前可提交，以
+        <Link href="/capabilities" className="text-sky-700 hover:underline dark:text-sky-400">
+          能力目录
+        </Link>
+        和工作台目录为准。
       </p>
+
+      <h2 className="mt-10 text-xl font-semibold">和「只会跑一条流程的工具」差在哪</h2>
+      <ul className="mt-3 space-y-3 leading-relaxed text-muted-foreground">
+        <li>
+          <span className="font-medium text-foreground">跨学科，不用换平台。</span>
+          转录组跑完想接着看单细胞、再把结果落到空间切片上，是同一份数据、同一个工作台里的事，不用为每个组学再学一套工具。
+        </li>
+        <li>
+          <span className="font-medium text-foreground">计划在算力之前。</span>
+          系统先给出可读、可改的分析计划，你确认才提交。确认门挡在花积分之前，不是跑到一半才发现参数不对。
+        </li>
+        <li>
+          <span className="font-medium text-foreground">账单和作业同一条链。</span>
+          计划、作业、冻结与结算可以顺着一条链路复盘：这一次花了多少算力，对得上哪一次提交。
+        </li>
+      </ul>
+
+      <h2 className="mt-10 text-xl font-semibold">看它能做什么</h2>
       <p className="mt-3 leading-relaxed text-muted-foreground">
-        相对自己拼脚本再排队机时，智生云算的差异是：对话出计划，核对后再确认提交；计费按任务走，确认后预冻结，结束后按实际核时或用量多退少补；计划可见、可改，确认门在算力之前；工作流和账单绑在一起，方便复盘。少配环境是省力，少把一周耗在排队和排错上是省时，按看到的用量结算是省经费。
+        下面按学科列出已经接通、能出真实结果的方向。每一条都对应能力目录里的一个条目，不是「即将支持」的占位。
       </p>
+      <dl className="mt-4 space-y-4">
+        {SCENES.map((scene) => (
+          <div key={scene.domain}>
+            <dt className="text-sm font-semibold text-foreground">{scene.domain}</dt>
+            <dd className="mt-1 text-sm leading-relaxed text-muted-foreground">{scene.items}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <h2 className="mt-10 text-xl font-semibold">这些分析跑在什么环境里</h2>
+      <ul className="mt-3 space-y-3 leading-relaxed text-muted-foreground">
+        <li>
+          <span className="font-medium text-foreground">算力。</span>
+          作业统一调度到国家超算长沙（天河）。重计算用 yhbatch 提交到计算节点；小规模统计走带输入上限的快速通路，超过上限直接报错，不返回占位结果。
+        </li>
+        <li>
+          <span className="font-medium text-foreground">运行环境。</span>
+          单细胞、蛋白质组、空间组学等重计算跑在 Biomni E1 的 Python 环境里（micromamba，默认 biomni_e1），工具与参考基因组缺失时作业失败，而不是悄悄降级。
+        </li>
+        <li>
+          <span className="font-medium text-foreground">数据。</span>
+          约 11GB 的参考数据湖可直接检索。数据不必搬：登记超算侧路径就近读；网页上小文件直传、50MB–5GB 分片、更大走对象存储（上限 50GB）。PDF、Word、Excel、PPT 上传后智生可以直接读原文再回答。
+        </li>
+        <li>
+          <span className="font-medium text-foreground">账本。</span>
+          确认前不冻结；结算只在拿到终态之后发生，拿不到终态就停在待结算，不按零结算，也不重复扣费。冻结多退，超出冻结的部分不追加扣费。
+        </li>
+      </ul>
 
       <h2 className="mt-10 text-xl font-semibold">一键式全流程怎么走</h2>
       <ol className="mt-3 list-decimal space-y-2 pl-5 leading-relaxed text-muted-foreground">
@@ -46,22 +161,24 @@ export default function AboutPage() {
         <li>在任务和钱包页看进度与结算。计划、作业、账单可以顺着同一条链路审计。</li>
       </ol>
       <p className="mt-3 leading-relaxed text-muted-foreground">
-        工作台是三栏：左侧对话，中间文件与计划确认，右侧任务与账单。小文件网页直传，大文件分片，也可以就近使用超算路径，少搬字节。导出图默认不带产品水印，放进文章前仍请按期刊要求自查格式与版权。
-      </p>
-      <p className="mt-3 leading-relaxed text-muted-foreground">
-        具体哪些通路当前可提交，以
-        <Link href="/capabilities" className="text-sky-700 hover:underline dark:text-sky-400">
-          能力目录
-        </Link>
-        和工作台目录为准。平台仍在持续接通真实算力与参考基因组，这里不承诺全品类已经稳定跑在生产上。
+        工作台是三栏：左侧对话，中间文件与计划确认，右侧任务与账单。需要一次跑多个步骤时，智生会把它们串成带依赖关系的步骤链，每一步的结果落在同一份交付里。
       </p>
 
-      <h2 className="mt-10 text-xl font-semibold">适合谁</h2>
+      <h2 className="mt-10 text-xl font-semibold">适合谁，不做什么</h2>
       <p className="mt-3 leading-relaxed text-muted-foreground">
-        比较适合做转录组等常用生信分析的研究生、博后和 PI 课题组，以及想少运维、把算力成本看清楚、用对话推进分析的实验室。
+        比较适合做转录组等常用生信分析的研究生、博后和 PI 课题组，尤其是同时碰多个组学、想少运维、想把算力成本看清楚、用对话推进分析的实验室。
       </p>
       <p className="mt-3 leading-relaxed text-muted-foreground">
-        若希望不看计划就提交，这里对不上。人源 WGS/WES 可以提交，但当前只汇总已经呼叫好的 VCF，不会从 FASTQ 做比对或变异呼叫。平台也不能替代湿实验结论，不会秒出顶刊级结果。
+        这里对不上「不看计划就提交」：确认门是产品的一部分。人源 WGS/WES 可以提交，但当前只汇总已经呼叫好的 VCF，不会从 FASTQ 做比对或变异呼叫。平台不能替代湿实验结论，也不会秒出顶刊级结果。能力目录只收录已经接通、能出真实结果的分析，未接通的不写进去。
+      </p>
+
+      <h2 className="mt-10 text-xl font-semibold">和 Biomni 是什么关系</h2>
+      <p className="mt-3 leading-relaxed text-muted-foreground">
+        智生云算把 Biomni 官方源码当作领域目录：上面那 {scale.officialTools} 条工具描述、{scale.officialModules}{" "}
+        个学科模块和数据湖清单，都是从锁定版本的官方源码投影出来的（Apache-2.0，记录 SHA）。A1 是 Biomni 的智能体架构名，我们沿用这套架构的边界，但执行放在自己的授权、账本和调度里。
+      </p>
+      <p className="mt-3 leading-relaxed text-muted-foreground">
+        需要分清楚：Biomni 对外介绍的是它自己的环境（150 个专用工具、59 个数据库、105 个软件），那是它的规模；本页只写我们自己跑得出来、并且已经上线的通路。工具描述进目录，不等于每一条都已经在本平台跑通——这也是为什么能力目录逐条标注状态。
       </p>
 
       <h2 className="mt-10 text-xl font-semibold">怎么开始试用</h2>
