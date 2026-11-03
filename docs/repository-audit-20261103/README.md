@@ -26,3 +26,6 @@ This is an inventory and partial integration record, not a claim that all 83 non
 Rotating the single approved digest denies reads and settlement for old epochs. Preserve the approved digest for the full lifecycle; multi-epoch approval is not implemented.
 
 Final checks: 28 funding tests, 38 archive tests, 24 Python worker tests, and 7 upload reader tests passed. TypeScript noEmit passed using already installed combined local dependencies. Archive child reporter pinned to TAP.
+
+## Published outcome
+Integrated main: 99edfc6c. Seven PR heads are now ancestors of main. Removed 315 baseline-ancestor remote branches with exact-SHA leases; restored the organization foundation base so #211 could be reopened, leaving 314 net removed. #211 now targets main. No non-ancestor branch was deleted. Open residuals #211, #408, #448 and other unique branch content remain pending; the overall all-branches integration task is incomplete.
