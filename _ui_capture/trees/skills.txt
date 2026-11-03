@@ -1,0 +1,21 @@
+<body> .font-sans
+  <div> .
+    · !--$-->
+    · !--/$-->
+  <div> .flex items-center justify-center min-h-screen
+    <img> .animate-spin-slow opacity-40
+  <div> aria-label=Notifications (F8) role=region .
+    <ol> .fixed top-0 z-[100] flex max-h-screen w-full flex-col-reverse p-4 sm:bottom-0 sm:right-0 sm:top-auto sm:flex-col md:max-
+  <title> .
+    · Biomni Lab
+  <meta> .
+  <meta> .
+  <meta> .
+  <meta> .
+  <meta> .
+  <meta> .
+  <meta> .
+  <meta> .
+  <meta> .
+  <link> href=/favicon.ico .
+  <next-route-announcer> .

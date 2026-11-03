@@ -1,0 +1,45 @@
+· px; --radix-popper-anchor-height: 28px;">
+<div> role=menu data-state=open id=radix-_r_1q_ .z-50 min-w-[8rem] overflow-hidden text-popover-foreground data-[state=open]:animate-in data-[state=c
+  <div> role=group .
+    <div> role=menuitemradio data-state=checked aria-checked=true .relative flex select-none rounded-sm text-sm outline-none transition-colors focus:bg-accent focus:te
+      <span> .absolute left-2 flex h-3.5 w-3.5 items-center justify-center
+        <span> data-state=checked .
+          <svg> .lucide lucide-check h-4 w-4
+          <path> .
+  <span> .flex min-w-0 flex-col gap-0.5
+    <span> .text-sm font-medium leading-5 text-popover-foreground
+      · Standard
+    <span> .text-xs leading-4 text-muted-foreground
+      · Everyday tasks, least quota
+<div> role=menuitemradio data-state=unchecked aria-checked=false .relative flex select-none rounded-sm text-sm outline-none transition-colors focus:bg-accent focus:te
+  <span> .absolute left-2 flex h-3.5 w-3.5 items-center justify-center
+  <span> .flex min-w-0 flex-col gap-0.5
+    <span> .text-sm font-medium leading-5 text-popover-foreground
+      · Max
+    <span> .text-xs leading-4 text-muted-foreground
+      · Most capable model, highest quota
+<div> role=separator .-mx-1 my-1 h-px bg-muted
+<div> role=menuitem data-state=closed id=radix-_r_3u_ .flex gap-2 select-none items-center rounded-sm px-2 text-sm outline-none focus:bg-accent data-[state
+  <span> .absolute left-2 top-2 flex h-5 w-4 items-center justify-center
+    <svg> .lucide lucide-settings2 h-4 w-4 shrink-0 text-muted-foreground
+    <path> .
+  <path> .
+<circle> .
+<circle> .
+<span> .flex items-center gap-1.5 text-sm font-medium leading-5 text-popover-foreground
+  · Custom
+  <svg> .lucide lucide-lock h-4 w-4 shrink-0 text-[hsl(var(--primary-text))]
+  <rect> .
+<path> .
+<span> .ml-auto shrink-0 text-xs leading-4 text-muted-foreground
+  · 6 个模型
+<svg> .lucide lucide-chevron-right ml-auto
+<path> .
+<div> role=separator .-mx-1 my-1 h-px bg-muted
+<div> role=menuitem data-state=closed id=radix-_r_41_ .flex gap-2 select-none items-center rounded-sm px-2 text-sm outline-none focus:bg-accent data-[state
+  <span> .absolute left-2 top-2 flex h-5 w-4 items-center justify-center
+    <svg> id=usage-flask-icon .text-popover-foreground
+    <path> id=usage-flask-liquid .
+  <path> .
+<path> .
+· span class="text

@@ -1,0 +1,2280 @@
+<div> .flex-1 h-screen overflow-hidden transition-[padding] duration-300 ease-in-out
+  <div> .flex h-full min-h-0 flex-col overflow-hidden bg-background
+    <div> .flex min-h-0 flex-1 overflow-hidden
+      <div> .flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-background
+        <div> .relative overflow-hidden h-full w-full
+          <div> .h-full w-full rounded-[inherit] [&amp;&gt;div]:!block
+            <div> .
+              <div> .mx-auto w-full max-w-[1480px] px-5 py-6 sm:px-8 lg:px-10 lg:py-8
+                <div> .mb-6 flex items-center gap-4
+                  <div> .flex min-w-0 flex-col
+                    <span> .text-[10px] uppercase tracking-wider text-muted-foreground
+                      · Skill Hub
+                    <h1> .truncate font-display text-2xl font-normal leading-tight
+                      · Skills
+                  <div> .flex-1
+                  <button> .inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium ring-offset-back
+                    <svg> .lucide lucide-plus h-4 w-4
+                    <path> .
+                  <path> .
+              · New skill
+          <div> .relative mb-5
+            <svg> .lucide lucide-search pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted
+            <circle> .
+          <path> .
+      <input> .flex border px-3 py-2 ring-offset-background file:border-0 file:bg-transparent file:text-sm file:fon
+    <div> .mb-8 flex flex-wrap items-center gap-3
+      <span> .text-xs uppercase tracking-[0.14em] text-muted-foreground
+        · Source
+      <div> .flex flex-wrap gap-2
+        <button> .inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm transition-colors border-prim
+          · All
+          <span> .text-xs tabular-nums text-[hsl(55_65%_38%)]
+            · 91
+        <button> .inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm transition-colors border-blac
+          · Mine
+          <span> .text-xs tabular-nums text-muted-foreground/70
+            · 0
+        <button> .inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm transition-colors border-blac
+          · Biomni Lab
+          <span> .text-xs tabular-nums text-muted-foreground/70
+            · 91
+        <button> .inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm transition-colors border-blac
+          · Team
+          <span> .text-xs tabular-nums text-muted-foreground/70
+            · 0
+        <button> .inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm transition-colors border-blac
+          · Community
+          <span> .text-xs tabular-nums text-muted-foreground/70
+            · 0
+      <div> .ml-auto flex items-center gap-2.5
+        <button> .flex items-center justify-between border px-3 py-2 ring-offset-background placeholder:text-muted-for
+          <span> .
+            · All categories
+          <svg> .lucide lucide-chevron-down h-4 w-4 opacity-50
+          <path> .
+<div> .grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))]
+  <div> .contents
+    <div> .col-span-full mt-5 flex items-center gap-3 first:mt-0.5
+      <span> .flex h-7 w-7 items-center justify-center rounded-lg bg-muted text-muted-foreground
+        <img> .h-[18px] w-[18px]
+      <span> .font-display text-lg
+        · From Biomni Lab
+      <span> .text-[11px] text-muted-foreground
+        · 91 on
+      <span> .h-px flex-1 bg-black/[0.14]
+    <article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+      <div> .flex items-start justify-between gap-3
+        <div> .min-w-0 flex-1
+          <h3> .text-lg leading-7
+            · bulk-omics-clustering
+          <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+            · Multi-omics
+        <div> .flex shrink-0 flex-col items-end gap-1.5
+      <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+        · Use to cluster samples or features in bulk transcriptomics, proteomics, or metab
+      <time> .mt-3 text-xs text-muted-foreground
+        · Last updated 2026年10月21日
+      <div> .mt-auto flex items-center justify-between gap-3 pt-5
+        <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+          <img> .h-[22px] w-[22px] rounded-md
+          <span> .truncate
+            · Biomni Lab
+        <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+          <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+          <path> .
+      <span> .group-hover/ctl:hidden
+        · Enabled
+      <span> .hidden text-muted-foreground group-hover/ctl:inline
+        · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · clinicaltrials-landscape
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Literature
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to map a bounded, disease-centric set of registered ClinicalTrials.gov recor
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月22日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · flow-cytometry-analysis
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Proteomics &amp; Metabolomics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use for automated analysis of flow, mass, CyTOF, or spectral cytometry FCS files
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · literature-preclinical
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · General
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use for literature synthesis focused on preclinical evidence for a target-diseas
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月22日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · proteomics-diff-exp
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Proteomics &amp; Metabolomics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to test differential protein abundance in mass-spectrometry proteomics data 
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · rnaseq-fastq-to-counts
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Transcriptomics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to turn raw bulk RNA-seq FASTQ or SRA/ENA/GEO accessions into a DE-ready gen
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · tissue-expression-specificity
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Drug Discovery
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to determine where a human target is expressed and assess expression-based o
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月22日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · adme-ml-modeling
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Drug Discovery
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to audit, train, evaluate, save, and apply supervised single-endpoint small-
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · antibody-developability-humanization
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Molecular Design
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to assess or humanize existing mAb, IgG, Fv, scFv, VHH, or nanobody sequence
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · binder-antibody-design
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Molecular Design
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to design new protein or peptide binders, mini-binders, antibodies, nanobodi
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · binding-affinity-ml-model
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Molecular Design
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to train and honestly benchmark target-specific small-molecule affinity or p
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · bulk-rnaseq-counts-to-de-deseq2
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Transcriptomics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to run DESeq2 differential expression on bulk RNA-seq raw gene-count matrice
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · cancer-cohort-genomics
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Genomics &amp; Genetics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to quantify mutation, amplification, deletion, or combined somatic alteratio
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · cell-cell-communication
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Transcriptomics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to infer and visualize ligand-receptor signaling and cell-cell communication
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · cell-surface-antigen-discovery
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Drug Discovery
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to discover and rank tumor-selective, antibody-accessible cell-surface antig
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · cell-therapy-car-design
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Functional Genomics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use for end-to-end scFv-based CAR design coupled to reanalysis of pooled loss-of
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · cell-therapy-qc-scorecard
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Transcriptomics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to QC, release-test, or compare scRNA-seq lots of cell-therapy products such
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · chembl-hit-series-sar-docking
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Drug Discovery
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Triage the known ChEMBL hits for any protein target: score by potency and effici
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · chip-atlas-diff-analysis
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Epigenomics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to compare groups of ChIP-seq, ATAC-seq, DNase-seq, or bisulfite-seq experim
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · chip-atlas-peak-enrichment
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Epigenomics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to test enrichment of genomic regions against public ChIP-seq peak sets from
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · chip-atlas-target-genes
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Epigenomics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to retrieve ChIP-Atlas precomputed target genes for a transcription factor f
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · clinical-trial-design-simulation
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Experimental Design
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to size, power, simulate, or compare two-arm confirmatory clinical trials wi
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · clinical-variant-allelic-series
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Genomics &amp; Genetics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to build a gene-level clinical allelic series or per-variant/per-residue act
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · coexpression-network
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Transcriptomics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to build gene co-expression networks from RNA-seq data and identify modules,
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · consensus-disease-signature
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Transcriptomics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to derive a cross-study consensus disease expression signature from multiple
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · deconvolution-bulk-rnaseq
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Transcriptomics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to estimate cell-type proportions in bulk RNA-seq from an annotated single-c
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · direction-of-effect-concordance
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Drug Discovery
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to decide whether a therapeutic target should be inhibited or activated. Int
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · disease-progression-longitudinal
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Multi-omics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to reconstruct disease progression trajectories, temporal states, and patien
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · drug-bioactivity-chembl
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Drug Discovery
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to profile a compound's potency, binding affinity, and target selectivity fr
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · drug-repurposing-indication-expansion
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Drug Discovery
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to nominate approved or clinical drugs for a new disease indication by rever
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · drug-seq-analysis
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Transcriptomics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+      <div> .flex flex-wrap items-center justify-end gap-1.5
+        <span> .inline-flex items-center border transition-colors focus:outline-none focus:ring-2 focus:ring-ring fo
+          · Beta
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Compound- and dose-resolved differential expression versus matched vehicle with 
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · elastic-net-biomarker-panel
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Multi-omics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to select compact predictive biomarker panels with elastic-net or pure-LASSO
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · evidence-synthesis-meta-analysis
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Data Analysis
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to systematically synthesize and pool effect estimates across studies or tri
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · experimental-design-statistics
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Experimental Design
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to design genomics or omics experiments with power and sample-size calculati
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · fine-mapping-susie
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Genomics &amp; Genetics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to fine-map one GWAS locus with SuSiE, identify likely causal variants, and 
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · functional-enrichment-from-degs
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Functional Analysis
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to run clusterProfiler functional enrichment on differential-expression resu
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · generative-molecule-design
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Molecular Design
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use for goal-directed de novo small-molecule generation, lead generation, or sca
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · genetic-constraint-gating
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Genomics &amp; Genetics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to triage gene lists by gnomAD loss-of-function constraint and interpret tar
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · genetic-variant-annotation
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Genomics &amp; Genetics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to annotate VCF variants with gene and functional consequences, clinical sig
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · grn-pyscenic
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Transcriptomics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to infer transcription-factor gene-regulatory networks and cell-level regulo
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · immune-repertoire-airr
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Transcriptomics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to analyze TCR-seq or BCR-seq immune repertoires from 10x V(D)J, immunoSEQ, 
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · knowledge-graph-target-reasoning
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Drug Discovery
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to discover and rank therapeutic targets for a disease through multi-hop bio
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · large-scale-virtual-screening
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Drug Discovery
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use for structure-based docking or virtual screening of compound libraries again
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · ligand-binding-mode-analysis
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Molecular Design
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to analyze how a ligand binds in a protein-ligand co-crystal from a PDB ID, 
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · literature-deep-review
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Literature
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use for audit-ready biomedical reviews that require exact quotations, stable sen
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · literature-review
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · General
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use for any scientific or biomedical question that requires finding and synthesi
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · long-read-assembly
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Genomics &amp; Genetics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+      <div> .flex flex-wrap items-center justify-end gap-1.5
+        <span> .inline-flex items-center border transition-colors focus:outline-none focus:ring-2 focus:ring-ring fo
+          · Beta
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · De novo assemble explicitly selected long reads with a production assembler or a
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · long-read-structural-variants
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Genomics &amp; Genetics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+      <div> .flex flex-wrap items-center justify-end gap-1.5
+        <span> .inline-flex items-center border transition-colors focus:outline-none focus:ring-2 focus:ring-ring fo
+          · Beta
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Call and normalize structural variants from a user-selected aligned ONT or PacBi
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · mendelian-randomization-twosamplemr
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Genomics &amp; Genetics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to test causal relationships between exposures and outcomes from GWAS summar
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · methods-landscape-review
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Literature
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to compare computational methods, tools, algorithms, or analytical approache
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · microbiome-analysis
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Functional Analysis
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use for two-group 16S rRNA amplicon analysis from processed ASV/OTU feature tabl
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · microplate-layout-design
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Experimental Design
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to design randomized and balanced microplate layouts with controls, replicat
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · molecular-property-admet
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Drug Discovery
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to predict and compare SMILES-based small-molecule physicochemical propertie
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · multi-omics-integration
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Multi-omics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to integrate two or more omics layers with MOFA+, identify shared and view-s
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · off-target-safety-pharmacology
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Drug Discovery
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to predict and benchmark off-target or secondary-pharmacology liabilities fo
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · omics-dataset-retrieval
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Data Discovery
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to find, retrieve, catalog, and relevance-audit public omics datasets across
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · open-targets
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Drug Discovery
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Rank disease-associated targets by overall association score from the Open Targe
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · pcr-primer-design
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Molecular Design
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to design and validate primers or probes for PCR, qPCR, TaqMan assays, genot
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · pharmacovigilance-ae-signal-detection
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Drug Discovery
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to detect post-market adverse-event signals for a drug, class, or target fro
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · phylo-create-skill
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · General
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to create or revise reusable Phylo Biomni skills, including flexible scienti
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · pipeline-from-analysis
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Data Analysis
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+      <div> .flex flex-wrap items-center justify-end gap-1.5
+        <span> .inline-flex items-center border transition-colors focus:outline-none focus:ring-2 focus:ring-ring fo
+          · Beta
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use when a user wants to turn this analysis, notebook, or Biomni session into a 
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · pipeline-hpc-validate
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Data Analysis
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+      <div> .flex flex-wrap items-center justify-end gap-1.5
+        <span> .inline-flex items-center border transition-colors focus:outline-none focus:ring-2 focus:ring-ring fo
+          · Beta
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to validate a Nextflow pipeline repo on Biomni HPC before handing it over: l
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · pipeline-module-author
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Data Analysis
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+      <div> .flex flex-wrap items-center justify-end gap-1.5
+        <span> .inline-flex items-center border transition-colors focus:outline-none focus:ring-2 focus:ring-ring fo
+          · Beta
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to add one pipeline step to a Nextflow repo the nf-core way: vendor an nf-co
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · pkpd-pharmacometrics
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Drug Discovery
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to fit population PK or PK/PD models from NONMEM-style concentration-time da
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · polygenic-risk-score-prs-catalog
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Genomics &amp; Genetics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to calculate polygenic risk scores from PGS Catalog weights for one or more 
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · pooled-crispr-screens
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Transcriptomics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to analyze pooled CRISPR screens with single-cell RNA-seq readouts such as P
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · protein-structure-prediction
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Molecular Design
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to predict a protein or complex 3D structure from sequence, FASTA, gene name
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · rare-disease-case-prioritization
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Genomics &amp; Genetics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+      <div> .flex flex-wrap items-center justify-end gap-1.5
+        <span> .inline-flex items-center border transition-colors focus:outline-none focus:ring-2 focus:ring-ring fo
+          · Beta
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to prioritize established rare-disease disease-gene hypotheses for one case 
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · real-world-evidence
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Data Analysis
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to run a configurable real-world evidence cohort study on structured EHR or 
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · regvelo
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Transcriptomics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Run RegVelo regulatory RNA velocity, cell-fate, transcription-factor perturbatio
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · scaffold-and-ring-systems-analysis
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Drug Discovery
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+      <div> .flex flex-wrap items-center justify-end gap-1.5
+        <span> .inline-flex items-center border transition-colors focus:outline-none focus:ring-2 focus:ring-ring fo
+          · Beta
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to find the scaffolds or ring systems in a small-molecule dataset (CSV/TSV/S
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · scatac-multiome-analysis
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Epigenomics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use for scATAC-seq, snATAC-seq, or 10x Multiome chromatin accessibility from fra
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · scrna-disease-drug-discovery
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Transcriptomics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use for end-to-end disease-focused scRNA-seq analysis that integrates cell state
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · scrna-trajectory-inference
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Transcriptomics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to infer differentiation or disease trajectories from scRNA-seq, including p
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · scrnaseq-scanpy-core-analysis
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Transcriptomics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use for complete scRNA-seq analysis in Python with Scanpy, from raw counts and Q
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · scrnaseq-seurat-core-analysis
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Transcriptomics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use for complete scRNA-seq analysis in R with Seurat, from raw counts and QC thr
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · sgrna-design
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Molecular Design
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to find or design CRISPR guide RNAs for knockout, CRISPRi, or CRISPRa with S
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · signature-response-enrichment
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Transcriptomics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to test whether patients who fail a treatment retain higher activity of a sp
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · signature-reversal-lincs
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Drug Discovery
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use when an up/down gene signature, DE result, or GEO/CREEDS signature should be
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · single-cell-census-query
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Transcriptomics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to query CZ CELLxGENE Census for a gene panel's expression across cell types
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · single-cell-multimodal-integration
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Integration
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+      <div> .flex flex-wrap items-center justify-end gap-1.5
+        <span> .inline-flex items-center border transition-colors focus:outline-none focus:ring-2 focus:ring-ring fo
+          · Beta
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Integrate paired CITE-seq (RNA + antibody-derived tags) with modality-specific Q
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · spatial-transcriptomics
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Transcriptomics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Detects Visium vs Xenium from an explicit manifest and file signature and stops 
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · survival-analysis-clinical
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Multi-omics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use for clinical time-to-event analysis with Kaplan-Meier curves, log-rank tests
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · target-tractability-druggability
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Drug Discovery
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to assess whether a human target is druggable and which modality is most via
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · targeted-degrader-design
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Molecular Design
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to design and computationally triage heterobifunctional PROTACs or targeted 
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · tusoai
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Data Analysis
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use TusoAI external APIs for fast, many-iteration computational-method developme
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · tusoskill
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Data Analysis
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use Biomni-native benchmark-first iteration for computational biology method dev
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · upstream-regulator-analysis
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Multi-omics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to identify transcription factors and upstream regulators driving RNA-seq di
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · variant-calling-from-sequencing
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Genomics &amp; Genetics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to call and benchmark germline SNVs/indels from FASTQ, BAM/CRAM, or caller V
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · virtual-cell-perturbation
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Transcriptomics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to predict or benchmark single-cell transcriptional responses to CRISPR, CRI
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<article> .group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border p-5 text-left transition-all 
+  <div> .flex items-start justify-between gap-3
+    <div> .min-w-0 flex-1
+      <h3> .text-lg leading-7
+        · gwas-to-function-twas
+      <p> .mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground
+        · Genomics &amp; Genetics
+    <div> .flex shrink-0 flex-col items-end gap-1.5
+  <p> .mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground
+    · Use to connect GWAS loci to candidate causal genes and therapeutic targets throu
+  <time> .mt-3 text-xs text-muted-foreground
+    · Last updated 2026年10月21日
+  <div> .mt-auto flex items-center justify-between gap-3 pt-5
+    <span> .flex min-w-0 items-center gap-2 text-xs text-muted-foreground
+      <img> .h-[22px] w-[22px] rounded-md
+      <span> .truncate
+        · Biomni Lab
+    <button> .group/ctl inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/20 px-3.
+      <svg> .lucide lucide-check h-3.5 w-3.5 text-[hsl(55_65%_38%)] group-hover/ctl:hidden
+      <path> .
+  <span> .group-hover/ctl:hidden
+    · Enabled
+  <span> .hidden text-muted-foreground group-hover/ctl:inline
+    · Disable
+<div> .
+  <ol> .fixed top-0 z-[100] flex max-h-screen w-full flex-col-reverse p-4 sm:bottom-0 sm:right-0 sm:top-auto
+<next-route-announcer> .
+<iframe> .

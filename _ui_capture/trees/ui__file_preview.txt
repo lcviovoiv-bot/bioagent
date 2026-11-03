@@ -1,0 +1,168 @@
+<div> .flex-1 h-screen overflow-hidden transition-[padding] duration-300 ease-in-out
+  <div> .flex flex-col h-full overflow-hidden
+    <div> .flex-1 flex flex-col h-full
+      <span> .absolute invisible whitespace-pre font-medium text-sm
+      <div> .h-14 border-b flex items-center justify-between px-4 bg-background
+        <div> .flex items-center gap-1 min-w-0 flex-1
+          <button> .text-sm font-medium hover:text-primary transition-colors flex-shrink-0
+            · Quick&nbsp;Tasks
+      <div> .h-14 border-b flex items-center justify-between px-4 bg-muted/20
+        <div> .flex items-center gap-3
+          <div> .relative
+            <svg> .lucide lucide-search absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground
+            <circle> .
+          <path> .
+      <input> type=text placeholder=Search files... value= .flex rounded-md border px-3 py-2 ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-
+    <button> type=button id=radix-_r_41_ .inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium ring-offset-background transition-colors focus
+      · Type
+      <svg> .lucide lucide-chevron-down h-3 w-3 ml-1
+      <path> .
+<div> .flex items-center gap-2
+  <button> .inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium ring-offset-background transition-colors focus
+    <svg> .lucide lucide-refresh-cw h-4 w-4
+    <path> .
+  <path> .
+<path> .
+<path> .
+<div> .flex items-center
+  <button> .inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium ring-offset-background transition-colors focus
+    <svg> .lucide lucide-layout-grid h-4 w-4
+    <rect> .
+  <rect> .
+<rect> .
+<rect> .
+<button> .inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium ring-offset-background transition-colors focus
+  <svg> .lucide lucide-list h-4 w-4
+  <path> .
+<path> .
+<path> .
+<path> .
+<path> .
+<path> .
+<div> .w-px h-6 bg-border mx-1
+<button> .inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium ring-offset-background transition-colors focus
+  <svg> .lucide lucide-plus h-4 w-4 mr-1
+  <path> .
+<path> .
+· New folder
+<span> .inline-flex
+  <button> type=button id=radix-_r_43_ .inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium ring-offset-background transition-colors focus
+    <svg> .lucide lucide-upload h-4 w-4 mr-2
+    <path> .
+  <polyline> .
+<line> .
+· Upload
+<svg> .lucide lucide-chevron-down h-3 w-3 ml-1 opacity-70
+<path> .
+<div> .flex-1 flex overflow-hidden
+  <div> .overflow-auto relative select-none flex-1
+    <div> .p-4
+      <div> .
+        <div> .relative w-full overflow-auto
+          <table> .w-full caption-bottom text-sm
+            <thead> .[&amp;_tr]:border-b
+              <tr> .border-b transition-colors data-[state=selected]:bg-muted hover:bg-transparent border-border/30
+                <th> .h-12 px-4 text-left align-middle font-medium text-muted-foreground [&amp;:has([role=checkbox])]:pr-0 cursor-pointer hover:bg-muted
+                  <div> .flex items-center gap-1
+                    · Name
+                    <svg> .lucide lucide-arrow-up-down h-3 w-3
+                    <path> .
+                  <path> .
+                <path> .
+              <path> .
+      <th> .h-12 px-4 text-left align-middle font-medium text-muted-foreground [&amp;:has([role=checkbox])]:pr-0 w-32 cursor-pointer hover:bg-
+        <div> .flex items-center gap-1
+          · Size
+      <th> .h-12 px-4 text-left align-middle font-medium text-muted-foreground [&amp;:has([role=checkbox])]:pr-0 w-40 cursor-pointer hover:bg-
+        <div> .flex items-center gap-1
+          · Last modified
+      <th> .h-12 px-4 text-left align-middle font-medium text-muted-foreground [&amp;:has([role=checkbox])]:pr-0 w-24
+        · Actions
+  <tbody> .[&amp;_tr:last-child]:border-0
+    <tr> .border-b data-[state=selected]:bg-muted group cursor-pointer transition-all h-7 border-border/30 bg-primary/10 hover:bg-primary/15
+      <td> .p-4 align-middle [&amp;:has([role=checkbox])]:pr-0 w-10 py-1
+        <span> .text-foreground flex-shrink-0
+          <svg> .lucide lucide-file-spreadsheet h-5 w-5
+          <path> .
+        <path> .
+      <path> .
+    <path> .
+  <path> .
+<path> .
+<td> .p-4 align-middle [&amp;:has([role=checkbox])]:pr-0 py-1
+  <span> .font-medium
+    · airway_metadata.csv
+<td> .p-4 align-middle [&amp;:has([role=checkbox])]:pr-0 text-muted-foreground py-1
+  · 331 B
+<td> .p-4 align-middle [&amp;:has([role=checkbox])]:pr-0 text-muted-foreground whitespace-nowrap py-1
+  · 2 days ago
+<td> .p-4 align-middle [&amp;:has([role=checkbox])]:pr-0 py-1
+  <button> type=button id=radix-_r_46_ .inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium ring-offset-background transition-colors focus
+    <svg> .lucide lucide-ellipsis-vertical h-4 w-4
+    <circle> .
+  <circle> .
+<circle> .
+<tr> .border-b data-[state=selected]:bg-muted group cursor-pointer transition-all h-7 border-border/30 hover:bg-primary/10
+  <td> .p-4 align-middle [&amp;:has([role=checkbox])]:pr-0 w-10 py-1
+    <span> .text-foreground flex-shrink-0
+      <svg> .lucide lucide-file-spreadsheet h-5 w-5
+      <path> .
+    <path> .
+  <path> .
+<path> .
+<path> .
+<path> .
+<td> .p-4 align-middle [&amp;:has([role=checkbox])]:pr-0 py-1
+  <span> .font-medium
+    · airway_rawcounts.csv
+<td> .p-4 align-middle [&amp;:has([role=checkbox])]:pr-0 text-muted-foreground py-1
+  · 2.2 MB
+<td> .p-4 align-middle [&amp;:has([role=checkbox])]:pr-0 text-muted-foreground whitespace-nowrap py-1
+  · 2 days ago
+<td> .p-4 align-middle [&amp;:has([role=checkbox])]:pr-0 py-1
+  <button> type=button id=radix-_r_48_ .inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium ring-offset-background transition-colors focus
+    <svg> .lucide lucide-ellipsis-vertical h-4 w-4
+    <circle> .
+  <circle> .
+<circle> .
+<div> id=drive-preview-shell .flex h-full shrink-0
+  <div> aria-label=Resize preview role=separator title=Resize preview .group relative w-2 shrink-0 cursor-col-resize overflow-visible border-l hover:bg-primary/50 border-border
+    <div> .absolute inset-y-0 left-0 flex w-4 items-center justify-center
+      <svg> .lucide lucide-grip-vertical h-4 w-4 rounded-sm bg-background/80 transition-colors text-muted-foreground group-hover:text-primary
+      <circle> .
+    <circle> .
+  <circle> .
+<circle> .
+<circle> .
+<circle> .
+<aside> .flex flex-1 flex-col bg-background
+  <div> .flex h-14 flex-shrink-0 items-center justify-between px-4
+    <div> .flex min-w-0 flex-1 items-baseline gap-2
+      <span> .min-w-0 truncate text-sm font-medium text-foreground
+        · airway_metadata.csv
+    <div> .ml-3 flex flex-shrink-0 items-center gap-2
+      <button> .inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium ring-offset-background transition-colors focus
+        <svg> .lucide lucide-maximize2 mr-2 h-4 w-4
+        <polyline> .
+      <polyline> .
+    <line> .
+  <line> .
+· Full Screen
+<button> title=Close preview .inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium ring-offset-background transition-colors focus
+  <svg> .lucide lucide-x h-4 w-4
+  <path> .
+<path> .
+<div> id=file-preview-panel .mx-4 mb-4 min-h-0 flex-1 overflow-hidden rounded-lg border bg-muted/30
+  <div> .h-full w-full
+    <div> .p-2 bg-white dark:bg-background rounded border 
+      <div> .flex items-center gap-2
+        <svg> .lucide lucide-loader-circle h-4 w-4 animate-spin text-primary
+        <path> .
+    <p> .text-sm text-muted-foreground
+      · Loading table preview...
+<input> type=file .hidden
+<input> type=file .hidden
+<div> aria-label=Notifications (F8) role=region .
+  <ol> .fixed top-0 z-[100] flex max-h-screen w-full flex-col-reverse p-4 sm:bottom-0 sm:right-0 sm:top-auto sm:flex-col md:max-w-[420px]
+<next-route-announcer> .
+<iframe> id=pylon-frame title=Pylon Chat Widget .

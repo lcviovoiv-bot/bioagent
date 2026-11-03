@@ -1,0 +1,39 @@
+<div> .flex-1 h-screen overflow-hidden transition-[padding] duration-300 ease-in-out
+  <div> .flex flex-col h-full bg-background
+    <div> .h-14 border-b bg-background flex items-center px-6 flex-shrink-0
+    <div> .flex-1 overflow-auto
+      <div> .max-w-3xl mx-auto px-8 pt-32 pb-16
+        <div> .mb-8
+          <h1> .text-3xl font-bold mb-2
+            · Create a
+            <span> .text-primary
+              · New Project
+        <div> .border rounded-2xl bg-background shadow-lg p-8
+          <form> .space-y-8
+            <div> .space-y-8
+              <div> .space-y-3
+                <label> .text-lg font-semibold block
+                  · What are you working on?
+                <input> placeholder=Name your project value= id=name .flex w-full rounded-md border-input bg-background py-2 ring-offset-background file:border-0 file:bg-transparent file:tex
+              <div> .space-y-3
+                <label> .text-lg font-semibold block
+                  · What are you trying to achieve?
+                <textarea> placeholder=Describe your project, goals, subject, etc... id=description .flex min-h-[80px] w-full rounded-md border-input bg-background ring-offset-background placeholder:text-muted-foreground 
+            <div> .flex items-center justify-end gap-3 pt-8
+              <button> type=button .inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background tr
+                · Cancel
+              <button> type=submit .inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background tr
+                · Create
+<div> aria-label=Notifications (F8) role=region .
+  <ol> .fixed top-0 z-[100] flex max-h-screen w-full flex-col-reverse p-4 sm:bottom-0 sm:right-0 sm:top-auto sm:flex-col md:max-
+<next-route-announcer> .
+<iframe> id=pylon-frame .
+<div> id=pylon-chat .PylonChat
+  <div> id=pylon-chat-app .PylonChat-app
+    <div> .PylonChat-container
+      <div> .PylonChat-chatWidgetContainer
+        <div> .PylonChat-chatWindowFrameContainer PylonChat-chatWindowFrameContainer--closed
+          <div> .
+          <iframe> id=pylon-chat-window .PylonChat-chatWindow
+        <div> .PylonChat-bubbleFrameContainer PylonChat-bubbleFrameContainer--visible
+          <iframe> id=pylon-chat-bubble .PylonChat-bubble
