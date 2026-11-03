@@ -1,0 +1,442 @@
+[
+  {
+    "branch": "check-public-brand-literals",
+    "sha": "ee9567accba75942066a3adc699ac94bf7d3cda5",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "check-sku-matrix-drift",
+    "sha": "5aa21b1f249ddc8907eb764aeef3c1405f74f8ad",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cleanup/integrate-all-20261103",
+    "sha": "99edfc6cf623ddd448bcc18e9f77a2bff419ccef",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "codex/a1-approval-execution-policy-20261102",
+    "sha": "cce37a8666822658f43012b66e8b7523741c52e2",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "codex/a1-approval-snapshot-20261102",
+    "sha": "0800cdb73b06bc33728205a6a01e32b14fe15d6d",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "codex/a1-approved-content-resolver-20261102",
+    "sha": "d5dd659a4127d65334a6dcc4422fe5de2b734822",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "codex/a1-cancel-tombstone-20261028",
+    "sha": "a0a627a683058fa090a3831aa92c59a6047dc920",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "codex/a1-close-provenance-draft-20261102",
+    "sha": "94138893b7bd2613626faca74a7a7e62aa4c13a3",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "codex/a1-cost-boundary-tests-20261028",
+    "sha": "1f5e254e40fe90abec23e58fe1b2894697c242a0",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "codex/a1-model-policy-freeze-20261028",
+    "sha": "b97e139c750e92897497d88cc025b6f0619fc117",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "codex/a1-v2-local-gate-20261102",
+    "sha": "c2e20139f87dca89fe3bb3778d0dfa000b72a3cd",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "codex/admin-atlas-wave-20261028-api",
+    "sha": "2fd3a9bc8752c453cb0e00c045e612a1ba228359",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "codex/artifact-abort-20261028",
+    "sha": "0fc0ac8ccbd35834948fa26e68dc878f2b6542b5",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "codex/bioagent-dialogue-foundation-20261023",
+    "sha": "a547aaa4492f37471c041060ec3b9ff13f1bbb0c",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "codex/bioagent-public-brand-20261102",
+    "sha": "8ffd50ddcaeea7a6d5296c8a9b4ed68813945e2a",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "codex/bioagent-skill-reference-brand-20261102",
+    "sha": "a9449204b31bfc4aa14fb50e1f8a6c1dd2e43907",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "codex/biomni-batch2-integration-20261030",
+    "sha": "eae48a7051de8997d39c6a74019929716a1aaaa8",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "codex/biomni-org-audit-foundation-20261022",
+    "sha": "83992b9314c73a24afc0d13199648919a00d5185",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "codex/biomni-review-main-20261023",
+    "sha": "5e711dc29725c001149bedb2b3e37196c762b600",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "codex/biomni-review-wave207-210-20261022",
+    "sha": "4bcc7b5447951f1147854424e3e1172a004c8f26",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "codex/biomni-wave5-closeout-20261023",
+    "sha": "d44a9198c66d828e48dd540ec89bbcd6acb0b5e0",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "codex/ci-prisma-generate-20261028",
+    "sha": "302374fbd23420ab846673befedcdac777624dbb",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "codex/clarification-completion-cas-recovery-20261028",
+    "sha": "eb47aec37577798c98265f8c3d7c53637be78689",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "codex/clarification-provenance-contract-20261028",
+    "sha": "ebe31d59cc5c84db0c7162721b2cfc8c4589b4ee",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "codex/cny-payment-snapshot-20261102",
+    "sha": "e13dd45c398fecc983d311b05fe64317c6796d89",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "codex/cny-provider-reconcile-20261102",
+    "sha": "07119053b31e2f8b9bf7ab142c22be8b6351eec2",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "codex/cny-refund-candidate-20261102",
+    "sha": "8b2fd75a802957578ca728d7f35fd0099f5552e6",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "codex/dialogue-model-snapshot-20261030",
+    "sha": "db751ae70c21d43dd6604675a528b648527d4eef",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "codex/llm-runtime-parameters-20261030",
+    "sha": "c476ff3e1dc54d11f99a50a38508fbb9e2c56f99",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "codex/payment-v2-tianhe-harness-20261102",
+    "sha": "59c024305c2b01f656681daf5aa7a71804070711",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "codex/rea-archive-20261023",
+    "sha": "fc5b83aa80ca927afbaefaf1bb1c6959b3e006e5",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "codex/sms-compaction-integration-20261102",
+    "sha": "ff01e7fad4d26d3533042108e67f1e35543c7012",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "codex/t35-history-20261028",
+    "sha": "fd56bc74961a59aa9a3f47a56b0e9def2c379bb4",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "codex/t35-sqlite-prototype-20261028",
+    "sha": "0f073c31908042151f2017cb18758e4bf4ca8003",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "codex/transfer-stream-limit-20261028",
+    "sha": "e6e363dd6dd9f9c9e708228b2a0b846eb0f71816",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "codex/wif-kms-offline-20261030",
+    "sha": "91759bacddf771c223ba8adb2e7de39cdb8e6205",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "codex/windows-a1-host-preflight-20261102",
+    "sha": "47d23206a19f562479c059d1bdcb91881eb12bce",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "config/wif-preprod-20261030",
+    "sha": "31a043dbd7ec49c99985ec63d25dbda30f348e90",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/analysis-plan-species-sqlite-6946",
+    "sha": "397abbeb6edbc13004de968990495f47d7ceba47",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/batch-d-longtail-skus-4abb",
+    "sha": "c5b2e51f641fa73b22c0455beab476c14b8baf3f",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/batch-e-fail-closed-skus-ed44",
+    "sha": "20061b7445cd2d34771957261b3f6f2d9f6b387f",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/batch-f-fail-closed-b7cd",
+    "sha": "b5ca22c7a8a90798639f90ded7f07994c2c7a2c8",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/batch-h-fail-closed-6784",
+    "sha": "23ac502e91d1be4d26c32c73eb72b1e605564d2b",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/batch-i-fail-closed-e90c",
+    "sha": "1a3806db6c5711e3d083ec6d8555f19bd105e03f",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/batch-j-fail-closed-ab1d",
+    "sha": "e610d8af8469b97fbf5f49c42f1616788ed92a83",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/batch-k-imaging-fail-closed-62bb",
+    "sha": "af6013f131865994faeebaab68ce9312abe40ee1",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/batch-l-fail-closed-398a",
+    "sha": "198723a42b8180e38795553d4944538cf09e8d82",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/bioagent-cloud-urls-ce7e",
+    "sha": "2d5c20414790781b113fed08f397434cd4499249",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/broker-oidc-issuer-f27f",
+    "sha": "4d55585e9cd4e2c18c84cc62869d6a5e9c3b39f4",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/enable-hpc-agent-dispatch-2a30",
+    "sha": "5c39ac9814f70bdac359e6be4ad21609a4a1fde9",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/fix-agent-metrics-route-export-650a",
+    "sha": "f855d7159c801831d41bde158e167c1140c0f628",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/fix-gpu-weights-client-fs-f987",
+    "sha": "3f2671107e8666613acc357ca1e3880845167b65",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/fix-old-deg-file-lookup-8f54",
+    "sha": "9664136035f3a9bc53241f2d937d5bbc53c92e18",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/fix-stale-plan-inputs-f957",
+    "sha": "1238c2333c8085e73224cb9348190abf058fa6e6",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/geo-third-party-seeds-59d7",
+    "sha": "dba116d2903882825724fdad657135146214bbad",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/gpu-sku-inference-7e55",
+    "sha": "5e75d931b6dd13b48675c4c38319686a54ca6f40",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/harden-biogenius-gateway-install-gate-28b1",
+    "sha": "883be3dd8e692ee4d9216c9b26989a816aa9e1fd",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/harden-stage1-runners-35a9",
+    "sha": "9a0d3174195a7b8c2c6d39d8293cc212b7cdd7c6",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/ngs-tianhe-pipelines-b140",
+    "sha": "c63780181f870376920244d2cbf1a0b2ce253157",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/plot-pro-non-pca-kinds-f634",
+    "sha": "d2a18d04509a350efd20746b1905a1146ac18b49",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/proxy-settle-ledger-5bf5",
+    "sha": "8fdebd2b726c8fb93df8be908671cd46caab9701",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/remove-header-pipeline-blurb-d2ff",
+    "sha": "25944a9e4eb7658f9eaebf327183d7de669fd9b6",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/remove-home-footer-fadb",
+    "sha": "c1502935abffe9ab42e82ae13af49706d81e49e4",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/sandbox-96-session-8e74",
+    "sha": "8a5de4391d0a9973f6a38fdca3a5f4ba829fb9ea",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/sc-spatial-tianhe-62d7",
+    "sha": "2191273e04453fb18dbdb541c5bd8c2418e41e49",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/sku-batch-b-e2e-0a8e",
+    "sha": "883f89bb9d0b6849feacee63d807a63ae6c5f4d0",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/sku-e2e-gap-coverage-69c7",
+    "sha": "61c8533bd11758148f9236fd2a27c0b24983b43b",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/strip-panel-meta-73ee",
+    "sha": "08d1f2501a69e94321fc28c92cff5e2920915b02",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/tencent-prod-defaults-738d",
+    "sha": "339674b2e544f9dcb3e3e5f064d3d64141758413",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/tianhe-auto-channel-7a08",
+    "sha": "65cc39e856d8820f36beca04fa51208652344d77",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/tianhe-empty-out-fail-ec30",
+    "sha": "39fa7de20af29cfefd0b578e27d8ba51e82a074b",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/unblock-wgs-wes-sandbox-b155",
+    "sha": "f6eea8671f60c68c1bbc6f5095a1041603ad0a93",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "cursor/volcano-job-thumbnail-6b05",
+    "sha": "12b555acf3fdb5f6597d162c056fdf48cde690b1",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "docs/a1-remote-https-acceptance",
+    "sha": "4c4ce68db028018ae2adc09c6c73947da1b44606",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "docs/phylo-lab-docs-snapshot-20261103",
+    "sha": "3b6254f83ed8a56b65d9e402e9cf001a109208bf",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "feat/broker-close-alias-v2",
+    "sha": "d149bba8d6062f10a65420918cad3c2d3e0b3c32",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "fix/a1-gates-evidence-20261103",
+    "sha": "8ea119c7f7f7f8f4e3cd8d1a332ffb08c10fc80f",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "fix/a1-llm-allowlist-deepseek-20261103",
+    "sha": "610198e1bcd79aa7db063bf6a9fe7452fe75fde9",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "fix/a1-model-policy-platformconfig-seed",
+    "sha": "5bb8e0a4873ae63b2b38647d965f15813fe47995",
+    "includedInFinalIntegrationHistory": false
+  },
+  {
+    "branch": "fix/delivery-test-spatial-agent",
+    "sha": "683f883acdd1b9e53e6f1166b99693c2952ca7b6",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "fix/funding-epoch-prod-verifier",
+    "sha": "3972c4cda0f0efbd7a8bb536f09d40ff4fbc750b",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "fix/invoice-proxy-auth",
+    "sha": "ef1408fe8b84139d62fa65de700db3b006bf45a9",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "fix/prisma-generate-before-ship",
+    "sha": "e59a6db7e3201f61f754820266980514e8138abf",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "fix/recharge-and-plan-refresh",
+    "sha": "c423778a2d0a524cbcf744dc6c61869975cbed52",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "fix-reviewed-inprocess-20261030",
+    "sha": "b242f00aa9fab52d8feac37d615dc5d96662ce42",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "guard-deploy-no-host-build",
+    "sha": "bb1e7af7776385467e0251be79c93193080bdc15",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "integrate/pr211-20261103",
+    "sha": "ab213906fd6d7aacd8723dc65b61f995f7c50bf5",
+    "includedInFinalIntegrationHistory": true
+  },
+  {
+    "branch": "main",
+    "sha": "616399ecdb456762c72250b159494c3b4f1243d3",
+    "includedInFinalIntegrationHistory": true
+  }
+]
