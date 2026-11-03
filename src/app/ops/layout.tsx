@@ -5,6 +5,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
+
 export default function OpsLayout({ children }: { children: React.ReactNode }) {
   return <BioAgentOpsShell>{children}</BioAgentOpsShell>;
 }
