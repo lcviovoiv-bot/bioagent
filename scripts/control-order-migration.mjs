@@ -1,3 +1,4 @@
+import legacyDDL from './control-order-legacy-ddl.json' with { type: 'json' };
 import { migratePaymentOrdersInTransaction, assertPaymentMigrationReady } from './payment-migration.mjs';
 
 const objects = {
@@ -15,6 +16,9 @@ const objects = {
 const triggers = {
   claim_local_insert_guard: `CREATE TRIGGER claim_local_insert_guard BEFORE INSERT ON PaymentOrder BEGIN
     SELECT CASE WHEN NEW.id GLOB 'cpo_*' OR EXISTS(SELECT 1 FROM ControlPaymentOrder WHERE id COLLATE BINARY=NEW.id COLLATE BINARY) THEN RAISE(ABORT,'payment_id_reserved') END;
+  END`,
+  claim_local_close_guard: `CREATE TRIGGER claim_local_close_guard BEFORE UPDATE ON PaymentOrder WHEN NEW.status COLLATE BINARY='closed' AND OLD.status COLLATE BINARY IS NOT 'closed' BEGIN
+    SELECT CASE WHEN EXISTS(SELECT 1 FROM PaymentProviderClaim WHERE (ownerKind='local-order' AND ownerOrderId COLLATE BINARY=OLD.id COLLATE BINARY) OR paymentKey COLLATE BINARY=('payment:'||OLD.id) COLLATE BINARY) THEN RAISE(ABORT,'payment_close_claimed') END;
   END`,
   claim_local_update_guard: `CREATE TRIGGER claim_local_update_guard BEFORE UPDATE ON PaymentOrder WHEN NEW.providerTxnKey IS NOT OLD.providerTxnKey AND NEW.providerTxnKey IS NOT NULL BEGIN
     SELECT CASE WHEN typeof(NEW.providerTxnKey)<>'text' OR NEW.channel NOT IN ('wechat','wecom','alipay','unionpay')
@@ -51,7 +55,9 @@ const triggers = {
       OR (OLD.controlWriterEpoch IS NOT NULL AND (NEW.controlWriterEpoch IS NOT OLD.controlWriterEpoch OR NEW.controlReceiptCreatedAt IS NOT OLD.controlReceiptCreatedAt OR NEW.controlLedgerId IS NOT OLD.controlLedgerId OR NEW.controlCreditKey IS NOT OLD.controlCreditKey OR NEW.status IS NOT 'paid'))
       OR ((NEW.controlWriterEpoch IS NULL)<>(NEW.controlReceiptCreatedAt IS NULL))
       OR (OLD.controlWriterEpoch IS NULL AND NEW.controlWriterEpoch IS NOT NULL AND (OLD.providerTxnKey IS NULL OR OLD.providerOrderId='' OR NOT EXISTS(SELECT 1 FROM PaymentProviderClaim WHERE providerTxnKey COLLATE BINARY=OLD.providerTxnKey COLLATE BINARY AND ownerKind='control-order' AND ownerOrderId COLLATE BINARY=OLD.id COLLATE BINARY) OR OLD.controlCreditKey IS NOT ('payment:'||OLD.id) OR NEW.controlCreditKey IS NOT OLD.controlCreditKey OR NEW.status IS NOT 'paid' OR typeof(NEW.controlLedgerId)<>'text' OR NEW.controlLedgerId='' OR typeof(NEW.controlWriterEpoch)<>'text' OR NEW.controlWriterEpoch='' OR typeof(NEW.controlReceiptCreatedAt)<>'text' OR NEW.controlReceiptCreatedAt=''))
-      OR NEW.status NOT IN ('pending','paid')
+      OR (OLD.status='closed' AND (NEW.status IS NOT 'closed' OR NEW.providerOrderId IS NOT OLD.providerOrderId OR NEW.providerTxnKey IS NOT OLD.providerTxnKey OR NEW.controlCreditKey IS NOT OLD.controlCreditKey OR NEW.controlLedgerId IS NOT OLD.controlLedgerId OR NEW.controlWriterEpoch IS NOT OLD.controlWriterEpoch OR NEW.controlReceiptCreatedAt IS NOT OLD.controlReceiptCreatedAt))
+      OR (NEW.status='closed' AND (OLD.status NOT IN ('pending','closed') OR OLD.providerOrderId IS NOT '' OR NEW.providerOrderId IS NOT '' OR OLD.providerTxnKey IS NOT NULL OR NEW.providerTxnKey IS NOT NULL OR OLD.controlCreditKey IS NOT '' OR NEW.controlCreditKey IS NOT '' OR OLD.controlLedgerId IS NOT '' OR NEW.controlLedgerId IS NOT '' OR OLD.controlWriterEpoch IS NOT NULL OR NEW.controlWriterEpoch IS NOT NULL OR OLD.controlReceiptCreatedAt IS NOT NULL OR NEW.controlReceiptCreatedAt IS NOT NULL OR EXISTS(SELECT 1 FROM PaymentProviderClaim WHERE (ownerKind='control-order' AND ownerOrderId COLLATE BINARY=OLD.id COLLATE BINARY) OR paymentKey COLLATE BINARY=('payment:'||OLD.id) COLLATE BINARY)))
+      OR NEW.status NOT IN ('pending','paid','closed')
       OR (NEW.status='paid' AND (NEW.controlWriterEpoch IS NULL OR NEW.controlReceiptCreatedAt IS NULL))
       THEN RAISE(ABORT,'invalid_control_transition') END;
   END`,
@@ -80,9 +86,9 @@ function verifyLegacyKey(row) {
       && JSON.stringify(v)===k && v[0]===channel && v[1]===row.merchantId && v[2]===row.providerOrderId;
   } catch { return false; }
 }
-export function assertControlOrderReady(db) {
+function assertControlOrderReadyWithDDL(db, expectedDDL) {
   assertPaymentMigrationReady(db);
-  for (const [name, ddl] of Object.entries(controlOrderDDL)) {
+  for (const [name, ddl] of Object.entries(expectedDDL)) {
     const expectedType = name in objects ? 'table' : 'trigger';
     const actual = db.prepare('SELECT sql FROM sqlite_master WHERE name=? AND type=?').get(name,expectedType)?.sql;
     if (!actual || normalized(actual)!==normalized(ddl)) throw Error('control_order_schema_not_ready');
@@ -107,12 +113,25 @@ export function assertControlOrderReady(db) {
   if (db.prepare(`SELECT 1 FROM ControlPaymentOrder p WHERE p.providerTxnKey IS NOT NULL AND NOT EXISTS
     (SELECT 1 FROM PaymentProviderClaim c WHERE c.ownerKind='control-order' AND c.ownerOrderId=p.id AND c.providerTxnKey=p.providerTxnKey) LIMIT 1`).get()) throw Error('missing_control_claim');
 }
+export function assertControlOrderReady(db) {
+  assertControlOrderReadyWithDDL(db, controlOrderDDL);
+}
 export function migrateControlOrders(db) {
   db.exec('BEGIN IMMEDIATE');
   try {
     migratePaymentOrdersInTransaction(db);
     const existing = Object.keys(controlOrderDDL).filter((name) => db.prepare('SELECT 1 FROM sqlite_master WHERE name=?').get(name));
-    if (existing.length) { assertControlOrderReady(db); db.exec('COMMIT'); return; }
+    if (existing.length) {
+      const actual = db.prepare("SELECT sql FROM sqlite_master WHERE type='trigger' AND name='control_update_guard'").get()?.sql;
+      if (actual && normalized(actual) === normalized(legacyDDL.control_update_guard)) {
+        if (db.prepare("SELECT 1 FROM sqlite_master WHERE name='claim_local_close_guard'").get()) throw Error('unsupported_payment_trigger');
+        assertControlOrderReadyWithDDL(db, legacyDDL);
+        db.exec('DROP TRIGGER control_update_guard');
+        db.exec(triggers.control_update_guard);
+        db.exec(triggers.claim_local_close_guard);
+      }
+      assertControlOrderReady(db); db.exec('COMMIT'); return;
+    }
     if (db.prepare("SELECT 1 FROM PaymentOrder WHERE id GLOB 'cpo_*' LIMIT 1").get()) throw Error('reserved_payment_id_exists');
     const rows = db.prepare('SELECT id,providerTxnKey,channel,merchantId,providerOrderId FROM PaymentOrder WHERE providerTxnKey IS NOT NULL').all();
     for (const row of rows) if (typeof row.providerTxnKey!=='string' || !verifyLegacyKey(row)) throw Error('invalid_historical_provider_key');

@@ -1,3 +1,4 @@
+import legacyV2 from './payment-v2-legacy-ddl.json' with { type: 'json' };
 // Offline migration: deployment must gate new writes and supply complete snapshots.
 import { paymentTriggerDDL as previousTriggerDDL } from './payment-v1-migration.mjs';
 import { readFileSync } from 'node:fs';
@@ -23,7 +24,7 @@ export const paymentTriggerDDL = Object.freeze({
         OR typeof(NEW.controlLedgerInstanceId) <> 'text' OR instr(NEW.controlLedgerInstanceId,char(0)) <> 0 OR length(NEW.controlLedgerInstanceId) NOT BETWEEN 1 AND 200 OR NEW.controlLedgerInstanceId GLOB '*[^A-Za-z0-9._-]*'
         OR typeof(NEW.controlRecipientUserId) <> 'text' OR instr(NEW.controlRecipientUserId,char(0)) <> 0 OR length(NEW.controlRecipientUserId) NOT BETWEEN 1 AND 200 OR NEW.controlRecipientUserId GLOB '*[^A-Za-z0-9._-]*'
         OR typeof(NEW.controlRecipientSubject) <> 'text' OR NEW.controlRecipientSubject COLLATE BINARY IS NOT ('control:' || NEW.controlLedgerInstanceId || ':' || NEW.controlRecipientUserId) COLLATE BINARY))
-      OR NEW.providerTxnKey IS NOT NULL THEN RAISE(ABORT, 'payment_snapshot_required') END;
+      OR NEW.providerTxnKey IS NOT NULL OR NEW.status COLLATE BINARY = 'closed' THEN RAISE(ABORT, 'payment_snapshot_required') END;
     SELECT CASE WHEN EXISTS (SELECT 1 FROM PaymentOrder WHERE id COLLATE BINARY = NEW.id COLLATE BINARY)
       OR (NEW.providerTxnKey IS NOT NULL AND EXISTS (SELECT 1 FROM PaymentOrder WHERE providerTxnKey COLLATE BINARY = NEW.providerTxnKey COLLATE BINARY))
       THEN RAISE(ABORT, 'payment_identity_conflict') END;
@@ -47,6 +48,8 @@ export const paymentTriggerDDL = Object.freeze({
       OR (OLD.walletAuthority COLLATE BINARY = 'control' AND OLD.controlProtocolVersion = 2 AND (NEW.status COLLATE BINARY = 'paid' OR NEW.controlCreditStatus COLLATE BINARY = 'credited') AND (NEW.controlWriterEpoch IS NULL OR NEW.controlReceiptCreatedAt IS NULL))
       OR (OLD.walletAuthority COLLATE BINARY = 'control' AND OLD.controlProtocolVersion IS NULL AND
         ((NEW.status COLLATE BINARY = 'paid' AND OLD.status COLLATE BINARY IS NOT 'paid') OR (NEW.controlCreditStatus COLLATE BINARY = 'credited' AND OLD.controlCreditStatus COLLATE BINARY IS NOT 'credited') OR NEW.providerTxnKey COLLATE BINARY IS NOT OLD.providerTxnKey COLLATE BINARY))
+      OR (OLD.status COLLATE BINARY = 'closed' AND (NEW.status COLLATE BINARY IS NOT 'closed' OR NEW.providerOrderId COLLATE BINARY IS NOT OLD.providerOrderId COLLATE BINARY OR NEW.providerTxnKey COLLATE BINARY IS NOT OLD.providerTxnKey COLLATE BINARY OR NEW.controlCreditStatus COLLATE BINARY IS NOT OLD.controlCreditStatus COLLATE BINARY OR NEW.controlLedgerId COLLATE BINARY IS NOT OLD.controlLedgerId COLLATE BINARY OR NEW.controlCreditKey COLLATE BINARY IS NOT OLD.controlCreditKey COLLATE BINARY OR NEW.controlWriterEpoch IS NOT OLD.controlWriterEpoch OR NEW.controlReceiptCreatedAt IS NOT OLD.controlReceiptCreatedAt))
+      OR (NEW.status COLLATE BINARY = 'closed' AND OLD.status COLLATE BINARY IS NOT 'closed' AND (OLD.status COLLATE BINARY IS NOT 'pending' OR OLD.providerOrderId IS NOT '' OR NEW.providerOrderId IS NOT '' OR OLD.providerTxnKey IS NOT NULL OR NEW.providerTxnKey IS NOT NULL OR OLD.controlCreditStatus IS NOT 'none' OR NEW.controlCreditStatus IS NOT 'none' OR OLD.controlLedgerId IS NOT '' OR NEW.controlLedgerId IS NOT '' OR OLD.controlCreditKey IS NOT '' OR NEW.controlCreditKey IS NOT '' OR OLD.controlWriterEpoch IS NOT NULL OR NEW.controlWriterEpoch IS NOT NULL OR OLD.controlReceiptCreatedAt IS NOT NULL OR NEW.controlReceiptCreatedAt IS NOT NULL))
       OR typeof(NEW.providerOrderId) <> 'text' OR (OLD.providerOrderId COLLATE BINARY <> '' AND NEW.providerOrderId COLLATE BINARY IS NOT OLD.providerOrderId COLLATE BINARY)
       OR (OLD.walletAuthority IS NULL AND NEW.providerTxnKey COLLATE BINARY IS NOT OLD.providerTxnKey COLLATE BINARY)
       OR (OLD.providerTxnKey IS NOT NULL AND NEW.providerTxnKey COLLATE BINARY IS NOT OLD.providerTxnKey COLLATE BINARY)
@@ -103,11 +106,12 @@ export function migratePaymentOrdersInTransaction(db) {
     const allAbsent = installed.every((sql) => !sql);
     const allPrevious = installed.every((sql, i) => sql && normalize(sql) === normalize(Object.values(previousTriggerDDL)[i]));
     const allPreviousV2 = installed.every((sql, i) => sql && normalize(sql) === normalize(Object.values(previousV2TriggerDDL)[i]));
+    const allLegacyV2 = installed.every((sql, i) => sql && normalize(sql) === normalize(Object.values(legacyV2.triggers)[i]));
     const allCurrent = installed.every((sql, i) => sql && normalize(sql) === normalize(Object.values(paymentTriggerDDL)[i]));
-    if (!allAbsent && !allPrevious && !allPreviousV2 && !allCurrent) throw Error('incompatible_named_trigger');
+    if (!allAbsent && !allPrevious && !allPreviousV2 && !allLegacyV2 && !allCurrent) throw Error('incompatible_named_trigger');
     const present = new Set(columns(db).map((c) => c.name));
     for (const field of fields) if (!present.has(field)) db.exec(`ALTER TABLE PaymentOrder ADD COLUMN ${quote(field)} ${field === 'controlProtocolVersion' ? 'INTEGER' : 'TEXT'}`);
-    if (!allCurrent && !allPreviousV2 && db.prepare('SELECT 1 FROM PaymentOrder WHERE controlProtocolVersion IS NOT NULL OR controlLedgerInstanceId IS NOT NULL OR controlRecipientUserId IS NOT NULL OR controlRecipientSubject IS NOT NULL OR controlWriterEpoch IS NOT NULL OR controlReceiptCreatedAt IS NOT NULL LIMIT 1').get()) throw Error('untrusted_existing_v2_snapshot');
+    if (!allCurrent && !allPreviousV2 && !allLegacyV2 && db.prepare('SELECT 1 FROM PaymentOrder WHERE controlProtocolVersion IS NOT NULL OR controlLedgerInstanceId IS NOT NULL OR controlRecipientUserId IS NOT NULL OR controlRecipientSubject IS NOT NULL OR controlWriterEpoch IS NOT NULL OR controlReceiptCreatedAt IS NOT NULL LIMIT 1').get()) throw Error('untrusted_existing_v2_snapshot');
     if (db.prepare("SELECT 1 FROM PaymentOrder WHERE providerTxnKey = '' OR (providerTxnKey IS NOT NULL AND typeof(providerTxnKey) <> 'text') LIMIT 1").get()) throw Error('invalid_existing_transaction_key');
     const existingIndex = definition(db, 'index', 'payment_provider_txn_key_unique');
     if (existingIndex && normalize(existingIndex) !== normalize(paymentIndexDDL)) throw Error('incompatible_named_index');
