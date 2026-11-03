@@ -20,7 +20,10 @@ export async function listOpsInvoices(input: {
             { id: { contains: q } },
             { titleSnapshot: { contains: q } },
             { taxIdSnapshot: { contains: q } },
+            { emailSnapshot: { contains: q } },
+            { extraSnapshot: { contains: q } },
             { invoiceNumber: { contains: q } },
+            { items: { some: { rechargeOrderId: { contains: q } } } },
             { user: { phone: { contains: q } } },
             { user: { nickname: { contains: q } } },
             { user: { orgName: { contains: q } } },
@@ -34,7 +37,13 @@ export async function listOpsInvoices(input: {
       where,
       include: {
         user: { select: { phone: true, nickname: true, orgName: true } },
-        items: true,
+        items: {
+          include: {
+            rechargeOrder: {
+              select: { id: true, amountFen: true, status: true, note: true, createdAt: true, paidAt: true },
+            },
+          },
+        },
       },
       orderBy: { createdAt: "desc" },
       take,
@@ -43,5 +52,27 @@ export async function listOpsInvoices(input: {
     prisma.invoiceRequest.count({ where }),
   ]);
 
-  return { requests, total };
+  const requestIds = requests.map((request) => request.id);
+  const emailEvents = requestIds.length
+    ? await prisma.opsAudit.findMany({
+        where: {
+          action: "invoice.email_sent",
+          note: { in: requestIds },
+        },
+        orderBy: { createdAt: "desc" },
+        select: { note: true, createdAt: true, admin: { select: { username: true } } },
+      })
+    : [];
+  const latestEmailByRequest = new Map<string, (typeof emailEvents)[number]>();
+  for (const event of emailEvents) {
+    if (!latestEmailByRequest.has(event.note)) latestEmailByRequest.set(event.note, event);
+  }
+  return {
+    requests: requests.map((request) => ({
+      ...request,
+      emailSentAt: latestEmailByRequest.get(request.id)?.createdAt ?? null,
+      emailSentBy: latestEmailByRequest.get(request.id)?.admin.username ?? null,
+    })),
+    total,
+  };
 }

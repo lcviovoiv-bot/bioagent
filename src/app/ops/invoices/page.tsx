@@ -20,12 +20,28 @@ type InvoiceRequestRow = {
   titleSnapshot: string;
   taxIdSnapshot: string;
   emailSnapshot: string;
+  extraSnapshot: string;
+  emailSentAt: string | null;
+  emailSentBy: string | null;
   invoiceNumber: string;
   invoiceUrl: string;
   adminNote: string;
   userNote: string;
   createdAt: string;
   user?: { phone: string; nickname: string; orgName: string };
+  items: {
+    id: string;
+    rechargeOrderId: string;
+    amountFen: number;
+    rechargeOrder: {
+      id: string;
+      amountFen: number;
+      status: string;
+      note: string;
+      createdAt: string;
+      paidAt: string | null;
+    };
+  }[];
 };
 
 const STATUS_FILTERS: { value: string; label: string }[] = [
@@ -86,6 +102,23 @@ export default function OpsInvoicesPage() {
     return drafts[id] || { invoiceNumber: "", invoiceUrl: "", adminNote: "" };
   }
 
+  async function markEmailSent(id: string) {
+    setMessage("");
+    setError("");
+    const res = await fetch(`/api/ops/invoices/${id}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "email_sent" }),
+    });
+    const payload = await res.json();
+    if (!res.ok) {
+      setError(payload.error || "发送记录失败");
+      return;
+    }
+    setMessage("已记录人工邮件发送");
+    await load(q, status);
+  }
+
   async function fulfill(id: string, action: "issue" | "reject") {
     setMessage("");
     setError("");
@@ -129,7 +162,7 @@ export default function OpsInvoicesPage() {
               className="min-w-[240px] flex-1 rounded-lg border border-border bg-muted px-3 py-2 text-sm outline-none placeholder:text-muted-foreground focus:border-ring focus:bg-card"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder="搜索手机号 / 抬头 / 税号 / 发票号"
+              placeholder="搜索手机号 / 邮箱 / 抬头 / 税号 / 充值单 / 发票号"
             />
             <select
               className="rounded-lg border border-border bg-muted px-3 py-2 text-sm outline-none focus:border-ring focus:bg-card"
@@ -208,11 +241,37 @@ export default function OpsInvoicesPage() {
                         {req.emailSnapshot ? (
                           <div className="text-[11px] text-muted-foreground">{req.emailSnapshot}</div>
                         ) : null}
+                        {(() => {
+                          let details: Record<string, string> = {};
+                          try {
+                            details = JSON.parse(req.extraSnapshot || "{}") as Record<string, string>;
+                          } catch {
+                            details = {};
+                          }
+                          return (
+                            <div className="mt-1 space-y-0.5 text-[11px] text-muted-foreground">
+                              {details.companyAddress ? <div>开户地址：{details.companyAddress}</div> : null}
+                              {details.companyPhone ? <div>开票电话：{details.companyPhone}</div> : null}
+                              {details.bankName ? <div>开户行：{details.bankName}</div> : null}
+                              {details.bankAccount ? <div>银行账号：{details.bankAccount}</div> : null}
+                              {req.user?.orgName ? <div>所属机构：{req.user.orgName}</div> : null}
+                            </div>
+                          );
+                        })()}
                         {req.userNote ? (
                           <div className="mt-1 text-[11px] text-muted-foreground">备注：{req.userNote}</div>
                         ) : null}
                       </td>
-                      <td className="px-4 py-2.5">{creditsFromFen(req.amountFen)}</td>
+                      <td className="px-4 py-2.5">
+                        <div>{creditsFromFen(req.amountFen)}</div>
+                        <div className="mt-1 space-y-1 text-[11px] text-muted-foreground">
+                          {req.items.map((item) => <div key={item.id}>
+                            充值单 {item.rechargeOrder.id} · 本次开票 {creditsFromFen(item.amountFen)}
+                            <div>订单 {creditsFromFen(item.rechargeOrder.amountFen)} · {item.rechargeOrder.status === "completed" ? "已支付" : item.rechargeOrder.status}</div>
+                            {item.rechargeOrder.paidAt ? <div>支付时间 {new Date(item.rechargeOrder.paidAt).toLocaleString("zh-CN")}</div> : null}
+                          </div>)}
+                        </div>
+                      </td>
                       <td className="px-4 py-2.5 text-xs text-muted-foreground">
                         {INVOICE_TYPE_LABEL[req.invoiceType as InvoiceType] || req.invoiceType}
                       </td>
@@ -231,6 +290,9 @@ export default function OpsInvoicesPage() {
                         {req.invoiceNumber ? (
                           <div className="mt-1 text-[11px] text-muted-foreground">号 {req.invoiceNumber}</div>
                         ) : null}
+                        {req.status === "issued" && <div className="mt-1 text-[11px] text-muted-foreground">
+                          {req.emailSentAt ? `邮件已发送：${new Date(req.emailSentAt).toLocaleString("zh-CN")} · ${req.emailSentBy || "管理员"}` : "待人工邮件发送"}
+                        </div>}
                       </td>
                       <td className="px-4 py-2.5 text-xs text-muted-foreground">
                         {new Date(req.createdAt).toLocaleString("zh-CN")}
@@ -287,6 +349,16 @@ export default function OpsInvoicesPage() {
                                 驳回
                               </button>
                             </div>
+                          </div>
+                        ) : req.status === "issued" ? (
+                          <div className="min-w-[170px] space-y-2">
+                            {req.emailSnapshot && <a className="block text-xs text-primary underline" href={`mailto:${encodeURIComponent(req.emailSnapshot)}?subject=${encodeURIComponent(`发票 ${req.invoiceNumber}`)}&body=${encodeURIComponent(`您好，您申请的发票已开具。\n\n发票号码：${req.invoiceNumber}\n申请编号：${req.id}${req.invoiceUrl ? `\n发票链接：${req.invoiceUrl}` : ""}`)}`}>
+                              打开邮件草稿
+                            </a>}
+                            {!req.emailSentAt && <button type="button" className="rounded-lg bg-muted px-3 py-1.5 text-xs text-foreground hover:bg-accent" onClick={() => void markEmailSent(req.id)}>
+                              已手动发送，登记记录
+                            </button>}
+                            {req.emailSentAt && <span className="text-xs text-muted-foreground">发送已登记</span>}
                           </div>
                         ) : (
                           <span className="text-xs text-muted-foreground">—</span>

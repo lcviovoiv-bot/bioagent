@@ -198,3 +198,23 @@ export async function fulfillInvoiceRequest(input: {
     },
   });
 }
+/** Record that the operator manually sent the issued invoice using an external email client. */
+export async function recordManualInvoiceEmailSent(requestId: string, adminUserId: string) {
+  return prisma.$transaction(async (tx) => {
+    const request = await tx.invoiceRequest.findUnique({ where: { id: requestId }, select: { id: true, userId: true, status: true, emailSnapshot: true } });
+    if (!request) throw new InvoiceError("申请不存在");
+    if (request.status !== "issued") throw new InvoiceError("仅已开具发票可登记邮件发送");
+    if (!request.emailSnapshot.trim()) throw new InvoiceError("申请未留收票邮箱");
+    const existingAudit = await tx.opsAudit.findFirst({
+      where: { action: "invoice.email_sent", note: request.id },
+      orderBy: { createdAt: "desc" },
+      select: { createdAt: true },
+    });
+    if (existingAudit) return { id: request.id, emailSentAt: existingAudit.createdAt };
+    const audit = await tx.opsAudit.create({
+      data: { adminUserId, targetUserId: request.userId, action: "invoice.email_sent", note: request.id },
+      select: { createdAt: true },
+    });
+    return { id: request.id, emailSentAt: audit.createdAt };
+  });
+}
