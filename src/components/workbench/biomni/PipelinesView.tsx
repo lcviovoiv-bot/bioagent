@@ -26,7 +26,7 @@ const COPY = {
     notRunnable: "当前不在可提交的用户流程中", runnable: "可在任务工作台选择",
     moduleTitle: "模块参考", moduleIntro: "模块条目来自上游资料；BioAgent 的模块库尚未开放执行。",
     moduleSource: "查看 nf-core 模块文档", previous: "上一页", next: "下一页", page: "页",
-    moduleSearch: "搜索模块名称", moduleAll: "所有组件", kindModule: "模块", kindSubworkflow: "子工作流", moduleEmpty: "没有匹配的模块。", moduleCount: "共 {n} 条",
+    moduleSearch: "搜索名称、标签或描述", sectionTitle: "组件如何组合", sectionBody: "模块封装单个工具或分析步骤。子工作流将多个模块连接成更大的工作流。将这些组件组合成一个流水线，为自己的分析步骤添加本地模块，并在 HPC 运行前选择验证级别。", moduleAll: "所有组件", kindModule: "模块", kindSubworkflow: "子工作流", moduleEmpty: "没有匹配的模块。", moduleCount: "共 {n} 条",
   },
   en: {
     eyebrow: "WORKFLOW REFERENCES", title: "Pipelines", intro: "Browse nf-core references and see the actual scope of related BioAgent analyses.",
@@ -41,7 +41,7 @@ const COPY = {
     notRunnable: "Not currently in the user-submittable workflows", runnable: "Selectable in the task workbench",
     moduleTitle: "Module references", moduleIntro: "Module entries come from upstream material; execution from the BioAgent module library is not available.",
     moduleSource: "View nf-core module documentation", previous: "Previous", next: "Next", page: "Page",
-    moduleSearch: "Search modules", moduleAll: "All components", kindModule: "Module", kindSubworkflow: "Subworkflow", moduleEmpty: "No matching modules.", moduleCount: "{n} entries",
+    moduleSearch: "Search name, tag or description", sectionTitle: "How components combine", sectionBody: "A module wraps a single tool or analysis step. A subworkflow chains modules into a larger workflow. Compose these components into a pipeline, add local modules for your own steps, and choose the validation level before an HPC run.", moduleAll: "All components", kindModule: "Module", kindSubworkflow: "Subworkflow", moduleEmpty: "No matching modules.", moduleCount: "{n} entries",
   },
 } as const;
 
@@ -62,7 +62,7 @@ export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedS
   const current = PIPELINE_REFERENCES.find((pipeline) => pipeline.id === selected) ?? PIPELINE_REFERENCES[0];
   const details = pipelineIO[current.id];
   const related = current.related.filter((id) => relatedStatus[id] && RELATED_COPY[id]);
-  const allModules = (MODULE_REFERENCES as { name: string; kind?: string; url: string }[][]).flat();
+  const allModules = (MODULE_REFERENCES as { name: string; kind?: string; url: string; tags?: string[]; description?: string }[][]).flat();
   const query = moduleQuery.trim().toLowerCase();
   const filteredModules = allModules.filter((module) => {
     if (moduleKind !== "all" && (module.kind ?? "module") !== moduleKind) return false;
@@ -89,6 +89,11 @@ export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedS
           ))}
         </div>
         {tab === "modules" ? (
+          <>
+          <section className="mb-5 rounded-2xl border border-border bg-card p-6">
+            <h2 className="text-lg font-semibold">{t.sectionTitle}</h2>
+            <p className="mt-2 max-w-4xl text-sm leading-6 text-muted-foreground">{t.sectionBody}</p>
+          </section>
           <section className="rounded-xl border border-border bg-card p-6">
             <h2 className="text-lg font-semibold">{t.moduleTitle}</h2>
             <p className="mt-2 text-sm text-muted-foreground">{t.moduleIntro}</p>
@@ -120,6 +125,7 @@ export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedS
                   <li key={`${module.kind ?? "module"}:${module.name}`} className="rounded-xl border border-border bg-background p-4">
                     <div className="flex items-start justify-between gap-3">
                       <span className="flex min-w-0 flex-wrap items-center gap-2">
+                        <span aria-hidden="true" className="text-[10px] text-muted-foreground">▶</span>
                         <span className="break-all text-sm font-semibold">{module.name}</span>
                         <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
                           {module.kind === "subworkflow" ? t.kindSubworkflow : t.kindModule}
@@ -129,6 +135,16 @@ export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedS
                         <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
                       </a>
                     </div>
+                    {Array.isArray(module.tags) && module.tags.length > 0 && (
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        {(module.tags as string[]).slice(0, 6).map((tag) => (
+                          <span key={tag} className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground">{tag}</span>
+                        ))}
+                      </div>
+                    )}
+                    {typeof module.description === "string" && module.description !== "" && (
+                      <p className="mt-3 line-clamp-3 text-xs leading-5 text-muted-foreground">{module.description}</p>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -139,6 +155,7 @@ export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedS
               <button type="button" disabled={safeModulePage >= modulePageCount - 1} onClick={() => setModulePage((page) => Math.min(modulePageCount - 1, page + 1))} className="rounded-md border border-border px-3 py-2 hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50">{t.next}</button>
             </nav>
           </section>
+          </>
         ) : (
           <>
             <section className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card p-5">
