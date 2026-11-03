@@ -308,7 +308,7 @@ describe("artifact archive route (Node HTTP disconnect)", () => {
     const before = Object.getOwnPropertyDescriptor(Worker.prototype, "postMessage");
     const pattern = "terminates the real worker after compression has produced an intermediate chunk";
     const result = await runIsolatedArchiveChild([
-      "--import", "tsx", "--import", "./scripts/test-env.ts", "--test", "--test-concurrency=1",
+      "--import", "tsx", "--import", "./scripts/test-env.ts", "--test", "--test-reporter=tap", "--test-concurrency=1",
       "--test-name-pattern", pattern, "tests/archive-active-disconnect.test.ts",
     ], { timeoutMs: 120_000 });
     assert.equal(result.timedOut, false, result.stderr);

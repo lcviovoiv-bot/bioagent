@@ -1,0 +1,174 @@
+{
+  ".env.example": {
+    "files": 1,
+    "bytes": 12178
+  },
+  ".gitattributes": {
+    "files": 1,
+    "bytes": 2783
+  },
+  ".github": {
+    "files": 7,
+    "bytes": 22871
+  },
+  ".gitignore": {
+    "files": 1,
+    "bytes": 3170
+  },
+  ".vercelignore": {
+    "files": 1,
+    "bytes": 138
+  },
+  "AGENTS.md": {
+    "files": 1,
+    "bytes": 678
+  },
+  "BIOGENIUS_TEST_REPORT.md": {
+    "files": 1,
+    "bytes": 11377
+  },
+  "BUG_REPORT_FEATURE_REVERSE_ENGINEERING.md": {
+    "files": 1,
+    "bytes": 15726
+  },
+  "CLAUDE.md": {
+    "files": 1,
+    "bytes": 11
+  },
+  "MODEL_BRIDGE_INTEGRATION_TESTING.txt": {
+    "files": 1,
+    "bytes": 3163
+  },
+  "README.md": {
+    "files": 1,
+    "bytes": 8072
+  },
+  "SECURITY.md": {
+    "files": 1,
+    "bytes": 2059
+  },
+  "_ui_capture": {
+    "files": 346,
+    "bytes": 67176397
+  },
+  "authorized-number-vectors.json": {
+    "files": 1,
+    "bytes": 43453
+  },
+  "authorized-projection-vector.json": {
+    "files": 1,
+    "bytes": 5189
+  },
+  "cli": {
+    "files": 2,
+    "bytes": 15550
+  },
+  "components.json": {
+    "files": 1,
+    "bytes": 520
+  },
+  "config": {
+    "files": 5,
+    "bytes": 27542
+  },
+  "control": {
+    "files": 108,
+    "bytes": 516111
+  },
+  "data": {
+    "files": 127,
+    "bytes": 11549775
+  },
+  "deploy": {
+    "files": 62,
+    "bytes": 250251
+  },
+  "docs": {
+    "files": 3103,
+    "bytes": 99191118
+  },
+  "eslint.config.mjs": {
+    "files": 1,
+    "bytes": 465
+  },
+  "integrations": {
+    "files": 8,
+    "bytes": 76344
+  },
+  "next.config.ts": {
+    "files": 1,
+    "bytes": 3053
+  },
+  "outputs": {
+    "files": 62,
+    "bytes": 570462
+  },
+  "package-lock.json": {
+    "files": 1,
+    "bytes": 513676
+  },
+  "package.json": {
+    "files": 1,
+    "bytes": 2645
+  },
+  "pipelines": {
+    "files": 28,
+    "bytes": 412331
+  },
+  "postcss.config.mjs": {
+    "files": 1,
+    "bytes": 94
+  },
+  "prisma": {
+    "files": 39,
+    "bytes": 157455
+  },
+  "public": {
+    "files": 4,
+    "bytes": 33134
+  },
+  "requirements-model-bridge-test.txt": {
+    "files": 1,
+    "bytes": 79
+  },
+  "research": {
+    "files": 26,
+    "bytes": 83578
+  },
+  "scripts": {
+    "files": 150,
+    "bytes": 804609
+  },
+  "services": {
+    "files": 85,
+    "bytes": 1058793
+  },
+  "skills": {
+    "files": 2,
+    "bytes": 2394
+  },
+  "src": {
+    "files": 659,
+    "bytes": 5278874
+  },
+  "tests": {
+    "files": 579,
+    "bytes": 5334346
+  },
+  "tsconfig.json": {
+    "files": 1,
+    "bytes": 752
+  },
+  "upstream": {
+    "files": 7089,
+    "bytes": 111637411
+  },
+  "vendor": {
+    "files": 73,
+    "bytes": 7533606
+  },
+  "vercel.json": {
+    "files": 1,
+    "bytes": 162
+  }
+}

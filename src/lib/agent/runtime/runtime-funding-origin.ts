@@ -79,7 +79,7 @@ async function trustedEpoch(tx:GrantSql,epochId:string,userId:string,projectId:s
   return;
  }
  const authority=readProductionFundingAuthority();
- if(!authority||!productionEvidenceMatches(ev,authority))fail("funding_epoch_unverified");
+ if(!authority||!productionEvidenceMatches(ev,authority)||process.env.BIOGENIUS_FUNDING_EPOCH_DIGEST!==claim.evidenceDigest)fail("funding_epoch_unverified");
 }
 export type FundingOrigin={runId:string;jobId:string;userId:string;projectId:string;epochId:string;protocol:"local-funding-origin-v1";authority:"local"};
 export type FundingDecision=FundingOrigin & {kind:"local_freeze"|"no_funds_close";billId:string|null;freezeLedgerId:string|null;amountFen:number;requestDigest:string;payloadDigest:string};

@@ -21,6 +21,7 @@ import {
 import { resolveFundingContext, setFundingFixtureResolverForTests } from "../src/lib/agent/runtime/runtime-funding-context";
 
 const saved = {
+  BIOGENIUS_FUNDING_EPOCH_DIGEST: process.env.BIOGENIUS_FUNDING_EPOCH_DIGEST,
   NODE_ENV: process.env.NODE_ENV,
   BIOGENIUS_TEST_MODE: process.env.BIOGENIUS_TEST_MODE,
   BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE: process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE,
@@ -93,10 +94,15 @@ test("production trustedEpoch + resolveFundingContext accept unique pin-bound ep
     const ctx = await resolveFundingContext({ runId: "r1", userId: "u1", projectId: "p1" }, f.sql.query);
     assert.equal(ctx.epochId, "epoch-prod-u1");
     assert.equal(ctx.options.testOnlyVerifier, undefined);
+    await assert.rejects(insertNewFundingOrigin(f.sql, { runId: "r1", jobId: "ar_r1", userId: "u1", projectId: "p1", epochId: ctx.epochId }, ctx.options), /funding_epoch_unverified/);
+    process.env.BIOGENIUS_FUNDING_EPOCH_DIGEST = fundingEpochDigest(epoch);
     const origin = await insertNewFundingOrigin(f.sql, { runId: "r1", jobId: "ar_r1", userId: "u1", projectId: "p1", epochId: ctx.epochId }, ctx.options);
     assert.equal(origin.epochId, "epoch-prod-u1");
     const read = await readFundingOrigin(f.sql, "r1", ctx.options);
     assert.equal(read.epochId, "epoch-prod-u1");
+    process.env.BIOGENIUS_FUNDING_EPOCH_DIGEST = fundingEpochDigest({ ...epoch, epochId: "copied-epoch", scopeJson: JSON.stringify({ projectId: "p2", userId: "u1", version: 1 }) });
+    await assert.rejects(readFundingOrigin(f.sql, "r1", ctx.options), /funding_epoch_unverified/);
+
   } finally {
     f.db.close();
     rmSync(f.dir, { recursive: true, force: true });
