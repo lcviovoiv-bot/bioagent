@@ -62,6 +62,16 @@ const nextConfig: NextConfig = {
       "./node_modules/.prisma/client/dev.db",
       "./src/lib/plan/plot_figures.py",
     ],
+    // Docs bodies are read with fs at request time, so they are invisible to
+    // Next's static trace. Scope them to the docs route only.
+    "/docs": [
+      "./docs/biomni-rebuild/phylo-lab-docs/**/*.md",
+      "./docs/biomni-rebuild/phylo-lab-docs-zh/**/*.md",
+    ],
+    "/docs/:path*": [
+      "./docs/biomni-rebuild/phylo-lab-docs/**/*.md",
+      "./docs/biomni-rebuild/phylo-lab-docs-zh/**/*.md",
+    ],
   },
   outputFileTracingExcludes: {
     "/**": [
