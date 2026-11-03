@@ -1,39 +1,89 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowDownLeft, LockKeyhole, WalletCards } from "lucide-react";
 import { authHeaders } from "@/lib/client-auth";
 import { PageNav } from "@/components/page-nav";
 import { PayPanel } from "@/components/wallet/PayPanel";
 
-export default function WalletPage() {
-  const [data, setData] = useState<{
-    wallet?: { availableFen: number; frozenFen: number };
-    ledger?: { id: string; kind: string; amountFen: number; note: string; createdAt: string }[];
-  }>({});
+type WalletData = {
+  wallet?: { availableFen: number; frozenFen: number };
+  ledger?: { id: string; kind: string; amountFen: number; note: string; createdAt: string }[];
+};
+const money = (fen: number) => `¥${(fen / 100).toFixed(2)}`;
 
-  async function load() {
-    setData(await fetch("/api/wallet", { headers: authHeaders() }).then((r) => r.json()));
-  }
-  useEffect(() => {
-    load();
+export default function WalletPage() {
+  const [data, setData] = useState<WalletData | null>(null);
+  const [error, setError] = useState("");
+  const generation = useRef(0);
+  const focused = useRef(true);
+  const load = useCallback(async () => {
+    if (!focused.current) return;
+    const current = ++generation.current;
+    try {
+      const response = await fetch("/api/wallet", { headers: authHeaders(), cache: "no-store" });
+      if (!response.ok) throw new Error("余额暂时无法读取，请稍后重试。");
+      const next = await response.json() as WalletData;
+      if (!next.wallet || !Number.isSafeInteger(next.wallet.availableFen) || !Number.isSafeInteger(next.wallet.frozenFen)) throw new Error("余额暂时无法读取，请稍后重试。");
+      if (current !== generation.current) return;
+      setData(next);
+      setError("");
+    } catch {
+      if (current !== generation.current) return;
+      setData(null);
+      setError("余额暂时无法读取，请稍后重试。");
+    }
   }, []);
+  useEffect(() => {
+    const invalidate = () => { ++generation.current; setData(null); setError(""); };
+    const onBlur = () => { focused.current = false; invalidate(); };
+    const onFocus = () => { if (document.hidden) return; focused.current = true; invalidate(); void load(); };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === "zs_userId" || event.key === "zs_token" || event.key === null) { invalidate(); if (focused.current) void load(); }
+    };
+    const onVisibility = () => { if (document.hidden) onBlur(); else onFocus(); };
+    window.addEventListener("blur", onBlur); window.addEventListener("focus", onFocus); window.addEventListener("storage", onStorage);
+    document.addEventListener("visibilitychange", onVisibility);
+    focused.current = !document.hidden;
+    if (focused.current) void load();
+    return () => { ++generation.current; window.removeEventListener("blur", onBlur); window.removeEventListener("focus", onFocus); window.removeEventListener("storage", onStorage); document.removeEventListener("visibilitychange", onVisibility); };
+  }, [load]);
 
   return (
-    <div className="mx-auto max-w-3xl px-6 py-8">
+    <div className="mx-auto max-w-6xl px-4 pb-16 pt-7 sm:px-6 lg:px-8">
       <PageNav />
-      <h1 className="mt-4 text-2xl font-semibold">钱包</h1>
-      <p className="text-muted-foreground">
-        可用 {((data.wallet?.availableFen ?? 0) / 100).toFixed(2)} · 冻结 {((data.wallet?.frozenFen ?? 0) / 100).toFixed(2)}{" "}
-        （1 积分 = ¥1）
-      </p>
+      <header className="mb-7 mt-7 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">BioAgent · Wallet</p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">账单与充值</h1>
+          <p className="mt-2 text-sm text-muted-foreground">查看账户余额，为研究任务充值。</p>
+        </div>
+        <a href="/invoices" className="text-sm font-medium text-primary underline-offset-4 hover:underline">查看发票与账单 →</a>
+      </header>
+      <section aria-label="账户余额" className="grid overflow-hidden rounded-2xl border border-border bg-card shadow-sm sm:grid-cols-2">
+        <div className="p-6 sm:p-7">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground"><WalletCards className="h-4 w-4" />可用余额</div>
+          <div className="mt-3 text-3xl font-semibold tabular-nums tracking-tight">{data?.wallet ? money(data.wallet.availableFen) : "—"}</div>
+          <p className="mt-2 text-xs text-muted-foreground">可用于后续研究任务 · 1 积分 = ¥1</p>
+        </div>
+        <div className="border-t border-border bg-muted/30 p-6 sm:border-l sm:border-t-0 sm:p-7">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground"><LockKeyhole className="h-4 w-4" />冻结余额</div>
+          <div className="mt-3 text-3xl font-semibold tabular-nums tracking-tight">{data?.wallet ? money(data.wallet.frozenFen) : "—"}</div>
+          <p className="mt-2 text-xs text-muted-foreground">为执行中的任务预留，结算后更新。</p>
+        </div>
+      </section>
+      {error && <div role="alert" className="mt-3 flex flex-wrap items-center gap-3 text-sm text-destructive">{error}<button type="button" onClick={() => void load()} className="underline underline-offset-4">重试</button></div>}
       <PayPanel onPaid={() => void load()} />
-      <ul className="mt-6 space-y-2 text-sm text-foreground/80">
-        {(data.ledger || []).map((l) => (
-          <li key={l.id} className="rounded-lg border border-border bg-card px-3 py-2">
-            {l.kind} · {(l.amountFen / 100).toFixed(2)} · {l.note}
-          </li>
-        ))}
-      </ul>
+      <section className="mt-8" aria-label="账户流水">
+        <div className="flex items-center gap-2"><ArrowDownLeft className="h-4 w-4 text-primary" /><h2 className="text-lg font-semibold">最近流水</h2></div>
+        {data && !(data.ledger?.length) && <p className="mt-3 rounded-xl border border-dashed border-border p-5 text-sm text-muted-foreground">暂无账户流水。</p>}
+        {!!data?.ledger?.length && <ul className="mt-3 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+          {data.ledger.map((item) => <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-sm">
+            <div><p className="font-medium">{item.note || item.kind}</p><p className="mt-1 text-xs text-muted-foreground">{new Date(item.createdAt).toLocaleString("zh-CN")}</p></div>
+            <span className="font-medium tabular-nums">{money(item.amountFen)}</span>
+          </li>)}
+        </ul>}
+      </section>
     </div>
   );
 }
