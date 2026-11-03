@@ -169,7 +169,10 @@ export function effectiveStatus(
   later: CardRecord[],
   now: Date = new Date(),
 ): CardStatus {
-  if (record.record.status === "submitted" || record.record.status === "superseded") return record.record.status;
+  // Processing may already have a durable successor card from this turn.
+  // Preserve it for same-submission recovery; it must never reopen as pending
+  // or be mistaken for a completed turn merely because a later card exists.
+  if (record.record.status === "submitted" || record.record.status === "superseded" || record.record.status === "processing") return record.record.status;
   if (later.length) return "superseded";
   if (now.getTime() - record.createdAt.getTime() > CLARIFICATION_TTL_MS) return "superseded";
   return record.record.status;
@@ -191,6 +194,8 @@ export function toClarificationState(record: CardRecord, later: CardRecord[], no
     // Answer was claimed; expose the submissionId so a same-payload retry can
     // be correlated, but no answers are canonical until submitted.
     base.submissionId = record.record.submissionId;
+    const retry = validateClarificationSubmission(record.card, { cardId: record.card.id, submissionId: record.record.submissionId, answers: record.record.answers });
+    if (retry.ok && canonicalAnswersDigest(retry.submission.answers) === record.record.canonicalHash) base.retrySubmission = retry.submission;
   }
   return base;
 }

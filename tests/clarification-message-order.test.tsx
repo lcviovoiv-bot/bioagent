@@ -195,3 +195,15 @@ it("a GET whose JSON parsing finishes late also loses to the latest read", async
   assert.match(view.container.textContent!, /latest parsed/);
   assert.doesNotMatch(view.container.textContent!, /late json/);
 });
+
+it("blocked local storage does not crash the conversation on mount", async (t) => {
+  const view = await mount(t);
+  const original = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, get() { throw new Error("storage denied"); } });
+  try {
+    await view.render("A");
+    assert.ok(view.container.querySelector("textarea"), "conversation remains usable");
+  } finally {
+    if (original) Object.defineProperty(globalThis, "localStorage", original);
+  }
+});

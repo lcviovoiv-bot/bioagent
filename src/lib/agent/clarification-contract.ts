@@ -47,6 +47,9 @@ export type ClarificationState = {
   status: "pending" | "processing" | "submitted" | "superseded";
   submissionId?: string;
   answers?: ClarificationAnswer[];
+  /** Processing-only server-validated claim snapshot for an identical retry;
+   * it is not a completed answer or an authorization. */
+  retrySubmission?: ClarificationSubmission;
 };
 /** Same application error envelope for JSON errors and SSE error data. */
 export type ClarificationErrorCode =
