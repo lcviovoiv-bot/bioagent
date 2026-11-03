@@ -5,43 +5,20 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/db"
+	"github.com/lcviovoiv-bot/BioGenius/control/internal/testfunding"
 )
 
 func testPool(t *testing.T) *pgxpool.Pool {
-	t.Helper()
-	url := os.Getenv("BIOGENIUS_GO_TEST_DATABASE_URL")
-	if url == "" {
-		t.Skip("BIOGENIUS_GO_TEST_DATABASE_URL is not configured")
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel()
-	pool, err := db.Connect(ctx, url)
-	if err != nil {
-		t.Fatalf("postgres unreachable: %v", err)
-	}
-	if err := pool.Ping(ctx); err != nil {
-		pool.Close()
-		t.Fatalf("postgres ping failed: %v", err)
-	}
-	if err := db.Migrate(ctx, pool); err != nil {
-		pool.Close()
-		t.Fatalf("migrate: %v", err)
-	}
-	t.Cleanup(func() { pool.Close() })
-	return pool
+	return testfunding.Pool(t, "BIOGENIUS_GO_TEST_DATABASE_URL")
 }
 
 func TestSignupGrantsWalletAndRejectsDuplicate(t *testing.T) {
 	pool := testPool(t)
-	t.Setenv("BIOGENIUS_CONTROL_SERVICE_TOKEN", "auth-test-service")
 	h := &Handler{Pool: pool}
 	mux := http.NewServeMux()
 	h.Register(mux)
@@ -62,7 +39,6 @@ func TestSignupGrantsWalletAndRejectsDuplicate(t *testing.T) {
 	body := `{"phone":"139-0000-6621","password":"secret1","nickname":" 测试员 "}`
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/v1/auth/register", strings.NewReader(body))
-	req.Header.Set(ServiceTokenHeader, "auth-test-service")
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
@@ -106,7 +82,6 @@ func TestSignupGrantsWalletAndRejectsDuplicate(t *testing.T) {
 
 	dup := httptest.NewRecorder()
 	dupReq := httptest.NewRequest(http.MethodPost, "/v1/auth/register", strings.NewReader(`{"phone":"13900006621","password":"secret1"}`))
-	dupReq.Header.Set(ServiceTokenHeader, "auth-test-service")
 	mux.ServeHTTP(dup, dupReq)
 	if dup.Code != http.StatusConflict {
 		t.Fatalf("dup status=%d body=%s", dup.Code, dup.Body.String())
@@ -114,7 +89,6 @@ func TestSignupGrantsWalletAndRejectsDuplicate(t *testing.T) {
 
 	bad := httptest.NewRecorder()
 	badReq := httptest.NewRequest(http.MethodPost, "/v1/auth/register", strings.NewReader(`{"phone":"123","password":"x"}`))
-	badReq.Header.Set(ServiceTokenHeader, "auth-test-service")
 	mux.ServeHTTP(bad, badReq)
 	if bad.Code != http.StatusBadRequest {
 		t.Fatalf("bad status=%d", bad.Code)

@@ -6,6 +6,8 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/lcviovoiv-bot/BioGenius/control/internal/funding"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -102,73 +104,86 @@ func (s *Service) CreateAndStart(ctx context.Context, userID string, in CreateIn
 	}
 	defaults(&in)
 	in.PipelinePriceFen = fillCatalogPrice(in.PipelineID, in.PipelinePriceFen, in.SampleCount, in.TimeSec)
-	if err := s.assertCapacity(ctx, s.Pool, userID); err != nil {
+	tx, err := funding.Begin(ctx, s.Pool, userID)
+	if err != nil {
 		return nil, err
+	}
+	defer tx.Rollback(ctx)
+	if err = s.assertCapacity(ctx, tx, userID); err != nil {
+		return nil, err
+	}
+	est := billing.EstimateInput{PipelinePriceFen: in.PipelinePriceFen, CPUs: float64(in.CPUs), TimeSec: float64(in.TimeSec), TokenEstimateFen: in.TokenEstimateFen}
+	need := billing.FrozenFen(est)
+	var available int64
+	if err = tx.QueryRow(ctx, "SELECT available FROM public.user_wallets WHERE user_id=$1 FOR UPDATE", userID).Scan(&available); err != nil {
+		return nil, err
+	}
+	if need > 0 && available < need {
+		id, issueErr := funding.CreateInsufficientJob(ctx, tx, userID, funding.FailedJobRequest{PipelineID: in.PipelineID, CPUs: in.CPUs, MemMb: in.MemMb, TimeSec: in.TimeSec, PipelinePriceFen: in.PipelinePriceFen, TokenEstimateFen: in.TokenEstimateFen}, need)
+		if issueErr != nil {
+			return nil, issueErr
+		}
+		if err = tx.Commit(ctx); err != nil {
+			return nil, err
+		}
+		failed, readErr := s.Get(ctx, userID, id)
+		if readErr != nil {
+			return nil, readErr
+		}
+		return failed, &billing.BalanceError{NeedFen: need, AvailableFen: available}
 	}
 	jobID, err := newID()
 	if err != nil {
 		return nil, err
 	}
 	now := time.Now().UTC()
-	_, err = s.Pool.Exec(ctx, `
-INSERT INTO jobs(id, user_id, pipeline_id, adapter, status, cpus, mem_mb, time_sec,
-  pipeline_price_fen, token_estimate_fen, created_at, updated_at)
-VALUES ($1,$2,$3,'mock','queued',$4,$5,$6,$7,$8,$9,$9)`,
-		jobID, userID, in.PipelineID, in.CPUs, in.MemMb, in.TimeSec,
-		in.PipelinePriceFen, in.TokenEstimateFen, now)
+	_, err = tx.Exec(ctx, `INSERT INTO jobs(id,user_id,pipeline_id,adapter,status,cpus,mem_mb,time_sec,pipeline_price_fen,token_estimate_fen,created_at,updated_at) VALUES($1,$2,$3,'mock','queued',$4,$5,$6,$7,$8,$9,$9)`, jobID, userID, in.PipelineID, in.CPUs, in.MemMb, in.TimeSec, in.PipelinePriceFen, in.TokenEstimateFen, now)
 	if err != nil {
-		return nil, fmt.Errorf("insert job: %w", err)
+		return nil, err
 	}
-
-	est := billing.EstimateInput{
-		PipelinePriceFen: in.PipelinePriceFen,
-		CPUs:             float64(in.CPUs),
-		TimeSec:          float64(in.TimeSec),
-		TokenEstimateFen: in.TokenEstimateFen,
-	}
-	bill, err := billing.FreezeForJob(ctx, s.Pool, userID, jobID, est)
+	bill, err := billing.FreezeAmount(ctx, tx, userID, jobID, need)
 	if err != nil {
-		msg := err.Error()
-		_, _ = s.Pool.Exec(ctx, `
-UPDATE jobs SET status='failed', error=$2, ended_at=now(), updated_at=now()
-WHERE id=$1`, jobID, msg)
-		job, _ := s.getByID(ctx, jobID)
-		return job, err
+		return nil, err
 	}
-
-	started := time.Now().UTC()
-	_, err = s.Pool.Exec(ctx, `
-UPDATE jobs SET bill_id=$2, status='running', started_at=$3, updated_at=$3
-WHERE id=$1`, jobID, bill.ID, started)
+	spec := hpc.SubmitSpec{PipelineID: in.PipelineID, CPUs: in.CPUs, MemMb: in.MemMb, TimeSec: in.TimeSec, PipelinePriceFen: in.PipelinePriceFen, TokenEstimateFen: in.TokenEstimateFen, EstimateFen: int64(billing.EstimateTotalFen(est)), FrozenFen: bill.FrozenFen}
+	operation, err := funding.Admit(ctx, tx, userID, jobID, "submit", spec)
 	if err != nil {
-		return nil, fmt.Errorf("mark running: %w", err)
+		return nil, err
 	}
-
-	ext, err := s.Adapter.Submit(ctx, jobID, hpc.SubmitSpec{
-		PipelineID:       in.PipelineID,
-		CPUs:             in.CPUs,
-		MemMb:            in.MemMb,
-		TimeSec:          in.TimeSec,
-		PipelinePriceFen: in.PipelinePriceFen,
-		TokenEstimateFen: in.TokenEstimateFen,
-		EstimateFen:      int64(billing.EstimateTotalFen(est)),
-		FrozenFen:        bill.FrozenFen,
-	})
+	_, err = tx.Exec(ctx, "UPDATE jobs SET bill_id=$2,status='running',started_at=$3,updated_at=$3 WHERE id=$1", jobID, bill.ID, now)
 	if err != nil {
-		// Submit failed after freeze — forfeit and mark failed (no freeze leak).
-		_, _ = billing.ForfeitBill(ctx, s.Pool, userID, jobID, 0)
-		_, _ = s.Pool.Exec(ctx, `
-UPDATE jobs SET status='failed', error=$2, ended_at=now(), updated_at=now()
-WHERE id=$1`, jobID, "submit failed: "+err.Error())
-		job, _ := s.getByID(ctx, jobID)
-		return job, err
+		return nil, err
 	}
-	_, err = s.Pool.Exec(ctx, `
-UPDATE jobs SET external_id=$2, updated_at=now() WHERE id=$1`, jobID, ext)
+	if err = tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+	// The committed sending record is an obligation even if a fence now wins.
+	ext, sendErr := s.Adapter.Submit(ctx, jobID, spec)
+	observed := map[string]any{"externalId": ext, "outcomeKnown": sendErr == nil}
+	if err = funding.Observe(ctx, s.Pool, userID, operation, observed, sendErr != nil); err != nil {
+		return nil, err
+	}
+	if sendErr != nil {
+		return nil, fmt.Errorf("submit outcome unknown")
+	}
+	_, err = s.accountExec(ctx, userID, "UPDATE jobs SET external_id=$2,updated_at=now() WHERE id=$1", jobID, ext)
 	if err != nil {
 		return nil, err
 	}
 	return s.getByID(ctx, jobID)
+}
+
+func (s *Service) accountExec(ctx context.Context, userID, sql string, args ...any) (pgconn.CommandTag, error) {
+	tx, err := funding.Begin(ctx, s.Pool, userID)
+	if err != nil {
+		return pgconn.CommandTag{}, err
+	}
+	defer tx.Rollback(ctx)
+	tag, err := tx.Exec(ctx, sql, args...)
+	if err != nil {
+		return tag, err
+	}
+	return tag, tx.Commit(ctx)
 }
 
 func (s *Service) Get(ctx context.Context, userID, jobID string) (*Job, error) {
@@ -215,17 +230,25 @@ func (s *Service) Sync(ctx context.Context, userID, jobID string) (*Job, error) 
 	if j.ExternalID == "" {
 		return j, nil
 	}
-	pr, err := s.Adapter.Poll(ctx, j.ExternalID)
+	operation, err := funding.StartOperation(ctx, s.Pool, j.UserID, j.ID, "poll", map[string]string{"externalId": j.ExternalID})
 	if err != nil {
 		return nil, err
 	}
-	_, _ = s.Pool.Exec(ctx, `
+	pr, err := s.Adapter.Poll(ctx, j.ExternalID)
+	observeErr := funding.Observe(ctx, s.Pool, j.UserID, operation, pr, err != nil)
+	if observeErr != nil {
+		return nil, observeErr
+	}
+	if err != nil {
+		return nil, err
+	}
+	_, _ = s.accountExec(ctx, j.UserID, `
 UPDATE jobs SET log_tail=$2, updated_at=now() WHERE id=$1`, j.ID, pr.LogTail)
 
 	switch pr.Status {
 	case "running", "queued":
 		if j.Status != "running" {
-			_, _ = s.Pool.Exec(ctx, `UPDATE jobs SET status='running', updated_at=now() WHERE id=$1`, j.ID)
+			_, _ = s.accountExec(ctx, j.UserID, `UPDATE jobs SET status='running', updated_at=now() WHERE id=$1`, j.ID)
 		}
 		return s.getByID(ctx, j.ID)
 
@@ -234,7 +257,7 @@ UPDATE jobs SET log_tail=$2, updated_at=now() WHERE id=$1`, j.ID, pr.LogTail)
 			return nil, fmt.Errorf("settle: %w", err)
 		}
 		now := time.Now().UTC()
-		_, err = s.Pool.Exec(ctx, `
+		_, err = s.accountExec(ctx, j.UserID, `
 UPDATE jobs SET status='completed', log_tail=$2, ended_at=$3, updated_at=$3 WHERE id=$1`,
 			j.ID, pr.LogTail, now)
 		if err != nil {
@@ -252,7 +275,7 @@ UPDATE jobs SET status='completed', log_tail=$2, ended_at=$3, updated_at=$3 WHER
 		if errMsg == "" {
 			errMsg = "adapter failed"
 		}
-		_, err = s.Pool.Exec(ctx, `
+		_, err = s.accountExec(ctx, j.UserID, `
 UPDATE jobs SET status='failed', error=$2, log_tail=$3, ended_at=$4, updated_at=$4 WHERE id=$1`,
 			j.ID, errMsg, pr.LogTail, now)
 		if err != nil {
@@ -265,7 +288,7 @@ UPDATE jobs SET status='failed', error=$2, log_tail=$3, ended_at=$4, updated_at=
 			return nil, fmt.Errorf("forfeit: %w", err)
 		}
 		now := time.Now().UTC()
-		_, err = s.Pool.Exec(ctx, `
+		_, err = s.accountExec(ctx, j.UserID, `
 UPDATE jobs SET status='cancelled', log_tail=$2, ended_at=$3, updated_at=$3 WHERE id=$1`,
 			j.ID, pr.LogTail, now)
 		if err != nil {
@@ -289,9 +312,36 @@ func (s *Service) Cancel(ctx context.Context, userID, jobID string) (*Job, error
 	}
 	var accrued int64
 	if j.ExternalID != "" {
-		_ = s.Adapter.Cancel(ctx, j.ExternalID)
-		if pr, err := s.Adapter.Poll(ctx, j.ExternalID); err == nil {
-			accrued = pr.AccruedFen
+		operation, err := funding.StartOperation(ctx, s.Pool, j.UserID, j.ID, "cancel", map[string]string{"externalId": j.ExternalID})
+		if err != nil {
+			return nil, err
+		}
+		cancelErr := s.Adapter.Cancel(ctx, j.ExternalID)
+		if err = funding.Observe(ctx, s.Pool, j.UserID, operation, map[string]bool{"acknowledged": cancelErr == nil}, cancelErr != nil); err != nil {
+			return nil, err
+		}
+		if cancelErr != nil {
+			return nil, fmt.Errorf("cancel outcome unknown")
+		}
+		pollOperation, err := funding.StartOperation(ctx, s.Pool, j.UserID, j.ID, "poll", map[string]string{"externalId": j.ExternalID})
+		if err != nil {
+			return nil, err
+		}
+		pr, pollErr := s.Adapter.Poll(ctx, j.ExternalID)
+		if err = funding.Observe(ctx, s.Pool, j.UserID, pollOperation, pr, pollErr != nil); err != nil {
+			return nil, err
+		}
+		if pollErr != nil || (pr.Status != "cancelled" && pr.Status != "completed" && pr.Status != "failed") {
+			return nil, fmt.Errorf("cancel reconciliation required")
+		}
+		accrued = pr.AccruedFen
+	} else {
+		var submitted bool
+		if err = s.Pool.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM bioagent_funding.operations WHERE user_id=$1 AND job_id=$2 AND kind='submit')", j.UserID, j.ID).Scan(&submitted); err != nil {
+			return nil, err
+		}
+		if submitted || j.Adapter != "confirm" || j.Status != "queued" {
+			return nil, fmt.Errorf("untracked submit reconciliation required")
 		}
 	}
 	if j.BillID != nil && *j.BillID != "" {
@@ -300,7 +350,7 @@ func (s *Service) Cancel(ctx context.Context, userID, jobID string) (*Job, error
 		}
 	}
 	now := time.Now().UTC()
-	_, err = s.Pool.Exec(ctx, `
+	_, err = s.accountExec(ctx, j.UserID, `
 UPDATE jobs SET status='cancelled', ended_at=$2, updated_at=$2 WHERE id=$1`, j.ID, now)
 	if err != nil {
 		return nil, err
@@ -358,7 +408,7 @@ func (s *Service) PauseForfeit(ctx context.Context, jobID string, actualFen int6
 		return nil, ErrJobNotCancellable
 	}
 	now := time.Now().UTC()
-	_, err = s.Pool.Exec(ctx, `
+	_, err = s.accountExec(ctx, j.UserID, `
 UPDATE jobs SET status='paused_forfeit', ended_at=$2, updated_at=$2,
   log_tail = log_tail || $3
 WHERE id=$1`, j.ID, now, "\n[watchdog] 欠费熔断，已保护现场\n")

@@ -5,11 +5,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"net"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
-	"os"
 	"strings"
 	"sync"
 	"testing"
@@ -18,7 +15,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/lcviovoiv-bot/BioGenius/control/internal/auth"
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/db"
+	"github.com/lcviovoiv-bot/BioGenius/control/internal/testfunding"
+	"github.com/lcviovoiv-bot/BioGenius/control/internal/testpgconfig"
 )
 
 // WB4R — freeze replay tests against a REAL isolated PostgreSQL through the
@@ -33,73 +31,18 @@ import (
 //   WB4R_TEST_DATABASE_URL=postgres://user:pass@127.0.0.1:5432/<fresh-db>?sslmode=disable
 // (loopback only; the database must be a dedicated throwaway)
 
-func wb4rPool(t *testing.T) *pgxpool.Pool {
-	t.Helper()
-	url := os.Getenv("WB4R_TEST_DATABASE_URL")
-	if url == "" {
-		t.Skip("WB4R_TEST_DATABASE_URL not set — configure a dedicated loopback bioagent_wb4r_ test database for real-transaction evidence")
-	}
-	if err := validateWB4RDatabaseURL(url); err != nil {
-		t.Fatalf("invalid WB4R_TEST_DATABASE_URL: %v", err)
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	pool, err := db.Connect(ctx, url)
-	if err != nil {
-		t.Fatalf("configured WB4R test database could not be reached (check the isolated test server)")
-	}
-	if err := pool.Ping(ctx); err != nil {
-		pool.Close()
-		t.Fatalf("configured WB4R test database ping failed (check the isolated test server)")
-	}
-	t.Cleanup(pool.Close)
-	return pool
-}
+func wb4rPool(t *testing.T) *pgxpool.Pool { return testfunding.Pool(t, "WB4R_TEST_DATABASE_URL") }
 
 func validateWB4RDatabaseURL(raw string) error {
-	u, err := url.Parse(raw)
-	if err != nil || (u.Scheme != "postgres" && u.Scheme != "postgresql") || u.Opaque != "" {
-		return fmt.Errorf("must be a postgres:// URL")
-	}
-	host := u.Hostname()
-	if host == "" {
-		return fmt.Errorf("host is required")
-	}
-	loopback := strings.EqualFold(host, "localhost")
-	if ip := net.ParseIP(host); ip != nil && ip.IsLoopback() {
-		loopback = true
-	}
-	if !loopback {
-		return fmt.Errorf("host must be localhost or a loopback IP")
-	}
-	query := u.Query()
-	for key := range query {
-		switch strings.ToLower(key) {
-		case "host", "hostaddr", "service", "servicefile", "dbname":
-			return fmt.Errorf("connection URL may not override the validated host or database")
-		}
-	}
-	database := strings.TrimPrefix(u.Path, "/")
-	if database == "" || !strings.HasPrefix(database, "bioagent_wb4r_") || strings.ContainsAny(database, `/\\`) {
-		return fmt.Errorf("database name must use the bioagent_wb4r_ test prefix")
-	}
-	return nil
-}
-
-func wb4rMigrate(t *testing.T, pool *pgxpool.Pool) {
-	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	if err := db.Migrate(ctx, pool); err != nil {
-		t.Fatalf("migrate isolated WB4R test database: %v", err)
-	}
+	_, err := testpgconfig.Parse(raw, "bioagent_wb4r_")
+	return err
 }
 
 func TestWB4RValidateDatabaseURL(t *testing.T) {
 	valid := []string{
-		"postgres://localhost:5432/bioagent_wb4r_local?sslmode=disable",
+		"postgres://test:synthetic@127.0.0.1:5432/bioagent_wb4r_local?sslmode=disable",
 		"postgres://user:pass@127.0.0.1:5432/bioagent_wb4r_local?sslmode=disable",
-		"postgresql://[::1]:5432/bioagent_wb4r_local",
+		"postgresql://test:synthetic@[::1]:5432/bioagent_wb4r_local?sslmode=disable",
 	}
 	for _, raw := range valid {
 		if err := validateWB4RDatabaseURL(raw); err != nil {
@@ -154,7 +97,6 @@ type wb4rEnv struct {
 // exposes the REAL billing handler (user session + service auth) over HTTP.
 func wb4rSetup(t *testing.T) *wb4rEnv {
 	pool := wb4rPool(t)
-	wb4rMigrate(t, pool)
 	t.Setenv("BIOGENIUS_CONTROL_SERVICE_TOKEN", wb4rToken)
 
 	h := &Handler{Pool: pool}
@@ -201,21 +143,7 @@ func wb4rSetup(t *testing.T) *wb4rEnv {
 }
 
 func wb4rRemoveUser(t *testing.T, pool *pgxpool.Pool, userID string) {
-	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	for _, statement := range []string{
-		`DELETE FROM wallet_ledger WHERE user_id=$1`,
-		`DELETE FROM task_bills WHERE user_id=$1`,
-		`DELETE FROM sessions WHERE user_id=$1`,
-		`DELETE FROM user_wallets WHERE user_id=$1`,
-		`DELETE FROM users WHERE id=$1`,
-	} {
-		if _, err := pool.Exec(ctx, statement, userID); err != nil {
-			t.Errorf("cleanup WB4R test user: %v", err)
-			return
-		}
-	}
+	// Immutable scope identities are retained until testfunding drops this test DB.
 }
 
 func (e *wb4rEnv) freeze(t *testing.T, jobID string, pipelinePriceFen, cpus, timeSec, tokenFen int64, withSession bool) (int, map[string]any) {

@@ -3,6 +3,7 @@ package jobs
 import (
 	"context"
 	"errors"
+	"github.com/lcviovoiv-bot/BioGenius/control/internal/funding"
 	"time"
 
 	"github.com/lcviovoiv-bot/BioGenius/control/internal/billing"
@@ -55,7 +56,7 @@ func (s *Service) ConfirmPlan(ctx context.Context, userID, planID string, in Con
 		TokenEstimateFen: token,
 	})
 
-	tx, err := s.Pool.Begin(ctx)
+	tx, err := funding.Begin(ctx, s.Pool, userID)
 	if err != nil {
 		return nil, err
 	}

@@ -1,0 +1,6 @@
+INITIAL_ATTEMPT=go test -vet=off -c -o funding.test ./internal/funding
+INITIAL_WORKDIR=E:\ResDomain
+INITIAL_EXIT=1
+STDERR=go: go.mod file not found in current directory or any parent directory; see 'go help modules'
+REMEDIATION=reran from D:\BioAgent-funding-isolation-20261102-v6.1\control
+REMEDIATION_EXIT=0

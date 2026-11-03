@@ -4,38 +4,17 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
-	"os"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/db"
+	"github.com/lcviovoiv-bot/BioGenius/control/internal/funding"
+	"github.com/lcviovoiv-bot/BioGenius/control/internal/testfunding"
 )
 
 func testPool(t *testing.T) *pgxpool.Pool {
-	t.Helper()
-	url := os.Getenv("BIOGENIUS_GO_TEST_DATABASE_URL")
-	if url == "" {
-		t.Skip("BIOGENIUS_GO_TEST_DATABASE_URL required; never fall back to a development or production database")
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel()
-	pool, err := db.Connect(ctx, url)
-	if err != nil {
-		t.Skipf("postgres unreachable: %v", err)
-	}
-	if err := pool.Ping(ctx); err != nil {
-		pool.Close()
-		t.Skipf("postgres ping failed: %v", err)
-	}
-	if err := db.Migrate(ctx, pool); err != nil {
-		pool.Close()
-		t.Fatalf("migrate: %v", err)
-	}
-	t.Cleanup(func() { pool.Close() })
-	return pool
+	return testfunding.Pool(t, "BIOGENIUS_GO_TEST_DATABASE_URL")
 }
 
 func seedTestUser(t *testing.T, pool *pgxpool.Pool, available int64) string {
@@ -54,17 +33,19 @@ func seedTestUser(t *testing.T, pool *pgxpool.Pool, available int64) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = pool.Exec(ctx, `INSERT INTO user_wallets(user_id, available, frozen) VALUES ($1,$2,0)`, uid, available)
+	tx, err := funding.Begin(ctx, pool, uid)
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `DELETE FROM wallet_ledger WHERE user_id=$1`, uid)
-		_, _ = pool.Exec(context.Background(), `DELETE FROM task_bills WHERE user_id=$1`, uid)
-		_, _ = pool.Exec(context.Background(), `DELETE FROM user_wallets WHERE user_id=$1`, uid)
-		_, _ = pool.Exec(context.Background(), `DELETE FROM sessions WHERE user_id=$1`, uid)
-		_, _ = pool.Exec(context.Background(), `DELETE FROM users WHERE id=$1`, uid)
-	})
+	defer tx.Rollback(ctx)
+	_, err = tx.Exec(ctx, `INSERT INTO user_wallets(user_id, available, frozen) VALUES ($1,$2,0)`, uid, available)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = tx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+
 	return uid
 }
 

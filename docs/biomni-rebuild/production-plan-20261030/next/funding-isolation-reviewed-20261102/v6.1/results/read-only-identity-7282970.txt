@@ -1,0 +1,1 @@
+7703558625484626273|/tmp/funding-isolation-v6.1-7282970/data|127.0.0.1|57970|postgres|postgres|127.0.0.1

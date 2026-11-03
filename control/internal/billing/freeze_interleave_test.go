@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/lcviovoiv-bot/BioGenius/control/internal/auth"
+	"github.com/lcviovoiv-bot/BioGenius/control/internal/funding"
 )
 
 // WB4S — real transaction interleaving evidence. These tests run against the
@@ -472,7 +473,7 @@ func TestFreezeAmountPlanConfirmNoGhostBill(t *testing.T) {
 	}
 
 	ctx := context.Background()
-	tx, err := e.pool.Begin(ctx)
+	tx, err := funding.Begin(ctx, e.pool, e.userID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -494,7 +495,7 @@ func TestFreezeAmountPlanConfirmNoGhostBill(t *testing.T) {
 	if err := e.poolSetAvailable(t, 100000); err != nil {
 		t.Fatal(err)
 	}
-	tx2, err := e.pool.Begin(ctx)
+	tx2, err := funding.Begin(ctx, e.pool, e.userID)
 	if err != nil {
 		t.Fatal(err)
 	}

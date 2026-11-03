@@ -1,0 +1,14 @@
+{
+  "reviewer": "/root/funding_isolation_review",
+  "sourceReview": "passed",
+  "draftEligible": true,
+  "postgresGate": "pending",
+  "productionApproved": false,
+  "manifestSha256": "5dd013f1785519fcb873a4c7aedec9ff2ba379414441f95bc144faf4ee2c1177",
+  "limitations": [
+    "No real PostgreSQL privilege/RLS/race validation yet",
+    "Historical drain, lawful balance origin and deployment role inventory unproven"
+  ],
+  "baseline": "0853f6247ad1c2e16dec6ea2d8e36f2468796ed1",
+  "target": "ab8c9d1221642950b84f819a15a5fb58f43cbede"
+}

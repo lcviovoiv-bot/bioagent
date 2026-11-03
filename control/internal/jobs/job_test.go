@@ -5,40 +5,19 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
-	"os"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/lcviovoiv-bot/BioGenius/control/internal/billing"
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/db"
+	"github.com/lcviovoiv-bot/BioGenius/control/internal/funding"
 	"github.com/lcviovoiv-bot/BioGenius/control/internal/hpc"
+	"github.com/lcviovoiv-bot/BioGenius/control/internal/testfunding"
 )
 
 func testPool(t *testing.T) *pgxpool.Pool {
-	t.Helper()
-	url := os.Getenv("BIOGENIUS_GO_TEST_DATABASE_URL")
-	if url == "" {
-		t.Skip("BIOGENIUS_GO_TEST_DATABASE_URL required; never fall back to a development or production database")
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel()
-	pool, err := db.Connect(ctx, url)
-	if err != nil {
-		t.Skipf("postgres unreachable: %v", err)
-	}
-	if err := pool.Ping(ctx); err != nil {
-		pool.Close()
-		t.Skipf("postgres ping failed: %v", err)
-	}
-	if err := db.Migrate(ctx, pool); err != nil {
-		pool.Close()
-		t.Fatalf("migrate: %v", err)
-	}
-	t.Cleanup(func() { pool.Close() })
-	return pool
+	return testfunding.Pool(t, "BIOGENIUS_GO_TEST_DATABASE_URL")
 }
 
 func seedUser(t *testing.T, pool *pgxpool.Pool, available int64) string {
@@ -57,19 +36,19 @@ func seedUser(t *testing.T, pool *pgxpool.Pool, available int64) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = pool.Exec(ctx, `INSERT INTO user_wallets(user_id, available, frozen) VALUES ($1,$2,0)`, uid, available)
+	tx, err := funding.Begin(ctx, pool, uid)
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `DELETE FROM plan_confirms WHERE user_id=$1`, uid)
-		_, _ = pool.Exec(context.Background(), `DELETE FROM jobs WHERE user_id=$1`, uid)
-		_, _ = pool.Exec(context.Background(), `DELETE FROM wallet_ledger WHERE user_id=$1`, uid)
-		_, _ = pool.Exec(context.Background(), `DELETE FROM task_bills WHERE user_id=$1`, uid)
-		_, _ = pool.Exec(context.Background(), `DELETE FROM user_wallets WHERE user_id=$1`, uid)
-		_, _ = pool.Exec(context.Background(), `DELETE FROM sessions WHERE user_id=$1`, uid)
-		_, _ = pool.Exec(context.Background(), `DELETE FROM users WHERE id=$1`, uid)
-	})
+	defer tx.Rollback(ctx)
+	_, err = tx.Exec(ctx, `INSERT INTO user_wallets(user_id, available, frozen) VALUES ($1,$2,0)`, uid, available)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = tx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+
 	return uid
 }
 
@@ -278,7 +257,8 @@ func TestInsufficientBalanceNoSubmit(t *testing.T) {
 	pool := testPool(t)
 	ctx := context.Background()
 	uid := seedUser(t, pool, 50)
-	svc := newSvc(pool)
+	spy := &countSubmitAdapter{Adapter: hpc.NewMockAdapter()}
+	svc := &Service{Pool: pool, Adapter: spy}
 
 	before, _ := billing.GetWallet(ctx, pool, uid)
 	job, err := svc.CreateAndStart(ctx, uid, cheapInput())
@@ -293,6 +273,20 @@ func TestInsufficientBalanceNoSubmit(t *testing.T) {
 	}
 	if job.ExternalID != "" {
 		t.Fatalf("must not submit: external_id=%q", job.ExternalID)
+	}
+	if spy.calls != 0 {
+		t.Fatal("external submit invoked on insufficient balance")
+	}
+	persisted, getErr := svc.Get(ctx, uid, job.ID)
+	if getErr != nil || persisted.Status != "failed" || persisted.UserID != uid || persisted.BillID != nil || persisted.StartedAt != nil || persisted.EndedAt == nil {
+		t.Fatalf("failed job not persisted correctly: %+v %v", persisted, getErr)
+	}
+	var bills, ledger, operations int
+	if err = pool.QueryRow(ctx, "SELECT (SELECT count(*) FROM task_bills WHERE user_id=$1),(SELECT count(*) FROM wallet_ledger WHERE user_id=$1),(SELECT count(*) FROM bioagent_funding.operations WHERE user_id=$1)", uid).Scan(&bills, &ledger, &operations); err != nil {
+		t.Fatal(err)
+	}
+	if bills != 0 || ledger != 0 || operations != 0 {
+		t.Fatalf("insufficient job created financial/send rows: %d/%d/%d", bills, ledger, operations)
 	}
 	after, _ := billing.GetWallet(ctx, pool, uid)
 	if after.Available != before.Available || after.Frozen != before.Frozen {
@@ -322,4 +316,14 @@ func TestCreateFillsOmittedCatalogPriceAndCapsActiveJobs(t *testing.T) {
 	if !errors.As(err, &cap) || cap.Limit != 2 {
 		t.Fatalf("want cap 2, got %v", err)
 	}
+}
+
+type countSubmitAdapter struct {
+	hpc.Adapter
+	calls int
+}
+
+func (a *countSubmitAdapter) Submit(ctx context.Context, id string, spec hpc.SubmitSpec) (string, error) {
+	a.calls++
+	return a.Adapter.Submit(ctx, id, spec)
 }
