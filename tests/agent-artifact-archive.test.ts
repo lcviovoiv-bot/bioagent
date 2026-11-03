@@ -454,6 +454,46 @@ describe("cross-organization owners and artifact metadata", () => {
   });
 });
 
+describe("cross-organization owners and artifact metadata", () => {
+  it("rejects another organization's user for single downloads and archives", async () => {
+    const owner = await makeOwner("tenant-owner");
+    const outsider = await makeOwner("tenant-outsider");
+    const orgA = await owner.db.organization.create({ data: { name: "Org A", slug: `a-${owner.ownerId}`, ownerUserId: owner.ownerId } });
+    const orgB = await outsider.db.organization.create({ data: { name: "Org B", slug: `b-${outsider.ownerId}`, ownerUserId: outsider.ownerId } });
+    await owner.db.organizationMember.create({ data: { organizationId: orgA.id, userId: owner.ownerId, role: "owner" } });
+    await outsider.db.organizationMember.create({ data: { organizationId: orgB.id, userId: outsider.ownerId, role: "owner" } });
+    const bytes = Buffer.from("tenant-specific input and output bytes");
+    const artifact = await addArtifact(owner, "result.tsv", bytes, "text/tab-separated-values");
+    const ownerToken = await createUserSession(owner.ownerId);
+    const outsiderToken = await createUserSession(outsider.ownerId);
+    const { GET: GET_SINGLE } = await import("../src/app/api/agent-runs/[id]/artifacts/[artifactId]/route");
+    const single = (token: string) => GET_SINGLE(request(`/api/agent-runs/${owner.runId}/artifacts/${artifact.id}`, token), {
+      params: Promise.resolve({ id: owner.runId, artifactId: artifact.id }),
+    });
+    const archive = (token: string) => GET(request(`/api/agent-runs/${owner.runId}/artifacts/archive?ids=${artifact.id}`, token), {
+      params: Promise.resolve({ id: owner.runId }),
+    });
+    const deniedSingle = await single(outsiderToken);
+    const deniedArchive = await archive(outsiderToken);
+    assert.equal(deniedSingle.status, 404);
+    assert.equal(deniedArchive.status, 404);
+    assert.equal((await deniedSingle.json()).error, "artifact_not_found");
+    assert.equal((await deniedArchive.json()).error, "artifact_not_found");
+    const acceptedSingle = await single(ownerToken);
+    assert.equal(acceptedSingle.status, 200);
+    assert.equal(acceptedSingle.headers.get("content-type"), "text/tab-separated-values");
+    assert.equal(acceptedSingle.headers.get("content-length"), String(bytes.length));
+    assert.equal(sha256(Buffer.from(await acceptedSingle.arrayBuffer())), sha256(bytes));
+    const acceptedArchive = await archive(ownerToken);
+    const { files } = await getZipEntries(acceptedArchive);
+    const manifest = JSON.parse(await files["manifest.json"].async("string"));
+    assert.equal(manifest.entries.length, 1);
+    assert.deepEqual({ mediaType: manifest.entries[0].mediaType, bytes: manifest.entries[0].bytes, sha256: manifest.entries[0].sha256 },
+      { mediaType: "text/tab-separated-values", bytes: bytes.length, sha256: sha256(bytes) });
+    assert.equal(sha256(Buffer.from(await files[manifest.entries[0].entry].async("uint8array"))), sha256(bytes));
+  });
+});
+
 describe("parseArchiveIds", () => {
   it("accepts a unique list", () => {
     const parsed = parseArchiveIds("a,b,c");
