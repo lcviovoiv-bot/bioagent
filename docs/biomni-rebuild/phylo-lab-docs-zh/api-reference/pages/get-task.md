@@ -14,7 +14,7 @@
 
 当任务因工作空间预付额度用尽而停止时，`status` 为 `failed`，`error` 说明原因，`code` 为 `payment_required`。充值后发送新消息即可继续任务。
 
-`reviews` 包含此任务的[科学审查](https://docs.biomni.phylo.bio/api-reference/pages/review-task.md)，每条审查包含其 `status`、持有审查结果的消息的 `message_id`，以及失败时的 `error_message`。审查在写入结果后出现。
+`reviews` 包含此任务的[科学审查](/docs/api-reference/pages/review-task)，每条审查包含其 `status`、持有审查结果的消息的 `message_id`，以及失败时的 `error_message`。审查在写入结果后出现。
 
 
 ## OpenAPI
@@ -26,10 +26,10 @@ info:
   description: Public API for Phylo, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://api.phylo.bio/v1
+  - url: https://bioagent.cloud/v1
     description: >-
       Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://phylo.bio/enterprise.
+      get their API base URL. Learn more at https://bioagent.cloud/enterprise.
 security: []
 paths:
   /experimental/tasks/{task_id}:

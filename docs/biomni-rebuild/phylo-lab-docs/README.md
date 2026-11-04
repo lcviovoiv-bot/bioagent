@@ -1,4 +1,4 @@
-# Biomni Lab docs snapshot
+# BioAgent Lab docs snapshot
 
 - **Source:** https://docs.biomni.phylo.bio/
 - **Scraped:** 2026-11-03 (Asia/Shanghai)

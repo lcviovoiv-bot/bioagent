@@ -14,8 +14,8 @@ export const WORKBENCH_MODE_LABELS: Record<WorkbenchMode, string> = {
 
 export const WORKBENCH_MODE_HINTS: Record<WorkbenchMode, string> = {
   explore: "检索文献与经验知识；可探讨假设，不默认冻结作业",
-  orchestrate: "描述课题或点选流程，生成分析草案；锁定后在右侧任务卡批准才会启动",
-  catalog: "点选目录起草草案；确认后才预冻结",
+  orchestrate: "描述课题或点选流程，起草计划后立即提交执行并预冻结积分",
+  catalog: "点选目录起草计划；起草后立即提交执行",
 };
 
 export function parseWorkbenchMode(raw: string | null | undefined): WorkbenchMode | null {

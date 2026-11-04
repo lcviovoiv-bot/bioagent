@@ -1,13 +1,13 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Fetch the complete documentation index at: /docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Resources
 
-> Point Biomni at scientific databases, tools, and packages
+> Point BioAgent at scientific databases, tools, and packages
 
-Resources tell Biomni which scientific database, tool, or software package
-matters for your request. Adding a resource gives Biomni context; sending the
+Resources tell BioAgent which scientific database, tool, or software package
+matters for your request. Adding a resource gives BioAgent context; sending the
 request starts the work.
 
 The Resources panel is the source of truth for the catalog available in your
@@ -20,10 +20,10 @@ next step:
 
 | You want to… | Start with | Where to find it |
 | - | - | - |
-| Follow a reusable scientific method that adapts to your files, such as a DESeq2 differential-expression workflow | **[Skill](https://docs.biomni.phylo.bio/features/skills-and-capabilities.md)** | **Skills** in the left navigation, or **+ → Skills** in the composer (type `+`) |
-| Run an established, versioned Nextflow workflow the same way every time, such as nf-core/rnaseq | **[Pipeline](https://docs.biomni.phylo.bio/features/pipelines.md)** | **Pipelines** in the left navigation, when pipelines are available in your workspace |
-| Point Biomni at a specific database, tool, or package, such as PubMed | **[Resource](https://docs.biomni.phylo.bio/features/resources.md)** | **+ → Resources** in the composer (type `@`) |
-| Give Biomni your own data | **Files** | **+ → Upload files**, or **Select from uploaded files** |
+| Follow a reusable scientific method that adapts to your files, such as a DESeq2 differential-expression workflow | **[Skill](/docs/features/skills-and-capabilities)** | **Skills** in the left navigation, or **+ → Skills** in the composer (type `+`) |
+| Run an established, versioned Nextflow workflow the same way every time, such as nf-core/rnaseq | **[Pipeline](/docs/features/pipelines)** | **Pipelines** in the left navigation, when pipelines are available in your workspace |
+| Point BioAgent at a specific database, tool, or package, such as PubMed | **[Resource](/docs/features/resources)** | **+ → Resources** in the composer (type `@`) |
+| Give BioAgent your own data | **Files** | **+ → Upload files**, or **Select from uploaded files** |
 
 You can combine them. For example, attach a Skill and a database Resource to
 the same request, together with your files.
@@ -36,7 +36,7 @@ the same request, together with your files.
    pipelines are available in your workspace, **Pipelines** and **Modules**
    (Nextflow modules and subworkflows) appear too.
 3. Search by name and select a resource. It is added to your message.
-4. Say how Biomni should use it, then send.
+4. Say how BioAgent should use it, then send.
 
 The sections hold:
 
@@ -71,10 +71,10 @@ submitting the run.
 
 ## Attaching a resource does not run it
 
-A resource is context for the request. Biomni still chooses and executes the
+A resource is context for the request. BioAgent still chooses and executes the
 appropriate tool calls while working. If you require a specific method, say so
 explicitly and explain any fixed parameters or validation criteria. Afterwards,
-ask Biomni which databases and tools it actually used.
+ask BioAgent which databases and tools it actually used.
 
 > [!TIP]
 >
@@ -84,7 +84,7 @@ ask Biomni which databases and tools it actually used.
 ## Managed compute and pipelines
 
 Compute-intensive tools and nf-core pipelines run outside the ordinary analysis
-workspace. Biomni searches the current registry, reads the selected tool or
+workspace. BioAgent searches the current registry, reads the selected tool or
 pipeline guide, submits the job, and reports completion back to the task.
 
 Availability, versions, GPU types, and resource limits can change by plan and
@@ -92,7 +92,7 @@ workspace. Use the in-product catalog rather than a copied tool list when
 planning a workflow.
 
 To find a pipeline, open **Pipelines** in the left navigation. See
-[Pipelines](https://docs.biomni.phylo.bio/features/pipelines.md) for guidance on preparing and reviewing a
+[Pipelines](/docs/features/pipelines) for guidance on preparing and reviewing a
 Nextflow run.
 
 

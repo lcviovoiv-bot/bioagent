@@ -170,9 +170,9 @@ describe("notifyFeishu", () => {
 
   it("builds the review entry from the optional site origin", () => {
     setEnv("BIOGENIUS_OPS_BASE_URL", "https://bioagent.cloud");
-    assert.equal(opsReviewEntry(), "https://bioagent.cloud/ops/reviews");
+    assert.equal(opsReviewEntry(), "https://bioagent.cloud/admin/reviews");
     setEnv("BIOGENIUS_OPS_BASE_URL", undefined);
-    assert.match(opsReviewEntry(), /\/ops\/reviews/);
+    assert.match(opsReviewEntry(), /\/admin\/reviews/);
   });
 });
 
@@ -361,7 +361,7 @@ describe("proposeChange → Feishu push", () => {
     assert.match(text, /新失败签名首现/);
     assert.match(text, new RegExp(row.id));
     assert.match(text, /ops-notify-admin/);
-    assert.match(text, /\/ops\/reviews/);
+    assert.match(text, /\/admin\/reviews/);
     await prisma.$disconnect();
   });
 

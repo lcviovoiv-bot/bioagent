@@ -5,6 +5,8 @@ import { ClarificationHttpError, runClarificationTurn, runZhisheng } from "@/lib
 import { listClarificationRecords, toClarificationState } from "@/lib/agent/clarification-state";
 import type { ClarificationError, ClarificationState } from "@/lib/agent/clarification-contract";
 import { parseWorkbenchMode } from "@/lib/workbench/mode";
+import { projectConversationRunEvents } from "@/lib/agent/run-event-projection";
+import { mergeRunEvents } from "@/lib/agent/run-event-format";
 
 /** Shared error envelope for JSON errors: `code/message/retryable`. */
 function clarificationErrorBody(e: ClarificationHttpError): ClarificationError {
@@ -54,18 +56,30 @@ export async function GET(req: Request) {
   records.forEach((record, index) => {
     states.set(record.messageId, toClarificationState(record, records.slice(index + 1)));
   });
+  const shaped = messages.map((m) => {
+    const state = states.get(m.id);
+    return {
+      id: m.id,
+      role: m.role,
+      content: m.content,
+      cards: messageCards(m.payload),
+      createdAt: m.createdAt.toISOString(),
+      ...(state ? { clarificationState: state } : {}),
+    };
+  });
+  // Run logs are projected into the transcript on read: the same lines the live
+  // SSE showed, placed after the turn that started the run. Nothing is written
+  // to Message, so model history and card lifecycles stay untouched.
+  const runEvents = conversation
+    ? await projectConversationRunEvents({
+        conversationId,
+        userId,
+        messages: shaped.map((message) => ({ cards: message.cards })),
+      })
+    : new Map();
   return NextResponse.json({
     conversationExists: Boolean(conversation),
-    messages: messages.map((m) => {
-      const state = states.get(m.id);
-      return {
-        id: m.id,
-        role: m.role,
-        content: m.content,
-        cards: messageCards(m.payload),
-        ...(state ? { clarificationState: state } : {}),
-      };
-    }),
+    messages: mergeRunEvents(shaped, runEvents),
   });
 }
 
@@ -93,6 +107,8 @@ export async function POST(req: Request) {
         conversationId: body.conversationId,
         submission: body.clarification,
         mode,
+        billingRequest: req,
+        autoStart: process.env.BIOGENIUS_CHAT_AUTO_START !== "0",
         signal: req.signal,
       });
       return NextResponse.json(result);
@@ -112,6 +128,7 @@ export async function POST(req: Request) {
     mode,
     planId: body.planId,
     billingRequest: req,
+    autoStart: process.env.BIOGENIUS_CHAT_AUTO_START !== "0",
     signal: req.signal,
   });
   return NextResponse.json(result);

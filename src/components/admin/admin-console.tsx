@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Activity, ArrowDownToLine, ArrowRight, Building2, Check, ChevronLeft, ChevronRight, Clock3, Database, FileText, Info, LoaderCircle, RefreshCw, Search, ShieldCheck, SlidersHorizontal, X } from "lucide-react";
+import { Activity, ArrowDownToLine, ArrowRight, Building2, Check, ChevronLeft, ChevronRight, Clock3, Database, FileText, Info, RefreshCw, Search, ShieldCheck, X } from "lucide-react";
 import { findAdminSection } from "@/lib/ops/biomni/admin-navigation";
+import { ADMIN_SUPERSEDED } from "@/lib/admin/navigation";
+import { ADMIN_SESSION_EXPIRED_EVENT } from "@/lib/admin/client";
 import type { ConsoleColumn, ConsoleData, ConsoleWindow } from "@/lib/ops/biomni/console-types";
 import { ConfigurationPanel, OrganizationCreatePanel } from "./admin-management-forms";
 import { ReferenceConsole } from "./reference-console";
@@ -202,36 +204,6 @@ function Status({ value }: { value: unknown }) {
   </span>;
 }
 
-function AdminLogin({ forbidden, onLogin }: { forbidden: boolean; onLogin: () => void }) {
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  async function login(event: React.FormEvent) {
-    event.preventDefault(); setBusy(true); setError("");
-    try {
-      const response = await fetch("/api/ops/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username, password }) });
-      if (!response.ok) { setError("登录未完成，请核对管理员账户和密码。"); return; }
-      const body = await response.json();
-      setPassword("");
-      if (body.role !== "super") { setError("此账户没有平台超级管理员权限，请使用有权限的账户。"); return; }
-      window.dispatchEvent(new Event("ops-auth-changed")); onLogin();
-    } catch { setError("暂时无法连接，请稍后重试。"); }
-    finally { setBusy(false); }
-  }
-  return <section className="mx-auto my-12 max-w-sm rounded-2xl border border-border bg-card p-7">
-    <div className="mb-5 inline-flex rounded-xl bg-accent p-3 text-primary"><ShieldCheck size={22} /></div>
-    <h2 className="text-lg font-semibold">{forbidden ? "需要平台管理员权限" : "平台管理员登录"}</h2>
-    <p className="mt-2 text-xs leading-6 text-muted-foreground">后台数据仅向平台超级管理员开放。组织管理员权限适用于本组织。</p>
-    <form onSubmit={login} className="mt-6 space-y-4">
-      <label className="block text-xs font-medium">管理员账户<input required autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm" /></label>
-      <label className="block text-xs font-medium">密码<input type="password" required autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm" /></label>
-      {error && <p role="alert" className="text-xs leading-5 text-destructive">{error}</p>}
-      <button disabled={busy} className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-primary text-xs font-medium text-primary-foreground disabled:opacity-50">{busy && <LoaderCircle size={14} className="animate-spin" />}登录管理后台</button>
-    </form>
-  </section>;
-}
-
 function Trend({ series, days, window }: { series: { label: string; value: number }[]; days: number; window?: ConsoleWindow }) {
   const max = Math.max(1, ...series.map((entry) => entry.value));
   const width = 600; const height = 170; const step = width / Math.max(series.length, 1);
@@ -305,7 +277,8 @@ function AdminSectionConsole({ section }: { section: string }) {
   const onUnauthorized = useCallback((status: number) => {
     authGeneration.current += 1;
     setData(null); setSelected(null); setHasAccess(false); setAuthStatus(status);
-    window.dispatchEvent(new Event("bioagent-admin-unauthorized"));
+    // 统一外壳监听该事件并 refresh 服务端布局 → 回到唯一登录屏。
+    window.dispatchEvent(new Event(ADMIN_SESSION_EXPIRED_EVENT));
   }, []);
 
   useEffect(() => {
@@ -340,7 +313,7 @@ function AdminSectionConsole({ section }: { section: string }) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  return <main className="mx-auto w-full max-w-[1600px] p-5 md:p-8 lg:p-9">
+  return <div className="w-full">
     <div className="flex flex-wrap items-start justify-between gap-4">
       <div><p className="text-[10px] font-medium uppercase tracking-[0.15em] text-muted-foreground">Administration / {page.englishName}</p>
         <h1 className="mt-2 text-[26px] font-semibold tracking-tight">{page.name}</h1><p className="mt-2 max-w-2xl text-xs leading-6 text-muted-foreground">{page.description}</p>
@@ -351,7 +324,16 @@ function AdminSectionConsole({ section }: { section: string }) {
       </div>
     </div>
 
-    {authStatus > 0 ? <AdminLogin forbidden={authStatus === 403} onLogin={refresh} /> : <>
+    {ADMIN_SUPERSEDED[section] ? <div role="note" className="mt-5 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-muted/40 px-4 py-3 text-xs text-muted-foreground">
+      <Info size={14} />此入口已并入 <Link href={ADMIN_SUPERSEDED[section].canonical} className="font-medium text-primary hover:underline">{ADMIN_SUPERSEDED[section].label}</Link>；本页保留为兼容视图，不再出现在导航中。
+    </div> : null}
+
+    {authStatus > 0 ? <section className="mt-8 rounded-xl border border-amber-500/25 bg-amber-500/5 p-8 text-center">
+      <ShieldCheck size={22} className="mx-auto text-amber-600 dark:text-amber-300" />
+      <h2 className="mt-3 text-sm font-semibold">会话已失效</h2>
+      <p className="mt-1 text-xs text-muted-foreground">正在返回统一登录页；如果没有自动跳转，请重新加载。</p>
+      <button onClick={refresh} className="mt-3 text-xs text-primary underline">重新加载</button>
+    </section> : <>
       {error && <div role="alert" className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/20 bg-destructive/5 p-4 text-xs text-destructive">{error}<button onClick={refresh} className="underline">重新加载</button></div>}
       {loading && <div role="status" aria-label="正在加载后台数据" className="mt-8 space-y-6"><div className="grid grid-cols-2 gap-4 xl:grid-cols-4">{[0, 1, 2, 3].map((value) => <div key={value} className="h-28 animate-pulse rounded-xl border border-border bg-muted/60" />)}</div><div className="h-72 animate-pulse rounded-xl border border-border bg-muted/40" /></div>}
       {data && <>
@@ -359,6 +341,7 @@ function AdminSectionConsole({ section }: { section: string }) {
           <span className="flex items-center gap-1.5"><span className={cn("h-1.5 w-1.5 rounded-full", data.availability === "available" ? "bg-primary" : "bg-muted-foreground")} />{data.availability === "available" ? "管理数据已接入" : data.availability === "partial" ? "部分数据可用" : "数据服务待接入"}</span>
           <span className="flex items-center gap-1.5"><Check size={11} />更新于 {display(data.generatedAt, "date")}</span>
         </div>
+        {section === "dashboard" ? <OpsTodoPanel /> : null}
         <WindowPanel window={data.window} />
         {data.metrics.length > 0 && <section aria-label="统计指标" className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">{data.metrics.map((metric, index) => <div key={metric.label} className="rounded-xl border border-border bg-card p-5">
           <div className="flex items-center justify-between gap-3"><span className="text-xs text-muted-foreground">{metric.label}</span><span className="rounded-lg bg-accent/50 p-1.5 text-muted-foreground">{index % 3 === 0 ? <Activity size={14} /> : index % 3 === 1 ? <FileText size={14} /> : <Building2 size={14} />}</span></div>
@@ -367,15 +350,15 @@ function AdminSectionConsole({ section }: { section: string }) {
         </div>)}</section>}
 
         {isDashboard && data.series && data.series.length > 0 && <section className="mt-6 grid gap-5 xl:grid-cols-[minmax(0,2.1fr)_minmax(230px,1fr)]"><Trend series={data.series} days={days} window={data.window} /><div className="rounded-xl border border-border bg-card p-5"><h2 className="text-sm font-semibold">快捷管理</h2><p className="mt-1 text-[11px] text-muted-foreground">常用工作区</p><div className="mt-5 space-y-1">{[
-          { href: "/admin/queue", label: "查看任务队列", caption: "等待与执行状态", icon: Activity },
-          { href: "/admin/enterprise-orgs", label: "管理企业组织", caption: "组织、成员与资源", icon: Building2 },
-          { href: "/admin/billing-usage", label: "核对账单用量", caption: "原任务账本", icon: FileText },
-          { href: "/admin/model-routing", label: "模型路由配置", caption: "版本与发布记录", icon: SlidersHorizontal },
+          { href: "/admin/customers", label: "客户管理", caption: "档案、积分与订单", icon: Building2 },
+          { href: "/admin/jobs", label: "任务与队列", caption: "运行状态与租约", icon: Activity },
+          { href: "/admin/invoices", label: "开票与账单", caption: "待开票与结算", icon: FileText },
+          { href: "/admin/reviews", label: "变更审批", caption: "敏感与普通提案", icon: ShieldCheck },
         ].map((item) => <Link key={item.href} href={item.href} className="flex items-center gap-3 rounded-lg py-3 hover:bg-muted"><span className="rounded-lg bg-muted p-2 text-muted-foreground"><item.icon size={15} /></span><span className="flex-1"><span className="block text-xs font-medium">{item.label}</span><span className="mt-1 block text-[10px] text-muted-foreground">{item.caption}</span></span><ArrowRight size={13} className="text-muted-foreground" /></Link>)}</div></div></section>}
 
         {data.notice && <div role="note" className="mt-5 flex items-start gap-2 rounded-lg border border-border bg-card/60 px-4 py-3 text-[11px] leading-5 text-muted-foreground"><Info size={14} className="mt-0.5 shrink-0" />{data.notice}</div>}
 
-        {data.availability === "unavailable" ? <section className="mt-6 flex min-h-72 flex-col items-center justify-center rounded-xl border border-border bg-card p-8 text-center"><div className="rounded-2xl bg-muted p-4 text-muted-foreground"><Database size={25} strokeWidth={1.3} /></div><h2 className="mt-5 text-sm font-semibold">此模块尚未接入数据服务</h2><p className="mt-2 max-w-md text-xs leading-6 text-muted-foreground">{data.notice ?? "接入真实记录与权限校验后，将在这里显示管理数据。"}</p><Link href="/admin/dashboard" className="mt-5 inline-flex items-center gap-1.5 text-xs text-primary">返回运行总览<ArrowRight size={13} /></Link></section> : <section className="mt-6 overflow-hidden rounded-xl border border-border bg-card">
+        {data.availability === "unavailable" ? <section className="mt-6 flex min-h-72 flex-col items-center justify-center rounded-xl border border-border bg-card p-8 text-center"><div className="rounded-2xl bg-muted p-4 text-muted-foreground"><Database size={25} strokeWidth={1.3} /></div><h2 className="mt-5 text-sm font-semibold">此模块尚未接入数据服务</h2><p className="mt-2 max-w-md text-xs leading-6 text-muted-foreground">{data.notice ?? "接入真实记录与权限校验后，将在这里显示管理数据。"}</p><Link href="/admin/dashboard" className="mt-5 inline-flex items-center gap-1.5 text-xs text-primary">返回平台总览<ArrowRight size={13} /></Link></section> : <section className="mt-6 overflow-hidden rounded-xl border border-border bg-card">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4"><div><h2 className="text-sm font-semibold">{isDashboard ? "任务状态分布" : `${page.name}记录`}</h2><p className="mt-1 text-[10px] text-muted-foreground">共 {data.total.toLocaleString("zh-CN")} 条记录</p></div><button disabled={!data.rows.length} onClick={exportPage} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2.5 text-[11px] text-muted-foreground hover:bg-muted disabled:opacity-40"><ArrowDownToLine size={12} />导出本页</button></div>
           {canFilter && !NO_SEARCH.has(section) && <form className="flex flex-wrap items-center gap-3 border-b border-border px-5 py-3" onSubmit={(event) => { event.preventDefault(); setQuery(draftQuery.trim()); setSkip(0); }}><label className="flex h-9 min-w-40 flex-1 items-center gap-2 rounded-lg border border-input px-3 text-muted-foreground"><Search size={13} /><input aria-label="搜索当前列表" placeholder={section === "organization-plans" ? "搜索组织 ID…" : "搜索名称或 ID…"} value={draftQuery} onChange={(event) => setDraftQuery(event.target.value)} maxLength={120} className="min-w-0 flex-1 bg-transparent text-xs outline-none" /></label>
             {STATUS_FILTERS[section] && <select aria-label="按状态筛选" value={status} onChange={(event) => { setStatus(event.target.value); setSkip(0); }} className="h-9 rounded-lg border border-input bg-card px-3 text-xs"><option value="">全部状态</option>{STATUS_FILTERS[section].map((value) => <option key={value} value={value}>{STATUS_NAMES[value] ?? value}</option>)}</select>}
@@ -388,7 +371,7 @@ function AdminSectionConsole({ section }: { section: string }) {
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3 text-[10px] text-muted-foreground"><label className="flex items-center gap-2">每页<select aria-label="每页条数" value={take} onChange={(event) => { setTake(Number(event.target.value)); setSkip(0); }} className="rounded border border-input bg-card px-1 py-1"><option value={25}>25</option><option value={50}>50</option><option value={100}>100</option></select>条</label><div className="flex items-center gap-4"><span>{data.total === 0 ? "0" : `${skip + 1}–${Math.min(skip + data.rows.length, data.total)}`} / {data.total}</span><button aria-label="上一页" disabled={skip === 0} onClick={() => setSkip(Math.max(0, skip - take))} className="rounded border border-border p-1 disabled:opacity-30"><ChevronLeft size={14} /></button><button aria-label="下一页" disabled={skip + take >= data.total} onClick={() => setSkip(skip + take)} className="rounded border border-border p-1 disabled:opacity-30"><ChevronRight size={14} /></button></div></div>
         </section>}
 
-        {selected && <section ref={detail} aria-label="记录详情" className="mt-5 rounded-xl border border-border bg-card p-5"><div className="mb-5 flex items-center justify-between"><h2 className="text-sm font-semibold">记录详情</h2><button aria-label="关闭详情" onClick={() => setSelected(null)} className="rounded p-1 text-muted-foreground hover:bg-muted"><X size={16} /></button></div><dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">{data.columns.map((column) => <div key={column.key}><dt className="text-[10px] text-muted-foreground">{column.label}</dt><dd className="mt-1.5 break-all text-xs leading-5">{display(selected[column.key], column.format, column.key)}</dd></div>)}</dl>{section === "users" && typeof selected.id === "string" && <Link href={`/ops/customers/${encodeURIComponent(selected.id)}`} className="mt-5 inline-flex items-center gap-1.5 text-xs text-primary">进入客户服务管理<ArrowRight size={13} /></Link>}</section>}
+        {selected && <section ref={detail} aria-label="记录详情" className="mt-5 rounded-xl border border-border bg-card p-5"><div className="mb-5 flex items-center justify-between"><h2 className="text-sm font-semibold">记录详情</h2><button aria-label="关闭详情" onClick={() => setSelected(null)} className="rounded p-1 text-muted-foreground hover:bg-muted"><X size={16} /></button></div><dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">{data.columns.map((column) => <div key={column.key}><dt className="text-[10px] text-muted-foreground">{column.label}</dt><dd className="mt-1.5 break-all text-xs leading-5">{display(selected[column.key], column.format, column.key)}</dd></div>)}</dl>{section === "users" && typeof selected.id === "string" && <Link href={`/admin/customers/${encodeURIComponent(selected.id)}`} className="mt-5 inline-flex items-center gap-1.5 text-xs text-primary">进入客户档案<ArrowRight size={13} /></Link>}</section>}
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-2 text-[10px] text-muted-foreground"><span className="inline-flex items-center gap-1.5"><Database size={11} />数据来源：{data.source}</span><span>BioAgent · 平台管理</span></div>
       </>}
@@ -396,5 +379,53 @@ function AdminSectionConsole({ section }: { section: string }) {
       {hasAccess && namespace && <ConfigurationPanel key={namespace} namespace={namespace} onSaved={refresh} onUnauthorized={onUnauthorized} />}
       {hasAccess && section === "model-routing" && <ConfigurationPanel namespace="flags" onSaved={refresh} onUnauthorized={onUnauthorized} />}
     </>}
-  </main>;
+  </div>;
+}
+
+/**
+ * 总览页的运营待办。
+ *
+ * 合并前这些数字只在 /ops 首页出现，平台总览看不到“有没有待处理的事”，所以
+ * 运营必须先跳一次后台。现在把待办直接放在总览，和平台指标同一屏。
+ */
+function OpsTodoPanel() {
+  const [counts, setCounts] = useState<{ invoicePending: number; feedbackPending: number; reviewsPending: number } | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/ops", { cache: "no-store", signal: controller.signal })
+      .then(async (response) => (response.ok ? response.json() : null))
+      .then((body: { counts?: Partial<{ invoicePending: number; feedbackPending: number; reviewsPending: number }> } | null) => {
+        if (controller.signal.aborted || !body?.counts) return;
+        setCounts({
+          invoicePending: Number(body.counts.invoicePending ?? 0),
+          feedbackPending: Number(body.counts.feedbackPending ?? 0),
+          reviewsPending: Number(body.counts.reviewsPending ?? 0),
+        });
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, []);
+
+  const items = [
+    { href: "/admin/invoices", label: "待开票", value: counts?.invoicePending, caption: "开票申请与邮件登记", icon: FileText },
+    { href: "/admin/feedback", label: "待处理反馈", value: counts?.feedbackPending, caption: "客户问题与建议", icon: Info },
+    { href: "/admin/reviews", label: "待审变更", value: counts?.reviewsPending, caption: "AI-ops 敏感与普通提案", icon: ShieldCheck },
+  ];
+
+  return <section aria-label="运营待办" className="mt-6">
+    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+      <h2 className="text-sm font-semibold">运营待办</h2>
+      <span className="text-[10px] text-muted-foreground">来自开票、反馈与变更审批队列</span>
+    </div>
+    <div className="grid gap-3 sm:grid-cols-3">
+      {items.map((item) => <Link key={item.href} href={item.href} className="group rounded-xl border border-border bg-card px-4 py-3.5 transition-colors hover:border-ring/40 hover:bg-accent/30">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] text-muted-foreground">{item.label}</span>
+          <item.icon size={13} className="text-muted-foreground" />
+        </div>
+        <div className="mt-1.5 text-2xl font-semibold tabular-nums">{item.value ?? "—"}</div>
+        <div className="mt-0.5 text-[10px] text-muted-foreground">{item.caption}</div>
+      </Link>)}
+    </div>
+  </section>;
 }

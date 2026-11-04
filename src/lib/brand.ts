@@ -17,3 +17,11 @@ export const SLOGAN_ZH = `${PRODUCT_NAME_ZH}：${TAGLINE_ZH}`;
 
 /** Product slogan (EN). */
 export const SLOGAN_EN = "BioAgent: AI-Driven Bioinformatics Agent Platform";
+
+/**
+ * Canonical self-introduction. Used by the empty-chat greeting, the offline
+ * fallback reply and the model prompts, so every surface introduces the agent
+ * with the same sentence.
+ */
+export const AGENT_SELF_INTRO =
+  "您好！我是BioAgent—智生，您的虚拟研究协作者——专为推理、计算和迭代而设计。";

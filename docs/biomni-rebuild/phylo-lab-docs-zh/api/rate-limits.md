@@ -1,6 +1,6 @@
 # 速率限制
 
-> 各 Phylo API 端点的请求限制
+> 各 BioAgent API 端点的请求限制
 
 限制按 API key、按分钟计算。
 

@@ -1,5 +1,5 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Fetch the complete documentation index at: /docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Get a task
@@ -18,7 +18,7 @@ A task settles at `completed`, `failed`, or `cancelled`. Read this endpoint agai
 
 When a task stops because your workspace's prepaid credits ran out, `status` is `failed` and `error` says why, with `code` `payment_required`. Send a new message after adding credits to continue the task.
 
-`reviews` holds the [scientific reviews](https://docs.biomni.phylo.bio/api-reference/pages/review-task.md) of this task, each with its `status`, the `message_id` of the message holding the findings, and `error_message` on a failure. A review appears once it has written its findings.
+`reviews` holds the [scientific reviews](/docs/api-reference/pages/review-task) of this task, each with its `status`, the `message_id` of the message holding the findings, and `error_message` on a failure. A review appears once it has written its findings.
 
 
 ## OpenAPI
@@ -30,10 +30,10 @@ info:
   description: Public API for Phylo, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://api.phylo.bio/v1
+  - url: https://bioagent.cloud/v1
     description: >-
       Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://phylo.bio/enterprise.
+      get their API base URL. Learn more at https://bioagent.cloud/enterprise.
 security: []
 paths:
   /experimental/tasks/{task_id}:

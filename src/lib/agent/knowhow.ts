@@ -1,6 +1,6 @@
-import { readFileSync, readdirSync } from "fs";
-import { join } from "path";
+import { readdirSync } from "fs";
 import { lexicalScore, normalizeQuery } from "@/lib/agent/text";
+import { readTextSync, refFor, rootPath } from "@/lib/data-service/io";
 
 export type KnowHowDoc = {
   id: string;
@@ -16,8 +16,9 @@ export type KnowHowHit = {
   snippet: string;
 };
 
+/** The RAG corpus is the `knowledge` root of the data service. */
 function knowledgeDir() {
-  return join(process.cwd(), "data", "knowledge");
+  return rootPath("knowledge");
 }
 
 function parseFrontmatter(raw: string): { meta: Record<string, string>; body: string } {
@@ -48,7 +49,7 @@ export function loadKnowHowDocs(force = false): KnowHowDoc[] {
     return cache;
   }
   cache = names.map((name) => {
-    const raw = readFileSync(join(dir, name), "utf8");
+    const raw = readTextSync(refFor("knowledge", name));
     const { meta, body } = parseFrontmatter(raw);
     const id = meta.id || name.replace(/\.md$/, "");
     const title = meta.title || id;

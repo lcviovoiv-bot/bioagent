@@ -16,7 +16,7 @@
 
 ### 技能
 
-`skill` 在你的消息上运行技能。传入来自[列出技能](https://docs.biomni.phylo.bio/api-reference/pages/list-skills.md)的 id 或 name；你的 `content` 是输入内容。未知技能返回 `404`。传入 `task_id` 时会被忽略。
+`skill` 在你的消息上运行技能。传入来自[列出技能](/docs/api-reference/pages/list-skills)的 id 或 name；你的 `content` 是输入内容。未知技能返回 `404`。传入 `task_id` 时会被忽略。
 
 ### 附加文件
 
@@ -32,10 +32,10 @@ info:
   description: Public API for Phylo, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://api.phylo.bio/v1
+  - url: https://bioagent.cloud/v1
     description: >-
       Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://phylo.bio/enterprise.
+      get their API base URL. Learn more at https://bioagent.cloud/enterprise.
 security: []
 paths:
   /experimental/tasks/{task_id}/messages:

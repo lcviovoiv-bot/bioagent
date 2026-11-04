@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { ADMIN_SESSION_EXPIRED_EVENT } from "@/lib/admin/client";
 
 type Inventory = { status: "unconfigured" | "invalid" | "structurally_valid"; authorization: "unverified"; availability: "unavailable"; sourceId?: string; selfReportedVersion?: string; fileSha256?: string; citationCount?: number; assertionCount?: number; dimensionCount?: number };
 function valid(v: unknown): v is Inventory {
@@ -16,7 +17,7 @@ export function AtlasInventory() {
     const controller = new AbortController();
     void fetch("/api/ops/atlas", { cache: "no-store", signal: controller.signal }).then(async r => {
       if (!r.ok) {
-        if ((r.status === 401 || r.status === 403) && !controller.signal.aborted) window.dispatchEvent(new Event("bioagent-admin-unauthorized"));
+        if ((r.status === 401 || r.status === 403) && !controller.signal.aborted) window.dispatchEvent(new Event(ADMIN_SESSION_EXPIRED_EVENT));
         throw new Error(r.status === 401 || r.status === 403 ? "需要平台超级管理员会话。" : "本地检查暂不可用。");
       }
       const body: unknown = await r.json();

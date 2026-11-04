@@ -12,9 +12,9 @@
 2. 选择 **Import from cloud storage**。
 3. 连接一个提供商，粘贴一个受支持的公开链接，或选择一个可用的来源。
 4. 选择要导入的文件或文件夹。
-5. 等待导入完成后再让 Biomni 使用这些文件。
+5. 等待导入完成后再让 BioAgent 使用这些文件。
 
-导入的文件会被复制到 Biomni 管理的项目存储中。它们随后与其他项目文件行为一致：经过授权的项目成员可以根据其项目角色浏览、预览、下载和附加这些文件。
+导入的文件会被复制到 BioAgent 管理的项目存储中。它们随后与其他项目文件行为一致：经过授权的项目成员可以根据其项目角色浏览、预览、下载和附加这些文件。
 
 云导入支持提供商连接和选定的公开链接，包括 Google Drive、Dropbox 和 S3 来源。对话框中显示的具体选项可能因工作区而异。
 
@@ -30,4 +30,4 @@
 | 附加本地文件或文件夹 | 上传文件 / 上传文件夹 |
 | 将生成的输出与任务关联 | Results |
 
-关于项目文件组织，请参阅 [Projects & Drive](https://docs.biomni.phylo.bio/features/projects-and-drive.md)。
+关于项目文件组织，请参阅 [Projects & Drive](/docs/features/projects-and-drive)。

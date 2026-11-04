@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Database, FileText, Info, LoaderCircle, RefreshCw, ShieldCheck, X } from "lucide-react";
+import { ADMIN_SESSION_EXPIRED_EVENT } from "@/lib/admin/client";
 import { cn } from "@/lib/utils";
 
 /**
@@ -134,7 +135,7 @@ export function ReferenceConsole() {
     setSelectedId(null);
     setDetail(null);
     setAuthStatus(status);
-    window.dispatchEvent(new Event("bioagent-admin-unauthorized"));
+    window.dispatchEvent(new Event(ADMIN_SESSION_EXPIRED_EVENT));
   }, []);
 
   useEffect(() => {
@@ -202,7 +203,7 @@ export function ReferenceConsole() {
 
   const refresh = useCallback(() => setRevision((value) => value + 1), []);
 
-  return <main className="mx-auto w-full max-w-[1600px] p-5 md:p-8 lg:p-9">
+  return <div className="w-full">
     <div className="flex flex-wrap items-start justify-between gap-4">
       <div>
         <p className="text-[10px] font-medium uppercase tracking-[0.15em] text-muted-foreground">Administration / Reference Library</p>
@@ -251,7 +252,7 @@ export function ReferenceConsole() {
     </>}
 
     <div className="mt-6 flex flex-wrap items-center justify-between gap-2 text-[10px] text-muted-foreground"><span className="inline-flex items-center gap-1.5"><FileText size={11} />数据来源：/api/ops/references（列表）与固定版本 manifest 详情</span><span>BioAgent · 平台管理</span></div>
-  </main>;
+  </div>;
 }
 
 /** Detail pane: only the whitelisted 8-field projection, never raw manifest fields. */

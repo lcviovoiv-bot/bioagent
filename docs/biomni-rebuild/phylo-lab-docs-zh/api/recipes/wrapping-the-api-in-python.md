@@ -1,11 +1,11 @@
 # 构建 Python 客户端
 
 在官方 Python SDK 推出之前，如果您希望使用 Python 库而非直接
-与 API 交互，可以使用此 recipe 作为 Phylo API 的基础 Python SDK。
+与 API 交互，可以使用此 recipe 作为 BioAgent API 的基础 Python SDK。
 
 ## 前提条件
 
-* [API key](https://docs.biomni.phylo.bio/api/authentication.md)
+* [API key](/docs/api/authentication)
 * Python 3.10 或更高版本，并安装 `requests` 包
 
 安装 `requests`，然后设置 API key：
@@ -45,7 +45,7 @@ from pathlib import Path, PurePosixPath
 import requests
 
 
-PHYLO_BASE_URL = os.getenv("PHYLO_BASE_URL", "https://api.phylo.bio/v1")
+PHYLO_BASE_URL = os.getenv("PHYLO_BASE_URL", "https://bioagent.cloud/v1")
 REQUEST_TIMEOUT_SECONDS = 60
 POLL_INTERVAL_SECONDS = 15
 TASK_TIMEOUT_SECONDS = 24 * 60 * 60

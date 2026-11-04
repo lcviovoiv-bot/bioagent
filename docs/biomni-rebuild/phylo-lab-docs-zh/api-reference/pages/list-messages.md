@@ -2,7 +2,7 @@
 
 > 按时间顺序列出任务的消息，最早的在前。
 
-你发送的消息具有 `role: "user"`，agent 的消息具有 `role: "assistant"`。每条 agent 回复是一条单独的消息，其 `content[]` 包含整个回复：文本、工具调用和结果。如果 Biomni 的安全机制重定向或停止了 agent，回复中还会包含一个 `system_notice` 块说明情况。仍在进行中的回复具有 `status: "running"`，并包含到目前为止的内容。
+你发送的消息具有 `role: "user"`，agent 的消息具有 `role: "assistant"`。每条 agent 回复是一条单独的消息，其 `content[]` 包含整个回复：文本、工具调用和结果。如果 BioAgent 的安全机制重定向或停止了 agent，回复中还会包含一个 `system_notice` 块说明情况。仍在进行中的回复具有 `status: "running"`，并包含到目前为止的内容。
 
 `limit`（默认 200，最大 500）限制的是底层读取的事件数，而非返回的消息数，因此预期返回的消息数会少于 `limit`。第一页是最近的一段对话。
 
@@ -16,10 +16,10 @@ info:
   description: Public API for Phylo, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://api.phylo.bio/v1
+  - url: https://bioagent.cloud/v1
     description: >-
       Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://phylo.bio/enterprise.
+      get their API base URL. Learn more at https://bioagent.cloud/enterprise.
 security: []
 paths:
   /experimental/tasks/{task_id}/messages:

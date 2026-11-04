@@ -1,17 +1,17 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Fetch the complete documentation index at: /docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Personalization & Memory
 
 > Set persistent preferences and project-specific instructions
 
-Biomni uses conversation context, personal instructions, and project settings at
+BioAgent uses conversation context, personal instructions, and project settings at
 different scopes. Choose the narrowest scope that fits the instruction.
 
 ## Conversation context
 
-Within a task, Biomni can use earlier messages, attached files, and generated
+Within a task, BioAgent can use earlier messages, attached files, and generated
 results. Keep follow-up refinements in the same task:
 
 ```text theme={null}
@@ -31,7 +31,7 @@ Instructions**. Add durable preferences such as:
 * response conventions you want across tasks.
 
 Personal instructions are stored for your user in the active workspace and are
-included when Biomni starts work. You can edit or remove them at any time.
+included when BioAgent starts work. You can edit or remove them at any time.
 
 > [!TIP]
 >
@@ -57,7 +57,7 @@ in personal or project instructions. Use approved connection and secret-manageme
 flows instead.
 
 For project-level configuration, see
-[Projects & Drive](https://docs.biomni.phylo.bio/features/projects-and-drive.md).
+[Projects & Drive](/docs/features/projects-and-drive).
 
 
 This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

@@ -1,6 +1,6 @@
 # 快速入门
 
-> 创建任务、添加数据，并处理 Biomni 返回的结果
+> 创建任务、添加数据，并处理 BioAgent 返回的结果
 
 本指南带你从一个空白任务走到一份可以检查和改进的结果。
 
@@ -12,9 +12,9 @@
 
 ## 2. 创建任务
 
-打开项目并创建新任务。一个任务就是与 Biomni 的一段对话。让一个任务聚焦于一条分析线索，这样它的文件、决策和后续请求都更容易理解。
+打开项目并创建新任务。一个任务就是与 BioAgent 的一段对话。让一个任务聚焦于一条分析线索，这样它的文件、决策和后续请求都更容易理解。
 
-如果模型选择器可用，**Standard** 是日常工作的默认选项。在选择 Fast、Max 或自定义模型之前，请先参阅[模型与计算](https://docs.biomni.phylo.bio/features/models-and-compute.md)。
+如果模型选择器可用，**Standard** 是日常工作的默认选项。在选择 Fast、Max 或自定义模型之前，请先参阅[模型与计算](/docs/features/models-and-compute)。
 
 ## 3. 添加文件、资源和技能
 
@@ -48,7 +48,7 @@
 一张带标注的火山图，以及一段说明每一步过滤决策的方法学摘要。
 ```
 
-更多写法见[提示词指南](https://docs.biomni.phylo.bio/how-to-prompt.md)。
+更多写法见[提示词指南](/docs/how-to-prompt)。
 
 ## 5. 跟踪工作进度
 
@@ -65,7 +65,7 @@
 
 ## 6. 检查结果
 
-生成的文件会作为产物出现在对话和**结果**面板中。支持的文件可以直接预览，也可以下载到本地检查。让 Biomni 修改已有结果时，请在同一任务中继续：
+生成的文件会作为产物出现在对话和**结果**面板中。支持的文件可以直接预览，也可以下载到本地检查。让 BioAgent 修改已有结果时，请在同一任务中继续：
 
 ```text theme={null}
 重新生成火山图，标签放大一些，并标注校正后 p 值最小的十个基因。
@@ -76,24 +76,24 @@
 
 * 打开引用文献，确认它确实支撑了旁边的论断。
 * 检查生成的表格、notebook、图表和报告。
-* 让 Biomni 明确说明假设、排除项、软件版本和参数。
-* 对已完成的答案运行[科学审查](https://docs.biomni.phylo.bio/features/scientific-review.md)。
+* 让 BioAgent 明确说明假设、排除项、软件版本和参数。
+* 对已完成的答案运行[科学审查](/docs/features/scientific-review)。
 * 用于临床、监管或论文发表的结论，请另行独立验证。
 
 ## 后续步骤
 
-> [card] [项目与云盘](https://docs.biomni.phylo.bio/features/projects-and-drive.md)
+> [card] [项目与云盘](/docs/features/projects-and-drive)
 >
 > 管理任务、文件和项目设置。
 
-> [card] [技能](https://docs.biomni.phylo.bio/features/skills-and-capabilities.md)
+> [card] [技能](/docs/features/skills-and-capabilities)
 >
 > 附加可复用的科学分析流程。
 
-> [card] [云存储](https://docs.biomni.phylo.bio/features/cloud-storage.md)
+> [card] [云存储](/docs/features/cloud-storage)
 >
 > 从已连接的来源或公开链接导入外部文件。
 
-> [card] [获取支持](https://docs.biomni.phylo.bio/support/customer-support.md)
+> [card] [获取支持](/docs/support/customer-support)
 >
 > 联系团队或打开产品内的帮助菜单。

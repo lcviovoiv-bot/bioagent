@@ -1,22 +1,22 @@
 # 常见问题
 
-> 关于 Biomni Lab 的常见问题解答
+> 关于 BioAgent Lab 的常见问题解答
 
-这里汇总了使用 Biomni Lab 时最常见的问题。
+这里汇总了使用 BioAgent Lab 时最常见的问题。
 
 ## 通用
 
-> [accordion] Biomni Lab 是什么？
+> [accordion] BioAgent Lab 是什么？
 >
-> Biomni Lab 是面向生物医学与生命科学研究的 AI 研究助手。它将大语言模型与专业的生物信息学工具、数据库和计算资源相结合，帮助你分析数据、加速研究进程。
+> BioAgent Lab 是面向生物医学与生命科学研究的 AI 研究助手。它将大语言模型与专业的生物信息学工具、数据库和计算资源相结合，帮助你分析数据、加速研究进程。
 
-> [accordion] 使用 Biomni Lab 需要生物信息学背景吗？
+> [accordion] 使用 BioAgent Lab 需要生物信息学背景吗？
 >
-> 不需要。Biomni Lab 面向各技术水平的研究者设计。你可以用日常语言描述想完成的工作，技术细节由 Biomni Lab 处理。不过，对你所在研究领域的专业知识有助于提出更好的问题并更准确地解读结果。
+> 不需要。BioAgent Lab 面向各技术水平的研究者设计。你可以用日常语言描述想完成的工作，技术细节由 BioAgent Lab 处理。不过，对你所在研究领域的专业知识有助于提出更好的问题并更准确地解读结果。
 
-> [accordion] Biomni Lab 支持哪些类型的研究？
+> [accordion] BioAgent Lab 支持哪些类型的研究？
 >
-> Biomni Lab 专注于生物医学与生命科学研究，包括：
+> BioAgent Lab 专注于生物医学与生命科学研究，包括：
 >
 > * 基因组学与转录组学
 > * 蛋白质组学与结构生物学
@@ -31,9 +31,9 @@
 >
 > 安全。我们不会将你的数据共享给其他用户。详情请参阅隐私政策。
 
-> [accordion] 可以信任 Biomni Lab 的结果吗？你们如何防止 AI 幻觉？
+> [accordion] 可以信任 BioAgent Lab 的结果吗？你们如何防止 AI 幻觉？
 >
-> Biomni Lab 内置了多重保障机制来确保结果准确可靠：
+> BioAgent Lab 内置了多重保障机制来确保结果准确可靠：
 >
 > **引用与出处**
 >
@@ -56,7 +56,7 @@
 >
 > 这些措施能显著减少错误，但对于临床应用或准备发表的研究，我们仍建议通过独立来源验证关键结论。
 
-> [accordion] 如何验证 Biomni Lab 的结果？
+> [accordion] 如何验证 BioAgent Lab 的结果？
 >
 > 点击任意会话顶部的**审查**按钮进入审查模式，可以看到：
 >
@@ -65,11 +65,11 @@
 > * 分析中使用的数据来源
 > * 任何假设或保留说明
 >
-> 你也可以直接让 Biomni Lab 解释其推理过程，或为某条论断补充引用。
+> 你也可以直接让 BioAgent Lab 解释其推理过程，或为某条论断补充引用。
 
 ## 文件与数据
 
-> [accordion] Biomni Lab 支持哪些文件格式？
+> [accordion] BioAgent Lab 支持哪些文件格式？
 >
 > 支持常见的生物信息学格式，包括：
 >
@@ -90,13 +90,13 @@
 
 > [accordion] 可以上传压缩文件吗？
 >
-> 可以。Biomni Lab 支持 gzip 压缩文件（.gz）用于序列等大文件。建议对 FASTQ 文件进行压缩，以节省上传时间和存储空间。
+> 可以。BioAgent Lab 支持 gzip 压缩文件（.gz）用于序列等大文件。建议对 FASTQ 文件进行压缩，以节省上传时间和存储空间。
 
 ## 分析与工具
 
 > [accordion] 有哪些生物信息学工具可用？
 >
-> Biomni Lab 可以调用大量常用工具，包括：
+> BioAgent Lab 可以调用大量常用工具，包括：
 >
 > * **序列比对**：Bowtie2、BWA、STAR、HISAT2
 > * **变异检测**：GATK、BCFtools、FreeBayes
@@ -105,7 +105,7 @@
 > * **结构预测**：AlphaFold
 > * **可视化**：ggplot2、matplotlib、seaborn
 >
-> 完整列表请参阅[资源](https://docs.biomni.phylo.bio/features/resources.md)页面。
+> 完整列表请参阅[资源](/docs/features/resources)页面。
 
 > [accordion] 分析需要多长时间？
 >
@@ -119,7 +119,7 @@
 
 > [accordion] 可以运行自定义脚本吗？
 >
-> Biomni Lab 可以编写并执行 Python 和 R 代码用于分析。如有特殊需求，你可以让 Biomni Lab 实现自定义分析流程。但出于安全考虑，不能上传和运行任意可执行文件。
+> BioAgent Lab 可以编写并执行 Python 和 R 代码用于分析。如有特殊需求，你可以让 BioAgent Lab 实现自定义分析流程。但出于安全考虑，不能上传和运行任意可执行文件。
 
 ## 计算与限制
 
@@ -132,15 +132,15 @@
 > * **GPU**：供特定工具使用（标注有 HPC 标记），如 AlphaFold 和深度学习模型
 > * **存储**：分析期间用于中间文件的临时工作区
 >
-> Pro 用户在各方面享有更高的资源上限。详见[定价常见问题](https://docs.biomni.phylo.bio/pricing-faq.md)。
+> Pro 用户在各方面享有更高的资源上限。详见[定价常见问题](/docs/pricing-faq)。
 
 > [accordion] 对分析次数有限制吗？
 >
-> 有。用量按实际消耗的大模型和计算资源计量，而非简单的消息条数。每个方案都有每日用量额度，每天重置，Pro 用户的每日额度是 Free 用户的 10 倍。同时可以并发运行的会话数也有上限（Free：最多 5 个，Pro：最多 10 个）。你可以在[设置](https://biomni.phylo.bio/settings)页面查看当前用量。
+> 有。用量按实际消耗的大模型和计算资源计量，而非简单的消息条数。每个方案都有每日用量额度，每天重置，Pro 用户的每日额度是 Free 用户的 10 倍。同时可以并发运行的会话数也有上限（Free：最多 5 个，Pro：最多 10 个）。你可以在[设置](/wallet)页面查看当前用量。
 
 > [accordion] 达到限制会怎样？
 >
-> * **每日用量上限**：任务将排队等待，直到次日用量重置。详见[定价常见问题](https://docs.biomni.phylo.bio/pricing-faq.md)。
+> * **每日用量上限**：任务将排队等待，直到次日用量重置。详见[定价常见问题](/docs/pricing-faq)。
 > * **文件大小上限**：上传会失败并给出错误提示。请尝试压缩文件或联系支持团队。
 > * **存储上限**：需要先删除文件才能继续上传。请先下载重要结果。
 
@@ -153,7 +153,7 @@
 
 > [accordion] 可以为项目单独设置上下文、指令或技能吗？
 >
-> 可以。进入[设置](https://biomni.phylo.bio/settings) → 项目并选择一个项目，你可以设置：
+> 可以。进入[设置](/wallet) → 项目并选择一个项目，你可以设置：
 >
 > * **项目上下文** —— 智能体在此项目中开始任何任务之前应了解的信息，例如物种、检测平台或常用数据集
 > * **自定义指令** —— 智能体在此项目中的响应方式，例如始终展示其运行过的代码
@@ -180,11 +180,11 @@
 
 ## 账号与计费
 
-详细的定价、方案对比、学术折扣和计费问题，请参阅 **[定价常见问题](https://docs.biomni.phylo.bio/pricing-faq.md)**。
+详细的定价、方案对比、学术折扣和计费问题，请参阅 **[定价常见问题](/docs/pricing-faq)**。
 
 > [accordion] 如何注销账号？
 >
-> 联系 [support@phylo.bio](mailto:support@phylo.bio) 处理账号事务。注销后数据将保留 30 天。
+> 联系 [support@bioagent.bio](mailto:support@bioagent.bio) 处理账号事务。注销后数据将保留 30 天。
 
 ## 故障排查
 
@@ -195,20 +195,20 @@
 > * 考虑将分析拆分为更小的批次
 > * 如果分析似乎卡住了，请联系支持团队
 
-> [accordion] Biomni Lab 没理解我的请求，如何改进？
+> [accordion] BioAgent Lab 没理解我的请求，如何改进？
 >
 > * 更具体地描述你想完成的工作
 > * 使用 @ 引用点名输入文件
 > * 指定你想使用的工具或方法
 > * 将复杂请求拆分为更小的步骤
-> * 详细技巧请参阅[提示词指南](https://docs.biomni.phylo.bio/how-to-prompt.md)
+> * 详细技巧请参阅[提示词指南](/docs/how-to-prompt)
 
 > [accordion] 遇到错误怎么办？
 >
 > * 查看错误信息中的具体问题（文件格式错误、数据缺失等）
 > * 尝试用更多细节重新描述请求
 > * 如果错误持续出现，使用右上角的 bug 图标上报
-> * 更多信息请参阅[问题上报](https://docs.biomni.phylo.bio/support/bug-reporting.md)页面
+> * 更多信息请参阅[问题上报](/docs/support/bug-reporting)页面
 
 > [accordion] 文件上传失败是什么原因？
 >
@@ -223,6 +223,6 @@
 
 ## 还有问题？
 
-* **[加入 Slack](https://join.slack.com/t/biomnigroup/shared_invite/zt-478z7aarm-~JC0jFpGZZorug6FhcuZFA)** —— 与社区和 Biomni Lab 团队交流
-* **[联系支持](https://docs.biomni.phylo.bio/support/customer-support.md)** —— 获取支持团队的帮助
-* **[上报问题](https://docs.biomni.phylo.bio/support/bug-reporting.md)** —— 告诉我们哪里出了问题
+* **[加入 Slack](https://join.slack.com/t/biomnigroup/shared_invite/zt-478z7aarm-~JC0jFpGZZorug6FhcuZFA)** —— 与社区和 BioAgent Lab 团队交流
+* **[联系支持](/docs/support/customer-support)** —— 获取支持团队的帮助
+* **[上报问题](/docs/support/bug-reporting)** —— 告诉我们哪里出了问题

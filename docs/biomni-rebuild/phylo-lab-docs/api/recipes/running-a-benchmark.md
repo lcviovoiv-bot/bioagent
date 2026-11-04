@@ -1,26 +1,26 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Fetch the complete documentation index at: /docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Running a benchmark
 
-> A pattern for benchmarking Biomni through the Phylo API
+> A pattern for benchmarking BioAgent through the BioAgent API
 
-When running benchmarks, it can be helpful to manage them using the Phylo API.
-This example uses BiomniBench-DA task `da-18-7`, then starts a second Biomni
+When running benchmarks, it can be helpful to manage them using the BioAgent API.
+This example uses BioAgentBench-DA task `da-18-7`, then starts a second BioAgent
 task to score the result. When running this recipe with Opus 5, the benchmark
 took around 45 minutes.
 
 To make sure we use the specific model we chose for the full benchmark run, this recipe sets `disable_fallbacks`.
 
-This recipe launches two Biomni tasks for the benchmark:
+This recipe launches two BioAgent tasks for the benchmark:
 
-1. The first task runs the BiomniBench-DA task
-2. The second task grades the results from the first BiomniBench-DA task
+1. The first task runs the BioAgentBench-DA task
+2. The second task grades the results from the first BioAgentBench-DA task
 
 ## Prerequisites
 
-* [An API key](https://docs.biomni.phylo.bio/api/authentication.md)
+* [An API key](/docs/api/authentication)
 * Python 3.10 or later with the `requests` package
 
 Install `requests`, then set your API key:
@@ -30,16 +30,16 @@ python -m pip install requests
 export PHYLO_API_KEY="<your-api-key>"
 ```
 
-The script uses `https://api.phylo.bio/v1`. If you're an Enterprise customer,
+The script uses `https://bioagent.cloud/v1`. If you're an Enterprise customer,
 set `PHYLO_BASE_URL` environment variable to the API base URL shared by your
-Phylo representative.
+BioAgent representative.
 
 ## Run the benchmark
 
 **1. Set up a Python client**
 
 For the purposes of this recipe, we'll use the Python client recipe.
-Open [Building a Python client](https://docs.biomni.phylo.bio/api/recipes/wrapping-the-api-in-python.md),
+Open [Building a Python client](/docs/api/recipes/wrapping-the-api-in-python),
 save the client as `phylo_client.py`, and place it in the directory where
 you will run the benchmark. The benchmark imports `PhyloClient` from that
 file.
@@ -297,7 +297,7 @@ python benchmark.py
 
 The script downloads the public cBioPortal study archive, then stages and
 uploads three benchmark files totaling about 4.8 MB. The first task runs
-the BiomniBench-DA task, and the second task grades its results. Candidate
+the BioAgentBench-DA task, and the second task grades its results. Candidate
 output is saved under `benchmark-results/<task-id>/`, along with the full
 agent trace as `messages.json`; judge output is saved in its `judge/`
 subdirectory.
@@ -310,10 +310,10 @@ To adapt this to your benchmark, you can either:
 2. Use this as a base for a larger distributed benchmark.
 
 If you choose to launch multiple benchmark tasks at once, you may hit the limits
-for your account. These will be reflected as `429` errors from either the Phylo
-API or internal tools used by the Biomni agent, such as tasks spawned on the
+for your account. These will be reflected as `429` errors from either the BioAgent
+API or internal tools used by the BioAgent agent, such as tasks spawned on the
 HPC. If you encounter these errors, limit the number of tasks you start with
-the Phylo API.
+the BioAgent API.
 
 Happy benchmarking!
 

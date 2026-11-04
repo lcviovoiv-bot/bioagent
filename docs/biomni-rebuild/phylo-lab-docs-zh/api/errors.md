@@ -1,6 +1,6 @@
 # 错误与错误码
 
-> Phylo API 的状态码与错误响应
+> BioAgent API 的状态码与错误响应
 
 所有错误返回相同的响应体结构：
 
@@ -25,5 +25,5 @@
 | `403` | `permission_error` | key 有效但权限不足。key 以您的权限在其所属工作区内执行操作。 |
 | `404` | `invalid_request_error` | 该 project、task 或 file id 在此工作区中不存在。 |
 | `422` | `invalid_request_error` | 请求体验证失败。`error.param` 会标明出错的字段。 |
-| `429` | `rate_limit_error` | 请求过多（参见 [Rate limits](https://docs.biomni.phylo.bio/api/rate-limits.md)），或同时运行的任务过多（`code` 为 `too_many_running_tasks`）。 |
+| `429` | `rate_limit_error` | 请求过多（参见 [Rate limits](/docs/api/rate-limits)），或同时运行的任务过多（`code` 为 `too_many_running_tasks`）。 |
 | `5xx` | `api_error` | 服务器错误。 |

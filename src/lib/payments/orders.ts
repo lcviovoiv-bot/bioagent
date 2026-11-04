@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { controlProxyEnabled } from "@/lib/control/config";
+import { walletAuthorityLabel } from "@/lib/control/wallet-authority";
 import { assertControlOrderReady } from "@/lib/payments/control-order-readiness";
 import { livePaymentCutoverReady } from "@/lib/payments/live-cutover";
 import { newId } from "@/lib/ids";
@@ -65,7 +65,7 @@ export async function resolvePaymentRoute(channel: PaymentChannel, authenticated
   const merchantAppId = paymentMode === "live" ? (wechat ? process.env.WECHAT_PAY_APPID : process.env.ALIPAY_APP_ID) : null;
   const merchantId = paymentMode === "live" ? (wechat ? process.env.WECHAT_PAY_MCHID : process.env.ALIPAY_SELLER_ID) : null;
   if (paymentMode === "live" && (!merchantAppId || !merchantId || merchantAppId !== merchantAppId.trim() || merchantId !== merchantId.trim())) throw new PaymentError("支付商户未完成配置", 503);
-  const walletAuthority = controlProxyEnabled() ? "control" : "local";
+  const walletAuthority = walletAuthorityLabel();
   // Only the BFF branch that already resolved a v2 Go session may request a
   // control order. Go v2 intentionally supports live receipts only.
   if (walletAuthority === "control" && (!authenticatedControl || paymentMode !== "live" || !controlSubjectWritesReady())) throw new PaymentError("control_payment_recipient_binding_unavailable", 503);

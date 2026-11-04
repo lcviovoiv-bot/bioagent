@@ -2,9 +2,9 @@
 
 > 连接外部工具和服务，使 agent 能在你的任务中使用它们
 
-MCP connectors 让 Biomni Lab 在任务中直接使用已批准的外部工具和服务。连接账户后，agent 可以代你调用该服务的工具：创建 issue、读取 pull request、更新项目等。
+MCP connectors 让 BioAgent Lab 在任务中直接使用已批准的外部工具和服务。连接账户后，agent 可以代你调用该服务的工具：创建 issue、读取 pull request、更新项目等。
 
-Model Context Protocol (MCP) 是一个连接 AI agent 与外部工具的开放标准。你的组织提供的任何兼容服务都可以连接到 Biomni Lab。
+Model Context Protocol (MCP) 是一个连接 AI agent 与外部工具的开放标准。你的组织提供的任何兼容服务都可以连接到 BioAgent Lab。
 
 > [!NOTE]
 >

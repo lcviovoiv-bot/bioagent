@@ -9,7 +9,7 @@ import { PrismaClient } from "@prisma/client";
 import {
   PLAN_UTTERANCE_COPY,
   classifyPlanUtterance,
-  isPlanApproveUtterance,
+  isPlanStartUtterance,
   isPlanLockUtterance,
   replyClaimsUncommittedRun,
   scrubUncommittedRunClaims,
@@ -32,14 +32,14 @@ function read(rel: string) {
 }
 
 describe("plan utterance classification", () => {
-  it("maps confirm phrases to lock and 批准 to approve", () => {
-    for (const q of ["确认计划", "按这个执行", "就按这份计划", "确认", "好的，确认计划", "请锁定计划"]) {
+  it("maps confirm phrases to lock and start phrases to start", () => {
+    for (const q of ["确认计划", "就按这份计划", "确认", "好的，确认计划", "请锁定计划", "锁定", "锁定计划"]) {
       assert.equal(classifyPlanUtterance(q), "lock", q);
       assert.equal(isPlanLockUtterance(q), true, q);
     }
-    for (const q of ["批准", "批准执行", "请批准"]) {
-      assert.equal(classifyPlanUtterance(q), "approve", q);
-      assert.equal(isPlanApproveUtterance(q), true, q);
+    for (const q of ["批准", "批准执行", "请批准", "开始执行", "开始", "执行", "开跑", "下一步"]) {
+      assert.equal(classifyPlanUtterance(q), "start", q);
+      assert.equal(isPlanStartUtterance(q), true, q);
     }
     for (const q of ["确认一下数据对不对", "不要确认计划", "做单细胞 RNA-Seq 分析", "确认计划吗"]) {
       assert.equal(classifyPlanUtterance(q), null, q);
@@ -48,43 +48,47 @@ describe("plan utterance classification", () => {
 
   it("calls the lock API only for a draft or locked plan", () => {
     assert.equal(shouldInvokeLockApi("确认计划", { id: "p1", status: "draft" }), "p1");
-    assert.equal(shouldInvokeLockApi("按这个执行", { id: "p1", status: "locked" }), "p1");
+    assert.equal(shouldInvokeLockApi("锁定计划", { id: "p1", status: "locked" }), "p1");
     assert.equal(shouldInvokeLockApi("确认", { id: "p1", status: "" }), "p1");
     assert.equal(shouldInvokeLockApi("确认计划", { id: "p1", status: "confirmed" }), null);
     assert.equal(shouldInvokeLockApi("确认计划", { id: "p1", status: "confirming" }), null);
-    assert.equal(shouldInvokeLockApi("批准", { id: "p1", status: "draft" }), null);
+    assert.equal(shouldInvokeLockApi("开始执行", { id: "p1", status: "draft" }), null);
     assert.equal(shouldInvokeLockApi("你好", { id: "p1", status: "draft" }), null);
     assert.equal(shouldInvokeLockApi("确认计划", null), null);
   });
 
   it("strips queue claims and keeps the lock instruction", () => {
-    const mixed = scrubUncommittedRunClaims("好的。计划已确认并进入执行队列。请在右侧查看。");
-    assert.equal(mixed, "好的。请在右侧查看。");
+    const mixed = scrubUncommittedRunClaims("好的。计划已确认并进入执行队列。请稍后查看。");
+    assert.equal(mixed, "好的。请稍后查看。");
     assert.equal(replyClaimsUncommittedRun(mixed), false);
     const only = scrubUncommittedRunClaims("正在提交分析网关");
     assert.equal(only, PLAN_UTTERANCE_COPY.scrubFallback);
     assert.equal(scrubUncommittedRunClaims(PLAN_UTTERANCE_COPY.locked), PLAN_UTTERANCE_COPY.locked);
     assert.equal(replyClaimsUncommittedRun(PLAN_UTTERANCE_COPY.locked), false);
-    assert.equal(replyClaimsUncommittedRun(PLAN_UTTERANCE_COPY.approveOnCard), false);
+    assert.equal(replyClaimsUncommittedRun(PLAN_UTTERANCE_COPY.startUnavailable), false);
   });
 
-  it("wires chat confirm onto lockChatPlan and keeps approve off the chat path", () => {
+  it("wires spoken start and auto-start onto the same submit path", () => {
     const utterance = read("src/lib/agent/plan-utterance.ts");
     const engine = read("src/lib/agent/engine.ts");
+    const autoStart = read("src/lib/agent/chat-autostart.ts");
     const lockRoute = read("src/app/api/plans/[id]/lock/route.ts");
     const chat = read("src/components/workbench/ChatPane.tsx");
+    const chatRoute = read("src/app/api/chat/route.ts");
     assert.match(utterance, /lockChatPlan/);
-    assert.match(utterance, /approveOnCard/);
-    assert.doesNotMatch(utterance, /confirmAndSubmit/);
+    assert.match(utterance, /startChatPlan/);
+    assert.match(autoStart, /lockChatPlan/);
+    assert.match(autoStart, /confirmA1ChatPlan/);
     assert.match(lockRoute, /lockChatPlan/);
     assert.match(engine, /applyPlanUtterance/);
+    assert.match(engine, /startChatPlan/);
     assert.match(engine, /scrubUncommittedRunClaims/);
     assert.match(engine, /不得说「计划已确认并进入执行队列」或「正在提交分析网关」/);
-    assert.match(engine, /对话里说「批准」不会预冻结积分，也不会提交计算/);
-    assert.match(chat, /shouldInvokeLockApi\(query, activePlan\)/);
-    assert.match(chat, /await lockPlan\(lockId\)/);
-    assert.match(chat, /\/api\/plans\/\$\{planId\}\/lock/);
-    assert.match(chat, /plan\.status === "locked"\) onPlanLocked\(plan\.id\)/);
+    assert.match(engine, /起草即执行/);
+    assert.match(chatRoute, /autoStart: process\.env\.BIOGENIUS_CHAT_AUTO_START !== "0"/);
+    assert.doesNotMatch(chat, /右侧任务卡/);
+    assert.match(chat, /async function startPlan\(planId: string\)/);
+    assert.match(chat, /\/api\/plans\/\$\{planId\}\/confirm/);
   });
 });
 
@@ -135,7 +139,7 @@ describe("natural-language confirm locks, then approve freezes", () => {
     assert.equal(first.reply, PLAN_UTTERANCE_COPY.locked);
     assert.equal(replyClaimsUncommittedRun(first.reply), false);
     assert.match(first.reply, /计划已锁定/);
-    assert.match(first.reply, /批准/);
+    assert.match(first.reply, /提交执行/);
     assert.doesNotMatch(first.reply, BANNED);
     const locked = await prisma.analysisPlan.findUniqueOrThrow({ where: { id: plan.id } });
     assert.equal(locked.status, "locked");
@@ -183,7 +187,7 @@ describe("natural-language confirm locks, then approve freezes", () => {
         }),
       },
     });
-    for (const query of ["按这个执行", "就按这份计划"]) {
+    for (const query of ["锁定计划", "就按这份计划"]) {
       const fresh = await createDraftPlan({
         userId: uid,
         projectId: project.id,
@@ -229,7 +233,7 @@ describe("natural-language confirm locks, then approve freezes", () => {
     }
   });
 
-  it("refuses 批准 on a draft and does not freeze", async () => {
+  it("spoken start without an HTTP request does not freeze", async () => {
     const { createDraftPlan } = await import("../src/lib/hpc/jobs");
     const { runZhisheng } = await import("../src/lib/agent/engine");
     const uid = "u-nl-early";
@@ -241,7 +245,7 @@ describe("natural-language confirm locks, then approve freezes", () => {
       sampleCount: 1,
     });
     const turned = await runZhisheng({ query: "批准执行", userId: uid, planId: plan.id });
-    assert.equal(turned.reply, PLAN_UTTERANCE_COPY.approveNeedsLock);
+    assert.equal(turned.reply, PLAN_UTTERANCE_COPY.startUnavailable);
     assert.doesNotMatch(turned.reply, BANNED);
     assert.equal((await prisma.analysisPlan.findUniqueOrThrow({ where: { id: plan.id } })).status, "draft");
     assert.equal(await prisma.job.count({ where: { userId: uid } }), 0);
@@ -250,7 +254,7 @@ describe("natural-language confirm locks, then approve freezes", () => {
     await prisma.$disconnect();
   });
 
-  it("chat 批准 does not submit; the task-card confirm freezes and delivers a commented script", async () => {
+  it("spoken start without a request never freezes; the confirm route still freezes and delivers a commented script", async () => {
     const { createDraftPlan, confirmAndSubmit, syncJob } = await import("../src/lib/hpc/jobs");
     const { runZhisheng } = await import("../src/lib/agent/engine");
     const { jobWorkDir } = await import("../src/lib/files");
@@ -291,8 +295,7 @@ describe("natural-language confirm locks, then approve freezes", () => {
       planId: plan.id,
       conversationId: locked.conversationId,
     });
-    assert.equal(chatted.reply, PLAN_UTTERANCE_COPY.approveOnCard);
-    assert.match(chatted.reply, /不会预冻结/);
+    assert.equal(chatted.reply, PLAN_UTTERANCE_COPY.startUnavailable);
     assert.doesNotMatch(chatted.reply, BANNED);
     assert.equal((await prisma.analysisPlan.findUniqueOrThrow({ where: { id: plan.id } })).status, "locked");
     assert.equal(await prisma.job.count({ where: { userId: uid } }), 0);
@@ -306,7 +309,7 @@ describe("natural-language confirm locks, then approve freezes", () => {
       planId: plan.id,
       conversationId: locked.conversationId,
     });
-    assert.equal(again.reply, PLAN_UTTERANCE_COPY.approveOnCard);
+    assert.equal(again.reply, PLAN_UTTERANCE_COPY.startUnavailable);
     assert.equal(await prisma.job.count({ where: { userId: uid } }), 0);
 
     const job = await confirmAndSubmit(plan.id, uid);
@@ -345,7 +348,7 @@ describe("natural-language confirm locks, then approve freezes", () => {
     await prisma.$disconnect();
   });
 
-  it("chat 批准 without inputs stays locked and does not freeze", async () => {
+  it("spoken start without a request on a locked plan stays locked and does not freeze", async () => {
     const { createDraftPlan } = await import("../src/lib/hpc/jobs");
     const { runZhisheng } = await import("../src/lib/agent/engine");
     const uid = "u-nl-nofile";
@@ -358,7 +361,7 @@ describe("natural-language confirm locks, then approve freezes", () => {
     });
     await runZhisheng({ query: "确认计划", userId: uid, planId: plan.id });
     const turned = await runZhisheng({ query: "批准", userId: uid, planId: plan.id });
-    assert.equal(turned.reply, PLAN_UTTERANCE_COPY.approveOnCard);
+    assert.equal(turned.reply, PLAN_UTTERANCE_COPY.startUnavailable);
     assert.doesNotMatch(turned.reply, BANNED);
     assert.equal(replyClaimsUncommittedRun(turned.reply), false);
     const fresh = await prisma.analysisPlan.findUniqueOrThrow({ where: { id: plan.id } });
@@ -367,6 +370,37 @@ describe("natural-language confirm locks, then approve freezes", () => {
     const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId: uid } });
     assert.equal(wallet.frozenFen, 0);
     assert.equal(wallet.availableFen, 20000);
+    await prisma.$disconnect();
+  });
+
+  it("auto-start locks a fresh draft and explains an unconfigured executor without freezing", async () => {
+    const { createA1Proposal } = await import("../src/lib/agent/runtime/a1-proposal");
+    const { startChatPlan } = await import("../src/lib/agent/chat-autostart");
+    const { createUserSession } = await import("../src/lib/auth");
+    const uid = "u-autostart";
+    const { prisma, project } = await seed(uid, "13900002007");
+    const token = await createUserSession(uid);
+    const plan = await createA1Proposal({
+      userId: uid,
+      projectId: project.id,
+      pipelineId: "biogenius-v1",
+      message: "绘制火山图",
+      sampleCount: 1,
+      params: { goal: "绘制火山图" },
+    });
+    const req = new Request("http://localhost/api/chat", {
+      method: "POST",
+      headers: { "x-auth-token": token },
+    });
+    const outcome = await startChatPlan({ planId: plan.id, userId: uid, req, conversationId: null });
+    assert.equal(outcome.ok, false);
+    assert.match(outcome.reason ?? "", /执行环境未就绪|提交未成功|提交失败/);
+    // A failed start must still pin the reviewed plan rather than leaving a draft
+    // the user would have to hunt for on a card.
+    assert.equal((await prisma.analysisPlan.findUniqueOrThrow({ where: { id: plan.id } })).status, "locked");
+    assert.equal(await prisma.job.count({ where: { userId: uid } }), 0);
+    const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId: uid } });
+    assert.equal(wallet.frozenFen, 0);
     await prisma.$disconnect();
   });
 });

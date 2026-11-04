@@ -3,7 +3,7 @@
  *
  * The queue used to be pull-only: `proposeChange` wrote a pending
  * OpsChangeRequest and nobody heard anything until a human happened to open
- * /ops/reviews. This module is the push side — fire-and-forget after a proposal
+ * /admin/reviews. This module is the push side — fire-and-forget after a proposal
  * lands, never on the request hot path.
  *
  * Rules, matching the rest of the self-improvement stack:
@@ -25,7 +25,7 @@
  *   BIOGENIUS_FEISHU_WEBHOOK_SECRET required only if the bot enables 签名校验
  *   BIOGENIUS_LARK_NOTIFY_USER      ou_xxx recipient for the lark-cli channel
  *   BIOGENIUS_LARK_CLI_BIN          optional lark-cli path (default: resolved from PATH)
- *   BIOGENIUS_OPS_BASE_URL          site origin, so messages carry a clickable /ops/reviews link
+ *   BIOGENIUS_OPS_BASE_URL          site origin, so messages carry a clickable /admin/reviews link
  */
 
 import { createHmac } from "crypto";
@@ -84,7 +84,7 @@ export function notificationsSuppressed(): boolean {
 /** Ops console deep link, or a plain hint when no site origin is configured. */
 export function opsReviewEntry(): string {
   const base = (process.env.BIOGENIUS_OPS_BASE_URL || "").trim().replace(/\/+$/, "");
-  return base ? `${base}/ops/reviews` : "运维台 /ops/reviews（超管登录）";
+  return base ? `${base}/admin/reviews` : "管理后台 /admin/reviews（超管登录）";
 }
 
 /**

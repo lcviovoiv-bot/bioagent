@@ -6,7 +6,7 @@ import { prisma } from "@/lib/db";
 import { hashSessionToken } from "@/lib/auth";
 import { InsufficientBalanceError, opsAdjustAvailable } from "@/lib/billing/wallet";
 import { adjustWalletByPhone } from "@/lib/control/billing";
-import { controlProxyEnabled } from "@/lib/control/config";
+import { walletAuthority } from "@/lib/control/wallet-authority";
 import { fenFromCredits } from "@/lib/money";
 import { LESSONS_ROOT, lessonFileForJob, parseLessonMeta } from "@/lib/ops/lessons";
 
@@ -382,7 +382,7 @@ async function executeAction(
     const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, phone: true } });
     if (!user) throw new Error("user_not_found");
 
-    if (controlProxyEnabled()) {
+    if (walletAuthority() === "control") {
       const { wallet, ledger } = await adjustWalletByPhone({
         phone: user.phone,
         amountFen,

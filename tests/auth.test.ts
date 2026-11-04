@@ -202,11 +202,12 @@ describe("ops login never falls back to a built-in account", () => {
     await prisma.$disconnect();
   });
 
-  it("does not pre-fill the /ops login form with a username", async () => {
-    // The form shipped `useState("admin")`, which handed the built-in username
-    // to anyone opening /ops. Pin it: the field must start empty.
+  it("does not pre-fill the admin login form with a username", async () => {
+    // The old /ops form shipped `useState("admin")`, which handed the built-in
+    // username to anyone opening the page. The single admin login screen now
+    // lives in components/admin/admin-login.tsx; pin that its fields start empty.
     const { readFileSync } = await import("fs");
-    const src = readFileSync("src/app/ops/page.tsx", "utf8");
+    const src = readFileSync("src/components/admin/admin-login.tsx", "utf8");
     assert.doesNotMatch(src, /useState\(\s*["'`]admin["'`]\s*\)/);
     assert.match(src, /const \[username, setUsername\] = useState\(""\)/);
     assert.match(src, /const \[password, setPassword\] = useState\(""\)/);

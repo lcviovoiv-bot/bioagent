@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { InsufficientBalanceError, opsAdjustAvailable } from "@/lib/billing/wallet";
 import { ControlCallError, adjustWalletByPhone } from "@/lib/control/billing";
-import { controlProxyEnabled } from "@/lib/control/config";
+import { walletAuthority } from "@/lib/control/wallet-authority";
 import { fenFromCredits } from "@/lib/money";
 
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -37,7 +37,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   }
 
   try {
-    if (controlProxyEnabled()) {
+    if (walletAuthority() === "control") {
       const { wallet, ledger } = await adjustWalletByPhone({
         phone: user.phone,
         amountFen,

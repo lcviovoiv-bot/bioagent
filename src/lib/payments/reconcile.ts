@@ -1,4 +1,4 @@
-import { controlProxyEnabled } from "@/lib/control/config";
+import { walletAuthority } from "@/lib/control/wallet-authority";
 import { prisma } from "@/lib/db";
 
 export type PaymentAlignment = "aligned" | "mismatch" | "failed" | "pending" | "local" | "unchecked";
@@ -73,7 +73,7 @@ export async function listPaymentReconciliation(take: number, cursor?: string) {
   }));
   return {
     // Retained as configuration information only; it never determines ownership.
-    proxy: controlProxyEnabled(),
+    proxy: walletAuthority() === "control",
     summary: { aligned: 0, mismatch: 0, failed: 0, pending: 0, local: 0, unchecked: rows.length },
     orders: rows,
     nextCursor,

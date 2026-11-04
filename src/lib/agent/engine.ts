@@ -88,9 +88,9 @@ import { retrieveMetaIntent, selectPipelineFromQuery } from "@/lib/agent/retriev
 import { diagnoseFailurePreferred, isReviseIntent, type FailedJobSnapshot } from "@/lib/agent/revise";
 import { classifyPlanUtterance, scrubUncommittedRunClaims } from "@/lib/agent/plan-intent";
 import { applyPlanUtterance } from "@/lib/agent/plan-utterance";
+import { startChatPlan, type PlanStartOutcome } from "@/lib/agent/chat-autostart";
 import { summarizePlan } from "@/lib/plan/summary";
 import { PLAN_LIST_STYLE_PROMPT, rewritePlanMarkdownTables } from "@/lib/plan/present";
-import { CONFIRM_COPY } from "@/lib/plan/status";
 import { creditsFromFen, estimateFrozenFen } from "@/lib/money";
 import { projectDataReport, profileTableFile } from "@/lib/data/profile";
 import { pairFastqFiles, fastqPairSummary } from "@/lib/data/fastq";
@@ -98,6 +98,7 @@ import { isFastqFilename } from "@/lib/files";
 import { summarizeDataReport } from "@/lib/data/summarize";
 import { listInspectionFiles, listProjectPdfs, loadProjectFilesForChat } from "@/lib/uploads/project-files";
 import { isWorkbenchMode, type WorkbenchMode } from "@/lib/workbench/mode";
+import { AGENT_SELF_INTRO } from "@/lib/brand";
 import { taskTitleFromQuery } from "@/lib/workbench/tasks";
 
 export type ChatCard =
@@ -131,6 +132,8 @@ export type ChatCard =
     }
   | { kind: "wallet"; availableFen: number; frozenFen: number }
   | { kind: "job"; jobId: string; status: string; logTail: string }
+  /** A1 run started from this conversation; status is a snapshot, not a stream. */
+  | { kind: "run"; runId: string; status: string }
   | { kind: "notice"; tone: "warn" | "info"; text: string }
   | { kind: "citations"; docs: { id: string; title: string; snippet: string }[] }
   | {
@@ -205,8 +208,19 @@ export async function runZhisheng(input: {
   mode?: WorkbenchMode;
   /** Plan the workbench is showing, so 「确认计划」locks that draft. */
   planId?: string;
-  /** Unused for chat approve. Freeze stays on the task-card confirm route. */
+  /**
+   * The HTTP request that carried this turn. Required to start a plan: the A1
+   * approval re-uses it for session and billing authority — the engine alone
+   * never freezes credits.
+   */
   billingRequest?: Request;
+  /**
+   * Biomni-style start: a plan drafted in this turn is locked and submitted
+   * immediately instead of waiting for a task-card approval. The chat routes
+   * pass `BIOGENIUS_CHAT_AUTO_START !== "0"`; direct callers (tests, CLI) keep
+   * the explicit two-step path.
+   */
+  autoStart?: boolean;
   /** Present only on a claimed clarification submission turn. */
   clarification?: ClarificationTurn;
   onProgress?: (event: AgentProgress) => void;
@@ -387,6 +401,7 @@ export async function runZhisheng(input: {
       userId: input.userId,
       conversationId: conv.id,
       planId: input.planId,
+      billingRequest: input.billingRequest,
     });
     if (outcome) {
       reply = outcome.reply;
@@ -402,6 +417,9 @@ export async function runZhisheng(input: {
           status: outcome.job.status,
           logTail: outcome.job.logTail,
         });
+      }
+      if (outcome.run) {
+        cards.push({ kind: "run", runId: outcome.run.id, status: outcome.run.status });
       }
     }
   } else if (modelDriven) {
@@ -476,7 +494,7 @@ export async function runZhisheng(input: {
   if (modelHandled) {
     // The model response/card is authoritative for this dialogue turn.
   } else if (cards.some(card => card.kind === "plan")) {
-    reply ||= "已生成 BioAgent A1 待批准计划，请核对后锁定并明确批准。";
+    reply ||= "已生成 BioAgent A1 执行计划。";
   } else if (!utterance && decision.action === "explain") {
     // Knowledge first: answer, never enter the keyword cascade that can draft.
     reply ||= explainFallback(decision, q);
@@ -605,7 +623,7 @@ export async function runZhisheng(input: {
           cards.push(await planCardWithRun(plan, defaultPlanSteps(pipe)));
           const pairLines = fastqPairSummary(pairs).join("、");
           const intro = `数据集里有 ${pairs.length} 个样本的 FASTQ：${pairLines}。已按「${pipe.name}」起草计划`;
-          reply = `${reply ? `${reply}\n\n` : ""}${intro}。请点「${CONFIRM_COPY.lockButton}」，再在右侧任务卡点「${CONFIRM_COPY.approveButton}」后才会执行。${CONFIRM_COPY.draftHint}`;
+          reply = `${reply ? `${reply}\n\n` : ""}${intro}。`;
         } catch (e) {
           const why = e instanceof Error ? e.message : "请稍后重试";
           reply = `${reply ? `${reply}\n\n` : ""}已识别到 ${pairs.length} 个样本的 FASTQ，但起草计划失败：${why}`;
@@ -618,7 +636,7 @@ export async function runZhisheng(input: {
     // 文献复现：上传的 PDF → 抽取方法学/数据源 → 确认门控的复现计划（草稿）。
     // BioMNI 只有 URL 版抽取；BioMaster 走 pdftotext→BioSkill；这里走智生
     // 自己的路线：服务端抽文本 + 确定性信号 + 计划起草。起草免费可逆，
-    // 锁定/批准/冻结仍在任务卡上，所以不绕过「未确认不扣积分」。
+    // 锁定/批准/冻结都在提交路径上完成（见 startChatPlan），不绕过账务。
     // 复现计划同样必须过提案门禁：非 propose 轮（例如仅被关键词命中但
     // 决策停在 inspect/clarify）不得起草，否则间接 createDraftPlan 绕门禁。
     const pdfFiles = await listProjectPdfs(project.id, q);
@@ -651,9 +669,7 @@ export async function runZhisheng(input: {
         if (plan) cards.push(toPlanCard(plan, draft.draft.steps));
         // Override (not ||=): the pre-branch LLM cannot draft a provenance-bound
         // reproduction plan — the deterministic action result is the truth.
-        reply =
-          `${draft.draft.summary}` +
-          `已起草为草稿，请在中间栏核对步骤后点「${CONFIRM_COPY.lockButton}」，再在右侧任务卡点「${CONFIRM_COPY.approveButton}」。${CONFIRM_COPY.draftHint}`;
+        reply = `${draft.draft.summary}` + `已起草为复现计划。`;
       }
     }
   } else if (isPaperReadingIntent(q) && !reply) {
@@ -691,7 +707,7 @@ export async function runZhisheng(input: {
     const failedJob = await loadLatestFailedJob(input.userId);
     if (!failedJob) {
       reply ||=
-        `当前没有失败任务可修订。请先锁定计划并在右侧任务卡批准进入逐步编排；若失败，把日志发给我即可起草修订计划。${CONFIRM_COPY.draftHint}`;
+        `当前没有失败任务可修订。描述课题后我会直接起草并开始执行；失败时把日志发给我，我会起草修订计划。`;
     } else {
       // LLM-first revision (BioMaster "Revise plan" parity); deterministic rules
       // remain the fallback when no key is set or the model output is unusable.
@@ -718,7 +734,7 @@ export async function runZhisheng(input: {
         // to "paste the logs" while we just READ the failed job's logs and
         // drafted the revision — the deterministic action reply is the truth.
         const sourceHint = proposal.source === "llm" ? "（智生已阅读日志并重写参数）" : "";
-        reply = `${proposal.reason}${sourceHint} 已起草修订计划。请点「${CONFIRM_COPY.lockButton}」，再在右侧任务卡点「${CONFIRM_COPY.approveButton}」。${CONFIRM_COPY.draftHint}`;
+        reply = `${proposal.reason}${sourceHint} 已起草修订计划。`;
       } catch (e) {
         reply = e instanceof Error ? e.message : "无法起草修订计划";
         cards.push({ kind: "notice", tone: "warn", text: reply });
@@ -791,8 +807,7 @@ export async function runZhisheng(input: {
           : "";
         const modeHint = mode === "orchestrate" ? "【分析模式】" : "";
         reply ||=
-          `${modeHint}已按「${decomposed.templateName}」分解为 ${decomposed.steps.length} 步分析（主流程：${pipe.name}）。${groupHint}${skillHint}` +
-          `请点「${CONFIRM_COPY.lockButton}」，再在右侧任务卡复核后点「${CONFIRM_COPY.approveButton}」。${CONFIRM_COPY.draftHint}`;
+          `${modeHint}已按「${decomposed.templateName}」分解为 ${decomposed.steps.length} 步分析（主流程：${pipe.name}）。${groupHint}${skillHint}`;
       } catch (e) {
         reply = e instanceof Error ? e.message : "无法起草链式计划";
         cards.push({ kind: "notice", tone: "warn", text: reply });
@@ -820,8 +835,7 @@ export async function runZhisheng(input: {
             sampleCount: retrieved.sampleCount,
           });
           cards.push(await planCardWithRun(plan, defaultPlanSteps(pipe)));
-          reply ||=
-            `【分析模式】已起草「${pipe.name}」。请点「${CONFIRM_COPY.lockButton}」，再在右侧任务卡点「${CONFIRM_COPY.approveButton}」后按步骤执行。${CONFIRM_COPY.draftHint}`;
+          reply ||= `【分析模式】已起草「${pipe.name}」。`;
         } catch (e) {
           reply = e instanceof Error ? e.message : "无法起草计划";
           cards.push({ kind: "notice", tone: "warn", text: reply });
@@ -841,7 +855,7 @@ export async function runZhisheng(input: {
           sampleCount: retrieved?.sampleCount ?? 1,
         });
         cards.push(await planCardWithRun(plan, defaultPlanSteps(pipe)));
-        reply ||= `已生成 BioAgent A1 待批准计划。请核对后锁定，并在任务卡明确批准此版本与预算。执行环境未就绪时会明确阻断，不使用旧分析网关。`;
+        reply ||= `已生成 BioAgent A1 执行计划。执行环境未就绪时会明确说明原因，不使用旧分析网关。`;
       } catch (error) {
         reply = error instanceof Error ? error.message : "无法创建 A1 计划";
         cards.push({ kind: "notice", tone: "warn", text: reply });
@@ -875,7 +889,7 @@ export async function runZhisheng(input: {
               ? ` 已参考相关知识：${matchedSkills.map((s) => s.name).join("、")}。`
               : "";
           reply ||=
-            `已起草「${pipe.name}」计划（${pipe.priceCopy}）。${skillHint}请点「${CONFIRM_COPY.lockButton}」，再在右侧任务卡点「${CONFIRM_COPY.approveButton}」。${CONFIRM_COPY.draftHint}`;
+            `已起草「${pipe.name}」计划（${pipe.priceCopy}）。${skillHint}`;
         } catch (e) {
           reply = e instanceof Error ? e.message : "无法起草计划";
           cards.push({ kind: "notice", tone: "warn", text: reply });
@@ -883,7 +897,7 @@ export async function runZhisheng(input: {
         }
       } else {
         reply ||=
-          `我是智生，智生云算的分析助手。你可以：1）选择分析流程；2）上传数据文件；3）用自然语言描述课题，我会分解为分析步骤；4）在对话中锁定计划后，到右侧任务卡批准才会预冻结积分并提交计算。任务失败可说「根据日志修订计划」。`;
+          `${AGENT_SELF_INTRO}你可以：1）选择分析流程；2）上传数据文件；3）用自然语言描述课题——我会直接起草计划并开始执行，积分按预估预冻结、完成后多退少补。任务失败可说「根据日志修订计划」。`;
         cards.push({
           kind: "pipelines",
           items: catalogListItems(),
@@ -911,6 +925,49 @@ export async function runZhisheng(input: {
           ? `${q} 探索 假设 Know-How 空间 TME`
           : q;
     reply = await attachKnowHow(khQuery, reply, cards, mode === "explore" ? 3 : 2);
+  }
+
+  // Biomni parity: a plan drafted in this turn starts in this turn. The
+  // confirmation is the user's own request — no task card sits between a draft
+  // and its execution. Billing authority still comes from the HTTP request
+  // (session + wallet), never from model text.
+  if (input.autoStart && utterance !== "start" && input.billingRequest) {
+    // A turn should propose once; if the model proposed more, start only the
+    // newest plan so one message can never freeze two budgets.
+    const startable = cards
+      .filter(
+        (card): card is Extract<ChatCard, { kind: "plan" }> =>
+          card.kind === "plan" && (card.plan.status === "draft" || card.plan.status === "locked"),
+      )
+      .slice(-1);
+    if (startable.length) {
+      const meta = new Map(startable.map((card) => [card.plan.id, { name: card.plan.name, credits: card.plan.estimateCredits }]));
+      const outcomes: PlanStartOutcome[] = [];
+      for (const card of startable) {
+        const outcome = await startChatPlan({
+          planId: card.plan.id,
+          userId: input.userId,
+          req: input.billingRequest,
+          conversationId: conv.id,
+        });
+        outcomes.push(outcome);
+        if (outcome.ok) {
+          card.plan.status = "confirmed";
+          if (outcome.runId) cards.push({ kind: "run", runId: outcome.runId, status: outcome.status });
+        }
+      }
+      const summary = outcomes
+        .map((outcome) => {
+          const item = meta.get(outcome.planId);
+          const label = item?.name ? `「${item.name}」` : "计划";
+          return outcome.ok
+            ? `${label}已提交执行，预冻结 ${item?.credits ?? "?"} 积分${outcome.runId ? `（运行 ${outcome.runId}）` : ""}。执行日志会实时回到这条对话。`
+            : `${label}已生成，但没有开始执行：${outcome.reason ?? "原因未知"}`;
+        })
+        .join("\n");
+      reply = reply ? `${reply}\n\n${summary}` : summary;
+      if (outcomes.some((outcome) => outcome.ok)) approvedThisTurn = true;
+    }
   }
 
   if (!approvedThisTurn) reply = scrubUncommittedRunClaims(reply);
@@ -1131,6 +1188,9 @@ export async function runClarificationTurn(input: {
   mode?: WorkbenchMode;
   signal?: AbortSignal;
   onProgress?: (event: AgentProgress) => void;
+  /** Carries session + wallet authority for a plan this turn may start. */
+  billingRequest?: Request;
+  autoStart?: boolean;
 }): Promise<ClarificationTurnResult> {
   const claim: ClaimResult = await claimClarificationSubmission({
     userId: input.userId,
@@ -1191,6 +1251,8 @@ export async function runClarificationTurn(input: {
       mode: input.mode,
       signal: input.signal,
       onProgress: input.onProgress,
+      billingRequest: input.billingRequest,
+      autoStart: input.autoStart,
       clarification: {
         cardId: claim.card.id,
         submissionId: claim.submissionId,
@@ -1563,10 +1625,10 @@ async function callDeepseek(
     role: "system",
     content:
       `当前日期时间：${nowCn}（北京时间）。用户提到「今天/最近/最新」等时间时以此为基准，不要凭记忆猜测日期。` +
-      "你是智生，智生云算生信助手。你只能起草或修订分析计划（draft/revise），不得声称任务已提交、已调度超算、已扣费或已跑完。" +
+      "你是 BioAgent—智生，用户的虚拟研究协作者，专为推理、计算和迭代而设计。自我介绍时必须原样使用这句：" + AGENT_SELF_INTRO + "你只能起草或修订分析计划（draft/revise），不得声称任务已提交、已调度超算、已扣费或已跑完。" +
       "不得说「计划已确认并进入执行队列」或「正在提交分析网关」。" +
-      "用户说「确认计划」「按这个执行」「就按这份计划」「确认」只表示锁定草案，锁定本身不会提交天河、不会进入执行队列。" +
-      "对话里说「批准」不会预冻结积分，也不会提交计算。用户须在右侧任务卡点击批准后才会预冻结积分并逐步编排。分析按步骤推进，不是一键黑盒跑完。" +
+      "你起草即执行：计划一经生成，系统会立即锁定并提交执行，按预估预冻结积分，不需要用户再确认、锁定或去任何面板点击。" +
+      "不得声称任务已跑完、已出图或已扣费结算；只能说已提交/正在执行，并给出运行编号（如有）。" +
       "用积分描述费用，不要用人民币符号。" +
       "单细胞 RNA-Seq 不是 Bulk RNA-Seq，不要把 scRNA 当成 counts 差异分析。" +
       "人源 WGS/WES：已呼叫 VCF 只做汇总。FASTQ 或 BAM 在天河做 BWA-MEM（已装 BWA-MEM2 且索引匹配时用它）、samtools 排序索引，以及 GATK HaplotypeCaller；肿瘤/正常配对用 Mutect2。只有未点名 GATK 且 GATK 不存在时，胚系才回退 bcftools。工具或参考缺失时作业失败，不要声称已经完成变异检测。" +
@@ -1575,12 +1637,12 @@ async function callDeepseek(
           "FASTQ/FQ 原始读段不能按表格预览，但可以直接用于 Bulk RNA-Seq FASTQ 全流程；看到这类文件时不要说它们不可用。" +
           "用户上传了 PDF 文献时，用 read_uploaded_pdf 读取论文正文；回答方法学、数据来源（GSE 编号）、结论等问题必须先读原文，不要凭记忆猜测论文内容。" +
           "用户上传了 Word（.docx）、Excel（.xlsx）或 PPT（.pptx）时，用 read_uploaded_document 读取正文（Excel 会按工作表展开为表头 + 数据行，PPT 按页展开标题/正文与讲者备注）；回答方案、SOP、台账、样本登记表、汇报材料等问题必须先读原文。" +
-          "用户说「复现这篇文献/论文」时，如实在说明：平台会抽取论文方法学与数据信号并起草确认门控的复现计划（草稿），锁定与批准在中间栏/任务卡完成，未确认不扣积分。" +
+          "用户说「复现这篇文献/论文」时，如实在说明：平台会抽取论文方法学与数据信号并起草复现计划，起草后立即提交执行并按预估预冻结积分。" +
           "任何涉及「我的数据/我上传的文件/样本数/分组/列名」的问题，必须先调用工具看清真实内容再回答，" +
           "不要凭猜测；工具返回为空或报错时，如实说明并给出下一步建议。" +
           biomniCatalogDigest() +
           "凡是工具返回的数值，直接引用工具结果，不要用你记忆中的数据集规模替代它。" +
-          "需要算力/环境的工具只能说「批准后才会交给分析网关」，不得说「正在提交分析网关」或「计划已确认并进入执行队列」，也不得声称已经跑出结果。"
+          "需要算力/环境的工具：计划提交后交给分析网关执行，不得说「正在提交分析网关」或「计划已确认并进入执行队列」，也不得声称已经跑出结果。"
         : "") +
       "对话历史会一并提供：用户用「它/这个/刚才那个/改成…」等指代时，按上文理解并直接沿用已确认的参数，" +
       "不要重复询问已经说过的信息（样本数、物种、组织、目标等）；上文已起草计划时，修订请求应基于该计划而非另起一个。" +

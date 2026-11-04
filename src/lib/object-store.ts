@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import { createWriteStream } from "fs";
 import { mkdir, rename, stat, writeFile } from "fs/promises";
-import { dirname, join, resolve, sep } from "path";
+import { dirname } from "path";
 import { pipeline } from "stream/promises";
 import { Readable } from "stream";
 import {
@@ -13,6 +13,7 @@ import {
   s3PutObject,
   signS3Request,
 } from "@/lib/object-store-s3";
+import { readBytes, refFor, resolveDataPath, rootPath } from "@/lib/data-service/io";
 
 export type ObjectStoreMode = "local" | "s3" | "cos" | "oss";
 
@@ -21,7 +22,17 @@ export function objectStoreMode(): ObjectStoreMode {
 }
 
 export function objectStoreRoot() {
-  return resolve(process.cwd(), "blobs", "object-store");
+  return rootPath("object-store");
+}
+
+/**
+ * The object store is one of the four `data://` roots, so a key is addressed as
+ * `data://object-store/<key>` and validated by the shared containment rule —
+ * absolute paths, drive letters and `..` segments are refused before any file
+ * is opened.
+ */
+function objectAbsPath(objectKey: string): string {
+  return resolveDataPath(refFor("object-store", objectKey)).abs;
 }
 
 export function uploadSecret() {
@@ -150,7 +161,7 @@ export async function createPresignedUpload(input: {
 
 export async function putLocalObject(objectKey: string, body: ReadableStream | Buffer, append = false) {
   if (objectKey.includes("..") || objectKey.startsWith("/")) throw new Error("invalid object key");
-  const full = join(objectStoreRoot(), objectKey);
+  const full = objectAbsPath(objectKey);
   await mkdir(dirname(full), { recursive: true });
   if (Buffer.isBuffer(body)) {
     if (append) {
@@ -180,7 +191,7 @@ export async function putLocalObject(objectKey: string, body: ReadableStream | B
 /** Stream request body directly to object path (overwrite). */
 export async function streamPutLocalObject(objectKey: string, body: ReadableStream) {
   if (objectKey.includes("..") || objectKey.startsWith("/")) throw new Error("invalid object key");
-  const full = join(objectStoreRoot(), objectKey);
+  const full = objectAbsPath(objectKey);
   await mkdir(dirname(full), { recursive: true });
   const tmp = `${full}.uploading`;
   const nodeReadable = Readable.fromWeb(body as import("stream/web").ReadableStream);
@@ -208,26 +219,16 @@ function parseObjectUri(uri: string): { scheme: string; bucket?: string; key: st
   return { scheme, bucket: rest.slice(0, slash), key: rest.slice(slash + 1) };
 }
 
-function safeLocalObjectPath(objectKey: string): string {
-  if (!objectKey || objectKey.includes("\0")) throw new Error("invalid object key");
-  const root = objectStoreRoot();
-  const full = resolve(root, objectKey);
-  if (full !== root && !full.startsWith(`${root}${sep}`)) {
-    throw new Error("invalid object key");
-  }
-  return full;
-}
-
 /** Read object bytes from the configured object store only. */
 export async function readObjectBytes(uriOrKey: string): Promise<Buffer> {
   const { readFile } = await import("fs/promises");
   if (!uriOrKey.includes("://")) {
-    return readFile(safeLocalObjectPath(uriOrKey));
+    return readBytes(refFor("object-store", uriOrKey));
   }
   const parsed = parseObjectUri(uriOrKey);
   if (!parsed) throw new Error(`unsupported object uri: ${uriOrKey}`);
   if (parsed.scheme === "bgostore") {
-    return readFile(safeLocalObjectPath(parsed.key));
+    return readBytes(refFor("object-store", parsed.key));
   }
   if (parsed.absPath) {
     return readFile(parsed.absPath);

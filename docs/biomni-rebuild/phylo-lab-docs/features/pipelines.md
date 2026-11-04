@@ -1,16 +1,16 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Fetch the complete documentation index at: /docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Pipelines
 
 > Prepare, run, and review scientific workflows with Nextflow
 
-Pipelines run a defined series of analysis steps across samples. Biomni can help
+Pipelines run a defined series of analysis steps across samples. BioAgent can help
 prepare inputs and interpret results, while **Nextflow** coordinates the
 workflow on managed cloud compute.
 
-Phylo supports selected versioned pipelines from the [nf-core
+BioAgent supports selected versioned pipelines from the [nf-core
 community](https://nf-co.re/) and compatible custom Nextflow workflows. Open
 **Pipelines** from the main navigation to browse established pipelines available
 in your workspace.
@@ -19,7 +19,7 @@ You can also start from a pipeline example in **Capabilities**.
 ## Prepare a run
 
 In a task, add a pipeline from **+ Add → Resources** and reference your input
-files with `@`. Ask Biomni to check the inputs and configuration. For example:
+files with `@`. Ask BioAgent to check the inputs and configuration. For example:
 
 ```text theme={null}
 Prepare an nf-core/rnaseq run for these files. Check sample matching and
@@ -33,7 +33,7 @@ Before launch, review that:
 * references and parameters fit your study.
 
 You can also provide a custom workflow. Include its `main.nf`, required modules
-or config files, and input data. Ask Biomni to check the files and explain the
+or config files, and input data. Ask BioAgent to check the files and explain the
 workflow's expected inputs and outputs.
 
 ## Monitor and review
@@ -44,14 +44,14 @@ In the task, you can follow:
 * logs and error details; and
 * reports and outputs when available.
 
-If a run fails, ask Biomni to explain the error and suggest a next step. You may
+If a run fails, ask BioAgent to explain the error and suggest a next step. You may
 be able to resume completed work or need to correct the inputs and run again.
 
 Review completed outputs alongside the scientific results. Run details and
 output lineage can help identify which process produced a file. Keep the
 pipeline version, inputs, references, and parameters with your analysis.
 
-To explore the run lifecycle without your own sequencing files, ask Biomni to
+To explore the run lifecycle without your own sequencing files, ask BioAgent to
 use the `nf-core/rnaseq` test profile:
 
 ```text theme={null}
@@ -60,13 +60,13 @@ launching, then summarize the run and outputs.
 ```
 
 Check that the method and parameters fit your research question. Validate new
-or modified workflows on representative data. Biomni can help prepare and
+or modified workflows on representative data. BioAgent can help prepare and
 interpret a run, but researchers remain responsible for reviewing the method
 and results.
 
 [Nextflow](https://www.nextflow.io/) is an open-source workflow system developed
-by [Seqera](https://seqera.io/) and its contributor community. Biomni supports
-Nextflow and selected [nf-core](https://nf-co.re/) pipelines. Phylo and Biomni
+by [Seqera](https://seqera.io/) and its contributor community. BioAgent supports
+Nextflow and selected [nf-core](https://nf-co.re/) pipelines. BioAgent and BioAgent
 are independent products and are not affiliated with, sponsored by, or endorsed
 by Seqera or nf-core.
 

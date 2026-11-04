@@ -17,6 +17,7 @@
 
 import { existsSync, lstatSync, openSync, closeSync, readSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { join, resolve, sep, relative, isAbsolute } from "node:path";
+import { refFor, resolveDataPath } from "@/lib/data-service/io";
 import catalogJson from "./data-lake-catalog.json";
 
 export type BiomniDataLakeEntry = {
@@ -105,14 +106,23 @@ export function describeBiomniDataLakeFile(id: string): BiomniDataLakeEntry | un
   );
 }
 
-/** Safe join under the lake root — rejects path traversal. */
+/**
+ * Safe join under the lake root — rejects path traversal.
+ *
+ * The lake is the `data-lake` root of the data service, so the file id is
+ * addressed as `data://data-lake/<fileId>` and validated by the shared
+ * containment rule. The mounted directory keeps its own resolution order
+ * (`BIOMNI_DATA_LAKE_PATH`, then the `BIOMNI_PATH` layouts), which is why the
+ * root is passed in explicitly instead of being read from `BIOMNI_DATA_LAKE_ROOT`.
+ */
 export function resolveLakeFileAbs(fileId: string): string | undefined {
   const root = resolveBiomniDataLakePath();
   if (!root) return undefined;
-  const base = resolve(/*turbopackIgnore: true*/ root);
-  const abs = resolve(/*turbopackIgnore: true*/ base, fileId);
-  if (abs !== base && !abs.startsWith(base + sep)) return undefined;
-  return abs;
+  try {
+    return resolveDataPath(refFor("data-lake", fileId), { roots: { dataLake: root } }).abs;
+  } catch {
+    return undefined;
+  }
 }
 
 /** Return a root-contained regular file only; symlinks (including links inside root) are refused. */

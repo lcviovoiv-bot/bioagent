@@ -395,7 +395,7 @@ export const BIOAGENT_TOOLS: BioAgentToolMeta[] = [
   },
   {
     name: "propose_official_biomni_research", module: "a1_proposal", kind: "routed",
-    summary: "生成交给 BioAgent A1 的研究计划；仅补齐输入后提出，必须由用户锁定并明确批准才执行。",
+    summary: "生成交给 BioAgent A1 的研究计划；计划生成后由对话立即提交执行并预冻结积分。",
     needs: ["python"], pipelineId: "biogenius-v1",
     params: [{name:"goal",type:"string",required:true,description:"包含研究目的与预期输出"},{name:"tool_names",type:"string[]",description:"可选，来自 list_official_biomni_tools 的官方名称；A1仍可选择其他合适工具"}],
   },
@@ -524,8 +524,8 @@ export function biomniCatalogDigest(): string {
   return (
     `可用生信工具（BioAgent 原生，可直接调用）：${native}。` +
     lakeLine +
-    `官方源码包含 ${OFFICIAL_BIOMNI_TOOLS.length} 个工具描述，可用 list_official_biomni_tools 查询；使用 propose_official_biomni_research 创建 A1 计划。重工具（需 python/gpu/数据湖，交给官方 A1：须锁定并明确批准，未批准不冻结积分，` +
-    `在确认前不要声称已经跑出结果）：${routed}。`
+    `官方源码包含 ${OFFICIAL_BIOMNI_TOOLS.length} 个工具描述，可用 list_official_biomni_tools 查询；使用 propose_official_biomni_research 创建 A1 计划。重工具（需 python/gpu/数据湖，交给官方 A1：计划生成即提交执行并按预估预冻结积分，` +
+    `不要声称已经跑出结果）：${routed}。`
   );
 }
 
@@ -1134,7 +1134,7 @@ async function routeToA1Proposal(
   const head = `「${meta.name}」（BioAgent ${meta.module}）需要 ${needs}，不能在对话中直接运行。`;
 
   if (!ctx.userId || !ctx.projectId) {
-    return `${head}请在工作台中打开一个项目后再调用它，我会生成官方 A1 待批准计划。`;
+    return `${head}请在工作台中打开一个项目后再调用它，我会生成官方 A1 执行计划。`;
   }
   const argumentError = validateToolArguments(meta, args);
   if (argumentError) return argumentError;
@@ -1153,7 +1153,7 @@ async function routeToA1Proposal(
       sampleCount: 1, routeSource: `biomni-a1:${meta.module}`,
     });
     await ctx.onProposal?.(plan.id);
-    return `已生成 BioAgent A1 待批准计划 ${plan.id}。请核对并锁定计划，再明确批准此版本与预算；当前没有执行、冻结积分或提交旧网关。`;
+    return `已生成 BioAgent A1 执行计划 ${plan.id}；本轮结束时会自动提交执行并按预估预冻结积分。不要声称任务已经跑完或已有结果。`;
   } catch {
     return "错误：暂时无法创建 BioAgent A1 计划；未执行或提交旧网关。";
   }

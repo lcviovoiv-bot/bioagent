@@ -1,7 +1,7 @@
 import { BIOAGENT_ADMIN_CATALOG } from "./catalog";
 
 const NAMES: Record<string, string> = {
-  dashboard: "运行总览", "dashboard/legacy": "经典仪表盘", insights: "运行洞察",
+  dashboard: "平台总览", "dashboard/legacy": "经典仪表盘", insights: "运行洞察",
   "llm-metrics": "模型授权记录", "query-analytics": "查询分析", "tool-calls": "工具调用",
   compactions: "上下文压缩", queue: "任务队列", reports: "报告与产物",
   users: "用户管理", invitations: "邀请管理", "enterprise-orgs": "企业组织",

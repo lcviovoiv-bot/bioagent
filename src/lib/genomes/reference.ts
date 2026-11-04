@@ -8,6 +8,8 @@
  * the manifest or index is missing.
  */
 
+import { refFor, resolveDataPath } from "@/lib/data-service/io";
+
 export const TIANHE_REF_ROOT_DEFAULT = "/vol8/home/hnyy_lc/zhisheng-test/ref";
 export const TIANHE_PIPELINE_ROOT_DEFAULT = "/vol8/home/hnyy_lc/biogenius-agent";
 
@@ -102,8 +104,20 @@ export function tianheRunTaskScript(): string {
   return process.env.TIANHE_RUN_TASK?.trim() || `${tianhePipelineRoot()}/pipelines/tianhe/run_task.sh`;
 }
 
+/**
+ * `$TIANHE_REF_ROOT/<species>/<build>/manifest.json`, addressed as
+ * `data://reference/<species>/<build>/manifest.json`.
+ *
+ * The species/build segments reach this function from request data, so they go
+ * through the data service's shared validation: `..`, absolute paths and drive
+ * letters are refused instead of being concatenated into a path handed to the
+ * compute node.
+ */
 export function manifestPath(species: string, build: string, root = tianheRefRoot()): string {
-  return `${root.replace(/\/+$/, "")}/${species}/${build}/manifest.json`;
+  const resolved = resolveDataPath(refFor("reference", `${species}/${build}/manifest.json`), {
+    roots: { reference: root },
+  });
+  return `${resolved.root}/${resolved.relativePath}`;
 }
 
 export function catalogEntry(species: string, build?: string): CatalogEntry | null {

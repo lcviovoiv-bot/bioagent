@@ -104,6 +104,8 @@ export async function POST(req: Request) {
             conversationId: conversationId as string,
             submission: body.clarification,
             mode,
+            billingRequest: req,
+            autoStart: process.env.BIOGENIUS_CHAT_AUTO_START !== "0",
             signal: req.signal,
             onProgress: (event) => send("stage", event),
           })
@@ -113,6 +115,8 @@ export async function POST(req: Request) {
             conversationId,
             mode,
             planId: body.planId,
+            billingRequest: req,
+            autoStart: process.env.BIOGENIUS_CHAT_AUTO_START !== "0",
             signal: req.signal,
             onProgress: (event) => send("stage", event),
           });

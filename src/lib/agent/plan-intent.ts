@@ -1,51 +1,50 @@
-import { CONFIRM_COPY } from "@/lib/plan/status";
-
 /**
- * Natural-language gate between a chat draft and the right-hand task card.
+ * Natural-language control of the plan in this conversation.
  *
- * 「确认计划」locks (same outcome as 锁定计划). It does not freeze or submit.
- * 「批准」in chat never freezes or submits. The user approves on the task card.
+ * Biomni's agent executes the plan it writes; it has no separate approval
+ * surface. BioAgent keeps the credit ledger, so 「确认计划」/「开始执行」 are the
+ * conversation's own confirmation: they lock and submit the plan in the same
+ * turn. Nothing here asks the user to find a task card.
  */
 
 const PREFIX = "(?:(?:好的|好|行|可以|嗯|恩|请|帮我|那就|那)[，,\\s]*)?";
-const TAIL = "(?:吧|了)?[。.!！\\s]*";
+const TAIL = "(?:吧|了|[。.!！\\s]*)$";
 
 const LOCK_RE = new RegExp(
-  `^${PREFIX}(?:确认计划|确认这份计划|确认该计划|锁定计划|按这个执行|就按这份计划|就按这个执行|按这个计划执行|按这份计划执行|按此执行|确认)${TAIL}$`,
+  `^${PREFIX}(?:确认计划|确认这份计划|确认该计划|锁定计划|锁定|就按这份计划|按这份计划执行|按此执行|确认)${TAIL}`,
 );
 
-const APPROVE_RE = new RegExp(
-  `^${PREFIX}(?:批准执行|批准这个计划|批准该计划|批准计划|批准)${TAIL}$`,
+const START_RE = new RegExp(
+  `^${PREFIX}(?:批准执行|批准这个计划|批准该计划|批准计划|批准|开始执行|开始跑|开始|执行计划|执行|开跑|跑吧|启动|继续执行|下一步|按这个执行|就按这个执行|按这个计划执行)${TAIL}`,
 );
 
-/** Claims that are only true after lock and approve both succeeded. */
+/** Claims that are only true once a submission actually happened. */
 const UNCOMMITTED_RUN_CLAIM =
   /计划已确认并进入执行队列|已进入执行队列|正在提交分析网关|正在提交到分析网关/;
 
 export const PLAN_UTTERANCE_COPY = {
-  locked: `计划已锁定。请在右侧任务卡点击「${CONFIRM_COPY.approveButton}」。锁定不会预冻结积分，也不会提交天河或进入执行队列。`,
-  noPlan: "当前没有可锁定的草案。请先描述课题或从目录点选流程，起草后再说「确认计划」。",
-  approveNeedsLock: `计划尚未锁定，不能批准。请先说「确认计划」或点击「${CONFIRM_COPY.lockButton}」，再到右侧任务卡点击「${CONFIRM_COPY.approveButton}」。批准才会预冻结积分。`,
-  approveNoPlan: `当前没有已锁定的计划可批准。请先起草并确认计划，再在右侧任务卡点击「${CONFIRM_COPY.approveButton}」。`,
-  approveOnCard: `请在右侧任务卡点击「${CONFIRM_COPY.approveButton}」。在对话里说「批准」不会预冻结积分，也不会提交计算。`,
-  alreadyApproved: `这份计划已在右侧任务卡批准。请在任务卡查看进度。在对话里再说「批准」不会重复提交。`,
-  approving: "计划正在右侧任务卡的批准流程中。请在任务卡查看。在对话里说「批准」不会再次提交。",
+  locked: `计划已锁定，正在提交执行；积分按预估预冻结，完成后多退少补。`,
+  startNoPlan: "当前没有可执行的计划。直接描述课题，我会起草并立刻开始执行。",
+  startUnavailable: "这次提交没有可用的会话请求，无法预冻结积分。请在工作台对话里说「开始执行」。",
+  alreadyStarted: "这份计划已在执行或已完成，不会重复提交。",
+  starting: "计划正在提交中，不会重复提交。",
+  lockNoPlan: "当前没有可锁定的草案。直接描述课题，我会起草并立刻开始执行。",
   scrubFallback:
-    "我不能在锁定和批准都完成之前声称任务已经提交。请先锁定计划，再在右侧任务卡点击「批准」。",
+    "我不能在提交真正发生之前声称任务已经开始。请在工作台对话里说「开始执行」，我会提交并回报运行编号。",
 } as const;
 
-export type PlanUtteranceKind = "lock" | "approve";
+export type PlanUtteranceKind = "lock" | "start";
 
 export function isPlanLockUtterance(query: string): boolean {
   return LOCK_RE.test(query.trim());
 }
 
-export function isPlanApproveUtterance(query: string): boolean {
-  return APPROVE_RE.test(query.trim());
+export function isPlanStartUtterance(query: string): boolean {
+  return START_RE.test(query.trim());
 }
 
 export function classifyPlanUtterance(query: string): PlanUtteranceKind | null {
-  if (isPlanApproveUtterance(query)) return "approve";
+  if (isPlanStartUtterance(query)) return "start";
   if (isPlanLockUtterance(query)) return "lock";
   return null;
 }
@@ -65,7 +64,7 @@ export function shouldInvokeLockApi(query: string, plan: LockTarget | null | und
   return plan.id;
 }
 
-/** Drop queue/gateway claims unless this turn actually approved. */
+/** Drop queue/gateway claims unless this turn actually submitted. */
 export function scrubUncommittedRunClaims(reply: string): string {
   if (!reply || !UNCOMMITTED_RUN_CLAIM.test(reply)) return reply;
   const kept = reply

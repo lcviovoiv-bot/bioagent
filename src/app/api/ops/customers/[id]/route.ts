@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { lookupWalletByPhone } from "@/lib/control/billing";
-import { controlProxyEnabled } from "@/lib/control/config";
+import { walletAuthority } from "@/lib/control/wallet-authority";
 import { getCustomerDetail } from "@/lib/ops/customers";
 
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -12,7 +12,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const detail = await getCustomerDetail(id);
   if (!detail) return NextResponse.json({ error: "客户不存在" }, { status: 404 });
 
-  if (controlProxyEnabled()) {
+  if (walletAuthority() === "control") {
     try {
       const remote = await lookupWalletByPhone(detail.user.phone);
       if (remote) {

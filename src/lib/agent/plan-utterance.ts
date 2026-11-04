@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/db";
 import { summarizePlan } from "@/lib/plan/summary";
 import { lockChatPlan } from "@/lib/plan/lock";
+import { startChatPlan } from "@/lib/agent/chat-autostart";
+import { creditsFromFen } from "@/lib/money";
 import {
   PLAN_UTTERANCE_COPY,
   classifyPlanUtterance,
@@ -21,11 +23,12 @@ type PlanRow = {
 
 export type PlanUtteranceOutcome = {
   reply: string;
-  /** True only when this turn's approve call newly froze and submitted. */
+  /** True only when this turn's call newly froze and submitted. */
   approved: boolean;
   plan: PlanRow | null;
   steps: string[];
   job: { id: string; status: string; logTail: string } | null;
+  run?: { id: string; status: string } | null;
 };
 
 function stepsOf(plan: { pipelineId: string; estimateFen: number; paramsJson: string }): string[] {
@@ -86,32 +89,36 @@ export async function findPlanInContext(
 }
 
 /**
- * Apply 「确认计划」/「批准」to the plan in context.
+ * Apply the plan command in this turn.
  *
- * Lock uses `lockChatPlan` — the same function as `POST /api/plans/:id/lock`.
- * Chat 「批准」does not call confirm. Billing stays on the task-card approve button.
+ * Both verbs are conversational and both act immediately: 「锁定」pins the plan,
+ * 「开始执行」locks it if needed and submits it. Submission is the same
+ * `startChatPlan` path the draft-time auto-start uses, so a spoken start and an
+ * automatic start cannot diverge in billing or idempotency.
  */
 export async function applyPlanUtterance(input: {
   query: string;
   userId: string;
   conversationId: string;
   planId?: string;
+  /** Required to submit: it carries the session and wallet authority. */
+  billingRequest?: Request;
 }): Promise<PlanUtteranceOutcome | null> {
   const kind: PlanUtteranceKind | null = classifyPlanUtterance(input.query);
   if (!kind) return null;
 
   const plan = await findPlanInContext(input.userId, input.conversationId, input.planId);
   if (kind === "lock") return lockFromUtterance(plan, input.userId);
-  return approveFromUtterance(plan);
+  return startFromUtterance(plan, input);
 }
 
 async function lockFromUtterance(plan: PlanRow | null, userId: string): Promise<PlanUtteranceOutcome> {
   if (!plan) {
-    return { reply: PLAN_UTTERANCE_COPY.noPlan, approved: false, plan: null, steps: [], job: null };
+    return { reply: PLAN_UTTERANCE_COPY.lockNoPlan, approved: false, plan: null, steps: [], job: null };
   }
   if (plan.status === "confirmed") {
     return {
-      reply: PLAN_UTTERANCE_COPY.alreadyApproved,
+      reply: PLAN_UTTERANCE_COPY.alreadyStarted,
       approved: false,
       plan,
       steps: stepsOf(plan),
@@ -119,11 +126,11 @@ async function lockFromUtterance(plan: PlanRow | null, userId: string): Promise<
     };
   }
   if (plan.status === "confirming") {
-    return { reply: PLAN_UTTERANCE_COPY.approving, approved: false, plan, steps: stepsOf(plan), job: null };
+    return { reply: PLAN_UTTERANCE_COPY.starting, approved: false, plan, steps: stepsOf(plan), job: null };
   }
   if (plan.status !== "draft" && plan.status !== "locked") {
     return {
-      reply: `当前计划状态是「${plan.status}」，不能再锁定。请在右侧任务卡查看。`,
+      reply: `当前计划状态是「${plan.status}」，不能再锁定。`,
       approved: false,
       plan,
       steps: stepsOf(plan),
@@ -141,45 +148,53 @@ async function lockFromUtterance(plan: PlanRow | null, userId: string): Promise<
   };
 }
 
-async function approveFromUtterance(plan: PlanRow | null): Promise<PlanUtteranceOutcome> {
-  if (!plan) {
-    return { reply: PLAN_UTTERANCE_COPY.approveNoPlan, approved: false, plan: null, steps: [], job: null };
+async function startFromUtterance(
+  found: PlanRow | null,
+  input: { userId: string; billingRequest?: Request },
+): Promise<PlanUtteranceOutcome> {
+  if (!found) {
+    return { reply: PLAN_UTTERANCE_COPY.startNoPlan, approved: false, plan: null, steps: [], job: null };
   }
-  if (plan.status === "draft") {
+  if (found.status === "confirmed" || found.status === "confirming") {
     return {
-      reply: PLAN_UTTERANCE_COPY.approveNeedsLock,
+      reply: found.status === "confirming" ? PLAN_UTTERANCE_COPY.starting : PLAN_UTTERANCE_COPY.alreadyStarted,
       approved: false,
-      plan,
-      steps: stepsOf(plan),
+      plan: found,
+      steps: stepsOf(found),
       job: null,
     };
   }
-  if (plan.status === "confirming") {
-    return { reply: PLAN_UTTERANCE_COPY.approving, approved: false, plan, steps: stepsOf(plan), job: null };
-  }
-  if (plan.status === "confirmed") {
+  if (!input.billingRequest) {
     return {
-      reply: PLAN_UTTERANCE_COPY.alreadyApproved,
+      reply: PLAN_UTTERANCE_COPY.startUnavailable,
       approved: false,
-      plan,
-      steps: stepsOf(plan),
+      plan: found,
+      steps: stepsOf(found),
       job: null,
     };
   }
-  if (plan.status !== "locked") {
+  const outcome = await startChatPlan({
+    planId: found.id,
+    userId: input.userId,
+    req: input.billingRequest,
+  });
+  const refreshed = await prisma.analysisPlan.findFirst({ where: { id: found.id, userId: input.userId } });
+  const row = refreshed ? asPlanRow(refreshed) : found;
+  if (!outcome.ok) {
     return {
-      reply: `当前计划状态是「${plan.status}」，不能在对话里批准。请在右侧任务卡查看。`,
+      reply: `计划已保存，但没有开始执行：${outcome.reason ?? "原因未知"}`,
       approved: false,
-      plan,
-      steps: stepsOf(plan),
+      plan: row,
+      steps: stepsOf(row),
       job: null,
     };
   }
   return {
-    reply: PLAN_UTTERANCE_COPY.approveOnCard,
-    approved: false,
-    plan,
-    steps: stepsOf(plan),
+    reply: `已提交执行，预冻结 ${creditsFromFen(found.estimateFen)} 积分${outcome.runId ? `（运行 ${outcome.runId}）` : ""}，完成后多退少补。`,
+    approved: true,
+    plan: row,
+    steps: stepsOf(row),
     job: null,
+    run: outcome.runId ? { id: outcome.runId, status: outcome.status } : null,
   };
 }

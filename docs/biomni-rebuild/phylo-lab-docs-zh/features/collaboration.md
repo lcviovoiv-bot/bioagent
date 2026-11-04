@@ -43,4 +43,4 @@ Team 工作区可以将项目共享给选定的活跃成员或整个工作区。
 >
 > 移除成员的项目访问权会阻止其未来访问，但不会删除他们已创建的工作。当其他成员仍拥有项目任务/文件，或计算和计费活动未结清时，项目删除将被阻止。
 
-关于项目结构和设置，请参阅 [Projects & Drive](https://docs.biomni.phylo.bio/features/projects-and-drive.md)。
+关于项目结构和设置，请参阅 [Projects & Drive](/docs/features/projects-and-drive)。

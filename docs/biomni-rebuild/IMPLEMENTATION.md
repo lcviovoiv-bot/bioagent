@@ -84,3 +84,28 @@ PR168 adds authenticated persistent remote status lookup, digest-bound recovery 
 Validation after these changes: 50 local Node tests passed, including eight remote recovery tests and nine real-ledger bridge tests; TypeScript passed; 11 Python RPC tests passed in a fresh temporary service copy. Added the runtime/admin/reference suite plus RPC and additive migration tests to `agent-guards` so future CI exercises these paths instead of only older guards.
 
 PR169 (81d5d79) remains metadata access, not file download: list/single routes return JSON, manifest validation is not wired to content verification, project consistency is not checked and serialized responses expose storage URI. PR170 and the newer PR171–176 are being independently reviewed; do not count standalone contracts as completed end-to-end capabilities. Other agents own those implementation worktrees; no edits were made there during this review.
+
+### 2026-11-04 — Biomni-parity plan start (task-card gate removed)
+
+The conversation now submits its own plan. `runZhisheng({ autoStart })` collects the turn's plan cards, and each drafted plan goes through `startChatPlan` → `lockChatPlan` → the existing `confirmA1ChatPlan` (create AgentRun → approve revision → pre-freeze → queued). The chat routes pass `autoStart: BIOGENIUS_CHAT_AUTO_START !== "0"`; direct engine callers without an HTTP request keep the old no-freeze behaviour, which is also the rollback switch.
+
+Spoken control was completed: 「锁定」 alone is now recognised (it previously fell through to the model, which falsely claimed a locked plan), and 「批准/开始/执行/下一步」 performs the real submit instead of pointing at a task card that may not exist.
+
+Scope and limits:
+- Only `params.execution === "a1"` plans can start from chat; legacy plans return a re-draft message. More than one plan card in a turn starts only the newest.
+- Failure is reported, not hidden: insufficient credits (402), unconfigured A1 worker (503), scientific-review warnings and changed inputs keep the plan locked and say what to fix. The wallet is untouched on those paths.
+- Validation: `tests/plan-nl-confirm.test.ts` 11/11, `tests/plan-catalog-fastq.test.ts` + `tests/retrieve-revise.test.ts` 18/18, `tests/chat-clarification-api.test.ts` + `tests/chat-clarification-dynamic-boundary.test.ts` 26/26; `tsc --noEmit` exit 0. No live A1/HPC execution was performed; the unconfigured-executor path is what the tests exercise.
+
+Known stale tests unrelated to this change: `tests/agent-eval.test.ts` imports the removed `src/lib/agent/decide`, and `tests/literature-pdf.test.ts` imports a non-existent `runBioAgentTool`. Both fail before any assertion.
+
+### 2026-11-04 — run log inside the conversation (A+B)
+
+Biomni can render execution output as dialogue because the agent loop and the REPL share one process. BioAgent keeps the worker boundary, so the same `AgentRunEvent` rows are now projected into the transcript twice:
+
+- **Live (A)**: `ChatPane` mounts a `RunEventFeed` for the newest run card, reusing `useRunEvents` against `/api/agent-runs/:id/events`. Each event appends one `run_event` line (`#seq 摘要`); ids are `runev_<runId>_<seq>` so reconnects and replays dedupe. A terminal event also updates the run card's status.
+- **Replay (B)**: `GET /api/chat` calls `projectConversationRunEvents` for runs referenced by a `run` card in that thread and merges them with `mergeRunEvents` right after the turn that started them. Nothing is written to `Message`, so model history and clarification lifecycles are untouched; `loadConversationHistory` now filters to `user/assistant` defensively. Projection is scoped to the owning user *and* the conversation, and bounded to 200 events per run.
+
+Limits:
+- The A1 worker currently emits lifecycle events only (`plan_review`, `queued`, `completed`, `failed`, `resource_decision_v2`, `billing_close_pending`, …). Per-tool-call events would render automatically once the worker reports them; until then the conversation shows run stages, not each code step.
+- Runs started from the task card have no chat anchor and keep their log in the research pane.
+- Validation: `tests/run-event-projection.test.ts` 5/5 (formatting, ordering/dedupe, GET projection without persistence, cross-account isolation), `tests/chat-isolation.test.ts` + `tests/chat-clarification-api.test.ts` 17/17; `tsc --noEmit` exit 0.

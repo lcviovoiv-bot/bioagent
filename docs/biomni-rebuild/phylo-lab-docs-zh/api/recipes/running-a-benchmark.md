@@ -1,23 +1,23 @@
 # 跑一组基准测试
 
-> 通过 Phylo API 对 Biomni 进行基准测试的模式
+> 通过 BioAgent API 对 BioAgent 进行基准测试的模式
 
-在运行基准测试时，使用 Phylo API 来管理流程会很有帮助。
-本示例使用 BiomniBench-DA 任务 `da-18-7`，然后启动第二个 Biomni
+在运行基准测试时，使用 BioAgent API 来管理流程会很有帮助。
+本示例使用 BioAgentBench-DA 任务 `da-18-7`，然后启动第二个 BioAgent
 任务来对结果评分。使用 Opus 5 运行此 recipe 时，基准测试大约花费
 45 分钟。
 
 为确保在整个基准测试运行中使用我们指定的模型，此 recipe 设置了
 `disable_fallbacks`。
 
-此 recipe 启动两个 Biomni task 来完成基准测试：
+此 recipe 启动两个 BioAgent task 来完成基准测试：
 
-1. 第一个 task 运行 BiomniBench-DA 任务
-2. 第二个 task 对第一个 BiomniBench-DA 任务的运行结果进行评分
+1. 第一个 task 运行 BioAgentBench-DA 任务
+2. 第二个 task 对第一个 BioAgentBench-DA 任务的运行结果进行评分
 
 ## 前提条件
 
-* [API key](https://docs.biomni.phylo.bio/api/authentication.md)
+* [API key](/docs/api/authentication)
 * Python 3.10 或更高版本，并安装 `requests` 包
 
 安装 `requests`，然后设置 API key：
@@ -27,8 +27,8 @@ python -m pip install requests
 export PHYLO_API_KEY="<your-api-key>"
 ```
 
-脚本使用 `https://api.phylo.bio/v1`。如果您是 Enterprise 客户，
-请将 `PHYLO_BASE_URL` 环境变量设置为您的 Phylo 代表提供的
+脚本使用 `https://bioagent.cloud/v1`。如果您是 Enterprise 客户，
+请将 `PHYLO_BASE_URL` 环境变量设置为您的 BioAgent 代表提供的
 API base URL。
 
 ## 运行基准测试
@@ -36,7 +36,7 @@ API base URL。
 **1. 搭建 Python 客户端**
 
 在本 recipe 中，我们将使用 Python 客户端 recipe。
-打开[构建 Python 客户端](https://docs.biomni.phylo.bio/api/recipes/wrapping-the-api-in-python.md)，
+打开[构建 Python 客户端](/docs/api/recipes/wrapping-the-api-in-python)，
 将客户端保存为 `phylo_client.py`，并放在您运行基准测试的目录中。
 基准测试脚本会从该文件导入 `PhyloClient`。
 
@@ -293,7 +293,7 @@ python benchmark.py
 ```
 
 脚本会下载公开的 cBioPortal 研究归档文件，然后准备并上传三个
-基准测试文件（总计约 4.8 MB）。第一个 task 运行 BiomniBench-DA
+基准测试文件（总计约 4.8 MB）。第一个 task 运行 BioAgentBench-DA
 任务，第二个 task 对其结果评分。候选输出保存在
 `benchmark-results/<task-id>/` 目录下，同时包含完整的 agent trace
 文件 `messages.json`；评分输出保存在其 `judge/` 子目录中。
@@ -306,8 +306,8 @@ python benchmark.py
 2. 以此为基础扩展为更大规模的分布式基准测试。
 
 如果选择同时启动多个基准测试 task，可能会触发账户的限制。
-这会表现为来自 Phylo API 或 Biomni agent 使用的内部工具（例如在
+这会表现为来自 BioAgent API 或 BioAgent agent 使用的内部工具（例如在
 HPC 上启动的 task）的 `429` 错误。如果遇到这些错误，请减少通过
-Phylo API 启动的 task 数量。
+BioAgent API 启动的 task 数量。
 
 祝您基准测试顺利！

@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db";
 import { freezeForJob, forfeitBill, settleBill, InsufficientBalanceError } from "@/lib/billing/wallet";
 import { ControlCallError, releaseControlBill } from "@/lib/control/billing";
-import { controlProxyEnabled } from "@/lib/control/config";
+import { walletAuthority } from "@/lib/control/wallet-authority";
 import { callControl } from "@/lib/control/proxy";
 import { estimateFrozenFen } from "@/lib/money";
 import { parseWorkflowMeta } from "@/lib/workflow/stages";
@@ -86,7 +86,7 @@ async function releaseControlFreeze(
   if (up.status === 409) return;
   const message =
     up.status === 401
-      ? "控制面会话无效。切换 BIOGENIUS_CONTROL_PROXY 后请重新登录一次；余额在 Go 账本。"
+      ? "控制面会话无效，请重新登录一次；余额在 Go 账本。"
       : up.json && typeof up.json === "object" && "error" in up.json
         ? String((up.json as { error: unknown }).error)
         : "控制面释放冻结失败";
@@ -95,12 +95,15 @@ async function releaseControlFreeze(
 
 /**
  * Plan-confirm billing freeze.
- * Flag off: existing Prisma `freezeForJob`.
- * Flag on: Go `POST /v1/wallet/freeze`, plus a local bill row that does not move the Prisma wallet.
+ *
+ * The Go control plane owns the money, so a production process always freezes
+ * through `POST /v1/wallet/freeze` and writes only a local bill row that mirrors
+ * the remote bill without moving the Prisma wallet. The in-repo Prisma freeze
+ * survives solely as a unit-test fixture (`walletAuthority() === "fixture"`).
  */
 export async function freezeForPlanConfirm(input: FreezeInput, opts?: { request?: Request }): Promise<PlanFreezeResult> {
   const tokenEstimateFen = input.tokenEstimateFen ?? 15;
-  if (!controlProxyEnabled()) {
+  if (walletAuthority() === "fixture") {
     const local = await freezeForJob({ ...input, tokenEstimateFen });
     return { authority: "local", frozenFen: local.frozenFen };
   }
@@ -133,7 +136,7 @@ export async function freezeForPlanConfirm(input: FreezeInput, opts?: { request?
     );
   }
   if (up.status === 401) {
-    throw new ControlFreezeError("控制面会话无效。切换 BIOGENIUS_CONTROL_PROXY 后请重新登录一次；余额在 Go 账本。", 401);
+    throw new ControlFreezeError("控制面会话无效，请重新登录一次；余额在 Go 账本。", 401);
   }
   if (up.status < 200 || up.status >= 300) {
     const message =

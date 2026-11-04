@@ -206,18 +206,25 @@ export function IconButton({
   title,
   active,
   className,
+  ariaExpanded,
+  ariaControls,
 }: {
   children: ReactNode;
   onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
   title?: string;
   active?: boolean;
   className?: string;
+  /** 展开 / 收起类按钮用：告诉读屏器它控制的那块区域现在是开还是关 */
+  ariaExpanded?: boolean;
+  ariaControls?: string;
 }) {
   return (
     <button
       type="button"
       title={title}
       aria-label={title}
+      aria-expanded={ariaExpanded}
+      aria-controls={ariaControls}
       onClick={onClick}
       className={cn(
         "inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",

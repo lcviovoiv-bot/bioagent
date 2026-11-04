@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, readFile, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { resolveGenome, tianheRunTaskScript } from "../src/lib/genomes/reference";
+import { manifestPath, resolveGenome, tianheRunTaskScript } from "../src/lib/genomes/reference";
 import { buildYhbatchSpec } from "../src/lib/hpc/tianhe";
 import { getPipeline, pipelineRuntimePin } from "../src/lib/pipelines/catalog";
 import { isTransientGatewayFailure, shouldRetryGatewayCommand } from "../src/lib/hpc/gateway";
@@ -53,6 +53,25 @@ describe("genome reference selection", () => {
     });
     assert.equal(spec.species, "mouse");
     assert.equal(spec.genomeBuild, "GRCm39");
+  });
+});
+
+describe("reference manifest addressing", () => {
+  it("builds data://reference paths with forward slashes and no doubled separator", () => {
+    assert.equal(
+      manifestPath("human", "GRCh38", "/vol8/home/hnyy_lc/zhisheng-test/ref/"),
+      "/vol8/home/hnyy_lc/zhisheng-test/ref/human/GRCh38/manifest.json",
+    );
+    assert.equal(
+      manifestPath("mouse", "GRCm39", "C:\\refs\\"),
+      "C:/refs/mouse/GRCm39/manifest.json",
+    );
+  });
+
+  it("refuses traversal and absolute segments that arrive as request data", () => {
+    assert.throws(() => manifestPath("../../etc", "GRCh38", "/srv/ref"), /data_path_traversal/);
+    assert.throws(() => manifestPath("human", "../../secret", "/srv/ref"), /data_path_traversal/);
+    assert.throws(() => manifestPath("/etc", "GRCh38", "/srv/ref"), /data_path_absolute/);
   });
 });
 

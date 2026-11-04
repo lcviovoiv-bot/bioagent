@@ -6,6 +6,7 @@ import { rechargeOrderIdForPaymentOrder } from "@/lib/billing/payment-recharge-l
 import { estimateFrozenFen } from "@/lib/money";
 import { assertJobRuntimeFundingOpen, closeGrantSql, guardRuntimeWalletClose } from "@/lib/agent/runtime/runtime-billing-close-guard";
 import { completeRuntimeClose } from "@/lib/agent/runtime/runtime-billing-close-intent";
+import { assertPrismaWalletWritable } from "@/lib/control/wallet-authority";
 
 export class InsufficientBalanceError extends Error {
   constructor(
@@ -31,6 +32,7 @@ export async function freezeForJob(input: {
   timeSec: number;
   tokenEstimateFen?: number;
 }) {
+  assertPrismaWalletWritable("freezeForJob");
   const frozenFen = estimateFrozenFen({
     pipelinePriceFen: input.pipelinePriceFen,
     cpus: input.cpus,
@@ -120,6 +122,7 @@ export async function freezeForJob(input: {
 
 /** Settle: charge actualFen from frozen, refund remainder to available. Never zero the wallet. */
 export async function settleBill(input: { billId: string; actualFen: number; note?: string }) {
+  assertPrismaWalletWritable("settleBill");
   const actualFen = Math.max(0, Math.round(input.actualFen));
   return prisma.$transaction(async (tx) => {
     const closeSql = closeGrantSql(tx);
@@ -166,6 +169,7 @@ export async function settleBill(input: { billId: string; actualFen: number; not
 
 /** Forfeit: settle accrued so far, unfreeze remainder. NEVER set available to 0. */
 export async function forfeitBill(input: { billId: string; actualFen: number; note?: string }) {
+  assertPrismaWalletWritable("forfeitBill");
   const actualFen = Math.max(0, Math.round(input.actualFen));
   return prisma.$transaction(async (tx) => {
     const closeSql = closeGrantSql(tx);
@@ -210,6 +214,7 @@ export async function forfeitBill(input: { billId: string; actualFen: number; no
 
 export async function addTokenFen(billId: string, tokenFen: number) {
   if (tokenFen <= 0) return;
+  assertPrismaWalletWritable("addTokenFen");
   await prisma.taskBill.update({
     where: { id: billId },
     data: { tokenFen: { increment: tokenFen } },
@@ -217,6 +222,7 @@ export async function addTokenFen(billId: string, tokenFen: number) {
 }
 
 export async function recharge(userId: string, amountFen: number, note = "充值") {
+  assertPrismaWalletWritable("recharge");
   return prisma.$transaction((tx) => rechargeInTx(tx, userId, amountFen, note));
 }
 
@@ -230,6 +236,7 @@ export async function rechargeInTx(
   if (!Number.isInteger(amountFen) || amountFen <= 0) {
     throw new Error("充值金额必须为正整数分");
   }
+  assertPrismaWalletWritable("rechargeInTx");
   const wallet = await tx.userWallet.update({
     where: { userId },
     data: { availableFen: { increment: amountFen } },
@@ -274,6 +281,7 @@ export async function opsAdjustAvailable(input: {
   }
   const note = input.note.trim();
   if (!note) throw new Error("须填写调整备注");
+  assertPrismaWalletWritable("opsAdjustAvailable");
 
   return prisma.$transaction(async (tx) => {
     if (amountFen > 0) {

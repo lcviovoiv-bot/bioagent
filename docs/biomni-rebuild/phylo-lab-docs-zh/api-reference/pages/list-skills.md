@@ -2,7 +2,7 @@
 
 > 列出你可以在任务中运行的技能。
 
-技能是来自 Biomni 目录的封装工作流，例如有据可依的文献综述或基因组编辑设计流程。此接口返回内置技能和你的自定义技能。
+技能是来自 BioAgent 目录的封装工作流，例如有据可依的文献综述或基因组编辑设计流程。此接口返回内置技能和你的自定义技能。
 
 在 `POST /tasks/{id}/messages` 中将条目的 `id` 或 `name` 作为 `skill` 传入即可运行。`owner_type` 为 `system` 表示内置技能，为 `user` 表示你的自定义技能。
 
@@ -16,10 +16,10 @@ info:
   description: Public API for Phylo, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://api.phylo.bio/v1
+  - url: https://bioagent.cloud/v1
     description: >-
       Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://phylo.bio/enterprise.
+      get their API base URL. Learn more at https://bioagent.cloud/enterprise.
 security: []
 paths:
   /experimental/skills:

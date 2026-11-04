@@ -1,10 +1,10 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Fetch the complete documentation index at: /docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Scientific Review
 
-> Ask a second agent to critique a completed Biomni response
+> Ask a second agent to critique a completed BioAgent response
 
 Scientific Review asks a separate reviewer agent to examine a completed response.
 The reviewer looks for scientific errors, unsupported claims, incorrect use of
@@ -13,7 +13,7 @@ conclusion.
 
 ## Run a review
 
-1. Wait for Biomni to finish its response.
+1. Wait for BioAgent to finish its response.
 2. Select **Review** on the latest answer.
 3. Keep the task open or continue elsewhere while the review runs in the
    background.
@@ -27,7 +27,7 @@ to assess.
 ## Automatic review
 
 Turn on **Auto scientific review** in **Settings → Personalization** to let
-Biomni request a review on its own after a turn. The setting is marked
+BioAgent request a review on its own after a turn. The setting is marked
 Experimental and is off until you turn it on.
 
 ## Use the findings

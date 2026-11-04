@@ -243,7 +243,7 @@ export type ReproductionDraftResult =
   | { ok: false; error: string };
 
 /**
- * 起草复现计划（不锁定、不冻结、不提交 —— 确认门控在任务卡上）。
+ * 起草复现计划（起草后由对话立即提交执行 —— 不再有独立的任务卡确认）。
  * 永不抛出：失败返回 ok=false + 可读原因。
  */
 export async function draftPaperReproductionPlan(

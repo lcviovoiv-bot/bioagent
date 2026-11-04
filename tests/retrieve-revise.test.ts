@@ -200,7 +200,7 @@ describe("engine: revise creates draft without freeze", () => {
     assert.equal(revCard.plan.status, "draft");
     assert.ok(revCard.plan.sampleCount >= 6);
     assert.equal(revCard.plan.params.revisedFromJobId, "job-revise-p0");
-    assert.match(revised.reply, /锁定计划/);
+    assert.match(revised.reply, /修订计划/);
     assert.doesNotMatch(revised.reply, /已提交超算|已经扣费/);
 
     const bills = await prisma.taskBill.count({ where: { userId: uid } });

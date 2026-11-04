@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { lstat, readFile, realpath } from "node:fs/promises";
+import { lstat, realpath } from "node:fs/promises";
 import path from "node:path";
+import { readBytes, refFor } from "@/lib/data-service/io";
 
 export const REFERENCE_IDS = [
   "alphafold2", "boltz", "boltzgen", "esmc", "rfantibody", "star",
@@ -152,7 +153,14 @@ export async function validateReferenceVersion(input: {
   await assertNoSymlink(root, manifestPath, input.resourceId);
   input.signal?.throwIfAborted();
   let raw: Buffer;
-  try { raw = await readFile(manifestPath, { signal: input.signal }); }
+  // The manifest is the reference library's entry point, so it is read through
+  // the shared `data://reference/...` addressing. The per-file SHA-256 pass below
+  // stays streamed: reference payloads are far too large to buffer.
+  try {
+    raw = await readBytes(refFor("reference", `${input.resourceId}/${input.version}/manifest.json`), {
+      roots: { reference: root },
+    });
+  }
   catch (error) { input.signal?.throwIfAborted(); throw error; }
   input.signal?.throwIfAborted();
   const manifestSha256 = referenceManifestHash(raw);

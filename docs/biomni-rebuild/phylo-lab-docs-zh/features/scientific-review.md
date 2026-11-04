@@ -1,12 +1,12 @@
 # 科学审查
 
-> 让第二个 agent 对已完成的 Biomni 回复进行评审
+> 让第二个 agent 对已完成的 BioAgent 回复进行评审
 
 Scientific Review 会要求一个独立的审查 agent 检查已完成的回复。审查者会寻找科学错误、不受支持的论断、不正确的数据使用、遗漏的局限性，以及证据不支持结论的地方。
 
 ## 运行审查
 
-1. 等待 Biomni 完成回复。
+1. 等待 BioAgent 完成回复。
 2. 在最新回答上选择 **Review**。
 3. 保持任务打开或在其他地方继续，审查会在后台运行。
 4. 审查结果出现在回答下方时阅读它。要取消进行中的审查，选择 **Stop**。
@@ -15,7 +15,7 @@ Scientific Review 会要求一个独立的审查 agent 检查已完成的回复�
 
 ## 自动审查
 
-在 **Settings → Personalization** 中开启 **Auto scientific review**，可让 Biomni 在一轮对话结束后自行请求审查。该设置标注为 Experimental，在开启前默认关闭。
+在 **Settings → Personalization** 中开启 **Auto scientific review**，可让 BioAgent 在一轮对话结束后自行请求审查。该设置标注为 Experimental，在开启前默认关闭。
 
 ## 使用审查结果
 

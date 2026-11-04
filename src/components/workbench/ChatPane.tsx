@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { Button, Card, Chip, EmptyState, Input, ScrollShadow, Typography } from "./native-ui";
 import { toast } from "sonner";
 import { USER_KEY, authHeaders } from "@/lib/client-auth";
+import { AGENT_SELF_INTRO } from "@/lib/brand";
 import { streamZhisheng, type ProgressStage } from "@/lib/agent/stream-client";
 import { uploadFiles } from "@/lib/uploads/client";
 import { METHOD_LABEL } from "@/lib/uploads/strategy";
@@ -14,11 +15,23 @@ import {
   WORKBENCH_MODE_LABELS,
   type WorkbenchMode,
 } from "@/lib/workbench/mode";
-import { shouldInvokeLockApi } from "@/lib/agent/plan-intent";
 import { CONFIRM_COPY } from "@/lib/plan/status";
 import { summaryFromPlanCard } from "@/lib/plan/summary";
+import { useRunEvents } from "@/lib/agent/use-run-events";
+import { runEventContent, RUN_EVENT_TERMINAL, type ProjectedRunEvent } from "@/lib/agent/run-event-format";
 import { rewritePlanMarkdownTables } from "@/lib/plan/present";
 import { PlanSummaryList } from "@/components/workbench/PlanSummaryList";
+
+/** Run lifecycle labels for the in-chat start card. */
+const RUN_STATUS_LABELS: Record<string, string> = {
+  queued: "已排队",
+  approving: "提交中",
+  running: "执行中",
+  completed: "已完成",
+  failed: "失败",
+  cancelled: "已取消",
+  funding_unknown: "计费待核对",
+};
 
 type PipelineItem = {
   id: string;
@@ -67,9 +80,11 @@ type Card = {
   reason?: string;
   sampleCount?: number;
   params?: Record<string, unknown>;
+  runId?: string;
+  status?: string;
 };
 
-type Msg = { id: string; role: "user" | "assistant"; content: string; cards?: Card[] };
+type Msg = { id: string; role: "user" | "assistant" | "run_event"; content: string; cards?: Card[] };
 
 function isPipelineItem(item: PipelineItem | DataQaItem): item is PipelineItem {
   return "id" in item && typeof item.id === "string";
@@ -79,6 +94,31 @@ function PlanCardSteps({ plan }: { plan: NonNullable<Card["plan"]> }) {
   const summary = summaryFromPlanCard(plan);
   if (!summary?.steps.length) return null;
   return <PlanSummaryList summary={summary} title="计划步骤" showEstimate={false} framed={false} />;
+}
+
+/**
+ * Live half of the "conversation is the log" bridge: subscribe to the newest
+ * run's durable SSE and hand each event to the transcript. The server projects
+ * the same events on reload, so nothing is lost if this component unmounts.
+ */
+function RunEventFeed({ runId, onEvent }: { runId: string; onEvent: (event: ProjectedRunEvent) => void }) {
+  const { events } = useRunEvents(runId);
+  const delivered = useRef<Set<number>>(new Set());
+  useEffect(() => {
+    for (const event of events) {
+      if (delivered.current.has(event.seq)) continue;
+      delivered.current.add(event.seq);
+      onEvent({
+        id: `runev_${runId}_${event.seq}`,
+        role: "run_event",
+        content: runEventContent(event.seq, event.type, event.payload),
+        createdAt: "",
+        cards: [],
+        type: event.type,
+      });
+    }
+  }, [events, runId, onEvent]);
+  return null;
 }
 
 const ANALYSIS_CHIPS = [
@@ -258,6 +298,32 @@ export function ChatPane({
   const [input, setInput] = useState("");
   const [cid, setCid] = useState("");
   const [loading, setLoading] = useState(false);
+  /** Run whose events stream into this transcript (newest run card in the thread). */
+  const liveRunId = useMemo(() => {
+    for (let i = messages.length - 1; i >= 0; i -= 1) {
+      const cards = messages[i].cards ?? [];
+      for (let j = cards.length - 1; j >= 0; j -= 1) {
+        const card = cards[j];
+        if (card.kind === "run" && card.runId) return card.runId;
+      }
+    }
+    return "";
+  }, [messages]);
+  /** Append one event line; the id is `runev_<run>_<seq>`, so a replay dedupes. */
+  const appendRunEvent = useCallback((event: ProjectedRunEvent) => {
+    setMessages((prev) => {
+      if (prev.some((message) => message.id === event.id)) return prev;
+      const terminal = event.type ? RUN_EVENT_TERMINAL.has(event.type) : false;
+      const next = terminal
+        ? prev.map((message) => {
+            const runId = message.cards?.find((card) => card.kind === "run")?.runId;
+            if (!runId || !event.id.startsWith(`runev_${runId}_`)) return message;
+            return { ...message, cards: message.cards?.map((card) => (card.kind === "run" ? { ...card, status: event.type } : card)) };
+          })
+        : prev;
+      return [...next, event];
+    });
+  }, []);
   /** Draft or locked plan this thread is talking about. */
   const [activePlan, setActivePlan] = useState<{ id: string; status: string } | null>(null);
   /** True while the stored thread is being replayed, so the greeting does not flash. */
@@ -413,7 +479,12 @@ export function ChatPane({
       if (key) localStorage.setItem(key, id);
       const restored = data.messages.map((m) => ({
         id: m.id,
-        role: m.role === "assistant" ? ("assistant" as const) : ("user" as const),
+        role:
+          m.role === "assistant"
+            ? ("assistant" as const)
+            : m.role === "run_event"
+              ? ("run_event" as const)
+              : ("user" as const),
         content: m.content,
         cards: m.cards,
       }));
@@ -518,21 +589,34 @@ export function ChatPane({
     }
     onPlan(data.plan.id);
     setActivePlan({ id: data.plan.id, status: "draft" });
-    toast.success(`已升级为草案「${card.name || "分析计划"}」— 请锁定后再到任务卡批准`);
+    // Starting is the default outcome: a draft the user just asked for should
+    // not wait for a second click.
+    await startPlan(data.plan.id);
   }
 
-  async function lockPlan(planId: string): Promise<boolean> {
-    const res = await fetch(`/api/plans/${planId}/lock`, {
-      method: "POST",
-      headers: authHeaders(),
-    });
-    const data = await res.json();
-    if (!res.ok) {
+  /**
+   * Start a plan from the conversation: lock (idempotent) then submit.
+   * Same endpoints as the right dock, so there is one billing path.
+   */
+  async function startPlan(planId: string): Promise<boolean> {
+    const locked = await fetch(`/api/plans/${planId}/lock`, { method: "POST", headers: authHeaders() });
+    if (!locked.ok && locked.status !== 409) {
+      const data = await locked.json().catch(() => ({}));
       toast.error(data.error || "无法锁定计划");
       return false;
     }
-    onPlanLocked(planId);
-    toast.success("已锁定计划。请在右侧任务卡复核后批准；锁定不会提交天河。");
+    const res = await fetch(`/api/plans/${planId}/confirm`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify({}),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      toast.error(data.error || "提交执行失败");
+      return false;
+    }
+    onPlanApproved?.(planId);
+    toast.success("已提交执行，积分已预冻结。");
     return true;
   }
 
@@ -540,19 +624,12 @@ export function ChatPane({
     const query = text.trim();
     if (!query || loading) return;
     const epoch = threadEpochRef.current;
-    const lockId = shouldInvokeLockApi(query, activePlan);
     setInput("");
     // Appending the user turn is what drives the auto-scroll effect below;
     // assistant turns deliberately do not move the viewport.
     setMessages((m) => [...m, { id: crypto.randomUUID(), role: "user", content: query }]);
     setLoading(true);
     setProgress([]);
-    // Same POST as the 锁定计划 button, so the task card can show 待批准
-    // before the assistant reply lands.
-    if (lockId) {
-      const ok = await lockPlan(lockId);
-      if (ok && threadEpochRef.current === epoch) setActivePlan({ id: lockId, status: "locked" });
-    }
 
     // Accumulate the turn, then commit one assistant message on completion so
     // the streamed reply/cards land atomically.
@@ -582,7 +659,7 @@ export function ChatPane({
     };
 
     streamRef.current = streamZhisheng(
-      { query, conversationId: cid, mode, planId: lockId || activePlan?.id || undefined },
+      { query, conversationId: cid, mode, planId: activePlan?.id || undefined },
       {
         onStage: (s) =>
           setProgress((prev) => {
@@ -670,7 +747,7 @@ export function ChatPane({
             never flashes over history that is about to arrive. */}
         {!restoring && messages.length === 0 && (
           <div className="rounded-xl border border-border bg-card p-4">
-            <Typography.Paragraph weight="medium">你好，我是智生。</Typography.Paragraph>
+            <Typography.Paragraph weight="medium">{AGENT_SELF_INTRO}</Typography.Paragraph>
             <Typography.Paragraph size="sm" color="muted" className="mt-2">
               {WORKBENCH_MODE_HINTS[mode]}
             </Typography.Paragraph>
@@ -689,7 +766,20 @@ export function ChatPane({
             </div>
           </div>
         )}
-        {messages.map((m) => (
+        {liveRunId ? <RunEventFeed key={liveRunId} runId={liveRunId} onEvent={appendRunEvent} /> : null}
+        {messages.map((m) => {
+          if (m.role === "run_event") {
+            return (
+              <div
+                key={m.id}
+                className="flex items-start gap-2 rounded-md bg-muted/40 px-2 py-1 font-mono text-[11px] leading-relaxed text-muted-foreground"
+              >
+                <span className="mt-[5px] h-1 w-1 shrink-0 rounded-full bg-emerald-500" aria-hidden />
+                <span className="min-w-0 whitespace-pre-wrap break-words">{m.content}</span>
+              </div>
+            );
+          }
+          return (
           <div key={m.id} className={m.role === "user" ? "flex justify-end" : ""}>
             <div
               className={
@@ -723,13 +813,32 @@ export function ChatPane({
                         计划 {c.plan.name} · 预估 {c.plan.estimateCredits} 积分
                       </button>
                       <PlanCardSteps plan={c.plan} />
-                      <button
-                        type="button"
-                        className="mt-2 w-full rounded-md bg-sky-700 py-1.5 text-xs font-medium text-white hover:bg-sky-800"
-                        onClick={() => void lockPlan(c.plan!.id)}
-                      >
-                        {CONFIRM_COPY.lockButton}
-                      </button>
+                      {c.plan.status === "confirmed" || c.plan.status === "confirming" ? (
+                        <div className="mt-2 rounded-md bg-emerald-100 py-1.5 text-center text-xs font-medium text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
+                          {CONFIRM_COPY.approved}
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          className="mt-2 w-full rounded-md bg-sky-700 py-1.5 text-xs font-medium text-white hover:bg-sky-800"
+                          onClick={() => void startPlan(c.plan!.id)}
+                        >
+                          {CONFIRM_COPY.approveButton}
+                        </button>
+                      )}
+                    </div>
+                  );
+                }
+                if (c.kind === "run") {
+                  return (
+                    <div
+                      key={i}
+                      className="mt-2 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-2 text-xs text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-100"
+                    >
+                      A1 运行 {(c.runId || "").slice(0, 8)} ·{" "}
+                      {c.status && RUN_EVENT_TERMINAL.has(c.status)
+                        ? RUN_STATUS_LABELS[c.status] ?? c.status
+                        : "已提交，日志见下方"}
                     </div>
                   );
                 }
@@ -831,7 +940,8 @@ export function ChatPane({
               })}
             </div>
           </div>
-        ))}
+          );
+        })}
         {/* Thinking-process stream (BioMaster status-card parity). */}
         {loading && (
           <div className="rounded-xl border border-border bg-card px-3 py-2">

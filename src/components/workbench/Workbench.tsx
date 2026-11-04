@@ -471,7 +471,7 @@ function ProfileCard({
                 onOpenFeedback();
               }}
             />
-            <MenuRow icon={<Icon.gear />} label="运维" href="/ops" />
+            <MenuRow icon={<Icon.gear />} label="管理后台" href="/admin" />
 
             <div className="my-1 h-px bg-border" />
 

@@ -2,7 +2,7 @@ import { prisma } from "@/lib/db";
 import { COMING_SOON, PIPELINES } from "@/lib/pipelines/catalog";
 
 export async function getOpsOverviewCounts() {
-  const [customers, jobs, invoiceRequests, invoicePending, ledgers, feedback, feedbackPending] =
+  const [customers, jobs, invoiceRequests, invoicePending, ledgers, feedback, feedbackPending, reviewsPending] =
     await Promise.all([
       prisma.user.count(),
       prisma.job.count(),
@@ -11,6 +11,7 @@ export async function getOpsOverviewCounts() {
       prisma.walletLedger.count(),
       prisma.feedback.count(),
       prisma.feedback.count({ where: { status: "pending" } }),
+      prisma.opsChangeRequest.count({ where: { status: "pending" } }),
     ]);
 
   return {
@@ -21,6 +22,7 @@ export async function getOpsOverviewCounts() {
     ledgers,
     feedback,
     feedbackPending,
+    reviewsPending,
     pipelines: PIPELINES.length,
     comingSoon: COMING_SOON.length,
   };

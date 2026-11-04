@@ -40,15 +40,15 @@ export const JOB_STATUS = {
 export type JobStatus = (typeof JOB_STATUS)[keyof typeof JOB_STATUS];
 
 export const CONFIRM_COPY = {
-  /** Chat action: pin the plan for task-card review. Does not submit. */
+  /** Chat action on a legacy draft: pin it before starting. */
   lockButton: "锁定计划",
-  /** Primary CTA on the task card once the plan is locked */
-  approveButton: "批准",
-  approving: "批准中…",
-  approved: "已批准进入逐步编排",
-  /** After approve succeeds */
-  approvedDetail: "已批准进入逐步编排，积分已预冻结。",
-  draftHint: "请先在对话中锁定计划，再在右侧任务卡批准。锁定不扣积分、不提交天河。",
-  lockedHint: "计划已锁定。请复核步骤、工具与预估后点击批准，才会预冻结并进入逐步编排。",
-  lockFirst: "请先在对话中锁定计划",
+  /** Start button on the plan card (also reachable by saying 「开始执行」). */
+  approveButton: "开始执行",
+  approving: "提交中…",
+  approved: "已提交执行",
+  /** After a start succeeds */
+  approvedDetail: "已提交执行，积分已预冻结，完成后多退少补。",
+  draftHint: "计划起草后会自动提交执行并预冻结积分；执行环境未就绪时会说明原因。",
+  lockedHint: "计划已锁定，等待提交执行。",
+  lockFirst: "计划尚未提交执行",
 } as const;

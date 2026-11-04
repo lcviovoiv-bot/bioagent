@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { controlProxyEnabled } from "@/lib/control/config";
+import { walletAuthority } from "@/lib/control/wallet-authority";
 import { resolveControlPaymentRecipientV2, type ControlPaymentBindingV2 } from "@/lib/control/billing";
 import { newId } from "@/lib/ids";
 import { isPaymentChannel, normalizeInstrument, type PaymentChannel } from "@/lib/payments/catalog";
@@ -12,7 +12,7 @@ const publicOrder = (row: ControlOrderRow) => ({ ...row, amountFen: Number(row.a
 
 /** No phone/local session linking: the Go service and Go session own this subject. */
 export async function resolveControlOrderOwner(req: Request): Promise<ControlPaymentBindingV2> {
-  if (!controlProxyEnabled()) throw new PaymentError("control_payment_unavailable", 503);
+  if (walletAuthority() !== "control") throw new PaymentError("control_payment_unavailable", 503);
   return resolveControlPaymentRecipientV2(req);
 }
 

@@ -2,11 +2,13 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireUserId, unauthorized } from "@/lib/auth";
 import { controlUserByPhone } from "@/lib/control/billing";
-import { controlProxyEnabled, controlServiceToken } from "@/lib/control/config";
+import { controlServiceToken } from "@/lib/control/config";
+import { walletAuthority } from "@/lib/control/wallet-authority";
 import { proxyWalletGet } from "@/lib/control/handlers";
 
 export async function GET(req: Request) {
-  if (controlProxyEnabled()) {
+  // Go owns the ledger; Prisma is read-only. The proxy is the only production path.
+  if (walletAuthority() === "control") {
     const proxied = await proxyWalletGet(req);
     if (proxied.status !== 401 || !controlServiceToken()) return proxied;
     const userId = await requireUserId(req).catch(() => null);
@@ -19,7 +21,7 @@ export async function GET(req: Request) {
         {
           error: "control_user_missing",
           phone: user.phone,
-          message: "控制面没有该手机号的用户。请用同一演示账号播种 Go 与 Prisma 后再登录。余额在 BIOGENIUS_CONTROL_PROXY=1 时记在 Go。",
+          message: "控制面没有该手机号的用户。请用同一演示账号播种 Go 与 Prisma 后再登录。余额记在 Go 账本。",
         },
         { status: 409 },
       );

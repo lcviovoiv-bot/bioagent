@@ -14,6 +14,7 @@ import {
   Shuffle,
 } from "lucide-react";
 import { BrandMark } from "@/components/brand/brand-mark";
+import { AGENT_SELF_INTRO } from "@/lib/brand";
 import { authHeaders } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
 
@@ -141,7 +142,7 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
                 <h1 className="text-3xl font-bold">{greeting}</h1>
               </div>
               <p className="mb-3 text-base text-muted-foreground">
-                我是智生，您的虚拟研究协作者——专为推理、计算和迭代而设计。
+                {AGENT_SELF_INTRO}
               </p>
             </div>
 

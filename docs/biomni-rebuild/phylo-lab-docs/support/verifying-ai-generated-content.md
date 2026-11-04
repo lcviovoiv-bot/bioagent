@@ -1,37 +1,37 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Fetch the complete documentation index at: /docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Verifying AI-Generated Content
 
-> How to check whether content came from Biomni, using free tools
+> How to check whether content came from BioAgent, using free tools
 
-Biomni is an AI system. Its responses, reports, figures, and code are generated
+BioAgent is an AI system. Its responses, reports, figures, and code are generated
 by AI models. On deployments that enable EU AI Act transparency controls,
-Biomni also marks this output in machine-readable ways. This page explains
+BioAgent also marks this output in machine-readable ways. This page explains
 those markers and how anyone can check for them, free of charge.
 
 > [!NOTE]
 >
 > These markers are enabled per deployment. If you are unsure whether your
 > workspace has them, ask your administrator or
-> [contact support](https://docs.biomni.phylo.bio/support/customer-support.md).
+> [contact support](/docs/support/customer-support).
 
-## What Biomni marks
+## What BioAgent marks
 
 | Where the content is | Marker | How to check |
 | - | - | - |
-| Results copied to My Drive or a Project Drive, and images Biomni generates | Object metadata `ai-generated: true` and `generator: biomni`, plus `task-id` and `model-id` where known | The response headers when downloading the file from Biomni: `x-amz-meta-ai-generated`, `x-amz-meta-generator` |
+| Results copied to My Drive or a Project Drive, and images BioAgent generates | Object metadata `ai-generated: true` and `generator: biomni`, plus `task-id` and `model-id` where known | The response headers when downloading the file from BioAgent: `x-amz-meta-ai-generated`, `x-amz-meta-generator` |
 | Results downloaded as a ZIP | Response headers `X-AI-Generated: true` and `X-AI-Generator: biomni` | Your browser's network inspector while downloading |
-| Messages and result listings from the Biomni API and MCP server | An `ai_disclosure` object: `{"is_ai_generated": true, "generator": "biomni", ...}` | Read the field in the JSON response. See the [API quickstart](https://docs.biomni.phylo.bio/api/quickstart.md). |
+| Messages and result listings from the BioAgent API and MCP server | An `ai_disclosure` object: `{"is_ai_generated": true, "generator": "biomni", ...}` | Read the field in the JSON response. See the [API quickstart](/docs/api/quickstart). |
 | Shared session links | A top-level `ai_disclosure` object on the replay payload (no task or model identifiers) | Read the field in the JSON response |
-| Generated images | C2PA Content Credentials embedded by the image model provider, which Biomni stores unchanged | [Content Credentials Verify](https://contentcredentials.org/verify) or `c2patool <file>` |
+| Generated images | C2PA Content Credentials embedded by the image model provider, which BioAgent stores unchanged | [Content Credentials Verify](https://contentcredentials.org/verify) or `c2patool <file>` |
 | Text written by Claude models | An imperceptible watermark applied by Anthropic | Anthropic has announced a detection tool but has not released it publicly yet |
 
 ## Checking a download
 
 The labels are HTTP response headers, so check them while downloading from
-Biomni. For a file download link, this fetches the file (GET), prints the
+BioAgent. For a file download link, this fetches the file (GET), prints the
 headers, and discards the body:
 
 ```bash theme={null}
@@ -51,7 +51,7 @@ c2patool figure.png
 
 ## Limits
 
-* File labels and download headers exist only on the response from Biomni.
+* File labels and download headers exist only on the response from BioAgent.
   They are not written into the file, so a saved copy, even an unchanged one,
   does not carry them.
 * Marks embedded in the content (C2PA in images, text watermarks) travel with

@@ -1,8 +1,8 @@
 # 报告 Bug
 
-> 提供 Biomni 团队调查产品问题所需的详细信息
+> 提供 BioAgent 团队调查产品问题所需的详细信息
 
-对于自助式 Biomni Lab，最快的报告流程已内置于产品中：
+对于自助式 BioAgent Lab，最快的报告流程已内置于产品中：
 
 1. 在侧边栏中选择 **Help**。
 2. 选择 **Report a Bug**。
@@ -20,7 +20,7 @@
 * 您使用的浏览器或客户端；以及
 * 有助于说明问题行为的截图或屏幕录制。
 
-如果是科学结果不正确，还请注明输入文件、有争议的结论或输出，以及您期望 Biomni 使用的证据。
+如果是科学结果不正确，还请注明输入文件、有争议的结论或输出，以及您期望 BioAgent 使用的证据。
 
 ## 保护敏感信息
 
@@ -28,10 +28,10 @@
 
 ## 其他支持渠道
 
-> [card] [客户支持](https://docs.biomni.phylo.bio/support/customer-support.md)
+> [card] [客户支持](/docs/support/customer-support)
 >
 > 实时聊天、邮件及工作区专属支持。
 
-> [card] [Biomni 社区](https://join.slack.com/t/biomnigroup/shared_invite/zt-478z7aarm-~JC0jFpGZZorug6FhcuZFA)
+> [card] [BioAgent 社区](https://join.slack.com/t/biomnigroup/shared_invite/zt-478z7aarm-~JC0jFpGZZorug6FhcuZFA)
 >
 > 与其他研究人员讨论产品使用。

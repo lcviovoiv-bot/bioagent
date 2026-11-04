@@ -1,12 +1,12 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Fetch the complete documentation index at: /docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Models & Compute
 
-> Choose a model profile and understand how Biomni runs computational work
+> Choose a model profile and understand how BioAgent runs computational work
 
-Biomni separates the model that plans and reasons from the compute that runs
+BioAgent separates the model that plans and reasons from the compute that runs
 code, scientific tools, and larger pipelines.
 
 ## Model profiles
@@ -32,7 +32,7 @@ task keeps its current profile until that run finishes.
 
 ## Computational work
 
-Biomni runs code in an isolated cloud workspace. It can use Python, R, and shell
+BioAgent runs code in an isolated cloud workspace. It can use Python, R, and shell
 tools, create files, and execute notebook cells. For larger workloads it can
 start additional CPU, high-memory, or GPU machines and submit supported HPC
 tools and pipelines.
@@ -44,22 +44,22 @@ Examples include:
 * GPU-backed structure prediction and design; and
 * versioned nf-core pipelines for common sequencing analyses.
 
-Tasks started through Biomni MCP can use the same supported HPC tools as tasks
+Tasks started through BioAgent MCP can use the same supported HPC tools as tasks
 started on web or desktop. This includes RFDiffusion, RFAntibody, and
 RFD4-Proteina where they are enabled for your deployment. Tool availability,
 account permissions, and biosecurity screening apply to every task.
 
 You do not need to select a machine manually for ordinary work. Describe the
-dataset and constraints; Biomni chooses an execution approach and reports
+dataset and constraints; BioAgent chooses an execution approach and reports
 long-running background activity in the task.
 
 ## Usage and concurrency
 
 Model calls and compute both contribute to usage. A complex task can consume
 more than a short question even when each begins with one message. Plan limits
-and concurrent-task capacity are shown in Biomni Lab and vary by plan.
+and concurrent-task capacity are shown in BioAgent Lab and vary by plan.
 
-See the [Pricing FAQ](https://docs.biomni.phylo.bio/pricing-faq.md) for self-serve plan and billing details.
+See the [Pricing FAQ](/docs/pricing-faq) for self-serve plan and billing details.
 
 
 This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

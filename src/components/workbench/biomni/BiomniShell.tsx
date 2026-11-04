@@ -79,6 +79,14 @@ const RAIL_HREF: Record<RailKey, string> = {
   pipelines: "/workbench/pipelines",
 };
 
+/** 侧栏折叠状态存本地，刷新 / 换页后保持用户上次的选择 */
+const SIDEBAR_COLLAPSED_KEY = "bioagent.sidebar.collapsed";
+/**
+ * 模块内缓存：客户端路由切换会重建整个外壳，先读缓存让新实例首帧就是正确的宽度，
+ * 不必等 effect 跑完再收一次。服务端渲染时它始终是 null，所以首屏仍是展开态。
+ */
+let sidebarCollapsedCache: boolean | null = null;
+
 /* ---------------------------------------------------------------- *
  * 应用外壳：60px 图标栏 + 可拖拽侧栏 + 主内容槽
  * ---------------------------------------------------------------- */
@@ -104,6 +112,8 @@ export function BioAgentShell({
   const pathname = usePathname();
   const { t, formatRelative } = useI18n();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  /** 桌面侧栏是否收起：收起后只留 44px 窄条，点里面的按钮再展开 */
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => sidebarCollapsedCache ?? false);
 
   const [tasks, setTasks] = useState<SidebarTask[]>([]);
   const [files, setFiles] = useState<ListedFile[]>([]);
@@ -133,6 +143,35 @@ export function BioAgentShell({
   const sidebar = useDragWidth(300, 220, 460);
   /** 云盘区高度可手工拖拽，默认 260px，范围 120~640 */
   const drive = useDragHeight(260, 120, 640, "bioagent.sidebar.driveHeight");
+
+  // 恢复上次的折叠状态（放 effect 里读，避免服务端首屏和客户端不一致）
+  useEffect(() => {
+    if (sidebarCollapsedCache !== null) return;
+    try {
+      const stored = window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1";
+      sidebarCollapsedCache = stored;
+      if (stored) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- A persisted UI preference can only be applied after hydration, otherwise the server HTML and the first client render disagree.
+        setSidebarCollapsed(true);
+      }
+    } catch {
+      /* 隐私模式下读不到 localStorage，按展开处理 */
+      sidebarCollapsedCache = false;
+    }
+  }, []);
+
+  const toggleSidebar = useCallback(() => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      sidebarCollapsedCache = next;
+      try {
+        window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, next ? "1" : "0");
+      } catch {
+        /* 写不进去也不影响本次折叠 */
+      }
+      return next;
+    });
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -182,17 +221,22 @@ export function BioAgentShell({
     return m ? decodeURIComponent(m[1]) : "";
   }, [pathname]);
 
-  // Ctrl+K / ⌘K 打开命令面板
+  // Ctrl+K / ⌘K 打开命令面板；Ctrl+B / ⌘B 收起或展开侧栏
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const key = e.key.toLowerCase();
+      if (key === "k") {
         e.preventDefault();
         setCmdkOpen((v) => !v);
+      } else if (key === "b") {
+        e.preventDefault();
+        toggleSidebar();
       }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [toggleSidebar]);
 
   const renameTask = useCallback(
     async (task: SidebarTask, title: string) => {
@@ -304,8 +348,38 @@ export function BioAgentShell({
         />
       </div>
 
+      {/* 侧栏收起后留下的窄条：按钮回到同一位置的左上角，随时再展开 */}
+      {sidebarCollapsed && (
+        <div
+          className={cn(
+            "h-screen w-11 shrink-0 flex-col items-center border-r border-sidebar-border bg-sidebar pt-9",
+            // 手机端有独立抽屉的页面不显示窄条，避免和右上角的抽屉按钮抢位置
+            compactSidebarOnMobile ? "hidden md:flex" : "flex",
+          )}
+        >
+          <IconButton
+            title={`${t("sidebar.expand")} (Ctrl+B)`}
+            ariaExpanded={false}
+            onClick={toggleSidebar}
+          >
+            <PanelLeft className="h-4 w-4" />
+          </IconButton>
+        </div>
+      )}
+
       <div
-        className={cn("relative flex h-screen shrink-0 flex-col border-r border-sidebar-border bg-sidebar shadow-2xl", compactSidebarOnMobile && (mobileSidebarOpen ? "absolute left-[60px] top-0 z-40 md:relative md:left-auto" : "hidden md:flex"))}
+        id="bioagent-sidebar"
+        className={cn(
+          "relative flex h-screen shrink-0 flex-col border-r border-sidebar-border bg-sidebar shadow-2xl",
+          // 收起：桌面端整块让位。类里不能留下 md:flex 之类，否则媒体查询会盖过 hidden；
+          // 手机端有抽屉的页面继续走抽屉逻辑，右上角按钮照旧能把侧栏拉出来。
+          sidebarCollapsed
+            ? compactSidebarOnMobile && mobileSidebarOpen
+              ? "absolute left-[60px] top-0 z-40 md:hidden"
+              : "hidden"
+            : compactSidebarOnMobile &&
+                (mobileSidebarOpen ? "absolute left-[60px] top-0 z-40 md:relative md:left-auto" : "hidden md:flex"),
+        )}
         style={{ width: sidebar.width }}
       >
         {/* 项目选择器 */}
@@ -339,7 +413,14 @@ export function BioAgentShell({
             >
               <Settings className="h-4 w-4" />
             </IconButton>
-            <IconButton title={t("sidebar.sidebar")}>
+            <IconButton
+              title={`${t("sidebar.collapse")} (Ctrl+B)`}
+              ariaExpanded={true}
+              ariaControls="bioagent-sidebar"
+              onClick={toggleSidebar}
+              // 手机的侧栏是抽屉，收起没有意义，只在桌面端露出这个按钮
+              className={compactSidebarOnMobile ? "hidden md:inline-flex" : undefined}
+            >
               <PanelLeft className="h-4 w-4" />
             </IconButton>
           </div>

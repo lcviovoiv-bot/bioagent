@@ -1,5 +1,7 @@
 # Unified scientific dialogue, 2026-10-27
 
+> **Superseded in part (2026-11-04).** The task-card approval described below was removed: a chat proposal now locks and submits itself, and 「批准/开始/执行」 in the conversation performs the real submit. See [biomni-dialogue-flow-20261104.md](biomni-dialogue-flow-20261104.md). Everything else here (one model-owned loop, clarification lifecycle, resource honesty) still holds; `BIOGENIUS_CHAT_AUTO_START=0` restores the old two-step gate.
+
 This continues the RNA-seq fix from merged PR #300. The new base is `6d29754f` (57 subsequent main-branch commits), including model HTTP cancellation/usage fixes, clarification claim recovery, and the credential-separated A1 controller/broker. Unmerged auth and runtime PRs were inspected as repository status, not folded into this change.
 
 ## Resulting behavior

@@ -150,7 +150,9 @@ export async function loadConversationHistory(input: {
   userId: string;
 }): Promise<HistoryTurn[]> {
   const rows = await prisma.message.findMany({
-    where: { conversationId: input.conversationId, conversation: { userId: input.userId } },
+    // Projected run-event lines (role `run_event`) are display-only; a model
+    // turn must never read them as something the user said.
+    where: { conversationId: input.conversationId, conversation: { userId: input.userId }, role: { in: ["user", "assistant"] } },
     orderBy: { createdAt: "desc" },
     take: HISTORY_MAX_MESSAGES,
   });

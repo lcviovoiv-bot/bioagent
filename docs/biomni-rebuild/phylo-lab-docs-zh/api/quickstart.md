@@ -4,10 +4,10 @@
 
 ## 前提条件
 
-* [Phylo 账号](https://biomni.phylo.bio)，使用 Pro 或 Team 套餐，
+* [BioAgent 账号](https://biomni.phylo.bio)，使用 Pro 或 Team 套餐，
   且有预付费余额。API 用量仅从预付费余额中扣除，不会使用每日的 credit
-  额度。参见[套餐与计费](https://docs.biomni.phylo.bio/api/authentication.md#plan-and-billing)。
-* [API key](https://docs.biomni.phylo.bio/api/authentication.md)
+  额度。参见[套餐与计费](/docs/api/authentication)。
+* [API key](/docs/api/authentication)
 
 以下步骤假设您的 key 已设置为 `PHYLO_API_KEY`：
 
@@ -18,21 +18,21 @@ export PHYLO_API_KEY="<your-api-key>"
 测试 API key 是否生效，可以尝试列出 projects：
 
 ```bash theme={null}
-curl https://api.phylo.bio/v1/projects \
+curl https://bioagent.cloud/v1/projects \
   -H "Authorization: Bearer $PHYLO_API_KEY"
 ```
 
-请注意，`https://api.phylo.bio/v1` 是自助平台的 base URL。
-如果您是 Enterprise 客户，请联系您的 Phylo 代表获取 API base URL。
+请注意，`https://bioagent.cloud/v1` 是自助平台的 base URL。
+如果您是 Enterprise 客户，请联系您的 BioAgent 代表获取 API base URL。
 
-## 使用 Biomni agent
+## 使用 BioAgent agent
 
 **1. 创建 project**
 
 首先创建一个 project。Project 用于将相关的 task 和文件分组管理：
 
 ```bash theme={null}
-PROJECT_ID=$(curl -s -X POST https://api.phylo.bio/v1/projects \
+PROJECT_ID=$(curl -s -X POST https://bioagent.cloud/v1/projects \
   -H "Authorization: Bearer $PHYLO_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"title": "BRCA1 variant workup"}' | jq -r '.id')
@@ -56,7 +56,7 @@ PROJECT_ID=$(curl -s -X POST https://api.phylo.bio/v1/projects \
 有了 project 之后，开始一个 task。Task 是与 agent 的一次对话：
 
 ```bash theme={null}
-TASK_ID=$(curl -s -X POST https://api.phylo.bio/v1/experimental/tasks \
+TASK_ID=$(curl -s -X POST https://bioagent.cloud/v1/experimental/tasks \
   -H "Authorization: Bearer $PHYLO_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
@@ -89,7 +89,7 @@ agent 正在执行，检查一下进度。`status` 会从 `running` 变为
 `completed`、`failed` 或 `cancelled`：
 
 ```bash theme={null}
-curl -s https://api.phylo.bio/v1/experimental/tasks/$TASK_ID \
+curl -s https://bioagent.cloud/v1/experimental/tasks/$TASK_ID \
   -H "Authorization: Bearer $PHYLO_API_KEY" | jq -r '.status'
 ```
 
@@ -116,7 +116,7 @@ Agent task 可能运行数小时，因此应按长时间运行的模式设计，
 task 完成后，获取其输出。保存 agent 生成的文件：
 
 ```bash theme={null}
-curl -s "https://api.phylo.bio/v1/experimental/tasks/$TASK_ID/results?with_urls=true" \
+curl -s "https://bioagent.cloud/v1/experimental/tasks/$TASK_ID/results?with_urls=true" \
   -H "Authorization: Bearer $PHYLO_API_KEY" \
   | jq -r '.data[] | .download_url + " -o " + .name' \
   | xargs -L1 curl -s
@@ -152,7 +152,7 @@ curl -s "https://api.phylo.bio/v1/experimental/tasks/$TASK_ID/results?with_urls=
 获取了结果之后，继续对话。在同一 task 中发送追问消息：
 
 ```bash theme={null}
-curl -s -X POST https://api.phylo.bio/v1/experimental/tasks/$TASK_ID/messages \
+curl -s -X POST https://bioagent.cloud/v1/experimental/tasks/$TASK_ID/messages \
   -H "Authorization: Bearer $PHYLO_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"content": "Which of those three variants has the strongest PARP inhibitor evidence?"}'
@@ -200,13 +200,13 @@ curl -s -X POST https://api.phylo.bio/v1/experimental/tasks/$TASK_ID/messages \
 
 ## 接下来去哪里
 
-恭喜，您刚刚运行了一个 Biomni agent！上述循环是基础操作，
+恭喜，您刚刚运行了一个 BioAgent agent！上述循环是基础操作，
 agent 还能做更多事情：
 
-* [上传文件](https://docs.biomni.phylo.bio/api-reference/pages/upload-file.md)并通过 `file_ids` 附加到消息中，
+* [上传文件](/docs/api-reference/pages/upload-file)并通过 `file_ids` 附加到消息中，
   让 agent 处理您自己的数据。
-* [运行科学审查](https://docs.biomni.phylo.bio/api-reference/pages/review-task.md)，让 reviewer agent
+* [运行科学审查](/docs/api-reference/pages/review-task)，让 reviewer agent
   检查已完成 task 的分析结果的科学准确性。
-* 以 `plan_mode` [启动 task](https://docs.biomni.phylo.bio/api-reference/pages/start-task.md)，
+* 以 `plan_mode` [启动 task](/docs/api-reference/pages/start-task)，
   agent 会先生成计划供您审批，然后再开始工作。
-* [错误处理](https://docs.biomni.phylo.bio/api/errors.md)涵盖状态码、重试与退避策略。
+* [错误处理](/docs/api/errors)涵盖状态码、重试与退避策略。
