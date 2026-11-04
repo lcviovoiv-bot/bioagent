@@ -25,9 +25,9 @@ Hard rules (mirroring the task book acceptance criteria):
 Usage:
     python scripts/ci-owned-postgres.py --pg-bin <dir> -- <command...>
 
-``--pg-bin`` must point at a directory containing ``initdb.exe``,
-``pg_ctl.exe`` and ``createdb.exe``. When omitted, it uses
-``BIOGENIUS_CI_PG_BIN`` (or legacy ``BIOGENIUS_PG_BIN``) and then
+``--pg-bin`` must point at a directory containing ``initdb``, ``pg_ctl`` and
+``createdb`` (with or without the Windows ``.exe`` suffix). When omitted, it
+uses ``BIOGENIUS_CI_PG_BIN`` (or legacy ``BIOGENIUS_PG_BIN``) and then
 ``pg_config --bindir`` if PostgreSQL is on PATH.
 """
 
@@ -57,10 +57,18 @@ URL_ENV_NAMES = (
 # and never printed verbatim in a connection URL in logs.
 _PG_USER = "ci_owned"
 _PG_PASSWORD = "ci_owned_throwaway"
-_PG_DB = "biogenius_ci_owned"
+# The Go fixtures call testpgconfig.Parse(raw, "bioagent_funding_test_",
+# "bioagent_wb4r_") and reject any database outside those prefixes, so the
+# general-purpose database has to carry the funding-test prefix rather than a
+# neutral name.
+_PG_DB = "bioagent_funding_test_ci_owned"
 # WB4R freeze-replay tests validate that their DB name has a `bioagent_wb4r_`
 # prefix (loopback only); use a dedicated database on the same owned cluster.
 _PG_WB4R_DB = "bioagent_wb4r_ci_owned"
+# Tools the launcher needs from the PostgreSQL bin dir. Resolved with or
+# without the Windows `.exe` suffix so the same code runs on the Windows
+# runner and on the Linux build host.
+_PG_TOOLS = ("initdb", "pg_ctl", "createdb", "pg_controldata")
 _POSTGRES_URL_RE = re.compile(r"\bpostgres(?:ql)?://[^\s\"'<>]+", re.IGNORECASE)
 _PASSWORD_VALUE_RE = re.compile(
     r"(\bpassword\s*=\s*)(?:\"[^\"]*\"|'[^']*'|[^\s;,&#]+)",
@@ -101,6 +109,49 @@ def _wait_ready(port: int, datadir: Path, logfile: Path, timeout: float = 30.0) 
     )
 
 
+def _pg_tool(bindir: Path, name: str) -> Path:
+    """Resolve a PostgreSQL binary, tolerating the Windows ``.exe`` suffix.
+
+    The launcher runs on the Windows self-hosted runner *and* on the Linux
+    build host (``biomni-a1``), where the same directory holds extension-less
+    binaries. Returning ``bindir/name`` for a missing tool keeps the failure
+    path identical, so callers still fail closed on the first exec.
+    """
+    for candidate in (bindir / f"{name}.exe", bindir / name):
+        if candidate.is_file():
+            return candidate
+    return bindir / name
+
+
+def _has_pg_tools(bindir: Path) -> bool:
+    return all(_pg_tool(bindir, name).is_file() for name in _PG_TOOLS)
+
+
+def _system_identifier(pgbin: Path, datadir: Path) -> str:
+    """Read the owned cluster's ``system_identifier`` from pg_controldata.
+
+    ``control/internal/testpgconfig.Verify`` compares the live server against
+    ``BIOAGENT_TEST_PG_SYSTEM_IDENTIFIER`` / ``BIOAGENT_TEST_PG_DATA_DIRECTORY``
+    and refuses any other server, so the launcher has to publish the identity of
+    the cluster it just created.
+    """
+    pg_controldata = _pg_tool(pgbin, "pg_controldata")
+    proc = _run([str(pg_controldata), "-D", str(datadir)], check=False)
+    if proc.returncode != 0:
+        raise SystemExit(
+            f"ci-owned-postgres: pg_controldata failed (rc={proc.returncode}); "
+            "cannot publish the isolated cluster identity"
+        )
+    for line in proc.stdout.splitlines():
+        if "system identifier" in line.lower():
+            value = line.split(":", 1)[-1].strip()
+            if value.isdigit():
+                return value
+    raise SystemExit(
+        "ci-owned-postgres: pg_controldata did not report a system identifier"
+    )
+
+
 def _pg_bin_dir(args: argparse.Namespace) -> Path:
     candidates = []
     if args.pg_bin:
@@ -110,20 +161,21 @@ def _pg_bin_dir(args: argparse.Namespace) -> Path:
         if env:
             candidates.append(Path(env))
     for d in candidates:
-        if all((d / name).is_file() for name in ("initdb.exe", "pg_ctl.exe", "createdb.exe")):
+        if _has_pg_tools(d):
             return d
     # Last resort: pg_config on PATH.
     try:
         out = subprocess.run(
             ["pg_config", "--bindir"], check=True, capture_output=True, text=True
         ).stdout.strip()
-        if out and all((Path(out) / name).is_file() for name in ("initdb.exe", "pg_ctl.exe", "createdb.exe")):
+        if out and _has_pg_tools(Path(out)):
             return Path(out)
     except Exception:
         pass
     raise SystemExit(
-        "ci-owned-postgres: cannot locate initdb.exe/pg_ctl.exe; "
-        "pass --pg-bin <dir> or set BIOGENIUS_CI_PG_BIN (directory must contain initdb.exe, pg_ctl.exe, createdb.exe)"
+        "ci-owned-postgres: cannot locate initdb/pg_ctl; "
+        "pass --pg-bin <dir> or set BIOGENIUS_CI_PG_BIN (directory must contain "
+        "initdb, pg_ctl and createdb, with or without the .exe suffix)"
     )
 
 
@@ -230,8 +282,8 @@ def main() -> int:
         raise SystemExit("ci-owned-postgres: no command to run after cluster startup")
 
     pgbin = _pg_bin_dir(args)
-    initdb = pgbin / "initdb.exe"
-    pg_ctl = pgbin / "pg_ctl.exe"
+    initdb = _pg_tool(pgbin, "initdb")
+    pg_ctl = _pg_tool(pgbin, "pg_ctl")
 
     # Owned throwaway directory. Resolved to a real path so cleanup is stable.
     workdir = Path(tempfile.mkdtemp(prefix="ci-owned-pg-", dir=Path.cwd()))
@@ -262,6 +314,15 @@ def main() -> int:
         #    `-w` to pg_ctl: on Windows under MSYS/Git Bash, `pg_ctl -w start`
         #    can hang even after the postmaster is ready. Instead we start
         #    non-blocking and wait on filesystem readiness evidence.
+        #
+        #    Debian/Ubuntu builds default `unix_socket_directories` to
+        #    /var/run/postgresql, which the CI user cannot write, so the
+        #    postmaster dies with "could not create lock file ... Permission
+        #    denied". Keep the socket inside the owned throwaway directory.
+        #    Windows creates no unix sockets at all, so it is left untouched.
+        if os.name != "nt":
+            with (datadir / "postgresql.conf").open("a", encoding="utf-8") as conf:
+                conf.write(f"\nunix_socket_directories = '{workdir}'\n")
         logfile = workdir / "postgres.log"
         _run(
             [
@@ -286,7 +347,7 @@ def main() -> int:
         #    (see control/internal/billing/freeze_replay_test.go), so we create
         #    two databases on the SAME owned cluster — one for the general
         #    tests and one for the WB4R transaction-evidence tests.
-        createdb = pgbin / "createdb.exe"
+        createdb = _pg_tool(pgbin, "createdb")
         for dbname in (_PG_DB, _PG_WB4R_DB):
             _run(
                 [
@@ -316,6 +377,15 @@ def main() -> int:
         for name in URL_ENV_NAMES:
             child_env[name] = wb4r_url if name == "WB4R_TEST_DATABASE_URL" else db_url
         child_env["LISTEN_ADDR"] = f"127.0.0.1:{port}"
+        # control/internal/testfunding refuses to touch a database unless the
+        # caller proves the cluster is disposable. This launcher owns exactly
+        # such a cluster, so it declares the guard on the child's behalf —
+        # without it every Go binding test aborts with
+        # "explicit disposable PostgreSQL cluster required".
+        child_env["BIOAGENT_ISOLATED_PG_CLUSTER"] = "1"
+        # The Go fixtures also pin the exact server they may touch.
+        child_env["BIOAGENT_TEST_PG_SYSTEM_IDENTIFIER"] = _system_identifier(pgbin, datadir)
+        child_env["BIOAGENT_TEST_PG_DATA_DIRECTORY"] = str(datadir.resolve())
 
         _redacted_log("database variables bound; running inner command")
         inner = subprocess.run(cmd, env=child_env, cwd=args.cwd, check=False)

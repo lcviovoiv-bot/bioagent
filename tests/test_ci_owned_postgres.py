@@ -175,6 +175,10 @@ class OwnedPostgresTests(unittest.TestCase):
 
             def fake_pg(cmd, **kwargs):
                 calls.append(cmd)
+                if cmd[0].endswith("pg_controldata"):
+                    return subprocess.CompletedProcess(
+                        cmd, 0, stdout="Database system identifier: 7412345678901234567\n", stderr=""
+                    )
                 if "-D" in cmd:
                     (Path(cmd[cmd.index("-D") + 1])).mkdir(parents=True, exist_ok=True)
                 rc = 3 if cmd[-1] == "status" else 0
@@ -184,7 +188,8 @@ class OwnedPostgresTests(unittest.TestCase):
                 "import os; "
                 f"open({str(marker)!r}, 'w').write('|'.join(os.environ.get(k, '') for k in "
                 "('DATABASE_URL','TEST_DATABASE_URL','BIOGENIUS_GO_TEST_DATABASE_URL',"
-                "'WB4R_TEST_DATABASE_URL','LISTEN_ADDR')))"
+                "'WB4R_TEST_DATABASE_URL','LISTEN_ADDR','BIOAGENT_ISOLATED_PG_CLUSTER',"
+                "'BIOAGENT_TEST_PG_SYSTEM_IDENTIFIER','BIOAGENT_TEST_PG_DATA_DIRECTORY')))"
             )
             argv = ["ci-owned-postgres.py", "--", sys.executable, "-c", code]
             with mock.patch.object(sys, "argv", argv), \
@@ -202,12 +207,29 @@ class OwnedPostgresTests(unittest.TestCase):
                 rc = ci.main()
 
             self.assertEqual(rc, 0)
-            database_url, test_url, go_url, wb4r_url, listen_addr = marker.read_text().split("|")
+            (
+                database_url,
+                test_url,
+                go_url,
+                wb4r_url,
+                listen_addr,
+                isolated_cluster,
+                system_identifier,
+                data_directory,
+            ) = marker.read_text().split("|")
             self.assertNotIn("inherited.invalid", marker.read_text())
             self.assertEqual(database_url, test_url)
             self.assertEqual(database_url, go_url)
-            self.assertIn("/biogenius_ci_owned?", database_url)
+            # control/internal/testpgconfig rejects databases outside the
+            # bioagent_funding_test_ / bioagent_wb4r_ prefixes.
+            self.assertIn("/bioagent_funding_test_ci_owned?", database_url)
             self.assertIn("/bioagent_wb4r_ci_owned?", wb4r_url)
+            # The Go fixtures abort unless the launcher declares the cluster
+            # disposable; the child must inherit that guard.
+            self.assertEqual(isolated_cluster, "1")
+            # ...and pins the exact server it is allowed to touch.
+            self.assertEqual(system_identifier, "7412345678901234567")
+            self.assertTrue(Path(data_directory).is_absolute())
             self.assertEqual(listen_addr, "127.0.0.1:54321")
             self.assertIn("stop", [cmd[-1] for cmd in calls])
             self.assertIn("status", [cmd[-1] for cmd in calls])
