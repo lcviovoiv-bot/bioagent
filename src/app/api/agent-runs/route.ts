@@ -3,6 +3,7 @@ import { resolveFundingContext } from "@/lib/agent/runtime/runtime-funding-conte
 import { insertNewRunProvenance } from "@/lib/agent/runtime/runtime-execution-provenance";
 import { closeGrantSql } from "@/lib/agent/runtime/runtime-billing-close-guard";
 import { NextResponse } from "next/server";
+import { planMaxToolCalls } from "@/lib/agent/loop-budget";
 import { randomUUID } from "node:crypto";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { prisma } from "@/lib/db";
@@ -61,7 +62,7 @@ export async function POST(req: Request) {
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "plan_invalid" }, { status: 409 });
   }
-  const budget = { cpuSeconds: plan.cpus * plan.timeSec, memoryMb: plan.memMb, maxToolCalls: 12, maxCostFen: runtimeCostCeiling(plan) };
+  const budget = { cpuSeconds: plan.cpus * plan.timeSec, memoryMb: plan.memMb, maxToolCalls: planMaxToolCalls(), maxCostFen: runtimeCostCeiling(plan) };
   const runId = randomUUID();
   let submissionBundle: ReturnType<typeof freezeRuntimeSubmission>;
   let scientificReview: ReturnType<typeof reviewRuntimePlan>;

@@ -268,7 +268,7 @@ def create_broker_llm(config_path: Path, factory: Callable[..., Any] | None = No
             clients["http_async_client"] = httpx.AsyncClient(trust_env=False, follow_redirects=False, timeout=100.0,
                 transport=clients["http_async_client"], event_hooks={"request": [journal.bind_async]})
         llm = factory(model=config.model, base_url=config.base_url, api_key=config.token,
-                       max_tokens=2048, streaming=False, temperature=0.7,
+                       max_tokens=_max_output_tokens(), streaming=False, temperature=0.7,
                        # Ambiguous sends must be reconciled by the durable
                        # broker protocol, never silently retried by the SDK.
                        max_retries=0, **clients)
@@ -291,3 +291,16 @@ def create_broker_llm(config_path: Path, factory: Callable[..., Any] | None = No
         raise
     else:
         _close_broker_clients(clients)
+
+# Upstream Biomni generates with max_tokens=8192 (llm.py). We used 2048, which
+# truncated long plans mid-sentence (observed as finishReason "length"). The
+# broker caps a request at BrokerConfig.max_completion_tokens (default 4096), so
+# the default here stays at that ceiling and a deployment may raise it only
+# together with the broker/policy values.
+def _max_output_tokens() -> int:
+    raw = os.environ.get("A1_MAX_OUTPUT_TOKENS", "4096").strip()
+    try:
+        value = int(raw)
+    except ValueError:
+        return 4096
+    return max(256, min(8192, value))
