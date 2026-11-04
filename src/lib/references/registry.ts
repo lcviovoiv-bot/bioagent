@@ -3,6 +3,7 @@ import { createReadStream } from "node:fs";
 import { lstat, realpath } from "node:fs/promises";
 import path from "node:path";
 import { readBytes, refFor } from "@/lib/data-service/io";
+import { assertReferenceRootsAgree, referenceRoots } from "@/lib/references/root";
 
 export const REFERENCE_IDS = [
   "alphafold2", "boltz", "boltzgen", "esmc", "rfantibody", "star",
@@ -146,8 +147,11 @@ export async function validateReferenceVersion(input: {
 }): Promise<{ manifest: ReferenceManifest; manifestSha256: string; hostDirectory: string }> {
   input.signal?.throwIfAborted();
   if (!SAFE_SEGMENT.test(input.version)) fail("Version is not a safe registry key", "invalid_version", input.resourceId);
-  const root = path.resolve(input.registryRoot ?? process.env.BIOMNI_REFERENCE_REGISTRY_ROOT ?? "");
-  if (!input.registryRoot && !process.env.BIOMNI_REFERENCE_REGISTRY_ROOT) fail("BIOMNI_REFERENCE_REGISTRY_ROOT is not configured", "registry_unavailable", input.resourceId);
+  // One tree, two names: assert they agree before reading anything so a split
+  // deployment cannot serve bytes from one root and certify another.
+  const configured = input.registryRoot ?? assertReferenceRootsAgree().registry;
+  const root = path.resolve(configured);
+  if (!configured) fail("TIANHE_REF_ROOT / BIOMNI_REFERENCE_REGISTRY_ROOT is not configured", "registry_unavailable", input.resourceId);
   const dir = path.join(root, input.resourceId, input.version);
   const manifestPath = path.join(dir, "manifest.json");
   await assertNoSymlink(root, manifestPath, input.resourceId);
@@ -327,7 +331,7 @@ export async function listReferenceInventory(): Promise<{ resources: ReferenceIn
   // at preflight, where an explicit, potentially expensive full-content digest is acceptable.
   // Each entry records only observable, non-sensitive facts: family, how many usage clues were
   // captured, the honest unverified status, and whether a registry root is configured at all.
-  const registryRootConfigured = Boolean(process.env.BIOMNI_REFERENCE_REGISTRY_ROOT);
+  const registryRootConfigured = Boolean(referenceRoots().registry);
   return {
     resources: REFERENCE_CATALOG.map((item) => ({
       ...item,

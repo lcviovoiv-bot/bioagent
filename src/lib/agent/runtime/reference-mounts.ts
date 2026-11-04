@@ -37,6 +37,7 @@ import {
   deriveContainerAlias,
   deriveHostPath,
 } from "@/lib/references/readonly-mount";
+import { referenceRoots } from "@/lib/references/root";
 
 export const REFERENCE_MOUNT_SNAPSHOT_SCHEMA = 1;
 export const READONLY_MOUNT_NAMESPACE = "/mnt/biomni-refs/";
@@ -234,7 +235,7 @@ export async function verifyReferenceMountSnapshot(input: {
     fail("Reference-mount snapshot does not match the approving run/owner/project/revision/input", "snapshot_scope_mismatch");
   }
   const resolved: ResolvedReferenceMount[] = [];
-  const registryRoot = input.registryRoot ?? process.env.BIOMNI_REFERENCE_REGISTRY_ROOT;
+  const registryRoot = input.registryRoot ?? referenceRoots().registry;
   if (!registryRoot && s.mounts.length) fail("Reference registry root is not configured", "registry_unavailable");
   for (const entry of s.mounts) {
     // Server-side re-read: manifest bytes, per-file hashes, owner scope, GPU
