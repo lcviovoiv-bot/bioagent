@@ -123,6 +123,13 @@ function Get-RemoteText {
 # `blobs`, `docs`, `upstream`, `outputs` and `_ui_capture` are excluded simply
 # by never being listed as archive roots; `docs` in particular must stay
 # packaged when it lives under src/ (App Router routes depend on it).
+#
+# Two gates read inputs that used to be missing from the sync and therefore
+# reported ENOENT instead of a real verdict: `check-public-brand.mjs` reads
+# README.md, `check-reviewed-ci-coverage.mjs --strict` reads .github/workflows,
+# and `check-sku-matrix.mjs` compares docs/sku-capability-matrix.md against the
+# renderer. README.md and `.github` are roots below; the one `docs` file is
+# listed in $sourceNestedFiles rather than pulling in the whole directory.
 $skipDirectoryNames = @(
     'node_modules', '.next', '.git', 'coverage', '.turbo', '.cache', 'dist'
 )
@@ -133,11 +140,15 @@ $skipFileNames = @('tsconfig.tsbuildinfo', 'next-env.d.ts', '.DS_Store', 'Thumbs
 $skipRelativePaths = @(
     'scripts/ci-gcp.ps1', 'scripts/ci-gcp-remote.sh', 'scripts/ci-gcp-suites.txt'
 )
-$sourceRootFiles = @('package.json', 'package-lock.json', 'next.config.ts', 'tsconfig.json', '.env.example')
+$sourceRootFiles = @('package.json', 'package-lock.json', 'next.config.ts', 'tsconfig.json', '.env.example', 'README.md')
 $sourceRootDirs = @(
     'src', 'public', 'prisma', 'scripts', 'services', 'deploy', 'cli', 'control',
-    'data', 'config', 'pipelines', 'integrations', 'research', 'skills', 'vendor', 'tests'
+    'data', 'config', 'pipelines', 'integrations', 'research', 'skills', 'vendor', 'tests',
+    '.github'
 )
+# Individual files outside the archive roots that a gate still reads. Paths are
+# relative to the repo root and kept in sync with the tar argument list.
+$sourceNestedFiles = @('docs/sku-capability-matrix.md')
 
 function Get-SourceManifest {
     param([Parameter(Mandatory)][string]$Root)
@@ -180,6 +191,18 @@ function Get-SourceManifest {
                 })
         }
     }
+
+    foreach ($relative in $sourceNestedFiles) {
+        $file = Join-Path $Root ($relative -replace '/', [System.IO.Path]::DirectorySeparatorChar)
+        if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { continue }
+        $info = Get-Item -LiteralPath $file
+        $items.Add([pscustomobject]@{
+                Rel    = $relative
+                Length = $info.Length
+                Ticks  = $info.LastWriteTimeUtc.Ticks
+            })
+    }
+
     return $items
 }
 
@@ -215,6 +238,11 @@ function New-SourceArchive {
     foreach ($path in $skipRelativePaths) { $tarArgs += @('--exclude', (Split-Path $path -Leaf)) }
     $tarArgs += $sourceRootDirs
     $tarArgs += $sourceRootFiles
+    foreach ($relative in $sourceNestedFiles) {
+        if (Test-Path -LiteralPath (Join-Path $Root ($relative -replace '/', [System.IO.Path]::DirectorySeparatorChar))) {
+            $tarArgs += $relative
+        }
+    }
     & tar @tarArgs
     if ($LASTEXITCODE -ne 0) { throw "tar failed (exit $LASTEXITCODE)" }
     return (Get-Item -LiteralPath $TarPath).Length
