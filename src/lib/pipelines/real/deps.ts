@@ -1,10 +1,59 @@
-import { access } from "fs/promises";
-import { spawnSync } from "node:child_process";
-import { join } from "path";
+import { access, stat } from "fs/promises";
+import { statSync } from "fs";
+import { isAbsolute, delimiter, join } from "path";
 import { getRealRunner, listRealRunners } from "@/lib/pipelines/real/registry";
 import type { DeclaredDep, RealRunner } from "@/lib/pipelines/real/types";
 
 export type DepCheck = DeclaredDep & { ok: boolean; detail: string };
+
+export function executableCandidates(command: string): string[] {
+  if (isAbsolute(command) || /[\\/]/.test(command)) return [command];
+  const exts =
+    process.platform === "win32"
+      ? (process.env.PATHEXT || ".EXE;.CMD;.BAT;.COM").split(";").filter(Boolean)
+      : [];
+  const lower = command.toLowerCase();
+  return (process.env.PATH || "")
+    .split(delimiter)
+    .filter(Boolean)
+    .flatMap((dir) => [
+      join(dir, command),
+      ...exts
+        .filter((ext) => !lower.endsWith(ext.toLowerCase()))
+        .map((ext) => join(dir, command + ext)),
+    ]);
+}
+
+/**
+ * Resolve a command on PATH.
+ *
+ * This used to shell out to `which`, which does not exist on Windows: every
+ * binary dependency came back "PATH 中没有 X" even when X was installed, so a
+ * Windows checkout could never report a runner as ready. Resolve the PATH
+ * ourselves instead (PATHEXT on Windows), which behaves the same everywhere and
+ * does not depend on a shell utility.
+ */
+async function findExecutable(command: string): Promise<string | null> {
+  for (const candidate of executableCandidates(command)) {
+    try {
+      if ((await stat(candidate)).isFile()) return candidate;
+    } catch {
+      // keep looking
+    }
+  }
+  return null;
+}
+
+function findExecutableSync(command: string): string | null {
+  for (const candidate of executableCandidates(command)) {
+    try {
+      if (statSync(candidate).isFile()) return candidate;
+    } catch {
+      // keep looking
+    }
+  }
+  return null;
+}
 
 async function probe(dep: DeclaredDep): Promise<DepCheck> {
   if (dep.kind === "data") {
@@ -21,10 +70,8 @@ async function probe(dep: DeclaredDep): Promise<DepCheck> {
   }
   const command = dep.command || "";
   if (!command) return { ...dep, ok: false, detail: "未声明可执行文件" };
-  const which = spawnSync("which", [command], { encoding: "utf8" });
-  if (which.status === 0 && which.stdout.trim()) {
-    return { ...dep, ok: true, detail: which.stdout.trim() };
-  }
+  const found = await findExecutable(command);
+  if (found) return { ...dep, ok: true, detail: found };
   return { ...dep, ok: false, detail: `PATH 中没有 ${command}` };
 }
 
@@ -60,11 +107,11 @@ export function dependencyNotes(deps: DependencyNote[]): string[] {
     }
     if (dep.kind === "binary") {
       const command = dep.command || "";
-      const which = spawnSync("which", [command], { encoding: "utf8" });
-      if (which.status !== 0 || !which.stdout.trim()) {
+      const found = findExecutableSync(command);
+      if (!found) {
         throw new Error(`缺少 ${command}。${dep.hint || ""}`.trim());
       }
-      notes.push(`${command}: ${which.stdout.trim()}`);
+      notes.push(`${command}: ${found}`);
     }
   }
   return notes;
