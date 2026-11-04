@@ -250,14 +250,6 @@ export function clarificationErrorMessage(body: unknown): string {
 
 const TIPS: MessageKey[] = ["chat.tip1", "chat.tip2", "chat.tip3"];
 
-/** 输入卡上方的「后续问题」建议，点一下直接填进输入框。 */
-const FOLLOWUPS: MessageKey[] = [
-  "chat.followup1",
-  "chat.followup2",
-  "chat.followup3",
-  "chat.followup4",
-];
-
 /** 各分区的空态文案，取自平台 i18n（taskView 段）原文。 */
 const PANEL_EMPTY: Record<
   LayoutPanelKey,
@@ -1485,7 +1477,6 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
             model={modelTier === "max" ? t("composer.modelMax") : t("composer.modelStandard")}
             onModelChange={setModelAnchor}
             tip={t(TIPS[tipIndex])}
-            followups={FOLLOWUPS.map((k) => t(k))}
             onFilesChanged={loadFiles}
           />
 
