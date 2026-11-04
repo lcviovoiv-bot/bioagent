@@ -6,6 +6,10 @@ import { approvedContentDigest, approvedContentJson, validateApprovedContent } f
 import { readFrozenExecutionPolicySnapshot } from "./a1-execution-policy-snapshot";
 
 export type ExecCommand={operationId:string;phase:"docker_exec";slot:string;sequence:number;payloadDigest:string;containerId:string;daemonId:string;language:"python"|"bash"|"r";sourceSha256:string;maxRuntimeMs:number};
+/** One dispatch may admit at most this many exec frames: the A1ExecAdmission
+ *  table CHECK (sequence BETWEEN 1 AND 100) and the guardian fence ceiling.
+ *  A run budget may be larger (biomni freezes 500), so limits() clamps to this. */
+export const EXEC_SEQUENCE_CEILING=100;
 export const EXEC_ADMISSION_DDL=`CREATE TABLE A1ExecAdmission (
  dispatchId TEXT NOT NULL, sequence INTEGER NOT NULL CHECK(typeof(sequence)='integer' AND sequence BETWEEN 1 AND 100),
  operationId TEXT NOT NULL UNIQUE, slot TEXT NOT NULL CHECK(slot=('tool:'||sequence)), payloadDigest TEXT NOT NULL CHECK(length(payloadDigest)=64 AND payloadDigest NOT GLOB '*[^0-9a-f]*'),
@@ -50,8 +54,13 @@ async function limits(tx:GrantSql,c:EffectContext){
  const snapshot=await readFrozenExecutionPolicySnapshot(tx,{...m,planJson:row.planJson,budgetJson:row.budgetJson});
  if(snapshot.executionPolicyDigest!==m.executionPolicyDigest)throw Error("exec_policy_invalid");
  const policy=JSON.parse(snapshot.executionPolicyJson),budget=JSON.parse(snapshot.approvedBudgetJson),plan=JSON.parse(snapshot.approvedPlanJson);
- const started=Number(row.startedAt),wall=policy.policy.resources.wall_seconds,perCall=plan.timeSec*1000,maxCalls=budget.maxToolCalls;
- if(row.startedAt===null||!Number.isSafeInteger(started)||started<0||!Number.isSafeInteger(wall)||wall<1||!Number.isSafeInteger(perCall)||perCall<1||!Number.isSafeInteger(maxCalls)||maxCalls<1||maxCalls>100)throw Error("exec_limits_invalid");
+ const started=Number(row.startedAt),wall=policy.policy.resources.wall_seconds,perCall=plan.timeSec*1000;
+ // A run budget may exceed one dispatch's frame ceiling (biomni freezes 500
+ // tool calls) while A1ExecAdmission's table CHECK still bounds sequence<=100.
+ // Clamp instead of rejecting so a large run can start; the 101st frame is
+ // refused by exec_sequence_unavailable, never silently admitted.
+ const maxCalls=Math.min(budget.maxToolCalls,EXEC_SEQUENCE_CEILING);
+ if(row.startedAt===null||!Number.isSafeInteger(started)||started<0||!Number.isSafeInteger(wall)||wall<1||!Number.isSafeInteger(perCall)||perCall<1||!Number.isSafeInteger(maxCalls)||maxCalls<1||maxCalls>EXEC_SEQUENCE_CEILING)throw Error("exec_limits_invalid");
  return {wallDeadline:started+wall*1000,nodeLeaseUntil:Number(row.workerLeaseUntil),perCall,maxCalls};
 }
 /** A permit authorizes only one send transition. It is never an execution result. */

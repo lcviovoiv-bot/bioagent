@@ -120,7 +120,13 @@ class EffectFence:
             if boot is None or boot[:2]!=(self.generation,self.storage) or boot[3] or boot[4] is not None:
                 raise PermissionError('guardian_exec_session_unavailable')
             p=json.loads(boot[2]); caps=p['executionCaps']
-            maximum=caps['maxToolCalls']
+            # The approved run budget may exceed one holder's frame ceiling (the
+            # biomni gate freezes 500 tool calls), while A1ExecAdmission still
+            # bounds a single dispatch to 100 sequences. Cap here instead of
+            # rejecting the whole session: a 500-run would otherwise be denied
+            # before its first exec and could never start.
+            approved=caps['maxToolCalls']
+            maximum=min(approved,100) if type(approved) is int else approved
             per_call=min(json.loads(p['approvedPlanJson'])['timeSec'],caps['resources']['wall_seconds'])*1000
             if (type(maximum) is not int or not 1<=maximum<=100 or type(per_call) is not int
                     or payload['maxRuntimeMs']>per_call):
