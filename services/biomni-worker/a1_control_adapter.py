@@ -298,9 +298,9 @@ def create_broker_llm(config_path: Path, factory: Callable[..., Any] | None = No
 # the default here stays at that ceiling and a deployment may raise it only
 # together with the broker/policy values.
 def _max_output_tokens() -> int:
-    raw = os.environ.get("A1_MAX_OUTPUT_TOKENS", "4096").strip()
+    raw = os.environ.get("A1_MAX_OUTPUT_TOKENS", "8192").strip()
     try:
         value = int(raw)
     except ValueError:
-        return 4096
+        return 8192
     return max(256, min(8192, value))

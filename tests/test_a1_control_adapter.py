@@ -216,7 +216,7 @@ class AdapterTests(unittest.TestCase):
             with control.create_broker_llm(path, factory) as llm:
                 self.assertIs(llm, marker)
         self.assertEqual(captured, {"model": MODEL, "base_url": "http://[::1]:18790/v1", "api_key": TOKEN,
-                                    "max_tokens": 4096, "streaming": False, "temperature": 0.7,
+                                    "max_tokens": 8192, "streaming": False, "temperature": 0.7,
                                     "max_retries": 0})
         self.assertNotIn("api.deepseek.com", captured["base_url"])
 
@@ -231,7 +231,7 @@ if __name__ == "__main__":
         from a1_control_adapter import _max_output_tokens
         with patch.dict(os.environ, {}, clear=False):
             os.environ.pop('A1_MAX_OUTPUT_TOKENS', None)
-            self.assertEqual(_max_output_tokens(), 4096)
+            self.assertEqual(_max_output_tokens(), 8192)
         with patch.dict(os.environ, {'A1_MAX_OUTPUT_TOKENS': '8192'}):
             self.assertEqual(_max_output_tokens(), 8192)
         with patch.dict(os.environ, {'A1_MAX_OUTPUT_TOKENS': '999999'}):
@@ -239,4 +239,4 @@ if __name__ == "__main__":
         with patch.dict(os.environ, {'A1_MAX_OUTPUT_TOKENS': '1'}):
             self.assertEqual(_max_output_tokens(), 256)
         with patch.dict(os.environ, {'A1_MAX_OUTPUT_TOKENS': 'lots'}):
-            self.assertEqual(_max_output_tokens(), 4096)
+            self.assertEqual(_max_output_tokens(), 8192)
