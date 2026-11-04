@@ -51,6 +51,10 @@ export const LIGHT_INPROCESS_IDS = [
   "synbio-circuit-v1",
   "bioengineering-v1",
   "pathology-image-v1",
+  // Batch J follow-up: parses protocol.py and checks its syntax in-process. It
+  // never executes the script and never reaches a liquid-handling instrument,
+  // so it stays in the "tiny in-process check" group rather than the stubs.
+  "lab-liquid-handler-v1",
   // Batch K: 64×64 threshold prototype only. nnU-Net and registration stay refused.
   "bioimaging-seg-v1",
 ] as const;
