@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { findReplayableTurn } from "@/lib/agent/chat-turn-replay";
 import { clarificationCodeMessage, ClarificationHttpError, runClarificationTurn, runZhisheng } from "@/lib/agent/engine";
 import { preflightClarificationSubmission } from "@/lib/agent/clarification-state";
 import { recoverProcessingTurn } from "@/lib/agent/clarification-recovery";
@@ -95,6 +96,20 @@ export async function POST(req: Request) {
 
   const conversationId = body.conversationId;
   const query = body.query ?? "";
+
+  // A retried turn (the client lost the stream after the server finished) must
+  // replay the stored answer instead of drafting a second plan, run and freeze.
+  if (!isClarification && conversationId && query.trim()) {
+    const replay = await findReplayableTurn({ userId, conversationId, query });
+    if (replay) {
+      return sse(async (send) => {
+        send("reply", { reply: replay.reply });
+        send("cards", { cards: replay.cards });
+        send("done", { conversationId, replayed: true });
+      });
+    }
+  }
+
   return sse(async (send) => {
     send("stage", { phase: "accepted", label: "已接收请求" });
     try {
