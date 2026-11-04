@@ -262,10 +262,11 @@ async function executeRemoteApprovedPlan(input: ApprovedExecution, options: { fa
     });
   } catch {
     // Abort/network failure says nothing about whether the remote process exited.
+    console.error(`[a1-adapter] execute POST failed base=${base} aborted=${input.signal.aborted}`);
     throw new Error("a1_execution_outcome_unknown");
   }
   if (!response.ok) {
-    if(a1){void response.body?.cancel().catch(()=>undefined);throw new Error("a1_execution_outcome_unknown");}
+    if(a1){void response.body?.cancel().catch(()=>undefined);console.error(`[a1-adapter] execute HTTP ${response.status}`);throw new Error("a1_execution_outcome_unknown");}
     let errorCode = `a1_adapter_http_${response.status}`;
     let structured = false;
     try {
@@ -280,7 +281,7 @@ async function executeRemoteApprovedPlan(input: ApprovedExecution, options: { fa
     const ack=await readJsonLimited(response,true);
     if(!ack||typeof ack!=="object"||Array.isArray(ack))throw new Error("a1_execution_outcome_unknown");
     const a=ack as Record<string,unknown>;
-    if(a.status!=="accepted"||a.runId!==input.runId||a.revision!==input.revision||a.requestDigest!==requestDigest||a.dispatchId!==envelope.dispatchId||input.signal.aborted)throw new Error("a1_execution_outcome_unknown");
+    if(a.status!=="accepted"||a.runId!==input.runId||a.revision!==input.revision||a.requestDigest!==requestDigest||a.dispatchId!==envelope.dispatchId||input.signal.aborted){console.error(`[a1-adapter] bad ack ${JSON.stringify(a).slice(0,200)}`);throw new Error("a1_execution_outcome_unknown");}
     return await input.waitA1Completion(envelope);
   }
   const parsedBody = await readJsonLimited(response);

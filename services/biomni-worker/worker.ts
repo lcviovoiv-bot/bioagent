@@ -362,6 +362,7 @@ export async function workOneAgentRun(
     return true;
   } catch (error) {
     const current = await prisma.agentRun.findFirst({ where: { id: candidate.id }, select: { cancelRequestedAt: true, status: true, workerLeaseToken: true } });
+    console.error(`[agent-worker] execution error run=${candidate.id.slice(0, 8)} code=${error instanceof Error ? error.message : String(error)}`);
     // A stale worker must have no authority over events, invocations, artifacts, or funds.
     if (current?.workerLeaseToken !== leaseToken) return false;
     if (!executionStarted && error instanceof StagedInputError && error.code === "input_staging_adapter_unavailable") {
