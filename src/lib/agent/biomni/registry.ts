@@ -41,6 +41,10 @@ import {
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 
+import { dbToolSpecByToolName } from "./db-protocol";
+import { assertCandidateSchema, toToolMeta } from "./mcp-pipeline";
+import type { ToolCandidate } from "./mcp-pipeline";
+
 export type BioAgentToolKind = "native" | "routed";
 
 export type BioAgentParam = {
@@ -491,24 +495,77 @@ function routedProjection(): BioAgentToolMeta[] {
   });
 }
 
+/** Candidate tools that cleared `registerMcpCandidate` (T13). In-memory only. */
+const REGISTERED_MCP_TOOLS: BioAgentToolMeta[] = [];
+
+let allBioAgentToolsCache: BioAgentToolMeta[] | undefined;
+
 /**
- * The full bridge: explicit native/routed tools plus the data-driven routed
- * projection of every remaining locked upstream tool. This is the "all tools
- * are runnable (routable)" table.
+ * The full bridge: explicit native/routed tools, every remaining locked
+ * upstream tool (data-driven routed projection), and registered MCP candidates.
+ * This is the "all tools are runnable (routable)" table.
+ *
+ * Exposed as a function (not a module-level const) so a candidate registered at
+ * runtime becomes visible to `biomniTool` / `biomniCatalogDigest` without a
+ * module reload. The result is cached until the next registration.
  */
-export const ALL_BIOAGENT_TOOLS: BioAgentToolMeta[] = [...BIOAGENT_TOOLS, ...routedProjection()];
+export function ALL_BIOAGENT_TOOLS(): BioAgentToolMeta[] {
+  allBioAgentToolsCache ??= [...BIOAGENT_TOOLS, ...REGISTERED_MCP_TOOLS, ...routedProjection()];
+  return allBioAgentToolsCache;
+}
+
+/** T12 wiring: database tool params come from the protocol table, not a fork. */
+function paramsForTool(t: BioAgentToolMeta): BioAgentParam[] {
+  if (t.module !== "database") return t.params;
+  return dbToolSpecByToolName(t.name)?.params ?? t.params;
+}
+
+export type McpRegistrationResult =
+  | { ok: true; tool: BioAgentToolMeta }
+  | { ok: false; reason: string };
+
+/**
+ * T13 wiring: the only way a candidate tool enters `ALL_BIOAGENT_TOOLS()`.
+ * Fails closed on an unsupported schema or on a name already taken by a
+ * native/routed registry tool or another candidate (`tool_name_conflict`).
+ * The tool is always `routed`, so registering N candidates never widens
+ * `biomniToolSchemas()`'s function-schema budget.
+ */
+export function registerMcpCandidate(
+  candidate: ToolCandidate,
+  opts: { pipelineId: string },
+): McpRegistrationResult {
+  const schema = assertCandidateSchema(candidate);
+  if (!schema.ok) return { ok: false, reason: schema.reason };
+  if (
+    BIOAGENT_TOOLS.some((t) => t.name === candidate.name) ||
+    REGISTERED_MCP_TOOLS.some((t) => t.name === candidate.name)
+  ) {
+    return { ok: false, reason: `tool_name_conflict：工具名「${candidate.name}」已被注册` };
+  }
+  let tool: BioAgentToolMeta;
+  try {
+    tool = toToolMeta(candidate, opts);
+  } catch (e) {
+    return { ok: false, reason: e instanceof Error ? e.message : String(e) };
+  }
+  REGISTERED_MCP_TOOLS.push(tool);
+  allBioAgentToolsCache = undefined;
+  return { ok: true, tool };
+}
 
 export function biomniTool(name: string): BioAgentToolMeta | undefined {
-  return ALL_BIOAGENT_TOOLS.find((t) => t.name === name);
+  const tool = ALL_BIOAGENT_TOOLS().find((t) => t.name === name);
+  return tool ? { ...tool, params: paramsForTool(tool) } : undefined;
 }
 
 export function biomniToolNames(kind?: BioAgentToolKind): string[] {
-  return ALL_BIOAGENT_TOOLS.filter((t) => !kind || t.kind === kind).map((t) => t.name);
+  return ALL_BIOAGENT_TOOLS().filter((t) => !kind || t.kind === kind).map((t) => t.name);
 }
 
 /** Short digest injected into the system prompt so 智生 knows the toolbox. */
 export function biomniCatalogDigest(): string {
-  const native = ALL_BIOAGENT_TOOLS.filter((t) => t.kind === "native")
+  const native = ALL_BIOAGENT_TOOLS().filter((t) => t.kind === "native")
     .map((t) => `${t.name}(${t.params.filter((p) => p.required).map((p) => p.name).join(", ")})`)
     .join("、");
   // Only the explicitly-declared routed tools are named here; the projected
@@ -544,11 +601,11 @@ export function biomniToolSchemas(options: { includeRouted?: boolean } = {}): Bi
   // single routed entry point that resolves catalog names on demand).
   const visible = options.includeRouted
     ? BIOAGENT_TOOLS.filter((t) => t.kind === "native" || t.kind === "routed")
-    : ALL_BIOAGENT_TOOLS.filter((t) => t.kind === "native");
+    : ALL_BIOAGENT_TOOLS().filter((t) => t.kind === "native");
   return visible.map((t) => {
     const properties: Record<string, unknown> = {};
     const required: string[] = [];
-    for (const p of t.params) {
+    for (const p of paramsForTool(t)) {
       properties[p.name] = {
         type: p.type === "string[]" ? "array" : p.type,
         ...(p.type === "string[]" ? { items: { type: "string" }, ...(p.required ? { minItems: 1 } : {}) } : {}),

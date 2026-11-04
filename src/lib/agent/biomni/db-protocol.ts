@@ -15,6 +15,8 @@
  * trail (public source) is preserved, the untrusted bytes are not executed.
  */
 
+import type { BioAgentParam } from "./registry";
+
 /* ------------------------------------------------------------------ *
  * Types
  * ------------------------------------------------------------------ */
@@ -49,10 +51,18 @@ export type DbProtocol = {
    * `true` = auth typically required (upstream reads an env var).
    */
   authRequired: boolean;
+  /**
+   * Whether upstream ships a `schema_db/<id>.pkl` cache for this protocol.
+   * Defaults to `true`; `alphafold` is `false` because it is a BioGenius native
+   * tool with a public REST API but no upstream pickle cache. `auditDbProtocols`
+   * only audits the `true` set, so adding a native-only protocol can never be
+   * mistaken for pkl drift.
+   */
+  pklBacked?: boolean;
 };
 
 /* ------------------------------------------------------------------ *
- * Frozen protocol table (33 databases)
+ * Frozen protocol table (33 pkl-backed databases + native alphafold)
  * ---------------------------------------------------------------- */
 
 export const DB_PROTOCOLS: Readonly<DbProtocol[]> = [
@@ -96,6 +106,10 @@ export const DB_PROTOCOLS: Readonly<DbProtocol[]> = [
   // ---- structure ----
   { id: "pdb", name: "RCSB PDB", apiBase: "https://data.rcsb.org/rest/v1", domain: "structure", category: "reference", summary: "蛋白质三维结构。", authRequired: false },
   { id: "emdb", name: "EMDB", apiBase: "https://www.ebi.ac.uk/emdb/api", domain: "structure", category: "experimental", summary: "电子显微镜结构图谱。", authRequired: false },
+  // No upstream <id>.pkl: AlphaFold is a BioGenius native tool over a public
+  // REST API. It was registered in `registry.ts` but missing here, which the
+  // tool↔protocol audit reported as `unmappedTool: ["query_alphafold"]`.
+  { id: "alphafold", name: "AlphaFold DB", apiBase: "https://alphafold.ebi.ac.uk/api", domain: "structure", category: "reference", summary: "蛋白质结构预测与 pLDDT 平均置信度。", authRequired: false, pklBacked: false },
 
   // ---- proteomics ----
   { id: "pride", name: "PRIDE", apiBase: "https://www.ebi.ac.uk/pride/ws/archive/v2", domain: "proteomics", category: "experimental", summary: "蛋白质组学质谱数据。", authRequired: false },
@@ -138,6 +152,122 @@ export const DOMAIN_SAMPLES: Readonly<DomainSample[]> = [
 ];
 
 /* ------------------------------------------------------------------ *
+ * Native tool ↔ protocol mapping (registry wiring)
+ * ---------------------------------------------------------------- */
+
+/**
+ * One registry tool mapped onto its authoritative protocol. `params` is fed
+ * verbatim into `biomniToolSchemas()` / argument validation by `registry.ts`,
+ * so the protocol table — not a second hand-written schema — is what the model
+ * sees. `tests/db-protocol.test.ts` pins this array to `BIOAGENT_TOOLS`.
+ */
+export type DbToolSpec = {
+  /** FK → `DB_PROTOCOLS[i].id`. */
+  protocolId: string;
+  /** Registry tool name (`module: "database"`). */
+  toolName: string;
+  params: BioAgentParam[];
+};
+
+export const DB_TOOL_SPECS: readonly DbToolSpec[] = [
+  {
+    protocolId: "uniprot",
+    toolName: "query_uniprot",
+    params: [
+      { name: "protein_id", type: "string", required: true, description: "UniProt accession，如 P00533" },
+    ],
+  },
+  {
+    protocolId: "alphafold",
+    toolName: "query_alphafold",
+    params: [{ name: "protein_id", type: "string", required: true, description: "UniProt accession" }],
+  },
+  {
+    protocolId: "interpro",
+    toolName: "query_interpro",
+    params: [{ name: "protein_id", type: "string", required: true, description: "UniProt accession 或蛋白序列" }],
+  },
+  {
+    protocolId: "pdb",
+    toolName: "query_pdb",
+    params: [{ name: "pdb_id", type: "string", required: true, description: "4 位 PDB ID，如 1TUP" }],
+  },
+  {
+    protocolId: "kegg",
+    toolName: "query_kegg",
+    params: [
+      { name: "query", type: "string", required: true, description: "关键词，如 apoptosis" },
+      { name: "database", type: "string", description: "检索库：pathway（默认）或 genes" },
+    ],
+  },
+  {
+    protocolId: "stringdb",
+    toolName: "query_stringdb",
+    params: [
+      { name: "protein_id", type: "string", required: true, description: "蛋白名/基因符号，如 TP53" },
+      { name: "species", type: "integer", description: "NCBI 物种编号，默认 9606（人）" },
+      { name: "limit", type: "integer", description: "返回互作数，默认 10，最大 50" },
+    ],
+  },
+  {
+    protocolId: "clinvar",
+    toolName: "query_clinvar",
+    params: [
+      { name: "gene_symbol", type: "string", required: true, description: "基因符号，如 BRCA1" },
+      { name: "limit", type: "integer", description: "返回条数，默认 10，最大 50" },
+    ],
+  },
+  {
+    protocolId: "dbsnp",
+    toolName: "query_dbsnp",
+    params: [{ name: "rsid", type: "string", required: true, description: "如 rs7412" }],
+  },
+  {
+    protocolId: "geo",
+    toolName: "query_geo",
+    params: [{ name: "gse_id", type: "string", required: true, description: "如 GSE19188" }],
+  },
+];
+
+export function dbToolSpec(protocolId: string): DbToolSpec | undefined {
+  return DB_TOOL_SPECS.find((s) => s.protocolId === protocolId);
+}
+
+export function dbToolSpecByToolName(toolName: string): DbToolSpec | undefined {
+  return DB_TOOL_SPECS.find((s) => s.toolName === toolName);
+}
+
+/**
+ * Bidirectional audit of the native database tools against the mapping table.
+ * Pass exactly the `module === "database"` tools:
+ *
+ *   - `unmappedTool`   — a database tool with no protocol mapping (drift: the
+ *                        tool exists but cannot be traced to a public API);
+ *   - `unusedProtocol` — a mapping whose protocol (or whose tool) is gone
+ *                        (drift: the table points at something that no longer
+ *                        exists in the registry / protocol table).
+ *
+ * The other 24 upstream databases have no BioGenius native tool by design, so
+ * they are *not* drift and are not reported here; `auditDbProtocols` owns the
+ * pkl-table contract separately.
+ */
+export function auditToolProtocols(tools: readonly { name: string }[]): {
+  unmappedTool: string[];
+  unusedProtocol: string[];
+  ok: boolean;
+} {
+  const specByTool = new Map(DB_TOOL_SPECS.map((s) => [s.toolName, s]));
+  const toolNames = new Set(tools.map((t) => t.name));
+  const unmappedTool = [...toolNames].filter((name) => !specByTool.has(name)).sort();
+  const unusedProtocol = DB_TOOL_SPECS.filter(
+    (s) => !toolNames.has(s.toolName) || !dbProtocol(s.protocolId),
+  )
+    .map((s) => s.protocolId)
+    .sort();
+  return { unmappedTool, unusedProtocol, ok: unmappedTool.length === 0 && unusedProtocol.length === 0 };
+}
+
+/* ------------------------------------------------------------------ *
  * Lookup & validation
  * ------------------------------------------------------------------ */
 
@@ -162,7 +292,9 @@ export function allDbDomains(): DbDomain[] {
  * the 33 shipped caches.
  */
 export function auditDbProtocols(upstreamPklNames: string[]): { missingEntry: string[]; orphanEntry: string[]; ok: boolean } {
-  const byId = new Set(DB_PROTOCOLS.map((d) => d.id));
+  // Only pkl-backed protocols participate: `alphafold` is a native-only
+  // protocol and must never be reported as an orphaned pkl entry.
+  const byId = new Set(DB_PROTOCOLS.filter((d) => d.pklBacked !== false).map((d) => d.id));
   const pkl = new Set(upstreamPklNames.map((n) => n.replace(/\.pkl$/i, "")));
   const missingEntry = [...pkl].filter((id) => !byId.has(id)).sort();
   const orphanEntry = [...byId].filter((id) => !pkl.has(id)).sort();

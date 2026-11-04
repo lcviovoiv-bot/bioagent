@@ -19,6 +19,10 @@
  * whenever a candidate has not cleared every stage.
  */
 
+import { createHash } from "node:crypto";
+
+import type { BioAgentParam, BioAgentToolMeta } from "./registry";
+
 /* ------------------------------------------------------------------ *
  * Types
  * ------------------------------------------------------------------ */
@@ -58,6 +62,121 @@ export type ToolRegistration = {
   state: "registered" | "rejected" | "skipped";
   reason?: string;
 };
+
+/* ------------------------------------------------------------------ *
+ * Candidate schema → registry tool meta
+ * ------------------------------------------------------------------ */
+
+export type CandidateSchemaResult =
+  | { ok: true; params: BioAgentParam[] }
+  | { ok: false; reason: string };
+
+const CANDIDATE_PARAM_TYPES = new Set<BioAgentParam["type"]>(["string", "integer", "number", "boolean", "string[]"]);
+
+function candidateParamType(
+  name: string,
+  spec: Record<string, unknown>,
+): { type?: BioAgentParam["type"]; reason?: string } {
+  const t = spec.type;
+  if (typeof t === "string" && CANDIDATE_PARAM_TYPES.has(t as BioAgentParam["type"])) {
+    return { type: t as BioAgentParam["type"] };
+  }
+  if (t === "array") {
+    const items = spec.items;
+    const itemType = items && typeof items === "object" ? (items as Record<string, unknown>).type : undefined;
+    if (itemType === "string") return { type: "string[]" };
+    return { reason: `schema_type_unsupported：参数「${name}」的 array 只支持 items.type === "string"` };
+  }
+  return {
+    reason: `schema_type_unsupported：参数「${name}」的类型「${String(t)}」不受支持（仅 string/integer/number/boolean/string[]）`,
+  };
+}
+
+/**
+ * Narrow a candidate's JSON-Schema-like parameter map down to the five types
+ * `registry.ts` can compile. Fails closed (with the offending parameter named)
+ * for `object`, arrays other than `string[]`, non-object schemas, an unknown
+ * `required` entry, or a parameter without a description — nothing is coerced
+ * to `string` silently.
+ */
+export function assertCandidateSchema(c: ToolCandidate): CandidateSchemaResult {
+  if (!c.name || !c.name.trim()) return { ok: false, reason: "name_missing：候选工具缺少 name" };
+  if (!c.description || !c.description.trim()) {
+    return { ok: false, reason: "description_missing：候选工具缺少 description" };
+  }
+  if (!c.parameters || typeof c.parameters !== "object" || Array.isArray(c.parameters)) {
+    return { ok: false, reason: "parameters_not_object：parameters 必须是「参数名 → schema」的对象" };
+  }
+  if (!Array.isArray(c.required) || c.required.some((name) => typeof name !== "string")) {
+    return { ok: false, reason: "required_not_string_array：required 必须是字符串数组" };
+  }
+
+  const params: BioAgentParam[] = [];
+  for (const [name, raw] of Object.entries(c.parameters)) {
+    if (!name.trim()) return { ok: false, reason: "parameter_name_empty：参数名不能为空" };
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      return { ok: false, reason: `schema_type_unsupported：参数「${name}」的 schema 必须是对象` };
+    }
+    const spec = raw as Record<string, unknown>;
+    const description = typeof spec.description === "string" ? spec.description.trim() : "";
+    if (!description) {
+      return { ok: false, reason: `description_missing：参数「${name}」缺少 description` };
+    }
+    const resolved = candidateParamType(name, spec);
+    if (!resolved.type) {
+      return { ok: false, reason: resolved.reason ?? `schema_type_unsupported：参数「${name}」` };
+    }
+    const param: BioAgentParam = { name, type: resolved.type, description };
+    if (c.required.includes(name)) param.required = true;
+    params.push(param);
+  }
+  for (const name of c.required) {
+    if (!Object.hasOwn(c.parameters, name)) {
+      return { ok: false, reason: `required_unknown：required 中的「${name}」不在 parameters 中` };
+    }
+  }
+  return { ok: true, params };
+}
+
+/**
+ * Candidate → the `BioAgentToolMeta` the registry can hold. `kind` is always
+ * `routed` (a reviewed candidate is still an A1-routed tool, never an in-chat
+ * native call) and deployment therefore stays behind the existing confirm
+ * gate. Throws on an invalid candidate: there is no partial meta.
+ */
+export function toToolMeta(c: ToolCandidate, opts: { pipelineId: string }): BioAgentToolMeta {
+  const schema = assertCandidateSchema(c);
+  if (!schema.ok) throw new Error(`候选工具「${c.name}」schema 不合法：${schema.reason}`);
+  const pipelineId = (opts.pipelineId ?? "").trim();
+  if (!pipelineId) throw new Error("toToolMeta 需要非空 pipelineId");
+  return {
+    name: c.name,
+    module: `mcp:${c.server}`,
+    kind: "routed",
+    summary: c.description,
+    needs: ["network"],
+    pipelineId,
+    params: schema.params,
+  };
+}
+
+/** Deterministic JSON: object keys are sorted at every depth. */
+function canonicalJson(value: unknown): string {
+  if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  const record = value as Record<string, unknown>;
+  const keys = Object.keys(record).filter((key) => record[key] !== undefined).sort();
+  return `{${keys.map((key) => `${JSON.stringify(key)}:${canonicalJson(record[key])}`).join(",")}}`;
+}
+
+/**
+ * Content hash of a candidate (sha256 over canonical JSON). Review verdicts are
+ * bound to this digest: swapping a parameter after approval changes the digest,
+ * so the old verdict cannot be replayed against different content.
+ */
+export function candidateDigest(c: ToolCandidate): string {
+  return createHash("sha256").update(canonicalJson(c)).digest("hex");
+}
 
 /* ------------------------------------------------------------------ *
  * Bidirectional allow-list
