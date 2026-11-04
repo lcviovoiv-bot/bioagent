@@ -18,8 +18,6 @@ import {
   FolderOpen,
   House,
   LayoutGrid,
-  Lightbulb,
-  CornerDownRight,
   List,
   PanelLeft,
   Plus,
@@ -566,7 +564,6 @@ export function Composer({
   model,
   onModelChange,
   tip,
-  followups,
   onFilesChanged,
 }: {
   value: string;
@@ -578,8 +575,6 @@ export function Composer({
   model: string;
   onModelChange: (anchor: AnchorBox) => void;
   tip: string;
-  /** 输入卡上方的「后续问题」建议列表 */
-  followups?: string[];
   /** 上传文件后回调（用于刷新云盘/侧栏文件列表） */
   onFilesChanged?: () => void;
 }) {
@@ -588,7 +583,6 @@ export function Composer({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
-  const [followOpen, setFollowOpen] = useState(true);
 
   const handleFiles = useCallback(
     async (list: FileList | File[]) => {
@@ -639,43 +633,6 @@ export function Composer({
         <Sparkles className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
         <span className="transition-opacity duration-300">{tip}</span>
       </div>
-
-      {/* 后续问题 —— 参考抓取页布局：独立卡片 + 图标标题 + 可滚动问题列表 */}
-      {followups && followups.length > 0 && (
-        <div className="mx-1 mb-2 overflow-hidden rounded-lg border border-border bg-muted/40">
-          <button
-            type="button"
-            onClick={() => setFollowOpen((v) => !v)}
-            aria-expanded={followOpen}
-            className="flex w-full items-center gap-2 px-3 py-2 text-sm transition-colors hover:bg-accent/60"
-          >
-            <Lightbulb className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />
-            <span className="flex-1 text-left font-medium">{t("composer.followups")}</span>
-            <ChevronDown
-              className={cn(
-                "h-3.5 w-3.5 flex-shrink-0 text-muted-foreground transition-transform",
-                !followOpen && "-rotate-90",
-              )}
-            />
-          </button>
-          {followOpen && (
-            <ul className="max-h-64 space-y-0.5 overflow-y-auto px-3 pb-2">
-              {followups.map((q) => (
-                <li key={q}>
-                  <button
-                    type="button"
-                    onClick={() => onChange(q)}
-                    className="flex w-full items-center gap-1.5 rounded px-1 py-1 text-left text-sm text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
-                  >
-                    <CornerDownRight className="h-3 w-3 flex-shrink-0 text-muted-foreground/70" />
-                    <span className="min-w-0 flex-1">{q}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
 
       <div className="pb-4 space-y-2">
         <div className="relative">

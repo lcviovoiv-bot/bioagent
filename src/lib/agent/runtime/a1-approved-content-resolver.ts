@@ -86,9 +86,9 @@ export function createApprovedContentResolver(deps: ResolverDependencies): ReadA
     const rows=ids.length ? await tx.query<InputFile>(`SELECT f.id,f.name,f.kind,f.relPath,f.size,f.sha256 FROM ProjectFile f
       JOIN Project p ON p.id=f.projectId WHERE f.projectId=? AND p.userId=? AND f.id IN (${ids.map(()=>"?").join(",")}) ORDER BY f.id ASC`,a.projectId,a.userId,...ids) : [];
     const files=rows.map(f=>({...f,size:BigInt(integer(f.size))}));
-    if (files.length!==ids.length || deps.hashPlanInputRecords(inputPlan,files)!==a.inputHash) fail("inputs_changed");
+    if (files.length!==ids.length || deps.hashPlanInputRecords(inputPlan,files)!==a.inputHash) fail("inputs_changed:current");
     const sealedPlan={...inputPlan,pipelineId:String(plan.pipelineId),paramsJson:JSON.stringify(params),cpus:integer(plan.cpus),memMb:integer(plan.memMb),timeSec:integer(plan.timeSec),sampleCount:integer(plan.sampleCount)};
-    if (deps.hashPlanInputRecords(sealedPlan,files)!==a.inputHash) fail("plan_changed");
+    if (deps.hashPlanInputRecords(sealedPlan,files)!==a.inputHash) fail("plan_changed:sealed");
     if (sealedPlan.cpus*sealedPlan.timeSec>integer(budget.cpuSeconds) || sealedPlan.memMb>integer(budget.memoryMb)
       || integer(budget.maxToolCalls)>toolCallBudgetCeiling()) fail("budget_invalid");
     integer(budget.maxCostFen,0);
