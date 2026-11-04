@@ -221,6 +221,11 @@ class _Handler(model_broker._Handler):
             self.end_headers()
             self.wfile.write(body)
             self.close_connection = True
+        except model_broker.BrokerError as error:
+            # A rejected controller token is a normal 403, not a dead connection:
+            # an uncaught BrokerError kills the handler thread and the client sees
+            # nginx 502 instead of the contract's status.
+            self._reply(error.status, {'error': error.code})
         except LedgerError as error:
             mapped = LedgeredModelBroker._public_ledger_error(error)
             self._reply(mapped.status, {'error': mapped.code})
