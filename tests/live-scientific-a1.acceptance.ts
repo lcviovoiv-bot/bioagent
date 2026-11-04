@@ -65,7 +65,7 @@ type EvidenceReceipt = {
   artifactHashes: Array<{ name: string; sha256: string; sizeBytes: number }>;
   approvedBudget: { cpuSeconds: number; memoryMb: number; maxToolCalls: number; maxCostFen: number } | null;
   /** App-side tool invocation records, when present; provider request count is not exposed by this API. */
-  actualToolCalls: { source: "AgentToolInvocation"; count: number; providerRequests: null } | null;
+  actualToolCalls: { source: "AgentToolInvocation"; count: number; providerRequests: number | null } | null;
   workflowMetadata: Record<string, unknown>;
   errorCode?: string;
 };
@@ -340,9 +340,22 @@ test("LIVE: full Airway input, approved scientific A1, immutable artifacts and o
   assert.ok(completed.billingJobId);
   assert.ok(completed.billingSettledAt);
   const invocationCount = await prisma.agentToolInvocation.count({ where: { runId: completed.id } });
-  const runEvents = await prisma.agentRunEvent.findMany({ where: { runId: completed.id }, orderBy: { seq: "asc" }, select: { type: true } });
+  const runEvents = await prisma.agentRunEvent.findMany({ where: { runId: completed.id }, orderBy: { seq: "asc" }, select: { type: true, payloadJson: true } });
+  // The close event carries the ledger's own usage snapshot, so provider calls
+  // are bound to this run id instead of being reported as "not exposed".
+  const closeEvent = [...runEvents].reverse().find((event) => event.type === "model_ledger_closed");
+  let providerUsage: { calls?: unknown; committedCostMicrofen?: unknown } | null = null;
+  if (closeEvent) {
+    try {
+      const parsed = JSON.parse(closeEvent.payloadJson) as { usage?: { calls?: unknown; committedCostMicrofen?: unknown } };
+      if (parsed?.usage && Number.isSafeInteger(parsed.usage.calls)) providerUsage = parsed.usage;
+    } catch {
+      providerUsage = null;
+    }
+  }
+  const providerCalls = providerUsage && Number.isSafeInteger(providerUsage.calls) ? Number(providerUsage.calls) : null;
   if (evidenceReceipt) {
-    evidenceReceipt.actualToolCalls = { source: "AgentToolInvocation", count: invocationCount, providerRequests: null };
+    evidenceReceipt.actualToolCalls = { source: "AgentToolInvocation", count: invocationCount, providerRequests: providerCalls };
     evidenceReceipt.workflowMetadata = {
       ...evidenceReceipt.workflowMetadata,
       state: completed.status,
@@ -350,8 +363,10 @@ test("LIVE: full Airway input, approved scientific A1, immutable artifacts and o
       billingSettledAt: completed.billingSettledAt.toISOString(),
       runEventTypes: runEvents.map((event) => event.type),
       appToolInvocationCount: invocationCount,
-      providerRequestCount: null,
-      providerRequestCountUnavailableReason: "not exposed by the local runtime API",
+      providerRequestCount: providerCalls,
+      ...(providerCalls === null
+        ? { providerRequestCountUnavailableReason: "model_ledger_closed event carried no usage snapshot" }
+        : { providerUsage }),
     };
     persistEvidenceReceipt();
   }
