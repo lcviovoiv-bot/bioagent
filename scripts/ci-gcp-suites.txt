@@ -1,0 +1,22 @@
+# Curated release-gate suites for `scripts/ci-gcp.ps1 -Gate curated`.
+# One suite slug per line; the matching file is `tests/<slug>.test.ts`.
+# Blank lines and lines starting with `#` are ignored.
+# Suites whose file does not exist are skipped and recorded in missing.txt.
+wallet-authority
+payments
+chat-turn-replay
+ops-wallet-authz
+ship-preflight
+control-proxy
+runtime-billing-close-wallet
+control-ledger-loop
+payment-schema-consistency
+artifact-preview
+a1-roundtrip-evidence
+a1-model-close
+protocols-plan
+reference-root
+db-protocol
+mcp-pipeline
+submit-bundle
+reference-nextflow
