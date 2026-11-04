@@ -156,6 +156,38 @@ class ControlRunnerTests(unittest.TestCase):
         with self.assertRaisesRegex(runner.SandboxError, "sandbox_approved_tools_invalid"):
             runner._approved_tools({"requestedBiomniTool": "unsupported_tool"})
 
+    def test_known_controller_error_code_is_rebuilt_from_stderr(self):
+        stderr = (b"BIOMNI_RESULT:ignored\nA1_CONTROL_ERROR:a1_result_too_large\n"
+                  b"A1_CONTROL_FAILURE_TYPE:MemoryError:a1_control_main.py:136\n")
+        error = runner._controller_failure(2, stderr)
+        self.assertEqual(error.code, "a1_result_too_large")
+        self.assertFalse(error.unknown_code)
+        self.assertEqual(error.exit_code, 2)
+        self.assertIn("a1_result_too_large", error.stderr)
+        with self.assertRaisesRegex(runner.SandboxError, "a1_result_too_large"):
+            raise error
+
+    def test_unknown_controller_error_code_is_preserved_and_flagged(self):
+        error = runner._controller_failure(2, b"noise\nA1_CONTROL_ERROR:some_future_control_code\n")
+        self.assertEqual(error.code, "some_future_control_code")
+        self.assertTrue(error.unknown_code)
+        self.assertEqual(error.exit_code, 2)
+
+    def test_controller_failure_without_a_marker_stays_generic(self):
+        stderr = b"Traceback (most recent call last):\nMemoryError\n"
+        error = runner._controller_failure(3, stderr)
+        self.assertEqual(error.code, "sandbox_controller_failed")
+        self.assertEqual(error.exit_code, 3)
+        self.assertIn("MemoryError", error.stderr)
+        # A marker with a non-code payload is never trusted as a code.
+        for marker in (b"A1_CONTROL_ERROR:../../etc/passwd\n", b"A1_CONTROL_ERROR:\n",
+                       b"A1_CONTROL_ERROR:" + b"a" * 81 + b"\n"):
+            with self.subTest(marker=marker):
+                self.assertEqual(runner._controller_failure(2, marker).code, "sandbox_controller_failed")
+        self.assertIsNone(runner._parse_control_error(b"nothing here\n"))
+        self.assertEqual(runner._parse_control_error(b"A1_CONTROL_ERROR:sandbox_timeout\n"),
+                         ("sandbox_timeout", True))
+
 
 if __name__ == "__main__":
     unittest.main()

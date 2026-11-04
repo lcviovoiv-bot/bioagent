@@ -16,6 +16,7 @@ import re
 import stat
 import subprocess
 import sys
+import threading
 import traceback
 from typing import Any
 
@@ -163,16 +164,29 @@ def _run_python(code: str, namespace: dict[str, Any]) -> str:
     return _clean_text("".join((stdout.getvalue(), stderr.getvalue(), error)))
 
 
-def _run_external(argv: list[str], code: str, *, r_runtime: bool = False, rscript: str | None = None) -> str:
+def _run_external(argv: list[str], code: str, capture: dict[str, Any] | None = None, *,
+                  r_runtime: bool = False, rscript: str | None = None) -> str:
+    """Run one external program, optionally reporting structured diagnostics.
+
+    ``capture`` is filled with ``exitCode`` and a bounded ``stderr`` tail so the
+    caller no longer has to scrape ``[exit status N]`` out of the text. stdout
+    and stderr are drained separately (a single merged pipe would let a chatty
+    stderr writer block the child), then concatenated, so the visible text keeps
+    the same content; only the interleaving of the two streams is lost.
+    """
     process = None
+    reader = None
+    stderr_chunks: list[bytes] = []
     try:
         env = {"PATH": "/r-runtime/bin:/usr/bin:/bin" if r_runtime else "/usr/bin:/bin", "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8", "TMPDIR": "/tmp",
                "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"}
         if rscript:
             env['BIOMNI_RSCRIPT'] = rscript
         process = subprocess.Popen(argv + [code], cwd="/work", env=env,
-                                   stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                   stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                    close_fds=True)
+        reader = threading.Thread(target=_drain_stderr, args=(process.stderr, stderr_chunks), daemon=True)
+        reader.start()
         # Drain to EOF to avoid pipe deadlock, but retain only a bounded prefix.
         # The parent enforces wall/CPU/cgroup limits around this whole session.
         chunks: list[bytes] = []
@@ -184,14 +198,50 @@ def _run_external(argv: list[str], code: str, *, r_runtime: bool = False, rscrip
                 part = block[:MAX_OUTPUT_CHARS * 4 - kept]
                 chunks.append(part); kept += len(part)
         status = process.wait()
+        reader.join(timeout=5)
         out = b"".join(chunks).decode("utf-8", errors="replace")
+        stderr_text = b"".join(stderr_chunks).decode("utf-8", errors="replace")
+        out += stderr_text
         if status:
             out += f"\n[exit status {status}]"
-        return _clean_text(out)
+        text = _clean_text(out)
+        if capture is not None:
+            capture["exitCode"] = status
+            # The whole response keeps the existing MAX_OUTPUT_CHARS budget, so a
+            # huge stdout cannot push this structured tail past the frame limit.
+            room = MAX_OUTPUT_CHARS - len(text)
+            capture["stderr"] = stderr_text[-room:] if room > 0 else ""
+        return text
     except OSError as exc:
         if process is not None and process.poll() is None:
             process.kill()
         return f"{type(exc).__name__}: execution unavailable"
+    finally:
+        if reader is not None:
+            reader.join(timeout=1)
+
+
+def _drain_stderr(stream: Any, sink: list[bytes]) -> None:
+    """Consume stderr without blocking the child; keep only a bounded tail."""
+    if stream is None:
+        return
+    kept = bytearray()
+    try:
+        while True:
+            block = stream.read(8192)
+            if not block:
+                break
+            kept += block
+            if len(kept) > MAX_OUTPUT_CHARS * 4:
+                del kept[:-MAX_OUTPUT_CHARS * 4]
+    except (OSError, ValueError):
+        pass
+    finally:
+        sink.append(bytes(kept))
+        try:
+            stream.close()
+        except (OSError, ValueError):
+            pass
 
 
 def _request(line: bytes, namespace: dict[str, Any], rscript: str | None) -> dict[str, Any]:
@@ -206,15 +256,26 @@ def _request(line: bytes, namespace: dict[str, Any], rscript: str | None) -> dic
             raise ValueError("invalid_id")
         if language not in LANGUAGES or not isinstance(code, str) or len(code.encode("utf-8")) > MAX_FRAME_BYTES // 2:
             raise ValueError("invalid_source")
+        capture: dict[str, Any] = {}
         if language == "python":
             text = _run_python(code, namespace)
         elif language == "bash":
-            text = _run_external(["/bin/bash", "--noprofile", "--norc", "-c"], code, r_runtime=rscript is not None, rscript=rscript)
+            text = _run_external(["/bin/bash", "--noprofile", "--norc", "-c"], code, capture,
+                                 r_runtime=rscript is not None, rscript=rscript)
         elif rscript:
-            text = _run_external([rscript, "--vanilla", "-e"], code, r_runtime=True, rscript=rscript)
+            text = _run_external([rscript, "--vanilla", "-e"], code, capture,
+                                 r_runtime=True, rscript=rscript)
         else:
             raise ValueError("r_runtime_unavailable")
-        return {"id": request_id, "ok": True, "text": text}
+        exit_code = capture.get("exitCode")
+        if isinstance(exit_code, bool) or not isinstance(exit_code, int):
+            exit_code = None
+        return {"id": request_id, "ok": True, "text": text,
+                # ``ok`` keeps its existing meaning: the request produced a
+                # response frame. The program's own outcome is reported
+                # separately so a non-zero exit is no longer silent.
+                "status": "failed" if exit_code not in (None, 0) else "completed",
+                "exitCode": exit_code, "stderr": str(capture.get("stderr", ""))}
     except BaseException as exc:
         # Keep diagnostics stable; never echo request contents or host paths.
         return {"id": locals().get("request_id", ""), "ok": False, "error": type(exc).__name__}
