@@ -114,7 +114,8 @@ export async function workOneAgentRun(
   },15_000);
   try {
     const approvedPlan = candidate.planId ? await prisma.analysisPlan.findFirst({ where: { id: candidate.planId, userId: candidate.userId, projectId: candidate.projectId } }) : null;
-    if (!approvedPlan || (approvedPlan.status !== "locked" && approvedPlan.status !== "confirmed")) throw new Error("approved_plan_inputs_changed");
+    if (!approvedPlan) throw new Error("approved_plan_missing");
+    if (approvedPlan.status !== "locked" && approvedPlan.status !== "confirmed") throw new Error(`approved_plan_status_${approvedPlan.status}`);
     // The approved snapshot is authoritative. Biomni-mode approval happens in the
     // same request that creates the plan, so the row may be normalised afterwards
     // (paramsJson re-serialisation, defaulted resources) and a recomputation would
@@ -124,7 +125,7 @@ export async function workOneAgentRun(
       const evidence = await prisma.agentRunEvent.findFirst({ where: { runId: candidate.id, type: "approval_evidence" }, orderBy: { seq: "desc" }, select: { payloadJson: true } });
       let frozenHash: string | null = null;
       try { frozenHash = evidence ? (JSON.parse(evidence.payloadJson) as { inputHash?: string }).inputHash ?? null : null; } catch { frozenHash = null; }
-      if (frozenHash !== candidate.inputHash) throw new Error("approved_plan_inputs_changed");
+      if (frozenHash !== candidate.inputHash) throw new Error("approved_plan_hash_mismatch");
     }
     const params = plan.params && typeof plan.params === "object" ? plan.params as Record<string, unknown> : {};
     const effectiveToolName = typeof plan.biomniTool === "string" ? plan.biomniTool
