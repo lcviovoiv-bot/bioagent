@@ -35,11 +35,14 @@ before(async () => {
   });
   // Every order/funds write now re-checks the control-order schema first, so a
   // schema built by `prisma db push` alone can never accept an order. Apply the
-  // reviewed control-order migration (tables, claims and their triggers) exactly
-  // as deployment does instead of letting the writer fail closed.
+  // reviewed payment and control-order migrations (indexes, claims and their
+  // triggers) exactly as deployment does instead of letting the writer fail
+  // closed.
+  const { migratePaymentOrders } = await import("../scripts/payment-migration.mjs");
   const { migrateControlOrders } = await import("../scripts/control-order-migration.mjs");
   const setup = new DatabaseSync(dbFile);
   try {
+    migratePaymentOrders(setup);
     migrateControlOrders(setup);
   } finally {
     setup.close();
