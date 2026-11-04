@@ -499,7 +499,7 @@ describe("live wechat notify (APIv3)", () => {
     delete process.env.WECHAT_PAY_PLATFORM_SERIAL;
   }
 
-  it("credits a callback signed by the platform key even though its serial is not the merchant cert", async () => {
+  it("parks a live platform-key callback instead of crediting it inline", async () => {
     const { createSign, generateKeyPairSync } = await import("crypto");
     const snapshot = snapshotEnv();
     const prisma = newPrismaClient();
@@ -527,11 +527,14 @@ describe("live wechat notify (APIv3)", () => {
 
       const timestamp = String(Math.floor(Date.now() / 1000));
       const nonce = "live-nonce-1";
-      const body = JSON.stringify({
+      // APIv3 回调体是加密信封：签名覆盖信封 JSON，明文字段在 resource 里。
+      const body = await sealedWechatBody({
         out_trade_no: order.id,
         transaction_id: "4200000202610112345",
         trade_state: "SUCCESS",
-        amount: { total: 2000 },
+        appid: "wx-test-appid",
+        mchid: "1900000001",
+        amount: { total: 2000, currency: "CNY" },
       });
       const signer = createSign("RSA-SHA256");
       signer.update(`${timestamp}\n${nonce}\n${body}\n`, "utf8");
@@ -552,16 +555,24 @@ describe("live wechat notify (APIv3)", () => {
         }),
         { params: Promise.resolve({ channel: "wechat" }) },
       );
-      assert.equal(res.status, 200, await res.clone().text());
-      // APIv3 只认 JSON 成功体；回 XML 会被微信判为失败并持续重推
-      assert.equal(await res.text(), '{"code":"SUCCESS"}');
+      assert.equal(res.status, 503, await res.clone().text());
+      // Live APIv3 callbacks are never credited inline any more: the route parks
+      // a verified notice for evidence-backed processing and answers 503, so the
+      // provider keeps retrying until the inbox path acknowledges it. Accepting
+      // the callback here would credit a wallet from an unprocessed notice.
+      const failure = (await res.json()) as { error?: string };
+      assert.ok(
+        failure.error === "payment_processing_pending" || failure.error === "payment_notify_unavailable",
+        `unexpected notify error: ${failure.error}`,
+      );
 
+      // The decisive invariant: nothing moved.
       const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId: uid } });
-      assert.equal(wallet.availableFen, 2000);
+      assert.equal(wallet.availableFen, 0);
       const paid = await prisma.paymentOrder.findUniqueOrThrow({ where: { id: order.id } });
-      assert.equal(paid.status, "paid");
-      assert.equal(paid.providerOrderId, "4200000202610112345");
-      assert.equal(await prisma.walletLedger.count({ where: { userId: uid, kind: "recharge" } }), 1);
+      assert.equal(paid.status, "pending");
+      assert.ok(!paid.providerOrderId);
+      assert.equal(await prisma.walletLedger.count({ where: { userId: uid, kind: "recharge" } }), 0);
     } finally {
       restoreEnv(snapshot);
       await prisma.$disconnect();
