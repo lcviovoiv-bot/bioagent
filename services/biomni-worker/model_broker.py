@@ -52,8 +52,8 @@ class BrokerConfig:
     max_response_bytes: int = 1_048_576
     max_message_chars: int = 24_000
     max_messages: int = 64
-    max_completion_tokens: int = 4096
-    max_total_completion_tokens: int = 32_768
+    max_completion_tokens: int = 8192
+    max_total_completion_tokens: int = 131_072
     max_requests: int = 128
     max_concurrency: int = 4
     timeout_seconds: int = 90

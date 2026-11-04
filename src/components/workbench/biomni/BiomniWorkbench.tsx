@@ -1200,11 +1200,12 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
   const [modelTier, setModelTier] = useState<ModelTier>("standard");
   const [modelAnchor, setModelAnchor] = useState<AnchorBox | null>(null);
   const [layoutAnchor, setLayoutAnchor] = useState<AnchorBox | null>(null);
+  // 默认四个分区全开（与 Biomni 的右侧面板默认一致）：用户不需要先去找「布局」才能看到计算与笔记。
   const [panels, setPanels] = useState<Record<LayoutPanelKey, boolean>>({
     todo: true,
     results: true,
-    compute: false,
-    notes: false,
+    compute: true,
+    notes: true,
   });
   const openPanels = LAYOUT_PANELS.filter((p) => panels[p.key]);
   /** 结果区点文件 → 中间列的文件预览面板 */

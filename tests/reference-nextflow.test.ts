@@ -9,7 +9,7 @@ import {
 
 function fixture(extra: NextflowBundleFile[] = []): NextflowBundleFile[] {
   return [
-    { path: "main.nf", content: `include { PREP } from './modules/prep'\nworkflow { PREP() }\nprocess PREP {\n  container 'docker.io/library/busybox:1.36'\n  input:\n  val x\n  output:\n  val x\n  script:\n  'echo ok'\n}\n` },
+    { path: "main.nf", content: `include { PREP } from './modules/prep'\nworkflow { PREP() }\nprocess PREP {\n  container 'docker.io/library/busybox@sha256:${"a".repeat(64)}'\n  input:\n  val x\n  output:\n  val x\n  script:\n  'echo ok'\n}\n` },
     { path: "modules/prep.nf", content: "// local module fixture\n" },
     { path: "nextflow.config", content: "process { cpus = 1 }\n" },
     { path: "conf/portable.config", content: "process.executor = 'local'\n" },
@@ -77,7 +77,7 @@ test("reports the fifteen reserved-key lexical contract and portable config leak
 
 test("reports missing process containers, accepts a static withName override and checks bin executable mode", () => {
   const files = fixture().map((file) => file.path === "main.nf" ? { ...file, content: "process NO_CONTAINER { script: 'true' }\nprocess OVERRIDDEN { script: 'true' }\n" } : file)
-    .map((file) => file.path === "nextflow.config" ? { ...file, content: "process { withName: 'OVERRIDDEN' { container = 'docker.io/library/busybox:1.36' } }\n" } : file)
+    .map((file) => file.path === "nextflow.config" ? { ...file, content: "process { withName: 'OVERRIDDEN' { container = 'docker.io/library/busybox@sha256:" + "a".repeat(64) + "' } }\n" } : file)
     .concat([{ path: "bin/not-exec.sh", content: "#!/bin/sh\n", mode: 0o644 }]);
   const result = preflightNextflowBundle({ files });
   assert.ok(result.containerErrors.some((error) => error.includes("process NO_CONTAINER has no static container")));
@@ -116,7 +116,7 @@ test("commented containers still allow a real withName override", () => {
   const files = fixture().map(file => file.path === "main.nf" ? {
     ...file, content: "process REAL {\n /* container 'fake:1' */\n script:\n 'true'\n}\nworkflow { REAL() }\n",
   } : file).map(file => file.path === "nextflow.config" ? {
-    ...file, content: "process {\n withName: 'REAL' {\n container = 'https://registry.example/image:1'\n }\n}\n",
+    ...file, content: "process {\n withName: 'REAL' {\n container = 'https://registry.example/image@sha256:" + "a".repeat(64) + "'\n }\n}\n",
   } : file);
   assert.equal(preflightNextflowBundle({ files }).ok, true);
 });
@@ -133,12 +133,22 @@ test("masking comments preserves include checks without joining directive tokens
 test("triple-quoted script comment markers cannot hide a later uncontained process", () => {
   for (const quote of ['"""', "'''"]) {
     const files = fixture().map(file => file.path === "main.nf" ? {
-      ...file, content: `process ONE {\n container 'busybox:1'\n script:\n${quote}\n echo "/*"\n echo '// literal'\n${quote}\n}\nprocess TWO {\n script: 'true'\n}\n/* ordinary trailing comment */\nworkflow { ONE(); TWO() }\n`,
+      ...file, content: `process ONE {\n container 'busybox@sha256:${"a".repeat(64)}'\n script:\n${quote}\n echo "/*"\n echo '// literal'\n${quote}\n}\nprocess TWO {\n script: 'true'\n}\n/* ordinary trailing comment */\nworkflow { ONE(); TWO() }\n`,
     } : file);
     const result = preflightNextflowBundle({ files });
     assert.equal(result.ok, false);
     assert.deepEqual(result.containerErrors, ["process TWO has no static container image or matching withName override"]);
   }
+});
+
+test("rejects a container image pinned only by a mutable tag", () => {
+  const files = fixture().map((file) => file.path === "main.nf" ? {
+    ...file, content: "process TAGGED {\n container 'docker.io/library/busybox:1.36'\n script: 'true'\n}\nworkflow { TAGGED() }\n",
+  } : file);
+  const result = preflightNextflowBundle({ files });
+  assert.equal(result.ok, false);
+  assert.ok(result.securityErrors.some((error) => error.includes("@sha256:<64 hex> digest")));
+  assert.equal(result.containers[0]?.objectSha256, "");
 });
 
 test("unterminated triple literals with long backslash runs finish within a bounded subprocess", () => {

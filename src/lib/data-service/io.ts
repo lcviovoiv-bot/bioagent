@@ -18,6 +18,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { mkdir, readFile, readdir, rename, stat, unlink, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
+import { REFERENCE_ROOT_AMBIGUOUS, referenceRoots } from "@/lib/references/root";
 import {
   defaultRoots,
   normalizeRelativePath,
@@ -83,6 +84,8 @@ const ROOT_FIELDS: ReadonlyArray<keyof DataRoots> = ["objectStore", "dataLake", 
  */
 export function rootsFromEnv(env: Record<string, string | undefined> = process.env): DataRoots {
   const base = defaultRoots(env);
+  const reference = referenceRoots(env);
+  if (reference.ambiguous) throw new Error(REFERENCE_ROOT_AMBIGUOUS);
   const pick = (...names: string[]): string => {
     for (const name of names) {
       const value = (env[name] ?? "").trim();
@@ -93,7 +96,7 @@ export function rootsFromEnv(env: Record<string, string | undefined> = process.e
   return {
     objectStore: pick("OBJECT_STORE_ROOT") || base.objectStore,
     dataLake: pick("BIOMNI_DATA_LAKE_ROOT", "BIOMNI_DATA_LAKE_PATH") || base.dataLake,
-    reference: pick("TIANHE_REF_ROOT", "BIOMNI_REFERENCE_REGISTRY_ROOT") || base.reference,
+    reference: reference.reference || base.reference,
     knowledge: pick("KNOWLEDGE_ROOT") || base.knowledge,
   };
 }

@@ -7,6 +7,7 @@ import { estimateFrozenFen } from "@/lib/money";
 import { parseWorkflowMeta } from "@/lib/workflow/stages";
 import { closeOrganizationUsage } from "@/lib/organizations/usage";
 import { assertJobRuntimeFundingOpen, closeGrantSql, prepareJobRuntimeClose } from "@/lib/agent/runtime/runtime-billing-close-guard";
+import { a1GateMode } from "@/lib/agent/a1/gate-mode";
 
 export class ControlFreezeError extends Error {
   readonly status: number;
@@ -36,7 +37,12 @@ function isUniqueConflict(error: unknown): boolean {
 }
 
 export type PlanFreezeResult = {
-  authority: "local" | "control";
+  /**
+   * `local`/`control` froze money on a ledger. `usage` is the Biomni gate: no
+   * balance was frozen, the run is admitted by the organization daily quota and
+   * settled afterwards from metered usage.
+   */
+  authority: "local" | "control" | "usage";
   frozenFen: number;
   controlBillId?: string;
 };
@@ -94,15 +100,67 @@ async function releaseControlFreeze(
 }
 
 /**
+ * Biomni gate funding: no ledger freeze at all.
+ *
+ * Biomni has no wallet pre-freeze. A runtime job is admitted only against the
+ * organization's daily quota (reserved by the caller before this function), so
+ * this records a zero-value usage bill and returns the usage authority. Nothing
+ * moves in the Prisma wallet and no Go request is made. The run/job binding,
+ * cancellation intent and close fence are still enforced; a conflicting /
+ * historical bill is never reused or rewritten.
+ *
+ * Returns `null` for an ordinary (non-runtime) job so the caller keeps the
+ * pre-existing local/control freeze path.
+ */
+async function freezeRuntimeUsage(input: FreezeInput): Promise<PlanFreezeResult | null> {
+  return prisma.$transaction(async (tx) => {
+    const runtime = await assertJobRuntimeFundingOpen(closeGrantSql(tx), input.jobId);
+    if (!runtime) return null;
+    const run = await tx.agentRun.findUnique({
+      where: { billingJobId: input.jobId },
+      select: { id: true, userId: true, cancelRequestedAt: true },
+    });
+    if (!run || run.userId !== input.userId) throw new ControlFreezeError("runtime_funding_binding_invalid", 409);
+    if (run.cancelRequestedAt) throw new Error("runtime_approval_cancelled");
+    const existing = await tx.taskBill.findUnique({ where: { jobId: input.jobId } });
+    if (existing) {
+      if (existing.userId !== input.userId || existing.billingAuthority !== "usage" ||
+          existing.status !== "running" || existing.frozenFen !== 0) {
+        throw new ControlFreezeError("usage_bill_conflict", 409);
+      }
+      return { authority: "usage" as const, frozenFen: 0 };
+    }
+    await tx.taskBill.create({
+      data: {
+        userId: input.userId,
+        jobId: input.jobId,
+        estimateFen: 0,
+        frozenFen: 0,
+        status: "running",
+        billingAuthority: "usage",
+        controlBillId: "",
+      },
+    });
+    return { authority: "usage" as const, frozenFen: 0 };
+  });
+}
+
+/**
  * Plan-confirm billing freeze.
  *
  * The Go control plane owns the money, so a production process always freezes
  * through `POST /v1/wallet/freeze` and writes only a local bill row that mirrors
  * the remote bill without moving the Prisma wallet. The in-repo Prisma freeze
  * survives solely as a unit-test fixture (`walletAuthority() === "fixture"`).
+ * Under `a1GateMode() === "biomni"` a runtime job is instead funded as usage:
+ * no local wallet freeze, no Go freeze, zero-frozen bill.
  */
 export async function freezeForPlanConfirm(input: FreezeInput, opts?: { request?: Request }): Promise<PlanFreezeResult> {
   const tokenEstimateFen = input.tokenEstimateFen ?? 15;
+  if (a1GateMode() === "biomni") {
+    const usage = await freezeRuntimeUsage(input);
+    if (usage) return usage;
+  }
   if (walletAuthority() === "fixture") {
     const local = await freezeForJob({ ...input, tokenEstimateFen });
     return { authority: "local", frozenFen: local.frozenFen };

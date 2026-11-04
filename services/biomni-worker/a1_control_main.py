@@ -16,9 +16,41 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from a1_executor import verify_source_lock
 from a1_control_adapter import configure_agent_execution, create_broker_llm, A1ControlError
+from a1_container_runtime import (
+    ContainerExecutionSession,
+    ContainerRuntimeError,
+    build_spec_from_request,
+    container_runtime_enabled,
+)
 from a1_sandbox_session import A1SandboxSession, SessionConfig, SessionError
 from sandbox_backend import SandboxConfig
 from model_request_journal import ModelRequestJournal
+
+
+def build_execution_session(request: dict, budget: dict, *, container_env, sandbox_session_config,
+                            container_factory=None):
+    """P4' seam: host bwrap/cgroup stays the default, tenant container optional.
+
+    The frozen host path is untouched. When ``BIOGENIUS_A1_CONTAINER_RUNTIME=1``
+    the same generated-code calls are served by one persistent tenant container
+    whose boundary is the container itself (no bubblewrap inside it).
+    """
+    if not container_runtime_enabled(container_env):
+        if sandbox_session_config is None:
+            raise A1ControlError('a1_sandbox_config_unavailable')
+        return A1SandboxSession(sandbox_session_config, budget, request['runId'])
+    # A read-only data lake plus /work tmpfs cannot carry sealed inputs or a
+    # separate R runtime; refuse rather than silently drop approved capabilities.
+    if request.get('approvedInputs'):
+        raise A1ControlError('a1_container_approved_inputs_unsupported')
+    if request.get('rscript') is not None:
+        raise A1ControlError('a1_container_r_unsupported')
+    spec = build_spec_from_request(request, budget, request.get('timeoutSeconds'),
+                                   env=container_env)
+    factory = container_factory or (
+        lambda tenant_spec: ContainerExecutionSession(tenant_spec, budget, request['runId'],
+                                                      env=container_env))
+    return factory(spec)
 
 
 def execute(request: dict) -> dict:
@@ -29,6 +61,10 @@ def execute(request: dict) -> dict:
         raise A1ControlError('guardian_model_admission_required')
     if request.get('executionProtocol') not in (None,'legacy'):
         raise A1ControlError('a1_execution_protocol_invalid')
+    # Capture the operator container switch before the controller scrubs its
+    # environment; the frozen host path never reads it again.
+    container_env = dict(os.environ)
+    use_container = container_runtime_enabled(container_env)
     # Paths here come from the trusted runner, never plan.params host paths.
     source = Path(request['sourceRoot'])
     runtime = Path(request['runtimeRoot'])
@@ -44,10 +80,13 @@ def execute(request: dict) -> dict:
     os.environ.update({'PATH': '/usr/bin:/bin', 'LANG': 'C.UTF-8', 'LC_ALL': 'C.UTF-8',
                        'PYTHONDONTWRITEBYTECODE': '1', 'OPENBLAS_NUM_THREADS': '1'})
     verify_source_lock(source)
-    base = SandboxConfig(cgroup_root=Path(request['cgroupRoot']), source_root=source,
-                         python_executable=Path(request['pythonExecutable']), runtime_root=runtime,
-                         max_pids=request.get('maxPids', 32), timeout_seconds=request['timeoutSeconds'],
-                         bwrap_executable=Path(request['bwrapExecutable']) if request.get('bwrapExecutable') else None)
+    # The host bwrap/cgroup configuration is required only on the frozen path.
+    base = None
+    if not use_container:
+        base = SandboxConfig(cgroup_root=Path(request['cgroupRoot']), source_root=source,
+                             python_executable=Path(request['pythonExecutable']), runtime_root=runtime,
+                             max_pids=request.get('maxPids', 32), timeout_seconds=request['timeoutSeconds'],
+                             bwrap_executable=Path(request['bwrapExecutable']) if request.get('bwrapExecutable') else None)
     raw_inputs = request.get('approvedInputs', {})
     if not isinstance(raw_inputs, dict) or len(raw_inputs) > 12:
         raise A1ControlError('a1_input_config_invalid')
@@ -66,9 +105,11 @@ def execute(request: dict) -> dict:
     if ((rscript is not None and not rscript.is_absolute()) or
             (r_runtime_root is not None and not r_runtime_root.is_absolute())):
         raise A1ControlError('a1_r_runtime_configuration_invalid')
-    config = SessionConfig(base, Path(__file__).with_name('SOURCE.lock.json'),
-                           approved_inputs=approved_inputs, rscript=rscript, r_runtime_root=r_runtime_root,
-                           session_wall_seconds=request['timeoutSeconds'], preserve_r_prefix=r_runtime_root is not None)
+    config = None
+    if not use_container:
+        config = SessionConfig(base, Path(__file__).with_name('SOURCE.lock.json'),
+                               approved_inputs=approved_inputs, rscript=rscript, r_runtime_root=r_runtime_root,
+                               session_wall_seconds=request['timeoutSeconds'], preserve_r_prefix=r_runtime_root is not None)
     # Source package is loaded only from the fully verified immutable tree.
     spec = importlib.util.spec_from_file_location('biomni', source / 'biomni/__init__.py',
                                                   submodule_search_locations=[str(source / 'biomni')])
@@ -89,7 +130,8 @@ def execute(request: dict) -> dict:
                               api_key='BROKER_CLIENT_ONLY', base_url='http://127.0.0.1',
                               use_tool_retriever=False, expected_data_lake_files=[], commercial_mode=True,
                               timeout_seconds=request['timeoutSeconds'])
-        session = A1SandboxSession(config, budget, request['runId'])
+        session = build_execution_session(request, budget, container_env=container_env,
+                                          sandbox_session_config=config)
         try:
             counter = configure_agent_execution(agent, session, budget['maxToolCalls'])
             # This mode is bounded to the approved source tools, not every upstream
@@ -171,7 +213,7 @@ def main() -> int:
         result = execute(json.loads(raw))
         print('BIOMNI_RESULT:' + json.dumps(result, ensure_ascii=False, separators=(',', ':')))
         return 0
-    except (A1ControlError, SessionError) as error:
+    except (A1ControlError, SessionError, ContainerRuntimeError) as error:
         print('A1_CONTROL_ERROR:' + error.code, file=sys.stderr)
         return 2
     except BaseException as error:

@@ -2,8 +2,9 @@
 import { OFFICIAL_BIOMNI_TOOLS } from "../src/lib/agent/biomni/official-source";
 import { ALL_BIOAGENT_TOOLS, biomniTool, biomniToolNames } from "../src/lib/agent/biomni/registry";
 
+const allTools = ALL_BIOAGENT_TOOLS();
 const upstreamCount = OFFICIAL_BIOMNI_TOOLS.length;
-const allCount = ALL_BIOAGENT_TOOLS.length;
+const allCount = allTools.length;
 
 console.log(`上游锁定工具: ${upstreamCount}`);
 console.log(`桥接后工具总数: ${allCount}`);
@@ -20,7 +21,7 @@ for (const t of OFFICIAL_BIOMNI_TOOLS) {
 }
 
 // 2. 上游 224 全命中；桥接总数 = 上游 + 产品侧专属(5)
-const extraProduct = ALL_BIOAGENT_TOOLS.filter((t) => !new Set(OFFICIAL_BIOMNI_TOOLS.map((x) => x.name)).has(t.name)).length;
+const extraProduct = allTools.filter((t) => !new Set(OFFICIAL_BIOMNI_TOOLS.map((x) => x.name)).has(t.name)).length;
 console.log(`  产品侧专属工具(不在上游): ${extraProduct}`);
 if (allCount !== upstreamCount + extraProduct) {
   console.log(`  ✗ 总数不一致: 桥接 ${allCount} != 上游 ${upstreamCount} + 专属 ${extraProduct}`);
@@ -28,13 +29,13 @@ if (allCount !== upstreamCount + extraProduct) {
 }
 
 // 3. 所有投影工具都是 routed，且参数完整
-const routed = ALL_BIOAGENT_TOOLS.filter((t) => t.kind === "routed");
-const native = ALL_BIOAGENT_TOOLS.filter((t) => t.kind === "native");
+const routed = allTools.filter((t) => t.kind === "routed");
+const native = allTools.filter((t) => t.kind === "native");
 console.log(`  native: ${native.length}, routed: ${routed.length}`);
 
 let paramsOk = true;
 let noSummary = 0;
-for (const t of ALL_BIOAGENT_TOOLS) {
+for (const t of allTools) {
   if (!t.summary || !t.summary.trim()) noSummary++;
   if (!Array.isArray(t.params)) paramsOk = false;
 }
@@ -50,7 +51,7 @@ console.log(`  缺 needs 的 routed: ${noNeeds}`);
 // 5. 参数类型都合法（5 种之一）
 const validTypes = new Set(["string", "integer", "number", "boolean", "string[]"]);
 let badType = 0;
-for (const t of ALL_BIOAGENT_TOOLS) {
+for (const t of allTools) {
   for (const p of t.params) {
     if (!validTypes.has(p.type)) {
       badType++;

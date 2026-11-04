@@ -216,10 +216,27 @@ class AdapterTests(unittest.TestCase):
             with control.create_broker_llm(path, factory) as llm:
                 self.assertIs(llm, marker)
         self.assertEqual(captured, {"model": MODEL, "base_url": "http://[::1]:18790/v1", "api_key": TOKEN,
-                                    "max_tokens": 2048, "streaming": False, "temperature": 0.7,
+                                    "max_tokens": 8192, "streaming": False, "temperature": 0.7,
                                     "max_retries": 0})
         self.assertNotIn("api.deepseek.com", captured["base_url"])
 
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_output_token_limit_is_configurable_and_bounded(self):
+        # Upstream Biomni generates with max_tokens=8192; we used 2048 and
+        # truncated long plans. The default is the broker ceiling (4096) and a
+        # deployment may raise it, but never past 8192 or below 256.
+        from a1_control_adapter import _max_output_tokens
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop('A1_MAX_OUTPUT_TOKENS', None)
+            self.assertEqual(_max_output_tokens(), 8192)
+        with patch.dict(os.environ, {'A1_MAX_OUTPUT_TOKENS': '8192'}):
+            self.assertEqual(_max_output_tokens(), 8192)
+        with patch.dict(os.environ, {'A1_MAX_OUTPUT_TOKENS': '999999'}):
+            self.assertEqual(_max_output_tokens(), 8192)
+        with patch.dict(os.environ, {'A1_MAX_OUTPUT_TOKENS': '1'}):
+            self.assertEqual(_max_output_tokens(), 256)
+        with patch.dict(os.environ, {'A1_MAX_OUTPUT_TOKENS': 'lots'}):
+            self.assertEqual(_max_output_tokens(), 8192)

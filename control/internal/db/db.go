@@ -10,6 +10,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
+
+	"github.com/lcviovoiv-bot/BioGenius/control/internal/demopolicy"
 )
 
 // Canonical demo account. Must match Prisma seed (src/lib/auth.ts + prisma/seed.ts):
@@ -410,4 +412,21 @@ func randomHex(nBytes int) (string, error) {
 		return "", err
 	}
 	return hex.EncodeToString(b), nil
+}
+// SeedDemo inserts only the canonical demo account. The caller (bgctl /
+// biogeniusd seed-demo) already gates on demopolicy; this guard keeps a direct
+// call from seeding a production database.
+func SeedDemo(ctx context.Context, pool *pgxpool.Pool) error {
+	if !demopolicy.Allowed() {
+		return fmt.Errorf("demo_seed_requires_development_opt_in")
+	}
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if err := seedDemoUser(ctx, tx); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }

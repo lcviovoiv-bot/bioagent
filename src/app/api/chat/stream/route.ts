@@ -1,4 +1,7 @@
 import { NextResponse } from "next/server";
+import { findReplayableTurn } from "@/lib/agent/chat-turn-replay";
+import { followRunEvents, runEventLabel } from "@/lib/agent/run-follow";
+import { prisma } from "@/lib/db";
 import { clarificationCodeMessage, ClarificationHttpError, runClarificationTurn, runZhisheng } from "@/lib/agent/engine";
 import { preflightClarificationSubmission } from "@/lib/agent/clarification-state";
 import { recoverProcessingTurn } from "@/lib/agent/clarification-recovery";
@@ -95,6 +98,20 @@ export async function POST(req: Request) {
 
   const conversationId = body.conversationId;
   const query = body.query ?? "";
+
+  // A retried turn (the client lost the stream after the server finished) must
+  // replay the stored answer instead of drafting a second plan, run and freeze.
+  if (!isClarification && conversationId && query.trim()) {
+    const replay = await findReplayableTurn({ userId, conversationId, query });
+    if (replay) {
+      return sse(async (send) => {
+        send("reply", { reply: replay.reply });
+        send("cards", { cards: replay.cards });
+        send("done", { conversationId, replayed: true });
+      });
+    }
+  }
+
   return sse(async (send) => {
     send("stage", { phase: "accepted", label: "已接收请求" });
     try {
@@ -123,6 +140,36 @@ export async function POST(req: Request) {
 
       send("reply", { reply: result.reply });
       send("cards", { cards: result.cards });
+
+      // Biomni streams the agent's steps into the same conversation. Once this
+      // turn started a run, follow its persisted events so the chat shows what
+      // the agent is doing instead of only a run id.
+      const runCard = result.cards.find((card) => typeof card === "object" && card !== null && (card as { kind?: string }).kind === "run");
+      const runIdRaw = (runCard as { runId?: unknown } | undefined)?.runId;
+      const runId: string | null = typeof runIdRaw === "string" ? runIdRaw : null;
+      if (runId) {
+        const followMs = Number(process.env.BIOGENIUS_CHAT_FOLLOW_RUN_MS || 120_000);
+        await followRunEvents({
+          runId,
+          signal: req.signal,
+          timeoutMs: Number.isFinite(followMs) && followMs > 0 ? followMs : 120_000,
+          fetchEvents: async (sinceSeq) => {
+            const rows = await prisma.agentRunEvent.findMany({
+              where: { runId, seq: { gt: sinceSeq } },
+              orderBy: { seq: "asc" },
+              take: 50,
+              select: { seq: true, type: true, payloadJson: true },
+            });
+            return rows.map((row) => {
+              let payload: unknown = {};
+              try { payload = JSON.parse(row.payloadJson || "{}"); } catch { payload = {}; }
+              return { seq: row.seq, type: row.type, payload };
+            });
+          },
+          onEvent: (event) => send("stage", { phase: "run", label: runEventLabel(event), eventType: event.type, seq: event.seq }),
+        }).catch(() => undefined);
+      }
+
       send("stage", { phase: "done", label: "本轮回复已完成" });
       send("done", {
         conversationId: result.conversationId,

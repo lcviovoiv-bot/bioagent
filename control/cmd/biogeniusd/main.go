@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -59,6 +60,35 @@ func main() {
 			log.Fatalf("migrate: %v", err)
 		}
 		fmt.Println("migrate ok")
+	case "diagnose":
+		cfg := config.Load()
+		ctx := context.Background()
+		pool, err := db.Connect(ctx, cfg.DatabaseURL)
+		if err != nil {
+			log.Fatalf("db: %v", err)
+		}
+		defer pool.Close()
+		if err := funding.AssertSchema(ctx, pool); err != nil {
+			fmt.Println("schema: FAIL", err)
+		} else {
+			fmt.Println("schema: ok")
+		}
+		for _, role := range strings.Split(os.Getenv("BIOAGENT_FUNDING_WRITER_ROLES"), ",") {
+			role = strings.TrimSpace(role)
+			if role == "" {
+				continue
+			}
+			if err := funding.AssertRole(ctx, pool, role); err != nil {
+				fmt.Println("role", role, ": FAIL", err)
+			} else {
+				fmt.Println("role", role, ": ok")
+			}
+		}
+		if err := funding.AssertReady(ctx, pool); err != nil {
+			fmt.Println("ready: FAIL", err)
+		} else {
+			fmt.Println("ready: ok")
+		}
 	case "serve":
 		serve()
 	default:

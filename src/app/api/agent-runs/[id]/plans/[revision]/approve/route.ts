@@ -13,6 +13,7 @@ import { a1WorkerConfigurationError } from "@/lib/agent/runtime/a1-proposal";
 import { captureApprovedInputEvidence } from "@/lib/agent/runtime/approved-input-evidence";
 import { freezeA1ModelPolicy, verifyA1ModelPolicy } from "@/lib/agent/runtime/a1-model-policy";
 
+import { toolCallBudgetCeiling } from "@/lib/agent/loop-budget";
 import { assertNoRuntimeCloseIntent } from "@/lib/agent/runtime/runtime-billing-close-intent";
 import { closeGrantSql } from "@/lib/agent/runtime/runtime-billing-close-guard";
 import type { Prisma } from "@prisma/client";
@@ -63,7 +64,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; re
     budget = JSON.parse(planRevision.budgetJson) as Budget;
   } catch { return NextResponse.json({ error: "revision_snapshot_invalid" }, { status: 409 }); }
   if (!isBudget(body.budget) || body.budget.cpuSeconds !== budget.cpuSeconds || body.budget.memoryMb !== budget.memoryMb || body.budget.maxToolCalls !== budget.maxToolCalls || body.budget.maxCostFen !== budget.maxCostFen) return NextResponse.json({ error: "budget_mismatch" }, { status: 409 });
-  if (!snapshot.planId || !Number.isInteger(snapshot.cpus) || !Number.isInteger(snapshot.memMb) || !Number.isInteger(snapshot.timeSec) || snapshot.cpus! * snapshot.timeSec! > budget.cpuSeconds || snapshot.memMb! > budget.memoryMb || budget.maxToolCalls < 1 || budget.maxToolCalls > 100) {
+  if (!snapshot.planId || !Number.isInteger(snapshot.cpus) || !Number.isInteger(snapshot.memMb) || !Number.isInteger(snapshot.timeSec) || snapshot.cpus! * snapshot.timeSec! > budget.cpuSeconds || snapshot.memMb! > budget.memoryMb || budget.maxToolCalls < 1 || budget.maxToolCalls > toolCallBudgetCeiling()) {
     return NextResponse.json({ error: "budget_exceeded" }, { status: 409 });
   }
   const plan = await prisma.analysisPlan.findFirst({ where: { id: snapshot.planId, userId, projectId: run.projectId } });

@@ -61,7 +61,9 @@ def install_isolated_execution(a1_module: Any, session: Any, max_calls: int) -> 
     authorize code execution. The isolated session independently enforces its
     own execution-call budget and process-tree lifecycle.
     """
-    if isinstance(max_calls, bool) or not isinstance(max_calls, int) or not 1 <= max_calls <= 128:
+    # Executor semantic ceiling (Biomni recursion_limit); the frozen path's
+    # approved budget never exceeds 100, so this is only headroom for biomni.
+    if isinstance(max_calls, bool) or not isinstance(max_calls, int) or not 1 <= max_calls <= 500:
         raise A1ControlError("a1_execution_budget_invalid")
     if getattr(a1_module, "_biogenius_isolated_execution", None) is not None:
         raise A1ControlError("a1_execution_adapter_already_installed")
@@ -268,7 +270,7 @@ def create_broker_llm(config_path: Path, factory: Callable[..., Any] | None = No
             clients["http_async_client"] = httpx.AsyncClient(trust_env=False, follow_redirects=False, timeout=100.0,
                 transport=clients["http_async_client"], event_hooks={"request": [journal.bind_async]})
         llm = factory(model=config.model, base_url=config.base_url, api_key=config.token,
-                       max_tokens=2048, streaming=False, temperature=0.7,
+                       max_tokens=_max_output_tokens(), streaming=False, temperature=0.7,
                        # Ambiguous sends must be reconciled by the durable
                        # broker protocol, never silently retried by the SDK.
                        max_retries=0, **clients)
@@ -291,3 +293,16 @@ def create_broker_llm(config_path: Path, factory: Callable[..., Any] | None = No
         raise
     else:
         _close_broker_clients(clients)
+
+# Upstream Biomni generates with max_tokens=8192 (llm.py). We used 2048, which
+# truncated long plans mid-sentence (observed as finishReason "length"). The
+# broker caps a request at BrokerConfig.max_completion_tokens (default 4096), so
+# the default here stays at that ceiling and a deployment may raise it only
+# together with the broker/policy values.
+def _max_output_tokens() -> int:
+    raw = os.environ.get("A1_MAX_OUTPUT_TOKENS", "8192").strip()
+    try:
+        value = int(raw)
+    except ValueError:
+        return 8192
+    return max(256, min(8192, value))

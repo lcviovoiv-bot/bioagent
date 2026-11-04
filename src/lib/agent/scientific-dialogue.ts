@@ -4,6 +4,7 @@ import { dataToolSchemas } from "./data-tools";
 import { biomniTool, biomniToolSchemas } from "./biomni/registry";
 import type { HistoryTurn } from "./history";
 import { researchResourceSchemas, runResearchResourceTool } from "./research-resources";
+import { dialogueMaxRounds } from "./loop-budget";
 import { compactContext, validateContextCompactionConfig, type CompactionAudit, type ContextCompactionConfig, type ContextTokenCounter } from "./context-compaction";
 
 /** The research dialogue is domain-independent. Scientific choices belong to
@@ -92,7 +93,8 @@ export async function runScientificDialogue(input: ScientificDialogueInput): Pro
   const protectedMessageIndices = [0, messages.length - 2, messages.length - 1];
   let totalTokens = 0;
   let proposed = false;
-  for (let round = 0; round <= 12; round++) {
+  const maxRounds = dialogueMaxRounds();
+  for (let round = 0; round <= maxRounds; round++) {
     input.signal?.throwIfAborted();
     input.onProgress?.({ phase: "model", label: "正在结合研究问题与真实数据推理" });
     const compacted = compactContext({ messages, tools, protectedMessageIndices, config: compactionConfig, tokenCounter: input.contextTokenCounter,
@@ -112,7 +114,9 @@ export async function runScientificDialogue(input: ScientificDialogueInput): Pro
       if (!reply) throw new Error("scientific_dialogue_empty_response");
       return { reply, totalTokens };
     }
-    if (round === 12) return { reply: "The tool-call budget for this turn was reached. Review the observations and continue the research.", totalTokens };
+    // Bound is a runaway guard (paid model calls), not a workflow stop: the same
+    // turn may continue when the researcher asks again.
+    if (round === maxRounds) return { reply: `This turn reached its ${maxRounds}-round limit. Review the observations and continue the research.`, totalTokens };
     const asks = calls.filter(call => call.function.name === "ask_clarification");
     if (asks.length === 1 && calls.length === 1 && !proposed) {
       const card = modelClarificationCard(asks[0].function.arguments ?? "{}");

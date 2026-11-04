@@ -1,13 +1,21 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { requireAdmin } from "@/lib/auth";
+import { requireSuperAdmin } from "@/lib/auth";
 import { InsufficientBalanceError, opsAdjustAvailable } from "@/lib/billing/wallet";
 import { ControlCallError, adjustWalletByPhone } from "@/lib/control/billing";
 import { walletAuthority } from "@/lib/control/wallet-authority";
 import { fenFromCredits } from "@/lib/money";
 
+/**
+ * Moving credits by hand is a money operation. The `/admin` console hides it
+ * behind a `role === "super"` check, but that check is client-side; the API must
+ * enforce the same rule or any active admin session can mint/destroy balance.
+ * `requireSuperAdmin` is the existing super gate (browser `zs_ops` or CLI token)
+ * and answers 403 `ops_requires_super` / `ops_cli_requires_super` without
+ * leaking session internals.
+ */
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
-  const gate = await requireAdmin(req);
+  const gate = await requireSuperAdmin(req);
   if (gate instanceof NextResponse) return gate;
 
   const { id } = await ctx.params;

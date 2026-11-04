@@ -82,7 +82,9 @@ def _policy(raw,plan,budget):
     if not isinstance(params,dict) or params.get('execution')!='a1':raise SnapshotError('invalid_plan')
     cpus=_int(p.get('cpus'),1);memory=_int(p.get('memMb'),1);seconds=_int(p.get('timeSec'),1)
     budget_cpu=_int(b.get('cpuSeconds'),1);budget_memory=_int(b.get('memoryMb'),1)
-    _int(b.get('maxToolCalls'),1,100);_int(b.get('maxCostFen'),0)
+    # Executor semantic ceiling (Biomni recursion_limit) — mirrors
+    # toolCallBudgetCeiling() in src/lib/agent/loop-budget.ts.
+    _int(b.get('maxToolCalls'),1,500);_int(b.get('maxCostFen'),0)
     if cpus*seconds>budget_cpu or memory>budget_memory:raise SnapshotError('invalid_budget')
     if (envelope.total_memory_mib>memory or envelope.total_memory_mib>budget_memory or envelope.total_cpu_millis>cpus*1000
         or envelope.cumulative_cpu_millis>budget_cpu*1000 or envelope.cumulative_cpu_millis>cpus*seconds*1000

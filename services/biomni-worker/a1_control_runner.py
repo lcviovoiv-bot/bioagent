@@ -25,14 +25,72 @@ _RUNS: dict[str, "_Lease"] = {}
 _RUN_ID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$", re.I)
 _CONTROLLERS = ("cpu", "memory", "pids")
 _OUTPUT_PREFIX = b"BIOMNI_RESULT:"
+_CONTROL_ERROR_PREFIX = b"A1_CONTROL_ERROR:"
+_CONTROL_ERROR_CODE = re.compile(r"[a-z0-9_]{1,80}\Z")
 _APPROVED_TOOL_NAMES = {"find_restriction_sites", "pcr_simple"}
+# Diagnostic marker the trusted controller prints on its own stderr. Only these
+# codes are mapped back verbatim; an unexpected marker is preserved but flagged.
+_KNOWN_CONTROL_ERROR_CODES = frozenset({
+    # a1_control_main / a1_control_adapter (A1ControlError)
+    "a1_agent_configuration_invalid", "a1_approved_tools_invalid",
+    "a1_broker_client_cleanup_failed", "a1_broker_client_config_unavailable",
+    "a1_broker_llm_dependency_unavailable", "a1_broker_llm_initialization_failed",
+    "a1_broker_request_journal_unavailable", "a1_broker_scope_invalid",
+    "a1_control_failed", "a1_control_request_invalid", "a1_control_state_not_empty",
+    "a1_execution_adapter_already_installed", "a1_execution_adapter_unavailable",
+    "a1_execution_arguments_rejected", "a1_execution_budget_exhausted",
+    "a1_execution_budget_invalid", "a1_execution_callback_rejected",
+    "a1_execution_protocol_invalid", "a1_execution_request_invalid",
+    "a1_isolated_execution_failed", "a1_isolated_result_invalid",
+    "a1_isolated_session_unavailable", "a1_output_manifest_invalid",
+    "a1_parent_custom_functions_forbidden", "a1_r_runtime_configuration_invalid",
+    "a1_request_invalid", "a1_result_too_large", "a1_run_id_invalid",
+    "a1_artifact_destination_invalid", "a1_artifact_export_failed",
+    "a1_artifact_integrity_failed", "a1_artifact_manifest_invalid",
+    "a1_artifact_name_invalid", "a1_artifact_protocol_invalid",
+    "a1_artifact_size_limit", "a1_artifact_stage_failed", "a1_artifact_type_invalid",
+    "approved_plan_prompt_missing", "guardian_execution_session_required",
+    "guardian_model_admission_required",
+    # a1_sandbox_session (SessionError)
+    "a1_input_alias_invalid", "a1_input_changed_during_snapshot",
+    "a1_input_config_invalid", "a1_input_hash_invalid", "a1_input_hash_mismatch",
+    "a1_input_snapshot_missing", "a1_input_too_large", "a1_input_unavailable",
+    "a1_memfd_seal_failed", "a1_r_original_prefix_invalid", "a1_r_runtime_invalid",
+    "a1_r_runtime_unavailable", "a1_r_system_tool_unavailable",
+    "a1_sealed_memfd_unavailable", "a1_session_config_invalid",
+    "a1_session_start_failed", "a1_session_start_timeout", "a1_source_lock_unavailable",
+    "biomni_source_lock_mismatch", "execution_cancelled",
+    "sandbox_budget_invalid", "sandbox_cleanup_unverified", "sandbox_cpu_limit",
+    "sandbox_generated_code_failed", "sandbox_output_limit", "sandbox_result_invalid",
+    "sandbox_runtime_layout_invalid", "sandbox_session_exited",
+    "sandbox_session_wall_limit", "sandbox_timeout", "sandbox_tool_budget_exceeded",
+    # sandbox_backend codes re-raised by SessionError(code)
+    "sandbox_arguments_invalid", "sandbox_bwrap_unavailable", "sandbox_cancelled",
+    "sandbox_cgroup_controllers_missing", "sandbox_cgroup_kill_unavailable",
+    "sandbox_cgroup_membership_failed", "sandbox_cgroup_not_delegated",
+    "sandbox_cgroup_not_mounted", "sandbox_cgroup_readback_failed",
+    "sandbox_cgroup_setup_failed", "sandbox_cgroup_unavailable",
+    "sandbox_cgroup_usage_unavailable", "sandbox_config_invalid",
+    "sandbox_execution_failed", "sandbox_input_too_large", "sandbox_key_in_use",
+    "sandbox_key_invalid", "sandbox_nonroot_posix_required", "sandbox_path_invalid",
+    "sandbox_path_symlink", "sandbox_proc_mode_invalid",
+    "sandbox_reviewed_tool_unavailable", "sandbox_runtime_unavailable",
+    "sandbox_source_unavailable", "sandbox_startup_result_invalid",
+    "sandbox_tool_failed", "sandbox_tool_not_allowed",
+})
 
 
 class SandboxError(Exception):
-    def __init__(self, code: str, *, cleanup_verified: bool = False):
+    def __init__(self, code: str, *, cleanup_verified: bool = False,
+                 exit_code: int | None = None, stderr: str = "", unknown_code: bool = False):
         super().__init__(code)
         self.code = code
         self.cleanup_verified = cleanup_verified is True
+        # Structured controller diagnostics. They are for logs and tests only:
+        # the RPC layer must never echo controller stderr to a caller.
+        self.exit_code = exit_code
+        self.stderr = stderr
+        self.unknown_code = unknown_code is True
 
 
 class _Lease:
@@ -74,7 +132,10 @@ def _validate_request(plan: Any, budget: Any, config: Any, broker_client_path: P
     if (not isinstance(budget, dict) or set(budget) != {"cpuSeconds", "memoryMb", "maxToolCalls"}
             or any(isinstance(budget[name], bool) or not isinstance(budget[name], int) for name in budget)):
         raise SandboxError("sandbox_budget_invalid")
-    if not 1 <= budget["cpuSeconds"] <= 3600 or not 16 <= budget["memoryMb"] <= 4096 or not 1 <= budget["maxToolCalls"] <= 128:
+    # 500 matches Biomni's recursion_limit, which is the semantic ceiling the
+    # Biomni gate freezes instead of a per-plan product cap. Frozen plans still
+    # only ever reach 100 here, so this ceiling is not a loosening for them.
+    if not 1 <= budget["cpuSeconds"] <= 3600 or not 16 <= budget["memoryMb"] <= 4096 or not 1 <= budget["maxToolCalls"] <= 500:
         raise SandboxError("sandbox_budget_invalid")
     if os.name != "posix" or not hasattr(os, "getuid"):
         raise SandboxError("sandbox_nonroot_posix_required")
@@ -352,6 +413,40 @@ def _parse_result(stdout: bytes, max_calls: int, output_files: list[str] | None 
     raise SandboxError("sandbox_result_invalid")
 
 
+def _parse_control_error(stderr: bytes) -> tuple[str, bool] | None:
+    """Read the controller's last A1_CONTROL_ERROR marker, if any.
+
+    The marker is written by trusted a1_control_main code, never by generated
+    code (that process' stdio is redirected). It is still untrusted text: only
+    a well-formed code is accepted, and the caller decides whether it is known.
+    """
+    if not isinstance(stderr, (bytes, bytearray)):
+        return None
+    for line in reversed(bytes(stderr).splitlines()):
+        if not line.startswith(_CONTROL_ERROR_PREFIX):
+            continue
+        code = line[len(_CONTROL_ERROR_PREFIX):].strip().decode("ascii", "replace")
+        if not _CONTROL_ERROR_CODE.fullmatch(code):
+            return None
+        return code, code in _KNOWN_CONTROL_ERROR_CODES
+    return None
+
+
+def _controller_failure(returncode: int, stderr: bytes) -> SandboxError:
+    """Rebuild the controller's real error code instead of a generic failure.
+
+    ``stderr`` is already bounded by the sandbox output limit. Known codes are
+    mapped verbatim; an unknown code is kept as-is and flagged so a stale
+    allowlist stays visible without hiding the original cause.
+    """
+    detail = bytes(stderr).decode("utf-8", "replace") if isinstance(stderr, (bytes, bytearray)) else ""
+    parsed = _parse_control_error(stderr)
+    if parsed is None:
+        return SandboxError("sandbox_controller_failed", exit_code=returncode, stderr=detail)
+    code, known = parsed
+    return SandboxError(code, exit_code=returncode, stderr=detail, unknown_code=not known)
+
+
 def execute_controlled(plan: dict, budget: dict, sandboxConfig: Any, broker_client_path: Path,
                        run_id: str, revision: int, data_root: Path, *, approved_inputs: dict | None = None,
                        output_files: list[str] | None = None, scientific_store: Any = None,
@@ -482,7 +577,7 @@ def execute_controlled(plan: dict, budget: dict, sandboxConfig: Any, broker_clie
             if failure:
                 raise SandboxError(failure)
             if proc.returncode != 0:
-                raise SandboxError("sandbox_controller_failed")
+                raise _controller_failure(proc.returncode, b"".join(stderr_chunks))
             result = _parse_result(b"".join(stdout_chunks), safe_budget["maxToolCalls"], safe_outputs, scientific_enabled)
             # Cleanup must succeed before any result is accepted by the caller.
             _retire_run(lease, root, run_group)

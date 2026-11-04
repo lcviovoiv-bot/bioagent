@@ -1,7 +1,7 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { closeModelLedger, diffModelUsage, modelCloseConfig, readModelUsage, type ModelCloseConfig, type ModelUsage } from "../src/lib/agent/runtime/a1-model-close";
+import { closeModelLedger, diffModelUsage, modelCloseConfig, modelCloseEventPayload, readModelUsage, type ModelCloseConfig, type ModelUsage } from "../src/lib/agent/runtime/a1-model-close";
 
 const token = "a1-controller-token-at-least-32-bytes-long";
 const config: ModelCloseConfig = { baseUrl: "", controllerToken: token, timeoutMs: 1_000 };
@@ -89,4 +89,26 @@ test("the usage difference compares fen against microfen without adjusting eithe
   const unresolved = diffModelUsage(0, { ...usage, reservedCostMicrofen: 500, reconciliationReady: false });
   assert.equal(unresolved.reconciled, false);
   assert.equal(unresolved.reservedMicrofen, 500);
+});
+test("the close event carries the usage snapshot that makes the run verifiable", () => {
+  const payload = modelCloseEventPayload("completed", 2, { ok: true }, { ok: true, usage });
+  assert.equal(payload.closed, true);
+  assert.equal(payload.revision, 2);
+  assert.deepEqual(payload.usage, usage);
+  assert.equal(payload.usage?.calls, 3);
+  assert.equal(payload.usage?.committedCostMicrofen, 12_345);
+});
+
+test("a closed ledger with an unreadable snapshot records the reason instead of inventing usage", () => {
+  const payload = modelCloseEventPayload("failed", 2, { ok: true }, { ok: false, code: "model_usage_http_503" });
+  assert.equal(payload.closed, true);
+  assert.equal(payload.usage, undefined);
+  assert.equal(payload.usageUnavailable, "model_usage_http_503");
+});
+
+test("a refused close never reports usage", () => {
+  const payload = modelCloseEventPayload("completed", 2, { ok: false, code: "model_close_http_409" }, { ok: true, usage });
+  assert.equal(payload.closed, false);
+  assert.equal(payload.code, "model_close_http_409");
+  assert.equal(payload.usage, undefined);
 });

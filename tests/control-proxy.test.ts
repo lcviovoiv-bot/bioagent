@@ -425,6 +425,9 @@ describe("flag-gated routes", () => {
     assert.deepEqual(walletBody.ledger, []);
     assert.deepEqual(walletBody.bills, []);
 
+    // 会话钱包充值入口已退役：登录态不是付款证明，绝不能转发给 Go。
+    // 实际错误码是 410 demo_recharge_removed（引导走钱包页支付通道）。
+    const beforeRecharge = hits.length;
     const recharge = await walletPost(
       new Request("http://localhost/api/wallet", {
         method: "POST",
@@ -432,8 +435,9 @@ describe("flag-gated routes", () => {
         body: JSON.stringify({ amountFen: 1000 }),
       }),
     );
-    assert.equal(recharge.status, 200);
-    assert.equal(hits.at(-1)?.url, "/v1/wallet/recharge");
+    assert.equal(recharge.status, 410);
+    assert.equal(((await recharge.json()) as { error?: string }).error, "demo_recharge_removed");
+    assert.equal(hits.length, beforeRecharge);
 
     const listed = await jobsGet(new Request("http://localhost/api/jobs", { headers: { cookie: "zs_session=sess-token" } }));
     const listedBody = (await listed.json()) as { jobs: { id: string }[] };
@@ -581,11 +585,15 @@ describe("flag-gated routes", () => {
     );
     const { POST: complete } = await import("../src/app/api/payments/[id]/complete/route");
 
+    // 沙箱确认在解析会话之前就被硬闸拒绝：Go 侧收款人绑定尚不可immutable，
+    // 因此这里既不会查 /v1/me，也不会记任何一笔账。
+    const beforeAnon = hits.length;
     const anon = await complete(new Request("http://localhost/api/payments/pay_1/complete", { method: "POST" }), {
       params: Promise.resolve({ id: "pay_1" }),
     });
-    assert.equal(anon.status, 401);
-    assert.equal(hits.at(-1)?.url, "/v1/me");
+    assert.equal(anon.status, 503);
+    assert.equal(((await anon.json()) as { error?: string }).error, "control_payment_recipient_binding_unavailable");
+    assert.equal(hits.length, beforeAnon);
 
     const wallet = await creditSessionWallet(
       new Request("http://localhost/api/payments/pay_1/complete", {

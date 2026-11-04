@@ -1,4 +1,4 @@
-import { after, before, describe, it } from "node:test";
+﻿import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { execSync } from "node:child_process";
@@ -16,8 +16,12 @@ import {
   shouldInvokeLockApi,
 } from "../src/lib/agent/plan-intent";
 
-const dbUrl = "file:./plan-nl-confirm.db";
+const dbUrl = process.env.TEST_PLAN_NL_DB_URL ?? "file:./plan-nl-confirm.db";
 process.env.DATABASE_URL = dbUrl;
+// Prisma resolves a relative sqlite URL against the schema directory baked into
+// the generated client, which is the main checkout even when the suite runs from
+// a git worktree. An absolute override keeps worktree runs off the shared file.
+const dbFile = process.env.TEST_PLAN_NL_DB_URL ? dbUrl.replace(/^file:/, "") : "prisma/plan-nl-confirm.db";
 process.env.HPC_ADAPTER = "mock";
 process.env.BIOGENIUS_AGENT_PIPELINES = "";
 process.env.BIOGENIUS_CONTROL_PROXY = "0";
@@ -109,8 +113,8 @@ async function seed(uid: string, phone: string) {
 
 describe("natural-language confirm locks, then approve freezes", () => {
   before(async () => {
-    await rm("prisma/plan-nl-confirm.db", { force: true }).catch(() => undefined);
-    await rm("prisma/plan-nl-confirm.db-journal", { force: true }).catch(() => undefined);
+    await rm(dbFile, { force: true }).catch(() => undefined);
+    await rm(`${dbFile}-journal`, { force: true }).catch(() => undefined);
     execSync("npx prisma db push --skip-generate --accept-data-loss", {
       env: { ...process.env, DATABASE_URL: dbUrl },
       stdio: "inherit",
@@ -118,7 +122,7 @@ describe("natural-language confirm locks, then approve freezes", () => {
   });
 
   after(async () => {
-    await rm("prisma/plan-nl-confirm.db", { force: true }).catch(() => undefined);
+    await rm(dbFile, { force: true }).catch(() => undefined);
     await rm(join(process.cwd(), "blobs", "nl-confirm"), { recursive: true, force: true }).catch(() => undefined);
   });
 
@@ -399,6 +403,37 @@ describe("natural-language confirm locks, then approve freezes", () => {
     // the user would have to hunt for on a card.
     assert.equal((await prisma.analysisPlan.findUniqueOrThrow({ where: { id: plan.id } })).status, "locked");
     assert.equal(await prisma.job.count({ where: { userId: uid } }), 0);
+    const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId: uid } });
+    assert.equal(wallet.frozenFen, 0);
+    await prisma.$disconnect();
+  });
+
+  it("a plan flagged confirmed without an execution record is never reported as started", async () => {
+    const { createA1Proposal } = await import("../src/lib/agent/runtime/a1-proposal");
+    const { startChatPlan } = await import("../src/lib/agent/chat-autostart");
+    const { createUserSession } = await import("../src/lib/auth");
+    const uid = "u-autostart-ghost";
+    const { prisma, project } = await seed(uid, "13900002008");
+    const token = await createUserSession(uid);
+    const plan = await createA1Proposal({
+      userId: uid,
+      projectId: project.id,
+      pipelineId: "biogenius-v1",
+      message: "绘制火山图",
+      sampleCount: 1,
+      params: { goal: "绘制火山图" },
+    });
+    // A crash between the plan write and the run write leaves exactly this state.
+    await prisma.analysisPlan.update({ where: { id: plan.id }, data: { status: "confirmed" } });
+    const req = new Request("http://localhost/api/chat", {
+      method: "POST",
+      headers: { "x-auth-token": token },
+    });
+    const outcome = await startChatPlan({ planId: plan.id, userId: uid, req, conversationId: null });
+    assert.equal(outcome.ok, false);
+    assert.match(outcome.reason ?? "", /找不到对应的执行记录/);
+    assert.equal(outcome.runId, undefined);
+    assert.equal(await prisma.agentRun.count({ where: { planId: plan.id } }), 0);
     const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId: uid } });
     assert.equal(wallet.frozenFen, 0);
     await prisma.$disconnect();

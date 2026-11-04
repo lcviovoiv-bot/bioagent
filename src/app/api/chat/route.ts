@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { ClarificationHttpError, runClarificationTurn, runZhisheng } from "@/lib/agent/engine";
+import { findReplayableTurn } from "@/lib/agent/chat-turn-replay";
 import { listClarificationRecords, toClarificationState } from "@/lib/agent/clarification-state";
 import type { ClarificationError, ClarificationState } from "@/lib/agent/clarification-contract";
 import { parseWorkbenchMode } from "@/lib/workbench/mode";
@@ -121,6 +122,22 @@ export async function POST(req: Request) {
   }
 
   if (!body.query?.trim()) return NextResponse.json({ error: "query required" }, { status: 400 });
+
+  // Same retry guard as the SSE route: a turn that already answered must not be
+  // executed (and charged) a second time.
+  if (body.conversationId) {
+    const replay = await findReplayableTurn({ userId, conversationId: body.conversationId, query: body.query });
+    if (replay) {
+      return NextResponse.json({
+        reply: replay.reply,
+        cards: replay.cards,
+        conversationId: body.conversationId,
+        mode,
+        replayed: true,
+      });
+    }
+  }
+
   const result = await runZhisheng({
     query: body.query,
     userId,

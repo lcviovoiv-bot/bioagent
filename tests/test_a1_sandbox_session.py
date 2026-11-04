@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import os
 try:
@@ -34,6 +35,7 @@ class A1SandboxSessionTests(unittest.TestCase):
         import io
         process = mock.Mock()
         process.stdout = io.BytesIO(b'observed')
+        process.stderr = io.BytesIO(b'')
         process.wait.return_value = 0
         with mock.patch.object(payload.subprocess, 'Popen', return_value=process) as start:
             self.assertEqual(payload._run_external(['/r-runtime/bin/Rscript', '-e'], 'print(1)'), 'observed')
@@ -42,6 +44,8 @@ class A1SandboxSessionTests(unittest.TestCase):
         self.assertEqual(env['OPENBLAS_NUM_THREADS'], '1')
         self.assertEqual(env['MKL_NUM_THREADS'], '1')
         self.assertNotIn('OPENAI_API_KEY', env)
+        # stdout and stderr are drained through separate pipes.
+        self.assertIs(start.call_args.kwargs['stderr'], payload.subprocess.PIPE)
         with mock.patch.object(payload, '_run_external', return_value='observed') as execute:
             frame = json.dumps({'id': 'bash-r', 'language': 'bash', 'code': 'echo "$BIOMNI_RSCRIPT"'}).encode()
             payload._request(frame, {}, '/r-runtime/bin/Rscript')
@@ -165,6 +169,53 @@ class A1SandboxSessionTests(unittest.TestCase):
     def test_request_deadline_is_capped_by_global_session_lifetime(self):
         self.assertEqual(session._request_deadline(100, 30, 200), 130)
         self.assertEqual(session._request_deadline(190, 30, 200), 200)
+
+    def test_external_nonzero_exit_reports_structured_exit_code_and_stderr(self):
+        process = mock.Mock()
+        process.stdout = io.BytesIO(b'partial output\n')
+        process.stderr = io.BytesIO(b'boom: command not found\n')
+        process.wait.return_value = 3
+        capture = {}
+        with mock.patch.object(payload.subprocess, 'Popen', return_value=process):
+            text = payload._run_external(['/bin/bash', '-c'], 'exit 3', capture)
+        self.assertIn('partial output', text)
+        self.assertIn('boom: command not found', text)
+        self.assertIn('[exit status 3]', text)
+        self.assertEqual(capture['exitCode'], 3)
+        self.assertEqual(capture['stderr'], 'boom: command not found\n')
+
+    def test_request_frame_distinguishes_nonzero_exit_from_transport_success(self):
+        process = mock.Mock()
+        process.stdout = io.BytesIO(b'')
+        process.stderr = io.BytesIO(b'denied\n')
+        process.wait.return_value = 3
+        frame = json.dumps({'id': 'b-1', 'language': 'bash', 'code': 'exit 3'}).encode()
+        with mock.patch.object(payload.subprocess, 'Popen', return_value=process):
+            result = payload._request(frame, {}, None)
+        self.assertTrue(result['ok'])  # transport contract: a frame was produced
+        self.assertEqual((result['status'], result['exitCode'], result['stderr']), ('failed', 3, 'denied\n'))
+
+    def test_successful_and_python_frames_report_completed_status(self):
+        process = mock.Mock()
+        process.stdout = io.BytesIO(b'done\n')
+        process.stderr = io.BytesIO(b'')
+        process.wait.return_value = 0
+        with mock.patch.object(payload.subprocess, 'Popen', return_value=process):
+            result = payload._request(json.dumps({'id': 'b-2', 'language': 'bash', 'code': 'true'}).encode(), {}, None)
+        self.assertEqual((result['ok'], result['status'], result['exitCode']), (True, 'completed', 0))
+        python = payload._request(json.dumps({'id': 'p-2', 'language': 'python', 'code': 'print(1)'}).encode(),
+                                  {'__builtins__': __builtins__}, None)
+        self.assertEqual((python['ok'], python['status'], python['exitCode']), (True, 'completed', None))
+        self.assertEqual(python['stderr'], '')
+
+    def test_session_result_shape_carries_structured_exit_code(self):
+        shaped = session._execution_result({'ok': True, 'text': 'x', 'exitCode': 3, 'stderr': 'boom'}, 2)
+        self.assertEqual(shaped, {'text': 'x', 'status': 'completed', 'callCount': 2,
+                                  'exitCode': 3, 'stderr': 'boom'})
+        self.assertEqual(session._execution_result({'ok': True, 'text': 'x'}, 1),
+                         {'text': 'x', 'status': 'completed', 'callCount': 1,
+                          'exitCode': None, 'stderr': ''})
+        self.assertEqual(session._execution_result({'ok': True, 'text': 'x', 'exitCode': True}, 1)['exitCode'], None)
 
 
 if __name__ == "__main__":

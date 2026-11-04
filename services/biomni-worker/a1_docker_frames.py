@@ -185,7 +185,14 @@ class A1FrameClient:
                 if result.get("id") != request_id or type(result.get("ok")) is not bool:
                     raise FrameError("frame_invalid")
                 if result["ok"]:
-                    if set(result) != {"id", "ok", "text"} or not isinstance(result["text"], str) or len(result["text"]) > MAX_TEXT_CHARS:
+                    # `status`/`exitCode`/`stderr` are the payload's structured
+                    # execution outcome; `ok` alone still means "frame produced".
+                    if (not {"id", "ok", "text"} <= set(result)
+                            or set(result) - {"id", "ok", "text", "status", "exitCode", "stderr"}
+                            or not isinstance(result["text"], str) or len(result["text"]) > MAX_TEXT_CHARS
+                            or not isinstance(result.get("status", "completed"), str)
+                            or not (result.get("exitCode") is None or type(result.get("exitCode")) is int)
+                            or not isinstance(result.get("stderr", ""), str)):
                         raise FrameError("frame_invalid")
                 elif set(result) != {"id", "ok", "error"} or not isinstance(result["error"], str) or len(result["error"]) > 256:
                     raise FrameError("frame_invalid")

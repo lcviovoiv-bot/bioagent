@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { toolCallBudgetCeiling } from "@/lib/agent/loop-budget";
 import { validateApprovedContent, type ApprovedContent } from "./a1-approved-content";
 import type { GrantSql, ReadApprovedManifest } from "./a1-execution-grant-store";
 
@@ -89,7 +90,7 @@ export function createApprovedContentResolver(deps: ResolverDependencies): ReadA
     const sealedPlan={...inputPlan,pipelineId:String(plan.pipelineId),paramsJson:JSON.stringify(params),cpus:integer(plan.cpus),memMb:integer(plan.memMb),timeSec:integer(plan.timeSec),sampleCount:integer(plan.sampleCount)};
     if (deps.hashPlanInputRecords(sealedPlan,files)!==a.inputHash) fail("plan_changed");
     if (sealedPlan.cpus*sealedPlan.timeSec>integer(budget.cpuSeconds) || sealedPlan.memMb>integer(budget.memoryMb)
-      || integer(budget.maxToolCalls)>100) fail("budget_invalid");
+      || integer(budget.maxToolCalls)>toolCallBudgetCeiling()) fail("budget_invalid");
     integer(budget.maxCostFen,0);
     const events=await tx.query<{payloadJson:string}>("SELECT payloadJson FROM AgentRunEvent WHERE runId=? AND type='approval_evidence' ORDER BY seq ASC",a.runId);
     const matches=events.map(e=>parse(e.payloadJson)).filter(e=>e.revision===binding.revision);

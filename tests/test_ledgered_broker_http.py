@@ -104,6 +104,12 @@ class LedgeredHttpTests(unittest.TestCase):
         self.assertEqual(status, 200)
         return json.loads(raw)
 
+    def revision_close(self, token='x' * 32, run='run-a', revision='rev-1'):
+        connection = http.client.HTTPConnection(*self.server.server_address, timeout=5)
+        headers = {'Authorization': f'Bearer {token}', 'Content-Length': '0'}
+        connection.request('POST', f'/v1/approved-runs/{run}/revisions/{revision}/close', None, headers)
+        response = connection.getresponse()
+        return response.status, response.read()
     def run_close(self, body='{"revisionId":"rev-1"}', token='x' * 32, run='run-a'):
         connection = http.client.HTTPConnection(*self.server.server_address, timeout=5)
         headers = {'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'}
@@ -126,6 +132,15 @@ class LedgeredHttpTests(unittest.TestCase):
             self.assertEqual(self.run_close()[0], 200)
             self.assertTrue(self.receipt()['runClosed'])
 
+    def test_revision_close_rejects_a_wrong_controller_token_with_403(self):
+        # Regression: `_close` raised BrokerError out of the handler, so the
+        # connection died and nginx answered 502 instead of the contract 403.
+        self.assertEqual(self.revision_close()[0], 404)
+        with patch.dict(os.environ, {ledgered_broker_http._CONTROLLER_ENV: 'x' * 32}, clear=False):
+            status, body = self.revision_close(token='wrong-token')
+            self.assertEqual(status, 403)
+            self.assertEqual(json.loads(body), {'error': 'broker_controller_token_invalid'})
+            self.assertEqual(self.revision_close()[0], 200)
     def test_run_capabilities_and_budgets_are_independent(self):
         self.assertEqual(self.request()[0], 200)
         self.assertEqual(self.request(run='run-b', token=self.tokens['run-a'])[0], 403)

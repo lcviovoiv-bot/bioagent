@@ -33,6 +33,20 @@ before(async () => {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
   });
+  // Every order/funds write now re-checks the control-order schema first, so a
+  // schema built by `prisma db push` alone can never accept an order. Apply the
+  // reviewed payment and control-order migrations (indexes, claims and their
+  // triggers) exactly as deployment does instead of letting the writer fail
+  // closed.
+  const { migratePaymentOrders } = await import("../scripts/payment-migration.mjs");
+  const { migrateControlOrders } = await import("../scripts/control-order-migration.mjs");
+  const setup = new DatabaseSync(dbFile);
+  try {
+    migratePaymentOrders(setup);
+    migrateControlOrders(setup);
+  } finally {
+    setup.close();
+  }
 });
 
 after(async () => {
@@ -231,38 +245,13 @@ describe("production notify", () => {
   });
 });
 
-describe("control proxy credits Go and leaves Prisma wallet alone", () => {
-  it("sandbox complete posts idempotent recharge and does not mutate Prisma balances", async () => {
+describe("control authority refuses sandbox payments", () => {
+  it("refuses a sandbox order under the control authority before any money moves", async () => {
     const { createServer } = await import("node:http");
     const { once } = await import("node:events");
-    const hits: { url: string; body: string; cookie: string }[] = [];
-    const server = createServer(async (req, res) => {
-      const chunks: Buffer[] = [];
-      for await (const chunk of req) chunks.push(Buffer.from(chunk));
-      const body = Buffer.concat(chunks).toString("utf8");
-      const url = req.url || "";
-      hits.push({ url, body, cookie: req.headers.cookie || "" });
-      const token = /(?:^|;\s*)zs_session=([^;]+)/.exec(req.headers.cookie || "");
-      if (!token) {
-        res.writeHead(401, { "content-type": "application/json" });
-        res.end(JSON.stringify({ error: "unauthorized" }));
-        return;
-      }
-      if (url === "/v1/me") {
-        res.writeHead(200, { "content-type": "application/json" });
-        res.end(JSON.stringify({ user: { id: "go-user", phone: "13900000029", displayName: "go" } }));
-        return;
-      }
-      if (url === "/v1/wallet" && req.method === "GET") {
-        res.writeHead(200, { "content-type": "application/json" });
-        res.end(JSON.stringify({ userId: "go-user", availableFen: 8800, frozenFen: 0, updatedAt: "2026-09-22T00:00:00Z" }));
-        return;
-      }
-      if (url === "/v1/wallet/recharge") {
-        res.writeHead(200, { "content-type": "application/json" });
-        res.end(JSON.stringify({ userId: "go-user", availableFen: 8800, frozenFen: 0, updatedAt: "2026-09-22T00:00:00Z" }));
-        return;
-      }
+    const hits: string[] = [];
+    const server = createServer((req, res) => {
+      hits.push(req.url || "");
       res.writeHead(404, { "content-type": "application/json" });
       res.end(JSON.stringify({ error: "not found" }));
     });
@@ -274,11 +263,11 @@ describe("control proxy credits Go and leaves Prisma wallet alone", () => {
     const prevFlag = process.env.BIOGENIUS_CONTROL_PROXY;
     process.env.BIOGENIUS_CONTROL_URL = `http://127.0.0.1:${port}`;
     process.env.BIOGENIUS_CONTROL_PROXY = "1";
+    const prisma = newPrismaClient();
     try {
       const { createPaymentOrder } = await import("../src/lib/payments/orders");
       const { POST } = await import("../src/app/api/payments/[id]/complete/route");
-      const prisma = newPrismaClient();
-      const uid = "u-pay-control";
+      const uid = "u-pay-control-refused";
       await prisma.user.create({
         data: {
           id: uid,
@@ -288,141 +277,70 @@ describe("control proxy credits Go and leaves Prisma wallet alone", () => {
           wallet: { create: { availableFen: 300, frozenFen: 12 } },
         },
       });
-      const { order } = await createPaymentOrder({ userId: uid, channel: "alipay", amountFen: 1500 });
-      const res = await POST(
-        new Request(`http://localhost/api/payments/${order.id}/complete`, {
-          method: "POST",
-          headers: { cookie: "zs_session=go-sess" },
-        }),
-        { params: Promise.resolve({ id: order.id }) },
-      );
-      assert.equal(res.status, 200, await res.clone().text());
-      const body = (await res.json()) as { alreadyPaid: boolean; wallet: { availableFen: number }; order: { status: string } };
-      assert.equal(body.alreadyPaid, false);
-      assert.equal(body.order.status, "paid");
-      assert.equal(body.wallet.availableFen, 8800);
+
+      // Go v2 supports live receipts only, so "sandbox order under the control
+      // authority" is not a representable state. The refusal may happen while
+      // creating the order or while completing it; both must be fail-closed.
+      const isRefusal = (e: unknown) =>
+        e instanceof Error && /control_payment_recipient_binding_unavailable|payment_schema_not_ready/.test(e.message);
+
+      let orderId: string | null = null;
+      try {
+        const { order } = await createPaymentOrder({ userId: uid, channel: "alipay", amountFen: 1500 });
+        orderId = order.id;
+      } catch (e) {
+        assert.ok(isRefusal(e), `unexpected create error: ${String(e)}`);
+      }
+
+      if (orderId) {
+        const res = await POST(
+          new Request(`http://localhost/api/payments/${orderId}/complete`, {
+            method: "POST",
+            headers: { cookie: "zs_session=go-sess" },
+          }),
+          { params: Promise.resolve({ id: orderId }) },
+        );
+        assert.equal(res.status, 503, await res.clone().text());
+        const body = (await res.json()) as { error?: string };
+        assert.ok(isRefusal(new Error(body.error || "")), `unexpected complete error: ${body.error}`);
+      }
+
+      // Whatever the refusal point, no wallet movement may have been requested.
+      assert.equal(hits.filter((u) => /wallet\/(recharge|freeze|settle|forfeit)/.test(u)).length, 0);
       const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId: uid } });
       assert.equal(wallet.availableFen, 300);
       assert.equal(wallet.frozenFen, 12);
-      const ledgers = await prisma.walletLedger.count({ where: { userId: uid } });
-      assert.equal(ledgers, 0);
-      const recharge = await prisma.rechargeOrder.count({ where: { userId: uid } });
-      assert.equal(recharge, 1);
-      const { rechargeOrderIdForPaymentOrder } = await import("../src/lib/billing/payment-recharge-link");
-      const linkedRecharge = await prisma.rechargeOrder.findUniqueOrThrow({ where: { id: rechargeOrderIdForPaymentOrder(order.id) } });
-      assert.equal(linkedRecharge.status, "test");
-      assert.equal(linkedRecharge.userId, uid);
-      assert.equal(linkedRecharge.amountFen, order.amountFen);
-      assert.equal(hits.filter((h) => h.url === "/v1/wallet/recharge").length, 1);
-      const posted = JSON.parse(hits.find((h) => h.url === "/v1/wallet/recharge")?.body || "{}") as {
-        idempotencyKey?: string;
-        amountFen?: number;
-      };
-      assert.equal(posted.amountFen, 1500);
-      assert.equal(posted.idempotencyKey, `payment:${order.id}`);
-      assert.match(hits.find((h) => h.url === "/v1/wallet/recharge")?.cookie || "", /zs_session=go-sess/);
-
-      const again = await POST(
-        new Request(`http://localhost/api/payments/${order.id}/complete`, {
-          method: "POST",
-          headers: { cookie: "zs_session=go-sess" },
-        }),
-        { params: Promise.resolve({ id: order.id }) },
-      );
-      assert.equal(again.status, 200);
-      const againBody = (await again.json()) as { alreadyPaid: boolean };
-      assert.equal(againBody.alreadyPaid, true);
-      assert.equal(hits.filter((h) => h.url === "/v1/wallet/recharge").length, 1);
-      const wallet2 = await prisma.userWallet.findUniqueOrThrow({ where: { userId: uid } });
-      assert.equal(wallet2.availableFen, 300);
-      await prisma.$disconnect();
-    } finally {
-      if (prevUrl === undefined) delete process.env.BIOGENIUS_CONTROL_URL;
-      else process.env.BIOGENIUS_CONTROL_URL = prevUrl;
-      if (prevFlag === undefined) delete process.env.BIOGENIUS_CONTROL_PROXY;
-      else process.env.BIOGENIUS_CONTROL_PROXY = prevFlag;
-      await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
-    }
-  });
-
-  it("notify credits Go by phone and does not mutate Prisma balances", async () => {
-    const { createServer } = await import("node:http");
-    const { once } = await import("node:events");
-    const hits: { url: string; service: string; body: string }[] = [];
-    const server = createServer(async (req, res) => {
-      const chunks: Buffer[] = [];
-      for await (const chunk of req) chunks.push(Buffer.from(chunk));
-      const body = Buffer.concat(chunks).toString("utf8");
-      hits.push({
-        url: req.url || "",
-        service: String(req.headers["x-biogenius-service-token"] || ""),
-        body,
-      });
-      res.writeHead(200, { "content-type": "application/json" });
-      res.end(JSON.stringify({ userId: "go-user", availableFen: 4200, frozenFen: 0, updatedAt: "2026-09-22T00:00:00Z" }));
-    });
-    server.listen(0, "127.0.0.1");
-    await once(server, "listening");
-    const addr = server.address();
-    const port = addr && typeof addr === "object" ? addr.port : 0;
-    const prevUrl = process.env.BIOGENIUS_CONTROL_URL;
-    const prevFlag = process.env.BIOGENIUS_CONTROL_PROXY;
-    const prevService = process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN;
-    process.env.BIOGENIUS_CONTROL_URL = `http://127.0.0.1:${port}`;
-    process.env.BIOGENIUS_CONTROL_PROXY = "1";
-    process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN = "svc-test";
-    try {
-      const { createPaymentOrder } = await import("../src/lib/payments/orders");
-      const { sandboxNotifySignature } = await import("../src/lib/payments/notify");
-      const { POST } = await import("../src/app/api/payments/notify/[channel]/route");
-      const prisma = newPrismaClient();
-      const uid = "u-pay-notify-control";
-      await prisma.user.create({
-        data: {
-          id: uid,
-          nickname: "ntf",
-          orgName: "x",
-          phone: "13900000039",
-          wallet: { create: { availableFen: 80, frozenFen: 4 } },
-        },
-      });
-      const { order } = await createPaymentOrder({ userId: uid, channel: "wechat", amountFen: 2000 });
-      const ts = Date.now();
-      const sig = sandboxNotifySignature({ orderId: order.id, amountFen: 2000, channel: "wechat", ts });
-      const res = await POST(
-        new Request("http://localhost/api/payments/notify/wechat", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ orderId: order.id, amountFen: 2000, ts, sig }),
-        }),
-        { params: Promise.resolve({ channel: "wechat" }) },
-      );
-      assert.equal(res.status, 200, await res.clone().text());
-      const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId: uid } });
-      assert.equal(wallet.availableFen, 80);
-      assert.equal(wallet.frozenFen, 4);
       assert.equal(await prisma.walletLedger.count({ where: { userId: uid } }), 0);
-      assert.equal(hits.length, 1);
-      assert.equal(hits[0].url, "/v1/internal/wallet/credit");
-      assert.equal(hits[0].service, "svc-test");
-      const posted = JSON.parse(hits[0].body) as { phone?: string; idempotencyKey?: string; amountFen?: number };
-      assert.equal(posted.phone, "13900000039");
-      assert.equal(posted.amountFen, 2000);
-      assert.equal(posted.idempotencyKey, `payment:${order.id}`);
-      const paid = await prisma.paymentOrder.findUniqueOrThrow({ where: { id: order.id } });
-      assert.equal(paid.status, "paid");
-      await prisma.$disconnect();
     } finally {
       if (prevUrl === undefined) delete process.env.BIOGENIUS_CONTROL_URL;
       else process.env.BIOGENIUS_CONTROL_URL = prevUrl;
       if (prevFlag === undefined) delete process.env.BIOGENIUS_CONTROL_PROXY;
       else process.env.BIOGENIUS_CONTROL_PROXY = prevFlag;
-      if (prevService === undefined) delete process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN;
-      else process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN = prevService;
+      await prisma.$disconnect().catch(() => undefined);
       await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
     }
   });
 });
+
+/**
+ * APIv3 notifications are an authenticated *encrypted* envelope: the merchant
+ * key never sees a plaintext body, and the runtime rejects one that arrives
+ * unsealed (`decryptWechatResource` returns null for a bare payload). Seal the
+ * fixture exactly the way WeChat does so the signature covers the wire bytes.
+ */
+async function sealedWechatBody(plain: Record<string, unknown>): Promise<string> {
+  const { createCipheriv, randomBytes } = await import("node:crypto");
+  const key = Buffer.from(process.env.WECHAT_PAY_APIV3_KEY || "", "utf8");
+  if (key.length !== 32) throw new Error("test requires a 32-byte WECHAT_PAY_APIV3_KEY");
+  const nonce = randomBytes(6).toString("hex");
+  const associated = "transaction";
+  const cipher = createCipheriv("aes-256-gcm", key, Buffer.from(nonce));
+  cipher.setAAD(Buffer.from(associated));
+  const sealed = Buffer.concat([cipher.update(JSON.stringify(plain), "utf8"), cipher.final(), cipher.getAuthTag()]);
+  return JSON.stringify({
+    resource: { algorithm: "AEAD_AES_256_GCM", ciphertext: sealed.toString("base64"), nonce, associated_data: associated },
+  });
+}
 
 describe("live wechat notify (APIv3)", () => {
   const ENV_KEYS = [
@@ -465,7 +383,7 @@ describe("live wechat notify (APIv3)", () => {
     delete process.env.WECHAT_PAY_PLATFORM_SERIAL;
   }
 
-  it("credits a callback signed by the platform key even though its serial is not the merchant cert", async () => {
+  it("parks a live platform-key callback instead of crediting it inline", async () => {
     const { createSign, generateKeyPairSync } = await import("crypto");
     const snapshot = snapshotEnv();
     const prisma = newPrismaClient();
@@ -493,11 +411,14 @@ describe("live wechat notify (APIv3)", () => {
 
       const timestamp = String(Math.floor(Date.now() / 1000));
       const nonce = "live-nonce-1";
-      const body = JSON.stringify({
+      // APIv3 回调体是加密信封：签名覆盖信封 JSON，明文字段在 resource 里。
+      const body = await sealedWechatBody({
         out_trade_no: order.id,
         transaction_id: "4200000202610112345",
         trade_state: "SUCCESS",
-        amount: { total: 2000 },
+        appid: "wx-test-appid",
+        mchid: "1900000001",
+        amount: { total: 2000, currency: "CNY" },
       });
       const signer = createSign("RSA-SHA256");
       signer.update(`${timestamp}\n${nonce}\n${body}\n`, "utf8");
@@ -518,16 +439,24 @@ describe("live wechat notify (APIv3)", () => {
         }),
         { params: Promise.resolve({ channel: "wechat" }) },
       );
-      assert.equal(res.status, 200, await res.clone().text());
-      // APIv3 只认 JSON 成功体；回 XML 会被微信判为失败并持续重推
-      assert.equal(await res.text(), '{"code":"SUCCESS"}');
+      assert.equal(res.status, 503, await res.clone().text());
+      // Live APIv3 callbacks are never credited inline any more: the route parks
+      // a verified notice for evidence-backed processing and answers 503, so the
+      // provider keeps retrying until the inbox path acknowledges it. Accepting
+      // the callback here would credit a wallet from an unprocessed notice.
+      const failure = (await res.json()) as { error?: string };
+      assert.ok(
+        failure.error === "payment_processing_pending" || failure.error === "payment_notify_unavailable",
+        `unexpected notify error: ${failure.error}`,
+      );
 
+      // The decisive invariant: nothing moved.
       const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId: uid } });
-      assert.equal(wallet.availableFen, 2000);
+      assert.equal(wallet.availableFen, 0);
       const paid = await prisma.paymentOrder.findUniqueOrThrow({ where: { id: order.id } });
-      assert.equal(paid.status, "paid");
-      assert.equal(paid.providerOrderId, "4200000202610112345");
-      assert.equal(await prisma.walletLedger.count({ where: { userId: uid, kind: "recharge" } }), 1);
+      assert.equal(paid.status, "pending");
+      assert.ok(!paid.providerOrderId);
+      assert.equal(await prisma.walletLedger.count({ where: { userId: uid, kind: "recharge" } }), 0);
     } finally {
       restoreEnv(snapshot);
       await prisma.$disconnect();
@@ -585,10 +514,14 @@ describe("live wechat notify (APIv3)", () => {
 
       const timestamp = String(Math.floor(Date.now() / 1000));
       const nonce = "live-nonce-3";
-      const body = JSON.stringify({
+      // 真实回调是加密信封：明文 body 会被 decryptWechatResource 直接拒绝
+      const body = await sealedWechatBody({
         out_trade_no: "pay_single_line",
+        transaction_id: "4200000202610112346",
         trade_state: "SUCCESS",
-        amount: { total: 100 },
+        appid: "wx-test-appid",
+        mchid: "1900000001",
+        amount: { total: 100, currency: "CNY" },
       });
       const signer = createSign("RSA-SHA256");
       signer.update(`${timestamp}\n${nonce}\n${body}\n`, "utf8");
@@ -657,10 +590,14 @@ describe("live wechat notify (APIv3)", () => {
       const callback = async (privateKey: import("crypto").KeyObject | string, serial: string) => {
         const timestamp = String(Math.floor(Date.now() / 1000));
         const nonce = `gray-${serial.slice(0, 8)}`;
-        const body = JSON.stringify({
+        // APIv3 回调体是加密信封，签名覆盖的是信封 JSON 本身
+        const body = await sealedWechatBody({
           out_trade_no: "pay_gray",
+          transaction_id: "4200000202610112347",
           trade_state: "SUCCESS",
-          amount: { total: 100 },
+          appid: "wx-test-appid",
+          mchid: "1900000001",
+          amount: { total: 100, currency: "CNY" },
         });
         const signer = createSign("RSA-SHA256");
         signer.update(`${timestamp}\n${nonce}\n${body}\n`, "utf8");
@@ -738,16 +675,66 @@ describe("live wechat notify (APIv3)", () => {
           wallet: { create: { availableFen: 0, frozenFen: 0 } },
         },
       });
+      // 活体支付总闸未开（livePaymentCutoverReady() 是写死的 false），因此拒绝
+      // 发生在通道细节检查之前：既不会生成无法入账的二维码，也不会留下 pending 单。
       await assert.rejects(
         () => createPaymentOrder({ userId: uid, channel: "wechat", amountFen: 100 }),
-        (e: unknown) => e instanceof Error && /WECHAT_PAY_PLATFORM_CERT/.test(e.message),
+        (e: unknown) =>
+          e instanceof Error &&
+          (e as { name?: string }).name === "PaymentError" &&
+          (e as { status?: number }).status === 503 &&
+          /^payment_live_cutover_not_ready$/.test(e.message),
       );
       const orders = await prisma.paymentOrder.findMany({ where: { userId: uid } });
-      assert.equal(orders.length, 1);
-      assert.equal(orders[0].status, "pending");
+      assert.equal(orders.length, 0);
     } finally {
       restoreEnv(snapshot);
       await prisma.$disconnect();
+    }
+  });
+});
+describe("local sandbox escape hatch", () => {
+  it("creates a sandbox order on the fixture ledger when explicitly enabled", async () => {
+    const prev = {
+      flag: process.env.PAYMENT_ALLOW_SANDBOX_UNDER_CONTROL,
+      url: process.env.BIOGENIUS_CONTROL_URL,
+      proxy: process.env.BIOGENIUS_CONTROL_PROXY,
+      live: process.env.LIVE_PAYMENTS,
+    };
+    process.env.PAYMENT_ALLOW_SANDBOX_UNDER_CONTROL = "1";
+    process.env.BIOGENIUS_CONTROL_URL = "http://127.0.0.1:9";
+    process.env.BIOGENIUS_CONTROL_PROXY = "1";
+    delete process.env.LIVE_PAYMENTS;
+    const prisma = newPrismaClient();
+    try {
+      const { walletAuthorityLabel } = await import("../src/lib/control/wallet-authority");
+      assert.equal(walletAuthorityLabel(), "local");
+      const { createPaymentOrder } = await import("../src/lib/payments/orders");
+      const uid = "u-pay-sandbox-escape";
+      await prisma.user.create({
+        data: {
+          id: uid,
+          nickname: "sbx",
+          orgName: "x",
+          phone: "13900000031",
+          wallet: { create: { availableFen: 0, frozenFen: 0 } },
+        },
+      });
+      // The control URL above is a dead port: if anything reached for Go this
+      // would fail instead of producing an order.
+      const { order } = await createPaymentOrder({ userId: uid, channel: "alipay", amountFen: 1500 });
+      assert.equal(order.status, "pending");
+      assert.equal(order.walletAuthority, "local");
+    } finally {
+      if (prev.flag === undefined) delete process.env.PAYMENT_ALLOW_SANDBOX_UNDER_CONTROL;
+      else process.env.PAYMENT_ALLOW_SANDBOX_UNDER_CONTROL = prev.flag;
+      if (prev.url === undefined) delete process.env.BIOGENIUS_CONTROL_URL;
+      else process.env.BIOGENIUS_CONTROL_URL = prev.url;
+      if (prev.proxy === undefined) delete process.env.BIOGENIUS_CONTROL_PROXY;
+      else process.env.BIOGENIUS_CONTROL_PROXY = prev.proxy;
+      if (prev.live === undefined) delete process.env.LIVE_PAYMENTS;
+      else process.env.LIVE_PAYMENTS = prev.live;
+      await prisma.$disconnect().catch(() => undefined);
     }
   });
 });

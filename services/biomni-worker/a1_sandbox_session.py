@@ -193,6 +193,23 @@ def _request_deadline(started_at: float, timeout_seconds: int, session_deadline:
     return min(started_at + timeout_seconds, session_deadline)
 
 
+def _execution_result(result: dict[str, Any], calls: int) -> dict[str, Any]:
+    """Shape one untrusted payload frame into the trusted execution result.
+
+    ``status`` stays the call-completion contract consumed by
+    a1_control_adapter. The child program's own exit status is reported
+    separately as ``exitCode``/``stderr`` so a non-zero exit is visible without
+    aborting the whole agent run (e.g. a non-zero grep).
+    """
+    exit_code = result.get("exitCode")
+    if isinstance(exit_code, bool) or not isinstance(exit_code, int):
+        exit_code = None
+    stderr = result.get("stderr")
+    return {"text": str(result.get("text", ""))[:MAX_RESPONSE_CHARS], "status": "completed",
+            "callCount": calls, "exitCode": exit_code,
+            "stderr": stderr if isinstance(stderr, str) else ""}
+
+
 def _mount_command(config: SessionConfig, input_fds: dict[str, int] | None = None) -> list[str]:
     base = config.sandbox
     runtime = _backend._runtime_path(base.runtime_root)  # type: ignore[arg-type]
@@ -306,7 +323,8 @@ class A1SandboxSession:
         except _backend.SandboxError as error:
             raise SessionError(error.code) from None
         self.max_calls = budget["maxToolCalls"]
-        if self.max_calls > 128:
+        # Executor semantic ceiling: Biomni's recursion_limit is 500.
+        if self.max_calls > 500:
             raise SessionError("sandbox_budget_invalid")
         if not isinstance(run_id, str) or not run_id or len(run_id) > 120:
             raise SessionError("a1_run_id_invalid")
@@ -522,8 +540,7 @@ class A1SandboxSession:
                 if writer.is_alive() or writer_failure: raise SessionError("sandbox_cleanup_unverified")
                 if not result.get("ok"):
                     raise SessionError("sandbox_generated_code_failed")
-                return {"text": str(result.get("text", ""))[:MAX_RESPONSE_CHARS], "status": "completed",
-                        "callCount": self._calls}
+                return _execution_result(result, self._calls)
             except SessionError:
                 self.cancel()
                 raise

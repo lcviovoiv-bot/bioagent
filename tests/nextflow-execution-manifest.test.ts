@@ -12,7 +12,7 @@ function candidate(): ExecutionManifestInput {
     runtime: { nextflowVersion: "24.10.0", nextflowSha256: "c".repeat(64), javaVersion: "17", javaSha256: "d".repeat(64), runnerVersion: "v1", runnerSha256: "e".repeat(64), targetId: "tianhe-test" },
     resources: { cpus: 2, cpuSeconds: 600, memoryMb: 1024, timeSec: 300, maxPids: 100, diskBytes: 10000, outputBytes: 5000, maxConcurrent: 2 },
     files: [
-      { path: "main.nf", content: "process X {\n  container 'busybox:1.36'\n  script: 'echo ok'\n}\nworkflow { X() }\n" },
+      { path: "main.nf", content: "process X {\n  container 'busybox@sha256:" + "a".repeat(64) + "'\n  script: 'echo ok'\n}\nworkflow { X() }\n" },
       { path: "conf/portable.config", content: portable },
     ],
     params: '{"x":1}',

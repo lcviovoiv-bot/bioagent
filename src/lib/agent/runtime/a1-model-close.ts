@@ -131,6 +131,30 @@ async function approvedRevision(runId: string): Promise<number | null> {
 }
 
 /**
+ * Payload for the `model_ledger_closed` run event.
+ *
+ * `closed: true` alone is not evidence: it says the ledger stopped accepting
+ * calls, not how many provider calls the run made or what they cost. The v49
+ * acceptance receipt is exactly that shape — `providerRequests: null` next to a
+ * settled bill — so the usage snapshot rides along with the close event and is
+ * therefore bound to the run id by construction.
+ */
+export function modelCloseEventPayload(
+  status: string,
+  revision: number,
+  close: ModelCloseResult,
+  usage: { ok: true; usage: ModelUsage } | { ok: false; code: string },
+) {
+  if (!close.ok) return { status, revision, closed: false, code: close.code };
+  return {
+    status,
+    revision,
+    closed: true,
+    ...(usage.ok ? { usage: usage.usage } : { usageUnavailable: usage.code }),
+  };
+}
+
+/**
  * Close the ledger once the run reached a definitive terminal state, then
  * record what happened. Never throws: the run's state is already decided and a
  * ledger failure must stay observable instead of changing it.
@@ -147,10 +171,10 @@ export async function recordModelCloseAfterTerminal(
       await appendModelEvent(runId, "model_ledger_closed", { status, closed: false, code: "approved_revision_missing" });
       return;
     }
-    const result = await closeModelLedger({ runId, revision }, config);
-    await appendModelEvent(runId, "model_ledger_closed", {
-      status, revision, ...(result.ok ? { closed: true } : { closed: false, code: result.code }),
-    });
+    const closed = await closeModelLedger({ runId, revision }, config);
+    // Only a closed ledger has a final snapshot worth binding to the run.
+    const usage = closed.ok ? await readModelUsage({ runId, revision }, config) : { ok: false as const, code: "model_close_failed" };
+    await appendModelEvent(runId, "model_ledger_closed", modelCloseEventPayload(status, revision, closed, usage));
   } catch (error) {
     await appendModelEvent(runId, "model_ledger_closed", {
       status, closed: false, code: error instanceof Error ? error.message.slice(0, 64) : "model_close_failed",

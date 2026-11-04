@@ -5,11 +5,13 @@ import {
   verifySubmitBundle,
   diagnoseProtectedConfigHits,
   type NextflowBundleFile,
+  type SubmitBundleRuntime,
 } from "../src/lib/references/nextflow/submit-bundle";
+import { preflightNextflowBundle } from "../src/lib/references/nextflow/preflight";
 
 function fixture(extra: NextflowBundleFile[] = []): NextflowBundleFile[] {
   return [
-    { path: "main.nf", content: `include { PREP } from './modules/prep'\nworkflow { PREP() }\nprocess PREP {\n  container 'docker.io/library/busybox:1.36'\n  input:\n  val x\n  output:\n  val x\n  script:\n  'echo ok'\n}\n` },
+    { path: "main.nf", content: `include { PREP } from './modules/prep'\nworkflow { PREP() }\nprocess PREP {\n  container 'docker.io/library/busybox@sha256:${"a".repeat(64)}'\n  input:\n  val x\n  output:\n  val x\n  script:\n  'echo ok'\n}\n` },
     { path: "modules/prep.nf", content: "// local module fixture\n" },
     { path: "nextflow.config", content: "process { cpus = 1 }\n" },
     { path: "conf/portable.config", content: "process.executor = 'local'\n" },
@@ -130,6 +132,72 @@ test("failed freeze cannot mint a usable baseline, including the missing-portabl
   assert.equal(drift.portableMatches, false);
   assert.equal(drift.submittable, false);
   assert.ok(drift.addedFiles.includes("main.nf"), "diagnostics should still name files without a valid baseline");
+});
+
+const RUNTIME: SubmitBundleRuntime = {
+  nextflowVersion: "24.10.0",
+  nextflowSha256: "1".repeat(64),
+  javaVersion: "17",
+  javaSha256: "2".repeat(64),
+  runnerVersion: "v1",
+  runnerSha256: "3".repeat(64),
+  targetId: "tianhe-test",
+};
+
+function withConfig(content: string): NextflowBundleFile[] {
+  return fixture().map((file) => file.path === "nextflow.config" ? { ...file, content } : file);
+}
+
+test("a changed nextflow runtime digest is rejected even with identical submitted bytes", () => {
+  const files = fixture();
+  const frozen = freezeSubmitBundle(files, { runtime: RUNTIME });
+  assert.ok(frozen.bundle);
+  assert.deepEqual(frozen.bundle.runtime, RUNTIME);
+  assert.deepEqual(frozen.bundle.containers, [{
+    process: "PREP",
+    image: `docker.io/library/busybox@sha256:${"a".repeat(64)}`,
+    objectSha256: "a".repeat(64),
+  }]);
+  assert.deepEqual(frozen.bundle.inputs, []);
+  assert.deepEqual(frozen.bundle.mounts, []);
+  assert.equal(verifySubmitBundle(files, frozen.bundle, { runtime: RUNTIME }).submittable, true);
+
+  const swapped = verifySubmitBundle(files, frozen.bundle, { runtime: { ...RUNTIME, nextflowSha256: "4".repeat(64) } });
+  assert.equal(swapped.hashMatches, true);
+  assert.equal(swapped.runtimeMatches, false);
+  assert.equal(swapped.submittable, false);
+  // Omitting the runtime evidence must not silently mean "same as frozen".
+  assert.equal(verifySubmitBundle(files, frozen.bundle).submittable, false);
+});
+
+test("an absolute path in a submitted config is rejected", () => {
+  const result = preflightNextflowBundle({ files: withConfig("params.ref = '/etc/passwd'\n") });
+  assert.equal(result.ok, false);
+  assert.ok(result.securityErrors.some((error) => error.includes("absolute path '/etc/passwd'")));
+});
+
+test("a mount reference must be present in the approved mount snapshot", () => {
+  const files = withConfig("params.ref = '/mnt/biomni-refs/star/v2'\n");
+  const rejected = preflightNextflowBundle({ files });
+  assert.equal(rejected.ok, false);
+  assert.ok(rejected.securityErrors.some((error) => error.includes("is not in the approved mount snapshot")));
+
+  const approved = preflightNextflowBundle({ files, approvedMounts: ["/mnt//biomni-refs/star/v2/"] });
+  assert.equal(approved.ok, true, JSON.stringify(approved.securityErrors));
+  assert.deepEqual(approved.mounts, ["/mnt/biomni-refs/star/v2"]);
+
+  const escaping = preflightNextflowBundle({
+    files: withConfig("params.ref = '/mnt/biomni-refs/star/v2/../../etc/passwd'\n"),
+    approvedMounts: ["/mnt/biomni-refs/star/v2"],
+  });
+  assert.equal(escaping.ok, false);
+  assert.ok(escaping.securityErrors.some((error) => error.includes("is not in the approved mount snapshot")));
+});
+
+test("aliases that differ only by case are rejected", () => {
+  const result = preflightNextflowBundle({ files: fixture([{ path: "Main.nf", content: "workflow {}\n" }]) });
+  assert.equal(result.ok, false);
+  assert.ok(result.securityErrors.some((error) => error.includes("differs only by case")));
 });
 
 test("verify rejects malformed baseline hashes and reports portable.config changes", () => {
