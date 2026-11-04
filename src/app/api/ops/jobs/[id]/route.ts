@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdmin, requireSuperAdmin } from "@/lib/auth";
 import { tickWatchdog } from "@/lib/billing/watchdog";
 import { ControlFreezeError, closeJobBill } from "@/lib/billing/plan-confirm-freeze";
 import { ControlCallError, forfeitControlJob } from "@/lib/control/billing";
@@ -14,8 +14,19 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
   const { id } = await ctx.params;
-  if (controlProxyEnabled()) {
-    const body = (await req.json().catch(() => ({}))) as { forceAccruedFen?: number };
+  const body = (await req.json().catch(() => ({}))) as { forceAccruedFen?: number };
+  const proxied = controlProxyEnabled();
+
+  // Forfeit (the whole control-proxy branch) and forceAccruedFen both change
+  // what the customer is billed. A normal admin may still tick the watchdog,
+  // but billing edits need the super role — checked before the first write so
+  // a rejected call leaves the job and its bill untouched.
+  if (proxied || typeof body.forceAccruedFen === "number") {
+    const superGate = await requireSuperAdmin(req);
+    if (superGate instanceof NextResponse) return superGate;
+  }
+
+  if (proxied) {
     const actualFen =
       typeof body.forceAccruedFen === "number" && Number.isFinite(body.forceAccruedFen)
         ? Math.max(0, Math.round(body.forceAccruedFen))
@@ -71,7 +82,6 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   }
   const job = await prisma.job.findUnique({ where: { id } });
   if (!job) return NextResponse.json({ error: "not found" }, { status: 404 });
-  const body = (await req.json()) as { forceAccruedFen?: number };
   if (typeof body.forceAccruedFen === "number") {
     await prisma.job.update({
       where: { id: job.id },
