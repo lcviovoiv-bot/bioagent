@@ -238,9 +238,9 @@ export function AdminShell({ admin, children }: { admin: AdminIdentity; children
                     type="button"
                     onClick={() => toggleGroup(group.id)}
                     aria-expanded={!isCollapsed}
-                    className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-[11px] font-medium tracking-wide text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground"
+                    className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-[13px] font-bold tracking-wide text-foreground/80 transition-colors hover:bg-accent/50 hover:text-foreground"
                   >
-                    <Icon size={13} strokeWidth={1.8} />
+                    <Icon size={15} strokeWidth={1.9} />
                     <span className="flex-1 text-left">{group.label}</span>
                     <ChevronDown size={12} className={cn("transition-transform", isCollapsed && "-rotate-90")} />
                   </button>
