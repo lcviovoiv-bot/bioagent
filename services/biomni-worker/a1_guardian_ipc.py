@@ -18,7 +18,7 @@ import time
 from typing import Callable
 
 MAX_FRAME = 65536
-_METHODS = frozenset(('execute', 'stop', 'status', 'recover_result'))
+_METHODS = frozenset(('execute', 'stop', 'status', 'recover_result', 'finish'))
 
 
 class GuardianIPCError(Exception):

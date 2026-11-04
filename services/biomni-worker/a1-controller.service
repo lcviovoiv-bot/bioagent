@@ -1,0 +1,24 @@
+[Unit]
+Description=A1 controller (persistent exec driver)
+After=a1-guardian.service
+Requires=a1-guardian.service
+
+[Service]
+Type=simple
+User=a1-controller
+Group=a1-controller
+SupplementaryGroups=a1-guardian
+ExecStart=/usr/bin/python3 -I /opt/a1-guardian/a1_controller_service.py
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/run/a1-guardian
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=a1-controller
+
+[Install]
+WantedBy=multi-user.target

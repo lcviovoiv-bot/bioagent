@@ -358,6 +358,18 @@ class AuthorizedGuardianDispatcher:
 
     def controller(self,method,params):
         """Only the separately UID-authenticated controller socket invokes this."""
+        if method=='finish':
+            # The controller is the session's execution driver: once every
+            # admitted frame has a recorded outcome it may end its own holder.
+            # Closing stops renewals, denies further sends and settles nothing;
+            # the node still decides the run's terminal state.
+            keys={'capability','runId','revision','requestDigest'}
+            if (type(params) is not dict or set(params)!=keys
+                    or type(params['capability']) is not str or not secrets.compare_digest(params['capability'],self._controller_capability)
+                    or self._locator!={k:params[k] for k in ('runId','revision')}
+                    or self._envelope is None or params['requestDigest']!=self._envelope['requestDigest']):
+                raise PermissionError('guardian_controller_denied')
+            return self._reply(self._close_lifecycle()['status'])
         keys={'capability','runId','revision','requestDigest','language','sourceBase64','maxRuntimeMs'}
         if (method!='execute' or type(params) is not dict or set(params)!=keys
                 or type(params['capability']) is not str or not secrets.compare_digest(params['capability'],self._controller_capability)
