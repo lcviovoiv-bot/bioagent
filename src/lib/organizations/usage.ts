@@ -161,15 +161,28 @@ export async function reserveOrganizationUsage(input: {
   });
 }
 
-/** Charge the admission window, even if the job ends after its civil midnight. */
-export async function closeOrganizationUsage(jobId: string, actualFen: number, db: PrismaClient = prisma) {
+/**
+ * Charge the admission window, even if the job ends after its civil midnight.
+ *
+ * `allowUnfundedRuntimeClose` exists only for the Biomni gate, which never
+ * freezes a wallet: no runtime close intent or evidence can exist for that run,
+ * so the frozen-path funding guard would reject every close. Default callers
+ * keep the strict guard; the Biomni settlement entry point first proves the
+ * local bill has zero frozen funds before opting out.
+ */
+export async function closeOrganizationUsage(
+  jobId: string, actualFen: number, db: PrismaClient = prisma,
+  options: { allowUnfundedRuntimeClose?: boolean } = {},
+) {
   if (!Number.isSafeInteger(actualFen) || actualFen < 0) throw new OrganizationPolicyError("invalid_actual_usage");
   return retryTransaction(db, async (tx) => {
     const row = await tx.organizationUsageReservation.findUnique({ where: { jobId } });
     if (!row || row.status !== "reserved") return row;
-    const { closeGrantSql, prepareJobRuntimeClose } = await import("@/lib/agent/runtime/runtime-billing-close-guard");
-    const intent=await prepareJobRuntimeClose(closeGrantSql(tx),jobId);
-    if (intent && (intent.state!=="completed" || intent.actualFen!==actualFen)) throw new OrganizationPolicyError("runtime_close_funds_unconfirmed");
+    if (!options.allowUnfundedRuntimeClose) {
+      const { closeGrantSql, prepareJobRuntimeClose } = await import("@/lib/agent/runtime/runtime-billing-close-guard");
+      const intent=await prepareJobRuntimeClose(closeGrantSql(tx),jobId);
+      if (intent && (intent.state!=="completed" || intent.actualFen!==actualFen)) throw new OrganizationPolicyError("runtime_close_funds_unconfirmed");
+    }
     const consumedFen = Math.min(actualFen, row.reservedFen);
     const closed = await tx.organizationUsageReservation.updateMany({ where: { id: row.id, status: "reserved" }, data: { status: "closed", consumedFen, closedAt: new Date() } });
     if (closed.count !== 1) return tx.organizationUsageReservation.findUnique({ where: { jobId } });

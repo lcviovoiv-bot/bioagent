@@ -34,8 +34,9 @@ class A1DockerSession:
     can be derived from the result of close or terminal export.
     """
     def __init__(self, client: A1FrameClient, max_calls: int, wall_seconds: int):
+        # Executor semantic ceiling: Biomni's recursion_limit is 500.
         if (not isinstance(client, A1FrameClient) or type(max_calls) is not int
-                or not 1 <= max_calls <= 128 or type(wall_seconds) is not int
+                or not 1 <= max_calls <= 500 or type(wall_seconds) is not int
                 or not 1 <= wall_seconds <= 86400):
             raise SessionError("a1_session_config_invalid")
         self._client = client

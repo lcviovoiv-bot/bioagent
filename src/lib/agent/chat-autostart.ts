@@ -1,5 +1,7 @@
 import { prisma } from "@/lib/db";
 import { lockChatPlan } from "@/lib/plan/lock";
+import { a1GateMode } from "@/lib/agent/a1/gate-mode";
+import { approveRunAndQueue, type RunBudget } from "@/lib/agent/runtime/approval-dispatch";
 
 /**
  * Biomni-style plan start.
@@ -89,7 +91,7 @@ export async function startChatPlan(input: {
     // the user's credits in text only and leave them with no run to watch.
     const run = await prisma.agentRun.findFirst({
       where: { planId: existing.id, userId: input.userId },
-      select: { id: true, status: true, billingJobId: true },
+      select: { id: true, status: true, billingJobId: true, inputHash: true, budgetJson: true },
     });
     if (!run) {
       return {
@@ -99,7 +101,29 @@ export async function startChatPlan(input: {
         reason: "计划已标记为提交，但找不到对应的执行记录；本次没有产生新的冻结，请重试或联系运营核对。",
       };
     }
-    return { ...base, ok: true, status: existing.status, runId: run.id, jobId: run.billingJobId ?? undefined };
+    if (!(a1GateMode() === "biomni" && run.status === "waiting_for_approval" && !run.billingJobId)) {
+      return { ...base, ok: true, status: existing.status, runId: run.id, jobId: run.billingJobId ?? undefined };
+    }
+    // Biomni has no plan card to click, so an unapproved + unfunded run under a
+    // confirmed flag is a dead end unless this turn repairs it. Nothing was
+    // approved or frozen (no billing job), so restoring the pre-submit flag is
+    // safe, and driving the SAME run through the versioned approval path cannot
+    // create or freeze a second one.
+    const repaired = await prisma.analysisPlan.updateMany({
+      where: { id: existing.id, userId: input.userId, status: { in: ["confirmed", "confirming"] } },
+      data: { status: "locked" },
+    });
+    if (repaired.count !== 1) {
+      return { ...base, ok: false, status: existing.status, reason: "计划状态在提交前发生变化，请重新起草计划。" };
+    }
+    const queued = await approveRunAndQueue({
+      request: input.req,
+      runId: run.id,
+      inputHash: run.inputHash,
+      budget: JSON.parse(run.budgetJson) as RunBudget,
+    });
+    if (!queued.ok) return { ...base, ok: false, status: "locked", reason: explain(queued.status, queued.data) };
+    return { ...base, ok: true, status: queued.run.status, runId: run.id, jobId: queued.run.billingJobId ?? undefined };
   }
 
   let plan = existing;

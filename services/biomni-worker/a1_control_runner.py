@@ -132,7 +132,10 @@ def _validate_request(plan: Any, budget: Any, config: Any, broker_client_path: P
     if (not isinstance(budget, dict) or set(budget) != {"cpuSeconds", "memoryMb", "maxToolCalls"}
             or any(isinstance(budget[name], bool) or not isinstance(budget[name], int) for name in budget)):
         raise SandboxError("sandbox_budget_invalid")
-    if not 1 <= budget["cpuSeconds"] <= 3600 or not 16 <= budget["memoryMb"] <= 4096 or not 1 <= budget["maxToolCalls"] <= 128:
+    # 500 matches Biomni's recursion_limit, which is the semantic ceiling the
+    # Biomni gate freezes instead of a per-plan product cap. Frozen plans still
+    # only ever reach 100 here, so this ceiling is not a loosening for them.
+    if not 1 <= budget["cpuSeconds"] <= 3600 or not 16 <= budget["memoryMb"] <= 4096 or not 1 <= budget["maxToolCalls"] <= 500:
         raise SandboxError("sandbox_budget_invalid")
     if os.name != "posix" or not hasattr(os, "getuid"):
         raise SandboxError("sandbox_nonroot_posix_required")

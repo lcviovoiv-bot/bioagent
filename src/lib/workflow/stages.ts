@@ -33,9 +33,11 @@ export type WorkflowMeta = {
   /**
    * `local` — Prisma wallet freeze (flag off).
    * `control` — Go `POST /v1/wallet/freeze` when BIOGENIUS_CONTROL_PROXY=1.
+   * `usage` — Biomni gate: no pre-freeze; admitted by daily quota and settled
+   * from metered usage after the run.
    * Settlement must follow the same authority so a mirrored bill does not move the local wallet.
    */
-  billingAuthority?: "local" | "control";
+  billingAuthority?: "local" | "control" | "usage";
   /** True when the freeze lives in Go. Settle/forfeit must call biogeniusd, not Prisma. */
   controlBilled?: boolean;
   controlBillId?: string;

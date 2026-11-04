@@ -9,6 +9,7 @@ import { pipelinePriceFen } from "@/lib/pipelines/catalog";
 import { reconcileModelLedgerUsage } from "@/lib/agent/runtime/a1-model-close";
 import { parseWorkflowMeta } from "@/lib/workflow/stages";
 import { walletAuthorityLabel } from "@/lib/control/wallet-authority";
+import { a1GateMode } from "@/lib/agent/a1/gate-mode";
 import { InsufficientBalanceError } from "@/lib/billing/wallet";
 import { appendRunEvent } from "@/lib/agent/runtime/store";
 import { closeGrantSql, prepareJobRuntimeClose } from "@/lib/agent/runtime/runtime-billing-close-guard";
@@ -37,14 +38,18 @@ export async function fundApprovedRuntime(input: {
   const price = pipelinePriceFen(input.plan.pipelineId, input.plan.sampleCount, input.plan.timeSec);
   const budget = { pipelinePriceFen: price, cpus: input.plan.cpus, timeSec: input.plan.timeSec, tokenEstimateFen: runtimeTokenEstimate(input.plan.paramsJson) };
   const runtimeFundingInputHash = createHash("sha256").update(JSON.stringify({ pipelineId: input.plan.pipelineId, sampleCount: input.plan.sampleCount, memMb: input.plan.memMb, ...budget })).digest("hex");
-  const metadata = { runtimeFundingInputHash, agentRuntimeRunId: input.runId, organizationId, billingAuthority: walletAuthorityLabel(), runtimeComputeMeter: "wall_time_estimate", falseCompletionGuard: "blocked" };
+  // Biomni has no pre-freeze: the run is funded as usage (daily quota only) and
+  // settled from metered usage. The frozen gate keeps the existing wallet
+  // authority, including the control adapter refusal.
+  const billingAuthority = a1GateMode() === "biomni" ? "usage" as const : walletAuthorityLabel();
+  const metadata = { runtimeFundingInputHash, agentRuntimeRunId: input.runId, organizationId, billingAuthority, runtimeComputeMeter: "wall_time_estimate", falseCompletionGuard: "blocked" };
   let alreadyFunded = false;
   await prisma.$transaction(async (tx) => {
     await tx.$executeRawUnsafe("UPDATE AgentRun SET id=id WHERE id=?",input.runId);
     const run = await tx.agentRun.findUniqueOrThrow({ where: { id: input.runId } });
     if (run.userId !== input.userId || run.projectId !== input.plan.projectId || run.status !== "approving" || run.cancelRequestedAt) throw new Error("runtime_approval_cancelled");
     await assertNoRuntimeCloseIntent(closeGrantSql(tx),{runId:run.id,jobId});
-    if(metadata.billingAuthority!=="local") throw new Error("runtime_control_funding_adapter_required");
+    if(metadata.billingAuthority==="control") throw new Error("runtime_control_funding_adapter_required");
     const funding=await resolveFundingContext({runId:run.id,userId:run.userId,projectId:run.projectId}, closeGrantSql(tx).query);
     const storedOrigin=await readFundingOrigin(closeGrantSql(tx),run.id,funding.options);
     if(storedOrigin.epochId!==funding.epochId) throw new Error("runtime_funding_epoch_mismatch");
@@ -65,11 +70,21 @@ export async function fundApprovedRuntime(input: {
         throw new Error("runtime_funding_retry_scope_mismatch");
       }
       if (existing.bill) {
-        if (existing.bill.status !== "running" || existing.bill.billingAuthority !== metadata.billingAuthority || !decision || decision.kind!=="local_freeze" || decision.billId!==existing.bill.id || !decision.freezeLedgerId || decision.amountFen!==estimateFrozenFen(budget)) {
+        if (existing.bill.status !== "running" || existing.bill.billingAuthority !== metadata.billingAuthority) {
           throw new Error("runtime_funding_retry_scope_mismatch");
         }
-        await recordFundingDecision(closeGrantSql(tx),run.id,{kind:"local_freeze",billId:existing.bill.id,freezeLedgerId:decision.freezeLedgerId,amountFen:estimateFrozenFen(budget),request:{pipelinePriceFen:budget.pipelinePriceFen,cpus:budget.cpus,timeSec:budget.timeSec,tokenEstimateFen:budget.tokenEstimateFen}},funding.options);
-        alreadyFunded = true;
+        if (metadata.billingAuthority === "usage") {
+          // Usage funding has no freeze decision or ledger; only the zero-frozen
+          // usage mirror proves the retry already ran this path.
+          if (existing.bill.frozenFen !== 0 || decision) throw new Error("runtime_funding_retry_scope_mismatch");
+          alreadyFunded = true;
+        } else {
+          if (!decision || decision.kind!=="local_freeze" || decision.billId!==existing.bill.id || !decision.freezeLedgerId || decision.amountFen!==estimateFrozenFen(budget)) {
+            throw new Error("runtime_funding_retry_scope_mismatch");
+          }
+          await recordFundingDecision(closeGrantSql(tx),run.id,{kind:"local_freeze",billId:existing.bill.id,freezeLedgerId:decision.freezeLedgerId,amountFen:estimateFrozenFen(budget),request:{pipelinePriceFen:budget.pipelinePriceFen,cpus:budget.cpus,timeSec:budget.timeSec,tokenEstimateFen:budget.tokenEstimateFen}},funding.options);
+          alreadyFunded = true;
+        }
       } else if(decision) throw new Error("runtime_funding_retry_scope_mismatch");
     } else if(decision) throw new Error("runtime_funding_retry_scope_mismatch");
     else await tx.job.create({ data: {
@@ -101,6 +116,13 @@ export async function assertRuntimeFunded(runId: string) {
     const run=await tx.agentRun.findUniqueOrThrow({where:{id:runId}});
     const job=run.billingJobId ? await tx.job.findFirst({where:{id:run.billingJobId,userId:run.userId,projectId:run.projectId,adapter:"agent-runtime"},include:{bill:true}}) : null;
     if(!job || !job.bill || job.bill.status!=="running" || job.externalId!==`agent-runtime:${run.id}` || parseWorkflowMeta(job.workflowMetaJson).agentRuntimeRunId!==runId) throw new Error("runtime_financial_binding_required");
+    const metadata=parseWorkflowMeta(job.workflowMetaJson);
+    if(a1GateMode()==="biomni" && metadata.billingAuthority==="usage") {
+      // Usage-funded runs have no freeze ledger or funding decision; the
+      // zero-frozen usage mirror plus the job/run binding is the whole gate.
+      if(job.bill.billingAuthority!=="usage" || job.bill.frozenFen!==0 || metadata.controlBilled===true || metadata.controlBillId) throw new Error("runtime_financial_binding_required");
+      return job;
+    }
     const context=await resolveFundingContext({runId:run.id,userId:run.userId,projectId:run.projectId}, closeGrantSql(tx).query);
     const storedOrigin=await readFundingOrigin(closeGrantSql(tx),run.id,context.options);
     if(storedOrigin.epochId!==context.epochId) throw new Error("runtime_funding_epoch_mismatch");
@@ -108,6 +130,20 @@ export async function assertRuntimeFunded(runId: string) {
     if(!decision || decision.kind!=="local_freeze" || decision.billId!==job.bill.id || decision.amountFen!==job.bill.frozenFen) throw new Error("runtime_financial_binding_required");
     return job;
   });
+}
+
+/**
+ * Actual usage is measured upstream and persisted on the run (`consumedJson`).
+ * An absent or malformed meter is zero, never an invented estimate.
+ */
+function usageActualFenOf(consumedJson: string | null): number {
+  try {
+    const parsed = JSON.parse(consumedJson || "{}") as { actualFen?: unknown } | null;
+    const value = parsed && typeof parsed === "object" ? parsed.actualFen : undefined;
+    return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : 0;
+  } catch {
+    return 0;
+  }
 }
 
 /** Retries close the same financial authority; never creates a second wallet. */
@@ -118,7 +154,27 @@ export async function closeRuntimeBilling(runId: string, status: "completed" | "
   if (!job) throw new Error("runtime_billing_job_missing");
   // A control freeze may have succeeded before its local mirror was persisted.
   // Never mark it settled based only on the absence of that mirror.
-  if (!job.bill && parseWorkflowMeta(job.workflowMetaJson).billingAuthority === "control" && !JSON.parse(job.workflowMetaJson || "{}").controlFreezeRejected) throw new Error("runtime_control_funding_outcome_unknown");
+  const meta = parseWorkflowMeta(job.workflowMetaJson);
+  if (!job.bill && meta.billingAuthority === "control" && !JSON.parse(job.workflowMetaJson || "{}").controlFreezeRejected) throw new Error("runtime_control_funding_outcome_unknown");
+  // Usage funding (Biomni gate) never froze money and never produced close
+  // evidence. Delegate to the single usage-settlement implementation so the
+  // worker's terminal path and this reconciler share one bill/event/quota path.
+  if (meta.billingAuthority === "usage" || job.bill?.billingAuthority === "usage") {
+    if (a1GateMode() !== "biomni") throw new Error("runtime_usage_billing_requires_biomni_gate");
+    if (meta.billingAuthority !== "usage") throw new Error("runtime_usage_billing_mismatch");
+    if (job.bill && (job.bill.billingAuthority !== "usage" || job.bill.frozenFen !== 0)) throw new Error("runtime_usage_billing_mismatch");
+    const alreadyClosed = job.bill?.status === "settled" || job.bill?.status === "forfeit";
+    const { settleRuntimeUsage } = await import("./settle-usage");
+    await settleRuntimeUsage({
+      runId,
+      jobId: job.id,
+      actualFen: alreadyClosed && job.bill ? job.bill.actualFen : usageActualFenOf(run.consumedJson),
+      organizationId: meta.organizationId,
+    });
+    await prisma.job.update({ where: { id: job.id }, data: { status, startedAt: run.startedAt, endedAt: run.endedAt ?? new Date(), workflowStage: status === "completed" ? "completed" : "check", error: run.errorCode ?? "" } });
+    await prisma.agentRun.updateMany({ where: { id: runId, status, billingSettledAt: null }, data: { billingSettledAt: new Date() } });
+    return;
+  }
   // Runtime amounts come from the fixed, trusted close evidence, not a mutable
   // caller amount or a new wall-time estimate on each reconciliation attempt.
   const intent = await prisma.$transaction(tx => prepareJobRuntimeClose(closeGrantSql(tx),job.id));

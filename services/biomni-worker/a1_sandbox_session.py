@@ -323,7 +323,8 @@ class A1SandboxSession:
         except _backend.SandboxError as error:
             raise SessionError(error.code) from None
         self.max_calls = budget["maxToolCalls"]
-        if self.max_calls > 128:
+        # Executor semantic ceiling: Biomni's recursion_limit is 500.
+        if self.max_calls > 500:
             raise SessionError("sandbox_budget_invalid")
         if not isinstance(run_id, str) or not run_id or len(run_id) > 120:
             raise SessionError("a1_run_id_invalid")

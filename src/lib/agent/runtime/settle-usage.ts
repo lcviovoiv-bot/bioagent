@@ -1,0 +1,152 @@
+import { randomUUID } from "node:crypto";
+import { prisma } from "@/lib/db";
+import { closeOrganizationUsage } from "@/lib/organizations/usage";
+
+/**
+ * Biomni-gate usage settlement.
+ *
+ * The Biomni gate never freezes a wallet: there is no Go freeze, no
+ * `WalletLedger` row and no `UserWallet.frozenFen`. Therefore terminal billing
+ * must not run the frozen (`closeRuntimeBilling` -> wallet settle) path. This
+ * module records the actual, already-measured usage as a local `TaskBill` and
+ * releases the organization's admission window.
+ *
+ * Invariants:
+ *  - the Prisma wallet is never read for money or written here;
+ *  - `actualFen` is a non-negative safe integer, rejected otherwise;
+ *  - one run settles at most once (`TaskBill` is the durable idempotency key);
+ *  - without an `organizationId` the usage window is never touched.
+ */
+
+export type SettleRuntimeUsageInput = {
+  runId: string;
+  jobId: string;
+  actualFen: number;
+  organizationId?: string | null;
+};
+
+export type SettleRuntimeUsageResult = {
+  taskBillId: string;
+  actualFen: number;
+  /** True when a previous call already persisted this settlement. */
+  alreadySettled: boolean;
+  /** True when a reserved organization admission window was closed. */
+  organizationSettled: boolean;
+};
+
+export const SETTLEMENT_EVENT = "usage_settled";
+
+/** The billed usage authority. `local`/`control` imply a frozen wallet balance;
+ * a Biomni usage bill has neither, so it is labelled explicitly. */
+export const USAGE_BILLING_AUTHORITY = "usage";
+
+function assertIdentity(value: unknown, code: string): asserts value is string {
+  if (typeof value !== "string" || value.length === 0) throw new Error(code);
+}
+
+export function assertActualFen(actualFen: number): void {
+  if (typeof actualFen !== "number" || !Number.isSafeInteger(actualFen) || actualFen < 0) {
+    throw new Error("invalid_actual_usage");
+  }
+}
+
+/**
+ * Settle actual Biomni usage for one terminal run.
+ *
+ * Ordering: the `TaskBill` and its run event commit in one transaction, then
+ * the organization window closes, then `AgentRun.billingSettledAt` is stamped.
+ * A retry with the same amount converges a window close that failed after the
+ * bill committed; a different amount is a conflict, never a second charge.
+ */
+export async function settleRuntimeUsage(input: SettleRuntimeUsageInput): Promise<SettleRuntimeUsageResult> {
+  assertIdentity(input.runId, "invalid_settlement_binding");
+  assertIdentity(input.jobId, "invalid_settlement_binding");
+  assertActualFen(input.actualFen);
+  if (input.organizationId !== undefined && input.organizationId !== null) {
+    assertIdentity(input.organizationId, "invalid_organization_id");
+  }
+  const actualFen = input.actualFen;
+  const organizationId = input.organizationId ?? undefined;
+
+  const persisted = await prisma.$transaction(async (tx) => {
+    // Take SQLite's writer lock before reading, so concurrent settlements of the
+    // same run serialize instead of racing the UNIQUE(jobId) insert.
+    const locked = await tx.$executeRawUnsafe("UPDATE AgentRun SET id=id WHERE id=?", input.runId);
+    if (locked !== 1) throw new Error("settlement_run_not_found");
+    const run = await tx.agentRun.findUnique({ where: { id: input.runId } });
+    if (!run) throw new Error("settlement_run_not_found");
+    const job = await tx.job.findUnique({ where: { id: input.jobId } });
+    if (!job) throw new Error("settlement_job_not_found");
+    if (job.userId !== run.userId || job.projectId !== run.projectId) throw new Error("settlement_binding_invalid");
+    if (run.billingJobId !== null && run.billingJobId !== input.jobId) throw new Error("settlement_binding_invalid");
+
+    const existing = await tx.taskBill.findUnique({ where: { jobId: input.jobId } });
+    let taskBillId: string;
+    if (existing) {
+      if (existing.userId !== run.userId) throw new Error("settlement_binding_invalid");
+      if (existing.status === "settled") {
+        if (existing.actualFen !== actualFen) throw new Error("settlement_amount_conflict");
+        return { taskBillId: existing.id, alreadySettled: true as const };
+      }
+      // A start-of-run bill may exist with no money behind it. Only that shape
+      // may be updated; a frozen (local/control) bill must keep its wallet path.
+      if (existing.status !== "running" || existing.frozenFen !== 0 ||
+        existing.billingAuthority === "control" || existing.controlBillId !== "") {
+        throw new Error("settlement_bill_not_open");
+      }
+      await tx.taskBill.update({
+        where: { id: existing.id },
+        data: { actualFen, status: "settled", billingAuthority: USAGE_BILLING_AUTHORITY },
+      });
+      taskBillId = existing.id;
+    } else {
+      const created = await tx.taskBill.create({
+        data: {
+          userId: run.userId,
+          jobId: input.jobId,
+          estimateFen: 0,
+          frozenFen: 0,
+          computeFen: 0,
+          tokenFen: 0,
+          actualFen,
+          status: "settled",
+          billingAuthority: USAGE_BILLING_AUTHORITY,
+        },
+      });
+      taskBillId = created.id;
+    }
+    const last = await tx.agentRunEvent.findFirst({ where: { runId: run.id }, orderBy: { seq: "desc" }, select: { seq: true } });
+    await tx.agentRunEvent.create({ data: {
+      id: randomUUID(), runId: run.id, seq: (last?.seq ?? 0) + 1, type: SETTLEMENT_EVENT,
+      payloadJson: JSON.stringify({ jobId: input.jobId, taskBillId, actualFen, organizationId: organizationId ?? null }),
+    } });
+    return { taskBillId, alreadySettled: false as const };
+  });
+
+  if (!organizationId) {
+    // No admission window to release; the durable bill alone completes the
+    // settlement.
+    await markRunSettled(input.runId);
+    return { ...persisted, actualFen, organizationSettled: false };
+  }
+
+  // A provided organization must own this job's admission reservation. Closing a
+  // foreign reservation from a caller-supplied id would move another tenant's
+  // window, so mismatch fails closed instead of guessing.
+  const reservation = await prisma.organizationUsageReservation.findUnique({ where: { jobId: input.jobId } });
+  if (reservation && reservation.organizationId !== organizationId) throw new Error("settlement_organization_mismatch");
+
+  // This job has no wallet freeze, so no runtime close intent/evidence can ever
+  // exist. `allowUnfundedRuntimeClose` skips only that frozen-path gate; the
+  // window CAS below is the same one the frozen path uses.
+  const closed = await closeOrganizationUsage(input.jobId, actualFen, prisma, { allowUnfundedRuntimeClose: true });
+  // Only claim the run is settled after every side effect committed. A failed
+  // window close therefore stays observable as an unsettled terminal row
+  // instead of being masked by an already-set billingSettledAt.
+  await markRunSettled(input.runId);
+  return { ...persisted, actualFen, organizationSettled: closed?.status === "closed" };
+}
+
+function markRunSettled(runId: string) {
+  return prisma.agentRun.updateMany({ where: { id: runId, billingSettledAt: null }, data: { billingSettledAt: new Date() } });
+}

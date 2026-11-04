@@ -224,68 +224,132 @@ def reference_context(resolved: dict) -> str:
     return "\n".join(lines)
 
 
+def execute_in_process(request: dict) -> dict:
+    """Existing sandbox path: run the locked A1 agent in this process.
+
+    This stays the default. The per-tenant container branch below delegates to
+    ``execute_in_container`` only when the operator opts in explicitly.
+    """
+    goal = request["goal"]
+    resolved_reference = resolve_reference(request.get("reference"))
+    if resolved_reference is not None:
+        goal = reference_context(resolved_reference) + "\n\n" + goal
+    data_root = Path(request["dataPath"])
+    data_path = data_root / "runs" / request["runId"]
+    data_root.mkdir(parents=True, exist_ok=True)
+    data_path.mkdir(parents=True, exist_ok=True)
+    if os.name != "posix":
+        raise RuntimeError("restricted_posix_runtime_required")
+    import resource
+    budget = request["budget"]
+    resource.setrlimit(resource.RLIMIT_CPU, (budget["cpuSeconds"], budget["cpuSeconds"]))
+    memory_bytes = budget["memoryMb"] * 1024 * 1024
+    resource.setrlimit(resource.RLIMIT_AS, (memory_bytes, memory_bytes))
+    # Load only the locked Biomni package directory. Do not put its parent
+    # on sys.path: root-level modules there could shadow installed deps.
+    source_root = Path(request["sourceRoot"])
+    verify_source_lock(source_root)
+    package_root = source_root / "biomni"
+    package_spec = importlib.util.spec_from_file_location(
+        "biomni",
+        package_root / "__init__.py",
+        submodule_search_locations=[str(package_root)],
+    )
+    if not isinstance(package_spec, ModuleSpec) or package_spec.loader is None:
+        raise RuntimeError("biomni_package_unavailable")
+    package = importlib.util.module_from_spec(package_spec)
+    sys.modules["biomni"] = package
+    package_spec.loader.exec_module(package)
+    from biomni.agent import A1
+    import biomni.agent.a1 as a1_module
+
+    max_tool_calls = budget["maxToolCalls"]
+    counter = install_tool_call_counter(a1_module, max_tool_calls)
+
+    # In the pinned A1 API, any non-None list skips both data-lake and
+    # benchmark download branches. An empty list therefore disables fetches.
+    agent = A1(path=str(data_path), expected_data_lake_files=[])
+    token_counter = install_token_counter(agent, budget.get("maxTokens"))
+    _logs, answer = agent.go(goal)
+    if not isinstance(answer, str):
+        answer = str(answer)
+    return {"text": answer, "toolCalls": counter["count"], "tokens": token_counter["tokens"]}
+
+
+def _worker_module(name: str):
+    """Load a sibling worker module without changing ``sys.path``."""
+    existing = sys.modules.get(name)
+    if existing is not None:
+        return existing
+    path = Path(__file__).resolve().with_name(name + ".py")
+    module_spec = importlib.util.spec_from_file_location(name, path)
+    if module_spec is None or module_spec.loader is None:
+        raise RuntimeError("worker_module_unavailable")
+    module = importlib.util.module_from_spec(module_spec)
+    sys.modules[name] = module
+    module_spec.loader.exec_module(module)
+    return module
+
+
+def container_runtime_enabled() -> bool:
+    """Operator switch for the tenant-container branch. Default is off."""
+    # Keep the existing sandbox path byte-for-byte unchanged unless the
+    # operator explicitly opts in.
+    if os.environ.get("BIOGENIUS_A1_CONTAINER_RUNTIME") != "1":
+        return False
+    return bool(_worker_module("a1_container_runtime").container_runtime_enabled())
+
+
+def container_request(request: dict) -> dict:
+    """Map trusted host paths onto the image's fixed layout.
+
+    Only operator environment may choose the in-image paths. The host's
+    ``dataPath``/``sourceRoot`` are not mounted into the tenant container (the
+    data lake is the sole bind), so passing them through would just fail inside
+    the image. Reference-genome roots are host paths and are refused until the
+    container image has an approved reference layout.
+    """
+    mapped = dict(request)
+    mapped["dataPath"] = os.environ.get("BIOGENIUS_A1_CONTAINER_DATA_PATH", "/work/data")
+    mapped["sourceRoot"] = os.environ.get("BIOGENIUS_A1_CONTAINER_SOURCE_ROOT", "/opt/biomni/upstream")
+    if request.get("reference") not in (None, "", {}, []):
+        raise RuntimeError("container_reference_unsupported")
+    return mapped
+
+
+def execute_in_container(request: dict, *, executor=None) -> dict:
+    """P4' seam: run this same request through the organisation's container.
+
+    The request payload is written to the image's stdin, so the in-image
+    entrypoint can reuse ``a1_executor.py`` unchanged. The data-lake path is
+    derived server-side; it is never read from ``request``.
+    """
+    container_runtime = _worker_module("a1_container_runtime")
+    spec = container_runtime.build_spec_from_request(
+        request, request["budget"], request.get("timeoutSeconds")
+    )
+    return container_runtime.execute_request_in_container(container_request(request), spec,
+                                                          executor=executor)
+
+
 def main() -> int:
     try:
         request = json.load(sys.stdin)
-        goal = request["goal"]
-        resolved_reference = resolve_reference(request.get("reference"))
-        if resolved_reference is not None:
-            goal = reference_context(resolved_reference) + "\n\n" + goal
-        data_root = Path(request["dataPath"])
-        data_path = data_root / "runs" / request["runId"]
-        data_root.mkdir(parents=True, exist_ok=True)
-        data_path.mkdir(parents=True, exist_ok=True)
-        if os.name != "posix":
-            raise RuntimeError("restricted_posix_runtime_required")
-        import resource
-        budget = request["budget"]
-        resource.setrlimit(resource.RLIMIT_CPU, (budget["cpuSeconds"], budget["cpuSeconds"]))
-        memory_bytes = budget["memoryMb"] * 1024 * 1024
-        resource.setrlimit(resource.RLIMIT_AS, (memory_bytes, memory_bytes))
-        # Load only the locked Biomni package directory. Do not put its parent
-        # on sys.path: root-level modules there could shadow installed deps.
-        source_root = Path(request["sourceRoot"])
-        verify_source_lock(source_root)
-        package_root = source_root / "biomni"
-        spec = importlib.util.spec_from_file_location(
-            "biomni",
-            package_root / "__init__.py",
-            submodule_search_locations=[str(package_root)],
-        )
-        if not isinstance(spec, ModuleSpec) or spec.loader is None:
-            raise RuntimeError("biomni_package_unavailable")
-        package = importlib.util.module_from_spec(spec)
-        sys.modules["biomni"] = package
-        spec.loader.exec_module(package)
-        from biomni.agent import A1
-        import biomni.agent.a1 as a1_module
-
-        max_tool_calls = budget["maxToolCalls"]
-        counter = install_tool_call_counter(a1_module, max_tool_calls)
-
-        # In the pinned A1 API, any non-None list skips both data-lake and
-        # benchmark download branches. An empty list therefore disables fetches.
-        agent = A1(path=str(data_path), expected_data_lake_files=[])
-        token_counter = install_token_counter(agent, budget.get("maxTokens"))
-        try:
-            _logs, answer = agent.go(goal)
-        except ToolCallBudgetExceeded as error:
-            print(f"BIOMNI_TOOL_BUDGET_EXCEEDED:{error.count}:{error.max_calls}", file=sys.stderr)
-            return 2
-        except TokenBudgetExceeded as error:
-            print(f"BIOMNI_TOKEN_BUDGET_EXCEEDED:{error.tokens}:{error.max_tokens}", file=sys.stderr)
-            return 3
-        if not isinstance(answer, str):
-            answer = str(answer)
+        if container_runtime_enabled():
+            result = execute_in_container(request)
+        else:
+            result = execute_in_process(request)
         print(
             "BIOMNI_RESULT:"
-            + json.dumps(
-                {"text": answer, "toolCalls": counter["count"], "tokens": token_counter["tokens"]},
-                ensure_ascii=False,
-                separators=(",", ":"),
-            )
+            + json.dumps(result, ensure_ascii=False, separators=(",", ":"))
         )
         return 0
+    except ToolCallBudgetExceeded as error:
+        print(f"BIOMNI_TOOL_BUDGET_EXCEEDED:{error.count}:{error.max_calls}", file=sys.stderr)
+        return 2
+    except TokenBudgetExceeded as error:
+        print(f"BIOMNI_TOKEN_BUDGET_EXCEEDED:{error.tokens}:{error.max_tokens}", file=sys.stderr)
+        return 3
     except BaseException as error:
         # The parent ignores diagnostics and returns a stable error code.
         print(f"A1_CHILD_ERROR:{type(error).__name__}", file=sys.stderr)

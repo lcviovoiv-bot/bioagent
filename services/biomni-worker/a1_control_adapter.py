@@ -61,7 +61,9 @@ def install_isolated_execution(a1_module: Any, session: Any, max_calls: int) -> 
     authorize code execution. The isolated session independently enforces its
     own execution-call budget and process-tree lifecycle.
     """
-    if isinstance(max_calls, bool) or not isinstance(max_calls, int) or not 1 <= max_calls <= 128:
+    # Executor semantic ceiling (Biomni recursion_limit); the frozen path's
+    # approved budget never exceeds 100, so this is only headroom for biomni.
+    if isinstance(max_calls, bool) or not isinstance(max_calls, int) or not 1 <= max_calls <= 500:
         raise A1ControlError("a1_execution_budget_invalid")
     if getattr(a1_module, "_biogenius_isolated_execution", None) is not None:
         raise A1ControlError("a1_execution_adapter_already_installed")

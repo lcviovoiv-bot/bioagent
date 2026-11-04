@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { toolCallBudgetCeiling } from "@/lib/agent/loop-budget";
 import { approvedRecordDigest, type ApprovedExecutionSnapshot, type ResolverDependencies } from "./a1-approved-content-resolver";
 import type { GrantSql } from "./a1-execution-grant-store";
 
@@ -48,7 +49,7 @@ export function validateCandidateDockerPolicy(raw:unknown,planJson:string,budget
   if(params.execution!=="a1")fail("plan_invalid");
   const cpus=BigInt(integer(p.cpus,1)),mem=integer(p.memMb,1),seconds=BigInt(integer(p.timeSec,1));
   const budgetCpu=BigInt(integer(budget.cpuSeconds,1)),budgetMemory=integer(budget.memoryMb,1);
-  if(cpus*seconds>budgetCpu||mem>budgetMemory||integer(budget.maxToolCalls,1)>100)fail("approved_budget_invalid");integer(budget.maxCostFen,0);
+  if(cpus*seconds>budgetCpu||mem>budgetMemory||integer(budget.maxToolCalls,1)>toolCallBudgetCeiling())fail("approved_budget_invalid");integer(budget.maxCostFen,0);
   if(resources.total_memory_mib>mem||resources.total_memory_mib>budgetMemory||BigInt(resources.total_cpu_millis)>cpus*BigInt(1000)
     ||BigInt(resources.cumulative_cpu_millis)>budgetCpu*BigInt(1000)||BigInt(resources.cumulative_cpu_millis)>cpus*seconds*BigInt(1000)||BigInt(resources.wall_seconds)>seconds)fail("resources_exceed_approval");
   const outputs=params.outputFiles??[];
