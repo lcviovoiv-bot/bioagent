@@ -245,38 +245,13 @@ describe("production notify", () => {
   });
 });
 
-describe("control proxy credits Go and leaves Prisma wallet alone", () => {
-  it("sandbox complete posts idempotent recharge and does not mutate Prisma balances", async () => {
+describe("control authority refuses sandbox payments", () => {
+  it("refuses a sandbox order under the control authority before any money moves", async () => {
     const { createServer } = await import("node:http");
     const { once } = await import("node:events");
-    const hits: { url: string; body: string; cookie: string }[] = [];
-    const server = createServer(async (req, res) => {
-      const chunks: Buffer[] = [];
-      for await (const chunk of req) chunks.push(Buffer.from(chunk));
-      const body = Buffer.concat(chunks).toString("utf8");
-      const url = req.url || "";
-      hits.push({ url, body, cookie: req.headers.cookie || "" });
-      const token = /(?:^|;\s*)zs_session=([^;]+)/.exec(req.headers.cookie || "");
-      if (!token) {
-        res.writeHead(401, { "content-type": "application/json" });
-        res.end(JSON.stringify({ error: "unauthorized" }));
-        return;
-      }
-      if (url === "/v1/me") {
-        res.writeHead(200, { "content-type": "application/json" });
-        res.end(JSON.stringify({ user: { id: "go-user", phone: "13900000029", displayName: "go" } }));
-        return;
-      }
-      if (url === "/v1/wallet" && req.method === "GET") {
-        res.writeHead(200, { "content-type": "application/json" });
-        res.end(JSON.stringify({ userId: "go-user", availableFen: 8800, frozenFen: 0, updatedAt: "2026-09-22T00:00:00Z" }));
-        return;
-      }
-      if (url === "/v1/wallet/recharge") {
-        res.writeHead(200, { "content-type": "application/json" });
-        res.end(JSON.stringify({ userId: "go-user", availableFen: 8800, frozenFen: 0, updatedAt: "2026-09-22T00:00:00Z" }));
-        return;
-      }
+    const hits: string[] = [];
+    const server = createServer((req, res) => {
+      hits.push(req.url || "");
       res.writeHead(404, { "content-type": "application/json" });
       res.end(JSON.stringify({ error: "not found" }));
     });
@@ -288,11 +263,11 @@ describe("control proxy credits Go and leaves Prisma wallet alone", () => {
     const prevFlag = process.env.BIOGENIUS_CONTROL_PROXY;
     process.env.BIOGENIUS_CONTROL_URL = `http://127.0.0.1:${port}`;
     process.env.BIOGENIUS_CONTROL_PROXY = "1";
+    const prisma = newPrismaClient();
     try {
       const { createPaymentOrder } = await import("../src/lib/payments/orders");
       const { POST } = await import("../src/app/api/payments/[id]/complete/route");
-      const prisma = newPrismaClient();
-      const uid = "u-pay-control";
+      const uid = "u-pay-control-refused";
       await prisma.user.create({
         data: {
           id: uid,
@@ -302,137 +277,46 @@ describe("control proxy credits Go and leaves Prisma wallet alone", () => {
           wallet: { create: { availableFen: 300, frozenFen: 12 } },
         },
       });
-      const { order } = await createPaymentOrder({ userId: uid, channel: "alipay", amountFen: 1500 });
-      const res = await POST(
-        new Request(`http://localhost/api/payments/${order.id}/complete`, {
-          method: "POST",
-          headers: { cookie: "zs_session=go-sess" },
-        }),
-        { params: Promise.resolve({ id: order.id }) },
-      );
-      assert.equal(res.status, 200, await res.clone().text());
-      const body = (await res.json()) as { alreadyPaid: boolean; wallet: { availableFen: number }; order: { status: string } };
-      assert.equal(body.alreadyPaid, false);
-      assert.equal(body.order.status, "paid");
-      assert.equal(body.wallet.availableFen, 8800);
+
+      // Go v2 supports live receipts only, so "sandbox order under the control
+      // authority" is not a representable state. The refusal may happen while
+      // creating the order or while completing it; both must be fail-closed.
+      const isRefusal = (e: unknown) =>
+        e instanceof Error && /control_payment_recipient_binding_unavailable|payment_schema_not_ready/.test(e.message);
+
+      let orderId: string | null = null;
+      try {
+        const { order } = await createPaymentOrder({ userId: uid, channel: "alipay", amountFen: 1500 });
+        orderId = order.id;
+      } catch (e) {
+        assert.ok(isRefusal(e), `unexpected create error: ${String(e)}`);
+      }
+
+      if (orderId) {
+        const res = await POST(
+          new Request(`http://localhost/api/payments/${orderId}/complete`, {
+            method: "POST",
+            headers: { cookie: "zs_session=go-sess" },
+          }),
+          { params: Promise.resolve({ id: orderId }) },
+        );
+        assert.equal(res.status, 503, await res.clone().text());
+        const body = (await res.json()) as { error?: string };
+        assert.ok(isRefusal(new Error(body.error || "")), `unexpected complete error: ${body.error}`);
+      }
+
+      // Whatever the refusal point, no wallet movement may have been requested.
+      assert.equal(hits.filter((u) => /wallet\/(recharge|freeze|settle|forfeit)/.test(u)).length, 0);
       const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId: uid } });
       assert.equal(wallet.availableFen, 300);
       assert.equal(wallet.frozenFen, 12);
-      const ledgers = await prisma.walletLedger.count({ where: { userId: uid } });
-      assert.equal(ledgers, 0);
-      const recharge = await prisma.rechargeOrder.count({ where: { userId: uid } });
-      assert.equal(recharge, 1);
-      const { rechargeOrderIdForPaymentOrder } = await import("../src/lib/billing/payment-recharge-link");
-      const linkedRecharge = await prisma.rechargeOrder.findUniqueOrThrow({ where: { id: rechargeOrderIdForPaymentOrder(order.id) } });
-      assert.equal(linkedRecharge.status, "test");
-      assert.equal(linkedRecharge.userId, uid);
-      assert.equal(linkedRecharge.amountFen, order.amountFen);
-      assert.equal(hits.filter((h) => h.url === "/v1/wallet/recharge").length, 1);
-      const posted = JSON.parse(hits.find((h) => h.url === "/v1/wallet/recharge")?.body || "{}") as {
-        idempotencyKey?: string;
-        amountFen?: number;
-      };
-      assert.equal(posted.amountFen, 1500);
-      assert.equal(posted.idempotencyKey, `payment:${order.id}`);
-      assert.match(hits.find((h) => h.url === "/v1/wallet/recharge")?.cookie || "", /zs_session=go-sess/);
-
-      const again = await POST(
-        new Request(`http://localhost/api/payments/${order.id}/complete`, {
-          method: "POST",
-          headers: { cookie: "zs_session=go-sess" },
-        }),
-        { params: Promise.resolve({ id: order.id }) },
-      );
-      assert.equal(again.status, 200);
-      const againBody = (await again.json()) as { alreadyPaid: boolean };
-      assert.equal(againBody.alreadyPaid, true);
-      assert.equal(hits.filter((h) => h.url === "/v1/wallet/recharge").length, 1);
-      const wallet2 = await prisma.userWallet.findUniqueOrThrow({ where: { userId: uid } });
-      assert.equal(wallet2.availableFen, 300);
-      await prisma.$disconnect();
-    } finally {
-      if (prevUrl === undefined) delete process.env.BIOGENIUS_CONTROL_URL;
-      else process.env.BIOGENIUS_CONTROL_URL = prevUrl;
-      if (prevFlag === undefined) delete process.env.BIOGENIUS_CONTROL_PROXY;
-      else process.env.BIOGENIUS_CONTROL_PROXY = prevFlag;
-      await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
-    }
-  });
-
-  it("notify credits Go by phone and does not mutate Prisma balances", async () => {
-    const { createServer } = await import("node:http");
-    const { once } = await import("node:events");
-    const hits: { url: string; service: string; body: string }[] = [];
-    const server = createServer(async (req, res) => {
-      const chunks: Buffer[] = [];
-      for await (const chunk of req) chunks.push(Buffer.from(chunk));
-      const body = Buffer.concat(chunks).toString("utf8");
-      hits.push({
-        url: req.url || "",
-        service: String(req.headers["x-biogenius-service-token"] || ""),
-        body,
-      });
-      res.writeHead(200, { "content-type": "application/json" });
-      res.end(JSON.stringify({ userId: "go-user", availableFen: 4200, frozenFen: 0, updatedAt: "2026-09-22T00:00:00Z" }));
-    });
-    server.listen(0, "127.0.0.1");
-    await once(server, "listening");
-    const addr = server.address();
-    const port = addr && typeof addr === "object" ? addr.port : 0;
-    const prevUrl = process.env.BIOGENIUS_CONTROL_URL;
-    const prevFlag = process.env.BIOGENIUS_CONTROL_PROXY;
-    const prevService = process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN;
-    process.env.BIOGENIUS_CONTROL_URL = `http://127.0.0.1:${port}`;
-    process.env.BIOGENIUS_CONTROL_PROXY = "1";
-    process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN = "svc-test";
-    try {
-      const { createPaymentOrder } = await import("../src/lib/payments/orders");
-      const { sandboxNotifySignature } = await import("../src/lib/payments/notify");
-      const { POST } = await import("../src/app/api/payments/notify/[channel]/route");
-      const prisma = newPrismaClient();
-      const uid = "u-pay-notify-control";
-      await prisma.user.create({
-        data: {
-          id: uid,
-          nickname: "ntf",
-          orgName: "x",
-          phone: "13900000039",
-          wallet: { create: { availableFen: 80, frozenFen: 4 } },
-        },
-      });
-      const { order } = await createPaymentOrder({ userId: uid, channel: "wechat", amountFen: 2000 });
-      const ts = Date.now();
-      const sig = sandboxNotifySignature({ orderId: order.id, amountFen: 2000, channel: "wechat", ts });
-      const res = await POST(
-        new Request("http://localhost/api/payments/notify/wechat", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ orderId: order.id, amountFen: 2000, ts, sig }),
-        }),
-        { params: Promise.resolve({ channel: "wechat" }) },
-      );
-      assert.equal(res.status, 200, await res.clone().text());
-      const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId: uid } });
-      assert.equal(wallet.availableFen, 80);
-      assert.equal(wallet.frozenFen, 4);
       assert.equal(await prisma.walletLedger.count({ where: { userId: uid } }), 0);
-      assert.equal(hits.length, 1);
-      assert.equal(hits[0].url, "/v1/internal/wallet/credit");
-      assert.equal(hits[0].service, "svc-test");
-      const posted = JSON.parse(hits[0].body) as { phone?: string; idempotencyKey?: string; amountFen?: number };
-      assert.equal(posted.phone, "13900000039");
-      assert.equal(posted.amountFen, 2000);
-      assert.equal(posted.idempotencyKey, `payment:${order.id}`);
-      const paid = await prisma.paymentOrder.findUniqueOrThrow({ where: { id: order.id } });
-      assert.equal(paid.status, "paid");
-      await prisma.$disconnect();
     } finally {
       if (prevUrl === undefined) delete process.env.BIOGENIUS_CONTROL_URL;
       else process.env.BIOGENIUS_CONTROL_URL = prevUrl;
       if (prevFlag === undefined) delete process.env.BIOGENIUS_CONTROL_PROXY;
       else process.env.BIOGENIUS_CONTROL_PROXY = prevFlag;
-      if (prevService === undefined) delete process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN;
-      else process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN = prevService;
+      await prisma.$disconnect().catch(() => undefined);
       await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
     }
   });
