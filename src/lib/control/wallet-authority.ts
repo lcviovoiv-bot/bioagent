@@ -30,7 +30,25 @@ function testMode(): boolean {
   return process.env.NODE_ENV === "test" || process.env.BIOGENIUS_TEST_MODE === "1";
 }
 
+/**
+ * Local sandbox checkout escape hatch.
+ *
+ * Go v2 only accepts live receipts, so a sandbox order is not representable
+ * under the control authority. Developers still need to exercise checkout and
+ * completion without a Go ledger, so an explicit opt-in moves the whole process
+ * onto the in-repo fixture ledger. It is ignored in production and whenever live
+ * payments are enabled, so it cannot weaken a real deployment: with the flag
+ * unset (the default) or NODE_ENV=production, authority stays `control`.
+ */
+function sandboxUnderControlEnabled(): boolean {
+  if (process.env.PAYMENT_ALLOW_SANDBOX_UNDER_CONTROL !== "1") return false;
+  if (process.env.NODE_ENV === "production") return false;
+  if (process.env.LIVE_PAYMENTS === "1") return false;
+  return true;
+}
+
 export function walletAuthority(): WalletAuthority {
+  if (sandboxUnderControlEnabled()) return "fixture";
   if (!testMode()) return "control";
   return controlProxyEnabled() ? "control" : "fixture";
 }

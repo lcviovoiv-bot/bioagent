@@ -78,3 +78,32 @@ describe("wallet authority", () => {
     assert.throws(() => assertPrismaWalletWritable("settleBill"), /prisma_wallet_read_only:settleBill/);
   });
 });
+describe("local sandbox escape hatch", () => {
+  beforeEach(restore);
+  afterEach(restore);
+
+  test("默认关闭：生产环境即使设置开关也仍然走 Go", () => {
+    production();
+    process.env.PAYMENT_ALLOW_SANDBOX_UNDER_CONTROL = "1";
+    assert.equal(walletAuthority(), "control");
+    assert.equal(prismaWalletIsReadOnly(), true);
+  });
+
+  test("开启活体支付时开关失效", () => {
+    process.env.NODE_ENV = "development";
+    delete process.env.BIOGENIUS_TEST_MODE;
+    process.env.LIVE_PAYMENTS = "1";
+    process.env.PAYMENT_ALLOW_SANDBOX_UNDER_CONTROL = "1";
+    assert.equal(walletAuthority(), "control");
+  });
+
+  test("开发环境显式开启后走本币夹具账本，供沙箱下单", () => {
+    process.env.NODE_ENV = "development";
+    delete process.env.BIOGENIUS_TEST_MODE;
+    delete process.env.LIVE_PAYMENTS;
+    process.env.PAYMENT_ALLOW_SANDBOX_UNDER_CONTROL = "1";
+    assert.equal(walletAuthority(), "fixture");
+    assert.equal(walletAuthorityLabel(), "local");
+    assert.equal(prismaWalletIsReadOnly(), false);
+  });
+});

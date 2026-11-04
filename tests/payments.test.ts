@@ -693,3 +693,48 @@ describe("live wechat notify (APIv3)", () => {
     }
   });
 });
+describe("local sandbox escape hatch", () => {
+  it("creates a sandbox order on the fixture ledger when explicitly enabled", async () => {
+    const prev = {
+      flag: process.env.PAYMENT_ALLOW_SANDBOX_UNDER_CONTROL,
+      url: process.env.BIOGENIUS_CONTROL_URL,
+      proxy: process.env.BIOGENIUS_CONTROL_PROXY,
+      live: process.env.LIVE_PAYMENTS,
+    };
+    process.env.PAYMENT_ALLOW_SANDBOX_UNDER_CONTROL = "1";
+    process.env.BIOGENIUS_CONTROL_URL = "http://127.0.0.1:9";
+    process.env.BIOGENIUS_CONTROL_PROXY = "1";
+    delete process.env.LIVE_PAYMENTS;
+    const prisma = newPrismaClient();
+    try {
+      const { walletAuthorityLabel } = await import("../src/lib/control/wallet-authority");
+      assert.equal(walletAuthorityLabel(), "local");
+      const { createPaymentOrder } = await import("../src/lib/payments/orders");
+      const uid = "u-pay-sandbox-escape";
+      await prisma.user.create({
+        data: {
+          id: uid,
+          nickname: "sbx",
+          orgName: "x",
+          phone: "13900000031",
+          wallet: { create: { availableFen: 0, frozenFen: 0 } },
+        },
+      });
+      // The control URL above is a dead port: if anything reached for Go this
+      // would fail instead of producing an order.
+      const { order } = await createPaymentOrder({ userId: uid, channel: "alipay", amountFen: 1500 });
+      assert.equal(order.status, "pending");
+      assert.equal(order.walletAuthority, "local");
+    } finally {
+      if (prev.flag === undefined) delete process.env.PAYMENT_ALLOW_SANDBOX_UNDER_CONTROL;
+      else process.env.PAYMENT_ALLOW_SANDBOX_UNDER_CONTROL = prev.flag;
+      if (prev.url === undefined) delete process.env.BIOGENIUS_CONTROL_URL;
+      else process.env.BIOGENIUS_CONTROL_URL = prev.url;
+      if (prev.proxy === undefined) delete process.env.BIOGENIUS_CONTROL_PROXY;
+      else process.env.BIOGENIUS_CONTROL_PROXY = prev.proxy;
+      if (prev.live === undefined) delete process.env.LIVE_PAYMENTS;
+      else process.env.LIVE_PAYMENTS = prev.live;
+      await prisma.$disconnect().catch(() => undefined);
+    }
+  });
+});
