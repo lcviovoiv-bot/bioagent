@@ -237,6 +237,12 @@ export const BIOAGENT_TOOLS: UpstreamEntry[] = [
   { id: "get_protocol_details", kind: "biomni-tool", domain: "protocols", pipelineId: "protocols-lookup-v1", shipped: true },
   { id: "list_local_protocols", kind: "biomni-tool", domain: "protocols", pipelineId: "protocols-lookup-v1", shipped: true },
   { id: "read_local_protocol", kind: "biomni-tool", domain: "protocols", pipelineId: "protocols-lookup-v1", shipped: true },
+  // lab_automation: the three official PyLabRobot helpers. They document a
+  // protocol script and dry-run it; lab-liquid-handler-v1 only parses it and
+  // never reaches an instrument, so the whole domain maps to that SKU.
+  { id: "get_pylabrobot_documentation_liquid", kind: "biomni-tool", domain: "lab_automation", pipelineId: "lab-liquid-handler-v1", shipped: true },
+  { id: "get_pylabrobot_documentation_material", kind: "biomni-tool", domain: "lab_automation", pipelineId: "lab-liquid-handler-v1", shipped: true },
+  { id: "test_pylabrobot_script", kind: "biomni-tool", domain: "lab_automation", pipelineId: "lab-liquid-handler-v1", shipped: true },
 ];
 
 export const BIOMASTER_SKILLS: UpstreamEntry[] = [

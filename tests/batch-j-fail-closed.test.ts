@@ -15,6 +15,29 @@ import { RunnerUserError } from "../src/lib/pipelines/real/types";
 const LOCAL = ["fba-metabolic-v1", "synbio-circuit-v1", "bioengineering-v1", "lab-liquid-handler-v1", "pathology-image-v1"] as const;
 const SKIP = ["protein-design-v1", "sc-foundation-v1"] as const;
 
+/**
+ * Interpreter for the Tianhe scratch probe. CI installs one via setup-python;
+ * a bare Windows box may only have the Microsoft Store redirector named
+ * `python`, which fails immediately, so probe before trusting a candidate.
+ */
+function resolvePython(): string | null {
+  const explicit = process.env.BIOGENIUS_TEST_PYTHON?.trim();
+  const candidates = explicit
+    ? [explicit]
+    : process.platform === "win32"
+      ? ["python", "python3"]
+      : ["python3", "python"];
+  for (const candidate of candidates) {
+    if (hasCommand(candidate)) return candidate;
+  }
+  return null;
+}
+
+function hasCommand(command: string): boolean {
+  const probe = spawnSync(command, ["-c", "pass"], { encoding: "utf8" });
+  return !probe.error && probe.status === 0;
+}
+
 async function runDemo(id: string) {
   const workDir = await mkdtemp(join(tmpdir(), `batchj-${id}-`));
   assert.equal(await stageServerRunnerDemo(id, join(workDir, "in")), true, id);
@@ -130,7 +153,14 @@ describe("batch J fail-closed runners", () => {
     );
   });
 
-  it("validates liquid-handler syntax and never treats hardware as executed", async () => {
+  it("validates liquid-handler syntax and never treats hardware as executed", async (t) => {
+    // The runner declares python3 as a required dependency and fails closed
+    // without it, so on a box that only has `python` this asserts the refusal
+    // rather than the SKU's behaviour.
+    if (!hasCommand("python3")) {
+      t.skip("python3 not on PATH; the liquid-handler runner requires it");
+      return;
+    }
     const ok = await runDemo("lab-liquid-handler-v1");
     const syntax = await ok.out("syntax.tsv");
     assert.match(syntax, /syntax\tok/);
@@ -174,16 +204,25 @@ describe("batch J fail-closed runners", () => {
     await assert.rejects(() => runFiles("pathology-image-v1", { "mask.tsv": wide.join("\n") + "\n" }), /256/);
   });
 
-  it("refuses these SKUs on an empty Tianhe scratch instead of a placeholder", () => {
+  it("refuses these SKUs on an empty Tianhe scratch instead of a placeholder", async (t) => {
+    // The scratch dir and cleanup used to shell out to `mktemp -d` / `rm -rf`,
+    // which do not exist on Windows: spawnSync returned stdout=null and the
+    // test died on `.trim()` before checking a single SKU. Use the same fs API
+    // the rest of this file already uses.
+    const python = resolvePython();
+    if (!python) {
+      t.skip("no python interpreter on PATH; the Tianhe scratch check needs one");
+      return;
+    }
     for (const id of LOCAL) {
-      const workDir = spawnSync("mktemp", ["-d"], { encoding: "utf8" }).stdout.trim();
-      const ran = spawnSync("python3", [join(process.cwd(), "pipelines/tianhe/analysis.py"), "--data-dir", workDir, "--pipeline", id], {
+      const workDir = await mkdtemp(join(tmpdir(), "batchj-scratch-"));
+      const ran = spawnSync(python, [join(process.cwd(), "pipelines/tianhe/analysis.py"), "--data-dir", workDir, "--pipeline", id], {
         encoding: "utf8",
       });
+      await rm(workDir, { recursive: true, force: true });
       assert.notEqual(ran.status, 0, id);
       assert.match(`${ran.stdout}\n${ran.stderr}`, /需要|model\.sbml|sequences|reference|protocol|mask/, id);
       assert.doesNotMatch(`${ran.stdout}\n${ran.stderr}`, /没有天河分析脚本|即将上线|占位结果/, id);
-      spawnSync("rm", ["-rf", workDir]);
     }
   });
 

@@ -19,7 +19,7 @@ export type SkuMatrixRow = {
 
 export const SKU_MATRIX: Record<string, SkuMatrixRow> = {
   "plot-agent-v1": { phase: "live", runner: "real", inputs: "DEG or numeric table", needs: "Node SVG renderer (already shipped)", compute: "server", effort: "S", priority: "P0" },
-  "biogenius-v1": { phase: "live", runner: "gateway", inputs: "plan files / demo counts", needs: "Python BioGenius gateway process and its credentials", compute: "gateway", effort: "L", priority: "P0" },
+  "biogenius-v1": { phase: "live", runner: "gateway", inputs: "plan files / demo counts", needs: "Python BioAgent gateway process and its credentials", compute: "gateway", effort: "L", priority: "P0" },
   "bulk-rnaseq-v1": { phase: "live", runner: "real", inputs: "counts.tsv + metadata.tsv", needs: "in-process DESeq-like Welch test (already shipped)", compute: "server", effort: "S", priority: "P0" },
   "bulk-rnaseq-fastq-v1": { phase: "live", runner: "hpc", inputs: "paired FASTQ", needs: "Tianhe SSH yhbatch, STAR/featureCounts image, E. coli K-12 index today", compute: "hpc", effort: "L", priority: "P0" },
   "enrichment-v1": { phase: "1", runner: "real", inputs: "deg.tsv or gene list", needs: "bundled GMT; optional BIOGENIUS_GENE_SET_GMT", compute: "server", effort: "S", priority: "P0" },
@@ -71,7 +71,6 @@ export const SKU_MATRIX: Record<string, SkuMatrixRow> = {
   "st-agent-v1": { phase: "2", runner: "stub", inputs: "spatial workflow request", needs: "agent codegen plus a real spatial backend", compute: "hpc", effort: "L", priority: "P3" },
   "spatial-agent-v1": { phase: "2", runner: "stub", inputs: "spatial workflow request", needs: "orchestration over real spatial experts", compute: "hpc", effort: "L", priority: "P3" },
   "tme-immune-v1": { phase: "2", runner: "stub", inputs: "bulk + sc + spatial", needs: "the underlying immune skills are not shipped", compute: "hpc", effort: "L", priority: "P2" },
-  "sandbox-96": { phase: "3", runner: "stub", inputs: "interactive shell request", needs: "a real 96-core interactive partition, not an analysis", compute: "hpc", effort: "L", priority: "P3" },
   "structure-query-v1": { phase: "3", runner: "stub", inputs: "PDB / ligand", needs: "docking binary and structure database", compute: "server", effort: "L", priority: "P2" },
   "literature-search-v1": { phase: "3", runner: "stub", inputs: "query string", needs: "PubMed/arXiv network credentials", compute: "server", effort: "M", priority: "P2" },
   "bioimaging-seg-v1": { phase: "3", runner: "stub", inputs: "microscopy images", needs: "nnU-Net weights and a GPU", compute: "hpc", effort: "L", priority: "P2" },

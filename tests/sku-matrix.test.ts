@@ -6,7 +6,11 @@ import { SKU_MATRIX } from "../src/lib/pipelines/sku-matrix";
 
 describe("SKU capability matrix", () => {
   it("covers every catalog SKU once", () => {
-    assert.equal(PIPELINES.length, 69);
+    // Published catalog size. Every other snapshot agrees on it: skus.json,
+    // docs/sku-capability-matrix.md (rendered) and SKU_MATRIX all carry 68 rows,
+    // and catalog-drift pins skus.json to PIPELINES. Bump this number in the
+    // same change that adds or removes a SKU.
+    assert.equal(PIPELINES.length, 68);
     assert.equal(Object.keys(SKU_MATRIX).length, PIPELINES.length);
     for (const pipeline of PIPELINES) assert.ok(SKU_MATRIX[pipeline.id], pipeline.id);
     const doc = readFileSync(new URL("../docs/sku-capability-matrix.md", import.meta.url), "utf8");
