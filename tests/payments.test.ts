@@ -33,6 +33,17 @@ before(async () => {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
   });
+  // Every order/funds write now re-checks the control-order schema first, so a
+  // schema built by `prisma db push` alone can never accept an order. Apply the
+  // reviewed control-order migration (tables, claims and their triggers) exactly
+  // as deployment does instead of letting the writer fail closed.
+  const { migrateControlOrders } = await import("../scripts/control-order-migration.mjs");
+  const setup = new DatabaseSync(dbFile);
+  try {
+    migrateControlOrders(setup);
+  } finally {
+    setup.close();
+  }
 });
 
 after(async () => {
@@ -424,6 +435,26 @@ describe("control proxy credits Go and leaves Prisma wallet alone", () => {
   });
 });
 
+/**
+ * APIv3 notifications are an authenticated *encrypted* envelope: the merchant
+ * key never sees a plaintext body, and the runtime rejects one that arrives
+ * unsealed (`decryptWechatResource` returns null for a bare payload). Seal the
+ * fixture exactly the way WeChat does so the signature covers the wire bytes.
+ */
+async function sealedWechatBody(plain: Record<string, unknown>): Promise<string> {
+  const { createCipheriv, randomBytes } = await import("node:crypto");
+  const key = Buffer.from(process.env.WECHAT_PAY_APIV3_KEY || "", "utf8");
+  if (key.length !== 32) throw new Error("test requires a 32-byte WECHAT_PAY_APIV3_KEY");
+  const nonce = randomBytes(6).toString("hex");
+  const associated = "transaction";
+  const cipher = createCipheriv("aes-256-gcm", key, Buffer.from(nonce));
+  cipher.setAAD(Buffer.from(associated));
+  const sealed = Buffer.concat([cipher.update(JSON.stringify(plain), "utf8"), cipher.final(), cipher.getAuthTag()]);
+  return JSON.stringify({
+    resource: { algorithm: "AEAD_AES_256_GCM", ciphertext: sealed.toString("base64"), nonce, associated_data: associated },
+  });
+}
+
 describe("live wechat notify (APIv3)", () => {
   const ENV_KEYS = [
     "PAYMENT_SANDBOX",
@@ -585,10 +616,14 @@ describe("live wechat notify (APIv3)", () => {
 
       const timestamp = String(Math.floor(Date.now() / 1000));
       const nonce = "live-nonce-3";
-      const body = JSON.stringify({
+      // 真实回调是加密信封：明文 body 会被 decryptWechatResource 直接拒绝
+      const body = await sealedWechatBody({
         out_trade_no: "pay_single_line",
+        transaction_id: "4200000202610112346",
         trade_state: "SUCCESS",
-        amount: { total: 100 },
+        appid: "wx-test-appid",
+        mchid: "1900000001",
+        amount: { total: 100, currency: "CNY" },
       });
       const signer = createSign("RSA-SHA256");
       signer.update(`${timestamp}\n${nonce}\n${body}\n`, "utf8");
@@ -657,10 +692,14 @@ describe("live wechat notify (APIv3)", () => {
       const callback = async (privateKey: import("crypto").KeyObject | string, serial: string) => {
         const timestamp = String(Math.floor(Date.now() / 1000));
         const nonce = `gray-${serial.slice(0, 8)}`;
-        const body = JSON.stringify({
+        // APIv3 回调体是加密信封，签名覆盖的是信封 JSON 本身
+        const body = await sealedWechatBody({
           out_trade_no: "pay_gray",
+          transaction_id: "4200000202610112347",
           trade_state: "SUCCESS",
-          amount: { total: 100 },
+          appid: "wx-test-appid",
+          mchid: "1900000001",
+          amount: { total: 100, currency: "CNY" },
         });
         const signer = createSign("RSA-SHA256");
         signer.update(`${timestamp}\n${nonce}\n${body}\n`, "utf8");
@@ -738,13 +777,18 @@ describe("live wechat notify (APIv3)", () => {
           wallet: { create: { availableFen: 0, frozenFen: 0 } },
         },
       });
+      // 活体支付总闸未开（livePaymentCutoverReady() 是写死的 false），因此拒绝
+      // 发生在通道细节检查之前：既不会生成无法入账的二维码，也不会留下 pending 单。
       await assert.rejects(
         () => createPaymentOrder({ userId: uid, channel: "wechat", amountFen: 100 }),
-        (e: unknown) => e instanceof Error && /WECHAT_PAY_PLATFORM_CERT/.test(e.message),
+        (e: unknown) =>
+          e instanceof Error &&
+          (e as { name?: string }).name === "PaymentError" &&
+          (e as { status?: number }).status === 503 &&
+          /^payment_live_cutover_not_ready$/.test(e.message),
       );
       const orders = await prisma.paymentOrder.findMany({ where: { userId: uid } });
-      assert.equal(orders.length, 1);
-      assert.equal(orders[0].status, "pending");
+      assert.equal(orders.length, 0);
     } finally {
       restoreEnv(snapshot);
       await prisma.$disconnect();

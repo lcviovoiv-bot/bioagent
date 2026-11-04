@@ -7,7 +7,19 @@ import {
   asWalletEnvelope,
   tokenFromSetCookie,
 } from "@/lib/control/adapt";
+import { controlServiceToken } from "@/lib/control/config";
 import { callControl, jsonWithSetCookies, passthrough, transportFailure, type ControlUpstream } from "@/lib/control/proxy";
+
+/**
+ * Trusted browser-to-control routes that mint or rotate credentials are gated
+ * by the service token on the Go side (control/internal/auth/service.go). Login
+ * is deliberately exempt (`TestLoginDoesNotRequireServiceToken`), so only the
+ * registration and password-reset hops send it.
+ */
+function serviceTokenHeaders(): Record<string, string> | undefined {
+  const token = controlServiceToken();
+  return token ? { "X-Biogenius-Service-Token": token } : undefined;
+}
 
 function upstreamError(up: ControlUpstream): NextResponse | null {
   const transport = transportFailure(up);
@@ -31,11 +43,16 @@ async function proxyAuthSession(
   req: Request,
   path: "/v1/auth/login" | "/v1/auth/register",
   bodyJson?: string,
+  withServiceToken = false,
 ) {
   // `"body" in init` makes callControl skip reading the incoming request, so an
   // absent bodyJson must leave the key out rather than send `body: undefined`
   // (that forwarded an empty POST to biogeniusd on /api/auth/login).
-  const up = await callControl(req, path, bodyJson === undefined ? { method: "POST" } : { method: "POST", body: bodyJson });
+  const init: { method: string; body?: string; headers?: Record<string, string> } = { method: "POST" };
+  if (bodyJson !== undefined) init.body = bodyJson;
+  const headers = withServiceToken ? serviceTokenHeaders() : undefined;
+  if (headers) init.headers = headers;
+  const up = await callControl(req, path, init);
   const http = httpOk(up);
   if (http instanceof NextResponse) return http;
   if (!http.json || typeof http.json !== "object") return passthrough(http);
@@ -58,11 +75,15 @@ export function proxyAuthLogin(req: Request, body?: string) {
 }
 
 export function proxyAuthRegister(req: Request, body?: string) {
-  return proxyAuthSession(req, "/v1/auth/register", body);
+  return proxyAuthSession(req, "/v1/auth/register", body, true);
 }
 
 export function proxyAuthPasswordReset(req: Request, body?: string) {
-  return callControl(req, "/v1/auth/password-reset", body === undefined ? { method: "POST" } : { method: "POST", body }).then((up) => {
+  const init: { method: string; body?: string; headers?: Record<string, string> } = { method: "POST" };
+  if (body !== undefined) init.body = body;
+  const headers = serviceTokenHeaders();
+  if (headers) init.headers = headers;
+  return callControl(req, "/v1/auth/password-reset", init).then((up) => {
     const http = httpOk(up);
     if (http instanceof NextResponse) return http;
     return jsonWithSetCookies(http.status, http.json ?? {}, http.setCookies);

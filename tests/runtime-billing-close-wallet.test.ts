@@ -1,6 +1,6 @@
 import { test,before,after } from "node:test";
 import assert from "node:assert/strict";
-import {mkdtempSync,rmSync} from "node:fs";
+import {mkdtempSync,readFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join,resolve} from "node:path";
 import {execFileSync} from "node:child_process";
@@ -14,9 +14,9 @@ before(async()=>{
  const {DatabaseSync}=await import("node:sqlite");const initial=new DatabaseSync(path);initial.close();
  execFileSync(process.execPath,[resolve("node_modules/prisma/build/index.js"),"db","push","--skip-generate"],{env:process.env,stdio:"pipe"});
  db=(await import("../src/lib/db")).prisma;
- for(const name of ["AgentExecutionGrant","RuntimeBillingCloseIntent","RuntimeBillingCloseEvidence"])await db.$executeRawUnsafe(`DROP TABLE ${name}`);
+ for(const name of ["AgentExecutionGrant","RuntimeBillingCloseIntent","RuntimeBillingCloseEvidence","RuntimePrestartFailureFence"])await db.$executeRawUnsafe(`DROP TABLE ${name}`);
  for(const ddl of [EXECUTION_GRANT_SQLITE_DDL,CLOSE_EVIDENCE_DDL,CLOSE_INTENT_DDL,...CLOSE_INDEX_DDLS])await db.$executeRawUnsafe(ddl);
- wallet=await import("../src/lib/billing/wallet");usage=await import("../src/lib/organizations/usage");billing=await import("../src/lib/billing/plan-confirm-freeze");
+ const {OUTCOME_DISPATCH_DDL}=await import("../src/lib/agent/runtime/runtime-execution-outcome-store");const schema=new DatabaseSync(path);try{schema.exec(OUTCOME_DISPATCH_DDL);/* The close guard re-checks the prestart-fence schema before any money moves; an un-migrated test database can never reach the wallet path. Apply the reviewed migration instead of leaving the guard to fail closed. */schema.exec(readFileSync(resolve("prisma/sql/20261102_runtime_prestart_failure_fence.sql"),"utf8"));}finally{schema.close();}wallet=await import("../src/lib/billing/wallet");usage=await import("../src/lib/organizations/usage");billing=await import("../src/lib/billing/plan-confirm-freeze");
 });
 after(async()=>{if(db)await db.$disconnect();rmSync(dir,{recursive:true,force:true});});
 let sequence=0;
