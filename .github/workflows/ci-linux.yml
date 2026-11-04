@@ -1,0 +1,78 @@
+name: ci-linux
+
+# Linux counterpart of the Windows-pinned gates. The self-hosted Windows runners
+# have been offline since 2026-11-04 08:54Z, so `ci`, `agent-guards`,
+# `public-brand` and `sku-matrix` could never report a verdict. These jobs cover
+# the same checks that do not need Windows; the ones that do (owned-PostgreSQL
+# Go regression, Tianhe scratch probes) stay in the Windows workflows until they
+# are ported.
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gates:
+    name: authoring gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Public brand copy
+        run: node scripts/check-public-brand.mjs
+
+      - name: SKU capability matrix matches the renderer
+        run: node scripts/check-sku-matrix.mjs
+
+      - name: Go billing snapshot matches the catalogue
+        run: npm run check:catalog-drift
+
+      - name: Reviewed-CI coverage
+        run: node scripts/check-reviewed-ci-coverage.mjs --strict
+
+      - name: Catalogue, matrix and runner-contract tests
+        run: |
+          npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 \
+            tests/sku-matrix.test.ts \
+            tests/catalog.test.ts \
+            tests/batch-j-fail-closed.test.ts \
+            tests/analysis-core.test.ts
+
+  python-suites:
+    name: python suites
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: npm ci
+
+      - name: Biomni RPC protocol
+        run: python -B -S services/biomni-worker/test_rpc.py
+
+      - name: Biomni additive migrations
+        run: python -B -m unittest discover -s tests -p test_biomni_migration.py -v
+
+      - name: Owned-PostgreSQL launcher unit tests
+        run: python -B -m unittest discover -s tests -p test_ci_owned_postgres.py -v

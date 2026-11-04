@@ -1,0 +1,49 @@
+name: ci-gcp
+
+# Runs the release gate on the self-hosted Linux build host (biomni-a1), which
+# already carries the toolchain the Windows runners cannot provide anymore:
+# Go 1.24, Python 3.12, PostgreSQL 16 and Docker.
+#
+# The curated suite list lives in scripts/ci-gcp-suites.txt so the local
+# orchestrator (scripts/ci-gcp.ps1) and this workflow cannot drift apart.
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-gcp-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  release-gate:
+    name: release gate (biomni-a1)
+    runs-on: [self-hosted, linux, gcp-build]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Authoring gates
+        run: |
+          node scripts/check-public-brand.mjs
+          node scripts/check-sku-matrix.mjs
+          npm run check:catalog-drift
+          node scripts/check-reviewed-ci-coverage.mjs --strict
+
+      - name: Curated release gate
+        run: |
+          suites=$(grep -v '^#' scripts/ci-gcp-suites.txt | grep -v '^[[:space:]]*$' | sed 's|^|tests/|; s|$|.test.ts|' | tr '\n' ' ')
+          echo "selected: $(echo $suites | wc -w) suites"
+          npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 $suites
