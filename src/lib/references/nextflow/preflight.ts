@@ -22,17 +22,37 @@ const MODULE_INCLUDE = /^\s*include\s*\{[\s\S]*?\}\s*from\s*['"]([^'"]+)['"]/gm;
 const PROCESS_DEF = /^\s*process\s+([A-Za-z_][A-Za-z0-9_]*)\s*\{/gm;
 const WITH_NAME = /withName\s*:\s*['"]([^'"]+)['"]\s*\{/g;
 const CONTAINER_DIRECTIVE = /^\s*container\s*(?:=\s*)?['"]([^'"$]+)['"]/m;
+const CONTAINER_DIRECTIVE_ALL = /^\s*container\s*(?:=\s*)?['"]([^'"$]+)['"]/gm;
+// A container image is only immutable when it is pinned by content digest.
+const CONTAINER_IMAGE = /^[A-Za-z0-9][A-Za-z0-9._:/-]*@sha256:[0-9a-f]{64}$/;
+// Absolute paths in submitted text: reject unless covered by an approved mount.
+// The lookbehind excludes URL schemes (s3://, https://) from being read as paths.
+const ABSOLUTE_POSIX = /(?<![\w:./-])\/(?!\/)[\w.@%+~-]+(?:\/[\w.@%+~-]*)*\/?/g;
+const ABSOLUTE_WINDOWS = /(?<![\w:./-])[A-Za-z]:[\\/][^\s"'`;)]*/g;
+// Namespaces that can be satisfied by an approved reference mount. Anything
+// else absolute is rejected as a plain `absolute_path_in_bundle` violation.
+const MOUNT_NAMESPACES = ["/mnt", "/vol8"] as const;
 
 export interface NextflowBundleFile {
   path: string;
   content: string | Uint8Array;
   mode?: number;
 }
+/** Static container binding extracted from the bundle (no registry lookup). */
+export interface NextflowContainerBinding {
+  process: string;
+  image: string;
+  /** Content digest carried by the image itself; empty for a mutable tag. */
+  objectSha256: string;
+}
 export interface NextflowPreflightResult {
   ok: boolean;
   compatibilityErrors: string[];
   securityErrors: string[];
   containerErrors: string[];
+  containers: NextflowContainerBinding[];
+  /** Approved mount roots actually referenced by the bundle. */
+  mounts: string[];
   submissionFiles: string[];
   notSubmittedFiles: string[];
   bundleHash: string;
@@ -72,6 +92,78 @@ function stripCommentsKeepStrings(source: string): string {
 
 function checkableInclude(value: string): boolean {
   return !!value && !value.startsWith("/") && !SCHEME.test(value) && !value.includes("$") && !value.includes("{");
+}
+
+function digestFromImage(image: string): string {
+  const match = /@sha256:([0-9a-f]{64})$/.exec(image);
+  return match ? match[1] : "";
+}
+
+/** Normalize an approved mount root; `null` means the snapshot entry is unusable. */
+function normalizeMountPoint(value: unknown): string | null {
+  if (typeof value !== "string" || !value.startsWith("/") || CONTROL.test(value) || value.includes("\\")) return null;
+  const normalized = path.posix.normalize(value).replace(/\/+$/, "");
+  if (!normalized.startsWith("/") || normalized === "/" || normalized.split("/").filter(Boolean).length < 2) return null;
+  return normalized;
+}
+
+function inMountNamespace(value: string): boolean {
+  return MOUNT_NAMESPACES.some((namespace) => value === namespace || value.startsWith(`${namespace}/`));
+}
+
+/** Full-line `#` comments (shell scripts, shebangs) carry no path semantics. */
+function stripHashComments(source: string): string {
+  return source.replace(/^[ \t]*#.*$/gm, "");
+}
+
+/**
+ * Reject every absolute path that is not covered by the approved mount snapshot.
+ * Paths are normalized before membership so that `//`, trailing `/` and `..`
+ * variants cannot bypass the comparison.
+ */
+function absolutePathErrors(
+  files: Map<string, string>,
+  approvedMounts: readonly string[] | undefined,
+): { errors: string[]; mounts: string[] } {
+  const errors: string[] = [];
+  const approved = new Set<string>();
+  for (const entry of Array.isArray(approvedMounts) ? approvedMounts : []) {
+    const mount = normalizeMountPoint(entry);
+    if (!mount) { errors.push(`approved mount '${String(entry)}' is not a normalized absolute path`); continue; }
+    approved.add(mount);
+  }
+  const referenced = new Set<string>();
+  const seen = new Set<string>();
+  for (const [alias, original] of files) {
+    // Comments (either syntax) carry no path semantics; strings are preserved.
+    const source = stripHashComments(stripCommentsKeepStrings(original));
+    for (const pattern of [ABSOLUTE_POSIX, ABSOLUTE_WINDOWS]) {
+      for (const match of source.matchAll(pattern)) {
+        const raw = match[0].replace(/[.,;:]+$/, "");
+        if (!raw || seen.has(`${alias}\0${raw}`)) continue;
+        seen.add(`${alias}\0${raw}`);
+        const normalized = path.posix.normalize(raw).replace(/\/+$/, "");
+        const mount = [...approved].find((candidate) => normalized === candidate || normalized.startsWith(`${candidate}/`));
+        if (mount) { referenced.add(mount); continue; }
+        if (inMountNamespace(normalized)) errors.push(`${alias}: mount '${raw}' is not in the approved mount snapshot`);
+        else errors.push(`${alias}: absolute path '${raw}' is not allowed in a submission bundle`);
+      }
+    }
+  }
+  return { errors, mounts: [...referenced].sort() };
+}
+
+function containerDigestErrors(files: Map<string, string>): string[] {
+  const errors: string[] = [];
+  for (const [alias, original] of files) {
+    if (!alias.endsWith(".nf") && !alias.endsWith(".config")) continue;
+    for (const match of stripCommentsKeepStrings(original).matchAll(CONTAINER_DIRECTIVE_ALL)) {
+      if (!CONTAINER_IMAGE.test(match[1])) {
+        errors.push(`${alias}: container image '${match[1]}' must be pinned by an @sha256:<64 hex> digest`);
+      }
+    }
+  }
+  return errors;
 }
 
 function includeCompatibilityErrors(files: Map<string, string>): string[] {
@@ -122,9 +214,9 @@ function protectedConfigErrors(files: Map<string, string>): string[] {
   return errors;
 }
 
-function processContainerErrors(files: Map<string, string>): string[] {
+function processContainers(files: Map<string, string>): { errors: string[]; containers: NextflowContainerBinding[] } {
   const processNames = new Set<string>();
-  const processHasContainer = new Set<string>();
+  const staticImages = new Map<string, string>();
   for (const [alias, original] of files) {
     if (!alias.endsWith(".nf")) continue;
     const contents = stripCommentsKeepStrings(original);
@@ -134,11 +226,11 @@ function processContainerErrors(files: Map<string, string>): string[] {
       processNames.add(name);
       const start = match.index ?? 0;
       const end = starts[index + 1]?.index ?? contents.length;
-      const block = contents.slice(start, end);
-      if (CONTAINER_DIRECTIVE.test(block)) processHasContainer.add(name);
+      const image = CONTAINER_DIRECTIVE.exec(contents.slice(start, end));
+      if (image) staticImages.set(name, image[1]);
     });
   }
-  const configOverrides: Array<{ selector: string; hasContainer: boolean }> = [];
+  const configOverrides: Array<{ selector: string; image: string }> = [];
   for (const [alias, contents] of files) {
     if (!alias.endsWith(".config")) continue;
     const source = stripCommentsKeepStrings(contents);
@@ -150,24 +242,28 @@ function processContainerErrors(files: Map<string, string>): string[] {
         if (source[i] === "{") depth++;
         if (source[i] === "}" && --depth === 0) { end = i; break; }
       }
-      configOverrides.push({ selector: match[1], hasContainer: CONTAINER_DIRECTIVE.test(source.slice(start + 1, end)) });
+      const override = CONTAINER_DIRECTIVE.exec(source.slice(start + 1, end));
+      if (override) configOverrides.push({ selector: match[1], image: override[1] });
     }
   }
   const missing: string[] = [];
+  const containers: NextflowContainerBinding[] = [];
   for (const name of [...processNames].sort()) {
-    let covered = processHasContainer.has(name);
-    if (!covered) {
-      covered = configOverrides.some(({ selector, hasContainer }) => {
-        if (!hasContainer) return false;
+    let image = staticImages.get(name) ?? null;
+    if (!image) {
+      for (const override of configOverrides) {
         try {
-          const regex = new RegExp(`^(?:${selector})$`);
-          return [name, `<ANY>:${name}`, `workflow:${name}`].some((candidate) => regex.test(candidate));
-        } catch { return selector === name || selector === `<ANY>:${name}` || selector === `workflow:${name}`; }
-      });
+          const regex = new RegExp(`^(?:${override.selector})$`);
+          if ([name, `<ANY>:${name}`, `workflow:${name}`].some((candidate) => regex.test(candidate))) { image = override.image; break; }
+        } catch {
+          if (override.selector === name || override.selector === `<ANY>:${name}` || override.selector === `workflow:${name}`) { image = override.image; break; }
+        }
+      }
     }
-    if (!covered) missing.push(`process ${name} has no static container image or matching withName override`);
+    if (!image) missing.push(`process ${name} has no static container image or matching withName override`);
+    else containers.push({ process: name, image, objectSha256: digestFromImage(image) });
   }
-  return missing;
+  return { errors: missing, containers };
 }
 
 function hashBundle(files: Map<string, Buffer>): { bundleHash: string; bundleFileHashes: Record<string, string> } {
@@ -183,10 +279,15 @@ function hashBundle(files: Map<string, Buffer>): { bundleHash: string; bundleFil
 }
 
 /** Audits the immutable file snapshot that will be frozen into a Nextflow submission. */
-export function preflightNextflowBundle(input: { files: readonly NextflowBundleFile[] }): NextflowPreflightResult {
+export function preflightNextflowBundle(input: {
+  files: readonly NextflowBundleFile[];
+  /** Server-owned approved mount snapshot; empty means only mount-free bundles pass. */
+  approvedMounts?: readonly string[];
+}): NextflowPreflightResult {
   const compatibilityErrors: string[] = [];
   const securityErrors: string[] = [];
   const seen = new Set<string>();
+  const seenLower = new Map<string, string>();
   const sourceFiles = new Map<string, NextflowBundleFile>();
   for (const candidate of input.files as readonly unknown[]) {
     if (!candidate || typeof candidate !== "object" || !("path" in candidate) || typeof candidate.path !== "string") {
@@ -197,9 +298,15 @@ export function preflightNextflowBundle(input: { files: readonly NextflowBundleF
     const aliasError = validateBundleAlias(file.path);
     if (aliasError) { securityErrors.push(`${file.path}: ${aliasError}`); continue; }
     if (seen.has(file.path)) { securityErrors.push(`${file.path}: duplicate alias`); continue; }
+    // Case-insensitive filesystems would silently collapse `main.nf`/`Main.nf`;
+    // two aliases that differ only by case are a conflict on every target.
+    const lower = file.path.toLowerCase();
+    const colliding = seenLower.get(lower);
+    if (colliding !== undefined) { securityErrors.push(`${file.path}: alias differs only by case from '${colliding}'`); continue; }
     if (typeof file.content !== "string" && !(file.content instanceof Uint8Array)) { securityErrors.push(`${file.path}: content must be bytes or text`); continue; }
     if (file.mode !== undefined && (!Number.isSafeInteger(file.mode) || file.mode < 0)) { securityErrors.push(`${file.path}: mode is invalid`); continue; }
     seen.add(file.path);
+    seenLower.set(lower, file.path);
     sourceFiles.set(file.path, file);
   }
   const portable = sourceFiles.get(PORTABLE_CONFIG);
@@ -218,14 +325,18 @@ export function preflightNextflowBundle(input: { files: readonly NextflowBundleF
   else if (!submissionText.get("main.nf")?.trim()) compatibilityErrors.push("main.nf is empty");
   compatibilityErrors.push(...includeCompatibilityErrors(submissionText));
   compatibilityErrors.push(...protectedConfigErrors(submissionText));
-  const containerErrors = processContainerErrors(submissionText);
+  const containerErrors = processContainers(submissionText);
+  const paths = absolutePathErrors(submissionText, input.approvedMounts);
+  securityErrors.push(...containerDigestErrors(submissionText), ...paths.errors);
   const { bundleHash, bundleFileHashes } = hashBundle(submissionBytes);
   const notSubmittedFiles = [...sourceFiles.keys()].filter((alias) => !isSubmissionAlias(alias)).sort();
   return {
-    ok: compatibilityErrors.length === 0 && securityErrors.length === 0 && containerErrors.length === 0,
+    ok: compatibilityErrors.length === 0 && securityErrors.length === 0 && containerErrors.errors.length === 0,
     compatibilityErrors: [...new Set(compatibilityErrors)].sort(),
     securityErrors: [...new Set(securityErrors)].sort(),
-    containerErrors,
+    containerErrors: containerErrors.errors,
+    containers: containerErrors.containers,
+    mounts: paths.mounts,
     submissionFiles: selected.map(([alias]) => alias),
     notSubmittedFiles,
     bundleHash,
@@ -239,8 +350,9 @@ export function verifyNextflowBundleHash(input: {
   files: readonly NextflowBundleFile[];
   frozenBundleHash: string;
   frozenPortableConfigHash?: string | null;
+  approvedMounts?: readonly string[];
 }): NextflowPreflightResult & { hashMatches: boolean } {
-  const result = preflightNextflowBundle({ files: input.files });
+  const result = preflightNextflowBundle({ files: input.files, approvedMounts: input.approvedMounts });
   const portableMatches = input.frozenPortableConfigHash === undefined || result.portableConfigHash === input.frozenPortableConfigHash;
   return { ...result, hashMatches: result.ok && result.bundleHash === input.frozenBundleHash && portableMatches };
 }

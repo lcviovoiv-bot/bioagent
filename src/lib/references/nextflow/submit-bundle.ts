@@ -1,3 +1,4 @@
+import path from "node:path";
 import {
   preflightNextflowBundle,
   PROTECTED_USER_CONFIG_KEYS,
@@ -44,6 +45,49 @@ export interface LexicalDiagnostic {
   masked: boolean;
 }
 
+/**
+ * 运行时版本绑定 —— 形状直接搬自 `ExecutionManifest.runtime`。
+ * `SubmitBundle` 不再只描述文件字节：审批同时钉住 nextflow/java/runner 的
+ * 版本与 sha256，换版本即 drift。
+ */
+export interface SubmitBundleRuntime {
+  nextflowVersion: string;
+  nextflowSha256: string;
+  javaVersion: string;
+  javaSha256: string;
+  runnerVersion: string;
+  runnerSha256: string;
+  targetId: string;
+}
+
+/** 静态容器绑定 —— 形状搬自 `ExecutionManifest.containers`，digest 由镜像自带。 */
+export interface SubmitBundleContainer {
+  process: string;
+  image: string;
+  objectSha256: string;
+}
+
+/** 输入绑定 —— 形状搬自 `ExecutionManifest.inputs`。 */
+export interface SubmitBundleInput {
+  fileId: string;
+  ownerId: string;
+  projectId: string;
+  role: "input" | "reference";
+  alias: string;
+  sha256: string;
+  size: number;
+}
+
+/**
+ * 冻结时的服务端证据。runtime/inputs 只能来自服务端策略或已批准的输入记录，
+ * 不得由提交方在 params 里自报；approvedMounts 是已批准的挂载快照。
+ */
+export interface SubmitBundleBinding {
+  runtime?: SubmitBundleRuntime | null;
+  inputs?: readonly SubmitBundleInput[];
+  approvedMounts?: readonly string[];
+}
+
 /** 冻结后的提交包 —— preflight 与 submit 共享的单一 hash 事实源。 */
 export interface SubmitBundle {
   /** 白名单内提交文件的整体 sha256。 */
@@ -54,6 +98,14 @@ export interface SubmitBundle {
   fileHashes: Record<string, string>;
   /** 白名单选出的提交文件相对路径。 */
   submissionFiles: string[];
+  /** nextflow/java/runner 版本与 sha256；`null` 表示未绑定（失败关闭的严格比较）。 */
+  runtime: SubmitBundleRuntime | null;
+  /** 静态容器绑定（process → image@sha256）。 */
+  containers: SubmitBundleContainer[];
+  /** 已批准的输入集合（fileId/sha256/size）。 */
+  inputs: SubmitBundleInput[];
+  /** bundle 实际引用、且已在批准快照里的 mount 根。 */
+  mounts: string[];
 }
 
 export interface SubmitBundleFreeze {
@@ -73,7 +125,15 @@ export interface SubmitBundleDrift {
   hashMatches: boolean;
   /** portable.config hash 是否一致；缺少任一侧 hash 都失败关闭。 */
   portableMatches: boolean;
-  /** 两者同时成立才允许提交 —— 提交链路的唯一门禁。 */
+  /** runtime 版本/sha256 是否一致。 */
+  runtimeMatches: boolean;
+  /** 容器集合是否一致。 */
+  containersMatch: boolean;
+  /** 输入集合是否一致。 */
+  inputsMatch: boolean;
+  /** 引用的 mount 集合是否一致。 */
+  mountsMatch: boolean;
+  /** 以上全部成立才允许提交 —— 提交链路的唯一门禁。 */
   submittable: boolean;
   /** hash 发生变化的文件。 */
   driftedFiles: string[];
@@ -154,20 +214,31 @@ export function diagnoseProtectedConfigHits(files: readonly NextflowBundleFile[]
  * 在批准时冻结提交包：跑一次 preflight，产出 bundle hash + 文件 hash + portable
  * hash 的单一事实源，并附带保留键词法诊断。
  */
-export function freezeSubmitBundle(files: readonly NextflowBundleFile[]): SubmitBundleFreeze {
-  const result = preflightNextflowBundle({ files });
+export function freezeSubmitBundle(
+  files: readonly NextflowBundleFile[],
+  binding: SubmitBundleBinding = {},
+): SubmitBundleFreeze {
+  const result = preflightNextflowBundle({ files, approvedMounts: binding.approvedMounts });
+  const runtime = binding.runtime === undefined || binding.runtime === null ? null : { ...binding.runtime };
+  const inputs = normalizeInputs(binding.inputs ?? []);
   // A failed preflight must not mint something a caller can later mistake for
-  // an approval baseline. portable.config is mandatory for this contract.
-  const bundle: SubmitBundle | null = result.ok && isSha256(result.portableConfigHash)
+  // an approval baseline. portable.config is mandatory for this contract, and
+  // server-supplied runtime/input evidence must itself be well formed.
+  const bundle: SubmitBundle | null = result.ok && isSha256(result.portableConfigHash) &&
+    (runtime === null || isRuntimeBinding(runtime)) && inputs !== null
     ? {
         bundleHash: result.bundleHash,
         portableConfigHash: result.portableConfigHash,
         fileHashes: result.bundleFileHashes,
         submissionFiles: result.submissionFiles,
+        runtime,
+        containers: result.containers.map((entry) => ({ ...entry })),
+        inputs: inputs.map((entry) => ({ ...entry })),
+        mounts: [...result.mounts],
       }
     : null;
   return {
-    ok: result.ok,
+    ok: result.ok && bundle !== null,
     bundle,
     result,
     lexicalDiagnostics: diagnoseProtectedConfigHits(files),
@@ -181,10 +252,14 @@ export function freezeSubmitBundle(files: readonly NextflowBundleFile[]): Submit
 export function verifySubmitBundle(
   files: readonly NextflowBundleFile[],
   frozen: SubmitBundle | null | undefined,
+  binding: SubmitBundleBinding = {},
 ): SubmitBundleDrift {
-  const result = preflightNextflowBundle({ files });
-  const current = result.bundleFileHashes;
   const baselineValid = isValidSubmitBundle(frozen);
+  // The frozen mount list is itself the approval snapshot: a path outside it is
+  // an unapproved mount, not a new declaration the verifier may widen.
+  const approvedMounts = baselineValid ? frozen.mounts : [];
+  const result = preflightNextflowBundle({ files, approvedMounts });
+  const current = result.bundleFileHashes;
   const frozenFiles = new Set(baselineValid ? Object.keys(frozen.fileHashes) : []);
   const currentFiles = new Set(Object.keys(current));
 
@@ -203,12 +278,91 @@ export function verifySubmitBundle(
     removedFiles.length === 0;
   const portableMatches = baselineValid && result.ok && isSha256(result.portableConfigHash) &&
     result.portableConfigHash === frozen.portableConfigHash;
+  const currentRuntime = binding.runtime === undefined || binding.runtime === null ? null : binding.runtime;
+  const currentInputs = normalizeInputs(binding.inputs ?? []);
+  const runtimeMatches = baselineValid && result.ok && sameJson(normalizeRuntime(frozen.runtime), normalizeRuntime(currentRuntime));
+  const containersMatch = baselineValid && result.ok && sameJson(
+    frozen.containers.map((entry) => ({ ...entry })).sort((a, b) => compareText(a.process, b.process)),
+    result.containers.map((entry) => ({ ...entry })).sort((a, b) => compareText(a.process, b.process)),
+  );
+  const inputsMatch = baselineValid && result.ok && currentInputs !== null && sameJson(
+    frozen.inputs.map((entry) => ({ ...entry })).sort((a, b) => compareText(a.alias, b.alias)),
+    currentInputs.map((entry) => ({ ...entry })).sort((a, b) => compareText(a.alias, b.alias)),
+  );
+  const mountsMatch = baselineValid && result.ok && sameJson([...frozen.mounts].sort(compareText), result.mounts);
 
-  return { baselineValid, hashMatches, portableMatches, submittable: hashMatches && portableMatches, driftedFiles, addedFiles, removedFiles };
+  return {
+    baselineValid, hashMatches, portableMatches, runtimeMatches, containersMatch, inputsMatch, mountsMatch,
+    submittable: hashMatches && portableMatches && runtimeMatches && containersMatch && inputsMatch && mountsMatch,
+    driftedFiles, addedFiles, removedFiles,
+  };
 }
+
+function compareText(a: string, b: string): number { return a < b ? -1 : a > b ? 1 : 0; }
+function sameJson(a: unknown, b: unknown): boolean { return JSON.stringify(a) === JSON.stringify(b); }
 
 function isSha256(value: unknown): value is string {
   return typeof value === "string" && /^[0-9a-f]{64}$/i.test(value);
+}
+
+const RUNTIME_NAME = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/;
+const CONTAINER_IMAGE = /^[A-Za-z0-9][A-Za-z0-9._:/-]*@sha256:[0-9a-f]{64}$/;
+const MOUNT_POINT = /^\/(?:[^/\\\x00-\x1f\x7f]+)(?:\/[^/\\\x00-\x1f\x7f]+)+$/;
+
+function isRuntimeBinding(value: unknown): value is SubmitBundleRuntime {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const runtime = value as Record<string, unknown>;
+  return Object.keys(runtime).length === 7 &&
+    ["nextflowVersion", "javaVersion", "runnerVersion", "targetId"].every((key) => typeof runtime[key] === "string" && RUNTIME_NAME.test(runtime[key] as string)) &&
+    ["nextflowSha256", "javaSha256", "runnerSha256"].every((key) => isSha256(runtime[key]));
+}
+
+function isContainerBinding(value: unknown): value is SubmitBundleContainer {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const container = value as Record<string, unknown>;
+  return Object.keys(container).length === 3 &&
+    typeof container.process === "string" && RUNTIME_NAME.test(container.process) &&
+    typeof container.image === "string" && CONTAINER_IMAGE.test(container.image) &&
+    isSha256(container.objectSha256) && container.image.endsWith(`@sha256:${container.objectSha256}`);
+}
+
+function isInputBinding(value: unknown): value is SubmitBundleInput {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const input = value as Record<string, unknown>;
+  return Object.keys(input).length === 7 &&
+    ["fileId", "ownerId", "projectId"].every((key) => typeof input[key] === "string" && RUNTIME_NAME.test(input[key] as string)) &&
+    (input.role === "input" || input.role === "reference") &&
+    typeof input.alias === "string" && validateBundleAlias(input.alias) === null &&
+    isSha256(input.sha256) && Number.isSafeInteger(input.size) && (input.size as number) >= 0;
+}
+
+function normalizeRuntime(value: SubmitBundleRuntime | null): SubmitBundleRuntime | null {
+  return value === null ? null : {
+    nextflowVersion: value.nextflowVersion,
+    nextflowSha256: value.nextflowSha256,
+    javaVersion: value.javaVersion,
+    javaSha256: value.javaSha256,
+    runnerVersion: value.runnerVersion,
+    runnerSha256: value.runnerSha256,
+    targetId: value.targetId,
+  };
+}
+
+/** Sort + validate server-supplied input evidence; `null` means fail closed. */
+function normalizeInputs(value: readonly SubmitBundleInput[]): SubmitBundleInput[] | null {
+  if (!Array.isArray(value) || value.length > 256) return null;
+  const aliases = new Set<string>();
+  const fileIds = new Set<string>();
+  const inputs: SubmitBundleInput[] = [];
+  for (const entry of value) {
+    const input = entry && typeof entry === "object" ? { ...(entry as SubmitBundleInput) } : entry;
+    if (!isInputBinding(input)) return null;
+    if (aliases.has(input.alias) || fileIds.has(input.fileId)) return null;
+    aliases.add(input.alias);
+    fileIds.add(input.fileId);
+    inputs.push(input);
+  }
+  return inputs.sort((a, b) => compareText(a.alias, b.alias));
 }
 
 function isValidSubmitBundle(value: SubmitBundle | null | undefined): value is SubmitBundle {
@@ -221,5 +375,14 @@ function isValidSubmitBundle(value: SubmitBundle | null | undefined): value is S
   const hashPaths = Object.keys(value.fileHashes);
   if (pathSet.size !== paths.length || hashPaths.length !== pathSet.size || hashPaths.some((path) => !pathSet.has(path))) return false;
   const hashes = Object.values(value.fileHashes);
-  return hashes.length > 0 && hashes.every(isSha256);
+  if (!(hashes.length > 0 && hashes.every(isSha256))) return false;
+  if (value.runtime !== null && !isRuntimeBinding(value.runtime)) return false;
+  if (!Array.isArray(value.containers) || value.containers.length > 256 || !value.containers.every(isContainerBinding)) return false;
+  if (new Set(value.containers.map((entry) => entry.process)).size !== value.containers.length) return false;
+  if (!Array.isArray(value.inputs) || value.inputs.length > 256 || !value.inputs.every(isInputBinding)) return false;
+  if (new Set(value.inputs.map((entry) => entry.alias)).size !== value.inputs.length ||
+    new Set(value.inputs.map((entry) => entry.fileId)).size !== value.inputs.length) return false;
+  if (!Array.isArray(value.mounts) || value.mounts.length > 64 ||
+    !value.mounts.every((mount) => typeof mount === "string" && MOUNT_POINT.test(mount) && path.posix.normalize(mount) === mount)) return false;
+  return new Set(value.mounts).size === value.mounts.length;
 }

@@ -6,7 +6,7 @@ import { composeNfCore, getNfCoreComponent, pinNfCoreComponent } from "../src/li
 
 function files() {
   return [
-    { path: "main.nf", content: "process X {\n  container 'docker.io/library/busybox:1.36'\n  script: 'echo ok'\n}\nworkflow { X() }\n" },
+    { path: "main.nf", content: "process X {\n  container 'docker.io/library/busybox@sha256:" + "a".repeat(64) + "'\n  script: 'echo ok'\n}\nworkflow { X() }\n" },
     { path: "nextflow.config", content: "process { cpus = 1 }\n" },
     { path: "conf/portable.config", content: "process.executor = 'local'\n" },
   ];

@@ -14,7 +14,7 @@ import type { NextflowBundleFile } from "@/lib/references/nextflow/preflight";
 
 function validBundle(): NextflowBundleFile[] {
   return [
-    { path: "main.nf", content: `process ALIGN {\n  container 'quay.io/biocontainers/star:2.7.11b'\n  script: "true"\n}\nworkflow { ALIGN() }\n` },
+    { path: "main.nf", content: `process ALIGN {\n  container 'quay.io/biocontainers/star@sha256:${"b".repeat(64)}'\n  script: "true"\n}\nworkflow { ALIGN() }\n` },
     { path: "nextflow.config", content: "params.input = 'reads/*.fastq'\n" },
     { path: "conf/portable.config", content: "workDir = 's3://scratch'\n" },
   ];
