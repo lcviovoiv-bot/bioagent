@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdmin, requireSuperAdmin } from "@/lib/auth";
 import { fulfillInvoiceRequest, recordManualInvoiceEmailSent } from "@/lib/billing/invoice";
 import { invoiceErrorResponse } from "@/lib/api";
 
@@ -21,6 +21,12 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     if (body.action !== "issue" && body.action !== "reject") {
       return NextResponse.json({ error: "action 须为 issue、reject 或 email_sent" }, { status: 400 });
     }
+    // Issuing or rejecting an invoice commits tax-bearing, money-backed state.
+    // Any active admin session could reach this branch before; require the
+    // project's highest role instead. `email_sent` deliberately stays on the
+    // ordinary admin gate: it only records an action an operator already took.
+    const superGate = await requireSuperAdmin(req);
+    if (superGate instanceof NextResponse) return superGate;
     const request = await fulfillInvoiceRequest({
       requestId: id,
       action: body.action,
