@@ -3,7 +3,12 @@ import { inflateRawSync } from "zlib";
 import { join } from "path";
 import { RunnerUserError, type RealRunner, type RunnerContext } from "@/lib/pipelines/real/types";
 import { parseTable, tsv } from "@/lib/pipelines/real/tables";
-import { bacterialTransformationProtocol, goldenGateAssemblyProtocol, oligoAnnealingProtocol } from "@/lib/pipelines/real/protocol-templates";
+import {
+  bacterialTransformationProtocol,
+  goldenGateAssemblyProtocol,
+  oligoAnnealingProtocol,
+  type Protocol,
+} from "@/lib/pipelines/real/protocol-templates";
 
 const PROTOCOL_INDEX = "data/protocols/index.tsv";
 const CHI2_MEDIAN = 0.45493642311957266;
@@ -555,6 +560,64 @@ function crawlRequested(ctx: RunnerContext, query: string): boolean {
   return /crawl|scrape|wget|curl|protocols\.io|https?:\/\//i.test(blob);
 }
 
+function planNumber(plan: Record<string, unknown>, key: string): number | undefined {
+  const raw = plan[key];
+  if (raw === undefined || raw === null) return undefined;
+  const value = Number(raw);
+  if (!Number.isFinite(value)) throw new RunnerUserError(`plan.json 的 ${key} 必须是数字。`);
+  return value;
+}
+
+function planEnzyme(value: unknown): "BsaI" | "BsmBI" | "BbsI" | undefined {
+  if (value === undefined || value === null) return undefined;
+  const enzyme = String(value).trim();
+  if (enzyme === "BsaI" || enzyme === "BsmBI" || enzyme === "BbsI") return enzyme;
+  throw new RunnerUserError("plan.json 的 enzyme 必须是 BsaI、BsmBI 或 BbsI。");
+}
+
+function planMethod(value: unknown): "heat-shock" | "electroporation" | undefined {
+  if (value === undefined || value === null) return undefined;
+  const method = String(value).trim().toLowerCase().replace(/[\s_]+/g, "-");
+  if (method === "heat-shock") return "heat-shock";
+  if (method === "electroporation" || method === "electro") return "electroporation";
+  throw new RunnerUserError("plan.json 的 method 必须是 heat-shock 或 electroporation。");
+}
+
+/** Optional `plan.json` -> one of the three deterministic wet-lab templates. */
+function plannedProtocol(plan: Record<string, unknown>): Protocol {
+  const kind = String(plan.kind ?? "").trim().toLowerCase();
+  if (kind === "anneal" || kind === "annealing") {
+    return oligoAnnealingProtocol({
+      primer1: String(plan.primer1 ?? ""),
+      primer2: String(plan.primer2 ?? ""),
+      concentrationUm: planNumber(plan, "concentrationUm"),
+    });
+  }
+  if (kind === "golden-gate" || kind === "goldengate") {
+    const raw = plan.insertLengths;
+    const insertLengths = Array.isArray(raw) ? raw.map((value) => Number(value)) : [];
+    if (insertLengths.some((value) => !Number.isFinite(value))) {
+      throw new RunnerUserError("plan.json 的 insertLengths 必须是数字数组。");
+    }
+    return goldenGateAssemblyProtocol({
+      insertLengths,
+      vectorLength: planNumber(plan, "vectorLength") ?? 0,
+      enzyme: planEnzyme(plan.enzyme),
+      vectorMassNg: planNumber(plan, "vectorMassNg"),
+      cycles: planNumber(plan, "cycles"),
+    });
+  }
+  if (kind === "transform" || kind === "transformation") {
+    return bacterialTransformationProtocol({
+      antibiotic: String(plan.antibiotic ?? ""),
+      method: planMethod(plan.method),
+      plasmidLengthBp: planNumber(plan, "plasmidLengthBp"),
+      hasRepeats: plan.hasRepeats === true || String(plan.hasRepeats).toLowerCase() === "true",
+    });
+  }
+  throw new RunnerUserError("plan.json 的 kind 必须是 anneal、golden-gate 或 transform。");
+}
+
 export const protocolsRunner: RealRunner = {
   pipelineId: "protocols-lookup-v1",
   deps: [
@@ -582,38 +645,15 @@ export const protocolsRunner: RealRunner = {
     if (planFile) {
       let plan: Record<string, unknown>;
       try {
-        plan = JSON.parse(planFile.text) as Record<string, unknown>;
+        const parsed = JSON.parse(planFile.text) as unknown;
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("not_object");
+        plan = parsed as Record<string, unknown>;
       } catch {
-        throw new RunnerUserError("plan.json 不是合法 JSON。");
+        throw new RunnerUserError("plan.json 必须是合法的 JSON 对象。");
       }
-      const kind = String(plan.kind ?? "").trim().toLowerCase();
-      let protocol: { id: string; title: string; summary: string; steps: { title: string; detail: string }[]; warnings: string[] };
+      let protocol: Protocol;
       try {
-        if (kind === "anneal" || kind === "annealing") {
-          protocol = oligoAnnealingProtocol({
-            primer1: String(plan.primer1 ?? ""),
-            primer2: String(plan.primer2 ?? ""),
-            concentrationUm: plan.concentrationUm === undefined ? undefined : Number(plan.concentrationUm),
-          });
-        } else if (kind === "golden-gate" || kind === "goldengate") {
-          const inserts = Array.isArray(plan.insertLengths) ? (plan.insertLengths as unknown[]).map((value) => Number(value)) : [];
-          protocol = goldenGateAssemblyProtocol({
-            insertLengths: inserts,
-            vectorLength: Number(plan.vectorLength ?? 0),
-            enzyme: plan.enzyme as "BsaI" | "BsmBI" | "BbsI" | undefined,
-            vectorMassNg: plan.vectorMassNg === undefined ? undefined : Number(plan.vectorMassNg),
-            cycles: plan.cycles === undefined ? undefined : Number(plan.cycles),
-          });
-        } else if (kind === "transform" || kind === "transformation") {
-          protocol = bacterialTransformationProtocol({
-            antibiotic: String(plan.antibiotic ?? ""),
-            method: plan.method as "heat-shock" | "electroporation" | undefined,
-            plasmidLengthBp: plan.plasmidLengthBp === undefined ? undefined : Number(plan.plasmidLengthBp),
-            hasRepeats: Boolean(plan.hasRepeats),
-          });
-        } else {
-          throw new RunnerUserError("plan.json 的 kind 必须是 anneal、golden-gate 或 transform。");
-        }
+        protocol = plannedProtocol(plan);
       } catch (error) {
         if (error instanceof RunnerUserError) throw error;
         throw new RunnerUserError(`方案生成失败：${(error as Error).message}`);
@@ -633,7 +673,9 @@ export const protocolsRunner: RealRunner = {
         limitations: "模板是规则化文本，不含实际酶活、缓冲液优化或温度梯度验证。",
         outputs: [{ id: "protocols.plan", filename: "protocol_plan.md", kind: "text", contents: markdown }],
       };
-    }    let indexText: string;
+    }
+
+    let indexText: string;
     try {
       indexText = await readFile(join(process.cwd(), PROTOCOL_INDEX), "utf8");
     } catch {
