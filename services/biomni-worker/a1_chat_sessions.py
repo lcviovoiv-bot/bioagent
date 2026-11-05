@@ -35,7 +35,10 @@ def _debug(message: str) -> None:
         sys.stderr.flush()
 
 
-_SESSION_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,119}\Z")
+# 1 + 114 = 115 characters. a1_chat_server prefixes the id with "chat-" and
+# A1SandboxSession caps run ids at 120, so anything longer cannot start a
+# sandbox; validating it here reports 422 instead of a 503 at first execute.
+_SESSION_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,114}\Z")
 _LANGUAGES = {"python", "r", "bash"}
 _MAX_CODE_BYTES = 512_000
 

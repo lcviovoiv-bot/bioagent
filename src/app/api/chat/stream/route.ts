@@ -6,6 +6,7 @@ import { clarificationCodeMessage, ClarificationHttpError, runClarificationTurn,
 import { preflightClarificationSubmission } from "@/lib/agent/clarification-state";
 import { recoverProcessingTurn } from "@/lib/agent/clarification-recovery";
 import { requireLinkedUser } from "@/lib/control/session-user";
+import { redactChatError } from "@/lib/agent/public-chat-error";
 import { parseWorkbenchMode } from "@/lib/workbench/mode";
 import { replayTurnFrames, sendTurnFrames } from "@/lib/agent/chat-turn-frames";
 import { sseResponse } from "@/lib/agent/sse-response";
@@ -205,14 +206,15 @@ export async function POST(req: Request) {
       // The client left mid-turn: nobody can receive an error frame, and the
       // SSE writer would drop it anyway. Stop instead of reporting a failure.
       if (signal.aborted) return;
-      // Same error event shape as before; the code is additive so the client can
-      // tell a recoverable conflict from a hard failure. The data payload uses
-      // the shared `ClarificationError` envelope (code/message/retryable).
-      send("error", {
-        ...(e instanceof ClarificationHttpError
-          ? { code: e.code, message: e.message, retryable: e.retryable }
-          : { message: e instanceof Error ? e.message : "对话失败" }),
-      });
+      // Only the clarification contract carries a user-safe message. Every other
+      // failure is redacted before it reaches the browser (provider/database
+      // detail stays in the server log) while keeping the same event shape.
+      if (e instanceof ClarificationHttpError) {
+        send("error", { code: e.code, message: e.message, retryable: e.retryable });
+      } else {
+        console.error("chat_stream_turn_failed", e instanceof Error ? e.name : typeof e);
+        send("error", redactChatError(e));
+      }
     }
   }, { signal: req.signal });
 }
