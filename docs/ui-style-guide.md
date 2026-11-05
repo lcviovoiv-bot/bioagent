@@ -1,64 +1,45 @@
-# BioAgent UI style guide
+# BioAgent × Biomni UI rule
 
-Source of truth: `src/app/globals.css`. Do not create a second palette.
+The workbench is a 1:1 copy of Biomni Lab. Copy every layout, label, entry,
+font size/weight, spacing, border, radius and color from the captured Biomni
+DOM/screenshots. The ONLY BioAgent token is the page background.
 
-## Identity
+## Theme scope
 
-- Product: 智生云算 / BioAgent
-- Feel: calm scientific workbench, neutral surfaces, one green action/status accent.
-- No purple/blue "AI" gradients, no glassmorphism, no neon dark mode.
-- New screens must look like they were built by the same team as
-  `BiomniWorkbench`, `ChatPane` and the existing settings pages.
+Apply these to the Biomni shell (keep `--background` BioAgent `#fff`):
 
-## Tokens (light)
+| Token | Biomni value |
+|---|---|
+| foreground | `hsl(30 10% 15%)` |
+| primary | `hsl(62 74% 67%)` (lime) |
+| primary-foreground | `hsl(30 10% 15%)` |
+| card / sidebar | `hsl(48 24% 96%)` |
+| muted | `hsl(48 18% 92%)` |
+| border | `hsl(40 10% 85%)` |
+| link | `hsl(55 65% 38%)` |
+| radius | `0.5rem` |
 
-| Token | Value | Use |
-|---|---|---|
-| `--background` | `#ffffff` | canvas |
-| `--foreground` | `#242628` | primary text |
-| `--card` | `#ffffff` | cards, popovers |
-| `--secondary` | `#f3f6f7` | secondary surfaces |
-| `--muted` / `--muted-foreground` | `#edf0f0` / `#686e73` | muted surfaces / captions |
-| `--border` / `--input` | `#e4e8ea` | borders, inputs |
-| `--primary` | `hsl(161 93% 30%)` | primary action, active state |
-| `--primary-foreground` | `#ffffff` | text on primary |
-| `--destructive` | `#e11d48` | errors only |
-| `--sidebar` | `#f9fcfc` | sidebar |
-| `--rail` | `#eef5f5` | left rail |
-| `--radius` | `0.5rem` | base radius |
+Display headings use Biomni's serif (Signifier fallback `Georgia, serif`);
+body uses Inter/DieGrotesk fallback system sans.
 
-## Tokens (dark)
+## Copy
 
-Use the existing dark values in `globals.css`; do not hand-pick new dark hexes.
-Key accent: `--primary: hsl(158 64% 52%)`, canvas `hsl(160 30% 4.5%)`,
-card `hsl(160 22% 8%)`, border `hsl(150 18% 90% / 0.13)`.
+- App surface strings are copied verbatim from the capture, in English:
+  "Target Atlas (beta)", "Target Atlas — Alzheimer's Disease", "147 targets",
+  "Search targets or synonyms...", "Column Weights", "2×2 View",
+  "1-100 of 147 targets", "Page 1/2", "Prev", "Next".
+- Shell labels use the captured mixed language: "PROJECT", "Quick Tasks",
+  "Tasks", "New task", "Cloud Drive", "User uploads", "Published results",
+  "Help", "搜索"; rail labels stay 项目 / 技能 / 流水线.
+- Do not translate app content into Chinese. Do not invent labels.
 
-## Rules
+## Layout
 
-1. **Semantic classes only.** Use `bg-background`, `text-foreground`, `bg-card`,
-   `bg-muted`, `text-muted-foreground`, `border-border`, `bg-primary`,
-   `text-primary-foreground`, `text-destructive`. Raw hex is only allowed in
-   `globals.css` / chart definitions.
-2. **Green is an accent, not a surface.** Do not fill large panels with green.
-   Use it for primary buttons, focus rings, active tabs, success/status dots.
-3. **Neutral hierarchy first.** Separate regions with the existing border and
-   muted surfaces; avoid heavy shadows.
-4. **Reuse primitives.** Buttons, inputs, dialogs, tabs, badges and menus come
-   from `src/components/ui`. Do not fork a component to change its palette.
-5. **Light and dark are both required.** Every new component must be checked in
-   both themes; never hard-code white text on a light surface.
-6. **Charts** use `--chart-1..5` (green, teal, amber, blue). Do not add a sixth
-   arbitrary hue for a new chart.
-7. **A1 events** (thinking / execute / observation / solution) keep the same
-   neutral card language: muted background, border, monospace only for code.
-   Do not color-code every event type; use a small label/icon instead.
-8. **Motion** is subtle: 150-200ms ease, no looping glow or gradient animation.
+Default task page is single-column Biomni Lab: rail + project/task sidebar +
+center chat + right 待办/结果/计算/笔记 + composer. The A1 executor split opens
+only from the plan/trace card and closes back to single column.
 
-## New UI checklist
+## Scope
 
-- [ ] Uses semantic tokens, no new palette
-- [ ] Green only for action/status
-- [ ] Light and dark both checked
-- [ ] Reuses `src/components/ui` primitives
-- [ ] Matches spacing/radius of `ChatPane`/`BiomniWorkbench`
-- [ ] No purple/blue AI gradient or glass panel
+This rule applies to the Biomni workbench and app pages. Public marketing pages
+keep the existing BioAgent visual system.
