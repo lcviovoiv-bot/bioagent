@@ -245,6 +245,12 @@ class OwnedPostgresTests(unittest.TestCase):
                 calls.append(cmd)
                 if cmd[-1] == "start":
                     raise SystemExit("simulated start error")
+                # initdb creates the data directory, and the launcher appends the
+                # unix_socket_directories line to postgresql.conf inside it on
+                # POSIX. The double has to leave that directory behind or the
+                # next step fails on Linux only.
+                if "-D" in cmd:
+                    Path(cmd[cmd.index("-D") + 1]).mkdir(parents=True, exist_ok=True)
                 rc = 3 if cmd[-1] == "status" else 0
                 return subprocess.CompletedProcess(cmd, rc, stdout="", stderr="")
 
