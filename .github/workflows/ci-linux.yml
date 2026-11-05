@@ -80,6 +80,9 @@ jobs:
       - name: Tianhe R chat wiring (routing and fallback)
         run: python -B -S services/biomni-worker/test_tianhe_r_wiring.py
 
+      - name: Tianhe R tenant isolation (tokens and cross-session)
+        run: python -B -S services/biomni-worker/test_tianhe_r_tenant.py
+
       - name: Biomni additive migrations
         run: python -B -m unittest discover -s tests -p test_biomni_migration.py -v
 

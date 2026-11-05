@@ -30,16 +30,17 @@ class FakeTransport:
     used by the tests are understood (assignments, cat(), stop(), sleeps).
     """
 
-    def __init__(self, *, ready: bool = True, running: bool = True):
+    def __init__(self, *, ready: bool = True, running: bool = True, key_by_dir: bool = False):
         self.ready = ready
         self.running = running
+        self.key_by_dir = key_by_dir
         self.sessions: dict[str, dict] = {}
         self.cancelled: list[str] = []
         self.cleaned: list[str] = []
         self.job_counter = 7_280_000
 
     def _state(self, session_dir: str) -> dict:
-        sid = posixpath.basename(session_dir)
+        sid = session_dir if self.key_by_dir else posixpath.basename(session_dir)
         state = self.sessions.get(sid)
         if state is None:
             state = {"files": {}, "job_id": None, "env": {}, "running": self.running,
@@ -233,7 +234,7 @@ class SessionLifecycleTests(unittest.TestCase):
         client.close()
         client.close()
         files = transport.sessions["chat-1"]["files"]
-        self.assertEqual(files["shutdown"], "1")
+        self.assertEqual(files["shutdown"], client.token)
         self.assertEqual(len(transport.cleaned), 1)
 
     def test_execute_before_start_is_refused(self):
@@ -276,7 +277,7 @@ class StartupAndExpiryTests(unittest.TestCase):
         # Simulate the worker process dying: a new client attaches to the same
         # remote session and the R environment is still alive.
         restarted = session.PersistentRSession.attach(
-            "chat-1", config, transport=transport, clock=clock,
+            "chat-1", config, token=client.token, transport=transport, clock=clock,
             wall_clock=lambda: 1_700_000_000 + clock() - 1_000, sleep=clock.sleep)
         self.assertTrue(restarted.active)
         result = restarted.execute("cat(x + 1)")
@@ -287,8 +288,8 @@ class StartupAndExpiryTests(unittest.TestCase):
         client.start()
         transport.sessions["chat-1"]["files"]["state"] = "idle_exit 1793880000\n"
         with self.assertRaises(TianheRError) as raised:
-            session.PersistentRSession.attach("chat-1", config, transport=transport,
-                                              clock=clock, sleep=clock.sleep)
+            session.PersistentRSession.attach("chat-1", config, token=client.token,
+                                              transport=transport, clock=clock, sleep=clock.sleep)
         self.assertEqual(raised.exception.code, "tianhe_r_session_expired")
 
     def test_attach_to_dead_job(self):
@@ -296,15 +297,15 @@ class StartupAndExpiryTests(unittest.TestCase):
         client.start()
         transport.sessions["chat-1"]["running"] = False
         with self.assertRaises(TianheRError) as raised:
-            session.PersistentRSession.attach("chat-1", config, transport=transport,
-                                              clock=clock, sleep=clock.sleep)
+            session.PersistentRSession.attach("chat-1", config, token=client.token,
+                                              transport=transport, clock=clock, sleep=clock.sleep)
         self.assertEqual(raised.exception.code, "tianhe_r_session_not_running")
 
     def test_attach_unknown_session(self):
         _, transport, clock, config = make()
         with self.assertRaises(TianheRError) as raised:
-            session.PersistentRSession.attach("missing", config, transport=transport,
-                                              clock=clock, sleep=clock.sleep)
+            session.PersistentRSession.attach("missing", config, token="0" * 64,
+                                              transport=transport, clock=clock, sleep=clock.sleep)
         self.assertEqual(raised.exception.code, "tianhe_r_session_not_found")
 
     def test_attach_invalid_registry(self):
@@ -313,8 +314,8 @@ class StartupAndExpiryTests(unittest.TestCase):
                                         "job_id": None, "env": {}, "running": True,
                                         "responses": {}, "started": True}
         with self.assertRaises(TianheRError) as raised:
-            session.PersistentRSession.attach("chat-1", config, transport=transport,
-                                              clock=clock, sleep=clock.sleep)
+            session.PersistentRSession.attach("chat-1", config, token="0" * 64,
+                                              transport=transport, clock=clock, sleep=clock.sleep)
         self.assertEqual(raised.exception.code, "tianhe_r_session_registry_invalid")
 
 
