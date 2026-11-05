@@ -63,9 +63,9 @@ const zh = {
   "rail.help": "帮助",
 
   /* ---------------- 侧栏 ---------------- */
-  "sidebar.project": "项目",
+  "sidebar.project": "Project",
   "sidebar.selectProject": "选择项目",
-  "sidebar.quickTask": "快速任务",
+  "sidebar.quickTask": "Quick Tasks",
   "sidebar.search": "搜索",
   "sidebar.tasks": "任务",
   "sidebar.newTask": "新建任务",
@@ -73,8 +73,8 @@ const zh = {
   "sidebar.noTasks": "还没有任务，开始一次分析就会出现在这里。",
   "sidebar.drive": "云盘",
   "sidebar.searchFiles": "搜索文件",
-  "sidebar.uploads": "用户上传",
-  "sidebar.publishedResults": "已发布结果",
+  "sidebar.uploads": "User uploads",
+  "sidebar.publishedResults": "Published results",
   "sidebar.noFiles": "暂无文件，上传数据集后会出现在这里。",
   "sidebar.noPublishedResults": "暂无已发布结果，任务完成后发布的结果会出现在这里。",
   "sidebar.sidebar": "侧栏",
@@ -92,7 +92,7 @@ const zh = {
 
   /* ---------------- 顶栏 / 布局 ---------------- */
   "topbar.share": "分享",
-  "topbar.fork": "移交",
+  "topbar.fork": "Transfer",
   "topbar.layout": "布局",
   "topbar.forkBlocked": "只有共享项目中的会话可以移交。",
   "topbar.forkTitle": "移交会话访问权",
@@ -303,7 +303,7 @@ const en: Record<MessageKey, string> = {
   "sidebar.search": "Search",
   "sidebar.tasks": "Tasks",
   "sidebar.newTask": "New task",
-  "sidebar.awaitingInput": "Awaiting input",
+  "sidebar.awaitingInput": "Awaiting your input",
   "sidebar.noTasks": "No tasks yet. Start an analysis and it will show up here.",
   "sidebar.drive": "Drive",
   "sidebar.searchFiles": "Search files",
@@ -326,7 +326,7 @@ const en: Record<MessageKey, string> = {
   "sidebar.projectName": "Project name",
 
   "topbar.share": "Share",
-  "topbar.fork": "Fork",
+  "topbar.fork": "Transfer",
   "topbar.layout": "Layout",
   "topbar.forkBlocked": "Only sessions in shared projects can be forked.",
   "topbar.forkTitle": "Fork session access",
