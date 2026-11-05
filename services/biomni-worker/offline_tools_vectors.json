@@ -3,92 +3,111 @@
  "provenance": {
   "upstream": "upstream/biomni (runtime 0.0.8, gitlink 400c1f366b96a35ca253e13c9b06c5076af41d65)",
   "executed_with": "Biopython 1.88 on Python 3.12",
-  "method": "Upstream function bodies were loaded from the pinned tree and executed; expected values below are their JSON-normalised return values. offline_tools.py must reproduce them exactly. Debug prints from upstream golden_gate_assembly were suppressed."
+  "method": "Upstream function bodies were loaded from the pinned tree and executed; expected values below are their JSON-normalised return values. offline_tools.py must reproduce them exactly. Debug prints from upstream golden_gate_assembly were suppressed. Batch-3 cases read the clock through a frozen datetime module (2026-11-05 12:00:00) and seed the stdlib random module, because upstream uses both directly.",
+  "batch3_clock": "datetime frozen at 2026-11-05T12:00:00; random seeded per case"
  },
  "tools": {
-  "annotate_open_reading_frames": {
-   "upstream": "biomni.tool.molecular_biology.annotate_open_reading_frames",
-   "docstring": "Find all Open Reading Frames (ORFs) in a DNA sequence using Biopython.",
+  "_format_query_results": {
+   "upstream": "biomni.tool.database._format_query_results",
+   "docstring": "A general-purpose formatter for query function results to reduce output size.",
    "cases": [
     {
      "args": [
-      "ATGAAACCCGGGTTTAAACATATGGCCTAG",
-      12
+      {
+       "id": "ENSG1",
+       "items": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+       ],
+       "nested": {
+        "a": 1,
+        "b": {
+         "c": 2
+        }
+       },
+       "raw_response": {
+        "x": [
+         1,
+         2
+        ]
+       }
+      }
      ],
      "kwargs": {},
      "expected": {
-      "explanation": "Output fields:\n- summary_stats: Statistical overview of found ORFs\n  * total_orfs: Total number of ORFs found\n  * forward_orfs: Number of ORFs on forward strand\n  * reverse_orfs: Number of ORFs on reverse strand\n  * avg_length: Average length of all ORFs in base pairs\n- orfs: List of all found ORFs, where each ORF contains:\n  * sequence: Nucleotide sequence of the ORF\n  * aa_sequence: Translated amino acid sequence\n  * start: Start position in original sequence (0-based)\n  * end: End position in original sequence\n  * strand: '+' for forward strand, '-' for reverse complement\n  * frame: Reading frame (1,2,3 for forward; -1,-2,-3 for reverse)",
-      "summary_stats": {
-       "total_orfs": 1,
-       "forward_orfs": 1,
-       "reverse_orfs": 0,
-       "avg_length": 30.0
+      "id": "ENSG1",
+      "items": {
+       "_summary": "List with 9 items (all int)",
+       "_sample": [
+        0,
+        1,
+        2
+       ]
       },
-      "orfs": [
-       {
-        "sequence": "ATGAAACCCGGGTTTAAACATATGGCCTAG",
-        "aa_sequence": "MKPGFKHMA",
-        "start": 0,
-        "end": 30,
-        "strand": "+",
-        "frame": 1
+      "nested": {
+       "a": 1,
+       "b": {
+        "c": 2
        }
-      ]
+      }
      }
     },
     {
      "args": [
-      "GGGGCTATTTCATGGGG",
-      9
+      {
+       "keep": "x",
+       "drop": "y",
+       "text": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+      }
      ],
      "kwargs": {
-      "search_reverse": true
+      "options": {
+       "include_keys": [
+        "keep",
+        "text"
+       ],
+       "truncate_strings": 10,
+       "max_items": 5,
+       "max_depth": 20,
+       "exclude_keys": [
+        "raw_response",
+        "debug_info",
+        "request_details"
+       ],
+       "summarize_lists": true
+      }
      },
      "expected": {
-      "explanation": "Output fields:\n- summary_stats: Statistical overview of found ORFs\n  * total_orfs: Total number of ORFs found\n  * forward_orfs: Number of ORFs on forward strand\n  * reverse_orfs: Number of ORFs on reverse strand\n  * avg_length: Average length of all ORFs in base pairs\n- orfs: List of all found ORFs, where each ORF contains:\n  * sequence: Nucleotide sequence of the ORF\n  * aa_sequence: Translated amino acid sequence\n  * start: Start position in original sequence (0-based)\n  * end: End position in original sequence\n  * strand: '+' for forward strand, '-' for reverse complement\n  * frame: Reading frame (1,2,3 for forward; -1,-2,-3 for reverse)",
-      "summary_stats": {
-       "total_orfs": 1,
-       "forward_orfs": 0,
-       "reverse_orfs": 1,
-       "avg_length": 9.0
-      },
-      "orfs": [
-       {
-        "sequence": "ATGAAATAG",
-        "aa_sequence": "MK",
-        "start": 4,
-        "end": 13,
-        "strand": "-",
-        "frame": -2
-       }
-      ]
+      "keep": "x",
+      "text": "zzzzzzzzzz... (truncated)"
      }
     },
     {
      "args": [
-      "ATGATGTAATAG",
-      6
+      [
+       "a",
+       "b",
+       "c",
+       "d",
+       "e",
+       "f",
+       "g"
+      ]
      ],
-     "kwargs": {
-      "filter_subsets": true
-     },
+     "kwargs": {},
      "expected": {
-      "explanation": "Output fields:\n- summary_stats: Statistical overview of found ORFs\n  * total_orfs: Total number of ORFs found\n  * forward_orfs: Number of ORFs on forward strand\n  * reverse_orfs: Number of ORFs on reverse strand\n  * avg_length: Average length of all ORFs in base pairs\n- orfs: List of all found ORFs, where each ORF contains:\n  * sequence: Nucleotide sequence of the ORF\n  * aa_sequence: Translated amino acid sequence\n  * start: Start position in original sequence (0-based)\n  * end: End position in original sequence\n  * strand: '+' for forward strand, '-' for reverse complement\n  * frame: Reading frame (1,2,3 for forward; -1,-2,-3 for reverse)",
-      "summary_stats": {
-       "total_orfs": 1,
-       "forward_orfs": 1,
-       "reverse_orfs": 0,
-       "avg_length": 9.0
-      },
-      "orfs": [
-       {
-        "sequence": "ATGATGTAA",
-        "aa_sequence": "MM",
-        "start": 0,
-        "end": 9,
-        "strand": "+",
-        "frame": 1
-       }
+      "_summary": "List with 7 items (all str)",
+      "_sample": [
+       "a",
+       "b",
+       "c"
       ]
      }
     }
@@ -268,6 +287,1163 @@
        }
       ]
      }
+    }
+   ]
+  },
+  "analyze_rna_secondary_structure_features": {
+   "upstream": "biomni.tool.biochemistry.analyze_rna_secondary_structure_features",
+   "docstring": "Calculate numeric values for various structural features of an RNA secondary structure.",
+   "cases": [
+    {
+     "args": [
+      "(((...)))",
+      "GGGAAACCC"
+     ],
+     "kwargs": {},
+     "expected": "# RNA Secondary Structure Feature Analysis\n\nInput structure (length: 9): (((...)))\nInput sequence (length: 9): GGGAAACCC\n\n## Structural Features\n\nTotal base pairs: 3\nNumber of stems: 1\nLongest stem length: 3\nAverage stem length: 3.00\nPaired bases: 6 (66.7%)\nUnpaired bases: 3 (33.3%)\nNumber of loops: 1\nAverage loop size: 2.00\nLargest loop size: 2\n\n## Energy Calculations\n\nTotal estimated free energy: -6.30 kcal/mol\nZipper stem free energy: -6.30 kcal/mol\n\n## Stem Details\n\nStem 1: 3 base pairs\n  Positions: 0-8 to 2-6\n  Estimated stability: -6.30 kcal/mol\n"
+    },
+    {
+     "args": [
+      "([)]"
+     ],
+     "kwargs": {},
+     "expected": "Error: Mismatched bracket types. Opening and closing brackets must match."
+    }
+   ]
+  },
+  "annotate_bacterial_genome": {
+   "upstream": "biomni.tool.microbiology.annotate_bacterial_genome",
+   "docstring": "Annotate a bacterial genome using Prokka to identify genes, proteins, and functional features.",
+   "cases": [
+    {
+     "args": [
+      "genome.fasta"
+     ],
+     "kwargs": {
+      "output_dir": "annotation_results"
+     },
+     "expected": "ERROR: Prokka is not installed or not in PATH. Please install Prokka first."
+    }
+   ]
+  },
+  "annotate_open_reading_frames": {
+   "upstream": "biomni.tool.molecular_biology.annotate_open_reading_frames",
+   "docstring": "Find all Open Reading Frames (ORFs) in a DNA sequence using Biopython.",
+   "cases": [
+    {
+     "args": [
+      "ATGAAACCCGGGTTTAAACATATGGCCTAG",
+      12
+     ],
+     "kwargs": {},
+     "expected": {
+      "explanation": "Output fields:\n- summary_stats: Statistical overview of found ORFs\n  * total_orfs: Total number of ORFs found\n  * forward_orfs: Number of ORFs on forward strand\n  * reverse_orfs: Number of ORFs on reverse strand\n  * avg_length: Average length of all ORFs in base pairs\n- orfs: List of all found ORFs, where each ORF contains:\n  * sequence: Nucleotide sequence of the ORF\n  * aa_sequence: Translated amino acid sequence\n  * start: Start position in original sequence (0-based)\n  * end: End position in original sequence\n  * strand: '+' for forward strand, '-' for reverse complement\n  * frame: Reading frame (1,2,3 for forward; -1,-2,-3 for reverse)",
+      "summary_stats": {
+       "total_orfs": 1,
+       "forward_orfs": 1,
+       "reverse_orfs": 0,
+       "avg_length": 30.0
+      },
+      "orfs": [
+       {
+        "sequence": "ATGAAACCCGGGTTTAAACATATGGCCTAG",
+        "aa_sequence": "MKPGFKHMA",
+        "start": 0,
+        "end": 30,
+        "strand": "+",
+        "frame": 1
+       }
+      ]
+     }
+    },
+    {
+     "args": [
+      "GGGGCTATTTCATGGGG",
+      9
+     ],
+     "kwargs": {
+      "search_reverse": true
+     },
+     "expected": {
+      "explanation": "Output fields:\n- summary_stats: Statistical overview of found ORFs\n  * total_orfs: Total number of ORFs found\n  * forward_orfs: Number of ORFs on forward strand\n  * reverse_orfs: Number of ORFs on reverse strand\n  * avg_length: Average length of all ORFs in base pairs\n- orfs: List of all found ORFs, where each ORF contains:\n  * sequence: Nucleotide sequence of the ORF\n  * aa_sequence: Translated amino acid sequence\n  * start: Start position in original sequence (0-based)\n  * end: End position in original sequence\n  * strand: '+' for forward strand, '-' for reverse complement\n  * frame: Reading frame (1,2,3 for forward; -1,-2,-3 for reverse)",
+      "summary_stats": {
+       "total_orfs": 1,
+       "forward_orfs": 0,
+       "reverse_orfs": 1,
+       "avg_length": 9.0
+      },
+      "orfs": [
+       {
+        "sequence": "ATGAAATAG",
+        "aa_sequence": "MK",
+        "start": 4,
+        "end": 13,
+        "strand": "-",
+        "frame": -2
+       }
+      ]
+     }
+    },
+    {
+     "args": [
+      "ATGATGTAATAG",
+      6
+     ],
+     "kwargs": {
+      "filter_subsets": true
+     },
+     "expected": {
+      "explanation": "Output fields:\n- summary_stats: Statistical overview of found ORFs\n  * total_orfs: Total number of ORFs found\n  * forward_orfs: Number of ORFs on forward strand\n  * reverse_orfs: Number of ORFs on reverse strand\n  * avg_length: Average length of all ORFs in base pairs\n- orfs: List of all found ORFs, where each ORF contains:\n  * sequence: Nucleotide sequence of the ORF\n  * aa_sequence: Translated amino acid sequence\n  * start: Start position in original sequence (0-based)\n  * end: End position in original sequence\n  * strand: '+' for forward strand, '-' for reverse complement\n  * frame: Reading frame (1,2,3 for forward; -1,-2,-3 for reverse)",
+      "summary_stats": {
+       "total_orfs": 1,
+       "forward_orfs": 1,
+       "reverse_orfs": 0,
+       "avg_length": 9.0
+      },
+      "orfs": [
+       {
+        "sequence": "ATGATGTAA",
+        "aa_sequence": "MM",
+        "start": 0,
+        "end": 9,
+        "strand": "+",
+        "frame": 1
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "annotate_plasmid": {
+   "upstream": "biomni.tool.molecular_biology.annotate_plasmid",
+   "docstring": "Annotate a DNA sequence using pLannotate's command-line interface.",
+   "cases": [
+    {
+     "args": [
+      "ATGCGTACGTAGCTAGCTAG"
+     ],
+     "kwargs": {},
+     "expected": null
+    }
+   ]
+  },
+  "count_bacterial_colonies": {
+   "upstream": "biomni.tool.microbiology.count_bacterial_colonies",
+   "docstring": "Count bacterial colonies from an image of agar plate using computer vision techniques.",
+   "cases": [
+    {
+     "args": [
+      "missing_plate.jpg"
+     ],
+     "kwargs": {},
+     "expected_error": {
+      "type": "ModuleNotFoundError",
+      "message": "No module named 'cv2'"
+     }
+    }
+   ]
+  },
+  "design_golden_gate_oligos": {
+   "upstream": "biomni.tool.molecular_biology.design_golden_gate_oligos",
+   "docstring": "Design oligos for Golden Gate assembly by identifying backbone overhangs",
+   "cases": [
+    {
+     "args": [
+      "TTTTGGTCTCACGTGGGGGAGACCCCCC",
+      "AACCGGTT",
+      "BsaI"
+     ],
+     "kwargs": {},
+     "expected": {
+      "success": true,
+      "overhangs": {
+       "upstream": "CGTG",
+       "downstream": "TGGG"
+      },
+      "oligos": {
+       "forward": "CGTGAACCGGTT",
+       "reverse": "TGGGAACCGGTT",
+       "notes": [
+        "Forward oligo: Add CGTG to 5' end of your insert",
+        "Reverse oligo: Add CCCA to 5' end of reverse complement of your insert"
+       ]
+      },
+      "cut_sites": [
+       {
+        "position": 4,
+        "overhang": "CGTG"
+       },
+       {
+        "position": 18,
+        "overhang": "TGGG"
+       }
+      ],
+      "assembly_notes": "Found 2 BsaI sites. Using overhangs CGTG and TGGG for assembly."
+     }
+    },
+    {
+     "args": [
+      "AAAAGGTCTCAAAA",
+      "ACGT",
+      "BsaI"
+     ],
+     "kwargs": {
+      "is_circular": false
+     },
+     "expected": {
+      "success": false,
+      "message": "Need at least 2 BsaI recognition sites in the backbone for Golden Gate assembly."
+     }
+    }
+   ]
+  },
+  "design_knockout_sgrna": {
+   "upstream": "biomni.tool.molecular_biology.design_knockout_sgrna",
+   "docstring": "Design sgRNAs for CRISPR knockout by searching pre-computed sgRNA libraries.",
+   "cases": [
+    {
+     "args": [
+      "EGFR",
+      "/nonexistent/datalake"
+     ],
+     "kwargs": {},
+     "expected_error": {
+      "type": "FileNotFoundError",
+      "message": "Library file for human not found at path: /nonexistent/datalake/sgRNA_KO_SP_human.txt\n\nThis error typically occurs when the datalake files are not available."
+     }
+    },
+    {
+     "args": [
+      "TP53",
+      "/nonexistent/datalake",
+      "mouse"
+     ],
+     "kwargs": {},
+     "expected_error": {
+      "type": "FileNotFoundError",
+      "message": "Library file for mouse not found at path: /nonexistent/datalake/sgRNA_KO_SP_mouse.txt\n\nThis error typically occurs when the datalake files are not available."
+     }
+    }
+   ]
+  },
+  "design_primer": {
+   "upstream": "biomni.tool.molecular_biology.design_primer",
+   "docstring": "Design a single primer within the given sequence window.",
+   "cases": [
+    {
+     "args": [
+      "ATGCGTACGTAGCTAGCTAGCATCGATCGTAGCTAGCTAGCATCGATCGTAGCTAGC",
+      0
+     ],
+     "kwargs": {},
+     "expected": {
+      "sequence": "ATGCGTACGTAGCTAGCTAG",
+      "position": 0,
+      "gc": 0.5,
+      "tm": 60.0,
+      "score": 0.0
+     }
+    },
+    {
+     "args": [
+      "ATGCGTACGTAGCTAGCTAGCATCGATCGTAGCTAGCTAGCATCGATCGTAGCTAGC",
+      0,
+      30,
+      0.4,
+      0.6,
+      10,
+      20
+     ],
+     "kwargs": {},
+     "expected": null
+    }
+   ]
+  },
+  "design_verification_primers": {
+   "upstream": "biomni.tool.molecular_biology.design_verification_primers",
+   "docstring": "Design Sanger sequencing primers to verify a specific region in a plasmid.",
+   "cases": [
+    {
+     "args": [
+      "ACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTTAATACGACTCACTATAGGGTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCGCTAGTTATTGCTCAGCGGACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGT",
+      [
+       100,
+       500
+      ]
+     ],
+     "kwargs": {
+      "coverage_length": 300
+     },
+     "expected": {
+      "target_region": {
+       "start": 100,
+       "end": 500,
+       "length": 401
+      },
+      "recommended_primers": [
+       {
+        "name": "New_primer_1",
+        "sequence": "ACGTACGTACGTACGTACGT",
+        "position": 0,
+        "strand": "+",
+        "source": "newly_designed",
+        "gc": 0.5,
+        "tm": 60.0,
+        "covers": [
+         100,
+         300
+        ]
+       },
+       {
+        "name": "New_primer_2",
+        "sequence": "ACGTACGTACGTACGTACGT",
+        "position": 160,
+        "strand": "+",
+        "source": "newly_designed",
+        "gc": 0.5,
+        "tm": 60.0,
+        "covers": [
+         160,
+         460
+        ]
+       },
+       {
+        "name": "New_primer_3",
+        "sequence": "ACGTACGTACGTACGTACGT",
+        "position": 320,
+        "strand": "+",
+        "source": "newly_designed",
+        "gc": 0.5,
+        "tm": 60.0,
+        "covers": [
+         320,
+         500
+        ]
+       }
+      ],
+      "coverage_map": [
+       {
+        "primer": "New_primer_1",
+        "start": 100,
+        "end": 300,
+        "length": 201
+       },
+       {
+        "primer": "New_primer_2",
+        "start": 160,
+        "end": 460,
+        "length": 301
+       },
+       {
+        "primer": "New_primer_3",
+        "start": 320,
+        "end": 500,
+        "length": 181
+       }
+      ],
+      "is_fully_covered": true
+     }
+    },
+    {
+     "args": [
+      "ACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTTAATACGACTCACTATAGGGTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCGCTAGTTATTGCTCAGCGGACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGT",
+      [
+       100,
+       200
+      ]
+     ],
+     "kwargs": {
+      "existing_primers": []
+     },
+     "expected": {
+      "target_region": {
+       "start": 100,
+       "end": 200,
+       "length": 101
+      },
+      "recommended_primers": [
+       {
+        "name": "New_primer_1",
+        "sequence": "ACGTACGTACGTACGTACGT",
+        "position": 0,
+        "strand": "+",
+        "source": "newly_designed",
+        "gc": 0.5,
+        "tm": 60.0,
+        "covers": [
+         100,
+         200
+        ]
+       }
+      ],
+      "coverage_map": [
+       {
+        "primer": "New_primer_1",
+        "start": 100,
+        "end": 200,
+        "length": 101
+       }
+      ],
+      "is_fully_covered": true
+     }
+    }
+   ]
+  },
+  "digest_sequence": {
+   "upstream": "biomni.tool.molecular_biology.digest_sequence",
+   "docstring": "Simulates restriction enzyme digestion using Biopython's catalyze method and returns the resulting DNA fragments.",
+   "cases": [
+    {
+     "args": [
+      "AAAAGAATTCAAAAGGATCCAAAA",
+      [
+       "EcoRI",
+       "BamHI"
+      ]
+     ],
+     "kwargs": {
+      "is_circular": false
+     },
+     "expected": {
+      "explanation": "Output fields:\n- sequence_info: Information about the input sequence\n  * length: Length of the sequence in base pairs\n  * is_circular: Whether sequence is circular or linear\n- digestion_info: Overview of digestion results\n  * enzymes_used: List of restriction enzymes used\n  * number_of_fragments: Total number of fragments produced\n  * cut_positions: List of all cut positions in sequence\n- fragments: List of all fragments produced, where each contains:\n  * fragment: The DNA sequence of the fragment\n  * length: Length of the fragment in base pairs\n  * start: Start position in original sequence (0-based)\n  * end: End position in original sequence\n  * is_wrapped: (Only for circular) Whether fragment wraps around sequence end",
+      "sequence_info": {
+       "length": 24,
+       "is_circular": false
+      },
+      "digestion_info": {
+       "enzymes_used": [
+        "EcoRI",
+        "BamHI"
+       ],
+       "number_of_fragments": 3,
+       "cut_positions": [
+        6,
+        16
+       ]
+      },
+      "fragments": [
+       {
+        "fragment": "ATTCAAAAGG",
+        "length": 10,
+        "start": 6,
+        "end": 16
+       },
+       {
+        "fragment": "ATCCAAAA",
+        "length": 8,
+        "start": 16,
+        "end": 24
+       },
+       {
+        "fragment": "AAAAGA",
+        "length": 6,
+        "start": 0,
+        "end": 6
+       }
+      ]
+     }
+    },
+    {
+     "args": [
+      "AAAAGAATTCAAAAGGATCCAAAA",
+      [
+       "EcoRI",
+       "BamHI"
+      ]
+     ],
+     "kwargs": {
+      "is_circular": true
+     },
+     "expected": {
+      "explanation": "Output fields:\n- sequence_info: Information about the input sequence\n  * length: Length of the sequence in base pairs\n  * is_circular: Whether sequence is circular or linear\n- digestion_info: Overview of digestion results\n  * enzymes_used: List of restriction enzymes used\n  * number_of_fragments: Total number of fragments produced\n  * cut_positions: List of all cut positions in sequence\n- fragments: List of all fragments produced, where each contains:\n  * fragment: The DNA sequence of the fragment\n  * length: Length of the fragment in base pairs\n  * start: Start position in original sequence (0-based)\n  * end: End position in original sequence\n  * is_wrapped: (Only for circular) Whether fragment wraps around sequence end",
+      "sequence_info": {
+       "length": 24,
+       "is_circular": true
+      },
+      "digestion_info": {
+       "enzymes_used": [
+        "EcoRI",
+        "BamHI"
+       ],
+       "number_of_fragments": 2,
+       "cut_positions": [
+        6,
+        16
+       ]
+      },
+      "fragments": [
+       {
+        "fragment": "ATCCAAAAAAAAGA",
+        "length": 14,
+        "start": 16,
+        "end": 6,
+        "is_wrapped": true
+       },
+       {
+        "fragment": "ATTCAAAAGG",
+        "length": 10,
+        "start": 6,
+        "end": 16,
+        "is_wrapped": false
+       }
+      ]
+     }
+    },
+    {
+     "args": [
+      "GGTCTCAAAAA",
+      [
+       "BsaI"
+      ]
+     ],
+     "kwargs": {
+      "is_circular": false
+     },
+     "expected": {
+      "explanation": "Output fields:\n- sequence_info: Information about the input sequence\n  * length: Length of the sequence in base pairs\n  * is_circular: Whether sequence is circular or linear\n- digestion_info: Overview of digestion results\n  * enzymes_used: List of restriction enzymes used\n  * number_of_fragments: Total number of fragments produced\n  * cut_positions: List of all cut positions in sequence\n- fragments: List of all fragments produced, where each contains:\n  * fragment: The DNA sequence of the fragment\n  * length: Length of the fragment in base pairs\n  * start: Start position in original sequence (0-based)\n  * end: End position in original sequence\n  * is_wrapped: (Only for circular) Whether fragment wraps around sequence end",
+      "sequence_info": {
+       "length": 11,
+       "is_circular": false
+      },
+      "digestion_info": {
+       "enzymes_used": [
+        "BsaI"
+       ],
+       "number_of_fragments": 1,
+       "cut_positions": []
+      },
+      "fragments": [
+       {
+        "fragment": "GGTCTCAAAAA",
+        "length": 11,
+        "start": 0,
+        "end": 11
+       }
+      ]
+     }
+    },
+    {
+     "args": [
+      "GGTCTCAAAAA",
+      [
+       "BsaI"
+      ]
+     ],
+     "kwargs": {
+      "is_circular": true
+     },
+     "expected": {
+      "explanation": "Output fields:\n- sequence_info: Information about the input sequence\n  * length: Length of the sequence in base pairs\n  * is_circular: Whether sequence is circular or linear\n- digestion_info: Overview of digestion results\n  * enzymes_used: List of restriction enzymes used\n  * number_of_fragments: Total number of fragments produced\n  * cut_positions: List of all cut positions in sequence\n- fragments: List of all fragments produced, where each contains:\n  * fragment: The DNA sequence of the fragment\n  * length: Length of the fragment in base pairs\n  * start: Start position in original sequence (0-based)\n  * end: End position in original sequence\n  * is_wrapped: (Only for circular) Whether fragment wraps around sequence end",
+      "sequence_info": {
+       "length": 11,
+       "is_circular": true
+      },
+      "digestion_info": {
+       "enzymes_used": [
+        "BsaI"
+       ],
+       "number_of_fragments": 1,
+       "cut_positions": [
+        8
+       ]
+      },
+      "fragments": [
+       {
+        "fragment": "AAAGGTCTCAA",
+        "length": 11,
+        "start": 8,
+        "end": 8,
+        "is_wrapped": true
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "find_n_glycosylation_motifs": {
+   "upstream": "biomni.tool.glycoengineering.find_n_glycosylation_motifs",
+   "docstring": "Scan a protein sequence for N-linked glycosylation sequons (N-X-[S/T]).",
+   "cases": [
+    {
+     "args": [
+      "MKVNSTPEPTIDENQTSAP"
+     ],
+     "kwargs": {},
+     "expected": "# N-linked glycosylation sequon scan (N-X-[S/T], X≠P)\nSequence length: 19\nTotal sequons found: 2\n\nPositions (1-based):\n- 4: NST\n- 14: NQT"
+    },
+    {
+     "args": [
+      "ANPST"
+     ],
+     "kwargs": {},
+     "expected": "# N-linked glycosylation sequon scan (N-X-[S/T], X≠P)\nSequence length: 5\nTotal sequons found: 0\nNo canonical N-linked sequons detected."
+    },
+    {
+     "args": [
+      "NNSNNSNNS"
+     ],
+     "kwargs": {
+      "allow_overlap": true
+     },
+     "expected": "# N-linked glycosylation sequon scan (N-X-[S/T], X≠P)\nSequence length: 9\nTotal sequons found: 3\n\nPositions (1-based):\n- 1: NNS\n- 4: NNS\n- 7: NNS"
+    }
+   ]
+  },
+  "find_restriction_sites": {
+   "upstream": "biomni.tool.molecular_biology.find_restriction_sites",
+   "docstring": "Identifies restriction enzyme sites in a given DNA sequence for specified enzymes.",
+   "cases": [
+    {
+     "args": [
+      "AAAAGAATTCAAAAGGATCCAAAA",
+      [
+       "EcoRI",
+       "BamHI",
+       "HindIII"
+      ]
+     ],
+     "kwargs": {
+      "is_circular": true
+     },
+     "expected": {
+      "explanation": "Output fields:\n- sequence_info: Information about the input sequence\n  * length: Length of the sequence in base pairs\n  * is_circular: Whether sequence is circular or linear\n- restriction_sites: Dictionary of enzymes and their sites, where each contains:\n  * recognition_sequence: The DNA sequence the enzyme recognizes\n  * cut_positions: Details about where enzyme cuts relative to site\n    - 5_prime: Cut position on 5' strand relative to start of recognition site\n    - 3_prime: Cut position on 3' strand relative to start of recognition site\n    - overhang: Length of overhang produced (negative for 3' overhang)\n    - overhang_type: 'sticky' for overhanging cuts, 'blunt' for even cuts\n  * sites: List of positions where enzyme cuts in the sequence (0-based)",
+      "sequence_info": {
+       "length": 24,
+       "is_circular": true
+      },
+      "restriction_sites": {
+       "EcoRI": {
+        "recognition_sequence": "G^AATT_C",
+        "cut_positions": {
+         "5_prime": 1,
+         "3_prime": -1,
+         "overhang": -4,
+         "overhang_type": "sticky"
+        },
+        "sites": [
+         6
+        ]
+       },
+       "HindIII": {
+        "recognition_sequence": "A^AGCT_T",
+        "sites": []
+       },
+       "BamHI": {
+        "recognition_sequence": "G^GATC_C",
+        "cut_positions": {
+         "5_prime": 1,
+         "3_prime": -1,
+         "overhang": -4,
+         "overhang_type": "sticky"
+        },
+        "sites": [
+         16
+        ]
+       }
+      }
+     }
+    },
+    {
+     "args": [
+      "CCCCCCGGGCCC",
+      [
+       "SmaI",
+       "PstI"
+      ]
+     ],
+     "kwargs": {
+      "is_circular": false
+     },
+     "expected": {
+      "explanation": "Output fields:\n- sequence_info: Information about the input sequence\n  * length: Length of the sequence in base pairs\n  * is_circular: Whether sequence is circular or linear\n- restriction_sites: Dictionary of enzymes and their sites, where each contains:\n  * recognition_sequence: The DNA sequence the enzyme recognizes\n  * cut_positions: Details about where enzyme cuts relative to site\n    - 5_prime: Cut position on 5' strand relative to start of recognition site\n    - 3_prime: Cut position on 3' strand relative to start of recognition site\n    - overhang: Length of overhang produced (negative for 3' overhang)\n    - overhang_type: 'sticky' for overhanging cuts, 'blunt' for even cuts\n  * sites: List of positions where enzyme cuts in the sequence (0-based)",
+      "sequence_info": {
+       "length": 12,
+       "is_circular": false
+      },
+      "restriction_sites": {
+       "SmaI": {
+        "recognition_sequence": "CCC^_GGG",
+        "cut_positions": {
+         "5_prime": 3,
+         "3_prime": -3,
+         "overhang": 0,
+         "overhang_type": "blunt"
+        },
+        "sites": [
+         7
+        ]
+       },
+       "PstI": {
+        "recognition_sequence": "C_TGCA^G",
+        "sites": []
+       }
+      }
+     }
+    }
+   ]
+  },
+  "find_sequence_mutations": {
+   "upstream": "biomni.tool.molecular_biology.find_sequence_mutations",
+   "docstring": "Compare query sequence against reference sequence to identify mutations.",
+   "cases": [
+    {
+     "args": [
+      "ACGT",
+      "AGGT"
+     ],
+     "kwargs": {},
+     "expected": {
+      "explanation": "Output fields:\n- mutations: List of mutations found, where each mutation is formatted as:\n  * RefAA_Position_QueryAA\n  * RefAA: Original amino acid/base in reference sequence\n  * Position: Position where mutation occurs (1-based)\n  * QueryAA: New amino acid/base in query sequence\n  * Example: 'A123T' means position 123 changed from A to T\n- success: Boolean indicating if comparison was successful",
+      "mutations": [
+       "G2C"
+      ],
+      "success": true
+     }
+    },
+    {
+     "args": [
+      "ACGTACGT",
+      "AGGTTCGT",
+      5
+     ],
+     "kwargs": {},
+     "expected": {
+      "explanation": "Output fields:\n- mutations: List of mutations found, where each mutation is formatted as:\n  * RefAA_Position_QueryAA\n  * RefAA: Original amino acid/base in reference sequence\n  * Position: Position where mutation occurs (1-based)\n  * QueryAA: New amino acid/base in query sequence\n  * Example: 'A123T' means position 123 changed from A to T\n- success: Boolean indicating if comparison was successful",
+      "mutations": [
+       "G6C",
+       "T9A"
+      ],
+      "success": true
+     }
+    },
+    {
+     "args": [
+      "",
+      "AGGT"
+     ],
+     "kwargs": {},
+     "expected": {
+      "explanation": "Output fields:\n- mutations: List of mutations found, where each mutation is formatted as:\n  * RefAA_Position_QueryAA\n  * RefAA: Original amino acid/base in reference sequence\n  * Position: Position where mutation occurs (1-based)\n  * QueryAA: New amino acid/base in query sequence\n  * Example: 'A123T' means position 123 changed from A to T\n- success: Boolean indicating if comparison was successful",
+      "mutations": [],
+      "success": false
+     }
+    }
+   ]
+  },
+  "get_bacterial_transformation_protocol": {
+   "upstream": "biomni.tool.molecular_biology.get_bacterial_transformation_protocol",
+   "docstring": "Return a standard protocol for bacterial transformation.",
+   "cases": [
+    {
+     "args": [],
+     "kwargs": {},
+     "expected": {
+      "title": "Bacterial Transformation Protocol",
+      "description": "Standard protocol for transforming DNA into competent E. coli cells",
+      "steps": [
+       {
+        "step_number": 1,
+        "title": "Add DNA to competent cells",
+        "description": "Add 5 μl of DNA to 50 μl of competent E. coli cells",
+        "note": "Keep cells on ice during this step and handle gently"
+       },
+       {
+        "step_number": 2,
+        "title": "Ice incubation",
+        "description": "Incubate on ice for 30 minutes",
+        "note": "This allows DNA to associate with the cell membrane"
+       },
+       {
+        "step_number": 3,
+        "title": "Heat shock",
+        "description": "Heat shock at 42°C for 45 seconds",
+        "note": "Precise timing is critical"
+       },
+       {
+        "step_number": 4,
+        "title": "Recovery on ice",
+        "description": "Return to ice for 2 minutes",
+        "note": "This step helps cells recover from heat shock"
+       },
+       {
+        "step_number": 5,
+        "title": "Add recovery medium",
+        "description": "Add 950 μl of SOC medium",
+        "note": "SOC is preferred, but LB can be used if necessary"
+       },
+       {
+        "step_number": 6,
+        "title": "Recovery incubation",
+        "description": "Incubate at 37°C for 1 hour with shaking (200-250 rpm)",
+        "note": "This allows expression of antibiotic resistance genes"
+       },
+       {
+        "step_number": 7,
+        "title": "Plate on selective media",
+        "description": "Plate 100 μl on LB agar plates containing 100 μg/ml ampicillin",
+        "note": "Spread thoroughly using sterile glass beads or a spreader"
+       },
+       {
+        "step_number": 8,
+        "title": "Incubate plates",
+        "description": "Incubate overnight (16-18 hours) at 37°C",
+        "note": "Invert plates to prevent condensation from dripping onto colonies"
+       }
+      ],
+      "notes": [
+       "Always include positive and negative controls for transformation",
+       "Standard incubation at 37°C works well for most plasmids",
+       "Use fresh plates containing ampicillin for best results"
+      ]
+     }
+    },
+    {
+     "args": [
+      "kanamycin",
+      true
+     ],
+     "kwargs": {},
+     "expected": {
+      "title": "Bacterial Transformation Protocol",
+      "description": "Standard protocol for transforming DNA into competent E. coli cells",
+      "steps": [
+       {
+        "step_number": 1,
+        "title": "Add DNA to competent cells",
+        "description": "Add 5 μl of DNA to 50 μl of competent E. coli cells",
+        "note": "Keep cells on ice during this step and handle gently"
+       },
+       {
+        "step_number": 2,
+        "title": "Ice incubation",
+        "description": "Incubate on ice for 30 minutes",
+        "note": "This allows DNA to associate with the cell membrane"
+       },
+       {
+        "step_number": 3,
+        "title": "Heat shock",
+        "description": "Heat shock at 42°C for 45 seconds",
+        "note": "Precise timing is critical"
+       },
+       {
+        "step_number": 4,
+        "title": "Recovery on ice",
+        "description": "Return to ice for 2 minutes",
+        "note": "This step helps cells recover from heat shock"
+       },
+       {
+        "step_number": 5,
+        "title": "Add recovery medium",
+        "description": "Add 950 μl of SOC medium",
+        "note": "SOC is preferred, but LB can be used if necessary"
+       },
+       {
+        "step_number": 6,
+        "title": "Recovery incubation",
+        "description": "Incubate at 30°C for 1 hour with shaking (200-250 rpm)",
+        "note": "This allows expression of antibiotic resistance genes"
+       },
+       {
+        "step_number": 7,
+        "title": "Plate on selective media",
+        "description": "Plate 100 μl on LB agar plates containing 100 μg/ml kanamycin",
+        "note": "Spread thoroughly using sterile glass beads or a spreader"
+       },
+       {
+        "step_number": 8,
+        "title": "Incubate plates",
+        "description": "Incubate overnight (16-18 hours) at 30°C",
+        "note": "Invert plates to prevent condensation from dripping onto colonies"
+       }
+      ],
+      "notes": [
+       "Always include positive and negative controls for transformation",
+       "For repetitive sequences, the lower temperature (30°C) helps maintain sequence integrity",
+       "Use fresh plates containing kanamycin for best results"
+      ]
+     }
+    }
+   ]
+  },
+  "get_golden_gate_assembly_protocol": {
+   "upstream": "biomni.tool.molecular_biology.get_golden_gate_assembly_protocol",
+   "docstring": "Return a customized protocol for Golden Gate assembly based on the number of inserts",
+   "cases": [
+    {
+     "args": [],
+     "kwargs": {
+      "num_inserts": 1,
+      "enzyme_name": "BsaI",
+      "vector_length": 3000
+     },
+     "expected": {
+      "title": "Golden Gate Assembly Protocol (BsaI)",
+      "description": "Customized protocol for Golden Gate assembly with BsaI and 1 insert(s)",
+      "steps": [
+       {
+        "step_number": 1,
+        "title": "Prepare assembly reaction",
+        "description": "Mix the following components in a PCR tube:",
+        "components": [
+         {
+          "name": "Destination Vector (3000 bp)",
+          "amount": "75.0 ng (38.462 pmol)"
+         },
+         {
+          "name": "Insert DNA (precloned or amplicon)",
+          "amount": "Variable based on length and concentration",
+          "note": "Use 2:1 molar ratio (insert:vector) for optimal assembly"
+         },
+         {
+          "name": "T4 DNA Ligase Buffer (10X)",
+          "volume": "2 μl"
+         },
+         {
+          "name": "NEB Golden Gate Assembly Mix (BsaI)",
+          "volume": "1 μl"
+         },
+         {
+          "name": "Nuclease-free H₂O",
+          "volume": "to 20 μl"
+         }
+        ],
+        "total_volume": "20 μl"
+       },
+       {
+        "step_number": 2,
+        "title": "Run assembly reaction",
+        "description": "Run the following program on a thermocycler:",
+        "program": [
+         {
+          "temperature": "37°C",
+          "time": "5 minutes",
+          "description": "Cleavage and ligation"
+         },
+         {
+          "temperature": "60°C",
+          "time": "5 minutes",
+          "description": "Enzyme inactivation"
+         }
+        ]
+       }
+      ],
+      "notes": [
+       "Destination vector must possess BsaI restriction sites in the proper orientation",
+       "Inserts must possess BsaI restriction sites at both ends in the proper orientation",
+       "For amplicon inserts, add 5′ flanking bases (6 recommended) before the restriction sites",
+       "Vector amount: 75.0 ng = 38.462 pmol",
+       "Insert:vector molar ratio is 2:1 for optimal assembly efficiency"
+      ]
+     }
+    },
+    {
+     "args": [],
+     "kwargs": {
+      "num_inserts": 3,
+      "enzyme_name": "BsmBI",
+      "vector_length": 5000,
+      "insert_lengths": [
+       500,
+       750
+      ]
+     },
+     "expected": {
+      "title": "Golden Gate Assembly Protocol (BsmBI)",
+      "description": "Customized protocol for Golden Gate assembly with BsmBI and 3 insert(s)",
+      "steps": [
+       {
+        "step_number": 1,
+        "title": "Prepare assembly reaction",
+        "description": "Mix the following components in a PCR tube:",
+        "components": [
+         {
+          "name": "Destination Vector (5000 bp)",
+          "amount": "75.0 ng (23.077 pmol)"
+         },
+         {
+          "name": "Insert 1 (500 bp)",
+          "amount": "15.0 ng (46.154 pmol)",
+          "molar_ratio": "2:1 (insert:vector)"
+         },
+         {
+          "name": "Insert 2 (750 bp)",
+          "amount": "22.5 ng (46.154 pmol)",
+          "molar_ratio": "2:1 (insert:vector)"
+         },
+         {
+          "name": "T4 DNA Ligase Buffer (10X)",
+          "volume": "2 μl"
+         },
+         {
+          "name": "NEB Golden Gate Assembly Mix (BsmBI)",
+          "volume": "1 μl"
+         },
+         {
+          "name": "Nuclease-free H₂O",
+          "volume": "to 20 μl"
+         }
+        ],
+        "total_volume": "20 μl"
+       },
+       {
+        "step_number": 2,
+        "title": "Run assembly reaction",
+        "description": "Run the following program on a thermocycler:",
+        "program": [
+         {
+          "temperature": "Cycle (30x)",
+          "description": "Cleavage and ligation cycles",
+          "cycles": [
+           {
+            "temperature": "37°C",
+            "time": "1 minute",
+            "description": "Restriction digestion"
+           },
+           {
+            "temperature": "16°C",
+            "time": "1 minute",
+            "description": "Ligation"
+           }
+          ]
+         },
+         {
+          "temperature": "60°C",
+          "time": "5 minutes",
+          "description": "Enzyme inactivation"
+         }
+        ]
+       }
+      ],
+      "notes": [
+       "Destination vector must possess BsmBI restriction sites in the proper orientation",
+       "Inserts must possess BsmBI restriction sites at both ends in the proper orientation",
+       "For amplicon inserts, add 5′ flanking bases (6 recommended) before the restriction sites",
+       "Vector amount: 75.0 ng = 23.077 pmol",
+       "Insert:vector molar ratio is 2:1 for optimal assembly efficiency"
+      ]
+     }
+    }
+   ]
+  },
+  "get_oligo_annealing_protocol": {
+   "upstream": "biomni.tool.molecular_biology.get_oligo_annealing_protocol",
+   "docstring": "Return a standard protocol for annealing oligonucleotides without phosphorylation.",
+   "cases": [
+    {
+     "args": [],
+     "kwargs": {},
+     "expected": {
+      "title": "Oligo Annealing Protocol",
+      "description": "Standard protocol for annealing complementary oligonucleotides",
+      "steps": [
+       {
+        "step_number": 1,
+        "title": "Prepare annealing reaction",
+        "description": "Mix the following components in a PCR tube:",
+        "components": [
+         {
+          "name": "Forward oligo (100 μM)",
+          "volume": "1 μl"
+         },
+         {
+          "name": "Reverse oligo (100 μM)",
+          "volume": "1 μl"
+         },
+         {
+          "name": "Nuclease-free water",
+          "volume": "8 μl"
+         }
+        ],
+        "total_volume": "10 μl"
+       },
+       {
+        "step_number": 2,
+        "title": "Anneal in thermocycler",
+        "description": "Run the following program on a thermocycler:",
+        "program": [
+         {
+          "temperature": "95°C",
+          "time": "5 minutes",
+          "description": "Initial denaturation"
+         },
+         {
+          "temperature": "Ramp down to 25°C",
+          "rate": "5°C/minute",
+          "description": "Slow cooling for proper annealing"
+         }
+        ]
+       },
+       {
+        "step_number": 3,
+        "title": "Dilute annealed oligos",
+        "description": "Dilute the annealed oligos 1:200 in nuclease-free water",
+        "details": "Add 1 μl of annealed oligos to 199 μl of nuclease-free water"
+       }
+      ],
+      "notes": [
+       "Store annealed and diluted oligos at -20°C for long-term storage",
+       "Diluted oligos can be used directly in ligation reactions"
+      ]
+     }
+    }
+   ]
+  },
+  "golden_gate_assembly": {
+   "upstream": "biomni.tool.molecular_biology.golden_gate_assembly",
+   "docstring": "Simulate Golden Gate assembly to predict final construct sequences.",
+   "cases": [
+    {
+     "args": [
+      "TTTTGGTCTCACGTGGGGGAGACCCCCC",
+      "BsaI",
+      [
+       {
+        "name": "frag1",
+        "fwd_oligo": "CGTGAACCGGTT",
+        "rev_oligo": "CCCAAACCGGTT"
+       }
+      ]
+     ],
+     "kwargs": {
+      "is_circular": true
+     },
+     "expected": {
+      "success": true,
+      "assembled_sequence": "GGAGACCCCCCTTTTGGTCTCACGTGAACCGGTTTGGG",
+      "message": "Successfully assembled 1 fragments in correct order",
+      "fragments_used": 1,
+      "cuts_used": 2,
+      "backbone_fragment_size": 22,
+      "assembly_order": [
+       "frag1"
+      ]
+     }
+    },
+    {
+     "args": [
+      "TTTTGGTCTCACGTGGGGGAGACCCCCC",
+      "BsaI",
+      []
+     ],
+     "kwargs": {
+      "is_circular": true
+     },
+     "expected": {
+      "success": false,
+      "message": "Could not find an entry point for assembly. No backbone cuts match fragment overhangs.",
+      "assembled_sequence": null
+     }
+    }
+   ]
+  },
+  "list_glycoengineering_resources": {
+   "upstream": "biomni.tool.glycoengineering.list_glycoengineering_resources",
+   "docstring": "Curate and summarize external glycoengineering tools and resources.",
+   "cases": [
+    {
+     "args": [],
+     "kwargs": {},
+     "expected": "# Glycoengineering tools and resources (curated)\n\n1) Glycoshield-md\n   - MD workflows for glycan shielding analysis around proteins.\n   - URL: https://gitlab.mpcdf.mpg.de/dioscuri-biophysics/glycoshield-md/\n\n2) SweetTalk\n   - Language-model based framework applied to glycomics/glycoproteomics tasks.\n   - Search on GitHub for installation and examples (various forks exist).\n\n3) N-Glycosylation Markov Models\n   - Probabilistic modeling of N-glycan biosynthesis/patterns.\n   - Search GitHub for ‘N-Glycosylation-Markov-Models’ implementations.\n\n4) Copenhagen Center for Glycomics (CCG)\n   - Consortium hosting many glyco-related datasets, tools, and protocols.\n   - URL: https://github.com/CopenhagenCenterForGlycomics\n\n5) NetOGlyc 4.0 (O-glycosite predictor)\n   - Web service for O-GalNAc site prediction; check license/usage terms.\n   - URL: https://services.healthtech.dtu.dk/services/NetOGlyc-4.0/\n\nNotes:\n- Many tools are heavy and best run via their own environments or containers.\n- For tight Biomni integration, consider adding MCP wrappers or CLI installers."
     }
    ]
   },
@@ -455,609 +1631,46 @@
     }
    ]
   },
-  "digest_sequence": {
-   "upstream": "biomni.tool.molecular_biology.digest_sequence",
-   "docstring": "Simulates restriction enzyme digestion using Biopython's catalyze method and returns the resulting DNA fragments.",
+  "perform_crispr_cas9_genome_editing": {
+   "upstream": "biomni.tool.bioengineering.perform_crispr_cas9_genome_editing",
+   "docstring": "Simulates CRISPR-Cas9 genome editing process including guide RNA design, delivery, and analysis.",
    "cases": [
     {
      "args": [
-      "AAAAGAATTCAAAAGGATCCAAAA",
       [
-       "EcoRI",
-       "BamHI"
-      ]
-     ],
-     "kwargs": {
-      "is_circular": false
-     },
-     "expected": {
-      "explanation": "Output fields:\n- sequence_info: Information about the input sequence\n  * length: Length of the sequence in base pairs\n  * is_circular: Whether sequence is circular or linear\n- digestion_info: Overview of digestion results\n  * enzymes_used: List of restriction enzymes used\n  * number_of_fragments: Total number of fragments produced\n  * cut_positions: List of all cut positions in sequence\n- fragments: List of all fragments produced, where each contains:\n  * fragment: The DNA sequence of the fragment\n  * length: Length of the fragment in base pairs\n  * start: Start position in original sequence (0-based)\n  * end: End position in original sequence\n  * is_wrapped: (Only for circular) Whether fragment wraps around sequence end",
-      "sequence_info": {
-       "length": 24,
-       "is_circular": false
-      },
-      "digestion_info": {
-       "enzymes_used": [
-        "EcoRI",
-        "BamHI"
-       ],
-       "number_of_fragments": 3,
-       "cut_positions": [
-        6,
-        16
-       ]
-      },
-      "fragments": [
-       {
-        "fragment": "ATTCAAAAGG",
-        "length": 10,
-        "start": 6,
-        "end": 16
-       },
-       {
-        "fragment": "ATCCAAAA",
-        "length": 8,
-        "start": 16,
-        "end": 24
-       },
-       {
-        "fragment": "AAAAGA",
-        "length": 6,
-        "start": 0,
-        "end": 6
-       }
-      ]
-     }
-    },
-    {
-     "args": [
-      "AAAAGAATTCAAAAGGATCCAAAA",
-      [
-       "EcoRI",
-       "BamHI"
-      ]
-     ],
-     "kwargs": {
-      "is_circular": true
-     },
-     "expected": {
-      "explanation": "Output fields:\n- sequence_info: Information about the input sequence\n  * length: Length of the sequence in base pairs\n  * is_circular: Whether sequence is circular or linear\n- digestion_info: Overview of digestion results\n  * enzymes_used: List of restriction enzymes used\n  * number_of_fragments: Total number of fragments produced\n  * cut_positions: List of all cut positions in sequence\n- fragments: List of all fragments produced, where each contains:\n  * fragment: The DNA sequence of the fragment\n  * length: Length of the fragment in base pairs\n  * start: Start position in original sequence (0-based)\n  * end: End position in original sequence\n  * is_wrapped: (Only for circular) Whether fragment wraps around sequence end",
-      "sequence_info": {
-       "length": 24,
-       "is_circular": true
-      },
-      "digestion_info": {
-       "enzymes_used": [
-        "EcoRI",
-        "BamHI"
-       ],
-       "number_of_fragments": 2,
-       "cut_positions": [
-        6,
-        16
-       ]
-      },
-      "fragments": [
-       {
-        "fragment": "ATCCAAAAAAAAGA",
-        "length": 14,
-        "start": 16,
-        "end": 6,
-        "is_wrapped": true
-       },
-       {
-        "fragment": "ATTCAAAAGG",
-        "length": 10,
-        "start": 6,
-        "end": 16,
-        "is_wrapped": false
-       }
-      ]
-     }
-    },
-    {
-     "args": [
-      "GGTCTCAAAAA",
-      [
-       "BsaI"
-      ]
-     ],
-     "kwargs": {
-      "is_circular": false
-     },
-     "expected": {
-      "explanation": "Output fields:\n- sequence_info: Information about the input sequence\n  * length: Length of the sequence in base pairs\n  * is_circular: Whether sequence is circular or linear\n- digestion_info: Overview of digestion results\n  * enzymes_used: List of restriction enzymes used\n  * number_of_fragments: Total number of fragments produced\n  * cut_positions: List of all cut positions in sequence\n- fragments: List of all fragments produced, where each contains:\n  * fragment: The DNA sequence of the fragment\n  * length: Length of the fragment in base pairs\n  * start: Start position in original sequence (0-based)\n  * end: End position in original sequence\n  * is_wrapped: (Only for circular) Whether fragment wraps around sequence end",
-      "sequence_info": {
-       "length": 11,
-       "is_circular": false
-      },
-      "digestion_info": {
-       "enzymes_used": [
-        "BsaI"
-       ],
-       "number_of_fragments": 1,
-       "cut_positions": []
-      },
-      "fragments": [
-       {
-        "fragment": "GGTCTCAAAAA",
-        "length": 11,
-        "start": 0,
-        "end": 11
-       }
-      ]
-     }
-    },
-    {
-     "args": [
-      "GGTCTCAAAAA",
-      [
-       "BsaI"
-      ]
-     ],
-     "kwargs": {
-      "is_circular": true
-     },
-     "expected": {
-      "explanation": "Output fields:\n- sequence_info: Information about the input sequence\n  * length: Length of the sequence in base pairs\n  * is_circular: Whether sequence is circular or linear\n- digestion_info: Overview of digestion results\n  * enzymes_used: List of restriction enzymes used\n  * number_of_fragments: Total number of fragments produced\n  * cut_positions: List of all cut positions in sequence\n- fragments: List of all fragments produced, where each contains:\n  * fragment: The DNA sequence of the fragment\n  * length: Length of the fragment in base pairs\n  * start: Start position in original sequence (0-based)\n  * end: End position in original sequence\n  * is_wrapped: (Only for circular) Whether fragment wraps around sequence end",
-      "sequence_info": {
-       "length": 11,
-       "is_circular": true
-      },
-      "digestion_info": {
-       "enzymes_used": [
-        "BsaI"
-       ],
-       "number_of_fragments": 1,
-       "cut_positions": [
-        8
-       ]
-      },
-      "fragments": [
-       {
-        "fragment": "AAAGGTCTCAA",
-        "length": 11,
-        "start": 8,
-        "end": 8,
-        "is_wrapped": true
-       }
-      ]
-     }
-    }
-   ]
-  },
-  "find_restriction_sites": {
-   "upstream": "biomni.tool.molecular_biology.find_restriction_sites",
-   "docstring": "Identifies restriction enzyme sites in a given DNA sequence for specified enzymes.",
-   "cases": [
-    {
-     "args": [
-      "AAAAGAATTCAAAAGGATCCAAAA",
-      [
-       "EcoRI",
-       "BamHI",
-       "HindIII"
-      ]
-     ],
-     "kwargs": {
-      "is_circular": true
-     },
-     "expected": {
-      "explanation": "Output fields:\n- sequence_info: Information about the input sequence\n  * length: Length of the sequence in base pairs\n  * is_circular: Whether sequence is circular or linear\n- restriction_sites: Dictionary of enzymes and their sites, where each contains:\n  * recognition_sequence: The DNA sequence the enzyme recognizes\n  * cut_positions: Details about where enzyme cuts relative to site\n    - 5_prime: Cut position on 5' strand relative to start of recognition site\n    - 3_prime: Cut position on 3' strand relative to start of recognition site\n    - overhang: Length of overhang produced (negative for 3' overhang)\n    - overhang_type: 'sticky' for overhanging cuts, 'blunt' for even cuts\n  * sites: List of positions where enzyme cuts in the sequence (0-based)",
-      "sequence_info": {
-       "length": 24,
-       "is_circular": true
-      },
-      "restriction_sites": {
-       "EcoRI": {
-        "recognition_sequence": "G^AATT_C",
-        "cut_positions": {
-         "5_prime": 1,
-         "3_prime": -1,
-         "overhang": -4,
-         "overhang_type": "sticky"
-        },
-        "sites": [
-         6
-        ]
-       },
-       "HindIII": {
-        "recognition_sequence": "A^AGCT_T",
-        "sites": []
-       },
-       "BamHI": {
-        "recognition_sequence": "G^GATC_C",
-        "cut_positions": {
-         "5_prime": 1,
-         "3_prime": -1,
-         "overhang": -4,
-         "overhang_type": "sticky"
-        },
-        "sites": [
-         16
-        ]
-       }
-      }
-     }
-    },
-    {
-     "args": [
-      "CCCCCCGGGCCC",
-      [
-       "SmaI",
-       "PstI"
-      ]
-     ],
-     "kwargs": {
-      "is_circular": false
-     },
-     "expected": {
-      "explanation": "Output fields:\n- sequence_info: Information about the input sequence\n  * length: Length of the sequence in base pairs\n  * is_circular: Whether sequence is circular or linear\n- restriction_sites: Dictionary of enzymes and their sites, where each contains:\n  * recognition_sequence: The DNA sequence the enzyme recognizes\n  * cut_positions: Details about where enzyme cuts relative to site\n    - 5_prime: Cut position on 5' strand relative to start of recognition site\n    - 3_prime: Cut position on 3' strand relative to start of recognition site\n    - overhang: Length of overhang produced (negative for 3' overhang)\n    - overhang_type: 'sticky' for overhanging cuts, 'blunt' for even cuts\n  * sites: List of positions where enzyme cuts in the sequence (0-based)",
-      "sequence_info": {
-       "length": 12,
-       "is_circular": false
-      },
-      "restriction_sites": {
-       "SmaI": {
-        "recognition_sequence": "CCC^_GGG",
-        "cut_positions": {
-         "5_prime": 3,
-         "3_prime": -3,
-         "overhang": 0,
-         "overhang_type": "blunt"
-        },
-        "sites": [
-         7
-        ]
-       },
-       "PstI": {
-        "recognition_sequence": "C_TGCA^G",
-        "sites": []
-       }
-      }
-     }
-    }
-   ]
-  },
-  "find_sequence_mutations": {
-   "upstream": "biomni.tool.molecular_biology.find_sequence_mutations",
-   "docstring": "Compare query sequence against reference sequence to identify mutations.",
-   "cases": [
-    {
-     "args": [
-      "ACGT",
-      "AGGT"
-     ],
-     "kwargs": {},
-     "expected": {
-      "explanation": "Output fields:\n- mutations: List of mutations found, where each mutation is formatted as:\n  * RefAA_Position_QueryAA\n  * RefAA: Original amino acid/base in reference sequence\n  * Position: Position where mutation occurs (1-based)\n  * QueryAA: New amino acid/base in query sequence\n  * Example: 'A123T' means position 123 changed from A to T\n- success: Boolean indicating if comparison was successful",
-      "mutations": [
-       "G2C"
+       "ATGCGTACGTAGCTAGCTAG"
       ],
-      "success": true
-     }
+      "CCCATGCGTACGTAGCTAGCTAGAGGTTTAAACCCGGG",
+      "HEK293"
+     ],
+     "kwargs": {},
+     "expected": "CRISPR-Cas9 Genome Editing Research Log\nDate: 2026-11-05 12:00:00\nCell/Tissue Type: HEK293\n\nSTEP 1: Guide RNA Validation\n  Guide 1: VALID - ATGCGTACGTAGCTAGCTAG (GC content: 50.0% - Optimal)\n\nSTEP 2: Target Site Identification\n  Guide 1: Found at position 3 (PAM: Found)\n\nSTEP 3: CRISPR-Cas9 Delivery Simulation\n  Delivery method: Lipofection for HEK293\n  Estimated delivery efficiency: 85.0%\n\nSTEP 4: Genome Editing Simulation\n  Selected guide RNA: ATGCGTACGTAGCTAGCTAG (highest efficiency score)\n  Target position: 3 to 22\n  Predicted cut site: Between positions 20 and 21\n  Simulated edit: 2bp deletion at cut site\n  Predicted editing efficiency: 68.0%\n\nSTEP 5: Editing Outcome Analysis\n  Original sequence length: 38 bp\n  Modified sequence length: 36 bp\n  Original sequence saved to: crispr_results/original_sequence.txt\n  Modified sequence saved to: crispr_results/modified_sequence.txt\n\nSUMMARY:\n  CRISPR-Cas9 editing successfully simulated for HEK293\n  2bp deletion introduced at position 20\n  Expected success rate in cell population: 68.0%\n",
+     "seed": 20261105
     },
     {
      "args": [
-      "ACGTACGT",
-      "AGGTTCGT",
-      5
-     ],
-     "kwargs": {},
-     "expected": {
-      "explanation": "Output fields:\n- mutations: List of mutations found, where each mutation is formatted as:\n  * RefAA_Position_QueryAA\n  * RefAA: Original amino acid/base in reference sequence\n  * Position: Position where mutation occurs (1-based)\n  * QueryAA: New amino acid/base in query sequence\n  * Example: 'A123T' means position 123 changed from A to T\n- success: Boolean indicating if comparison was successful",
-      "mutations": [
-       "G6C",
-       "T9A"
-      ],
-      "success": true
-     }
-    },
-    {
-     "args": [
-      "",
-      "AGGT"
-     ],
-     "kwargs": {},
-     "expected": {
-      "explanation": "Output fields:\n- mutations: List of mutations found, where each mutation is formatted as:\n  * RefAA_Position_QueryAA\n  * RefAA: Original amino acid/base in reference sequence\n  * Position: Position where mutation occurs (1-based)\n  * QueryAA: New amino acid/base in query sequence\n  * Example: 'A123T' means position 123 changed from A to T\n- success: Boolean indicating if comparison was successful",
-      "mutations": [],
-      "success": false
-     }
-    }
-   ]
-  },
-  "design_primer": {
-   "upstream": "biomni.tool.molecular_biology.design_primer",
-   "docstring": "Design a single primer within the given sequence window.",
-   "cases": [
-    {
-     "args": [
-      "ATGCGTACGTAGCTAGCTAGCATCGATCGTAGCTAGCTAGCATCGATCGTAGCTAGC",
-      0
-     ],
-     "kwargs": {},
-     "expected": {
-      "sequence": "ATGCGTACGTAGCTAGCTAG",
-      "position": 0,
-      "gc": 0.5,
-      "tm": 60.0,
-      "score": 0.0
-     }
-    },
-    {
-     "args": [
-      "ATGCGTACGTAGCTAGCTAGCATCGATCGTAGCTAGCTAGCATCGATCGTAGCTAGC",
-      0,
-      30,
-      0.4,
-      0.6,
-      10,
-      20
-     ],
-     "kwargs": {},
-     "expected": null
-    }
-   ]
-  },
-  "design_verification_primers": {
-   "upstream": "biomni.tool.molecular_biology.design_verification_primers",
-   "docstring": "Design Sanger sequencing primers to verify a specific region in a plasmid.",
-   "cases": [
-    {
-     "args": [
-      "ACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTTAATACGACTCACTATAGGGTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCGCTAGTTATTGCTCAGCGGACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGT",
       [
-       100,
-       500
-      ]
+       "ATG",
+       "ATGCGTACGTAGCTAGCTAN"
+      ],
+      "AAATTT",
+      "primary neuron"
      ],
-     "kwargs": {
-      "coverage_length": 300
-     },
-     "expected": {
-      "target_region": {
-       "start": 100,
-       "end": 500,
-       "length": 401
-      },
-      "recommended_primers": [
-       {
-        "name": "New_primer_1",
-        "sequence": "ACGTACGTACGTACGTACGT",
-        "position": 0,
-        "strand": "+",
-        "source": "newly_designed",
-        "gc": 0.5,
-        "tm": 60.0,
-        "covers": [
-         100,
-         300
-        ]
-       },
-       {
-        "name": "New_primer_2",
-        "sequence": "ACGTACGTACGTACGTACGT",
-        "position": 160,
-        "strand": "+",
-        "source": "newly_designed",
-        "gc": 0.5,
-        "tm": 60.0,
-        "covers": [
-         160,
-         460
-        ]
-       },
-       {
-        "name": "New_primer_3",
-        "sequence": "ACGTACGTACGTACGTACGT",
-        "position": 320,
-        "strand": "+",
-        "source": "newly_designed",
-        "gc": 0.5,
-        "tm": 60.0,
-        "covers": [
-         320,
-         500
-        ]
-       }
-      ],
-      "coverage_map": [
-       {
-        "primer": "New_primer_1",
-        "start": 100,
-        "end": 300,
-        "length": 201
-       },
-       {
-        "primer": "New_primer_2",
-        "start": 160,
-        "end": 460,
-        "length": 301
-       },
-       {
-        "primer": "New_primer_3",
-        "start": 320,
-        "end": 500,
-        "length": 181
-       }
-      ],
-      "is_fully_covered": true
-     }
+     "kwargs": {},
+     "expected": "CRISPR-Cas9 Genome Editing Research Log\nDate: 2026-11-05 12:00:00\nCell/Tissue Type: primary neuron\n\nSTEP 1: Guide RNA Validation\n  Guide 1: INVALID - Guide RNA must be 20 nucleotides (current length: 3)\n  Guide 2: INVALID - Guide RNA contains invalid nucleotides\n\nNo valid guide RNAs found. Genome editing cannot proceed.\n",
+     "seed": 7
     },
     {
      "args": [
-      "ACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTTAATACGACTCACTATAGGGTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCGCTAGTTATTGCTCAGCGGACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGT",
       [
-       100,
-       200
-      ]
-     ],
-     "kwargs": {
-      "existing_primers": []
-     },
-     "expected": {
-      "target_region": {
-       "start": 100,
-       "end": 200,
-       "length": 101
-      },
-      "recommended_primers": [
-       {
-        "name": "New_primer_1",
-        "sequence": "ACGTACGTACGTACGTACGT",
-        "position": 0,
-        "strand": "+",
-        "source": "newly_designed",
-        "gc": 0.5,
-        "tm": 60.0,
-        "covers": [
-         100,
-         200
-        ]
-       }
+       "ATGCGTACGTAGCTAGCTAG"
       ],
-      "coverage_map": [
-       {
-        "primer": "New_primer_1",
-        "start": 100,
-        "end": 200,
-        "length": 101
-       }
-      ],
-      "is_fully_covered": true
-     }
-    }
-   ]
-  },
-  "design_golden_gate_oligos": {
-   "upstream": "biomni.tool.molecular_biology.design_golden_gate_oligos",
-   "docstring": "Design oligos for Golden Gate assembly by identifying backbone overhangs",
-   "cases": [
-    {
-     "args": [
-      "TTTTGGTCTCACGTGGGGGAGACCCCCC",
-      "AACCGGTT",
-      "BsaI"
+      "AAATTTGGGCCCTTT",
+      "iPSC"
      ],
      "kwargs": {},
-     "expected": {
-      "success": true,
-      "overhangs": {
-       "upstream": "CGTG",
-       "downstream": "TGGG"
-      },
-      "oligos": {
-       "forward": "CGTGAACCGGTT",
-       "reverse": "TGGGAACCGGTT",
-       "notes": [
-        "Forward oligo: Add CGTG to 5' end of your insert",
-        "Reverse oligo: Add CCCA to 5' end of reverse complement of your insert"
-       ]
-      },
-      "cut_sites": [
-       {
-        "position": 4,
-        "overhang": "CGTG"
-       },
-       {
-        "position": 18,
-        "overhang": "TGGG"
-       }
-      ],
-      "assembly_notes": "Found 2 BsaI sites. Using overhangs CGTG and TGGG for assembly."
-     }
-    },
-    {
-     "args": [
-      "AAAAGGTCTCAAAA",
-      "ACGT",
-      "BsaI"
-     ],
-     "kwargs": {
-      "is_circular": false
-     },
-     "expected": {
-      "success": false,
-      "message": "Need at least 2 BsaI recognition sites in the backbone for Golden Gate assembly."
-     }
-    }
-   ]
-  },
-  "golden_gate_assembly": {
-   "upstream": "biomni.tool.molecular_biology.golden_gate_assembly",
-   "docstring": "Simulate Golden Gate assembly to predict final construct sequences.",
-   "cases": [
-    {
-     "args": [
-      "TTTTGGTCTCACGTGGGGGAGACCCCCC",
-      "BsaI",
-      [
-       {
-        "name": "frag1",
-        "fwd_oligo": "CGTGAACCGGTT",
-        "rev_oligo": "CCCAAACCGGTT"
-       }
-      ]
-     ],
-     "kwargs": {
-      "is_circular": true
-     },
-     "expected": {
-      "success": true,
-      "assembled_sequence": "GGAGACCCCCCTTTTGGTCTCACGTGAACCGGTTTGGG",
-      "message": "Successfully assembled 1 fragments in correct order",
-      "fragments_used": 1,
-      "cuts_used": 2,
-      "backbone_fragment_size": 22,
-      "assembly_order": [
-       "frag1"
-      ]
-     }
-    },
-    {
-     "args": [
-      "TTTTGGTCTCACGTGGGGGAGACCCCCC",
-      "BsaI",
-      []
-     ],
-     "kwargs": {
-      "is_circular": true
-     },
-     "expected": {
-      "success": false,
-      "message": "Could not find an entry point for assembly. No backbone cuts match fragment overhangs.",
-      "assembled_sequence": null
-     }
-    }
-   ]
-  },
-  "find_n_glycosylation_motifs": {
-   "upstream": "biomni.tool.glycoengineering.find_n_glycosylation_motifs",
-   "docstring": "Scan a protein sequence for N-linked glycosylation sequons (N-X-[S/T]).",
-   "cases": [
-    {
-     "args": [
-      "MKVNSTPEPTIDENQTSAP"
-     ],
-     "kwargs": {},
-     "expected": "# N-linked glycosylation sequon scan (N-X-[S/T], X≠P)\nSequence length: 19\nTotal sequons found: 2\n\nPositions (1-based):\n- 4: NST\n- 14: NQT"
-    },
-    {
-     "args": [
-      "ANPST"
-     ],
-     "kwargs": {},
-     "expected": "# N-linked glycosylation sequon scan (N-X-[S/T], X≠P)\nSequence length: 5\nTotal sequons found: 0\nNo canonical N-linked sequons detected."
-    },
-    {
-     "args": [
-      "NNSNNSNNS"
-     ],
-     "kwargs": {
-      "allow_overlap": true
-     },
-     "expected": "# N-linked glycosylation sequon scan (N-X-[S/T], X≠P)\nSequence length: 9\nTotal sequons found: 3\n\nPositions (1-based):\n- 1: NNS\n- 4: NNS\n- 7: NNS"
+     "expected": "CRISPR-Cas9 Genome Editing Research Log\nDate: 2026-11-05 12:00:00\nCell/Tissue Type: iPSC\n\nSTEP 1: Guide RNA Validation\n  Guide 1: VALID - ATGCGTACGTAGCTAGCTAG (GC content: 50.0% - Optimal)\n\nSTEP 2: Target Site Identification\n  Guide 1: No match found in target sequence\n\nNo matching target sites found. Genome editing cannot proceed.\n",
+     "seed": 11
     }
    ]
   },
@@ -1085,388 +1698,75 @@
     }
    ]
   },
-  "analyze_rna_secondary_structure_features": {
-   "upstream": "biomni.tool.biochemistry.analyze_rna_secondary_structure_features",
-   "docstring": "Calculate numeric values for various structural features of an RNA secondary structure.",
+  "predict_rna_secondary_structure": {
+   "upstream": "biomni.tool.microbiology.predict_rna_secondary_structure",
+   "docstring": "Predict the secondary structure of an RNA molecule using ViennaRNA.",
    "cases": [
     {
      "args": [
-      "(((...)))",
-      "GGGAAACCC"
+      "AUGCUAGCUAGC"
      ],
      "kwargs": {},
-     "expected": "# RNA Secondary Structure Feature Analysis\n\nInput structure (length: 9): (((...)))\nInput sequence (length: 9): GGGAAACCC\n\n## Structural Features\n\nTotal base pairs: 3\nNumber of stems: 1\nLongest stem length: 3\nAverage stem length: 3.00\nPaired bases: 6 (66.7%)\nUnpaired bases: 3 (33.3%)\nNumber of loops: 1\nAverage loop size: 2.00\nLargest loop size: 2\n\n## Energy Calculations\n\nTotal estimated free energy: -6.30 kcal/mol\nZipper stem free energy: -6.30 kcal/mol\n\n## Stem Details\n\nStem 1: 3 base pairs\n  Positions: 0-8 to 2-6\n  Estimated stability: -6.30 kcal/mol\n"
+     "expected": "ERROR: ViennaRNA Python package not installed. Install with 'pip install ViennaRNA'"
+    }
+   ]
+  },
+  "run_3d_chondrogenic_aggregate_assay": {
+   "upstream": "biomni.tool.pharmacology.run_3d_chondrogenic_aggregate_assay",
+   "docstring": "Generates a detailed protocol for performing a 3D chondrogenic aggregate culture assay to evaluate compounds' effects on chondrogenesis.",
+   "cases": [
+    {
+     "args": [
+      {
+       "source": "human articular cartilage",
+       "passage_number": 2,
+       "cell_density": 1000000
+      },
+      [
+       {
+        "name": "TGF-beta inhibitor",
+        "concentration": "10 uM",
+        "vehicle": "DMSO"
+       },
+       {
+        "name": "BMP-2",
+        "concentration": "100 ng/mL",
+        "vehicle": "PBS"
+       }
+      ]
+     ],
+     "kwargs": {},
+     "expected": "# 3D Chondrogenic Aggregate Culture Assay Protocol - CHOND3D_20261105_120000\n\n## 1. Materials and Reagents\n\n- Chondrocyte cells\n- Chondrogenic differentiation medium\n- Transforming growth factor-β3 (TGF-β3)\n- Dexamethasone\n- Ascorbate-2-phosphate\n- 96-well V-bottom plates\n- Gaussia luciferase reporter assay kit\n- Luminometer\n- Test compounds with respective vehicles\n- Centrifuge\n- CO2 incubator\n- Sterile pipettes and tips\n\n## 2. Experimental Information\n\n### Cell Information:\n- Cell source: human articular cartilage\n- Passage number: 2\n- Cell density: 1000000 cells/mL\n\n### Experimental Design:\n- Culture duration: 21 days\n- Measurement timepoints: 0, 7, 14, 21 days\n\n### Test Compounds:\n- Compound 1: TGF-beta inhibitor at 10 uM in DMSO\n- Compound 2: BMP-2 at 100 ng/mL in PBS\n- Control: Vehicle only\n\n## 3. Detailed Procedure\n\n### Day 0: Setup\n\n1. Prepare chondrogenic differentiation medium containing:\n   - High-glucose DMEM\n   - 10 ng/mL TGF-β3\n   - 100 nM Dexamethasone\n   - 50 μg/mL Ascorbate-2-phosphate\n   - 1% ITS+ premix (insulin, transferrin, selenium)\n   - 1 mM Sodium pyruvate\n   - 100 U/mL Penicillin/Streptomycin\n\n2. Harvest and count chondrocyte cells\n\n3. Prepare cell suspension at the specified density:\n   - 1000000 cells/mL\n\n4. Form 3D cell aggregates:\n   - Aliquot 2.5×10^5 cells per well in 96-well V-bottom plates\n   - Centrifuge plates at 500g for 5 minutes to pellet cells\n\n5. Add test compounds to respective wells:\n   - Add TGF-beta inhibitor at 10 uM in DMSO\n   - Add BMP-2 at 100 ng/mL in PBS\n   - Add vehicle only to control wells\n\n6. Incubate the plates at 37°C, 5% CO2\n\n### Day 1 to Day 21:\n\n1. Change medium every 2-3 days:\n   - Carefully remove 50% of the medium without disturbing the aggregates\n   - Replace with fresh medium containing test compounds at the same concentrations\n\n2. At days 0, 7, 14, 21, collect samples for analysis:\n   - Take medium samples for Gaussia luciferase activity measurement (if using COL2A1-GLuc reporter cells)\n   - Fix aggregates in 4% paraformaldehyde for histological analysis\n\n"
     },
     {
      "args": [
-      "([)]"
-     ],
-     "kwargs": {},
-     "expected": "Error: Mismatched bracket types. Opening and closing brackets must match."
-    }
-   ]
-  },
-  "get_oligo_annealing_protocol": {
-   "upstream": "biomni.tool.molecular_biology.get_oligo_annealing_protocol",
-   "docstring": "Return a standard protocol for annealing oligonucleotides without phosphorylation.",
-   "cases": [
-    {
-     "args": [],
-     "kwargs": {},
-     "expected": {
-      "title": "Oligo Annealing Protocol",
-      "description": "Standard protocol for annealing complementary oligonucleotides",
-      "steps": [
+      {
+       "source": "human articular cartilage",
+       "passage_number": 2,
+       "cell_density": 1000000
+      },
+      [
        {
-        "step_number": 1,
-        "title": "Prepare annealing reaction",
-        "description": "Mix the following components in a PCR tube:",
-        "components": [
-         {
-          "name": "Forward oligo (100 μM)",
-          "volume": "1 μl"
-         },
-         {
-          "name": "Reverse oligo (100 μM)",
-          "volume": "1 μl"
-         },
-         {
-          "name": "Nuclease-free water",
-          "volume": "8 μl"
-         }
-        ],
-        "total_volume": "10 μl"
-       },
-       {
-        "step_number": 2,
-        "title": "Anneal in thermocycler",
-        "description": "Run the following program on a thermocycler:",
-        "program": [
-         {
-          "temperature": "95°C",
-          "time": "5 minutes",
-          "description": "Initial denaturation"
-         },
-         {
-          "temperature": "Ramp down to 25°C",
-          "rate": "5°C/minute",
-          "description": "Slow cooling for proper annealing"
-         }
-        ]
-       },
-       {
-        "step_number": 3,
-        "title": "Dilute annealed oligos",
-        "description": "Dilute the annealed oligos 1:200 in nuclease-free water",
-        "details": "Add 1 μl of annealed oligos to 199 μl of nuclease-free water"
+        "name": "TGF-beta inhibitor",
+        "concentration": "10 uM",
+        "vehicle": "DMSO"
        }
-      ],
-      "notes": [
-       "Store annealed and diluted oligos at -20°C for long-term storage",
-       "Diluted oligos can be used directly in ligation reactions"
       ]
-     }
-    }
-   ]
-  },
-  "get_golden_gate_assembly_protocol": {
-   "upstream": "biomni.tool.molecular_biology.get_golden_gate_assembly_protocol",
-   "docstring": "Return a customized protocol for Golden Gate assembly based on the number of inserts",
-   "cases": [
-    {
-     "args": [],
+     ],
      "kwargs": {
-      "num_inserts": 1,
-      "enzyme_name": "BsaI",
-      "vector_length": 3000
+      "culture_duration_days": 14,
+      "measurement_intervals": 5
      },
-     "expected": {
-      "title": "Golden Gate Assembly Protocol (BsaI)",
-      "description": "Customized protocol for Golden Gate assembly with BsaI and 1 insert(s)",
-      "steps": [
-       {
-        "step_number": 1,
-        "title": "Prepare assembly reaction",
-        "description": "Mix the following components in a PCR tube:",
-        "components": [
-         {
-          "name": "Destination Vector (3000 bp)",
-          "amount": "75.0 ng (38.462 pmol)"
-         },
-         {
-          "name": "Insert DNA (precloned or amplicon)",
-          "amount": "Variable based on length and concentration",
-          "note": "Use 2:1 molar ratio (insert:vector) for optimal assembly"
-         },
-         {
-          "name": "T4 DNA Ligase Buffer (10X)",
-          "volume": "2 μl"
-         },
-         {
-          "name": "NEB Golden Gate Assembly Mix (BsaI)",
-          "volume": "1 μl"
-         },
-         {
-          "name": "Nuclease-free H₂O",
-          "volume": "to 20 μl"
-         }
-        ],
-        "total_volume": "20 μl"
-       },
-       {
-        "step_number": 2,
-        "title": "Run assembly reaction",
-        "description": "Run the following program on a thermocycler:",
-        "program": [
-         {
-          "temperature": "37°C",
-          "time": "5 minutes",
-          "description": "Cleavage and ligation"
-         },
-         {
-          "temperature": "60°C",
-          "time": "5 minutes",
-          "description": "Enzyme inactivation"
-         }
-        ]
-       }
-      ],
-      "notes": [
-       "Destination vector must possess BsaI restriction sites in the proper orientation",
-       "Inserts must possess BsaI restriction sites at both ends in the proper orientation",
-       "For amplicon inserts, add 5′ flanking bases (6 recommended) before the restriction sites",
-       "Vector amount: 75.0 ng = 38.462 pmol",
-       "Insert:vector molar ratio is 2:1 for optimal assembly efficiency"
-      ]
-     }
-    },
-    {
-     "args": [],
-     "kwargs": {
-      "num_inserts": 3,
-      "enzyme_name": "BsmBI",
-      "vector_length": 5000,
-      "insert_lengths": [
-       500,
-       750
-      ]
-     },
-     "expected": {
-      "title": "Golden Gate Assembly Protocol (BsmBI)",
-      "description": "Customized protocol for Golden Gate assembly with BsmBI and 3 insert(s)",
-      "steps": [
-       {
-        "step_number": 1,
-        "title": "Prepare assembly reaction",
-        "description": "Mix the following components in a PCR tube:",
-        "components": [
-         {
-          "name": "Destination Vector (5000 bp)",
-          "amount": "75.0 ng (23.077 pmol)"
-         },
-         {
-          "name": "Insert 1 (500 bp)",
-          "amount": "15.0 ng (46.154 pmol)",
-          "molar_ratio": "2:1 (insert:vector)"
-         },
-         {
-          "name": "Insert 2 (750 bp)",
-          "amount": "22.5 ng (46.154 pmol)",
-          "molar_ratio": "2:1 (insert:vector)"
-         },
-         {
-          "name": "T4 DNA Ligase Buffer (10X)",
-          "volume": "2 μl"
-         },
-         {
-          "name": "NEB Golden Gate Assembly Mix (BsmBI)",
-          "volume": "1 μl"
-         },
-         {
-          "name": "Nuclease-free H₂O",
-          "volume": "to 20 μl"
-         }
-        ],
-        "total_volume": "20 μl"
-       },
-       {
-        "step_number": 2,
-        "title": "Run assembly reaction",
-        "description": "Run the following program on a thermocycler:",
-        "program": [
-         {
-          "temperature": "Cycle (30x)",
-          "description": "Cleavage and ligation cycles",
-          "cycles": [
-           {
-            "temperature": "37°C",
-            "time": "1 minute",
-            "description": "Restriction digestion"
-           },
-           {
-            "temperature": "16°C",
-            "time": "1 minute",
-            "description": "Ligation"
-           }
-          ]
-         },
-         {
-          "temperature": "60°C",
-          "time": "5 minutes",
-          "description": "Enzyme inactivation"
-         }
-        ]
-       }
-      ],
-      "notes": [
-       "Destination vector must possess BsmBI restriction sites in the proper orientation",
-       "Inserts must possess BsmBI restriction sites at both ends in the proper orientation",
-       "For amplicon inserts, add 5′ flanking bases (6 recommended) before the restriction sites",
-       "Vector amount: 75.0 ng = 23.077 pmol",
-       "Insert:vector molar ratio is 2:1 for optimal assembly efficiency"
-      ]
-     }
-    }
-   ]
-  },
-  "get_bacterial_transformation_protocol": {
-   "upstream": "biomni.tool.molecular_biology.get_bacterial_transformation_protocol",
-   "docstring": "Return a standard protocol for bacterial transformation.",
-   "cases": [
-    {
-     "args": [],
-     "kwargs": {},
-     "expected": {
-      "title": "Bacterial Transformation Protocol",
-      "description": "Standard protocol for transforming DNA into competent E. coli cells",
-      "steps": [
-       {
-        "step_number": 1,
-        "title": "Add DNA to competent cells",
-        "description": "Add 5 μl of DNA to 50 μl of competent E. coli cells",
-        "note": "Keep cells on ice during this step and handle gently"
-       },
-       {
-        "step_number": 2,
-        "title": "Ice incubation",
-        "description": "Incubate on ice for 30 minutes",
-        "note": "This allows DNA to associate with the cell membrane"
-       },
-       {
-        "step_number": 3,
-        "title": "Heat shock",
-        "description": "Heat shock at 42°C for 45 seconds",
-        "note": "Precise timing is critical"
-       },
-       {
-        "step_number": 4,
-        "title": "Recovery on ice",
-        "description": "Return to ice for 2 minutes",
-        "note": "This step helps cells recover from heat shock"
-       },
-       {
-        "step_number": 5,
-        "title": "Add recovery medium",
-        "description": "Add 950 μl of SOC medium",
-        "note": "SOC is preferred, but LB can be used if necessary"
-       },
-       {
-        "step_number": 6,
-        "title": "Recovery incubation",
-        "description": "Incubate at 37°C for 1 hour with shaking (200-250 rpm)",
-        "note": "This allows expression of antibiotic resistance genes"
-       },
-       {
-        "step_number": 7,
-        "title": "Plate on selective media",
-        "description": "Plate 100 μl on LB agar plates containing 100 μg/ml ampicillin",
-        "note": "Spread thoroughly using sterile glass beads or a spreader"
-       },
-       {
-        "step_number": 8,
-        "title": "Incubate plates",
-        "description": "Incubate overnight (16-18 hours) at 37°C",
-        "note": "Invert plates to prevent condensation from dripping onto colonies"
-       }
-      ],
-      "notes": [
-       "Always include positive and negative controls for transformation",
-       "Standard incubation at 37°C works well for most plasmids",
-       "Use fresh plates containing ampicillin for best results"
-      ]
-     }
-    },
-    {
-     "args": [
-      "kanamycin",
-      true
-     ],
-     "kwargs": {},
-     "expected": {
-      "title": "Bacterial Transformation Protocol",
-      "description": "Standard protocol for transforming DNA into competent E. coli cells",
-      "steps": [
-       {
-        "step_number": 1,
-        "title": "Add DNA to competent cells",
-        "description": "Add 5 μl of DNA to 50 μl of competent E. coli cells",
-        "note": "Keep cells on ice during this step and handle gently"
-       },
-       {
-        "step_number": 2,
-        "title": "Ice incubation",
-        "description": "Incubate on ice for 30 minutes",
-        "note": "This allows DNA to associate with the cell membrane"
-       },
-       {
-        "step_number": 3,
-        "title": "Heat shock",
-        "description": "Heat shock at 42°C for 45 seconds",
-        "note": "Precise timing is critical"
-       },
-       {
-        "step_number": 4,
-        "title": "Recovery on ice",
-        "description": "Return to ice for 2 minutes",
-        "note": "This step helps cells recover from heat shock"
-       },
-       {
-        "step_number": 5,
-        "title": "Add recovery medium",
-        "description": "Add 950 μl of SOC medium",
-        "note": "SOC is preferred, but LB can be used if necessary"
-       },
-       {
-        "step_number": 6,
-        "title": "Recovery incubation",
-        "description": "Incubate at 30°C for 1 hour with shaking (200-250 rpm)",
-        "note": "This allows expression of antibiotic resistance genes"
-       },
-       {
-        "step_number": 7,
-        "title": "Plate on selective media",
-        "description": "Plate 100 μl on LB agar plates containing 100 μg/ml kanamycin",
-        "note": "Spread thoroughly using sterile glass beads or a spreader"
-       },
-       {
-        "step_number": 8,
-        "title": "Incubate plates",
-        "description": "Incubate overnight (16-18 hours) at 30°C",
-        "note": "Invert plates to prevent condensation from dripping onto colonies"
-       }
-      ],
-      "notes": [
-       "Always include positive and negative controls for transformation",
-       "For repetitive sequences, the lower temperature (30°C) helps maintain sequence integrity",
-       "Use fresh plates containing kanamycin for best results"
-      ]
-     }
+     "expected": "# 3D Chondrogenic Aggregate Culture Assay Protocol - CHOND3D_20261105_120000\n\n## 1. Materials and Reagents\n\n- Chondrocyte cells\n- Chondrogenic differentiation medium\n- Transforming growth factor-β3 (TGF-β3)\n- Dexamethasone\n- Ascorbate-2-phosphate\n- 96-well V-bottom plates\n- Gaussia luciferase reporter assay kit\n- Luminometer\n- Test compounds with respective vehicles\n- Centrifuge\n- CO2 incubator\n- Sterile pipettes and tips\n\n## 2. Experimental Information\n\n### Cell Information:\n- Cell source: human articular cartilage\n- Passage number: 2\n- Cell density: 1000000 cells/mL\n\n### Experimental Design:\n- Culture duration: 14 days\n- Measurement timepoints: 0, 5, 10, 14 days\n\n### Test Compounds:\n- Compound 1: TGF-beta inhibitor at 10 uM in DMSO\n- Control: Vehicle only\n\n## 3. Detailed Procedure\n\n### Day 0: Setup\n\n1. Prepare chondrogenic differentiation medium containing:\n   - High-glucose DMEM\n   - 10 ng/mL TGF-β3\n   - 100 nM Dexamethasone\n   - 50 μg/mL Ascorbate-2-phosphate\n   - 1% ITS+ premix (insulin, transferrin, selenium)\n   - 1 mM Sodium pyruvate\n   - 100 U/mL Penicillin/Streptomycin\n\n2. Harvest and count chondrocyte cells\n\n3. Prepare cell suspension at the specified density:\n   - 1000000 cells/mL\n\n4. Form 3D cell aggregates:\n   - Aliquot 2.5×10^5 cells per well in 96-well V-bottom plates\n   - Centrifuge plates at 500g for 5 minutes to pellet cells\n\n5. Add test compounds to respective wells:\n   - Add TGF-beta inhibitor at 10 uM in DMSO\n   - Add vehicle only to control wells\n\n6. Incubate the plates at 37°C, 5% CO2\n\n### Day 1 to Day 14:\n\n1. Change medium every 2-3 days:\n   - Carefully remove 50% of the medium without disturbing the aggregates\n   - Replace with fresh medium containing test compounds at the same concentrations\n\n2. At days 0, 5, 10, 14, collect samples for analysis:\n   - Take medium samples for Gaussia luciferase activity measurement (if using COL2A1-GLuc reporter cells)\n   - Fix aggregates in 4% paraformaldehyde for histological analysis\n\n"
     }
    ]
   }
  },
  "not_vectorised": {
   "find_restriction_enzymes": "Curated common-enzyme subset of Biopython CommOnly; covered by known-value unit tests, not by a full-catalogue vector.",
-  "optimize_codons_for_heterologous_expression": "Writes original_sequence.txt / optimized_sequence.txt; covered by known-value tests in a temporary working directory."
+  "optimize_codons_for_heterologous_expression": "Writes original_sequence.txt / optimized_sequence.txt; covered by known-value tests in a temporary working directory.",
+  "get_captured_plots": "Return depends on how many matplotlib figures the driver captured; the offline toolkit has no capture hook, so only the empty-list contract is tested.",
+  "clear_captured_plots": "Mutates module state; covered by the get/clear unit test instead of a return-value vector.",
+  "read_function_source_code": "Returns the source text of a module in the running interpreter, which differs per Python build; covered by a known-value test with a temporary module."
  }
 }

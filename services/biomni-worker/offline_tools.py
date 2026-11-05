@@ -13,9 +13,19 @@ offline instead of gesturing at "some molecular biology tools".
 
 Parity scope (honest boundary)
 ------------------------------
-* 18 upstream functions are mirrored (see OFFLINE_TOOLS); each was checked
+* 25 upstream functions are mirrored (see OFFLINE_TOOLS); each was checked
   against the pinned upstream source upstream/biomni (runtime 0.0.8) and,
   where Biopython was available, against the upstream code path itself.
+  Batch 3 adds seven stdlib-only tools (protocol/resource text, a CRISPR-Cas9
+  simulation, function introspection, the captured-plot pair and the database
+  result condenser).
+* Five more upstream functions are present only as exact fail-closed entries
+  (see FAIL_CLOSED_TOOLS): they raise or return precisely what the pinned
+  upstream code produces when its dependency is absent (ViennaRNA, the sgRNA
+  data lake, the pLannotate binary, cv2, the Prokka binary). No entry returns
+  a fabricated annotation, count or guide.
+* The module imports only standard-library modules, and only inside function
+  bodies; nothing is imported at module scope except __future__ and typing.
 * Return shapes are mirrored. ORF records are plain dicts instead of the
   upstream namedtuple; that is the only intentional shape change.
 * Restriction enzymes are a curated subset of the Biopython 1.88 catalogue
@@ -184,7 +194,108 @@ OFFLINE_TOOLS: tuple[dict[str, Any], ...] = (
         "matrix_sku": "synbio-circuit-v1",
         "note": "Host-usage synonym replacement; writes the two upstream seq files; Bio table replaced by embedded standard table.",
     },
+    {
+        "name": "list_glycoengineering_resources",
+        "upstream_module": "biomni.tool.glycoengineering",
+        "parity": "mirrored",
+        "matrix_coverage": "full",
+        "matrix_sku": "",
+        "note": "Static curated resource list; upstream returns the same joined string.",
+    },
+    {
+        "name": "perform_crispr_cas9_genome_editing",
+        "upstream_module": "biomni.tool.bioengineering",
+        "parity": "mirrored",
+        "matrix_coverage": "full",
+        "matrix_sku": "crispr-edit-v1",
+        "note": "Deterministic log plus the two upstream sequence files; random indel and the log timestamp come from the stdlib, as upstream.",
+    },
+    {
+        "name": "run_3d_chondrogenic_aggregate_assay",
+        "upstream_module": "biomni.tool.pharmacology",
+        "parity": "mirrored",
+        "matrix_coverage": "full",
+        "matrix_sku": "",
+        "note": "Protocol text only; the experiment id carries the upstream timestamp.",
+    },
+    {
+        "name": "read_function_source_code",
+        "upstream_module": "biomni.tool.support_tools",
+        "parity": "mirrored",
+        "matrix_coverage": "full",
+        "matrix_sku": "biogenius-v1",
+        "note": "importlib + inspect on a dotted name; the same fallback string when the module or attribute is absent.",
+    },
+    {
+        "name": "get_captured_plots",
+        "upstream_module": "biomni.tool.support_tools",
+        "parity": "mirrored",
+        "matrix_coverage": "",
+        "matrix_sku": "",
+        "note": "Copy of the captured-plot list; the offline toolkit has no matplotlib capture hook, so it stays empty unless a caller feeds it.",
+    },
+    {
+        "name": "clear_captured_plots",
+        "upstream_module": "biomni.tool.support_tools",
+        "parity": "mirrored",
+        "matrix_coverage": "",
+        "matrix_sku": "",
+        "note": "Resets the captured-plot list, exactly like upstream.",
+    },
+    {
+        "name": "_format_query_results",
+        "upstream_module": "biomni.tool.database",
+        "parity": "mirrored",
+        "matrix_coverage": "",
+        "matrix_sku": "",
+        "note": "Recursive result condenser used by the database tools; pure dict/list formatting.",
+    },
 )
+
+#: Upstream functions whose dependency is absent from the offline runtime. They
+#: are mirrored as *exact failures*: the same exception type and message (or the
+#: same error string) the pinned upstream code produces in this environment. A
+#: caller gets no fabricated annotation, count or guide.
+FAIL_CLOSED_TOOLS: tuple[dict[str, Any], ...] = (
+    {
+        "name": "predict_rna_secondary_structure",
+        "upstream_module": "biomni.tool.microbiology",
+        "dependency": "ViennaRNA (RNA)",
+        "upstream_behaviour": "returns its own ImportError string when RNA is missing",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "design_knockout_sgrna",
+        "upstream_module": "biomni.tool.molecular_biology",
+        "dependency": "data lake sgRNA_KO_SP_<species>.txt",
+        "upstream_behaviour": "raises FileNotFoundError with the library path",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "annotate_plasmid",
+        "upstream_module": "biomni.tool.molecular_biology",
+        "dependency": "plannotate binary (pLannotate)",
+        "upstream_behaviour": "prints the OS error and returns None",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "count_bacterial_colonies",
+        "upstream_module": "biomni.tool.microbiology",
+        "dependency": "cv2 (numpy/scipy imaging stack)",
+        "upstream_behaviour": "raises ImportError: No module named 'cv2'",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "annotate_bacterial_genome",
+        "upstream_module": "biomni.tool.microbiology",
+        "dependency": "prokka binary",
+        "upstream_behaviour": "returns its own 'Prokka is not installed' ERROR string",
+        "matrix_coverage": "fail-closed",
+    },
+)
+
+#: Internal state for the two captured-plot mirrors.
+_CAPTURED_PLOTS: list[str] = []
 
 #: Helpers that upstream keeps private or in Biopython. They are named here so
 #: the boundary does not pretend they are standalone upstream tools.
@@ -1961,3 +2072,489 @@ def optimize_codons_for_heterologous_expression(
     log += "with synonymous codons that have higher usage frequency in the host.\n"
 
     return log
+
+# ---------------------------------------------------------------------------
+# Batch 3: pure standard-library upstream tools (no Biopython, no numpy)
+# ---------------------------------------------------------------------------
+
+
+def list_glycoengineering_resources() -> str:
+    """Curated glycoengineering tools/resources summary (upstream is static text)."""
+    lines = ["# Glycoengineering tools and resources (curated)"]
+    lines.append("")
+    lines.append("1) Glycoshield-md")
+    lines.append("   - MD workflows for glycan shielding analysis around proteins.")
+    lines.append("   - URL: https://gitlab.mpcdf.mpg.de/dioscuri-biophysics/glycoshield-md/")
+    lines.append("")
+    lines.append("2) SweetTalk")
+    lines.append("   - Language-model based framework applied to glycomics/glycoproteomics tasks.")
+    lines.append("   - Search on GitHub for installation and examples (various forks exist).")
+    lines.append("")
+    lines.append("3) N-Glycosylation Markov Models")
+    lines.append("   - Probabilistic modeling of N-glycan biosynthesis/patterns.")
+    lines.append("   - Search GitHub for ‘N-Glycosylation-Markov-Models’ implementations.")
+    lines.append("")
+    lines.append("4) Copenhagen Center for Glycomics (CCG)")
+    lines.append("   - Consortium hosting many glyco-related datasets, tools, and protocols.")
+    lines.append("   - URL: https://github.com/CopenhagenCenterForGlycomics")
+    lines.append("")
+    lines.append("5) NetOGlyc 4.0 (O-glycosite predictor)")
+    lines.append("   - Web service for O-GalNAc site prediction; check license/usage terms.")
+    lines.append("   - URL: https://services.healthtech.dtu.dk/services/NetOGlyc-4.0/")
+    lines.append("")
+    lines.append("Notes:")
+    lines.append("- Many tools are heavy and best run via their own environments or containers.")
+    lines.append("- For tight Biomni integration, consider adding MCP wrappers or CLI installers.")
+    return "\n".join(lines)
+
+
+def perform_crispr_cas9_genome_editing(guide_rna_sequences, target_genomic_loci, cell_tissue_type):
+    """Simulate a CRISPR-Cas9 editing run and return the upstream research log.
+
+    Mirrors upstream step for step, including the crispr_results/ FASTA side
+    files and the stdlib random indel draw. The timestamp and the indel size are
+    the only non-deterministic fields; upstream prints them the same way.
+    """
+    import os
+    import random
+    from datetime import datetime
+
+    log = "CRISPR-Cas9 Genome Editing Research Log\n"
+    log += f"Date: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
+    log += f"Cell/Tissue Type: {cell_tissue_type}\n\n"
+
+    log += "STEP 1: Guide RNA Validation\n"
+    valid_guides = []
+
+    for i, guide in enumerate(guide_rna_sequences):
+        if len(guide) != 20:
+            log += f"  Guide {i + 1}: INVALID - Guide RNA must be 20 nucleotides (current length: {len(guide)})\n"
+            continue
+
+        if not all(n in "ATGC" for n in guide.upper()):
+            log += f"  Guide {i + 1}: INVALID - Guide RNA contains invalid nucleotides\n"
+            continue
+
+        guide_gc = (guide.upper().count("G") + guide.upper().count("C")) / len(guide) * 100
+        efficiency_score = 0
+
+        if 40 <= guide_gc <= 60:
+            efficiency_score += 1
+            gc_quality = "Optimal"
+        else:
+            gc_quality = "Suboptimal"
+
+        log += f"  Guide {i + 1}: VALID - {guide} (GC content: {guide_gc:.1f}% - {gc_quality})\n"
+        valid_guides.append((guide, efficiency_score))
+
+    if not valid_guides:
+        log += "\nNo valid guide RNAs found. Genome editing cannot proceed.\n"
+        return log
+
+    log += "\nSTEP 2: Target Site Identification\n"
+
+    target_seq = target_genomic_loci.upper()
+    target_matches = []
+
+    for i, (guide, score) in enumerate(valid_guides):
+        if guide.upper() in target_seq:
+            position = target_seq.find(guide.upper())
+            if position + len(guide) + 2 <= len(target_seq):
+                potential_pam = target_seq[position + len(guide) : position + len(guide) + 3]
+                if potential_pam[1:3] == "GG":
+                    pam_quality = "Found"
+                    score += 2
+                else:
+                    pam_quality = "Not found"
+            else:
+                pam_quality = "Out of bounds"
+
+            log += f"  Guide {i + 1}: Found at position {position} (PAM: {pam_quality})\n"
+            target_matches.append((guide, position, score))
+        else:
+            log += f"  Guide {i + 1}: No match found in target sequence\n"
+
+    if not target_matches:
+        log += "\nNo matching target sites found. Genome editing cannot proceed.\n"
+        return log
+
+    log += "\nSTEP 3: CRISPR-Cas9 Delivery Simulation\n"
+
+    delivery_efficiencies = {
+        "hek293": 0.85,
+        "hela": 0.75,
+        "ipsc": 0.60,
+        "primary_neuron": 0.40,
+        "hematopoietic_stem_cell": 0.55,
+        "mouse_embryo": 0.70,
+        "plant_cell": 0.30,
+    }
+
+    cell_type_key = cell_tissue_type.lower().replace(" ", "_")
+    delivery_efficiency = delivery_efficiencies.get(cell_type_key, 0.5)
+
+    log += f"  Delivery method: Lipofection for {cell_tissue_type}\n"
+    log += f"  Estimated delivery efficiency: {delivery_efficiency * 100:.1f}%\n"
+
+    log += "\nSTEP 4: Genome Editing Simulation\n"
+
+    best_guide, best_position, best_score = sorted(target_matches, key=lambda x: x[2], reverse=True)[0]
+
+    log += f"  Selected guide RNA: {best_guide} (highest efficiency score)\n"
+    log += f"  Target position: {best_position} to {best_position + len(best_guide) - 1}\n"
+
+    edit_success_rate = delivery_efficiency * (0.5 + (best_score * 0.1))
+
+    cut_position = best_position + len(best_guide) - 3
+    log += f"  Predicted cut site: Between positions {cut_position} and {cut_position + 1}\n"
+
+    indel_size = random.randint(1, 5)
+
+    modified_sequence = target_seq[:cut_position] + target_seq[cut_position + indel_size :]
+
+    log += f"  Simulated edit: {indel_size}bp deletion at cut site\n"
+    log += f"  Predicted editing efficiency: {edit_success_rate * 100:.1f}%\n"
+
+    log += "\nSTEP 5: Editing Outcome Analysis\n"
+
+    log += f"  Original sequence length: {len(target_seq)} bp\n"
+    log += f"  Modified sequence length: {len(modified_sequence)} bp\n"
+
+    os.makedirs("crispr_results", exist_ok=True)
+
+    original_file = "crispr_results/original_sequence.txt"
+    with open(original_file, "w") as f:
+        f.write(f">Original_Sequence\n{target_seq}\n")
+
+    modified_file = "crispr_results/modified_sequence.txt"
+    with open(modified_file, "w") as f:
+        f.write(f">Modified_Sequence\n{modified_sequence}\n")
+
+    log += f"  Original sequence saved to: {original_file}\n"
+    log += f"  Modified sequence saved to: {modified_file}\n"
+
+    log += "\nSUMMARY:\n"
+    log += f"  CRISPR-Cas9 editing successfully simulated for {cell_tissue_type}\n"
+    log += f"  {indel_size}bp deletion introduced at position {cut_position}\n"
+    log += f"  Expected success rate in cell population: {edit_success_rate * 100:.1f}%\n"
+
+    return log
+
+
+def run_3d_chondrogenic_aggregate_assay(
+    chondrocyte_cells, test_compounds, culture_duration_days=21, measurement_intervals=7
+):
+    """Generate the upstream 3D chondrogenic aggregate culture protocol text."""
+    from datetime import datetime
+
+    experiment_id = f"CHOND3D_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
+
+    timepoints = list(range(0, culture_duration_days + 1, measurement_intervals))
+    if timepoints[-1] != culture_duration_days:
+        timepoints.append(culture_duration_days)
+
+    protocol = f"# 3D Chondrogenic Aggregate Culture Assay Protocol - {experiment_id}\n\n"
+
+    protocol += "## 1. Materials and Reagents\n\n"
+    protocol += "- Chondrocyte cells\n"
+    protocol += "- Chondrogenic differentiation medium\n"
+    protocol += "- Transforming growth factor-\u03b23 (TGF-\u03b23)\n"
+    protocol += "- Dexamethasone\n"
+    protocol += "- Ascorbate-2-phosphate\n"
+    protocol += "- 96-well V-bottom plates\n"
+    protocol += "- Gaussia luciferase reporter assay kit\n"
+    protocol += "- Luminometer\n"
+    protocol += "- Test compounds with respective vehicles\n"
+    protocol += "- Centrifuge\n"
+    protocol += "- CO2 incubator\n"
+    protocol += "- Sterile pipettes and tips\n\n"
+
+    protocol += "## 2. Experimental Information\n\n"
+    protocol += "### Cell Information:\n"
+    protocol += f"- Cell source: {chondrocyte_cells['source']}\n"
+    protocol += f"- Passage number: {chondrocyte_cells['passage_number']}\n"
+    protocol += f"- Cell density: {chondrocyte_cells['cell_density']} cells/mL\n\n"
+
+    protocol += "### Experimental Design:\n"
+    protocol += f"- Culture duration: {culture_duration_days} days\n"
+    protocol += f"- Measurement timepoints: {', '.join(map(str, timepoints))} days\n\n"
+
+    protocol += "### Test Compounds:\n"
+    for i, compound in enumerate(test_compounds):
+        protocol += f"- Compound {i + 1}: {compound['name']} at {compound['concentration']} in {compound['vehicle']}\n"
+    protocol += "- Control: Vehicle only\n\n"
+
+    protocol += "## 3. Detailed Procedure\n\n"
+    protocol += "### Day 0: Setup\n\n"
+    protocol += "1. Prepare chondrogenic differentiation medium containing:\n"
+    protocol += "   - High-glucose DMEM\n"
+    protocol += "   - 10 ng/mL TGF-\u03b23\n"
+    protocol += "   - 100 nM Dexamethasone\n"
+    protocol += "   - 50 \u03bcg/mL Ascorbate-2-phosphate\n"
+    protocol += "   - 1% ITS+ premix (insulin, transferrin, selenium)\n"
+    protocol += "   - 1 mM Sodium pyruvate\n"
+    protocol += "   - 100 U/mL Penicillin/Streptomycin\n\n"
+
+    protocol += "2. Harvest and count chondrocyte cells\n\n"
+
+    protocol += "3. Prepare cell suspension at the specified density:\n"
+    protocol += f"   - {chondrocyte_cells['cell_density']} cells/mL\n\n"
+
+    protocol += "4. Form 3D cell aggregates:\n"
+    protocol += "   - Aliquot 2.5\u00d710^5 cells per well in 96-well V-bottom plates\n"
+    protocol += "   - Centrifuge plates at 500g for 5 minutes to pellet cells\n\n"
+
+    protocol += "5. Add test compounds to respective wells:\n"
+    for _, compound in enumerate(test_compounds):
+        protocol += f"   - Add {compound['name']} at {compound['concentration']} in {compound['vehicle']}\n"
+    protocol += "   - Add vehicle only to control wells\n\n"
+
+    protocol += "6. Incubate the plates at 37\u00b0C, 5% CO2\n\n"
+
+    protocol += "### Day 1 to Day " + str(culture_duration_days) + ":\n\n"
+    protocol += "1. Change medium every 2-3 days:\n"
+    protocol += "   - Carefully remove 50% of the medium without disturbing the aggregates\n"
+    protocol += "   - Replace with fresh medium containing test compounds at the same concentrations\n\n"
+
+    protocol += f"2. At days {', '.join(map(str, timepoints))}, collect samples for analysis:\n"
+    protocol += (
+        "   - Take medium samples for Gaussia luciferase activity measurement "
+        "(if using COL2A1-GLuc reporter cells)\n"
+    )
+    protocol += "   - Fix aggregates in 4% paraformaldehyde for histological analysis\n\n"
+
+    return protocol
+
+
+def read_function_source_code(function_name: str) -> str:
+    """Return the source of a dotted function name, or the upstream error string."""
+    import importlib
+    import inspect
+
+    parts = function_name.split(".")
+    module_path = ".".join(parts[:-1])
+    func_name = parts[-1]
+
+    try:
+        module = importlib.import_module(module_path)
+        function = getattr(module, func_name)
+        return inspect.getsource(function)
+    except (ImportError, AttributeError) as e:
+        return f"Error: Could not find function '{function_name}'. Details: {str(e)}"
+
+
+def get_captured_plots():
+    """Get all captured plots (a copy, exactly like upstream)."""
+    return _CAPTURED_PLOTS.copy()
+
+
+def clear_captured_plots():
+    """Clear all captured plots."""
+    global _CAPTURED_PLOTS
+    _CAPTURED_PLOTS = []
+
+
+def _format_query_results(result, options=None):
+    """Condense a query result recursively, mirroring biomni.tool.database."""
+
+    def _format_value(value, depth, options):
+        if depth >= options["max_depth"] and (isinstance(value, dict | list)):
+            if isinstance(value, dict):
+                return {
+                    "_summary": f"Nested dictionary with {len(value)} keys",
+                    "_keys": list(value.keys())[: options["max_items"]],
+                }
+            return _summarize_list(value, options)
+
+        if isinstance(value, dict):
+            return _format_dict(value, depth, options)
+        elif isinstance(value, list):
+            return _format_list(value, depth, options)
+        elif isinstance(value, str) and len(value) > options["truncate_strings"]:
+            return value[: options["truncate_strings"]] + "... (truncated)"
+        else:
+            return value
+
+    def _format_dict(d, depth, options):
+        result = {}
+
+        keys_to_process = d.keys()
+        if depth == 0 and options["include_keys"]:
+            keys_to_process = [k for k in keys_to_process if k in options["include_keys"]]
+        elif depth == 0 and options["exclude_keys"]:
+            keys_to_process = [k for k in keys_to_process if k not in options["exclude_keys"]]
+
+        for key in keys_to_process:
+            result[key] = _format_value(d[key], depth + 1, options)
+
+        return result
+
+    def _format_list(lst, depth, options):
+        if options["summarize_lists"] and len(lst) > options["max_items"]:
+            return _summarize_list(lst, options)
+
+        result = []
+        for i, item in enumerate(lst):
+            if i >= options["max_items"]:
+                remaining = len(lst) - options["max_items"]
+                result.append(f"... {remaining} more items (omitted)")
+                break
+            result.append(_format_value(item, depth + 1, options))
+
+        return result
+
+    def _summarize_list(lst, options):
+        if not lst:
+            return []
+
+        sample = lst[: min(3, len(lst))]
+        sample_formatted = [_format_value(item, options["max_depth"], options) for item in sample]
+
+        if len(lst) > 0:
+            item_type = type(lst[0]).__name__
+            homogeneous = all(isinstance(item, type(lst[0])) for item in lst)
+            type_info = f"all {item_type}" if homogeneous else "mixed types"
+        else:
+            type_info = "empty"
+
+        return {
+            "_summary": f"List with {len(lst)} items ({type_info})",
+            "_sample": sample_formatted,
+        }
+
+    if options is None:
+        options = {}
+
+    default_options = {
+        "max_items": 5,
+        "max_depth": 20,
+        "include_keys": None,
+        "exclude_keys": ["raw_response", "debug_info", "request_details"],
+        "summarize_lists": True,
+        "truncate_strings": 100,
+    }
+
+    for key, value in default_options.items():
+        if key not in options:
+            options[key] = value
+
+    return _format_value(result, 0, options)
+
+
+# ---------------------------------------------------------------------------
+# Exact fail-closed mirrors
+#
+# Each function below carries the upstream signature and the upstream failure
+# for the dependency this runtime lacks. None of them returns a fabricated
+# value: the caller gets exactly what the pinned upstream code produces here.
+# ---------------------------------------------------------------------------
+
+
+def predict_rna_secondary_structure(rna_sequence, output_prefix="rna_structure") -> str:
+    """ViennaRNA is absent, so upstream returns its own ImportError string."""
+    del rna_sequence, output_prefix
+    return "ERROR: ViennaRNA Python package not installed. Install with 'pip install ViennaRNA'"
+
+
+def design_knockout_sgrna(gene_name, data_lake_path, species="human", num_guides=1):
+    """The sgRNA library lives in the data lake, which is absent -> FileNotFoundError."""
+    import os
+
+    del gene_name, num_guides
+    default_libraries = {
+        "human": data_lake_path + "/sgRNA_KO_SP_human.txt",
+        "mouse": data_lake_path + "/sgRNA_KO_SP_mouse.txt",
+    }
+
+    library_path = default_libraries[species.lower()]
+
+    if not os.path.exists(library_path):
+        error_msg = f"Library file for {species} not found at path: {library_path}"
+        error_msg += "\n\nThis error typically occurs when the datalake files are not available."
+        raise FileNotFoundError(error_msg)
+
+    raise RuntimeError("Failed to load sgRNA library: pandas is not available in this offline toolkit")
+
+
+def annotate_plasmid(sequence, is_circular=True):
+    """pLannotate is absent: upstream catches the OS error, prints it and returns None."""
+    import os
+    import subprocess
+    import tempfile
+
+    try:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            fasta_path = os.path.join(temp_dir, "input.fasta")
+            with open(fasta_path, "w") as f:
+                f.write(f">sequence\n{sequence}\n")
+
+            cmd = [
+                "plannotate",
+                "batch",
+                "-i",
+                fasta_path,
+                "-o",
+                temp_dir,
+                "-f",
+                "output",
+                "--csv",
+            ]
+            if not is_circular:
+                cmd.append("-l")
+            cmd.append("-d")
+
+            subprocess.run(cmd, check=True)
+            raise RuntimeError("pLannotate produced no CSV in this offline toolkit")
+    except Exception as e:
+        print(f"Error during annotation: {e}")
+        return None
+
+
+def count_bacterial_colonies(image_path, dilution_factor=1, plate_area_cm2=65.0, output_dir="./output"):
+    """cv2 is absent, so the upstream first import fails closed."""
+    del image_path, dilution_factor, plate_area_cm2, output_dir
+    raise ModuleNotFoundError("No module named 'cv2'")
+
+
+def annotate_bacterial_genome(
+    genome_file_path,
+    output_dir="annotation_results",
+    genus="",
+    species="",
+    strain="",
+    prefix="",
+):
+    """Prokka is absent: upstream returns its own 'Prokka is not installed' ERROR string."""
+    import os
+    import subprocess
+    import time
+
+    os.makedirs(output_dir, exist_ok=True)
+
+    if not prefix:
+        prefix = f"annotation_{int(time.time())}"
+
+    prokka_cmd = [
+        "prokka",
+        genome_file_path,
+        "--outdir",
+        output_dir,
+        "--prefix",
+        prefix,
+    ]
+
+    if genus:
+        prokka_cmd.extend(["--genus", genus])
+    if species:
+        prokka_cmd.extend(["--species", species])
+    if strain:
+        prokka_cmd.extend(["--strain", strain])
+
+    try:
+        subprocess.run(prokka_cmd, check=True, capture_output=True, text=True)
+    except subprocess.CalledProcessError as e:
+        return f"ERROR: Genome annotation failed.\n\nProkka output:\n{e.stderr}"
+    except FileNotFoundError:
+        return "ERROR: Prokka is not installed or not in PATH. Please install Prokka first."
+
+    raise RuntimeError("Prokka succeeded but this offline toolkit does not parse its output")

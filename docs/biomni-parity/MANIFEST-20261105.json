@@ -10,12 +10,12 @@
   "boundary": "src/lib/agent/biomni/a1-capabilities.ts"
  },
  "summary": {
-  "total": 1563,
+  "total": 1570,
   "byStatus": {
-   "full": 54,
-   "partial": 516,
-   "missing": 943,
-   "fail-closed": 50
+   "full": 79,
+   "partial": 509,
+   "missing": 929,
+   "fail-closed": 53
   },
   "byDomain": {
    "api.route": 138,
@@ -24,7 +24,7 @@
    "kernel.r": 4,
    "tool.audit": 40,
    "tool.matrix": 224,
-   "tool.offline": 18,
+   "tool.offline": 25,
    "ui.control": 998,
    "ui.page": 110,
    "ui.state": 8
@@ -1890,11 +1890,11 @@
    "id": "tool.matrix.align_sequences",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#align_sequences",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#align_sequences",
+   "status": "full",
    "test": "",
    "gate": "",
-   "notes": "没有引物到长序列的一错配双向比对实现（现有比对代码只读 PAF/BAM 汇总长读长）；可复刻。"
+   "notes": "A1 offline mirror offline_tools.py#align_sequences (one-mismatch bidirectional scan, upstream shapes); upstream oracle vectors replayed"
   },
   {
    "id": "tool.matrix.analyze_abr_waveform_p1_metrics",
@@ -2370,11 +2370,11 @@
    "id": "tool.matrix.analyze_rna_secondary_structure_features",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#analyze_rna_secondary_structure_features",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#analyze_rna_secondary_structure_features",
+   "status": "full",
    "test": "",
    "gate": "",
-   "notes": "BioAgent 只有 DNA 最近邻参数用于引物 Tm，无 dot-bracket 解析与结构特征统计；纯序列算法可复刻。"
+   "notes": "A1 offline mirror offline_tools.py#analyze_rna_secondary_structure_features (dot-bracket stems/loops, simplified energies, no ViennaRNA)"
   },
   {
    "id": "tool.matrix.analyze_thrombus_histology",
@@ -2420,11 +2420,11 @@
    "id": "tool.matrix.annotate_bacterial_genome",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#annotate_bacterial_genome",
-   "bioagentFile": "src/lib/pipelines/real/runners/longtail.ts:170",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#annotate_bacterial_genome",
    "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "FASTA/FASTQ 输入被 refuseSequencing 明确拒绝，limitations 点名不做 Prokka 与基因组注释；真做需 Prokka/Prodigal 及注释数据库（数据湖），无法在进程内复刻。"
+   "notes": "Exact fail-closed entry offline_tools.py#annotate_bacterial_genome returns upstream's own 'Prokka is not installed' ERROR string; no external annotator."
   },
   {
    "id": "tool.matrix.annotate_celltype_scRNA",
@@ -2450,21 +2450,21 @@
    "id": "tool.matrix.annotate_open_reading_frames",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#annotate_open_reading_frames",
-   "bioagentFile": "src/lib/pipelines/real/runners/sequence.ts:117 (molbioRunner / molbio-clone-v1)",
-   "status": "partial",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#annotate_open_reading_frames",
+   "status": "full",
    "test": "",
    "gate": "",
-   "notes": "molbio-clone-v1 只做正向三框 ATG 到终止密码子、长度阈值硬编码 60 bp，缺反向互补与 filter_subsets 参数；可复刻。"
+   "notes": "A1 offline mirror offline_tools.py#annotate_open_reading_frames matches the pinned upstream function (known-value + oracle vectors); molbio-clone-v1 runner remains the SKU path"
   },
   {
    "id": "tool.matrix.annotate_plasmid",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#annotate_plasmid",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#annotate_plasmid",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "没有质粒元件注释能力（pLannotate 及其元件库未接入），molbio-clone-v1 只给酶切位点与 ORF；有限注释可复刻，完整版依赖外部元件数据库。"
+   "notes": "Exact fail-closed entry offline_tools.py#annotate_plasmid prints the OS error and returns None, as upstream does; the pLannotate binary is absent."
   },
   {
    "id": "tool.matrix.batch_register_images",
@@ -2560,11 +2560,11 @@
    "id": "tool.matrix.count_bacterial_colonies",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#count_bacterial_colonies",
-   "bioagentFile": "src/lib/pipelines/real/runners/longtail.ts:216",
-   "status": "partial",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#count_bacterial_colonies",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "只能用已人工计数的 colonies.tsv 做两组 Welch 比较，没有图像识别、平板面积与稀释因子折算；图像计数部分可复刻（OpenCV/skimage），不依赖外部 API。"
+   "notes": "Exact fail-closed entry offline_tools.py#count_bacterial_colonies raises upstream's ImportError (cv2 absent); watershed counting is not re-implemented offline."
   },
   {
    "id": "tool.matrix.create_biochemical_network_sbml_model",
@@ -2630,41 +2630,41 @@
    "id": "tool.matrix.design_golden_gate_oligos",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#design_golden_gate_oligos",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#design_golden_gate_oligos",
+   "status": "full",
    "test": "",
    "gate": "",
-   "notes": "没有 Type IIS 突出端寡核苷酸设计，molbio-clone-v1 仅做位点匹配；可复刻（需补酶切偏移表）。"
+   "notes": "A1 offline mirror offline_tools.py#design_golden_gate_oligos (upstream Type IIS offset table, first two backbone overhangs)"
   },
   {
    "id": "tool.matrix.design_knockout_sgrna",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#design_knockout_sgrna",
-   "bioagentFile": "src/lib/pipelines/real/runners/sequence.ts:117 (molbioRunner / molbio-clone-v1)",
-   "status": "partial",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#design_knockout_sgrna",
+   "status": "fail-closed",
    "test": "",
    "gate": "data_lake",
-   "notes": "gate=data_lake; molbio-clone-v1 只按 PAM=NGG 与 GC 0.3-0.8 规则取前 12 条 20 nt，没有预计算库检索与 on-target 打分；完整版依赖数据湖，规则版可复刻。"
+   "notes": "gate=data_lake; Exact fail-closed entry offline_tools.py#design_knockout_sgrna raises the upstream FileNotFoundError; the sgRNA library lives in the absent data lake."
   },
   {
    "id": "tool.matrix.design_primer",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#design_primer",
-   "bioagentFile": "src/lib/pipelines/real/runners/sequence.ts:117 (molbioRunner / molbio-clone-v1)",
-   "status": "partial",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#design_primer",
+   "status": "full",
    "test": "",
    "gate": "",
-   "notes": "molbio-clone-v1 只有最近邻 Tm 与 GC 计算，并按首尾 20 bp 直接取引物，没有窗口内按约束搜索；约束搜索可复刻。"
+   "notes": "A1 offline mirror offline_tools.py#design_primer (GC window + Wallace Tm, upstream scoring)"
   },
   {
    "id": "tool.matrix.design_verification_primers",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#design_verification_primers",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#design_verification_primers",
+   "status": "full",
    "test": "",
    "gate": "",
-   "notes": "没有引物池覆盖度计算与增量引物步进设计；可复刻。"
+   "notes": "A1 offline mirror offline_tools.py#design_verification_primers (greedy coverage over align_sequences + design_primer)"
   },
   {
    "id": "tool.matrix.detect_and_annotate_somatic_mutations",
@@ -2690,11 +2690,11 @@
    "id": "tool.matrix.digest_sequence",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#digest_sequence",
-   "bioagentFile": "src/lib/pipelines/real/runners/sequence.ts:117 (molbioRunner / molbio-clone-v1)",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#digest_sequence",
    "status": "partial",
    "test": "",
    "gate": "",
-   "notes": "molbio-clone-v1 只输出酶切位点坐标，不返回片段长度与末端性质，也不支持环状序列；可复刻。"
+   "notes": "A1 offline mirror offline_tools.py#digest_sequence mirrors the upstream fragment logic on a curated 34-enzyme Biopython subset, not the full REBASE catalogue"
   },
   {
    "id": "tool.matrix.docking_autodock_vina",
@@ -2810,31 +2810,31 @@
    "id": "tool.matrix.find_n_glycosylation_motifs",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#find_n_glycosylation_motifs",
-   "bioagentFile": "src/lib/pipelines/real/runners/sequence.ts (glycoRunner, L78-115)",
-   "status": "partial",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#find_n_glycosylation_motifs",
+   "status": "full",
    "test": "",
    "gate": "",
-   "notes": "N-X-[S/T] 且 X≠P 的判定位逻辑等价、位置/模体也输出，但缺 allow_overlap 开关（固定逐位扫描，重叠 sequon 会被一并报出而无开关），且与 O-连接结果混在同一 sites.tsv 中而非独立返回；纯序列规则可复刻。"
+   "notes": "A1 offline mirror offline_tools.py#find_n_glycosylation_motifs (N-X-S/T sequon, X != P)"
   },
   {
    "id": "tool.matrix.find_restriction_enzymes",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#find_restriction_enzymes",
-   "bioagentFile": "src/lib/pipelines/real/runners/sequence.ts:117 (molbioRunner / molbio-clone-v1)",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#find_restriction_enzymes",
    "status": "partial",
    "test": "",
    "gate": "",
-   "notes": "报告的 position 是识别序列起点而非实际切点，酶表固定 14 种且不支持环状；可复刻。"
+   "notes": "A1 offline mirror offline_tools.py#find_restriction_enzymes scans a 17-enzyme common batch, a subset of Biopython CommOnly"
   },
   {
    "id": "tool.matrix.find_restriction_sites",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#find_restriction_sites",
-   "bioagentFile": "src/lib/pipelines/real/runners/sequence.ts:117 (molbioRunner / molbio-clone-v1)",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#find_restriction_sites",
    "status": "partial",
    "test": "",
    "gate": "",
-   "notes": "只能扫内置 14 种酶的 TSV 表，不能按参数指定酶列表，也没有环状序列与切点偏移；补酶表后可复刻。"
+   "notes": "A1 offline mirror offline_tools.py#find_restriction_sites mirrors upstream cut metadata on the same curated 34-enzyme subset"
   },
   {
    "id": "tool.matrix.find_roi_from_image",
@@ -2850,11 +2850,11 @@
    "id": "tool.matrix.find_sequence_mutations",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#find_sequence_mutations",
-   "bioagentFile": "src/lib/pipelines/real/runners/light-extra.ts:201 (crisprEditRunner / crispr-edit-v1)",
-   "status": "partial",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#find_sequence_mutations",
+   "status": "full",
    "test": "",
    "gate": "",
-   "notes": "crispr-edit-v1 用编辑距离对参考与克隆做替换/indel 分类，没有 query_start 与逐位突变表；可复刻。"
+   "notes": "A1 offline mirror offline_tools.py#find_sequence_mutations (ref/query walk, 1-based positions)"
   },
   {
    "id": "tool.matrix.fit_genomic_prediction_model",
@@ -2910,11 +2910,11 @@
    "id": "tool.matrix.get_bacterial_transformation_protocol",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#get_bacterial_transformation_protocol",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#get_bacterial_transformation_protocol",
+   "status": "full",
    "test": "",
    "gate": "",
-   "notes": "没有转化方案生成，离线方案索引里也没有该卡片；模板文本可复刻。"
+   "notes": "A1 offline mirror offline_tools.py#get_bacterial_transformation_protocol (static protocol, parameterised)"
   },
   {
    "id": "tool.matrix.get_fda_drug_label_info",
@@ -2960,21 +2960,21 @@
    "id": "tool.matrix.get_golden_gate_assembly_protocol",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#get_golden_gate_assembly_protocol",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#get_golden_gate_assembly_protocol",
+   "status": "full",
    "test": "",
    "gate": "",
-   "notes": "没有 Golden Gate 方案生成与用量计算，molbio-clone-v1 只报告 BsaI 位点是否存在；模板加用量公式可复刻。"
+   "notes": "A1 offline mirror offline_tools.py#get_golden_gate_assembly_protocol (thermal program + pmol/ng arithmetic)"
   },
   {
    "id": "tool.matrix.get_oligo_annealing_protocol",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#get_oligo_annealing_protocol",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#get_oligo_annealing_protocol",
+   "status": "full",
    "test": "",
    "gate": "",
-   "notes": "protocols-lookup-v1 只查 3 条离线卡片的索引且未命中即失败，没有退火方案也不会按参数生成；模板文本可复刻。"
+   "notes": "A1 offline mirror offline_tools.py#get_oligo_annealing_protocol (static protocol, upstream text)"
   },
   {
    "id": "tool.matrix.get_plasmid_sequence",
@@ -3040,11 +3040,11 @@
    "id": "tool.matrix.golden_gate_assembly",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#golden_gate_assembly",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#golden_gate_assembly",
+   "status": "full",
    "test": "",
    "gate": "",
-   "notes": "不模拟组装产物，molbio-clone-v1 在 limitations 里只承诺报告 BsaI 位点是否存在；可复刻。"
+   "notes": "A1 offline mirror offline_tools.py#golden_gate_assembly (fragment ordering + backbone reconstruction; upstream debug prints omitted)"
   },
   {
    "id": "tool.matrix.grade_adverse_events_using_vcog_ctcae",
@@ -3110,11 +3110,11 @@
    "id": "tool.matrix.list_glycoengineering_resources",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#list_glycoengineering_resources",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#list_glycoengineering_resources",
+   "status": "full",
    "test": "",
    "gate": "",
-   "notes": "无对应 SKU，protocols-lookup-v1 只检索仓库内离线实验方案索引且对抓取外部站点明确失败；静态清单可直接复刻（纯数据，无外部 API）。"
+   "notes": "A1 offline mirror offline_tools.py#list_glycoengineering_resources (static curated list, byte-identical to upstream)"
   },
   {
    "id": "tool.matrix.list_local_protocols",
@@ -3170,21 +3170,21 @@
    "id": "tool.matrix.optimize_codons_for_heterologous_expression",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#optimize_codons_for_heterologous_expression",
-   "bioagentFile": "src/lib/pipelines/real/runners/batch-j.ts (synbioCircuitRunner, L85-86, L105)",
-   "status": "fail-closed",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#optimize_codons_for_heterologous_expression",
+   "status": "partial",
    "test": "",
    "gate": "",
-   "notes": "synbio-circuit-v1 只统计 GC 与密码子用量，对 optim 模式及“输出改造后序列”显式拒绝（不做密码子优化）；贪心/加权密码子替换可复刻，但需离线宿主密码子使用表数据。"
+   "notes": "A1 offline mirror offline_tools.py#optimize_codons_for_heterologous_expression replaces Bio.Data.CodonTable with the embedded standard table and writes the two upstream seq files; synbio-circuit-v1 runner stays fail-clos"
   },
   {
    "id": "tool.matrix.pcr_simple",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#pcr_simple",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#pcr_simple",
+   "status": "full",
    "test": "",
    "gate": "",
-   "notes": "没有 PCR 扩增模拟（引物定位加产物序列）；可复刻。"
+   "notes": "A1 offline mirror offline_tools.py#pcr_simple (primer binding + linear/circular products); upstream oracle vectors replayed"
   },
   {
    "id": "tool.matrix.perform_chipseq_peak_calling_with_macs2",
@@ -3210,11 +3210,11 @@
    "id": "tool.matrix.perform_crispr_cas9_genome_editing",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#perform_crispr_cas9_genome_editing",
-   "bioagentFile": "src/lib/pipelines/real/runners/light-extra.ts (crisprEditRunner, L200-208; runCrisprEditAnalysis L150-198) + runners/batch-j.ts (bioengineeringRunner, L157-177)",
-   "status": "partial",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#perform_crispr_cas9_genome_editing",
+   "status": "full",
    "test": "",
    "gate": "",
-   "notes": "两者都只对已测短扩增子克隆做编辑距离分类（未编辑/替换/indel，参考与克隆各 ≤500 bp、≤64 条），没有向导设计、递送效率建模或脱靶预测；结局分类可复刻，脱靶打分需全基因组参考与外部工具。"
+   "notes": "A1 offline mirror offline_tools.py#perform_crispr_cas9_genome_editing (upstream log + crispr_results FASTA files; stdlib random/datetime)"
   },
   {
    "id": "tool.matrix.perform_facs_cell_sorting",
@@ -3290,11 +3290,11 @@
    "id": "tool.matrix.predict_o_glycosylation_hotspots",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#predict_o_glycosylation_hotspots",
-   "bioagentFile": "src/lib/pipelines/real/runners/sequence.ts (glycoRunner, L97-103, L110)",
-   "status": "partial",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#predict_o_glycosylation_hotspots",
+   "status": "full",
    "test": "",
    "gate": "",
-   "notes": "窗口硬编码为左右各 4 个残基、S/T 比例阈值硬编码 ≥0.5、且未实现 disallow_proline_next，缺 window / min_st_fraction / disallow_proline_next 三个参数（Biomni 默认 7 / 0.4 / True）；参数化后启发式可完全复刻，SOTA 版本（NetOGlyc 4.0）依赖外部模型权重。"
+   "notes": "A1 offline mirror offline_tools.py#predict_o_glycosylation_hotspots (S/T density heuristic, not NetOGlyc)"
   },
   {
    "id": "tool.matrix.predict_protein_disorder_regions",
@@ -3310,11 +3310,11 @@
    "id": "tool.matrix.predict_rna_secondary_structure",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#predict_rna_secondary_structure",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#predict_rna_secondary_structure",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "代码库中没有任何 RNA 折叠、最小自由能或点括号结构输出；可复刻（Nussinov/Zuker），或绑定 ViennaRNA。"
+   "notes": "Exact fail-closed entry offline_tools.py#predict_rna_secondary_structure returns upstream's own ImportError string; ViennaRNA is not installable offline (GPU-free, no pip)."
   },
   {
    "id": "tool.matrix.prepare_input_for_nnunet",
@@ -3840,11 +3840,11 @@
    "id": "tool.matrix.read_function_source_code",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#read_function_source_code",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#read_function_source_code",
+   "status": "full",
    "test": "",
    "gate": "",
-   "notes": "全仓库无 inspect.getsource 类实现（ToolAgent 只做 JSON 修复）；纯 Python 可复刻（importlib + inspect，配模块白名单），不依赖外部服务。"
+   "notes": "A1 offline mirror offline_tools.py#read_function_source_code (importlib + inspect, same fallback string)"
   },
   {
    "id": "tool.matrix.read_local_protocol",
@@ -3890,11 +3890,11 @@
    "id": "tool.matrix.run_3d_chondrogenic_aggregate_assay",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#run_3d_chondrogenic_aggregate_assay",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#run_3d_chondrogenic_aggregate_assay",
+   "status": "full",
    "test": "",
    "gate": "",
-   "notes": "本质是参数化方案模板，可复刻为协议条目；BioAgent 仅 protocols-lookup-v1 检索离线索引，未命中即失败，不生成参数化实验方案。"
+   "notes": "A1 offline mirror offline_tools.py#run_3d_chondrogenic_aggregate_assay (protocol text; experiment id carries the timestamp)"
   },
   {
    "id": "tool.matrix.run_autosite",
@@ -4117,6 +4117,15 @@
    "notes": "无参考→查询标签迁移能力（sc-annotation 只做 marker 打分并拒绝 CellTypist/SingleR/Azimuth）；kNN 标签迁移可纯 CPU 复刻，popV/scANVI 路线依赖 scVI 训练与参考图谱。"
   },
   {
+   "id": "tool.offline._format_query_results",
+   "domain": "tool.offline",
+   "reference": "services/biomni-worker/offline_tools.py#_format_query_results",
+   "bioagentFile": "services/biomni-worker/offline_tools.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_offline_tools.py",
+   "notes": "mirrored from biomni.tool.database._format_query_results (parity: mirrored); mounted at /upstream/offline_tools.py"
+  },
+  {
    "id": "tool.offline.align_sequences",
    "domain": "tool.offline",
    "reference": "services/biomni-worker/offline_tools.py#align_sequences",
@@ -4142,6 +4151,15 @@
    "status": "full",
    "test": "services/biomni-worker/test_offline_tools.py",
    "notes": "mirrored from biomni.tool.molecular_biology.annotate_open_reading_frames (parity: mirrored); mounted at /upstream/offline_tools.py"
+  },
+  {
+   "id": "tool.offline.clear_captured_plots",
+   "domain": "tool.offline",
+   "reference": "services/biomni-worker/offline_tools.py#clear_captured_plots",
+   "bioagentFile": "services/biomni-worker/offline_tools.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_offline_tools.py",
+   "notes": "mirrored from biomni.tool.support_tools.clear_captured_plots (parity: mirrored); mounted at /upstream/offline_tools.py"
   },
   {
    "id": "tool.offline.design_golden_gate_oligos",
@@ -4225,6 +4243,15 @@
    "notes": "mirrored from biomni.tool.molecular_biology.get_bacterial_transformation_protocol (parity: mirrored); mounted at /upstream/offline_tools.py"
   },
   {
+   "id": "tool.offline.get_captured_plots",
+   "domain": "tool.offline",
+   "reference": "services/biomni-worker/offline_tools.py#get_captured_plots",
+   "bioagentFile": "services/biomni-worker/offline_tools.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_offline_tools.py",
+   "notes": "mirrored from biomni.tool.support_tools.get_captured_plots (parity: mirrored); mounted at /upstream/offline_tools.py"
+  },
+  {
    "id": "tool.offline.get_golden_gate_assembly_protocol",
    "domain": "tool.offline",
    "reference": "services/biomni-worker/offline_tools.py#get_golden_gate_assembly_protocol",
@@ -4252,6 +4279,15 @@
    "notes": "mirrored from biomni.tool.molecular_biology.golden_gate_assembly (parity: mirrored); mounted at /upstream/offline_tools.py"
   },
   {
+   "id": "tool.offline.list_glycoengineering_resources",
+   "domain": "tool.offline",
+   "reference": "services/biomni-worker/offline_tools.py#list_glycoengineering_resources",
+   "bioagentFile": "services/biomni-worker/offline_tools.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_offline_tools.py",
+   "notes": "mirrored from biomni.tool.glycoengineering.list_glycoengineering_resources (parity: mirrored); mounted at /upstream/offline_tools.py"
+  },
+  {
    "id": "tool.offline.optimize_codons_for_heterologous_expression",
    "domain": "tool.offline",
    "reference": "services/biomni-worker/offline_tools.py#optimize_codons_for_heterologous_expression",
@@ -4270,6 +4306,15 @@
    "notes": "mirrored from biomni.tool.molecular_biology.pcr_simple (parity: mirrored); mounted at /upstream/offline_tools.py"
   },
   {
+   "id": "tool.offline.perform_crispr_cas9_genome_editing",
+   "domain": "tool.offline",
+   "reference": "services/biomni-worker/offline_tools.py#perform_crispr_cas9_genome_editing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_offline_tools.py",
+   "notes": "mirrored from biomni.tool.bioengineering.perform_crispr_cas9_genome_editing (parity: mirrored); mounted at /upstream/offline_tools.py"
+  },
+  {
    "id": "tool.offline.predict_o_glycosylation_hotspots",
    "domain": "tool.offline",
    "reference": "services/biomni-worker/offline_tools.py#predict_o_glycosylation_hotspots",
@@ -4277,6 +4322,24 @@
    "status": "full",
    "test": "services/biomni-worker/test_offline_tools.py",
    "notes": "mirrored from biomni.tool.glycoengineering.predict_o_glycosylation_hotspots (parity: mirrored); mounted at /upstream/offline_tools.py"
+  },
+  {
+   "id": "tool.offline.read_function_source_code",
+   "domain": "tool.offline",
+   "reference": "services/biomni-worker/offline_tools.py#read_function_source_code",
+   "bioagentFile": "services/biomni-worker/offline_tools.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_offline_tools.py",
+   "notes": "mirrored from biomni.tool.support_tools.read_function_source_code (parity: mirrored); mounted at /upstream/offline_tools.py"
+  },
+  {
+   "id": "tool.offline.run_3d_chondrogenic_aggregate_assay",
+   "domain": "tool.offline",
+   "reference": "services/biomni-worker/offline_tools.py#run_3d_chondrogenic_aggregate_assay",
+   "bioagentFile": "services/biomni-worker/offline_tools.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_offline_tools.py",
+   "notes": "mirrored from biomni.tool.pharmacology.run_3d_chondrogenic_aggregate_assay (parity: mirrored); mounted at /upstream/offline_tools.py"
   },
   {
    "id": "ui.control.a.10x-quality-score-and-control-definitions-2d14fa",
