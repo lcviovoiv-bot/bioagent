@@ -79,9 +79,9 @@ export function Rail({
         <Link href="/workbench" className="cursor-pointer transition-opacity hover:opacity-80" aria-label="BioAgent">
           {logoSrc ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={logoSrc} alt="BioAgent" className="h-8 w-8 rounded-lg object-contain" />
+            <img src={logoSrc} alt="BioAgent" className="h-9 w-9 rounded-lg object-contain" />
           ) : (
-            <BrandMark size={30} />
+            <BrandMark size={38} />
           )}
         </Link>
       </div>
