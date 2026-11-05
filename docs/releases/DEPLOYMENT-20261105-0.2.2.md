@@ -89,9 +89,44 @@ git diff --stat 9a17fa3c HEAD -- src prisma package.json package-lock.json publi
 
 即 `main` 与线上产物之间只剩文档、`.github/workflows/` 和 `tests/test_ci_owned_postgres.py`，**运行时代码逐字节相同**，所以没有为这次同步重建产物：线上一版仍是 `source=9a17fa3c build=Z4jz2pXQOaxwd7m7jVw7D`。`origin/main` 已被 `main` 完全包含（`main` 领先 11 个提交、落后 0 个），但**尚未推送**。
 
-## 8. 遗留
+## 8. 生产源码树对齐（同日补充动作）
 
-- **worker 主机未部署**：`bdf8b1de`、`ebd9c98d` 只影响 `services/biomni-worker/**`，生产这台机器只跑 `biogenius` 与 `biogenius-gateway`，不承载 worker；要让 staging/worker 主机也用上，需要按那里的 unit 定义单独落位。
-- **服务器源码树仍落后于产物**：`/opt/biogenius/app` 的 git HEAD 还是 `9978dfdb`（且 `package.json`、`prisma/schema.prisma` 有本地改动），`.next`/`VERSION` 已是 `9a17fa3c`。本次仍是产物-only 落位。
-- **`origin/main` 落后 3 个本地提交**（`02278f6b`、`1ce3148f`、`9a17fa3c` 与合并 `62882bcd`），tag `v0.2.1`、`v0.2.2` 只在本地。
-- 回滚点已累积 3 份（`pre-0.2.0`、`pre-0.2.1`、`pre-0.2.2`），`/` 剩余 3.1G；确认 0.2.2 稳定后可删最旧一份。
+排查「源码树落后于产物」时发现：这台机器上 **4 个常驻 unit，只有 Next 从 `.next` 跑**，另外三个直接执行源码树里的文件。
+
+| unit | 启动命令 | 代码来源 |
+|---|---|---|
+| `biogenius` | `node node_modules/next/dist/bin/next start` | `.next` 产物 |
+| `biogenius-gateway` | `vendor/biogenius/.venv/bin/python -m uvicorn gateway:app` | `vendor/biogenius/`（632M，**零漂移**） |
+| `biogenius-broker` | `/usr/bin/python3 services/biomni-worker/ledgered_broker_http.py` | 源码树 `services/` |
+| `biogenius-agent-worker` | `node_modules/.bin/tsx scripts/agent-run-worker.ts` | 源码树 `src/lib/**`，运行时现场解释 |
+
+所以「HEAD 停在 `9978dfdb`、`.next` 已是 `9a17fa3c`」不是记录问题，而是版本错配。逐层核实后结论比表面好得多：
+
+| 层面 | 数量 |
+|---|---|
+| `git status` 报告的工作区修改 | 739 |
+| 其中只差行尾（CRLF vs LF） | 687 |
+| 真正内容不同（`git diff -w`） | 50 |
+| **这 50 个里内容已经等于新版本 `9a17fa3c` 的** | **47** |
+| 真正落后于新版本、需要修正的 | **3** |
+
+这 3 个都是旧版而非定制改动：`a1-approved-content-resolver.ts` 缺 `confirmed` 接受、`worker.ts` 缺执行失败日志行、`BiomniWorkbench.tsx` 还留着已被 `ea221efa` 删除的 followup 卡。
+
+处置（没有依赖 GitHub 凭据，用 bundle 传提交）：
+
+1. 备份到 `/opt/biogenius/backups/source-sync-20261105-092538`：`worktree-full.patch`（11.6MB）、`content-only.patch`（184KB）、`status.txt`、`untracked-files.tgz`。**先备份再 reset。**
+2. `git bundle` → scp → 服务端 `git fetch` → 校验 sha 与目标一致后 `git reset --hard 4b5e24ee`。
+3. 只重启 `biogenius-broker` 与 `biogenius-agent-worker`（gateway 的 `vendor` 无漂移，不动它）。
+4. 给 app 树打标记 `deploy-2026-11-05-0.2.2`（沿用已有的 `deploy-*` 惯例）。
+
+结果：`tracked_modified=0`；三个文件哈希与发布版本逐字节一致；`.env`（11-04 12:12）与 `prisma/dev.db`（2.5M）未被触碰；4 个 unit 全部 `active`；3000/43128/18791 均在监听；站点 `/`、`/login`、`/api/bioskills` 均 200；worker 重启后 `[agent-worker] started pollMs=2000`、broker/app 近 5 分钟错误级日志 0。
+
+**顺带修掉一个隐患**：agent-worker 的入口 `scripts/agent-run-worker.ts` 从来没进过 git（2026-10-30 手工放在服务器上，untracked）。任何重建或 `git clean` 都会删掉它、导致 unit 起不来。已按服务器原字节提交为 `4b5e24ee`，reset 后该文件由 git 提供。
+
+## 9. 遗留
+
+- **A1 guardian / controller 的 unit 不在这台机器上**：`bdf8b1de`、`ebd9c98d` 改的是 `services/biomni-worker/**` 里的 guardian/受限引擎；本机跑的是 `ledgered_broker_http.py`（broker）与 `worker.ts`（agent-worker），A1 由 `BIOGENIUS_A1_ENABLED` 关闭，guardian/controller 属于 biomni-a1 staging 那套 unit。要让 staging 用上，需要在那边单独落位。
+- **服务器源码树已对齐**：`/opt/biogenius/app` 的 HEAD 现为 `4b5e24ee`（标记 `deploy-2026-11-05-0.2.2`），工作区 0 个跟踪文件被改动，剩 25 个 untracked 全是运行时状态（`.env.bak*`、`BUILD_ID`、`VERSION`、`.next.old-*`、`dev.db`）。后续发版仍只搬 `.next`，但**改动 `services/` 或 `src/lib/**` 后必须重启 broker/agent-worker**，否则又会出现同类错配。
+- **`biogenius-agent-worker` 仍用 `tsx` 现场解释 TS**：这是错配的结构性来源。要让「发版即一致」长期成立，应把它改成随产物发布（方案 C），否则每次都要手工同步源码树。
+- **`origin/main` 未包含本地提交**：本地 `main` 领先 `origin/main` 12 个提交（今日两个 A1 提交、两次发布提交、合并、部署记录），tag `v0.2.1`、`v0.2.2` 也只在本地。发布流程用 bundle 传提交，不依赖推送，因此不影响发版。
+- 回滚点已累积 3 份（`pre-0.2.0`、`pre-0.2.1`、`pre-0.2.2`），另外 app 目录里还留着 9 个 `.next.old-*`（合计约 2.78G，11-04 停服换目录的残留）。`/` 只剩 3.1G，建议确认 0.2.2 稳定后清掉最旧的 `pre-0.2.0` 与 `.next.old-*`。
