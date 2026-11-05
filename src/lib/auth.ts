@@ -273,17 +273,30 @@ export async function requireUserId(req: Request): Promise<string | null> {
   return resolveUserId(req, { fallbackDemo: false });
 }
 
-export async function resolveAdmin(req: Request): Promise<{ id: string; username: string; role: string } | null> {
-  const cookies = parseCookies(req);
-  const token = cookies[OPS_COOKIE] || headerValue(req, "x-ops-token");
-  if (!token) return null;
+/**
+ * 按 ops 令牌本身解析管理员。
+ *
+ * 已经被 `next/headers` 交出 cookie 值的调用方用它：不要再把 cookie 拼回请求
+ * 头（见 `app/admin/layout.tsx`），那里会把 Next 已解码的非 ASCII 值写进头部，
+ * 触发 ByteString TypeError。
+ */
+export async function resolveAdminToken(
+  token: string | null | undefined,
+): Promise<{ id: string; username: string; role: string } | null> {
+  const value = (token || "").trim();
+  if (!value) return null;
   const row = await prisma.adminSession.findUnique({
-    where: { tokenHash: hashSessionToken(token) },
+    where: { tokenHash: hashSessionToken(value) },
     include: { admin: true },
   });
   if (!row || row.revokedAt || row.expiresAt.getTime() <= Date.now()) return null;
   if (!row.admin.active) return null;
   return { id: row.admin.id, username: row.admin.username, role: row.admin.role };
+}
+
+export async function resolveAdmin(req: Request): Promise<{ id: string; username: string; role: string } | null> {
+  const cookies = parseCookies(req);
+  return resolveAdminToken(cookies[OPS_COOKIE] || headerValue(req, "x-ops-token"));
 }
 
 export async function requireAdmin(req: Request): Promise<

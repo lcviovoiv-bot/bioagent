@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { SUPER_ADMIN_ROLE, resolveAdmin } from "@/lib/auth";
+import { OPS_COOKIE, SUPER_ADMIN_ROLE, resolveAdminToken } from "@/lib/auth";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { AdminLogin } from "@/components/admin/admin-login";
 
@@ -20,17 +20,14 @@ export const dynamic = "force-dynamic";
  *   - 没有会话 → 登录屏（保留原 URL，登录后刷新即进入目标页）
  *   - 有会话但不是 super → 同一登录屏，提示需要超级管理员
  *   - 有 super 会话 → 统一外壳 + 页面
+ *
+ * 只取后台那枚 cookie 并按值解析，不再把所有 cookie 拼成 `cookie` 头塞进自造的
+ * Request：`cookies()` 交出的值已经解码，任何带中文的 cookie（`%E4%B8%AD` 之类）
+ * 回填进请求头都会抛 ByteString TypeError，整页 500。
  */
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const store = await cookies();
-  const cookie = store
-    .getAll()
-    .map((entry) => `${entry.name}=${entry.value}`)
-    .join("; ");
-
-  const admin = await resolveAdmin(
-    new Request("http://internal.invalid/admin", { headers: cookie ? { cookie } : {} }),
-  );
+  const admin = await resolveAdminToken(store.get(OPS_COOKIE)?.value);
 
   if (!admin) return <AdminLogin />;
   if (admin.role !== SUPER_ADMIN_ROLE) return <AdminLogin forbidden />;
