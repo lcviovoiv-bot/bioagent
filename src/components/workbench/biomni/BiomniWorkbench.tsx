@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import ReactMarkdown from "react-markdown";
 import type { Components } from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
@@ -126,6 +127,7 @@ export const mdComponents: Components = {
             <Copy className="h-4 w-4 text-muted-foreground" />
           </button>
         </div>
+        {/* 代码块横向滚动：窄屏上长路径/长参数不能撑破气泡，也不能被折断成多行。 */}
         <pre className="m-0 overflow-x-auto whitespace-pre bg-transparent p-0 font-mono text-xs text-foreground">
           {children}
         </pre>
@@ -209,6 +211,7 @@ function A1EventLog({
 }: {
   events: A1StreamEvent[];
   live?: boolean;
+  /** 右侧执行器里默认展开整条轨迹：用户不必再点一次才能看到思考与代码。 */
   defaultOpen?: boolean;
 }) {
   const groups = groupA1Events(events);
@@ -1987,7 +1990,9 @@ function MessageRow({
         <div className="w-full rounded-lg p-3">
           <div className="min-w-0 break-words text-foreground [word-break:break-word]">
             <div className="max-w-full break-words [overflow-wrap:anywhere]">
-              <ReactMarkdown components={mdComponents}>{message.content}</ReactMarkdown>
+              <ReactMarkdown components={mdComponents} remarkPlugins={[remarkGfm]}>
+                {message.content}
+              </ReactMarkdown>
             </div>
           </div>
 
@@ -2014,11 +2019,11 @@ function MessageRow({
             />
           )}
 
-          <div className="mt-2 flex items-center justify-end">
-            <div className="flex items-center gap-1">
+          <div className="mt-2 flex flex-wrap items-center justify-end gap-1">
+            <div className="flex flex-wrap items-center justify-end gap-1">
               <button
                 type="button"
-                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                className="inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
                 <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
                 {t("message.review")}
@@ -2044,7 +2049,7 @@ function MessageRow({
               <div className="mx-1.5 h-4 w-px bg-border/50" />
               <button
                 type="button"
-                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                className="inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
                 <GitFork className="h-3.5 w-3.5 shrink-0" />
                 {t("message.newTaskFromHere")}
