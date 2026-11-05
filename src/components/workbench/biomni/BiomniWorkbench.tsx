@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { authHeaders } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
+import { streamZhisheng, type ThinkingStep } from "@/lib/agent/stream-client";
 import {
   parseClarificationCard,
   validateClarificationSubmission,
@@ -148,7 +149,38 @@ type ChatMessage = {
   content: string;
   cards?: unknown[];
   clarificationState?: ClarificationState;
+  /** Visible reasoning steps persisted with the assistant turn. */
+  thinking?: ThinkingStep[];
 };
+
+/** Biomni-style visible thinking log: open while the turn is running, folded
+ *  once the answer is in the transcript. */
+function ThinkingLog({ steps, live = false }: { steps: ThinkingStep[]; live?: boolean }) {
+  if (!steps.length) return null;
+  return (
+    <details
+      open={live}
+      className="mt-2 rounded-lg border border-border/70 bg-background/60 px-2.5 py-2"
+    >
+      <summary className="flex cursor-pointer select-none items-center gap-1.5 text-[11px] text-muted-foreground">
+        <span>思考过程</span>
+        <span className="tabular-nums">· {steps.length} 步</span>
+      </summary>
+      <div className="mt-2 space-y-2 border-t border-border/60 pt-2">
+        {steps.map((step, i) => (
+          <div key={`${step.round}-${i}`}>
+            <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
+              第 {step.round + 1} 轮
+            </div>
+            <div className="whitespace-pre-wrap break-words text-xs leading-relaxed text-foreground/90">
+              {step.text}
+            </div>
+          </div>
+        ))}
+      </div>
+    </details>
+  );
+}
 
 /* ---------------------------------------------------------------- *
  * 澄清卡：纯函数（浏览器与测试共用，不依赖 React / DOM）
@@ -1177,6 +1209,9 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
+  /** Visible reasoning from the in-flight SSE turn, folded into the answer when done. */
+  const [liveThinking, setLiveThinking] = useState<ThinkingStep[]>([]);
+  const streamRef = useRef<{ abort: () => void } | null>(null);
   const [autoMode, setAutoMode] = useState(true);
   const [elapsed, setElapsed] = useState(0);
   const [shareOpen, setShareOpen] = useState(false);
@@ -1247,12 +1282,13 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
       // 只接收当前代际的最新读取；同会话乱序和 A→B→A 都不能回填旧快照。
       if (conversationRef.current !== id || seq !== messageLoadSeq.current) return;
       setMessages(
-        (data.messages || []).map((m: { id: string; role: string; content: string; cards?: unknown; clarificationState?: ClarificationState }) => ({
+        (data.messages || []).map((m: { id: string; role: string; content: string; cards?: unknown; clarificationState?: ClarificationState; thinking?: unknown }) => ({
           id: m.id,
           role: m.role,
           content: m.content,
           cards: Array.isArray(m.cards) ? m.cards : undefined,
           clarificationState: m.clarificationState,
+          thinking: Array.isArray(m.thinking) ? (m.thinking as ThinkingStep[]) : undefined,
         })),
       );
     }).catch(() => {
@@ -1266,6 +1302,8 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
     clarificationSeq.current += 1;
     void loadMessages(conversationId);
     return () => {
+      streamRef.current?.abort();
+      streamRef.current = null;
       conversationRef.current = "";
       messageLoadSeq.current += 1;
       clarificationSeq.current += 1;
@@ -1332,36 +1370,52 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages, sending]);
 
-  const send = useCallback(async () => {
+  const send = useCallback(() => {
     const query = input.trim();
     if (!query || sending) return;
+    const target = conversationId;
     setInput("");
     setSending(true);
     setElapsed(0);
+    setLiveThinking([]);
     setMessages((prev) => [...prev, { id: `local-${Date.now()}`, role: "user", content: query }]);
-    try {
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify({ query, conversationId }),
-      });
-      const data = await res.json();
-      if (typeof data?.answer === "string") {
+
+    let settled = false;
+    const finish = (error?: string) => {
+      if (settled) return;
+      settled = true;
+      streamRef.current = null;
+      if (conversationRef.current !== target) return;
+      if (error) {
         setMessages((prev) => [
           ...prev,
-          { id: `local-a-${Date.now()}`, role: "assistant", content: data.answer },
+          { id: `local-e-${Date.now()}`, role: "assistant", content: error },
         ]);
-      } else {
-        await loadMessages(conversationId);
+        setSending(false);
+        setLiveThinking([]);
+        return;
       }
-    } catch {
-      setMessages((prev) => [
-        ...prev,
-        { id: `local-e-${Date.now()}`, role: "assistant", content: t("chat.error") },
-      ]);
-    } finally {
-      setSending(false);
-    }
+      // The reply/cards/thinking are already durable; reload the authoritative
+      // transcript so a refresh and the live view agree.
+      void loadMessages(target).finally(() => {
+        if (conversationRef.current !== target) return;
+        setSending(false);
+        setLiveThinking([]);
+      });
+    };
+
+    streamRef.current = streamZhisheng(
+      { query, conversationId: target },
+      {
+        onThinking: (step) => {
+          if (conversationRef.current !== target) return;
+          setLiveThinking((prev) => [...prev, step]);
+        },
+        onDone: () => finish(),
+        onError: (e) => finish(e.message || t("chat.error")),
+        onAbort: () => finish(),
+      },
+    );
   }, [conversationId, input, loadMessages, sending, t]);
 
   /**
@@ -1460,6 +1514,7 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
                         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
                         {t("chat.working")}
                       </div>
+                      <ThinkingLog steps={liveThinking} live />
                     </div>
                   </div>
                 </div>
@@ -1598,6 +1653,8 @@ function MessageRow({
               <ReactMarkdown components={mdComponents}>{message.content}</ReactMarkdown>
             </div>
           </div>
+
+          {message.thinking?.length ? <ThinkingLog steps={message.thinking} /> : null}
 
           {clarificationCard && (
             <ClarificationCardView
