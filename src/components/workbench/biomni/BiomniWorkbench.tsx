@@ -39,6 +39,7 @@ import {
   a1EventLabel,
   groupA1Events,
   normalizeA1Events,
+  planTraceSummary,
 } from "@/lib/agent/biomni/a1-event-groups";
 import {
   parseClarificationCard,
@@ -334,22 +335,94 @@ function A1EventLog({
   );
 }
 
-/** Right-hand Biomni executor column: the full strict A1 trace for the
- *  in-flight turn, or the newest persisted trace once the turn is done. */
+/**
+ * Plan/trace card for one assistant turn — the only way into the executor split.
+ * The default layout is the single-column Biomni Lab view, so the card is a real
+ * button (Enter/Space work) whose aria-expanded mirrors the split. It also acts
+ * as the compact trace: the turn's first thinking step and its step labels stay
+ * readable while the split is closed. Clicking again collapses back to one column.
+ */
+function PlanTraceCard({
+  events,
+  open,
+  onToggle,
+}: {
+  events: A1StreamEvent[];
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const summary = planTraceSummary(events);
+  if (!summary.steps) return null;
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      aria-controls={open ? "biomni-executor" : undefined}
+      onClick={onToggle}
+      className={cn(
+        "mt-2 flex w-full items-start gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors",
+        open ? "border-primary/40 bg-primary/5" : "border-border/70 bg-card hover:bg-muted/40",
+      )}
+    >
+      <span
+        className={cn(
+          "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border bg-card",
+          open ? "border-primary/40 text-primary" : "border-border text-muted-foreground",
+        )}
+      >
+        <Code2 className="h-2.5 w-2.5" aria-hidden="true" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-medium text-foreground/80">分析计划</span>
+          <span className="rounded border border-border/70 bg-muted/50 px-1 py-0.5 text-[10px] tabular-nums text-muted-foreground">
+            {summary.rounds} 轮 / {summary.steps} 步
+          </span>
+        </span>
+        {summary.thinking ? (
+          <span className="mt-1 line-clamp-2 block whitespace-pre-wrap break-words text-xs leading-relaxed text-muted-foreground">
+            {summary.thinking}
+          </span>
+        ) : null}
+        {summary.labels.length ? (
+          <span className="mt-1 flex flex-wrap gap-1">
+            {summary.labels.map((label) => (
+              <span
+                key={label}
+                className="rounded border border-border/70 bg-muted/40 px-1 py-0.5 text-[10px] text-muted-foreground"
+              >
+                {label}
+              </span>
+            ))}
+          </span>
+        ) : null}
+      </span>
+      <span className="flex shrink-0 items-center gap-1 self-center text-[11px] text-muted-foreground">
+        {open ? "收起执行器" : "打开执行器"}
+        <ChevronRight className={cn("h-3 w-3 transition-transform", open && "rotate-90")} aria-hidden="true" />
+      </span>
+    </button>
+  );
+}
+
+/** Right-hand Biomni executor column: the full strict A1 trace for the turn the
+ *  user opened from its plan/trace card (live events win while a turn runs). */
 function BiomniExecutorPanel({
   liveEvents,
   persisted,
   sending,
+  onClose,
 }: {
   liveEvents: A1StreamEvent[];
   persisted?: ChatMessage;
   sending: boolean;
+  onClose: () => void;
 }) {
   const events = liveEvents.length ? liveEvents : persisted?.a1Events ?? [];
   const live = liveEvents.length > 0;
   const active = live || sending;
   return (
-    <div className="flex h-full min-h-0 flex-col bg-background">
+    <div id="biomni-executor" className="flex h-full min-h-0 flex-col bg-background">
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-2.5">
         <div className="flex min-w-0 items-center gap-2">
           <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded border border-border bg-muted/50 text-muted-foreground">
@@ -357,16 +430,27 @@ function BiomniExecutorPanel({
           </span>
           <span className="truncate text-sm font-medium text-foreground">Biomni 执行器</span>
         </div>
-        <span className="flex shrink-0 items-center gap-1.5 text-[11px] text-muted-foreground">
-          <span
-            aria-hidden="true"
-            className={cn(
-              "h-1.5 w-1.5 rounded-full",
-              active ? "animate-pulse bg-primary" : "bg-muted-foreground/40",
-            )}
-          />
-          {active ? "执行器正在处理" : "最近一轮"}
-        </span>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            <span
+              aria-hidden="true"
+              className={cn(
+                "h-1.5 w-1.5 rounded-full",
+                active ? "animate-pulse bg-primary" : "bg-muted-foreground/40",
+              )}
+            />
+            {active ? "执行器正在处理" : "最近一轮"}
+          </span>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="关闭执行器"
+            title="关闭执行器"
+            className="rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
         {events.length ? (
@@ -1438,11 +1522,18 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
     notes: true,
   });
   const openPanels = LAYOUT_PANELS.filter((p) => panels[p.key]);
-  /** 右侧执行器默认展示最近一条带 A1 轨迹的回答；进行中优先用实时事件。 */
-  const latestA1Trace = useMemo(
-    () => [...messages].reverse().find((m) => m.role === "assistant" && m.a1Events?.length),
-    [messages],
+  /**
+   * 执行器分栏默认关闭（Biomni Lab 单列布局）。只有点开某条回答的计划/轨迹卡
+   * 才会为那一轮打开右栏；再点一次或点关闭按钮回到单列。
+   */
+  const [executorTurnId, setExecutorTurnId] = useState<string | null>(null);
+  const executorMessage = useMemo(
+    () => (executorTurnId ? messages.find((m) => m.id === executorTurnId) ?? null : null),
+    [messages, executorTurnId],
   );
+  const toggleExecutor = useCallback((messageId: string) => {
+    setExecutorTurnId((current) => (current === messageId ? null : messageId));
+  }, []);
   /** 结果区点文件 → 中间列的文件预览面板 */
   const [previewFile, setPreviewFile] = useState<ResultFile | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -1697,7 +1788,13 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
 
       <div className="relative flex min-h-0 flex-1">
         <div className="relative flex min-w-0 flex-1 flex-col">
-          <div className="flex min-h-0 flex-1 flex-col lg:grid lg:auto-rows-[minmax(0,1fr)] lg:grid-cols-2 lg:overflow-hidden">
+          {/* 默认单列（Biomni Lab）；只有点开某轮的计划/轨迹卡才切到两列 + 执行器。 */}
+          <div
+            className={cn(
+              "flex min-h-0 flex-1 flex-col",
+              executorMessage && "lg:grid lg:auto-rows-[minmax(0,1fr)] lg:grid-cols-2 lg:overflow-hidden",
+            )}
+          >
             <div
               ref={scrollRef}
               className="min-h-0 flex-1 overflow-y-auto [&::-webkit-scrollbar]:w-4 [&::-webkit-scrollbar-track]:bg-transparent"
@@ -1719,6 +1816,8 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
                     clarificationSubmitting={clarificationSubmitting}
                     clarificationError={clarificationError}
                     onClarificationSubmit={(submission) => void submitClarification(submission)}
+                    executorOpen={executorTurnId === m.id}
+                    onToggleExecutor={toggleExecutor}
                   />
                 ))
               )}
@@ -1739,14 +1838,18 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
             </div>
             </div>
 
-            {/* Biomni 执行器：桌面与主对话等宽并排，窄屏堆叠在下方且保持可见。 */}
-            <div className="max-h-[45%] min-h-[180px] shrink-0 overflow-y-auto border-t border-border lg:max-h-none lg:min-h-0 lg:border-l lg:border-t-0">
-              <BiomniExecutorPanel
-                liveEvents={liveA1Events}
-                persisted={latestA1Trace}
-                sending={sending}
-              />
-            </div>
+            {/* Biomni 执行器：只在用户点开某轮计划/轨迹卡时出现。桌面等宽并排，
+                窄屏堆叠在对话下方，可用面板右上角的关闭按钮收起。 */}
+            {executorMessage ? (
+              <div className="max-h-[45%] min-h-[180px] shrink-0 overflow-y-auto border-t border-border lg:max-h-none lg:min-h-0 lg:border-l lg:border-t-0">
+                <BiomniExecutorPanel
+                  liveEvents={liveA1Events}
+                  persisted={executorMessage}
+                  sending={sending}
+                  onClose={() => setExecutorTurnId(null)}
+                />
+              </div>
+            ) : null}
           </div>
 
           <Composer
@@ -1826,11 +1929,16 @@ function MessageRow({
   clarificationSubmitting = false,
   clarificationError = null,
   onClarificationSubmit,
+  executorOpen = false,
+  onToggleExecutor,
 }: {
   message: ChatMessage;
   clarificationSubmitting?: boolean;
   clarificationError?: string | null;
   onClarificationSubmit?: (submission: ClarificationSubmission) => void;
+  /** The executor split is open for this turn (only one turn at a time). */
+  executorOpen?: boolean;
+  onToggleExecutor?: (messageId: string) => void;
 }) {
   const { t } = useI18n();
   const isUser = message.role === "user";
@@ -1882,6 +1990,17 @@ function MessageRow({
           </div>
 
           {message.thinking?.length ? <ThinkingLog steps={message.thinking} /> : null}
+
+          {message.a1Events?.length ? (
+            <PlanTraceCard
+              events={message.a1Events}
+              open={executorOpen}
+              onToggle={() => onToggleExecutor?.(message.id)}
+            />
+          ) : null}
+
+          {/* 单列默认布局下保留内联轨迹：思考/执行/观测仍然可读。 */}
+          {!executorOpen && message.a1Events?.length ? <A1EventLog events={message.a1Events} /> : null}
 
           {clarificationCard && (
             <ClarificationCardView
