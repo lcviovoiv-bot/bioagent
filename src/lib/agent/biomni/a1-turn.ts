@@ -45,6 +45,29 @@ function toLlm(messages: { role: string; content: string }[]): LlmMessage[] {
 }
 
 /** Merge streamed thinking deltas into one display/persistence step per round. */
+function compactA1Events(events: A1Event[]): A1Event[] {
+  const output: A1Event[] = [];
+  let pending: { round: number; text: string } | null = null;
+  const flush = () => {
+    if (pending) output.push({ type: "thinking", round: pending.round, text: pending.text });
+    pending = null;
+  };
+  for (const event of events) {
+    if (event.type === "thinking") {
+      if (pending && pending.round === event.round) pending.text += event.text;
+      else {
+        flush();
+        pending = { round: event.round, text: event.text };
+      }
+      continue;
+    }
+    flush();
+    output.push(event);
+  }
+  flush();
+  return output;
+}
+
 function thinkingByRound(events: A1Event[]): DialogueThinking[] {
   const rounds = new Map<number, string>();
   for (const event of events) {
@@ -104,7 +127,7 @@ export async function runStrictA1Turn(input: StrictA1TurnInput): Promise<StrictA
   return {
     reply: loop.answer,
     thinking: thinkingByRound(loop.events),
-    events: loop.events,
+    events: compactA1Events(loop.events),
     totalTokens: loop.totalTokens,
     rounds: loop.rounds,
   };
