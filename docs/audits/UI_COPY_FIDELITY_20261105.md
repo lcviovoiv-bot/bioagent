@@ -69,15 +69,15 @@ input placeholder.
 | ui__layout | rail 项目 / 技能 / 流水线 / 帮助; Project; 搜索; 任务; 新建任务; 等待输入; 云盘; User uploads; Published results; Quick Tasks; top bar 分享 / Transfer / 布局; aria/title Awaiting your input | rail 项目/技能/流水线/帮助; Project (CSS uppercase → PROJECT); 搜索; 任务; 新建任务; 等待输入; 云盘; User uploads; Published results; Quick Tasks; 分享 / Transfer / 布局 | labels match; aria/title Awaiting your input not rendered (no tooltip on the section) |
 | ui__chat_0 | rail 项目 / 技能 / 流水线 / 帮助; Project; 搜索; 任务; 新建任务; 等待输入; 云盘; User uploads; Published results; Quick Tasks; search placeholder Search… / aria Search capabilities | same shell without top bar; no search input with that placeholder | shell labels match; Search… placeholder element missing |
 | ui__projects_rail | rail 项目 / 技能 / 流水线 / 帮助; Project; 搜索; 任务; 新建任务; 等待输入; 云盘; User uploads; Published results; Quick Tasks; search placeholder Search… / aria Search capabilities | same | shell labels match; Search… placeholder element missing |
-| ui__app_target_atlas | shell as ui__layout (including 分享 / Transfer / 布局) + top bar Quick Tasks / Untitled Session; app iframe English (see sections 3–8) | shell labels match after patch; app route is a standalone shell with no top bar/breadcrumb; app body is Chinese AtlasView | shell labels match; top-bar Quick Tasks / Untitled Session missing; app surface untranslated |
-| ui__app_mjff_t2t_parkinsons | same shell as the atlas page; app iframe English (T2T) | same as atlas | shell labels match; top bar missing; app surface untranslated |
+| ui__app_target_atlas | shell as ui__layout (including 分享 / Transfer / 布局) + top bar Quick Tasks / Untitled Session; app iframe English (see sections 3–8) | shell labels match after patch; ChatTopbar now renders Quick Tasks / Untitled Session on the app page; app body is still Chinese AtlasView | top bar added; app surface untranslated |
+| ui__app_mjff_t2t_parkinsons | same shell as the atlas page; app iframe English (T2T) | same as atlas (ChatTopbar with Quick Tasks / Untitled Session) | top bar added; app surface untranslated |
 
 Page-level notes:
 
-- The top bar in the app captures reads Quick Tasks / Untitled Session. The
-  current app route (src/app/workbench/apps/[appId]/page.tsx) renders
-  BioAgentShell directly and has no session top bar, so that pair is missing
-  (structural, not just copy).
+- The app captures show a top bar reading Quick Tasks / Untitled Session. The app
+  route (src/app/workbench/apps/[appId]/page.tsx) now renders the shared
+  ChatTopbar with exactly those two strings, so the captured breadcrumb and the
+  分享 / Transfer / 布局 actions are present (tests/ui-shell-copy.test.ts).
 - The chat page captures a search input with placeholder Search… and aria-label
   Search capabilities. The shell search is a button (sidebar.search = 搜索); there
   is no input with that placeholder. Documented, not patched.
@@ -223,10 +223,10 @@ translated back (not kept in Chinese).
 
 - App surface: 56 captured strings — 0 exact, 10 translated, 6 altered (one row
   both), 41 missing.
-- Shell: all captured labels now match after the patch. Remaining gaps are
-  structural/copy additions: app-page top bar Quick Tasks / Untitled Session,
-  chat search placeholder Search… / Search capabilities, and the Awaiting your
-  input aria/title. 云盘 stays Chinese; Cloud Drive is not in any capture.
+- Shell: all captured labels now match after the patch, including the app-page
+  top bar Quick Tasks / Untitled Session. Remaining gaps are the chat search
+  placeholder Search… / Search capabilities and the Awaiting your input
+  aria/title. 云盘 stays Chinese; Cloud Drive is not in any capture.
 - Theme tokens and serif headings are applied; only the page background remains
   #fff as required.
 
