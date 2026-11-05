@@ -1,0 +1,33 @@
+# Strict Biomni A1 chat execution bridge.
+# Install next to the worker, as the same non-root service user.
+#
+# Required env (in the EnvironmentFile):
+#   BIOMNI_CHAT_A1_TOKEN=<32+ char service token>
+#   BIOMNI_SANDBOX_CGROUP_ROOT=/sys/fs/cgroup/biogenius
+#   BIOMNI_SANDBOX_PYTHON=/opt/biogenius/runtime/bin/python3
+#   BIOMNI_SANDBOX_RUNTIME_ROOT=/opt/biogenius/runtime
+#   BIOMNI_SANDBOX_BWRAP=/usr/bin/bwrap
+#   BIOMNI_SOURCE_ROOT=/opt/biogenius/worker/upstream/biomni
+[Unit]
+Description=BioAgent strict A1 chat sandbox bridge
+After=network.target
+Before=biogenius.service
+
+[Service]
+Type=simple
+User=biogenius
+Group=biogenius
+WorkingDirectory=/opt/biogenius/worker
+EnvironmentFile=/opt/biogenius/biogenius.env
+ExecStart=/usr/bin/python3 /opt/biogenius/worker/a1_chat_server.py
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/sys/fs/cgroup/biogenius
+LimitNOFILE=8192
+
+[Install]
+WantedBy=multi-user.target
