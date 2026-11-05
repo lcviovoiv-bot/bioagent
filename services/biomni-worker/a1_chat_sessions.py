@@ -59,6 +59,7 @@ class ChatSessions:
         idle_seconds: int = 900,
         max_calls: int = 500,
         clock: Callable[[], float] = time.monotonic,
+        r_executor: Any = None,
     ):
         if isinstance(max_sessions, bool) or not isinstance(max_sessions, int) or not 1 <= max_sessions <= 32:
             raise ChatSessionError("chat_max_sessions_invalid")
@@ -71,6 +72,10 @@ class ChatSessions:
         self._idle_seconds = idle_seconds
         self._max_calls = max_calls
         self._clock = clock
+        # Optional operator-selected R backend (Tianhe yhbatch). When present,
+        # language="r" is served there and no bwrap session is created; the
+        # default path is unchanged when it is None.
+        self._r_executor = r_executor
         self._lock = threading.RLock()
         # Guards the enqueue/stop handshake. Keeping the "stopping" check and the
         # queue.put in one critical section is what makes it impossible to queue
@@ -198,6 +203,21 @@ class ChatSessions:
         return session
 
     def _execute(self, sid: str, lang: str, body: str, timeout: int) -> dict:
+        if lang == "r" and self._r_executor is not None:
+            # Tianhe R is a remote, per-job runtime: no sandbox session exists
+            # for this call and no R state survives into the next one.
+            _debug(f"execute sid={sid} lang=r backend=tianhe")
+            try:
+                result = self._r_executor.execute(sid, body, timeout)
+            except Exception as error:
+                code = getattr(error, "code", None)
+                if isinstance(code, str) and re.fullmatch(r"[a-z0-9_]{1,80}", code):
+                    raise ChatSessionError(code) from None
+                raise ChatSessionError("tianhe_r_failed") from None
+            if (not isinstance(result, dict) or result.get("status") != "completed"
+                    or not isinstance(result.get("text"), str)):
+                raise ChatSessionError("chat_execution_result_invalid")
+            return result
         with self._lock:
             now = self._clock()
             self._reap_locked(now)
