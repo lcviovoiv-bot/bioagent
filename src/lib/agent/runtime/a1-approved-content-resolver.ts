@@ -80,7 +80,10 @@ export function createApprovedContentResolver(deps: ResolverDependencies): ReadA
     const [current]=await tx.query<InputPlan & {userId:string;status:string}>(`SELECT id,userId,projectId,status,pipelineId,paramsJson,cpus,memMb,timeSec,sampleCount
       FROM AnalysisPlan WHERE id=? AND userId=? AND projectId=?`,plan.planId,a.userId,a.projectId);
     const [project]=await tx.query<{userId:string}>("SELECT userId FROM Project WHERE id=?",a.projectId);
-    if (!current || current.status!=="locked" || project?.userId!==a.userId) fail("plan_owner_invalid");
+    // Biomni mode auto-approves in place and leaves the plan `confirmed`; the
+    // frozen flow uses `locked`. Both mean "approved and immutable" here, and
+    // the approval evidence/input-hash checks below still bind the exact bytes.
+    if (!current || (current.status!=="locked" && current.status!=="confirmed") || project?.userId!==a.userId) fail("plan_owner_invalid");
     const inputPlan: InputPlan={id:current.id,projectId:current.projectId,pipelineId:current.pipelineId,paramsJson:current.paramsJson,
       cpus:integer(current.cpus),memMb:integer(current.memMb),timeSec:integer(current.timeSec),sampleCount:integer(current.sampleCount)};
     const rows=ids.length ? await tx.query<InputFile>(`SELECT f.id,f.name,f.kind,f.relPath,f.size,f.sha256 FROM ProjectFile f

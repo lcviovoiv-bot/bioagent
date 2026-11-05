@@ -76,8 +76,10 @@ class RestrictedDockerEngine:
             raise PermissionError('restricted_engine_image_denied')
         self.resources = ResourceEnvelope(**projection['executionCaps']['resources'])
         self.resources.validate()
-        endpoint=config['docker_socket']
-        validate_daemon_role_isolation(config)
+        endpoint=os.path.realpath(config['docker_socket'])
+        # Resolve /var/run -> /run before the socket-directory chain check: the
+        # literal parent of /var/run/docker.sock is a symlink, not a directory.
+        validate_daemon_role_isolation({**config,'docker_socket':endpoint})
         for parent in Path(endpoint).parents:
             info=parent.lstat()
             if not stat.S_ISDIR(info.st_mode) or info.st_uid not in (0,os.geteuid(),config['daemon_socket_uid']) or info.st_mode&0o022:
@@ -115,7 +117,13 @@ class RestrictedDockerEngine:
             if (context['ownerId']!=self.projection['userId'] or context['projectId']!=self.projection['projectId']
                     or projected!=manifest['inputs']):
                 raise PermissionError('guardian_input_binding_mismatch')
-        snapshot=seal_vault_snapshot(store=store,snapshot=request['stagedInputs'],receipts=request['inputReceipts'],
+        # A dispatch with no approved input files carries no staged snapshot;
+        # treat that as the empty snapshot rather than failing the effect.
+        staged=request.get('stagedInputs') or {'runId':manifest['runId'],'revision':manifest['revision'],
+            'inputHash':manifest['inputHash'],'ownerId':self.projection['userId'],
+            'projectId':self.projection['projectId'],'inputs':[]}
+        receipts=request.get('inputReceipts') or []
+        snapshot=seal_vault_snapshot(store=store,snapshot=staged,receipts=receipts,
             run_id=manifest['runId'],revision=manifest['revision'],input_hash=manifest['inputHash'],
             file_ids=[item['fileId'] for item in manifest['inputs']],authorize=authorize)
         inputs={'requestDigest':self.projection['requestDigest'],'inputs':[
