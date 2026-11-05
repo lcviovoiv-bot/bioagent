@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { runBiomniA1, type A1Completion, type A1ExecOutcome, type A1Message } from "../src/lib/agent/biomni/a1-loop";
+import { buildA1SystemPrompt, runBiomniA1, type A1Completion, type A1ExecOutcome, type A1Message } from "../src/lib/agent/biomni/a1-loop";
 import { parseA1Response, closeIncompleteA1Tags } from "../src/lib/agent/biomni/a1-protocol";
 
 function completer(script: string[]) {
@@ -50,6 +50,16 @@ describe("Biomni A1 protocol", () => {
     assert.equal(execute.kind, "execute");
     const thinkOnly = parseA1Response("<think>I will answer inside <solution>later</solution></think>");
     assert.equal(thinkOnly.kind, "think_only");
+  });
+});
+
+describe("strict A1 prompt", () => {
+  it("tells the model that the official Biomni Python tools are importable", () => {
+    const prompt = buildA1SystemPrompt({ context: { projectId: "p1" } });
+    assert.match(prompt, /biomni\.tool/);
+    assert.match(prompt, /<execute>/);
+    assert.match(prompt, /<solution>/);
+    assert.match(prompt, /p1/);
   });
 });
 
