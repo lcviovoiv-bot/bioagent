@@ -132,3 +132,88 @@ it("keeps the supplied configuration fixed across all model rounds", async () =>
   await runScientificDialogue({ query: "Inspect files", history: [], context: {}, config, runTool: async () => "no files" });
   assert.deepEqual(models, ["synthetic-research", "synthetic-research"]);
 });
+
+it("keeps a tool-calling turn running past the old 100-round wall", async () => {
+  const rounds = 150;
+  let requests = 0;
+  globalThis.fetch = (async () => {
+    requests++;
+    if (requests <= rounds) {
+      return completion({
+        content: `Round ${requests}: I am inspecting the available evidence before the next step.`,
+        tool_calls: [call("list_uploaded_files", {}, `call-${requests}`)],
+      }, 1);
+    }
+    return completion({ content: "Completed after the long tool chain." }, 1);
+  }) as typeof fetch;
+
+  const result = await runScientificDialogue({
+    query: "Run a long multi-step investigation",
+    history: [],
+    context: {},
+    runTool: async () => "ok",
+  });
+
+  assert.equal(requests, rounds + 1);
+  assert.match(result.reply, /Completed after the long tool chain/);
+  assert.doesNotMatch(result.reply, /round limit/i);
+  assert.equal(result.thinking?.length, rounds);
+});
+
+it("shows the model's visible reasoning as a thinking step, not as the reply", async () => {
+  let requests = 0;
+  const emitted: { round: number; text: string; source: string }[] = [];
+  globalThis.fetch = (async () => {
+    requests++;
+    if (requests === 1) {
+      return completion({
+        content: "I should inspect the uploaded matrix before claiming its sample groups.",
+        tool_calls: [call("list_uploaded_files", {})],
+      });
+    }
+    return completion({ content: "The matrix contains 12 samples." });
+  }) as typeof fetch;
+
+  const result = await runScientificDialogue({
+    query: "Inspect the matrix",
+    history: [],
+    context: {},
+    onThinking: (step) => emitted.push(step),
+    runTool: async () => "matrix.tsv: 12 samples",
+  });
+
+  assert.equal(emitted.length, 1);
+  assert.equal(emitted[0].source, "narrative");
+  assert.match(emitted[0].text, /inspect the uploaded matrix/);
+  assert.equal(result.thinking?.[0]?.text, emitted[0].text);
+  assert.equal(result.reply, "The matrix contains 12 samples.");
+});
+
+it("prefers a provider reasoning channel over the visible narrative", async () => {
+  let requests = 0;
+  const emitted: { round: number; text: string; source: string }[] = [];
+  globalThis.fetch = (async () => {
+    requests++;
+    if (requests === 1) {
+      return completion({
+        reasoning_content: "The project inventory is missing a metadata column, so I will list the files first.",
+        content: "Listing files.",
+        tool_calls: [call("list_uploaded_files", {})],
+      });
+    }
+    return completion({ content: "Only one table is present." });
+  }) as typeof fetch;
+
+  const result = await runScientificDialogue({
+    query: "Inspect the project",
+    history: [],
+    context: {},
+    onThinking: (step) => emitted.push(step),
+    runTool: async () => "table.tsv",
+  });
+
+  assert.equal(emitted.length, 1);
+  assert.equal(emitted[0].source, "reasoning");
+  assert.match(emitted[0].text, /metadata column/);
+  assert.equal(result.thinking?.[0]?.source, "reasoning");
+});

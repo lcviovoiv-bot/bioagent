@@ -12,6 +12,10 @@ export type ModelMessage = {
   content?: string | null;
   tool_calls?: ModelToolCall[] | null;
   tool_call_id?: string;
+  /** OpenAI-compatible providers that expose visible reasoning (e.g. DeepSeek). */
+  reasoning_content?: string | null;
+  /** OpenRouter-style alias for the same field. */
+  reasoning?: string | null;
 };
 export type ModelCompletion = {
   choices: { message: ModelMessage }[];
@@ -76,6 +80,8 @@ export async function postAgentModel(
   }
   const message = value.choices[0].message;
   if ((message.content != null && typeof message.content !== "string") ||
+      (message.reasoning_content != null && typeof message.reasoning_content !== "string") ||
+      (message.reasoning != null && typeof message.reasoning !== "string") ||
       (message.role !== undefined && message.role !== "assistant") ||
       (message.tool_calls != null && (!Array.isArray(message.tool_calls) ||
         message.tool_calls.some((call: unknown) => !object(call) ||

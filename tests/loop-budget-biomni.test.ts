@@ -39,10 +39,10 @@ describe("biomni tool-call budget selection", () => {
     assert.equal(planMaxToolCalls({ BIOGENIUS_A1_GATE: "biomni" }), 100);
   });
 
-  it("does not move the dialogue round budget", () => {
-    assert.equal(DEFAULT_DIALOGUE_MAX_ROUNDS, 100);
-    assert.equal(dialogueMaxRounds({}), 100);
-    assert.equal(dialogueMaxRounds({ BIOGENIUS_A1_GATE: "biomni" }), 100);
+  it("keeps the dialogue round budget unlimited regardless of the gate", () => {
+    assert.equal(DEFAULT_DIALOGUE_MAX_ROUNDS, Number.POSITIVE_INFINITY);
+    assert.equal(dialogueMaxRounds({}), Number.POSITIVE_INFINITY);
+    assert.equal(dialogueMaxRounds({ BIOGENIUS_A1_GATE: "biomni" }), Number.POSITIVE_INFINITY);
   });
 });
 

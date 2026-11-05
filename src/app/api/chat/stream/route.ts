@@ -16,8 +16,9 @@ import { parseWorkbenchMode } from "@/lib/workbench/mode";
  * user saw nothing until the whole turn finished. This endpoint emits the same
  * work as an ordered event stream so the chat can render the thinking process:
  *
- *   stage  → coarse phase transition (e.g. 解析意图 → 起草计划 → 完成)
- *   reply  → the final assistant text (may arrive before cards)
+ *   stage    → coarse phase transition (e.g. 解析意图 → 起草计划 → 完成)
+ *   thinking → one visible reasoning step from a tool-calling round
+ *   reply    → the final assistant text (may arrive before cards)
  *   cards  → the structured cards payload
  *   done   → terminal event with conversationId
  *   error  → failure of the turn
@@ -105,6 +106,7 @@ export async function POST(req: Request) {
     const replay = await findReplayableTurn({ userId, conversationId, query });
     if (replay) {
       return sse(async (send) => {
+        for (const step of replay.thinking ?? []) send("thinking", step);
         send("reply", { reply: replay.reply });
         send("cards", { cards: replay.cards });
         send("done", { conversationId, replayed: true });
@@ -125,6 +127,7 @@ export async function POST(req: Request) {
             autoStart: process.env.BIOGENIUS_CHAT_AUTO_START !== "0",
             signal: req.signal,
             onProgress: (event) => send("stage", event),
+            onThinking: (step) => send("thinking", step),
           })
         : await runZhisheng({
             query,
@@ -136,6 +139,7 @@ export async function POST(req: Request) {
             autoStart: process.env.BIOGENIUS_CHAT_AUTO_START !== "0",
             signal: req.signal,
             onProgress: (event) => send("stage", event),
+            onThinking: (step) => send("thinking", step),
           });
 
       send("reply", { reply: result.reply });

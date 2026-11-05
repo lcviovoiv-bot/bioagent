@@ -33,6 +33,20 @@ function messageCards(payload: string | null): unknown[] {
   return [];
 }
 
+/** Display-only reasoning log; absent on turns that used no tools. */
+function messageThinking(payload: string | null): unknown[] {
+  try {
+    const parsed: unknown = JSON.parse(payload || "{}");
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      const thinking = (parsed as { thinking?: unknown }).thinking;
+      if (Array.isArray(thinking)) return thinking;
+    }
+  } catch {
+    /* fall through */
+  }
+  return [];
+}
+
 export async function GET(req: Request) {
   const userId = await requireLinkedUser(req);
   if (userId instanceof NextResponse) return userId;
@@ -64,6 +78,7 @@ export async function GET(req: Request) {
       role: m.role,
       content: m.content,
       cards: messageCards(m.payload),
+      thinking: messageThinking(m.payload),
       createdAt: m.createdAt.toISOString(),
       ...(state ? { clarificationState: state } : {}),
     };
@@ -131,6 +146,7 @@ export async function POST(req: Request) {
       return NextResponse.json({
         reply: replay.reply,
         cards: replay.cards,
+        ...(replay.thinking?.length ? { thinking: replay.thinking } : {}),
         conversationId: body.conversationId,
         mode,
         replayed: true,

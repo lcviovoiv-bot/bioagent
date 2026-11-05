@@ -49,7 +49,17 @@ export class LlmRequestError extends Error {
 }
 
 export type LlmEnvironment = Record<string, string | undefined>;
-export type LlmCompletion = { message: LlmMessage; totalTokens: number };
+export type LlmCompletion = {
+  message: LlmMessage;
+  totalTokens: number;
+  /**
+   * Visible reasoning returned by the provider, separate from `message` so it
+   * is never replayed into a content-only model history. Providers without a
+   * reasoning channel simply omit it; the dialogue then shows the assistant's
+   * own short planning text instead.
+   */
+  reasoning?: string;
+};
 
 const trim = (value: string | undefined) => value?.trim() || "";
 const stripEndSlash = (value: string) => value.replace(/\/+$/, "");
@@ -194,12 +204,20 @@ function normalizeAnthropic(data: unknown): LlmCompletion {
   if (!isObject(data) || !Array.isArray(data.content)
       || (data.role !== undefined && data.role !== "assistant")) throw new LlmRequestError("invalid_response");
   const text: string[] = [];
+  const thinking: string[] = [];
   const toolCalls: LlmToolCall[] = [];
   for (const block of data.content as unknown[]) {
     if (!isObject(block) || typeof block.type !== "string") throw new LlmRequestError("invalid_response");
     if (block.type === "text") {
       if (typeof block.text !== "string") throw new LlmRequestError("invalid_response");
       text.push(block.text);
+    } else if (block.type === "thinking") {
+      // Extended thinking is a separate block from the answer. Keep it out of
+      // the assistant content so a content-only history stays valid.
+      if (typeof block.thinking === "string" && block.thinking.trim()) thinking.push(block.thinking);
+    } else if (block.type === "redacted_thinking") {
+      // The provider intentionally hid this block; do not invent a summary.
+      continue;
     } else if (block.type === "tool_use") {
       if (typeof block.name !== "string" || !block.name || typeof block.id !== "string" || !block.id || !isObject(block.input)) throw new LlmRequestError("invalid_response");
       toolCalls.push({ id: block.id, type: "function", function: { name: block.name, arguments: JSON.stringify(block.input) } });
@@ -216,7 +234,12 @@ function normalizeAnthropic(data: unknown): LlmCompletion {
   };
   const totalTokens = count(reported.input_tokens) + count(reported.output_tokens);
   if (!Number.isSafeInteger(totalTokens)) throw new LlmRequestError("invalid_response");
-  return { message: { role: "assistant", content: text.join("") || null, ...(toolCalls.length ? { tool_calls: toolCalls } : {}) }, totalTokens };
+  const reasoning = thinking.join("\n\n").trim();
+  return {
+    message: { role: "assistant", content: text.join("") || null, ...(toolCalls.length ? { tool_calls: toolCalls } : {}) },
+    totalTokens,
+    ...(reasoning ? { reasoning } : {}),
+  };
 }
 
 /** The exact credential-free JSON body used by transport and context accounting. */
@@ -251,9 +274,13 @@ export async function chatCompletion(input: {
       if (config.provider === "openai-compatible") {
         const data = await postAgentModel(config.baseUrl, config.apiKey, body, controller.signal, input.fetchImpl ?? fetch);
         const message = data.choices[0].message;
-        return { message: { role: "assistant", content: message.content,
-          ...(message.tool_calls?.length ? { tool_calls: message.tool_calls.map(call => ({ id: call.id, type: "function" as const, function: { name: call.function.name, arguments: call.function.arguments ?? "{}" } })) } : {}) },
-          totalTokens: data.usage?.total_tokens ?? 0 };
+        const reasoning = (typeof message.reasoning_content === "string" ? message.reasoning_content : message.reasoning)?.trim();
+        return {
+          message: { role: "assistant", content: message.content,
+            ...(message.tool_calls?.length ? { tool_calls: message.tool_calls.map(call => ({ id: call.id, type: "function" as const, function: { name: call.function.name, arguments: call.function.arguments ?? "{}" } })) } : {}) },
+          totalTokens: data.usage?.total_tokens ?? 0,
+          ...(reasoning ? { reasoning } : {}),
+        };
       }
       const response = await (input.fetchImpl ?? fetch)(config.baseUrl, {
         method: "POST", redirect: "error", signal: controller.signal,
