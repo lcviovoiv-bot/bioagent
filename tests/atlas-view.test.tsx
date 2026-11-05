@@ -57,6 +57,44 @@ test("an available payload renders license, method, ranking and evidence", () =>
   assert.match(html, /grant-demo/);
 });
 
+const decodedPayload = (): AtlasPayload => ({
+  ...payload(),
+  appId: "mjff",
+  name: "MJFF T2T Parkinson's Atlas",
+  methodology: {
+    ...payload().methodology,
+    valueSource: "colormap_decoded",
+    decode: {
+      basis: "heatmap_palette",
+      capturePath: "docs/biomni-rebuild/evidence/rea-apps-20261027/dom/ui__app_mjff_t2t_parkinsons__iframe.html",
+      captureSha256: "f".repeat(64),
+      paletteColours: 352,
+      excludedFills: 0,
+      transfer: [[0, 0], [0.5, 0.5], [1, 1]],
+      fit: { rows: 229, pearson: 0.985, rmse: 0.03, maxAbs: 0.093 },
+    },
+  },
+  targets: [{ ...payload().targets[0], publishedScore: 0.75 }],
+  notices: [],
+});
+
+test("a decoded payload renders the column heat table and the published cross-check", () => {
+  const html = renderToStaticMarkup(<AtlasDashboard payload={decodedPayload()} />);
+  assert.match(html, /逐列热图/);
+  assert.match(html, /残差 RMSE 0\.030/);
+  assert.match(html, /发布值/);
+  assert.match(html, /偏差/);
+  assert.match(html, /\+0\.05/);
+  assert.match(html, /rgba\(13, 105, 74/);
+  assert.match(html, /在格内显示数值/);
+});
+
+test("a published-only payload keeps the column table hidden", () => {
+  const html = renderToStaticMarkup(<AtlasDashboard payload={{ ...payload(), methodology: { ...payload().methodology, valueSource: "published_only" }, targets: [{ ...payload().targets[0], score: 0.8, derived: false, values: { a: null }, publishedScore: 0.8 }] }} />);
+  assert.doesNotMatch(html, /逐列热图/);
+  assert.match(html, /数值未归档|参考产品已发布值/);
+});
+
 test("a malformed available body is not treated as data", async () => {
   const original = globalThis.fetch;
   try {

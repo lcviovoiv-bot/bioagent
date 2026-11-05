@@ -23,6 +23,8 @@
     "bioskills:index": "tsx scripts/build-bioskills-index.ts",
     "a1:receipt": "tsx scripts/a1-registration-receipt.ts",
     "atlas:grant": "tsx scripts/atlas-grant.ts",
+    "atlas:import": "tsx scripts/atlas-import.ts",
+    "atlas:decode": "tsx scripts/atlas-decode.ts",
   "a1:registration:doctor": "tsx scripts/a1-registration-receipt.ts doctor",
   "tianhe:smoke": "tsx scripts/tianhe-yh-smoke.ts",
     "knowledge:index": "tsx scripts/knowledge-index.ts",

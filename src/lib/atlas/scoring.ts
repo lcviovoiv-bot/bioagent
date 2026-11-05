@@ -89,7 +89,8 @@ export function scoreTarget(target: AtlasTarget, dimensions: AtlasDimension[], w
     covered,
     total: dimensions.length,
     values: Object.fromEntries(dimensions.map((dimension) => [dimension.id, typeof target.values?.[dimension.id] === "number" ? target.values[dimension.id] : null])),
-    ...(typeof target.publishedScore === "number" ? { publishedScore: target.publishedScore, missing: target.missing ?? [] } : {}),
+    missing: target.missing ?? [],
+    ...(typeof target.publishedScore === "number" ? { publishedScore: target.publishedScore } : {}),
     contributions,
   };
 }
@@ -121,7 +122,8 @@ export function publishedAtlas(targets: AtlasTarget[], dimensions: AtlasDimensio
     covered: dimensions.length - (target.missing?.length ?? 0),
     total: dimensions.length,
     values: Object.fromEntries(dimensions.map((dimension) => [dimension.id, null])),
-    ...(typeof target.publishedScore === "number" ? { publishedScore: target.publishedScore, missing: target.missing ?? [] } : {}),
+    missing: target.missing ?? [],
+    ...(typeof target.publishedScore === "number" ? { publishedScore: target.publishedScore } : {}),
     contributions: [],
   }));
   const ranked = scored.filter((target) => target.score !== null)

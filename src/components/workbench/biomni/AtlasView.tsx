@@ -62,13 +62,23 @@ function AtlasRequest({ appId }: { appId: string }) {
 
 const pct = (value: number | null) => (value === null ? "—" : (value * 100).toFixed(0));
 const fixed = (value: number | null) => (value === null ? "—" : value.toFixed(2));
+const signed = (value: number) => `${value >= 0 ? "+" : "−"}${Math.abs(value).toFixed(2)}`;
+
+/** Heat fill for a decoded column value; transparent means "not assessed". */
+function heat(value: number | null): { backgroundColor?: string; color?: string } {
+  if (value === null) return {};
+  return { backgroundColor: `rgba(13, 105, 74, ${(0.08 + 0.7 * value).toFixed(3)})`, color: value > 0.58 ? "#ffffff" : undefined };
+}
 
 export function AtlasDashboard({ payload }: { payload: AtlasPayload }) {
   const [weights, setWeights] = useState<AtlasWeights>(() => defaultWeights(payload.dimensions));
   const [selected, setSelected] = useState<string | null>(null);
   const [onlyScored, setOnlyScored] = useState(false);
+  const [showColumnValues, setShowColumnValues] = useState(false);
 
   const publishedOnly = payload.methodology.valueSource === "published_only";
+  const decoded = payload.methodology.valueSource === "colormap_decoded";
+  const decodeInfo = decoded ? payload.methodology.decode ?? null : null;
   const targets = useMemo<ScoredTarget[]>(() => {
     const rows = payload.targets.map((target) => ({ id: target.id, label: target.label, proteinClass: target.proteinClass ?? undefined, values: target.values, publishedScore: target.publishedScore, missing: target.missing, evidenceIds: [] }));
     return publishedOnly
@@ -116,6 +126,12 @@ export function AtlasDashboard({ payload }: { payload: AtlasPayload }) {
         {publishedOnly && (
           <p className="mt-1 text-xs text-amber-700">分数为参考产品已发布值，本系统未按列重算；权重滑块在此数据集上只作展示。</p>
         )}
+        {decodeInfo && (
+          <p className="mt-1 text-xs text-amber-700">
+            逐列值为抓证热图色阶的反解结果（推断值，不是发布数值）：调色板 {decodeInfo.paletteColours} 色，以 {decodeInfo.fit.rows} 行发布总分为约束拟合，
+            残差 RMSE {decodeInfo.fit.rmse.toFixed(3)}、最大偏差 {decodeInfo.fit.maxAbs.toFixed(3)}。总分按这些列重算，发布总分与偏差并列给出。
+          </p>
+        )}
         <p className="mt-1 text-xs text-muted-foreground">{payload.methodology.denominator}</p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {payload.dimensions.map((dimension) => (
@@ -157,6 +173,8 @@ export function AtlasDashboard({ payload }: { payload: AtlasPayload }) {
                 <th className="px-3 py-2">靶点</th>
                 <th className="px-3 py-2">类别</th>
                 <th className="px-3 py-2 text-right">加权均值</th>
+                {decoded && <th className="px-3 py-2 text-right">发布值</th>}
+                {decoded && <th className="px-3 py-2 text-right">偏差</th>}
                 <th className="px-3 py-2 text-right">覆盖</th>
               </tr>
             </thead>
@@ -167,6 +185,12 @@ export function AtlasDashboard({ payload }: { payload: AtlasPayload }) {
                   <td className="px-3 py-1.5 font-medium">{target.label}</td>
                   <td className="px-3 py-1.5 text-muted-foreground">{target.proteinClass ?? "—"}</td>
                   <td className="px-3 py-1.5 text-right tabular-nums">{fixed(target.score)}</td>
+                  {decoded && <td className="px-3 py-1.5 text-right tabular-nums text-muted-foreground">{fixed(target.publishedScore ?? null)}</td>}
+                  {decoded && (
+                    <td className="px-3 py-1.5 text-right tabular-nums text-muted-foreground">
+                      {target.score === null || target.publishedScore === undefined ? "—" : signed(target.score - target.publishedScore)}
+                    </td>
+                  )}
                   <td className="px-3 py-1.5 text-right tabular-nums text-muted-foreground">{target.covered}/{target.total}</td>
                 </tr>
               ))}
@@ -175,6 +199,54 @@ export function AtlasDashboard({ payload }: { payload: AtlasPayload }) {
         </div>
         <p className="text-xs text-muted-foreground">显示前 200 行；点击任一行查看该靶点的结构化证据。</p>
       </section>
+
+      {decoded && (
+        <section aria-labelledby="atlas-columns" className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 id="atlas-columns" className="font-semibold">逐列热图</h2>
+              <p className="text-xs text-muted-foreground">{payload.dimensions.length} 个维度 · 颜色按列值深浅编码，与参考页面一致</p>
+            </div>
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              <input type="checkbox" checked={showColumnValues} onChange={(event) => setShowColumnValues(event.target.checked)} />
+              在格内显示数值
+            </label>
+          </div>
+          <div className="max-h-[70vh] overflow-auto rounded-lg border">
+            <table className="text-xs">
+              <thead className="sticky top-0 z-20 bg-muted text-left">
+                <tr>
+                  <th className="sticky left-0 z-30 bg-muted px-2 py-2">靶点</th>
+                  {payload.dimensions.map((dimension) => (
+                    <th key={dimension.id} className="whitespace-nowrap px-1 py-2 text-center font-normal">
+                      <span title={`${dimension.label} · 权重 ${(weights[dimension.id] ?? dimension.weight).toFixed(2)}`}>{dimension.label}</span>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.slice(0, 200).map((target) => (
+                  <tr key={target.id} className="border-t">
+                    <th scope="row" className="sticky left-0 z-10 whitespace-nowrap bg-background px-2 py-1 text-left font-medium">{target.label}</th>
+                    {payload.dimensions.map((dimension) => {
+                      const value = target.values[dimension.id] ?? null;
+                      return (
+                        <td key={dimension.id} className="px-1 py-1 text-center tabular-nums" style={heat(value)}
+                          title={`${target.label} · ${dimension.label} · ${value === null ? "未覆盖" : value.toFixed(3)}`}>
+                          {showColumnValues ? (value === null ? "—" : value.toFixed(2)) : ""}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            格内数值为反解推断值，单格误差大于行级残差；用于看列间强弱与排序，不宜作逐格精确比较。
+          </p>
+        </section>
+      )}
 
       {active && (
         <section aria-labelledby="atlas-evidence" className="space-y-3 rounded-lg border p-4">
@@ -189,7 +261,7 @@ export function AtlasDashboard({ payload }: { payload: AtlasPayload }) {
                 <div className="tabular-nums text-muted-foreground">
                   {publishedOnly
                     ? ((payload.targets.find((target) => target.id === active.id)?.missing ?? []).includes(dimension.id) ? "未覆盖" : "已展示 · 数值未归档")
-                    : (active.values[dimension.id] === null ? "缺失" : pct(active.values[dimension.id]))}
+                    : (active.values[dimension.id] === null ? "缺失" : `${decoded ? "≈" : ""}${pct(active.values[dimension.id])}`)}
                   {" · 权重 "}{(weights[dimension.id] ?? dimension.weight).toFixed(2)}
                 </div>
               </div>

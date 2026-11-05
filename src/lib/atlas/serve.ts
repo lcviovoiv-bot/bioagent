@@ -4,7 +4,7 @@ import { canonicalJson, sha256Hex } from "./canonical";
 import { verifyAtlasGrant, ATLAS_REQUIRED_SCOPES, type AtlasGrant, type GrantFailureCode } from "./authorization";
 import { readAtlasSnapshot } from "./local-inventory";
 import { assertWeights, defaultWeights, publishedAtlas, scoreAtlas, type AtlasWeights, type ScoredTarget } from "./scoring";
-import type { AtlasContractV2, AtlasDimension, AtlasEvidenceItem, AtlasPurpose } from "./evidence-contract";
+import type { AtlasContractV2, AtlasDecode, AtlasDimension, AtlasEvidenceItem, AtlasPurpose, AtlasValueSource } from "./evidence-contract";
 
 export type AtlasMode = "licensed" | "demo";
 
@@ -17,7 +17,8 @@ export type AtlasPayload = {
   methodology: {
     name: string; version: string; definitionRef: string; denominator: string;
     aggregation: "weighted_mean"; normalization: "precomputed_unit" | "min_max"; missingPolicy: string;
-    valueSource: "dimension_values" | "published_only";
+    valueSource: AtlasValueSource;
+    decode?: AtlasDecode | null;
     weights: AtlasWeights; methodDigest: string;
   };
   dimensions: AtlasDimension[];
@@ -47,7 +48,9 @@ export function atlasConfig(appId: string) {
     datasetPin: pick("BIOMNI_ATLAS_DATA_SHA256"),
     grantPin: pick("BIOMNI_ATLAS_GRANT_SHA256"),
     grantKey: process.env.BIOMNI_ATLAS_GRANT_KEY,
-    mode: (process.env.BIOMNI_ATLAS_APP_MODE === "demo" ? "demo" : "licensed") as AtlasMode,
+    // Per-application override so one atlas can go licensed while another is still
+    // wired to capture-parity demo data.
+    mode: (pick("BIOMNI_ATLAS_APP_MODE") === "demo" ? "demo" : "licensed") as AtlasMode,
   };
 }
 
@@ -60,6 +63,7 @@ const REASONS: Record<string, string> = {
   invalid: "数据来源校验失败，已停止展示。",
   not_contract_v2: "数据未按 v2 证据合约接入，已停止展示。",
   grant_missing: "缺少数据来源授权，已停止展示。",
+  not_licensed_for_display: "该数据集未声明可对外展示的再分发许可，只能在演示模式下使用。",
   grant_reference_mismatch: "数据声明的授权编号与签名授权不一致，已停止展示。",
   invalid_method: "评分方法校验未通过，已停止展示。",
   no_targets: "数据中没有可评分靶点，已停止展示。",
@@ -96,6 +100,9 @@ export async function loadAtlas(appId: string, options: { mode?: AtlasMode } = {
   }
   const contract = snapshot.contract;
   if (!("schemaVersion" in contract) || contract.schemaVersion !== 2) return unavailable("not_contract_v2");
+  // Licensed mode is the public surface. A dataset that never declared a
+  // redistribution right cannot appear there, whatever grant it carries.
+  if (mode === "licensed" && contract.dataset.distribution !== "public_display") return unavailable("not_licensed_for_display");
   if (!snapshot.grant.bytes) return unavailable("grant_missing");
 
   const verified = verifyAtlasGrant({
@@ -115,8 +122,10 @@ export async function loadAtlas(appId: string, options: { mode?: AtlasMode } = {
 
   const dimensions = contract.method.dimensions;
   const weights = defaultWeights(dimensions);
-  const valueSource = contract.method.valueSource === "published_only" ? "published_only" : "dimension_values";
-  if (valueSource === "dimension_values") {
+  const valueSource: AtlasValueSource = contract.method.valueSource === "published_only"
+    ? "published_only"
+    : contract.method.valueSource === "colormap_decoded" ? "colormap_decoded" : "dimension_values";
+  if (valueSource !== "published_only") {
     const weightError = assertWeights(dimensions, weights);
     if (weightError) return unavailable("invalid_method");
   }
@@ -166,6 +175,7 @@ export async function loadAtlas(appId: string, options: { mode?: AtlasMode } = {
         normalization: contract.method.normalization,
         missingPolicy: contract.method.missingPolicy,
         valueSource,
+        decode: valueSource === "colormap_decoded" ? contract.method.decode ?? null : null,
         weights,
         methodDigest: digest,
       },
@@ -179,9 +189,12 @@ export async function loadAtlas(appId: string, options: { mode?: AtlasMode } = {
         servedAt: new Date().toISOString(),
       },
       notices: [
-        ...(mode === "demo" ? ["演示数据：不含受许可内容，不得用于科研结论或决策。"] : ["数据由自动化流程整理并经专家复核；仍可能存在错误。"]),
+        ...(mode === "demo" ? ["演示数据：不含受许可内容，不得用于科研结论或决策。"] : ["数据由自动化流程从已授权来源整理；仍可能存在错误。"]),
         ...(valueSource === "published_only"
           ? ["分数为参考产品页面展示值，未在本系统按列重算；列级数值未随抓证归档，热图为颜色编码。"]
+          : []),
+        ...(valueSource === "colormap_decoded" && contract.method.decode
+          ? [`逐列数值由抓证热图色阶反解，属推断值而非发布数值（行级残差 RMSE ${contract.method.decode.fit.rmse.toFixed(3)}）；总分按这些列重算，旁边附参考页面已发布总分供对照。`]
           : []),
       ],
     },

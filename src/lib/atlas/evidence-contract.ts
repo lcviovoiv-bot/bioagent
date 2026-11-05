@@ -21,6 +21,8 @@ const digest = (v: unknown): v is string => typeof v === "string" && /^[a-f0-9]{
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const list = (v: unknown): v is unknown[] => Array.isArray(v) && v.length > 0 && v.length <= 1000;
 const strings = (v: unknown): v is string[] => list(v) && v.every(text) && new Set(v).size === v.length;
+/** A dimension may legitimately carry no evidence of its own. */
+const stringsOrEmpty = (v: unknown): v is string[] => Array.isArray(v) && v.length <= 1000 && v.every(text) && new Set(v).size === v.length;
 
 /** Untrusted values are checked as shape, never accepted as authorization. */
 export function validateAtlasStructure(value: unknown): StructuralResult {
@@ -63,9 +65,33 @@ export const ATLAS_MISSING_POLICIES = ["exclude_missing", "zero_fill"] as const;
 export type AtlasMissingPolicy = (typeof ATLAS_MISSING_POLICIES)[number];
 export const ATLAS_PURPOSES = ["public_display", "internal_validation"] as const;
 export type AtlasPurpose = (typeof ATLAS_PURPOSES)[number];
+export const ATLAS_DISTRIBUTIONS = ["internal_only", "public_display"] as const;
+export type AtlasDistribution = (typeof ATLAS_DISTRIBUTIONS)[number];
 
 export type AtlasDimension = { id: string; label: string; weight: number; evidenceIds: string[] };
-export type AtlasValueSource = "dimension_values" | "published_only";
+/**
+ * `dimension_values` — every column was captured as a number and the score is
+ *   recomputed from those numbers.
+ * `published_only` — the source published only a total score; nothing is
+ *   recomputed and the displayed number is the source's own.
+ * `colormap_decoded` — the columns were captured as heatmap fills only and the
+ *   values here were inferred from the colour encoding. They are approximate, so
+ *   the transfer function and its residual travel with the data.
+ */
+export type AtlasValueSource = "dimension_values" | "published_only" | "colormap_decoded";
+/**
+ * How the per-column numbers were inferred from a colour-encoded table. Stored so
+ * a reader can reproduce and challenge the inference instead of trusting it.
+ */
+export type AtlasDecode = {
+  basis: "heatmap_palette";
+  capturePath: string;
+  captureSha256: string;
+  paletteColours: number;
+  excludedFills: number;
+  transfer: Array<[number, number]>;
+  fit: { rows: number; pearson: number; rmse: number; maxAbs: number };
+};
 /**
  * `published_only` records a score that the reference product already published.
  * It is displayed with its provenance and never presented as our own calculation.
@@ -88,6 +114,11 @@ export type AtlasContractV2 = {
   dataset: {
     sourceId: string; version: string; digest: string; rightsHolder: string; use: string; scope: string;
     licenseRef: string; attribution: string; termsRef: string;
+    /**
+     * Declared redistribution right. Omitted means `internal_only`, which is what a
+     * capture-parity dataset is: displayed in demo mode only, never as licensed data.
+     */
+    distribution?: AtlasDistribution;
   };
   authorization: { grantId: string; principal: string; purpose: AtlasPurpose; scopes: string[]; issuedAt: string; expiresAt: string };
   citations: AtlasCitation[];
@@ -100,6 +131,7 @@ export type AtlasContractV2 = {
     aggregation: "weighted_mean";
     normalization: "precomputed_unit" | "min_max";
     valueSource?: AtlasValueSource;
+    decode?: AtlasDecode;
     dimensions: AtlasDimension[];
   };
 };
@@ -109,6 +141,37 @@ const LABEL = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const isIso = (v: unknown): v is string => typeof v === "string" && ISO.test(v) && Number.isFinite(Date.parse(v));
 const unit = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1;
 const label = (v: unknown): v is string => typeof v === "string" && LABEL.test(v);
+const count = (v: unknown, max: number): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= max;
+const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+
+/**
+ * The decode block is what separates an inference from a measurement: it must name
+ * the capture, count the palette it inverted, and ship a monotone transfer curve
+ * plus the residual that curve leaves on the published totals.
+ */
+function validDecode(value: unknown): value is AtlasDecode {
+  if (!object(value) || value.basis !== "heatmap_palette") return false;
+  if (!text(value.capturePath) || !digest(value.captureSha256)) return false;
+  if (!count(value.paletteColours, 4096) || (value.paletteColours as number) < 2) return false;
+  if (!count(value.excludedFills, 1_000_000)) return false;
+  const transfer = value.transfer;
+  if (!Array.isArray(transfer) || transfer.length < 3 || transfer.length > 41) return false;
+  let previousAt = -1;
+  let previousValue = -1;
+  for (const point of transfer) {
+    if (!Array.isArray(point) || point.length !== 2) return false;
+    const [at, mapped] = point;
+    if (!unit(at) || !unit(mapped)) return false;
+    if (at <= previousAt || mapped < previousValue) return false;
+    previousAt = at;
+    previousValue = mapped;
+  }
+  if (transfer[0][0] !== 0 || transfer[transfer.length - 1][0] !== 1) return false;
+  const fit = value.fit;
+  if (!object(fit) || !count(fit.rows, 1_000_000) || (fit.rows as number) < 1) return false;
+  if (!finite(fit.pearson) || fit.pearson < -1 || fit.pearson > 1) return false;
+  return finite(fit.rmse) && fit.rmse >= 0 && finite(fit.maxAbs) && fit.maxAbs >= 0;
+}
 
 /** Shape and referential integrity of a v2 contract. Still not an authorization decision. */
 export function validateAtlasContractV2(value: unknown): StructuralResult {
@@ -116,9 +179,11 @@ export function validateAtlasContractV2(value: unknown): StructuralResult {
   if (!object(value) || value.schemaVersion !== 2) return invalid;
   // Read the declared value source before any branch that depends on it.
   const publishedOnly = object(value.method) && value.method.valueSource === "published_only";
+  const decoded = object(value.method) && value.method.valueSource === "colormap_decoded";
   const d = value.dataset;
   if (!object(d) || ![d.sourceId, d.version, d.rightsHolder, d.use, d.scope, d.licenseRef, d.attribution, d.termsRef].every(text) || !digest(d.digest)) return invalid;
   if (!label(d.sourceId) || !label(d.version)) return invalid;
+  if (d.distribution !== undefined && !ATLAS_DISTRIBUTIONS.includes(d.distribution as AtlasDistribution)) return invalid;
 
   const a = value.authorization;
   if (!object(a) || !label(a.grantId) || !label(a.principal) ||
@@ -153,7 +218,7 @@ export function validateAtlasContractV2(value: unknown): StructuralResult {
     (m.normalization !== "precomputed_unit" && m.normalization !== "min_max") ||
     !list(m.dimensions) || m.dimensions.length > 64) return invalid;
 
-  if (m.valueSource !== undefined && m.valueSource !== "dimension_values" && m.valueSource !== "published_only") return invalid;
+  if (m.valueSource !== undefined && m.valueSource !== "dimension_values" && m.valueSource !== "published_only" && m.valueSource !== "colormap_decoded") return invalid;
 
   const dimensionIds = new Set<string>();
   let weightSum = 0;
@@ -163,12 +228,17 @@ export function validateAtlasContractV2(value: unknown): StructuralResult {
     if (!label(dimension.id) || dimensionIds.has(String(dimension.id)) ||
       !text(dimension.label) || typeof dimension.weight !== "number" || !Number.isFinite(dimension.weight) ||
       dimension.weight < 0 || dimension.weight > 2 ||
-      (publishedOnly ? !Array.isArray(refs) : !strings(refs)) ||
+      (publishedOnly ? !Array.isArray(refs) : !stringsOrEmpty(refs)) ||
       !(refs as unknown[]).every((id) => evidenceIds.has(String(id)))) return invalid;
     dimensionIds.add(String(dimension.id));
     weightSum += dimension.weight;
   }
   if (weightSum <= 0) return invalid;
+
+  // A decoded dataset must carry the inference it was built from, or the per-column
+  // numbers would look like measurements.
+  if (decoded && !validDecode(m.decode)) return invalid;
+  if (!decoded && m.decode !== undefined) return invalid;
 
   const targetIds = new Set<string>();
   const targetIdList: string[] = [];
@@ -189,6 +259,9 @@ export function validateAtlasContractV2(value: unknown): StructuralResult {
         if (!dimensionIds.has(id)) return invalid;
         if (raw !== null && !unit(raw)) return invalid;
       }
+      // A decoded dataset keeps the source's own total next to the reconstructed
+      // columns so the two can be compared row by row.
+      if (decoded && t.publishedScore !== undefined && !unit(t.publishedScore)) return invalid;
     }
     if (!Array.isArray(t.evidenceIds) || !t.evidenceIds.every((id) => evidenceIds.has(String(id)))) return invalid;
     if (t.proteinClass !== undefined && !text(t.proteinClass)) return invalid;

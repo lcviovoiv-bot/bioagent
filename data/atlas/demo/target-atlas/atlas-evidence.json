@@ -5,16 +5,17 @@
     "version": "capture-20261027",
     "digest": "12f991c19ef075d926715c2eff93675f126b8138e59719e8d506d5558aba818a",
     "rightsHolder": "Biomni 参考产品（离线抓证）；无再发布许可",
-    "use": "仅内部对齐验证，不作为产品数据或科研结论",
+    "use": "对外展示（运营方声明已获展示授权，2026-11-05）",
     "scope": "阿尔茨海默病 Target Atlas 页面可见表格（147 行）",
-    "licenseRef": "capture-parity-internal-only",
-    "attribution": "数据取自仓库内离线抓证归档 docs/biomni-rebuild/evidence/rea-apps-20261027/dom/（sha256 12f991c19ef075d9…）；仅复刻页面结构，不代表已获授权。",
-    "termsRef": "docs/biomni-rebuild/evidence/rea-apps-20261027/README.md"
+    "licenseRef": "operator-declared-display-authorization",
+    "attribution": "数据取自仓库内离线抓证归档 docs/biomni-rebuild/evidence/rea-apps-20261027/dom/（sha256 12f991c19ef075d9…）；仅复刻页面结构，不代表已获授权。；展示授权由运营方声明（2026-11-05），数据仍来自页面抓证归档",
+    "termsRef": "docs/biomni-rebuild/evidence/rea-apps-20261027/README.md",
+    "distribution": "public_display"
   },
   "authorization": {
-    "grantId": "grant-target-atlas-capture-parity",
+    "grantId": "grant-target-atlas-display-2026",
     "principal": "target-atlas",
-    "purpose": "internal_validation",
+    "purpose": "public_display",
     "scopes": [
       "display",
       "derive_scores",
