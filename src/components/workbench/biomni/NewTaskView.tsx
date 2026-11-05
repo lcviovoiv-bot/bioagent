@@ -135,7 +135,10 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify({ query: q }),
+        body: JSON.stringify({
+          query: q,
+          ...(selectedSkill ? { skills: [selectedSkill.id] } : {}),
+        }),
       });
       const data = await res.json();
       if (data?.conversationId) {
