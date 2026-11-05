@@ -53,13 +53,13 @@
   /* Codex light reference: white canvas, cool off-white sidebar and gray-blue rail.
      Green remains the BioAgent action/status accent; surfaces stay neutral. */
   --background: #ffffff;
-  --foreground: #242628;
-  --card: hsl(0 0% 100%);
-  --card-foreground: #242628;
-  --popover: hsl(0 0% 100%);
-  --popover-foreground: #242628;
-  --primary: hsl(161 93% 30%);
-  --primary-foreground: hsl(0 0% 100%);
+  --foreground: hsl(30 10% 15%);
+  --card: hsl(48 24% 96%);
+  --card-foreground: hsl(30 10% 15%);
+  --popover: hsl(48 24% 96%);
+  --popover-foreground: hsl(30 10% 15%);
+  --primary: hsl(62 74% 67%);
+  --primary-foreground: hsl(30 10% 15%);
   --secondary: #f3f6f7;
   --secondary-foreground: #34373a;
   --muted: #edf0f0;
@@ -67,10 +67,10 @@
   --accent: #edf0f0;
   --accent-foreground: #34373a;
   --destructive: #e11d48;
-  --border: #e4e8ea;
-  --input: #e4e8ea;
-  --ring: hsl(161 93% 30%);
-  --chart-1: hsl(161 93% 30%);
+  --border: hsl(40 10% 85%);
+  --input: hsl(40 10% 85%);
+  --ring: hsl(62 74% 67%);
+  --chart-1: hsl(62 74% 67%);
   --chart-2: hsl(173 60% 38%);
   --chart-3: hsl(38 92% 45%);
   --chart-4: hsl(210 70% 48%);
@@ -79,23 +79,23 @@
   --sidebar: #f9fcfc;
   --rail: #eef5f5;
   --sidebar-foreground: #34373a;
-  --sidebar-primary: hsl(161 93% 30%);
-  --sidebar-primary-foreground: hsl(0 0% 100%);
+  --sidebar-primary: hsl(62 74% 67%);
+  --sidebar-primary-foreground: hsl(30 10% 15%);
   --sidebar-accent: #edf0f0;
   --sidebar-accent-foreground: #34373a;
   --sidebar-border: #dfe5e7;
-  --sidebar-ring: hsl(161 90% 34%);
-  --apple-blue: hsl(161 93% 30%);
+  --sidebar-ring: hsl(62 74% 67%);
+  --apple-blue: hsl(55 65% 38%);
   --apple-gray: #686e73;
   --apple-bg: #ffffff;
   --apple-sep: #e4e8ea;
-  --accent-hover: hsl(152 44% 84%);
+  --accent-hover: hsl(62 74% 84%);
   --surface: hsl(0 0% 100%);
   --surface-foreground: #242628;
   /* 正文链接走品牌绿（比 primary 略深，保证在浅底上的可读性） */
-  --link: hsl(161 90% 26%);
-  --link-hover: hsl(161 92% 20%);
-  --primary-text: hsl(161 90% 26%);
+  --link: hsl(55 65% 38%);
+  --link-hover: hsl(55 65% 30%);
+  --primary-text: hsl(55 65% 38%);
 }
 
 .dark {
@@ -159,7 +159,8 @@
   body {
     @apply bg-background text-foreground;
   }
-  h1, .display {
+  h1, h2, h3, .display {
+    font-family: Georgia, "Times New Roman", serif;
     letter-spacing: -0.02em;
     line-height: 1.15;
     font-weight: 700;
