@@ -59,6 +59,18 @@ heartbeat <- function(status) {
                charToRaw(paste0(as.integer(Sys.time()), " ", status, "\n")))
 }
 
+session_token <- Sys.getenv("A1_SESSION_TOKEN", "")
+if (!nzchar(session_token)) {
+  write_state("token_missing")
+  quit(save = "no", status = 2)
+}
+
+reject <- function(id, meta_path, code_path) {
+  unlink(c(meta_path, code_path, file.path(requests_dir, paste0(id, ".ok"))))
+  cat(id, as.integer(Sys.time()), "\n",
+      file = file.path(session_dir, "rejected"), append = TRUE)
+}
+
 write_response <- function(id, ok, exit_code, timedout, text, stderr) {
   text <- paste(text, collapse = "\n")
   stderr <- paste(stderr, collapse = "\n")
@@ -80,9 +92,20 @@ run_request <- function(id) {
   meta_path <- file.path(requests_dir, paste0(id, ".meta"))
   code_path <- file.path(requests_dir, paste0(id, ".R"))
   timeout <- default_timeout
+  request_token <- ""
   if (file.exists(meta_path)) {
-    value <- suppressWarnings(as.numeric(readLines(meta_path, n = 1, warn = FALSE)))
-    if (is.finite(value) && value >= 1) timeout <- min(value, 3600)
+    meta <- readLines(meta_path, warn = FALSE)
+    token_line <- grep("^token=", meta, value = TRUE)
+    if (length(token_line) > 0) request_token <- sub("^token=", "", token_line[[1]])
+    timeout_line <- grep("^timeout=", meta, value = TRUE)
+    if (length(timeout_line) > 0) {
+      value <- suppressWarnings(as.numeric(sub("^timeout=", "", timeout_line[[1]])))
+      if (is.finite(value) && value >= 1) timeout <- min(value, 3600)
+    }
+  }
+  if (!identical(request_token, session_token)) {
+    reject(id, meta_path, code_path)
+    return(0L)
   }
   code <- paste(readLines(code_path, warn = FALSE), collapse = "\n")
   ok <- TRUE
@@ -124,9 +147,16 @@ heartbeat("idle")
 
 reason <- "exited"
 repeat {
-  if (file.exists(file.path(session_dir, "shutdown"))) {
-    reason <- "closed"
-    break
+  shutdown_path <- file.path(session_dir, "shutdown")
+  if (file.exists(shutdown_path)) {
+    supplied <- trimws(readLines(shutdown_path, n = 1, warn = FALSE))
+    if (identical(supplied, session_token)) {
+      reason <- "closed"
+      break
+    }
+    unlink(shutdown_path)
+    cat("shutdown", as.integer(Sys.time()), "\n",
+        file = file.path(session_dir, "rejected"), append = TRUE)
   }
   now <- Sys.time()
   if (as.numeric(difftime(now, started_at, units = "secs")) > max_lifetime) {

@@ -18,17 +18,17 @@ def make_config(**overrides):
     values = dict(walltime="00:30:00", max_lifetime_seconds=1_200,
                   idle_timeout_seconds=300, startup_timeout_seconds=2,
                   request_timeout_seconds=5, shutdown_timeout_seconds=2,
-                  poll_interval_seconds=0.2)
+                  poll_interval_seconds=0.2, tenant_id="tenant-a")
     values.update(overrides)
     return session.PersistentSessionConfig(**values)
 
 
-def make_adapter(transport=None, config=None):
+def make_adapter(transport=None, config=None, store=None):
     clock = FakeClock()
     return session.PersistentRChatExecutor(
         config or make_config(), transport=transport or FakeTransport(),
         clock=clock, wall_clock=lambda: 1_700_000_000 + clock() - 1_000,
-        sleep=clock.sleep)
+        sleep=clock.sleep, token_store=store)
 
 
 class DyingTransport(FakeTransport):
@@ -86,8 +86,14 @@ class SelectionTests(unittest.TestCase):
         self.assertIsNone(build_r_executor({"A1_TIANHE_R_PERSISTENT": "1"}))
 
     def test_persistent_flag_selects_session_executor(self):
-        executor = build_r_executor({"A1_TIANHE_R": "1", "A1_TIANHE_R_PERSISTENT": "1"})
+        executor = build_r_executor({"A1_TIANHE_R": "1", "A1_TIANHE_R_PERSISTENT": "1",
+                                     "A1_TIANHE_R_SESSION_TENANT": "tenant-a"})
         self.assertIsInstance(executor, session.PersistentRChatExecutor)
+
+    def test_persistent_mode_requires_an_explicit_tenant(self):
+        with self.assertRaises(TianheRError) as raised:
+            build_r_executor({"A1_TIANHE_R": "1", "A1_TIANHE_R_PERSISTENT": "1"})
+        self.assertEqual(raised.exception.code, "tianhe_r_tenant_required")
 
     def test_per_job_executor_is_the_default_tianhe_mode(self):
         executor = build_r_executor({"A1_TIANHE_R": "1"})
@@ -97,6 +103,7 @@ class SelectionTests(unittest.TestCase):
     def test_invalid_persistent_config_is_refused(self):
         with self.assertRaises(TianheRError) as raised:
             build_r_executor({"A1_TIANHE_R": "1", "A1_TIANHE_R_PERSISTENT": "1",
+                              "A1_TIANHE_R_SESSION_TENANT": "tenant-a",
                               "A1_TIANHE_R_SESSION_WALLTIME": "00:05:00",
                               "A1_TIANHE_R_SESSION_MAX_LIFETIME": "600"})
         self.assertEqual(raised.exception.code, "tianhe_r_session_config_invalid")
@@ -112,7 +119,8 @@ class SelectionTests(unittest.TestCase):
             sessions.shutdown()
 
     def test_build_sessions_selects_persistent_backend(self):
-        with patch.dict(os.environ, {"A1_TIANHE_R": "1", "A1_TIANHE_R_PERSISTENT": "1"}):
+        with patch.dict(os.environ, {"A1_TIANHE_R": "1", "A1_TIANHE_R_PERSISTENT": "1",
+                                     "A1_TIANHE_R_SESSION_TENANT": "tenant-a"}):
             sessions = build_sessions(server_config())
         try:
             self.assertIsInstance(sessions._r_executor, session.PersistentRChatExecutor)
@@ -135,11 +143,13 @@ class ExecutorTests(unittest.TestCase):
 
     def test_new_worker_attaches_and_keeps_state(self):
         transport = FakeTransport()
-        first_worker = make_adapter(transport)
+        store = {}
+        first_worker = make_adapter(transport, store=store)
         first_worker.execute("chat-1", "x <- 41")
         # A new adapter is a new worker process: the in-memory table is empty,
-        # so the first execute must attach instead of submitting again.
-        restarted_worker = make_adapter(transport)
+        # so the first execute must attach (with the cached token) instead of
+        # submitting again.
+        restarted_worker = make_adapter(transport, store=store)
         result = restarted_worker.execute("chat-1", "cat(x + 1)")
         self.assertEqual(result["text"], "42")
         self.assertEqual(transport.job_counter, 7_280_001)
@@ -179,8 +189,9 @@ class ExecutorTests(unittest.TestCase):
         executor.execute("chat-1", "x <- 1")
         self.assertTrue(executor.close("chat-1"))
         self.assertFalse(executor.close("chat-1"))
-        self.assertEqual(transport.sessions["chat-1"]["files"].get("shutdown"), "1")
-        self.assertEqual(transport.cleaned, ["/vol8/home/hnyy_lc/zhisheng-chat-r/sessions/chat-1"])
+        self.assertIn("shutdown", transport.sessions["chat-1"]["files"])
+        self.assertEqual(transport.cleaned,
+                         ["/vol8/home/hnyy_lc/zhisheng-chat-r/sessions/tenant-a/chat-1"])
 
     def test_close_all_cancels_remaining_sessions(self):
         transport = FakeTransport()
@@ -222,7 +233,7 @@ class ChatSessionsRoutingTests(unittest.TestCase):
         try:
             sessions.execute("chat-1", "r", "x <- 1", 60)
             self.assertTrue(sessions.close("chat-1"))
-            self.assertEqual(transport.sessions["chat-1"]["files"].get("shutdown"), "1")
+            self.assertIn("shutdown", transport.sessions["chat-1"]["files"])
         finally:
             sessions.shutdown()
 
@@ -268,7 +279,7 @@ class ChatSessionsRoutingTests(unittest.TestCase):
         finally:
             sessions.shutdown()
         self.assertTrue(factory.created[0].closed)
-        self.assertEqual(transport.sessions["chat-1"]["files"].get("shutdown"), "1")
+        self.assertIn("shutdown", transport.sessions["chat-1"]["files"])
 
 
 if __name__ == "__main__":
