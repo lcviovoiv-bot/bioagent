@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Paperclip, X } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { Button, Card, Chip, EmptyState, Input, ScrollShadow, Typography } from "./native-ui";
 import { toast } from "sonner";
@@ -9,6 +11,7 @@ import { AGENT_SELF_INTRO } from "@/lib/brand";
 import { streamZhisheng, type ProgressStage } from "@/lib/agent/stream-client";
 import { uploadFiles } from "@/lib/uploads/client";
 import { METHOD_LABEL } from "@/lib/uploads/strategy";
+import { ComposerAddMenu } from "@/components/workbench/ComposerAddMenu";
 import { groupCatalogItemsByDomain, type BioAgentDomain } from "@/lib/pipelines/catalog";
 import {
   WORKBENCH_MODE_HINTS,
@@ -294,8 +297,10 @@ export function ChatPane({
   onThreadRestored?: (info: { conversationId: string; planId: string }) => void;
   onFilesChanged?: () => void | Promise<void>;
 }) {
+  const router = useRouter();
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
+  const [attachedFiles, setAttachedFiles] = useState<string[]>([]);
   const [cid, setCid] = useState("");
   const [loading, setLoading] = useState(false);
   /** Run whose events stream into this transcript (newest run card in the thread). */
@@ -348,6 +353,12 @@ export function ChatPane({
    * enters and leaves keeps the hint stable until the drag really leaves.
    */
   const dragDepthRef = useRef(0);
+
+  const addAttachedFiles = useCallback((names: string[]) => {
+    const clean = names.map((n) => n.trim()).filter(Boolean);
+    if (!clean.length) return;
+    setAttachedFiles((prev) => [...new Set([...prev, ...clean])]);
+  }, []);
 
   /** Only react to actual file drags, not to text selections dragged in. */
   function isFileDrag(e: React.DragEvent) {
@@ -621,10 +632,15 @@ export function ChatPane({
   }
 
   async function send(text: string) {
-    const query = text.trim();
-    if (!query || loading) return;
+    const typed = text.trim();
+    if (!typed || loading) return;
+    const query = [
+      attachedFiles.length ? `[已上传文件] ${attachedFiles.join("、")}` : "",
+      typed,
+    ].filter(Boolean).join("\n");
     const epoch = threadEpochRef.current;
     setInput("");
+    setAttachedFiles([]);
     // Appending the user turn is what drives the auto-scroll effect below;
     // assistant turns deliberately do not move the viewport.
     setMessages((m) => [...m, { id: crypto.randomUUID(), role: "user", content: query }]);
@@ -975,13 +991,40 @@ export function ChatPane({
           </div>
         )}
       </ScrollShadow>
+      {attachedFiles.length ? (
+        <div className="flex flex-wrap gap-1.5 border-t border-border px-3 pt-2">
+          {attachedFiles.map((name) => (
+            <span
+              key={name}
+              className="inline-flex max-w-full items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] text-sky-800 dark:border-sky-800/60 dark:bg-sky-950/40 dark:text-sky-200"
+            >
+              <Paperclip className="h-3 w-3 shrink-0" />
+              <span className="truncate" title={name}>{name}</span>
+              <button
+                type="button"
+                aria-label={`移除 ${name}`}
+                onClick={() => setAttachedFiles((prev) => prev.filter((n) => n !== name))}
+                className="ml-0.5 rounded-full p-0.5 hover:bg-sky-100 dark:hover:bg-sky-900/60"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          ))}
+        </div>
+      ) : null}
       <form
-        className="flex gap-2 border-t border-border p-3"
+        className="flex items-center gap-2 border-t border-border p-3"
         onSubmit={(e) => {
           e.preventDefault();
           send(input);
         }}
       >
+        <ComposerAddMenu
+          side="up"
+          onAttachFiles={addAttachedFiles}
+          onFilesChanged={onFilesChanged}
+          onNavigate={(href) => router.push(href)}
+        />
         <Input
           aria-label="对话输入"
           value={input}
