@@ -166,10 +166,21 @@ async function doctor(options: CliOptions): Promise<number> {
     ? `static ids=${revocation.revokedReceiptIds.size}${revocation.revocationUrl ? ", broker configured" : ""}`
     : "set a non-empty BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS or a https REVOCATION_URL");
   const evidence = readRegistrationEvidence();
-  line(evidence !== null, "registration evidence", evidence
-    ? "receipt + secret + revocation present"
-    : "set BIOGENIUS_A1_MODEL_REGISTRATION_RECEIPT (or check the two items above)");
-  if (secret && evidence && options["run-id"]) {
+  // Two receipt sources exist. With auto-issue on, the authority is the per-run
+  // row written inside the approval transaction, so a missing env receipt is
+  // the expected state and must not be reported as a defect.
+  const autoIssue = process.env.BIOGENIUS_A1_REGISTRATION_AUTO_ISSUE === "1";
+  if (autoIssue) {
+    // Informational only: the two hard requirements above already gate this mode.
+    process.stdout.write(
+      "[ .. ] receipt source — per-run issuance at approval (AgentModelRegistrationReceipt); env receipt not required\n",
+    );
+  } else {
+    line(evidence !== null, "registration evidence", evidence
+      ? "receipt + secret + revocation present"
+      : "set BIOGENIUS_A1_MODEL_REGISTRATION_RECEIPT (or check the two items above)");
+  }
+  if (!autoIssue && secret && evidence && options["run-id"]) {
     try {
       const payload = verifyRegistrationReceipt(evidence.receipt, bindingFrom(options), secret);
       line(true, "receipt binding", `schema ${payload.schemaVersion}, valid until ${payload.validUntil}`);
@@ -186,6 +197,10 @@ async function doctor(options: CliOptions): Promise<number> {
     } catch (error) {
       line(false, "receipt binding", error instanceof Error ? error.message : "invalid");
     }
+  } else if (autoIssue) {
+    process.stdout.write(
+      "[ .. ] receipt binding skipped — receipts are minted per run; use `inspect --run-id` to check a real one\n",
+    );
   } else {
     process.stdout.write("[ .. ] receipt binding skipped (pass --run-id --revision-id --policy-hash)\n");
   }
@@ -194,7 +209,9 @@ async function doctor(options: CliOptions): Promise<number> {
       "The worker will report a1_model_registration_unconfirmed until these pass.\n");
     return 1;
   }
-  process.stdout.write("[a1-registration] environment looks complete for this binding.\n");
+  process.stdout.write(autoIssue
+    ? "[a1-registration] issuance is enabled; every approval mints one bound receipt.\n"
+    : "[a1-registration] environment looks complete for this binding.\n");
   return 0;
 }
 

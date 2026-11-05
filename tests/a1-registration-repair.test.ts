@@ -146,7 +146,7 @@ test("CLI parses options and only takes the secret from the environment", async 
 });
 
 test("CLI mint/check/doctor round-trip for schema 1 and schema 2", async () => {
-  const keys = ["BIOGENIUS_A1_MODEL_REGISTRATION_SECRET", "BIOGENIUS_A1_MODEL_REGISTRATION_RECEIPT", "BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS", "BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL"] as const;
+  const keys = ["BIOGENIUS_A1_MODEL_REGISTRATION_SECRET", "BIOGENIUS_A1_MODEL_REGISTRATION_RECEIPT", "BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS", "BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL", "BIOGENIUS_A1_REGISTRATION_AUTO_ISSUE"] as const;
   const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
   try {
     process.env.BIOGENIUS_A1_MODEL_REGISTRATION_SECRET = secret;
@@ -173,6 +173,12 @@ test("CLI mint/check/doctor round-trip for schema 1 and schema 2", async () => {
 
     delete process.env.BIOGENIUS_A1_MODEL_REGISTRATION_RECEIPT;
     assert.equal(await main(["doctor", ...flags(args)]), 1);
+
+    // Auto-issue mode: the per-run row written at approval is the authority, so
+    // an absent env receipt is the expected state and must not read as a defect.
+    process.env.BIOGENIUS_A1_REGISTRATION_AUTO_ISSUE = "1";
+    assert.equal(await main(["doctor", ...flags(args)]), 0);
+    delete process.env.BIOGENIUS_A1_REGISTRATION_AUTO_ISSUE;
   } finally {
     for (const key of keys) {
       if (saved[key] === undefined) delete process.env[key]; else process.env[key] = saved[key];
