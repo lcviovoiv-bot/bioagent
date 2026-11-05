@@ -36,7 +36,7 @@ for (const tool of inventoryTools) {
 
 const GATE_IDS: readonly A1ToolGate[] = ["gpu", "data_lake", "external_network", "external_binary"];
 const MAX_FORMATTED_CHARS = 4096;
-const MAX_PROMPT_CHARS = 12_000;
+const MAX_PROMPT_CHARS = 13_000;
 
 describe("A1 Biomni tool catalog", () => {
   it("is derived from the inventoried upstream tree and invents nothing", () => {

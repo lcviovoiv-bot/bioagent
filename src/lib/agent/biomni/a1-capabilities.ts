@@ -68,7 +68,7 @@ export type A1OfflineToolkitTool = {
  * unit-tested with known values, while GPU, data-lake, network, external-binary
  * and heavy-dependency tools stay fail-closed. Availability is split because
  * the A1 sandbox mounts only the pinned upstream tree and its payload, so
- * `import offline_tools` inside <execute> is not available yet.
+ * `import offline_tools` inside <execute> is available via /upstream/offline_tools.py.
  */
 export type A1OfflineToolkit = {
   schema: string;
@@ -166,7 +166,7 @@ const OFFLINE_TOOLKIT: A1OfflineToolkit = {
   module: "offline_tools",
   path: "services/biomni-worker/offline_tools.py",
   runtime: "python-stdlib",
-  availability: { hostWorkerImportable: true, a1SandboxImportable: false },
+  availability: { hostWorkerImportable: true, a1SandboxImportable: true },
   parityClaim: "none",
   tools: [
     {
@@ -264,9 +264,8 @@ const OFFLINE_TOOLKIT: A1OfflineToolkit = {
   helpers: ["reverse_complement", "gc_content", "melting_temperature", "translate_dna_to_stop"],
   note:
     "Standard-library mirrors, verified against the pinned upstream code path and covered by known-value tests. " +
-    "Import it from the worker host (services/biomni-worker is on sys.path). The A1 sandbox mounts only the pinned " +
-    "upstream tree and its payload, so inside <execute> import offline_tools is NOT available: do not claim a sandbox " +
-    "import or a sandbox run. Restriction scanning uses 34 curated enzymes, not the full REBASE catalogue.",
+    "It is mounted read-only at /upstream/offline_tools.py and is importable inside <execute> as offline_tools. " +
+    "Restriction scanning uses 34 curated enzymes, not the full REBASE catalogue.",
 };
 
 export const A1_CAPABILITY_BOUNDARY: A1CapabilityBoundary = {
@@ -307,8 +306,8 @@ export const A1_CAPABILITY_BOUNDARY: A1CapabilityBoundary = {
       "No mounted Biomni data lake (BIOMNI_DATA_LAKE_PATH is unset).",
       "No external network or external services; the sandbox runs with --unshare-net.",
       "Additional third-party libraries are usable only if importlib.util.find_spec finds them.",
-      "offline_tools (13 stdlib-only parity functions) ships with the worker host and is not mounted into the A1 " +
-        "sandbox; inside <execute> import only biomni.tool modules whose import probe succeeds.",
+      "offline_tools (13 stdlib-only parity functions) is mounted read-only at /upstream/offline_tools.py; " +
+        "inside <execute> it is importable. Other modules are usable only when their import probe succeeds.",
       "Restriction digest/site tools cover a curated 34-enzyme subset of Biopython's catalogue, not all ~600 enzymes.",
     ],
   },

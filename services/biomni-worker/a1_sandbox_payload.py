@@ -20,6 +20,11 @@ import threading
 import traceback
 from typing import Any
 
+# -I drops the script directory and PYTHONPATH; add the read-only import root
+# explicitly so the mounted biomni package and offline_tools are importable.
+if "/upstream" not in sys.path:
+    sys.path.insert(0, "/upstream")
+
 MAX_FRAME_BYTES = 1_048_576
 MAX_OUTPUT_CHARS = 100_000
 LANGUAGES = {"python", "bash", "r"}

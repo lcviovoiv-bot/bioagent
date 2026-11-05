@@ -298,6 +298,11 @@ def _mount_command(config: SessionConfig, input_fds: dict[str, int] | None = Non
     # the service checkout, configuration, credentials, or parent home.
     separator = args.index("--")
     args[separator:separator] = ["--ro-bind", str(Path(__file__).resolve().with_name("a1_sandbox_payload.py")), "/a1_sandbox_payload.py"]
+    # Offline tool mirrors are plain stdlib Python in the service tree. Mount the
+    # single file under the existing read-only /upstream import root.
+    offline_tools = Path(__file__).resolve().with_name("offline_tools.py")
+    if offline_tools.is_file():
+        args[separator:separator] = ["--ro-bind", str(offline_tools), "/upstream/offline_tools.py"]
     clean = ["--clearenv", "--setenv", "PATH", "/usr/bin:/bin", "--setenv", "LANG", "C.UTF-8",
              "--setenv", "LC_ALL", "C.UTF-8", "--setenv", "PYTHONNOUSERSITE", "1", "--setenv", "PYTHONPATH", "/upstream"]
     if rscript_path is not None:
