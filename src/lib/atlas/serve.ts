@@ -60,6 +60,7 @@ const REASONS: Record<string, string> = {
   invalid: "数据来源校验失败，已停止展示。",
   not_contract_v2: "数据未按 v2 证据合约接入，已停止展示。",
   grant_missing: "缺少数据来源授权，已停止展示。",
+  grant_reference_mismatch: "数据声明的授权编号与签名授权不一致，已停止展示。",
   invalid_method: "评分方法校验未通过，已停止展示。",
   no_targets: "数据中没有可评分靶点，已停止展示。",
 };
@@ -109,7 +110,8 @@ export async function loadAtlas(appId: string, options: { mode?: AtlasMode } = {
   if (!verified.ok) return unavailable(verified.code);
 
   const contractGrant = contract.authorization;
-  if (contractGrant.grantId !== verified.grant.grantId || contractGrant.principal !== verified.grant.principal) return unavailable("grant_principal_mismatch");
+  if (contractGrant.principal !== verified.grant.principal) return unavailable("grant_principal_mismatch");
+  if (contractGrant.grantId !== verified.grant.grantId) return unavailable("grant_reference_mismatch");
 
   const dimensions = contract.method.dimensions;
   const weights = defaultWeights(dimensions);

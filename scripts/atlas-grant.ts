@@ -80,7 +80,9 @@ function issueCommand(): void {
 
   const grant: AtlasGrant = {
     schemaVersion: 1,
-    grantId: `grant-${randomUUID()}`,
+    // Prefer the id the dataset already references so the served payload and the
+    // signed grant cannot drift apart.
+    grantId: flag("grant-id") ?? contract.authorization.grantId ?? `grant-${randomUUID()}`,
     principal: app,
     datasetSha256: sha256Hex(bytes),
     purpose,
