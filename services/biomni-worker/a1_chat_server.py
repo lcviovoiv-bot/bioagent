@@ -99,6 +99,24 @@ class ChatConfig:
         return config
 
 
+def build_r_executor(environ=None):
+    """Select the optional Tianhe R backend; None keeps the bwrap default.
+
+    A1_TIANHE_R=1 enables Tianhe R. A1_TIANHE_R_PERSISTENT=1 additionally uses
+    one long-lived per-session R process (tianhe_r_session.PersistentRSession)
+    instead of one yhbatch job per block. Both flags default off; without
+    A1_TIANHE_R the persistent flag is ignored.
+    """
+    env = os.environ if environ is None else environ
+    if env.get("A1_TIANHE_R", "").strip() != "1":
+        return None
+    if env.get("A1_TIANHE_R_PERSISTENT", "").strip() == "1":
+        from tianhe_r_session import PersistentRChatExecutor, PersistentSessionConfig
+        return PersistentRChatExecutor(PersistentSessionConfig.from_env(env))
+    from tianhe_r_bridge import executor_from_env
+    return executor_from_env(env)
+
+
 def build_sessions(config: ChatConfig) -> ChatSessions:
     if config.cgroup_root is None:
         raise RuntimeError("chat_a1_cgroup_root_missing")
@@ -108,9 +126,9 @@ def build_sessions(config: ChatConfig) -> ChatSessions:
     # local R. See tianhe_r_bridge.py and docs/tianhe-r-chat-bridge.md.
     r_executor = None
     if os.environ.get("A1_TIANHE_R", "").strip() == "1":
-        from tianhe_r_bridge import TianheRError, executor_from_env
+        from tianhe_r_bridge import TianheRError
         try:
-            r_executor = executor_from_env()
+            r_executor = build_r_executor()
         except TianheRError as error:
             raise RuntimeError(error.code) from None
 

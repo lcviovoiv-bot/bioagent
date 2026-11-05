@@ -49,7 +49,11 @@ class FakeTransport:
 
     def stage_and_submit(self, session_dir, files, *, job_name):
         state = self._state(session_dir)
-        state["files"].update({name: data.decode("utf-8") for name, data in files.items()})
+        # A new submission is a new R process: previous variables and pending
+        # responses are gone (attach does not resubmit, so state survives it).
+        state["files"] = {name: data.decode("utf-8") for name, data in files.items()}
+        state["env"] = {}
+        state["responses"] = {}
         self.job_counter += 1
         state["job_id"] = str(self.job_counter)
         state["started"] = True
