@@ -55,6 +55,13 @@
 3. `sudo systemctl restart biogenius`
 4. 需要时 `sudo systemctl stop a1-chat a1-chat.socket 2>/dev/null || true`
 
+## 2026-11-05 追加：Bash / R / 合并
+
+- **Bash 持久会话已验证**：`echo A1_BASH_OK` 后再次 `echo AGAIN` 正常，session 复用。
+- **R**：系统已安装 R 4.1.2，但 bwrap 只挂载读信任树；R 需要 `/etc/R/ldpaths` 与 `/etc/alternatives/lib*`，直接挂载这两个路径会让 bwrap 启动挂起，已回滚。当前 R 请求返回 exit 127 的 observation，属 **未完成**，不是可用状态。
+- **worker 稳定性**：`a1-chat` 的 SIGTERM 关闭改为幂等，owner thread 停止后不再抛异常；已部署并验证 `/healthz` 200。
+- **合并分支**：`merge/strict-a1-20261105`（merge commit `cd3c8268`，父提交 origin/main `6adf0c1e` + strict `af74cd6f`）已在独立 worktree 合入并通过 34 个测试、tsc 0；尚未更新 main 指针。
+
 ## 仍未完成
 
 - 严格 A1 的 UI 真机截图/浏览器回归（代码与 SSE 已验证）
