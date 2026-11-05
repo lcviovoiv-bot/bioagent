@@ -284,6 +284,11 @@ def _request(line: bytes, namespace: dict[str, Any], rscript: str | None) -> dic
 def main() -> int:
     namespace: dict[str, Any] = {"__name__": "__biomni_session__", "__builtins__": __builtins__}
     rscript = os.environ.get("BIOMNI_RSCRIPT")
+    # A private R runtime is optional. When the bridge does not mount one, use
+    # the read-only system R already visible at /usr/bin inside bwrap. If R is
+    # absent too, the request stays fail-closed as r_runtime_unavailable.
+    if not rscript and os.path.isfile("/usr/bin/Rscript"):
+        rscript = "/usr/bin/Rscript"
     sys.__stdout__.write('{"type":"ready"}\n')
     sys.__stdout__.flush()
     while True:

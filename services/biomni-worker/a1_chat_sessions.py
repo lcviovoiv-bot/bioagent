@@ -195,6 +195,8 @@ class ChatSessions:
             return existed
 
     def close_all(self) -> None:
+        if threading.current_thread() is not self._owner and not self._owner.is_alive():
+            return
         self._call(self._close_all_owner)
 
     def _close_all_owner(self) -> None:

@@ -217,7 +217,8 @@ def serve(config: ChatConfig) -> None:
     server.daemon_threads = True
 
     def shutdown(_signum=None, _frame=None):
-        sessions.close_all()
+        try: sessions.close_all()
+        except ChatSessionError: pass
         sessions.shutdown()
         threading.Thread(target=server.shutdown, daemon=True).start()
 
@@ -226,7 +227,8 @@ def serve(config: ChatConfig) -> None:
     try:
         server.serve_forever(poll_interval=0.5)
     finally:
-        sessions.close_all()
+        try: sessions.close_all()
+        except ChatSessionError: pass
         sessions.shutdown()
         server.server_close()
 
