@@ -1,0 +1,26 @@
+[1/5] install prototype files under /opt/biogenius/a1-kernel-prototype
+[2/5] prototype venv (system-site-packages from biomni_e1)
+gcloud.cmd : [transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and fil
+e/data utilities can be used.
+所在位置 行:1 字符: 214
++ ... cloud.cmd'; & $gcloud compute ssh biomni-a1 --zone=asia-east1-c --qui ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([transformers] ...es can be used.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+venv deps ok
+[3/5] environment file /etc/biomni-worker/a1-kernel-proto.env
+keeping existing /etc/biomni-worker/a1-kernel-proto.env
+[4/5] temporary delegated unit (installed, NOT enabled at boot)
+[5/5] verify
+{"status":"ok","kernel":"upstream","mode":"biomni-a1-kernel"}
+MainPID=578112
+ControlGroup=/system.slice/a1-kernel-proto.service
+Delegate=yes
+User=ubuntu
+ActiveState=active
+SubState=running
+enabled_state=disabled
+token file: /etc/biomni-worker/a1-kernel-proto.env (sudo cat to read; never commit)
+DEPLOY_EXIT=0
+61e4b4ea4b7b24d9eba7f299d45920c8c82dd3277edb813dd2a1286f33cc94b0  /etc/biomni-worker/a1-kernel-proto.env

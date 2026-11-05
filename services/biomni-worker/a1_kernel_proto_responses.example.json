@@ -1,0 +1,4 @@
+[
+  "<think>Compute the product.</think><execute>import time\ntime.sleep(6)\nprint(6 * 7)</execute>",
+  "<think>The observation shows 42.</think><solution>The answer is 42.</solution>"
+]

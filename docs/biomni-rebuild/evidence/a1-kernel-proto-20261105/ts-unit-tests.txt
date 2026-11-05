@@ -1,0 +1,26 @@
+▶ upstream A1 kernel transport selection
+  ✔ is off by default and gives the kernel flag precedence (0.557ms)
+  ✔ resolves the kernel URL/token with the existing worker fallbacks (0.2409ms)
+  ✔ fails closed when the kernel flag has no URL/token (0.7641ms)
+✔ upstream A1 kernel transport selection (2.3315ms)
+▶ runStrictA1Turn kernel path
+  ✔ maps kernel SSE a1/reply/done into the existing A1 result and never touches the loop worker (45.1362ms)
+  ✔ aborts the fetch and DELETEs the turn when the caller cancels (17.6395ms)
+  ✔ maps a client deadline to a retryable a1_kernel_timeout and DELETEs (105.1507ms)
+  ✔ surfaces a server error frame with its code and retryability (4.9302ms)
+  ✔ rejects a stream that ends before done (6.5054ms)
+✔ runStrictA1Turn kernel path (179.776ms)
+▶ strict A1 turn
+  ✔ runs the loop, merges thinking per round, and closes the executor (2.6478ms)
+  ✔ closes the executor even when the model fails (0.9754ms)
+  ✔ requires worker configuration when no test executor is supplied (0.1651ms)
+  ✔ builds a worker config only when both URL and token exist (0.201ms)
+✔ strict A1 turn (4.8878ms)
+ℹ tests 12
+ℹ suites 3
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10458.9239
