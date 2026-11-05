@@ -10,12 +10,12 @@
   "boundary": "src/lib/agent/biomni/a1-capabilities.ts"
  },
  "summary": {
-  "total": 1570,
+  "total": 1572,
   "byStatus": {
-   "full": 79,
-   "partial": 509,
-   "missing": 929,
-   "fail-closed": 53
+   "full": 81,
+   "partial": 510,
+   "missing": 924,
+   "fail-closed": 57
   },
   "byDomain": {
    "api.route": 138,
@@ -24,7 +24,7 @@
    "kernel.r": 4,
    "tool.audit": 40,
    "tool.matrix": 224,
-   "tool.offline": 25,
+   "tool.offline": 27,
    "ui.control": 998,
    "ui.page": 110,
    "ui.state": 8
@@ -2520,11 +2520,11 @@
    "id": "tool.matrix.calculate_similarity_metrics",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#calculate_similarity_metrics",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#calculate_similarity_metrics",
+   "status": "fail-closed",
    "test": "",
    "gate": "missing_dependency",
-   "notes": "gate=missing_dependency; runner 只输出阈值 mask 的 min/max/mean，没有任何互信息或相关系数指标；若输入是数值表可纯进程内复刻，读 NIfTI 则需影像 IO 依赖。"
+   "notes": "gate=missing_dependency; Exact fail-closed entry offline_tools.py#calculate_similarity_metrics: biomni.tool.bioimaging cannot be imported in the sandbox (ModuleNotFoundError: nibabel)"
   },
   {
    "id": "tool.matrix.check_drug_combination_safety",
@@ -2610,11 +2610,11 @@
    "id": "tool.matrix.create_segmentation_visualization",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#create_segmentation_visualization",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#create_segmentation_visualization",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "无影像叠加可视化路径（plot-pro-v1 只出通用 SVG 组图，不是解剖叠加）；可复刻但需 nibabel/nilearn 与三维影像数据，不涉 GPU。"
+   "notes": "Exact fail-closed entry offline_tools.py#create_segmentation_visualization: biomni.tool.bioimaging cannot be imported in the sandbox (ModuleNotFoundError: nibabel)"
   },
   {
    "id": "tool.matrix.decode_behavior_from_neural_trajectories",
@@ -2710,11 +2710,11 @@
    "id": "tool.matrix.download_synapse_data",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#download_synapse_data",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#download_synapse_data",
+   "status": "fail-closed",
    "test": "",
    "gate": "data_lake",
-   "notes": "gate=data_lake; 全仓库无 Synapse 客户端、无 SYNAPSE_AUTH_TOKEN 处理，也无 follow_link / recursive 逻辑；依赖外部 API 与 Synapse 数据湖凭证，需接 synapseclient 并开放网络出口。"
+   "notes": "gate=data_lake; Exact fail-closed entry offline_tools.py#download_synapse_data returns upstream's own SYNAPSE_AUTH_TOKEN-required dict; the Synapse CLI cannot be installed offline"
   },
   {
    "id": "tool.matrix.engineer_bacterial_genome_for_therapeutic_delivery",
@@ -3000,21 +3000,21 @@
    "id": "tool.matrix.get_pylabrobot_documentation_liquid",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#get_pylabrobot_documentation_liquid",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#get_pylabrobot_documentation_liquid",
+   "status": "partial",
    "test": "",
    "gate": "",
-   "notes": "没有任何 PyLabRobot 文档语料或通用文档查询 SKU（protocols-lookup-v1 只查仓库内离线实验方案索引）；静态文档可直接复刻，需 vendor 上游教程文本。"
+   "notes": "A1 offline mirror offline_tools.py#get_pylabrobot_documentation_liquid returns the exact static liquid-handling notes; the GitHub tutorial zip needs network and upstream also returns just these notes when that fetch fail"
   },
   {
    "id": "tool.matrix.get_pylabrobot_documentation_material",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#get_pylabrobot_documentation_material",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#get_pylabrobot_documentation_material",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "同上，缺物料处理文档语料；纯静态文本可复刻，无外部依赖。"
+   "notes": "Exact fail-closed entry offline_tools.py#get_pylabrobot_documentation_material: material docs come only from the GitHub zip, so the upstream function returns the empty string offline; no docs are invented"
   },
   {
    "id": "tool.matrix.get_rna_seq_archs4",
@@ -3320,11 +3320,11 @@
    "id": "tool.matrix.prepare_input_for_nnunet",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#prepare_input_for_nnunet",
-   "bioagentFile": "src/lib/pipelines/real/runners/batch-k.ts",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#prepare_input_for_nnunet",
    "status": "fail-closed",
    "test": "",
    "gate": "gpu",
-   "notes": "gate=gpu; nnU-Net 目录约定与 NIfTI 读取均未实现，BLOCKED_IMAGING 明确拒绝 nnunet；可复刻（纯文件布局），依赖影像 IO 而非外部 API。"
+   "notes": "gate=gpu; Exact fail-closed entry offline_tools.py#prepare_input_for_nnunet: biomni.tool.bioimaging cannot be imported in the sandbox (ModuleNotFoundError: nibabel)"
   },
   {
    "id": "tool.matrix.quantify_amyloid_beta_plaques",
@@ -4080,11 +4080,11 @@
    "id": "tool.matrix.split_modalities",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#split_modalities",
-   "bioagentFile": "src/lib/pipelines/real/runners/batch-k.ts",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#split_modalities",
    "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "refuseVolumes 对 .nii/.nii.gz 直接抛错，不解析 NIfTI；可复刻（按通道拆文件写盘），但需 nibabel 类影像 IO 依赖，不涉外部 API 或 GPU。"
+   "notes": "Exact fail-closed entry offline_tools.py#split_modalities: biomni.tool.bioimaging cannot be imported in the sandbox (ModuleNotFoundError: nibabel)"
   },
   {
    "id": "tool.matrix.test_pylabrobot_script",
@@ -4261,6 +4261,15 @@
    "notes": "mirrored from biomni.tool.molecular_biology.get_golden_gate_assembly_protocol (parity: mirrored); mounted at /upstream/offline_tools.py"
   },
   {
+   "id": "tool.offline.get_hpo_names",
+   "domain": "tool.offline",
+   "reference": "services/biomni-worker/offline_tools.py#get_hpo_names",
+   "bioagentFile": "services/biomni-worker/offline_tools.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_offline_tools.py",
+   "notes": "mirrored from biomni.tool.database.get_hpo_names (parity: mirrored); mounted at /upstream/offline_tools.py"
+  },
+  {
    "id": "tool.offline.get_oligo_annealing_protocol",
    "domain": "tool.offline",
    "reference": "services/biomni-worker/offline_tools.py#get_oligo_annealing_protocol",
@@ -4268,6 +4277,15 @@
    "status": "full",
    "test": "services/biomni-worker/test_offline_tools.py",
    "notes": "mirrored from biomni.tool.molecular_biology.get_oligo_annealing_protocol (parity: mirrored); mounted at /upstream/offline_tools.py"
+  },
+  {
+   "id": "tool.offline.get_pylabrobot_documentation_liquid",
+   "domain": "tool.offline",
+   "reference": "services/biomni-worker/offline_tools.py#get_pylabrobot_documentation_liquid",
+   "bioagentFile": "services/biomni-worker/offline_tools.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_offline_tools.py",
+   "notes": "mirrored from biomni.tool.lab_automation.get_pylabrobot_documentation_liquid (parity: subset); mounted at /upstream/offline_tools.py"
   },
   {
    "id": "tool.offline.golden_gate_assembly",

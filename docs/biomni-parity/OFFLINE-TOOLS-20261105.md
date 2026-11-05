@@ -1,21 +1,25 @@
-# Offline Biomni tools: 25 standard-library mirrors + 5 exact fail-closed entries (2026-11-05)
+# Offline Biomni tools: 27 standard-library mirrors + 11 exact fail-closed entries (2026-11-05)
 
 Status: **offline capability, not parity.** Batch 1 shipped 13 pure mirrors;
 batch 2 added five local algorithms (verification-primer design, Golden Gate
 oligo design and assembly simulation, dot-bracket RNA features, codon
-optimisation); batch 3 adds seven stdlib-only tools and five exact
-fail-closed entries, and records all 25 mirrors in `matrix.csv` (the earlier
-batches were implemented but never flipped their matrix rows). The chat loop,
-sandbox policy and deployments are untouched.
+optimisation); batch 3 adds seven stdlib-only tools plus five exact fail-closed
+entries and records all 25 mirrors in `matrix.csv` (the earlier batches were
+implemented but never flipped their matrix rows); batch 4 adds the HPO name
+mapper, the static PyLabRobot liquid-handling notes and six more exact
+fail-closed entries (bioimaging's nibabel import, the Synapse pre-flight and the
+material-handling docs fetch), bringing the surface to 27 mirrors + 11
+exact fail-closed entries. The chat loop, sandbox policy and deployments are
+untouched.
 
 ## Where the code lives
 
 | Item | Path |
 |---|---|
 | Module (Python 3.11+, stdlib only) | `services/biomni-worker/offline_tools.py` |
-| Known-value + vector + mount tests (72, stdlib `unittest`) | `services/biomni-worker/test_offline_tools.py` |
-| Upstream oracle vectors (51 cases, 25 tools) | `services/biomni-worker/offline_tools_vectors.json` |
-| Capability boundary entry | `src/lib/agent/biomni/a1-capabilities.ts` (`usable.offlineToolkit`, 25 tools) |
+| Known-value + vector + mount tests (79, stdlib `unittest`) | `services/biomni-worker/test_offline_tools.py` |
+| Upstream oracle vectors (59 cases, 33 tools) | `services/biomni-worker/offline_tools_vectors.json` |
+| Capability boundary entry | `src/lib/agent/biomni/a1-capabilities.ts` (`usable.offlineToolkit`, 27 tools) |
 | Upstream source of truth | `upstream/biomni/biomni/tool/*.py` (runtime 0.0.8) |
 
 Inside the A1 sandbox the file is bind-mounted read-only at
@@ -33,6 +37,8 @@ ot.perform_crispr_cas9_genome_editing(["ATGCGTACGTAGCTAGCTAG"], target, "HEK293"
 ot.run_3d_chondrogenic_aggregate_assay(cells, compounds, culture_duration_days=14)
 ot.list_glycoengineering_resources()
 ot._format_query_results(api_response, {"max_items": 3})
+ot.get_hpo_names(["HP:0001250"], "/data-lake")
+ot.get_pylabrobot_documentation_liquid()
 ```
 
 ## Batch 1 tools (13)
@@ -94,7 +100,25 @@ ot._format_query_results(api_response, {"max_items": 3})
 * `_format_query_results` is the recursive condenser the database tools use;
   it is pure dict/list formatting, so the oracle vectors are exact.
 
-## Exact fail-closed entries (5)
+## Batch 4 tools (2, new)
+
+| Offline function | Upstream module | Parity | matrix before → now |
+|---|---|---|---|
+| `get_hpo_names` | `database` | mirrored | (no matrix row; pure OBO reader, raises FileNotFoundError when the data lake is absent) |
+| `get_pylabrobot_documentation_liquid` | `lab_automation` | subset | missing → partial |
+
+### Batch 4 fidelity notes
+
+* `get_hpo_names` uses the embedded `parse_hpo_obo` helper (upstream keeps it in
+  `biomni.utils`); with a real `hp.obo` it is a pure mirror, and with the data
+  lake absent it raises the same `FileNotFoundError` as upstream.
+* `get_pylabrobot_documentation_liquid` returns the static liquid-handling notes
+  byte-for-byte; the GitHub tutorial zip needs network, and upstream returns the
+  same static notes when that fetch fails, so the offline output equals the
+  sandbox-upstream output. The material-handling variant has no static text, so
+  it is fail-closed rather than an empty placeholder.
+
+## Exact fail-closed entries (11)
 
 These carry the upstream signature and the upstream *failure* for a dependency
 this runtime lacks. They never return a fabricated annotation, count or guide.
@@ -106,6 +130,12 @@ this runtime lacks. They never return a fabricated annotation, count or guide.
 | `annotate_plasmid` | `plannotate` binary | prints the OS error and returns `None` | missing → fail-closed |
 | `count_bacterial_colonies` | `cv2` | raises `ModuleNotFoundError: No module named 'cv2'` | partial → fail-closed |
 | `annotate_bacterial_genome` | `prokka` binary | returns "ERROR: Prokka is not installed or not in PATH..." | fail-closed (unchanged) |
+| `get_pylabrobot_documentation_material` | GitHub tutorial zip (network) | returns the empty string when the fetch fails | missing → fail-closed |
+| `download_synapse_data` | `SYNAPSE_AUTH_TOKEN` + synapse CLI | returns its own auth-required dict | missing → fail-closed |
+| `split_modalities` | `nibabel` (bioimaging module import) | `ModuleNotFoundError: No module named 'nibabel'` | fail-closed (unchanged) |
+| `prepare_input_for_nnunet` | `nibabel` (bioimaging module import) | `ModuleNotFoundError: No module named 'nibabel'` | fail-closed (unchanged) |
+| `create_segmentation_visualization` | `nibabel` (bioimaging module import) | `ModuleNotFoundError: No module named 'nibabel'` | missing → fail-closed |
+| `calculate_similarity_metrics` | `nibabel` (bioimaging module import) | `ModuleNotFoundError: No module named 'nibabel'` | missing → fail-closed |
 
 ## Fidelity notes (all tools)
 
@@ -126,7 +156,7 @@ this runtime lacks. They never return a fabricated annotation, count or guide.
 
 ```powershell
 py -3 -m unittest discover -s services/biomni-worker -p "test_offline_tools.py"
-# Ran 72 tests ... OK
+# Ran 79 tests ... OK
 ```
 
 Every mirrored function was differentially checked against the pinned upstream
@@ -134,12 +164,17 @@ code path (function bodies executed from `upstream/biomni`): ORFs, alignments,
 PCR, digests, restriction sites, primer design, verification primers, Golden
 Gate oligos/assembly (success and failure paths), glycosylation logs, RNA
 features, codon optimisation (including written files), the three protocols,
-and the seven batch-3 functions. The committed vectors are the upstream return
-values (or exact upstream exceptions), not this module's output.
+the seven batch-3 functions, the HPO mapper and the PyLabRobot doc loaders. The
+committed vectors are the upstream return values (or exact upstream
+exceptions), not this module's output; the bioimaging `expected_error` is the
+live sandbox import probe recorded in
+tests/fixtures/a1-sandbox-probe-20261105.json.
 
 ## Remaining tools (not implemented here)
 
 * `design_knockout_sgrna`, `get_hpo_names`, data-lake readers: absent data lake.
+* Bioimaging (`nibabel`) and Synapse (`SYNAPSE_AUTH_TOKEN`) now have exact
+  fail-closed entries in this module; they still cannot run.
 * `annotate_plasmid` (pLannotate), `annotate_bacterial_genome` (Prokka),
   `perform_chipseq_peak_calling_with_macs2` (MACS2),
   `find_enriched_motifs_with_homer` (HOMER),

@@ -148,7 +148,7 @@ describe("Biomni parity manifest", () => {
     for (const r of gated) assert.match(r.notes, /gate=missing_dependency/, r.id + " must record its gate");
 
     const offline = rows.filter((r) => r.domain === "tool.offline");
-    assert.equal(offline.length, 25);
+    assert.equal(offline.length, 27);
     for (const r of offline) assert.equal(r.status, "full");
 
     const rFlags = rows.filter((r) => r.domain === "kernel.r").map((r) => r.id);
