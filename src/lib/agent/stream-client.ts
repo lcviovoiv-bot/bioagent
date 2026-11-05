@@ -27,6 +27,15 @@ export type ThinkingStep = {
   source?: "reasoning" | "narrative";
 };
 
+/** Strict Biomni A1 events. `thinking` is token text; the other three are
+ *  complete blocks, so the UI can render code and observations separately. */
+export type A1StreamEvent =
+  | { type: "thinking"; round: number; text: string }
+  | { type: "execute"; round: number; code: string }
+  | { type: "observation"; round: number; text: string }
+  | { type: "solution"; round: number; text: string }
+  | { type: "parse_error"; round: number; text: string };
+
 /**
  * One normalized stream failure. The clarification protocol defines the same
  * envelope for HTTP error JSON and SSE `error` data (`code`/`message`/
@@ -47,6 +56,8 @@ export type StreamHandlers = {
   onStage?: (stage: ProgressStage) => void;
   /** Visible reasoning for one tool-calling round, in arrival order. */
   onThinking?: (step: ThinkingStep) => void;
+  /** Strict A1 event stream (token thinking + execute/observation/solution). */
+  onA1Event?: (event: A1StreamEvent) => void;
   onReply?: (reply: string) => void;
   onCards?: (cards: unknown[]) => void;
   onDone?: (payload: { conversationId?: string; mode?: string }) => void;
@@ -344,6 +355,9 @@ function handleFrame(
       break;
     case "thinking":
       handlers.onThinking?.(data as ThinkingStep);
+      break;
+    case "a1":
+      handlers.onA1Event?.(data as A1StreamEvent);
       break;
     case "reply":
       handlers.onReply?.((data as { reply?: string }).reply || "");

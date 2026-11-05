@@ -18,6 +18,7 @@ import { parseWorkbenchMode } from "@/lib/workbench/mode";
  *
  *   stage    → coarse phase transition (e.g. 解析意图 → 起草计划 → 完成)
  *   thinking → one visible reasoning step from a tool-calling round
+ *   a1       → strict A1 event (thinking / execute / observation / solution)
  *   reply    → the final assistant text (may arrive before cards)
  *   cards  → the structured cards payload
  *   done   → terminal event with conversationId
@@ -132,6 +133,7 @@ export async function POST(req: Request) {
             signal: req.signal,
             onProgress: (event) => send("stage", event),
             onThinking: (step) => send("thinking", step),
+            onA1Event: (event) => send("a1", event),
           })
         : await runZhisheng({
             query,
@@ -145,6 +147,7 @@ export async function POST(req: Request) {
             signal: req.signal,
             onProgress: (event) => send("stage", event),
             onThinking: (step) => send("thinking", step),
+            onA1Event: (event) => send("a1", event),
           });
 
       send("reply", { reply: result.reply });

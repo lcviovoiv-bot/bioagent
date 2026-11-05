@@ -29,7 +29,7 @@ import {
 } from "lucide-react";
 import { authHeaders } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
-import { streamZhisheng, type ThinkingStep } from "@/lib/agent/stream-client";
+import { streamZhisheng, type A1StreamEvent, type ThinkingStep } from "@/lib/agent/stream-client";
 import {
   parseClarificationCard,
   validateClarificationSubmission,
@@ -151,6 +151,8 @@ type ChatMessage = {
   clarificationState?: ClarificationState;
   /** Visible reasoning steps persisted with the assistant turn. */
   thinking?: ThinkingStep[];
+  /** Strict A1 protocol events persisted with the assistant turn. */
+  a1Events?: A1StreamEvent[];
 };
 
 /** Biomni-style visible thinking log: open while the turn is running, folded
@@ -174,6 +176,54 @@ function ThinkingLog({ steps, live = false }: { steps: ThinkingStep[]; live?: bo
             </div>
             <div className="whitespace-pre-wrap break-words text-xs leading-relaxed text-foreground/90">
               {step.text}
+            </div>
+          </div>
+        ))}
+      </div>
+    </details>
+  );
+}
+
+/** Token-level A1 timeline. Thinking deltas are grouped per round so the log
+ *  stays readable; execute/observation/solution are complete blocks. */
+function A1EventLog({ events, live = false }: { events: A1StreamEvent[]; live?: boolean }) {
+  if (!events.length) return null;
+  type Group =
+    | { kind: "thinking"; round: number; text: string }
+    | { kind: "block"; round: number; label: string; text: string };
+  const groups: Group[] = [];
+  for (const event of events) {
+    if (event.type === "thinking") {
+      const last = groups.at(-1);
+      if (last?.kind === "thinking" && last.round === event.round) last.text += event.text;
+      else groups.push({ kind: "thinking", round: event.round, text: event.text });
+      continue;
+    }
+    const label = event.type === "execute" ? "执行代码"
+      : event.type === "observation" ? "观测结果"
+        : event.type === "solution" ? "最终答案"
+          : "解析失败";
+    groups.push({
+      kind: "block",
+      round: event.round,
+      label,
+      text: event.type === "execute" ? event.code : event.text,
+    });
+  }
+  return (
+    <details open={live} className="mt-2 rounded-lg border border-border/70 bg-background/60 px-2.5 py-2">
+      <summary className="flex cursor-pointer select-none items-center gap-1.5 text-[11px] text-muted-foreground">
+        <span>A1 思考与执行</span>
+        <span className="tabular-nums">· {groups.length} 段</span>
+      </summary>
+      <div className="mt-2 space-y-2 border-t border-border/60 pt-2">
+        {groups.map((group, i) => (
+          <div key={`${group.round}-${i}`}>
+            <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
+              第 {group.round + 1} 轮 · {group.kind === "thinking" ? "思考" : group.label}
+            </div>
+            <div className={`mt-0.5 whitespace-pre-wrap break-words text-xs leading-relaxed ${group.kind === "thinking" ? "text-foreground/90" : "text-foreground"}`}>
+              {group.text}
             </div>
           </div>
         ))}
@@ -1211,6 +1261,8 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
   const [sending, setSending] = useState(false);
   /** Visible reasoning from the in-flight SSE turn, folded into the answer when done. */
   const [liveThinking, setLiveThinking] = useState<ThinkingStep[]>([]);
+  /** Strict A1 events for the in-flight turn. */
+  const [liveA1Events, setLiveA1Events] = useState<A1StreamEvent[]>([]);
   const streamRef = useRef<{ abort: () => void } | null>(null);
   const [autoMode, setAutoMode] = useState(true);
   const [elapsed, setElapsed] = useState(0);
@@ -1282,13 +1334,14 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
       // 只接收当前代际的最新读取；同会话乱序和 A→B→A 都不能回填旧快照。
       if (conversationRef.current !== id || seq !== messageLoadSeq.current) return;
       setMessages(
-        (data.messages || []).map((m: { id: string; role: string; content: string; cards?: unknown; clarificationState?: ClarificationState; thinking?: unknown }) => ({
+        (data.messages || []).map((m: { id: string; role: string; content: string; cards?: unknown; clarificationState?: ClarificationState; thinking?: unknown; a1Events?: unknown }) => ({
           id: m.id,
           role: m.role,
           content: m.content,
           cards: Array.isArray(m.cards) ? m.cards : undefined,
           clarificationState: m.clarificationState,
           thinking: Array.isArray(m.thinking) ? (m.thinking as ThinkingStep[]) : undefined,
+          a1Events: Array.isArray(m.a1Events) ? (m.a1Events as A1StreamEvent[]) : undefined,
         })),
       );
     }).catch(() => {
@@ -1378,6 +1431,7 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
     setSending(true);
     setElapsed(0);
     setLiveThinking([]);
+    setLiveA1Events([]);
     setMessages((prev) => [...prev, { id: `local-${Date.now()}`, role: "user", content: query }]);
 
     let settled = false;
@@ -1393,6 +1447,7 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
         ]);
         setSending(false);
         setLiveThinking([]);
+    setLiveA1Events([]);
         return;
       }
       // The reply/cards/thinking are already durable; reload the authoritative
@@ -1401,6 +1456,7 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
         if (conversationRef.current !== target) return;
         setSending(false);
         setLiveThinking([]);
+    setLiveA1Events([]);
       });
     };
 
@@ -1410,6 +1466,10 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
         onThinking: (step) => {
           if (conversationRef.current !== target) return;
           setLiveThinking((prev) => [...prev, step]);
+        },
+        onA1Event: (event) => {
+          if (conversationRef.current !== target) return;
+          setLiveA1Events((prev) => [...prev, event]);
         },
         onDone: () => finish(),
         onError: (e) => finish(e.message || t("chat.error")),
@@ -1515,6 +1575,7 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
                         {t("chat.working")}
                       </div>
                       <ThinkingLog steps={liveThinking} live />
+                      <A1EventLog events={liveA1Events} live />
                     </div>
                   </div>
                 </div>
@@ -1655,6 +1716,7 @@ function MessageRow({
           </div>
 
           {message.thinking?.length ? <ThinkingLog steps={message.thinking} /> : null}
+          {message.a1Events?.length ? <A1EventLog events={message.a1Events} /> : null}
 
           {clarificationCard && (
             <ClarificationCardView

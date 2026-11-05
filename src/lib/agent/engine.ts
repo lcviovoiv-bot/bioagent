@@ -1,5 +1,7 @@
 import { resolveContextCompactionConfig, describeContextCompactionPolicy, type CompactionAudit } from "./context-compaction";
 import { runScientificDialogue, type DialogueThinking } from "@/lib/agent/scientific-dialogue";
+import { runStrictA1Turn, strictA1Enabled, strictA1WorkerConfig } from "@/lib/agent/biomni/a1-turn";
+import type { A1Event } from "@/lib/agent/biomni/a1-loop";
 import { resolveLlmConfig } from "@/lib/agent/llm-client";
 import { dialogueModelSnapshot } from "@/lib/agent/dialogue-model-snapshot";
 import { researchAnswersForTurn } from "@/lib/agent/clarification-context";
@@ -228,6 +230,8 @@ export async function runZhisheng(input: {
   onProgress?: (event: AgentProgress) => void;
   /** Live stream of visible reasoning steps for this turn. */
   onThinking?: (step: DialogueThinking) => void;
+  /** Strict A1 events (thinking / execute / observation / solution). */
+  onA1Event?: (event: A1Event) => void;
   signal?: AbortSignal;
 }): Promise<{
   reply: string;
@@ -237,6 +241,7 @@ export async function runZhisheng(input: {
   decision: { action: DialogueDecision["action"]; family: DialogueDecision["family"]; missing: DialogueSlotId[]; source: DialogueDecision["source"] };
   clarificationState?: ClarificationState;
   thinking?: DialogueThinking[];
+  a1Events?: A1Event[];
 }> {
   if (input.signal?.aborted) throw new AgentModelHttpError("agent_model_request_aborted");
   const mode: WorkbenchMode | undefined = isWorkbenchMode(input.mode) ? input.mode : undefined;
@@ -391,6 +396,7 @@ export async function runZhisheng(input: {
   const cards: ChatCard[] = [];
   let reply = "";
   const thinkingSteps: DialogueThinking[] = [];
+  const a1Events: A1Event[] = [];
   const q = input.query.trim();
   // Token cost is only ever what the provider reported — no default 8, no
   // invented 400-token floor for turns that never called a model.
@@ -442,8 +448,45 @@ export async function runZhisheng(input: {
       await prisma.message.update({ where: { id: userMessage.id }, data: {
         payload: JSON.stringify({ ...userPayload, dialogueModelSnapshot: modelSnapshot, contextCompactionPolicy, contextCompactionEvents }),
       } });
-      const scientific = await runScientificDialogue({
-        query: q, history, mode, signal: input.signal, onProgress: input.onProgress, config: modelConfig,
+      type ScientificTurn = {
+        reply: string;
+        totalTokens: number;
+        thinking?: DialogueThinking[];
+        clarification?: ClarificationCard;
+      };
+      let scientific: ScientificTurn;
+      if (strictA1Enabled()) {
+        const worker = strictA1WorkerConfig(conv.id);
+        if (!worker) throw new Error("a1_worker_configuration_unavailable");
+        const strictTurn = await runStrictA1Turn({
+          query: q,
+          conversationId: conv.id,
+          history,
+          context: {
+            ...a1ResearchContext,
+            preferredLanguage: detectLanguage(researchGoal),
+            projectId: project.id,
+            inventoryTotal: inventory.total,
+            inventory: inventory.files.map(file => ({ id: file.id, name: file.name, kind: file.kind, relPath: file.relPath, sizeBytes: String(file.size) })),
+            fastqSamples: facts.fastqSamples,
+            observedGroups: { column: facts.metadataGroupColumn, count: facts.metadataGroupCount },
+          },
+          worker,
+          config: modelConfig,
+          signal: input.signal,
+          onEvent: (event) => {
+            a1Events.push(event);
+            input.onA1Event?.(event);
+          },
+        });
+        scientific = {
+          reply: strictTurn.reply,
+          totalTokens: strictTurn.totalTokens,
+          thinking: strictTurn.thinking,
+        };
+      } else {
+        scientific = await runScientificDialogue({
+          query: q, history, mode, signal: input.signal, onProgress: input.onProgress, config: modelConfig,
         skills: input.skills,
         onThinking: (step) => {
           thinkingSteps.push(step);
@@ -475,7 +518,8 @@ export async function runZhisheng(input: {
             cards.push(await planCardWithRun(proposal, defaultPlanSteps(getPipeline(proposal.pipelineId))));
           },
         }),
-      });
+        });
+      }
       reply = scientific.reply;
       tokenFen = scientific.totalTokens > 0 ? Math.ceil(scientific.totalTokens / 200) : 0;
       for (const step of scientific.thinking ?? []) {
@@ -1013,6 +1057,7 @@ export async function runZhisheng(input: {
         // Visible reasoning is display-only: `loadConversationHistory` reads
         // role/content, so it never becomes model context on the next turn.
         ...(thinkingSteps.length ? { thinking: thinkingSteps } : {}),
+        ...(a1Events.length ? { a1Events } : {}),
         ...(clarificationCard
           ? {
               clarification: {
@@ -1085,6 +1130,7 @@ export async function runZhisheng(input: {
     },
     ...(clarificationState ? { clarificationState } : {}),
     ...(thinkingSteps.length ? { thinking: thinkingSteps } : {}),
+    ...(a1Events.length ? { a1Events } : {}),
   };
 }
 
@@ -1148,6 +1194,7 @@ export type ClarificationTurnResult = {
   clarificationState: ClarificationState;
   replayed: boolean;
   thinking?: DialogueThinking[];
+  a1Events?: A1Event[];
 };
 
 /**
@@ -1208,6 +1255,7 @@ export async function runClarificationTurn(input: {
   signal?: AbortSignal;
   onProgress?: (event: AgentProgress) => void;
   onThinking?: (step: DialogueThinking) => void;
+  onA1Event?: (event: A1Event) => void;
   /** Carries session + wallet authority for a plan this turn may start. */
   billingRequest?: Request;
   autoStart?: boolean;
@@ -1272,6 +1320,7 @@ export async function runClarificationTurn(input: {
       signal: input.signal,
       onProgress: input.onProgress,
       onThinking: input.onThinking,
+      onA1Event: input.onA1Event,
       billingRequest: input.billingRequest,
       autoStart: input.autoStart,
       clarification: {

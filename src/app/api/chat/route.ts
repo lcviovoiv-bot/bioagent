@@ -33,6 +33,20 @@ function messageCards(payload: string | null): unknown[] {
   return [];
 }
 
+/** Strict A1 timeline; absent on native tool-calling turns. */
+function messageA1Events(payload: string | null): unknown[] {
+  try {
+    const parsed: unknown = JSON.parse(payload || "{}");
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      const events = (parsed as { a1Events?: unknown }).a1Events;
+      if (Array.isArray(events)) return events;
+    }
+  } catch {
+    /* fall through */
+  }
+  return [];
+}
+
 /** Display-only reasoning log; absent on turns that used no tools. */
 function messageThinking(payload: string | null): unknown[] {
   try {
@@ -79,6 +93,7 @@ export async function GET(req: Request) {
       content: m.content,
       cards: messageCards(m.payload),
       thinking: messageThinking(m.payload),
+      a1Events: messageA1Events(m.payload),
       createdAt: m.createdAt.toISOString(),
       ...(state ? { clarificationState: state } : {}),
     };

@@ -1,0 +1,134 @@
+import {
+  chatCompletionStream,
+  resolveLlmConfig,
+  type LlmConfig,
+  type LlmMessage,
+} from "@/lib/agent/llm-client";
+import type { DialogueThinking } from "@/lib/agent/scientific-dialogue";
+import {
+  runBiomniA1,
+  type A1Completer,
+  type A1Event,
+  type A1Executor,
+  type A1LoopResult,
+} from "./a1-loop";
+import { createA1WorkerExecutor, type A1WorkerExecutorConfig } from "./a1-worker-executor";
+
+export type StrictA1TurnInput = {
+  query: string;
+  conversationId: string;
+  history: { role: "user" | "assistant"; content: string }[];
+  context: Record<string, unknown>;
+  worker?: A1WorkerExecutorConfig;
+  config?: LlmConfig;
+  signal?: AbortSignal;
+  onEvent?: (event: A1Event) => void;
+  onUsage?: (totalTokens: number) => void;
+  /** Test seams. Production omits both and uses the provider + worker. */
+  complete?: A1Completer;
+  executor?: A1Executor;
+};
+
+export type StrictA1TurnResult = {
+  reply: string;
+  thinking: DialogueThinking[];
+  events: A1Event[];
+  totalTokens: number;
+  rounds: number;
+};
+
+function toLlm(messages: { role: string; content: string }[]): LlmMessage[] {
+  return messages.map((message) => ({
+    role: message.role as LlmMessage["role"],
+    content: message.content,
+  }));
+}
+
+/** Merge streamed thinking deltas into one display/persistence step per round. */
+function thinkingByRound(events: A1Event[]): DialogueThinking[] {
+  const rounds = new Map<number, string>();
+  for (const event of events) {
+    if (event.type !== "thinking") continue;
+    rounds.set(event.round, (rounds.get(event.round) ?? "") + event.text);
+  }
+  return [...rounds.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([round, text]) => ({ round, text: text.trim(), source: "narrative" as const }))
+    .filter((step) => step.text.length > 0);
+}
+
+/**
+ * One strict A1 chat turn. Model calls happen in this process (with the same
+ * provider/credential resolution as the rest of the dialogue); generated code
+ * goes to the worker's isolated persistent sandbox. No plan is drafted and no
+ * credits are frozen.
+ */
+export async function runStrictA1Turn(input: StrictA1TurnInput): Promise<StrictA1TurnResult> {
+  const worker = input.worker;
+  const executor = input.executor ?? (worker ? createA1WorkerExecutor(worker) : null);
+  if (!executor) throw new Error("a1_worker_configuration_unavailable");
+  // A test/seam completer does not need provider credentials.
+  const config = input.complete ? input.config : (input.config ?? resolveLlmConfig());
+
+  const complete: A1Completer = input.complete ?? (async (messages, onDelta, signal) => {
+    if (!config) throw new Error("a1_model_configuration_unavailable");
+    const result = await chatCompletionStream({
+      messages: toLlm(messages),
+      config,
+      signal,
+      onEvent: (event) => {
+        if (event.type === "text") onDelta(event.text);
+      },
+    });
+    return { text: result.text, totalTokens: result.totalTokens };
+  });
+
+  let loop: A1LoopResult;
+  try {
+    loop = await runBiomniA1({
+      query: input.query,
+      history: input.history,
+      context: { conversationId: input.conversationId, ...input.context },
+      complete,
+      executor,
+      signal: input.signal,
+      onEvent: input.onEvent,
+    });
+  } finally {
+    // The worker session is per turn. A later turn gets a fresh namespace; the
+    // worker's idle reaper is the backstop if close itself fails.
+    await executor.close?.().catch(() => undefined);
+  }
+
+  input.onUsage?.(loop.totalTokens);
+  return {
+    reply: loop.answer,
+    thinking: thinkingByRound(loop.events),
+    events: loop.events,
+    totalTokens: loop.totalTokens,
+    rounds: loop.rounds,
+  };
+}
+
+/** Feature flag for the strict A1 chat protocol. Default remains the native
+ *  tool-calling dialogue until the bridge has passed the release gates. */
+export function strictA1Enabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.BIOGENIUS_AGENT_PROTOCOL === "biomni-a1";
+}
+
+export function strictA1WorkerConfig(
+  conversationId: string,
+  env: NodeJS.ProcessEnv = process.env,
+): A1WorkerExecutorConfig | undefined {
+  const baseUrl = env.BIOGENIUS_A1_CHAT_URL?.trim();
+  const token = env.BIOGENIUS_A1_CHAT_TOKEN?.trim();
+  if (!baseUrl || !token) return undefined;
+  const timeoutMs = Number(env.BIOGENIUS_A1_CHAT_TIMEOUT_MS || 900_000);
+  const sessionId = (conversationId.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 120) || "chat");
+  return {
+    baseUrl,
+    token,
+    sessionId,
+    timeoutMs: Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : 900_000,
+  };
+}
