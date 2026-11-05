@@ -218,6 +218,7 @@ def serve(config: ChatConfig) -> None:
 
     def shutdown(_signum=None, _frame=None):
         sessions.close_all()
+        sessions.shutdown()
         threading.Thread(target=server.shutdown, daemon=True).start()
 
     signal.signal(signal.SIGTERM, shutdown)
@@ -226,12 +227,21 @@ def serve(config: ChatConfig) -> None:
         server.serve_forever(poll_interval=0.5)
     finally:
         sessions.close_all()
+        sessions.shutdown()
         server.server_close()
 
 
 def main() -> int:
     try:
         config = ChatConfig.from_env()
+        if os.environ.get("BIOMNI_CHAT_A1_SELFTEST") == "1":
+            sessions = build_sessions(config)
+            try:
+                print(json.dumps(sessions.execute("selftest", "python", "x=1")))
+                print(json.dumps(sessions.execute("selftest", "python", "print(x+1)")))
+            finally:
+                sessions.close_all()
+            return 0
         serve(config)
     except RuntimeError as error:
         print(str(error), file=sys.stderr)

@@ -3,15 +3,31 @@
 The approved-run RPC creates one A1SandboxSession per (run, revision) and tears
 it down at the end of the run. A chat turn instead needs a session that survives
 multiple <execute> blocks and is keyed by the conversation's A1 session id.
-This module owns only the lifecycle (create / reuse / idle reaping / close); the
-actual isolation remains A1SandboxSession.
+
+A1SandboxSession starts bwrap with --die-with-parent, so the kernel ties the
+sandbox to the *thread* that spawned it (PR_SET_PDEATHSIG). An HTTP handler
+thread is short-lived; creating the sandbox there made it die after the first
+response. Every create/execute/close therefore runs on one long-lived owner
+thread, which stays alive for the lifetime of the bridge.
 """
 from __future__ import annotations
 
+import os
+import queue
 import re
+import sys
 import threading
 import time
 from typing import Any, Callable
+
+_DEBUG = os.environ.get("BIOMNI_CHAT_A1_DEBUG") == "1"
+
+
+def _debug(message: str) -> None:
+    if _DEBUG:
+        sys.stderr.write("chat-debug " + message + "\n")
+        sys.stderr.flush()
+
 
 _SESSION_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,119}\Z")
 _LANGUAGES = {"python", "r", "bash"}
@@ -50,6 +66,45 @@ class ChatSessions:
         self._clock = clock
         self._lock = threading.RLock()
         self._sessions: dict[str, dict[str, Any]] = {}
+        self._jobs: "queue.Queue[Any]" = queue.Queue()
+        self._owner = threading.Thread(target=self._run, name="a1-chat-session-owner", daemon=True)
+        self._owner.start()
+
+    # -- owner thread -----------------------------------------------------
+
+    def _run(self) -> None:
+        while True:
+            job = self._jobs.get()
+            if job is None:
+                return
+            fn, args, box, event = job
+            try:
+                box["result"] = fn(*args)
+            except BaseException as error:  # propagated to the caller
+                box["error"] = error
+            finally:
+                event.set()
+
+    def _call(self, fn: Callable[..., Any], *args: Any) -> Any:
+        if threading.current_thread() is self._owner:
+            return fn(*args)
+        if not self._owner.is_alive():
+            raise ChatSessionError("chat_session_owner_unavailable")
+        box: dict[str, Any] = {}
+        event = threading.Event()
+        self._jobs.put((fn, args, box, event))
+        event.wait()
+        if "error" in box:
+            raise box["error"]
+        return box.get("result")
+
+    def shutdown(self) -> None:
+        if not self._owner.is_alive():
+            return
+        self._jobs.put(None)
+        self._owner.join(timeout=5)
+
+    # -- validation / table ----------------------------------------------
 
     def _validate(self, session_id: Any, language: Any, code: Any, timeout_seconds: Any) -> tuple[str, str, str, int]:
         if not isinstance(session_id, str) or not _SESSION_ID.fullmatch(session_id):
@@ -72,6 +127,7 @@ class ChatSessions:
 
     def _close_locked(self, session_id: str) -> None:
         entry = self._sessions.pop(session_id, None)
+        _debug(f"close sid={session_id} existed={entry is not None}")
         if entry is None:
             return
         try:
@@ -100,13 +156,13 @@ class ChatSessions:
         self._sessions[session_id] = {"session": session, "last_used": self._clock()}
         return session
 
-    def execute(self, session_id: Any, language: Any, code: Any, timeout_seconds: Any = 600) -> dict:
-        sid, lang, body, timeout = self._validate(session_id, language, code, timeout_seconds)
+    def _execute(self, sid: str, lang: str, body: str, timeout: int) -> dict:
         with self._lock:
             now = self._clock()
             self._reap_locked(now)
             session = self._get_or_create_locked(sid)
             self._sessions[sid]["last_used"] = now
+        _debug(f"execute sid={sid} lang={lang} size={len(self._sessions)}")
         try:
             result = session.execute(lang, body, timeout)
         except Exception as error:
@@ -121,15 +177,27 @@ class ChatSessions:
             raise ChatSessionError("chat_execution_result_invalid")
         return result
 
+    # -- public API -------------------------------------------------------
+
+    def execute(self, session_id: Any, language: Any, code: Any, timeout_seconds: Any = 600) -> dict:
+        sid, lang, body, timeout = self._validate(session_id, language, code, timeout_seconds)
+        return self._call(self._execute, sid, lang, body, timeout)
+
     def close(self, session_id: Any) -> bool:
         if not isinstance(session_id, str) or not _SESSION_ID.fullmatch(session_id):
             raise ChatSessionError("chat_session_id_invalid")
+        return bool(self._call(self._close_public, session_id))
+
+    def _close_public(self, session_id: str) -> bool:
         with self._lock:
             existed = session_id in self._sessions
             self._close_locked(session_id)
             return existed
 
     def close_all(self) -> None:
+        self._call(self._close_all_owner)
+
+    def _close_all_owner(self) -> None:
         with self._lock:
             for sid in list(self._sessions):
                 self._close_locked(sid)
