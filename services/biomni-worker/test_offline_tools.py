@@ -11,9 +11,13 @@ Run from the repository root:
 
 from __future__ import annotations
 
+import ast
 import importlib.util
 import json
+import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -60,6 +64,11 @@ class RegistryTests(unittest.TestCase):
                 "get_oligo_annealing_protocol",
                 "get_golden_gate_assembly_protocol",
                 "get_bacterial_transformation_protocol",
+                "design_verification_primers",
+                "design_golden_gate_oligos",
+                "golden_gate_assembly",
+                "analyze_rna_secondary_structure_features",
+                "optimize_codons_for_heterologous_expression",
             },
         )
 
@@ -79,7 +88,10 @@ class RegistryTests(unittest.TestCase):
 
     def test_helpers_are_declared_separately(self):
         helper_names = {entry["name"] for entry in offline.LOCAL_HELPERS}
-        self.assertEqual(helper_names, {"reverse_complement", "gc_content", "melting_temperature"})
+        self.assertEqual(
+            helper_names,
+            {"reverse_complement", "gc_content", "melting_temperature", "translate_dna_to_stop"},
+        )
 
 
 class SequenceHelperTests(unittest.TestCase):
@@ -395,6 +407,231 @@ class ProtocolTests(unittest.TestCase):
         self.assertIn("kanamycin", repetitive["steps"][6]["description"])
 
 
+class VerificationPrimerTests(unittest.TestCase):
+    plasmid = (
+        "ACGT" * 150
+        + "TAATACGACTCACTATAGGG"
+        + "TTGC" * 60
+        + "GCTAGTTATTGCTCAGCGG"
+        + "ACGT" * 80
+    )
+
+    def test_greedy_design_matches_upstream(self):
+        result = offline.design_verification_primers(self.plasmid, (100, 500), coverage_length=300)
+        self.assertEqual(
+            result["target_region"], {"start": 100, "end": 500, "length": 401}
+        )
+        self.assertTrue(result["is_fully_covered"])
+        self.assertEqual(
+            result["recommended_primers"],
+            [
+                {
+                    "name": "New_primer_1",
+                    "sequence": "ACGTACGTACGTACGTACGT",
+                    "position": 0,
+                    "strand": "+",
+                    "source": "newly_designed",
+                    "gc": 0.5,
+                    "tm": 60.0,
+                    "covers": [100, 300],
+                },
+                {
+                    "name": "New_primer_2",
+                    "sequence": "ACGTACGTACGTACGTACGT",
+                    "position": 160,
+                    "strand": "+",
+                    "source": "newly_designed",
+                    "gc": 0.5,
+                    "tm": 60.0,
+                    "covers": [160, 460],
+                },
+                {
+                    "name": "New_primer_3",
+                    "sequence": "ACGTACGTACGTACGTACGT",
+                    "position": 320,
+                    "strand": "+",
+                    "source": "newly_designed",
+                    "gc": 0.5,
+                    "tm": 60.0,
+                    "covers": [320, 500],
+                },
+            ],
+        )
+        self.assertEqual(
+            result["coverage_map"],
+            [
+                {"primer": "New_primer_1", "start": 100, "end": 300, "length": 201},
+                {"primer": "New_primer_2", "start": 160, "end": 460, "length": 301},
+                {"primer": "New_primer_3", "start": 320, "end": 500, "length": 181},
+            ],
+        )
+
+    def test_empty_primer_pool_forces_design(self):
+        result = offline.design_verification_primers(self.plasmid, (100, 200), existing_primers=[])
+        self.assertEqual([p["name"] for p in result["recommended_primers"]], ["New_primer_1"])
+
+    def test_invalid_region_raises(self):
+        with self.assertRaises(ValueError):
+            offline.design_verification_primers(self.plasmid, (10, 9))
+
+
+class GoldenGateOligoTests(unittest.TestCase):
+    backbone = "TTTT" + "GGTCTC" + "ACGT" + "GGGG" + "GAGACC" + "CCCC"
+
+    def test_overhangs_and_oligos_match_upstream(self):
+        self.assertEqual(
+            offline.design_golden_gate_oligos(self.backbone, "AACCGGTT", "BsaI"),
+            {
+                "success": True,
+                "overhangs": {"upstream": "CGTG", "downstream": "TGGG"},
+                "oligos": {
+                    "forward": "CGTGAACCGGTT",
+                    "reverse": "TGGGAACCGGTT",
+                    "notes": [
+                        "Forward oligo: Add CGTG to 5' end of your insert",
+                        "Reverse oligo: Add CCCA to 5' end of reverse complement of your insert",
+                    ],
+                },
+                "cut_sites": [
+                    {"position": 4, "overhang": "CGTG"},
+                    {"position": 18, "overhang": "TGGG"},
+                ],
+                "assembly_notes": "Found 2 BsaI sites. Using overhangs CGTG and TGGG for assembly.",
+            },
+        )
+
+    def test_missing_sites_and_unsupported_enzyme(self):
+        short = offline.design_golden_gate_oligos("AAAAGGTCTCAAAA", "ACGT", "BsaI", is_circular=False)
+        self.assertFalse(short["success"])
+        self.assertIn("Need at least 2 BsaI recognition sites", short["message"])
+        bad = offline.design_golden_gate_oligos(self.backbone, "ACGT", "EcoRI")
+        self.assertFalse(bad["success"])
+        self.assertIn("Unsupported enzyme: EcoRI", bad["message"])
+
+
+class GoldenGateAssemblyTests(unittest.TestCase):
+    backbone = "TTTT" + "GGTCTC" + "ACGT" + "GGGG" + "GAGACC" + "CCCC"
+    fragments = [{"name": "frag1", "fwd_oligo": "CGTGAACCGGTT", "rev_oligo": "CCCAAACCGGTT"}]
+
+    def test_single_fragment_assembly_matches_upstream(self):
+        self.assertEqual(
+            offline.golden_gate_assembly(self.backbone, "BsaI", self.fragments, is_circular=True),
+            {
+                "success": True,
+                "assembled_sequence": "GGAGACCCCCCTTTTGGTCTCACGTGAACCGGTTTGGG",
+                "message": "Successfully assembled 1 fragments in correct order",
+                "fragments_used": 1,
+                "cuts_used": 2,
+                "backbone_fragment_size": 22,
+                "assembly_order": ["frag1"],
+            },
+        )
+
+    def test_linear_and_failure_paths(self):
+        linear = offline.golden_gate_assembly(self.backbone, "BsaI", self.fragments, is_circular=False)
+        self.assertTrue(linear["success"])
+        empty = offline.golden_gate_assembly(self.backbone, "BsaI", [], is_circular=True)
+        self.assertFalse(empty["success"])
+        self.assertIn("No backbone cuts match fragment overhangs", empty["message"])
+        unsupported = offline.golden_gate_assembly(self.backbone, "EcoRI", self.fragments)
+        self.assertIn("Unsupported enzyme", unsupported["message"])
+
+
+class RnaStructureFeatureTests(unittest.TestCase):
+    def test_three_base_pair_stem(self):
+        expected = (
+            "# RNA Secondary Structure Feature Analysis\n"
+            "\n"
+            "Input structure (length: 9): (((...)))\n"
+            "Input sequence (length: 9): GGGAAACCC\n"
+            "\n"
+            "## Structural Features\n"
+            "\n"
+            "Total base pairs: 3\n"
+            "Number of stems: 1\n"
+            "Longest stem length: 3\n"
+            "Average stem length: 3.00\n"
+            "Paired bases: 6 (66.7%)\n"
+            "Unpaired bases: 3 (33.3%)\n"
+            "Number of loops: 1\n"
+            "Average loop size: 2.00\n"
+            "Largest loop size: 2\n"
+            "\n"
+            "## Energy Calculations\n"
+            "\n"
+            "Total estimated free energy: -6.30 kcal/mol\n"
+            "Zipper stem free energy: -6.30 kcal/mol\n"
+            "\n"
+            "## Stem Details\n"
+            "\n"
+            "Stem 1: 3 base pairs\n"
+            "  Positions: 0-8 to 2-6\n"
+            "  Estimated stability: -6.30 kcal/mol\n"
+        )
+        self.assertEqual(offline.analyze_rna_secondary_structure_features("(((...)))", "GGGAAACCC"), expected)
+
+    def test_errors(self):
+        self.assertEqual(
+            offline.analyze_rna_secondary_structure_features("([)]"),
+            "Error: Mismatched bracket types. Opening and closing brackets must match.",
+        )
+        self.assertIn("Invalid dot-bracket notation", offline.analyze_rna_secondary_structure_features("abc"))
+        self.assertIn("lengths do not match", offline.analyze_rna_secondary_structure_features("(.)", "AA"))
+
+
+class CodonOptimizationTests(unittest.TestCase):
+    expected_log = (
+        "# Codon Optimization Analysis Research Log\n"
+        "\n"
+        "## Input Sequence Analysis\n"
+        "- Sequence type: DNA\n"
+        "- Sequence length: 21 nucleotides\n"
+        "- Number of codons: 7\n"
+        "\n"
+        "## Optimization Results\n"
+        "- Codons modified: 2 out of 7 (28.57%)\n"
+        "- Original sequence saved to: original_sequence.txt\n"
+        "- Optimized sequence saved to: optimized_sequence.txt\n"
+        "\n"
+        "## Summary\n"
+        "The target gene sequence has been optimized for expression in the provided host organism. "
+        "The optimization process replaced 2 codons (28.57%) with synonymous codons that have higher "
+        "usage frequency in the host.\n"
+    )
+
+    def test_optimization_and_files(self):
+        import os
+        import tempfile
+
+        usage = {"ATG": 0.9, "GCC": 0.7, "GCT": 0.3, "TTC": 0.8, "TTT": 0.2, "TAA": 0.5}
+        cwd = os.getcwd()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            try:
+                os.chdir(temp_dir)
+                log = offline.optimize_codons_for_heterologous_expression("ATGGCCGCTTTCATGTTTTAA", usage)
+                with open("original_sequence.txt", encoding="utf-8") as handle:
+                    self.assertEqual(handle.read(), "ATGGCCGCTTTCATGTTTTAA")
+                with open("optimized_sequence.txt", encoding="utf-8") as handle:
+                    self.assertEqual(handle.read(), "ATGGCCGCCTTCATGTTCTAA")
+            finally:
+                os.chdir(cwd)
+        self.assertEqual(log, self.expected_log)
+
+    def test_rna_input_and_unknown_codon(self):
+        import os
+        import tempfile
+
+        cwd = os.getcwd()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            try:
+                os.chdir(temp_dir)
+                log = offline.optimize_codons_for_heterologous_expression("AUGNNNGCC", {})
+            finally:
+                os.chdir(cwd)
+        self.assertIn("Sequence type: RNA", log)
+        self.assertIn("Non-standard codon detected: NNN", log)
+
+
 class UpstreamVectorTests(unittest.TestCase):
     """Replay the oracle vectors captured from the pinned upstream code path.
 
@@ -412,7 +649,7 @@ class UpstreamVectorTests(unittest.TestCase):
     def test_vectors_are_traceable(self):
         self.assertEqual(self.vectors["schema"], "bioagent.offline-tools.vectors/v1")
         self.assertIn("runtime 0.0.8", self.vectors["provenance"]["upstream"])
-        self.assertEqual(len(self.vectors["tools"]), 12)
+        self.assertEqual(len(self.vectors["tools"]), 16)
         self.assertIn("find_restriction_enzymes", self.vectors["not_vectorised"])
         for name, entry in self.vectors["tools"].items():
             with self.subTest(tool=name):
@@ -429,7 +666,46 @@ class UpstreamVectorTests(unittest.TestCase):
                 with self.subTest(tool=name, args=case["args"], kwargs=case["kwargs"]):
                     actual = json.loads(json.dumps(getattr(offline, name)(*case["args"], **case["kwargs"])))
                     self.assertEqual(actual, case["expected"])
-        self.assertEqual(total, 28)
+        self.assertEqual(total, 36)
+
+
+class SandboxMountTests(unittest.TestCase):
+    """The A1 sandbox binds this file at /upstream/offline_tools.py (PYTHONPATH=/upstream)."""
+
+    def test_mount_command_exposes_offline_tools(self):
+        source = (HERE / "a1_sandbox_session.py").read_text(encoding="utf-8")
+        self.assertIn('"/upstream/offline_tools.py"', source)
+        self.assertIn('"PYTHONPATH", "/upstream"', source)
+
+    def test_module_has_no_third_party_imports(self):
+        tree = ast.parse((HERE / "offline_tools.py").read_text(encoding="utf-8"))
+        imported = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                imported.update(alias.name.split(".")[0] for alias in node.names)
+            elif isinstance(node, ast.ImportFrom):
+                if node.level:
+                    self.fail("offline_tools must not use relative imports")
+                if node.module:
+                    imported.add(node.module.split(".")[0])
+        self.assertEqual(imported, {"__future__", "typing"})
+
+    def test_isolated_import_matches_sandbox_layout(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            shutil.copyfile(HERE / "offline_tools.py", Path(temp_dir) / "offline_tools.py")
+            code = (
+                "import sys; sys.path.insert(0, '.'); import offline_tools; "
+                "print(len(offline_tools.OFFLINE_TOOLS))"
+            )
+            result = subprocess.run(
+                [sys.executable, "-I", "-c", code],
+                cwd=temp_dir,
+                capture_output=True,
+                text=True,
+                timeout=60,
+            )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "18")
 
 
 if __name__ == "__main__":
