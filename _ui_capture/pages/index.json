@@ -5,7 +5,7 @@
     "width": 1680,
     "height": 1050
   },
-  "totalOnDisk": 159,
+  "totalOnDisk": 158,
   "pages": [
     {
       "path": "/settings#个人资料",
@@ -3756,32 +3756,6 @@
       "capturedAt": "2026-11-05T07:47:18.282Z"
     },
     {
-      "path": "/projects/proj_8c9b116ac5#ui__composer_plus_menu_tooltip_tmp",
-      "realPath": "/projects/proj_8c9b116ac5",
-      "slug": "ui__composer_plus_menu_tooltip_tmp",
-      "title": "Biomni Lab",
-      "nodeCount": 685,
-      "classCount": 407,
-      "stylesheets": [
-        "/_next/static/css/c148f62c3b1fb1a9.css",
-        "/_next/static/css/0132bf706e81e834.css",
-        "/_next/static/css/2f46e0db0d4a3aed.css"
-      ],
-      "rootVars": {
-        "background": "48 24% 96%",
-        "foreground": "30 10% 15%",
-        "primary": "62 74% 67%",
-        "sidebar": "",
-        "radius": "0.5rem",
-        "font-sans": "",
-        "link": "55 65% 38%"
-      },
-      "kind": "overlay",
-      "empty": false,
-      "note": "temp tooltip",
-      "capturedAt": "2026-11-05T07:47:14.607Z"
-    },
-    {
       "path": "/projects/proj_8c9b116ac5#ui__composer_plus_connectors",
       "realPath": "/projects/proj_8c9b116ac5",
       "slug": "ui__composer_plus_connectors",
@@ -3921,7 +3895,6 @@
     "ui__cmdk.html",
     "ui__composer_plus_connectors.html",
     "ui__composer_plus_menu.html",
-    "ui__composer_plus_menu_tooltip_tmp.html",
     "ui__compute_background.html",
     "ui__compute_help.html",
     "ui__compute_jobs.html",
