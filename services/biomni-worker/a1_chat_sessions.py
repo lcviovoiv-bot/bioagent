@@ -208,6 +208,16 @@ class ChatSessions:
             result = session.execute(lang, body, timeout)
         except Exception as error:
             code = getattr(error, "code", None)
+            if code in ("sandbox_timeout", "execution_cancelled"):
+                # A timed-out sandbox is cancelled permanently; leaving it in
+                # the table poisons every later <execute> for this conversation.
+                with self._lock:
+                    entry = self._sessions.pop(sid, None)
+                if entry is not None:
+                    try:
+                        entry["session"].close()
+                    except Exception:
+                        pass
             if isinstance(code, str) and re.fullmatch(r"[a-z0-9_]{1,80}", code):
                 raise ChatSessionError(code) from None
             raise ChatSessionError("chat_execution_failed") from None

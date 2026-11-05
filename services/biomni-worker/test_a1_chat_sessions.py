@@ -42,6 +42,20 @@ class FakeSession:
         self.closed = True
 
 
+class TimeoutOnceSession(FakeSession):
+    """First execute times out; the sandbox is then cancelled permanently."""
+
+    def __init__(self, session_id: str, max_calls: int):
+        super().__init__(session_id, max_calls)
+        self.timed_out = False
+
+    def execute(self, language: str, code: str, timeout_seconds: int = 600) -> dict:
+        if not self.timed_out:
+            self.timed_out = True
+            raise ChatSessionError("sandbox_timeout")
+        return super().execute(language, code, timeout_seconds)
+
+
 class SerialSession:
     """Records how many execute() calls overlap inside one sandbox."""
 
@@ -137,6 +151,26 @@ class ChatSessionsTest(unittest.TestCase):
             sessions.execute("c1", "python", "print(1)")
         self.assertEqual(caught.exception.code, "chat_execution_failed")
         self.assertNotIn("secret", str(caught.exception))
+
+    def test_timeout_evicts_the_cancelled_sandbox(self) -> None:
+        created: list[TimeoutOnceSession] = []
+
+        def factory(session_id: str, max_calls: int) -> TimeoutOnceSession:
+            session = TimeoutOnceSession(session_id, max_calls) if not created else FakeSession(session_id, max_calls)
+            created.append(session)
+            return session
+
+        sessions = ChatSessions(factory, max_sessions=2, idle_seconds=60, max_calls=7, clock=lambda: self.now)
+        try:
+            with self.assertRaises(ChatSessionError) as ctx:
+                sessions.execute("c-timeout", "python", "sleep", timeout_seconds=1)
+            self.assertEqual(ctx.exception.code, "sandbox_timeout")
+            result = sessions.execute("c-timeout", "python", "print(1)", timeout_seconds=1)
+            self.assertEqual(result["text"], "c-timeout:print(1)")
+            self.assertEqual(len(created), 2)
+            self.assertTrue(created[0].closed)
+        finally:
+            sessions.shutdown()
 
     def test_concurrent_execute_keeps_one_sandbox(self) -> None:
         created: list[SerialSession] = []
