@@ -37,6 +37,10 @@ from a1_sandbox_session import A1SandboxSession, SessionConfig
 from sandbox_backend import SandboxConfig
 
 _MAX_BODY = 1_000_000
+# A1SandboxSession labels chat sandboxes "chat-<sessionId>" and rejects run ids
+# longer than 120 characters, so a session id may be at most 115 here. The
+# shared _SESSION_ID pattern is narrowed to keep that limit a validation error
+# (422) instead of a worker failure (503).
 
 
 class ChatConfig:
@@ -133,6 +137,11 @@ def make_handler(config: ChatConfig, sessions: ChatSessions):
         protocol_version = "HTTP/1.1"
         server_version = "biomni-chat-a1/1"
 
+        def version_string(self) -> str:
+            # BaseHTTPRequestHandler appends sys_version ("Python/3.x"), which
+            # advertises the interpreter to anything that can reach this port.
+            return "biomni-chat-a1/1"
+
         def log_message(self, fmt: str, *args) -> None:
             # Never log request bodies or generated code.
             sys.stderr.write("chat-a1 %s\n" % (fmt % args))
@@ -159,7 +168,19 @@ def make_handler(config: ChatConfig, sessions: ChatSessions):
             return hmac.compare_digest(header.encode("utf-8", "replace"), expected.encode("utf-8"))
 
         def _read_json(self) -> dict:
-            length = self.headers.get("Content-Length", "0")
+            # This server never supports chunked bodies. Accepting a request that
+            # announces a Transfer-Encoding (or repeats Content-Length) would let
+            # two parsers disagree about where the body ends, and the unread bytes
+            # would become the next request on this keep-alive connection. Refuse
+            # and close instead.
+            if self.headers.get("Transfer-Encoding", "").strip():
+                self.close_connection = True
+                raise ChatSessionError("chat_body_invalid")
+            lengths = self.headers.get_all("Content-Length") or []
+            if len(lengths) > 1:
+                self.close_connection = True
+                raise ChatSessionError("chat_body_invalid")
+            length = lengths[0] if lengths else "0"
             try:
                 size = int(length)
             except (TypeError, ValueError):
@@ -176,7 +197,9 @@ def make_handler(config: ChatConfig, sessions: ChatSessions):
             raw = self.rfile.read(size) if size else b""
             try:
                 value = json.loads(raw.decode("utf-8"))
-            except (UnicodeDecodeError, json.JSONDecodeError):
+            except (UnicodeDecodeError, ValueError, RecursionError):
+                # ValueError covers JSONDecodeError; a deeply nested document
+                # raises RecursionError, which is still a client error (422).
                 raise ChatSessionError("chat_body_invalid") from None
             if not isinstance(value, dict):
                 raise ChatSessionError("chat_body_invalid")

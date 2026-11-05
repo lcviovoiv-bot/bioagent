@@ -286,6 +286,82 @@ class ChatHttpTest(unittest.TestCase):
         self.assertEqual(payload, {"code": "chat_session_owner_unavailable"})
 
 
+    # -- framing / redaction hardening ------------------------------------
+
+    def test_transfer_encoding_is_rejected_and_connection_closed(self) -> None:
+        auth = {"Authorization": "Bearer " + TOKEN}
+        status, headers, payload = self.raw_request(
+            "POST", "/v1/chat/a1/exec",
+            {**auth, "Transfer-Encoding": "chunked", "Content-Length": "0"}, body=b"0\r\n\r\n",
+        )
+        self.assertEqual(status, 422)
+        self.assertEqual(payload, {"code": "chat_body_invalid"})
+        self.assertEqual(headers.get("connection"), "close")
+        self.assertEqual(self.created, [])
+        status, _, payload = self.request("GET", "/healthz", token=None)
+        self.assertEqual(status, 200)
+        self.assertEqual(payload, {"status": "ok"})
+
+    def test_duplicate_content_length_is_rejected(self) -> None:
+        body = json.dumps(VALID).encode("utf-8")
+        connection = http.client.HTTPConnection(self.host, self.port, timeout=5)
+        try:
+            connection.putrequest("POST", "/v1/chat/a1/exec")
+            connection.putheader("Authorization", "Bearer " + TOKEN)
+            connection.putheader("Content-Length", str(len(body)))
+            connection.putheader("Content-Length", str(len(body)))
+            connection.endheaders()
+            connection.send(body)
+            response = connection.getresponse()
+            raw = response.read()
+            headers = {name.lower(): value for name, value in response.getheaders()}
+            self.assertEqual(response.status, 422)
+            self.assertEqual(json.loads(raw), {"code": "chat_body_invalid"})
+            self.assertEqual(headers.get("connection"), "close")
+        finally:
+            connection.close()
+        self.assertEqual(self.created, [])
+
+    def test_deeply_nested_json_is_a_client_error(self) -> None:
+        body = (b"[" * 2000) + b"0" + (b"]" * 2000)
+        status, _, payload = self.request("POST", "/v1/chat/a1/exec", body=body)
+        self.assertEqual(status, 422)
+        self.assertEqual(payload, {"code": "chat_body_invalid"})
+
+    def test_server_header_hides_interpreter_version(self) -> None:
+        status, headers, _ = self.request("GET", "/healthz", token=None)
+        self.assertEqual(status, 200)
+        self.assertEqual(headers["server"], "biomni-chat-a1/1")
+
+    def test_session_id_boundary_matches_run_id_limit(self) -> None:
+        status, _, payload = self.request("POST", "/v1/chat/a1/exec", body=dict(VALID, sessionId="a" * 115))
+        self.assertEqual(status, 200, payload)
+        self.assertEqual(len(self.created), 1)
+
+        status, _, payload = self.request("POST", "/v1/chat/a1/exec", body=dict(VALID, sessionId="a" * 116))
+        self.assertEqual(status, 422)
+        self.assertEqual(payload, {"code": "chat_session_id_invalid"})
+
+        status, _, payload = self.request("DELETE", "/v1/chat/a1/session/" + "a" * 116)
+        self.assertEqual(status, 422)
+        self.assertEqual(payload, {"code": "chat_session_id_invalid"})
+
+    def test_error_bodies_never_echo_request_input(self) -> None:
+        marker = "MARKER_7b2a"
+        cases = [
+            dict(VALID, sessionId="bad/id", code=marker),
+            dict(VALID, sessionId="c1", language="ruby", code=marker),
+            dict(VALID, sessionId="c1", code=marker, timeoutSeconds=0),
+            dict(VALID, sessionId="c1", code=marker, timeoutSeconds="600"),
+        ]
+        for body in cases:
+            status, _, payload = self.request("POST", "/v1/chat/a1/exec", body=body)
+            self.assertEqual(status, 422, body)
+            self.assertEqual(set(payload), {"code"})
+            self.assertNotIn(marker, json.dumps(payload))
+        self.assertEqual(self.created, [])
+
+
 class ChatRuntimeTest(unittest.TestCase):
     def make_runtime(self, sessions=None):
         config = ChatConfig()
