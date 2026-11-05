@@ -127,7 +127,7 @@ git diff --stat 9a17fa3c HEAD -- src prisma package.json package-lock.json publi
 
 - **A1 guardian / controller 的 unit 不在这台机器上**：`bdf8b1de`、`ebd9c98d` 改的是 `services/biomni-worker/**` 里的 guardian/受限引擎；本机跑的是 `ledgered_broker_http.py`（broker）与 `worker.ts`（agent-worker），A1 由 `BIOGENIUS_A1_ENABLED` 关闭，guardian/controller 属于 biomni-a1 staging 那套 unit。要让 staging 用上，需要在那边单独落位。
 - **服务器源码树已对齐**：`/opt/biogenius/app` 的 HEAD 现为 `4b5e24ee`（标记 `deploy-2026-11-05-0.2.2`），工作区 0 个跟踪文件被改动，剩 25 个 untracked 全是运行时状态（`.env.bak*`、`BUILD_ID`、`VERSION`、`.next.old-*`、`dev.db`）。后续发版仍只搬 `.next`，但**改动 `services/` 或 `src/lib/**` 后必须重启 broker/agent-worker**，否则又会出现同类错配。
-- **`biogenius-agent-worker` 仍用 `tsx` 现场解释 TS**：这是错配的结构性来源。要让「发版即一致」长期成立，应把它改成随产物发布（方案 C），否则每次都要手工同步源码树。
+- **`biogenius-agent-worker` 仍用 `tsx` 解释 TS，但已锁定到发布目录**：结构性错配已消除（见 §11），`tsx` 只剩「启动略慢」这一代价；若要再优化，可换成预编译产物。
 - **`origin/main` 未包含本地提交**：本地 `main` 领先 `origin/main` 12 个提交（今日两个 A1 提交、两次发布提交、合并、部署记录），tag `v0.2.1`、`v0.2.2` 也只在本地。发布流程用 bundle 传提交，不依赖推送，因此不影响发版。
 - 回滚点保留 `pre-0.2.1`、`pre-0.2.2` 两份（`pre-0.2.0` 已在清理中删除），`.next.old-*` 已清空，见 §10。
 
@@ -147,3 +147,22 @@ git diff --stat 9a17fa3c HEAD -- src prisma package.json package-lock.json publi
 删除脚本对每个目标做前缀白名单校验（`.next.old-*`、`pre-0.2.0-*`、指定 `/tmp` 与 home 文件），不匹配即 SKIP；删除前后各查一次站点 200。删完复检：4 个 unit `active`、站点 200、`HEAD=3f924b41`、`BUILD_ID=Z4jz2pXQOaxwd7m7jVw7D`、`tracked_modified=0`。日志 `/opt/biogenius/backups/cleanup-20261105-094525.log`。
 
 **没有动**的：`/opt/biogenius/backups/` 里的数据库备份（每日 `db-*.db.gz`、`pre-deploy-*.db.gz`、`dev.db.*`）——那是唯一的库还原路径；`biogenius.env.bak*`；`app/data`、`app/blobs`、`app/vendor`、`node_modules`。
+
+## 11. worker / broker 根治：离开可变工作树
+
+源码树对齐只是止血；只要 unit 还从工作树跑代码，下次发版就会重新错配。本次把两个 unit 改成从**版本化发布目录**执行，代码只可能来自某次发布的快照。完整模型见 [WORKER-RELEASE.md](WORKER-RELEASE.md)。
+
+| 项 | 改造前 | 改造后 |
+|---|---|---|
+| agent-worker | `tsx /opt/biogenius/app/scripts/agent-run-worker.ts`，cwd=app | `node …/tsx/cli.mjs /opt/biogenius/worker/scripts/agent-run-worker.ts`，cwd=`worker-releases/946c32b9…` |
+| broker | `python3 /opt/biogenius/app/services/biomni-worker/ledgered_broker_http.py` | 同一脚本，路径改为 `/opt/biogenius/worker/...` |
+| 代码来源 | 可变工作树 | `/opt/biogenius/worker-releases/<sha>`（root 所有，只读） |
+| 运行时状态 | app 目录 | 仍是 app 目录，通过软链（`node_modules`/`data`/`blobs`/`.data`/`prisma`）只有一份 |
+
+落地步骤：`scripts/build-worker.mjs` 从 git 跟踪文件打包（944 文件 / 7.8 MB，带 `manifest.json` 记录 `sourceSha`）→ `install-worker-release.sh` 校验 sha、软链状态、**用一次性数据库冒烟**、切 `worker` 软链、重启两 unit。
+
+验证（决定性）：把 `app/services/biomni-worker/worker.ts` 换成 `throw new Error("SHOULD_NOT_LOAD_FROM_APP_TREE")` 并重启 worker —— worker 仍 `active` 且打印 `[agent-worker] started pollMs=2000`，`cwd=/opt/biogenius/worker-releases/946c32b9…`；随后 `git checkout` 还原，`tracked_modified=0`。broker 端口 18791 正常监听，站点 200。
+
+回滚：`ln -sfn /opt/biogenius/worker-releases/<上一版> /opt/biogenius/worker && systemctl daemon-reload && systemctl restart biogenius-broker biogenius-agent-worker`。unit 原件备份在 `/opt/biogenius/backups/units-20261105-095242/`。
+
+**从此发版规则**：改 `src/lib/**`、`services/biomni-worker/**` 后，除了换 `.next`，还要跑一次 worker 发布并重启这两个 unit——否则 web 侧新、执行侧旧。每个版本目录约 8 MB，建议只留最近 3 个。
