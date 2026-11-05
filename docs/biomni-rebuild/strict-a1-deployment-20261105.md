@@ -62,6 +62,21 @@
 - **worker 稳定性**：`a1-chat` 的 SIGTERM 关闭改为幂等，owner thread 停止后不再抛异常；已部署并验证 `/healthz` 200。
 - **合并分支**：`merge/strict-a1-20261105`（merge commit `cd3c8268`，父提交 origin/main `6adf0c1e` + strict `af74cd6f`）已在独立 worktree 合入并通过 34 个测试、tsc 0；尚未更新 main 指针。
 
+## 2026-11-05 追加：think 内 action 标签修复
+
+真实对话暴露出一个解析 bug：模型在 `<think>` 里复述了用户的要求（“answer inside <solution>”），旧解析器把 think 内部的 `<solution>` 当成动作，导致回复变成 think 尾部 + execute。
+
+修复：解析动作标签前先剥离 `<think>...</think>`，只认 think 之外的 `<execute>` / `<solution>`；新增回归测试。
+
+复测（生产、真实 SSE）：
+
+- 请求：Use Python to compute 9 * 9...
+- reply：**81**
+- 持久化 a1Events：5（thinking / execute / observation / thinking / solution）
+- cards：0，thinking：2
+
+BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178c943`。
+
 ## 仍未完成
 
 - 严格 A1 的 UI 真机截图/浏览器回归（代码与 SSE 已验证）
