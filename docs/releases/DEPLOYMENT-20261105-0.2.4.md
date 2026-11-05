@@ -96,13 +96,41 @@ sudo systemctl restart biogenius-broker biogenius-agent-worker
   git fetch origin && git log --oneline HEAD..origin/main   # 必须为空
   git branch --contains <已上线分支>                        # 必须全部包含
   ```
-  或在 `release-provenance` 的源码校验之外再加一道「已上线 sha 必须是当前 HEAD 的祖先」断言。
+  这道断言已经写进 `release-provenance.mjs`（`build --deployed ssh` / `verify-lineage`），见 §10。
 - 工作区里的 `.next` 过期会让 `tsc` 报出与代码无关的错误（本次 25 条）。构建前先清 `.next`。
 - worker 发布目录现存三份（`946c32b9`、`c66712d3`、`77d03382`），每份约 8 MB；确认稳定后可删最旧。
 ## 9. 事后：把两条线推到同一条远线上
 
-0.2.4 上线后，main 先合并了当时的 origin/main（含 1 个 A1 CLI 修复 ca542fc5 与 6 个截图/归档文档），再推送到远端：ca542fc5..fac1ba85  main -> main。
+0.2.4 上线后，`main` 先合并了当时的 `origin/main`（含 1 个 A1 CLI 修复 `ca542fc5` 与 6 个截图/归档文档），再推送到远端：`ca542fc5..fac1ba85  main -> main`。
 
-这一步是本次事故的**结构性补丁**：只要 origin/main 里没有 admin 修复，任何「从远端主线构建」的会话都会再次把它覆盖。现在远端主线已包含 fc5e51d，这个坑堵上了。
+这一步是本次事故的**结构性补丁**：只要 `origin/main` 里没有 admin 修复，任何「从远端主线构建」的会话都会再次把它覆盖。现在远端主线已包含 `ffc5e51d`，这个坑堵上了。
 
-线上还剩的差异只有 scripts/a1-registration-receipt.ts（运维 CLI）+ 文档；它不由任何 unit 执行，因此没有为它单独发版。下一次发版会自然带上，worker 发布目录届时一并刷新。
+线上还剩的差异只有 `scripts/a1-registration-receipt.ts`（运维 CLI）+ 文档；它不由任何 unit 执行，因此没有为它单独发版。
+
+## 10. 把断言写进脚本
+
+`deploy/tencent-cloud/release-provenance.mjs` 新增：
+
+| 能力 | 用法 |
+|---|---|
+| 构建前断言 | `build --deployed <40位sha>`，或 `BIOGENIUS_RELEASE_DEPLOYED_SHA=<sha>`；值写 `ssh` 则读 `/opt/biogenius/app/VERSION`（可配 `BIOGENIUS_RELEASE_HOST`、`BIOGENIUS_RELEASE_SSH_IDENTITY`） |
+| 只查不构建 | `verify-lineage --deployed ssh` |
+| 失败码 | `release_lineage_diverged`（并列出「线上有、本次会丢」的提交）、`release_deployed_sha_unknown`、`release_deployed_sha_invalid`、`release_deployed_sha_unreadable`、`release_deployed_sha_required` |
+
+不传 `--deployed` 时只打印 warning（保持向后兼容），所以**发版流程必须显式传**；已写进 `skills/biogenius-release-to-prod/SKILL.md` §2.4。
+
+实测：
+
+```
+$ node ... verify-lineage --deployed ssh
+[release] lineage=ancestor deployed=77d033823fe95e41b6c574a5f045a5f00e0adeea head=1cbe5bcc…
+
+$ BIOGENIUS_RELEASE_DEPLOYED_SHA=5837d246… node ... verify-lineage      # 0.2.0 那条分支
+[release] release_lineage_diverged:deployed 5837d246… is not an ancestor of HEAD;
+ this build would drop commits that are live now:
+  5837d246 feat(data-service): unify four data roots on data:// (0.2.0)
+```
+
+`tests/release-provenance.test.ts` 新增 4 例（祖先通过、分裂拒绝并列出被丢提交、非法/未知 sha、`verify-lineage` 只查不构建），全套 16 例：15 通过、1 跳过（Windows 不支持文件软链）、0 失败。
+
+顺带把 `skills/biogenius-release-to-prod/`（SKILL.md + reference.md）收进仓库：此前只作为未跟踪文件存在于 `_wt-prod`，和那个未入库的 worker 入口脚本一样，一次 `git clean` 就会丢。

@@ -187,3 +187,61 @@ test("tracked source symlinks are supported without reading external targets", (
   assert.equal(build.status, 0, build.stderr);
   assert.equal(f.run("verify").status, 0);
 });
+
+// 2026-11-05：一次从旧主线构建的发布把已经在线的 admin 修复覆盖掉了。
+// 构建前必须证明「线上 sha 是 HEAD 的祖先」，否则拒绝构建。
+const commit = (git: ReturnType<typeof fixture>["git"], message: string) => git(
+  "-c", "user.name=Synthetic", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false",
+  "commit", "-qm", message,
+).toString();
+
+test("lineage guard accepts a live commit that is an ancestor of HEAD", (t) => {
+  const f = fixture(t);
+  const head = f.git("rev-parse", "HEAD").toString().trim();
+  const build = f.run("build", { BIOGENIUS_RELEASE_DEPLOYED_SHA: head });
+  assert.equal(build.status, 0, build.stderr);
+  const manifest = JSON.parse(readFileSync(f.marker, "utf8"));
+  assert.deepEqual(manifest.lineage, { deployedSha: head, relation: "ancestor" });
+});
+
+test("lineage guard refuses a build that would drop a live commit", (t) => {
+  const f = fixture(t);
+  const base = f.git("rev-parse", "--abbrev-ref", "HEAD").toString().trim();
+  // 线上那个修复，只存在于另一条分支上。
+  f.git("checkout", "-qb", "live-hotfix");
+  writeFileSync(join(f.root, "hotfix.txt"), "live fix\n");
+  f.git("add", ".");
+  commit(f.git, "live hotfix");
+  const live = f.git("rev-parse", "HEAD").toString().trim();
+  // 本次要构建的分支从没拿到这个修复。
+  f.git("checkout", "-q", base);
+  writeFileSync(join(f.root, "later.txt"), "later work\n");
+  f.git("add", ".");
+  commit(f.git, "later work");
+  assert.notEqual(f.git("rev-parse", "HEAD").toString().trim(), live);
+
+  const build = f.run("build", { BIOGENIUS_RELEASE_DEPLOYED_SHA: live });
+  assert.notEqual(build.status, 0);
+  assert.match(build.stderr, /release_lineage_diverged/);
+  assert.match(build.stderr, /live hotfix/, "the dropped commit must be listed");
+  assert.equal(existsSync(f.marker), false, "a refused build must not leave a receipt");
+});
+
+test("lineage guard rejects malformed and unknown commits", (t) => {
+  const f = fixture(t);
+  assert.match(f.run("build", { BIOGENIUS_RELEASE_DEPLOYED_SHA: "deadbeef" }).stderr, /release_deployed_sha_invalid/);
+  assert.match(f.run("build", { BIOGENIUS_RELEASE_DEPLOYED_SHA: "a".repeat(40) }).stderr, /release_deployed_sha_unknown/);
+  assert.equal(existsSync(f.marker), false);
+});
+
+test("verify-lineage reports the relation without building", (t) => {
+  const f = fixture(t);
+  const head = f.git("rev-parse", "HEAD").toString().trim();
+  const ok = f.run("verify-lineage", { BIOGENIUS_RELEASE_DEPLOYED_SHA: head });
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.match(ok.stdout, /lineage=ancestor/);
+  assert.equal(existsSync(join(f.root, ".next")), false, "verify-lineage must not build");
+  const missing = f.run("verify-lineage", { BIOGENIUS_RELEASE_DEPLOYED_SHA: "" });
+  assert.notEqual(missing.status, 0);
+  assert.match(missing.stderr, /release_deployed_sha_required/);
+});

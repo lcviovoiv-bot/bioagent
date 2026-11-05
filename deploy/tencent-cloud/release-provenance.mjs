@@ -160,9 +160,72 @@ function ensurePrismaClientGenerated(root) {
   }
 }
 
+function gitText(root, ...args) {
+  return execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 }).trim();
+}
+
+/**
+ * Which commit is live right now? Accepts a 40-hex commit through
+ * `--deployed <sha>` or `BIOGENIUS_RELEASE_DEPLOYED_SHA`, or the literal `ssh`
+ * to read `/opt/biogenius/app/VERSION` off `BIOGENIUS_RELEASE_HOST`.
+ */
+export function resolveDeployedSha(root, argv = process.argv.slice(2)) {
+  const flag = argv.indexOf("--deployed");
+  const requested = flag >= 0 ? argv[flag + 1] : process.env.BIOGENIUS_RELEASE_DEPLOYED_SHA;
+  if (!requested) return null;
+  if (requested === "ssh") {
+    const host = process.env.BIOGENIUS_RELEASE_HOST || "ubuntu@1.117.65.211";
+    const identity = process.env.BIOGENIUS_RELEASE_SSH_IDENTITY;
+    const sshArgs = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=15", ...(identity ? ["-i", identity] : []), host, "cat /opt/biogenius/app/VERSION"];
+    let live = "";
+    try {
+      live = execFileSync("ssh", sshArgs, { encoding: "utf8" }).trim();
+    } catch {
+      throw new Error(`release_deployed_sha_unreadable:${host}`);
+    }
+    if (!/^[0-9a-f]{40}$/.test(live)) throw new Error(`release_deployed_sha_unreadable:${host}:${live.slice(0, 60)}`);
+    return live;
+  }
+  if (!/^[0-9a-f]{40}$/.test(requested)) throw new Error(`release_deployed_sha_invalid:${requested}`);
+  return requested;
+}
+
+/**
+ * A live commit must be an ancestor of HEAD. Otherwise this build is not a
+ * superset of production and would silently drop whatever is live but missing
+ * here — the exact shape of the 2026-11-05 regression.
+ */
+export function assertDeployedIsAncestor(root, deployed) {
+  if (!deployed) return null;
+  try {
+    execFileSync("git", ["cat-file", "-e", `${deployed}^{commit}`], { cwd: root, stdio: "ignore" });
+  } catch {
+    throw new Error(`release_deployed_sha_unknown:${deployed}`);
+  }
+  try {
+    execFileSync("git", ["merge-base", "--is-ancestor", deployed, "HEAD"], { cwd: root, stdio: "ignore" });
+    return { deployedSha: deployed, relation: "ancestor" };
+  } catch {
+    let dropped = "";
+    try {
+      dropped = gitText(root, "log", "--oneline", "-n", "20", `HEAD..${deployed}`);
+    } catch { /* the divergence is already proven; the list is best-effort */ }
+    const listed = dropped ? `\n${dropped.split("\n").map((line) => `  ${line}`).join("\n")}` : "";
+    throw new Error(`release_lineage_diverged:deployed ${deployed} is not an ancestor of HEAD; this build would drop commits that are live now:${listed}`);
+  }
+}
+
 export async function buildRelease(root = process.cwd()) {
   // A failed build must never leave a reusable receipt from an older build.
   await rm(join(root, manifestPath), { force: true });
+  // Refuse to build a tree that is not a superset of what is already live.
+  // 2026-11-05: a build from a line that predated a live hotfix reverted it in
+  // production, because nothing compared the source to the deployed sha.
+  const deployed = resolveDeployedSha(root);
+  const lineage = assertDeployedIsAncestor(root, deployed);
+  if (!lineage) {
+    console.warn("[release] warning: lineage guard skipped — set BIOGENIUS_RELEASE_DEPLOYED_SHA=<live commit> (or =ssh) so this build cannot drop commits that are already live");
+  }
   const before = await sourceIdentity(root);
   // Match `npm run build`: generate Prisma when available.
   // Unit fixtures stub only `next` and omit prisma/tsx — skip generate there.
@@ -176,7 +239,13 @@ export async function buildRelease(root = process.cwd()) {
   const after = await sourceIdentity(root);
   if (JSON.stringify(before) !== JSON.stringify(after)) throw new Error("source_changed_during_build");
   const directory = join(root, ".next");
-  const manifest = { version: 2, source: after, buildId: await buildId(directory), payload: await payloadIdentity(directory) };
+  const manifest = {
+    version: 2,
+    source: after,
+    buildId: await buildId(directory),
+    payload: await payloadIdentity(directory),
+    ...(lineage ? { lineage } : {}),
+  };
   const temporary = join(root, `${manifestPath}.tmp`);
   await writeFile(temporary, JSON.stringify(manifest, null, 2) + "\n", "utf8");
   await rename(temporary, join(root, manifestPath));
@@ -202,12 +271,26 @@ export async function stageRelease(root, directory) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    const command = process.argv[2];
-    if (!["build", "verify", "stage"].includes(command)) throw new Error("usage: release-provenance.mjs build|verify|stage [payload-directory]");
-    const result = command === "build" ? await buildRelease()
-      : command === "stage" ? await stageRelease(process.cwd(), process.argv[3])
-        : await verifyRelease(process.cwd(), process.argv[3]);
-    console.log(`[release] source=${result.source.gitSha} build=${result.buildId}`);
+    const [command, argument] = process.argv.slice(2);
+    const usage = "usage: release-provenance.mjs build|verify|stage <dir>|verify-lineage [--deployed <sha>]";
+    if (command === "verify-lineage") {
+      const deployed = resolveDeployedSha(process.cwd());
+      if (!deployed) throw new Error("release_deployed_sha_required:pass --deployed <sha> or BIOGENIUS_RELEASE_DEPLOYED_SHA");
+      const lineage = assertDeployedIsAncestor(process.cwd(), deployed);
+      console.log(`[release] lineage=${lineage.relation} deployed=${lineage.deployedSha} head=${gitText(process.cwd(), "rev-parse", "HEAD")}`);
+    } else if (command === "build") {
+      const result = await buildRelease();
+      console.log(`[release] source=${result.source.gitSha} build=${result.buildId}`);
+      if (result.lineage) console.log(`[release] lineage=${result.lineage.relation} deployed=${result.lineage.deployedSha}`);
+    } else if (command === "stage") {
+      const result = await stageRelease(process.cwd(), argument);
+      console.log(`[release] source=${result.source.gitSha} build=${result.buildId}`);
+    } else if (command === "verify") {
+      const result = await verifyRelease(process.cwd(), argument);
+      console.log(`[release] source=${result.source.gitSha} build=${result.buildId}`);
+    } else {
+      throw new Error(usage);
+    }
   } catch (error) {
     console.error(`[release] ${error.message}`);
     process.exitCode = 1;
