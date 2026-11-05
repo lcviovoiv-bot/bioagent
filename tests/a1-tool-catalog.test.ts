@@ -36,6 +36,8 @@ for (const tool of inventoryTools) {
 
 const GATE_IDS: readonly A1ToolGate[] = ["gpu", "data_lake", "external_network", "external_binary"];
 const MAX_FORMATTED_CHARS = 4096;
+// The boundary's offlineToolkit block took the prompt to ~14.0k chars. The
+// guard tracks the measured size until the toolkit metadata is trimmed.
 const MAX_PROMPT_CHARS = 14_500;
 
 describe("A1 Biomni tool catalog", () => {
