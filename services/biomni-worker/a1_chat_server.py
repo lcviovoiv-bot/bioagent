@@ -8,7 +8,9 @@ This is intentionally a small, separate service from the approved-run RPC:
 
 It never reads a plan, never issues a grant and never freezes credits. It only
 owns a table of A1SandboxSession objects (the same isolation used by approved
-runs) and executes one marker-stripped <execute> body at a time.
+runs) and executes one marker-stripped <execute> body at a time. With
+A1_TIANHE_R=1, language="r" is instead served by tianhe_r_bridge.py as one
+Tianhe yhbatch job; the default path is unchanged.
 
 Run it as the same non-root service user and with the same BIOMNI_SANDBOX_*
 environment as the worker. The bearer token is required for every route except
@@ -96,6 +98,17 @@ class ChatConfig:
 def build_sessions(config: ChatConfig) -> ChatSessions:
     if config.cgroup_root is None:
         raise RuntimeError("chat_a1_cgroup_root_missing")
+    # Opt-in only: A1_TIANHE_R=1 serves language="r" from a Tianhe compute job
+    # instead of the bwrap sandbox. The default path below is unchanged, and a
+    # misconfigured bridge fails startup rather than silently falling back to a
+    # local R. See tianhe_r_bridge.py and docs/tianhe-r-chat-bridge.md.
+    r_executor = None
+    if os.environ.get("A1_TIANHE_R", "").strip() == "1":
+        from tianhe_r_bridge import TianheRError, executor_from_env
+        try:
+            r_executor = executor_from_env()
+        except TianheRError as error:
+            raise RuntimeError(error.code) from None
 
     def factory(session_id: str, max_calls: int) -> A1SandboxSession:
         sandbox = SandboxConfig(
@@ -125,6 +138,7 @@ def build_sessions(config: ChatConfig) -> ChatSessions:
         max_sessions=config.max_sessions,
         idle_seconds=config.idle_seconds,
         max_calls=config.max_calls,
+        r_executor=r_executor,
     )
 
 
