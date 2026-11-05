@@ -25,6 +25,8 @@ export type KernelA1TurnInput = {
   query: string;
   conversationId: string;
   history: { role: "user" | "assistant"; content: string }[];
+  /** Optional caller-owned id for DELETE/GET correlation (tests, live smoke). */
+  turnId?: string;
   onEvent?: (event: A1Event) => void;
   signal?: AbortSignal;
   /** Client-side deadline; defaults to the transport config (15 minutes). */
@@ -201,7 +203,10 @@ export async function runKernelA1Turn(input: KernelA1TurnInput): Promise<KernelA
     );
   }
   const fetchImpl = input.fetchImpl ?? fetch;
-  const turnId = turnIdFor(input.conversationId);
+  const turnId = input.turnId ?? turnIdFor(input.conversationId);
+  if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,119}$/.test(turnId)) {
+    throw new KernelA1Error("a1_kernel_turn_id_invalid", "The kernel turn id is invalid.", false);
+  }
   const timeoutMs = Math.max(1, Math.floor(input.timeoutMs ?? config.timeoutMs));
   const timeoutSeconds = Math.max(1, Math.min(3600, Math.ceil(timeoutMs / 1_000)));
 
