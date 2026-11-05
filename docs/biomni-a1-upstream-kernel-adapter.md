@@ -65,6 +65,8 @@ dialogue is unchanged.
   - selects runStrictA1Turn for the kernel transport without requiring the loop worker
 * tests/a1-kernel-transport.test.ts
   - fake kernel server + fake loop worker; mapping, cancellation, timeout, errors
+* scripts/a1-kernel-live-smoke.ts
+  - live normal/cancel/timeout smoke against a running a1_kernel_server.py
 * docs/biomni-a1-upstream-kernel-adapter.md (this file)
 
 ## How the adapter hooks the upstream execute node
@@ -266,6 +268,42 @@ TypeScript transport/selection tests:
     .\node_modules\.bin\tsx.cmd --test --test-concurrency=1 tests/a1-kernel-transport.test.ts tests/a1-turn.test.ts tests/a1-e2e-harness.test.ts
 
 Expected: 15 tests, all pass (8 kernel transport + 4 strict turn + 3 e2e).
+
+## Live smoke (local Windows process, 2026-11-05)
+
+Two real a1_kernel_server.py processes were started with the C-drive prototype
+venv: port 18794 with a fast scripted response, port 18795 with a slow
+(4-second) execute. Both ran with BIOGENIUS_A1_KERNEL=upstream,
+BIOGENIUS_A1_KERNEL_EXECUTOR=subprocess, a 32+ char bearer token and a
+scripted responses JSON file.
+
+    # normal: real POST through runStrictA1Turn / runKernelA1Turn
+    {"mode":"normal","turnId":"live-normal-...","reply":"The answer is 42.",
+     "rounds":2,"totalTokens":0,"workerCalls":0,
+     "streamed":["thinking","execute","observation","thinking","solution"],
+     "persistedStatus":"completed",
+     "persistedEvents":["thinking","execute","observation","thinking","solution"]}
+
+    # cancel: AbortSignal after the execute event -> transport DELETE
+    {"mode":"cancel","turnId":"live-cancel-...","aborted":true,
+     "errorName":"AbortError","streamed":["thinking","execute"],
+     "persistedStatus":"cancelled","persistedError":"turn_cancelled"}
+
+    # timeout: raw POST with timeoutSeconds=1 against the slow script
+    {"mode":"timeout","turnId":"live-timeout-...",
+     "frames":["a1","a1","error"],"errorCode":"turn_timeout",
+     "persistedStatus":"timeout","persistedError":"turn_timeout"}
+
+The server request log showed the expected POST, DELETE and GET record calls:
+
+    kernel-a1 "POST /v1/chat/a1/kernel/turn HTTP/1.1" 200 -
+    kernel-a1 "DELETE /v1/chat/a1/kernel/turn/live-cancel-... HTTP/1.1" 200 -
+    kernel-a1 "GET /v1/chat/a1/kernel/turn/live-cancel-... HTTP/1.1" 200 -
+
+The normal turn passed a fake loop executor that throws if called and a loop
+model that throws if called; workerCalls stayed 0. The servers were stopped
+after the run. Engine-level fixture execution was not possible in this sparse
+worktree because src/lib/data/profile and other modules are not materialized.
 
 ## TypeScript selection (implemented prototype)
 

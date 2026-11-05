@@ -28,6 +28,8 @@ export type StrictA1TurnInput = {
   /** Test seams. Production omits both and uses the provider + worker. */
   complete?: A1Completer;
   executor?: A1Executor;
+  /** Optional caller-owned kernel turn id for live smoke / correlation. */
+  kernelTurnId?: string;
 };
 
 export type StrictA1TurnResult = {
@@ -98,6 +100,7 @@ export async function runStrictA1Turn(input: StrictA1TurnInput): Promise<StrictA
       signal: input.signal,
       onEvent: input.onEvent,
       config,
+      turnId: input.kernelTurnId,
     });
     // The upstream kernel does not expose provider token usage yet. Do not
     // invent a number; the caller's billing path must see zero.
