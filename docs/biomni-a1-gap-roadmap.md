@@ -8,9 +8,9 @@ flag biomni-a1. Chat path works end-to-end; the remaining gaps are structural.
 | # | Gap | Owner branch / agent | Exit criteria |
 |---|---|---|---|
 | 1 | Upstream a1.py is not the execution kernel | feat/a1-kernel-20261105 / a1.py kernel agent | an actual A1 turn, scripted LLM, real sandbox execute, no plan |
-| 2 | R is only Tianhe compute, not chat | feat/tianhe-r-chat-20261105 / R bridge agent | R code -> yhbatch -> observation, behind A1_TIANHE_R |
-| 3 | Offline tool parity | feat/offline-tools-20261105 | 10-20 pure Biomni tools with upstream tests |
-| 4 | Model cannot see tool catalog | feat/tool-catalog-20261105 | compact catalog in system prompt, fail-closed preserved |
+| 2 | R is only Tianhe compute, not chat | feat/tianhe-r-chat-20261105 / R bridge agent | **bridge implemented** (yhbatch -> observation, behind A1_TIANHE_R, default off); per-job R state, not persistent |
+| 3 | Offline tool parity | feat/offline-tools-20261105 | **13 tools mirrored** (40 tests, 28 upstream vectors), mounted at /upstream/offline_tools.py and verified inside the sandbox |
+| 4 | Model cannot see tool catalog | feat/tool-catalog-20261105 | **catalog merged**: 22 modules, 82 functions, 3,458 chars; prompt 12.7k |
 | 5 | Streaming edge cases | queued | abort, truncation, replay, no duplicate frames |
 | 6 | Security review | queued | auth/body/session/prompt-injection findings and tests |
 | 7 | UI visual regression | ui-visual agent | light/dark, 1440/390, no overflow |
@@ -22,6 +22,8 @@ flag biomni-a1. Chat path works end-to-end; the remaining gaps are structural.
 - GPU, data lake, external network, external binaries stay fail-closed.
 - Do not claim full Biomni parity: matrix is 16/72/50/126.
 - GCP chat R stays fail-closed; R belongs on Tianhe compute.
+- Tianhe R bridge is per-job (no persistent R namespace) and runs as the service
+  account without bwrap; A1_TIANHE_R stays off for untrusted tenants.
 - BioAgent UI tokens only; no new palette.
 
 ## Done / verified
