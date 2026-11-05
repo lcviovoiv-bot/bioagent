@@ -13,7 +13,7 @@ offline instead of gesturing at "some molecular biology tools".
 
 Parity scope (honest boundary)
 ------------------------------
-* 13 upstream functions are mirrored (see OFFLINE_TOOLS); each was checked
+* 18 upstream functions are mirrored (see OFFLINE_TOOLS); each was checked
   against the pinned upstream source upstream/biomni (runtime 0.0.8) and,
   where Biopython was available, against the upstream code path itself.
 * Return shapes are mirrored. ORF records are plain dicts instead of the
@@ -144,6 +144,46 @@ OFFLINE_TOOLS: tuple[dict[str, Any], ...] = (
         "matrix_sku": "",
         "note": "Static protocol; antibiotic/temperature parameterised.",
     },
+    {
+        "name": "design_verification_primers",
+        "upstream_module": "biomni.tool.molecular_biology",
+        "parity": "mirrored",
+        "matrix_coverage": "missing",
+        "matrix_sku": "",
+        "note": "Greedy coverage from align_sequences + design_primer; no external data.",
+    },
+    {
+        "name": "design_golden_gate_oligos",
+        "upstream_module": "biomni.tool.molecular_biology",
+        "parity": "mirrored",
+        "matrix_coverage": "missing",
+        "matrix_sku": "",
+        "note": "First two backbone overhangs; upstream Type IIS offset table.",
+    },
+    {
+        "name": "golden_gate_assembly",
+        "upstream_module": "biomni.tool.molecular_biology",
+        "parity": "mirrored",
+        "matrix_coverage": "missing",
+        "matrix_sku": "",
+        "note": "Fragment ordering and backbone reconstruction; upstream debug prints omitted.",
+    },
+    {
+        "name": "analyze_rna_secondary_structure_features",
+        "upstream_module": "biomni.tool.biochemistry",
+        "parity": "mirrored",
+        "matrix_coverage": "missing",
+        "matrix_sku": "",
+        "note": "Dot-bracket stems/loops and simplified stem energies; no ViennaRNA.",
+    },
+    {
+        "name": "optimize_codons_for_heterologous_expression",
+        "upstream_module": "biomni.tool.synthetic_biology",
+        "parity": "mirrored",
+        "matrix_coverage": "fail-closed",
+        "matrix_sku": "synbio-circuit-v1",
+        "note": "Host-usage synonym replacement; writes the two upstream seq files; Bio table replaced by embedded standard table.",
+    },
 )
 
 #: Helpers that upstream keeps private or in Biopython. They are named here so
@@ -163,6 +203,11 @@ LOCAL_HELPERS: tuple[dict[str, str], ...] = (
         "name": "melting_temperature",
         "source": "Bio.SeqUtils.MeltingTemp.Tm_Wallace used by upstream design_primer",
         "note": "2*(A+T) + 4*(G+C), degrees Celsius.",
+    },
+    {
+        "name": "translate_dna_to_stop",
+        "source": "Bio.Seq.Seq.translate(to_stop=True) used by upstream annotate_open_reading_frames",
+        "note": "Standard code, N -> X, stop codon excluded.",
     },
 )
 
@@ -1121,3 +1166,798 @@ def get_bacterial_transformation_protocol(
             f"Use fresh plates containing {antibiotic} for best results",
         ],
     }
+#: Type IIS enzymes and their cut offsets, copied from the upstream
+#: molecular_biology helpers (design_golden_gate_oligos / golden_gate_assembly).
+_TYPE_IIS_PROPERTIES: dict[str, dict[str, Any]] = {
+    "BsaI": {"recognition_site": "GGTCTC", "offset_fwd": 1, "offset_rev": 5},
+    "BsmBI": {"recognition_site": "CGTCTC", "offset_fwd": 1, "offset_rev": 5},
+    "BbsI": {"recognition_site": "GAAGAC", "offset_fwd": 2, "offset_rev": 6},
+    "Esp3I": {"recognition_site": "CGTCTC", "offset_fwd": 1, "offset_rev": 5},
+    "BtgZI": {"recognition_site": "GCGATG", "offset_fwd": 10, "offset_rev": 14},
+    "SapI": {"recognition_site": "GCTCTTC", "offset_fwd": 1, "offset_rev": 4},
+}
+
+_DEFAULT_VERIFICATION_PRIMERS: tuple[dict[str, str], ...] = (
+    {"name": "T7", "sequence": "TAATACGACTCACTATAGGG"},
+    {"name": "T7_Term", "sequence": "GCTAGTTATTGCTCAGCGG"},
+    {"name": "T3", "sequence": "ATTAACCCTCACTAAAGGGA"},
+    {"name": "SP6", "sequence": "GATTTAGGTGACACTATAG"},
+    {"name": "U6", "sequence": "GACTATCATATGCTTACCGT"},
+    {"name": "BGHR", "sequence": "TAGAAGGCACAGTCGAGG"},
+    {"name": "M13F", "sequence": "GTAAAACGACGGCCAG"},
+    {"name": "M13R", "sequence": "CAGGAAACAGCTATGAC"},
+    {"name": "M13-40FOR", "sequence": "GTTTTCCCAGTCACGAC"},
+    {"name": "M13-48REV", "sequence": "CGGATAACAATTTCACACAG"},
+    {"name": "CMV-Forward", "sequence": "CGCAAATGGGCGGTAGGCGTG"},
+    {"name": "5GEX", "sequence": "GGGCTGGCAAGCCACGTTTGGTG"},
+    {"name": "3GEX", "sequence": "CCGGGAGCTGCATGTGTCAGAGG"},
+    {"name": "pFastBacF", "sequence": "GGATTATTCATACCGTCCCA"},
+    {"name": "pFastBacR", "sequence": "CAAATGTGGTATGGCTGATT"},
+    {"name": "pBAD_Forward", "sequence": "ATGCCATAGCATTTTTATCC"},
+    {"name": "pBAD_Reverse", "sequence": "GATTTAATCTGTATCAGG"},
+    {"name": "EGFP-C-For", "sequence": "CATGGTCCTGCTGGAGTTCGTG"},
+    {"name": "EGFP-C-REV", "sequence": "GTTCAGGGGGAGGTGTG"},
+    {"name": "EGFP-N", "sequence": "CGTCGCCGTCCAGCTCGACCA"},
+    {"name": "SV40pA-R", "sequence": "GAAATTTGTGATGCTATTGC"},
+    {"name": "ATTB1", "sequence": "GTTTGTACAAAAAAGCAGGC"},
+    {"name": "ATTB2", "sequence": "CCACTTTGTACAAGAAAGCTGGGT"},
+    {"name": "ATTL1", "sequence": "CGCGTTAACGCTAGCATGGATCTC"},
+    {"name": "ATTL2", "sequence": "CATCAGAGATTTTGAGACAC"},
+    {"name": "ITS1", "sequence": "TCCGTAGGTGAACCTGCGG"},
+    {"name": "ITS4", "sequence": "TCCTCCGCTTATTGATATGC"},
+    {"name": "PJET1-2F", "sequence": "CGACTCACTATAGGGAGAGCGGC"},
+    {"name": "PJET1-2R", "sequence": "AAGAACATCGATTTTCCATGGCAG"},
+)
+
+
+def design_verification_primers(
+    plasmid_sequence: str,
+    target_region: tuple[int, int],
+    existing_primers: list[dict[str, str]] | None = None,
+    is_circular: bool = True,
+    coverage_length: int = 800,
+    primer_length: int = 20,
+    min_gc: float = 0.4,
+    max_gc: float = 0.6,
+    min_tm: float = 55.0,
+    max_tm: float = 65.0,
+) -> dict[str, Any]:
+    """Design Sanger verification primers, mirroring upstream greedy coverage."""
+    if existing_primers is None:
+        existing_primers = [dict(entry) for entry in _DEFAULT_VERIFICATION_PRIMERS]
+
+    def is_position_covered(pos: int, covered_regions: list[dict[str, int]]) -> bool:
+        return any(region["start"] <= pos <= region["end"] for region in covered_regions)
+
+    def merge_overlapping_regions(regions: list[dict[str, int]]) -> list[dict[str, int]]:
+        if not regions:
+            return []
+        sorted_regions = sorted(regions, key=lambda x: x["start"])
+        merged = [sorted_regions[0]]
+        for region in sorted_regions[1:]:
+            prev = merged[-1]
+            if region["start"] <= prev["end"] + 1:
+                prev["end"] = max(prev["end"], region["end"])
+            else:
+                merged.append(region)
+        return merged
+
+    def is_region_fully_covered(covered_regions: list[dict[str, int]], start: int, end: int) -> bool:
+        merged = merge_overlapping_regions(covered_regions)
+        return all(any(r["start"] <= pos <= r["end"] for r in merged) for pos in range(start, end + 1))
+
+    plasmid_sequence = str(plasmid_sequence).upper()
+
+    start, end = target_region
+    region_length = end - start + 1
+    if region_length <= 0:
+        raise ValueError("Target region end must be greater than start")
+
+    recommended_primers: list[dict[str, Any]] = []
+    coverage_map: list[dict[str, Any]] = []
+
+    if is_circular and end >= len(plasmid_sequence):
+        effective_sequence = plasmid_sequence + plasmid_sequence[: end - len(plasmid_sequence) + coverage_length]
+    else:
+        effective_sequence = plasmid_sequence
+
+    used_existing_primers = False
+    if existing_primers:
+        primer_pool = []
+        for i, primer in enumerate(existing_primers):
+            if isinstance(primer, str):
+                primer_info = {"name": f"Existing_{i + 1}", "sequence": primer}
+            else:
+                primer_info = primer.copy()
+                if "name" not in primer_info:
+                    primer_info["name"] = f"Existing_{i + 1}"
+            primer_pool.append(primer_info)
+
+        alignment_results = align_sequences(effective_sequence, [p["sequence"] for p in primer_pool])
+        potential_primers = []
+
+        for i, result in enumerate(alignment_results.get("sequences", [])):
+            primer_info = primer_pool[i]
+            primer_seq = primer_info["sequence"]
+            for alignment in result.get("alignments", []):
+                position = alignment["position"]
+                strand = alignment["strand"]
+                if strand == "+":
+                    coverage_start = position
+                    coverage_end = position + coverage_length
+                else:
+                    coverage_end = position + len(primer_seq)
+                    coverage_start = coverage_end - coverage_length
+                if coverage_start <= end and coverage_end >= start:
+                    covered_start = max(start, coverage_start)
+                    covered_end = min(end, coverage_end)
+                    potential_primers.append(
+                        {
+                            "name": primer_info["name"],
+                            "sequence": primer_seq,
+                            "position": position,
+                            "strand": strand,
+                            "source": "existing",
+                            "covers": [covered_start, covered_end],
+                            "coverage_length": covered_end - covered_start + 1,
+                        }
+                    )
+
+        potential_primers.sort(key=lambda x: x["coverage_length"], reverse=True)
+
+        if potential_primers:
+            covered_regions: list[dict[str, int]] = []
+            selected_primers: list[dict[str, Any]] = []
+            while potential_primers and not is_region_fully_covered(covered_regions, start, end):
+                best_primer = potential_primers.pop(0)
+                new_covered_start, new_covered_end = best_primer["covers"]
+                adds_new_coverage = False
+                for s in range(new_covered_start, new_covered_end + 1):
+                    if not is_position_covered(s, covered_regions):
+                        adds_new_coverage = True
+                        break
+                if adds_new_coverage:
+                    selected_primers.append(best_primer)
+                    covered_regions.append({"start": new_covered_start, "end": new_covered_end})
+                    covered_regions = merge_overlapping_regions(covered_regions)
+
+            for primer in selected_primers:
+                recommended_primers.append(primer)
+                coverage_map.append(
+                    {
+                        "primer": primer["name"],
+                        "start": primer["covers"][0],
+                        "end": primer["covers"][1],
+                        "length": primer["covers"][1] - primer["covers"][0] + 1,
+                    }
+                )
+                used_existing_primers = True
+
+    if not used_existing_primers:
+        uncovered_regions = [{"start": start, "end": end}]
+    else:
+        covered_regions = [{"start": cm["start"], "end": cm["end"]} for cm in coverage_map]
+        covered_regions = merge_overlapping_regions(covered_regions)
+        uncovered_regions = []
+        current_pos = start
+        for region in covered_regions:
+            if current_pos < region["start"]:
+                uncovered_regions.append({"start": current_pos, "end": region["start"] - 1})
+            current_pos = max(current_pos, region["end"] + 1)
+        if current_pos <= end:
+            uncovered_regions.append({"start": current_pos, "end": end})
+
+    for region in uncovered_regions:
+        gap_start = region["start"]
+        gap_end = region["end"]
+        gap_length = gap_end - gap_start + 1
+        num_primers_needed = max(
+            1,
+            (gap_length // (coverage_length // 2)) + (1 if gap_length % (coverage_length // 2) > 0 else 0),
+        )
+        positions = []
+        if num_primers_needed == 1:
+            positions.append(max(0, gap_start - 100))
+        else:
+            interval = gap_length / (num_primers_needed - 0.5)
+            for i in range(num_primers_needed):
+                pos = max(0, int(gap_start - 100 + i * interval))
+                positions.append(min(pos, len(effective_sequence) - primer_length))
+
+        for pos in positions:
+            new_primer = design_primer(
+                effective_sequence,
+                pos,
+                primer_length=primer_length,
+                min_gc=min_gc,
+                max_gc=max_gc,
+                min_tm=min_tm,
+                max_tm=max_tm,
+            )
+            if new_primer:
+                primer_name = f"New_primer_{len(recommended_primers) + 1}"
+                coverage_start = new_primer["position"]
+                coverage_end = coverage_start + coverage_length
+                covered_start = max(start, coverage_start)
+                covered_end = min(end, coverage_end)
+                recommended_primers.append(
+                    {
+                        "name": primer_name,
+                        "sequence": new_primer["sequence"],
+                        "position": new_primer["position"],
+                        "strand": "+",
+                        "source": "newly_designed",
+                        "gc": new_primer["gc"],
+                        "tm": new_primer["tm"],
+                        "covers": [covered_start, covered_end],
+                    }
+                )
+                coverage_map.append(
+                    {
+                        "primer": primer_name,
+                        "start": covered_start,
+                        "end": covered_end,
+                        "length": covered_end - covered_start + 1,
+                    }
+                )
+
+    coverage_map.sort(key=lambda x: x["start"])
+    covered_regions = [{"start": cm["start"], "end": cm["end"]} for cm in coverage_map]
+    is_fully_covered = is_region_fully_covered(covered_regions, start, end)
+
+    result: dict[str, Any] = {
+        "target_region": {"start": start, "end": end, "length": region_length},
+        "recommended_primers": recommended_primers,
+        "coverage_map": coverage_map,
+        "is_fully_covered": is_fully_covered,
+    }
+    if not is_fully_covered:
+        result["warning"] = "The target region may not be fully covered. Consider manually reviewing the coverage map."
+    return result
+
+
+def design_golden_gate_oligos(
+    backbone_sequence: str,
+    insert_sequence: str,
+    enzyme_name: str,
+    is_circular: bool = True,
+) -> dict[str, Any]:
+    """Design Golden Gate oligos from the first two backbone overhangs."""
+    if enzyme_name not in _TYPE_IIS_PROPERTIES:
+        supported = ", ".join(_TYPE_IIS_PROPERTIES.keys())
+        return {
+            "success": False,
+            "message": f"Unsupported enzyme: {enzyme_name}. Currently supporting: {supported}",
+        }
+
+    backbone_sequence = "".join(c for c in str(backbone_sequence).upper() if c in "ATGC")
+    insert_sequence = "".join(c for c in str(insert_sequence).upper() if c in "ATGC")
+
+    enzyme_props = _TYPE_IIS_PROPERTIES[enzyme_name]
+    recognition_site = enzyme_props["recognition_site"]
+    offset_fwd = enzyme_props["offset_fwd"]
+    offset_rev = enzyme_props["offset_rev"]
+
+    def _reverse_complement(seq: str) -> str:
+        complement = {"A": "T", "T": "A", "G": "C", "C": "G"}
+        return "".join(complement.get(base, "N") for base in reversed(seq))
+
+    restriction_sites = []
+    for i in range(len(backbone_sequence)):
+        if is_circular and i + len(recognition_site) > len(backbone_sequence):
+            site_seq = backbone_sequence[i:] + backbone_sequence[: i + len(recognition_site) - len(backbone_sequence)]
+        elif i + len(recognition_site) <= len(backbone_sequence):
+            site_seq = backbone_sequence[i : i + len(recognition_site)]
+        else:
+            continue
+
+        if site_seq == recognition_site:
+            restriction_sites.append({"position": i, "strand": "forward"})
+        if site_seq == _reverse_complement(recognition_site):
+            restriction_sites.append({"position": i, "strand": "reverse"})
+
+    if len(restriction_sites) < 2:
+        return {
+            "success": False,
+            "message": f"Need at least 2 {enzyme_name} recognition sites in the backbone for Golden Gate assembly.",
+        }
+
+    cut_sites = []
+    for site in restriction_sites:
+        pos = site["position"]
+        if site["strand"] == "forward":
+            cut_fwd = (pos + len(recognition_site) + offset_fwd) % len(backbone_sequence)
+            cut_rev = (pos + len(recognition_site) + offset_rev) % len(backbone_sequence)
+        else:
+            cut_rev = (pos - offset_fwd) % len(backbone_sequence)
+            cut_fwd = (pos - offset_rev) % len(backbone_sequence)
+            if cut_rev < 0:
+                cut_rev += len(backbone_sequence)
+            if cut_fwd < 0:
+                cut_fwd += len(backbone_sequence)
+
+        if cut_fwd < cut_rev:
+            overhang = backbone_sequence[cut_fwd:cut_rev]
+        else:
+            overhang = backbone_sequence[cut_fwd:] + backbone_sequence[:cut_rev]
+
+        cut_sites.append(
+            {
+                "site_position": pos,
+                "strand": site["strand"],
+                "cut_fwd": cut_fwd,
+                "cut_rev": cut_rev,
+                "overhang": overhang,
+            }
+        )
+
+    upstream_overhang = cut_sites[0]["overhang"]
+    downstream_overhang = cut_sites[1]["overhang"]
+
+    fw_oligo = upstream_overhang + insert_sequence
+    rev_oligo = _reverse_complement(insert_sequence + _reverse_complement(downstream_overhang))
+
+    return {
+        "success": True,
+        "overhangs": {"upstream": upstream_overhang, "downstream": downstream_overhang},
+        "oligos": {
+            "forward": fw_oligo,
+            "reverse": rev_oligo,
+            "notes": [
+                f"Forward oligo: Add {upstream_overhang} to 5' end of your insert",
+                f"Reverse oligo: Add {_reverse_complement(downstream_overhang)} to 5' end of reverse complement of your insert",
+            ],
+        },
+        "cut_sites": [{"position": site["site_position"], "overhang": site["overhang"]} for site in cut_sites],
+        "assembly_notes": f"Found {len(restriction_sites)} {enzyme_name} sites. Using overhangs {upstream_overhang} and {downstream_overhang} for assembly.",
+    }
+
+
+def golden_gate_assembly(
+    backbone_sequence: str,
+    enzyme_name: str,
+    fragments: list[dict[str, str]],
+    is_circular: bool = True,
+) -> dict[str, Any]:
+    """Simulate Golden Gate assembly; mirrors upstream ordering and failures.
+
+    Divergence: upstream prints two debug lines to stdout; this mirror returns
+    the same payload without printing.
+    """
+    if enzyme_name not in _TYPE_IIS_PROPERTIES:
+        supported = ", ".join(_TYPE_IIS_PROPERTIES.keys())
+        return {
+            "success": False,
+            "message": f"Unsupported enzyme: {enzyme_name}. Currently supporting: {supported}",
+            "assembled_sequence": None,
+        }
+
+    enzyme_props = _TYPE_IIS_PROPERTIES[enzyme_name]
+    recognition_site = enzyme_props["recognition_site"]
+    offset_fwd = enzyme_props["offset_fwd"]
+    offset_rev = enzyme_props["offset_rev"]
+
+    def _reverse_complement(seq: str) -> str:
+        complement = {"A": "T", "T": "A", "G": "C", "C": "G"}
+        return "".join(complement.get(base, "N") for base in reversed(seq))
+
+    backbone_sequence = str(backbone_sequence).upper()
+    processed_fragments: list[dict[str, Any]] = []
+
+    for idx, fragment in enumerate(fragments):
+        fragment_name = fragment.get("name", f"fragment_{idx + 1}")
+        if "sequence" in fragment and not ("fwd_oligo" in fragment and "rev_oligo" in fragment):
+            ds_sequence = fragment["sequence"].upper()
+            fwd_sites = []
+            rev_sites = []
+            rev_comp_site = _reverse_complement(recognition_site)
+
+            for i in range(len(ds_sequence) - len(recognition_site) + 1):
+                site_seq = ds_sequence[i : i + len(recognition_site)]
+                if site_seq == recognition_site:
+                    fwd_sites.append(i)
+                elif site_seq == rev_comp_site:
+                    rev_sites.append(i)
+
+            if len(fwd_sites) == 0 or len(rev_sites) == 0:
+                return {
+                    "success": False,
+                    "message": f"Fragment '{fragment_name}' must contain at least one {enzyme_name} site in each orientation",
+                    "assembled_sequence": None,
+                }
+
+            fwd_site = fwd_sites[0]
+            rev_site = rev_sites[-1]
+            fwd_cut = fwd_site + len(recognition_site) + offset_rev
+            rev_cut = rev_site - offset_rev
+
+            if fwd_cut >= rev_cut:
+                return {
+                    "success": False,
+                    "message": f"Invalid restriction sites in fragment '{fragment_name}': sites must be oriented to excise the insert",
+                    "assembled_sequence": None,
+                }
+
+            insert_seq = ds_sequence[fwd_cut:rev_cut]
+            fwd_overhang = ds_sequence[fwd_cut - 4 : fwd_cut]
+            rev_overhang_rc = ds_sequence[rev_cut : rev_cut + 4]
+            rev_overhang = _reverse_complement(rev_overhang_rc)
+            fwd_oligo = fwd_overhang + insert_seq
+            rev_oligo = rev_overhang + _reverse_complement(insert_seq)
+
+            processed_fragments.append(
+                {
+                    "name": fragment_name,
+                    "fwd_oligo": fwd_oligo,
+                    "rev_oligo": rev_oligo,
+                    "original_sequence": ds_sequence,
+                }
+            )
+        elif "fwd_oligo" in fragment and "rev_oligo" in fragment:
+            processed_fragments.append(
+                {
+                    "name": fragment_name,
+                    "fwd_oligo": fragment["fwd_oligo"],
+                    "rev_oligo": fragment["rev_oligo"],
+                }
+            )
+        else:
+            return {
+                "success": False,
+                "message": f"Fragment '{fragment_name}' must contain either 'sequence' or both 'fwd_oligo' and 'rev_oligo'",
+                "assembled_sequence": None,
+            }
+
+    restriction_sites = []
+    for i in range(len(backbone_sequence)):
+        if is_circular:
+            if i + len(recognition_site) > len(backbone_sequence):
+                site_seq = (
+                    backbone_sequence[i:] + backbone_sequence[: i + len(recognition_site) - len(backbone_sequence)]
+                )
+            else:
+                site_seq = backbone_sequence[i : i + len(recognition_site)]
+        elif i + len(recognition_site) <= len(backbone_sequence):
+            site_seq = backbone_sequence[i : i + len(recognition_site)]
+        else:
+            continue
+
+        if site_seq == recognition_site:
+            restriction_sites.append({"position": i, "strand": "forward"})
+        if site_seq == _reverse_complement(recognition_site):
+            restriction_sites.append({"position": i, "strand": "reverse"})
+
+    if not restriction_sites:
+        return {
+            "success": False,
+            "message": f"No {enzyme_name} recognition sites found in the backbone",
+            "assembled_sequence": None,
+        }
+
+    cut_fragments = []
+    for site in restriction_sites:
+        pos = site["position"]
+        if site["strand"] == "forward":
+            cut_fwd = (pos + len(recognition_site) + offset_fwd) % len(backbone_sequence)
+            cut_rev = (pos + len(recognition_site) + offset_rev) % len(backbone_sequence)
+        else:
+            cut_rev = (pos - offset_fwd) % len(backbone_sequence)
+            cut_fwd = (pos - offset_rev) % len(backbone_sequence)
+            if cut_rev < 0:
+                cut_rev += len(backbone_sequence)
+            if cut_fwd < 0:
+                cut_fwd += len(backbone_sequence)
+
+        if 0 <= cut_fwd < len(backbone_sequence) and 0 <= cut_rev < len(backbone_sequence):
+            if cut_fwd < cut_rev:
+                overhang = backbone_sequence[cut_fwd:cut_rev]
+            else:
+                overhang = backbone_sequence[cut_fwd:] + backbone_sequence[:cut_rev]
+
+            cut_fragments.append(
+                {
+                    "site_position": pos,
+                    "strand": site["strand"],
+                    "cut_fwd": cut_fwd,
+                    "cut_rev": cut_rev,
+                    "overhang": overhang,
+                }
+            )
+
+    if not cut_fragments:
+        return {
+            "success": False,
+            "message": f"Could not determine valid cut positions for {enzyme_name} sites",
+            "assembled_sequence": None,
+        }
+
+    fragment_overhangs = []
+    for idx, fragment in enumerate(processed_fragments):
+        fwd_oligo = "".join(c for c in fragment.get("fwd_oligo", "").upper() if c in "ATGC")
+        rev_oligo = "".join(c for c in fragment.get("rev_oligo", "").upper() if c in "ATGC")
+        overhang_length = 4
+        fwd_overhang = fwd_oligo[:overhang_length]
+        rev_overhang = rev_oligo[:overhang_length]
+        insert_seq = fwd_oligo[overhang_length:]
+        fragment_overhangs.append(
+            {
+                "name": fragment.get("name", f"fragment_{idx + 1}"),
+                "fwd_overhang": fwd_overhang,
+                "rev_overhang": rev_overhang,
+                "insert": insert_seq,
+                "rc_rev_overhang": _reverse_complement(rev_overhang),
+            }
+        )
+
+    fwd_overhang_map: dict[str, int] = {}
+    rev_overhang_map: dict[str, int] = {}
+    for i, frag in enumerate(fragment_overhangs):
+        fwd_overhang_map[frag["fwd_overhang"]] = i
+        rev_overhang_map[frag["rc_rev_overhang"]] = i
+
+    possible_starts = []
+    for cut_idx, cut in enumerate(cut_fragments):
+        if cut["overhang"] in fwd_overhang_map:
+            possible_starts.append((cut_idx, fwd_overhang_map[cut["overhang"]]))
+
+    if not possible_starts:
+        return {
+            "success": False,
+            "message": "Could not find an entry point for assembly. No backbone cuts match fragment overhangs.",
+            "assembled_sequence": None,
+        }
+
+    for start_cut_idx, start_frag_idx in possible_starts:
+        assembled_fragments = [start_frag_idx]
+        current_frag_idx = start_frag_idx
+
+        while True:
+            current_frag = fragment_overhangs[current_frag_idx]
+            next_overhang = current_frag["rc_rev_overhang"]
+            next_frag_idx = None
+            for i, frag in enumerate(fragment_overhangs):
+                if i != current_frag_idx and frag["fwd_overhang"] == next_overhang:
+                    next_frag_idx = i
+                    break
+            if next_frag_idx is None:
+                break
+            assembled_fragments.append(next_frag_idx)
+            current_frag_idx = next_frag_idx
+            if len(assembled_fragments) >= len(processed_fragments):
+                break
+
+        if len(assembled_fragments) == len(processed_fragments):
+            last_frag = fragment_overhangs[assembled_fragments[-1]]
+            end_overhang = last_frag["rc_rev_overhang"]
+            end_cut_idx = None
+            for cut_idx, cut in enumerate(cut_fragments):
+                if cut["overhang"] == end_overhang and cut_idx != start_cut_idx:
+                    end_cut_idx = cut_idx
+                    break
+
+            if end_cut_idx is not None:
+                start_cut = cut_fragments[start_cut_idx]
+                end_cut = cut_fragments[end_cut_idx]
+
+                if is_circular:
+                    if end_cut["cut_rev"] <= start_cut["cut_fwd"]:
+                        backbone_segment = backbone_sequence[end_cut["cut_rev"] : start_cut["cut_fwd"]]
+                    else:
+                        backbone_segment = (
+                            backbone_sequence[end_cut["cut_rev"] :] + backbone_sequence[: start_cut["cut_fwd"]]
+                        )
+                else:
+                    backbone_segment = (
+                        backbone_sequence[: min(start_cut["cut_fwd"], end_cut["cut_rev"])]
+                        + backbone_sequence[max(start_cut["cut_fwd"], end_cut["cut_rev"]) :]
+                    )
+
+                insert_segment = ""
+                for i, frag_idx in enumerate(assembled_fragments):
+                    if i == 0:
+                        insert_segment += fragment_overhangs[frag_idx]["fwd_overhang"]
+                    insert_segment += fragment_overhangs[frag_idx]["insert"]
+                    insert_segment += _reverse_complement(fragment_overhangs[frag_idx]["rev_overhang"])
+
+                assembled_sequence = backbone_segment + insert_segment
+                return {
+                    "success": True,
+                    "assembled_sequence": assembled_sequence,
+                    "message": f"Successfully assembled {len(processed_fragments)} fragments in correct order",
+                    "fragments_used": len(processed_fragments),
+                    "cuts_used": 2,
+                    "backbone_fragment_size": len(backbone_segment),
+                    "assembly_order": [processed_fragments[i]["name"] for i in assembled_fragments],
+                }
+
+    return {
+        "success": False,
+        "message": "Could not find a valid assembly path. Fragment overhangs may not form a complete circuit.",
+        "assembled_sequence": None,
+    }
+
+
+def analyze_rna_secondary_structure_features(
+    dot_bracket_structure: str,
+    sequence: str | None = None,
+) -> str:
+    """Compute stem/loop/base-pair features from dot-bracket notation."""
+    log = "# RNA Secondary Structure Feature Analysis\n\n"
+
+    if not all(c in "().[]{}" for c in dot_bracket_structure):
+        return "Error: Invalid dot-bracket notation. Use only '()', '[]', '{}', and '.'"
+
+    log += f"Input structure (length: {len(dot_bracket_structure)}): {dot_bracket_structure}\n"
+    if sequence:
+        log += f"Input sequence (length: {len(sequence)}): {sequence}\n"
+        if len(sequence) != len(dot_bracket_structure):
+            return "Error: Sequence and structure lengths do not match."
+
+    pairs = []
+    stack = []
+    for i, char in enumerate(dot_bracket_structure):
+        if char in "([{":
+            stack.append((i, char))
+        elif char in ")]}":
+            if not stack:
+                return "Error: Unbalanced structure. More closing than opening brackets."
+            j, opening_char = stack.pop()
+            if (
+                (opening_char == "(" and char != ")")
+                or (opening_char == "[" and char != "]")
+                or (opening_char == "{" and char != "}")
+            ):
+                return "Error: Mismatched bracket types. Opening and closing brackets must match."
+            pairs.append((j, i))
+
+    if stack:
+        return "Error: Unbalanced structure. More opening than closing brackets."
+
+    pairs.sort()
+
+    stems = []
+    current_stem = []
+    for i, (start, end) in enumerate(pairs):
+        if (i == 0 or start != pairs[i - 1][0] + 1 or end != pairs[i - 1][1] - 1) and current_stem:
+            stems.append(current_stem)
+            current_stem = []
+        current_stem.append((start, end))
+    if current_stem:
+        stems.append(current_stem)
+
+    stem_lengths = [len(stem) for stem in stems]
+
+    loops = []
+    for i in range(len(stems)):
+        stem = stems[i]
+        last_pair = stem[-1]
+        next_stem_start = stems[i + 1][0][0] if i < len(stems) - 1 else len(dot_bracket_structure)
+        loop_size = next_stem_start - last_pair[1] - 1
+        if loop_size > 0:
+            loops.append(loop_size)
+
+    total_paired_bases = len(pairs) * 2
+    total_unpaired_bases = len(dot_bracket_structure) - total_paired_bases
+
+    stem_energies: list[float] = []
+    if sequence and len(stems) > 0:
+        energy_params = {
+            "AU": -0.9,
+            "UA": -0.9,
+            "GC": -2.1,
+            "CG": -2.1,
+            "GU": -0.5,
+            "UG": -0.5,
+        }
+        for stem in stems:
+            stem_energy = 0
+            for start, end in stem:
+                if start < len(sequence) and end < len(sequence):
+                    pair = sequence[start] + sequence[end]
+                    stem_energy += energy_params.get(pair, 0)
+            stem_energies.append(stem_energy)
+
+    log += "\n## Structural Features\n\n"
+    log += f"Total base pairs: {len(pairs)}\n"
+    log += f"Number of stems: {len(stems)}\n"
+    log += f"Longest stem length: {max(stem_lengths) if stem_lengths else 0}\n"
+    log += f"Average stem length: {sum(stem_lengths) / len(stem_lengths) if stem_lengths else 0:.2f}\n"
+    log += f"Paired bases: {total_paired_bases} ({total_paired_bases / len(dot_bracket_structure) * 100:.1f}%)\n"
+    log += f"Unpaired bases: {total_unpaired_bases} ({total_unpaired_bases / len(dot_bracket_structure) * 100:.1f}%)\n"
+
+    if loops:
+        log += f"Number of loops: {len(loops)}\n"
+        log += f"Average loop size: {sum(loops) / len(loops):.2f}\n"
+        log += f"Largest loop size: {max(loops)}\n"
+
+    if sequence and stem_energies:
+        log += "\n## Energy Calculations\n\n"
+        log += f"Total estimated free energy: {sum(stem_energies):.2f} kcal/mol\n"
+        if len(stems) >= 2:
+            log += f"Upstream stem free energy: {stem_energies[0]:.2f} kcal/mol\n"
+            log += f"Downstream stem free energy: {stem_energies[-1]:.2f} kcal/mol\n"
+        if stem_lengths and stem_lengths[0] >= 3:
+            log += f"Zipper stem free energy: {stem_energies[0]:.2f} kcal/mol\n"
+
+    log += "\n## Stem Details\n\n"
+    for i, stem in enumerate(stems):
+        log += f"Stem {i + 1}: {len(stem)} base pairs\n"
+        log += f"  Positions: {stem[0][0]}-{stem[0][1]} to {stem[-1][0]}-{stem[-1][1]}\n"
+        if sequence and i < len(stem_energies):
+            log += f"  Estimated stability: {stem_energies[i]:.2f} kcal/mol\n"
+
+    return log
+
+
+def optimize_codons_for_heterologous_expression(
+    target_sequence: str,
+    host_codon_usage: dict[str, float],
+) -> str:
+    """Replace each codon with the host's highest-usage synonym.
+
+    Mirrors upstream, including writing original_sequence.txt and
+    optimized_sequence.txt to the current working directory. Bio.Data.CodonTable
+    is replaced by the embedded standard table (identical codon set).
+    """
+    log = "# Codon Optimization Analysis Research Log\n\n"
+
+    is_rna = "U" in target_sequence
+    working_seq = target_sequence.replace("U", "T") if is_rna else target_sequence
+
+    log += "## Input Sequence Analysis\n"
+    log += f"- Sequence type: {'RNA' if is_rna else 'DNA'}\n"
+    log += f"- Sequence length: {len(working_seq)} nucleotides\n"
+
+    if len(working_seq) % 3 != 0:
+        log += (
+            f"- WARNING: Sequence length ({len(working_seq)}) is not divisible by 3. Optimization may be incomplete.\n"
+        )
+
+    original_codons = [working_seq[i : i + 3] for i in range(0, len(working_seq), 3)]
+    log += f"- Number of codons: {len(original_codons)}\n\n"
+
+    codon_to_aa = dict(_CODON_TABLE)
+    aa_to_codons: dict[str, list[tuple[str, float]]] = {}
+    for codon, aa in codon_to_aa.items():
+        if aa not in aa_to_codons:
+            aa_to_codons[aa] = []
+        frequency = host_codon_usage.get(codon, 0)
+        aa_to_codons[aa].append((codon, frequency))
+
+    for aa in aa_to_codons:
+        aa_to_codons[aa] = sorted(aa_to_codons[aa], key=lambda x: x[1], reverse=True)
+
+    optimized_codons = []
+    for codon in original_codons:
+        try:
+            aa = codon_to_aa[codon]
+            best_codon = aa_to_codons[aa][0][0] if aa_to_codons[aa] else codon
+            optimized_codons.append(best_codon)
+        except KeyError:
+            optimized_codons.append(codon)
+            log += f"- WARNING: Non-standard codon detected: {codon}. Keeping original.\n"
+
+    optimized_sequence = "".join(optimized_codons)
+    if is_rna:
+        optimized_sequence = optimized_sequence.replace("T", "U")
+
+    codon_changes = sum(1 for i, j in zip(original_codons, optimized_codons, strict=False) if i != j)
+    percent_changed = (codon_changes / len(original_codons)) * 100 if original_codons else 0
+
+    log += "## Optimization Results\n"
+    log += f"- Codons modified: {codon_changes} out of {len(original_codons)} ({percent_changed:.2f}%)\n"
+
+    with open("original_sequence.txt", "w") as f:
+        f.write(target_sequence)
+    with open("optimized_sequence.txt", "w") as f:
+        f.write(optimized_sequence)
+
+    log += "- Original sequence saved to: original_sequence.txt\n"
+    log += "- Optimized sequence saved to: optimized_sequence.txt\n\n"
+
+    log += "## Summary\n"
+    log += "The target gene sequence has been optimized for expression in the provided host organism. "
+    log += f"The optimization process replaced {codon_changes} codons ({percent_changed:.2f}%) "
+    log += "with synonymous codons that have higher usage frequency in the host.\n"
+
+    return log

@@ -14,9 +14,11 @@
  *         resolve to the pinned 0.0.8 source tree
  *   - services/biomni-worker/UPSTREAM.lock.json (runtimeVersion 0.0.8)
  *   - services/biomni-worker/requirements-reviewed.txt (numpy / Biopython)
- *   - services/biomni-worker/offline_tools.py (13 standard-library mirrors of
+ *   - services/biomni-worker/offline_tools.py (18 standard-library mirrors of
  *     pure upstream functions, each mapped to its upstream module/function)
- *   - services/biomni-worker/test_offline_tools.py (40 known-value + vector tests)
+ *       * mounted read-only at /upstream/offline_tools.py inside the sandbox
+ *   - services/biomni-worker/test_offline_tools.py (54 tests: known values,
+ *     upstream oracle vectors, and the sandbox mount/import contract)
  *   - docs/biomni-parity/OFFLINE-TOOLS-20261105.md (source mapping / gaps)
  *   - docs/biomni-parity/README.md "明确不复刻" GPU / data-lake / external lists
  *
@@ -64,11 +66,11 @@ export type A1OfflineToolkitTool = {
 /**
  * The offline parity module that ships with the worker service.
  *
- * It is deliberately *not* a parity claim: 13 pure functions are mirrored and
+ * It is deliberately *not* a parity claim: 18 pure functions are mirrored and
  * unit-tested with known values, while GPU, data-lake, network, external-binary
- * and heavy-dependency tools stay fail-closed. Availability is split because
- * the A1 sandbox mounts only the pinned upstream tree and its payload, so
- * `import offline_tools` inside <execute> is available via /upstream/offline_tools.py.
+ * and heavy-dependency tools stay fail-closed. The sandbox binds this single
+ * stdlib file read-only under the existing /upstream import root, so
+ * `import offline_tools` works inside <execute> without exposing the service tree.
  */
 export type A1OfflineToolkit = {
   schema: string;
@@ -79,6 +81,8 @@ export type A1OfflineToolkit = {
     hostWorkerImportable: boolean;
     a1SandboxImportable: boolean;
   };
+  /** Exact target of the sandbox --ro-bind, verified by test_offline_tools.py. */
+  sandboxMountPath: string;
   parityClaim: "none";
   tools: readonly A1OfflineToolkitTool[];
   helpers: readonly string[];
@@ -167,6 +171,7 @@ const OFFLINE_TOOLKIT: A1OfflineToolkit = {
   path: "services/biomni-worker/offline_tools.py",
   runtime: "python-stdlib",
   availability: { hostWorkerImportable: true, a1SandboxImportable: true },
+  sandboxMountPath: "/upstream/offline_tools.py",
   parityClaim: "none",
   tools: [
     {
@@ -260,12 +265,49 @@ const OFFLINE_TOOLKIT: A1OfflineToolkit = {
       matrixCoverage: "missing",
       matrixSku: "",
     },
+    {
+      name: "design_verification_primers",
+      upstream: "biomni.tool.molecular_biology.design_verification_primers",
+      parity: "mirrored",
+      matrixCoverage: "missing",
+      matrixSku: "",
+    },
+    {
+      name: "design_golden_gate_oligos",
+      upstream: "biomni.tool.molecular_biology.design_golden_gate_oligos",
+      parity: "mirrored",
+      matrixCoverage: "missing",
+      matrixSku: "",
+    },
+    {
+      name: "golden_gate_assembly",
+      upstream: "biomni.tool.molecular_biology.golden_gate_assembly",
+      parity: "mirrored",
+      matrixCoverage: "missing",
+      matrixSku: "",
+    },
+    {
+      name: "analyze_rna_secondary_structure_features",
+      upstream: "biomni.tool.biochemistry.analyze_rna_secondary_structure_features",
+      parity: "mirrored",
+      matrixCoverage: "missing",
+      matrixSku: "",
+    },
+    {
+      name: "optimize_codons_for_heterologous_expression",
+      upstream: "biomni.tool.synthetic_biology.optimize_codons_for_heterologous_expression",
+      parity: "mirrored",
+      matrixCoverage: "fail-closed",
+      matrixSku: "synbio-circuit-v1",
+    },
   ],
   helpers: ["reverse_complement", "gc_content", "melting_temperature", "translate_dna_to_stop"],
   note:
-    "Standard-library mirrors, verified against the pinned upstream code path and covered by known-value tests. " +
-    "It is mounted read-only at /upstream/offline_tools.py and is importable inside <execute> as offline_tools. " +
-    "Restriction scanning uses 34 curated enzymes, not the full REBASE catalogue.",
+    "18 standard-library mirrors, verified against the pinned upstream code path with known-value tests and " +
+    "replayed oracle vectors. The file is mounted read-only at /upstream/offline_tools.py and is importable " +
+    "inside <execute> as offline_tools. Restriction scanning uses 34 curated enzymes, not the full REBASE " +
+    "catalogue; golden_gate_assembly omits upstream's debug prints, and codon optimisation writes the two " +
+    "upstream sequence files into the working directory.",
 };
 
 export const A1_CAPABILITY_BOUNDARY: A1CapabilityBoundary = {
@@ -306,8 +348,10 @@ export const A1_CAPABILITY_BOUNDARY: A1CapabilityBoundary = {
       "No mounted Biomni data lake (BIOMNI_DATA_LAKE_PATH is unset).",
       "No external network or external services; the sandbox runs with --unshare-net.",
       "Additional third-party libraries are usable only if importlib.util.find_spec finds them.",
-      "offline_tools (13 stdlib-only parity functions) is mounted read-only at /upstream/offline_tools.py; " +
+      "offline_tools (18 stdlib-only parity functions) is mounted read-only at /upstream/offline_tools.py; " +
         "inside <execute> it is importable. Other modules are usable only when their import probe succeeds.",
+      "optimize_codons_for_heterologous_expression writes original_sequence.txt and optimized_sequence.txt into " +
+        "the current working directory, as upstream does; use /work and do not overwrite inputs.",
       "Restriction digest/site tools cover a curated 34-enzyme subset of Biopython's catalogue, not all ~600 enzymes.",
     ],
   },
@@ -422,7 +466,7 @@ const USABLE_RULES: readonly { pattern: RegExp; category: "offline_python" | "of
   {
     category: "offline_biomni",
     pattern:
-      /\b(biomni(?:\.[a-z_]+)*|offline_tools|find_restriction_sites|find_restriction_enzymes|digest_sequence|align_sequences|annotate_open_reading_frames|pcr_simple|find_sequence_mutations|design_primer|find_n_glycosylation_motifs|predict_o_glycosylation_hotspots|get_oligo_annealing_protocol|get_golden_gate_assembly_protocol|get_bacterial_transformation_protocol|quantify_biofilm_biomass_crystal_violet|analyze_arsenic_speciation_hplc_icpms|enumerate_bacterial_cfu_by_serial_dilution)\b/i,
+      /\b(biomni(?:\.[a-z_]+)*|offline_tools|find_restriction_sites|find_restriction_enzymes|digest_sequence|align_sequences|annotate_open_reading_frames|pcr_simple|find_sequence_mutations|design_primer|find_n_glycosylation_motifs|predict_o_glycosylation_hotspots|get_oligo_annealing_protocol|get_golden_gate_assembly_protocol|get_bacterial_transformation_protocol|design_verification_primers|design_golden_gate_oligos|golden_gate_assembly|analyze_rna_secondary_structure_features|optimize_codons_for_heterologous_expression|quantify_biofilm_biomass_crystal_violet|analyze_arsenic_speciation_hplc_icpms|enumerate_bacterial_cfu_by_serial_dilution)\b/i,
     reason: "This is an importable, local-only Biomni surface in the pinned 0.0.8 tree.",
   },
   {

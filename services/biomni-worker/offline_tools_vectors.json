@@ -3,7 +3,7 @@
  "provenance": {
   "upstream": "upstream/biomni (runtime 0.0.8, gitlink 400c1f366b96a35ca253e13c9b06c5076af41d65)",
   "executed_with": "Biopython 1.88 on Python 3.12",
-  "method": "Upstream function bodies were loaded from the pinned tree and executed; expected values below are their JSON-normalised return values. offline_tools.py must reproduce them exactly."
+  "method": "Upstream function bodies were loaded from the pinned tree and executed; expected values below are their JSON-normalised return values. offline_tools.py must reproduce them exactly. Debug prints from upstream golden_gate_assembly were suppressed."
  },
  "tools": {
   "annotate_open_reading_frames": {
@@ -661,6 +661,10 @@
          6
         ]
        },
+       "HindIII": {
+        "recognition_sequence": "A^AGCT_T",
+        "sites": []
+       },
        "BamHI": {
         "recognition_sequence": "G^GATC_C",
         "cut_positions": {
@@ -672,10 +676,6 @@
         "sites": [
          16
         ]
-       },
-       "HindIII": {
-        "recognition_sequence": "A^AGCT_T",
-        "sites": []
        }
       }
      }
@@ -800,6 +800,238 @@
     }
    ]
   },
+  "design_verification_primers": {
+   "upstream": "biomni.tool.molecular_biology.design_verification_primers",
+   "docstring": "Design Sanger sequencing primers to verify a specific region in a plasmid.",
+   "cases": [
+    {
+     "args": [
+      "ACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTTAATACGACTCACTATAGGGTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCGCTAGTTATTGCTCAGCGGACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGT",
+      [
+       100,
+       500
+      ]
+     ],
+     "kwargs": {
+      "coverage_length": 300
+     },
+     "expected": {
+      "target_region": {
+       "start": 100,
+       "end": 500,
+       "length": 401
+      },
+      "recommended_primers": [
+       {
+        "name": "New_primer_1",
+        "sequence": "ACGTACGTACGTACGTACGT",
+        "position": 0,
+        "strand": "+",
+        "source": "newly_designed",
+        "gc": 0.5,
+        "tm": 60.0,
+        "covers": [
+         100,
+         300
+        ]
+       },
+       {
+        "name": "New_primer_2",
+        "sequence": "ACGTACGTACGTACGTACGT",
+        "position": 160,
+        "strand": "+",
+        "source": "newly_designed",
+        "gc": 0.5,
+        "tm": 60.0,
+        "covers": [
+         160,
+         460
+        ]
+       },
+       {
+        "name": "New_primer_3",
+        "sequence": "ACGTACGTACGTACGTACGT",
+        "position": 320,
+        "strand": "+",
+        "source": "newly_designed",
+        "gc": 0.5,
+        "tm": 60.0,
+        "covers": [
+         320,
+         500
+        ]
+       }
+      ],
+      "coverage_map": [
+       {
+        "primer": "New_primer_1",
+        "start": 100,
+        "end": 300,
+        "length": 201
+       },
+       {
+        "primer": "New_primer_2",
+        "start": 160,
+        "end": 460,
+        "length": 301
+       },
+       {
+        "primer": "New_primer_3",
+        "start": 320,
+        "end": 500,
+        "length": 181
+       }
+      ],
+      "is_fully_covered": true
+     }
+    },
+    {
+     "args": [
+      "ACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTTAATACGACTCACTATAGGGTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCTTGCGCTAGTTATTGCTCAGCGGACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGT",
+      [
+       100,
+       200
+      ]
+     ],
+     "kwargs": {
+      "existing_primers": []
+     },
+     "expected": {
+      "target_region": {
+       "start": 100,
+       "end": 200,
+       "length": 101
+      },
+      "recommended_primers": [
+       {
+        "name": "New_primer_1",
+        "sequence": "ACGTACGTACGTACGTACGT",
+        "position": 0,
+        "strand": "+",
+        "source": "newly_designed",
+        "gc": 0.5,
+        "tm": 60.0,
+        "covers": [
+         100,
+         200
+        ]
+       }
+      ],
+      "coverage_map": [
+       {
+        "primer": "New_primer_1",
+        "start": 100,
+        "end": 200,
+        "length": 101
+       }
+      ],
+      "is_fully_covered": true
+     }
+    }
+   ]
+  },
+  "design_golden_gate_oligos": {
+   "upstream": "biomni.tool.molecular_biology.design_golden_gate_oligos",
+   "docstring": "Design oligos for Golden Gate assembly by identifying backbone overhangs",
+   "cases": [
+    {
+     "args": [
+      "TTTTGGTCTCACGTGGGGGAGACCCCCC",
+      "AACCGGTT",
+      "BsaI"
+     ],
+     "kwargs": {},
+     "expected": {
+      "success": true,
+      "overhangs": {
+       "upstream": "CGTG",
+       "downstream": "TGGG"
+      },
+      "oligos": {
+       "forward": "CGTGAACCGGTT",
+       "reverse": "TGGGAACCGGTT",
+       "notes": [
+        "Forward oligo: Add CGTG to 5' end of your insert",
+        "Reverse oligo: Add CCCA to 5' end of reverse complement of your insert"
+       ]
+      },
+      "cut_sites": [
+       {
+        "position": 4,
+        "overhang": "CGTG"
+       },
+       {
+        "position": 18,
+        "overhang": "TGGG"
+       }
+      ],
+      "assembly_notes": "Found 2 BsaI sites. Using overhangs CGTG and TGGG for assembly."
+     }
+    },
+    {
+     "args": [
+      "AAAAGGTCTCAAAA",
+      "ACGT",
+      "BsaI"
+     ],
+     "kwargs": {
+      "is_circular": false
+     },
+     "expected": {
+      "success": false,
+      "message": "Need at least 2 BsaI recognition sites in the backbone for Golden Gate assembly."
+     }
+    }
+   ]
+  },
+  "golden_gate_assembly": {
+   "upstream": "biomni.tool.molecular_biology.golden_gate_assembly",
+   "docstring": "Simulate Golden Gate assembly to predict final construct sequences.",
+   "cases": [
+    {
+     "args": [
+      "TTTTGGTCTCACGTGGGGGAGACCCCCC",
+      "BsaI",
+      [
+       {
+        "name": "frag1",
+        "fwd_oligo": "CGTGAACCGGTT",
+        "rev_oligo": "CCCAAACCGGTT"
+       }
+      ]
+     ],
+     "kwargs": {
+      "is_circular": true
+     },
+     "expected": {
+      "success": true,
+      "assembled_sequence": "GGAGACCCCCCTTTTGGTCTCACGTGAACCGGTTTGGG",
+      "message": "Successfully assembled 1 fragments in correct order",
+      "fragments_used": 1,
+      "cuts_used": 2,
+      "backbone_fragment_size": 22,
+      "assembly_order": [
+       "frag1"
+      ]
+     }
+    },
+    {
+     "args": [
+      "TTTTGGTCTCACGTGGGGGAGACCCCCC",
+      "BsaI",
+      []
+     ],
+     "kwargs": {
+      "is_circular": true
+     },
+     "expected": {
+      "success": false,
+      "message": "Could not find an entry point for assembly. No backbone cuts match fragment overhangs.",
+      "assembled_sequence": null
+     }
+    }
+   ]
+  },
   "find_n_glycosylation_motifs": {
    "upstream": "biomni.tool.glycoengineering.find_n_glycosylation_motifs",
    "docstring": "Scan a protein sequence for N-linked glycosylation sequons (N-X-[S/T]).",
@@ -850,6 +1082,27 @@
       "disallow_proline_next": false
      },
      "expected": "# Heuristic O-glycosylation hotspot prediction (S/T density based)\nSequence length: 15 | window=5 | threshold=0.6\nTotal candidate sites: 9\n\nTop candidates:\n- pos 3 (T): S/T fraction=0.6 in window 1-5\n- pos 5 (S): S/T fraction=0.8 in window 3-7\n- pos 6 (T): S/T fraction=0.8 in window 4-8\n- pos 7 (S): S/T fraction=1.0 in window 5-9\n- pos 8 (S): S/T fraction=0.8 in window 6-10\n- pos 9 (S): S/T fraction=0.6 in window 7-11\n- pos 12 (T): S/T fraction=0.6 in window 10-14\n- pos 13 (T): S/T fraction=0.6 in window 11-15\n- pos 14 (T): S/T fraction=0.75 in window 12-15\n\nNote: For state-of-the-art O-glycosite prediction, use NetOGlyc 4.0 (web service)."
+    }
+   ]
+  },
+  "analyze_rna_secondary_structure_features": {
+   "upstream": "biomni.tool.biochemistry.analyze_rna_secondary_structure_features",
+   "docstring": "Calculate numeric values for various structural features of an RNA secondary structure.",
+   "cases": [
+    {
+     "args": [
+      "(((...)))",
+      "GGGAAACCC"
+     ],
+     "kwargs": {},
+     "expected": "# RNA Secondary Structure Feature Analysis\n\nInput structure (length: 9): (((...)))\nInput sequence (length: 9): GGGAAACCC\n\n## Structural Features\n\nTotal base pairs: 3\nNumber of stems: 1\nLongest stem length: 3\nAverage stem length: 3.00\nPaired bases: 6 (66.7%)\nUnpaired bases: 3 (33.3%)\nNumber of loops: 1\nAverage loop size: 2.00\nLargest loop size: 2\n\n## Energy Calculations\n\nTotal estimated free energy: -6.30 kcal/mol\nZipper stem free energy: -6.30 kcal/mol\n\n## Stem Details\n\nStem 1: 3 base pairs\n  Positions: 0-8 to 2-6\n  Estimated stability: -6.30 kcal/mol\n"
+    },
+    {
+     "args": [
+      "([)]"
+     ],
+     "kwargs": {},
+     "expected": "Error: Mismatched bracket types. Opening and closing brackets must match."
     }
    ]
   },
@@ -1213,6 +1466,7 @@
   }
  },
  "not_vectorised": {
-  "find_restriction_enzymes": "Curated common-enzyme subset of Biopython CommOnly; covered by known-value unit tests, not by a full-catalogue vector."
+  "find_restriction_enzymes": "Curated common-enzyme subset of Biopython CommOnly; covered by known-value unit tests, not by a full-catalogue vector.",
+  "optimize_codons_for_heterologous_expression": "Writes original_sequence.txt / optimized_sequence.txt; covered by known-value tests in a temporary working directory."
  }
 }
