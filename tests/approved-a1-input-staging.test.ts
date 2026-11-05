@@ -250,6 +250,35 @@ test("staging rejects duplicate, missing, cross-owner, budget and record tamperi
   await assert.rejects(staging.stageApprovedInputs({ ...ctx, params: { inputFileIds: [file.id] } }), (e: unknown) => e instanceof staging.StagedInputError && e.code === "input_staging_hash_changed");
 });
 
+test("staging accepts the Worker release's shared blobs directory", async (t) => {
+  const f = await owner();
+  const appBlobs = join(root, "app", "blobs");
+  const release = join(root, "worker-release");
+  const content = Buffer.from(">seq\nACGT\n");
+  const { file } = await seedFile(f.user.id, f.project.id, "seq.fa", content, appBlobs);
+  await mkdir(release);
+  try {
+    await symlink(appBlobs, join(release, "blobs"), process.platform === "win32" ? "junction" : "dir");
+  } catch (error) {
+    if (["EPERM", "EACCES", "ENOTSUP"].includes((error as NodeJS.ErrnoException).code ?? "")) {
+      return t.skip("directory symlinks unavailable");
+    }
+    throw error;
+  }
+
+  const cwd = process.cwd();
+  try {
+    process.chdir(release);
+    const { snapshot } = await staging.stageApprovedInputs({
+      runId: "run-shared-blobs", ownerId: f.user.id, projectId: f.project.id,
+      inputHash: "a".repeat(64), revision: 1, params: { inputFileIds: [file.id] },
+    });
+    assert.deepEqual(snapshot.inputs, [{
+      fileId: file.id, name: file.name, sizeBytes: content.length, sha256: sha(content), isolation: "contract_only",
+    }]);
+  } finally { process.chdir(cwd); }
+});
+
 test("staging refuses a symlink substitution on the source path", async (t) => {
   const f = await owner();
   const blobs = mkdtempSync(join(tmpdir(), "wb5s-blobs-"));
