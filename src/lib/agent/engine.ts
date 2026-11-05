@@ -479,6 +479,9 @@ export async function runZhisheng(input: {
             input.onA1Event?.(event);
           },
         });
+        // Live SSE already received raw token deltas. Persist the compact
+        // per-round transcript instead of thousands of one-token events.
+        a1Events.splice(0, a1Events.length, ...strictTurn.events);
         scientific = {
           reply: strictTurn.reply,
           totalTokens: strictTurn.totalTokens,
