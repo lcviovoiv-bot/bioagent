@@ -102,4 +102,26 @@ describe("A1 executor layout contract", () => {
     assert.match(source, /persisted=\{latestA1Trace\}/);
     assert.match(source, /normalizeA1Events\(m\.a1Events\)/);
   });
+
+  it("opens the persisted trace inside the executor column", () => {
+    const source = readFileSync(
+      new URL("../src/components/workbench/biomni/BiomniWorkbench.tsx", import.meta.url),
+      "utf8",
+    );
+    // The executor column exists to show the trace: a folded summary leaves it blank.
+    assert.match(source, /<A1EventLog events=\{events\} live=\{live\} defaultOpen \/>/);
+    assert.match(source, /defaultOpen\?: boolean/);
+    // The transcript must not render the A1 timeline (no duplicate trace).
+    const row = source.slice(source.indexOf("function MessageRow"));
+    assert.doesNotMatch(row, /<A1EventLog/);
+  });
+
+  it("keeps the chat task page on the mobile drawer shell", () => {
+    const page = readFileSync(
+      new URL("../src/app/workbench/t/[id]/page.tsx", import.meta.url),
+      "utf8",
+    );
+    // Without the drawer shell a 360px sidebar leaves a 30px strip at 390px.
+    assert.match(page, /compactSidebarOnMobile/);
+  });
 });
