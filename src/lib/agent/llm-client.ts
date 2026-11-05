@@ -305,3 +305,141 @@ export async function chatCompletion(input: {
     input.signal?.removeEventListener("abort", abort);
   }
 }
+
+export type LlmStreamEvent = { type: "text" | "reasoning"; text: string };
+
+export type LlmStreamCompletion = {
+  text: string;
+  reasoning?: string;
+  totalTokens: number;
+};
+
+/**
+ * Streaming completion used by the strict A1 loop.
+ *
+ * The non-streaming transport above is still used by the native tool-calling
+ * dialogue; this function is deliberately separate so a provider that streams
+ * text but not tool calls (or vice versa) never changes the old path's
+ * behaviour. It normalises the two provider wire formats to the same deltas:
+ *   - OpenAI-compatible: `choices[0].delta.content` / `reasoning_content`
+ *   - Anthropic: `content_block_delta` text_delta / thinking_delta
+ */
+export async function chatCompletionStream(input: {
+  messages: LlmMessage[];
+  tools?: LlmToolSchema[];
+  signal?: AbortSignal;
+  config?: LlmConfig;
+  fetchImpl?: typeof fetch;
+  onEvent?: (event: LlmStreamEvent) => void;
+}): Promise<LlmStreamCompletion> {
+  if (input.signal?.aborted) throw new LlmRequestError("request_aborted");
+  const config = input.config ?? resolveLlmConfig();
+  validateGenerationParameters(config);
+  const body: Record<string, unknown> = {
+    ...buildLlmRequestBody(config, input.messages, input.tools),
+    stream: true,
+  };
+  if (config.provider === "openai-compatible") {
+    body.stream_options = { include_usage: true };
+  }
+
+  const controller = new AbortController();
+  let timedOut = false;
+  const abort = () => controller.abort();
+  input.signal?.addEventListener("abort", abort, { once: true });
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, config.timeoutMs);
+
+  let text = "";
+  let reasoning = "";
+  let totalTokens = 0;
+  const emit = (kind: LlmStreamEvent["type"], chunk: string) => {
+    if (!chunk) return;
+    if (kind === "text") text += chunk;
+    else reasoning += chunk;
+    input.onEvent?.({ type: kind, text: chunk });
+  };
+
+  const handleData = (raw: string) => {
+    const data = raw.trim();
+    if (!data || data === "[DONE]") return;
+    let value: unknown;
+    try { value = JSON.parse(data); } catch { return; }
+    if (!isObject(value)) return;
+
+    if (config.provider === "anthropic") {
+      const type = typeof value.type === "string" ? value.type : "";
+      if (type === "content_block_delta" && isObject(value.delta)) {
+        const delta = value.delta;
+        if (delta.type === "text_delta" && typeof delta.text === "string") emit("text", delta.text);
+        if (delta.type === "thinking_delta" && typeof delta.thinking === "string") emit("reasoning", delta.thinking);
+      }
+      if (type === "message_start" && isObject(value.message) && isObject(value.message.usage)) {
+        const usage = value.message.usage;
+        if (Number.isSafeInteger(usage.input_tokens)) totalTokens += Number(usage.input_tokens);
+      }
+      if (type === "message_delta" && isObject(value.usage) && Number.isSafeInteger(value.usage.output_tokens)) {
+        totalTokens += Number(value.usage.output_tokens);
+      }
+      return;
+    }
+
+    // OpenAI-compatible
+    if (isObject(value.usage) && Number.isSafeInteger(value.usage.total_tokens)) {
+      totalTokens = Number(value.usage.total_tokens);
+    }
+    if (!Array.isArray(value.choices) || !value.choices.length) return;
+    const choice = value.choices[0];
+    if (!isObject(choice) || !isObject(choice.delta)) return;
+    const delta = choice.delta;
+    if (typeof delta.content === "string") emit("text", delta.content);
+    if (typeof delta.reasoning_content === "string") emit("reasoning", delta.reasoning_content);
+    else if (typeof delta.reasoning === "string") emit("reasoning", delta.reasoning);
+  };
+
+  try {
+    const response = await (input.fetchImpl ?? fetch)(config.baseUrl, {
+      method: "POST", redirect: "error", signal: controller.signal,
+      headers: config.provider === "anthropic"
+        ? { "x-api-key": config.apiKey, "anthropic-version": config.anthropicVersion, "Content-Type": "application/json" }
+        : { Authorization: `Bearer ${config.apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) throw new LlmRequestError("provider_rejected", response.status);
+    if (!response.body) throw new LlmRequestError("invalid_response");
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
+      let sep = buffer.indexOf("\n\n");
+      while (sep !== -1) {
+        const frame = buffer.slice(0, sep);
+        buffer = buffer.slice(sep + 2);
+        for (const line of frame.split("\n")) {
+          if (line.startsWith("data:")) handleData(line.slice(5));
+        }
+        sep = buffer.indexOf("\n\n");
+      }
+    }
+    if (buffer.trim()) {
+      for (const line of buffer.split("\n")) {
+        if (line.startsWith("data:")) handleData(line.slice(5));
+      }
+    }
+    return { text, ...(reasoning.trim() ? { reasoning } : {}), totalTokens };
+  } catch (error) {
+    if (input.signal?.aborted) throw new LlmRequestError("request_aborted");
+    if (timedOut) throw new LlmRequestError("request_timeout");
+    if (error instanceof LlmRequestError) throw error;
+    throw new LlmRequestError("request_failed");
+  } finally {
+    clearTimeout(timer);
+    input.signal?.removeEventListener("abort", abort);
+  }
+}
