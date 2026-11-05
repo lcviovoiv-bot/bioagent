@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Paperclip, X } from "lucide-react";
+import { Paperclip, Sparkles, X } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { Button, Card, Chip, EmptyState, Input, ScrollShadow, Typography } from "./native-ui";
 import { toast } from "sonner";
@@ -301,6 +301,7 @@ export function ChatPane({
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [attachedFiles, setAttachedFiles] = useState<string[]>([]);
+  const [selectedSkill, setSelectedSkill] = useState<{ id: string; name: string } | null>(null);
   const [cid, setCid] = useState("");
   const [loading, setLoading] = useState(false);
   /** Run whose events stream into this transcript (newest run card in the thread). */
@@ -635,12 +636,14 @@ export function ChatPane({
     const typed = text.trim();
     if (!typed || loading) return;
     const query = [
+      selectedSkill ? `[技能] ${selectedSkill.id}` : "",
       attachedFiles.length ? `[已上传文件] ${attachedFiles.join("、")}` : "",
       typed,
     ].filter(Boolean).join("\n");
     const epoch = threadEpochRef.current;
     setInput("");
     setAttachedFiles([]);
+    setSelectedSkill(null);
     // Appending the user turn is what drives the auto-scroll effect below;
     // assistant turns deliberately do not move the viewport.
     setMessages((m) => [...m, { id: crypto.randomUUID(), role: "user", content: query }]);
@@ -675,7 +678,7 @@ export function ChatPane({
     };
 
     streamRef.current = streamZhisheng(
-      { query, conversationId: cid, mode, planId: activePlan?.id || undefined },
+      { query, conversationId: cid, mode, planId: activePlan?.id || undefined, skills: selectedSkill ? [selectedSkill.id] : undefined },
       {
         onStage: (s) =>
           setProgress((prev) => {
@@ -991,6 +994,22 @@ export function ChatPane({
           </div>
         )}
       </ScrollShadow>
+      {selectedSkill ? (
+        <div className="flex flex-wrap gap-1.5 border-t border-border px-3 pt-2">
+          <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-100">
+            <Sparkles className="h-3 w-3 shrink-0" />
+            <span className="truncate" title={selectedSkill.id}>{selectedSkill.id}</span>
+            <button
+              type="button"
+              aria-label={`移除技能 ${selectedSkill.id}`}
+              onClick={() => setSelectedSkill(null)}
+              className="ml-0.5 rounded-full p-0.5 hover:bg-amber-100 dark:hover:bg-amber-900/60"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </span>
+        </div>
+      ) : null}
       {attachedFiles.length ? (
         <div className="flex flex-wrap gap-1.5 border-t border-border px-3 pt-2">
           {attachedFiles.map((name) => (
@@ -1022,6 +1041,7 @@ export function ChatPane({
         <ComposerAddMenu
           side="up"
           onAttachFiles={addAttachedFiles}
+          onAttachSkill={(skill) => setSelectedSkill(skill)}
           onFilesChanged={onFilesChanged}
           onNavigate={(href) => router.push(href)}
         />
