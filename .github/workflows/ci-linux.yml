@@ -74,6 +74,9 @@ jobs:
       - name: Tianhe R chat bridge (fake submitter)
         run: python -B -S services/biomni-worker/test_tianhe_r_bridge.py
 
+      - name: Tianhe persistent R session (fake transport)
+        run: python -B -S services/biomni-worker/test_tianhe_r_session.py
+
       - name: Biomni additive migrations
         run: python -B -m unittest discover -s tests -p test_biomni_migration.py -v
 
