@@ -44,7 +44,14 @@ describe("A1 capability boundary", () => {
 
   it("lists GPU, data-lake, external-network and unknown as fail-closed categories", () => {
     const ids = new Set(A1_CAPABILITY_BOUNDARY.failClosed.map((entry) => entry.id));
-    for (const id of ["gpu", "data_lake", "external_network", "external_binary", "unknown"]) {
+    for (const id of [
+      "gpu",
+      "data_lake",
+      "external_network",
+      "external_binary",
+      "missing_dependency",
+      "unknown",
+    ]) {
       assert.ok(ids.has(id as never), `missing fail-closed category: ${id}`);
     }
   });
@@ -62,6 +69,12 @@ describe("A1 capability classification", () => {
     const decision = classifyA1Capability("Run Cellpose segmentation on this fluorescence image");
     assert.equal(decision.verdict, "fail_closed");
     assert.equal(decision.category, "gpu");
+  });
+
+  it("marks requests for a package the runtime lacks as missing_dependency", () => {
+    const decision = classifyA1Capability("Parse this PDF with PyPDF2");
+    assert.equal(decision.verdict, "fail_closed");
+    assert.equal(decision.category, "missing_dependency");
   });
 
   it("marks data-lake requests fail-closed", () => {

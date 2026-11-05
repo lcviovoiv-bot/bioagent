@@ -20,6 +20,8 @@
  *   - services/biomni-worker/test_offline_tools.py (54 tests: known values,
  *     upstream oracle vectors, and the sandbox mount/import contract)
  *   - docs/biomni-parity/OFFLINE-TOOLS-20261105.md (source mapping / gaps)
+ *   - tests/fixtures/a1-sandbox-probe-20261105.json (live import probe of the
+ *     GCP sandbox: four domain modules fail to import there)
  *   - docs/biomni-parity/README.md "明确不复刻" GPU / data-lake / external lists
  *
  * This is deliberately a boundary, not a parity claim. A tool being listed as
@@ -37,6 +39,7 @@ export type A1CapabilityCategory =
   | "data_lake"
   | "external_network"
   | "external_binary"
+  | "missing_dependency"
   | "unknown";
 
 export type A1OfflineTool = {
@@ -59,8 +62,17 @@ export type A1OfflineToolkitTool = {
   name: string;
   upstream: string;
   parity: "mirrored" | "subset";
-  matrixCoverage: "full" | "partial" | "fail-closed" | "missing";
-  matrixSku: string;
+};
+
+/**
+ * A biomni.tool module that is infrastructure rather than a tool domain.
+ * The sandbox ships it, but it exposes no functions to call, so it stays out of
+ * biomniModules and out of the tool catalog.
+ */
+export type A1AuxiliaryModule = {
+  module: string;
+  kind: "registry";
+  note: string;
 };
 
 /**
@@ -107,6 +119,8 @@ export type A1CapabilityBoundary = {
     biomniModules: readonly string[];
     /** Importing a domain module is not proof that every function can run. */
     biomniModulePolicy: string;
+    /** Present in the sandbox but not a callable tool domain (e.g. the registry). */
+    auxiliaryModules: readonly A1AuxiliaryModule[];
     /** Functions inspected as local-only examples, not a complete allowlist. */
     verifiedOfflineTools: readonly A1OfflineTool[];
     /** Pure functions mirrored natively; see services/biomni-worker/offline_tools.py. */
@@ -158,11 +172,12 @@ const VERIFIED_OFFLINE_TOOLS: readonly A1OfflineTool[] = [
 ];
 
 /**
- * 13 pure upstream functions mirrored with the Python standard library.
+ * 18 pure upstream functions mirrored with the Python standard library.
  *
- * matrixCoverage / matrixSku are copied from docs/biomni-parity/matrix.csv:
- * 8 rows were already `partial`, 5 upstream functions were `missing` from
- * BioAgent. Nothing here upgrades a row to `full`; digest/site scanning is a
+ * Per-tool matrix coverage and SKU mapping live in
+ * docs/biomni-parity/OFFLINE-TOOLS-20261105.md; they are deliberately not
+ * duplicated here, because this object is serialized into the system prompt.
+ * Nothing here upgrades a matrix row to `full`; digest/site scanning is a
  * curated enzyme subset, and the remaining matrix rows stay fail-closed.
  */
 const OFFLINE_TOOLKIT: A1OfflineToolkit = {
@@ -178,130 +193,100 @@ const OFFLINE_TOOLKIT: A1OfflineToolkit = {
       name: "annotate_open_reading_frames",
       upstream: "biomni.tool.molecular_biology.annotate_open_reading_frames",
       parity: "mirrored",
-      matrixCoverage: "partial",
-      matrixSku: "molbio-clone-v1",
     },
     {
       name: "align_sequences",
       upstream: "biomni.tool.molecular_biology.align_sequences",
       parity: "mirrored",
-      matrixCoverage: "missing",
-      matrixSku: "",
     },
     {
       name: "pcr_simple",
       upstream: "biomni.tool.molecular_biology.pcr_simple",
       parity: "mirrored",
-      matrixCoverage: "missing",
-      matrixSku: "",
     },
     {
       name: "digest_sequence",
       upstream: "biomni.tool.molecular_biology.digest_sequence",
       parity: "subset",
-      matrixCoverage: "partial",
-      matrixSku: "molbio-clone-v1",
     },
     {
       name: "find_restriction_sites",
       upstream: "biomni.tool.molecular_biology.find_restriction_sites",
       parity: "subset",
-      matrixCoverage: "partial",
-      matrixSku: "molbio-clone-v1",
     },
     {
       name: "find_restriction_enzymes",
       upstream: "biomni.tool.molecular_biology.find_restriction_enzymes",
       parity: "subset",
-      matrixCoverage: "partial",
-      matrixSku: "molbio-clone-v1",
     },
     {
       name: "find_sequence_mutations",
       upstream: "biomni.tool.molecular_biology.find_sequence_mutations",
       parity: "mirrored",
-      matrixCoverage: "partial",
-      matrixSku: "crispr-edit-v1",
     },
     {
       name: "design_primer",
       upstream: "biomni.tool.molecular_biology.design_primer",
       parity: "mirrored",
-      matrixCoverage: "partial",
-      matrixSku: "molbio-clone-v1",
     },
     {
       name: "find_n_glycosylation_motifs",
       upstream: "biomni.tool.glycoengineering.find_n_glycosylation_motifs",
       parity: "mirrored",
-      matrixCoverage: "partial",
-      matrixSku: "glycoengineering-v1",
     },
     {
       name: "predict_o_glycosylation_hotspots",
       upstream: "biomni.tool.glycoengineering.predict_o_glycosylation_hotspots",
       parity: "mirrored",
-      matrixCoverage: "partial",
-      matrixSku: "glycoengineering-v1",
     },
     {
       name: "get_oligo_annealing_protocol",
       upstream: "biomni.tool.molecular_biology.get_oligo_annealing_protocol",
       parity: "mirrored",
-      matrixCoverage: "missing",
-      matrixSku: "",
     },
     {
       name: "get_golden_gate_assembly_protocol",
       upstream: "biomni.tool.molecular_biology.get_golden_gate_assembly_protocol",
       parity: "mirrored",
-      matrixCoverage: "missing",
-      matrixSku: "",
     },
     {
       name: "get_bacterial_transformation_protocol",
       upstream: "biomni.tool.molecular_biology.get_bacterial_transformation_protocol",
       parity: "mirrored",
-      matrixCoverage: "missing",
-      matrixSku: "",
     },
     {
       name: "design_verification_primers",
       upstream: "biomni.tool.molecular_biology.design_verification_primers",
       parity: "mirrored",
-      matrixCoverage: "missing",
-      matrixSku: "",
     },
     {
       name: "design_golden_gate_oligos",
       upstream: "biomni.tool.molecular_biology.design_golden_gate_oligos",
       parity: "mirrored",
-      matrixCoverage: "missing",
-      matrixSku: "",
     },
     {
       name: "golden_gate_assembly",
       upstream: "biomni.tool.molecular_biology.golden_gate_assembly",
       parity: "mirrored",
-      matrixCoverage: "missing",
-      matrixSku: "",
     },
     {
       name: "analyze_rna_secondary_structure_features",
       upstream: "biomni.tool.biochemistry.analyze_rna_secondary_structure_features",
       parity: "mirrored",
-      matrixCoverage: "missing",
-      matrixSku: "",
     },
     {
       name: "optimize_codons_for_heterologous_expression",
       upstream: "biomni.tool.synthetic_biology.optimize_codons_for_heterologous_expression",
       parity: "mirrored",
-      matrixCoverage: "fail-closed",
-      matrixSku: "synbio-circuit-v1",
     },
   ],
-  helpers: ["reverse_complement", "gc_content", "melting_temperature", "translate_dna_to_stop"],
+  helpers: [
+    "reverse_complement",
+    "gc_content",
+    "melting_temperature",
+    "translate_dna_to_stop",
+    "list_offline_tools",
+  ],
   note:
     "18 standard-library mirrors, verified against the pinned upstream code path with known-value tests and " +
     "replayed oracle vectors. The file is mounted read-only at /upstream/offline_tools.py and is importable " +
@@ -309,6 +294,14 @@ const OFFLINE_TOOLKIT: A1OfflineToolkit = {
     "catalogue; golden_gate_assembly omits upstream's debug prints, and codon optimisation writes the two " +
     "upstream sequence files into the working directory.",
 };
+
+const AUXILIARY_MODULES: readonly A1AuxiliaryModule[] = [
+  {
+    module: "tool_registry",
+    kind: "registry",
+    note: "Class-only ToolRegistry helper, present in the sandbox but exposes no tool functions.",
+  },
+];
 
 export const A1_CAPABILITY_BOUNDARY: A1CapabilityBoundary = {
   schema: A1_CAPABILITY_SCHEMA,
@@ -330,10 +323,11 @@ export const A1_CAPABILITY_BOUNDARY: A1CapabilityBoundary = {
       "Local files: /work and /tmp are writable; approved inputs are read-only under /inputs/<alias>.",
     ],
     biomniModules: [...BIOMNI_TOOL_MODULES],
+    auxiliaryModules: AUXILIARY_MODULES,
     biomniModulePolicy:
-      "The package root and biomni.tool are importable in the pinned tree, but a domain module can fail " +
-      "on optional heavy dependencies (bioimaging needs torch/nnunet; genomics needs esm/scanpy). " +
-      "Probe the import first; a failed import or unavailable dependency is fail-closed.",
+      "The package root and biomni.tool are importable in the pinned tree, but four domain modules fail to " +
+      "import there today: bioimaging (nibabel), genetics (torch), genomics (esm) and literature (PyPDF2). " +
+      "Probe the import first; a failed import is fail-closed and no function in that module is reachable.",
     verifiedOfflineTools: VERIFIED_OFFLINE_TOOLS,
     offlineToolkit: OFFLINE_TOOLKIT,
     inventory: {
@@ -394,6 +388,19 @@ export const A1_CAPABILITY_BOUNDARY: A1CapabilityBoundary = {
         "MACS2, HOMER, Cell Ranger, Bismark, Juicer",
         "CNVkit, ASCAT, LUMPY, SnpEff, Vina, AutoSite",
         "Prokka, MUSCLE / ClustalW / IQTree, Nextflow, pLannotate",
+      ],
+    },
+    {
+      id: "missing_dependency",
+      reason:
+        "Four catalogued domain modules cannot be imported in the pinned runtime: bioimaging (nibabel), " +
+        "genetics (torch), genomics (esm), literature (PyPDF2). A function in such a module is unreachable " +
+        "even when its own code path is local; probe the module import, then refuse and name the missing package.",
+      examples: [
+        "bioimaging: nibabel, SimpleITK, nnunet",
+        "genetics: torch, msprime",
+        "genomics: esm, scanpy embeddings",
+        "literature: PyPDF2",
       ],
     },
     {
@@ -459,6 +466,11 @@ const FAIL_CLOSED_RULES: readonly ClassifierRule[] = [
     pattern:
       /\b(macs2|homer|cellranger|cell ranger|bismark|juicer|cnvkit|ascat|lumpy|snpeff|vina|autosite|prokka|prodigal|clustalw?|iqtree|nextflow|plannotate|bedtools|samtools|blastn|blastp|bowtie2?|hisat2|salmon|kallisto|featurecounts|gatk|mutect2|bwa|minimap2|fastqc|multiqc|trimmomatic|cutadapt|picard|vep|diamond|hmmer)\b/i,
     reason: "The named external program is not installed and cannot be installed offline.",
+  },
+  {
+    category: "missing_dependency",
+    pattern: /\b(nibabel|pypdf2|msprime|simpleitk)\b/i,
+    reason: "The pinned runtime is missing a package this module imports at load time; the function is unreachable.",
   },
 ];
 

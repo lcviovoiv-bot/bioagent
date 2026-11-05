@@ -9,7 +9,8 @@
  *   - upstream/biomni/biomni/tool/*.py  (the gated entries below were tagged
  *     after reading the function bodies: requests/gget -> external_network,
  *     scvi/torch/ESM/ChatNT/nnU-Net/Cellpose -> gpu, data_lake_path -> data_lake,
- *     subprocess/Docker/CLI -> external_binary)
+ *     subprocess/Docker/CLI -> external_binary, module import failure in the
+ *     sandbox (nibabel/torch/esm/PyPDF2) -> missing_dependency)
  *
  * This catalog is an index, not a passage. Every function named here is
  * importable in principle from `biomni.tool.<module>`, but importability is
@@ -23,7 +24,12 @@ export const A1_TOOL_CATALOG_OPEN = "[A1_TOOL_CATALOG]";
 export const A1_TOOL_CATALOG_CLOSE = "[/A1_TOOL_CATALOG]";
 
 /** Gate ids mirror the capability boundary's fail-closed categories. */
-export type A1ToolGate = "gpu" | "data_lake" | "external_network" | "external_binary";
+export type A1ToolGate =
+  | "gpu"
+  | "data_lake"
+  | "external_network"
+  | "external_binary"
+  | "missing_dependency";
 
 export type A1ToolCatalogEntry = {
   /** Function name as defined in biomni/tool/<module>.py. */
@@ -66,9 +72,9 @@ export const A1_TOOL_CATALOG: readonly A1ToolCatalogDomain[] = [
   {
     module: "bioimaging",
     tools: [
-      { name: "quick_affine_registration" },
-      { name: "quick_rigid_registration" },
-      { name: "calculate_similarity_metrics" },
+      { name: "quick_affine_registration", gate: "missing_dependency" },
+      { name: "quick_rigid_registration", gate: "missing_dependency" },
+      { name: "calculate_similarity_metrics", gate: "missing_dependency" },
       { name: "segment_with_nn_unet", gate: "gpu" },
       { name: "prepare_input_for_nnunet", gate: "gpu" },
     ],
@@ -107,9 +113,9 @@ export const A1_TOOL_CATALOG: readonly A1ToolCatalogDomain[] = [
   {
     module: "genetics",
     tools: [
-      { name: "analyze_crispr_genome_editing" },
-      { name: "analyze_cas9_mutation_outcomes" },
-      { name: "fit_genomic_prediction_model" },
+      { name: "analyze_crispr_genome_editing", gate: "missing_dependency" },
+      { name: "analyze_cas9_mutation_outcomes", gate: "missing_dependency" },
+      { name: "fit_genomic_prediction_model", gate: "missing_dependency" },
       { name: "analyze_protein_phylogeny", gate: "external_binary" },
       { name: "bayesian_finemapping_with_deep_vi", gate: "gpu" },
       { name: "identify_transcription_factor_binding_sites", gate: "external_network" },
@@ -118,9 +124,9 @@ export const A1_TOOL_CATALOG: readonly A1ToolCatalogDomain[] = [
   {
     module: "genomics",
     tools: [
-      { name: "analyze_genomic_region_overlap" },
-      { name: "interspecies_gene_conversion" },
-      { name: "gene_set_enrichment_analysis" },
+      { name: "analyze_genomic_region_overlap", gate: "missing_dependency" },
+      { name: "interspecies_gene_conversion", gate: "missing_dependency" },
+      { name: "gene_set_enrichment_analysis", gate: "missing_dependency" },
       { name: "create_scvi_embeddings_scRNA", gate: "gpu" },
       { name: "generate_gene_embeddings_with_ESM_models", gate: "gpu" },
       { name: "get_rna_seq_archs4", gate: "external_network" },
@@ -274,6 +280,7 @@ export function catalogStats(catalog: readonly A1ToolCatalogDomain[] = A1_TOOL_C
     data_lake: 0,
     external_network: 0,
     external_binary: 0,
+    missing_dependency: 0,
   };
   let entries = 0;
   let offline = 0;
@@ -300,9 +307,15 @@ export function formatA1ToolCatalog(
     A1_TOOL_CATALOG_OPEN,
     `schema=${A1_TOOL_CATALOG_SCHEMA} source=biomni/0.0.8 pinned tree modules=${stats.modules} functions=${stats.entries} (${stats.offline} offline, ${stats.entries - stats.offline} gated)`,
     "import: from biomni.tool.<module> import <function>. Untagged names are offline-only candidates - probe the import before use.",
-    "gates: gpu, data_lake, external_network, external_binary mean the function exists upstream but is fail-closed by the boundary above; name the missing resource, never simulate a result.",
+    "gates: gpu, data_lake, external_network, external_binary, missing_dependency mean the function exists upstream but is fail-closed by the boundary above; name the missing resource, never simulate a result.",
   ];
-  const gateOrder: A1ToolGate[] = ["gpu", "data_lake", "external_network", "external_binary"];
+  const gateOrder: A1ToolGate[] = [
+    "gpu",
+    "data_lake",
+    "external_network",
+    "external_binary",
+    "missing_dependency",
+  ];
   for (const domain of catalog) {
     if (domain.moduleGate) {
       const names = domain.tools.map((entry) => entry.name).join(", ");
@@ -318,9 +331,8 @@ export function formatA1ToolCatalog(
         return names.length ? `${gate}: ${names.join(", ")}` : "";
       })
       .filter(Boolean);
-    const parts = [`${domain.module}:${offline.length ? " " + offline.join(", ") : ""}`];
-    if (gated.length) parts.push(`| ${gated.join(" | ")}`);
-    lines.push(parts.join(" "));
+    const head = offline.length ? `${domain.module}: ${offline.join(", ")}` : domain.module;
+    lines.push(gated.length ? `${head} | ${gated.join(" | ")}` : head);
   }
   lines.push(A1_TOOL_CATALOG_CLOSE);
   return lines.join("\n");

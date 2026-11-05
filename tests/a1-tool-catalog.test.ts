@@ -34,10 +34,17 @@ for (const tool of inventoryTools) {
   inventoryByModule.get(tool.module)!.add(tool.name);
 }
 
-const GATE_IDS: readonly A1ToolGate[] = ["gpu", "data_lake", "external_network", "external_binary"];
+const GATE_IDS: readonly A1ToolGate[] = [
+  "gpu",
+  "data_lake",
+  "external_network",
+  "external_binary",
+  "missing_dependency",
+];
 const MAX_FORMATTED_CHARS = 4096;
-// The boundary's offlineToolkit block took the prompt to ~14.0k chars. The
-// guard tracks the measured size until the toolkit metadata is trimmed.
+// The boundary's offlineToolkit block (18 mirrors) took the prompt to ~13.8k
+// chars. Matrix metadata was dropped from that block to keep it under this
+// guard; raising the guard needs the same justification.
 const MAX_PROMPT_CHARS = 14_500;
 
 describe("A1 Biomni tool catalog", () => {
@@ -92,7 +99,12 @@ describe("A1 Biomni tool catalog", () => {
     const lines = a.split("\n");
     assert.equal(lines.length, A1_TOOL_CATALOG.length + 5);
     for (const domain of A1_TOOL_CATALOG) {
-      const line = lines.find((candidate) => candidate.startsWith(`${domain.module}:`) || candidate.startsWith(`${domain.module} [`));
+      const line = lines.find(
+        (candidate) =>
+          candidate.startsWith(`${domain.module}:`) ||
+          candidate.startsWith(`${domain.module} |`) ||
+          candidate.startsWith(`${domain.module} [`),
+      );
       assert.ok(line, `missing catalog line for ${domain.module}`);
       for (const entry of domain.tools) {
         assert.ok(line!.includes(entry.name), `${domain.module} line omits ${entry.name}`);
