@@ -10,6 +10,8 @@
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
+  /* 抓取页标题字体栈：Signifier 为上游授权字体（本站不随包分发），回退 Georgia 衬线 */
+  --font-display: Signifier, Georgia, "Times New Roman", serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -51,6 +53,9 @@
 :root {
   color-scheme: light;
   /* Biomni 1:1 light theme: lime accent on parchment surfaces.
+     Values taken from the captured Biomni stylesheet (/_next/static/css/*.css):
+     --background:48 24% 96% --primary:62 74% 67% --foreground:30 10% 15%
+     --card:48 24% 96% --ring:62 74% 55% --muted:48 15% 93% …
      Only the page background stays BioAgent #fff. */
   --background: #ffffff;
   --foreground: hsl(30 10% 15%);
@@ -59,39 +64,40 @@
   --popover: hsl(48 24% 96%);
   --popover-foreground: hsl(30 10% 15%);
   --primary: hsl(62 74% 67%);
-  --primary-foreground: hsl(30 10% 15%);
-  --secondary: #f3f6f7;
-  --secondary-foreground: #34373a;
-  --muted: #edf0f0;
-  --muted-foreground: #686e73;
-  --accent: #edf0f0;
-  --accent-foreground: #34373a;
-  --destructive: #e11d48;
+  --primary-foreground: hsl(0 0% 0%);
+  --secondary: hsl(48 12% 94%);
+  --secondary-foreground: hsl(30 10% 20%);
+  --muted: hsl(48 15% 93%);
+  --muted-foreground: hsl(30 10% 35%);
+  --accent: hsl(62 50% 88%);
+  --accent-foreground: hsl(30 10% 20%);
+  --destructive: hsl(0 84% 60%);
+  --destructive-foreground: hsl(0 0% 98%);
   --border: hsl(40 10% 85%);
-  --input: hsl(40 10% 85%);
-  --ring: hsl(62 74% 67%);
+  --input: hsl(48 15% 88%);
+  --ring: hsl(62 74% 55%);
   --chart-1: hsl(62 74% 67%);
-  --chart-2: hsl(173 60% 38%);
-  --chart-3: hsl(38 92% 45%);
-  --chart-4: hsl(210 70% 48%);
-  --chart-5: hsl(38 92% 50%);
+  --chart-2: hsl(48 40% 70%);
+  --chart-3: hsl(30 30% 60%);
+  --chart-4: hsl(180 25% 50%);
+  --chart-5: hsl(220 30% 55%);
   --radius: 0.5rem;
-  --sidebar: #f9fcfc;
-  --rail: #eef5f5;
-  --sidebar-foreground: #34373a;
+  --sidebar: hsl(48 20% 92%);
+  --rail: hsl(48 20% 92%);
+  --sidebar-foreground: hsl(30 10% 20%);
   --sidebar-primary: hsl(62 74% 67%);
   --sidebar-primary-foreground: hsl(30 10% 15%);
-  --sidebar-accent: #edf0f0;
-  --sidebar-accent-foreground: #34373a;
-  --sidebar-border: #dfe5e7;
-  --sidebar-ring: hsl(62 74% 67%);
+  --sidebar-accent: hsl(48 18% 88%);
+  --sidebar-accent-foreground: hsl(30 10% 20%);
+  --sidebar-border: hsl(48 15% 82%);
+  --sidebar-ring: hsl(62 74% 60%);
   --apple-blue: hsl(55 65% 38%);
   --apple-gray: #686e73;
   --apple-bg: #ffffff;
   --apple-sep: #e4e8ea;
   --accent-hover: hsl(62 74% 84%);
   --surface: hsl(0 0% 100%);
-  --surface-foreground: #242628;
+  --surface-foreground: hsl(30 10% 15%);
   /* Links use the darker Biomni lime so they stay readable on parchment. */
   --link: hsl(55 65% 38%);
   --link-hover: hsl(55 65% 30%);
@@ -159,8 +165,8 @@
   body {
     @apply bg-background text-foreground;
   }
-  h1, h2, h3, .display {
-    font-family: Georgia, "Times New Roman", serif;
+  h1, h2, h3, h4, h5, h6, .display {
+    font-family: Signifier, Georgia, "Times New Roman", serif;
     letter-spacing: -0.02em;
     line-height: 1.15;
     font-weight: 700;

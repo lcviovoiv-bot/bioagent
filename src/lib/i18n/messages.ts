@@ -67,9 +67,17 @@ const zh = {
   "sidebar.selectProject": "选择项目",
   "sidebar.quickTask": "Quick Tasks",
   "sidebar.search": "搜索",
+  /** 搜索入口的读屏名称：可见文案 + 快捷键，与抓取页 Ctrl+K 提示一致 */
+  "sidebar.searchShortcutLabel": "搜索 Ctrl+K",
   "sidebar.tasks": "任务",
   "sidebar.newTask": "新建任务",
   "sidebar.awaitingInput": "等待输入",
+  /** 抓取页里任务/云盘区块的「查看全部」按钮标题 */
+  "sidebar.viewAll": "查看全部",
+  /** 抓取页里侧栏收起按钮标题（注意不是「收起侧栏」） */
+  "sidebar.collapsePanel": "折叠面板",
+  /** 抓取页里任务/云盘区块标题的折叠箭头标题，上游原样保留英文 */
+  "sidebar.collapseSection": "Collapse",
   "sidebar.noTasks": "还没有任务，开始一次分析就会出现在这里。",
   "sidebar.drive": "云盘",
   "sidebar.searchFiles": "搜索文件",
@@ -301,9 +309,13 @@ const en: Record<MessageKey, string> = {
   "sidebar.selectProject": "Select project",
   "sidebar.quickTask": "Quick Tasks",
   "sidebar.search": "Search",
+  "sidebar.searchShortcutLabel": "Search Ctrl+K",
   "sidebar.tasks": "Tasks",
   "sidebar.newTask": "New task",
   "sidebar.awaitingInput": "Awaiting your input",
+  "sidebar.viewAll": "View all",
+  "sidebar.collapsePanel": "Collapse panel",
+  "sidebar.collapseSection": "Collapse",
   "sidebar.noTasks": "No tasks yet. Start an analysis and it will show up here.",
   "sidebar.drive": "Drive",
   "sidebar.searchFiles": "Search files",
