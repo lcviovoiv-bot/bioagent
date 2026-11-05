@@ -1,6 +1,7 @@
 "use client";
 
 import { authHeaders } from "@/lib/client-auth";
+import { createSseFramer } from "@/lib/agent/sse-framer";
 import type {
   ClarificationAnswer,
   ClarificationErrorCode,
@@ -250,27 +251,46 @@ export function streamZhisheng(
       }
 
       const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-
-      // SSE frames are separated by a blank line; keep the tail for the next chunk.
-      for (;;) {
-        const { value, done } = await reader.read();
-        if (done || settled) break;
-        buffer += decoder.decode(value, { stream: true });
-
-        let sep = buffer.indexOf("\n\n");
-        while (sep !== -1) {
-          const frame = buffer.slice(0, sep);
-          buffer = buffer.slice(sep + 2);
-          handleFrame(frame, handlers, settle, settleError);
-          sep = buffer.indexOf("\n\n");
+      // Release the socket as soon as the turn settles. A server may keep the
+      // stream open for minutes after `done` (keep-alive, a followed run), and
+      // cancelling the reader is also how a proxied server learns that nobody
+      // is listening any more.
+      let readerReleased = false;
+      const releaseReader = () => {
+        if (readerReleased) return;
+        readerReleased = true;
+        try {
+          void reader.cancel().catch(() => undefined);
+        } catch {
+          /* already closed */
         }
+      };
+
+      const state: FrameState = {};
+      const framer = createSseFramer((frame) => {
+        // A terminal frame ends the turn. A token, a second `done` or a
+        // trailing `error` that arrives after it (same chunk or a late flush)
+        // must never reach the UI.
+        if (settled) return;
+        handleFrame(frame.event, frame.data, handlers, settle, settleError, state);
+      });
+
+      try {
+        for (;;) {
+          if (settled) break;
+          const { value, done } = await reader.read();
+          if (done) break;
+          framer.push(value);
+        }
+        if (!settled) {
+          // Flush a final frame that arrived without its blank line.
+          framer.end();
+          // A 200 stream that closes without `done` never reached a terminal state.
+          settleError({ message: "对话意外中断，请重试", retryable: true, aborted: false });
+        }
+      } finally {
+        releaseReader();
       }
-      // Flush any trailing frame without a final blank line.
-      if (!settled && buffer.trim()) handleFrame(buffer, handlers, settle, settleError);
-      // A 200 stream that closes without `done` never reached a terminal state.
-      settleError({ message: "对话意外中断，请重试", retryable: true, aborted: false });
     } catch (e) {
       if (settled) return;
       if (controller.signal.aborted) {
@@ -328,24 +348,24 @@ export function submitClarificationTurn(
   return { promise, abort };
 }
 
+/** Per-turn dispatch state, carried across chunks. */
+type FrameState = { lastReply?: string };
+
 function handleFrame(
-  frame: string,
+  event: string,
+  rawData: string,
   handlers: StreamHandlers,
   settle: (fn?: () => void) => boolean,
   settleError: (error: StreamError) => boolean,
+  state: FrameState,
 ) {
-  let event = "message";
-  const dataLines: string[] = [];
-  for (const line of frame.split("\n")) {
-    if (line.startsWith("event:")) event = line.slice(6).trim();
-    else if (line.startsWith("data:")) dataLines.push(line.slice(5).trim());
-  }
-  if (!dataLines.length) return;
+  if (!rawData) return;
 
   let data: unknown;
   try {
-    data = JSON.parse(dataLines.join("\n"));
+    data = JSON.parse(rawData);
   } catch {
+    // A non-JSON frame is a proxy/keep-alive artefact, not a turn failure.
     return;
   }
 
@@ -359,9 +379,14 @@ function handleFrame(
     case "a1":
       handlers.onA1Event?.(data as A1StreamEvent);
       break;
-    case "reply":
-      handlers.onReply?.((data as { reply?: string }).reply || "");
+    case "reply": {
+      const reply = (data as { reply?: string }).reply || "";
+      // A replayed or duplicated frame must not append the same answer twice.
+      if (state.lastReply === reply) break;
+      state.lastReply = reply;
+      handlers.onReply?.(reply);
       break;
+    }
     case "cards":
       handlers.onCards?.((data as { cards?: unknown[] }).cards || []);
       break;

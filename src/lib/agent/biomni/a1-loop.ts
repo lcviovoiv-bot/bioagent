@@ -18,6 +18,14 @@ import { formatA1CapabilityBoundary } from "./a1-capabilities";
 
 export type A1Message = { role: "system" | "user" | "assistant"; content: string };
 
+/**
+ * Consecutive thinking-only rounds tolerated before the loop treats the model
+ * as stuck. Mirrors the two-malformed-response budget: one round of pure
+ * thinking is legitimate, a run of them means the stream is truncated or the
+ * model is degenerating, and continuing would burn tokens without progress.
+ */
+const MAX_THINK_ONLY_ROUNDS = 2;
+
 export type A1ExecOutcome = {
   ok: boolean;
   runtime: string;
@@ -112,6 +120,8 @@ export async function runBiomniA1(input: A1LoopInput): Promise<A1LoopResult> {
   ];
   const maxParseErrors = input.maxParseErrors ?? 2;
   let parseErrors = 0;
+  /** Consecutive rounds that produced only a thinking block and no action. */
+  let thinkOnlyRounds = 0;
   let totalTokens = 0;
 
   for (let round = 0; ; round++) {
@@ -144,8 +154,21 @@ export async function runBiomniA1(input: A1LoopInput): Promise<A1LoopResult> {
       // Upstream regenerates without executing anything. Keep the assistant
       // turn so the next generation sees its own thinking.
       messages.push({ role: "assistant", content: raw });
+      thinkOnlyRounds += 1;
+      if (thinkOnlyRounds > MAX_THINK_ONLY_ROUNDS) {
+        // A model that keeps returning only thinking (a truncated or
+        // degenerate stream) must not spin forever. Reuse the terminal parse
+        // failure so the route reports one stable error instead of looping.
+        emit(events, input.onEvent, { type: "parse_error", round, text: "think_only_without_action" });
+        return {
+          answer: "Execution terminated due to repeated parsing errors. Please check your input and try again.",
+          events, totalTokens, rounds: round + 1,
+          error: "a1_parse_error:think_only_without_action",
+        };
+      }
       continue;
     }
+    thinkOnlyRounds = 0;
 
     if (action.kind === "solution") {
       messages.push({ role: "assistant", content: raw });

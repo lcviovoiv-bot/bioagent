@@ -1,5 +1,6 @@
 import { AgentModelHttpError, agentChatMode, postAgentModel } from "./model-http";
 import profile from "../../../config/biomni-llm-profile.json";
+import { createSseFramer } from "./sse-framer";
 
 export type LlmRole = "system" | "developer" | "user" | "assistant" | "tool" | string;
 export type LlmToolCall = {
@@ -40,7 +41,7 @@ export class LlmConfigError extends Error {
     this.name = "LlmConfigError";
   }
 }
-export type LlmRequestErrorCode = "request_aborted" | "request_timeout" | "request_failed" | "provider_rejected" | "invalid_response";
+export type LlmRequestErrorCode = "request_aborted" | "request_timeout" | "request_failed" | "provider_rejected" | "invalid_response" | "stream_truncated";
 export class LlmRequestError extends Error {
   constructor(readonly code: LlmRequestErrorCode, readonly status?: number) {
     super(`llm_${code}${status ? `_${status}` : ""}`);
@@ -64,6 +65,21 @@ export type LlmCompletion = {
 const trim = (value: string | undefined) => value?.trim() || "";
 const stripEndSlash = (value: string) => value.replace(/\/+$/, "");
 const envHas = (env: LlmEnvironment, ...names: string[]) => names.some(name => Boolean(trim(env[name])));
+
+/**
+ * End-of-stream check for streaming completions.
+ *
+ * Every supported provider marks the end of a stream (`[DONE]`,
+ * `finish_reason`, or `message_stop`). A stream that simply goes quiet was cut
+ * by the network or by a proxy, and returning the partial text would let the
+ * strict A1 loop treat a half-written `<execute>`/`<solution>` as complete.
+ * A deployment behind a proxy that strips the marker can opt out with
+ * `BIOGENIUS_LLM_STREAM_END_CHECK=0`.
+ */
+export function llmStreamEndCheckEnabled(env: LlmEnvironment = process.env): boolean {
+  const raw = trim(env.BIOGENIUS_LLM_STREAM_END_CHECK).toLowerCase();
+  return raw !== "0" && raw !== "false" && raw !== "off";
+}
 
 /** Presence check only; never exposes credential values. */
 export function hasConfiguredLlm(env: LlmEnvironment = process.env): boolean {
@@ -355,6 +371,8 @@ export async function chatCompletionStream(input: {
   let text = "";
   let reasoning = "";
   let totalTokens = 0;
+  /** Set once the provider marks the end of the stream. */
+  let sawTerminal = false;
   const emit = (kind: LlmStreamEvent["type"], chunk: string) => {
     if (!chunk) return;
     if (kind === "text") text += chunk;
@@ -364,13 +382,24 @@ export async function chatCompletionStream(input: {
 
   const handleData = (raw: string) => {
     const data = raw.trim();
-    if (!data || data === "[DONE]") return;
+    if (!data) return;
+    if (data === "[DONE]") {
+      sawTerminal = true;
+      return;
+    }
     let value: unknown;
     try { value = JSON.parse(data); } catch { return; }
     if (!isObject(value)) return;
 
+    // Both wire formats report a mid-stream failure as a data frame. Without
+    // this check the caller receives a silently truncated answer and the A1
+    // loop may treat a half-written <execute>/<solution> as complete.
+    if (isObject(value.error)) throw new LlmRequestError("provider_rejected");
+
     if (config.provider === "anthropic") {
       const type = typeof value.type === "string" ? value.type : "";
+      if (type === "error") throw new LlmRequestError("provider_rejected");
+      if (type === "message_stop") sawTerminal = true;
       if (type === "content_block_delta" && isObject(value.delta)) {
         const delta = value.delta;
         if (delta.type === "text_delta" && typeof delta.text === "string") emit("text", delta.text);
@@ -392,7 +421,9 @@ export async function chatCompletionStream(input: {
     }
     if (!Array.isArray(value.choices) || !value.choices.length) return;
     const choice = value.choices[0];
-    if (!isObject(choice) || !isObject(choice.delta)) return;
+    if (!isObject(choice)) return;
+    if (typeof choice.finish_reason === "string" && choice.finish_reason) sawTerminal = true;
+    if (!isObject(choice.delta)) return;
     const delta = choice.delta;
     if (typeof delta.content === "string") emit("text", delta.content);
     if (typeof delta.reasoning_content === "string") emit("reasoning", delta.reasoning_content);
@@ -411,27 +442,29 @@ export async function chatCompletionStream(input: {
     if (!response.body) throw new LlmRequestError("invalid_response");
 
     const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = "";
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
-      let sep = buffer.indexOf("\n\n");
-      while (sep !== -1) {
-        const frame = buffer.slice(0, sep);
-        buffer = buffer.slice(sep + 2);
-        for (const line of frame.split("\n")) {
-          if (line.startsWith("data:")) handleData(line.slice(5));
-        }
-        sep = buffer.indexOf("\n\n");
+    // Line-based framing: tolerates CRLF/CR from proxies, chunk-split UTF-8 and
+    // long token streams without the O(n^2) tail copy of the old splitter.
+    const framer = createSseFramer((frame) => handleData(frame.data));
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        framer.push(value);
+      }
+      framer.end();
+    } finally {
+      // Release the socket whether the stream ended, failed or was aborted.
+      try {
+        void reader.cancel().catch(() => undefined);
+      } catch {
+        /* already closed */
       }
     }
-    if (buffer.trim()) {
-      for (const line of buffer.split("\n")) {
-        if (line.startsWith("data:")) handleData(line.slice(5));
-      }
-    }
+
+    // A stream that ends without the provider's completion marker was cut by
+    // the network or a proxy; the partial text is not a complete answer.
+    if (!sawTerminal && llmStreamEndCheckEnabled()) throw new LlmRequestError("stream_truncated");
+
     return { text, ...(reasoning.trim() ? { reasoning } : {}), totalTokens };
   } catch (error) {
     if (input.signal?.aborted) throw new LlmRequestError("request_aborted");
