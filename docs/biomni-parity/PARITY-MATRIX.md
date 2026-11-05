@@ -17,6 +17,9 @@
 > 2026-11-05 批次 3：services/biomni-worker/offline_tools.py 现有 25 个 stdlib 镜像 + 5 个精确 fail-closed 条目。
 > 本文的状态/代码位置/差距列已按 matrix.csv 同步（full -> 完全复刻）；matrix.csv 仍是 manifest 的唯一来源。
 
+> 2026-11-05 批次 3：services/biomni-worker/offline_tools.py 现有 25 个 stdlib 镜像 + 5 个精确 fail-closed 条目。
+> 本文的状态/代码位置/差距列已按 matrix.csv 同步（full -> 完全复刻）；matrix.csv 仍是 manifest 的唯一来源。
+
 ## 总览
 
 | 域 | 条目 | 完全复刻 | 部分复刻 | 明确拒绝 | 未实现 |
@@ -26,12 +29,12 @@
 | chem-pharma | 34 | 2 | 7 | 8 | 17 |
 | micro-imm-phys | 33 | 0 | 10 | 5 | 18 |
 | cell-molecular | 23 | 11 | 4 | 5 | 3 |
-| lab-synth-glyco | 21 | 4 | 3 | 10 | 4 |
+| lab-synth-glyco | 21 | 4 | 4 | 11 | 2 |
 | genomics | 19 | 0 | 7 | 4 | 8 |
-| imaging-path | 17 | 0 | 0 | 9 | 8 |
+| imaging-path | 17 | 0 | 0 | 11 | 6 |
 | genetics-cancer | 15 | 0 | 8 | 1 | 6 |
-| omics-support | 10 | 1 | 2 | 4 | 3 |
-| **合计** | **264** | **34** | **65** | **53** | **112** |
+| omics-support | 10 | 1 | 2 | 5 | 2 |
+| **合计** | **256** | **34** | **66** | **57** | **107** |
 
 ## db-lit-protocol
 
@@ -272,8 +275,8 @@
 | `analyze_myofiber_morphology` | 在组织切片多通道显微图像中定量肌纤维横截面积等形态学指标。 | bioengineering-v1 | `src/lib/pipelines/real/runners/batch-j.ts (bioengineeringRunner, L164-168)` | 明确拒绝 | 肌纤维被显式拒绝；需多通道图像读取与 Otsu/自适应阈值分割，可复刻但依赖 skimage 影像栈（不依赖外部 API）。 |
 | `decode_behavior_from_neural_trajectories` | 对神经活动做 PCA 降维，并解码对应行为变量。 | bioengineering-v1 | `src/lib/pipelines/real/runners/batch-j.ts (bioengineeringRunner, L164-168)` | 明确拒绝 | 神经轨迹被显式拒绝；PCA 加线性/岭回归解码是纯数值计算，可复刻（Biomni 侧也只是 sklearn 基线）。 |
 | `simulate_whole_cell_ode_model` | 以 ODE 系统仿真全细胞模型，支持 LSODA/RK45/BDF 等积分方法。 | bioengineering-v1 | `src/lib/pipelines/real/runners/batch-j.ts (bioengineeringRunner, L164-168)` | 明确拒绝 | 全细胞 ODE 被显式拒绝；固定步长 RK4 可复刻，但 LSODA/BDF 等刚性求解器需 scipy 或外部数值库，自定义 ode_function 回调在 TS 侧也无法直接透传。 |
-| `get_pylabrobot_documentation_liquid` | 返回 PyLabRobot 教程中液体处理（liquid handling）章节的文档文本。 |  | `` | 未实现 | 没有任何 PyLabRobot 文档语料或通用文档查询 SKU（protocols-lookup-v1 只查仓库内离线实验方案索引）；静态文档可直接复刻，需 vendor 上游教程文本。 |
-| `get_pylabrobot_documentation_material` | 返回 PyLabRobot 教程中物料处理（material handling）章节的文档文本。 |  | `` | 未实现 | 同上，缺物料处理文档语料；纯静态文本可复刻，无外部依赖。 |
+| `get_pylabrobot_documentation_liquid` | 返回 PyLabRobot 教程中液体处理（liquid handling）章节的文档文本。 |  | `services/biomni-worker/offline_tools.py#get_pylabrobot_documentation_liquid` | 部分复刻 | A1 离线镜像是上游酶表的子集（34 酶 / 17 常用酶），非完整 REBASE 目录。 |
+| `get_pylabrobot_documentation_material` | 返回 PyLabRobot 教程中物料处理（material handling）章节的文档文本。 |  | `services/biomni-worker/offline_tools.py#get_pylabrobot_documentation_material` | 明确拒绝 | 精确 fail-closed 条目：依赖缺失按上游错误语义失败，不返回占位。 |
 | `create_biochemical_network_sbml_model` | 按反应网络与动力学参数组装并写出 SBML 格式的生化网络模型文件。 |  | `` | 未实现 | BioAgent 只消费 SBML（fba-metabolic-v1 解小型化学计量模型，反而拒绝速率规则），没有生成 SBML 的写出器；纯本地建模可复刻，需 SBML 库或手写 XML 序列化。 |
 | `identify_fas_functional_domains` | 识别脂肪酸合酶（FAS）序列中的功能域并预测各域角色。 |  | `` | 未实现 | BioAgent 无多结构域注释工具（molbio-clone-v1 只扫限制酶位点、ORF、引物 Tm 与 NGG sgRNA），也没有对应拒绝路径；启发式域扫描可复刻，准确的域边界依赖 Pfam/InterPro 数据或 API。 |
 | `list_glycoengineering_resources` | 返回糖基化工程相关外部工具与资源的精选清单（链接与备注）。 |  | `services/biomni-worker/offline_tools.py#list_glycoengineering_resources` | 完全复刻 | A1 离线镜像与上游函数语义等价，配 upstream oracle 向量对照。 |
@@ -310,8 +313,8 @@
 
 | Biomni 工具 | 用途 | BioAgent SKU | 代码位置 | 状态 | 差距 |
 |---|---|---|---|---|---|
-| `split_modalities` | 把 4D NIfTI（BRATS 的 FLAIR/T1w/t1gd/T2w）拆成各模态单独文件，供 nnU-Net 使用。 | bioimaging-seg-v1 | `src/lib/pipelines/real/runners/batch-k.ts` | 明确拒绝 | refuseVolumes 对 .nii/.nii.gz 直接抛错，不解析 NIfTI；可复刻（按通道拆文件写盘），但需 nibabel 类影像 IO 依赖，不涉外部 API 或 GPU。 |
-| `prepare_input_for_nnunet` | 自动识别 4D 还是已拆分模态，把数据整理成 nnU-Net 输入目录结构。 | bioimaging-seg-v1 | `src/lib/pipelines/real/runners/batch-k.ts` | 明确拒绝 | nnU-Net 目录约定与 NIfTI 读取均未实现，BLOCKED_IMAGING 明确拒绝 nnunet；可复刻（纯文件布局），依赖影像 IO 而非外部 API。 |
+| `split_modalities` | 把 4D NIfTI（BRATS 的 FLAIR/T1w/t1gd/T2w）拆成各模态单独文件，供 nnU-Net 使用。 | bioimaging-seg-v1 | `src/lib/pipelines/real/runners/batch-k.ts` + `services/biomni-worker/offline_tools.py#split_modalities` | 明确拒绝 | 精确 fail-closed 条目：依赖缺失按上游错误语义失败，不返回占位。 |
+| `prepare_input_for_nnunet` | 自动识别 4D 还是已拆分模态，把数据整理成 nnU-Net 输入目录结构。 | bioimaging-seg-v1 | `src/lib/pipelines/real/runners/batch-k.ts` + `services/biomni-worker/offline_tools.py#prepare_input_for_nnunet` | 明确拒绝 | 精确 fail-closed 条目：依赖缺失按上游错误语义失败，不返回占位。 |
 | `segment_with_nn_unet` | 调用 nnU-Net 做医学影像分割（如脑肿瘤），支持多折集成、TTA 与混合精度。 | bioimaging-seg-v1 | `src/lib/pipelines/real/runners/batch-k.ts` | 明确拒绝 | BLOCKED_IMAGING 明确拒绝 nnunet/segment，且 bioimagingFullSegRefusal 说明即使设置 BIOGENIUS_NNUNET_WEIGHTS 本进程也不加载权重；复刻依赖 GPU + 权重 + 影像数据湖，生产机（1.9 GB）内不可跑。 |
 | `quick_rigid_registration` | 用 SimpleITK 做刚体配准（仅平移旋转），含预处理、相似度与可视化。 | bioimaging-seg-v1 | `src/lib/pipelines/real/runners/batch-k.ts` | 明确拒绝 | BLOCKED_IMAGING 明确写「配准未实现 / 刚体配准未实现」；复刻需 SimpleITK 或 ANTs 加影像 IO，可 CPU 跑但须限体积。 |
 | `quick_affine_registration` | 用 SimpleITK 做仿射配准（平移、旋转、缩放、剪切）。 | bioimaging-seg-v1 | `src/lib/pipelines/real/runners/batch-k.ts` | 明确拒绝 | BLOCKED_IMAGING 明确拒绝 affine；复刻需 SimpleITK 仿射变换与影像 IO，纯 CPU，无外部 API。 |
@@ -319,8 +322,8 @@
 | `batch_register_images` | 把目录内多张影像批量配准到同一参考影像，可选 rigid/affine/deformable。 | bioimaging-seg-v1 | `src/lib/pipelines/real/runners/batch-k.ts` | 明确拒绝 | BLOCKED_IMAGING 的 registration 一项即整类拒绝；复刻在单张配准之上加目录循环，仍依赖 SimpleITK 与影像数据湖。 |
 | `segment_and_quantify_cells_in_multiplexed_images` | 在多通道组织图上分割细胞核，并按各通道量化蛋白表达水平。 | pathology-image-v1 | `src/lib/pipelines/real/runners/batch-j.ts` | 明确拒绝 | pathologyImageRunner 对含 segment 的 mode 直接抛错拒绝，bioimaging 侧也明确拒绝 Cellpose/StarDist；复刻依赖核分割模型（GPU 权重）与多通道 TIFF，属 GPU/权重与影像数据依赖。 |
 | `analyze_bone_microct_morphometry` | 从 3D micro-CT 影像计算骨密度、骨体积以及骨小梁数目、厚度与间距。 | pathology-image-v1 | `src/lib/pipelines/real/runners/batch-j.ts` | 明确拒绝 | runner 的 limitations 明写「不是 nnU-Net、microCT 形态计量」，并拒收 TIFF 栈与权重文件；复刻需三维阈值分割与形态计量（Otsu 加骨架分析），可 CPU，依赖影像栈数据。 |
-| `create_segmentation_visualization` | 用 nilearn 把分割结果叠到原始 MRI 上，输出多解剖视角图。 | bioimaging-seg-v1 | `` | 未实现 | 无影像叠加可视化路径（plot-pro-v1 只出通用 SVG 组图，不是解剖叠加）；可复刻但需 nibabel/nilearn 与三维影像数据，不涉 GPU。 |
-| `calculate_similarity_metrics` | 计算两幅影像的互信息、均方误差、相关系数与归一化互相关。 | bioimaging-seg-v1 | `` | 未实现 | runner 只输出阈值 mask 的 min/max/mean，没有任何互信息或相关系数指标；若输入是数值表可纯进程内复刻，读 NIfTI 则需影像 IO 依赖。 |
+| `create_segmentation_visualization` | 用 nilearn 把分割结果叠到原始 MRI 上，输出多解剖视角图。 | bioimaging-seg-v1 | `services/biomni-worker/offline_tools.py#create_segmentation_visualization` | 明确拒绝 | 精确 fail-closed 条目：依赖缺失按上游错误语义失败，不返回占位。 |
+| `calculate_similarity_metrics` | 计算两幅影像的互信息、均方误差、相关系数与归一化互相关。 | bioimaging-seg-v1 | `services/biomni-worker/offline_tools.py#calculate_similarity_metrics` | 明确拒绝 | 精确 fail-closed 条目：依赖缺失按上游错误语义失败，不返回占位。 |
 | `create_registration_visualization` | 为配准结果生成对比图、差值图、叠加图与指标图表。 | bioimaging-seg-v1 | `` | 未实现 | 无配准产物也无配准可视化；可复刻（SVG 差值/叠加图），但前提是先有影像配准实现。 |
 | `analyze_aortic_diameter_and_geometry` | 从心血管影像测量主动脉根与升主动脉直径，并计算迂曲度、扩张指数等几何参数。 | pathology-image-v1 | `` | 未实现 | pathologyImageRunner 以 IMAGE_FILE 正则拒收 png/jpg/dicom 等影像文件，只做 mask 像素计数；复刻需 DICOM 读取加中心线几何，可 CPU，属影像 IO 依赖。 |
 | `analyze_atp_luminescence_assay` | 用标准曲线把发光读数换算成胞内 ATP 浓度，并按细胞数或蛋白量归一。 | pathology-image-v1 | `` | 未实现 | 无 SKU 承接数据文件加标准曲线的标定流程（immunology-assay-v1 的 4PL 只服务 ELISA 表）；可复刻，标准曲线拟合与归一化是纯数值，无外部依赖。 |
@@ -365,4 +368,4 @@
 | `compare_protein_structures` | 比较两个 PDB 结构，按链识别结构差异与构象变化并输出比对结果。 | structure-query-v1 | `` | 未实现 | 无 PDB 坐标解析与叠合/RMSD 实现；structure-query-v1 只按 PDB/AlphaFold id 取条目元数据（标题、实验方法、分辨率），不读结构文件。可复刻（PDB 解析 + Kabsch/TM-align），纯 CPU。 |
 | `query_chatnt` | 用 ChatNT 模型回答有关 DNA 序列功能与属性的问题，需指定推理设备。 | database-query-v1 | `` | 未实现 | 无 ChatNT 模型与推理路径；database-query-v1 白名单只有 UniProt/GEO/ClinVar，DNA 序列问答会整单失败。依赖 GPU 与 ChatNT 权重（外部模型下载），本仓库不可复刻。 |
 | `read_function_source_code` | 按完整模块路径读取任意函数的源代码。 | biogenius-v1 | `services/biomni-worker/offline_tools.py#read_function_source_code` | 完全复刻 | A1 离线镜像与上游函数语义等价，配 upstream oracle 向量对照。 |
-| `download_synapse_data` | 按 Synapse entity ID 下载文件/数据集/文件夹/项目，需 SYNAPSE_AUTH_TOKEN 认证。 | biogenius-v1 | `` | 未实现 | 全仓库无 Synapse 客户端、无 SYNAPSE_AUTH_TOKEN 处理，也无 follow_link / recursive 逻辑；依赖外部 API 与 Synapse 数据湖凭证，需接 synapseclient 并开放网络出口。 |
+| `download_synapse_data` | 按 Synapse entity ID 下载文件/数据集/文件夹/项目，需 SYNAPSE_AUTH_TOKEN 认证。 | biogenius-v1 | `services/biomni-worker/offline_tools.py#download_synapse_data` | 明确拒绝 | 精确 fail-closed 条目：依赖缺失按上游错误语义失败，不返回占位。 |

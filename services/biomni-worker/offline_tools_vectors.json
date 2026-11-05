@@ -4,7 +4,8 @@
   "upstream": "upstream/biomni (runtime 0.0.8, gitlink 400c1f366b96a35ca253e13c9b06c5076af41d65)",
   "executed_with": "Biopython 1.88 on Python 3.12",
   "method": "Upstream function bodies were loaded from the pinned tree and executed; expected values below are their JSON-normalised return values. offline_tools.py must reproduce them exactly. Debug prints from upstream golden_gate_assembly were suppressed. Batch-3 cases read the clock through a frozen datetime module (2026-11-05 12:00:00) and seed the stdlib random module, because upstream uses both directly.",
-  "batch3_clock": "datetime frozen at 2026-11-05T12:00:00; random seeded per case"
+  "batch3_clock": "datetime frozen at 2026-11-05T12:00:00; random seeded per case",
+  "batch4_method": "Batch-4 cases execute the pinned upstream bodies too: the PyLabRobot doc loaders are run with the GitHub fetch stubbed to '' (the value upstream itself returns when the fetch fails, because the sandbox has no network); get_hpo_names runs against a synthetic hp.obo; download_synapse_data runs with SYNAPSE_AUTH_TOKEN unset. The four bioimaging wrappers cannot be executed because the pinned module fails its own import in the sandbox; their expected_error is the live probe recorded in tests/fixtures/a1-sandbox-probe-20261105.json."
  },
  "tools": {
   "_format_query_results": {
@@ -427,6 +428,24 @@
     }
    ]
   },
+  "calculate_similarity_metrics": {
+   "upstream": "biomni.tool.bioimaging.calculate_similarity_metrics",
+   "docstring": "Calculate similarity metrics between two images.",
+   "cases": [
+    {
+     "args": [
+      "a.mha",
+      "b.mha"
+     ],
+     "kwargs": {},
+     "expected_error": {
+      "type": "ModuleNotFoundError",
+      "message": "No module named 'nibabel'"
+     },
+     "sandbox_module_import": "ModuleNotFoundError: No module named 'nibabel'"
+    }
+   ]
+  },
   "count_bacterial_colonies": {
    "upstream": "biomni.tool.microbiology.count_bacterial_colonies",
    "docstring": "Count bacterial colonies from an image of agar plate using computer vision techniques.",
@@ -440,6 +459,24 @@
       "type": "ModuleNotFoundError",
       "message": "No module named 'cv2'"
      }
+    }
+   ]
+  },
+  "create_segmentation_visualization": {
+   "upstream": "biomni.tool.bioimaging.create_segmentation_visualization",
+   "docstring": "Convenience function for segmentation visualization",
+   "cases": [
+    {
+     "args": [
+      "mri.mha",
+      "seg.mha"
+     ],
+     "kwargs": {},
+     "expected_error": {
+      "type": "ModuleNotFoundError",
+      "message": "No module named 'nibabel'"
+     },
+     "sandbox_module_import": "ModuleNotFoundError: No module named 'nibabel'"
     }
    ]
   },
@@ -856,6 +893,25 @@
         "is_wrapped": true
        }
       ]
+     }
+    }
+   ]
+  },
+  "download_synapse_data": {
+   "upstream": "biomni.tool.support_tools.download_synapse_data",
+   "docstring": "Download data from Synapse using entity IDs.",
+   "cases": [
+    {
+     "args": [
+      "syn123456"
+     ],
+     "kwargs": {
+      "entity_type": "dataset"
+     },
+     "expected": {
+      "success": false,
+      "error": "SYNAPSE_AUTH_TOKEN environment variable is required for downloading",
+      "suggestion": "Set SYNAPSE_AUTH_TOKEN with your Synapse personal access token"
      }
     }
    ]
@@ -1325,6 +1381,31 @@
     }
    ]
   },
+  "get_hpo_names": {
+   "upstream": "biomni.tool.database.get_hpo_names",
+   "docstring": "(upstream function has no docstring)",
+   "cases": [
+    {
+     "args": [
+      [
+       "HP:0001250",
+       "HP:9999999"
+      ]
+     ],
+     "kwargs": {
+      "data_lake_path": "hp_fixture"
+     },
+     "expected": [
+      "Seizure",
+      "Unknown term: HP:9999999"
+     ],
+     "fixture": {
+      "path": "hp_fixture/hp.obo",
+      "content": "format-version: 1.2\n[Term]\nid: HP:0001250\nname: Seizure\n\n[Term]\nid: HP:0001252\nname: Hypotonia\n\n[Term]\nid: HP:0004322\nname: Short stature\n"
+     }
+    }
+   ]
+  },
   "get_oligo_annealing_protocol": {
    "upstream": "biomni.tool.molecular_biology.get_oligo_annealing_protocol",
    "docstring": "Return a standard protocol for annealing oligonucleotides without phosphorylation.",
@@ -1385,6 +1466,28 @@
        "Diluted oligos can be used directly in ligation reactions"
       ]
      }
+    }
+   ]
+  },
+  "get_pylabrobot_documentation_liquid": {
+   "upstream": "biomni.tool.lab_automation.get_pylabrobot_documentation_liquid",
+   "docstring": "Get the documentation for a specific section of the PyLabRobot tutorial.",
+   "cases": [
+    {
+     "args": [],
+     "kwargs": {},
+     "expected": "Notes:\n- Use hamilton_96_tiprack_1000uL_filter instead of HTF (deprecated). Note the capital L in uL.\n- Use Cor_96_wellplate_360ul_Fb instead of Corning_96_wellplate_360ul_Fb.\n- You must name all your plates, tip racks, and carriers.\n- Assign labware into carriers via slot assignment (tip_car[0] = tiprack). Assign plates to rails using lh.deck.assign_child_resource(plate_car, rails=14).\n- Rails must be between -4 and 32.\n- Make sure most liquid handling operations are done with async/await.\n- There are some methods that are not async, including lh.summary(). Do not use await for these methods.\n- When picking up tips with multiple channels, use a flat list of tips. Do not use a list of lists. "
+    }
+   ]
+  },
+  "get_pylabrobot_documentation_material": {
+   "upstream": "biomni.tool.lab_automation.get_pylabrobot_documentation_material",
+   "docstring": "(upstream function has no docstring)",
+   "cases": [
+    {
+     "args": [],
+     "kwargs": {},
+     "expected": ""
     }
    ]
   },
@@ -1711,6 +1814,24 @@
     }
    ]
   },
+  "prepare_input_for_nnunet": {
+   "upstream": "biomni.tool.bioimaging.prepare_input_for_nnunet",
+   "docstring": "Convenience function for preparing nnUNet input",
+   "cases": [
+    {
+     "args": [
+      "in.mha",
+      "out"
+     ],
+     "kwargs": {},
+     "expected_error": {
+      "type": "ModuleNotFoundError",
+      "message": "No module named 'nibabel'"
+     },
+     "sandbox_module_import": "ModuleNotFoundError: No module named 'nibabel'"
+    }
+   ]
+  },
   "run_3d_chondrogenic_aggregate_assay": {
    "upstream": "biomni.tool.pharmacology.run_3d_chondrogenic_aggregate_assay",
    "docstring": "Generates a detailed protocol for performing a 3D chondrogenic aggregate culture assay to evaluate compounds' effects on chondrogenesis.",
@@ -1758,6 +1879,24 @@
       "measurement_intervals": 5
      },
      "expected": "# 3D Chondrogenic Aggregate Culture Assay Protocol - CHOND3D_20261105_120000\n\n## 1. Materials and Reagents\n\n- Chondrocyte cells\n- Chondrogenic differentiation medium\n- Transforming growth factor-β3 (TGF-β3)\n- Dexamethasone\n- Ascorbate-2-phosphate\n- 96-well V-bottom plates\n- Gaussia luciferase reporter assay kit\n- Luminometer\n- Test compounds with respective vehicles\n- Centrifuge\n- CO2 incubator\n- Sterile pipettes and tips\n\n## 2. Experimental Information\n\n### Cell Information:\n- Cell source: human articular cartilage\n- Passage number: 2\n- Cell density: 1000000 cells/mL\n\n### Experimental Design:\n- Culture duration: 14 days\n- Measurement timepoints: 0, 5, 10, 14 days\n\n### Test Compounds:\n- Compound 1: TGF-beta inhibitor at 10 uM in DMSO\n- Control: Vehicle only\n\n## 3. Detailed Procedure\n\n### Day 0: Setup\n\n1. Prepare chondrogenic differentiation medium containing:\n   - High-glucose DMEM\n   - 10 ng/mL TGF-β3\n   - 100 nM Dexamethasone\n   - 50 μg/mL Ascorbate-2-phosphate\n   - 1% ITS+ premix (insulin, transferrin, selenium)\n   - 1 mM Sodium pyruvate\n   - 100 U/mL Penicillin/Streptomycin\n\n2. Harvest and count chondrocyte cells\n\n3. Prepare cell suspension at the specified density:\n   - 1000000 cells/mL\n\n4. Form 3D cell aggregates:\n   - Aliquot 2.5×10^5 cells per well in 96-well V-bottom plates\n   - Centrifuge plates at 500g for 5 minutes to pellet cells\n\n5. Add test compounds to respective wells:\n   - Add TGF-beta inhibitor at 10 uM in DMSO\n   - Add vehicle only to control wells\n\n6. Incubate the plates at 37°C, 5% CO2\n\n### Day 1 to Day 14:\n\n1. Change medium every 2-3 days:\n   - Carefully remove 50% of the medium without disturbing the aggregates\n   - Replace with fresh medium containing test compounds at the same concentrations\n\n2. At days 0, 5, 10, 14, collect samples for analysis:\n   - Take medium samples for Gaussia luciferase activity measurement (if using COL2A1-GLuc reporter cells)\n   - Fix aggregates in 4% paraformaldehyde for histological analysis\n\n"
+    }
+   ]
+  },
+  "split_modalities": {
+   "upstream": "biomni.tool.bioimaging.split_modalities",
+   "docstring": "Convenience function for splitting modalities",
+   "cases": [
+    {
+     "args": [
+      "in.mha",
+      "out"
+     ],
+     "kwargs": {},
+     "expected_error": {
+      "type": "ModuleNotFoundError",
+      "message": "No module named 'nibabel'"
+     },
+     "sandbox_module_import": "ModuleNotFoundError: No module named 'nibabel'"
     }
    ]
   }

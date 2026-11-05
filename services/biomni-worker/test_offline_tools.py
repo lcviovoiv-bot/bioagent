@@ -85,7 +85,7 @@ def frozen_clock():
 
 
 class RegistryTests(unittest.TestCase):
-    def test_surface_lists_twenty_five_upstream_functions(self):
+    def test_surface_lists_twenty_seven_upstream_functions(self):
         names = {entry["name"] for entry in offline.OFFLINE_TOOLS}
         self.assertEqual(
             names,
@@ -115,6 +115,8 @@ class RegistryTests(unittest.TestCase):
                 "get_captured_plots",
                 "clear_captured_plots",
                 "_format_query_results",
+                "get_hpo_names",
+                "get_pylabrobot_documentation_liquid",
             },
         )
 
@@ -136,7 +138,7 @@ class RegistryTests(unittest.TestCase):
         helper_names = {entry["name"] for entry in offline.LOCAL_HELPERS}
         self.assertEqual(
             helper_names,
-            {"reverse_complement", "gc_content", "melting_temperature", "translate_dna_to_stop"},
+            {"reverse_complement", "gc_content", "melting_temperature", "translate_dna_to_stop", "parse_hpo_obo"},
         )
 
     def test_fail_closed_entries_name_their_dependency(self):
@@ -149,6 +151,12 @@ class RegistryTests(unittest.TestCase):
                 "annotate_plasmid",
                 "count_bacterial_colonies",
                 "annotate_bacterial_genome",
+                "get_pylabrobot_documentation_material",
+                "download_synapse_data",
+                "split_modalities",
+                "prepare_input_for_nnunet",
+                "create_segmentation_visualization",
+                "calculate_similarity_metrics",
             },
         )
         for entry in offline.FAIL_CLOSED_TOOLS:
@@ -719,7 +727,7 @@ class UpstreamVectorTests(unittest.TestCase):
         self.assertEqual(self.vectors["schema"], "bioagent.offline-tools.vectors/v1")
         self.assertIn("runtime 0.0.8", self.vectors["provenance"]["upstream"])
         self.assertIn("batch3_clock", self.vectors["provenance"])
-        self.assertEqual(len(self.vectors["tools"]), 25)
+        self.assertEqual(len(self.vectors["tools"]), 33)
         self.assertIn("find_restriction_enzymes", self.vectors["not_vectorised"])
         self.assertIn("get_captured_plots", self.vectors["not_vectorised"])
         for name, entry in self.vectors["tools"].items():
@@ -739,6 +747,11 @@ class UpstreamVectorTests(unittest.TestCase):
                     with tempfile.TemporaryDirectory() as temp_dir:
                         try:
                             os.chdir(temp_dir)
+                            fixture = case.get("fixture")
+                            if fixture:
+                                fixture_path = Path(fixture["path"])
+                                fixture_path.parent.mkdir(parents=True, exist_ok=True)
+                                fixture_path.write_text(fixture["content"], encoding="utf-8")
                             if case.get("seed") is not None:
                                 random.seed(case["seed"])
                             with frozen_clock(), contextlib.redirect_stdout(io.StringIO()):
@@ -756,7 +769,7 @@ class UpstreamVectorTests(unittest.TestCase):
                                     self.assertEqual(actual, case["expected"])
                         finally:
                             os.chdir(cwd)
-        self.assertEqual(total, 51)
+        self.assertEqual(total, 59)
 
 
 class SandboxMountTests(unittest.TestCase):
@@ -810,7 +823,7 @@ class SandboxMountTests(unittest.TestCase):
                 timeout=60,
             )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.strip(), "25")
+        self.assertEqual(result.stdout.strip(), "27")
 
 
 class GlycoengineeringResourceTests(unittest.TestCase):
@@ -990,6 +1003,82 @@ class FailClosedTests(unittest.TestCase):
         self.assertEqual(
             result, "ERROR: Prokka is not installed or not in PATH. Please install Prokka first."
         )
+
+
+class Batch4Tests(unittest.TestCase):
+    def test_hpo_name_mapping_and_error_path(self):
+        obo = chr(10).join([
+            "format-version: 1.2",
+            "[Term]",
+            "id: HP:0001250",
+            "name: Seizure",
+            "",
+            "[Term]",
+            "id: HP:0001252",
+            "name: Hypotonia",
+            "",
+        ])
+        cwd = os.getcwd()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            try:
+                os.chdir(temp_dir)
+                os.makedirs("datalake")
+                with open(os.path.join("datalake", "hp.obo"), "w", encoding="utf-8") as handle:
+                    handle.write(obo)
+                names = offline.get_hpo_names(["HP:0001250", "HP:9999999"], "datalake")
+            finally:
+                os.chdir(cwd)
+        self.assertEqual(names, ["Seizure", "Unknown term: HP:9999999"])
+
+    def test_hpo_name_mapping_without_data_lake_raises_file_error(self):
+        with self.assertRaises(FileNotFoundError):
+            offline.get_hpo_names(["HP:0001250"], "missing_datalake")
+
+    def test_parse_hpo_obo_helper(self):
+        cwd = os.getcwd()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            try:
+                os.chdir(temp_dir)
+                with open("hp.obo", "w", encoding="utf-8") as handle:
+                    handle.write("[Term]" + chr(10) + "id: HP:0000001" + chr(10) + "name: All" + chr(10))
+                parsed = offline.parse_hpo_obo("hp.obo")
+            finally:
+                os.chdir(cwd)
+        self.assertEqual(parsed, {"HP:0000001": "All"})
+
+    def test_pylabrobot_liquid_notes_are_the_static_upstream_prefix(self):
+        notes = offline.get_pylabrobot_documentation_liquid()
+        self.assertTrue(notes.startswith("Notes:"))
+        self.assertIn("hamilton_96_tiprack_1000uL_filter", notes)
+        self.assertTrue(notes.endswith("Do not use a list of lists. "))
+
+    def test_pylabrobot_material_docs_are_empty_when_the_fetch_fails(self):
+        self.assertEqual(offline.get_pylabrobot_documentation_material(), "")
+
+    def test_synapse_download_returns_the_upstream_auth_error(self):
+        os.environ.pop("SYNAPSE_AUTH_TOKEN", None)
+        result = offline.download_synapse_data("syn123456", entity_type="dataset")
+        self.assertEqual(
+            result,
+            {
+                "success": False,
+                "error": "SYNAPSE_AUTH_TOKEN environment variable is required for downloading",
+                "suggestion": "Set SYNAPSE_AUTH_TOKEN with your Synapse personal access token",
+            },
+        )
+
+    def test_bioimaging_wrappers_fail_on_the_module_import(self):
+        cases = [
+            ("split_modalities", ("in.mha", "out")),
+            ("prepare_input_for_nnunet", ("in.mha", "out")),
+            ("create_segmentation_visualization", ("mri.mha", "seg.mha")),
+            ("calculate_similarity_metrics", ("a.mha", "b.mha")),
+        ]
+        for name, args in cases:
+            with self.subTest(tool=name):
+                with self.assertRaises(ModuleNotFoundError) as ctx:
+                    getattr(offline, name)(*args)
+                self.assertEqual(str(ctx.exception), "No module named 'nibabel'")
 
 
 if __name__ == "__main__":

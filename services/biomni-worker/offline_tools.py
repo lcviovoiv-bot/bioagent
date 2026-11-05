@@ -13,13 +13,14 @@ offline instead of gesturing at "some molecular biology tools".
 
 Parity scope (honest boundary)
 ------------------------------
-* 25 upstream functions are mirrored (see OFFLINE_TOOLS); each was checked
+* 27 upstream functions are mirrored (see OFFLINE_TOOLS); each was checked
   against the pinned upstream source upstream/biomni (runtime 0.0.8) and,
   where Biopython was available, against the upstream code path itself.
   Batch 3 adds seven stdlib-only tools (protocol/resource text, a CRISPR-Cas9
   simulation, function introspection, the captured-plot pair and the database
-  result condenser).
-* Five more upstream functions are present only as exact fail-closed entries
+  result condenser); batch 4 adds the HPO name mapper and the static
+  PyLabRobot liquid-handling notes.
+* Eleven more upstream functions are present only as exact fail-closed entries
   (see FAIL_CLOSED_TOOLS): they raise or return precisely what the pinned
   upstream code produces when its dependency is absent (ViennaRNA, the sgRNA
   data lake, the pLannotate binary, cv2, the Prokka binary). No entry returns
@@ -250,6 +251,22 @@ OFFLINE_TOOLS: tuple[dict[str, Any], ...] = (
         "matrix_sku": "",
         "note": "Recursive result condenser used by the database tools; pure dict/list formatting.",
     },
+    {
+        "name": "get_hpo_names",
+        "upstream_module": "biomni.tool.database",
+        "parity": "mirrored",
+        "matrix_coverage": "",
+        "matrix_sku": "",
+        "note": "HPO id -> phenotype name via the embedded OBO parser; raises FileNotFoundError when the data lake is absent, like upstream.",
+    },
+    {
+        "name": "get_pylabrobot_documentation_liquid",
+        "upstream_module": "biomni.tool.lab_automation",
+        "parity": "subset",
+        "matrix_coverage": "partial",
+        "matrix_sku": "lab-liquid-handler-v1",
+        "note": "Static liquid-handling notes are exact; the GitHub tutorial zip cannot be fetched offline, and upstream returns the same notes when that fetch fails.",
+    },
 )
 
 #: Upstream functions whose dependency is absent from the offline runtime. They
@@ -292,6 +309,48 @@ FAIL_CLOSED_TOOLS: tuple[dict[str, Any], ...] = (
         "upstream_behaviour": "returns its own 'Prokka is not installed' ERROR string",
         "matrix_coverage": "fail-closed",
     },
+    {
+        "name": "get_pylabrobot_documentation_material",
+        "upstream_module": "biomni.tool.lab_automation",
+        "dependency": "GitHub tutorial zip (network)",
+        "upstream_behaviour": "returns the empty string when the fetch fails, never invented docs",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "download_synapse_data",
+        "upstream_module": "biomni.tool.support_tools",
+        "dependency": "SYNAPSE_AUTH_TOKEN + synapse CLI",
+        "upstream_behaviour": "returns its own auth-required dict before touching the CLI",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "split_modalities",
+        "upstream_module": "biomni.tool.bioimaging",
+        "dependency": "nibabel (biomni.tool.bioimaging module import)",
+        "upstream_behaviour": "module import raises ModuleNotFoundError: No module named 'nibabel'",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "prepare_input_for_nnunet",
+        "upstream_module": "biomni.tool.bioimaging",
+        "dependency": "nibabel (biomni.tool.bioimaging module import)",
+        "upstream_behaviour": "module import raises ModuleNotFoundError: No module named 'nibabel'",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "create_segmentation_visualization",
+        "upstream_module": "biomni.tool.bioimaging",
+        "dependency": "nibabel (biomni.tool.bioimaging module import)",
+        "upstream_behaviour": "module import raises ModuleNotFoundError: No module named 'nibabel'",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "calculate_similarity_metrics",
+        "upstream_module": "biomni.tool.bioimaging",
+        "dependency": "nibabel (biomni.tool.bioimaging module import)",
+        "upstream_behaviour": "module import raises ModuleNotFoundError: No module named 'nibabel'",
+        "matrix_coverage": "fail-closed",
+    },
 )
 
 #: Internal state for the two captured-plot mirrors.
@@ -319,6 +378,11 @@ LOCAL_HELPERS: tuple[dict[str, str], ...] = (
         "name": "translate_dna_to_stop",
         "source": "Bio.Seq.Seq.translate(to_stop=True) used by upstream annotate_open_reading_frames",
         "note": "Standard code, N -> X, stop codon excluded.",
+    },
+    {
+        "name": "parse_hpo_obo",
+        "source": "biomni.utils.parse_hpo_obo used by upstream get_hpo_names",
+        "note": "Tiny OBO reader: [Term] blocks -> {HP:id: name}.",
     },
 )
 
@@ -2558,3 +2622,120 @@ def annotate_bacterial_genome(
         return "ERROR: Prokka is not installed or not in PATH. Please install Prokka first."
 
     raise RuntimeError("Prokka succeeded but this offline toolkit does not parse its output")
+
+
+# ---------------------------------------------------------------------------
+# Batch 4: database/lab-automation stdlib mirrors and module-import fail-closed
+# ---------------------------------------------------------------------------
+
+
+def parse_hpo_obo(file_path):
+    """Parse an HPO OBO file into {HP:id: phenotype name} (biomni.utils)."""
+    hp_dict = {}
+    current_id = None
+    current_name = None
+
+    with open(file_path) as file:
+        for line in file:
+            line = line.strip()
+            if line.startswith("[Term]"):
+                if current_id and current_name:
+                    hp_dict[current_id] = current_name
+                current_id = None
+                current_name = None
+            elif line.startswith("id: HP:"):
+                current_id = line.split(": ")[1]
+            elif line.startswith("name:"):
+                current_name = line.split(": ", 1)[1]
+
+        if current_id and current_name:
+            hp_dict[current_id] = current_name
+
+    return hp_dict
+
+
+def get_hpo_names(hpo_terms: list[str], data_lake_path: str) -> list[str]:
+    """Map HPO ids to names; missing data lake raises the upstream FileNotFoundError."""
+    hp_dict = parse_hpo_obo(data_lake_path + "/hp.obo")
+
+    hpo_names = []
+    for term in hpo_terms:
+        name = hp_dict.get(term, f"Unknown term: {term}")
+        hpo_names.append(name)
+    return hpo_names
+
+
+_PYLABROBOT_LIQUID_NOTES = """Notes:
+- Use hamilton_96_tiprack_1000uL_filter instead of HTF (deprecated). Note the capital L in uL.
+- Use Cor_96_wellplate_360ul_Fb instead of Corning_96_wellplate_360ul_Fb.
+- You must name all your plates, tip racks, and carriers.
+- Assign labware into carriers via slot assignment (tip_car[0] = tiprack). Assign plates to rails using lh.deck.assign_child_resource(plate_car, rails=14).
+- Rails must be between -4 and 32.
+- Make sure most liquid handling operations are done with async/await.
+- There are some methods that are not async, including lh.summary(). Do not use await for these methods.
+- When picking up tips with multiple channels, use a flat list of tips. Do not use a list of lists. """
+
+
+def get_pylabrobot_documentation_liquid() -> str:
+    """Static liquid-handling notes; the GitHub tutorial zip needs network."""
+    return _PYLABROBOT_LIQUID_NOTES
+
+
+def get_pylabrobot_documentation_material() -> str:
+    """Material-handling docs come only from the GitHub zip, which is unreachable."""
+    return ""
+
+
+def download_synapse_data(
+    entity_ids,
+    download_location=".",
+    follow_link=False,
+    recursive=False,
+    timeout=300,
+    entity_type="dataset",
+):
+    """The Synapse CLI has no token or binary here; upstream returns this dict first."""
+    del download_location, follow_link, recursive, timeout, entity_type
+    import os
+
+    synapse_token = os.environ.get("SYNAPSE_AUTH_TOKEN")
+    if not synapse_token:
+        return {
+            "success": False,
+            "error": "SYNAPSE_AUTH_TOKEN environment variable is required for downloading",
+            "suggestion": "Set SYNAPSE_AUTH_TOKEN with your Synapse personal access token",
+        }
+
+    raise RuntimeError(
+        "download_synapse_data: the synapse CLI is not installed and cannot be installed offline; "
+        "only the upstream authentication pre-flight is mirrored"
+    )
+
+
+def _raise_missing_module(dependency: str) -> None:
+    """Raise the exact import failure the pinned module produces in this runtime."""
+    raise ModuleNotFoundError(f"No module named '{dependency}'")
+
+
+def split_modalities(input_file, output_dir, case_name="BRAT"):
+    """SegmentationTool cannot be imported: biomni.tool.bioimaging needs nibabel."""
+    del input_file, output_dir, case_name
+    _raise_missing_module("nibabel")
+
+
+def prepare_input_for_nnunet(input_path, output_dir, case_name="BRAT"):
+    """SegmentationTool cannot be imported: biomni.tool.bioimaging needs nibabel."""
+    del input_path, output_dir, case_name
+    _raise_missing_module("nibabel")
+
+
+def create_segmentation_visualization(original_mri, segmentation, output_dir="./visualization_output"):
+    """SegmentationTool cannot be imported: biomni.tool.bioimaging needs nibabel."""
+    del original_mri, segmentation, output_dir
+    _raise_missing_module("nibabel")
+
+
+def calculate_similarity_metrics(image1_path: str, image2_path: str) -> dict[str, float]:
+    """ImageRegistrationTool cannot be imported: bioimaging needs nibabel."""
+    del image1_path, image2_path
+    _raise_missing_module("nibabel")

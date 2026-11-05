@@ -309,20 +309,30 @@ const OFFLINE_TOOLKIT: A1OfflineToolkit = {
       upstream: "biomni.tool.database._format_query_results",
       parity: "mirrored",
     },
+    {
+      name: "get_hpo_names",
+      upstream: "biomni.tool.database.get_hpo_names",
+      parity: "mirrored",
+    },
+    {
+      name: "get_pylabrobot_documentation_liquid",
+      upstream: "biomni.tool.lab_automation.get_pylabrobot_documentation_liquid",
+      parity: "subset",
+    },
   ],
   helpers: [
     "reverse_complement",
+    "parse_hpo_obo",
     "gc_content",
     "melting_temperature",
     "translate_dna_to_stop",
     "list_offline_tools",
   ],
   note:
-    "25 standard-library mirrors (upstream names/shapes) verified against the pinned upstream code path with " +
-    "known-value tests and replayed oracle vectors; importable inside <execute> as offline_tools. Restriction " +
-    "scanning is a 34-enzyme subset; codon optimisation writes the two upstream sequence files into the " +
-    "working directory. Exact fail-closed entries (ViennaRNA, sgRNA data lake, pLannotate, cv2, Prokka) ship " +
-    "in the same file and fail with the upstream error.",
+    "27 standard-library mirrors (upstream names/shapes) verified against the pinned upstream code path with " +
+    "known-value tests + oracle vectors; importable inside <execute> as offline_tools. Restriction scanning " +
+    "is a 34-enzyme subset; codon optimisation writes two upstream sequence files. Eleven exact fail-closed " +
+    "entries (ViennaRNA, sgRNA data lake, pLannotate, cv2, Prokka, nibabel, Synapse) fail with the upstream error.",
 };
 
 const AUXILIARY_MODULES: readonly A1AuxiliaryModule[] = [
@@ -384,7 +394,7 @@ export const A1_CAPABILITY_BOUNDARY: A1CapabilityBoundary = {
     {
       id: "gpu",
       reason:
-        "No GPU device and no pretrained weights. CUDA/torch inference and model download are unavailable; requests are refused, never replaced with placeholder results.",
+        "No GPU or pretrained weights: CUDA/torch inference and model download are unavailable and refused, never replaced with placeholder results.",
       examples: [
         "Cellpose / nnU-Net / StarDist segmentation",
         "scVI / scGPT / STATE / UCE / ESM / Transcriptformer embeddings",
@@ -394,7 +404,7 @@ export const A1_CAPABILITY_BOUNDARY: A1CapabilityBoundary = {
     {
       id: "data_lake",
       reason:
-        "The ~11 GB Biomni data lake is not mounted (BIOMNI_DATA_LAKE_PATH unset). Named datasets cannot be read or fetched offline.",
+        "The ~11 GB data lake is not mounted (BIOMNI_DATA_LAKE_PATH unset); named datasets cannot be read offline.",
       examples: [
         "DDInter, Synapse, ARCHS4, IMA atlas",
         "CellTypist / Azimuth reference models",
@@ -404,7 +414,7 @@ export const A1_CAPABILITY_BOUNDARY: A1CapabilityBoundary = {
     {
       id: "external_network",
       reason:
-        "The sandbox has no network namespace (--unshare-net). HTTP(S), package installs, and remote APIs fail; no credentials leave the process.",
+        "No network namespace (--unshare-net): HTTP(S), installs and remote APIs fail; no credentials leave the process.",
       examples: [
         "UniProt / NCBI / PubMed / Ensembl BioMart / Addgene",
         "protocols.io, Google Scholar, arXiv, openFDA",
@@ -414,7 +424,7 @@ export const A1_CAPABILITY_BOUNDARY: A1CapabilityBoundary = {
     {
       id: "external_binary",
       reason:
-        "Named external programs are not installed in the sandbox and cannot be downloaded or built offline.",
+        "Named external programs are not installed and cannot be downloaded or built offline.",
       examples: [
         "MACS2, HOMER, Cell Ranger, Bismark, Juicer",
         "CNVkit, ASCAT, LUMPY, SnpEff, Vina, AutoSite",
@@ -424,9 +434,9 @@ export const A1_CAPABILITY_BOUNDARY: A1CapabilityBoundary = {
     {
       id: "missing_dependency",
       reason:
-        "Four catalogued domain modules cannot be imported in the pinned runtime: bioimaging (nibabel), " +
-        "genetics (torch), genomics (esm), literature (PyPDF2). A function in such a module is unreachable " +
-        "even when its own code path is local; probe the module import, then refuse and name the missing package.",
+        "Four catalogued modules cannot be imported: bioimaging (nibabel), genetics (torch), genomics (esm), " +
+        "literature (PyPDF2). A function there is unreachable even when its own code is local; probe the import, " +
+        "then refuse and name the missing package.",
       examples: [
         "bioimaging: nibabel, SimpleITK, nnunet",
         "genetics: torch, msprime",
@@ -437,7 +447,7 @@ export const A1_CAPABILITY_BOUNDARY: A1CapabilityBoundary = {
     {
       id: "unknown",
       reason:
-        "The default is fail-closed: an unlisted tool, library, dataset, or service is not assumed to work. The agent must say what is missing instead of fabricating an execution.",
+        "Fail-closed by default: unlisted tools, libraries, datasets and services do not work; say what is missing instead of fabricating an execution.",
       examples: [
         "an unlisted tool or package",
         "a request the boundary does not classify",
