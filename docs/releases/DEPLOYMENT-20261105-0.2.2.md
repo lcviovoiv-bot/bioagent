@@ -129,4 +129,21 @@ git diff --stat 9a17fa3c HEAD -- src prisma package.json package-lock.json publi
 - **服务器源码树已对齐**：`/opt/biogenius/app` 的 HEAD 现为 `4b5e24ee`（标记 `deploy-2026-11-05-0.2.2`），工作区 0 个跟踪文件被改动，剩 25 个 untracked 全是运行时状态（`.env.bak*`、`BUILD_ID`、`VERSION`、`.next.old-*`、`dev.db`）。后续发版仍只搬 `.next`，但**改动 `services/` 或 `src/lib/**` 后必须重启 broker/agent-worker**，否则又会出现同类错配。
 - **`biogenius-agent-worker` 仍用 `tsx` 现场解释 TS**：这是错配的结构性来源。要让「发版即一致」长期成立，应把它改成随产物发布（方案 C），否则每次都要手工同步源码树。
 - **`origin/main` 未包含本地提交**：本地 `main` 领先 `origin/main` 12 个提交（今日两个 A1 提交、两次发布提交、合并、部署记录），tag `v0.2.1`、`v0.2.2` 也只在本地。发布流程用 bundle 传提交，不依赖推送，因此不影响发版。
-- 回滚点已累积 3 份（`pre-0.2.0`、`pre-0.2.1`、`pre-0.2.2`），另外 app 目录里还留着 9 个 `.next.old-*`（合计约 2.78G，11-04 停服换目录的残留）。`/` 只剩 3.1G，建议确认 0.2.2 稳定后清掉最旧的 `pre-0.2.0` 与 `.next.old-*`。
+- 回滚点保留 `pre-0.2.1`、`pre-0.2.2` 两份（`pre-0.2.0` 已在清理中删除），`.next.old-*` 已清空，见 §10。
+
+## 10. 磁盘清理（同日）
+
+清理前 `/` 用 35G、剩 3.0G（93%）；清理后 **用 19G、剩 19G（51%）**。
+
+| 目标 | 大小 | 依据 |
+|---|---|---|
+| `/opt/biogenius/tmp-datalake` | 12G | 2026-10-14/15 下载的 BindingDB / GENEBASS / KG 数据，已推送到天河 `/vol8/home/hnyy_lc/biomni-e1/data/data_lake`。4 个主文件在天河上**字节大小完全一致**（`6245551822` / `981751236` / `1524965298` / `1662521913`）；4 个 `.gz` 是压缩中间产物，可由主文件重建。 |
+| `app/.next.old-*`（9 个） | 2.71G | 11-04 停服换目录的残留，已被 `releases/pre-*` 取代 |
+| `/tmp/next-*.tgz`、`/tmp/next-*.tar.gz`、`/tmp/bg-ship-*` | 约 1.1G | 历次发版的临时上传包 |
+| `/home/ubuntu/next-ship.tgz` + 两个 bundle | 48M | 本次上传残留 |
+| `releases/pre-0.2.0-*` | 184M | 最旧回滚点，保留 `pre-0.2.1`、`pre-0.2.2` |
+| journal vacuum 到 50M | 68M | — |
+
+删除脚本对每个目标做前缀白名单校验（`.next.old-*`、`pre-0.2.0-*`、指定 `/tmp` 与 home 文件），不匹配即 SKIP；删除前后各查一次站点 200。删完复检：4 个 unit `active`、站点 200、`HEAD=3f924b41`、`BUILD_ID=Z4jz2pXQOaxwd7m7jVw7D`、`tracked_modified=0`。日志 `/opt/biogenius/backups/cleanup-20261105-094525.log`。
+
+**没有动**的：`/opt/biogenius/backups/` 里的数据库备份（每日 `db-*.db.gz`、`pre-deploy-*.db.gz`、`dev.db.*`）——那是唯一的库还原路径；`biogenius.env.bak*`；`app/data`、`app/blobs`、`app/vendor`、`node_modules`。
