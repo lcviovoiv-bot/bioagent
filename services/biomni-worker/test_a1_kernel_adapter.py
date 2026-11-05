@@ -84,6 +84,29 @@ class A1KernelAdapterTest(unittest.TestCase):
         with mock.patch.dict(os.environ, {adapter.FLAG_ENV: "upstream"}):
             self.assertTrue(adapter.upstream_kernel_enabled())
 
+    def test_history_is_seeded_before_the_query(self):
+        result = self.run_turn(
+            ["<think>History is visible.</think><solution>ok</solution>"],
+            history=[
+                {"role": "user", "content": "earlier question"},
+                {"role": "assistant", "content": "earlier answer"},
+            ],
+        )
+        # SystemMessage + two history messages + the current query.
+        self.assertEqual(result.llm_trace[0]["messageCount"], 4)
+        self.assertEqual(result.answer, "ok")
+        # Seeded history must not be replayed as graph events.
+        self.assertEqual([event["type"] for event in result.events], ["think", "solution"])
+
+    def test_cancelled_event_stops_before_the_turn_starts(self):
+        cancelled = threading.Event()
+        cancelled.set()
+        with self.assertRaises(adapter.KernelCancelledError):
+            self.run_turn(
+                ["<think>never</think><solution>never</solution>"],
+                cancel_event=cancelled,
+            )
+
     def test_real_upstream_turn_executes_code_and_returns_observation(self):
         executor = RecordingExecutor(adapter.SubprocessPythonExecutor())
         result = self.run_turn(

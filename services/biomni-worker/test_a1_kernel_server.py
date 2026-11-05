@@ -1,0 +1,355 @@
+r"""Tests for the flag-gated A1 kernel SSE turn route.
+
+Run from services/biomni-worker with the pinned upstream source present:
+
+    ..\..\.venv-a1\Scripts\python.exe -m unittest test_a1_kernel_server -v
+
+The normal-path test uses the real upstream A1 kernel, a scripted fake LLM and
+a fake worker executor. The cancellation/timeout tests use a deliberately slow
+runner so the route's control-plane contract is deterministic.
+"""
+from __future__ import annotations
+
+import http.client
+import json
+import sys
+import threading
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+UPSTREAM = ROOT / "upstream" / "biomni"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import a1_kernel_adapter as adapter
+import a1_kernel_contract as contract
+import a1_kernel_server as server
+
+UPSTREAM_A1_PRESENT = (UPSTREAM / "biomni" / "agent" / "a1.py").is_file()
+TOKEN = "k" * 32
+
+
+class FakeWorker:
+    def __init__(self, text: str = "42\n"):
+        self.text = text
+        self.calls = []
+
+    def execute(self, code: str, runtime: str = "python", timeout_seconds: int = 600):
+        self.calls.append({"code": code, "runtime": runtime, "timeoutSeconds": timeout_seconds})
+        return {
+            "ok": True,
+            "runtime": runtime,
+            "stdout": self.text,
+            "stderr": "",
+            "exitCode": 0,
+            "timedOut": False,
+        }
+
+
+def read_sse(response) -> list[tuple[str, dict]]:
+    frames: list[tuple[str, dict]] = []
+    event = "message"
+    data: list[str] = []
+    while True:
+        line = response.readline()
+        if not line:
+            break
+        text = line.decode("utf-8", "replace").rstrip("\r\n")
+        if text.startswith("event:"):
+            event = text[6:].strip()
+        elif text.startswith("data:"):
+            data.append(text[5:].strip())
+        elif text == "":
+            if data:
+                frames.append((event, json.loads("\n".join(data))))
+            event = "message"
+            data = []
+    if data:
+        frames.append((event, json.loads("\n".join(data))))
+    return frames
+
+
+class ServerFixture:
+    def __init__(self, runner, *, enabled: bool = True):
+        self.config = server.KernelServerConfig(
+            token=TOKEN,
+            host="127.0.0.1",
+            port=0,
+            max_turns=16,
+            max_active=4,
+            default_timeout_seconds=30,
+            enabled=enabled,
+        )
+        self.store = server.TurnStore(self.config.max_turns)
+        self.runtime = server.TurnRuntime(self.config.max_active)
+        self.httpd = None
+        self.thread = None
+        self.port = 0
+        self.runner = runner
+
+    def __enter__(self):
+        self.httpd = server.ThreadingHTTPServer(
+            ("127.0.0.1", 0),
+            server.make_handler(self.config, self.store, self.runtime, self.runner),
+        )
+        self.httpd.daemon_threads = True
+        self.port = self.httpd.server_address[1]
+        self.thread = threading.Thread(target=self.httpd.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True)
+        self.thread.start()
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+        self.thread.join(timeout=5)
+
+    def request(self, method: str, path: str, body=None, token: str | None = TOKEN, timeout: float = 10.0):
+        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=timeout)
+        headers = {}
+        if token is not None:
+            headers["Authorization"] = "Bearer " + token
+        data = None
+        if body is not None:
+            data = json.dumps(body).encode("utf-8")
+            headers["Content-Type"] = "application/json"
+        try:
+            connection.request(method, path, body=data, headers=headers)
+            response = connection.getresponse()
+            raw = response.read()
+            payload = json.loads(raw) if raw else None
+            return response.status, payload
+        finally:
+            connection.close()
+
+    def open_turn(self, body: dict, token: str | None = TOKEN, timeout: float = 600.0):
+        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=timeout)
+        headers = {"Content-Type": "application/json"}
+        if token is not None:
+            headers["Authorization"] = "Bearer " + token
+        connection.request("POST", "/v1/chat/a1/kernel/turn", body=json.dumps(body).encode("utf-8"), headers=headers)
+        response = connection.getresponse()
+        return connection, response
+
+
+class KernelContractTest(unittest.TestCase):
+    def test_adapter_events_map_to_existing_a1_stream_shape(self):
+        self.assertEqual(
+            contract.map_kernel_event({"type": "think", "round": 0, "text": "plan"}),
+            {"type": "thinking", "round": 0, "text": "plan"},
+        )
+        self.assertEqual(
+            contract.map_kernel_event({"type": "execute", "round": 1, "code": "print(1)"}),
+            {"type": "execute", "round": 1, "code": "print(1)"},
+        )
+        self.assertEqual(
+            contract.map_kernel_event({"type": "observation", "round": 1, "text": "1\n"}),
+            {"type": "observation", "round": 1, "text": "1\n"},
+        )
+        self.assertEqual(
+            contract.map_kernel_event({"type": "solution", "round": 2, "text": "one"}),
+            {"type": "solution", "round": 2, "text": "one"},
+        )
+        self.assertEqual(
+            contract.map_kernel_event({"type": "parse_error", "round": 0, "text": "no_tags"}),
+            {"type": "parse_error", "round": 0, "text": "no_tags"},
+        )
+        self.assertIsNone(contract.map_kernel_event({"type": "unknown", "round": 0}))
+        self.assertIsNone(contract.map_kernel_event({"type": "think", "round": -1}))
+
+    def test_request_validation_and_sse_frame(self):
+        request = contract.validate_turn_request(
+            {
+                "conversationId": "conv-1",
+                "query": "hello",
+                "turnId": "turn-1",
+                "history": [{"role": "user", "content": "earlier"}],
+                "timeoutSeconds": 30,
+            }
+        )
+        self.assertEqual(request["conversationId"], "conv-1")
+        self.assertEqual(request["turnId"], "turn-1")
+        self.assertEqual(request["history"][0]["role"], "user")
+        self.assertEqual(request["timeoutSeconds"], 30)
+        frame = contract.sse_frame("a1", {"type": "thinking", "round": 0, "text": "hi"})
+        self.assertTrue(frame.startswith(b"event: a1\ndata: "))
+        self.assertTrue(frame.endswith(b"\n\n"))
+        with self.assertRaises(contract.KernelRequestError):
+            contract.validate_turn_request({"query": ""})
+        with self.assertRaises(contract.KernelRequestError):
+            contract.validate_turn_request({"query": "x", "history": [{"role": "system", "content": "x"}]})
+
+    def test_server_config_is_flag_and_token_gated(self):
+        with self.assertRaises(server.KernelServerDisabled):
+            server.KernelServerConfig.from_env({})
+        with self.assertRaises(server.KernelServerDisabled):
+            server.KernelServerConfig.from_env({adapter.FLAG_ENV: "upstream"})
+        config = server.KernelServerConfig.from_env(
+            {adapter.FLAG_ENV: "upstream", "BIOMNI_CHAT_A1_TOKEN": TOKEN}
+        )
+        self.assertTrue(config.enabled)
+        self.assertEqual(config.token, TOKEN)
+
+
+@unittest.skipUnless(UPSTREAM_A1_PRESENT, "pinned upstream/biomni source is not present")
+class KernelServerTurnTest(unittest.TestCase):
+    def _real_runner(self, worker: FakeWorker):
+        def runner(query, *, history, on_event, cancel_event, timeout_seconds):
+            return adapter.run_turn(
+                query,
+                [
+                    "<think>Compute the product.</think><execute>print(6 * 7)</execute>",
+                    "<think>The observation shows 42.</think><solution>The answer is 42.</solution>",
+                ],
+                executor=worker,
+                upstream_root=UPSTREAM,
+                enabled=True,
+                timeout_seconds=timeout_seconds,
+                history=history,
+                on_event=on_event,
+                cancel_event=cancel_event,
+            )
+
+        return runner
+
+    def test_turn_streams_ordered_a1_events_and_persists_shape(self):
+        worker = FakeWorker("42\n")
+        with ServerFixture(self._real_runner(worker)) as fixture:
+            connection, response = fixture.open_turn(
+                {
+                    "conversationId": "conv-1",
+                    "query": "What is 6 * 7?",
+                    "turnId": "turn-normal",
+                    "history": [
+                        {"role": "user", "content": "earlier question"},
+                        {"role": "assistant", "content": "earlier answer"},
+                    ],
+                }
+            )
+            try:
+                frames = read_sse(response)
+            finally:
+                connection.close()
+
+            names = [name for name, _ in frames]
+            self.assertEqual(names, ["a1", "a1", "a1", "a1", "a1", "reply", "done"])
+            events = [payload for name, payload in frames if name == "a1"]
+            self.assertEqual(
+                [event["type"] for event in events],
+                ["thinking", "execute", "observation", "thinking", "solution"],
+            )
+            self.assertEqual(events[0]["text"], "Compute the product.")
+            self.assertEqual(events[1]["code"].strip(), "print(6 * 7)")
+            self.assertEqual(events[2]["text"].strip(), "42")
+            self.assertEqual(events[3]["text"], "The observation shows 42.")
+            self.assertEqual(events[4]["text"], "The answer is 42.")
+
+            reply = next(payload for name, payload in frames if name == "reply")
+            self.assertEqual(reply, {"reply": "The answer is 42."})
+            done = next(payload for name, payload in frames if name == "done")
+            self.assertEqual(done["conversationId"], "conv-1")
+            self.assertEqual(done["turnId"], "turn-normal")
+            self.assertEqual(done["mode"], "biomni-a1-kernel")
+            self.assertEqual(done["rounds"], 2)
+
+            self.assertEqual(len(worker.calls), 1)
+            self.assertEqual(worker.calls[0]["code"].strip(), "print(6 * 7)")
+
+            status, record = fixture.request("GET", "/v1/chat/a1/kernel/turn/turn-normal")
+            self.assertEqual(status, 200)
+            self.assertEqual(record["status"], "completed")
+            self.assertEqual(record["reply"], "The answer is 42.")
+            self.assertEqual(record["history"][0]["content"], "earlier question")
+            self.assertEqual([event["type"] for event in record["events"]], [event["type"] for event in events])
+            self.assertEqual(record["mode"], "biomni-a1-kernel")
+
+    def test_cancel_endpoint_stops_the_stream_and_marks_cancelled(self):
+        started = threading.Event()
+
+        def runner(query, *, history, on_event, cancel_event, timeout_seconds):
+            on_event({"type": "think", "round": 0, "text": "waiting"})
+            on_event({"type": "execute", "round": 0, "code": "sleep(30)"})
+            started.set()
+            cancel_event.wait(5)
+            raise adapter.KernelCancelledError("cancelled")
+
+        with ServerFixture(runner) as fixture:
+            frames: list[tuple[str, dict]] = []
+
+            def consume() -> None:
+                connection, response = fixture.open_turn(
+                    {"conversationId": "conv-cancel", "query": "cancel me", "turnId": "turn-cancel"}
+                )
+                try:
+                    frames.extend(read_sse(response))
+                finally:
+                    connection.close()
+
+            reader = threading.Thread(target=consume, daemon=True)
+            reader.start()
+            self.assertTrue(started.wait(3))
+            status, cancelled = fixture.request("DELETE", "/v1/chat/a1/kernel/turn/turn-cancel")
+            self.assertEqual(status, 200)
+            self.assertTrue(cancelled["cancelled"])
+            reader.join(timeout=10)
+            self.assertFalse(reader.is_alive())
+
+            self.assertEqual([name for name, _ in frames], ["a1", "a1", "error"])
+            error = frames[-1][1]
+            self.assertEqual(error["code"], "turn_cancelled")
+            status, record = fixture.request("GET", "/v1/chat/a1/kernel/turn/turn-cancel")
+            self.assertEqual(status, 200)
+            self.assertEqual(record["status"], "cancelled")
+            self.assertEqual(record["error"]["code"], "turn_cancelled")
+
+    def test_timeout_marks_turn_timeout(self):
+        def runner(query, *, history, on_event, cancel_event, timeout_seconds):
+            on_event({"type": "think", "round": 0, "text": "slow"})
+            cancel_event.wait(5)
+            raise adapter.KernelCancelledError("cancelled")
+
+        with ServerFixture(runner) as fixture:
+            connection, response = fixture.open_turn(
+                {
+                    "conversationId": "conv-timeout",
+                    "query": "timeout me",
+                    "turnId": "turn-timeout",
+                    "timeoutSeconds": 1,
+                }
+            )
+            try:
+                frames = read_sse(response)
+            finally:
+                connection.close()
+            self.assertEqual([name for name, _ in frames], ["a1", "error"])
+            self.assertEqual(frames[-1][1]["code"], "turn_timeout")
+            status, record = fixture.request("GET", "/v1/chat/a1/kernel/turn/turn-timeout")
+            self.assertEqual(status, 200)
+            self.assertEqual(record["status"], "timeout")
+            self.assertEqual(record["error"]["code"], "turn_timeout")
+
+
+class KernelServerBoundaryTest(unittest.TestCase):
+    def test_auth_validation_unknown_turn_and_disabled_route(self):
+        runner = lambda query, **kwargs: None  # noqa: E731 - never called by these cases
+        with ServerFixture(runner) as fixture:
+            status, payload = fixture.request("POST", "/v1/chat/a1/kernel/turn", {"query": "x"}, token=None)
+            self.assertEqual(status, 401)
+            self.assertEqual(payload["code"], "unauthorized")
+            status, payload = fixture.request("GET", "/v1/chat/a1/kernel/turn/missing")
+            self.assertEqual(status, 404)
+            self.assertEqual(payload["code"], "kernel_turn_not_found")
+            status, payload = fixture.request("POST", "/v1/chat/a1/kernel/turn", {"query": ""})
+            self.assertEqual(status, 422)
+            self.assertEqual(payload["code"], "kernel_query_invalid")
+            status, payload = fixture.request("GET", "/healthz", token=None)
+            self.assertEqual(status, 200)
+            self.assertEqual(payload["mode"], "biomni-a1-kernel")
+
+        with ServerFixture(runner, enabled=False) as fixture:
+            status, payload = fixture.request("POST", "/v1/chat/a1/kernel/turn", {"query": "x"})
+            self.assertEqual(status, 404)
+            self.assertEqual(payload["code"], "not_found")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,542 @@
+"""Minimal flag-gated HTTP/SSE turn route for the upstream A1 kernel.
+
+This is a local prototype, not a production service. It is a separate process
+from the existing a1_chat_server.py and is never imported by it.
+
+Routes (bearer token required except /healthz):
+    POST   /v1/chat/a1/kernel/turn          body {conversationId, query, history?, turnId?, timeoutSeconds?}
+    GET    /v1/chat/a1/kernel/turn/{id}     persisted turn record
+    DELETE /v1/chat/a1/kernel/turn/{id}     cooperative cancel
+    GET    /healthz
+
+The POST response is SSE in the exact event names the existing browser client
+already parses (src/lib/agent/stream-client.ts):
+    event: a1    data {type:"thinking"|"execute"|"observation"|"solution"|"parse_error", round, ...}
+    event: reply data {reply}
+    event: done  data {conversationId, mode:"biomni-a1-kernel", turnId, rounds, reply}
+    event: error data {code, message, retryable}
+
+Persistence is an in-memory TurnStore with the same fields a DB row would need:
+turnId, conversationId, query, history, status, events, reply, error, rounds,
+createdAt, updatedAt, mode. It is deliberately not a database.
+"""
+from __future__ import annotations
+
+import argparse
+import hmac
+import json
+import os
+import sys
+import threading
+import uuid
+from collections import OrderedDict
+from dataclasses import dataclass, field
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any, Callable, Mapping, Protocol
+from urllib.parse import unquote, urlsplit
+
+import a1_kernel_adapter as kernel
+import a1_kernel_contract as contract
+
+_MAX_BODY = 1_000_000
+
+
+class KernelServerDisabled(RuntimeError):
+    """The flag or bearer token is missing; the prototype must not start."""
+
+
+class KernelTurnError(RuntimeError):
+    def __init__(self, code: str, status: int = 500):
+        super().__init__(code)
+        self.code = code
+        self.status = status
+
+
+@dataclass
+class KernelServerConfig:
+    token: str
+    host: str = "127.0.0.1"
+    port: int = 18793
+    max_turns: int = 64
+    max_active: int = 4
+    default_timeout_seconds: int = 600
+    upstream_root: str | None = None
+    enabled: bool = True
+
+    @classmethod
+    def from_env(cls, env: Mapping[str, str] | None = None) -> "KernelServerConfig":
+        source = env if env is not None else os.environ
+        if not kernel.upstream_kernel_enabled(source):
+            raise KernelServerDisabled("a1_upstream_kernel_disabled")
+        token = source.get("BIOMNI_A1_KERNEL_TOKEN") or source.get("BIOMNI_CHAT_A1_TOKEN") or ""
+        if len(token) < 32:
+            raise KernelServerDisabled("a1_kernel_token_missing")
+        default_timeout = source.get("BIOMNI_A1_KERNEL_TIMEOUT_SECONDS", "600")
+        try:
+            timeout_seconds = int(default_timeout)
+        except ValueError:
+            raise KernelServerDisabled("a1_kernel_timeout_invalid") from None
+        if not 1 <= timeout_seconds <= 3600:
+            raise KernelServerDisabled("a1_kernel_timeout_invalid")
+        return cls(
+            token=token,
+            host=source.get("BIOMNI_A1_KERNEL_HOST", "127.0.0.1"),
+            port=int(source.get("BIOMNI_A1_KERNEL_PORT", "18793")),
+            max_turns=int(source.get("BIOMNI_A1_KERNEL_MAX_TURNS", "64")),
+            max_active=int(source.get("BIOMNI_A1_KERNEL_MAX_ACTIVE", "4")),
+            default_timeout_seconds=timeout_seconds,
+            upstream_root=source.get("BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT") or None,
+            enabled=True,
+        )
+
+
+class TurnStore:
+    """Thread-safe bounded in-memory store. Replace with a DB in production."""
+
+    def __init__(self, max_turns: int = 64):
+        if isinstance(max_turns, bool) or not isinstance(max_turns, int) or not 1 <= max_turns <= 2048:
+            raise ValueError("kernel_max_turns_invalid")
+        self._max_turns = max_turns
+        self._lock = threading.RLock()
+        self._records: "OrderedDict[str, contract.TurnRecord]" = OrderedDict()
+
+    def create(self, record: contract.TurnRecord) -> None:
+        with self._lock:
+            if record.turn_id in self._records:
+                raise KernelTurnError("kernel_turn_exists", 409)
+            while len(self._records) >= self._max_turns:
+                removable = next(
+                    (key for key, existing in self._records.items() if existing.status != "running"),
+                    None,
+                )
+                if removable is None:
+                    break
+                self._records.pop(removable, None)
+            self._records[record.turn_id] = record
+
+    def update(self, record: contract.TurnRecord) -> None:
+        with self._lock:
+            record.touch()
+            self._records[record.turn_id] = record
+            self._records.move_to_end(record.turn_id)
+
+    def get(self, turn_id: str) -> dict[str, Any] | None:
+        with self._lock:
+            record = self._records.get(turn_id)
+            return record.to_dict() if record is not None else None
+
+    def status(self, turn_id: str) -> str | None:
+        with self._lock:
+            record = self._records.get(turn_id)
+            return record.status if record is not None else None
+
+
+@dataclass
+class TurnControl:
+    turn_id: str
+    event: threading.Event = field(default_factory=threading.Event)
+    reason: str = ""
+    timer: threading.Timer | None = None
+
+    def cancel(self, reason: str) -> None:
+        if not self.reason:
+            self.reason = reason
+        self.event.set()
+
+    def stop(self) -> None:
+        if self.timer is not None:
+            self.timer.cancel()
+
+
+class TurnRuntime:
+    """Tracks active turns, their cancellation event and their deadline."""
+
+    def __init__(self, max_active: int = 4):
+        if isinstance(max_active, bool) or not isinstance(max_active, int) or not 1 <= max_active <= 32:
+            raise ValueError("kernel_max_active_invalid")
+        self._slots = threading.BoundedSemaphore(max_active)
+        self._lock = threading.RLock()
+        self._active: dict[str, TurnControl] = {}
+
+    def begin(self, turn_id: str, timeout_seconds: int) -> TurnControl:
+        if not self._slots.acquire(blocking=False):
+            raise KernelTurnError("kernel_too_many_turns", 429)
+        control = TurnControl(turn_id=turn_id)
+        timer = threading.Timer(timeout_seconds, lambda: control.cancel("timeout"))
+        timer.daemon = True
+        control.timer = timer
+        with self._lock:
+            self._active[turn_id] = control
+        timer.start()
+        return control
+
+    def cancel(self, turn_id: str, reason: str = "cancelled") -> bool:
+        with self._lock:
+            control = self._active.get(turn_id)
+        if control is None:
+            return False
+        control.cancel(reason)
+        return True
+
+    def finish(self, turn_id: str) -> None:
+        with self._lock:
+            control = self._active.pop(turn_id, None)
+        if control is not None:
+            control.stop()
+            try:
+                self._slots.release()
+            except ValueError:
+                pass
+
+
+class TurnRunner(Protocol):
+    def __call__(
+        self,
+        query: str,
+        *,
+        history: list[dict[str, str]],
+        on_event: Callable[[dict[str, Any]], None],
+        cancel_event: threading.Event,
+        timeout_seconds: int,
+    ) -> kernel.KernelTurnResult:
+        ...
+
+
+class ScriptedKernelRunner:
+    """Default local runner: scripted model + injected executor.
+
+    Production must replace this with the provider LLM and the existing worker
+    HTTP executor; the SSE route itself does not care.
+    """
+
+    def __init__(
+        self,
+        responses: list[str],
+        executor: kernel.SandboxExecutor,
+        *,
+        upstream_root: str | None = None,
+    ):
+        if not responses or not all(isinstance(item, str) for item in responses):
+            raise ValueError("a1_kernel_responses_invalid")
+        self.responses = list(responses)
+        self.executor = executor
+        self.upstream_root = upstream_root
+
+    def __call__(
+        self,
+        query: str,
+        *,
+        history: list[dict[str, str]],
+        on_event: Callable[[dict[str, Any]], None],
+        cancel_event: threading.Event,
+        timeout_seconds: int,
+    ) -> kernel.KernelTurnResult:
+        return kernel.run_turn(
+            query,
+            self.responses,
+            executor=self.executor,
+            upstream_root=self.upstream_root,
+            enabled=True,
+            timeout_seconds=timeout_seconds,
+            history=history,
+            on_event=on_event,
+            cancel_event=cancel_event,
+        )
+
+
+def _json_bytes(payload: Mapping[str, Any]) -> bytes:
+    return json.dumps(dict(payload), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+
+
+def make_handler(config: KernelServerConfig, store: TurnStore, runtime: TurnRuntime, runner: TurnRunner):
+    class Handler(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+        server_version = "biomni-a1-kernel/1"
+
+        def log_message(self, fmt: str, *args: Any) -> None:
+            # Never log request bodies, prompts or generated code.
+            sys.stderr.write("kernel-a1 %s\n" % (fmt % args))
+
+        def _auth(self) -> bool:
+            header = self.headers.get("Authorization", "")
+            expected = f"Bearer {config.token}"
+            return hmac.compare_digest(header.encode("utf-8", "replace"), expected.encode("utf-8"))
+
+        def _send(self, status: int, payload: Mapping[str, Any]) -> None:
+            body = _json_bytes(payload)
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            if self.close_connection:
+                self.send_header("Connection", "close")
+            self.end_headers()
+            try:
+                self.wfile.write(body)
+            except (BrokenPipeError, ConnectionResetError, OSError):
+                self.close_connection = True
+
+        def _read_json(self) -> dict[str, Any]:
+            length = self.headers.get("Content-Length", "0")
+            try:
+                size = int(length)
+            except (TypeError, ValueError):
+                self.close_connection = True
+                raise contract.KernelRequestError("kernel_body_invalid") from None
+            if size < 0:
+                self.close_connection = True
+                raise contract.KernelRequestError("kernel_body_invalid")
+            if size > _MAX_BODY:
+                self.close_connection = True
+                raise contract.KernelRequestError("kernel_body_too_large")
+            raw = self.rfile.read(size) if size else b""
+            try:
+                value = json.loads(raw.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                raise contract.KernelRequestError("kernel_body_invalid") from None
+            if not isinstance(value, dict):
+                raise contract.KernelRequestError("kernel_body_invalid")
+            return value
+
+        def _sse_headers(self) -> None:
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+            self.send_header("Cache-Control", "no-store, no-transform")
+            self.send_header("Connection", "close")
+            self.send_header("X-Accel-Buffering", "no")
+            self.end_headers()
+            self.close_connection = True
+            self.wfile.flush()
+
+        def _sse(self, event: str, payload: Mapping[str, Any]) -> None:
+            self.wfile.write(contract.sse_frame(event, payload))
+            self.wfile.flush()
+
+        def _safe_sse(self, event: str, payload: Mapping[str, Any]) -> None:
+            try:
+                self._sse(event, payload)
+            except (BrokenPipeError, ConnectionResetError, OSError):
+                self.close_connection = True
+
+        def do_GET(self) -> None:
+            path = urlsplit(self.path).path
+            if path == "/healthz":
+                self._send(200, {"status": "ok", "kernel": "upstream", "mode": "biomni-a1-kernel"})
+                return
+            prefix = "/v1/chat/a1/kernel/turn/"
+            if path.startswith(prefix):
+                if not self._auth():
+                    self.close_connection = True
+                    self._send(401, {"code": "unauthorized"})
+                    return
+                record = store.get(unquote(path[len(prefix):]))
+                if record is None:
+                    self._send(404, {"code": "kernel_turn_not_found"})
+                    return
+                self._send(200, record)
+                return
+            self._send(404, {"code": "not_found"})
+
+        def do_POST(self) -> None:
+            if urlsplit(self.path).path != "/v1/chat/a1/kernel/turn":
+                self.close_connection = True
+                self._send(404, {"code": "not_found"})
+                return
+            if not self._auth():
+                self.close_connection = True
+                self._send(401, {"code": "unauthorized"})
+                return
+            if not config.enabled:
+                self.close_connection = True
+                self._send(404, {"code": "not_found"})
+                return
+            try:
+                request = contract.validate_turn_request(self._read_json())
+            except contract.KernelRequestError as error:
+                self._send(422, {"code": error.code})
+                return
+
+            turn_id = request["turnId"] or uuid.uuid4().hex
+            record = contract.TurnRecord(
+                turn_id=turn_id,
+                conversation_id=request["conversationId"],
+                query=request["query"],
+                history=request["history"],
+            )
+            try:
+                store.create(record)
+            except KernelTurnError as error:
+                self._send(error.status, {"code": error.code})
+                return
+            try:
+                control = runtime.begin(turn_id, request["timeoutSeconds"])
+            except KernelTurnError as error:
+                store.update(record)
+                record.set_status("failed", error={"code": error.code, "message": "too many active turns", "retryable": True})
+                self._send(error.status, {"code": error.code})
+                return
+
+            def on_event(raw: Mapping[str, Any]) -> None:
+                mapped = contract.map_kernel_event(raw)
+                if mapped is None:
+                    return
+                record.events.append(mapped)
+                record.rounds = max(record.rounds, mapped["round"] + 1)
+                store.update(record)
+                try:
+                    self._sse("a1", mapped)
+                except (BrokenPipeError, ConnectionResetError, OSError):
+                    control.cancel("disconnected")
+                    raise kernel.KernelCancelledError("disconnected") from None
+
+            try:
+                self._sse_headers()
+                result = runner(
+                    request["query"],
+                    history=request["history"],
+                    on_event=on_event,
+                    cancel_event=control.event,
+                    timeout_seconds=request["timeoutSeconds"],
+                )
+            except kernel.KernelCancelledError:
+                reason = control.reason or "cancelled"
+                if reason == "timeout":
+                    status, code = "timeout", "turn_timeout"
+                    message, retryable = "The turn exceeded its deadline.", True
+                else:
+                    status, code = "cancelled", "turn_cancelled"
+                    message, retryable = "The turn was cancelled.", False
+                error = {"code": code, "message": message, "retryable": retryable}
+                record.set_status(status, error=error, rounds=record.rounds)
+                store.update(record)
+                self._safe_sse("error", error)
+            except Exception:
+                error = {
+                    "code": "a1_kernel_turn_failed",
+                    "message": "The upstream kernel turn failed.",
+                    "retryable": True,
+                }
+                record.set_status("failed", error=error, rounds=record.rounds)
+                store.update(record)
+                self._safe_sse("error", error)
+            else:
+                record.set_status(
+                    "completed",
+                    reply=result.answer,
+                    rounds=result.rounds,
+                )
+                store.update(record)
+                self._safe_sse("reply", {"reply": result.answer})
+                self._safe_sse(
+                    "done",
+                    {
+                        "conversationId": request["conversationId"],
+                        "mode": "biomni-a1-kernel",
+                        "turnId": turn_id,
+                        "rounds": result.rounds,
+                        "reply": result.answer,
+                    },
+                )
+            finally:
+                runtime.finish(turn_id)
+                self.close_connection = True
+
+        def do_DELETE(self) -> None:
+            path = urlsplit(self.path).path
+            prefix = "/v1/chat/a1/kernel/turn/"
+            if not path.startswith(prefix):
+                self._send(404, {"code": "not_found"})
+                return
+            if not self._auth():
+                self.close_connection = True
+                self._send(401, {"code": "unauthorized"})
+                return
+            turn_id = unquote(path[len(prefix):])
+            status = store.status(turn_id)
+            if status is None:
+                self._send(404, {"code": "kernel_turn_not_found"})
+                return
+            cancelled = runtime.cancel(turn_id, "cancelled")
+            self._send(200, {"turnId": turn_id, "cancelled": cancelled, "status": status})
+
+    return Handler
+
+
+def create_server(
+    config: KernelServerConfig,
+    runner: TurnRunner,
+    *,
+    store: TurnStore | None = None,
+    runtime: TurnRuntime | None = None,
+) -> ThreadingHTTPServer:
+    store = store or TurnStore(config.max_turns)
+    runtime = runtime or TurnRuntime(config.max_active)
+    server = ThreadingHTTPServer((config.host, config.port), make_handler(config, store, runtime, runner))
+    server.daemon_threads = True
+    return server
+
+
+def _responses_from_env(env: Mapping[str, str]) -> list[str]:
+    path = env.get("BIOGENIUS_A1_KERNEL_RESPONSES_FILE", "")
+    if not path:
+        raise KernelServerDisabled("a1_kernel_responses_file_missing")
+    try:
+        payload = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise KernelServerDisabled(f"a1_kernel_responses_file_invalid:{type(error).__name__}") from None
+    if not isinstance(payload, list) or not payload or not all(isinstance(item, str) for item in payload):
+        raise KernelServerDisabled("a1_kernel_responses_file_invalid")
+    return payload
+
+
+def _executor_from_env(env: Mapping[str, str]) -> kernel.SandboxExecutor:
+    kind = env.get("BIOGENIUS_A1_KERNEL_EXECUTOR", "subprocess")
+    if kind == "http":
+        url = env.get("BIOGENIUS_A1_KERNEL_HTTP_URL") or env.get("BIOGENIUS_A1_CHAT_URL") or ""
+        token = env.get("BIOMNI_CHAT_A1_TOKEN") or env.get("BIOGENIUS_A1_CHAT_TOKEN") or ""
+        session_id = env.get("BIOGENIUS_A1_KERNEL_SESSION_ID", "kernel-http")
+        return kernel.HttpChatSandboxExecutor(url, token, session_id)
+    if kind == "subprocess":
+        return kernel.SubprocessPythonExecutor()
+    raise KernelServerDisabled("a1_kernel_executor_invalid")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Local flag-gated A1 kernel SSE turn server (prototype).")
+    parser.add_argument("--host", default=None)
+    parser.add_argument("--port", type=int, default=None)
+    args = parser.parse_args(argv)
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except (AttributeError, ValueError):
+        pass
+    env = os.environ
+    try:
+        config = KernelServerConfig.from_env(env)
+        if args.host:
+            config.host = args.host
+        if args.port:
+            config.port = args.port
+        runner = ScriptedKernelRunner(
+            _responses_from_env(env),
+            _executor_from_env(env),
+            upstream_root=config.upstream_root,
+        )
+        server = create_server(config, runner)
+    except KernelServerDisabled as error:
+        print(json.dumps({"error": str(error)}), file=sys.stderr)
+        return 2
+    print(json.dumps({"status": "listening", "host": config.host, "port": config.port, "mode": "biomni-a1-kernel"}))
+    sys.stdout.flush()
+    try:
+        server.serve_forever(poll_interval=0.1)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

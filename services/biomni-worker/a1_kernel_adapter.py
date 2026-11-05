@@ -39,12 +39,13 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Mapping, Protocol, Sequence
+from typing import Any, Callable, Mapping, Protocol, Sequence
 
 FLAG_ENV = "BIOGENIUS_A1_KERNEL"
 FLAG_VALUES = {"1", "true", "upstream", "biomni-a1-upstream"}
@@ -71,6 +72,10 @@ class KernelUnavailableError(RuntimeError):
 
 class ScriptExhaustedError(RuntimeError):
     """The fake model was asked for more responses than the script provides."""
+
+
+class KernelCancelledError(RuntimeError):
+    """The turn was cancelled or timed out between kernel steps."""
 
 
 def upstream_kernel_enabled(env: Mapping[str, str] | None = None) -> bool:
@@ -131,13 +136,16 @@ class KernelTurnResult:
 class ScriptedChatModel:
     """Minimal duck-typed chat model: upstream calls .invoke(messages)."""
 
-    def __init__(self, responses: Sequence[str]):
+    def __init__(self, responses: Sequence[str], cancel_event: threading.Event | None = None):
         self._responses = list(responses)
         self.calls: list[dict[str, Any]] = []
+        self.cancel_event = cancel_event
 
     def invoke(self, messages: Sequence[Any], config: Any = None, **kwargs: Any) -> Any:
         from langchain_core.messages import AIMessage
 
+        if self.cancel_event is not None and self.cancel_event.is_set():
+            raise KernelCancelledError("cancelled")
         contents = [getattr(message, "content", str(message)) for message in messages]
         self.calls.append(
             {
@@ -412,6 +420,9 @@ def run_turn(
     enabled: bool | None = None,
     timeout_seconds: int = 600,
     max_rounds: int = 50,
+    history: Sequence[Mapping[str, Any]] | None = None,
+    on_event: Callable[[dict[str, Any]], None] | None = None,
+    cancel_event: threading.Event | None = None,
 ) -> KernelTurnResult:
     """Run one real upstream A1 turn with a scripted model.
 
@@ -424,13 +435,24 @@ def run_turn(
         raise KernelDisabledError(
             f"upstream A1 kernel is disabled; set {FLAG_ENV}=upstream (this prototype is not wired into production)"
         )
+    if cancel_event is not None and cancel_event.is_set():
+        raise KernelCancelledError("cancelled")
 
     a1_module = _load_upstream_module(upstream_root)
-    llm = ScriptedChatModel(responses)
+    llm = ScriptedChatModel(responses, cancel_event=cancel_event)
     events: list[dict[str, Any]] = []
     executions: list[ExecutionRecord] = []
     current_round = [-1]
     answer = [""]
+
+    def check_cancel() -> None:
+        if cancel_event is not None and cancel_event.is_set():
+            raise KernelCancelledError("cancelled")
+
+    def emit(event: dict[str, Any]) -> None:
+        events.append(event)
+        if on_event is not None:
+            on_event(event)
 
     temp_dir: tempfile.TemporaryDirectory[str] | None = None
     if work_dir is None:
@@ -446,6 +468,7 @@ def run_turn(
         agent = _build_agent(a1_module, llm, work, timeout_seconds)
 
         def sandbox_run_with_timeout(func: Any, args: Any = None, kwargs: Any = None, timeout: int = 600) -> str:
+            check_cancel()
             runtime = _runtime_for(func)
             code = ""
             if args:
@@ -453,7 +476,7 @@ def run_turn(
             if kwargs:
                 code = code or str(kwargs)
             round_index = current_round[0]
-            events.append(
+            emit(
                 {
                     "type": "execute",
                     "round": round_index,
@@ -465,6 +488,8 @@ def run_turn(
             started = time.monotonic()
             try:
                 outcome = executor.execute(code, runtime, int(timeout or timeout_seconds))
+            except KernelCancelledError:
+                raise
             except Exception as error:
                 outcome = {
                     "ok": False,
@@ -500,6 +525,7 @@ def run_turn(
                     elapsed_ms=elapsed_ms,
                 )
             )
+            check_cancel()
             return _outcome_text(outcome)
 
         original_run_with_timeout = a1_module.run_with_timeout
@@ -507,10 +533,28 @@ def run_turn(
         try:
             agent.critic_count = 0
             agent.user_task = query
-            inputs = {"messages": [a1_module.HumanMessage(content=query)], "next_step": None}
+            history_messages: list[Any] = []
+            for item in history or []:
+                if not isinstance(item, Mapping):
+                    raise ValueError("a1_history_invalid")
+                role = item.get("role")
+                content = item.get("content")
+                if role not in ("user", "assistant") or not isinstance(content, str):
+                    raise ValueError("a1_history_invalid")
+                if role == "assistant":
+                    history_messages.append(a1_module.AIMessage(content=content))
+                else:
+                    history_messages.append(a1_module.HumanMessage(content=content))
+            inputs = {
+                "messages": [*history_messages, a1_module.HumanMessage(content=query)],
+                "next_step": None,
+            }
             config = {"recursion_limit": 500, "configurable": {"thread_id": 42}}
-            seen = 0
+            # The first streamed state echoes the seeded history plus the query;
+            # only messages appended by the graph after that are events.
+            seen = len(history_messages) + 1
             for state in agent.app.stream(inputs, stream_mode="values", config=config):
+                check_cancel()
                 messages = state.get("messages", [])
                 new_messages = messages[seen:]
                 seen = len(messages)
@@ -522,7 +566,7 @@ def run_turn(
                         content = str(content)
                     if content.startswith("<observation>") and content.endswith("</observation>"):
                         inner = content[len("<observation>"):-len("</observation>")]
-                        events.append(
+                        emit(
                             {"type": "observation", "round": current_round[0], "text": inner, "raw": content}
                         )
                         continue
@@ -533,7 +577,7 @@ def run_turn(
 
                     think = _think_text(content)
                     if think:
-                        events.append({"type": "think", "round": current_round[0], "text": think})
+                        emit({"type": "think", "round": current_round[0], "text": think})
 
                     next_step = state.get("next_step")
                     if next_step == "end":
@@ -541,7 +585,7 @@ def run_turn(
                         if solution_match is None:
                             # Upstream ends the graph after two malformed
                             # responses with a plain termination AIMessage.
-                            events.append(
+                            emit(
                                 {
                                     "type": "parse_error",
                                     "round": current_round[0],
@@ -552,7 +596,7 @@ def run_turn(
                             answer[0] = content.strip()
                         else:
                             solution = solution_match.group(1).strip()
-                            events.append(
+                            emit(
                                 {"type": "solution", "round": current_round[0], "text": solution, "raw": content}
                             )
                             answer[0] = solution
@@ -565,7 +609,7 @@ def run_turn(
                         # think-only turn and for a malformed response that
                         # receives its correction prompt.
                         if not think:
-                            events.append(
+                            emit(
                                 {
                                     "type": "parse_error",
                                     "round": current_round[0],
