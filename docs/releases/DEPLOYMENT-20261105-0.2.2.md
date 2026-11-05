@@ -77,7 +77,19 @@ sudo systemctl restart biogenius
 
 回滚后核对应回到 `BUILD_ID=xJ-zC8ItIB4gwDdo7QgpN`（快照自带，不要手写 `BUILD_ID` 文件）。
 
-## 7. 遗留
+## 7. 与 `main` / `origin` 的对齐
+
+发布后把远端拉齐，`main` 现在是 `5a1fbe64`：`9a17fa3c` + 部署记录 + `merge origin/main`（PR #479 的 Linux CI 作业 + 2026-11-05 的 9 个 biomni 文档提交）。
+
+```
+git diff --stat 9a17fa3c HEAD -- src prisma package.json package-lock.json public \
+  next.config.ts postcss.config.mjs tsconfig.json services deploy
+# 空
+```
+
+即 `main` 与线上产物之间只剩文档、`.github/workflows/` 和 `tests/test_ci_owned_postgres.py`，**运行时代码逐字节相同**，所以没有为这次同步重建产物：线上一版仍是 `source=9a17fa3c build=Z4jz2pXQOaxwd7m7jVw7D`。`origin/main` 已被 `main` 完全包含（`main` 领先 11 个提交、落后 0 个），但**尚未推送**。
+
+## 8. 遗留
 
 - **worker 主机未部署**：`bdf8b1de`、`ebd9c98d` 只影响 `services/biomni-worker/**`，生产这台机器只跑 `biogenius` 与 `biogenius-gateway`，不承载 worker；要让 staging/worker 主机也用上，需要按那里的 unit 定义单独落位。
 - **服务器源码树仍落后于产物**：`/opt/biogenius/app` 的 git HEAD 还是 `9978dfdb`（且 `package.json`、`prisma/schema.prisma` 有本地改动），`.next`/`VERSION` 已是 `9a17fa3c`。本次仍是产物-only 落位。
