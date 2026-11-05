@@ -49,3 +49,4 @@
   DOM/契约复验，`missing` 表示本仓库没有对应实现，不得用"类似/近似"充数。
 - 9 个 `missing_dependency` 工具带 `gate` 字段；18 个 offline 工具、R bridge、默认单列 /
   计划卡状态都在清单内。
+- 执行排序：`BACKLOG-20261105.md`（7 个 wave，前 50 条可执行项，含 why/test）。
