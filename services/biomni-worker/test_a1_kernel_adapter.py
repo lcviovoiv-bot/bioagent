@@ -1,0 +1,270 @@
+r"""Proof tests for the upstream A1 kernel adapter.
+
+Run with the pinned upstream source present and the worker requirements
+installed (langgraph, langchain-core, pandas, python-dotenv):
+
+    .venv-a1\Scripts\python.exe -m unittest test_a1_kernel_adapter -v
+
+The tests intentionally exercise the real biomni.agent.a1 module, not a stub.
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+import tempfile
+import threading
+import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[2]
+UPSTREAM = ROOT / "upstream" / "biomni"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import a1_kernel_adapter as adapter
+
+UPSTREAM_A1_PRESENT = (UPSTREAM / "biomni" / "agent" / "a1.py").is_file()
+
+
+class RecordingExecutor:
+    """Wraps a real executor and records the exact code the kernel passed."""
+
+    def __init__(self, inner):
+        self.inner = inner
+        self.calls = []
+
+    def execute(self, code: str, runtime: str = "python", timeout_seconds: int = 600):
+        self.calls.append({"code": code, "runtime": runtime, "timeoutSeconds": timeout_seconds})
+        return self.inner.execute(code, runtime, timeout_seconds)
+
+
+class ConstantExecutor:
+    def __init__(self, text: str):
+        self.text = text
+        self.calls = []
+
+    def execute(self, code: str, runtime: str = "python", timeout_seconds: int = 600):
+        self.calls.append({"code": code, "runtime": runtime, "timeoutSeconds": timeout_seconds})
+        return {
+            "ok": True,
+            "runtime": runtime,
+            "stdout": self.text,
+            "stderr": "",
+            "exitCode": 0,
+            "timedOut": False,
+        }
+
+
+@unittest.skipUnless(UPSTREAM_A1_PRESENT, "pinned upstream/biomni source is not present")
+class A1KernelAdapterTest(unittest.TestCase):
+    def run_turn(self, responses, executor=None, **kwargs):
+        return adapter.run_turn(
+            "What is 6 * 7?",
+            responses,
+            executor=executor or RecordingExecutor(adapter.SubprocessPythonExecutor()),
+            upstream_root=UPSTREAM,
+            enabled=True,
+            **kwargs,
+        )
+
+    def test_flag_is_off_by_default(self):
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop(adapter.FLAG_ENV, None)
+            self.assertFalse(adapter.upstream_kernel_enabled())
+            with self.assertRaises(adapter.KernelDisabledError):
+                adapter.run_turn(
+                    "q",
+                    ["<think>x</think><solution>y</solution>"],
+                    executor=ConstantExecutor(""),
+                    upstream_root=UPSTREAM,
+                    enabled=None,
+                )
+        with mock.patch.dict(os.environ, {adapter.FLAG_ENV: "upstream"}):
+            self.assertTrue(adapter.upstream_kernel_enabled())
+
+    def test_real_upstream_turn_executes_code_and_returns_observation(self):
+        executor = RecordingExecutor(adapter.SubprocessPythonExecutor())
+        result = self.run_turn(
+            [
+                "<think>I will compute the product.</think><execute>\nprint(6 * 7)\n</execute>",
+                "<think>The observation shows 42.</think><solution>The answer is 42.</solution>",
+            ],
+            executor=executor,
+        )
+
+        self.assertEqual(
+            [event["type"] for event in result.events],
+            ["think", "execute", "observation", "think", "solution"],
+        )
+        self.assertEqual(result.events[0]["text"], "I will compute the product.")
+        self.assertEqual(result.events[1]["code"].strip(), "print(6 * 7)")
+        self.assertEqual(result.events[2]["text"].strip(), "42")
+        self.assertEqual(result.events[3]["text"], "The observation shows 42.")
+        self.assertEqual(result.events[4]["text"], "The answer is 42.")
+
+        self.assertEqual(len(executor.calls), 1)
+        self.assertEqual(executor.calls[0]["code"].strip(), "print(6 * 7)")
+        self.assertEqual(executor.calls[0]["runtime"], "python")
+        self.assertEqual(result.answer, "The answer is 42.")
+        self.assertEqual(result.rounds, 2)
+
+        self.assertTrue(result.upstream_module.startswith(str(UPSTREAM.resolve())))
+        self.assertIn("generate", result.graph_nodes)
+        self.assertIn("execute", result.graph_nodes)
+        self.assertGreater(result.system_prompt_chars, 1000)
+
+        self.assertEqual(
+            result.plan_approval,
+            {"planCreated": False, "approvalCreated": False},
+        )
+
+    def test_upstream_parser_emits_exact_correction_for_untagged_response(self):
+        result = self.run_turn(
+            [
+                "I will think about it without any tags.",
+                "<think>Now I will compute.</think><execute>print('ok')</execute>",
+                "<think>Done.</think><solution>ok</solution>",
+            ]
+        )
+        types = [event["type"] for event in result.events]
+        self.assertEqual(types[0], "parse_error")
+        self.assertIn("execute", types)
+        self.assertEqual(types[-1], "solution")
+
+        # Upstream, not the adapter, appended this HumanMessage before the
+        # second model call. Exact text equality is the parser proof.
+        self.assertEqual(result.llm_trace[1]["lastType"], "human")
+        self.assertEqual(result.llm_trace[1]["lastMessage"], adapter.UPSTREAM_PARSE_CORRECTION)
+        self.assertEqual(result.llm_trace[0]["messageCount"], 2)
+        self.assertEqual(result.llm_trace[1]["messageCount"], 4)
+
+    def test_upstream_execute_handler_truncates_output_at_10k(self):
+        executor = ConstantExecutor("x" * 10_050)
+        result = self.run_turn(
+            [
+                "<think>Produce a long observation.</think><execute>print('x')</execute>",
+                "<think>Done.</think><solution>ok</solution>",
+            ],
+            executor=executor,
+        )
+        observation = result.events[2]
+        self.assertEqual(observation["type"], "observation")
+        self.assertTrue(
+            observation["text"].startswith(
+                "The output is too long to be added to context. Here are the first 10K characters..."
+            )
+        )
+        # The TypeScript loop uses 100_000; upstream execute uses 10_000. The
+        # observed length therefore proves the upstream handler ran.
+        self.assertLess(len(observation["text"]), 10_100)
+        # "context" itself contains one x; count only the truncated suffix.
+        self.assertEqual(observation["text"].split("\n", 1)[1].count("x"), 10_000)
+
+    def test_upstream_parser_closes_unclosed_execute_tag(self):
+        executor = RecordingExecutor(adapter.SubprocessPythonExecutor())
+        result = self.run_turn(
+            [
+                "<think>Compute without closing tags.</think><execute>print(7 * 6)",
+                "<think>Done.</think><solution>42</solution>",
+            ],
+            executor=executor,
+        )
+        self.assertEqual(executor.calls[0]["code"].strip(), "print(7 * 6)")
+        self.assertEqual(result.events[2]["text"].strip(), "42")
+
+    def test_no_plan_or_approval_modules_events_or_files(self):
+        added_before = set(sys.modules)
+        with tempfile.TemporaryDirectory() as work:
+            result = self.run_turn(
+                [
+                    "<think>Compute.</think><execute>print(1 + 1)</execute>",
+                    "<think>Done.</think><solution>2</solution>",
+                ],
+                work_dir=work,
+            )
+            names = sorted(Path(work).rglob("*"))
+            self.assertFalse(
+                [p for p in names if "plan" in p.name.lower() or "approval" in p.name.lower()],
+                names,
+            )
+
+        added = set(sys.modules) - added_before
+        forbidden = [
+            name
+            for name in added
+            if "approval" in name.lower() or name in {"a1_authorized_dispatch", "a1_control_adapter", "a1_control_main"}
+        ]
+        self.assertEqual(forbidden, [])
+        self.assertNotIn("a1_approval_snapshot", sys.modules)
+        self.assertNotIn("a1_authorized_dispatch", sys.modules)
+
+        self.assertNotIn("plan", result.graph_nodes)
+        self.assertNotIn("approval", result.graph_nodes)
+        self.assertEqual(
+            [event["type"] for event in result.events],
+            ["think", "execute", "observation", "think", "solution"],
+        )
+
+    def test_http_executor_uses_existing_worker_contract(self):
+        captured = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):  # noqa: N802 - stdlib naming
+                length = int(self.headers.get("Content-Length", "0"))
+                body = json.loads(self.rfile.read(length).decode("utf-8"))
+                captured.append(
+                    {
+                        "path": self.path,
+                        "authorization": self.headers.get("Authorization"),
+                        "body": body,
+                    }
+                )
+                payload = json.dumps({"status": "completed", "text": "42\n"}).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+
+            def log_message(self, *args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        server.daemon_threads = True
+        host, port = server.server_address
+        thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True)
+        thread.start()
+        try:
+            executor = adapter.HttpChatSandboxExecutor(
+                f"http://{host}:{port}",
+                "k" * 32,
+                "kernel-session-1",
+                timeout_seconds=30,
+            )
+            result = self.run_turn(
+                [
+                    "<think>Compute.</think><execute>print(6 * 7)</execute>",
+                    "<think>Done.</think><solution>42</solution>",
+                ],
+                executor=executor,
+            )
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
+
+        self.assertEqual(len(captured), 1)
+        self.assertEqual(captured[0]["path"], "/v1/chat/a1/exec")
+        self.assertEqual(captured[0]["authorization"], "Bearer " + "k" * 32)
+        body = captured[0]["body"]
+        self.assertEqual(body["sessionId"], "kernel-session-1")
+        self.assertEqual(body["language"], "python")
+        self.assertEqual(body["code"].strip(), "print(6 * 7)")
+        self.assertEqual(body["timeoutSeconds"], 30)
+        self.assertEqual(result.events[2]["text"].strip(), "42")
+
+
+if __name__ == "__main__":
+    unittest.main()

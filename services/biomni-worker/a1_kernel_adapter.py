@@ -1,0 +1,693 @@
+"""Prototype adapter that runs the real upstream Biomni A1 kernel.
+
+This module is deliberately NOT imported by the production chat path. It is
+flag-gated (BIOGENIUS_A1_KERNEL=upstream) and exists to prove that the strict
+chat loop can be driven by upstream biomni/agent/a1.py instead of the
+TypeScript reimplementation in src/lib/agent/biomni/a1-loop.ts.
+
+What is real here:
+  * the A1 class, its LangGraph generate -> execute graph, its XML parser,
+    its correction prompt, and its execute handler all come from the pinned
+    upstream source under upstream/biomni;
+  * every <execute> block is handed to an injected sandbox executor. The
+    production executor is HttpChatSandboxExecutor which speaks the existing
+    worker contract (POST /v1/chat/a1/exec); tests use a real subprocess
+    executor or a fake recorder.
+
+What is intentionally not here:
+  * no plan drafting, no approval/grant, no credit freeze, no worker rewrite;
+  * no provider credentials: the model is a scripted fake for the harness.
+
+The event contract is the local, ordered view of one turn::
+
+    think -> execute -> observation -> think -> ... -> solution
+
+parse_error is emitted when upstream rejects a response that has no recognised
+tag. observation text is the inner text of the upstream
+<observation>...</observation> message, so upstream's 10 kB truncation is
+visible in the event.
+"""
+from __future__ import annotations
+
+import argparse
+import builtins
+import contextlib
+import io
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Mapping, Protocol, Sequence
+
+FLAG_ENV = "BIOGENIUS_A1_KERNEL"
+FLAG_VALUES = {"1", "true", "upstream", "biomni-a1-upstream"}
+
+# The exact correction upstream appends after a malformed model response. It is
+# duplicated here only so tests can assert that the upstream parser produced
+# the message; the adapter never injects it itself.
+UPSTREAM_PARSE_CORRECTION = (
+    "Each response must include thinking process followed by either <execute> or <solution> tag. "
+    "But there are no tags in the current response. Please follow the instruction, fix and regenerate the response again."
+)
+
+_THINK = re.compile(r"<think>(.*?)</think>", re.DOTALL | re.IGNORECASE)
+_EXECUTE = re.compile(r"<execute>(.*?)</execute>", re.DOTALL | re.IGNORECASE)
+_SOLUTION = re.compile(r"<solution>(.*?)</solution>", re.DOTALL | re.IGNORECASE)
+
+class KernelDisabledError(RuntimeError):
+    """The feature flag is off."""
+
+
+class KernelUnavailableError(RuntimeError):
+    """The pinned upstream source or its Python dependencies are unavailable."""
+
+
+class ScriptExhaustedError(RuntimeError):
+    """The fake model was asked for more responses than the script provides."""
+
+
+def upstream_kernel_enabled(env: Mapping[str, str] | None = None) -> bool:
+    value = (env if env is not None else os.environ).get(FLAG_ENV, "")
+    return value.strip().lower() in FLAG_VALUES
+
+
+class SandboxExecutor(Protocol):
+    """The existing worker execute callback shape.
+
+    HttpChatSandboxExecutor implements the real HTTP contract; tests can pass
+    any object with this method.
+    """
+
+    def execute(self, code: str, runtime: str = "python", timeout_seconds: int = 600) -> Mapping[str, Any]:
+        ...
+
+
+@dataclass
+class ExecutionRecord:
+    round: int
+    runtime: str
+    code: str
+    ok: bool
+    exit_code: int | None
+    timed_out: bool
+    stdout_chars: int
+    stderr_chars: int
+    elapsed_ms: int
+
+
+@dataclass
+class KernelTurnResult:
+    answer: str
+    events: list[dict[str, Any]]
+    executions: list[dict[str, Any]]
+    rounds: int
+    graph_nodes: list[str]
+    upstream_module: str
+    system_prompt_chars: int
+    llm_trace: list[dict[str, Any]]
+    plan_approval: dict[str, Any] = field(default_factory=lambda: {"planCreated": False, "approvalCreated": False})
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "answer": self.answer,
+            "events": self.events,
+            "executions": self.executions,
+            "rounds": self.rounds,
+            "graphNodes": self.graph_nodes,
+            "upstreamModule": self.upstream_module,
+            "systemPromptChars": self.system_prompt_chars,
+            "llmTrace": self.llm_trace,
+            "planApproval": self.plan_approval,
+        }
+
+
+class ScriptedChatModel:
+    """Minimal duck-typed chat model: upstream calls .invoke(messages)."""
+
+    def __init__(self, responses: Sequence[str]):
+        self._responses = list(responses)
+        self.calls: list[dict[str, Any]] = []
+
+    def invoke(self, messages: Sequence[Any], config: Any = None, **kwargs: Any) -> Any:
+        from langchain_core.messages import AIMessage
+
+        contents = [getattr(message, "content", str(message)) for message in messages]
+        self.calls.append(
+            {
+                "messageCount": len(contents),
+                "lastMessage": contents[-1] if contents else "",
+                "lastType": getattr(messages[-1], "type", "") if messages else "",
+            }
+        )
+        if not self._responses:
+            raise ScriptExhaustedError(
+                "scripted model exhausted before the upstream A1 graph reached <solution>"
+            )
+        return AIMessage(content=self._responses.pop(0))
+
+
+class SubprocessPythonExecutor:
+    """A real local executor used by tests/demo when no worker is running.
+
+    It runs the code in a child interpreter and returns the actual stdout. It is
+    not the production sandbox; the production adapter uses
+    HttpChatSandboxExecutor against the existing worker.
+    """
+
+    def __init__(self, python_executable: str | None = None, cwd: str | None = None):
+        self.python_executable = python_executable or sys.executable
+        self.cwd = cwd
+
+    def execute(self, code: str, runtime: str = "python", timeout_seconds: int = 600) -> Mapping[str, Any]:
+        if runtime != "python":
+            return {
+                "ok": False,
+                "runtime": runtime,
+                "stdout": "",
+                "stderr": "subprocess_executor_supports_python_only",
+                "exitCode": None,
+                "timedOut": False,
+                "errorCode": "runtime_unsupported",
+            }
+        env = os.environ.copy()
+        env.setdefault("PYTHONIOENCODING", "utf-8")
+        try:
+            completed = subprocess.run(
+                [self.python_executable, "-c", code],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=timeout_seconds,
+                cwd=self.cwd,
+                env=env,
+                check=False,
+            )
+            return {
+                "ok": completed.returncode == 0,
+                "runtime": runtime,
+                "stdout": completed.stdout,
+                "stderr": completed.stderr,
+                "exitCode": completed.returncode,
+                "timedOut": False,
+            }
+        except subprocess.TimeoutExpired:
+            return {
+                "ok": False,
+                "runtime": runtime,
+                "stdout": "",
+                "stderr": f"timeout after {timeout_seconds}s",
+                "exitCode": None,
+                "timedOut": True,
+                "errorCode": "request_timeout",
+            }
+
+
+class HttpChatSandboxExecutor:
+    """Client for the existing POST /v1/chat/a1/exec worker route.
+
+    This mirrors createA1WorkerExecutor in
+    src/lib/agent/biomni/a1-worker-executor.ts: same body, bearer token, and
+    {"status": "completed", "text": ...} result handling.
+    """
+
+    def __init__(self, base_url: str, token: str, session_id: str, timeout_seconds: int = 600):
+        base = base_url.rstrip("/")
+        if not re.match(r"^https?://", base, re.IGNORECASE):
+            raise ValueError("a1_worker_url_invalid")
+        if not token or len(token) < 16:
+            raise ValueError("a1_worker_token_invalid")
+        if not re.match(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,119}$", session_id):
+            raise ValueError("a1_session_id_invalid")
+        self.base_url = base
+        self.token = token
+        self.session_id = session_id
+        self.timeout_seconds = timeout_seconds
+
+    def execute(self, code: str, runtime: str = "python", timeout_seconds: int = 600) -> Mapping[str, Any]:
+        # The worker config is a cap: upstream passes its own timeout (600 by
+        # default), but a short-lived harness executor must not extend it.
+        effective_timeout = max(1, min(3600, int(timeout_seconds), int(self.timeout_seconds)))
+        body = {
+            "sessionId": self.session_id,
+            "language": runtime,
+            "code": code,
+            "timeoutSeconds": effective_timeout,
+        }
+        request = urllib.request.Request(
+            self.base_url + "/v1/chat/a1/exec",
+            data=json.dumps(body).encode("utf-8"),
+            headers={"Content-Type": "application/json", "Authorization": f"Bearer {self.token}"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=max(5, effective_timeout + 5)) as response:
+                raw = response.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as error:
+            code_value = "chat_execution_failed"
+            try:
+                payload = json.loads(error.read().decode("utf-8", "replace"))
+                candidate = payload.get("code") if isinstance(payload, dict) else None
+                if isinstance(candidate, str) and re.fullmatch(r"[a-z0-9_]{1,80}", candidate):
+                    code_value = candidate
+            except (ValueError, OSError):
+                pass
+            return {
+                "ok": False,
+                "runtime": runtime,
+                "stdout": "",
+                "stderr": code_value,
+                "exitCode": None,
+                "timedOut": error.code == 408,
+                "errorCode": code_value,
+            }
+        except (urllib.error.URLError, TimeoutError, OSError):
+            return {
+                "ok": False,
+                "runtime": runtime,
+                "stdout": "",
+                "stderr": "worker_unreachable",
+                "exitCode": None,
+                "timedOut": False,
+                "errorCode": "worker_unreachable",
+            }
+        try:
+            payload = json.loads(raw)
+        except ValueError:
+            payload = None
+        if not isinstance(payload, dict) or payload.get("status") != "completed" or not isinstance(payload.get("text"), str):
+            return {
+                "ok": False,
+                "runtime": runtime,
+                "stdout": "",
+                "stderr": "chat_execution_result_invalid",
+                "exitCode": None,
+                "timedOut": False,
+                "errorCode": "chat_execution_result_invalid",
+            }
+        return {
+            "ok": True,
+            "runtime": runtime,
+            "stdout": payload["text"],
+            "stderr": "",
+            "exitCode": 0,
+            "timedOut": False,
+        }
+
+
+@contextlib.contextmanager
+def _utf8_default_open():
+    """Windows-only harness shim.
+
+    Upstream's KnowHowLoader uses open() without an encoding, which picks the
+    ANSI code page on Windows and fails on the UTF-8 markdown. The worker runs
+    on Linux; this keeps the local prototype runnable without editing the
+    pinned upstream file.
+    """
+    if os.name != "nt":
+        yield
+        return
+    real_open = builtins.open
+
+    def open_utf8(file: Any, mode: str = "r", buffering: int = -1, encoding: str | None = None,
+                  errors: str | None = None, newline: str | None = None, closefd: bool = True,
+                  opener: Any = None) -> Any:
+        if "b" not in mode and encoding is None:
+            encoding = "utf-8"
+        return real_open(file, mode, buffering, encoding, errors, newline, closefd, opener)
+
+    builtins.open = open_utf8
+    try:
+        yield
+    finally:
+        builtins.open = real_open
+
+
+def _load_upstream_module(upstream_root: str | Path | None) -> Any:
+    root = Path(upstream_root).resolve() if upstream_root else (Path(__file__).resolve().parents[2] / "upstream" / "biomni")
+    source = root / "biomni" / "agent" / "a1.py"
+    if not source.is_file():
+        raise KernelUnavailableError(f"upstream_a1_missing:{source}")
+    if str(root) not in sys.path:
+        sys.path.insert(0, str(root))
+    try:
+        import biomni.agent.a1 as a1_module
+    except ImportError as error:
+        raise KernelUnavailableError(f"upstream_a1_import_failed:{error}") from error
+    module_path = Path(a1_module.__file__).resolve()
+    if root not in module_path.parents:
+        raise KernelUnavailableError(f"upstream_a1_wrong_module:{module_path}")
+    return a1_module
+
+
+def _build_agent(a1_module: Any, llm: ScriptedChatModel, work_dir: str, timeout_seconds: int) -> Any:
+    original_get_llm = a1_module.get_llm
+    a1_module.get_llm = lambda *args, **kwargs: llm
+    try:
+        with _utf8_default_open(), contextlib.redirect_stdout(io.StringIO()):
+            return a1_module.A1(
+                path=work_dir,
+                llm="scripted-a1-kernel",
+                use_tool_retriever=False,
+                timeout_seconds=timeout_seconds,
+                expected_data_lake_files=[],
+            )
+    finally:
+        a1_module.get_llm = original_get_llm
+
+
+def _runtime_for(func: Any) -> str:
+    name = getattr(func, "__name__", "")
+    if name == "run_r_code":
+        return "r"
+    if name == "run_bash_script":
+        return "bash"
+    return "python"
+
+
+def _outcome_text(outcome: Any) -> str:
+    if isinstance(outcome, str):
+        return outcome
+    if not isinstance(outcome, Mapping):
+        return f"[exec] invalid executor outcome: {type(outcome).__name__}"
+    if outcome.get("status") == "completed" and isinstance(outcome.get("text"), str):
+        return outcome["text"]
+    stdout = outcome.get("stdout")
+    stderr = outcome.get("stderr")
+    if outcome.get("ok"):
+        parts = []
+        if isinstance(stdout, str) and stdout:
+            parts.append(stdout)
+        if isinstance(stderr, str) and stderr:
+            parts.append("[stderr]\n" + stderr)
+        return "\n".join(parts)
+    failure = stderr if isinstance(stderr, str) and stderr else outcome.get("errorCode")
+    return f"[exec] {failure or 'execution failed'}"
+
+
+def _think_text(raw: str) -> str:
+    match = _THINK.search(raw)
+    return match.group(1).strip() if match else ""
+
+
+def _solution_text(raw: str) -> str:
+    match = _SOLUTION.search(raw)
+    return match.group(1).strip() if match else ""
+
+
+def run_turn(
+    query: str,
+    responses: Sequence[str],
+    *,
+    executor: SandboxExecutor,
+    upstream_root: str | Path | None = None,
+    work_dir: str | Path | None = None,
+    enabled: bool | None = None,
+    timeout_seconds: int = 600,
+    max_rounds: int = 50,
+) -> KernelTurnResult:
+    """Run one real upstream A1 turn with a scripted model.
+
+    Raises KernelDisabledError unless the feature flag is explicitly on
+    (enabled=True or BIOGENIUS_A1_KERNEL set to an enabled value).
+    """
+    if enabled is None:
+        enabled = upstream_kernel_enabled()
+    if not enabled:
+        raise KernelDisabledError(
+            f"upstream A1 kernel is disabled; set {FLAG_ENV}=upstream (this prototype is not wired into production)"
+        )
+
+    a1_module = _load_upstream_module(upstream_root)
+    llm = ScriptedChatModel(responses)
+    events: list[dict[str, Any]] = []
+    executions: list[ExecutionRecord] = []
+    current_round = [-1]
+    answer = [""]
+
+    temp_dir: tempfile.TemporaryDirectory[str] | None = None
+    if work_dir is None:
+        temp_dir = tempfile.TemporaryDirectory(prefix="biomni-a1-kernel-")
+        work = temp_dir.name
+    else:
+        work = str(work_dir)
+        Path(work).mkdir(parents=True, exist_ok=True)
+
+    original_stdout = sys.stdout
+    sys.stdout = io.StringIO()
+    try:
+        agent = _build_agent(a1_module, llm, work, timeout_seconds)
+
+        def sandbox_run_with_timeout(func: Any, args: Any = None, kwargs: Any = None, timeout: int = 600) -> str:
+            runtime = _runtime_for(func)
+            code = ""
+            if args:
+                code = args[0] if isinstance(args[0], str) else str(args[0])
+            if kwargs:
+                code = code or str(kwargs)
+            round_index = current_round[0]
+            events.append(
+                {
+                    "type": "execute",
+                    "round": round_index,
+                    "code": code,
+                    "runtime": runtime,
+                    "handler": getattr(func, "__name__", "unknown"),
+                }
+            )
+            started = time.monotonic()
+            try:
+                outcome = executor.execute(code, runtime, int(timeout or timeout_seconds))
+            except Exception as error:
+                outcome = {
+                    "ok": False,
+                    "runtime": runtime,
+                    "stdout": "",
+                    "stderr": f"{type(error).__name__}: {error}",
+                    "exitCode": None,
+                    "timedOut": False,
+                    "errorCode": "a1_executor_failed",
+                }
+            elapsed_ms = int((time.monotonic() - started) * 1000)
+            if isinstance(outcome, Mapping):
+                completed = outcome.get("status") == "completed" and isinstance(outcome.get("text"), str)
+                ok = bool(outcome.get("ok")) or completed
+                exit_code = outcome.get("exitCode") if isinstance(outcome.get("exitCode"), int) else None
+                timed_out = bool(outcome.get("timedOut"))
+                stdout = outcome.get("stdout") if isinstance(outcome.get("stdout"), str) else ""
+                stderr = outcome.get("stderr") if isinstance(outcome.get("stderr"), str) else ""
+                if completed:
+                    stdout = outcome["text"]
+            else:
+                ok, exit_code, timed_out, stdout, stderr = True, 0, False, str(outcome), ""
+            executions.append(
+                ExecutionRecord(
+                    round=round_index,
+                    runtime=runtime,
+                    code=code,
+                    ok=ok,
+                    exit_code=exit_code,
+                    timed_out=timed_out,
+                    stdout_chars=len(stdout),
+                    stderr_chars=len(stderr),
+                    elapsed_ms=elapsed_ms,
+                )
+            )
+            return _outcome_text(outcome)
+
+        original_run_with_timeout = a1_module.run_with_timeout
+        a1_module.run_with_timeout = sandbox_run_with_timeout
+        try:
+            agent.critic_count = 0
+            agent.user_task = query
+            inputs = {"messages": [a1_module.HumanMessage(content=query)], "next_step": None}
+            config = {"recursion_limit": 500, "configurable": {"thread_id": 42}}
+            seen = 0
+            for state in agent.app.stream(inputs, stream_mode="values", config=config):
+                messages = state.get("messages", [])
+                new_messages = messages[seen:]
+                seen = len(messages)
+                for message in new_messages:
+                    if getattr(message, "type", "") != "ai":
+                        continue
+                    content = getattr(message, "content", "")
+                    if not isinstance(content, str):
+                        content = str(content)
+                    if content.startswith("<observation>") and content.endswith("</observation>"):
+                        inner = content[len("<observation>"):-len("</observation>")]
+                        events.append(
+                            {"type": "observation", "round": current_round[0], "text": inner, "raw": content}
+                        )
+                        continue
+
+                    current_round[0] += 1
+                    if current_round[0] >= max_rounds:
+                        raise RuntimeError(f"a1_kernel_max_rounds:{max_rounds}")
+
+                    think = _think_text(content)
+                    if think:
+                        events.append({"type": "think", "round": current_round[0], "text": think})
+
+                    next_step = state.get("next_step")
+                    if next_step == "end":
+                        solution_match = _SOLUTION.search(content)
+                        if solution_match is None:
+                            # Upstream ends the graph after two malformed
+                            # responses with a plain termination AIMessage.
+                            events.append(
+                                {
+                                    "type": "parse_error",
+                                    "round": current_round[0],
+                                    "text": "repeated_parse_errors",
+                                    "raw": content,
+                                }
+                            )
+                            answer[0] = content.strip()
+                        else:
+                            solution = solution_match.group(1).strip()
+                            events.append(
+                                {"type": "solution", "round": current_round[0], "text": solution, "raw": content}
+                            )
+                            answer[0] = solution
+                    elif next_step == "execute":
+                        # The execute event is emitted by the callback with the
+                        # exact code the upstream handler passed to it.
+                        pass
+                    else:
+                        # Upstream sets next_step="generate" both for a
+                        # think-only turn and for a malformed response that
+                        # receives its correction prompt.
+                        if not think:
+                            events.append(
+                                {
+                                    "type": "parse_error",
+                                    "round": current_round[0],
+                                    "text": "no_tags",
+                                    "raw": content,
+                                }
+                            )
+        finally:
+            a1_module.run_with_timeout = original_run_with_timeout
+    finally:
+        sys.stdout = original_stdout
+        if temp_dir is not None:
+            temp_dir.cleanup()
+
+    graph_nodes_raw = agent.app.get_graph().nodes
+    graph_nodes = list(graph_nodes_raw.keys()) if hasattr(graph_nodes_raw, "keys") else list(graph_nodes_raw)
+
+    return KernelTurnResult(
+        answer=answer[0],
+        events=events,
+        executions=[
+            {
+                "round": record.round,
+                "runtime": record.runtime,
+                "code": record.code,
+                "ok": record.ok,
+                "exitCode": record.exit_code,
+                "timedOut": record.timed_out,
+                "stdoutChars": record.stdout_chars,
+                "stderrChars": record.stderr_chars,
+                "elapsedMs": record.elapsed_ms,
+            }
+            for record in executions
+        ],
+        rounds=current_round[0] + 1,
+        graph_nodes=graph_nodes,
+        upstream_module=str(Path(a1_module.__file__).resolve()),
+        system_prompt_chars=len(getattr(agent, "system_prompt", "")),
+        llm_trace=list(llm.calls),
+    )
+
+
+def _read_responses(args: argparse.Namespace) -> list[str]:
+    if args.responses_file:
+        raw = sys.stdin.read() if args.responses_file == "-" else Path(args.responses_file).read_text(encoding="utf-8")
+    elif args.responses:
+        raw = args.responses
+    else:
+        raise SystemExit("--responses or --responses-file is required")
+    payload = json.loads(raw)
+    if isinstance(payload, dict):
+        payload = payload.get("responses")
+    if not isinstance(payload, list) or not all(isinstance(item, str) for item in payload):
+        raise SystemExit("responses must be a JSON array of strings")
+    return payload
+
+
+def _executor_from_args(args: argparse.Namespace) -> SandboxExecutor:
+    if args.executor == "http":
+        if not args.http_url or not args.http_token:
+            raise SystemExit("--http-url and --http-token are required for --executor http")
+        return HttpChatSandboxExecutor(
+            args.http_url,
+            args.http_token,
+            args.session_id,
+            timeout_seconds=args.timeout_seconds,
+        )
+    return SubprocessPythonExecutor()
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except (AttributeError, ValueError):
+        pass
+    parser = argparse.ArgumentParser(description="Run one upstream Biomni A1 turn with a scripted model (flagged prototype).")
+    parser.add_argument("--query", required=True)
+    parser.add_argument("--responses", help="JSON array of scripted assistant responses")
+    parser.add_argument("--responses-file", help="Path to a JSON array (use - for stdin)")
+    parser.add_argument("--upstream-root", default=None, help="Directory containing biomni/agent/a1.py (default: repo upstream/biomni)")
+    parser.add_argument("--executor", choices=("subprocess", "http"), default="subprocess")
+    parser.add_argument("--http-url")
+    parser.add_argument("--http-token")
+    parser.add_argument("--session-id", default="kernel-demo")
+    parser.add_argument("--timeout-seconds", type=int, default=600)
+    parser.add_argument("--max-rounds", type=int, default=50)
+    parser.add_argument("--enable-upstream-kernel", action="store_true", help=f"same as {FLAG_ENV}=upstream")
+    args = parser.parse_args(argv)
+
+    enabled = args.enable_upstream_kernel or upstream_kernel_enabled()
+    if not enabled:
+        print(
+            json.dumps(
+                {
+                    "error": "a1_upstream_kernel_disabled",
+                    "hint": f"set {FLAG_ENV}=upstream or pass --enable-upstream-kernel",
+                }
+            ),
+            file=sys.stderr,
+        )
+        return 2
+
+    try:
+        result = run_turn(
+            args.query,
+            _read_responses(args),
+            executor=_executor_from_args(args),
+            upstream_root=args.upstream_root,
+            enabled=True,
+            timeout_seconds=args.timeout_seconds,
+            max_rounds=args.max_rounds,
+        )
+    except KernelUnavailableError as error:
+        print(json.dumps({"error": "a1_upstream_kernel_unavailable", "detail": str(error)}), file=sys.stderr)
+        return 3
+    except ScriptExhaustedError as error:
+        print(json.dumps({"error": "a1_script_exhausted", "detail": str(error)}), file=sys.stderr)
+        return 4
+
+    print(json.dumps(result.to_dict(), ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

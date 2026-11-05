@@ -1,0 +1,10 @@
+# Prototype-only dependencies for services/biomni-worker/a1_kernel_adapter.py.
+# These were installed into a local .venv-a1 to run the upstream Biomni A1
+# kernel proof. This file is NOT wired into the production worker image.
+langgraph==1.2.20
+langchain-openai==1.7.4
+langchain-core==1.7.6
+pandas==3.1.1
+python-dotenv==1.2.4
+requests==2.34.2
+tqdm==4.70.1
