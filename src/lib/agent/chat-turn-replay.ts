@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 
-export type ReplayableTurn = { reply: string; cards: unknown[] };
+export type ReplayableTurn = { reply: string; cards: unknown[]; thinking?: unknown[] };
 
 /** How long a retried turn may reuse the previous answer instead of re-running. */
 export const TURN_REPLAY_WINDOW_MS = 120_000;
@@ -51,11 +51,13 @@ export async function findReplayableTurn(input: {
   if (!answer) return null;
 
   let cards: unknown[] = [];
+  let thinking: unknown[] | undefined;
   try {
-    const parsed = JSON.parse(answer.payload || "{}") as { cards?: unknown };
+    const parsed = JSON.parse(answer.payload || "{}") as { cards?: unknown; thinking?: unknown };
     if (Array.isArray(parsed.cards)) cards = parsed.cards;
+    if (Array.isArray(parsed.thinking) && parsed.thinking.length) thinking = parsed.thinking;
   } catch {
     cards = [];
   }
-  return { reply: answer.content, cards };
+  return { reply: answer.content, cards, ...(thinking ? { thinking } : {}) };
 }

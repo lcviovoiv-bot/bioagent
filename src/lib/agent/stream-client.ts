@@ -17,6 +17,17 @@ export type ProgressStage = {
 };
 
 /**
+ * One visible reasoning step emitted between tool-calling rounds. This mirrors
+ * the server's `DialogueThinking` without importing server-only modules into
+ * the client bundle.
+ */
+export type ThinkingStep = {
+  round: number;
+  text: string;
+  source?: "reasoning" | "narrative";
+};
+
+/**
  * One normalized stream failure. The clarification protocol defines the same
  * envelope for HTTP error JSON and SSE `error` data (`code`/`message`/
  * `retryable`); legacy message-only errors still arrive as `message` with no
@@ -34,6 +45,8 @@ export type StreamError = {
 
 export type StreamHandlers = {
   onStage?: (stage: ProgressStage) => void;
+  /** Visible reasoning for one tool-calling round, in arrival order. */
+  onThinking?: (step: ThinkingStep) => void;
   onReply?: (reply: string) => void;
   onCards?: (cards: unknown[]) => void;
   onDone?: (payload: { conversationId?: string; mode?: string }) => void;
@@ -328,6 +341,9 @@ function handleFrame(
   switch (event) {
     case "stage":
       handlers.onStage?.(data as ProgressStage);
+      break;
+    case "thinking":
+      handlers.onThinking?.(data as ThinkingStep);
       break;
     case "reply":
       handlers.onReply?.((data as { reply?: string }).reply || "");

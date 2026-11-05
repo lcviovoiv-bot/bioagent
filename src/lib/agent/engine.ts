@@ -1,5 +1,5 @@
 import { resolveContextCompactionConfig, describeContextCompactionPolicy, type CompactionAudit } from "./context-compaction";
-import { runScientificDialogue } from "@/lib/agent/scientific-dialogue";
+import { runScientificDialogue, type DialogueThinking } from "@/lib/agent/scientific-dialogue";
 import { resolveLlmConfig } from "@/lib/agent/llm-client";
 import { dialogueModelSnapshot } from "@/lib/agent/dialogue-model-snapshot";
 import { researchAnswersForTurn } from "@/lib/agent/clarification-context";
@@ -226,6 +226,8 @@ export async function runZhisheng(input: {
   /** Present only on a claimed clarification submission turn. */
   clarification?: ClarificationTurn;
   onProgress?: (event: AgentProgress) => void;
+  /** Live stream of visible reasoning steps for this turn. */
+  onThinking?: (step: DialogueThinking) => void;
   signal?: AbortSignal;
 }): Promise<{
   reply: string;
@@ -234,6 +236,7 @@ export async function runZhisheng(input: {
   mode?: WorkbenchMode;
   decision: { action: DialogueDecision["action"]; family: DialogueDecision["family"]; missing: DialogueSlotId[]; source: DialogueDecision["source"] };
   clarificationState?: ClarificationState;
+  thinking?: DialogueThinking[];
 }> {
   if (input.signal?.aborted) throw new AgentModelHttpError("agent_model_request_aborted");
   const mode: WorkbenchMode | undefined = isWorkbenchMode(input.mode) ? input.mode : undefined;
@@ -387,6 +390,7 @@ export async function runZhisheng(input: {
   };
   const cards: ChatCard[] = [];
   let reply = "";
+  const thinkingSteps: DialogueThinking[] = [];
   const q = input.query.trim();
   // Token cost is only ever what the provider reported — no default 8, no
   // invented 400-token floor for turns that never called a model.
@@ -441,6 +445,10 @@ export async function runZhisheng(input: {
       const scientific = await runScientificDialogue({
         query: q, history, mode, signal: input.signal, onProgress: input.onProgress, config: modelConfig,
         skills: input.skills,
+        onThinking: (step) => {
+          thinkingSteps.push(step);
+          input.onThinking?.(step);
+        },
         contextCompaction,
         onCompaction: async audit => {
           contextCompactionEvents.push({ ...audit, round: contextCompactionEvents.length });
@@ -470,6 +478,9 @@ export async function runZhisheng(input: {
       });
       reply = scientific.reply;
       tokenFen = scientific.totalTokens > 0 ? Math.ceil(scientific.totalTokens / 200) : 0;
+      for (const step of scientific.thinking ?? []) {
+        if (!thinkingSteps.includes(step)) thinkingSteps.push(step);
+      }
       if (scientific.clarification) {
         cards.push(scientific.clarification);
         decision = { ...decision, action: "clarify", missing: scientific.clarification.questions.map(question => question.id as DialogueSlotId) };
@@ -999,6 +1010,9 @@ export async function runZhisheng(input: {
         cards,
         mode,
         dialogueTopic: decision.topic,
+        // Visible reasoning is display-only: `loadConversationHistory` reads
+        // role/content, so it never becomes model context on the next turn.
+        ...(thinkingSteps.length ? { thinking: thinkingSteps } : {}),
         ...(clarificationCard
           ? {
               clarification: {
@@ -1070,6 +1084,7 @@ export async function runZhisheng(input: {
       source: decision.source,
     },
     ...(clarificationState ? { clarificationState } : {}),
+    ...(thinkingSteps.length ? { thinking: thinkingSteps } : {}),
   };
 }
 
@@ -1132,6 +1147,7 @@ export type ClarificationTurnResult = {
   decision?: { action: DialogueDecision["action"]; family: DialogueDecision["family"]; missing: DialogueSlotId[]; source: DialogueDecision["source"] };
   clarificationState: ClarificationState;
   replayed: boolean;
+  thinking?: DialogueThinking[];
 };
 
 /**
@@ -1191,6 +1207,7 @@ export async function runClarificationTurn(input: {
   mode?: WorkbenchMode;
   signal?: AbortSignal;
   onProgress?: (event: AgentProgress) => void;
+  onThinking?: (step: DialogueThinking) => void;
   /** Carries session + wallet authority for a plan this turn may start. */
   billingRequest?: Request;
   autoStart?: boolean;
@@ -1254,6 +1271,7 @@ export async function runClarificationTurn(input: {
       mode: input.mode,
       signal: input.signal,
       onProgress: input.onProgress,
+      onThinking: input.onThinking,
       billingRequest: input.billingRequest,
       autoStart: input.autoStart,
       clarification: {

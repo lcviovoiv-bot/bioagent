@@ -8,7 +8,7 @@ import { Button, Card, Chip, EmptyState, Input, ScrollShadow, Typography } from 
 import { toast } from "sonner";
 import { USER_KEY, authHeaders } from "@/lib/client-auth";
 import { AGENT_SELF_INTRO } from "@/lib/brand";
-import { streamZhisheng, type ProgressStage } from "@/lib/agent/stream-client";
+import { streamZhisheng, type ProgressStage, type ThinkingStep } from "@/lib/agent/stream-client";
 import { uploadFiles } from "@/lib/uploads/client";
 import { METHOD_LABEL } from "@/lib/uploads/strategy";
 import { ComposerAddMenu } from "@/components/workbench/ComposerAddMenu";
@@ -87,7 +87,54 @@ type Card = {
   status?: string;
 };
 
-type Msg = { id: string; role: "user" | "assistant" | "run_event"; content: string; cards?: Card[] };
+type Msg = {
+  id: string;
+  role: "user" | "assistant" | "run_event";
+  content: string;
+  cards?: Card[];
+  /** Visible reasoning emitted between tool rounds; display-only. */
+  thinking?: ThinkingStep[];
+};
+
+/**
+ * Biomni shows its `<think>` block before each action. BioAgent receives the
+ * equivalent as separate thinking events, so the transcript keeps that log
+ * instead of discarding it when the turn completes.
+ */
+function ThinkingProcess({
+  steps,
+  live = false,
+  className = "",
+}: {
+  steps: ThinkingStep[];
+  live?: boolean;
+  className?: string;
+}) {
+  if (!steps.length) return null;
+  return (
+    <details
+      open={live}
+      className={`mt-2 rounded-lg border border-border/70 bg-background/60 px-2 py-1.5 ${className}`}
+    >
+      <summary className="flex cursor-pointer select-none items-center gap-1.5 text-[11px] text-muted-foreground">
+        <span>思考过程</span>
+        <span className="tabular-nums">· {steps.length} 步</span>
+      </summary>
+      <div className="mt-1.5 space-y-2 border-t border-border/60 pt-1.5">
+        {steps.map((step, i) => (
+          <div key={`${step.round}-${i}`}>
+            <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
+              第 {step.round + 1} 轮
+            </div>
+            <div className="whitespace-pre-wrap break-words text-xs leading-relaxed text-foreground/90">
+              {step.text}
+            </div>
+          </div>
+        ))}
+      </div>
+    </details>
+  );
+}
 
 function isPipelineItem(item: PipelineItem | DataQaItem): item is PipelineItem {
   return "id" in item && typeof item.id === "string";
@@ -336,6 +383,9 @@ export function ChatPane({
   const [restoring, setRestoring] = useState(true);
   /** Live progress stages for the in-flight turn (BioMaster "thinking" parity). */
   const [progress, setProgress] = useState<ProgressStage[]>([]);
+  /** Visible reasoning from the in-flight turn, mirrored into the final message. */
+  const [liveThinking, setLiveThinking] = useState<ThinkingStep[]>([]);
+  const thinkingRef = useRef<ThinkingStep[]>([]);
   const streamRef = useRef<{ abort: () => void } | null>(null);
   /**
    * Bumped every time a new thread starts. An in-flight reply captures this
@@ -464,7 +514,7 @@ export function ChatPane({
       });
       if (!res.ok) return;
       const data = (await res.json()) as {
-        messages?: { id: string; role: string; content: string; cards?: Card[] }[];
+        messages?: { id: string; role: string; content: string; cards?: Card[]; thinking?: ThinkingStep[] }[];
         conversationExists?: boolean;
       };
       // Adopt the id only once it proved readable. If the thread was deleted or
@@ -499,6 +549,7 @@ export function ChatPane({
               : ("user" as const),
         content: m.content,
         cards: m.cards,
+        ...(m.thinking?.length ? { thinking: m.thinking } : {}),
       }));
       setMessages(restored);
       setProgress([]);
@@ -649,6 +700,8 @@ export function ChatPane({
     setMessages((m) => [...m, { id: crypto.randomUUID(), role: "user", content: query }]);
     setLoading(true);
     setProgress([]);
+    thinkingRef.current = [];
+    setLiveThinking([]);
 
     // Accumulate the turn, then commit one assistant message on completion so
     // the streamed reply/cards land atomically.
@@ -661,7 +714,14 @@ export function ChatPane({
       if (threadEpochRef.current !== epoch) return;
       setMessages((m) => {
         if (!finalReply && !finalCards.length) return m;
-        return [...m, { id: crypto.randomUUID(), role: "assistant", content: finalReply, cards: finalCards }];
+        const thinking = thinkingRef.current;
+        return [...m, {
+          id: crypto.randomUUID(),
+          role: "assistant",
+          content: finalReply,
+          cards: finalCards,
+          ...(thinking.length ? { thinking } : {}),
+        }];
       });
       if (finalCards.length) {
         const plan = (finalCards as Card[]).find((c) => c.kind === "plan")?.plan;
@@ -674,6 +734,8 @@ export function ChatPane({
       }
       setLoading(false);
       setProgress([]);
+      setLiveThinking([]);
+      thinkingRef.current = [];
       streamRef.current = null;
     };
 
@@ -686,6 +748,10 @@ export function ChatPane({
             const settled = prev.map((p) => ({ ...p, done: true }));
             return [...settled, s];
           }),
+        onThinking: (step) => {
+          thinkingRef.current = [...thinkingRef.current, step];
+          setLiveThinking(thinkingRef.current);
+        },
         onReply: (r) => {
           finalReply = r;
         },
@@ -821,6 +887,9 @@ export function ChatPane({
                   <ReactMarkdown>{rewritePlanMarkdownTables(m.content)}</ReactMarkdown>
                 </div>
               )}
+              {m.role === "assistant" && m.thinking?.length ? (
+                <ThinkingProcess steps={m.thinking} />
+              ) : null}
               {m.cards?.map((c, i) => {
                 if (c.kind === "plan" && c.plan) {
                   return (
@@ -967,6 +1036,7 @@ export function ChatPane({
             <Typography type="body-xs" color="muted" className="uppercase tracking-wider">
               智生工作中
             </Typography>
+            <ThinkingProcess steps={liveThinking} live className="mt-1.5" />
             <ol className="mt-1.5 space-y-1">
               {progress.length === 0 ? (
                 <li className="flex items-center gap-2 text-xs text-muted-foreground">
