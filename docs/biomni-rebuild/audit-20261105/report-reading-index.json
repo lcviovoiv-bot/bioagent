@@ -1,0 +1,1564 @@
+{
+  "revision": "614f223784f3dc48daa777192fe4237ca8aca1b7",
+  "note": "阅读状态与源码/执行验收是独立维度；pending不可计已完成。",
+  "reports": [
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_FunctionGenerator与商业模式总开关_第34轮_20261020.md",
+      "blob": "a784e4995ee8c903e51f5ca268bf87d0ab1e0069",
+      "size": 5377,
+      "sha256": "53ae14cbfabe8b1df784bc0d125cad99f24c4c1b1c52a0d65402fba2a16ef124",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "FunctionGenerator 与商业模式开关：静态源码结论；utils.py/冲突记录未逐行闭环，开源生成器不等于获批执行工具。P02/P08。",
+      "evidenceLevel": "mixed_or_archive",
+      "correctionOrGap": "FunctionGenerator 与商业模式开关：静态源码结论；utils.py/冲突记录未逐行闭环，开源生成器不等于获批执行工具。P02/P08。",
+      "executionPackages": [
+        "P02",
+        "P08"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU契约与Grafana细节_第40轮_20261020.md",
+      "blob": "5f2b78db2ac63987f97a37148994adc254f2d651",
+      "size": 6785,
+      "sha256": "e8b051e605b3f54a2dafb63dff32e3729f7f9cf8097cc5dee2ec21b898363960",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "GPU API/前端契约及Grafana字段：静态结构+账户快照；GPU实际执行未证，dashboard_url属沙箱metadata推断，配额/机型快照易变。P07/P09。",
+      "evidenceLevel": "mixed_or_archive",
+      "correctionOrGap": "GPU API/前端契约及Grafana字段：静态结构+账户快照；GPU实际执行未证，dashboard_url属沙箱metadata推断，配额/机型快照易变。P07/P09。",
+      "executionPackages": [
+        "P07",
+        "P09"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU机器规格与模型路由运行时全解_第46轮_20261020.md",
+      "blob": "5e25be017643e5aecf460b66460dfe43551fb586",
+      "size": 7062,
+      "sha256": "d1c0b354e8ec586937d175f832d095d239e133bc4dbfafa597a2511dac795508",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "机器规格、模型路由、沙箱运行态：单次认证API/会话观测；账号/模型/额度/包清单快照不可泛化，GPU访问与A1端到端仍待验证。P07/P09。",
+      "evidenceLevel": "mixed_or_archive",
+      "correctionOrGap": "机器规格、模型路由、沙箱运行态：单次认证API/会话观测；账号/模型/额度/包清单快照不可泛化，GPU访问与A1端到端仍待验证。P07/P09。",
+      "executionPackages": [
+        "P07",
+        "P09"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_GPU模型路由与沙箱外联_第28轮_20261020.md",
+      "blob": "8d5ccc3fab877f1bf413e8d0806ca99ed4216435",
+      "size": 5008,
+      "sha256": "c9fbf78c05aa02a0b54f4b285fd5ef59ca5e7e5f6003f24e559183264c6e47b7",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "GPU路由与外联：主要前端静态分析，egress策略由配置名推断；之后40/46轮更新路由，不能据此宣称隔离已验证。P07/P09。",
+      "evidenceLevel": "source_static",
+      "correctionOrGap": "GPU路由与外联：主要前端静态分析，egress策略由配置名推断；之后40/46轮更新路由，不能据此宣称隔离已验证。P07/P09。",
+      "executionPackages": [
+        "P07",
+        "P09"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC层私有源码与镜像替换表_第56轮_20261028.md",
+      "blob": "60785bac09abc2135bb6ac594c4a674596569249",
+      "size": 11945,
+      "sha256": "32cdc08893c9e6de065d7e2459954c4c01120b240afe9138cbbc62848e21f209",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "HPC源码/镜像替换表：技能指南、API文档和离线索引静态证据；镜像表不证明全部可运行，外部镜像一致性/全表存在性缺口。P10/P11。",
+      "evidenceLevel": "mixed_or_archive",
+      "correctionOrGap": "HPC源码/镜像替换表：技能指南、API文档和离线索引静态证据；镜像表不证明全部可运行，外部镜像一致性/全表存在性缺口。P10/P11。",
+      "executionPackages": [
+        "P10",
+        "P11"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC执行后端与工具面_深挖第2轮_20261020.md",
+      "blob": "eebbc4f534674a87ed9d7530942c08ff7515a27c",
+      "size": 20786,
+      "sha256": "403791a3784647d89d6469ebf43cf38514c26a3ccc98a4d0c50ff1ea9963bf5b",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "AWS Batch/Nextflow、weblog、HPC工具面和路径：含一次fetchngs运行日志与接口观测；报告自带8项后续修订，AWS细节只代表该作业，不是平台普遍契约。P10/P11。",
+      "evidenceLevel": "mixed_or_archive",
+      "correctionOrGap": "AWS Batch/Nextflow、weblog、HPC工具面和路径：含一次fetchngs运行日志与接口观测；报告自带8项后续修订，AWS细节只代表该作业，不是平台普遍契约。P10/P11。",
+      "executionPackages": [
+        "P10",
+        "P11"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_HPC提交链路实证_20261020.md",
+      "blob": "c729b5f901328c6aef36d3c29d7b7cecfac5e532",
+      "size": 11405,
+      "sha256": "79d645c19edfeb002807384d5f70d661fa6ab8d2145b50783e06bbaac370d81d",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "fetchngs提交到completed端到端：HTTP/SSE、DAG、lineage、日志证据为实测强证；单任务样本，不能推及任意自定义流水线/成功率。P10/P12。",
+      "evidenceLevel": "runtime_or_ui_observation",
+      "correctionOrGap": "fetchngs提交到completed端到端：HTTP/SSE、DAG、lineage、日志证据为实测强证；单任务样本，不能推及任意自定义流水线/成功率。P10/P12。",
+      "executionPackages": [
+        "P10",
+        "P12"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_ReAct架构与数据软件库全量清单_第20轮_20261020.md",
+      "blob": "a71d7227fd3fa6b73832c4a3a94461dde40bf23d",
+      "size": 10604,
+      "sha256": "b7aa51cd692bb1068cfc6e345a74b00dd0c151145d2d3b7bbbfe0e84709ccd39",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "ReAct/a1架构、113软件库、76数据集：源码静态梳理；“平台几乎肯定用A1”是推断，商业过滤与平台后端不可等同。P02/P03。",
+      "evidenceLevel": "source_static",
+      "correctionOrGap": "ReAct/a1架构、113软件库、76数据集：源码静态梳理；“平台几乎肯定用A1”是推断，商业过滤与平台后端不可等同。P02/P03。",
+      "executionPackages": [
+        "P02",
+        "P03"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_compose逐行展开_第48轮_20261020.md",
+      "blob": "a6b0b5c04b4e832ab9b3536c14e0ce9051c8c20c",
+      "size": 12984,
+      "sha256": "0cc068fe7694ee4a61d9ddad75cf464d201ea0006ee9b99b554477ac6ad86d04",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "compose.py逐段拆解和八项检查：源码静态证据；需与第5轮后续实测规则及固定版本源码核对，未证明本地构建产物可部署。P10/P11。",
+      "evidenceLevel": "source_static",
+      "correctionOrGap": "compose.py逐段拆解和八项检查：源码静态证据；需与第5轮后续实测规则及固定版本源码核对，未证明本地构建产物可部署。P10/P11。",
+      "executionPackages": [
+        "P10",
+        "P11"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_ddfee583作业终态闭环_第53轮_20261028.md",
+      "blob": "ec25c0f9747c7e7fad6fc704b2ffb08d969949c5",
+      "size": 5361,
+      "sha256": "1471a8e445abada0bbe5b5ef5887b546a4a3e090a367e8195ec73bc9e6be758b",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "ddfee583作业failed闭环：从历史API/日志证据归档，失败和S3拓扑有直接运行证据；因echo工具废弃等平台版本陷阱，状态只属此run。P12。",
+      "evidenceLevel": "runtime_or_ui_observation",
+      "correctionOrGap": "ddfee583作业failed闭环：从历史API/日志证据归档，失败和S3拓扑有直接运行证据；因echo工具废弃等平台版本陷阱，状态只属此run。P12。",
+      "executionPackages": "P12"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_tooluniverse源码全量与SeqQA定量diff_第41轮_20261020.md",
+      "blob": "c8f602626e984feeac2ec89a2bcbbae11dd9ed40",
+      "size": 7681,
+      "sha256": "ab2cc752962b7317d71d8ba6e61748b38e9354ff0c7cc45aa20af7d20b7d9e85",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "tooluniverse工具/评分源码和SeqQA diff：代码/git历史定量比对；精确匹配评分、SeqQA零改动仅适用于比对版本及样本。P04/P05。",
+      "evidenceLevel": "mixed_or_archive",
+      "correctionOrGap": "tooluniverse工具/评分源码和SeqQA diff：代码/git历史定量比对；精确匹配评分、SeqQA零改动仅适用于比对版本及样本。P04/P05。",
+      "executionPackages": [
+        "P04",
+        "P05"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_tooluniverse源码全量与模型路由实测_第38轮_20261020.md",
+      "blob": "fad2f076d3ab95420213ec038e3441f9f404dbde",
+      "size": 8727,
+      "sha256": "9498acfc9ce6f367ad7bd77ee22c1793cb2d3a800da2ce778eb34c6258729312",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "tooluniverse源码与模型路由/HPC工具：源码抓取+会话实测；模型名、工具目录、接口随账号与版本变动，第三方包边界由43轮修正。P04/P07/P10。",
+      "evidenceLevel": "runtime_or_ui_observation",
+      "correctionOrGap": "tooluniverse源码与模型路由/HPC工具：源码抓取+会话实测；模型名、工具目录、接口随账号与版本变动，第三方包边界由43轮修正。P04/P07/P10。",
+      "executionPackages": [
+        "P04",
+        "P07",
+        "P10"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_三项实证与挂载拓扑修正_深挖第5轮_20261020.md",
+      "blob": "ee644f1cc806ede1cc3583ee2c516ab9d3cf5f01",
+      "size": 51964,
+      "sha256": "a2ad1208692be6dfc18206f555e1d55e3609e97fb7e6d80505bf8542ee0a426f",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "preflight受保护键、签名、挂载、compose八检查：本地同仓改动实测与源码并列；后续47轮补充词法边界，/mnt/fsx仅HPC容器有，worker沙箱无。P10/P11。",
+      "evidenceLevel": "runtime_or_ui_observation",
+      "correctionOrGap": "preflight受保护键、签名、挂载、compose八检查：本地同仓改动实测与源码并列；后续47轮补充词法边界，/mnt/fsx仅HPC容器有，worker沙箱无。P10/P11。",
+      "executionPackages": [
+        "P10",
+        "P11"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_主Agent类纠偏与配置层环境构建_第33轮_20261020.md",
+      "blob": "f843c716f12cb50f78a7c203067a116126a5b6fe",
+      "size": 6321,
+      "sha256": "ce96a4aa60b859b190fc6acce47ad94653415169782a8c3269c56501247c3f04",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "主Agent与配置环境：源码层将react判为主Agent；与后续a1实测证据存在版本/产品实现矛盾，不可直接视为平台运行事实。P02/P03。",
+      "evidenceLevel": "runtime_or_ui_observation",
+      "correctionOrGap": "主Agent与配置环境：源码层将react判为主Agent；与后续a1实测证据存在版本/产品实现矛盾，不可直接视为平台运行事实。P02/P03。",
+      "executionPackages": [
+        "P02",
+        "P03"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_五大核心机制深度逆向_第17轮_20261020.md",
+      "blob": "d6a6661b50f4f57945c50685b7a1f57143a8a032",
+      "size": 11020,
+      "sha256": "ba3ca799afaa66c485de2c12b5c860966369b7aa6133ded9554235398de0ade5",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "retriever/LLM路由/task/schema_db/商业数据集：源码静态，检索非向量；开源商业模式实现不等同商业平台数据湖机制。P02/P03/P04。",
+      "evidenceLevel": "source_static",
+      "correctionOrGap": "retriever/LLM路由/task/schema_db/商业数据集：源码静态，检索非向量；开源商业模式实现不等同商业平台数据湖机制。P02/P03/P04。",
+      "executionPackages": [
+        "P02",
+        "P03",
+        "P04"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_代码执行器MCP集成与报告渲染_第22轮_20261020.md",
+      "blob": "bad9f8fcaa2f65e1bf0ad97ab96d704ad655fccb",
+      "size": 8032,
+      "sha256": "a3fea666c51614d408b98aa9542712da5979e8e685b6bc80d227bf0670d27449",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "执行器三语言/MCP/PDF/KnowHow：源码静态解析；开源执行器无沙箱边界需在重建实现中单独设计，MCP链路未见平台运行核验。P02/P04/P06。",
+      "evidenceLevel": "source_static",
+      "correctionOrGap": "执行器三语言/MCP/PDF/KnowHow：源码静态解析；开源执行器无沙箱边界需在重建实现中单独设计，MCP链路未见平台运行核验。P02/P04/P06。",
+      "executionPackages": [
+        "P02",
+        "P04",
+        "P06"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_保留键边界复验_第47轮_20261020.md",
+      "blob": "affb18cda6878c08c8e27ecbbe61cc7fdaf5408a",
+      "size": 4871,
+      "sha256": "22fa8b3a46e24211f50d76e9859d671c29be3d0be4aea8ec34021d00f10c6e50",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "preflight保留键边界：本地复验指出纯词法扫描会误拒注释/字符串，子串边界与非.config不检查；只代表该源码版本。P10/P11。",
+      "evidenceLevel": "mixed_or_archive",
+      "correctionOrGap": "preflight保留键边界：本地复验指出纯词法扫描会误拒注释/字符串，子串边界与非.config不检查；只代表该源码版本。P10/P11。",
+      "executionPackages": [
+        "P10",
+        "P11"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_全站点盲区总核对与环境构建层_第43轮_20261020.md",
+      "blob": "99967ff5551dc0f32b59871b74342d89b6a0ffb4",
+      "size": 7782,
+      "sha256": "4495ff84d4871d2d6eddd048cfb8c53bc77779bb5f613f584fd07f5a5c9adca9",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "全站盲区、biomni_env、tooluniverse归属：源码树覆盖盘点和依赖溯源；若源码归档不全仍不能证明平台后端一致，环境可复现性未验证。P01/P04/P06。",
+      "evidenceLevel": "mixed_or_archive",
+      "correctionOrGap": "全站盲区、biomni_env、tooluniverse归属：源码树覆盖盘点和依赖溯源；若源码归档不全仍不能证明平台后端一致，环境可复现性未验证。P01/P04/P06。",
+      "executionPackages": [
+        "P01",
+        "P04",
+        "P06"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_前端视觉层全解_第50轮_20261021.md",
+      "blob": "260cf644b0d6c457db91fa5016f0233897507c4c",
+      "size": 8623,
+      "sha256": "dea2cef19cdb2c0ad0984f00084edebb1275cbe48e39753ec33e5297563ca03d",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "前端视觉系统：CSS/构建产物静态检查及主题切换观察；纯浅色主题是被观察构建版本事实，不影响核心生物分析复原。P13。",
+      "evidenceLevel": "source_static",
+      "correctionOrGap": "前端视觉系统：CSS/构建产物静态检查及主题切换观察；纯浅色主题是被观察构建版本事实，不影响核心生物分析复原。P13。",
+      "executionPackages": "P13"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_协议知识图谱与领域函数细读_第32轮_20261020.md",
+      "blob": "11e8ba52fb46a92c9bf68a8c27a008489440ecf1",
+      "size": 8138,
+      "sha256": "fdaeae22f490baa02bc889bfe663342191cc2af4fae480b577b65e60f9eb12a4",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "82实验协议+22领域函数：源码/文档清点；协议来源第三方且结构统一，覆盖数量不等同内容质量或工具正确性。P03/P06。",
+      "evidenceLevel": "source_static",
+      "correctionOrGap": "82实验协议+22领域函数：源码/文档清点；协议来源第三方且结构统一，覆盖数量不等同内容质量或工具正确性。P03/P06。",
+      "executionPackages": [
+        "P03",
+        "P06"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_协议知识库与教程细读_第44轮_20261020.md",
+      "blob": "962631879cd3dee3f1fb10443eef08cbeb3d8556",
+      "size": 9844,
+      "sha256": "a3f6943daf6be2348765c578dae1a39019ee810d3d25b4b0ca2e8257805c03bd",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "协议库与教程：82文件来源URL、metadata差异及loader静态解析；为第三方抓取/模板加工，不是原创实验数据或已验证SOP。P03/P06。",
+      "evidenceLevel": "mixed_or_archive",
+      "correctionOrGap": "协议库与教程：82文件来源URL、metadata差异及loader静态解析；为第三方抓取/模板加工，不是原创实验数据或已验证SOP。P03/P06。",
+      "executionPackages": [
+        "P03",
+        "P06"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_参考库全表泄露版_第54轮_20261028.md",
+      "blob": "ecd7366ec5c9fbf94110fab368de4dab91cca490",
+      "size": 4759,
+      "sha256": "80a8807a7f1289cbea6de350c289d50e99011b8f693475d7a8f88d9461fbab71",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "参考库清单29路径/13库：usage文档泄露的声明性路径清单；路径/可用性非逐库运行验证，后续55轮增补依赖。P10/P12。",
+      "evidenceLevel": "mixed_or_archive",
+      "correctionOrGap": "参考库清单29路径/13库：usage文档泄露的声明性路径清单；路径/可用性非逐库运行验证，后续55轮增补依赖。P10/P12。",
+      "executionPackages": [
+        "P10",
+        "P12"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_商业模式最终验证_第42轮_20261020.md",
+      "blob": "492996afa2479bf10596e519808c108b8acbfca6",
+      "size": 6593,
+      "sha256": "dad1e49f847e681a9c5ae2822a780e01b0414302774141f1ebfe587c90e62b9f",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "商业模式运行时验证：实测沙箱拒绝内部探测并看到/mnt/datalake；足以推翻开源commercial_mode直接映射平台的假说，但目录列表只对当次会话。P03/P09。",
+      "evidenceLevel": "runtime_or_ui_observation",
+      "correctionOrGap": "商业模式运行时验证：实测沙箱拒绝内部探测并看到/mnt/datalake；足以推翻开源commercial_mode直接映射平台的假说，但目录列表只对当次会话。P03/P09。",
+      "executionPackages": [
+        "P03",
+        "P09"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_商业版差异与数据库图谱_第27轮_20261020.md",
+      "blob": "8c6b926c13f5b304093e74c9dc7113d38233ef2c",
+      "size": 7449,
+      "sha256": "43bc044a3508efc22eadd185abed484cab0738fa560a4ab5e21ece8ef8764bc1",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "商业版数据集/数据库图谱：开源源码diff静态显示删除项；后来42轮表明平台后端采用不同数据组织，不能用该diff解释线上隔离。P03/P04。",
+      "evidenceLevel": "mixed_or_archive",
+      "correctionOrGap": "商业版数据集/数据库图谱：开源源码diff静态显示删除项；后来42轮表明平台后端采用不同数据组织，不能用该diff解释线上隔离。P03/P04。",
+      "executionPackages": [
+        "P03",
+        "P04"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_工具生成器与工具描述Schema源码全解_第45轮_20261020.md",
+      "blob": "abb2e78d4ca83606c32043d1135c28989e45179d",
+      "size": 18747,
+      "sha256": "5e0ffb6839a4b0090ab7831281e0d8e139a3ac9918fb2540d3304f2646c1db58",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "FunctionGenerator、schema、utils源码全解：源码静态，指出run_bash_script shell=True/继承环境的开源风险；须重建时显式隔离，知识资产大量第三方。P02/P04/P06。",
+      "evidenceLevel": "source_static",
+      "correctionOrGap": "FunctionGenerator、schema、utils源码全解：源码静态，指出run_bash_script shell=True/继承环境的开源风险；须重建时显式隔离，知识资产大量第三方。P02/P04/P06。",
+      "executionPackages": [
+        "P02",
+        "P04",
+        "P06"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_平台管理面计费面端点全景_第51轮_20261021.md",
+      "blob": "f50eab3faa2749258dafd471b5855c1171938483",
+      "size": 8008,
+      "sha256": "cca362d1296b34e155c97bfdbf27cc1e107129536b9b776de7bc1928a0e2efd1",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "管理/计费/API全景：前端165路径抽取+逐端点状态观测；路由状态和计费字段为快照，权限敏感管理面未形成可复制后端源码。P07/P08。",
+      "evidenceLevel": "mixed_or_archive",
+      "correctionOrGap": "管理/计费/API全景：前端165路径抽取+逐端点状态观测；路由状态和计费字段为快照，权限敏感管理面未形成可复制后端源码。P07/P08。",
+      "executionPackages": [
+        "P07",
+        "P08"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_平台规则源码取证_深挖第4轮_20261020.md",
+      "blob": "c067b76ebe05b073a9ea99d06372230f071f4683",
+      "size": 19241,
+      "sha256": "d35678fef87d017eea7b1cafe5699785cbb68bf7e29a865fccdfab87a300e8f8",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "平台规则取证及历史订正：源码/实测合并修正billing路径、/mnt十项及worker与HPC挂载差异；汇总报告应以本篇和第5/7轮为准。P10/P11/P12。",
+      "evidenceLevel": "runtime_or_ui_observation",
+      "correctionOrGap": "平台规则取证及历史订正：源码/实测合并修正billing路径、/mnt十项及worker与HPC挂载差异；汇总报告应以本篇和第5/7轮为准。P10/P11/P12。",
+      "executionPackages": [
+        "P10",
+        "P11",
+        "P12"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_开源框架逆向与Agent架构破译_第16轮_20261020.md",
+      "blob": "c6fda0211ea3e003dd2e76813a98a3af5c5d6181",
+      "size": 10863,
+      "sha256": "19ea1cd266e2ede155b611dfc14f0cb7596c24da59d6b5c4c23672b009aa2efd",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "开源框架结构与Agent架构：REA/AST源码分析；REA不适合Python语义分析，核心结论来自开源树而非平台内部源代码。P01/P02。",
+      "evidenceLevel": "source_static",
+      "correctionOrGap": "开源框架结构与Agent架构：REA/AST源码分析；REA不适合Python语义分析，核心结论来自开源树而非平台内部源代码。P01/P02。",
+      "executionPackages": [
+        "P01",
+        "P02"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_执行器底层与私有包边界_第23轮_20261020.md",
+      "blob": "a0a0478fa3c47692c149381fde97fa2705bc2e4b",
+      "size": 7573,
+      "sha256": "1080ae16cd2a98fb60e3c77b224674e8ecfb6c96681a152e6a0ee2f2c6a7697f",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "执行器底层、plot捕获、私有包边界：源码静态指出持久REPL与timeout强杀；可任意源码读取等接口有安全风险，平台隔离未从开源源码证明。P02/P06。",
+      "evidenceLevel": "source_static",
+      "correctionOrGap": "执行器底层、plot捕获、私有包边界：源码静态指出持久REPL与timeout强杀；可任意源码读取等接口有安全风险，平台隔离未从开源源码证明。P02/P06。",
+      "executionPackages": [
+        "P02",
+        "P06"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_推理节点数据湖交付与商用库差异_第21轮_20261020.md",
+      "blob": "864f2fe31b220c7d6183b6bd8a604e57be8d1053",
+      "size": 7297,
+      "sha256": "0839fa19c9df37f66642a49f22a7b992eed53a4675f652aae77450312c238caf",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "a1 generate、数据湖交付、商用库差异：源码流程解析+数据集diff；商业过滤主要在数据层的开源结论不能外推线上平台(42轮已反证)。P02/P03。",
+      "evidenceLevel": "mixed_or_archive",
+      "correctionOrGap": "a1 generate、数据湖交付、商用库差异：源码流程解析+数据集diff；商业过滤主要在数据层的开源结论不能外推线上平台(42轮已反证)。P02/P03。",
+      "executionPackages": [
+        "P02",
+        "P03"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_数据飞轮与执行器工具描述体系_第19轮_20261020.md",
+      "blob": "ca6a06b2d2f72f0be912d1925ebb53f75f098975",
+      "size": 11575,
+      "sha256": "5d569a32be6da3c50b5aa5446f66bc94728b30e7e470b866ab61e1bc92d1232a",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "FunctionGenerator、数据飞轮、工具描述体系：源码静态发现base_agent导入路径与tarball不一致；重建需解决版本/包清单漂移。P02/P04/P05。",
+      "evidenceLevel": "source_static",
+      "correctionOrGap": "FunctionGenerator、数据飞轮、工具描述体系：源码静态发现base_agent导入路径与tarball不一致；重建需解决版本/包清单漂移。P02/P04/P05。",
+      "executionPackages": [
+        "P02",
+        "P04",
+        "P05"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_流水线与能力图谱_20261020.md",
+      "blob": "54fd36b70ac047e82484490c4f375d95bda3b54f",
+      "size": 14522,
+      "sha256": "906052cd0f0d049b5c2ad69d99faa92c1fb511d25ba6f22f9a1fde3e03fe4d11",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "流水线目录/技能/能力图谱：页面/API实测与静态指南，含旧结论订正；计费路径和目录持续变化，应按固定快照建接口兼容层。P10/P12/P13。",
+      "evidenceLevel": "runtime_or_ui_observation",
+      "correctionOrGap": "流水线目录/技能/能力图谱：页面/API实测与静态指南，含旧结论订正；计费路径和目录持续变化，应按固定快照建接口兼容层。P10/P12/P13。",
+      "executionPackages": [
+        "P10",
+        "P12",
+        "P13"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_流水线目录与参考库依赖_第55轮_20261028.md",
+      "blob": "3e52f1a8d3513e4964c123a0bb8925ae8ce7742b",
+      "size": 6185,
+      "sha256": "814e506dd9e308a3c54a05570dbe2e2f323e6bdbfc16553ef57f2bc9e160cf67",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "10条nf-core流水线及参考库依赖：catalog/DAG/工具usage线索；目录已扩张，DAG引用支持依赖存在但不证明FSx每条路径可读。P10/P12。",
+      "evidenceLevel": "mixed_or_archive",
+      "correctionOrGap": "10条nf-core流水线及参考库依赖：catalog/DAG/工具usage线索；目录已扩张，DAG引用支持依赖存在但不证明FSx每条路径可读。P10/P12。",
+      "executionPackages": [
+        "P10",
+        "P12"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_登录态复用与REA抓证_深挖第6轮_20261020.md",
+      "blob": "e396a05777dc5bbd86b77b6e3e8e0fd12cb2f565",
+      "size": 20703,
+      "sha256": "d38930d2011aef69605b58e3edbf5129b4e0e0466aa354100072dd25cbb38c1b",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "登录态复用、REA抓证、ddfee失败、preflight差异：认证会话/运行结果混合证据；报告包含cookie/token高敏数据必须脱敏，且preflight副本与实际bundle可脱节。P07/P09/P12。",
+      "evidenceLevel": "mixed_or_archive",
+      "correctionOrGap": "登录态复用、REA抓证、ddfee失败、preflight差异：认证会话/运行结果混合证据；报告包含cookie/token高敏数据必须脱敏，且preflight副本与实际bundle可脱节。P07/P09/P12。",
+      "executionPackages": [
+        "P07",
+        "P09",
+        "P12"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_真实任务成功终态与ToolUniverse快照_第49轮_20261020.md",
+      "blob": "3790f82235dce37bdeeb61bca95cb1b41338870a",
+      "size": 6770,
+      "sha256": "76eda551966e0b81ca1c426a4a72fba9578eeef784ad04d556522147b77e2fff",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "真实DE任务成功终态、产物、agent计划审批、安全拒绝：完整任务运行证据；生物学合理性只对本数据/设定，单案例不证明算法泛化。P02/P05/P09。",
+      "evidenceLevel": "runtime_or_ui_observation",
+      "correctionOrGap": "真实DE任务成功终态、产物、agent计划审批、安全拒绝：完整任务运行证据；生物学合理性只对本数据/设定，单案例不证明算法泛化。P02/P05/P09。",
+      "executionPackages": [
+        "P02",
+        "P05",
+        "P09"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_私有HPC层破解与私有包溯源_第24轮_20261020.md",
+      "blob": "893d8075e2dcbf1d95337635a232f9915f5cc5c0",
+      "size": 7925,
+      "sha256": "02bcce9441c4f1173b2af0e4eca50d51126f2db95dbaeaba76e9744e028d5a20",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "私有HPC层API链路、工具目录、参考库/基础设施：已登录账户API与文档快照；不要复用泄露凭据/私有资源，工具/路径声明不等于可运行。P07/P10/P12。",
+      "evidenceLevel": "mixed_or_archive",
+      "correctionOrGap": "私有HPC层API链路、工具目录、参考库/基础设施：已登录账户API与文档快照；不要复用泄露凭据/私有资源，工具/路径声明不等于可运行。P07/P10/P12。",
+      "executionPackages": [
+        "P07",
+        "P10",
+        "P12"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_系统提示词与查询链路评估体系_第18轮_20261020.md",
+      "blob": "9eb1da157ba1fce9d8cab10944a4914ebd2a82b2",
+      "size": 11666,
+      "sha256": "a54f9bcc3f3b8f01d19a032168206e320e2afa9e9993970970eb6dbb72609861",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "a1提示词、database查询链、评测、配置：开源源码静态解析；接口/默认值复现需固定依赖，线上模型和数据资源另有平台差异。P02/P03/P04/P05。",
+      "evidenceLevel": "source_static",
+      "correctionOrGap": "a1提示词、database查询链、评测、配置：开源源码静态解析；接口/默认值复现需固定依赖，线上模型和数据资源另有平台差异。P02/P03/P04/P05。",
+      "executionPackages": [
+        "P02",
+        "P03",
+        "P04",
+        "P05"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_能力目录语义深挖_第52轮_20261027.md",
+      "blob": "c68fd5acdb5a2a1e5d8543d2df141592a9d98d13",
+      "size": 8405,
+      "sha256": "6403384843ecaa61e3390aadd7d4b49eef72de9f877a5b734a18fcf5f33a1e93",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "能力目录六阶段模型、能力与技能解耦、coming-soon/isNew：在线页面结构快照与语义归纳；业务分类是分析者解释，状态会变化，不能当功能已交付。P13。",
+      "evidenceLevel": "runtime_or_ui_observation",
+      "correctionOrGap": "能力目录六阶段模型、能力与技能解耦、coming-soon/isNew：在线页面结构快照与语义归纳；业务分类是分析者解释，状态会变化，不能当功能已交付。P13。",
+      "executionPackages": "P13"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_计费模型与技能流水线体系_深挖第3轮_20261020.md",
+      "blob": "4371e49626c68880fb84aa930549d4098f20332a",
+      "size": 27384,
+      "sha256": "453248a2b81ba52c9e10fddda60cf8daaa53f0cce7dde529cc1f1f3d542a37c3",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "计费、技能流水线、preflight/自定义提交、AWS细节：前端源码+账户实测+日志；自身含后续更正，billing限额与运行路由快照需校准，资源上限规则需按源码版本复核。P07/P10/P11/P12。",
+      "evidenceLevel": "runtime_or_ui_observation",
+      "correctionOrGap": "计费、技能流水线、preflight/自定义提交、AWS细节：前端源码+账户实测+日志；自身含后续更正，billing限额与运行路由快照需校准，资源上限规则需按源码版本复核。P07/P10/P11/P12。",
+      "executionPackages": [
+        "P07",
+        "P10",
+        "P11",
+        "P12"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_计费硬阻断与SSE回调协议全解_第26轮_20261020.md",
+      "blob": "40ca82d7522b797b7c35d407cd5d48280c9a43ab",
+      "size": 6947,
+      "sha256": "8548061208864220283eda03970bc48e9a67c6611db3a04b516cf5e8ca9b1e43",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "402硬阻断、billing与SSE回调：本人会话HTTP实测+前端事件处理静态枚举；额度、SSE schema、限流错误需作为时点契约，勿声称可绕过计费。P07/P08/P12。",
+      "evidenceLevel": "runtime_or_ui_observation",
+      "correctionOrGap": "402硬阻断、billing与SSE回调：本人会话HTTP实测+前端事件处理静态枚举；额度、SSE schema、限流错误需作为时点契约，勿声称可绕过计费。P07/P08/P12。",
+      "executionPackages": [
+        "P07",
+        "P08",
+        "P12"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_领域工具面与实验协议_第31轮_20261020.md",
+      "blob": "6fd4b651952a2cdc35c0bc70fef0da2c7ad3f747",
+      "size": 6723,
+      "sha256": "9fc65efcf511e121b4654930f3fc104ed35b789a40a7988615eb6031935779fe",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "22领域264函数、support_tools、ToolRegistry、82协议：源码与清单静态审阅；工具列表规模不代表所有实现都运行成功，MCP范例非平台等价。P03/P04/P06。",
+      "evidenceLevel": "source_static",
+      "correctionOrGap": "22领域264函数、support_tools、ToolRegistry、82协议：源码与清单静态审阅；工具列表规模不代表所有实现都运行成功，MCP范例非平台等价。P03/P04/P06。",
+      "executionPackages": [
+        "P03",
+        "P04",
+        "P06"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni_领域知识库任务评测与推理循环_第29轮_20261020.md",
+      "blob": "ec3eecc6f8a70c60f525eb256a44e3ae98faede4",
+      "size": 10239,
+      "sha256": "4c95c0103daa98dd15b9536fbf5c91dfd6f471d86ecfc724c3502e95d801b867",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "KnowHow、task/eval/a1循环、商业过滤和数据飞轮：开源源码静态；LLM检索为提示词流程；安全拒绝与平台行为须独立运行验证。P02/P03/P05/P06。",
+      "evidenceLevel": "source_static",
+      "correctionOrGap": "KnowHow、task/eval/a1循环、商业过滤和数据飞轮：开源源码静态；LLM检索为提示词流程；安全拒绝与平台行为须独立运行验证。P02/P03/P05/P06。",
+      "executionPackages": [
+        "P02",
+        "P03",
+        "P05",
+        "P06"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/Biomni实时运行抓证_20261020.md",
+      "blob": "d29ecdb2e508a822da657eda27661861762a508a",
+      "size": 14703,
+      "sha256": "363bb68c9448ffaad23f978f72eaeb18acdce4f9da93e1126a3968dd14d344d2",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "SSE原始流、108会话消息、产物元数据、软件环境及airway任务：当前账户完整运行捕获；受个人会话/版本/数据约束，敏感元数据应脱敏后引用。P02/P05/P07/P09。",
+      "evidenceLevel": "mixed_or_archive",
+      "correctionOrGap": "SSE原始流、108会话消息、产物元数据、软件环境及airway任务：当前账户完整运行捕获；受个人会话/版本/数据约束，敏感元数据应脱敏后引用。P02/P05/P07/P09。",
+      "executionPackages": [
+        "P02",
+        "P05",
+        "P07",
+        "P09"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/REA检查_biomni_20261020.md",
+      "blob": "e258958541d3955586104316e61b402af1b5f853",
+      "size": 5767,
+      "sha256": "5e091ba975cc384c8cbf3c8051c66183a5c37f394c64d7009842f3ee0680fee2",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "登录页WorkOS/OAuth/前端资源抽样：REA页面观察，observed级；仅登录页且未登录，不能说明认证后产品或后端能力。P07/P13。",
+      "evidenceLevel": "runtime_or_ui_observation",
+      "correctionOrGap": "登录页WorkOS/OAuth/前端资源抽样：REA页面观察，observed级；仅登录页且未登录，不能说明认证后产品或后端能力。P07/P13。",
+      "executionPackages": [
+        "P07",
+        "P13"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/REA检查_biomni_登录态_20261020.md",
+      "blob": "eef5b6eb3931a582f56c3c4652da879d14a48ab5",
+      "size": 27451,
+      "sha256": "9770d69e9f1c440c20b738378c0b77a831561b0cb6ac00da166b6ac9e37a270e",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "登录态REA与页面脚本/API地图：静态前端源码抓取+有限观察；观察窗不含首屏RSC请求，端点地图非后端实现，凭证字段需禁外泄。P07/P08/P13。",
+      "evidenceLevel": "mixed_or_archive",
+      "correctionOrGap": "登录态REA与页面脚本/API地图：静态前端源码抓取+有限观察；观察窗不含首屏RSC请求，端点地图非后端实现，凭证字段需禁外泄。P07/P08/P13。",
+      "executionPackages": [
+        "P07",
+        "P08",
+        "P13"
+      ]
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261020/01_报告/天河REA部署记录_20261020.md",
+      "blob": "fbc797d8c2cc866cef14dfb72550adf05575a3cf",
+      "size": 6737,
+      "sha256": "22169e5fabc9df5bce7a613be2c55d66467a901d04a1974a74cdf396cccb7ba6",
+      "readingStatus": "reviewed_early_body_findings",
+      "judgment": "天河REA离线部署与静态抓证：按报告记载部署/运行日志；依赖包离线包与目标机兼容有验证记录，但未启用原生二进制分析，不是Biomni复原证据。P14。",
+      "evidenceLevel": "mixed_or_archive",
+      "correctionOrGap": "天河REA离线部署与静态抓证：按报告记载部署/运行日志；依赖包离线包与目标机兼容有验证记录，但未启用原生二进制分析，不是Biomni复原证据。P14。",
+      "executionPackages": "P14"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/UI捕获对齐记录_commit78b926e.md",
+      "blob": "81e21ece6359d8ae4e79208ebeee650c2ddd86bc",
+      "size": 3145,
+      "sha256": "e1798f4a476d183fadec894c56dd3bf164a04a655b88ac39abbb463a31c54e2d",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/diff_baseline_vs_20261102.md",
+      "blob": "cbc0f142ed1e42996b333629246e5998905c950c",
+      "size": 4603,
+      "sha256": "bdfa8048d377ecdeefd37034bc5904c1a50f876699930ded0a6982103313a778",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/增量深挖报告_20261102.md",
+      "blob": "f11e9ed0350fa51fc5a33bff4bad0707212a1585",
+      "size": 11799,
+      "sha256": "0c68dfda5ab567f13685d823b15fee6911244069297b991b68624756dd4a99b1",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖增量索引_20261102.md",
+      "blob": "5aef5b7cc7dd19cdc5f1c71af819844cde67d065",
+      "size": 15224,
+      "sha256": "032d38ec84f18c9bcadbf988038970d843dce8ace0731042cf45d10018806c01",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖总覆盖矩阵_20261102.md",
+      "blob": "2227559fbd8e5034f0629d9e0d1810164bf0e0d1",
+      "size": 3225,
+      "sha256": "c0960d229ef23c7ef9c4a7fd6395fa1f0b81e54664277e6d2d3330d30bc48ae7",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_20261104Changelog附件与Deck编辑UI_20261104.md",
+      "blob": "3421fe1b4d1f7dceb2e3f152a5ef031fab7090ca",
+      "size": 1838,
+      "sha256": "cf0f9642545e82c09ed20cf315f5f9a4efab60cc6832e0a679c08f76f64e7015",
+      "readingStatus": "full_text_read_by_main",
+      "judgment": "同日订正链：Deck从无产物升级为3页viewer/PPTX/packed下载并上传预览；编辑/评论/PDF未验。SSE从connected升级两次完整快照；404/SPA shell不证明后台不存在或可读。具体证据按该篇时点保留。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_20261104DeckDownload_20261104.md",
+      "blob": "513660883c8695a56f16796fc27b5f0f65969ea7",
+      "size": 1235,
+      "sha256": "197c698810f5511de24afe4ad47501d119ba6acabce3472a95dbc23186fb878e",
+      "readingStatus": "full_text_read_by_main",
+      "judgment": "同日订正链：Deck从无产物升级为3页viewer/PPTX/packed下载并上传预览；编辑/评论/PDF未验。SSE从connected升级两次完整快照；404/SPA shell不证明后台不存在或可读。具体证据按该篇时点保留。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_20261104DeckTab边界_20261104.md",
+      "blob": "beb3dba98884af771814decff0d6bd20bd352e3c",
+      "size": 1731,
+      "sha256": "5703614cc3ae23d43fa8546a0f59307b4a88c47899f2f776843b8b794f44c34c",
+      "readingStatus": "full_text_read_by_main",
+      "judgment": "同日订正链：Deck从无产物升级为3页viewer/PPTX/packed下载并上传预览；编辑/评论/PDF未验。SSE从connected升级两次完整快照；404/SPA shell不证明后台不存在或可读。具体证据按该篇时点保留。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_20261104Deck与Memory实测_20261104.md",
+      "blob": "df710b8285a0333d573753f2f3d9374086651a9d",
+      "size": 2752,
+      "sha256": "68b9e3695d083365ddc8f9ad362168cf385a4f3f0e3bcc9ffb94dca61e8c5b8e",
+      "readingStatus": "full_text_read_by_main",
+      "judgment": "同日订正链：Deck从无产物升级为3页viewer/PPTX/packed下载并上传预览；编辑/评论/PDF未验。SSE从connected升级两次完整快照；404/SPA shell不证明后台不存在或可读。具体证据按该篇时点保留。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_20261104Deck内部结构_20261104.md",
+      "blob": "a510e626817b5b4ea886f60963fa4e1c014a344f",
+      "size": 1571,
+      "sha256": "8c67cb2c01a04022c304defb94e4b1a669686117b2a8658f0ca2ac6b0739815f",
+      "readingStatus": "full_text_read_by_main",
+      "judgment": "同日订正链：Deck从无产物升级为3页viewer/PPTX/packed下载并上传预览；编辑/评论/PDF未验。SSE从connected升级两次完整快照；404/SPA shell不证明后台不存在或可读。具体证据按该篇时点保留。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_20261104Deck实测_20261104.md",
+      "blob": "bf369a32045bb7e9e0caf8fbacdaaeeb2bbc6276",
+      "size": 2250,
+      "sha256": "7a0b0fd7ad2f06892c272dd1faf911573766fd8389a09a34caed89be15e3e44c",
+      "readingStatus": "full_text_read_by_main",
+      "judgment": "同日订正链：Deck从无产物升级为3页viewer/PPTX/packed下载并上传预览；编辑/评论/PDF未验。SSE从connected升级两次完整快照；404/SPA shell不证明后台不存在或可读。具体证据按该篇时点保留。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_20261104PackedDeck预览_20261104.md",
+      "blob": "4e2635cb81e3c95d62b4d3ea3a2948b876cd8a19",
+      "size": 1646,
+      "sha256": "fd7bc2218fdbc8f35aa594ef8a348e8047135fdaea365f81c74af9c0bc8ceb80",
+      "readingStatus": "full_text_read_by_main",
+      "judgment": "同日订正链：Deck从无产物升级为3页viewer/PPTX/packed下载并上传预览；编辑/评论/PDF未验。SSE从connected升级两次完整快照；404/SPA shell不证明后台不存在或可读。具体证据按该篇时点保留。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_20261104Profile与源码映射_20261104.md",
+      "blob": "23fe44b8e10d4aaaea4086f546ef107a8c94da63",
+      "size": 2978,
+      "sha256": "56156ab42a074be6d4565923d1e262996b051dab7aaab0758ea9cd788f42c38e",
+      "readingStatus": "full_text_read_by_main",
+      "judgment": "同日订正链：Deck从无产物升级为3页viewer/PPTX/packed下载并上传预览；编辑/评论/PDF未验。SSE从connected升级两次完整快照；404/SPA shell不证明后台不存在或可读。具体证据按该篇时点保留。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_20261104SessionStatusSSE_20261104.md",
+      "blob": "d569138100fe6064c5e30ea40b880555ca51bef6",
+      "size": 2394,
+      "sha256": "1a53bb086e21a59ad7129d0bf407097360305b8f4b2cb74243070bf89242d5ea",
+      "readingStatus": "full_text_read_by_main",
+      "judgment": "同日订正链：Deck从无产物升级为3页viewer/PPTX/packed下载并上传预览；编辑/评论/PDF未验。SSE从connected升级两次完整快照；404/SPA shell不证明后台不存在或可读。具体证据按该篇时点保留。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_20261104新功能深挖_20261104.md",
+      "blob": "59a30d67ee776aa453dbe47985406dbe056994b4",
+      "size": 4798,
+      "sha256": "6a1a9d923057173cd9508ef2da1d5ae19dc2f94af4c0051e590aae05e8160323",
+      "readingStatus": "full_text_read_by_main",
+      "judgment": "同日订正链：Deck从无产物升级为3页viewer/PPTX/packed下载并上传预览；编辑/评论/PDF未验。SSE从connected升级两次完整快照；404/SPA shell不证明后台不存在或可读。具体证据按该篇时点保留。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_20261104新增面最终矩阵_20261104.md",
+      "blob": "eb5eacb6fe79002e0f49870df1b6b9b613f5e5ee",
+      "size": 1823,
+      "sha256": "e0fd54bfcb0656962bce45248ad13003ed57a8bfcf8e2cd2f3391e10f2b184f0",
+      "readingStatus": "full_text_read_by_main",
+      "judgment": "同日订正链：Deck从无产物升级为3页viewer/PPTX/packed下载并上传预览；编辑/评论/PDF未验。SSE从connected升级两次完整快照；404/SPA shell不证明后台不存在或可读。具体证据按该篇时点保留。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_20261104新增面覆盖矩阵_20261104.md",
+      "blob": "018c286ca53362322696eea2af288d3f25b7bd92",
+      "size": 2141,
+      "sha256": "bc9e4526b3c13320c04e23f8e613a06d3dfaf32a15e14e5a529b694fa8f67104",
+      "readingStatus": "full_text_read_by_main",
+      "judgment": "同日订正链：Deck从无产物升级为3页viewer/PPTX/packed下载并上传预览；编辑/评论/PDF未验。SSE从connected升级两次完整快照；404/SPA shell不证明后台不存在或可读。具体证据按该篇时点保留。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_20261104站点增量_20261104.md",
+      "blob": "b196bd6eaec0825eed78778d52c436e3e2eedc10",
+      "size": 5128,
+      "sha256": "c8e540139c931d9eb268e2d52af0b780acfa30ba767ef67967e61231d44af133",
+      "readingStatus": "full_text_read_by_main",
+      "judgment": "同日订正链：Deck从无产物升级为3页viewer/PPTX/packed下载并上传预览；编辑/评论/PDF未验。SSE从connected升级两次完整快照；404/SPA shell不证明后台不存在或可读。具体证据按该篇时点保留。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_20261104页面源码快照_20261104.md",
+      "blob": "351378e2f8d4a656e9d0c7c2298296fd6f3bde88",
+      "size": 1787,
+      "sha256": "41580b360baeee8c122db204620f085c1b7982608e1fd89942c4c43403267735",
+      "readingStatus": "full_text_read_by_main",
+      "judgment": "同日订正链：Deck从无产物升级为3页viewer/PPTX/packed下载并上传预览；编辑/评论/PDF未验。SSE从connected升级两次完整快照；404/SPA shell不证明后台不存在或可读。具体证据按该篇时点保留。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_20261105站点增量_20261105.md",
+      "blob": "0454b996ed93c449dc824b92c2f8e612a9b157b3",
+      "size": 3956,
+      "sha256": "45c96a72ab0873baca665a51e4483708a56bc9861f13c41db39049b17c84ad26",
+      "readingStatus": "full_text_read_by_main",
+      "judgment": "两个literature技能改[@N]草稿→格式器编号→PDF；旧version API未返回旧正文，diff依赖已存快照。未见格式器私有源码。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_DeckPacked格式验证_20261102.md",
+      "blob": "af0944e208627dc9be2e778b31d1bbd74cff9111",
+      "size": 1274,
+      "sha256": "9b737fc575b4b3447e145a584ff4c1abf12dac26b5d47af7487f09af10c198ce",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_DeckUI预览边界_20261102.md",
+      "blob": "f82a9d1cdd7946ba24cec450206778c8bb048ba2",
+      "size": 1172,
+      "sha256": "f27214d1c65dadd83dba35cb84b18a1a355f2fdc3b82a61a4903630992e73dec",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_Deck上传预览_20261102.md",
+      "blob": "c31bf9973b48379c8b15fde2127b996c10b31322",
+      "size": 1218,
+      "sha256": "4fc83efc82d4bd5e5670ee37366de48494a623c971ab9b9120c1499856d200f6",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_Deck幻灯片_20261102.md",
+      "blob": "00624403629a24110c86da41e2092b8ba077d150",
+      "size": 1183,
+      "sha256": "c3cf3c0f941a4b35e144119f0c4a61567bb2cf9271c100184e15606a917e3d08",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_Deck预览格式_20261102.md",
+      "blob": "2609bf940104d447eb3c4397a98aabab4bdcddeb",
+      "size": 1134,
+      "sha256": "6312b14d156f1ae61138b75fa88247d6d4717f45050dd5dc6d7948290dbcb77e",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_HPC容器Provenance_20261102.md",
+      "blob": "2c54723895a479608562578b27f112dfc41046db",
+      "size": 1375,
+      "sha256": "4ee7d0ec18ff2d8107bed7cd027ac6300bdf8177a547ade0e4f3de0392aa2db4",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_HPC运行时_20261102.md",
+      "blob": "472a744ee922827f6c2a2e2128f1902a9d38007d",
+      "size": 2438,
+      "sha256": "306cb2344b4b06fc802af65829cd307c5ff06e50c615ed1eef68732f6710deeb",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_MCP连接preflight_20261102.md",
+      "blob": "2b8087b70f267f9f32409f50c50b7cef218c3194",
+      "size": 1074,
+      "sha256": "5a6fa99eaf26a6a7a2954796a9b6d67ef8836d278b44803b67f242cced0dc8f3",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_Multipart上传边界_20261102.md",
+      "blob": "ca8609f3102d419915967bbde2cbaba6805713c4",
+      "size": 1449,
+      "sha256": "b713257c75a6d5da5f4a3ade0c5c8d13545b20277f51fca6f4de8fe5ed30c98f",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_Multipart阈值_20261102.md",
+      "blob": "4d58c6cc4b024321baa492282711b1b7480c86f4",
+      "size": 876,
+      "sha256": "5d9cb521bc4860f76fef3af354396ed55f1cf43a23eb0900a27eb20835171db5",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_SessionSettings处理决定_20261102.md",
+      "blob": "af2106eac65aab1a7808be4a1a840dec10067fe7",
+      "size": 1943,
+      "sha256": "481b11c9df09f2446462a92e04b41f944a281d7b19d629ed2048ef8d57f70050",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_Session与模型档案_20261102.md",
+      "blob": "54641f231061cc1b5f86e2fa519bfad5e16fad3a",
+      "size": 2004,
+      "sha256": "9cd315e71f86e6cb2f3bdc507e478e978e7f2f34de5c4260a4244debddbafc1c",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_Session标题管理_20261102.md",
+      "blob": "8a49432847668fc31e39d0e3d4a9df5c07be618d",
+      "size": 1360,
+      "sha256": "dd3e95009d262801f7bf4ec6bd4cbffe38e39de55606ee950eabda8a752f8aae",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_Session移动与分组_20261102.md",
+      "blob": "41d6bc0585858e7c16ed4b1358e5645db9a6caca",
+      "size": 1361,
+      "sha256": "2810a34355a5d66abadf82b90b113a3285dfa7e1ac03351f4157aa965438924e",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_Session设置写入校验_20261102.md",
+      "blob": "78c4b8062fa03336300c76419fa2cb35362c4aa0",
+      "size": 1130,
+      "sha256": "34bcbf6459e661765fef40e1f094d611711b2cc748f8d9b5bbfae907cbad8e3b",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_Skill管理_20261102.md",
+      "blob": "1d382fb9c466fa5a4916e513fec3b198792c6666",
+      "size": 1484,
+      "sha256": "826960dac2a922384c16eac0c07aabf5775e98ce0119b084f47b2be8bdd81f41",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_Subworkflows字段化_20261102.md",
+      "blob": "6042226805688cbe1b387f844f0655c70de39633",
+      "size": 1430,
+      "sha256": "c0eb388f0bd3674b50747ffb6f13ebfce217ddeb423e06d6ec251a0d3d5b3785",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_Subworkflows源码组合补全_20261102.md",
+      "blob": "ff4a1a8c72954128b02430b59bf19097bf231fb5",
+      "size": 2120,
+      "sha256": "b294398c3a254e46d8408ce689462007258eacf00cb12818e698e969b6cfd27e",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_Subworkflows组合关系_20261102.md",
+      "blob": "e484d89277b39ed12f34cf060007ebf489151f28",
+      "size": 2032,
+      "sha256": "eef8371e1beccd3c3e8e2a87ab49c1b6ba84818ba77b601af64bec5f34b95c72",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_上传分片边界_20261102.md",
+      "blob": "0cbf6413863331c1fdf68eb47502b2dd3cdbdb34",
+      "size": 1385,
+      "sha256": "dc1a30a1dcd35b7abd47b273eccff92ff82ab7e2470f43cede8cb2dfe06864f5",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_上传初始化_20261102.md",
+      "blob": "0da32c0dcf7b02c2bbf04fae8aa2f465a889607a",
+      "size": 1797,
+      "sha256": "0078b1a97ae23a35b4e5b7e63164a99fabcd173a93d19d7ed230ad7c404827d0",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_全量Modules字段_20261102.md",
+      "blob": "129bc7d45f55b5ea4bfe73327a16b89ef44c50ac",
+      "size": 1558,
+      "sha256": "fe4a073943e76bf1c953478d7d5b12a4e06a6cab9113c466b3dc71745f8eb3cc",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_全量Modules容器标签_20261102.md",
+      "blob": "79c8dd7cf0b4cf3c974e2b808a80575896baf7f9",
+      "size": 2393,
+      "sha256": "3e92c2685b10e8403f6598e28daa39b2103d3747c4f8311676fa28d4511ba610",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_分享发布灰度边界_20261102.md",
+      "blob": "1ec5f603ce4de1ebc7c91387cd1707a3a57a46a9",
+      "size": 1526,
+      "sha256": "9f5755c833067207f2c48dea040715b94709092699408a28997b66aba1e8330d",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_官方组件目录核对_20261102.md",
+      "blob": "b5082509c96b98e4b0370f6eb60217579b7d7175",
+      "size": 2143,
+      "sha256": "7af9a4cad816812f2dcaebfd0020c32ad5ca7e02497da739f8d13597072ce190",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_审查流程_20261102.md",
+      "blob": "945db92ac3f37d7ce51fd8e1aa5c220ab700e0db",
+      "size": 2465,
+      "sha256": "2ae30784655ec8d3caa339a9f001425b452ea57fc43d33579eea9d628d1616b2",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_平台模块Schema取证_20261102.md",
+      "blob": "d58fe11fa1711c8e2cfd0636af330c734c11ad7a",
+      "size": 1601,
+      "sha256": "170692c1b8e24d1d794557569c1fc8f07f6019b450ad2f7cc01e16a8553c2888",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_平台模块Schema质量_20261102.md",
+      "blob": "46188d3626e042d710795086b837bf41344b44b7",
+      "size": 1216,
+      "sha256": "67a2f9718419e0075ba5f45bbef021fe15a72db16fa408d1f4ed9cdafa0e1be9",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_平台模块字段化_20261102.md",
+      "blob": "d14be3ad6441cb080590584f562e65d0d77e4fdc",
+      "size": 1681,
+      "sha256": "239f6aba6a70239791b5582739205ac8b309322c674177c9f170a3ad68d6d1be",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_平台模块字段清洗_20261102.md",
+      "blob": "bc4010841486a365e98078c4b3a746b8de3ae676",
+      "size": 1501,
+      "sha256": "c421bebf7bddb8cfc8fc85bbd2854c33dfe6f48a933b2892a887aab9b3551de6",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_平台模块字段补齐_20261102.md",
+      "blob": "216e1b81ef816b409e06b1be1bd41820c9d9474f",
+      "size": 1099,
+      "sha256": "d640ed9bdeb013fe762087ecf0383ff6814de44ee181878d593f712ed1f3e59d",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_平台模块容器镜像_20261102.md",
+      "blob": "b2f484e06dd1ea72cbc8db3508b4158d542b7a87",
+      "size": 1891,
+      "sha256": "ec59e47d8a07afb5c8ee0aefb0d3c2d26f858d06f1cf34fb85bb2122b5356aa9",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_平台模块文档可达性_20261102.md",
+      "blob": "5f7a4f8d1ffe7d1480dd065c46d5835a62a157fa",
+      "size": 1536,
+      "sha256": "4a4b467d44a216e39e3cf171e0762af557ca4d9aeb95156d33f86963ad1cce24",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_平台模块映射_20261102.md",
+      "blob": "e0972ee529c0e885a80d8c3eba09112953e50e72",
+      "size": 2271,
+      "sha256": "8ac68b5bc98046dfa2ec6a7c031dbe25dde3d4b0ed5a28a428857c009235721e",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_文件文件夹写操作_20261102.md",
+      "blob": "d61996f821196525241c4abb7df64c1536efc516",
+      "size": 1585,
+      "sha256": "c654dae364c72a3978e1aaf4496882ceb69d0982fed693fe887a94fe269a4f00",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_文件移动与清理_20261102.md",
+      "blob": "4038528de4847df54c7f86a1ef77f37493672f4d",
+      "size": 2039,
+      "sha256": "08f64ebcf0c7ea075a7b0bb18d8168aa4218338b4cd728224d15d7d3d2d49f1e",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_文件结果生命周期_20261102.md",
+      "blob": "24dff8c69a46c3b2bab6a319a2784cde54bd5884",
+      "size": 2095,
+      "sha256": "b004e2a0604b3fac251559ace4b23aab343c89a3a6ca0abfd2fc97b0cb481133",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_权限与集成边界_20261102.md",
+      "blob": "8439c312a0a6468f67cb35d16a6bdd8b326d7343",
+      "size": 2624,
+      "sha256": "fd4e9c9e21fd2fe7c2457ee3f781667659446eaa825e9a3b76484c7b52110a5d",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_模块目录覆盖审计_20261102.md",
+      "blob": "a3982bf2fbfddedfd33db21ed69ed2071df55f65",
+      "size": 1811,
+      "sha256": "527a051fb309c2bac8fefd6a359e597de45414246a7820a09381ac944788ae4f",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_流水线启动入口_20261102.md",
+      "blob": "acbf1110875716576cf85aec9e8ec86f2f7e8acb",
+      "size": 1847,
+      "sha256": "1cb016d0c9653943ab882f629f3d113f5f2dd4d4898e6a612e67f6dfc8f7cd91",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_真实HPC运行_20261102.md",
+      "blob": "80b09f62b5b7057bb75d780d6128cdb3d3065407",
+      "size": 1879,
+      "sha256": "b4c489bc53ca781ee397b3c83d1b4d8085200f585f9c559d3455550314fb9f86",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_简单上传闭环_20261102.md",
+      "blob": "a7fbf57c7ba5b25021f7df066dd33e92cabadb95",
+      "size": 1259,
+      "sha256": "01c276a7f017e7b86c91e501ebc9ae39657e5fe577eb2dfc80edb906476dbc3e",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖报告_项目分组与Session设置边界_20261102.md",
+      "blob": "c102768af6c471f95d1c77e73adbad6b137c9e3e",
+      "size": 1584,
+      "sha256": "b33768a9c33587f2e45dad3fde30765e76a98e81eb954447beccad0e0db3251e",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/深挖边界盘点与源码分析_20261102.md",
+      "blob": "9c36d90d59c10a97e4ea5edd45715633d2891408",
+      "size": 8307,
+      "sha256": "9d66e522fb0548a648b61c0248514fb7ac8f2b2178659b44371c088c8939d3f7",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261102/01_报告/源码深挖成果总结.md",
+      "blob": "02ed85a660c62dee8fa15aa2873074b3d7354798",
+      "size": 2378,
+      "sha256": "f09bc8edc09a9d39cfb8ef9591608a638c3b5c2ea668d6f0c6da635e3cf4d5b9",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "全文由source角色读取；具体逐主题记录见incremental-review.md。静态模块/文档不是执行证据，HPC空报告/仅3容器/新run不可行已被11/3订正。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261103/01_报告/深挖增量索引_20261103.md",
+      "blob": "c59146de6c91b5b2548588674b378d06ebbded24",
+      "size": 8032,
+      "sha256": "0a4166b88f5a68b42d76c8c0ae3d5116b5c15d58897f1a9b6b3ede494d2d33fc",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "目标Phylo平台run/API观察，非BioGenius实现验收；reports空体不等于接口缺失，rnaseq80task59容器；下载鉴权与续传，resubmit不是resume。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq全链路执行_20261103.md",
+      "blob": "d666c8f70bc77ddf6bc3942144ab0679992faa0e",
+      "size": 5583,
+      "sha256": "74d0c340ebf7dae457fab0f091e011aa0a6bd0f37fb9166fedb67115411cf21e",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "目标Phylo平台run/API观察，非BioGenius实现验收；reports空体不等于接口缺失，rnaseq80task59容器；下载鉴权与续传，resubmit不是resume。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_rnaseq源码级process全集验证_20261103.md",
+      "blob": "e0c7d208264ef8b8e5d569c6053f515112018621",
+      "size": 8896,
+      "sha256": "6ba95afedaa9f3145e34da2881d5f4437f0b6d1751ebae9865cd62c4c7e246ed",
+      "readingStatus": "full_text_read_by_main",
+      "judgment": "上游115 process别名、80模块，归一观测36模块。缺原始run JSON，名称匹配不能证明运行实现或容器相同。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_全量结果下载链路_20261103.md",
+      "blob": "9b99a248483155bd1b969517c9547d72a31b9530",
+      "size": 5771,
+      "sha256": "39b69a07c3d072651e034a01b6d53a11acbc63affcbc3abfccdc65ba625da6a6",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "目标Phylo平台run/API观察，非BioGenius实现验收；reports空体不等于接口缺失，rnaseq80task59容器；下载鉴权与续传，resubmit不是resume。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_失败run与resubmit语义_20261103.md",
+      "blob": "882267944636e4f7c1bbac3169c4f718f132a5e7",
+      "size": 4075,
+      "sha256": "320881daf38f307c9f6ba8740990337322463215116ca51bae618fcbed80e79d",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "目标Phylo平台run/API观察，非BioGenius实现验收；reports空体不等于接口缺失，rnaseq80task59容器；下载鉴权与续传，resubmit不是resume。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_报告链数据面订正_20261103.md",
+      "blob": "d49cce80aa17299d237201f223e3a25bbe7971e7",
+      "size": 4966,
+      "sha256": "ad59531c68e114353a70b5c3b9d65d548a81305e29c4d7dac9a62d0f3799c7f0",
+      "readingStatus": "full_text_read_by_source",
+      "judgment": "目标Phylo平台run/API观察，非BioGenius实现验收；reports空体不等于接口缺失，rnaseq80task59容器；下载鉴权与续传，resubmit不是resume。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_模块静态字段与真实运行交叉验证_20261103.md",
+      "blob": "a769b27cc9a23cc75e9b04e5300b86f885640757",
+      "size": 9288,
+      "sha256": "d9c79a1aa5ab51519704f3b10f3fa02edbbe66dabfa8d0cb4d2a6dcf841e3d37",
+      "readingStatus": "full_text_read_by_main",
+      "judgment": "人工目录命中32/34订正33/34。MAKE_TRANSCRIPTS_FASTA是rsem alias，目录字段与运行证据分开。"
+    },
+    {
+      "path": "docs/biomni-rebuild/rea-20261103/01_报告/深挖报告_目录准确性审计_20261103.md",
+      "blob": "3be3d76b45b15e199963bdfec56a5503acf6355c",
+      "size": 7129,
+      "sha256": "2fcca3cd248d33a8bd7812a7e424b16af618b2938fcfe09d7d6043785f355afd",
+      "readingStatus": "full_text_read_by_main",
+      "judgment": "2211历史TSV对上游master，后续2204。缺新模块和保留旧名无法唯一推知快照日期或同步算法。"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni产品还原与深挖增量_20261027.md",
+      "blob": "a0976f010b2b79d16ed7dd3d5c693d2d49dfb778",
+      "size": 52043,
+      "sha256": "06872e5edaa01abcc6448e9ee9b78c54d755747570bddfaae52f90bad7ae13e2",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "汇总产品/UI/技能/价格快照，规模与功能限定观察账号时间。"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni商业包完整技术白皮书_20261028.md",
+      "blob": "7716c067fdf46a0fec7f2108c19a7c6690277ee8",
+      "size": 10675,
+      "sha256": "5e584040cd97f4321ea0865283386577f92053cbdf2979651c1e02908a666519",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "白皮书/终版自汇总并非独立验收；pyc与提交pending不能支持100%实现级还原。"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni完整逆向调研终版手册_20261028.md",
+      "blob": "e79732acae95759aef32ffe042aff1c6f20c63f3",
+      "size": 13329,
+      "sha256": "34d4244bf518d48123b30530d7e597e08997aeba8c987c990e44fc320f2d1203",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "白皮书/终版自汇总并非独立验收；pyc与提交pending不能支持100%实现级还原。"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第57轮_镜像替换表实时验证_20261028.md",
+      "blob": "dfa6e36ddd6e6bdec700c133564e8f435e653abd",
+      "size": 6978,
+      "sha256": "f3b4b1ffd7b67a07ca19909495f53fb4625d51d97f32cc7bc3ec5c5763be0ef4",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "141镜像替换是索引快照；授权归属不能从镜像名推断"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第58轮_完整API面与流水线DAG模型目录_20261028.md",
+      "blob": "379a6e84bd04b81fa3dbf4f92933c0fd909f6205",
+      "size": 13130,
+      "sha256": "c9fdc021f242a9680329e14051450192fadbef10778f33a1820e42a18837db87",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "API/DAG/profile快照；404不证明端点不存在，私有化范围被60订正"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第59轮_流水线DAG工具镜像三级映射_20261028.md",
+      "blob": "ec0e1b608cb695190aa96de8ef5dcdf1618be788",
+      "size": 9218,
+      "sha256": "11f8e1ab56dd58e3c3e62d15235e29f64db61719153b8e2cc5f4e07261404baa",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "DAG→module→镜像静态映射；仅rnaseq私有化被60订正"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第60轮_全流水线镜像复用与feedback模型路由_20261028.md",
+      "blob": "53dc0b721770b7fffc587808e722347fa6dcc504",
+      "size": 6650,
+      "sha256": "f3ad13f4eb92e1c018250cbf31282dd4b868f9f3bd2986d32e41c46c6b732c70",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "samtools跨流程共享，feedback schema；fast具体路由仍推测"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第61轮_流水线索引边界与模型路由演进_20261028.md",
+      "blob": "3ee1fa6c782374bf8cabc01f1c1a68089b242515",
+      "size": 6604,
+      "sha256": "92c2bca918489065f2b7e23493742b1edbe048a15dba72d5ec423e23302c6625",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "索引未命中不证明Hartwig无私有化；地区路由因果未知"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第62轮_本地归档比对与沙箱egress契约_20261028.md",
+      "blob": "0942015a5202c6df77cfde98723b73a394aee417",
+      "size": 6444,
+      "sha256": "51f1c0e59815b7ad1d880bde8edf2e4ed2d91de99ec0268fc680cd4a562447a5",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "归档与egress/模型变体；开关层级后续65澄清"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第63轮_模型家族交叉与egress开关实测_20261028.md",
+      "blob": "0da3ae19171d4e0046ed983632fa9d015b4d8675",
+      "size": 5252,
+      "sha256": "816c0792925a6ab70bafd3176303d70f3241d477dbe7573a7b7b619cf2907aa3",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "egress400与模型禁用清单；部署级说法后续订正"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第64轮_phylodevmodel溯源与GPU通道featureflags_20261028.md",
+      "blob": "2803088e18d762647d9984871b756c8e0e24ca4e",
+      "size": 5748,
+      "sha256": "a5821f934a937a9676787c394b505c399a942f11c506b9bef7a3d69928e2e89b",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "前端fallback与GPU双通道；服务端路由仍待验证"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第65轮_双flag体系全景与账户配额画像_20261028.md",
+      "blob": "9113fb9258fd14a37f14a26ec64302e992513232",
+      "size": 8226,
+      "sha256": "8ece762e383cde38921b22055d4d0075c46054bda3b4f5bb1229089e19d3a9a7",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "部署flags与用户feature_flags分离；账户快照不可外推"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第66轮_能力卡片体系与Nextflow流水线载体_20261028.md",
+      "blob": "1dc54303df97dbed8e0d13f591d9f1814f1bb218",
+      "size": 6366,
+      "sha256": "146cc39af5edaaea79df928ccd289e877eefb94aa1f17de7d900b28361191ee9",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "能力卡skillId及prompt入口；审批门禁需真实运行"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第67轮_流水线目录DAG全谱与Hartwig肿瘤工具链_20261028.md",
+      "blob": "4f7ddb41d5bcf8ca48d18c60f42f56e415fef05a",
+      "size": 6222,
+      "sha256": "bb2b118bc8a6215c120388a85b01800270739e781eb51cd671201f05f397180d",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "10条DAG及Hartwig链；静态catalog不证明依赖可用"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第68轮_25项新能力卡全量映射与产品扩张战略_20261028.md",
+      "blob": "8b9a634a5ee3e6a6d77a1ed9a58182c8847c89ee",
+      "size": 7613,
+      "sha256": "4e50e2fe3638fd8ecdee9acbcfd2be966742eb07ff54bd207235dcfe83577845",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "25张能力卡；prompt要求不证明产物和数据可用"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第69轮_分子数据确认机制与Agent会话端点全景_20261028.md",
+      "blob": "40b0781514114d7792dd5ac9fcb3bacdcfa4233b",
+      "size": 5911,
+      "sha256": "a6e2752077d20412cce9451bf36e8e0aa6e5a284897f5e57224f7343a0791114",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "422错误提取确认schema；假session盲探路由不可靠"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第70轮_确认消息机制框架与后台作业强启端点_20261028.md",
+      "blob": "37b592db094e4a21c87c91f85058b0a7c583db78",
+      "size": 5055,
+      "sha256": "c774a9561e395b54545964b0df3e7db3d58f5c873fc64f672bbbf1b6c309a9a3",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "强启schema；端点名不证明实际绕过门禁"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第71轮_CDP突破REST边界打通执行链路_20261028.md",
+      "blob": "2cf2e5c69114bf1182b676d12f068d4dbe8800a8",
+      "size": 7514,
+      "sha256": "ff639fbd21fdb66645b5869a6d6f40a68fbdd6ff9b86642ea83b44ad04154e9c",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "CDP纠正执行入口与消息结构；不证明每条路径已跑"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第72轮_完整会话执行轨迹与沙箱存储架构_20261028.md",
+      "blob": "017d9f27ad27e7aaa9558233f57ae9d7a6f0f7e2",
+      "size": 6812,
+      "sha256": "2c6cbff4e30a952cd6607b95b657159c59f3bcc11122006bbe491410a0cf0631",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "140消息历史与823DE结果；未独立重跑"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第73轮_真实会话创建与沙箱完整镜像清单_20261028.md",
+      "blob": "0d583d8e803fca17086c2e409ee8c67ef4ff6516",
+      "size": 8120,
+      "sha256": "5f9aaa91e2e0ba8bf1534fb9e5b6c5067c6ee86cb2fec5553b08089735e3f828",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "真实session创建和1088包；问候不证明科研，敏感token不复制"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第74轮_商业包源码还原与ToolUniverse引擎架构_20261028.md",
+      "blob": "c9ab3ae9010978e14dc505b77e63a9e5e2a06bd1",
+      "size": 9362,
+      "sha256": "a75d1dde07d77aeae58b3c601e65b7d0ce27a53cbe50b52747eb7dd3dbd01db0",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "ToolUniverse源码与私有pyc探查；符号表不等于完整私有源码"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第75轮_端到端数据流验证与商业API全景_20261028.md",
+      "blob": "06a7f30e4b78cb5a33d55997835101fbbb77d861",
+      "size": 6989,
+      "sha256": "7ab599aecb359bf502046c233d9b48a1cd730e4e571b439d853f470ee9589325",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "OpenTargets成功调用；marshal符号不足还原实现"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第76轮_ADMET端到端验证与HPC源码还原_20261028.md",
+      "blob": "33c19280d8a5fa3218f8505ba1a9911a8959b524",
+      "size": 7420,
+      "sha256": "d80b45c8cf7e0e23abae16a400e355a0597741cdaea020581a963f2c41ad0295",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "ADMET单例与HPC客户端；网关失败后被78修正"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第77轮_molecularbiology商业模块完整还原_20261028.md",
+      "blob": "1fdbb718081aa4e1fb399a910354f021ff686b2d",
+      "size": 6967,
+      "sha256": "8ade6ae1615eb8fde7f83029d11f28f9b59aa743ba510ae72a42c2e265dc574b",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "PCR/ORF实测；Gibson占位、GoldenGate部分placeholder、引物可静默None"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第78轮_剩余3商业模块还原与内部网关架构_20261028.md",
+      "blob": "00e169ac8d87a9bb8d5181ab260d6921dc30dc63",
+      "size": 7174,
+      "sha256": "0083b79b2d43b853215514401d7e3fb6947b6254f3dabcb9cc64641ea9fb23d6",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "项目文件/MCP relay/HPC search；权限推断被79修正"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第79轮_GPU任务提交端到端验证与gpuaccess语义澄清_20261028.md",
+      "blob": "312a0cfa6c6bdfee7777498ff11b0c542335d2f2",
+      "size": 4794,
+      "sha256": "b368f70f5134b0d7f7e68132c5808c49792a9272019a759849ee640299bb3d5a",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "GPU仅pending后取消；TP53基因组记录非声明转录本"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第81轮_ToolUniverse引擎完整拆解_20261028.md",
+      "blob": "82f1b87a9a1811fdd43989dcea797686b72203e6",
+      "size": 7676,
+      "sha256": "0d4365021ca02e0a270b4557e46815bc0e472f9b9ed4e2f512a5ee27c7919d1e",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "ToolUniverse0.2源码与215定义；运行错误处理需验证"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第82轮_ToolUniverse主类源码与FDA工具层次_20261028.md",
+      "blob": "39eb387d467014b841518412c9e1c7b85c019bd1",
+      "size": 6189,
+      "sha256": "88375d38441f9637bae188ccb68027765c595635dc8342dea62c276ec83c9b09",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "主类与FDA层级；特殊工具宿主处理待实证"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第83轮_MCP生成器还原与特殊工具_20261028.md",
+      "blob": "cc7f21f16935bd4b1aaa3c909c32766fed2ce079",
+      "size": 5781,
+      "sha256": "ac953e7a40371840a2ab03e7d78fb64e86d2909cc00f3deb0457df683d5a4fec",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "MCP生成器旧版不兼容；不外推新版SMCP"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第84轮_命名空间包与版本清单_20261028.md",
+      "blob": "40035f4ac85323a81ab7d7320e003e902130289c",
+      "size": 5575,
+      "sha256": "85c95deec69605876a1a20b2f5b56c408add188b66e2fa01d840b9159221a65b",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "PEP420和分发版本；非Stanford同一发行包"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第85轮_完整目录树与integrations集成_20261028.md",
+      "blob": "0c38283f58400f14a6203348e2887868cd24aad8",
+      "size": 5407,
+      "sha256": "f35371f72999a0921af08bb2c02f8bbb1ff97a7d8921ec1da1c5040185786f76",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "私有包目录与Addgene代理；未测Adaptyv不外推"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第86轮_Monarch实测与调研收官总结_20261028.md",
+      "blob": "2c78d1b899761565639a3e2e0d17d9963677262c",
+      "size": 5649,
+      "sha256": "518efca3c20297c89186d7f232777c84c6693206e38cbd0788f2af4fcd6370a3",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "Monarch样例；100%还原结论过强"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第87轮_三层HPC架构与PyPI版本对比_20261028.md",
+      "blob": "7fefda905c4a4a6e216ef21a25aa6827e6093980",
+      "size": 3748,
+      "sha256": "3041c16c3b9f3a558ee1f35b3afe28c46ea462c6ce1f28e9b70968b96051a5ad",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "HPC层次与PyPI时点版本；pin动机未知"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第88轮_tooluniverse版本演进对比_20261028.md",
+      "blob": "023a301e8cbbd80224fa8988550874e679aabbcd",
+      "size": 3793,
+      "sha256": "49e1aae9004fd63c4cc3316e9e1b2958491440f2704e2e8a0164bcef96267b67",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "0.2与1.5.7包对照；MCP推断须结合93"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第89轮_三大工具家族与注册表演进_20261028.md",
+      "blob": "750b725a5a1574ab52c30e2d1b071ca19ecf84d5",
+      "size": 4454,
+      "sha256": "75e019d9c813d40dfbebf39dd372c3cdd6931a0f8d2d191c7d5f770b28e892a6",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "三工具族注册差异；不等于Phylo启用"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第91轮_agentic工具完整还原_20261028.md",
+      "blob": "0790b768ce9a13a20237800f82ad828cafede561",
+      "size": 5028,
+      "sha256": "b5fc243e43837724281f968c878723101457ecbb8e457e2e7c6e088f318314c2",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "23agentic定义；不能证明平台启用或科研效能"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第92轮_HTTP服务还原与agentic提示词工程_20261028.md",
+      "blob": "070cf0b53c752c2de3991a4e4ad65143e5de6b09",
+      "size": 3529,
+      "sha256": "8b8cd0f82c026de1123804ede0488cbf62ba77c2f989a89650fad9c636c5e5ae",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "FastAPI及prompts；MCP废弃结论被93纠正"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第93轮_SMCP框架还原与结论修正_20261028.md",
+      "blob": "21d415ae0589db38f86eaad1eaf4def4f6394e5b",
+      "size": 3811,
+      "sha256": "efef348be40eee8e0d3f861289939c88589687a548372167b4afb71f121fb59a",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "SMCP仍核心；静态安全设计不等于配置安全"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第94轮_SMCP类完整还原_20261028.md",
+      "blob": "d764567f5ff5352612b1b1e53552991aba1e8dab",
+      "size": 3846,
+      "sha256": "6ac793fcca2e3cb554beace2190f073fdadc448e842a2d4dd1baf1d9d2f67348",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "SMCP方法/schema；transport集成仍须实测"
+    },
+    {
+      "path": "docs/biomni-rebuild/reverse-20261028/Biomni第95轮_remote子包还原与HPC对照_20261028.md",
+      "blob": "c21f4b55f760e2859b9699323c2f6a987af90786",
+      "size": 3709,
+      "sha256": "542770e6c128ae08159d47ec45c2704d3e7c1a8bb0b6f65d98af17964a117f58",
+      "readingStatus": "full_text_read_by_librarian",
+      "judgment": "remote/Boltz参数；参数相同不证明模型结果等价"
+    }
+  ]
+}

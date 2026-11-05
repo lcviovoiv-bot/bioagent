@@ -1,0 +1,4 @@
+import pathlib
+p=pathlib.Path('D:/Bioserver/_tmp/biomni-audit-20261105')
+f=p/'EXECUTION-PLAN.md'; s=f.read_text(encoding='utf-8-sig'); old='逐份报告语义审读索引和全部源码的逐项核查仍在进行。本计划是可执行草案；不得将本文件的完整结构或资产哈希清单作为“全量审查完成”证据。'; assert old in s;s=s.replace(old,'159 篇主要报告已关联审读记录，早期 46 篇见 `early-review.json`，其余见 `report-reading-index.json` 与 `incremental-review.md`。当前 A1、HPC、产物和产品入口见 `A1-REGISTRATION-RECOVERY.md` 与 `product-source-review.md`。其余工具函数的语义等价和完整运行证据仍待逐项裁决。');f.write_text(s,encoding='utf-8')
+f=p/'core-source-review.md';s=f.read_text(encoding='utf-8-sig').replace('`runOne`/worker','`workOneAgentRun`/worker').replace('未登记就通过既有 guardian/register 审批流程重新签发正确绑定的凭证','未登记则查找部署中受信 legacy 签发服务。现有 guardian model-register 写入不同的表，不能补足这个前置回执');s+='\n\n整合订正见 `A1-REGISTRATION-RECOVERY.md`。合法 v2 在当前 worker 三字段绑定下失败，离线 verifier 回归 8/8 通过。adapter 的 authorized-v2 终态缺口属于已派发后的恢复问题，单次注册前置拒绝与已派发恢复应分别验收。\n';f.write_text(s,encoding='utf-8')
