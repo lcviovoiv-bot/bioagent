@@ -99,3 +99,10 @@ sudo systemctl restart biogenius-broker biogenius-agent-worker
   或在 `release-provenance` 的源码校验之外再加一道「已上线 sha 必须是当前 HEAD 的祖先」断言。
 - 工作区里的 `.next` 过期会让 `tsc` 报出与代码无关的错误（本次 25 条）。构建前先清 `.next`。
 - worker 发布目录现存三份（`946c32b9`、`c66712d3`、`77d03382`），每份约 8 MB；确认稳定后可删最旧。
+## 9. 事后：把两条线推到同一条远线上
+
+0.2.4 上线后，main 先合并了当时的 origin/main（含 1 个 A1 CLI 修复 ca542fc5 与 6 个截图/归档文档），再推送到远端：ca542fc5..fac1ba85  main -> main。
+
+这一步是本次事故的**结构性补丁**：只要 origin/main 里没有 admin 修复，任何「从远端主线构建」的会话都会再次把它覆盖。现在远端主线已包含 fc5e51d，这个坑堵上了。
+
+线上还剩的差异只有 scripts/a1-registration-receipt.ts（运维 CLI）+ 文档；它不由任何 unit 执行，因此没有为它单独发版。下一次发版会自然带上，worker 发布目录届时一并刷新。
