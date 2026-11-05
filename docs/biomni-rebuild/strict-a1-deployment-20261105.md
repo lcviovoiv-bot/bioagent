@@ -92,6 +92,15 @@ BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178
 
 这为后续工具层 parity 提供了执行基础。合并分支已推进到 `22ea3712`（包含 prompt、parser 修复、probe 路由移除）。
 
+## 2026-11-05 追加：Biomni 双列 UI 与 worker 加固上线
+
+- 新构建：VERSION `36fe08bb1a8b6963159c5cbb935b8a25a628ed28`，BUILD_ID `YtCB0RENwS4rS1P1mh_5c`
+- UI：ChatSession 桌面两列（主对话 + Biomni 执行器），移动端上下堆叠；右侧轨迹按轮分组，thinking 可折叠，execute 代码块可复制，observation 可折叠，solution 用 primary/5 弱强调；无新配色 token。
+- 能力边界：`a1-capabilities.ts` 把 GPU / 数据湖 / 外部网络 / 外部二进制 / 未知工具标为 fail-closed，prompt 明示不宣称全量 parity。
+- Worker：`a1_chat_server.py` / `a1_chat_sessions.py` 加固后部署到 GCP；GCP 上 34 个 unittest 通过，真实 Python/Bash smoke 返回 42 / OK。
+- 复测：生产 strict 对话 9×9 → reply 81，SSE 96 个 a1 事件，持久化 5 条，cards=0。
+- 说明：Biomni Lab 抓取页（settings/workbench/skills/pipelines/compute/results 等）已在 BioAgent 中复刻，不再重做；本轮新增的是 Stanford Biomni A1 双列执行器页。
+
 ## 仍未完成
 
 - 严格 A1 的 UI 真机截图/浏览器回归（代码与 SSE 已验证）
