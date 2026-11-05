@@ -13,6 +13,7 @@ import {
   Paperclip,
   Plug,
   Plus,
+  Search,
   Sparkles,
   Upload,
 } from "lucide-react";
@@ -20,6 +21,7 @@ import { toast } from "sonner";
 import { authHeaders } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
 import { uploadFiles } from "@/lib/uploads/client";
+import { BIOAGENT_SKILLS } from "@/lib/biomni/skills-index";
 import type { ListedFile } from "@/components/workbench/FileUploader";
 import {
   Dialog,
@@ -33,6 +35,8 @@ import { Button } from "@/components/ui/button";
 
 type Props = {
   onAttachFiles: (names: string[]) => void;
+  /** Attach a skill chip; when omitted, Skills navigates to the Skill Hub. */
+  onAttachSkill?: (skill: { id: string; name: string }) => void;
   onFilesChanged?: () => void | Promise<void>;
   onNavigate: (href: string) => void;
   /** Which way the menu opens. The existing-task composer sits at the bottom. */
@@ -52,6 +56,7 @@ type Props = {
  */
 export function ComposerAddMenu({
   onAttachFiles,
+  onAttachSkill,
   onFilesChanged,
   onNavigate,
   side = "down",
@@ -65,6 +70,8 @@ export function ComposerAddMenu({
   const [files, setFiles] = useState<ListedFile[]>([]);
   const [loading, setLoading] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [skillOpen, setSkillOpen] = useState(false);
+  const [skillQuery, setSkillQuery] = useState("");
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const rootRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -234,7 +241,15 @@ export function ComposerAddMenu({
           </button>
           <button
             type="button"
-            onClick={() => go("/workbench/skills")}
+            onClick={() => {
+              if (onAttachSkill) {
+                setOpen(false);
+                setSkillQuery("");
+                setSkillOpen(true);
+              } else {
+                go("/workbench/skills");
+              }
+            }}
             className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
           >
             <Sparkles className="h-4 w-4" />
@@ -416,6 +431,58 @@ export function ComposerAddMenu({
               }}
             >
               添加 {picked.size > 0 ? `(${picked.size})` : ""}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={skillOpen} onOpenChange={setSkillOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>附加技能</DialogTitle>
+            <DialogDescription>
+              选中后技能会作为 chip 加入本轮对话，服务端会读取该技能的 SKILL.md。
+            </DialogDescription>
+          </DialogHeader>
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <input
+              value={skillQuery}
+              onChange={(e) => setSkillQuery(e.target.value)}
+              placeholder="搜索技能…"
+              aria-label="搜索技能"
+              className="w-full rounded-md border border-border bg-background py-1.5 pl-8 pr-2 text-xs outline-none focus:border-foreground"
+            />
+          </div>
+          <div className="max-h-[360px] space-y-1 overflow-y-auto rounded-lg border border-border p-2">
+            {BIOAGENT_SKILLS.filter((skill) => {
+              if (!skill.enabled) return false;
+              const q = skillQuery.trim().toLowerCase();
+              return !q || skill.name.toLowerCase().includes(q) || skill.description.toLowerCase().includes(q);
+            }).slice(0, 60).map((skill) => (
+              <button
+                key={skill.id}
+                type="button"
+                onClick={() => {
+                  onAttachSkill?.({ id: skill.id, name: skill.name });
+                  setSkillOpen(false);
+                }}
+                className="flex w-full items-start gap-2 rounded-md px-2 py-2 text-left text-xs hover:bg-muted/60"
+              >
+                <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium text-foreground">{skill.name}</span>
+                  <span className="line-clamp-2 text-[10px] leading-snug text-muted-foreground">{skill.description}</span>
+                </span>
+                <span className="shrink-0 rounded border border-border px-1 py-0.5 text-[9px] text-muted-foreground">
+                  {skill.category}
+                </span>
+              </button>
+            ))}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" type="button" onClick={() => setSkillOpen(false)}>
+              取消
             </Button>
           </DialogFooter>
         </DialogContent>

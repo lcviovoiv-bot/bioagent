@@ -251,6 +251,7 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
                 <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                   <ComposerAddMenu
                     onAttachFiles={addAttachedFiles}
+                    onAttachSkill={(skill) => setSelectedSkill(skill)}
                     onNavigate={goTo}
                     size="sm"
                   />
