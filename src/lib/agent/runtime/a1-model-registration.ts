@@ -23,7 +23,9 @@ export type RegistrationReceiptPayloadV1 = {
  * receipt, and the provider, region, lock flag, organisation and credential
  * scope the dispatch must still match. Nothing here is a credential.
  */
-export type RegistrationReceiptPayloadV2 = RegistrationReceiptPayloadV1 & {
+// Omit is required: intersecting V1 with `schemaVersion: 2` would make the
+// discriminant `1 & 2` (never), so no schema-2 payload could be constructed.
+export type RegistrationReceiptPayloadV2 = Omit<RegistrationReceiptPayloadV1, "schemaVersion"> & {
   schemaVersion: 2;
   keyId: string;
   provider: string;
@@ -86,6 +88,115 @@ const REVOKED = "a1_model_registration_receipt_revoked";
 const REVOCATION_UNAVAILABLE = "a1_model_registration_revocation_unavailable";
 /** The broker must answer inside this window or the dispatch stays blocked. */
 const REVOCATION_TIMEOUT_MS = 3_000;
+
+/**
+ * The one code the worker exposes for every registration refusal. Keeping a
+ * single outward code does not mean throwing away the cause: the specific code
+ * is recorded in the run event trail so an operator can fix the deployment
+ * without the gate ever widening for a caller.
+ */
+export const REGISTRATION_REFUSAL_CODE = "a1_model_registration_unconfirmed";
+export const REGISTRATION_FAILURE_FALLBACK = "a1_model_registration_unexpected";
+
+/** Closed whitelist: only these internal reasons may be persisted or logged. */
+export const REGISTRATION_FAILURE_CODES: ReadonlySet<string> = new Set([
+  "a1_model_registration_receipt_invalid",
+  "a1_model_registration_receipt_revoked",
+  "a1_model_registration_revocation_unavailable",
+  "a1_model_registration_secret_weak",
+  "a1_model_registration_secret_missing",
+  "a1_model_registration_evidence_unavailable",
+  "a1_model_registration_key_unavailable",
+  "a1_model_registration_policy_hash_missing",
+  "a1_model_registration_receipt_mismatch",
+  "a1_model_registration_receipt_expired",
+  "a1_model_registration_receipt_missing",
+  "a1_model_registration_receipt_consumed",
+  "a1_model_registration_receipt_claimed",
+  "a1_model_registration_binding_incomplete",
+  "receipt_table_unavailable",
+]);
+
+/**
+ * Map an internal throw to an auditable reason. Never echoes an arbitrary
+ * message: a DB or network error can carry connection strings or secrets, and
+ * an unexpected failure must not become a new distinguishable gate outcome.
+ */
+export function registrationFailureReason(error: unknown): string {
+  const code = error instanceof Error ? error.message : "";
+  return REGISTRATION_FAILURE_CODES.has(code) ? code : REGISTRATION_FAILURE_FALLBACK;
+}
+
+/**
+ * Routing facts a schema-2 receipt must restate. They come only from a
+ * server-owned frozen PlatformConfig row, never from a plan, request body or
+ * the receipt itself. Without them a schema-2 receipt cannot be bound at all.
+ */
+export type FrozenModelRouting = {
+  provider: string;
+  region: string;
+  locked: true;
+  organizationId: string;
+  credentialScope: string;
+};
+
+const ROUTING_FIELDS = ["provider", "region", "locked", "organizationId", "credentialScope"] as const;
+export type PlatformConfigReader = { findUnique(args: unknown): Promise<unknown | null> };
+
+/** Strict parse: unknown keys, weak identity values or locked !== true refuse. */
+export function parseFrozenModelRouting(valueJson: string): FrozenModelRouting | null {
+  let parsed: unknown;
+  try { parsed = JSON.parse(valueJson); } catch { return null; }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+  const value = parsed as Record<string, unknown>;
+  if (Object.keys(value).length !== ROUTING_FIELDS.length || ROUTING_FIELDS.some((field) => !(field in value))) return null;
+  if (value.locked !== true) return null;
+  for (const field of ["provider", "region", "organizationId"] as const) {
+    if (typeof value[field] !== "string" || !IDENTITY.test(value[field])) return null;
+  }
+  if (typeof value.credentialScope !== "string" || value.credentialScope.length < 1 ||
+    value.credentialScope.length > 128 || /[^\x20-\x7e]/.test(value.credentialScope)) return null;
+  return {
+    provider: value.provider as string, region: value.region as string, locked: true,
+    organizationId: value.organizationId as string, credentialScope: value.credentialScope as string,
+  };
+}
+
+/** Frozen routing from PlatformConfig, read once at approval time. */
+export async function loadFrozenModelRouting(config: PlatformConfigReader | undefined): Promise<FrozenModelRouting | null> {
+  if (!config || typeof config.findUnique !== "function") return null;
+  const row = await config.findUnique({ where: { namespace_key: { namespace: "model-routing", key: "a1-platform-model-routing" } } });
+  if (!row || typeof row !== "object" || Array.isArray(row)) return null;
+  const valueJson = (row as { valueJson?: unknown }).valueJson;
+  return typeof valueJson === "string" ? parseFrozenModelRouting(valueJson) : null;
+}
+
+/**
+ * Read the five routing facts from the run's approved evidence snapshot.
+ * The worker must bind a schema-2 receipt to what approval froze, never to a
+ * mutable config re-read at dispatch time and never to values the receipt
+ * asserts about itself. Absent means this approval used schema 1; present but
+ * malformed means the snapshot cannot be trusted, so refuse explicitly.
+ */
+export function readApprovedRegistrationRouting(payloadJson: string): FrozenModelRouting | null {
+  let parsed: unknown;
+  try { parsed = JSON.parse(payloadJson); } catch { throw new Error("a1_model_registration_binding_incomplete"); }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("a1_model_registration_binding_incomplete");
+  const raw = (parsed as Record<string, unknown>).registrationRouting;
+  if (raw === undefined) return null;
+  const routing = parseFrozenModelRouting(JSON.stringify(raw));
+  if (!routing) throw new Error("a1_model_registration_binding_incomplete");
+  return routing;
+}
+
+/**
+ * Complete a dispatch binding with frozen routing. A v1 receipt ignores the
+ * extra fields; a v2 receipt needs them and refuses with a specific code when
+ * they are absent, instead of failing as an opaque mismatch.
+ */
+export function withFrozenRouting(binding: RegistrationBinding, routing: FrozenModelRouting | null): RegistrationBinding {
+  return routing === null ? binding : { ...binding, ...routing };
+}
 
 function signature(secret: string, body: string) {
   return createHmac("sha256", secret).update(body, "utf8").digest();
@@ -257,8 +368,13 @@ export function verifyRegistrationReceipt(token: string, binding: RegistrationBi
     throw new Error("a1_model_registration_receipt_mismatch");
   }
   if (version === 2) {
-    // Schema 2 restates the frozen routing facts. Any missing or different
-    // value is a binding mismatch, never a default.
+    // Schema 2 restates the frozen routing facts. A caller that did not load
+    // them cannot bind a v2 receipt at all; say so instead of reporting a
+    // generic mismatch that looks like a bad signature or a wrong run.
+    if (ROUTING_FIELDS.some((field) => binding[field] === undefined)) {
+      throw new Error("a1_model_registration_binding_incomplete");
+    }
+    // Any missing or different value is a binding mismatch, never a default.
     if (typeof payload.keyId !== "string" || !IDENTITY.test(payload.keyId)) throw new Error(INVALID);
     if (typeof payload.provider !== "string" || !IDENTITY.test(payload.provider)) throw new Error(INVALID);
     if (typeof payload.region !== "string" || !IDENTITY.test(payload.region)) throw new Error(INVALID);

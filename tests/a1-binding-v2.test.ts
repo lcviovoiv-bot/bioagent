@@ -39,15 +39,16 @@ test("schema 2 refuses a different provider, region, organisation or credential 
   for (const drift of [{ provider: "other" }, { region: "us-east" }, { organizationId: "org_2" }, { credentialScope: "model:admin" }]) {
     assert.throws(() => verifyRegistrationReceipt(token, { ...bindingV2, ...drift }, keyA), /_receipt_mismatch$/);
   }
-  // A binding that omits a routing fact cannot match it.
-  assert.throws(() => verifyRegistrationReceipt(token, base, keyA), /_receipt_mismatch$/);
+  // 绑定缺字段（base 仅三字段）与上面的字段值漂移是两种不同拒绝原因。
+  assert.throws(() => verifyRegistrationReceipt(token, base, keyA), /a1_model_registration_binding_incomplete$/);
 });
 
 test("the lock flag must be both claimed and frozen", () => {
   const unlocked = { ...v2, locked: false } as unknown as RegistrationReceiptPayloadV2;
   assert.throws(() => verifyRegistrationReceipt(signRegistrationReceipt(unlocked, keyA), bindingV2, keyA), /_receipt_invalid$/);
   const token = signRegistrationReceipt(v2, keyA);
-  assert.throws(() => verifyRegistrationReceipt(token, { ...bindingV2, locked: undefined as unknown as true }, keyA), /_receipt_mismatch$/);
+  // 绑定缺字段：locked 置为 undefined 属于 binding_incomplete，而非字段值漂移的 mismatch。
+  assert.throws(() => verifyRegistrationReceipt(token, { ...bindingV2, locked: undefined as unknown as true }, keyA), /a1_model_registration_binding_incomplete$/);
 });
 
 test("the rotation map parses both shapes and rejects weak entries", () => {

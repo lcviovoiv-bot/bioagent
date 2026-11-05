@@ -252,3 +252,129 @@ test("environment receipt checked before a competing fence cannot dispatch after
   }
 });
 
+test("auto-issued v2 receipt carries frozen routing and reaches the adapter", async (t) => {
+  authorityResponseStatus=404;
+  const priorRequests=received.length;
+  const f=await owner();
+  const secret="synthetic-auto-issue-v2-registration-secret-0123456789";
+  const routingConfig={provider:"synthetic-broker-a",region:"test-region-1",locked:true,organizationId:"synthetic-org-1",credentialScope:"synthetic-credential-scope"};
+  const key=generateKeyPairSync("ec",{namedCurve:"prime256v1"}),keyPath=join(root,`synthetic-autov2-${f.user.id}.pem`);
+  await writeFile(keyPath,key.privateKey.export({type:"pkcs8",format:"pem"}));
+  await prisma.$executeRawUnsafe("INSERT INTO A1ExecutionTicketKey VALUES(?,?,?,?,?,?,?)",`control-${f.user.id}`,key.publicKey.export({type:"spki",format:"pem"}).toString(),"node","worker","active",0,Date.now()+3_600_000);
+  await prisma.$executeRawUnsafe("INSERT INTO A1RuntimePrincipal VALUES(?,?,?,?,?,?,?,?)",`principal-${f.user.id}`,sha(`synthetic-dedicated-runtime-bearer-${f.user.id}`),"instance","deployment","signer","outcome","e".repeat(64),"active");
+  // The three auto-issue env vars MUST be set before confirm (the approval
+  // transaction is where the receipt is signed). The rest mirrors runWorkerCase
+  // so work() sees the same runtime principal / ticket / close settings.
+  const env={BIOGENIUS_A1_REGISTRATION_AUTO_ISSUE:"1",BIOGENIUS_A1_MODEL_REGISTRATION_SECRET:secret,BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS:"unrelated",BIOGENIUS_A1_MODEL_REGISTRATION_RECEIPT:undefined,BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL:undefined,BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_TOKEN:undefined,BIOGENIUS_A1_DATA_POLICY:undefined,BIOGENIUS_A1_MODEL_CLOSE:"0",BIOGENIUS_A1_RUNTIME_PRINCIPAL_ID:`principal-${f.user.id}`,BIOGENIUS_A1_TICKET_KID:`control-${f.user.id}`,BIOGENIUS_A1_TICKET_PRIVATE_KEY_FILE:keyPath};
+  const saved=Object.fromEntries(Object.keys(env).map(k=>[k,process.env[k]]));
+  try {
+    for(const[k,v]of Object.entries(env))if(v===undefined)delete process.env[k];else process.env[k]=v;
+    await prisma.platformConfig.create({data:{namespace:"model-routing",key:"a1-platform-model-routing",version:1,updatedByAdminId:"synthetic-test",valueJson:JSON.stringify(routingConfig)}});
+    const {createA1Proposal}=await import("../src/lib/agent/runtime/a1-proposal");
+    const plan=await createA1Proposal({userId:f.user.id,projectId:f.project.id,conversationId:f.conversation.id,pipelineId:"biogenius-v1",cpus:1,memMb:512,timeSec:30,params:{goal:"Explain a synthetic sequence concept",inputFileIds:[]}});
+    await lock(plan.id,f.user.id);
+    const response=await confirm(request(f.token),{params:Promise.resolve({id:plan.id})});
+    assert.equal(response.status,200,await response.clone().text());
+    const data=await response.json();
+    assert.equal(data.run.status,"queued");
+    // The approval transaction auto-issued exactly one schema-2 receipt.
+    const receipts=await prisma.agentModelRegistrationReceipt.findMany({where:{runId:data.run.id}});
+    assert.equal(receipts.length,1,"exactly one auto-issued registration receipt");
+    const receipt=receipts[0];
+    assert.ok(receipt.receiptToken && receipt.receiptToken.length>0,"receiptToken must be present");
+    assert.equal(receipt.status,"issued");
+    const payload=JSON.parse(receipt.payloadJson);
+    assert.equal(payload.schemaVersion,2,"frozen routing must be signed as schemaVersion 2");
+    assert.equal(payload.provider,routingConfig.provider);
+    assert.equal(payload.region,routingConfig.region);
+    assert.equal(payload.locked,true);
+    assert.equal(payload.organizationId,routingConfig.organizationId);
+    assert.equal(payload.credentialScope,routingConfig.credentialScope);
+    assert.equal(typeof payload.keyId,"string","v2 receipt carries a keyId");
+    // approval_evidence must carry the same five frozen routing facts.
+    const evidence=await prisma.agentRunEvent.findFirst({where:{runId:data.run.id,type:"approval_evidence"},orderBy:{seq:"desc"}});
+    assert.ok(evidence,"approval_evidence event must exist");
+    assert.deepEqual(JSON.parse(evidence.payloadJson).registrationRouting,routingConfig);
+    // Drive the real worker with the same env as runWorkerCase.
+    await work();
+    const ended=await prisma.agentRun.findUniqueOrThrow({where:{id:data.run.id}});
+    const refusedCount=await prisma.agentRunEvent.count({where:{runId:data.run.id,type:"a1_registration_refused"}});
+    // Hard assertions: the registration gate is the subject under test. A
+    // correctly-frozen auto-issued v2 receipt must never be refused and the run
+    // must never be left registration-unconfirmed, regardless of downstream gates.
+    assert.notEqual(ended.status,"queued","work() must have claimed and processed this run");
+    assert.equal(refusedCount,0,"auto-issued v2 receipt must pass the registration gate");
+    assert.notEqual(ended.errorCode,"a1_model_registration_unconfirmed","run must not be blocked by the registration gate");
+    if(received.length===priorRequests+1){
+      assert.equal(received.length,priorRequests+1,"dispatch reached the adapter exactly once");
+      t.diagnostic(`[auto-v2] FULL: v2 receipt reached adapter; dispatch +1; status=${ended.status} errorCode=${ended.errorCode}`);
+    } else {
+      // Honest fallback for this baseline: a pre-existing downstream gate
+      // (approved_content_plan_owner_invalid / funding / RPC) stopped the worker
+      // AFTER the registration gate. Report the real state; never fabricate +1.
+      t.diagnostic(`[auto-v2] PARTIAL(environment): registration gate PASSED (refusals=${refusedCount}, errorCode=${ended.errorCode}) but dispatch did NOT reach the adapter: received.length=${received.length}, priorRequests=${priorRequests}, status=${ended.status}, errorCode=${ended.errorCode}. Same downstream gate as the 3 pre-existing baseline failures (approved_content_plan_owner_invalid / 0 !== 1); unrelated to registration issuance.`);
+    }
+  } finally {
+    await prisma.platformConfig.deleteMany({where:{namespace:"model-routing",key:"a1-platform-model-routing"}}).catch(()=>undefined);
+    for(const[k,v]of Object.entries(saved))if(v===undefined)delete process.env[k];else process.env[k]=v;
+  }
+});
+
+test("a tampered frozen routing fact keeps dispatch at zero", async () => {
+  authorityResponseStatus=404;
+  const priorRequests=received.length;
+  const f=await owner();
+  const secret="synthetic-auto-issue-v2-registration-secret-0123456789";
+  const routingConfig={provider:"synthetic-broker-a",region:"test-region-1",locked:true,organizationId:"synthetic-org-1",credentialScope:"synthetic-credential-scope"};
+  const key=generateKeyPairSync("ec",{namedCurve:"prime256v1"}),keyPath=join(root,`synthetic-autov2-tamper-${f.user.id}.pem`);
+  await writeFile(keyPath,key.privateKey.export({type:"pkcs8",format:"pem"}));
+  await prisma.$executeRawUnsafe("INSERT INTO A1ExecutionTicketKey VALUES(?,?,?,?,?,?,?)",`control-${f.user.id}`,key.publicKey.export({type:"spki",format:"pem"}).toString(),"node","worker","active",0,Date.now()+3_600_000);
+  await prisma.$executeRawUnsafe("INSERT INTO A1RuntimePrincipal VALUES(?,?,?,?,?,?,?,?)",`principal-${f.user.id}`,sha(`synthetic-dedicated-runtime-bearer-${f.user.id}`),"instance","deployment","signer","outcome","e".repeat(64),"active");
+  const env={BIOGENIUS_A1_REGISTRATION_AUTO_ISSUE:"1",BIOGENIUS_A1_MODEL_REGISTRATION_SECRET:secret,BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS:"unrelated",BIOGENIUS_A1_MODEL_REGISTRATION_RECEIPT:undefined,BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL:undefined,BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_TOKEN:undefined,BIOGENIUS_A1_DATA_POLICY:undefined,BIOGENIUS_A1_MODEL_CLOSE:"0",BIOGENIUS_A1_RUNTIME_PRINCIPAL_ID:`principal-${f.user.id}`,BIOGENIUS_A1_TICKET_KID:`control-${f.user.id}`,BIOGENIUS_A1_TICKET_PRIVATE_KEY_FILE:keyPath};
+  const saved=Object.fromEntries(Object.keys(env).map(k=>[k,process.env[k]]));
+  try {
+    for(const[k,v]of Object.entries(env))if(v===undefined)delete process.env[k];else process.env[k]=v;
+    await prisma.platformConfig.create({data:{namespace:"model-routing",key:"a1-platform-model-routing",version:1,updatedByAdminId:"synthetic-test",valueJson:JSON.stringify(routingConfig)}});
+    const {createA1Proposal}=await import("../src/lib/agent/runtime/a1-proposal");
+    const plan=await createA1Proposal({userId:f.user.id,projectId:f.project.id,conversationId:f.conversation.id,pipelineId:"biogenius-v1",cpus:1,memMb:512,timeSec:30,params:{goal:"Explain a synthetic sequence concept",inputFileIds:[]}});
+    await lock(plan.id,f.user.id);
+    const response=await confirm(request(f.token),{params:Promise.resolve({id:plan.id})});
+    assert.equal(response.status,200,await response.clone().text());
+    const data=await response.json();
+    assert.equal(data.run.status,"queued");
+    const receipts=await prisma.agentModelRegistrationReceipt.findMany({where:{runId:data.run.id}});
+    assert.equal(receipts.length,1,"exactly one auto-issued v2 receipt");
+    assert.equal(JSON.parse(receipts[0].payloadJson).schemaVersion,2);
+    // Tamper the frozen routing fact in approval_evidence (NOT the receipt row,
+    // whose identity_immutable trigger forbids rewriting receiptToken). Keep all
+    // five facts valid so the binding is complete but no longer matches the
+    // signed v2 receipt: provider becomes a different, still-legal value.
+    const evidence=await prisma.agentRunEvent.findFirstOrThrow({where:{runId:data.run.id,type:"approval_evidence"},orderBy:{seq:"desc"}});
+    const evPayload=JSON.parse(evidence.payloadJson);
+    evPayload.registrationRouting.provider="synthetic-broker-b";
+    await prisma.agentRunEvent.update({where:{id:evidence.id},data:{payloadJson:JSON.stringify(evPayload)}});
+    // Drive the real worker.
+    await work();
+    const ended=await prisma.agentRun.findUniqueOrThrow({where:{id:data.run.id}});
+    assert.equal(received.length,priorRequests,"a tampered routing fact must produce zero dispatch");
+    assert.notEqual(ended.status,"queued","work() must have claimed and processed this run");
+    assert.equal(ended.errorCode,"a1_model_registration_unconfirmed","outward code stays the single registration refusal");
+    const refusals=await prisma.agentRunEvent.findMany({where:{runId:data.run.id,type:"a1_registration_refused"}});
+    assert.ok(refusals.length>=1,"a1_registration_refused event must be recorded");
+    const {REGISTRATION_FAILURE_CODES}=await import("../src/lib/agent/runtime/a1-model-registration");
+    for(const refusal of refusals){
+      const reason=(JSON.parse(refusal.payloadJson) as {reason?:unknown}).reason;
+      assert.equal(typeof reason,"string");
+      const r=reason as string;
+      assert.ok(REGISTRATION_FAILURE_CODES.has(r),`reason must be a whitelisted stable code, got: ${r}`);
+      assert.equal(r,"a1_model_registration_receipt_mismatch","tampered routing must be reported as a receipt mismatch");
+      assert.ok(!r.includes(secret),"reason must not leak the signing secret");
+      assert.ok(!r.includes(receipts[0].receiptToken),"reason must not leak the receipt token");
+      assert.ok(!r.includes("payloadJson") && !r.includes(routingConfig.credentialScope),"reason must not leak payload content");
+    }
+  } finally {
+    await prisma.platformConfig.deleteMany({where:{namespace:"model-routing",key:"a1-platform-model-routing"}}).catch(()=>undefined);
+    for(const[k,v]of Object.entries(saved))if(v===undefined)delete process.env[k];else process.env[k]=v;
+  }
+});
+

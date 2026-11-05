@@ -8,7 +8,7 @@ import { closeGrantSql } from "@/lib/agent/runtime/runtime-billing-close-guard";
 import { createHash, randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { digest, hashPlanInputs } from "@/lib/agent/runtime/store";
+import { appendRunEvent, digest, hashPlanInputs } from "@/lib/agent/runtime/store";
 import { collectReviewedResult, prepareReviewedTool, ReviewedExecutionStopped } from "./reviewed-adapter";
 import { resolveRunArtifactBytes } from "@/lib/agent/runtime/artifact-storage";
 import { validateArtifactManifest } from "@/lib/agent/runtime/artifact";
@@ -25,7 +25,7 @@ import { attemptTerminalBillingClose } from "@/lib/agent/runtime/terminal-billin
 import { recordModelCloseAfterTerminal } from "@/lib/agent/runtime/a1-model-close";
 import { approveStagedInputsOrThrow, hasStagedInputs, parseStagedInputs, stageApprovedInputs, StagedInputError, type StagedInputsSnapshot } from "@/lib/agent/runtime/input-staging";
 import { verifyA1ModelPolicy } from "@/lib/agent/runtime/a1-model-policy";
-import { assertRegistrationNotRevoked, consumeReceipt, loadRegistrationKeys, loadStoredReceipt, readRegistrationEvidence, readRegistrationRevocation, receiptKeyId, registrationSecret, selectRegistrationKey, verifyRegistrationReceipt, type ReceiptTable } from "@/lib/agent/runtime/a1-model-registration";
+import { assertRegistrationNotRevoked, consumeReceipt, loadRegistrationKeys, loadStoredReceipt, readApprovedRegistrationRouting, readRegistrationEvidence, readRegistrationRevocation, receiptKeyId, REGISTRATION_REFUSAL_CODE, registrationFailureReason, registrationSecret, selectRegistrationKey, verifyRegistrationReceipt, withFrozenRouting, type PlatformConfigReader, type ReceiptTable } from "@/lib/agent/runtime/a1-model-registration";
 import { collectScientificOutputs, safeScientificReceiptIdentity, scientificDataPolicyEnabled, scientificWireRequestDigest, type ScientificWireExtras } from "./scientific-data-adapter";
 
 const LEASE_MS = 60_000;
@@ -138,16 +138,28 @@ export async function workOneAgentRun(
       verifyA1ModelPolicy(modelApproval, { runId: candidate.id, revisionId: revision.id, revision: revision.revision, userId: candidate.userId, projectId: candidate.projectId, inputHash: candidate.inputHash });
       // A verified frozen policy is not yet a registration. Dispatch needs a
       // broker receipt bound to this run, revision and policy, and that receipt
-      // must still be unrevoked; missing evidence keeps the run blocked, and
-      // every rejection collapses into the same code so no failure mode can
-      // widen the gate.
-      const policyHash = modelApproval?.policyHash;
-      if (!policyHash) throw new Error("a1_model_registration_unconfirmed");
-      const binding = { runId: candidate.id, revisionId: revision.id, policyHash };
-      const revocation = readRegistrationRevocation();
-      const secret = registrationSecret();
-      if (!revocation || !secret) throw new Error("a1_model_registration_unconfirmed");
+      // must still be unrevoked; missing evidence keeps the run blocked. Every
+      // refusal still exposes ONE outward code, but the specific cause is
+      // recorded in the run event trail so an operator can repair the
+      // deployment without the gate widening for any caller.
       try {
+        const policyHash = modelApproval?.policyHash;
+        if (!policyHash) throw new Error("a1_model_registration_policy_hash_missing");
+        const revocation = readRegistrationRevocation();
+        const secret = registrationSecret();
+        if (!secret) throw new Error("a1_model_registration_secret_missing");
+        if (!revocation) throw new Error("a1_model_registration_revocation_unavailable");
+        const config = (prisma as unknown as { platformConfig?: PlatformConfigReader }).platformConfig;
+        // Schema-2 receipts must restate the routing facts FROZEN AT APPROVAL.
+        // Read them from the run's approval_evidence snapshot: a config row
+        // re-read at dispatch time is mutable, and the receipt may not vouch
+        // for its own routing. v1 receipts ignore the extra fields.
+        const approvalEvidence = await prisma.agentRunEvent.findFirst({
+          where: { runId: candidate.id, type: "approval_evidence" },
+          orderBy: { seq: "desc" }, select: { payloadJson: true },
+        });
+        const routing = approvalEvidence ? readApprovedRegistrationRouting(approvalEvidence.payloadJson) : null;
+        const binding = withFrozenRouting({ runId: candidate.id, revisionId: revision.id, policyHash }, routing);
         // A stored receipt is the authority once the table exists: one row per
         // run, claimed under this worker's lease, so a replayed or concurrent
         // dispatch cannot run twice and an abandoned claim stays reclaimable.
@@ -169,29 +181,34 @@ export async function workOneAgentRun(
             return table.updateMany(args);
           }),
         } : undefined;
+        const keys = await loadRegistrationKeys(config);
         const stored = await loadStoredReceipt(guardedReceiptTable, binding);
         if (stored) {
           // Schema 2 names its signing key; an unknown or retired id refuses
           // instead of falling back to the single configured secret.
-          const keys = await loadRegistrationKeys((prisma as unknown as { platformConfig?: { findUnique(args: unknown): Promise<unknown | null> } }).platformConfig);
           const signingSecret = selectRegistrationKey(keys, receiptKeyId(stored.receiptToken), secret);
-          if (!signingSecret) throw new Error("a1_model_registration_unconfirmed");
+          if (!signingSecret) throw new Error("a1_model_registration_key_unavailable");
           const claim = await consumeReceipt(guardedReceiptTable, { binding, secret: signingSecret, revocation, workerLeaseToken: leaseToken });
           if (!claim.ok) throw new Error(claim.code);
         } else {
           const evidence = readRegistrationEvidence();
-          if (!evidence) throw new Error("a1_model_registration_unconfirmed");
-          const keys = await loadRegistrationKeys((prisma as unknown as { platformConfig?: { findUnique(args: unknown): Promise<unknown | null> } }).platformConfig);
+          if (!evidence) throw new Error("a1_model_registration_evidence_unavailable");
           const signingSecret = selectRegistrationKey(keys, receiptKeyId(evidence.receipt), secret);
-          if (!signingSecret) throw new Error("a1_model_registration_unconfirmed");
+          if (!signingSecret) throw new Error("a1_model_registration_key_unavailable");
           const payload = verifyRegistrationReceipt(evidence.receipt, binding, signingSecret);
           await assertRegistrationNotRevoked(payload, evidence);
           // Legacy env evidence is not a no-effect witness. The local check
           // only bars new dispatch after a committed run fence.
           await withReceiptFence(async () => undefined);
         }
-      } catch {
-        throw new Error("a1_model_registration_unconfirmed");
+      } catch (error) {
+        const reason = registrationFailureReason(error);
+        // Best-effort audit only: a failing event write must never turn a
+        // refusal into a permit, nor mask the outward failure code.
+        try { await appendRunEvent(candidate.id, "a1_registration_refused", { reason }); }
+        catch { /* the refusal below is authoritative */ }
+        console.error(`[a1-registration] run=${candidate.id} reason=${reason}`);
+        throw new Error(REGISTRATION_REFUSAL_CODE);
       }
     }
     const snapshotHash = await hashPlanInputs({ ...approvedPlan, pipelineId: String(plan.pipelineId), paramsJson: JSON.stringify(params), cpus: Number(plan.cpus), memMb: Number(plan.memMb), timeSec: Number(plan.timeSec) });

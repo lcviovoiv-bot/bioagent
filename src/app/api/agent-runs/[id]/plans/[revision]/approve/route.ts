@@ -19,6 +19,8 @@ import { closeGrantSql } from "@/lib/agent/runtime/runtime-billing-close-guard";
 import type { Prisma } from "@prisma/client";
 
 import { freezeExecutionPolicySnapshot } from "@/lib/agent/runtime/a1-execution-policy-snapshot";
+import { loadFrozenModelRouting, type FrozenModelRouting, type PlatformConfigReader } from "@/lib/agent/runtime/a1-model-registration";
+import { issueRegistrationReceiptForApproval, type IssuanceTx } from "@/lib/agent/runtime/a1-registration-receipt-issuer";
 
 export const dynamic = "force-dynamic";
 
@@ -109,10 +111,15 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; re
       if (changed.count !== 1) throw new Error("revision_approval_race");
       const updated = await tx.agentRun.updateMany({ where: { id, userId, status: "waiting_for_approval", inputHash: freshHash, cancelRequestedAt: null }, data: { status: "approving", approvedPlanRevisionId: planRevision.id } });
       if (updated.count !== 1) throw new Error("run_approval_race");
+      const binding = { runId: id, revisionId: planRevision.id, revision: revisionNumber, userId, projectId: run.projectId, inputHash: freshHash };
+      let routing: FrozenModelRouting | null = null;
       let executionPolicy;
       if (isA1) {
-        const binding = { runId: id, revisionId: planRevision.id, revision: revisionNumber, userId, projectId: run.projectId, inputHash: freshHash };
         await freezeA1ModelPolicy(tx, binding);
+        // Freeze the v2 routing snapshot from server-owned PlatformConfig only.
+        // A missing row leaves routing null: the event keeps its old shape and
+        // a v1 receipt is still usable.
+        routing = await loadFrozenModelRouting(tx.platformConfig as PlatformConfigReader);
         // The same approval transaction binds the reviewed original bytes and
         // operator policy. Failure rolls back approval and never reaches funding.
         executionPolicy = await freezeExecutionPolicySnapshot({
@@ -121,7 +128,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; re
         }, { ...binding, planJson: planRevision.planJson, budgetJson: planRevision.budgetJson }, verifyA1ModelPolicy);
       }
       const last = await tx.agentRunEvent.findFirst({ where: { runId: id }, orderBy: { seq: "desc" }, select: { seq: true } });
-      await tx.agentRunEvent.create({ data: { id: randomUUID(), runId: id, seq: (last?.seq ?? 0) + 1, type: "approval_evidence", payloadJson: JSON.stringify({ revision: revisionNumber, inputHash: freshHash, approvedByUserId: userId, scientificReview, stagedInputs, ...(executionPolicy ? { executionPolicy } : {}), ...(referenceMounts?.mounts.length ? { referenceMounts } : {}) }) } });
+      await tx.agentRunEvent.create({ data: { id: randomUUID(), runId: id, seq: (last?.seq ?? 0) + 1, type: "approval_evidence", payloadJson: JSON.stringify({ revision: revisionNumber, inputHash: freshHash, approvedByUserId: userId, scientificReview, stagedInputs, ...(executionPolicy ? { executionPolicy } : {}), ...(referenceMounts?.mounts.length ? { referenceMounts } : {}), ...(routing ? { registrationRouting: { provider: routing.provider, region: routing.region, locked: routing.locked, organizationId: routing.organizationId, credentialScope: routing.credentialScope } } : {}) }) } });
+      // Idempotently issue the broker receipt in this same approval transaction.
+      // No local try/catch: a failed issuance must fail the approval (and roll
+      // back) rather than leave a queued run with no receipt.
+      if (isA1) {
+        await issueRegistrationReceiptForApproval(tx as unknown as IssuanceTx, binding, routing);
+      }
     });
   } catch (error) {
     if (fenceError(error)) return NextResponse.json({ error: (error as Error).message }, { status: 409 });

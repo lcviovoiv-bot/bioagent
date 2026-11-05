@@ -21,7 +21,9 @@
     "biogenius:gateway": "bash scripts/biogenius-gateway.sh",
     "biogenius:worker": "tsx scripts/biogenius-worker.ts",
     "bioskills:index": "tsx scripts/build-bioskills-index.ts",
-    "tianhe:smoke": "tsx scripts/tianhe-yh-smoke.ts",
+    "a1:receipt": "tsx scripts/a1-registration-receipt.ts",
+  "a1:registration:doctor": "tsx scripts/a1-registration-receipt.ts doctor",
+  "tianhe:smoke": "tsx scripts/tianhe-yh-smoke.ts",
     "knowledge:index": "tsx scripts/knowledge-index.ts",
     "knowledge:probe": "tsx scripts/probe-retrieval.ts"
   },
