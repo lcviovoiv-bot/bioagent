@@ -67,7 +67,7 @@ tar -czf worker-<sha>.tgz -C dist/worker .
 目标机：
 
 ```bash
-sudo bash deploy/tencent-cloud/install-worker-release.sh --tar /tmp/worker-<sha>.tgz --sha <sha>
+sudo bash scripts/install-worker-release.sh --tar /tmp/worker-<sha>.tgz --sha <sha>
 ```
 
 脚本做的事：解包到 `worker-releases/<sha>` → 校验 `manifest.json` 的 `sourceSha` 与传入 sha 一致 → 把 `node_modules`/`data`/`blobs`/`.data`/`prisma` 软链回 `app` → **用一次性数据库冒烟**（`DATABASE_URL=file:/tmp/worker-smoke.db`，绝不打生产库）→ 切换 `/opt/biogenius/worker` → `daemon-reload` → 重启 broker 与 agent-worker → 打印新 cwd 与日志。
