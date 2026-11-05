@@ -14,6 +14,10 @@
  *         resolve to the pinned 0.0.8 source tree
  *   - services/biomni-worker/UPSTREAM.lock.json (runtimeVersion 0.0.8)
  *   - services/biomni-worker/requirements-reviewed.txt (numpy / Biopython)
+ *   - services/biomni-worker/offline_tools.py (13 standard-library mirrors of
+ *     pure upstream functions, each mapped to its upstream module/function)
+ *   - services/biomni-worker/test_offline_tools.py (40 known-value + vector tests)
+ *   - docs/biomni-parity/OFFLINE-TOOLS-20261105.md (source mapping / gaps)
  *   - docs/biomni-parity/README.md "明确不复刻" GPU / data-lake / external lists
  *
  * This is deliberately a boundary, not a parity claim. A tool being listed as
@@ -44,6 +48,43 @@ export type A1FailClosedCategory = {
   examples: readonly string[];
 };
 
+/**
+ * One pure upstream function mirrored by the standard-library offline toolkit.
+ * `upstream` is the dotted import path in the pinned 0.0.8 tree, so a reader can
+ * diff the two implementations instead of trusting a label.
+ */
+export type A1OfflineToolkitTool = {
+  name: string;
+  upstream: string;
+  parity: "mirrored" | "subset";
+  matrixCoverage: "full" | "partial" | "fail-closed" | "missing";
+  matrixSku: string;
+};
+
+/**
+ * The offline parity module that ships with the worker service.
+ *
+ * It is deliberately *not* a parity claim: 13 pure functions are mirrored and
+ * unit-tested with known values, while GPU, data-lake, network, external-binary
+ * and heavy-dependency tools stay fail-closed. Availability is split because
+ * the A1 sandbox mounts only the pinned upstream tree and its payload, so
+ * `import offline_tools` inside <execute> is not available yet.
+ */
+export type A1OfflineToolkit = {
+  schema: string;
+  module: string;
+  path: string;
+  runtime: "python-stdlib";
+  availability: {
+    hostWorkerImportable: boolean;
+    a1SandboxImportable: boolean;
+  };
+  parityClaim: "none";
+  tools: readonly A1OfflineToolkitTool[];
+  helpers: readonly string[];
+  note: string;
+};
+
 export type A1CapabilityBoundary = {
   schema: typeof A1_CAPABILITY_SCHEMA;
   /** This file never asserts upstream parity; it only records reachable surface. */
@@ -64,6 +105,8 @@ export type A1CapabilityBoundary = {
     biomniModulePolicy: string;
     /** Functions inspected as local-only examples, not a complete allowlist. */
     verifiedOfflineTools: readonly A1OfflineTool[];
+    /** Pure functions mirrored natively; see services/biomni-worker/offline_tools.py. */
+    offlineToolkit: A1OfflineToolkit;
     inventory: {
       toolFunctions: 224;
       note: string;
@@ -110,6 +153,122 @@ const VERIFIED_OFFLINE_TOOLS: readonly A1OfflineTool[] = [
   { module: "microbiology", tool: "quantify_biofilm_biomass_crystal_violet" },
 ];
 
+/**
+ * 13 pure upstream functions mirrored with the Python standard library.
+ *
+ * matrixCoverage / matrixSku are copied from docs/biomni-parity/matrix.csv:
+ * 8 rows were already `partial`, 5 upstream functions were `missing` from
+ * BioAgent. Nothing here upgrades a row to `full`; digest/site scanning is a
+ * curated enzyme subset, and the remaining matrix rows stay fail-closed.
+ */
+const OFFLINE_TOOLKIT: A1OfflineToolkit = {
+  schema: "bioagent.offline-tools/v1",
+  module: "offline_tools",
+  path: "services/biomni-worker/offline_tools.py",
+  runtime: "python-stdlib",
+  availability: { hostWorkerImportable: true, a1SandboxImportable: false },
+  parityClaim: "none",
+  tools: [
+    {
+      name: "annotate_open_reading_frames",
+      upstream: "biomni.tool.molecular_biology.annotate_open_reading_frames",
+      parity: "mirrored",
+      matrixCoverage: "partial",
+      matrixSku: "molbio-clone-v1",
+    },
+    {
+      name: "align_sequences",
+      upstream: "biomni.tool.molecular_biology.align_sequences",
+      parity: "mirrored",
+      matrixCoverage: "missing",
+      matrixSku: "",
+    },
+    {
+      name: "pcr_simple",
+      upstream: "biomni.tool.molecular_biology.pcr_simple",
+      parity: "mirrored",
+      matrixCoverage: "missing",
+      matrixSku: "",
+    },
+    {
+      name: "digest_sequence",
+      upstream: "biomni.tool.molecular_biology.digest_sequence",
+      parity: "subset",
+      matrixCoverage: "partial",
+      matrixSku: "molbio-clone-v1",
+    },
+    {
+      name: "find_restriction_sites",
+      upstream: "biomni.tool.molecular_biology.find_restriction_sites",
+      parity: "subset",
+      matrixCoverage: "partial",
+      matrixSku: "molbio-clone-v1",
+    },
+    {
+      name: "find_restriction_enzymes",
+      upstream: "biomni.tool.molecular_biology.find_restriction_enzymes",
+      parity: "subset",
+      matrixCoverage: "partial",
+      matrixSku: "molbio-clone-v1",
+    },
+    {
+      name: "find_sequence_mutations",
+      upstream: "biomni.tool.molecular_biology.find_sequence_mutations",
+      parity: "mirrored",
+      matrixCoverage: "partial",
+      matrixSku: "crispr-edit-v1",
+    },
+    {
+      name: "design_primer",
+      upstream: "biomni.tool.molecular_biology.design_primer",
+      parity: "mirrored",
+      matrixCoverage: "partial",
+      matrixSku: "molbio-clone-v1",
+    },
+    {
+      name: "find_n_glycosylation_motifs",
+      upstream: "biomni.tool.glycoengineering.find_n_glycosylation_motifs",
+      parity: "mirrored",
+      matrixCoverage: "partial",
+      matrixSku: "glycoengineering-v1",
+    },
+    {
+      name: "predict_o_glycosylation_hotspots",
+      upstream: "biomni.tool.glycoengineering.predict_o_glycosylation_hotspots",
+      parity: "mirrored",
+      matrixCoverage: "partial",
+      matrixSku: "glycoengineering-v1",
+    },
+    {
+      name: "get_oligo_annealing_protocol",
+      upstream: "biomni.tool.molecular_biology.get_oligo_annealing_protocol",
+      parity: "mirrored",
+      matrixCoverage: "missing",
+      matrixSku: "",
+    },
+    {
+      name: "get_golden_gate_assembly_protocol",
+      upstream: "biomni.tool.molecular_biology.get_golden_gate_assembly_protocol",
+      parity: "mirrored",
+      matrixCoverage: "missing",
+      matrixSku: "",
+    },
+    {
+      name: "get_bacterial_transformation_protocol",
+      upstream: "biomni.tool.molecular_biology.get_bacterial_transformation_protocol",
+      parity: "mirrored",
+      matrixCoverage: "missing",
+      matrixSku: "",
+    },
+  ],
+  helpers: ["reverse_complement", "gc_content", "melting_temperature", "translate_dna_to_stop"],
+  note:
+    "Standard-library mirrors, verified against the pinned upstream code path and covered by known-value tests. " +
+    "Import it from the worker host (services/biomni-worker is on sys.path). The A1 sandbox mounts only the pinned " +
+    "upstream tree and its payload, so inside <execute> import offline_tools is NOT available: do not claim a sandbox " +
+    "import or a sandbox run. Restriction scanning uses 34 curated enzymes, not the full REBASE catalogue.",
+};
+
 export const A1_CAPABILITY_BOUNDARY: A1CapabilityBoundary = {
   schema: A1_CAPABILITY_SCHEMA,
   parityClaim: "none",
@@ -135,6 +294,7 @@ export const A1_CAPABILITY_BOUNDARY: A1CapabilityBoundary = {
       "on optional heavy dependencies (bioimaging needs torch/nnunet; genomics needs esm/scanpy). " +
       "Probe the import first; a failed import or unavailable dependency is fail-closed.",
     verifiedOfflineTools: VERIFIED_OFFLINE_TOOLS,
+    offlineToolkit: OFFLINE_TOOLKIT,
     inventory: {
       toolFunctions: 224,
       note:
@@ -147,6 +307,9 @@ export const A1_CAPABILITY_BOUNDARY: A1CapabilityBoundary = {
       "No mounted Biomni data lake (BIOMNI_DATA_LAKE_PATH is unset).",
       "No external network or external services; the sandbox runs with --unshare-net.",
       "Additional third-party libraries are usable only if importlib.util.find_spec finds them.",
+      "offline_tools (13 stdlib-only parity functions) ships with the worker host and is not mounted into the A1 " +
+        "sandbox; inside <execute> import only biomni.tool modules whose import probe succeeds.",
+      "Restriction digest/site tools cover a curated 34-enzyme subset of Biopython's catalogue, not all ~600 enzymes.",
     ],
   },
   failClosed: [
@@ -260,7 +423,7 @@ const USABLE_RULES: readonly { pattern: RegExp; category: "offline_python" | "of
   {
     category: "offline_biomni",
     pattern:
-      /\b(biomni(?:\.[a-z_]+)*|find_restriction_sites|digest_sequence|align_sequences|annotate_open_reading_frames|pcr_simple|quantify_biofilm_biomass_crystal_violet|analyze_arsenic_speciation_hplc_icpms|enumerate_bacterial_cfu_by_serial_dilution)\b/i,
+      /\b(biomni(?:\.[a-z_]+)*|offline_tools|find_restriction_sites|find_restriction_enzymes|digest_sequence|align_sequences|annotate_open_reading_frames|pcr_simple|find_sequence_mutations|design_primer|find_n_glycosylation_motifs|predict_o_glycosylation_hotspots|get_oligo_annealing_protocol|get_golden_gate_assembly_protocol|get_bacterial_transformation_protocol|quantify_biofilm_biomass_crystal_violet|analyze_arsenic_speciation_hplc_icpms|enumerate_bacterial_cfu_by_serial_dilution)\b/i,
     reason: "This is an importable, local-only Biomni surface in the pinned 0.0.8 tree.",
   },
   {
