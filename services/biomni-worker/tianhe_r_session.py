@@ -687,6 +687,112 @@ class PersistentRSession:
         ])
 
 
+class PersistentRChatExecutor:
+    """ChatSessions adapter: one persistent R session per chat session id.
+
+    Fallback contract, explicit and fail-closed:
+
+    * no local handle -> attach to the remote session if it is alive;
+    * remote session gone/expired/closed -> start a new one (state is lost, and
+      the observation carries sessionRestarted=true);
+    * the job dies during a request -> drop it, start a new session, retry the
+      block once;
+    * cluster unreachable or invalid config -> raise tianhe_r_session_*; the
+      HTTP bridge answers 503.
+
+    There is no silent fallback to the per-job bridge: the two backends have
+    different state contracts, and both need the same cluster anyway.
+
+    close() is graceful (shutdown marker + directory removal); close_all()
+    cancels, because it runs while the chat server itself is shutting down.
+    """
+
+    _RECOVERABLE = frozenset({
+        "tianhe_r_session_not_found", "tianhe_r_session_expired",
+        "tianhe_r_session_closed", "tianhe_r_session_not_running"})
+
+    def __init__(self, config: PersistentSessionConfig,
+                 transport: SessionTransport | None = None, *,
+                 clock: Callable[[], float] | None = None,
+                 wall_clock: Callable[[], float] | None = None,
+                 sleep: Callable[[float], None] | None = None):
+        self.config = config
+        self._transport = transport
+        self._clock = clock
+        self._wall_clock = wall_clock
+        self._sleep = sleep
+        self._sessions: dict[str, PersistentRSession] = {}
+
+    def execute(self, session_id: str, code: str, timeout_seconds: int = 600) -> dict[str, Any]:
+        session, restarted = self._ensure(session_id)
+        try:
+            result = session.execute(code, timeout_seconds)
+        except TianheRError as error:
+            if error.code != "tianhe_r_session_not_running":
+                raise
+            # The job died between requests. Its state is gone; restart once
+            # and make that visible instead of silently continuing.
+            self._forget(session_id)
+            session, restarted = self._start(session_id), True
+            result = session.execute(code, timeout_seconds)
+        if restarted:
+            result["sessionRestarted"] = True
+        return result
+
+    def _ensure(self, session_id: str) -> tuple[PersistentRSession, bool]:
+        current = self._sessions.get(session_id)
+        if current is not None and current.active:
+            return current, False
+        self._sessions.pop(session_id, None)
+        try:
+            session = PersistentRSession.attach(
+                session_id, self.config, transport=self._transport,
+                clock=self._clock, wall_clock=self._wall_clock, sleep=self._sleep)
+        except TianheRError as error:
+            if error.code not in self._RECOVERABLE:
+                raise
+            # A missing registry means this is the first block of a brand-new
+            # chat session, not a recovery from a lost one.
+            return self._start(session_id), error.code != "tianhe_r_session_not_found"
+        self._sessions[session_id] = session
+        return session, False
+
+    def _start(self, session_id: str) -> PersistentRSession:
+        session = PersistentRSession(
+            self.config, session_id, transport=self._transport,
+            clock=self._clock, wall_clock=self._wall_clock, sleep=self._sleep)
+        session.start()
+        self._sessions[session_id] = session
+        return session
+
+    def _forget(self, session_id: str) -> None:
+        session = self._sessions.pop(session_id, None)
+        if session is None:
+            return
+        try:
+            session.cancel()
+        except TianheRError:
+            pass
+
+    def close(self, session_id: str) -> bool:
+        session = self._sessions.pop(session_id, None)
+        if session is None:
+            return False
+        try:
+            session.close()
+        except TianheRError:
+            pass
+        return True
+
+    def close_all(self) -> None:
+        for session_id in list(self._sessions):
+            session = self._sessions.pop(session_id)
+            try:
+                session.cancel()
+            except TianheRError:
+                pass
+
+
 _SUPERVISOR: str | None = None
 
 

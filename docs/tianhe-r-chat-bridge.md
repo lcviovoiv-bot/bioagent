@@ -13,9 +13,11 @@ image.
 
 services/biomni-worker/tianhe_r_bridge.py closes that gap: with A1_TIANHE_R=1
 the chat bridge serves language="r" by submitting one small yhbatch job to
-Tianhe instead of asking bwrap for a local R. Each block is a fresh R process;
-for the persistent-session prototype (one long-lived job, not wired into chat)
-see docs/tianhe-r-persistent-r.md.
+Tianhe instead of asking bwrap for a local R. Each block is a fresh R process
+by default; A1_TIANHE_R_PERSISTENT=1 (with A1_TIANHE_R=1) switches to one
+long-lived per-session R process. Both are opt-in and default off; see
+docs/tianhe-r-persistent-r.md for the persistent mode and its multi-tenant
+safety stop line.
 
 ## Topology
 

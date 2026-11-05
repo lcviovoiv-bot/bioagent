@@ -180,13 +180,68 @@ Session-specific:
 | A1_TIANHE_R_SESSION_MAX_OUTPUT | 100000 |
 | A1_TIANHE_R_SESSION_KEEP_SCRATCH | 0 |
 
-A1_TIANHE_R itself is unchanged and remains off; there is no chat wiring.
+## Chat wiring (flag-gated prototype, default off)
+
+The chat server selects the R backend in build_r_executor():
+
+| environment | language="r" backend |
+| --- | --- |
+| A1_TIANHE_R unset (default) | bwrap sandbox, unchanged |
+| A1_TIANHE_R=1 | per-job yhbatch bridge |
+| A1_TIANHE_R=1 and A1_TIANHE_R_PERSISTENT=1 | PersistentRChatExecutor (this module) |
+
+Persistent-mode semantics:
+
+- The chat session id is the Tianhe session id. The first R block attaches to
+  an existing remote session, otherwise starts one.
+- A live remote session is reattached after a worker restart, so R state
+  survives a worker crash.
+- An expired/closed/dead remote session is replaced by a new one; the
+  observation carries sessionRestarted=true and previous variables are gone.
+  The first block of a brand-new session starts normally and does not set the
+  flag.
+- A job that dies during a request is replaced once and the block is retried
+  once.
+- An unreachable cluster or invalid config raises tianhe_r_session_* and the
+  HTTP bridge answers 503. There is no silent fallback to the per-job bridge:
+  the state contracts differ and both need the same cluster.
+- DELETE /v1/chat/a1/session/<id> closes both the bwrap session and the
+  persistent R session (shutdown marker, wait, remove the directory). Server
+  shutdown cancels remaining sessions (yhcancel + rm -rf) instead of waiting
+  for a graceful close.
+
+sessionRestarted is carried in the internal observation; the HTTP 200 body
+still exposes only status/text.
+
+Real chat-path smoke (2026-11-05, job 7287124): ChatSessions execute("r",
+"x <- 41; cat('set')") -> completed "set", then execute("r", "cat(x + 1)") ->
+completed "42" on the same job, then close() -> True; the job ended and the
+session directory was removed.
+
+## Safety: stop line for multi-tenant use
+
+This is a flag-gated prototype, not production-safe for multiple tenants:
+
+- Every tenant's R runs as the same Tianhe service account, so an R block can
+  list and read another tenant's session directory under the shared root.
+  umask 077 (session dir 700) protects against other cluster users, not against
+  the same account.
+- The mailbox has no per-session token or nonce; any same-account process can
+  inject requests or read responses.
+- There is no per-tenant CPU/memory/queue quota or accounting; one tenant can
+  exhaust the partition or walltime.
+- The chat layer's authentication is the only mapping from a request to a
+  session id, and the Tianhe side trusts that mapping.
+
+Keep A1_TIANHE_R_PERSISTENT unset in production until per-tenant isolation and
+authorization exist (separate account or container per tenant, authenticated
+request nonce, quotas). The code is fail-closed and opt-in on purpose.
 
 ## Tests
 
     python -B -S services/biomni-worker/test_tianhe_r_session.py
 
-27 tests with an in-memory FakeTransport and FakeClock: start/registry,
+27 session tests with an in-memory FakeTransport and FakeClock: start/registry,
 persistence across executes, error keeps the session and its state, cooperative
 timeout keeps the session, hard timeout cancels and closes, cancellation and
 close idempotence, startup timeout/gone job, attach after worker restart,
@@ -195,10 +250,14 @@ configuration validation, and SSH command/staging construction. Responses are
 built by a tiny fake R-like evaluator; the real R supervisor is covered by the
 Tianhe smoke above.
 
+test_tianhe_r_wiring.py adds 20 tests for backend selection (default off,
+per-job, persistent, invalid config), routing in ChatSessions, persistent
+close/close_all, attach after a worker restart, restart-on-expired-session,
+retry-on-dead-job, startup failure mapping, and the unchanged default path.
+
 ## Remaining gaps
 
-- No chat wiring and no A1_TIANHE_R change; an opt-in flag and an adapter that
-  keeps per-job fallback would be the next step.
+- Wiring is flag-gated only: no per-tenant auth, quota, or accounting.
 - One in-flight request per session; a second request is not queued and there
   is no cancellation token for a running block.
 - Each request costs three SSH writes plus polling; latency is roughly a few

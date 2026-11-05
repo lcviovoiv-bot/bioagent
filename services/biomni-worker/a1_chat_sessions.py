@@ -174,17 +174,34 @@ class ChatSessions:
         for sid in expired:
             self._close_locked(sid)
 
-    def _close_locked(self, session_id: str) -> None:
+    def _close_locked(self, session_id: str) -> bool:
         entry = self._sessions.pop(session_id, None)
-        _debug(f"close sid={session_id} existed={entry is not None}")
+        # An R-only conversation has no sandbox entry but may own a persistent
+        # Tianhe session, so the R backend is closed for every id.
+        closed_r = self._close_r_executor(session_id)
+        _debug(f"close sid={session_id} existed={entry is not None} r={closed_r}")
         if entry is None:
-            return
+            return closed_r
         try:
             entry["session"].close()
         except Exception:
             # A close failure must not resurrect a session that has already been
             # removed from the table; the sandbox's own watchdog still reaps it.
             pass
+        return True
+
+    def _close_r_executor(self, session_id: str) -> bool:
+        if self._r_executor is None:
+            return False
+        close = getattr(self._r_executor, "close", None)
+        if close is None:
+            return False
+        try:
+            return bool(close(session_id))
+        except Exception:
+            # The remote supervisor's idle timeout is the backstop; a close
+            # failure must not take the chat server down.
+            return False
 
     def _get_or_create_locked(self, session_id: str) -> Any:
         entry = self._sessions.get(session_id)
@@ -207,8 +224,9 @@ class ChatSessions:
 
     def _execute(self, sid: str, lang: str, body: str, timeout: int) -> dict:
         if lang == "r" and self._r_executor is not None:
-            # Tianhe R is a remote, per-job runtime: no sandbox session exists
-            # for this call and no R state survives into the next one.
+            # Tianhe R is a remote runtime: no bwrap session is created. The
+            # executor decides whether the block is a per-job run or a block in
+            # a persistent per-session R process.
             _debug(f"execute sid={sid} lang=r backend=tianhe")
             try:
                 result = self._r_executor.execute(sid, body, timeout)
@@ -264,9 +282,7 @@ class ChatSessions:
 
     def _close_public(self, session_id: str) -> bool:
         with self._lock:
-            existed = session_id in self._sessions
-            self._close_locked(session_id)
-            return existed
+            return self._close_locked(session_id)
 
     def close_all(self) -> None:
         if threading.current_thread() is self._owner:
@@ -285,6 +301,15 @@ class ChatSessions:
         with self._lock:
             for sid in list(self._sessions):
                 self._close_locked(sid)
+        # Persistent R sessions are not in the sandbox table. Shutdown cancels
+        # them instead of waiting for a graceful per-session close: the worker
+        # is going away anyway and the scheduler must not keep the allocation.
+        close_all = getattr(self._r_executor, "close_all", None)
+        if close_all is not None:
+            try:
+                close_all()
+            except Exception:
+                pass
 
     @property
     def size(self) -> int:

@@ -14,6 +14,9 @@
 #   A1_TIANHE_R=1
 #   A1_TIANHE_R_SSH_TARGET=hnyy_lc@25.8.100.23
 #   A1_TIANHE_R_SSH_IDENTITY=/opt/biogenius/.ssh/id_ed25519
+# Optional persistent per-session R process (requires A1_TIANHE_R=1; default
+# off, and NOT multi-tenant safe yet - see docs/tianhe-r-persistent-r.md):
+#   A1_TIANHE_R_PERSISTENT=1
 # See docs/tianhe-r-chat-bridge.md for the full variable list and the
 # per-job (non-persistent) R state contract.
 [Unit]
