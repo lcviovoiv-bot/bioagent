@@ -36,9 +36,14 @@ export function closeIncompleteA1Tags(raw: string): string {
 /** Parse one assistant response exactly the way the A1 graph does. */
 export function parseA1Response(raw: string): A1Action {
   const text = closeIncompleteA1Tags(raw);
-  const think = (text.match(THINK)?.[1] ?? "").trim();
-  const execute = text.match(EXECUTE)?.[1];
-  const solution = text.match(SOLUTION)?.[1];
+  const thinkMatch = text.match(THINK);
+  const think = (thinkMatch?.[1] ?? "").trim();
+  // Only action tags OUTSIDE the think block count. Models often echo the
+  // researcher's instruction ("answer inside <solution>") inside their own
+  // thinking; treating that as an action truncates the answer.
+  const rest = thinkMatch ? text.replace(THINK, "") : text;
+  const execute = rest.match(EXECUTE)?.[1];
+  const solution = rest.match(SOLUTION)?.[1];
 
   // Solution wins, matching upstream's order (answer -> execute -> think).
   if (solution !== undefined) {

@@ -42,6 +42,15 @@ describe("Biomni A1 protocol", () => {
     assert.equal(parseA1Response("plain text").kind, "invalid");
     assert.equal(parseA1Response("<think>x</think><execute> </execute>").kind, "invalid");
   });
+
+  it("does not treat action tags echoed inside think as actions", () => {
+    const execute = parseA1Response(
+      "<think>I will answer inside <solution>later</solution> after running code.</think><execute>print(1)</execute>",
+    );
+    assert.equal(execute.kind, "execute");
+    const thinkOnly = parseA1Response("<think>I will answer inside <solution>later</solution></think>");
+    assert.equal(thinkOnly.kind, "think_only");
+  });
 });
 
 describe("strict A1 loop", () => {
