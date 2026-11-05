@@ -50,8 +50,8 @@
 
 :root {
   color-scheme: light;
-  /* Codex light reference: white canvas, cool off-white sidebar and gray-blue rail.
-     Green remains the BioAgent action/status accent; surfaces stay neutral. */
+  /* Biomni 1:1 light theme: lime accent on parchment surfaces.
+     Only the page background stays BioAgent #fff. */
   --background: #ffffff;
   --foreground: hsl(30 10% 15%);
   --card: hsl(48 24% 96%);
@@ -92,7 +92,7 @@
   --accent-hover: hsl(62 74% 84%);
   --surface: hsl(0 0% 100%);
   --surface-foreground: #242628;
-  /* 正文链接走品牌绿（比 primary 略深，保证在浅底上的可读性） */
+  /* Links use the darker Biomni lime so they stay readable on parchment. */
   --link: hsl(55 65% 38%);
   --link-hover: hsl(55 65% 30%);
   --primary-text: hsl(55 65% 38%);
