@@ -101,6 +101,17 @@ BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178
 - 复测：生产 strict 对话 9×9 → reply 81，SSE 96 个 a1 事件，持久化 5 条，cards=0。
 - 说明：Biomni Lab 抓取页（settings/workbench/skills/pipelines/compute/results 等）已在 BioAgent 中复刻，不再重做；本轮新增的是 Stanford Biomni A1 双列执行器页。
 
+## 2026-11-05 最终生产构建：安全 + streaming + 18 工具
+
+- VERSION `79a5e21fae10c0f50828a17ca99e527ed0824751`，BUILD_ID `ELPr5Yc0a7x4QEV_v2T-l`
+- 安全：TE/重复 Content-Length 拒绝、错误脱敏、observation 注入隔离、round cap、115 字符 session id
+- Streaming：abort/replay/truncation/CRLF/重复终帧，49 个新测试
+- UI：双列 + 390px 移动抽屉 + executor trace 默认展开 + 代码横向滚动
+- 工具：catalog 22 模块/82 函数；offline_tools 18 个，挂载在 /upstream/offline_tools.py
+- 生产实测：offline_tools reverse complement → **GCAT**，5 个 a1 事件，cards 0
+- Worker：168 个 Python 测试通过；真实 bwrap 验收 18/18；GCP 部署 2dea2199 worker，A1_TIANHE_R* 均未启用
+- 天河 R：4.5.3（zs_viz）+ ggplot2/ragg/svglite；持久 R 原型 flag 关闭，未多租户上线
+
 ## 仍未完成
 
 - 严格 A1 的 UI 真机截图/浏览器回归（代码与 SSE 已验证）
