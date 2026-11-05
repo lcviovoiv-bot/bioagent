@@ -5,13 +5,18 @@ import ReactMarkdown from "react-markdown";
 import type { Components } from "react-markdown";
 import { useRouter } from "next/navigation";
 import {
+  AlertTriangle,
   ArrowUpDown,
   Bell,
   BellOff,
+  Brain,
+  CheckCircle2,
   ChevronRight,
+  Code2,
   Columns2,
   Copy,
   Download,
+  Eye,
   FileText,
   Folder,
   GitFork,
@@ -30,6 +35,11 @@ import {
 import { authHeaders } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
 import { streamZhisheng, type A1StreamEvent, type ThinkingStep } from "@/lib/agent/stream-client";
+import {
+  a1EventLabel,
+  groupA1Events,
+  normalizeA1Events,
+} from "@/lib/agent/biomni/a1-event-groups";
 import {
   parseClarificationCard,
   validateClarificationSubmission,
@@ -184,51 +194,170 @@ function ThinkingLog({ steps, live = false }: { steps: ThinkingStep[]; live?: bo
   );
 }
 
-/** Token-level A1 timeline. Thinking deltas are grouped per round so the log
- *  stays readable; execute/observation/solution are complete blocks. */
+/** Biomni-style transparent executor trace: token thinking is grouped per
+ *  round, then rendered as a neutral sequence of step cards. */
 function A1EventLog({ events, live = false }: { events: A1StreamEvent[]; live?: boolean }) {
-  if (!events.length) return null;
-  type Group =
-    | { kind: "thinking"; round: number; text: string }
-    | { kind: "block"; round: number; label: string; text: string };
-  const groups: Group[] = [];
-  for (const event of events) {
-    if (event.type === "thinking") {
-      const last = groups.at(-1);
-      if (last?.kind === "thinking" && last.round === event.round) last.text += event.text;
-      else groups.push({ kind: "thinking", round: event.round, text: event.text });
-      continue;
-    }
-    const label = event.type === "execute" ? "执行代码"
-      : event.type === "observation" ? "观测结果"
-        : event.type === "solution" ? "最终答案"
-          : "解析失败";
-    groups.push({
-      kind: "block",
-      round: event.round,
-      label,
-      text: event.type === "execute" ? event.code : event.text,
-    });
-  }
+  const groups = groupA1Events(events);
+  const [copied, setCopied] = useState<number | null>(null);
+  if (!groups.length) return null;
+  const rounds = new Set(groups.map((group) => group.round)).size;
   return (
-    <details open={live} className="mt-2 rounded-lg border border-border/70 bg-background/60 px-2.5 py-2">
+    <details open={live} className="mt-2 rounded-lg border border-border/70 bg-card px-2.5 py-2">
       <summary className="flex cursor-pointer select-none items-center gap-1.5 text-[11px] text-muted-foreground">
-        <span>A1 思考与执行</span>
+        <span
+          aria-hidden="true"
+          className={cn(
+            "h-1.5 w-1.5 rounded-full",
+            live ? "animate-pulse bg-primary" : "bg-muted-foreground/40",
+          )}
+        />
+        <span className="font-medium text-foreground/80">A1 思考与执行</span>
         <span className="tabular-nums">· {groups.length} 段</span>
+        <span className="tabular-nums">· {rounds} 轮</span>
       </summary>
-      <div className="mt-2 space-y-2 border-t border-border/60 pt-2">
-        {groups.map((group, i) => (
-          <div key={`${group.round}-${i}`}>
-            <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
-              第 {group.round + 1} 轮 · {group.kind === "thinking" ? "思考" : group.label}
-            </div>
-            <div className={`mt-0.5 whitespace-pre-wrap break-words text-xs leading-relaxed ${group.kind === "thinking" ? "text-foreground/90" : "text-foreground"}`}>
-              {group.text}
-            </div>
-          </div>
-        ))}
+      <div className="relative mt-2 border-t border-border/60 pt-2">
+        <span aria-hidden="true" className="absolute bottom-2 left-[7px] top-3 w-px bg-border/70" />
+        <ol className="space-y-2">
+          {groups.map((group, i) => {
+            const isThinking = group.kind === "thinking";
+            const label = isThinking ? a1EventLabel("thinking") : group.label;
+            const Icon = isThinking ? Brain
+              : group.label === "执行代码" ? Code2
+                : group.label === "观测结果" ? Eye
+                  : group.label === "最终答案" ? CheckCircle2
+                    : AlertTriangle;
+            const isError = group.kind === "block" && group.label === "解析失败";
+            return (
+              <li key={`${group.round}-${i}`} className="relative pl-6">
+                <span
+                  className={cn(
+                    "absolute left-0 top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full border bg-card",
+                    isError ? "border-destructive/40 text-destructive" : "border-border text-muted-foreground",
+                    group.kind === "block" && group.label === "最终答案" && "text-primary",
+                  )}
+                >
+                  <Icon className="h-2.5 w-2.5" aria-hidden="true" />
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className={cn("text-[11px] font-medium", isError ? "text-destructive" : "text-foreground/80")}>
+                    {label}
+                  </span>
+                  <span className="rounded border border-border/70 bg-muted/50 px-1 py-0.5 text-[10px] tabular-nums text-muted-foreground">
+                    第 {group.round + 1} 轮
+                  </span>
+                </div>
+                {isThinking ? (
+                  <details open={live} className="group mt-0.5">
+                    <summary className="cursor-pointer select-none list-none text-xs text-muted-foreground [&::-webkit-details-marker]:hidden group-open:hidden">
+                      <span className="line-clamp-1 block whitespace-pre-wrap break-words">{group.text}</span>
+                    </summary>
+                    <div className="whitespace-pre-wrap break-words text-xs leading-relaxed text-foreground/90">
+                      {group.text}
+                    </div>
+                  </details>
+                ) : group.label === "执行代码" ? (
+                  <div className="mt-1 overflow-hidden rounded-md border border-border/70 bg-muted/50">
+                    <div className="flex items-center justify-between border-b border-border/60 px-2 py-1">
+                      <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">python</span>
+                      <button
+                        type="button"
+                        aria-label="复制代码"
+                        onClick={() => {
+                          const write = navigator.clipboard?.writeText(group.text);
+                          if (!write) return;
+                          void write
+                            .then(() => {
+                              setCopied(i);
+                              window.setTimeout(() => setCopied((v) => (v === i ? null : v)), 1500);
+                            })
+                            .catch(() => undefined);
+                        }}
+                        className="rounded p-1 text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
+                      >
+                        {copied === i ? (
+                          <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                        ) : (
+                          <Copy className="h-3 w-3" aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
+                    <pre className="m-0 max-h-64 overflow-auto whitespace-pre-wrap break-words bg-transparent p-2 font-mono text-[11px] leading-relaxed text-foreground">
+                      {group.text}
+                    </pre>
+                  </div>
+                ) : group.label === "观测结果" ? (
+                  <details open={live} className="mt-1 rounded-md border border-border/70 bg-muted/40">
+                    <summary className="cursor-pointer select-none px-2 py-1 text-[11px] text-muted-foreground">
+                      输出
+                    </summary>
+                    <pre className="m-0 max-h-48 overflow-auto whitespace-pre-wrap break-words border-t border-border/60 p-2 font-mono text-[11px] leading-relaxed text-foreground/90">
+                      {group.text}
+                    </pre>
+                  </details>
+                ) : group.label === "最终答案" ? (
+                  <div className="mt-1 rounded-md border border-primary/30 bg-primary/5 p-2 text-xs leading-relaxed text-foreground">
+                    {group.text}
+                  </div>
+                ) : (
+                  <div className="mt-1 rounded-md border border-destructive/40 bg-destructive/5 p-2 text-xs leading-relaxed text-destructive">
+                    {group.text}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
       </div>
     </details>
+  );
+}
+
+/** Right-hand Biomni executor column: the full strict A1 trace for the
+ *  in-flight turn, or the newest persisted trace once the turn is done. */
+function BiomniExecutorPanel({
+  liveEvents,
+  persisted,
+  sending,
+}: {
+  liveEvents: A1StreamEvent[];
+  persisted?: ChatMessage;
+  sending: boolean;
+}) {
+  const events = liveEvents.length ? liveEvents : persisted?.a1Events ?? [];
+  const live = liveEvents.length > 0;
+  const active = live || sending;
+  return (
+    <div className="flex h-full min-h-0 flex-col bg-background">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-2.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded border border-border bg-muted/50 text-muted-foreground">
+            <Code2 className="h-3 w-3" aria-hidden="true" />
+          </span>
+          <span className="truncate text-sm font-medium text-foreground">Biomni 执行器</span>
+        </div>
+        <span className="flex shrink-0 items-center gap-1.5 text-[11px] text-muted-foreground">
+          <span
+            aria-hidden="true"
+            className={cn(
+              "h-1.5 w-1.5 rounded-full",
+              active ? "animate-pulse bg-primary" : "bg-muted-foreground/40",
+            )}
+          />
+          {active ? "执行器正在处理" : "最近一轮"}
+        </span>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+        {events.length ? (
+          <A1EventLog events={events} live={live} />
+        ) : (
+          <div className="flex h-full flex-col items-center justify-center gap-1 px-4 text-center text-muted-foreground">
+            <Brain className="h-6 w-6 opacity-60" aria-hidden="true" />
+            <p className="text-sm">暂无 A1 执行轨迹</p>
+            <p className="text-xs">开启 Biomni A1 对话后，思考、代码与观测会显示在这里。</p>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -1287,6 +1416,11 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
     notes: true,
   });
   const openPanels = LAYOUT_PANELS.filter((p) => panels[p.key]);
+  /** 右侧执行器默认展示最近一条带 A1 轨迹的回答；进行中优先用实时事件。 */
+  const latestA1Trace = useMemo(
+    () => [...messages].reverse().find((m) => m.role === "assistant" && m.a1Events?.length),
+    [messages],
+  );
   /** 结果区点文件 → 中间列的文件预览面板 */
   const [previewFile, setPreviewFile] = useState<ResultFile | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -1341,7 +1475,7 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
           cards: Array.isArray(m.cards) ? m.cards : undefined,
           clarificationState: m.clarificationState,
           thinking: Array.isArray(m.thinking) ? (m.thinking as ThinkingStep[]) : undefined,
-          a1Events: Array.isArray(m.a1Events) ? (m.a1Events as A1StreamEvent[]) : undefined,
+          a1Events: normalizeA1Events(m.a1Events),
         })),
       );
     }).catch(() => {
@@ -1541,11 +1675,12 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
 
       <div className="relative flex min-h-0 flex-1">
         <div className="relative flex min-w-0 flex-1 flex-col">
-          <div
-            ref={scrollRef}
-            className="min-h-0 flex-1 overflow-y-auto [&::-webkit-scrollbar]:w-4 [&::-webkit-scrollbar-track]:bg-transparent"
-          >
-            <div className="space-y-4 px-8 p-4 pt-6">
+          <div className="flex min-h-0 flex-1 flex-col lg:grid lg:auto-rows-[minmax(0,1fr)] lg:grid-cols-2 lg:overflow-hidden">
+            <div
+              ref={scrollRef}
+              className="min-h-0 flex-1 overflow-y-auto [&::-webkit-scrollbar]:w-4 [&::-webkit-scrollbar-track]:bg-transparent"
+            >
+            <div className="space-y-4 px-4 p-4 pt-6 lg:px-6">
               {messages.length === 0 && !sending ? (
                 <div className="flex flex-col items-center justify-center py-24 text-center text-muted-foreground">
                   <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/20">
@@ -1575,11 +1710,20 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
                         {t("chat.working")}
                       </div>
                       <ThinkingLog steps={liveThinking} live />
-                      <A1EventLog events={liveA1Events} live />
                     </div>
                   </div>
                 </div>
               )}
+            </div>
+            </div>
+
+            {/* Biomni 执行器：桌面与主对话等宽并排，窄屏堆叠在下方且保持可见。 */}
+            <div className="max-h-[45%] min-h-[180px] shrink-0 overflow-y-auto border-t border-border lg:max-h-none lg:min-h-0 lg:border-l lg:border-t-0">
+              <BiomniExecutorPanel
+                liveEvents={liveA1Events}
+                persisted={latestA1Trace}
+                sending={sending}
+              />
             </div>
           </div>
 
@@ -1716,7 +1860,6 @@ function MessageRow({
           </div>
 
           {message.thinking?.length ? <ThinkingLog steps={message.thinking} /> : null}
-          {message.a1Events?.length ? <A1EventLog events={message.a1Events} /> : null}
 
           {clarificationCard && (
             <ClarificationCardView
