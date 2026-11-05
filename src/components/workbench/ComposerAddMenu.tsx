@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Check,
+  ChevronRight,
   Cloud,
   Database,
   ExternalLink,
@@ -14,7 +15,6 @@ import {
   Plus,
   Sparkles,
   Upload,
-  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { authHeaders } from "@/lib/client-auth";
@@ -37,6 +37,8 @@ type Props = {
   onNavigate: (href: string) => void;
   /** Which way the menu opens. The existing-task composer sits at the bottom. */
   side?: "up" | "down";
+  /** Trigger size; the landing page composer uses the smaller control. */
+  size?: "sm" | "md";
   className?: string;
 };
 
@@ -53,9 +55,12 @@ export function ComposerAddMenu({
   onFilesChanged,
   onNavigate,
   side = "down",
+  size = "md",
   className,
 }: Props) {
   const [open, setOpen] = useState(false);
+  /** Connectors opens a submenu, mirroring the captured Biomni "+" menu. */
+  const [connectorsOpen, setConnectorsOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [files, setFiles] = useState<ListedFile[]>([]);
   const [loading, setLoading] = useState(false);
@@ -87,10 +92,16 @@ export function ComposerAddMenu({
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+      if (!rootRef.current?.contains(e.target as Node)) {
+        setOpen(false);
+        setConnectorsOpen(false);
+      }
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        setOpen(false);
+        setConnectorsOpen(false);
+      }
     };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
@@ -132,6 +143,7 @@ export function ComposerAddMenu({
   const go = useCallback(
     (href: string) => {
       setOpen(false);
+      setConnectorsOpen(false);
       onNavigate(href);
     },
     [onNavigate],
@@ -145,7 +157,10 @@ export function ComposerAddMenu({
         aria-expanded={open}
         data-testid="composer-add-trigger"
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground data-[open=true]:bg-accent data-[open=true]:text-foreground"
+        className={cn(
+          "inline-flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground data-[open=true]:bg-accent data-[open=true]:text-foreground",
+          size === "sm" ? "h-8 w-8" : "h-9 w-9",
+        )}
         data-open={open}
       >
         <Plus className="h-4 w-4" />
@@ -155,7 +170,7 @@ export function ComposerAddMenu({
         <div
           data-testid="composer-add-menu"
           className={cn(
-            "absolute left-0 z-50 w-64 overflow-hidden rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-xl",
+            "absolute left-0 z-50 w-64 overflow-visible rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-xl",
             side === "up" ? "bottom-full mb-2" : "top-full mt-2",
           )}
         >
@@ -227,15 +242,76 @@ export function ComposerAddMenu({
             <span className="rounded border border-border px-1 py-0.5 font-mono text-[9px] text-muted-foreground">+</span>
           </button>
           <div className="my-1 h-px bg-border" />
-          <button
-            type="button"
-            onClick={() => go("/workbench/settings/connectors")}
-            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
+          <div
+            className="relative"
+            onMouseEnter={() => setConnectorsOpen(true)}
+            onMouseLeave={() => setConnectorsOpen(false)}
           >
-            <Plug className="h-4 w-4" />
-            <span className="flex-1">连接器</span>
-            <ExternalLink className="h-3 w-3 text-muted-foreground" />
-          </button>
+            <button
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={connectorsOpen}
+              data-testid="composer-connectors-trigger"
+              onClick={() => setConnectorsOpen((v) => !v)}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowRight") {
+                  e.preventDefault();
+                  setConnectorsOpen(true);
+                }
+                if (e.key === "ArrowLeft") setConnectorsOpen(false);
+              }}
+              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent data-[open=true]:bg-accent"
+              data-open={connectorsOpen}
+            >
+              <Plug className="h-4 w-4" />
+              <span className="flex-1">连接器</span>
+              <ChevronRight className="h-3 w-3 text-muted-foreground" />
+            </button>
+            {connectorsOpen ? (
+              <div
+                role="menu"
+                aria-label="连接器"
+                data-testid="composer-connectors-menu"
+                className="absolute left-full top-0 z-50 ml-1 w-56 overflow-hidden rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-xl"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => go("/workbench/settings/connectors")}
+                  className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
+                >
+                  <Plug className="h-4 w-4" />
+                  管理连接器
+                </button>
+                <div className="my-1 h-px bg-border" />
+                <p className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                  MCP 服务器
+                </p>
+                {[
+                  { name: "GitHub", desc: "仓库、议题与拉取请求" },
+                  { name: "Linear", desc: "议题、项目与周期" },
+                ].map((s) => (
+                  <button
+                    key={s.name}
+                    type="button"
+                    role="menuitem"
+                    disabled
+                    title="连接器尚未在 BioAgent 启用"
+                    onClick={() => go("/workbench/settings/connectors")}
+                    className="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left text-sm opacity-60 disabled:cursor-not-allowed"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block">{s.name}</span>
+                      <span className="block text-[10px] text-muted-foreground">{s.desc}</span>
+                    </span>
+                    <span className="mt-0.5 shrink-0 rounded-full border border-border px-1.5 py-0.5 text-[9px] text-muted-foreground">
+                      未启用
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
           <button
             type="button"
             onClick={() => go("/workbench/settings/integrations")}
