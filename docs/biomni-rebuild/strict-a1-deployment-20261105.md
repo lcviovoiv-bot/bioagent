@@ -58,7 +58,7 @@
 ## 2026-11-05 追加：Bash / R / 合并
 
 - **Bash 持久会话已验证**：`echo A1_BASH_OK` 后再次 `echo AGAIN` 正常，session 复用。
-- **R：已部署在天河，不在 GCP chat sandbox。** Tianhe R 4.2.2 还需 cairo png 的 `libtiff.so.5`/`libjpeg.so.8`/`libjbig.so.0`，已补入 `TIANHE_LOCAL_LIBS`；作业 `7287050` 验证 `png(type="cairo")` 成功（4273 字节，R exit 0）。 拓扑是「腾讯云对话 → GCP A1 → 天河计算」；R 属于天河计算任务。Tianhe `env.sh` 已解析 `/vol8/appsoftware/R/R-4.2.2`，补充 `libRblas/libRlapack` 与 ICU66 本地库；`install-r-runtime.sh` 负责把 ICU 库落到 `TIANHE_LOCAL_LIBS`。真实 yhbatch 任务 `7287011` 在 `cn6161` 返回 **42**。GCP chat sandbox 的 R 仍 fail-closed，这是有意的架构边界。
+- **R：已部署在天河，不在 GCP chat sandbox。** Tianhe 默认 R 已升级到 **4.5.3**（`zs_viz`，含 ggplot2/ragg/svglite），作业 `7287063` 验证 `PKG_OK`、ggplot png 8261 字节、svg 7298 字节。R 4.2.2 保留 fallback；cairo png 缺的 `libtiff.so.5`/`libjpeg.so.8`/`libjbig.so.0` 也已补入 `TIANHE_LOCAL_LIBS`。 拓扑是「腾讯云对话 → GCP A1 → 天河计算」；R 属于天河计算任务。Tianhe `env.sh` 已解析 `/vol8/appsoftware/R/R-4.2.2`，补充 `libRblas/libRlapack` 与 ICU66 本地库；`install-r-runtime.sh` 负责把 ICU 库落到 `TIANHE_LOCAL_LIBS`。真实 yhbatch 任务 `7287011` 在 `cn6161` 返回 **42**。GCP chat sandbox 的 R 仍 fail-closed，这是有意的架构边界。
 - **worker 稳定性**：`a1-chat` 的 SIGTERM 关闭改为幂等，owner thread 停止后不再抛异常；已部署并验证 `/healthz` 200。
 - **合并分支**：`merge/strict-a1-20261105`（merge commit `cd3c8268`，父提交 origin/main `6adf0c1e` + strict `af74cd6f`）已在独立 worktree 合入并通过 34 个测试、tsc 0；尚未更新 main 指针。
 
@@ -97,7 +97,7 @@ BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178
 - 新构建：VERSION `36fe08bb1a8b6963159c5cbb935b8a25a628ed28`，BUILD_ID `YtCB0RENwS4rS1P1mh_5c`
 - UI：ChatSession 桌面两列（主对话 + Biomni 执行器），移动端上下堆叠；右侧轨迹按轮分组，thinking 可折叠，execute 代码块可复制，observation 可折叠，solution 用 primary/5 弱强调；无新配色 token。
 - 能力边界：`a1-capabilities.ts` 把 GPU / 数据湖 / 外部网络 / 外部二进制 / 未知工具标为 fail-closed，prompt 明示不宣称全量 parity。
-- Worker：`a1_chat_server.py` / `a1_chat_sessions.py` 加固后部署到 GCP；GCP 上 34 个 unittest 通过，真实 Python/Bash smoke 返回 42 / OK。
+- Worker：`a1_chat_server.py` / `a1_chat_sessions.py` 加固后部署到 GCP；GCP 上 35 个 unittest 通过，真实 Python/Bash smoke 返回 42 / OK。另修复超时 session 毒化：`sandbox_timeout` 后自动驱逐，下一次 execute 重建新 sandbox（实测 503 → 下一次 200 42）。
 - 复测：生产 strict 对话 9×9 → reply 81，SSE 96 个 a1 事件，持久化 5 条，cards=0。
 - 说明：Biomni Lab 抓取页（settings/workbench/skills/pipelines/compute/results 等）已在 BioAgent 中复刻，不再重做；本轮新增的是 Stanford Biomni A1 双列执行器页。
 
