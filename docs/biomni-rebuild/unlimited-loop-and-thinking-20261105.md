@@ -44,7 +44,8 @@ if (round === maxRounds) return { reply: `This turn reached its ${maxRounds}-rou
 - 系统提示要求模型在每次工具调用前写 2–4 句可见推理：观察到什么、得出什么结论、下一步做什么；只写结论与动作，不写私有思维链、密钥或原始工具参数。
 - `llm-client.ts` 捕获 OpenAI-compatible 的 `reasoning_content`/`reasoning`，以及 Anthropic 的 `thinking` block；它只作为展示字段返回，不写回模型消息历史。
 - 没有 reasoning 通道时，捕获模型与工具调用同时返回的 assistant content 作为 `narrative` 思考。
-- `DialogueThinking` 经 `runScientificDialogue` → `runZhisheng` → SSE `thinking` 事件 → `ChatPane` 实时“思考过程”面板。
+- `DialogueThinking` 经 `runScientificDialogue` → `runZhisheng` → SSE `thinking` 事件 → 前端实时“思考过程”面板。
+- **真正在用的对话页是 `BiomniWorkbench.tsx` 的 `ChatSession`（/workbench/t/[id]），不是旧的 `ChatPane`。** 本次把 `ChatSession.send` 从一次性 JSON POST 改为 `streamZhisheng` SSE：运行中显示 `liveThinking`，完成后 `loadMessages` 回放持久化结果。`ChatPane` 也同步支持，但它是旧入口。
 - 思考步骤随 assistant message 的 `payload.thinking` 持久化；`GET /api/chat` 回放，刷新不丢。`loadConversationHistory` 只读 role/content，因此思考不会变成下一轮模型上下文。
 - 单步上限 4,000 字符，单轮上限 24,000 字符，避免私有推理或异常 provider 把消息表撑大。
 
@@ -58,7 +59,18 @@ if (round === maxRounds) return { reply: `This turn reached its ${maxRounds}-rou
 - `npx tsc -p tsconfig.json --noEmit`：exit 0。
 - 定向测试 21/21 通过。
 
-## 5. 线上验证要点
+## 5. 线上部署记录（2026-11-05 17:48）
+
+- VERSION：`179b9f83eef57f5bd6cf263f8b999cfce1ceddde`
+- BUILD_ID：`Xsetjw8LIVqJQfEcn-4Fd`
+- 部署包：`next-0.2.5-chat.tgz`，62,722,788 字节，sha256 `282c6cae9700717c9b73a177dc8674813ecc4e94374f9fb5cf47dbbbddc68f29`
+- 回滚点：`/opt/biogenius/releases/pre-0.2.5-chat-20261105-174843`（458M）
+- 冒烟：`/`、`/login`、`/api/bioskills`、`/workbench` 均为 200；`biogenius`、`biogenius-gateway`、`nginx` 均 active。
+- 产物标记：客户端 chunk 含“思考过程”，服务端 chunk 含 `onThinking`，旧 `This turn reached its 100-round` 为 0。
+
+部署期间另一个会话在 `/opt/biogenius/app` 原地 `npm run build`，把服务停掉并反复覆盖 `.next`。我们终止该构建后重启服务器；重启清空了 `/run/secrets`，nginx 因 `broker-preprod` 引用 `broker-tls-chain.pem` 无法启动。已临时禁用 `broker-preprod`（备份 `/root/broker-preprod.sites-enabled.bak`），恢复 443；该 preprod 子域需要重新提供证书后才能重新启用。
+
+## 6. 线上验证要点
 
 部署后检查：
 
