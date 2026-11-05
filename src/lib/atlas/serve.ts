@@ -3,7 +3,7 @@ import { atlasApp } from "./catalog";
 import { canonicalJson, sha256Hex } from "./canonical";
 import { verifyAtlasGrant, ATLAS_REQUIRED_SCOPES, type AtlasGrant, type GrantFailureCode } from "./authorization";
 import { readAtlasSnapshot } from "./local-inventory";
-import { assertWeights, defaultWeights, scoreAtlas, type AtlasWeights, type ScoredTarget } from "./scoring";
+import { assertWeights, defaultWeights, publishedAtlas, scoreAtlas, type AtlasWeights, type ScoredTarget } from "./scoring";
 import type { AtlasContractV2, AtlasDimension, AtlasEvidenceItem, AtlasPurpose } from "./evidence-contract";
 
 export type AtlasMode = "licensed" | "demo";
@@ -17,6 +17,7 @@ export type AtlasPayload = {
   methodology: {
     name: string; version: string; definitionRef: string; denominator: string;
     aggregation: "weighted_mean"; normalization: "precomputed_unit" | "min_max"; missingPolicy: string;
+    valueSource: "dimension_values" | "published_only";
     weights: AtlasWeights; methodDigest: string;
   };
   dimensions: AtlasDimension[];
@@ -112,10 +113,15 @@ export async function loadAtlas(appId: string, options: { mode?: AtlasMode } = {
 
   const dimensions = contract.method.dimensions;
   const weights = defaultWeights(dimensions);
-  const weightError = assertWeights(dimensions, weights);
-  if (weightError) return unavailable("invalid_method");
+  const valueSource = contract.method.valueSource === "published_only" ? "published_only" : "dimension_values";
+  if (valueSource === "dimension_values") {
+    const weightError = assertWeights(dimensions, weights);
+    if (weightError) return unavailable("invalid_method");
+  }
 
-  const scored = scoreAtlas(contract.targets, dimensions, weights, contract.method.missingPolicy);
+  const scored = valueSource === "published_only"
+    ? publishedAtlas(contract.targets, dimensions)
+    : scoreAtlas(contract.targets, dimensions, weights, contract.method.missingPolicy);
   if (scored.length === 0) return unavailable("no_targets");
 
   const citations = new Map(contract.citations.map((citation) => [citation.id, citation]));
@@ -157,6 +163,7 @@ export async function loadAtlas(appId: string, options: { mode?: AtlasMode } = {
         aggregation: "weighted_mean",
         normalization: contract.method.normalization,
         missingPolicy: contract.method.missingPolicy,
+        valueSource,
         weights,
         methodDigest: digest,
       },
@@ -169,9 +176,12 @@ export async function loadAtlas(appId: string, options: { mode?: AtlasMode } = {
         methodDigest: digest,
         servedAt: new Date().toISOString(),
       },
-      notices: mode === "demo"
-        ? ["演示数据：结构均来自本地合成样例，不含任何真实队列或受许可数据，不得用于科研结论或决策。"]
-        : ["数据由自动化流程整理并经专家复核；仍可能存在错误。"],
+      notices: [
+        ...(mode === "demo" ? ["演示数据：不含受许可内容，不得用于科研结论或决策。"] : ["数据由自动化流程整理并经专家复核；仍可能存在错误。"]),
+        ...(valueSource === "published_only"
+          ? ["分数为参考产品页面展示值，未在本系统按列重算；列级数值未随抓证归档，热图为颜色编码。"]
+          : []),
+      ],
     },
   };
 }

@@ -20,9 +20,14 @@ export type ScoredTarget = {
   proteinClass: string | null;
   score: number | null;
   rank: number | null;
+  /** false when the score is a value the reference product already published. */
+  derived: boolean;
   covered: number;
   total: number;
   values: Record<string, number | null>;
+  /** Present when the dataset only published a total score (published_only). */
+  publishedScore?: number;
+  missing?: string[];
   contributions: Array<{ dimensionId: string; value: number; weight: number; weighted: number }>;
 };
 
@@ -61,7 +66,7 @@ export function scoreTarget(target: AtlasTarget, dimensions: AtlasDimension[], w
   const contributions: ScoredTarget["contributions"] = [];
   for (const dimension of dimensions) {
     const weight = weights[dimension.id] ?? 0;
-    const raw = target.values[dimension.id];
+    const raw = target.values?.[dimension.id];
     const value = typeof raw === "number" && Number.isFinite(raw) ? Math.min(1, Math.max(0, raw)) : null;
     if (value !== null) {
       covered += 1;
@@ -80,9 +85,11 @@ export function scoreTarget(target: AtlasTarget, dimensions: AtlasDimension[], w
     proteinClass: target.proteinClass ?? null,
     score,
     rank: null,
+    derived: true,
     covered,
     total: dimensions.length,
-    values: Object.fromEntries(dimensions.map((dimension) => [dimension.id, typeof target.values[dimension.id] === "number" ? target.values[dimension.id] : null])),
+    values: Object.fromEntries(dimensions.map((dimension) => [dimension.id, typeof target.values?.[dimension.id] === "number" ? target.values[dimension.id] : null])),
+    ...(typeof target.publishedScore === "number" ? { publishedScore: target.publishedScore, missing: target.missing ?? [] } : {}),
     contributions,
   };
 }
@@ -95,5 +102,31 @@ export function scoreAtlas(targets: AtlasTarget[], dimensions: AtlasDimension[],
     .sort((a, b) => (b.score as number) - (a.score as number) || a.label.localeCompare(b.label) || a.id.localeCompare(b.id));
   ranked.forEach((target, index) => { target.rank = index + 1; });
   const unscored = scored.filter((target) => target.score === null).sort((a, b) => a.label.localeCompare(b.label) || a.id.localeCompare(b.id));
+  return [...ranked, ...unscored];
+}
+
+/**
+ * Ranking for `published_only` datasets. The number shown is exactly what the
+ * reference page displayed; we do not re-derive it from per-column values that
+ * were never captured (the heatmap is colour-encoded only).
+ */
+export function publishedAtlas(targets: AtlasTarget[], dimensions: AtlasDimension[]): ScoredTarget[] {
+  const scored = targets.map((target) => ({
+    id: target.id,
+    label: target.label,
+    proteinClass: target.proteinClass ?? null,
+    score: typeof target.publishedScore === "number" ? roundScore(target.publishedScore) : null,
+    rank: null as number | null,
+    derived: false,
+    covered: dimensions.length - (target.missing?.length ?? 0),
+    total: dimensions.length,
+    values: Object.fromEntries(dimensions.map((dimension) => [dimension.id, null])),
+    ...(typeof target.publishedScore === "number" ? { publishedScore: target.publishedScore, missing: target.missing ?? [] } : {}),
+    contributions: [],
+  }));
+  const ranked = scored.filter((target) => target.score !== null)
+    .sort((a, b) => (b.score as number) - (a.score as number) || a.label.localeCompare(b.label) || a.id.localeCompare(b.id));
+  ranked.forEach((target, index) => { target.rank = index + 1; });
+  const unscored = scored.filter((target) => target.score === null).sort((a, b) => a.label.localeCompare(b.label));
   return [...ranked, ...unscored];
 }

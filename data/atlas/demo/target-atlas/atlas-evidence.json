@@ -1,18 +1,18 @@
 {
   "schemaVersion": 2,
   "dataset": {
-    "sourceId": "synthetic-validation",
-    "version": "demo-2026.11",
-    "digest": "ca38f5b52b7b99ab1f4d5fd9611c344047af57abfd9a3e22a9295e814482932d",
-    "rightsHolder": "BioGenius demo fixture (no third-party rights)",
-    "use": "internal validation of the atlas pipeline only",
-    "scope": "synthetic records; not a licensed dataset",
-    "licenseRef": "synthetic-no-rights",
-    "attribution": "阿尔茨海默病靶点图谱 演示样例：全部记录为合成数据，用于验证来源授权、评分与证据链路，不得用于科研或决策。",
-    "termsRef": "demo://license/synthetic-no-rights"
+    "sourceId": "biomni-capture-20261027",
+    "version": "capture-20261027",
+    "digest": "12f991c19ef075d926715c2eff93675f126b8138e59719e8d506d5558aba818a",
+    "rightsHolder": "Biomni 参考产品（离线抓证）；无再发布许可",
+    "use": "仅内部对齐验证，不作为产品数据或科研结论",
+    "scope": "阿尔茨海默病 Target Atlas 页面可见表格（147 行）",
+    "licenseRef": "capture-parity-internal-only",
+    "attribution": "数据取自仓库内离线抓证归档 docs/biomni-rebuild/evidence/rea-apps-20261027/dom/（sha256 12f991c19ef075d9…）；仅复刻页面结构，不代表已获授权。",
+    "termsRef": "docs/biomni-rebuild/evidence/rea-apps-20261027/README.md"
   },
   "authorization": {
-    "grantId": "grant-target-atlas-demo",
+    "grantId": "grant-target-atlas-capture-parity",
     "principal": "target-atlas",
     "purpose": "internal_validation",
     "scopes": [
@@ -25,1278 +25,2665 @@
   },
   "citations": [
     {
-      "id": "cite-01",
-      "sourceId": "synthetic-validation",
-      "version": "demo-2026.11",
-      "locator": "demo://target-atlas/genetics_gwas/synthetic-table",
-      "retrievedAt": "2026-11-05T00:00:00Z"
+      "id": "cap-target-atlas",
+      "sourceId": "biomni-capture",
+      "version": "capture-20261027",
+      "locator": "docs/biomni-rebuild/evidence/rea-apps-20261027/dom/ui__app_target_atlas__column_weights__iframe.html",
+      "retrievedAt": "2026-10-27T00:00:00Z"
     },
     {
-      "id": "cite-02",
-      "sourceId": "synthetic-validation",
-      "version": "demo-2026.11",
-      "locator": "demo://target-atlas/genetics_rare/synthetic-table",
-      "retrievedAt": "2026-11-05T00:00:00Z"
+      "id": "lit-kuhn-2010",
+      "sourceId": "Kuhn et al., 2010",
+      "version": "2010",
+      "locator": "参考产品 APP 详情页引用的 ADAM10 α 切割文献"
     },
     {
-      "id": "cite-03",
-      "sourceId": "synthetic-validation",
-      "version": "demo-2026.11",
-      "locator": "demo://target-atlas/expression_microglia/synthetic-table",
-      "retrievedAt": "2026-11-05T00:00:00Z"
+      "id": "lit-vassar-1999",
+      "sourceId": "Vassar et al., 1999",
+      "version": "1999",
+      "locator": "参考产品 APP 详情页引用的 BACE β 切割文献"
     },
     {
-      "id": "cite-04",
-      "sourceId": "synthetic-validation",
-      "version": "demo-2026.11",
-      "locator": "demo://target-atlas/expression_bulk/synthetic-table",
-      "retrievedAt": "2026-11-05T00:00:00Z"
-    },
-    {
-      "id": "cite-05",
-      "sourceId": "synthetic-validation",
-      "version": "demo-2026.11",
-      "locator": "demo://target-atlas/literature_patients/synthetic-table",
-      "retrievedAt": "2026-11-05T00:00:00Z"
-    },
-    {
-      "id": "cite-06",
-      "sourceId": "synthetic-validation",
-      "version": "demo-2026.11",
-      "locator": "demo://target-atlas/safety_loeuf/synthetic-table",
-      "retrievedAt": "2026-11-05T00:00:00Z"
+      "id": "lit-jonsson-2012",
+      "sourceId": "Jonsson et al., 2012",
+      "version": "2012",
+      "locator": "参考产品 APP 详情页引用的 A673T 保护性关联文献"
     }
   ],
   "evidence": [
     {
-      "id": "ev-001-01",
-      "targetId": "SYN-001",
-      "dimensionId": "genetics_gwas",
-      "assertion": "合成断言：SYN-001 在「遗传关联 · GWAS」维度取值为 0.27（演示用，不代表真实生物学结论）。",
+      "id": "ev-app-processing",
+      "targetId": "APP",
+      "dimensionId": "ad_atlas_deg",
+      "assertion": "APP 的 α 切割会中断 Aβ 序列；β/γ 途径经 BACE1 产生 C99，再由 γ 切割释放 Aβ 与 AICD。",
       "citationIds": [
-        "cite-01"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-001-03",
-      "targetId": "SYN-001",
-      "dimensionId": "expression_microglia",
-      "assertion": "合成断言：SYN-001 在「小胶质细胞表达」维度取值为 0.28（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-03"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-001-04",
-      "targetId": "SYN-001",
-      "dimensionId": "expression_bulk",
-      "assertion": "合成断言：SYN-001 在「组织差异表达」维度取值为 0.81（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-04"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-001-05",
-      "targetId": "SYN-001",
-      "dimensionId": "literature_patients",
-      "assertion": "合成断言：SYN-001 在「患者样本文献支持」维度取值为 0.98（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-05"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-001-06",
-      "targetId": "SYN-001",
-      "dimensionId": "safety_loeuf",
-      "assertion": "合成断言：SYN-001 在「安全性 · LOEUF」维度取值为 0.30（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-06"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-002-02",
-      "targetId": "SYN-002",
-      "dimensionId": "genetics_rare",
-      "assertion": "合成断言：SYN-002 在「罕见变异 · burden」维度取值为 0.08（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-02"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-002-03",
-      "targetId": "SYN-002",
-      "dimensionId": "expression_microglia",
-      "assertion": "合成断言：SYN-002 在「小胶质细胞表达」维度取值为 0.27（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-03"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-002-04",
-      "targetId": "SYN-002",
-      "dimensionId": "expression_bulk",
-      "assertion": "合成断言：SYN-002 在「组织差异表达」维度取值为 0.95（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-04"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-002-05",
-      "targetId": "SYN-002",
-      "dimensionId": "literature_patients",
-      "assertion": "合成断言：SYN-002 在「患者样本文献支持」维度取值为 0.49（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-05"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-002-06",
-      "targetId": "SYN-002",
-      "dimensionId": "safety_loeuf",
-      "assertion": "合成断言：SYN-002 在「安全性 · LOEUF」维度取值为 0.40（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-06"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-003-01",
-      "targetId": "SYN-003",
-      "dimensionId": "genetics_gwas",
-      "assertion": "合成断言：SYN-003 在「遗传关联 · GWAS」维度取值为 0.73（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-01"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-003-03",
-      "targetId": "SYN-003",
-      "dimensionId": "expression_microglia",
-      "assertion": "合成断言：SYN-003 在「小胶质细胞表达」维度取值为 0.86（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-03"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-003-04",
-      "targetId": "SYN-003",
-      "dimensionId": "expression_bulk",
-      "assertion": "合成断言：SYN-003 在「组织差异表达」维度取值为 0.90（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-04"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-003-05",
-      "targetId": "SYN-003",
-      "dimensionId": "literature_patients",
-      "assertion": "合成断言：SYN-003 在「患者样本文献支持」维度取值为 0.59（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-05"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-003-06",
-      "targetId": "SYN-003",
-      "dimensionId": "safety_loeuf",
-      "assertion": "合成断言：SYN-003 在「安全性 · LOEUF」维度取值为 0.77（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-06"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-004-02",
-      "targetId": "SYN-004",
-      "dimensionId": "genetics_rare",
-      "assertion": "合成断言：SYN-004 在「罕见变异 · burden」维度取值为 0.81（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-02"
+        "lit-kuhn-2010",
+        "lit-vassar-1999",
+        "cap-target-atlas"
       ],
       "gaps": [
-        "演示数据：无真实队列或实验支持。"
+        "抓证只含页面文字，未包含支撑该结论的原始数据表。"
       ],
-      "confidence": "low"
+      "confidence": "moderate"
     },
     {
-      "id": "ev-004-03",
-      "targetId": "SYN-004",
-      "dimensionId": "expression_microglia",
-      "assertion": "合成断言：SYN-004 在「小胶质细胞表达」维度取值为 0.31（演示用，不代表真实生物学结论）。",
+      "id": "ev-app-a673t",
+      "targetId": "APP",
+      "dimensionId": "gwas",
+      "assertion": "APP A673T 携带者阿尔茨海默病风险更低，且离体实验显示 β 切割与淀粉样肽减少。",
       "citationIds": [
-        "cite-03"
+        "lit-jonsson-2012",
+        "cap-target-atlas"
       ],
       "gaps": [
-        "演示数据：无真实队列或实验支持。"
+        "关联与机制实验为两批独立证据，不能据此推断广泛阻断 APP 的安全性。"
       ],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-004-04",
-      "targetId": "SYN-004",
-      "dimensionId": "expression_bulk",
-      "assertion": "合成断言：SYN-004 在「组织差异表达」维度取值为 0.89（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-04"
-      ],
-      "gaps": [
-        "演示数据：无真实队列或实验支持。"
-      ],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-004-05",
-      "targetId": "SYN-004",
-      "dimensionId": "literature_patients",
-      "assertion": "合成断言：SYN-004 在「患者样本文献支持」维度取值为 0.84（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-05"
-      ],
-      "gaps": [
-        "演示数据：无真实队列或实验支持。"
-      ],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-005-03",
-      "targetId": "SYN-005",
-      "dimensionId": "expression_microglia",
-      "assertion": "合成断言：SYN-005 在「小胶质细胞表达」维度取值为 0.47（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-03"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-005-04",
-      "targetId": "SYN-005",
-      "dimensionId": "expression_bulk",
-      "assertion": "合成断言：SYN-005 在「组织差异表达」维度取值为 0.14（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-04"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-005-05",
-      "targetId": "SYN-005",
-      "dimensionId": "literature_patients",
-      "assertion": "合成断言：SYN-005 在「患者样本文献支持」维度取值为 0.84（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-05"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-005-06",
-      "targetId": "SYN-005",
-      "dimensionId": "safety_loeuf",
-      "assertion": "合成断言：SYN-005 在「安全性 · LOEUF」维度取值为 0.54（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-06"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-006-01",
-      "targetId": "SYN-006",
-      "dimensionId": "genetics_gwas",
-      "assertion": "合成断言：SYN-006 在「遗传关联 · GWAS」维度取值为 0.98（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-01"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-006-03",
-      "targetId": "SYN-006",
-      "dimensionId": "expression_microglia",
-      "assertion": "合成断言：SYN-006 在「小胶质细胞表达」维度取值为 0.93（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-03"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-006-04",
-      "targetId": "SYN-006",
-      "dimensionId": "expression_bulk",
-      "assertion": "合成断言：SYN-006 在「组织差异表达」维度取值为 0.81（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-04"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-006-05",
-      "targetId": "SYN-006",
-      "dimensionId": "literature_patients",
-      "assertion": "合成断言：SYN-006 在「患者样本文献支持」维度取值为 0.74（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-05"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-006-06",
-      "targetId": "SYN-006",
-      "dimensionId": "safety_loeuf",
-      "assertion": "合成断言：SYN-006 在「安全性 · LOEUF」维度取值为 0.61（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-06"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-007-01",
-      "targetId": "SYN-007",
-      "dimensionId": "genetics_gwas",
-      "assertion": "合成断言：SYN-007 在「遗传关联 · GWAS」维度取值为 0.71（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-01"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-007-02",
-      "targetId": "SYN-007",
-      "dimensionId": "genetics_rare",
-      "assertion": "合成断言：SYN-007 在「罕见变异 · burden」维度取值为 0.74（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-02"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-007-03",
-      "targetId": "SYN-007",
-      "dimensionId": "expression_microglia",
-      "assertion": "合成断言：SYN-007 在「小胶质细胞表达」维度取值为 0.75（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-03"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-007-04",
-      "targetId": "SYN-007",
-      "dimensionId": "expression_bulk",
-      "assertion": "合成断言：SYN-007 在「组织差异表达」维度取值为 0.74（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-04"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-007-05",
-      "targetId": "SYN-007",
-      "dimensionId": "literature_patients",
-      "assertion": "合成断言：SYN-007 在「患者样本文献支持」维度取值为 0.90（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-05"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-007-06",
-      "targetId": "SYN-007",
-      "dimensionId": "safety_loeuf",
-      "assertion": "合成断言：SYN-007 在「安全性 · LOEUF」维度取值为 0.89（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-06"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-008-01",
-      "targetId": "SYN-008",
-      "dimensionId": "genetics_gwas",
-      "assertion": "合成断言：SYN-008 在「遗传关联 · GWAS」维度取值为 0.12（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-01"
-      ],
-      "gaps": [
-        "演示数据：无真实队列或实验支持。"
-      ],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-008-02",
-      "targetId": "SYN-008",
-      "dimensionId": "genetics_rare",
-      "assertion": "合成断言：SYN-008 在「罕见变异 · burden」维度取值为 0.53（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-02"
-      ],
-      "gaps": [
-        "演示数据：无真实队列或实验支持。"
-      ],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-008-03",
-      "targetId": "SYN-008",
-      "dimensionId": "expression_microglia",
-      "assertion": "合成断言：SYN-008 在「小胶质细胞表达」维度取值为 0.94（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-03"
-      ],
-      "gaps": [
-        "演示数据：无真实队列或实验支持。"
-      ],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-008-04",
-      "targetId": "SYN-008",
-      "dimensionId": "expression_bulk",
-      "assertion": "合成断言：SYN-008 在「组织差异表达」维度取值为 0.45（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-04"
-      ],
-      "gaps": [
-        "演示数据：无真实队列或实验支持。"
-      ],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-008-05",
-      "targetId": "SYN-008",
-      "dimensionId": "literature_patients",
-      "assertion": "合成断言：SYN-008 在「患者样本文献支持」维度取值为 0.98（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-05"
-      ],
-      "gaps": [
-        "演示数据：无真实队列或实验支持。"
-      ],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-008-06",
-      "targetId": "SYN-008",
-      "dimensionId": "safety_loeuf",
-      "assertion": "合成断言：SYN-008 在「安全性 · LOEUF」维度取值为 0.37（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-06"
-      ],
-      "gaps": [
-        "演示数据：无真实队列或实验支持。"
-      ],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-009-01",
-      "targetId": "SYN-009",
-      "dimensionId": "genetics_gwas",
-      "assertion": "合成断言：SYN-009 在「遗传关联 · GWAS」维度取值为 0.89（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-01"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-009-02",
-      "targetId": "SYN-009",
-      "dimensionId": "genetics_rare",
-      "assertion": "合成断言：SYN-009 在「罕见变异 · burden」维度取值为 0.03（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-02"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-009-03",
-      "targetId": "SYN-009",
-      "dimensionId": "expression_microglia",
-      "assertion": "合成断言：SYN-009 在「小胶质细胞表达」维度取值为 0.77（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-03"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-009-04",
-      "targetId": "SYN-009",
-      "dimensionId": "expression_bulk",
-      "assertion": "合成断言：SYN-009 在「组织差异表达」维度取值为 0.56（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-04"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-009-05",
-      "targetId": "SYN-009",
-      "dimensionId": "literature_patients",
-      "assertion": "合成断言：SYN-009 在「患者样本文献支持」维度取值为 0.37（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-05"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-009-06",
-      "targetId": "SYN-009",
-      "dimensionId": "safety_loeuf",
-      "assertion": "合成断言：SYN-009 在「安全性 · LOEUF」维度取值为 0.48（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-06"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-010-01",
-      "targetId": "SYN-010",
-      "dimensionId": "genetics_gwas",
-      "assertion": "合成断言：SYN-010 在「遗传关联 · GWAS」维度取值为 0.83（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-01"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-010-02",
-      "targetId": "SYN-010",
-      "dimensionId": "genetics_rare",
-      "assertion": "合成断言：SYN-010 在「罕见变异 · burden」维度取值为 0.24（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-02"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-010-03",
-      "targetId": "SYN-010",
-      "dimensionId": "expression_microglia",
-      "assertion": "合成断言：SYN-010 在「小胶质细胞表达」维度取值为 0.50（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-03"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-010-04",
-      "targetId": "SYN-010",
-      "dimensionId": "expression_bulk",
-      "assertion": "合成断言：SYN-010 在「组织差异表达」维度取值为 0.04（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-04"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-010-05",
-      "targetId": "SYN-010",
-      "dimensionId": "literature_patients",
-      "assertion": "合成断言：SYN-010 在「患者样本文献支持」维度取值为 0.21（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-05"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-010-06",
-      "targetId": "SYN-010",
-      "dimensionId": "safety_loeuf",
-      "assertion": "合成断言：SYN-010 在「安全性 · LOEUF」维度取值为 0.37（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-06"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-011-01",
-      "targetId": "SYN-011",
-      "dimensionId": "genetics_gwas",
-      "assertion": "合成断言：SYN-011 在「遗传关联 · GWAS」维度取值为 0.69（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-01"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-011-02",
-      "targetId": "SYN-011",
-      "dimensionId": "genetics_rare",
-      "assertion": "合成断言：SYN-011 在「罕见变异 · burden」维度取值为 0.13（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-02"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-011-03",
-      "targetId": "SYN-011",
-      "dimensionId": "expression_microglia",
-      "assertion": "合成断言：SYN-011 在「小胶质细胞表达」维度取值为 0.75（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-03"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-011-04",
-      "targetId": "SYN-011",
-      "dimensionId": "expression_bulk",
-      "assertion": "合成断言：SYN-011 在「组织差异表达」维度取值为 0.79（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-04"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-011-05",
-      "targetId": "SYN-011",
-      "dimensionId": "literature_patients",
-      "assertion": "合成断言：SYN-011 在「患者样本文献支持」维度取值为 0.10（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-05"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-011-06",
-      "targetId": "SYN-011",
-      "dimensionId": "safety_loeuf",
-      "assertion": "合成断言：SYN-011 在「安全性 · LOEUF」维度取值为 0.13（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-06"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-012-01",
-      "targetId": "SYN-012",
-      "dimensionId": "genetics_gwas",
-      "assertion": "合成断言：SYN-012 在「遗传关联 · GWAS」维度取值为 0.98（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-01"
-      ],
-      "gaps": [
-        "演示数据：无真实队列或实验支持。"
-      ],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-012-02",
-      "targetId": "SYN-012",
-      "dimensionId": "genetics_rare",
-      "assertion": "合成断言：SYN-012 在「罕见变异 · burden」维度取值为 0.23（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-02"
-      ],
-      "gaps": [
-        "演示数据：无真实队列或实验支持。"
-      ],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-012-03",
-      "targetId": "SYN-012",
-      "dimensionId": "expression_microglia",
-      "assertion": "合成断言：SYN-012 在「小胶质细胞表达」维度取值为 0.03（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-03"
-      ],
-      "gaps": [
-        "演示数据：无真实队列或实验支持。"
-      ],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-012-06",
-      "targetId": "SYN-012",
-      "dimensionId": "safety_loeuf",
-      "assertion": "合成断言：SYN-012 在「安全性 · LOEUF」维度取值为 0.93（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-06"
-      ],
-      "gaps": [
-        "演示数据：无真实队列或实验支持。"
-      ],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-013-01",
-      "targetId": "SYN-013",
-      "dimensionId": "genetics_gwas",
-      "assertion": "合成断言：SYN-013 在「遗传关联 · GWAS」维度取值为 0.09（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-01"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-013-02",
-      "targetId": "SYN-013",
-      "dimensionId": "genetics_rare",
-      "assertion": "合成断言：SYN-013 在「罕见变异 · burden」维度取值为 0.10（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-02"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-013-03",
-      "targetId": "SYN-013",
-      "dimensionId": "expression_microglia",
-      "assertion": "合成断言：SYN-013 在「小胶质细胞表达」维度取值为 0.81（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-03"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-013-04",
-      "targetId": "SYN-013",
-      "dimensionId": "expression_bulk",
-      "assertion": "合成断言：SYN-013 在「组织差异表达」维度取值为 0.72（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-04"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-013-05",
-      "targetId": "SYN-013",
-      "dimensionId": "literature_patients",
-      "assertion": "合成断言：SYN-013 在「患者样本文献支持」维度取值为 0.31（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-05"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-013-06",
-      "targetId": "SYN-013",
-      "dimensionId": "safety_loeuf",
-      "assertion": "合成断言：SYN-013 在「安全性 · LOEUF」维度取值为 0.76（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-06"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-014-01",
-      "targetId": "SYN-014",
-      "dimensionId": "genetics_gwas",
-      "assertion": "合成断言：SYN-014 在「遗传关联 · GWAS」维度取值为 0.12（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-01"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-014-04",
-      "targetId": "SYN-014",
-      "dimensionId": "expression_bulk",
-      "assertion": "合成断言：SYN-014 在「组织差异表达」维度取值为 0.99（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-04"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-014-05",
-      "targetId": "SYN-014",
-      "dimensionId": "literature_patients",
-      "assertion": "合成断言：SYN-014 在「患者样本文献支持」维度取值为 0.50（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-05"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-014-06",
-      "targetId": "SYN-014",
-      "dimensionId": "safety_loeuf",
-      "assertion": "合成断言：SYN-014 在「安全性 · LOEUF」维度取值为 0.59（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-06"
-      ],
-      "gaps": [],
-      "confidence": "low"
+      "confidence": "moderate"
     }
   ],
   "targets": [
     {
-      "id": "SYN-001",
-      "label": "SYN-001",
-      "proteinClass": "synthetic",
-      "values": {
-        "genetics_gwas": 0.27,
-        "genetics_rare": null,
-        "expression_microglia": 0.28,
-        "expression_bulk": 0.81,
-        "literature_patients": 0.98,
-        "safety_loeuf": 0.3
-      },
+      "id": "APP",
+      "label": "APP",
+      "publishedScore": 0.87,
+      "missing": [
+        "gene_burden",
+        "rna_de"
+      ],
       "evidenceIds": [
-        "ev-001-01",
-        "ev-001-03",
-        "ev-001-04",
-        "ev-001-05",
-        "ev-001-06"
+        "ev-app-processing",
+        "ev-app-a673t"
       ]
     },
     {
-      "id": "SYN-002",
-      "label": "SYN-002",
-      "proteinClass": "synthetic",
-      "values": {
-        "genetics_gwas": null,
-        "genetics_rare": 0.08,
-        "expression_microglia": 0.27,
-        "expression_bulk": 0.95,
-        "literature_patients": 0.49,
-        "safety_loeuf": 0.4
-      },
-      "evidenceIds": [
-        "ev-002-02",
-        "ev-002-03",
-        "ev-002-04",
-        "ev-002-05",
-        "ev-002-06"
-      ]
+      "id": "PSEN1",
+      "label": "PSEN1",
+      "publishedScore": 0.85,
+      "missing": [
+        "gwas",
+        "gene_burden",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
     },
     {
-      "id": "SYN-003",
-      "label": "SYN-003",
-      "proteinClass": "synthetic",
-      "values": {
-        "genetics_gwas": 0.73,
-        "genetics_rare": null,
-        "expression_microglia": 0.86,
-        "expression_bulk": 0.9,
-        "literature_patients": 0.59,
-        "safety_loeuf": 0.77
-      },
-      "evidenceIds": [
-        "ev-003-01",
-        "ev-003-03",
-        "ev-003-04",
-        "ev-003-05",
-        "ev-003-06"
-      ]
+      "id": "PSEN2",
+      "label": "PSEN2",
+      "publishedScore": 0.81,
+      "missing": [
+        "gwas",
+        "gene_burden",
+        "rna_de",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
     },
     {
-      "id": "SYN-004",
-      "label": "SYN-004",
-      "proteinClass": "synthetic",
-      "values": {
-        "genetics_gwas": null,
-        "genetics_rare": 0.81,
-        "expression_microglia": 0.31,
-        "expression_bulk": 0.89,
-        "literature_patients": 0.84,
-        "safety_loeuf": null
-      },
-      "evidenceIds": [
-        "ev-004-02",
-        "ev-004-03",
-        "ev-004-04",
-        "ev-004-05"
-      ]
+      "id": "APOE",
+      "label": "APOE",
+      "publishedScore": 0.76,
+      "missing": [
+        "gene_burden",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
     },
     {
-      "id": "SYN-005",
-      "label": "SYN-005",
-      "proteinClass": "synthetic",
-      "values": {
-        "genetics_gwas": null,
-        "genetics_rare": null,
-        "expression_microglia": 0.47,
-        "expression_bulk": 0.14,
-        "literature_patients": 0.84,
-        "safety_loeuf": 0.54
-      },
-      "evidenceIds": [
-        "ev-005-03",
-        "ev-005-04",
-        "ev-005-05",
-        "ev-005-06"
-      ]
+      "id": "SORL1",
+      "label": "SORL1",
+      "publishedScore": 0.73,
+      "missing": [
+        "clinvar",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
     },
     {
-      "id": "SYN-006",
-      "label": "SYN-006",
-      "proteinClass": "synthetic",
-      "values": {
-        "genetics_gwas": 0.98,
-        "genetics_rare": null,
-        "expression_microglia": 0.93,
-        "expression_bulk": 0.81,
-        "literature_patients": 0.74,
-        "safety_loeuf": 0.61
-      },
-      "evidenceIds": [
-        "ev-006-01",
-        "ev-006-03",
-        "ev-006-04",
-        "ev-006-05",
-        "ev-006-06"
-      ]
+      "id": "ABCA7",
+      "label": "ABCA7",
+      "publishedScore": 0.71,
+      "missing": [
+        "gene_burden",
+        "rna_de",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
     },
     {
-      "id": "SYN-007",
-      "label": "SYN-007",
-      "proteinClass": "synthetic",
-      "values": {
-        "genetics_gwas": 0.71,
-        "genetics_rare": 0.74,
-        "expression_microglia": 0.75,
-        "expression_bulk": 0.74,
-        "literature_patients": 0.9,
-        "safety_loeuf": 0.89
-      },
-      "evidenceIds": [
-        "ev-007-01",
-        "ev-007-02",
-        "ev-007-03",
-        "ev-007-04",
-        "ev-007-05",
-        "ev-007-06"
-      ]
+      "id": "ADAM10",
+      "label": "ADAM10",
+      "publishedScore": 0.7,
+      "missing": [
+        "clinvar",
+        "gene_burden",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
     },
     {
-      "id": "SYN-008",
-      "label": "SYN-008",
-      "proteinClass": "synthetic",
-      "values": {
-        "genetics_gwas": 0.12,
-        "genetics_rare": 0.53,
-        "expression_microglia": 0.94,
-        "expression_bulk": 0.45,
-        "literature_patients": 0.98,
-        "safety_loeuf": 0.37
-      },
-      "evidenceIds": [
-        "ev-008-01",
-        "ev-008-02",
-        "ev-008-03",
-        "ev-008-04",
-        "ev-008-05",
-        "ev-008-06"
-      ]
+      "id": "TREM2",
+      "label": "TREM2",
+      "publishedScore": 0.7,
+      "missing": [
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "landscape"
+      ],
+      "evidenceIds": []
     },
     {
-      "id": "SYN-009",
-      "label": "SYN-009",
-      "proteinClass": "synthetic",
-      "values": {
-        "genetics_gwas": 0.89,
-        "genetics_rare": 0.03,
-        "expression_microglia": 0.77,
-        "expression_bulk": 0.56,
-        "literature_patients": 0.37,
-        "safety_loeuf": 0.48
-      },
-      "evidenceIds": [
-        "ev-009-01",
-        "ev-009-02",
-        "ev-009-03",
-        "ev-009-04",
-        "ev-009-05",
-        "ev-009-06"
-      ]
+      "id": "CLU",
+      "label": "CLU",
+      "publishedScore": 0.7,
+      "missing": [
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
     },
     {
-      "id": "SYN-010",
-      "label": "SYN-010",
-      "proteinClass": "synthetic",
-      "values": {
-        "genetics_gwas": 0.83,
-        "genetics_rare": 0.24,
-        "expression_microglia": 0.5,
-        "expression_bulk": 0.04,
-        "literature_patients": 0.21,
-        "safety_loeuf": 0.37
-      },
-      "evidenceIds": [
-        "ev-010-01",
-        "ev-010-02",
-        "ev-010-03",
-        "ev-010-04",
-        "ev-010-05",
-        "ev-010-06"
-      ]
+      "id": "ACE",
+      "label": "ACE",
+      "publishedScore": 0.69,
+      "missing": [
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
     },
     {
-      "id": "SYN-011",
-      "label": "SYN-011",
-      "proteinClass": "synthetic",
-      "values": {
-        "genetics_gwas": 0.69,
-        "genetics_rare": 0.13,
-        "expression_microglia": 0.75,
-        "expression_bulk": 0.79,
-        "literature_patients": 0.1,
-        "safety_loeuf": 0.13
-      },
-      "evidenceIds": [
-        "ev-011-01",
-        "ev-011-02",
-        "ev-011-03",
-        "ev-011-04",
-        "ev-011-05",
-        "ev-011-06"
-      ]
+      "id": "GRN",
+      "label": "GRN",
+      "publishedScore": 0.68,
+      "missing": [
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
     },
     {
-      "id": "SYN-012",
-      "label": "SYN-012",
-      "proteinClass": "synthetic",
-      "values": {
-        "genetics_gwas": 0.98,
-        "genetics_rare": 0.23,
-        "expression_microglia": 0.03,
-        "expression_bulk": null,
-        "literature_patients": null,
-        "safety_loeuf": 0.93
-      },
-      "evidenceIds": [
-        "ev-012-01",
-        "ev-012-02",
-        "ev-012-03",
-        "ev-012-06"
-      ]
+      "id": "CD33",
+      "label": "CD33",
+      "publishedScore": 0.66,
+      "missing": [
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
     },
     {
-      "id": "SYN-013",
-      "label": "SYN-013",
-      "proteinClass": "synthetic",
-      "values": {
-        "genetics_gwas": 0.09,
-        "genetics_rare": 0.1,
-        "expression_microglia": 0.81,
-        "expression_bulk": 0.72,
-        "literature_patients": 0.31,
-        "safety_loeuf": 0.76
-      },
-      "evidenceIds": [
-        "ev-013-01",
-        "ev-013-02",
-        "ev-013-03",
-        "ev-013-04",
-        "ev-013-05",
-        "ev-013-06"
-      ]
+      "id": "APH1B",
+      "label": "APH1B",
+      "publishedScore": 0.66,
+      "missing": [
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
     },
     {
-      "id": "SYN-014",
-      "label": "SYN-014",
-      "proteinClass": "synthetic",
-      "values": {
-        "genetics_gwas": 0.12,
-        "genetics_rare": null,
-        "expression_microglia": null,
-        "expression_bulk": 0.99,
-        "literature_patients": 0.5,
-        "safety_loeuf": 0.59
-      },
-      "evidenceIds": [
-        "ev-014-01",
-        "ev-014-04",
-        "ev-014-05",
-        "ev-014-06"
-      ]
+      "id": "PLCG2",
+      "label": "PLCG2",
+      "publishedScore": 0.65,
+      "missing": [
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "BIN1",
+      "label": "BIN1",
+      "publishedScore": 0.64,
+      "missing": [
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "MS4A6A",
+      "label": "MS4A6A",
+      "publishedScore": 0.63,
+      "missing": [
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "reactome",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "CTSB",
+      "label": "CTSB",
+      "publishedScore": 0.62,
+      "missing": [
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "ABCA1",
+      "label": "ABCA1",
+      "publishedScore": 0.62,
+      "missing": [
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "PTK2B",
+      "label": "PTK2B",
+      "publishedScore": 0.62,
+      "missing": [
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "CR1",
+      "label": "CR1",
+      "publishedScore": 0.62,
+      "missing": [
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "PICALM",
+      "label": "PICALM",
+      "publishedScore": 0.61,
+      "missing": [
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "CD2AP",
+      "label": "CD2AP",
+      "publishedScore": 0.6,
+      "missing": [
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "EPHA1",
+      "label": "EPHA1",
+      "publishedScore": 0.6,
+      "missing": [
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "ad_direct",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "PILRA",
+      "label": "PILRA",
+      "publishedScore": 0.6,
+      "missing": [
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "MPO",
+      "label": "MPO",
+      "publishedScore": 0.6,
+      "missing": [
+        "gwas",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "ad_direct",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "ABI3",
+      "label": "ABI3",
+      "publishedScore": 0.6,
+      "missing": [
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "reactome",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "MAPT",
+      "label": "MAPT",
+      "publishedScore": 0.59,
+      "missing": [
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "CSF1R",
+      "label": "CSF1R",
+      "publishedScore": 0.57,
+      "missing": [
+        "gwas",
+        "gene_burden",
+        "mendelian",
+        "rna_de"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "INPP5D",
+      "label": "INPP5D",
+      "publishedScore": 0.56,
+      "missing": [
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "FERMT2",
+      "label": "FERMT2",
+      "publishedScore": 0.55,
+      "missing": [
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "SHARPIN",
+      "label": "SHARPIN",
+      "publishedScore": 0.54,
+      "missing": [
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "lit_patients",
+        "ad_direct",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "CTSH",
+      "label": "CTSH",
+      "publishedScore": 0.54,
+      "missing": [
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "SLC24A4",
+      "label": "SLC24A4",
+      "publishedScore": 0.49,
+      "missing": [
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "TMEM106B",
+      "label": "TMEM106B",
+      "publishedScore": 0.49,
+      "missing": [
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "reactome",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "GRIN2B",
+      "label": "GRIN2B",
+      "publishedScore": 0.46,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "BCHE",
+      "label": "BCHE",
+      "publishedScore": 0.45,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "HFE",
+      "label": "HFE",
+      "publishedScore": 0.45,
+      "missing": [
+        "gwas",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "GRIN1",
+      "label": "GRIN1",
+      "publishedScore": 0.45,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "SIGMAR1",
+      "label": "SIGMAR1",
+      "publishedScore": 0.44,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "ad_bulk",
+        "ad_atlas_deg",
+        "rna_de",
+        "ad_atlas_ct",
+        "ad_atlas_eff",
+        "ad_atlas_mic",
+        "ad_atlas_neur",
+        "ad_direct",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "CHRNA7",
+      "label": "CHRNA7",
+      "publishedScore": 0.44,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "ad_bulk",
+        "ad_atlas_deg",
+        "rna_de",
+        "ad_atlas_ct",
+        "ad_atlas_eff",
+        "ad_atlas_mic",
+        "ad_atlas_neur",
+        "ad_direct",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "GRIN2A",
+      "label": "GRIN2A",
+      "publishedScore": 0.43,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "ACHE",
+      "label": "ACHE",
+      "publishedScore": 0.43,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "PPARG",
+      "label": "PPARG",
+      "publishedScore": 0.43,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "BACE1",
+      "label": "BACE1",
+      "publishedScore": 0.43,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "AGER",
+      "label": "AGER",
+      "publishedScore": 0.42,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "ad_bulk",
+        "ad_atlas_deg",
+        "rna_de",
+        "ad_atlas_ct",
+        "ad_atlas_eff",
+        "ad_atlas_mic",
+        "ad_atlas_neur",
+        "ad_direct"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "SPI1",
+      "label": "SPI1",
+      "publishedScore": 0.42,
+      "missing": [
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "AGTR1",
+      "label": "AGTR1",
+      "publishedScore": 0.41,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "ad_bulk",
+        "ad_atlas_deg",
+        "rna_de",
+        "ad_atlas_ct",
+        "ad_atlas_eff",
+        "ad_atlas_mic",
+        "ad_atlas_neur",
+        "ad_direct",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "TNF",
+      "label": "TNF",
+      "publishedScore": 0.41,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "ABL1",
+      "label": "ABL1",
+      "publishedScore": 0.41,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "ad_bulk",
+        "ad_atlas_deg",
+        "rna_de",
+        "ad_atlas_ct",
+        "ad_atlas_eff",
+        "ad_atlas_mic",
+        "ad_atlas_neur",
+        "ad_direct",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "MTOR",
+      "label": "MTOR",
+      "publishedScore": 0.41,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "FLNA",
+      "label": "FLNA",
+      "publishedScore": 0.41,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "ad_bulk",
+        "ad_atlas_deg",
+        "rna_de",
+        "ad_atlas_ct",
+        "ad_atlas_eff",
+        "ad_atlas_mic",
+        "ad_atlas_neur",
+        "ad_direct",
+        "loeuf"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "NCK2",
+      "label": "NCK2",
+      "publishedScore": 0.4,
+      "missing": [
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "lit_in_vivo",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "IL1B",
+      "label": "IL1B",
+      "publishedScore": 0.4,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "RASGEF1C",
+      "label": "RASGEF1C",
+      "publishedScore": 0.4,
+      "missing": [
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "lit_in_vivo",
+        "reactome",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "CDK5",
+      "label": "CDK5",
+      "publishedScore": 0.4,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "TP53",
+      "label": "TP53",
+      "publishedScore": 0.39,
+      "missing": [
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "HMGCR",
+      "label": "HMGCR",
+      "publishedScore": 0.39,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "TLR4",
+      "label": "TLR4",
+      "publishedScore": 0.38,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "ad_direct",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "ADRA2C",
+      "label": "ADRA2C",
+      "publishedScore": 0.38,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "lit_in_vitro",
+        "ad_direct",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "HTR2C",
+      "label": "HTR2C",
+      "publishedScore": 0.38,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "ad_bulk",
+        "ad_atlas_deg",
+        "ad_atlas_ct",
+        "ad_atlas_eff",
+        "ad_atlas_mic",
+        "ad_atlas_neur",
+        "ad_direct",
+        "stage_ad",
+        "ct_gov_programs",
+        "loeuf"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "MEF2C",
+      "label": "MEF2C",
+      "publishedScore": 0.37,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "PTGS2",
+      "label": "PTGS2",
+      "publishedScore": 0.37,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "SLC6A2",
+      "label": "SLC6A2",
+      "publishedScore": 0.37,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "lit_in_vitro",
+        "ad_direct",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "CDK5R1",
+      "label": "CDK5R1",
+      "publishedScore": 0.37,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "FYN",
+      "label": "FYN",
+      "publishedScore": 0.37,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "ad_bulk",
+        "ad_atlas_deg",
+        "rna_de",
+        "ad_atlas_ct",
+        "ad_atlas_eff",
+        "ad_atlas_mic",
+        "ad_atlas_neur",
+        "ad_direct",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "BACE2",
+      "label": "BACE2",
+      "publishedScore": 0.37,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "reactome",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "GSK3B",
+      "label": "GSK3B",
+      "publishedScore": 0.37,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "SORT1",
+      "label": "SORT1",
+      "publishedScore": 0.37,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "PRDX2",
+      "label": "PRDX2",
+      "publishedScore": 0.36,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "ad_direct",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "SMPD1",
+      "label": "SMPD1",
+      "publishedScore": 0.36,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "SCD",
+      "label": "SCD",
+      "publishedScore": 0.35,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "SRC",
+      "label": "SRC",
+      "publishedScore": 0.35,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "ad_bulk",
+        "ad_atlas_deg",
+        "rna_de",
+        "ad_atlas_ct",
+        "ad_atlas_eff",
+        "ad_atlas_mic",
+        "ad_atlas_neur",
+        "ad_direct",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "LPL",
+      "label": "LPL",
+      "publishedScore": 0.35,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "OGG1",
+      "label": "OGG1",
+      "publishedScore": 0.35,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "SLC6A3",
+      "label": "SLC6A3",
+      "publishedScore": 0.34,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "lit_in_vitro",
+        "ad_direct",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "ATP1A1",
+      "label": "ATP1A1",
+      "publishedScore": 0.34,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "lit_in_vivo",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "ATP6V1B2",
+      "label": "ATP6V1B2",
+      "publishedScore": 0.31,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "UQCRC1",
+      "label": "UQCRC1",
+      "publishedScore": 0.3,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "PPT1",
+      "label": "PPT1",
+      "publishedScore": 0.3,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "ADRA2A",
+      "label": "ADRA2A",
+      "publishedScore": 0.3,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "ad_direct",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "CDKN2A",
+      "label": "CDKN2A",
+      "publishedScore": 0.3,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "NDUFA9",
+      "label": "NDUFA9",
+      "publishedScore": 0.3,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "SNX3",
+      "label": "SNX3",
+      "publishedScore": 0.28,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "GRIN3B",
+      "label": "GRIN3B",
+      "publishedScore": 0.28,
+      "missing": [
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "lit_in_vivo",
+        "ad_direct",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "NDUFV1",
+      "label": "NDUFV1",
+      "publishedScore": 0.28,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "lit_in_vitro",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "NDUFS5",
+      "label": "NDUFS5",
+      "publishedScore": 0.27,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "lit_in_vitro",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "CLK2",
+      "label": "CLK2",
+      "publishedScore": 0.26,
+      "missing": [
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "reactome",
+        "ad_direct",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "CDKN2B",
+      "label": "CDKN2B",
+      "publishedScore": 0.25,
+      "missing": [
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "JAZF1",
+      "label": "JAZF1",
+      "publishedScore": 0.24,
+      "missing": [
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "reactome",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "CASS4",
+      "label": "CASS4",
+      "publishedScore": 0.24,
+      "missing": [
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "lit_in_vitro",
+        "reactome",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "GRIN2C",
+      "label": "GRIN2C",
+      "publishedScore": 0.24,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "NDUFAB1",
+      "label": "NDUFAB1",
+      "publishedScore": 0.24,
+      "missing": [
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "MAPK14",
+      "label": "MAPK14",
+      "publishedScore": 0.22,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "ad_bulk",
+        "ad_atlas_deg",
+        "ad_atlas_ct",
+        "ad_atlas_eff",
+        "ad_atlas_mic",
+        "ad_atlas_neur",
+        "ad_direct"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "PDGFRA",
+      "label": "PDGFRA",
+      "publishedScore": 0.22,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "AP2M1",
+      "label": "AP2M1",
+      "publishedScore": 0.19,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "ATP6V1A",
+      "label": "ATP6V1A",
+      "publishedScore": 0.18,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "CLTC",
+      "label": "CLTC",
+      "publishedScore": 0.18,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "GABRB1",
+      "label": "GABRB1",
+      "publishedScore": 0.17,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "ad_bulk",
+        "ad_atlas_deg",
+        "ad_atlas_ct",
+        "ad_atlas_eff",
+        "ad_atlas_mic",
+        "ad_atlas_neur",
+        "ad_direct",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "GRIN3A",
+      "label": "GRIN3A",
+      "publishedScore": 0.17,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "KAT8",
+      "label": "KAT8",
+      "publishedScore": 0.17,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "NDUFV2",
+      "label": "NDUFV2",
+      "publishedScore": 0.17,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "NEU1",
+      "label": "NEU1",
+      "publishedScore": 0.17,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "ad_direct",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "SLC18A2",
+      "label": "SLC18A2",
+      "publishedScore": 0.16,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "NDUFS8",
+      "label": "NDUFS8",
+      "publishedScore": 0.15,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "ACACA",
+      "label": "ACACA",
+      "publishedScore": 0.14,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "lit_patients",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "COPA",
+      "label": "COPA",
+      "publishedScore": 0.14,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "NDUFA5",
+      "label": "NDUFA5",
+      "publishedScore": 0.14,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "lit_in_vitro",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "AP2S1",
+      "label": "AP2S1",
+      "publishedScore": 0.14,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "NUP93",
+      "label": "NUP93",
+      "publishedScore": 0.14,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "MTMR3",
+      "label": "MTMR3",
+      "publishedScore": 0.14,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "lit_in_vivo",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "NDUFC1",
+      "label": "NDUFC1",
+      "publishedScore": 0.14,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "lit_in_vitro",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "SNRPD2",
+      "label": "SNRPD2",
+      "publishedScore": 0.14,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "ad_direct",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "DDX39B",
+      "label": "DDX39B",
+      "publishedScore": 0.14,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "lit_in_vivo",
+        "ad_direct",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "CDKN1A",
+      "label": "CDKN1A",
+      "publishedScore": 0.13,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "GABRP",
+      "label": "GABRP",
+      "publishedScore": 0.13,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "reactome",
+        "ad_direct",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "KIF18B",
+      "label": "KIF18B",
+      "publishedScore": 0.13,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "lit_in_vivo",
+        "lit_in_vitro",
+        "ad_direct",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "NDUFA6",
+      "label": "NDUFA6",
+      "publishedScore": 0.13,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "NOC4L",
+      "label": "NOC4L",
+      "publishedScore": 0.13,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "ad_direct",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "GRIN2D",
+      "label": "GRIN2D",
+      "publishedScore": 0.1,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "lit_patients",
+        "lit_in_vivo",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "NDUFS2",
+      "label": "NDUFS2",
+      "publishedScore": 0.024,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "lit_in_vivo",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "CDK1",
+      "label": "CDK1",
+      "publishedScore": 0.023,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "NAGPA",
+      "label": "NAGPA",
+      "publishedScore": 0.014,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "reactome",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "NDUFB7",
+      "label": "NDUFB7",
+      "publishedScore": 0.014,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "NDUFB4",
+      "label": "NDUFB4",
+      "publishedScore": 0.012,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "SCARB1",
+      "label": "SCARB1",
+      "publishedScore": 0.012,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "COPG1",
+      "label": "COPG1",
+      "publishedScore": 0.011,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "NDUFA8",
+      "label": "NDUFA8",
+      "publishedScore": 0.009,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "ATP6V1C1",
+      "label": "ATP6V1C1",
+      "publishedScore": 0.007,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "lit_patients",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "LAMTOR3",
+      "label": "LAMTOR3",
+      "publishedScore": 0.007,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "NDUFB9",
+      "label": "NDUFB9",
+      "publishedScore": 0.005,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "NDUFS1",
+      "label": "NDUFS1",
+      "publishedScore": 0.004,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "COPZ1",
+      "label": "COPZ1",
+      "publishedScore": 0.003,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "lit_patients",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "ADRA2B",
+      "label": "ADRA2B",
+      "publishedScore": 0.0,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "lit_in_vitro",
+        "ad_direct",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "AKAP11",
+      "label": "AKAP11",
+      "publishedScore": 0.0,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "reactome",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "BLOC1S5",
+      "label": "BLOC1S5",
+      "publishedScore": 0.0,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "lit_patients",
+        "reactome",
+        "ad_direct",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "H2BC4",
+      "label": "H2BC4",
+      "publishedScore": 0.0,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "ad_bulk",
+        "rna_de",
+        "ad_direct",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "IMP3",
+      "label": "IMP3",
+      "publishedScore": 0.0,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "lit_in_vivo",
+        "ad_direct",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "MASTL",
+      "label": "MASTL",
+      "publishedScore": 0.0,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "ad_direct",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "MTMR9",
+      "label": "MTMR9",
+      "publishedScore": 0.0,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "lit_in_vivo",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "NDUFC2",
+      "label": "NDUFC2",
+      "publishedScore": 0.0,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "NOP16",
+      "label": "NOP16",
+      "publishedScore": 0.0,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "lit_patients",
+        "reactome",
+        "ad_direct",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "PTDSS1",
+      "label": "PTDSS1",
+      "publishedScore": 0.0,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "RAP2B",
+      "label": "RAP2B",
+      "publishedScore": 0.0,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "lit_patients",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "SBF1",
+      "label": "SBF1",
+      "publishedScore": 0.0,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "SNRPD3",
+      "label": "SNRPD3",
+      "publishedScore": 0.0,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "lit_patients",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "TRAPPC5",
+      "label": "TRAPPC5",
+      "publishedScore": 0.0,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "lit_in_vivo",
+        "ad_direct",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
+    },
+    {
+      "id": "WDHD1",
+      "label": "WDHD1",
+      "publishedScore": 0.0,
+      "missing": [
+        "gwas",
+        "clinvar",
+        "gene_burden",
+        "mendelian",
+        "rna_de",
+        "reactome",
+        "stage_any_dis",
+        "stage_ad",
+        "ct_gov_programs",
+        "landscape"
+      ],
+      "evidenceIds": []
     }
   ],
   "method": {
     "kind": "project_defined",
-    "name": "Atlas weighted mean",
-    "version": "1.0.0",
-    "definitionRef": "demo://method/weighted-mean-v1",
-    "inputDigest": "59232e81b64685239d62884b49b078de2a8867ed983dd5be07ff5edfb9679301",
-    "denominator": "各靶点已取值维度的权重之和（缺失维度不计入分母）",
+    "name": "参考产品加权平均（按页面发布值复刻）",
+    "version": "capture-20261027",
+    "definitionRef": "docs/biomni-rebuild/evidence/rea-apps-20261027/README.md#可观察事实及限制",
+    "inputDigest": "293fa0526006f1b5c93d7e71b40a2b7c91ad6366cb44bfbc91813ddeed0599bd",
+    "denominator": "参考产品未公开分母口径；本数据集直接展示其页面发布值，不做重算。",
     "missingPolicy": "exclude_missing",
     "aggregation": "weighted_mean",
     "normalization": "precomputed_unit",
+    "valueSource": "published_only",
     "dimensions": [
       {
-        "id": "genetics_gwas",
-        "label": "遗传关联 · GWAS",
-        "weight": 1,
-        "evidenceIds": [
-          "ev-001-01",
-          "ev-003-01",
-          "ev-006-01",
-          "ev-007-01",
-          "ev-008-01",
-          "ev-009-01",
-          "ev-010-01",
-          "ev-011-01",
-          "ev-012-01",
-          "ev-013-01",
-          "ev-014-01"
-        ]
+        "id": "surface",
+        "label": "Surface",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "Target Properties"
       },
       {
-        "id": "genetics_rare",
-        "label": "罕见变异 · burden",
-        "weight": 1,
-        "evidenceIds": [
-          "ev-002-02",
-          "ev-004-02",
-          "ev-007-02",
-          "ev-008-02",
-          "ev-009-02",
-          "ev-010-02",
-          "ev-011-02",
-          "ev-012-02",
-          "ev-013-02"
-        ]
+        "id": "surface_ms",
+        "label": "Surface MS",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "Target Properties"
       },
       {
-        "id": "expression_microglia",
-        "label": "小胶质细胞表达",
-        "weight": 1,
-        "evidenceIds": [
-          "ev-001-03",
-          "ev-002-03",
-          "ev-003-03",
-          "ev-004-03",
-          "ev-005-03",
-          "ev-006-03",
-          "ev-007-03",
-          "ev-008-03",
-          "ev-009-03",
-          "ev-010-03",
-          "ev-011-03",
-          "ev-012-03",
-          "ev-013-03"
-        ]
+        "id": "sm_tract",
+        "label": "SM Tract.",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "Target Properties"
       },
       {
-        "id": "expression_bulk",
-        "label": "组织差异表达",
-        "weight": 1,
-        "evidenceIds": [
-          "ev-001-04",
-          "ev-002-04",
-          "ev-003-04",
-          "ev-004-04",
-          "ev-005-04",
-          "ev-006-04",
-          "ev-007-04",
-          "ev-008-04",
-          "ev-009-04",
-          "ev-010-04",
-          "ev-011-04",
-          "ev-013-04",
-          "ev-014-04"
-        ]
+        "id": "gwas",
+        "label": "GWAS",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "Genetics"
       },
       {
-        "id": "literature_patients",
-        "label": "患者样本文献支持",
-        "weight": 1,
-        "evidenceIds": [
-          "ev-001-05",
-          "ev-002-05",
-          "ev-003-05",
-          "ev-004-05",
-          "ev-005-05",
-          "ev-006-05",
-          "ev-007-05",
-          "ev-008-05",
-          "ev-009-05",
-          "ev-010-05",
-          "ev-011-05",
-          "ev-013-05",
-          "ev-014-05"
-        ]
+        "id": "clinvar",
+        "label": "ClinVar",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "Genetics"
       },
       {
-        "id": "safety_loeuf",
-        "label": "安全性 · LOEUF",
-        "weight": 1,
-        "evidenceIds": [
-          "ev-001-06",
-          "ev-002-06",
-          "ev-003-06",
-          "ev-005-06",
-          "ev-006-06",
-          "ev-007-06",
-          "ev-008-06",
-          "ev-009-06",
-          "ev-010-06",
-          "ev-011-06",
-          "ev-012-06",
-          "ev-013-06",
-          "ev-014-06"
-        ]
+        "id": "gene_burden",
+        "label": "Gene burden",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "Genetics"
+      },
+      {
+        "id": "mendelian",
+        "label": "Mendelian",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "Genetics"
+      },
+      {
+        "id": "ad_microglia_pct",
+        "label": "AD Microglia %",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "Expression"
+      },
+      {
+        "id": "ad_neuron_pct",
+        "label": "AD Neuron %",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "Expression"
+      },
+      {
+        "id": "ad_astro_pct",
+        "label": "AD Astro. %",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "Expression"
+      },
+      {
+        "id": "ad_oligo_pct",
+        "label": "AD Oligo %",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "Expression"
+      },
+      {
+        "id": "ad_bulk",
+        "label": "AD Bulk",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "Expression"
+      },
+      {
+        "id": "ad_atlas_deg",
+        "label": "AD Atlas DEG",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "Expression"
+      },
+      {
+        "id": "rna_de",
+        "label": "RNA DE",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "Expression"
+      },
+      {
+        "id": "ad_atlas_ct",
+        "label": "AD Atlas CT",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "Expression"
+      },
+      {
+        "id": "ad_atlas_eff",
+        "label": "AD Atlas Eff.",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "Expression"
+      },
+      {
+        "id": "ad_atlas_mic",
+        "label": "AD Atlas Mic",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "Expression"
+      },
+      {
+        "id": "ad_atlas_neur",
+        "label": "AD Atlas Neur",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "Expression"
+      },
+      {
+        "id": "lit_patients",
+        "label": "Lit. patients",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "Biology"
+      },
+      {
+        "id": "lit_in_vivo",
+        "label": "Lit. in vivo",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "Biology"
+      },
+      {
+        "id": "lit_in_vitro",
+        "label": "Lit. in vitro",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "Biology"
+      },
+      {
+        "id": "reactome",
+        "label": "Reactome",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "Biology"
+      },
+      {
+        "id": "ad_direct",
+        "label": "AD Direct #",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "Biology"
+      },
+      {
+        "id": "stage_any_dis",
+        "label": "Stage (any dis.)",
+        "weight": 0.33,
+        "evidenceIds": [],
+        "group": "Clinical"
+      },
+      {
+        "id": "stage_ad",
+        "label": "Stage (AD)",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "Clinical"
+      },
+      {
+        "id": "ct_gov_programs",
+        "label": "CT.gov programs",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "Clinical"
+      },
+      {
+        "id": "landscape",
+        "label": "Landscape",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "Clinical"
+      },
+      {
+        "id": "loeuf",
+        "label": "LOEUF",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "Safety"
+      },
+      {
+        "id": "non_ess",
+        "label": "Non-ess.",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "Safety"
+      },
+      {
+        "id": "mouse",
+        "label": "Mouse",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "Safety"
+      },
+      {
+        "id": "tissue_sp",
+        "label": "Tissue Sp.",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "Safety"
       }
     ]
   }

@@ -19,7 +19,7 @@ const datasetSha = createHash("sha256").update(dataset).digest("hex");
 function writeGrant(overrides: Partial<AtlasGrant> = {}) {
   const grant: AtlasGrant = {
     schemaVersion: 1,
-    grantId: "grant-target-atlas-demo",
+    grantId: "grant-target-atlas-capture-parity",
     principal: "target-atlas",
     datasetSha256: datasetSha,
     purpose: "internal_validation",
@@ -59,8 +59,11 @@ test("a signed grant unlocks the dataset and the payload carries the provenance 
   if (result.status !== "available") return;
   const payload = result.payload;
   assert.equal(payload.mode, "demo");
-  assert.equal(payload.dataset.licenseRef, "synthetic-no-rights");
-  assert.equal(payload.authorization.grantId, "grant-target-atlas-demo");
+  assert.equal(payload.dataset.licenseRef, "capture-parity-internal-only");
+  assert.equal(payload.methodology.valueSource, "published_only");
+  assert.equal(payload.targets.length, 147);
+  assert.equal(payload.targets[0].derived, false);
+  assert.equal(payload.authorization.grantId, "grant-target-atlas-capture-parity");
   assert.equal(payload.provenance.datasetSha256, datasetSha);
   assert.equal(payload.provenance.grantSha256, createHash("sha256").update(readFileSync(grantPath)).digest("hex"));
   assert.equal(payload.provenance.methodDigest, methodDigest(JSON.parse(dataset.toString("utf8"))));
@@ -69,6 +72,7 @@ test("a signed grant unlocks the dataset and the payload carries the provenance 
   assert.ok(payload.targets.every((target) => target.score === null || (target.score >= 0 && target.score <= 1)));
   assert.ok(payload.evidence.every((item) => item.citations.length === item.citationIds.length));
   assert.match(payload.notices[0], /演示数据/);
+  assert.ok(payload.notices.some((notice) => /按列重算/.test(notice)));
 });
 
 test("the same dataset cannot be served publicly with an internal-only grant", async () => {

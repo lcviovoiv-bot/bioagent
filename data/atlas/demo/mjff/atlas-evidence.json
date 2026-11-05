@@ -1,18 +1,18 @@
 {
   "schemaVersion": 2,
   "dataset": {
-    "sourceId": "synthetic-validation",
-    "version": "demo-2026.11",
-    "digest": "883e4b546e5ca87173dcc34dfe9b1b2e750412d2b35307ad3088b4a30d0574e3",
-    "rightsHolder": "BioGenius demo fixture (no third-party rights)",
-    "use": "internal validation of the atlas pipeline only",
-    "scope": "synthetic records; not a licensed dataset",
-    "licenseRef": "synthetic-no-rights",
-    "attribution": "MJFF T2T 帕金森图谱 演示样例：全部记录为合成数据，用于验证来源授权、评分与证据链路，不得用于科研或决策。",
-    "termsRef": "demo://license/synthetic-no-rights"
+    "sourceId": "biomni-capture-20261027",
+    "version": "capture-20261027",
+    "digest": "1ba61f84c6ba50485d61c22b93ab86d68808ef1ae60e9722e01805ee0d1a73cf",
+    "rightsHolder": "Biomni 参考产品（离线抓证）；无再发布许可",
+    "use": "仅内部对齐验证，不作为产品数据或科研结论",
+    "scope": "MJFF T2T 帕金森图谱 页面可见表格（229 行）",
+    "licenseRef": "capture-parity-internal-only",
+    "attribution": "数据取自仓库内离线抓证归档 docs/biomni-rebuild/evidence/rea-apps-20261027/dom/（sha256 1ba61f84c6ba5048…）；仅复刻页面结构，不代表已获授权。",
+    "termsRef": "docs/biomni-rebuild/evidence/rea-apps-20261027/README.md"
   },
   "authorization": {
-    "grantId": "grant-mjff-demo",
+    "grantId": "grant-mjff-capture-parity",
     "principal": "mjff",
     "purpose": "internal_validation",
     "scopes": [
@@ -25,584 +25,1791 @@
   },
   "citations": [
     {
-      "id": "cite-01",
-      "sourceId": "synthetic-validation",
-      "version": "demo-2026.11",
-      "locator": "demo://mjff/genetics_gwas/synthetic-table",
-      "retrievedAt": "2026-11-05T00:00:00Z"
-    },
-    {
-      "id": "cite-02",
-      "sourceId": "synthetic-validation",
-      "version": "demo-2026.11",
-      "locator": "demo://mjff/expression_sn/synthetic-table",
-      "retrievedAt": "2026-11-05T00:00:00Z"
-    },
-    {
-      "id": "cite-03",
-      "sourceId": "synthetic-validation",
-      "version": "demo-2026.11",
-      "locator": "demo://mjff/literature_patients/synthetic-table",
-      "retrievedAt": "2026-11-05T00:00:00Z"
-    },
-    {
-      "id": "cite-04",
-      "sourceId": "synthetic-validation",
-      "version": "demo-2026.11",
-      "locator": "demo://mjff/safety_loeuf/synthetic-table",
-      "retrievedAt": "2026-11-05T00:00:00Z"
+      "id": "cap-mjff",
+      "sourceId": "biomni-capture",
+      "version": "capture-20261027",
+      "locator": "docs/biomni-rebuild/evidence/rea-apps-20261027/dom/ui__app_mjff_t2t_parkinsons__column_weights__iframe.html",
+      "retrievedAt": "2026-10-27T00:00:00Z"
     }
   ],
-  "evidence": [
-    {
-      "id": "ev-001-01",
-      "targetId": "SYN-001",
-      "dimensionId": "genetics_gwas",
-      "assertion": "合成断言：SYN-001 在「遗传关联 · GWAS」维度取值为 0.83（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-01"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-001-02",
-      "targetId": "SYN-001",
-      "dimensionId": "expression_sn",
-      "assertion": "合成断言：SYN-001 在「黑质表达」维度取值为 0.38（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-02"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-001-03",
-      "targetId": "SYN-001",
-      "dimensionId": "literature_patients",
-      "assertion": "合成断言：SYN-001 在「患者样本文献支持」维度取值为 0.37（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-03"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-001-04",
-      "targetId": "SYN-001",
-      "dimensionId": "safety_loeuf",
-      "assertion": "合成断言：SYN-001 在「安全性 · LOEUF」维度取值为 0.52（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-04"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-002-02",
-      "targetId": "SYN-002",
-      "dimensionId": "expression_sn",
-      "assertion": "合成断言：SYN-002 在「黑质表达」维度取值为 0.45（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-02"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-002-03",
-      "targetId": "SYN-002",
-      "dimensionId": "literature_patients",
-      "assertion": "合成断言：SYN-002 在「患者样本文献支持」维度取值为 0.98（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-03"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-002-04",
-      "targetId": "SYN-002",
-      "dimensionId": "safety_loeuf",
-      "assertion": "合成断言：SYN-002 在「安全性 · LOEUF」维度取值为 0.29（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-04"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-003-01",
-      "targetId": "SYN-003",
-      "dimensionId": "genetics_gwas",
-      "assertion": "合成断言：SYN-003 在「遗传关联 · GWAS」维度取值为 0.19（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-01"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-003-02",
-      "targetId": "SYN-003",
-      "dimensionId": "expression_sn",
-      "assertion": "合成断言：SYN-003 在「黑质表达」维度取值为 0.99（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-02"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-003-03",
-      "targetId": "SYN-003",
-      "dimensionId": "literature_patients",
-      "assertion": "合成断言：SYN-003 在「患者样本文献支持」维度取值为 0.19（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-03"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-004-01",
-      "targetId": "SYN-004",
-      "dimensionId": "genetics_gwas",
-      "assertion": "合成断言：SYN-004 在「遗传关联 · GWAS」维度取值为 0.73（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-01"
-      ],
-      "gaps": [
-        "演示数据：无真实队列或实验支持。"
-      ],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-004-02",
-      "targetId": "SYN-004",
-      "dimensionId": "expression_sn",
-      "assertion": "合成断言：SYN-004 在「黑质表达」维度取值为 0.88（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-02"
-      ],
-      "gaps": [
-        "演示数据：无真实队列或实验支持。"
-      ],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-004-03",
-      "targetId": "SYN-004",
-      "dimensionId": "literature_patients",
-      "assertion": "合成断言：SYN-004 在「患者样本文献支持」维度取值为 0.21（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-03"
-      ],
-      "gaps": [
-        "演示数据：无真实队列或实验支持。"
-      ],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-004-04",
-      "targetId": "SYN-004",
-      "dimensionId": "safety_loeuf",
-      "assertion": "合成断言：SYN-004 在「安全性 · LOEUF」维度取值为 0.53（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-04"
-      ],
-      "gaps": [
-        "演示数据：无真实队列或实验支持。"
-      ],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-005-01",
-      "targetId": "SYN-005",
-      "dimensionId": "genetics_gwas",
-      "assertion": "合成断言：SYN-005 在「遗传关联 · GWAS」维度取值为 0.48（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-01"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-005-03",
-      "targetId": "SYN-005",
-      "dimensionId": "literature_patients",
-      "assertion": "合成断言：SYN-005 在「患者样本文献支持」维度取值为 0.97（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-03"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-006-01",
-      "targetId": "SYN-006",
-      "dimensionId": "genetics_gwas",
-      "assertion": "合成断言：SYN-006 在「遗传关联 · GWAS」维度取值为 0.42（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-01"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-006-02",
-      "targetId": "SYN-006",
-      "dimensionId": "expression_sn",
-      "assertion": "合成断言：SYN-006 在「黑质表达」维度取值为 0.78（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-02"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-007-02",
-      "targetId": "SYN-007",
-      "dimensionId": "expression_sn",
-      "assertion": "合成断言：SYN-007 在「黑质表达」维度取值为 0.05（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-02"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-008-01",
-      "targetId": "SYN-008",
-      "dimensionId": "genetics_gwas",
-      "assertion": "合成断言：SYN-008 在「遗传关联 · GWAS」维度取值为 0.60（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-01"
-      ],
-      "gaps": [
-        "演示数据：无真实队列或实验支持。"
-      ],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-008-03",
-      "targetId": "SYN-008",
-      "dimensionId": "literature_patients",
-      "assertion": "合成断言：SYN-008 在「患者样本文献支持」维度取值为 0.81（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-03"
-      ],
-      "gaps": [
-        "演示数据：无真实队列或实验支持。"
-      ],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-008-04",
-      "targetId": "SYN-008",
-      "dimensionId": "safety_loeuf",
-      "assertion": "合成断言：SYN-008 在「安全性 · LOEUF」维度取值为 0.88（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-04"
-      ],
-      "gaps": [
-        "演示数据：无真实队列或实验支持。"
-      ],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-009-02",
-      "targetId": "SYN-009",
-      "dimensionId": "expression_sn",
-      "assertion": "合成断言：SYN-009 在「黑质表达」维度取值为 0.56（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-02"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-009-03",
-      "targetId": "SYN-009",
-      "dimensionId": "literature_patients",
-      "assertion": "合成断言：SYN-009 在「患者样本文献支持」维度取值为 0.31（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-03"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-010-01",
-      "targetId": "SYN-010",
-      "dimensionId": "genetics_gwas",
-      "assertion": "合成断言：SYN-010 在「遗传关联 · GWAS」维度取值为 0.44（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-01"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-010-02",
-      "targetId": "SYN-010",
-      "dimensionId": "expression_sn",
-      "assertion": "合成断言：SYN-010 在「黑质表达」维度取值为 0.79（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-02"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-010-03",
-      "targetId": "SYN-010",
-      "dimensionId": "literature_patients",
-      "assertion": "合成断言：SYN-010 在「患者样本文献支持」维度取值为 0.79（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-03"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    },
-    {
-      "id": "ev-010-04",
-      "targetId": "SYN-010",
-      "dimensionId": "safety_loeuf",
-      "assertion": "合成断言：SYN-010 在「安全性 · LOEUF」维度取值为 0.77（演示用，不代表真实生物学结论）。",
-      "citationIds": [
-        "cite-04"
-      ],
-      "gaps": [],
-      "confidence": "low"
-    }
-  ],
+  "evidence": [],
   "targets": [
     {
-      "id": "SYN-001",
-      "label": "SYN-001",
-      "proteinClass": "synthetic",
-      "values": {
-        "genetics_gwas": 0.83,
-        "expression_sn": 0.38,
-        "literature_patients": 0.37,
-        "safety_loeuf": 0.52
-      },
-      "evidenceIds": [
-        "ev-001-01",
-        "ev-001-02",
-        "ev-001-03",
-        "ev-001-04"
-      ]
+      "id": "TMEM175",
+      "label": "TMEM175",
+      "publishedScore": 0.76,
+      "missing": [],
+      "evidenceIds": []
     },
     {
-      "id": "SYN-002",
-      "label": "SYN-002",
-      "proteinClass": "synthetic",
-      "values": {
-        "genetics_gwas": null,
-        "expression_sn": 0.45,
-        "literature_patients": 0.98,
-        "safety_loeuf": 0.29
-      },
-      "evidenceIds": [
-        "ev-002-02",
-        "ev-002-03",
-        "ev-002-04"
-      ]
+      "id": "OGA",
+      "label": "OGA",
+      "publishedScore": 0.59,
+      "missing": [],
+      "evidenceIds": []
     },
     {
-      "id": "SYN-003",
-      "label": "SYN-003",
-      "proteinClass": "synthetic",
-      "values": {
-        "genetics_gwas": 0.19,
-        "expression_sn": 0.99,
-        "literature_patients": 0.19,
-        "safety_loeuf": null
-      },
-      "evidenceIds": [
-        "ev-003-01",
-        "ev-003-02",
-        "ev-003-03"
-      ]
+      "id": "NOD2",
+      "label": "NOD2",
+      "publishedScore": 0.53,
+      "missing": [],
+      "evidenceIds": []
     },
     {
-      "id": "SYN-004",
-      "label": "SYN-004",
-      "proteinClass": "synthetic",
-      "values": {
-        "genetics_gwas": 0.73,
-        "expression_sn": 0.88,
-        "literature_patients": 0.21,
-        "safety_loeuf": 0.53
-      },
-      "evidenceIds": [
-        "ev-004-01",
-        "ev-004-02",
-        "ev-004-03",
-        "ev-004-04"
-      ]
+      "id": "USP30",
+      "label": "USP30",
+      "publishedScore": 0.48,
+      "missing": [],
+      "evidenceIds": []
     },
     {
-      "id": "SYN-005",
-      "label": "SYN-005",
-      "proteinClass": "synthetic",
-      "values": {
-        "genetics_gwas": 0.48,
-        "expression_sn": null,
-        "literature_patients": 0.97,
-        "safety_loeuf": null
-      },
-      "evidenceIds": [
-        "ev-005-01",
-        "ev-005-03"
-      ]
+      "id": "STING1",
+      "label": "STING1",
+      "publishedScore": 0.52,
+      "missing": [],
+      "evidenceIds": []
     },
     {
-      "id": "SYN-006",
-      "label": "SYN-006",
-      "proteinClass": "synthetic",
-      "values": {
-        "genetics_gwas": 0.42,
-        "expression_sn": 0.78,
-        "literature_patients": null,
-        "safety_loeuf": null
-      },
-      "evidenceIds": [
-        "ev-006-01",
-        "ev-006-02"
-      ]
+      "id": "ATP13A2",
+      "label": "ATP13A2",
+      "publishedScore": 0.78,
+      "missing": [],
+      "evidenceIds": []
     },
     {
-      "id": "SYN-007",
-      "label": "SYN-007",
-      "proteinClass": "synthetic",
-      "values": {
-        "genetics_gwas": null,
-        "expression_sn": 0.05,
-        "literature_patients": null,
-        "safety_loeuf": null
-      },
-      "evidenceIds": [
-        "ev-007-02"
-      ]
+      "id": "MCOLN1",
+      "label": "MCOLN1",
+      "publishedScore": 0.43,
+      "missing": [],
+      "evidenceIds": []
     },
     {
-      "id": "SYN-008",
-      "label": "SYN-008",
-      "proteinClass": "synthetic",
-      "values": {
-        "genetics_gwas": 0.6,
-        "expression_sn": null,
-        "literature_patients": 0.81,
-        "safety_loeuf": 0.88
-      },
-      "evidenceIds": [
-        "ev-008-01",
-        "ev-008-03",
-        "ev-008-04"
-      ]
+      "id": "TLR2",
+      "label": "TLR2",
+      "publishedScore": 0.5,
+      "missing": [],
+      "evidenceIds": []
     },
     {
-      "id": "SYN-009",
-      "label": "SYN-009",
-      "proteinClass": "synthetic",
-      "values": {
-        "genetics_gwas": null,
-        "expression_sn": 0.56,
-        "literature_patients": 0.31,
-        "safety_loeuf": null
-      },
-      "evidenceIds": [
-        "ev-009-02",
-        "ev-009-03"
-      ]
+      "id": "GPNMB",
+      "label": "GPNMB",
+      "publishedScore": 0.77,
+      "missing": [],
+      "evidenceIds": []
     },
     {
-      "id": "SYN-010",
-      "label": "SYN-010",
-      "proteinClass": "synthetic",
-      "values": {
-        "genetics_gwas": 0.44,
-        "expression_sn": 0.79,
-        "literature_patients": 0.79,
-        "safety_loeuf": 0.77
-      },
-      "evidenceIds": [
-        "ev-010-01",
-        "ev-010-02",
-        "ev-010-03",
-        "ev-010-04"
-      ]
+      "id": "GCG",
+      "label": "GCG",
+      "publishedScore": 0.36,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "MAPT",
+      "label": "MAPT",
+      "publishedScore": 0.75,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "PARP1",
+      "label": "PARP1",
+      "publishedScore": 0.71,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "BECN1",
+      "label": "BECN1",
+      "publishedScore": 0.59,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "CACNA1D",
+      "label": "CACNA1D",
+      "publishedScore": 0.47,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "TREM2",
+      "label": "TREM2",
+      "publishedScore": 0.54,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "NFE2L2",
+      "label": "NFE2L2",
+      "publishedScore": 0.64,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "GBA1LP",
+      "label": "GBA1LP",
+      "publishedScore": 0.18,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "TGM2",
+      "label": "TGM2",
+      "publishedScore": 0.42,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "VPS35",
+      "label": "VPS35",
+      "publishedScore": 0.73,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "CTSB",
+      "label": "CTSB",
+      "publishedScore": 0.71,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "CDK5",
+      "label": "CDK5",
+      "publishedScore": 0.56,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "GRN",
+      "label": "GRN",
+      "publishedScore": 0.64,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "FYN",
+      "label": "FYN",
+      "publishedScore": 0.66,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "NR4A2",
+      "label": "NR4A2",
+      "publishedScore": 0.59,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "PSAP",
+      "label": "PSAP",
+      "publishedScore": 0.59,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "SYNJ1",
+      "label": "SYNJ1",
+      "publishedScore": 0.68,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "FBXO7",
+      "label": "FBXO7",
+      "publishedScore": 0.65,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "VPS13C",
+      "label": "VPS13C",
+      "publishedScore": 0.7,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "GALC",
+      "label": "GALC",
+      "publishedScore": 0.68,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "SCARB2",
+      "label": "SCARB2",
+      "publishedScore": 0.65,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "HMOX1",
+      "label": "HMOX1",
+      "publishedScore": 0.48,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "TFEB",
+      "label": "TFEB",
+      "publishedScore": 0.49,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "ZNF746",
+      "label": "ZNF746",
+      "publishedScore": 0.51,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "PARK7",
+      "label": "PARK7",
+      "publishedScore": 0.71,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "DNAJC6",
+      "label": "DNAJC6",
+      "publishedScore": 0.66,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "KLK6",
+      "label": "KLK6",
+      "publishedScore": 0.52,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "USP15",
+      "label": "USP15",
+      "publishedScore": 0.39,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "CD38",
+      "label": "CD38",
+      "publishedScore": 0.62,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "RAB32",
+      "label": "RAB32",
+      "publishedScore": 0.51,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "SMPD1",
+      "label": "SMPD1",
+      "publishedScore": 0.57,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "RILPL1",
+      "label": "RILPL1",
+      "publishedScore": 0.46,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "HLA-DRB5",
+      "label": "HLA-DRB5",
+      "publishedScore": 0.5,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "SOD1",
+      "label": "SOD1",
+      "publishedScore": 0.48,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "AIMP2",
+      "label": "AIMP2",
+      "publishedScore": 0.53,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "CSNK2B",
+      "label": "CSNK2B",
+      "publishedScore": 0.57,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "RIT2",
+      "label": "RIT2",
+      "publishedScore": 0.53,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "DYRK1A",
+      "label": "DYRK1A",
+      "publishedScore": 0.49,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "TRAP1",
+      "label": "TRAP1",
+      "publishedScore": 0.4,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "SPTLC2",
+      "label": "SPTLC2",
+      "publishedScore": 0.33,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "NPC1",
+      "label": "NPC1",
+      "publishedScore": 0.32,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "GPR37",
+      "label": "GPR37",
+      "publishedScore": 0.42,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "TMEM230",
+      "label": "TMEM230",
+      "publishedScore": 0.37,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "KANSL1",
+      "label": "KANSL1",
+      "publishedScore": 0.47,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "DNAJC13",
+      "label": "DNAJC13",
+      "publishedScore": 0.32,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "EIF2AK1",
+      "label": "EIF2AK1",
+      "publishedScore": 0.31,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "PAM",
+      "label": "PAM",
+      "publishedScore": 0.3,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "mPTP",
+      "label": "mPTP",
+      "publishedScore": 0.17,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "CD84",
+      "label": "CD84",
+      "publishedScore": 0.17,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "NLRP12",
+      "label": "NLRP12",
+      "publishedScore": 0.07,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "ITGAM",
+      "label": "ITGAM",
+      "publishedScore": 0.64,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "CSF1R",
+      "label": "CSF1R",
+      "publishedScore": 0.51,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "INPP5F",
+      "label": "INPP5F",
+      "publishedScore": 0.55,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "LAMP2",
+      "label": "LAMP2",
+      "publishedScore": 0.59,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "MTOR",
+      "label": "MTOR",
+      "publishedScore": 0.62,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "CRBN",
+      "label": "CRBN",
+      "publishedScore": 0.34,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "PRKAA1",
+      "label": "PRKAA1",
+      "publishedScore": 0.4,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "RAB29",
+      "label": "RAB29",
+      "publishedScore": 0.5,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "BTK",
+      "label": "BTK",
+      "publishedScore": 0.29,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "C3",
+      "label": "C3",
+      "publishedScore": 0.42,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "C5AR1",
+      "label": "C5AR1",
+      "publishedScore": 0.32,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "DDC",
+      "label": "DDC",
+      "publishedScore": 0.45,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "CSF2",
+      "label": "CSF2",
+      "publishedScore": 0.35,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "MIF",
+      "label": "MIF",
+      "publishedScore": 0.32,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "NQO1",
+      "label": "NQO1",
+      "publishedScore": 0.58,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "P2RX7",
+      "label": "P2RX7",
+      "publishedScore": 0.38,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "RHOT1",
+      "label": "RHOT1",
+      "publishedScore": 0.51,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "RIPK1",
+      "label": "RIPK1",
+      "publishedScore": 0.37,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "SIGMAR1",
+      "label": "SIGMAR1",
+      "publishedScore": 0.36,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "ABL1",
+      "label": "ABL1",
+      "publishedScore": 0.55,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "KAT8",
+      "label": "KAT8",
+      "publishedScore": 0.43,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "MAPK14",
+      "label": "MAPK14",
+      "publishedScore": 0.37,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "NAB2",
+      "label": "NAB2",
+      "publishedScore": 0.26,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "NFE2L1",
+      "label": "NFE2L1",
+      "publishedScore": 0.45,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "NRXN1",
+      "label": "NRXN1",
+      "publishedScore": 0.29,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "PRKAB1",
+      "label": "PRKAB1",
+      "publishedScore": 0.25,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "PRKCD",
+      "label": "PRKCD",
+      "publishedScore": 0.26,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "ARSA",
+      "label": "ARSA",
+      "publishedScore": 0.35,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "PYCARD",
+      "label": "PYCARD",
+      "publishedScore": 0.5,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "ATP2A1",
+      "label": "ATP2A1",
+      "publishedScore": 0.48,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "BACH1",
+      "label": "BACH1",
+      "publishedScore": 0.27,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "BAX",
+      "label": "BAX",
+      "publishedScore": 0.51,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "CPT1A",
+      "label": "CPT1A",
+      "publishedScore": 0.29,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "CTSD",
+      "label": "CTSD",
+      "publishedScore": 0.45,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "GAK",
+      "label": "GAK",
+      "publishedScore": 0.42,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "MGLL",
+      "label": "MGLL",
+      "publishedScore": 0.28,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "PIK3CA",
+      "label": "PIK3CA",
+      "publishedScore": 0.35,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "PLK2",
+      "label": "PLK2",
+      "publishedScore": 0.51,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "PREP",
+      "label": "PREP",
+      "publishedScore": 0.25,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "PTBP1",
+      "label": "PTBP1",
+      "publishedScore": 0.32,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "SH3GL2",
+      "label": "SH3GL2",
+      "publishedScore": 0.46,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "SIRT3",
+      "label": "SIRT3",
+      "publishedScore": 0.43,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "SYN3",
+      "label": "SYN3",
+      "publishedScore": 0.37,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "TBK1",
+      "label": "TBK1",
+      "publishedScore": 0.36,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "TRPM2",
+      "label": "TRPM2",
+      "publishedScore": 0.53,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "TYK2",
+      "label": "TYK2",
+      "publishedScore": 0.25,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "UGCG",
+      "label": "UGCG",
+      "publishedScore": 0.25,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "CGAS",
+      "label": "CGAS",
+      "publishedScore": 0.49,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "AIFM1",
+      "label": "AIFM1",
+      "publishedScore": 0.33,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "ALDH1A1",
+      "label": "ALDH1A1",
+      "publishedScore": 0.47,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "APLN",
+      "label": "APLN",
+      "publishedScore": 0.21,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "BMP7",
+      "label": "BMP7",
+      "publishedScore": 0.31,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "CLN5",
+      "label": "CLN5",
+      "publishedScore": 0.24,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "ELOVL7",
+      "label": "ELOVL7",
+      "publishedScore": 0.38,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "IP6K2",
+      "label": "IP6K2",
+      "publishedScore": 0.27,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "LGMN",
+      "label": "LGMN",
+      "publishedScore": 0.34,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "MAP3K11",
+      "label": "MAP3K11",
+      "publishedScore": 0.26,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "MFN2",
+      "label": "MFN2",
+      "publishedScore": 0.37,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "PPM1H",
+      "label": "PPM1H",
+      "publishedScore": 0.4,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "PRSS53",
+      "label": "PRSS53",
+      "publishedScore": 0.31,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "PTPA",
+      "label": "PTPA",
+      "publishedScore": 0.23,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "RAB10",
+      "label": "RAB10",
+      "publishedScore": 0.43,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "RXRA",
+      "label": "RXRA",
+      "publishedScore": 0.3,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "SLC8A1",
+      "label": "SLC8A1",
+      "publishedScore": 0.29,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "TARDBP",
+      "label": "TARDBP",
+      "publishedScore": 0.25,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "ULK1",
+      "label": "ULK1",
+      "publishedScore": 0.31,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "USP10",
+      "label": "USP10",
+      "publishedScore": 0.22,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "USP8",
+      "label": "USP8",
+      "publishedScore": 0.43,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "VGF",
+      "label": "VGF",
+      "publishedScore": 0.37,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "WWOX",
+      "label": "WWOX",
+      "publishedScore": 0.28,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "AAK1",
+      "label": "AAK1",
+      "publishedScore": 0.3,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "ASAH1",
+      "label": "ASAH1",
+      "publishedScore": 0.22,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "CACNA1E",
+      "label": "CACNA1E",
+      "publishedScore": 0.26,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "CHMP2B",
+      "label": "CHMP2B",
+      "publishedScore": 0.24,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "DCC",
+      "label": "DCC",
+      "publishedScore": 0.31,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "GRIN1",
+      "label": "GRIN1",
+      "publishedScore": 0.34,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "HSD3B7",
+      "label": "HSD3B7",
+      "publishedScore": 0.36,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "LIPE",
+      "label": "LIPE",
+      "publishedScore": 0.25,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "OMA1",
+      "label": "OMA1",
+      "publishedScore": 0.22,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "OPA1",
+      "label": "OPA1",
+      "publishedScore": 0.42,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "PDGFRA",
+      "label": "PDGFRA",
+      "publishedScore": 0.28,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "PIKFYVE",
+      "label": "PIKFYVE",
+      "publishedScore": 0.24,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "RAB12",
+      "label": "RAB12",
+      "publishedScore": 0.29,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "ROCK1",
+      "label": "ROCK1",
+      "publishedScore": 0.28,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "ROCK2",
+      "label": "ROCK2",
+      "publishedScore": 0.34,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "SCD",
+      "label": "SCD",
+      "publishedScore": 0.36,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "SORT1",
+      "label": "SORT1",
+      "publishedScore": 0.3,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "SPNS1",
+      "label": "SPNS1",
+      "publishedScore": 0.29,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "STX1B",
+      "label": "STX1B",
+      "publishedScore": 0.36,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "STX4",
+      "label": "STX4",
+      "publishedScore": 0.28,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "TNFRSF1B",
+      "label": "TNFRSF1B",
+      "publishedScore": 0.25,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "USP14",
+      "label": "USP14",
+      "publishedScore": 0.28,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "VIPR2",
+      "label": "VIPR2",
+      "publishedScore": 0.32,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "AGTR1",
+      "label": "AGTR1",
+      "publishedScore": 0.31,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "BIN3",
+      "label": "BIN3",
+      "publishedScore": 0.26,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "C1QA--B--C",
+      "label": "C1QA, B, C",
+      "publishedScore": 0.17,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "CCR2",
+      "label": "CCR2",
+      "publishedScore": 0.29,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "CHCHD10",
+      "label": "CHCHD10",
+      "publishedScore": 0.28,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "EIF2A",
+      "label": "EIF2A",
+      "publishedScore": 0.26,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "FASN",
+      "label": "FASN",
+      "publishedScore": 0.3,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "FCGR2B",
+      "label": "FCGR2B",
+      "publishedScore": 0.34,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "GDF15",
+      "label": "GDF15",
+      "publishedScore": 0.33,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "GJB1",
+      "label": "GJB1",
+      "publishedScore": 0.19,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "HDAC4",
+      "label": "HDAC4",
+      "publishedScore": 0.38,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "MFN1",
+      "label": "MFN1",
+      "publishedScore": 0.4,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "MLKL",
+      "label": "MLKL",
+      "publishedScore": 0.17,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "PPM1M",
+      "label": "PPM1M",
+      "publishedScore": 0.15,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "RGS10",
+      "label": "RGS10",
+      "publishedScore": 0.42,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "RIMS1",
+      "label": "RIMS1",
+      "publishedScore": 0.31,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "RPS6KB1",
+      "label": "RPS6KB1",
+      "publishedScore": 0.3,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "S1PR5",
+      "label": "S1PR5",
+      "publishedScore": 0.2,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "TFE3",
+      "label": "TFE3",
+      "publishedScore": 0.16,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "TLR9",
+      "label": "TLR9",
+      "publishedScore": 0.27,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "TRIP12",
+      "label": "TRIP12",
+      "publishedScore": 0.18,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "ACP2",
+      "label": "ACP2",
+      "publishedScore": 0.15,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "AFG3L2",
+      "label": "AFG3L2",
+      "publishedScore": 0.18,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "ATP10B",
+      "label": "ATP10B",
+      "publishedScore": 0.24,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "BNIP3L",
+      "label": "BNIP3L",
+      "publishedScore": 0.32,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "GPR4",
+      "label": "GPR4",
+      "publishedScore": 0.18,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "I2BS",
+      "label": "I2BS",
+      "publishedScore": 0.25,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "KCNJ14",
+      "label": "KCNJ14",
+      "publishedScore": 0.27,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "LYPLA1",
+      "label": "LYPLA1",
+      "publishedScore": 0.15,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "PKM",
+      "label": "PKM",
+      "publishedScore": 0.34,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "RAB25",
+      "label": "RAB25",
+      "publishedScore": 0.25,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "RAB8B",
+      "label": "RAB8B",
+      "publishedScore": 0.23,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "SLC25A39",
+      "label": "SLC25A39",
+      "publishedScore": 0.27,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "SPTLC1",
+      "label": "SPTLC1",
+      "publishedScore": 0.15,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "TM9SF2",
+      "label": "TM9SF2",
+      "publishedScore": 0.15,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "TMEM108",
+      "label": "TMEM108",
+      "publishedScore": 0.25,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "USP25",
+      "label": "USP25",
+      "publishedScore": 0.15,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "USP7",
+      "label": "USP7",
+      "publishedScore": 0.24,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "ADRB2",
+      "label": "ADRB2",
+      "publishedScore": 0.23,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "ENSA",
+      "label": "ENSA",
+      "publishedScore": 0.14,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "FAIM",
+      "label": "FAIM",
+      "publishedScore": 0.11,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "FCGR2A",
+      "label": "FCGR2A",
+      "publishedScore": 0.25,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "FFAR2",
+      "label": "FFAR2",
+      "publishedScore": 0.17,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "FMR1",
+      "label": "FMR1",
+      "publishedScore": 0.15,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "GPR65",
+      "label": "GPR65",
+      "publishedScore": 0.34,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "HCAR2",
+      "label": "HCAR2",
+      "publishedScore": 0.24,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "MTF2",
+      "label": "MTF2",
+      "publishedScore": 0.13,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "RABIF",
+      "label": "RABIF",
+      "publishedScore": 0.16,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "RUBCN",
+      "label": "RUBCN",
+      "publishedScore": 0.22,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "TMEM97",
+      "label": "TMEM97",
+      "publishedScore": 0.2,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "TPCN2",
+      "label": "TPCN2",
+      "publishedScore": 0.16,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "miR29C",
+      "label": "miR29C",
+      "publishedScore": 0.31,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "ALOX15",
+      "label": "ALOX15",
+      "publishedScore": 0.21,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "BMP5",
+      "label": "BMP5",
+      "publishedScore": 0.1,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "CIITA",
+      "label": "CIITA",
+      "publishedScore": 0.2,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "Cardiolipin",
+      "label": "Cardiolipin",
+      "publishedScore": 0.2,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "CSGA",
+      "label": "CSGA",
+      "publishedScore": 0.11,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "GPR55",
+      "label": "GPR55",
+      "publishedScore": 0.14,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "REST",
+      "label": "REST",
+      "publishedScore": 0.18,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "RILPL2",
+      "label": "RILPL2",
+      "publishedScore": 0.27,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "RIPK3",
+      "label": "RIPK3",
+      "publishedScore": 0.13,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "miR27A",
+      "label": "miR27A",
+      "publishedScore": 0.28,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "miR27B",
+      "label": "miR27B",
+      "publishedScore": 0.28,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "miR29B1",
+      "label": "miR29B1",
+      "publishedScore": 0.2,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "HERC5",
+      "label": "HERC5",
+      "publishedScore": 0.1,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "HPGD",
+      "label": "HPGD",
+      "publishedScore": 0.11,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "LUBAC",
+      "label": "LUBAC",
+      "publishedScore": 0.11,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "RIMS2",
+      "label": "RIMS2",
+      "publishedScore": 0.12,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "SIK1",
+      "label": "SIK1",
+      "publishedScore": 0.17,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "UCP1",
+      "label": "UCP1",
+      "publishedScore": 0.06,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "miR29B2",
+      "label": "miR29B2",
+      "publishedScore": 0.13,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "FFAR3",
+      "label": "FFAR3",
+      "publishedScore": 0.15,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "HSD17B3",
+      "label": "HSD17B3",
+      "publishedScore": 0.11,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "LysoPI.",
+      "label": "LysoPI.",
+      "publishedScore": 0.05,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "miR29A",
+      "label": "miR29A",
+      "publishedScore": 0.14,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "SNCA-AS1",
+      "label": "SNCA-AS1",
+      "publishedScore": 0.19,
+      "missing": [],
+      "evidenceIds": []
+    },
+    {
+      "id": "MIR1843",
+      "label": "MIR1843",
+      "publishedScore": 0.27,
+      "missing": [],
+      "evidenceIds": []
     }
   ],
   "method": {
     "kind": "project_defined",
-    "name": "Atlas weighted mean",
-    "version": "1.0.0",
-    "definitionRef": "demo://method/weighted-mean-v1",
-    "inputDigest": "83722f2b9bd6ea4c0c8f58e0f3f80261c1a14e1417de2d389528e49e61fa0a53",
-    "denominator": "各靶点已取值维度的权重之和（缺失维度不计入分母）",
+    "name": "参考产品加权平均（按页面发布值复刻）",
+    "version": "capture-20261027",
+    "definitionRef": "docs/biomni-rebuild/evidence/rea-apps-20261027/README.md#可观察事实及限制",
+    "inputDigest": "21df406d0ac53161c81b21f8246532850fdd3982ec3c7330b463e6ca76824797",
+    "denominator": "参考产品未公开分母口径；本数据集直接展示其页面发布值，不做重算。",
     "missingPolicy": "exclude_missing",
     "aggregation": "weighted_mean",
     "normalization": "precomputed_unit",
+    "valueSource": "published_only",
     "dimensions": [
       {
-        "id": "genetics_gwas",
-        "label": "遗传关联 · GWAS",
-        "weight": 1,
-        "evidenceIds": [
-          "ev-001-01",
-          "ev-003-01",
-          "ev-004-01",
-          "ev-005-01",
-          "ev-006-01",
-          "ev-008-01",
-          "ev-010-01"
-        ]
+        "id": "expert_rank",
+        "label": "Expert Rank",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "T2T · T2T Scores"
       },
       {
-        "id": "expression_sn",
-        "label": "黑质表达",
-        "weight": 1,
-        "evidenceIds": [
-          "ev-001-02",
-          "ev-002-02",
-          "ev-003-02",
-          "ev-004-02",
-          "ev-006-02",
-          "ev-007-02",
-          "ev-009-02",
-          "ev-010-02"
-        ]
+        "id": "deep_score",
+        "label": "Deep Score",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "T2T · T2T Scores"
       },
       {
-        "id": "literature_patients",
-        "label": "患者样本文献支持",
-        "weight": 1,
-        "evidenceIds": [
-          "ev-001-03",
-          "ev-002-03",
-          "ev-003-03",
-          "ev-004-03",
-          "ev-005-03",
-          "ev-008-03",
-          "ev-009-03",
-          "ev-010-03"
-        ]
+        "id": "light_score",
+        "label": "Light Score",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "T2T · T2T Scores"
       },
       {
-        "id": "safety_loeuf",
-        "label": "安全性 · LOEUF",
-        "weight": 1,
-        "evidenceIds": [
-          "ev-001-04",
-          "ev-002-04",
-          "ev-004-04",
-          "ev-008-04",
-          "ev-010-04"
-        ]
+        "id": "genetics",
+        "label": "Genetics",
+        "weight": 1.5,
+        "evidenceIds": [],
+        "group": "T2T · Genetics"
+      },
+      {
+        "id": "variant_type",
+        "label": "Variant Type",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "T2T · Genetics"
+      },
+      {
+        "id": "preclinical_lit",
+        "label": "Preclinical Lit",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "T2T · Pre-Clinical Evidence"
+      },
+      {
+        "id": "moa_score",
+        "label": "MOA Score",
+        "weight": 0.75,
+        "evidenceIds": [],
+        "group": "T2T · Pre-Clinical Evidence"
+      },
+      {
+        "id": "in_vitro_studies",
+        "label": "In Vitro Studies",
+        "weight": 0.5,
+        "evidenceIds": [],
+        "group": "T2T · Pre-Clinical Evidence"
+      },
+      {
+        "id": "in_vivo_studies",
+        "label": "In Vivo Studies",
+        "weight": 0.5,
+        "evidenceIds": [],
+        "group": "T2T · Pre-Clinical Evidence"
+      },
+      {
+        "id": "patient_evidence",
+        "label": "Patient Evidence",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "T2T · Pre-Clinical Evidence"
+      },
+      {
+        "id": "patient_studies",
+        "label": "Patient Studies",
+        "weight": 0.5,
+        "evidenceIds": [],
+        "group": "T2T · Pre-Clinical Evidence"
+      },
+      {
+        "id": "tractability",
+        "label": "Tractability",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "T2T · Druggability"
+      },
+      {
+        "id": "structural_score",
+        "label": "Structural Score",
+        "weight": 0.5,
+        "evidenceIds": [],
+        "group": "T2T · Druggability"
+      },
+      {
+        "id": "expression",
+        "label": "Expression",
+        "weight": 0.75,
+        "evidenceIds": [],
+        "group": "T2T · Expression"
+      },
+      {
+        "id": "diff_expr",
+        "label": "Diff. Expr.",
+        "weight": 0.5,
+        "evidenceIds": [],
+        "group": "T2T · Expression"
+      },
+      {
+        "id": "gp2_genetics",
+        "label": "GP2 Genetics",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "T2T · Expression"
+      },
+      {
+        "id": "hg_lit",
+        "label": "HG Lit",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "T2T · Expression"
+      },
+      {
+        "id": "patient_lit",
+        "label": "Patient Lit",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "T2T · Expression"
+      },
+      {
+        "id": "in_vivo_lit",
+        "label": "In Vivo Lit",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "T2T · Expression"
+      },
+      {
+        "id": "in_vitro_lit",
+        "label": "In Vitro Lit",
+        "weight": 1.0,
+        "evidenceIds": [],
+        "group": "T2T · Expression"
+      },
+      {
+        "id": "da_expr",
+        "label": "DA Expr.",
+        "weight": 0.5,
+        "evidenceIds": [],
+        "group": "T2T · Expression"
+      },
+      {
+        "id": "sig_cts",
+        "label": "Sig. CTs",
+        "weight": 0.5,
+        "evidenceIds": [],
+        "group": "T2T · Expression"
+      },
+      {
+        "id": "max_fc",
+        "label": "Max |FC|",
+        "weight": 0.5,
+        "evidenceIds": [],
+        "group": "T2T · Expression"
       }
     ]
   }

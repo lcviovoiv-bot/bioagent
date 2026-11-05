@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { authHeaders } from "@/lib/client-auth";
 import { atlasApp } from "@/lib/atlas/catalog";
-import { defaultWeights, scoreAtlas, type AtlasWeights, type ScoredTarget } from "@/lib/atlas/scoring";
+import { defaultWeights, publishedAtlas, scoreAtlas, type AtlasWeights, type ScoredTarget } from "@/lib/atlas/scoring";
 import type { AtlasDimension } from "@/lib/atlas/evidence-contract";
 import type { AtlasPayload } from "@/lib/atlas/serve";
 
@@ -68,12 +68,13 @@ export function AtlasDashboard({ payload }: { payload: AtlasPayload }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [onlyScored, setOnlyScored] = useState(false);
 
-  const targets = useMemo<ScoredTarget[]>(() => scoreAtlas(
-    payload.targets.map((target) => ({ id: target.id, label: target.label, proteinClass: target.proteinClass ?? undefined, values: target.values, evidenceIds: [] })),
-    payload.dimensions as AtlasDimension[],
-    weights,
-    payload.methodology.missingPolicy as "exclude_missing" | "zero_fill",
-  ), [payload, weights]);
+  const publishedOnly = payload.methodology.valueSource === "published_only";
+  const targets = useMemo<ScoredTarget[]>(() => {
+    const rows = payload.targets.map((target) => ({ id: target.id, label: target.label, proteinClass: target.proteinClass ?? undefined, values: target.values, publishedScore: target.publishedScore, missing: target.missing, evidenceIds: [] }));
+    return publishedOnly
+      ? publishedAtlas(rows, payload.dimensions as AtlasDimension[])
+      : scoreAtlas(rows, payload.dimensions as AtlasDimension[], weights, payload.methodology.missingPolicy as "exclude_missing" | "zero_fill");
+  }, [payload, weights, publishedOnly]);
 
   const dirty = JSON.stringify(defaultWeights(payload.dimensions)) !== JSON.stringify(weights);
   const rows = onlyScored ? targets.filter((target) => target.score !== null) : targets;
@@ -112,6 +113,9 @@ export function AtlasDashboard({ payload }: { payload: AtlasPayload }) {
           {payload.methodology.name} · 加权平均 · 缺失列{payload.methodology.missingPolicy === "exclude_missing" ? "不计入分母" : "按 0 计入"} ·
           方法摘要 <code className="text-xs">{payload.methodology.methodDigest.slice(0, 16)}</code>
         </p>
+        {publishedOnly && (
+          <p className="mt-1 text-xs text-amber-700">分数为参考产品已发布值，本系统未按列重算；权重滑块在此数据集上只作展示。</p>
+        )}
         <p className="mt-1 text-xs text-muted-foreground">{payload.methodology.denominator}</p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {payload.dimensions.map((dimension) => (
@@ -119,6 +123,7 @@ export function AtlasDashboard({ payload }: { payload: AtlasPayload }) {
               <span className="min-w-0 flex-1 truncate" title={dimension.label}>{dimension.label}</span>
               <input
                 aria-label={`${dimension.label} weight`}
+                disabled={publishedOnly}
                 type="range" min={0} max={2} step={0.05}
                 value={weights[dimension.id] ?? dimension.weight}
                 onChange={(event) => setWeights((previous) => ({ ...previous, [dimension.id]: Number(event.target.value) }))}
@@ -182,7 +187,10 @@ export function AtlasDashboard({ payload }: { payload: AtlasPayload }) {
               <div key={dimension.id} className="rounded border p-2 text-xs">
                 <div className="truncate font-medium" title={dimension.label}>{dimension.label}</div>
                 <div className="tabular-nums text-muted-foreground">
-                  {active.values[dimension.id] === null ? "缺失" : pct(active.values[dimension.id])} · 权重 {(weights[dimension.id] ?? dimension.weight).toFixed(2)}
+                  {publishedOnly
+                    ? ((payload.targets.find((target) => target.id === active.id)?.missing ?? []).includes(dimension.id) ? "未覆盖" : "已展示 · 数值未归档")
+                    : (active.values[dimension.id] === null ? "缺失" : pct(active.values[dimension.id]))}
+                  {" · 权重 "}{(weights[dimension.id] ?? dimension.weight).toFixed(2)}
                 </div>
               </div>
             ))}
