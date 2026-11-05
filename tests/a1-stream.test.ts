@@ -56,6 +56,9 @@ describe("streaming completion", () => {
       'event: content_block_delta\ndata: {"type":"content_block_delta","delta":{"type":"thinking_delta","thinking":"plan"}}\n\n',
       'event: content_block_delta\ndata: {"type":"content_block_delta","delta":{"type":"text_delta","text":"<think>plan</think><solution>ok</solution>"}}\n\n',
       'event: message_delta\ndata: {"type":"message_delta","usage":{"output_tokens":7}}\n\n',
+      // A real Anthropic stream always closes with message_stop; the transport
+      // treats a stream that ends without it as truncated.
+      'event: message_stop\ndata: {"type":"message_stop"}\n\n',
     ])) as unknown as typeof fetch;
     const out = await chatCompletionStream({
       config: base("anthropic"),

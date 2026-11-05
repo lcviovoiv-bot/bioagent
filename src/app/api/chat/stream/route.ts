@@ -7,6 +7,8 @@ import { preflightClarificationSubmission } from "@/lib/agent/clarification-stat
 import { recoverProcessingTurn } from "@/lib/agent/clarification-recovery";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { parseWorkbenchMode } from "@/lib/workbench/mode";
+import { replayTurnFrames, sendTurnFrames } from "@/lib/agent/chat-turn-frames";
+import { sseResponse } from "@/lib/agent/sse-response";
 
 /**
  * SSE progress stream (BioMaster "thinking process" parity).
@@ -76,11 +78,16 @@ export async function POST(req: Request) {
           submission: body.clarification,
         });
         if (recovery.kind === "recovered") {
-          return sse(async (send) => {
-            send("reply", { reply: recovery.reply });
-            send("cards", { cards: recovery.cards });
-            send("done", { conversationId: body.conversationId, clarificationState: recovery.state, replayed: true });
-          });
+          const conversationId = body.conversationId;
+          return sseResponse(
+            async (send) => {
+              sendTurnFrames(send, replayTurnFrames(
+                { reply: recovery.reply, cards: recovery.cards },
+                { conversationId, clarificationState: recovery.state, replayed: true },
+              ));
+            },
+            { signal: req.signal },
+          );
         }
       }
       // Shared `ClarificationError` envelope: code/message/retryable. The code
@@ -92,11 +99,16 @@ export async function POST(req: Request) {
     }
     if (preflight.kind === "replay") {
       // An idempotent retry replays the stored result: no model call, no plan.
-      return sse(async (send) => {
-        send("reply", { reply: preflight.reply });
-        send("cards", { cards: preflight.cards });
-        send("done", { conversationId: body.conversationId, clarificationState: preflight.state, replayed: true });
-      });
+      const conversationId = body.conversationId;
+      return sseResponse(
+        async (send) => {
+          sendTurnFrames(send, replayTurnFrames(
+            { reply: preflight.reply, cards: preflight.cards },
+            { conversationId, clarificationState: preflight.state, replayed: true },
+          ));
+        },
+        { signal: req.signal },
+      );
     }
   } else if (!body.query?.trim()) {
     return jsonError("query required", 400);
@@ -110,17 +122,16 @@ export async function POST(req: Request) {
   if (!isClarification && conversationId && query.trim()) {
     const replay = await findReplayableTurn({ userId, conversationId, query });
     if (replay) {
-      return sse(async (send) => {
-        for (const step of replay.thinking ?? []) send("thinking", step);
-        for (const event of replay.a1Events ?? []) send("a1", event);
-        send("reply", { reply: replay.reply });
-        send("cards", { cards: replay.cards });
-        send("done", { conversationId, replayed: true });
-      });
+      return sseResponse(
+        async (send) => {
+          sendTurnFrames(send, replayTurnFrames(replay, { conversationId, replayed: true }));
+        },
+        { signal: req.signal },
+      );
     }
   }
 
-  return sse(async (send) => {
+  return sseResponse(async (send, signal) => {
     send("stage", { phase: "accepted", label: "已接收请求" });
     try {
       const result = isClarification
@@ -131,7 +142,7 @@ export async function POST(req: Request) {
             mode,
             billingRequest: req,
             autoStart: process.env.BIOGENIUS_CHAT_AUTO_START !== "0",
-            signal: req.signal,
+            signal,
             onProgress: (event) => send("stage", event),
             onThinking: (step) => send("thinking", step),
             onA1Event: (event) => send("a1", event),
@@ -145,7 +156,7 @@ export async function POST(req: Request) {
             skills,
             billingRequest: req,
             autoStart: process.env.BIOGENIUS_CHAT_AUTO_START !== "0",
-            signal: req.signal,
+            signal,
             onProgress: (event) => send("stage", event),
             onThinking: (step) => send("thinking", step),
             onA1Event: (event) => send("a1", event),
@@ -164,7 +175,7 @@ export async function POST(req: Request) {
         const followMs = Number(process.env.BIOGENIUS_CHAT_FOLLOW_RUN_MS || 120_000);
         await followRunEvents({
           runId,
-          signal: req.signal,
+          signal,
           timeoutMs: Number.isFinite(followMs) && followMs > 0 ? followMs : 120_000,
           fetchEvents: async (sinceSeq) => {
             const rows = await prisma.agentRunEvent.findMany({
@@ -191,6 +202,9 @@ export async function POST(req: Request) {
         ...("replayed" in result ? { replayed: result.replayed } : {}),
       });
     } catch (e) {
+      // The client left mid-turn: nobody can receive an error frame, and the
+      // SSE writer would drop it anyway. Stop instead of reporting a failure.
+      if (signal.aborted) return;
       // Same error event shape as before; the code is additive so the client can
       // tell a recoverable conflict from a hard failure. The data payload uses
       // the shared `ClarificationError` envelope (code/message/retryable).
@@ -200,7 +214,7 @@ export async function POST(req: Request) {
           : { message: e instanceof Error ? e.message : "对话失败" }),
       });
     }
-  });
+  }, { signal: req.signal });
 }
 
 function jsonError(error: string, status: number) {
@@ -210,26 +224,3 @@ function jsonError(error: string, status: number) {
   });
 }
 
-function sse(run: (send: (event: string, data: unknown) => void) => Promise<void>): Response {
-  const encoder = new TextEncoder();
-  const stream = new ReadableStream<Uint8Array>({
-    async start(controller) {
-      const send = (event: string, data: unknown) => {
-        controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
-      };
-      try {
-        await run(send);
-      } finally {
-        controller.close();
-      }
-    },
-  });
-  return new Response(stream, {
-    headers: {
-      "Content-Type": "text/event-stream; charset=utf-8",
-      "Cache-Control": "no-cache, no-transform",
-      Connection: "keep-alive",
-      "X-Accel-Buffering": "no",
-    },
-  });
-}
