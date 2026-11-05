@@ -1,6 +1,6 @@
 import { resolveContextCompactionConfig, describeContextCompactionPolicy, type CompactionAudit } from "./context-compaction";
 import { runScientificDialogue, type DialogueThinking } from "@/lib/agent/scientific-dialogue";
-import { runStrictA1Turn, strictA1Enabled, strictA1WorkerConfig } from "@/lib/agent/biomni/a1-turn";
+import { runStrictA1Turn, strictA1Transport, strictA1WorkerConfig } from "@/lib/agent/biomni/a1-turn";
 import type { A1Event } from "@/lib/agent/biomni/a1-loop";
 import { resolveLlmConfig } from "@/lib/agent/llm-client";
 import { dialogueModelSnapshot } from "@/lib/agent/dialogue-model-snapshot";
@@ -455,9 +455,10 @@ export async function runZhisheng(input: {
         clarification?: ClarificationCard;
       };
       let scientific: ScientificTurn;
-      if (strictA1Enabled()) {
-        const worker = strictA1WorkerConfig(conv.id);
-        if (!worker) throw new Error("a1_worker_configuration_unavailable");
+      const a1Transport = strictA1Transport();
+      if (a1Transport !== "off") {
+        const worker = a1Transport === "loop" ? strictA1WorkerConfig(conv.id) : undefined;
+        if (a1Transport === "loop" && !worker) throw new Error("a1_worker_configuration_unavailable");
         const strictTurn = await runStrictA1Turn({
           query: q,
           conversationId: conv.id,
