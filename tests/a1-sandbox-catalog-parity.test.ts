@@ -37,17 +37,29 @@ const fixture = JSON.parse(
 
 const UNIMPORTABLE = ["bioimaging", "genetics", "genomics", "literature"] as const;
 
-/** Untagged catalog entries whose module cannot even be imported in the sandbox. */
-const KNOWN_UNREACHABLE_OFFLINE = [
+/** Every catalog entry whose module cannot be imported must carry a gate. */
+const GATED_ON_UNIMPORTABLE_MODULES = [
   "bioimaging.calculate_similarity_metrics",
+  "bioimaging.prepare_input_for_nnunet",
   "bioimaging.quick_affine_registration",
   "bioimaging.quick_rigid_registration",
+  "bioimaging.segment_with_nn_unet",
   "genetics.analyze_cas9_mutation_outcomes",
   "genetics.analyze_crispr_genome_editing",
+  "genetics.analyze_protein_phylogeny",
+  "genetics.bayesian_finemapping_with_deep_vi",
   "genetics.fit_genomic_prediction_model",
+  "genetics.identify_transcription_factor_binding_sites",
   "genomics.analyze_genomic_region_overlap",
+  "genomics.create_scvi_embeddings_scRNA",
+  "genomics.find_enriched_motifs_with_homer",
   "genomics.gene_set_enrichment_analysis",
+  "genomics.generate_gene_embeddings_with_ESM_models",
+  "genomics.get_rna_seq_archs4",
   "genomics.interspecies_gene_conversion",
+  "literature.extract_pdf_content",
+  "literature.query_arxiv",
+  "literature.query_pubmed",
 ].sort();
 
 describe("A1 catalog vs the GCP sandbox", () => {
@@ -85,7 +97,7 @@ describe("A1 catalog vs the GCP sandbox", () => {
     }
   });
 
-  it("keeps all 18 offline mirrors importable, plus four helpers", () => {
+  it("keeps all 18 offline mirrors importable, plus five helpers", () => {
     const live = new Set(fixture.offlineTools);
     const toolkit = A1_CAPABILITY_BOUNDARY.usable.offlineToolkit;
     assert.equal(toolkit.tools.length, 18);
@@ -95,10 +107,10 @@ describe("A1 catalog vs the GCP sandbox", () => {
     for (const helper of toolkit.helpers) {
       assert.ok(live.has(helper), `offline helper missing in sandbox: ${helper}`);
     }
+    assert.ok(toolkit.helpers.includes("list_offline_tools"), "discovery helper must be declared");
     const declared = new Set([...toolkit.tools.map((tool) => tool.name), ...toolkit.helpers]);
     const undeclared = fixture.offlineTools.filter((name) => !declared.has(name));
-    // list_offline_tools ships in offline_tools.py but the boundary does not list it yet.
-    assert.deepEqual(undeclared, ["list_offline_tools"]);
+    assert.deepEqual(undeclared, [], "offline_tools exports a function the boundary does not describe");
   });
 
   it("documents the four unimportable modules instead of hiding them", () => {
@@ -110,25 +122,27 @@ describe("A1 catalog vs the GCP sandbox", () => {
     assert.match(fixture.importErrors.literature, /PyPDF2/);
   });
 
-  it("pins the nine offline claims that ride on unimportable modules", () => {
-    // Defect, not fixture drift: these entries are untagged (offline-only) in the
-    // catalog, but their module fails to import at all in the sandbox, so the
-    // prompt over-claims. Pinned so the set can only shrink deliberately.
+  it("never calls a function offline-only when its module cannot be imported", () => {
     const unreachable: string[] = [];
+    const gated: string[] = [];
     for (const domain of A1_TOOL_CATALOG) {
       if (fixture.importable[domain.module] !== false) continue;
       for (const entry of domain.tools) {
-        if (!catalogGateOf(domain, entry)) unreachable.push(`${domain.module}.${entry.name}`);
+        const gate = catalogGateOf(domain, entry);
+        if (!gate) unreachable.push(`${domain.module}.${entry.name}`);
+        else gated.push(`${domain.module}.${entry.name}`);
       }
     }
-    assert.deepEqual(unreachable.sort(), KNOWN_UNREACHABLE_OFFLINE);
-    assert.ok(catalogStats().offline > unreachable.length, "catalog must keep real offline entries");
+    assert.deepEqual(unreachable, [], "untagged entry on an unimportable module");
+    assert.deepEqual(gated.sort(), GATED_ON_UNIMPORTABLE_MODULES);
+    assert.equal(catalogStats().gated.missing_dependency, 9);
+    assert.ok(catalogStats().offline > 0, "catalog must keep real offline entries");
   });
 
   it("stays inside the prompt budget with boundary plus catalog", () => {
     const prompt = buildA1SystemPrompt();
     const block = formatA1ToolCatalog();
-    assert.ok(prompt.length <= 15_000, `A1 system prompt is ${prompt.length} chars`);
+    assert.ok(prompt.length <= 14_500, `A1 system prompt is ${prompt.length} chars`);
     assert.ok(block.length <= 4_096, `catalog block is ${block.length} chars`);
     assert.equal(prompt.split(block).length - 1, 1, "catalog block must appear once");
   });
