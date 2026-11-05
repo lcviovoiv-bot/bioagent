@@ -1795,6 +1795,7 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
               executorMessage && "lg:grid lg:auto-rows-[minmax(0,1fr)] lg:grid-cols-2 lg:overflow-hidden",
             )}
           >
+            <div className="flex min-h-0 flex-1 flex-col">
             <div
               ref={scrollRef}
               className="min-h-0 flex-1 overflow-y-auto [&::-webkit-scrollbar]:w-4 [&::-webkit-scrollbar-track]:bg-transparent"
@@ -1838,6 +1839,20 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
             </div>
             </div>
 
+            <Composer
+              value={input}
+              onChange={setInput}
+              onSend={() => void send()}
+              disabled={sending || !input.trim()}
+              autoMode={autoMode}
+              onAutoModeChange={setAutoMode}
+              model={modelTier === "max" ? t("composer.modelMax") : t("composer.modelStandard")}
+              onModelChange={setModelAnchor}
+              tip={t(TIPS[tipIndex])}
+              onFilesChanged={loadFiles}
+            />
+            </div>
+
             {/* Biomni 执行器：只在用户点开某轮计划/轨迹卡时出现。桌面等宽并排，
                 窄屏堆叠在对话下方，可用面板右上角的关闭按钮收起。 */}
             {executorMessage ? (
@@ -1852,19 +1867,6 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
             ) : null}
           </div>
 
-          <Composer
-            value={input}
-            onChange={setInput}
-            onSend={() => void send()}
-            disabled={sending || !input.trim()}
-            autoMode={autoMode}
-            onAutoModeChange={setAutoMode}
-            model={modelTier === "max" ? t("composer.modelMax") : t("composer.modelStandard")}
-            onModelChange={setModelAnchor}
-            tip={t(TIPS[tipIndex])}
-            onFilesChanged={loadFiles}
-          />
-
           {/* 文件预览：覆盖中间列，左右两侧面板保持可见 */}
           {previewFile && (
             <FilePreview
@@ -1876,7 +1878,7 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
         </div>
 
         {openPanels.length > 0 && (
-          <div className="hidden w-[30%] min-w-[250px] shrink-0 flex-col overflow-y-auto border-l border-border bg-background lg:flex">
+          <div className="hidden w-[439px] min-w-[250px] shrink-0 flex-col overflow-y-auto border-l border-border bg-background lg:flex">
             {openPanels.map((p, i) => (
               <DockPanel
                 key={p.key}

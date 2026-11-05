@@ -81,7 +81,7 @@ export function Rail({
             // eslint-disable-next-line @next/next/no-img-element
             <img src={logoSrc} alt="BioAgent" className="h-9 w-9 rounded-lg object-contain" />
           ) : (
-            <BrandMark size={38} />
+            <BrandMark size={36} />
           )}
         </Link>
       </div>

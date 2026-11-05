@@ -150,7 +150,7 @@
     @apply border-border outline-ring/50;
   }
   html {
-    font: 112.5%/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    font: 100%/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
       "Helvetica Neue", system-ui, sans-serif;
     font-optical-sizing: auto;
     letter-spacing: 0;

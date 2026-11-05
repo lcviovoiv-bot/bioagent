@@ -140,7 +140,7 @@ export function BioAgentShell({
   const [renaming, setRenaming] = useState<SidebarTask | null>(null);
   const [helpAnchor, setHelpAnchor] = useState<AnchorRect | null>(null);
 
-  const sidebar = useDragWidth(300, 220, 460);
+  const sidebar = useDragWidth(320, 220, 460);
   /** 云盘区高度可手工拖拽，默认 260px，范围 120~640 */
   const drive = useDragHeight(260, 120, 640, "bioagent.sidebar.driveHeight");
 
