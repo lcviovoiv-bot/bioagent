@@ -13,6 +13,11 @@ runs) and executes one marker-stripped <execute> body at a time.
 Run it as the same non-root service user and with the same BIOMNI_SANDBOX_*
 environment as the worker. The bearer token is required for every route except
 /healthz.
+
+Shutdown is centralised in ChatRuntime so the SIGTERM handler and the
+serve_forever finally block perform the same idempotent close: sessions are
+closed once, the owner thread is stopped once, and a repeated signal (or a
+signal arriving after the finally block) is a no-op.
 """
 from __future__ import annotations
 
@@ -24,6 +29,7 @@ import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import Any
 from urllib.parse import unquote, urlsplit
 
 from a1_chat_sessions import ChatSessionError, ChatSessions
@@ -137,21 +143,35 @@ def make_handler(config: ChatConfig, sessions: ChatSessions):
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
+            if self.close_connection:
+                self.send_header("Connection", "close")
             self.end_headers()
-            self.wfile.write(body)
+            try:
+                self.wfile.write(body)
+            except (BrokenPipeError, ConnectionResetError):
+                self.close_connection = True
 
         def _auth(self) -> bool:
             header = self.headers.get("Authorization", "")
             expected = f"Bearer {config.token}"
-            return hmac.compare_digest(header, expected)
+            # hmac.compare_digest rejects non-ASCII str arguments; compare bytes
+            # so a crafted header is a 401, not an unhandled TypeError.
+            return hmac.compare_digest(header.encode("utf-8", "replace"), expected.encode("utf-8"))
 
         def _read_json(self) -> dict:
             length = self.headers.get("Content-Length", "0")
             try:
                 size = int(length)
-            except ValueError:
+            except (TypeError, ValueError):
+                self.close_connection = True
                 raise ChatSessionError("chat_body_invalid") from None
-            if size < 0 or size > _MAX_BODY:
+            if size < 0:
+                self.close_connection = True
+                raise ChatSessionError("chat_body_invalid")
+            if size > _MAX_BODY:
+                # The body is still on the socket; close instead of letting it
+                # be parsed as the next request on a keep-alive connection.
+                self.close_connection = True
                 raise ChatSessionError("chat_body_too_large")
             raw = self.rfile.read(size) if size else b""
             try:
@@ -170,9 +190,13 @@ def make_handler(config: ChatConfig, sessions: ChatSessions):
 
         def do_POST(self) -> None:
             if urlsplit(self.path).path != "/v1/chat/a1/exec":
+                # The request body was never read; close rather than parse it
+                # as the next request on a keep-alive connection.
+                self.close_connection = True
                 self._send(404, {"code": "not_found"})
                 return
             if not self._auth():
+                self.close_connection = True
                 self._send(401, {"code": "unauthorized"})
                 return
             try:
@@ -204,33 +228,87 @@ def make_handler(config: ChatConfig, sessions: ChatSessions):
             try:
                 existed = sessions.close(unquote(path[len(prefix):]))
             except ChatSessionError as error:
-                self._send(422, {"code": error.code})
+                status = 503 if error.code == "chat_session_owner_unavailable" else 422
+                self._send(status, {"code": error.code})
                 return
             self._send(200, {"closed": existed})
 
     return Handler
 
 
+def close_sessions(sessions: ChatSessions) -> None:
+    """Best-effort close shared by the signal handler and the finally path."""
+    for action in (sessions.close_all, sessions.shutdown):
+        try:
+            action()
+        except Exception:
+            # Unwinding a signal or a server loop must never raise; the sandbox
+            # watchdog reaps a sandbox that could not be closed here.
+            pass
+
+
+class ChatRuntime:
+    """Owns the HTTP server and session table for one bridge process."""
+
+    def __init__(
+        self,
+        config: ChatConfig,
+        *,
+        sessions: ChatSessions | None = None,
+        server: ThreadingHTTPServer | None = None,
+    ):
+        self.sessions = sessions if sessions is not None else build_sessions(config)
+        self.server = server if server is not None else ThreadingHTTPServer(
+            (config.host, config.port), make_handler(config, self.sessions),
+        )
+        self.server.daemon_threads = True
+        self._stop_lock = threading.RLock()
+        self._shutdown_requested = False
+        self._closed = False
+
+    @property
+    def shutdown_requested(self) -> bool:
+        with self._stop_lock:
+            return self._shutdown_requested
+
+    def _close_once(self) -> None:
+        with self._stop_lock:
+            if self._closed:
+                return
+            self._closed = True
+        close_sessions(self.sessions)
+
+    def stop(self, _signum: Any = None, _frame: Any = None) -> None:
+        """Idempotent SIGTERM/SIGINT handler; also safe from the finally path."""
+        with self._stop_lock:
+            if self._shutdown_requested:
+                return
+            self._shutdown_requested = True
+        self._close_once()
+        # serve_forever owns the main thread; shutdown() must be called from
+        # another thread or it would wait for the loop it is blocking.
+        threading.Thread(target=self.server.shutdown, name="a1-chat-stop", daemon=True).start()
+
+    def serve_forever(self, *, install_signals: bool = True) -> None:
+        previous: dict[int, Any] = {}
+        if install_signals:
+            for signum in (signal.SIGTERM, signal.SIGINT):
+                previous[signum] = signal.getsignal(signum)
+                signal.signal(signum, self.stop)
+        try:
+            self.server.serve_forever(poll_interval=0.5)
+        finally:
+            for signum, handler in previous.items():
+                try:
+                    signal.signal(signum, handler)
+                except (OSError, ValueError):
+                    pass
+            self._close_once()
+            self.server.server_close()
+
+
 def serve(config: ChatConfig) -> None:
-    sessions = build_sessions(config)
-    server = ThreadingHTTPServer((config.host, config.port), make_handler(config, sessions))
-    server.daemon_threads = True
-
-    def shutdown(_signum=None, _frame=None):
-        try: sessions.close_all()
-        except ChatSessionError: pass
-        sessions.shutdown()
-        threading.Thread(target=server.shutdown, daemon=True).start()
-
-    signal.signal(signal.SIGTERM, shutdown)
-    signal.signal(signal.SIGINT, shutdown)
-    try:
-        server.serve_forever(poll_interval=0.5)
-    finally:
-        try: sessions.close_all()
-        except ChatSessionError: pass
-        sessions.shutdown()
-        server.server_close()
+    ChatRuntime(config).serve_forever()
 
 
 def main() -> int:
@@ -242,7 +320,7 @@ def main() -> int:
                 print(json.dumps(sessions.execute("selftest", "python", "x=1")))
                 print(json.dumps(sessions.execute("selftest", "python", "print(x+1)")))
             finally:
-                sessions.close_all()
+                close_sessions(sessions)
             return 0
         serve(config)
     except RuntimeError as error:

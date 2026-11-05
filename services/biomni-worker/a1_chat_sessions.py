@@ -9,6 +9,12 @@ sandbox to the *thread* that spawned it (PR_SET_PDEATHSIG). An HTTP handler
 thread is short-lived; creating the sandbox there made it die after the first
 response. Every create/execute/close therefore runs on one long-lived owner
 thread, which stays alive for the lifetime of the bridge.
+
+Shutdown is deliberately cooperative and idempotent: one sentinel stops the
+owner, jobs queued before the sentinel are still drained, and callers that
+arrive after the sentinel is queued get a stable refusal instead of waiting on
+an event the owner will never set. close_all()/shutdown() are safe to call from
+a signal handler, the server's finally block, and after the owner has stopped.
 """
 from __future__ import annotations
 
@@ -31,6 +37,7 @@ def _debug(message: str) -> None:
 
 _SESSION_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,119}\Z")
 _LANGUAGES = {"python", "r", "bash"}
+_MAX_CODE_BYTES = 512_000
 
 
 class ChatSessionError(Exception):
@@ -65,6 +72,11 @@ class ChatSessions:
         self._max_calls = max_calls
         self._clock = clock
         self._lock = threading.RLock()
+        # Guards the enqueue/stop handshake. Keeping the "stopping" check and the
+        # queue.put in one critical section is what makes it impossible to queue
+        # a job behind the shutdown sentinel (which would wait forever).
+        self._lifecycle = threading.RLock()
+        self._stopping = False
         self._sessions: dict[str, dict[str, Any]] = {}
         self._jobs: "queue.Queue[Any]" = queue.Queue()
         self._owner = threading.Thread(target=self._run, name="a1-chat-session-owner", daemon=True)
@@ -88,30 +100,59 @@ class ChatSessions:
     def _call(self, fn: Callable[..., Any], *args: Any) -> Any:
         if threading.current_thread() is self._owner:
             return fn(*args)
-        if not self._owner.is_alive():
-            raise ChatSessionError("chat_session_owner_unavailable")
         box: dict[str, Any] = {}
         event = threading.Event()
-        self._jobs.put((fn, args, box, event))
-        event.wait()
+        with self._lifecycle:
+            if self._stopping or not self._owner.is_alive():
+                raise ChatSessionError("chat_session_owner_unavailable")
+            self._jobs.put((fn, args, box, event))
+        while not event.wait(0.25):
+            if event.is_set():
+                # The owner finished this job just as the poll timed out.
+                break
+            if not self._owner.is_alive():
+                # Never wait forever on an event the owner can no longer set.
+                # With the handshake above this only happens if the owner died
+                # unexpectedly (the queued job is then discarded with it).
+                raise ChatSessionError("chat_session_owner_unavailable")
         if "error" in box:
             raise box["error"]
         return box.get("result")
 
     def shutdown(self) -> None:
-        if not self._owner.is_alive():
+        """Stop the owner thread once; safe to call repeatedly and after it died."""
+        current = threading.current_thread()
+        with self._lifecycle:
+            if not self._stopping:
+                self._stopping = True
+                self._jobs.put(None)
+        if current is self._owner:
+            # Called from a job: the sentinel is picked up after this job.
             return
-        self._jobs.put(None)
         self._owner.join(timeout=5)
+
+    @property
+    def stopped(self) -> bool:
+        with self._lifecycle:
+            return self._stopping
 
     # -- validation / table ----------------------------------------------
 
     def _validate(self, session_id: Any, language: Any, code: Any, timeout_seconds: Any) -> tuple[str, str, str, int]:
         if not isinstance(session_id, str) or not _SESSION_ID.fullmatch(session_id):
             raise ChatSessionError("chat_session_id_invalid")
-        if language not in _LANGUAGES:
+        # Membership alone raises TypeError for JSON arrays/objects, which would
+        # surface as a worker refusal (503) instead of a validation error (422).
+        if not isinstance(language, str) or language not in _LANGUAGES:
             raise ChatSessionError("chat_language_invalid")
-        if not isinstance(code, str) or not code.strip() or len(code.encode("utf-8")) > 512_000:
+        if not isinstance(code, str) or not code.strip():
+            raise ChatSessionError("chat_code_invalid")
+        try:
+            encoded = code.encode("utf-8")
+        except UnicodeEncodeError:
+            # A JSON body may carry a lone surrogate escape; it is not code.
+            raise ChatSessionError("chat_code_invalid") from None
+        if len(encoded) > _MAX_CODE_BYTES:
             raise ChatSessionError("chat_code_invalid")
         if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, int) or not 1 <= timeout_seconds <= 3600:
             raise ChatSessionError("chat_timeout_invalid")
@@ -195,9 +236,17 @@ class ChatSessions:
             return existed
 
     def close_all(self) -> None:
-        if threading.current_thread() is not self._owner and not self._owner.is_alive():
+        if threading.current_thread() is self._owner:
+            self._close_all_owner()
             return
-        self._call(self._close_all_owner)
+        try:
+            self._call(self._close_all_owner)
+        except ChatSessionError as error:
+            # The owner stopped between the check and the enqueue. There is no
+            # owner left to close from, and the sandbox watchdog reaps whatever
+            # is still alive, so this is a clean no-op rather than a hang.
+            if error.code != "chat_session_owner_unavailable":
+                raise
 
     def _close_all_owner(self) -> None:
         with self._lock:
