@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default async function TaskPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   return (
-    <BioAgentShell activeRail="projects">
+    <BioAgentShell activeRail="projects" compactSidebarOnMobile>
       <ChatView conversationId={decodeURIComponent(id)} taskTitle="" />
     </BioAgentShell>
   );
