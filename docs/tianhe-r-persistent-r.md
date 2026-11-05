@@ -1,0 +1,215 @@
+# Persistent R sessions on Tianhe (prototype)
+
+Status: prototype in services/biomni-worker/tianhe_r_session.py plus
+tianhe_r_session_supervisor.R, tested against Tianhe. It is **not wired into
+the chat path**: A1_TIANHE_R stays off and no chat executes R through it yet.
+
+## Why
+
+The per-job bridge runs every R block in a fresh Rscript --vanilla process.
+State (variables, loaded packages, options) never carries over, which is not
+how users expect a chat REPL to behave. This prototype keeps one R process
+alive inside one long-lived yhbatch allocation and serves blocks through a
+small request/response protocol.
+
+## Transport: what actually works on this cluster
+
+The worker host and the compute node share a filesystem (Lustre on Tianhe,
+stat -f -c %T reports "lustre") but no network namespace. The obvious
+FIFO/socket designs were checked first:
+
+| option | result |
+| --- | --- |
+| named FIFO on the shared filesystem | **not usable.** mkfifo succeeds (metadata only), but a FIFO opened on the login node never connected to the reader on cn6161. In probe job 7287093 the reader timed out after 120 s (rc=124) and the login writer stayed blocked in open(); it had to be killed. A blocked FIFO open can sit in uninterruptible sleep, so this is also a hang risk, not just an error. |
+| Unix domain socket | host-local by definition. The socket inode is visible through the shared filesystem, but connect() from another host is not meaningful. |
+| TCP socket on the compute node | address is allocation-specific and usually firewalled; needs a login-node relay (ssh -L) and login-to-compute reachability. Not assumed here. |
+| filesystem mailbox with polling | **used.** Works on any shared filesystem, needs no inbound network, survives a worker restart, and leaves the protocol state inspectable on disk. |
+
+So the implementation keeps the FIFO/socket idea only inside the compute node
+conceptually; the cross-node channel is a filesystem mailbox. This is the main
+design constraint to revisit if the network policy ever allows a relay.
+
+## Protocol
+
+One session directory on the shared filesystem:
+
+    <root>/<sessionId>/
+      run.sh                 #SBATCH job (submitted once)
+      supervisor.R           persistent R loop
+      requests/<id>.R        code written by the bridge
+      requests/<id>.meta     first line: per-request timeout seconds
+      requests/<id>.ok       presence marker written last
+      responses/<id>.body    A1R1 response, written atomically
+      ready                  host/pid/R version, written once at startup
+      heartbeat              "<epoch> <idle|busy>", every poll (1 s)
+      state                  "<reason> <epoch>" written on exit
+      session.json           bridge-owned registry (job id, node, limits)
+      job.out / job.err / exit-code / setup.log
+
+The bridge writes .meta, then .R, then .ok; the supervisor only takes a
+request whose .ok exists, so a partial upload is never evaluated. Responses are
+written to .body.tmp and renamed. The supervisor removes the request files.
+
+A1R1 response (length-prefixed, so no JSON quoting is needed in R):
+
+    A1R1
+    id=<request id>
+    ok=0|1
+    exit=<0|1>
+    timedout=0|1
+    text=<bytes>
+    stderr=<bytes>
+
+    <text bytes><stderr bytes>
+
+The bridge validates every length and rejects a short or malformed body as
+tianhe_r_session_protocol_invalid.
+
+## Lifecycle
+
+    start()    tar {run.sh, supervisor.R} to the login node, yhbatch run.sh,
+               poll ready/state/job state until the startup deadline
+    execute()  write a request, poll responses/<id>.body or state
+    close()    write shutdown, wait for state or job exit, rm -rf the session dir
+    cancel()   yhcancel and rm -rf
+    attach()   re-read session.json, check state/job state/heartbeat
+
+The supervisor evaluates each block in one environment and keeps running
+across R errors (verified: stop('boom') returned exit 1 and the next block
+still saw x). It exits on shutdown, idle timeout, or maximum lifetime; each
+path writes state, and the shell trap writes the job exit code.
+
+Timeouts, from the inside out:
+
+| level | default | behaviour |
+| --- | --- | --- |
+| per-request R limit | 120 s | setTimeLimit in R; on expiry R raises, the response has timedout=1, the session continues |
+| hard bridge deadline | request + 30 s | no response means R is stuck; the job is cancelled and the session closed (never reused) |
+| idle timeout | 600 s | supervisor exits and the job ends when no request arrives |
+| maximum lifetime | 3300 s | supervisor exits before the scheduler walltime; config rejects a lifetime >= walltime - 60 |
+| scheduler walltime | 01:00:00 | final backstop |
+
+## State guarantees
+
+State is persistent **within one session** and lost when the session ends
+(idle, lifetime, cancel, crash, preemption). The registry plus a running job
+lets a restarted worker reattach without touching R, so a worker crash does
+not lose state; a compute-node or session-end event does.
+
+## Slurm feasibility and failure analysis
+
+A long-lived process inside a batch allocation is standard and works here:
+job 7287100 stayed alive across four separate requests. The hard constraints
+are the allocation, not Slurm:
+
+- The session cannot outlive the walltime. With a 01:00:00 walltime the
+  supervisor exits at 3300 s; a longer chat needs a longer queue limit and a
+  matching max lifetime.
+- ft_test is a test partition and may be preempted/killed. Preemption or node
+  failure loses the R process and its state; the bridge sees state/job gone and
+  reports the session as not running.
+- There is no process migration between nodes and no reattach to a killed job;
+  recovery means a new session (and replay, see below).
+- Batch jobs have no terminal/pty; sattach-style interaction is not available
+  for this workflow, which is another reason the mailbox is used.
+- A crashed worker leaves the job until idle timeout, then the supervisor
+  exits and the directory remains until attach or a reaper cleans it.
+
+If a persistent session is unacceptable for policy reasons, the alternative is
+per-turn replay: record every accepted block plus a checkpoint (saveRDS of the
+environment after each successful block, or replay of the assignment history)
+and rebuild a fresh session from it. Replay is safe only for side-effect-free
+code; it cannot reproduce file writes, random numbers, external state, or long
+computations, and checkpoints can be large. The persistent process is the
+better default while the allocation is healthy; replay is the fallback when it
+is not.
+
+## Evidence (2026-11-05, ln3 -> cn6196, ft_test, R 4.2.2)
+
+Continuous session, job 7287100:
+
+| block | result |
+| --- | --- |
+| x <- 41; cat('set') | completed, text "set", exitCode 0 |
+| cat(x + 1) | completed, text "42" |
+| stop('boom') | completed, exitCode 1, stderr "boom" |
+| cat(x) | completed, text "41" (state survived the error) |
+| close | shutdown, job ended, session directory removed |
+
+Worker restart, job 7287102:
+
+1. Worker A started the session and ran x <- 7; the process then called
+   os._exit(0) without close().
+2. Worker B (a new Python process) called PersistentRSession.attach and ran
+   cat(x + 7) -> "14", then ls() -> "[1] \"x\"".
+3. close() ended the job and removed the directory.
+
+FIFO probe, job 7287093: mkfifo on Lustre succeeded, the compute-node reader
+timed out after 120 s, and the login-node writer blocked in open() until it was
+killed. This is why the mailbox design was chosen.
+
+## Security / trust boundary
+
+The session runs as the Tianhe service account on a compute node, outside
+bwrap. The mailbox has no authentication beyond filesystem permissions: the
+transport uses umask 077 (session dir 700, files 600), so another cluster user
+cannot read or inject requests, but any process running as the same service
+account can. R code can read that account's home and scratch trees. Output is
+untrusted, as with the bwrap path.
+
+## Configuration
+
+Shared with the per-job bridge: A1_TIANHE_R_SSH_TARGET, A1_TIANHE_R_SSH_BINARY,
+A1_TIANHE_R_SSH_IDENTITY, A1_TIANHE_R_SSH_CONNECT_TIMEOUT,
+A1_TIANHE_R_COMMAND_TIMEOUT, A1_TIANHE_R_RSCRIPT, A1_TIANHE_R_ENV_SH,
+A1_TIANHE_R_QUEUE.
+
+Session-specific:
+
+| variable | default |
+| --- | --- |
+| A1_TIANHE_R_SESSION_ROOT | /vol8/home/hnyy_lc/zhisheng-chat-r/sessions |
+| A1_TIANHE_R_SESSION_WALLTIME | 01:00:00 |
+| A1_TIANHE_R_SESSION_IDLE_TIMEOUT | 600 |
+| A1_TIANHE_R_SESSION_MAX_LIFETIME | 3300 |
+| A1_TIANHE_R_SESSION_STARTUP_TIMEOUT | 300 |
+| A1_TIANHE_R_SESSION_REQUEST_TIMEOUT | 120 |
+| A1_TIANHE_R_SESSION_RESPONSE_GRACE | 30 |
+| A1_TIANHE_R_SESSION_SHUTDOWN_TIMEOUT | 30 |
+| A1_TIANHE_R_SESSION_POLL_SECONDS | 1.0 |
+| A1_TIANHE_R_SESSION_MAX_OUTPUT | 100000 |
+| A1_TIANHE_R_SESSION_KEEP_SCRATCH | 0 |
+
+A1_TIANHE_R itself is unchanged and remains off; there is no chat wiring.
+
+## Tests
+
+    python -B -S services/biomni-worker/test_tianhe_r_session.py
+
+27 tests with an in-memory FakeTransport and FakeClock: start/registry,
+persistence across executes, error keeps the session and its state, cooperative
+timeout keeps the session, hard timeout cancels and closes, cancellation and
+close idempotence, startup timeout/gone job, attach after worker restart,
+expired/dead/unknown/invalid registry, response framing and truncation,
+configuration validation, and SSH command/staging construction. Responses are
+built by a tiny fake R-like evaluator; the real R supervisor is covered by the
+Tianhe smoke above.
+
+## Remaining gaps
+
+- No chat wiring and no A1_TIANHE_R change; an opt-in flag and an adapter that
+  keeps per-job fallback would be the next step.
+- One in-flight request per session; a second request is not queued and there
+  is no cancellation token for a running block.
+- Each request costs three SSH writes plus polling; latency is roughly a few
+  seconds even for instant code. A single round trip or a small relay would
+  help.
+- No streaming output and no artifacts/inputs.
+- The cooperative R limit can leave partially mutated state; the hard deadline
+  correctly closes the session instead of guessing.
+- No token or nonce on the mailbox beyond filesystem permissions; the root
+  directory should be pre-created with mode 700.
+- No stale-directory reaper for a worker that crashes and never reattaches.
+- No preemption/requeue test, no long-duration soak, no multi-session
+  concurrency test.
+- No per-block CPU/memory limit beyond the job cgroup and walltime.
