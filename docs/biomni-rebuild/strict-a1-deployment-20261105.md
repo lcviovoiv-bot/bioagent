@@ -77,6 +77,21 @@
 
 BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178c943`。
 
+## 2026-11-05 追加：官方 Biomni 工具可导入
+
+沙箱内已确认：
+
+    import biomni                    -> 0.0.8
+    from biomni.tool.support_tools import run_python_repl -> <function ...>
+
+因此 strict A1 不再只是“通用 Python”；system prompt 已明确：
+
+- 官方 Biomni 包与 biomni.tool.* 可直接 import
+- 用 pkgutil 发现工具模块
+- 只有 observation 真正显示工具执行，才可声称工具跑过
+
+这为后续工具层 parity 提供了执行基础。合并分支已推进到 `22ea3712`（包含 prompt、parser 修复、probe 路由移除）。
+
 ## 仍未完成
 
 - 严格 A1 的 UI 真机截图/浏览器回归（代码与 SSE 已验证）
