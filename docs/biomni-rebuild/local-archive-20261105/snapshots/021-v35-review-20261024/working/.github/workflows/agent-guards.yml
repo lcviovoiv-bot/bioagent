@@ -1,0 +1,100 @@
+name: agent-guards
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches:
+    - main
+jobs:
+  agent-guards:
+    runs-on: [self-hosted, Windows, X64]
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: npm
+    - run: npm ci
+    - run: npx tsc --noEmit
+    - name: Dynamic clarification wire contract
+      run: node node_modules/tsx/dist/cli.mjs --test tests/clarification-contract.test.ts
+    - name: BioAgent admin console and inherited database isolation
+      run: python -B scripts/check-admin-console-isolation.py
+    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 --test-skip-pattern "public capability catalog" tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/org-audit.test.ts
+    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 --test-skip-pattern "public capability catalog" tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts
+    - name: Biomni runtime, billing, recovery, administration and references
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/agent-runtime.test.ts tests/agent-runtime-billing.test.ts tests/agent-runtime-reconcile.test.ts tests/agent-worker-lease.test.ts tests/biomni-adapter-outcome.test.ts tests/organization-usage.test.ts tests/biomni-admin.test.ts tests/biomni-admin-entitlements.test.ts tests/reference-registry.test.ts tests/reference-nextflow.test.ts
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Biomni RPC protocol tests
+      run: python -B -S services/biomni-worker/test_rpc.py
+    - name: Biomni additive migration tests
+      run: python -B -m unittest discover -s tests -p test_biomni_migration.py -v
+    - name: Reviewed upstream tool dependencies
+      run: python -m pip install -r services/biomni-worker/requirements-reviewed.txt
+    - name: Verified bytes, submission gates and actual upstream execution
+      env:
+        BIOGENIUS_BIOMNI_TOOL_PYTHON: python
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/agent-artifact.test.ts tests/submit-bundle.test.ts tests/nf-core.test.ts tests/data-lake-manifest.test.ts tests/airway-freeze.test.ts tests/biomni-data-lake.test.ts tests/resource-retriever.test.ts tests/retrieve-revise.test.ts tests/scientific-design.test.ts tests/plan-approval.test.ts tests/verified-execution.e2e.test.ts tests/org-audit.test.ts
+    - name: WB6R reviewed-CI coverage guard
+      run: node scripts/check-reviewed-ci-coverage.mjs --strict
+    - name: WB6R reviewed-CI coverage guard tests
+      run: node node_modules/tsx/dist/cli.mjs --test tests/reviewed-ci-coverage.test.ts
+    - name: WB1A dynamic clarification boundary + policy regression
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/chat-clarification-dynamic-boundary.test.ts tests/dialogue-policy.test.ts
+    - name: WB1B active clarification component contract (.tsx)
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/biomni-active-clarification.test.tsx
+    - name: WB3A notifications API
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/notifications-api.test.ts
+    - name: WB3A notifications migration test
+      run: python -B -m unittest discover -s tests -p test_notification_migration.py -v
+    - name: WB2A native auth UI + WB2B landed HeroUI gates (.tsx + ts)
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/auth-native-ui.test.tsx tests/heroui-login.test.ts tests/heroui-adopt-wave.test.ts
+    - name: Landed native primitives and HeroUI removal
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/native-workbench-primitives.test.tsx tests/heroui-removal.test.ts
+    - name: Approved reference snapshot and real route-worker refusal
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/agent-runtime-reference-mounts.test.ts tests/agent-reference-approval-worker.test.ts
+    - name: Isolated Go-authoritative TS caller matrix
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/go-authoritative-caller-matrix.test.ts
+    - name: Fresh browser database fixture safety
+      run: node --test tests/browser/fresh-database-fixture.test.mjs
+    - name: WB6A scientific input snapshot (Python)
+      run: python -B -m unittest discover -s tests -p test_airway_input_inventory.py -v
+    - name: WB6A scientific input snapshot (TypeScript)
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/airway-freeze.test.ts
+    - name: WB5A bounded SSE client and event resume
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/run-timeline-client.test.ts tests/agent-events-resume.test.ts
+    - name: WB4A/B research run pane downloads, archive and report
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/research-run-pane-downloads.test.tsx tests/agent-artifact-archive.test.ts tests/agent-run-report.test.ts
+    - name: WB6B tianhe smoke semantics (fake SSH only)
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/tianhe-yh-smoke.test.ts
+    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 --test-skip-pattern "public capability catalog" tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/model-route.test.ts tests/org-audit.test.ts
+    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 --test-skip-pattern "public capability catalog" tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/lifecycle-contract.test.ts tests/org-audit.test.ts
+    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 --test-skip-pattern "public capability catalog" tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/repro-package.test.ts tests/org-audit.test.ts
+    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 --test-skip-pattern "public capability catalog" tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/billing-conservation.test.ts tests/org-audit.test.ts
+    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 --test-skip-pattern "public capability catalog" tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/rbac-contract.test.ts tests/org-audit.test.ts
+    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 --test-skip-pattern "public capability catalog" tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/mount-preflight.test.ts tests/org-audit.test.ts
+    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 --test-skip-pattern "public capability catalog" tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/isolated-session.test.ts tests/org-audit.test.ts
+    - name: Biomni backend end-to-end acceptance contract (T38)
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/backend-e2e-acceptance.test.ts tests/org-audit.test.ts
+    - name: Biomni scientific evaluation ledger contract (T28)
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/scientific-eval-ledger.test.ts tests/org-audit.test.ts
+    - name: Biomni migration rollback and gray release gate (T29)
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/migration-gate.test.ts tests/org-audit.test.ts
+    - name: Biomni readonly reference mount adapter (W14)
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/readonly-mount.test.ts tests/org-audit.test.ts
+    - name: Biomni Nextflow submit hash gate (W10)
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/submit-gate.test.ts tests/org-audit.test.ts
+    - name: Biomni isolated session executor (W06)
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/session-executor.test.ts tests/org-audit.test.ts
+    - name: WorkBuddy reviewed contracts and boundary regressions
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/org-audit.test.ts tests/rbac-contract.test.ts tests/backend-e2e-acceptance.test.ts tests/billing-conservation.test.ts tests/entitlement-idempotency.test.ts tests/dag-machine.test.ts
+    - name: Plan V2 build frozen scope
+      run: python -B docs/biomni-rebuild/plan-20261022/build_plan.py
+    - name: Plan V2 validate frozen scope
+      run: python -B docs/biomni-rebuild/plan-20261022/validate_plan.py
+    - name: Plan V2 generated consistency check
+      run: git diff --exit-code -- docs/biomni-rebuild/plan-20261022
+    - name: Scoped organization API and persistent audit schema
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/organization-scoped-api.test.ts tests/organization-audit-schema.test.ts

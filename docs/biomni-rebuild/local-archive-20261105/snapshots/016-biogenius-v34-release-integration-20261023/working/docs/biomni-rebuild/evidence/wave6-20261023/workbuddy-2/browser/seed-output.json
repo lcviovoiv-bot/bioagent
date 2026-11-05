@@ -1,0 +1,11 @@
+{
+  "admin": {
+    "username": "admin",
+    "password": "admin123"
+  },
+  "counts": {
+    "users": 28,
+    "organizations": 28
+  },
+  "dbUrl": "file:E:/workbuddy/biogenius/wt-v31-wb2/prisma/admin-browser-evidence.db"
+}

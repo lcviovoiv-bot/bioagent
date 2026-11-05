@@ -1,0 +1,754 @@
+{
+  "schema_version": 1,
+  "captured_at": "2026-10-22T22:01:07.392675+08:00",
+  "revision": "V2.4-wave207-210-reviewed-coordinator-fixes",
+  "scope": "T00-T38 / A01-A17 frozen unchanged",
+  "open_findings": [
+    {
+      "id": "CTRL-198-restore",
+      "pr": 208,
+      "task": "T08",
+      "priority": "P1",
+      "location": "src/lib/agent/runtime/session-executor.ts:255; isolated-session.ts:217",
+      "problem": "owner/project/schema字段仍可省略，只有存在才校验；相同sessionId可跨scope导入旧格式快照",
+      "repro": "SessionExecutor(same,{ownerId:owner-b,projectId:project-b}).restore({sessionId:same,seq:1,snapshot:{fromOwnerA:true}}) => ok:true",
+      "fix": "持久化恢复拒绝缺失/空身份及版本；项目null必须显式且一致；两入口和便利helper均不能绕过",
+      "head_sha": "add6fa15a1f5524b7d7f902eebb3434c1708931b"
+    },
+    {
+      "id": "CTRL-201-terminal",
+      "pr": 201,
+      "task": "T22",
+      "priority": "P1",
+      "location": "scripts/hpc-smoke/smoke_success.sh:61",
+      "problem": "超时或错误终态后可能由最后tail返回0；fail/cancel类似",
+      "repro": "terminal FAILED或60轮超时后仍继续tail；tail成功则脚本成功",
+      "fix": "终态与ExitCode明确断言；超时/鉴权/命令失败非0；stub ssh负例",
+      "head_sha": "730b842c50dcd945ae0d9fe42443a2986ed0f5bc",
+      "current_head": "b87d607a4d41d4d6f33ec7a316b6433ea344e93c",
+      "review_status": "old_finding_at_oldSHA; newheadawaitingreview_notassumedstillreproducible"
+    },
+    {
+      "id": "CTRL-201-evidence",
+      "pr": 201,
+      "task": "T22",
+      "priority": "P2",
+      "location": "scripts/hpc-smoke/smoke_success.sh:33",
+      "problem": "产物写死HOME路径、未下载校验；resume读的submitted.json未由submit持久化",
+      "repro": "HPC_SMOKE_OUT覆盖只改变提交路径；resume缺状态文件；EVIDENCE正文无可定位原始runlog",
+      "fix": "唯一run目录、stage脚本到远端、原子持久externalId、真实回收hash及断进程重启；历史live声明单列待核",
+      "head_sha": "730b842c50dcd945ae0d9fe42443a2986ed0f5bc",
+      "current_head": "b87d607a4d41d4d6f33ec7a316b6433ea344e93c",
+      "review_status": "old_finding_at_oldSHA; newheadawaitingreview_notassumedstillreproducible"
+    },
+    {
+      "id": "CTRL-CI-new",
+      "pr": 208,
+      "task": "T28",
+      "priority": "P2",
+      "location": ".github/workflows/agent-guards.yml",
+      "problem": "207/208已合入WB01分支但206尚无这些测试/源码；209/210新增测试此前未接白名单，主控patch已接",
+      "repro": "新增tests/exec-dispatch与entitlement-idempotency未接CI；其他复审分支旧5项测试已新增",
+      "fix": "209/210随19cf修复执行哨兵测试；207/208修复后选择集成并加Python/7个TS测试，不能用全绿徽标代替测试调用",
+      "head_sha": "add6fa15a1f5524b7d7f902eebb3434c1708931b"
+    },
+    {
+      "id": "CTRL-207-output",
+      "pr": 207,
+      "task": "T18",
+      "priority": "P1",
+      "location": "scripts/biomni-audit/airway-input-inventory.py:712",
+      "problem": "out只字符串比较，可用相对/绝对别名覆盖原输入",
+      "repro": "绝对--counts加同目录相对--out counts.csv退出0且输入被改写",
+      "fix": "输出仅stdout或新建安全文件；拒绝samefile/符号/硬链接和既有路径，原始输入与失败路径hash保持不变",
+      "head_sha": "b4ef6e0211c39a9249367af09c5240a668dc834d"
+    },
+    {
+      "id": "CTRL-207-path",
+      "pr": 207,
+      "task": "T18",
+      "priority": "P1",
+      "location": "scripts/biomni-audit/airway-input-inventory.py:136",
+      "problem": "敏感路径过滤未解析链接，安全名可指向拒绝目录",
+      "repro": "安全CSV链接指向合成credentials目录仍被读取",
+      "fix": "可信路径边界+拒绝符号链接组件/目录链接，输出同样保护；用合成秘密路径负例，不读取真实密钥",
+      "head_sha": "b4ef6e0211c39a9249367af09c5240a668dc834d"
+    },
+    {
+      "id": "CTRL-207-rawhash",
+      "pr": 207,
+      "task": "T18",
+      "priority": "P2",
+      "location": "scripts/biomni-audit/airway-input-inventory.py:_HashingLineReader",
+      "problem": "gzip报告hash/bytes来自解压逻辑流，而非收到的原文件",
+      "repro": "压缩文件实际sha与报告不同；同内容重压缩得到相同报告hash",
+      "fix": "分别标记raw文件与逻辑流hash/bytes，流式读取，绑定原始压缩字节",
+      "head_sha": "b4ef6e0211c39a9249367af09c5240a668dc834d"
+    },
+    {
+      "id": "CTRL-207-provenance",
+      "pr": 207,
+      "task": "T18",
+      "priority": "P2",
+      "location": "scripts/biomni-audit/airway-input-inventory.py:456",
+      "problem": "三个任意字符串即可provenance_verified；一基因counts-only可production_ready",
+      "repro": "version/license/acquisition任填后两个标志true；validated仍false不能补救",
+      "fix": "来源元数据仅declared；无独立可信清单和科学环境时不得verified/ready；保持input_missing/source_unverified/environment_unverified",
+      "head_sha": "b4ef6e0211c39a9249367af09c5240a668dc834d"
+    },
+    {
+      "id": "CTRL-207-pairing",
+      "pr": 207,
+      "task": "T18",
+      "priority": "P2",
+      "location": "scripts/biomni-audit/airway-input-inventory.py:580",
+      "problem": "样本不匹配未纳入总体错误且expected_pairs未强制核对",
+      "repro": "静态审查确认alignment和pairing未进入ready门禁；待原作者补负例",
+      "fix": "缺/重复/多样本、配对不足/重复、组别不全均拒绝就绪；维度是校验对象而非待伪造结果",
+      "head_sha": "b4ef6e0211c39a9249367af09c5240a668dc834d"
+    },
+    {
+      "id": "CTRL-207-csv",
+      "pr": 207,
+      "task": "T18",
+      "priority": "P2",
+      "location": "scripts/biomni-audit/airway-input-inventory.py:234",
+      "problem": "CSV使用split而非引用规则解析",
+      "repro": "静态审查确认引号数字和字段逗号不能按标准CSV处理",
+      "fix": "使用stdlib csv流式解析；引号/嵌入分隔符/坏引号负例",
+      "head_sha": "b4ef6e0211c39a9249367af09c5240a668dc834d"
+    },
+    {
+      "id": "CTRL-208-mount-wiring",
+      "pr": 208,
+      "task": "T19",
+      "priority": "P1",
+      "location": "src/lib/references/readonly-mount.ts:196",
+      "problem": "resolveReadonlyMount未强制实际manifest核验；hash helper仅比较调用方字符串",
+      "repro": "离线入口可仅给格式正确hash得到spec，未调用验证helper；无真实生产调用点",
+      "fix": "接到可信registry/实际字节；任意string或boolean不能充当proof；主控接worker/schema共享文件",
+      "head_sha": "add6fa15a1f5524b7d7f902eebb3434c1708931b"
+    },
+    {
+      "id": "CTRL-210-resource-retry",
+      "pr": 210,
+      "task": "T26",
+      "priority": "P2",
+      "location": "src/lib/organizations/usage.ts:69",
+      "problem": "既有预留重试未比较CPU/memory，属于已有合同缺口而非本PR新引入",
+      "repro": "同job/org/user/金额，cpus1→999、mem512→999999仍返回同预留（已实测）",
+      "fix": "追踪真实caller不可变Job并验证资源身份；不能只加无实际调用helper，不先为测试扩schema",
+      "head_sha": "de7c2e7049e6c195477b0b0cdd3c067646e1b68e"
+    },
+    {
+      "id": "CTRL-210-real-caller",
+      "pr": 210,
+      "task": "T26",
+      "priority": "P2",
+      "location": "tests/organization-billing-integration.test.ts:133",
+      "problem": "手工reserve/freeze/close/settle不能证明真实caller失败/取消/unknown链路",
+      "repro": "生产源只新增CAS重试；测试顺序手调四函数",
+      "fix": "从fundApprovedRuntime/closePlanBill入口验证；unknown保留预留、不退款重投，原账本单次收敛",
+      "head_sha": "de7c2e7049e6c195477b0b0cdd3c067646e1b68e"
+    },
+    {
+      "id": "CTRL-legacy-billing-test-isolation",
+      "pr": 210,
+      "task": "T26",
+      "priority": "P2",
+      "location": "tests/agent-runtime-billing.test.ts",
+      "problem": "旧runtime billing测试也存在继承DATABASE_URL时静态单例隔离问题",
+      "repro": "本轮哨兵条件下旧测试失败；移除继承URL后原15项usage/runtime-billing通过",
+      "fix": "WB下一包先绑定临时DB再动态导入，纳入哨兵包装器前交主控接CI",
+      "head_sha": "de7c2e7049e6c195477b0b0cdd3c067646e1b68e"
+    }
+  ],
+  "closed_or_improved": [
+    {
+      "pr": 177,
+      "result": "旧usage sum溢出和Custom无端点已修，当前探针通过；仍为合同，不证明真实模型调用"
+    },
+    {
+      "pr": 181,
+      "result": "签名改JSON数组已消除旧LF碰撞；传入lastSeq时可拒旧序号；省略仍推进，真实adapter必须持久化lastSeq+身份+终态CAS"
+    },
+    {
+      "pr": 184,
+      "result": "replayMatches严格true和去掉默认伪replay已修；仍无真实ZIP/replay证据"
+    },
+    {
+      "pr": 185,
+      "result": "settle/forfeit结果、初始wallet校验、审计Map复制已修；freeze与总额仍未关闭"
+    },
+    {
+      "pr": 186,
+      "result": "增加resolver、claimedGpu枚举但未全闭合；见新反例"
+    },
+    {
+      "pr": null,
+      "result": "177/181/184/185/186/188/189/190/192至198相关测试已接各自workflow；不能继续按旧RCI-1全部未接线描述"
+    }
+  ],
+  "verification": {
+    "method": "exact-head blobs verified; separate disposable worktree tests and small probes; coordinator fix on new branch",
+    "reviewed_heads": {
+      "207": "b4ef6e0211c39a9249367af09c5240a668dc834d",
+      "208": "add6fa15a1f5524b7d7f902eebb3434c1708931b",
+      "209": "88f0caf9958c2de2e113f4f95572133a964a4dc5",
+      "210": "de7c2e7049e6c195477b0b0cdd3c067646e1b68e"
+    },
+    "original_207_tests": {
+      "pass": 20,
+      "fail": 0
+    },
+    "original_208_contract_tests": {
+      "pass": 128,
+      "fail": 0
+    },
+    "original_wb_with_inherited_sentinel": {
+      "tests": 32,
+      "pass": 20,
+      "fail": 12
+    },
+    "diagnostic_test_only_dynamic_import_copy": {
+      "tests": 32,
+      "pass": 32,
+      "fail": 0,
+      "not_pr_code": true
+    },
+    "coordinator_fixed_isolation": {
+      "tests": 37,
+      "pass": 37,
+      "fail": 0,
+      "inherited_db_unchanged": true
+    },
+    "legacy_without_inherited_url": {
+      "tests": 15,
+      "pass": 15,
+      "fail": 0
+    },
+    "tsc_exit": 0,
+    "linux_qc02": "unverified; readonly ssh metadata attempt timed out; no submit/install",
+    "evidence_file": "26_本轮复审与验证.json"
+  },
+  "dispatches": [
+    {
+      "id": "WB-03b",
+      "owner": "WorkBuddy",
+      "state": "assigned_awaiting_ack",
+      "canonical_tasks": [
+        "T15",
+        "T26",
+        "T32"
+      ],
+      "canonical_packages": [
+        "W11"
+      ],
+      "document": "27_三线下一包启动令.md",
+      "exclusive_roots": [
+        "src/lib/organizations/usage.ts",
+        "tests/organization-usage.test.ts",
+        "tests/organization-billing-integration.test.ts",
+        "tests/agent-runtime-billing.test.ts",
+        "tests/organization-runtime-billing-chain.test.ts",
+        "docs/biomni-rebuild/evidence/wb03b/"
+      ],
+      "base_sha": "19cf6c3fce729cb9c6faa8c9986992d5c3555cab",
+      "branch_proposal": "workbuddy/biomni-wb03b-real-chain-20261022",
+      "start_rule": "主控补丁推送可取19cf后新建独占分支；按27真实caller与资源绑定/unknown负例。已合并209/210不再追加提交"
+    },
+    {
+      "id": "QC-01R",
+      "owner": "Qclaw",
+      "state": "assigned_awaiting_ack",
+      "canonical_tasks": [
+        "T08",
+        "T09",
+        "T19",
+        "T21",
+        "T22",
+        "T37"
+      ],
+      "canonical_packages": [
+        "W02",
+        "W06",
+        "W10",
+        "W17"
+      ],
+      "document": "27_三线下一包启动令.md",
+      "exclusive_roots": [
+        "src/lib/agent/runtime/isolated-session.ts",
+        "src/lib/agent/runtime/session-executor.ts",
+        "src/lib/agent/exec-dispatch.ts",
+        "src/lib/hpc/lifecycle-contract.ts",
+        "src/lib/references/mount-preflight.ts",
+        "src/lib/references/readonly-mount.ts",
+        "src/lib/references/nextflow/submit-gate.ts",
+        "tests/isolated-session.test.ts",
+        "tests/session-executor.test.ts",
+        "tests/exec-dispatch.test.ts",
+        "tests/lifecycle-contract.test.ts",
+        "tests/mount-preflight.test.ts",
+        "tests/readonly-mount.test.ts",
+        "tests/submit-gate.test.ts"
+      ],
+      "base_sha": "46cdce9bac5763b630f72ee41fd63c2261d41d52",
+      "branch_proposal": "qclaw/biomni-qc01r-scope-proof-20261022",
+      "start_rule": "208已合并；从给定WB01 ref的新分支修缺身份恢复和mount proof，不改201原作者分支；QC02只读环境/部署回执先行，无生产提交授权"
+    },
+    {
+      "id": "HE-01R",
+      "owner": "Hermes Agent",
+      "state": "assigned_awaiting_ack",
+      "canonical_tasks": [
+        "T11",
+        "T14",
+        "T17",
+        "T18"
+      ],
+      "canonical_packages": [
+        "W08",
+        "W09"
+      ],
+      "document": "27_三线下一包启动令.md",
+      "exclusive_roots": [
+        "scripts/biomni-audit/airway-input-inventory.py",
+        "tests/test_airway_input_inventory.py",
+        "docs/biomni-rebuild/evidence/hermes/"
+      ],
+      "base_sha": "46cdce9bac5763b630f72ee41fd63c2261d41d52",
+      "branch_proposal": "hermes/biomni-he01r-readonly-provenance-20261022",
+      "start_rule": "207已合并；新分支只修盘点工具与对应负例，不下载数据/参考库，不执行HE02科学实验"
+    }
+  ],
+  "coordinator_exclusive": [
+    ".github/workflows/agent-guards.yml",
+    "prisma/schema.prisma",
+    "scripts/apply-biomni-schema.py",
+    "docs/biomni-rebuild/plan-20261022/",
+    "src/lib/agent/runtime/store.ts",
+    "src/lib/agent/runtime/billing.ts",
+    "services/biomni-worker/adapter.ts",
+    "src/app/api/agent-runs/",
+    "src/lib/auth.ts",
+    "src/app/api/ops/biomni/",
+    "src/lib/organizations/audit-schema.ts",
+    "prisma/sql/20261022_organization_audit.sql",
+    "src/lib/billing/wallet.ts"
+  ],
+  "branch_policy": "Old PR branches remain owned by existing implementer until acknowledged; fresh follow-up branch may cherry-pick reviewed code, verify tree and ancestry, no blind merge old164 or force-push another agent branch. Named assignment is instruction, not proof of receipt/running.",
+  "id_collision": "PR199 W09 means dispatch but canonical W09 means science; PR200 W12 means entitlement but canonical W12 means governance. WB/QC IDs are dispatch IDs only; original T and W semantics retained.",
+  "closed_findings": [
+    {
+      "id": "CTRL-185-freeze",
+      "pr": 185,
+      "task": "T26",
+      "priority": "P2",
+      "location": "src/lib/billing/billing-conservation.ts:91",
+      "problem": "applyFreeze未校验运算结果；总额审计仍用不安全number",
+      "repro": "available=1,frozen=MAX_SAFE_INTEGER,freeze=1 => ok:true frozen=9007199254740992；unsafe初始总额空流水仍ok:true",
+      "fix": "冻结/结算/熔断/累计总额统一安全校验或BigInt；输入上限需覆盖总额",
+      "head_sha": "298d79ea7ec6da16c4f146f4848f8cf1b763cea5",
+      "disposition": "fixed_original_repro_verified_and_imported",
+      "reviewed_head": "ba407bbe28c91386a8b93db9c0d0007af417e101",
+      "integration_evidence": "20_WB01集成与WB02放行.json"
+    },
+    {
+      "id": "CTRL-186-proof",
+      "pr": 186,
+      "task": "T24",
+      "priority": "P2",
+      "location": "src/lib/workbench/dag-machine.ts:177",
+      "problem": "resolver可选且只比较node；owner/project/run不匹配仍审计通过",
+      "repro": "无resolver+虚构artifact => ok:true；resolver返回其他owner/project/run同node => ok:true",
+      "fix": "将声明检查与验证结论分离；verified审计强制可信resolver+期望作用域，summary不能绕过",
+      "head_sha": "50edcbe7a6349646bc544dc76512cba9b89e2da8",
+      "disposition": "fixed_original_repro_verified_and_imported",
+      "reviewed_head": "63bc5dd02d9dc87ac76249e0c71d2e02cc345c07",
+      "integration_evidence": "20_WB01集成与WB02放行.json"
+    },
+    {
+      "id": "CTRL-186-tier",
+      "pr": 186,
+      "task": "T24",
+      "priority": "P2",
+      "location": "src/lib/workbench/dag-machine.ts:134",
+      "problem": "只校验claimedGpu枚举，未校验可信lookup返回档位",
+      "repro": "skuTier返回invalid => gpu_required检查ok:true",
+      "fix": "查表结果与gpuSource.kind均先严格枚举校验，非法值fail-closed",
+      "head_sha": "50edcbe7a6349646bc544dc76512cba9b89e2da8",
+      "disposition": "fixed_original_repro_verified_and_imported",
+      "reviewed_head": "63bc5dd02d9dc87ac76249e0c71d2e02cc345c07",
+      "integration_evidence": "20_WB01集成与WB02放行.json"
+    },
+    {
+      "id": "CTRL-188-redact",
+      "pr": 188,
+      "task": "T27",
+      "priority": "P1",
+      "location": "src/lib/organizations/org-audit.ts:95",
+      "problem": "凭据键遗漏及部分REDACTED漏脱敏",
+      "repro": "private_key假值与token=DUMMY_PREFIX[REDACTED]DUMMY_SUFFIX原样返回且无violation",
+      "fix": "严格完整占位符，白名单输出审计字段，覆盖常见/嵌套敏感信息",
+      "head_sha": "154f838293ca6a5918ef5e298752ae5c01a31d51",
+      "disposition": "fixed_original_repro_verified_and_imported",
+      "reviewed_head": "a8d173c60b1ad6c585693aed9b9f3ecf5016120f",
+      "integration_evidence": "20_WB01集成与WB02放行.json"
+    },
+    {
+      "id": "CTRL-189-scope",
+      "pr": 189,
+      "task": "T31",
+      "priority": "P2",
+      "location": "src/lib/organizations/rbac-contract.ts:58",
+      "problem": "sameOrg在身份/角色/标识验证前直接放行",
+      "repro": "空user/org/resource和非法role => ok:true",
+      "fix": "先验证身份角色资源，再用服务端成员关系授权",
+      "head_sha": "82499891f9c479ae8a258db578e1dc2a39ee91d0",
+      "disposition": "fixed_original_repro_verified_and_imported",
+      "reviewed_head": "5519d32e7541aa0f7c6f2a31a1aaa04d74edd342",
+      "integration_evidence": "20_WB01集成与WB02放行.json"
+    },
+    {
+      "id": "CTRL-193-empty",
+      "pr": 193,
+      "task": "T38",
+      "priority": "P1",
+      "location": "src/lib/ops/biomni/backend-e2e-acceptance.ts:250",
+      "problem": "综合验收不要求28页和实际变更集合完整",
+      "repro": "四个前缀verified项+空pages/changes+布尔矩阵 => ok:true",
+      "fix": "冻结必验ID全集并校验覆盖/重复/未知；partial不能返回complete",
+      "head_sha": "2c930a8442398cdb6aa6c3e160a1f28d56e1c4dd",
+      "disposition": "fixed_original_repro_verified_and_imported",
+      "reviewed_head": "50889d7bd29fc965e50f52d7400d8eba06801eec",
+      "integration_evidence": "20_WB01集成与WB02放行.json"
+    },
+    {
+      "id": "CTRL-200-clock",
+      "pr": 200,
+      "task": "T32",
+      "priority": "P2",
+      "location": "src/lib/ops/biomni/entitlement-idempotency.ts:61",
+      "problem": "coupon无效时间戳fail-open",
+      "repro": "expiresAt=1000,nowMs=NaN => discounted:true",
+      "fix": "时间戳有限性与范围校验，真实事务保证唯一兑换",
+      "head_sha": "7c0b2581bb9acd6dcdb47082082f144f1459eb92",
+      "disposition": "fixed_original_repro_verified_and_imported",
+      "reviewed_head": "925f58b7e157ee21aa72ca1d61f6bd1145c2f6ff",
+      "integration_evidence": "20_WB01集成与WB02放行.json"
+    },
+    {
+      "id": "CTRL-199-shell",
+      "pr": 199,
+      "task": "T09",
+      "priority": "P2",
+      "location": "src/lib/agent/exec-dispatch.ts:134",
+      "problem": "bash -c脚本路径未经安全引用",
+      "repro": "dir=/scratch/project a生成bash -c /scratch/project a/exec.sh；路径被拆分",
+      "fix": "优先argv调用bash脚本；stdin/代码和路径分离，测试空格与shell元字符",
+      "head_sha": "74a8e101a23862f610e086a21328bd94009dda14",
+      "disposition": "argv_contract_fixed_in_208; actual_executor_wiring_not_accepted",
+      "reviewed_head": "add6fa15a1f5524b7d7f902eebb3434c1708931b",
+      "integration_evidence": "26_本轮复审与验证.json"
+    },
+    {
+      "id": "CTRL-209-db-test",
+      "pr": 209,
+      "task": "T27",
+      "problem": "新logger测试先导入DB单例后改URL",
+      "reviewed_head": "88f0caf9958c2de2e113f4f95572133a964a4dc5",
+      "fixed_commit": "19cf6c3fce729cb9c6faa8c9986992d5c3555cab",
+      "disposition": "fixed_on_coordinator_followup_branch_not_merged",
+      "integration_evidence": "26_本轮复审与验证.json"
+    },
+    {
+      "id": "CTRL-210-db-test",
+      "pr": 210,
+      "task": "T26",
+      "problem": "新billing集成测试先导入DB单例后改URL",
+      "reviewed_head": "de7c2e7049e6c195477b0b0cdd3c067646e1b68e",
+      "fixed_commit": "19cf6c3fce729cb9c6faa8c9986992d5c3555cab",
+      "disposition": "fixed_on_coordinator_followup_branch_not_merged",
+      "integration_evidence": "26_本轮复审与验证.json"
+    },
+    {
+      "id": "CTRL-209-storage",
+      "pr": 209,
+      "task": "T27",
+      "problem": "create和回查双失败从logger抛出导致route响应失控",
+      "reviewed_head": "88f0caf9958c2de2e113f4f95572133a964a4dc5",
+      "fixed_commit": "19cf6c3fce729cb9c6faa8c9986992d5c3555cab",
+      "disposition": "fixed_on_coordinator_followup_branch_not_merged",
+      "integration_evidence": "26_本轮复审与验证.json"
+    },
+    {
+      "id": "CTRL-209-runtime-enums",
+      "pr": 209,
+      "task": "T27",
+      "problem": "action/outcome/actor/resourceType及身份长度只有TS类型无运行时门禁",
+      "reviewed_head": "88f0caf9958c2de2e113f4f95572133a964a4dc5",
+      "fixed_commit": "19cf6c3fce729cb9c6faa8c9986992d5c3555cab",
+      "disposition": "fixed_on_coordinator_followup_branch_not_merged",
+      "integration_evidence": "26_本轮复审与验证.json"
+    }
+  ],
+  "last_update_at": "2026-10-22T20:18:20.485225+08:00",
+  "wb01_receipt": {
+    "owner": "WorkBuddy",
+    "receipt_at": "2026-10-22T14:45:00+08:00",
+    "source": "direct user supplied acknowledgment",
+    "original_tests_claimed": 149,
+    "original_contract_tests_reproduced": 149,
+    "reviewed_prs": [
+      185,
+      186,
+      188,
+      189,
+      193,
+      200
+    ],
+    "closed_finding_ids": [
+      "CTRL-185-freeze",
+      "CTRL-186-proof",
+      "CTRL-186-tier",
+      "CTRL-188-redact",
+      "CTRL-189-scope",
+      "CTRL-193-empty",
+      "CTRL-200-clock"
+    ],
+    "full_runtime_tasks_accepted": false
+  },
+  "completed_dispatches": [
+    {
+      "id": "WB-01",
+      "owner": "WorkBuddy",
+      "state": "completed",
+      "canonical_tasks": [
+        "T26",
+        "T24",
+        "T27",
+        "T31",
+        "T32",
+        "T38"
+      ],
+      "canonical_packages": [
+        "W03",
+        "W04",
+        "W11",
+        "W12",
+        "W13",
+        "W16"
+      ],
+      "document": "18_WorkBuddy任务书.md",
+      "exclusive_roots": [
+        "src/lib/billing/billing-conservation.ts",
+        "src/lib/workbench/dag-machine.ts",
+        "src/lib/organizations/org-audit.ts",
+        "src/lib/organizations/rbac-contract.ts",
+        "src/lib/ops/biomni/entitlement-idempotency.ts",
+        "tests/billing-conservation.test.ts",
+        "tests/dag-machine.test.ts",
+        "tests/org-audit.test.ts",
+        "tests/rbac-contract.test.ts",
+        "tests/entitlement-idempotency.test.ts",
+        "src/lib/ops/biomni/backend-e2e-acceptance.ts",
+        "tests/backend-e2e-acceptance.test.ts"
+      ],
+      "start_rule": "回执确认原PR作者/当前HEAD/未推送WIP，先WB-01缺陷修正；WB-02/03单独接线PR须主控放行",
+      "base_sha": "8594b25080ffb6ed0b47b13db72de9c6a5bd2da0",
+      "branch_proposal": "workbuddy/biomni-platform-fixes-20261022",
+      "completion_scope": "WB-01 exact six contract PRs only; 7 finding IDs across 6PRs; full T tasks remain open",
+      "ack_evidence": "user receipt 2026-10-22 14:45+08:00",
+      "branch": "six existing PR branches pinned in20"
+    },
+    {
+      "id": "WB-02a",
+      "owner": "WorkBuddy",
+      "state": "completed",
+      "canonical_tasks": [
+        "T27",
+        "T31"
+      ],
+      "canonical_packages": [
+        "W12"
+      ],
+      "document": "21_WB02启动令.md",
+      "exclusive_roots": [
+        "src/lib/organizations/scoped-access.ts",
+        "src/app/api/organizations/[organizationId]/summary/route.ts",
+        "src/app/api/organizations/[organizationId]/members/route.ts",
+        "tests/organization-scoped-api.test.ts",
+        "docs/biomni-rebuild/evidence/wb02/"
+      ],
+      "start_rule": "新集成base和CI放行后直接按21开始；不得放宽现有五个全局super接口；回执真实工作树和分支",
+      "base_sha": "0cf0c0c9417cd97816a580013e66be2f4a429210",
+      "branch_proposal": "workbuddy/biomni-wb02-scoped-api-20261022",
+      "completion_scope": "WB02a subset only, exactPR205 reviewed and2P2 fixed on main integration; fullT27/T31 remain open",
+      "ack_evidence": "direct user receipt: PR205 delivered for main review",
+      "branch": "workbuddy/biomni-wb02-scoped-api-20261022",
+      "reviewed_head": "98c3066caf623f1f4e8dae676c474b5c58b6cc39",
+      "integrated_code_sha": "14f6c9225dae787bb72653c027d2a0bb124c3425"
+    }
+  ],
+  "implementation_integration": {
+    "branch": "codex/biomni-wb01-integration-20261022",
+    "sha": "0cf0c0c9417cd97816a580013e66be2f4a429210",
+    "pushed": true,
+    "tests": 339,
+    "scope": "6WBcontracts153 + originalruntime186; actualreviewedtoolcases4; nofullA1/HPC/GoWalletacceptance"
+  },
+  "ui_update": {
+    "pr": 203,
+    "head": "e3385a3db5e044485049f7c05a9cba6d81406b0e",
+    "product_name": "BioAgent",
+    "state": "read_only_review_in_progress_not_integrated",
+    "policy": "PreserveUIauthorbranch andupstreamBiomni provenance; oldbase maymiss187runtimechanges"
+  },
+  "wb02_review": {
+    "pr": 205,
+    "head": "98c3066caf623f1f4e8dae676c474b5c58b6cc39",
+    "issues": [
+      "Go-only sessions rejected by requireUserId",
+      "test DB singleton imported before temporary DATABASE_URL"
+    ],
+    "disposition": "both fixed in main-owned downstream integration; originalauthorbranch unchanged",
+    "foundation_sha": "14f6c9225dae787bb72653c027d2a0bb124c3425",
+    "evidence": "25_WB02复审与审计基座.json"
+  },
+  "dispatch_history": [
+    {
+      "revision": "V2.3",
+      "dispatches": [
+        {
+          "id": "WB-02b",
+          "owner": "WorkBuddy",
+          "state": "assigned_awaiting_ack",
+          "canonical_tasks": [
+            "T27",
+            "T31"
+          ],
+          "canonical_packages": [
+            "W12"
+          ],
+          "document": "24_WB02b与WB03启动令.md",
+          "exclusive_roots": [
+            "src/lib/organizations/scoped-audit.ts",
+            "src/app/api/organizations/[organizationId]/summary/route.ts",
+            "src/app/api/organizations/[organizationId]/members/route.ts",
+            "tests/organization-audit-logger.test.ts",
+            "tests/organization-scoped-api.test.ts",
+            "docs/biomni-rebuild/evidence/wb02b/"
+          ],
+          "start_rule": "主控固定实现base已经提供模型/迁移/readiness；CI成功后回执独占分支工作树直接执行24",
+          "base_sha": "14f6c9225dae787bb72653c027d2a0bb124c3425",
+          "branch_proposal": "workbuddy/biomni-wb02b-audit-logger-20261022"
+        },
+        {
+          "id": "QC-01",
+          "owner": "Qclaw",
+          "state": "assigned_awaiting_ack",
+          "canonical_tasks": [
+            "T08",
+            "T09",
+            "T19",
+            "T21",
+            "T22",
+            "T37"
+          ],
+          "canonical_packages": [
+            "W02",
+            "W06",
+            "W10",
+            "W14"
+          ],
+          "document": "22_Qclaw分支裁定.md",
+          "exclusive_roots": [
+            "src/lib/agent/runtime/isolated-session.ts",
+            "src/lib/agent/runtime/session-executor.ts",
+            "src/lib/agent/exec-dispatch.ts",
+            "src/lib/hpc/lifecycle-contract.ts",
+            "src/lib/references/mount-preflight.ts",
+            "src/lib/references/readonly-mount.ts",
+            "src/lib/references/nextflow/submit-gate.ts",
+            "tests/isolated-session.test.ts",
+            "tests/session-executor.test.ts",
+            "tests/exec-dispatch.test.ts",
+            "tests/lifecycle-contract.test.ts",
+            "tests/mount-preflight.test.ts",
+            "tests/readonly-mount.test.ts",
+            "tests/submit-gate.test.ts"
+          ],
+          "start_rule": "正式批准新建自己的后续分支，只选本包文件；不得修改他人原分支；201原作者仍推进暂不重复修改",
+          "base_sha": "0cf0c0c9417cd97816a580013e66be2f4a429210",
+          "branch_proposal": "qclaw/biomni-execution-fixes-20261022"
+        },
+        {
+          "id": "HE-01",
+          "owner": "Hermes Agent",
+          "state": "assigned_awaiting_ack",
+          "canonical_tasks": [
+            "T11",
+            "T14",
+            "T17",
+            "T18"
+          ],
+          "canonical_packages": [
+            "W08",
+            "W09"
+          ],
+          "document": "23_Hermes任务书.md",
+          "exclusive_roots": [
+            "scripts/biomni-audit/airway-input-inventory.py",
+            "tests/test_airway_input_inventory.py",
+            "docs/biomni-rebuild/evidence/hermes/"
+          ],
+          "base_sha": "0cf0c0c9417cd97816a580013e66be2f4a429210",
+          "branch_proposal": "hermes/biomni-science-input-audit-20261022",
+          "start_rule": "独占工作树回执后按23开始只读输入/环境盘点与stdlib工具；不运行科学实验或下载资源"
+        },
+        {
+          "id": "WB-03a",
+          "owner": "WorkBuddy",
+          "state": "assigned_awaiting_ack",
+          "canonical_tasks": [
+            "T15",
+            "T26",
+            "T32"
+          ],
+          "canonical_packages": [
+            "W11"
+          ],
+          "document": "24_WB02b与WB03启动令.md",
+          "base_sha": "14f6c9225dae787bb72653c027d2a0bb124c3425",
+          "branch_proposal": "workbuddy/biomni-wb03-billing-20261022",
+          "exclusive_roots": [
+            "src/lib/organizations/usage.ts",
+            "src/lib/ops/biomni/entitlements.ts",
+            "src/lib/ops/biomni/entitlement-idempotency.ts",
+            "tests/organization-usage.test.ts",
+            "tests/biomni-admin-entitlements.test.ts",
+            "tests/entitlement-idempotency.test.ts",
+            "tests/organization-billing-integration.test.ts",
+            "docs/biomni-rebuild/evidence/wb03/"
+          ],
+          "start_rule": "首批真实权限读取已通过，前置解除；与WB02b独立分支/文件/PR，可先做无依赖工作，不等28页或全部logger完工"
+        }
+      ],
+      "receipts": "user reported207-210 delivery; current GitHub confirms merged; that is not full acceptance"
+    }
+  ],
+  "verification_history": [
+    {
+      "reviewed_head_count": 18,
+      "open_pr_count": 38,
+      "merged_count_in_snapshot": 0,
+      "combined_contract_tests": 285,
+      "pass": 285,
+      "fail": 0,
+      "test_files": 17,
+      "method": "pinned PR187 git archive plus selected exact-head changed src/tests; disposable combined snapshot with existing node_modules junction; not independent per-head/e2e",
+      "evidence_file": "16_审查证据摘要.json",
+      "live_hpc": "PR201 authors report live subset; this round static-reviewed only; raw run IDs/logs missing from submitted evidence; no independent validation"
+    }
+  ]
+}

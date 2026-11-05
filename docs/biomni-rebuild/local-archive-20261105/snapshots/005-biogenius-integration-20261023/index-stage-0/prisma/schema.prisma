@@ -1,0 +1,893 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Versioned platform control configuration. Never stores provider credentials.
+model PlatformConfig {
+  id               String   @id @default(cuid())
+  namespace        String
+  key              String
+  valueJson        String
+  version          Int      @default(1)
+  updatedByAdminId String
+  updatedAt        DateTime @updatedAt
+
+  @@unique([namespace, key])
+}
+
+model PlatformConfigChange {
+  id          String   @id @default(cuid())
+  namespace   String
+  key         String
+  requestId   String   @unique
+  version     Int
+  beforeJson  String
+  afterJson   String
+  reason      String
+  adminUserId String
+  createdAt   DateTime @default(now())
+
+  @@index([namespace, key, createdAt])
+}
+
+model Organization {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  ownerUserId String
+  status      String   @default("active")
+  createdAt   DateTime @default(now())
+}
+
+model OrganizationMember {
+  id             String   @id @default(cuid())
+  organizationId String
+  userId         String
+  role           String   @default("member")
+  status         String   @default("active")
+  createdAt      DateTime @default(now())
+
+  @@unique([organizationId, userId])
+  @@index([userId, status])
+}
+
+// Append-only tenant audit snapshots. Actor IDs are historical identities, not
+// AdminUser foreign keys. Retain records when a user or membership is revoked.
+// Apply the additive SQL migration for immutable-row triggers as well.
+model OrganizationAuditEvent {
+  id             String   @id @default(cuid())
+  organizationId String
+  eventKey       String
+  actorKind      String
+  actorId        String
+  actorRole      String
+  action         String
+  resourceType   String
+  resourceId     String
+  outcome        String
+  requestId      String
+  detailJson     String   @default("{}")
+  payloadHash    String
+  createdAt      DateTime @default(now())
+
+  @@unique([organizationId, eventKey])
+  @@index([organizationId, createdAt, id])
+  @@index([actorId, createdAt])
+}
+
+model OrganizationEntitlement {
+  organizationId String   @id
+  version        Int      @default(1)
+  timezone       String   @default("Asia/Shanghai")
+  // Null means no daily allowance cap, not an infinite financial wallet.
+  dailyLimitFen  Int?
+  maxConcurrent  Int      @default(2)
+  maxCpuCores    Int      @default(8)
+  maxMemoryMb    Int      @default(32768)
+  updatedAt      DateTime @updatedAt
+}
+
+model OrganizationUsageWindow {
+  id             String @id @default(cuid())
+  organizationId String
+  windowKey      String
+  timezone       String
+  reservedFen    Int    @default(0)
+  consumedFen    Int    @default(0)
+  activeCount    Int    @default(0)
+  version        Int    @default(0)
+
+  @@unique([organizationId, windowKey])
+}
+
+model OrganizationUsageReservation {
+  id             String   @id @default(cuid())
+  organizationId String
+  userId         String
+  jobId          String   @unique
+  windowKey      String
+  timezone       String
+  reservedFen    Int
+  consumedFen    Int      @default(0)
+  status         String   @default("reserved")
+  createdAt      DateTime @default(now())
+  closedAt       DateTime?
+
+  @@index([organizationId, windowKey, status])
+}
+
+model User {
+  id           String   @id
+  nickname     String
+  avatar       String   @default("")
+  orgName      String
+  department   String   @default("")
+  contactName  String   @default("")
+  phone        String
+  passwordHash String   @default("")
+  createdAt    DateTime @default(now())
+
+  wallet        UserWallet?
+  projects      Project[]
+  conversations Conversation[]
+  plans         AnalysisPlan[]
+  jobs          Job[]
+  bills         TaskBill[]
+  ledger        WalletLedger[]
+  datasets      Dataset[]
+  payments      PaymentOrder[]
+  sessions      Session[]
+  smsChallenges SmsChallenge[]
+  rechargeOrders  RechargeOrder[]
+  invoiceProfiles InvoiceProfile[]
+  invoiceRequests InvoiceRequest[]
+  feedback        Feedback[]
+
+  @@index([phone])
+}
+
+/// One-time SMS code for register/login. Only the hash is stored.
+model SmsChallenge {
+  id         String    @id @default(cuid())
+  phone      String
+  purpose    String
+  codeHash   String
+  expiresAt  DateTime
+  consumedAt DateTime?
+  attempts   Int       @default(0)
+  createdAt  DateTime  @default(now())
+  userId     String?
+  user       User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([phone, purpose, createdAt])
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String
+  role         String   @default("super")
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  sessions     AdminSession[]
+  opsSessions  OpsSession[]
+  audits       OpsAudit[]
+  changeRequests OpsChangeRequest[] @relation("OpsChangeProposedBy")
+  approvals    OpsApproval[]
+  handledFeedback Feedback[] @relation("FeedbackHandledBy")
+}
+
+/// Opaque user session. Cookie `zs_session` holds the raw token; only the hash is stored.
+model Session {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+  revokedAt DateTime?
+
+  @@index([userId])
+}
+
+/// Admin session for `/ops`. Cookie `zs_ops`. User sessions never authorize ops.
+model AdminSession {
+  id          String    @id @default(cuid())
+  adminUserId String
+  admin       AdminUser @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  createdAt   DateTime  @default(now())
+  revokedAt   DateTime?
+
+  @@index([adminUserId])
+}
+
+model OpsAudit {
+  id           String    @id @default(cuid())
+  adminUserId  String
+  admin        AdminUser @relation(fields: [adminUserId], references: [id])
+  action       String
+  targetJobId  String    @default("")
+  targetUserId String    @default("")
+  note         String    @default("")
+  createdAt    DateTime  @default(now())
+
+  @@index([adminUserId, createdAt])
+}
+
+/// AI-ops CLI session. Header `x-ops-cli-token`. Super-admin only; shorter TTL than browser AdminSession.
+model OpsSession {
+  id          String    @id @default(cuid())
+  adminUserId String
+  admin       AdminUser @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  createdAt   DateTime  @default(now())
+  revokedAt   DateTime?
+  label       String    @default("ai-ops-cli")
+
+  @@index([adminUserId])
+}
+
+/// Pending / approved ops mutation intent. Side effects only after apply with approval token.
+model OpsChangeRequest {
+  id                 String    @id @default(cuid())
+  /// pending | approved | rejected | applied | expired | cancelled
+  status             String    @default("pending")
+  /// propose | sensitive
+  track              String    @default("propose")
+  /// e.g. wallet.adjust | invoice.fulfill | noop.ping
+  action             String
+  resourceType       String    @default("")
+  resourceId         String    @default("")
+  payloadJson        String    @default("{}")
+  /// Required when track=sensitive (user/wallet/invoice mutations).
+  reason             String    @default("")
+  proposedById       String
+  proposedBy         AdminUser @relation("OpsChangeProposedBy", fields: [proposedById], references: [id])
+  approvalTokenHash  String?   @unique
+  approvalExpiresAt  DateTime?
+  appliedAt          DateTime?
+  resultJson         String    @default("{}")
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  approvals          OpsApproval[]
+
+  @@index([status, createdAt])
+  @@index([proposedById])
+  @@index([track, status])
+}
+
+model OpsApproval {
+  id              String           @id @default(cuid())
+  changeRequestId String
+  changeRequest   OpsChangeRequest @relation(fields: [changeRequestId], references: [id], onDelete: Cascade)
+  reviewerId      String
+  reviewer        AdminUser        @relation(fields: [reviewerId], references: [id])
+  /// approve | reject
+  decision        String
+  note            String           @default("")
+  createdAt       DateTime         @default(now())
+
+  @@index([changeRequestId])
+  @@index([reviewerId])
+}
+
+model UserWallet {
+  id           String @id @default(cuid())
+  userId       String @unique
+  user         User   @relation(fields: [userId], references: [id])
+  availableFen Int    @default(0)
+  frozenFen    Int    @default(0)
+  updatedAt    DateTime @updatedAt
+}
+
+/// Append-only money movements. Never update available/frozen without a row here.
+model WalletLedger {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  billId      String?
+  kind        String
+  amountFen   Int
+  availableAfterFen Int
+  frozenAfterFen    Int
+  note        String   @default("")
+  createdAt   DateTime @default(now())
+  rechargeOrder RechargeOrder?
+
+  @@index([userId, createdAt])
+}
+
+/// Completed (or pending) wallet top-ups. Invoiceable amount is paid fen minus active invoice allocations.
+model RechargeOrder {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  amountFen   Int
+  status      String   @default("completed")
+  ledgerId    String?  @unique
+  ledger      WalletLedger? @relation(fields: [ledgerId], references: [id])
+  note        String   @default("")
+  createdAt   DateTime @default(now())
+  paidAt      DateTime?
+  invoiceItems InvoiceRequestItem[]
+
+  @@index([userId, createdAt])
+}
+
+model InvoiceProfile {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id])
+  title          String
+  taxId          String
+  invoiceType    String   @default("vat_normal")
+  companyAddress String   @default("")
+  companyPhone   String   @default("")
+  bankName       String   @default("")
+  bankAccount    String   @default("")
+  email          String   @default("")
+  isDefault      Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  requests       InvoiceRequest[]
+
+  @@index([userId])
+}
+
+model InvoiceRequest {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id])
+  profileId      String?
+  profile        InvoiceProfile? @relation(fields: [profileId], references: [id], onDelete: SetNull)
+  amountFen      Int
+  status         String   @default("pending")
+  invoiceType    String
+  titleSnapshot  String
+  taxIdSnapshot  String
+  emailSnapshot  String   @default("")
+  extraSnapshot  String   @default("{}")
+  invoiceNumber  String   @default("")
+  invoiceUrl     String   @default("")
+  adminNote      String   @default("")
+  userNote       String   @default("")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  issuedAt       DateTime?
+  items          InvoiceRequestItem[]
+
+  @@index([userId, createdAt])
+  @@index([status])
+}
+
+model InvoiceRequestItem {
+  id              String        @id @default(cuid())
+  requestId       String
+  request         InvoiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  rechargeOrderId String
+  rechargeOrder   RechargeOrder  @relation(fields: [rechargeOrderId], references: [id])
+  amountFen       Int
+
+  @@unique([requestId, rechargeOrderId])
+  @@index([rechargeOrderId])
+}
+
+model Project {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  name      String
+  /// Empty until inferred or set. Values match Tianhe ref/<species>/<build>.
+  species     String   @default("")
+  genomeBuild String   @default("")
+  createdAt DateTime @default(now())
+  files     ProjectFile[]
+  datasets  Dataset[]
+  plans     AnalysisPlan[]
+  jobs      Job[]
+  uploads   UploadSession[]
+}
+
+/// Large / TB-scale inputs: prefer external_path (compute near data); object for CLI sync.
+model Dataset {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name      String
+  /// external_path | object | web
+  source    String
+  /// ready | uploading | incomplete
+  status    String   @default("ready")
+  note      String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  objects   DatasetObject[]
+
+  @@index([userId, createdAt])
+  @@index([projectId])
+}
+
+model DatasetObject {
+  id         String   @id @default(cuid())
+  datasetId  String
+  dataset    Dataset  @relation(fields: [datasetId], references: [id], onDelete: Cascade)
+  name       String
+  /// hpc:///path | bgostore://key | s3://bucket/key
+  uri        String
+  objectKey  String   @default("")
+  /// fastq | bam | counts | metadata | other
+  kind       String   @default("other")
+  sizeBytes  BigInt   @default(0)
+  sha256     String   @default("")
+  /// registered | uploading | uploaded
+  status     String   @default("registered")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  placementHint String @default("")
+
+  @@index([datasetId])
+  @@index([uri])
+}
+
+model ProjectFile {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  kind      String
+  name      String
+  relPath   String
+  mime      String   @default("application/octet-stream")
+  /// Byte size; BigInt so tens-of-GB inputs fit.
+  size      BigInt
+  sha256    String   @default("")
+  uploadMethod String @default("direct")
+  createdAt DateTime @default(now())
+
+  @@index([projectId])
+}
+
+/// Multipart / object-store upload session for large inputs.
+model UploadSession {
+  id           String   @id
+  userId       String
+  projectId    String
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name         String
+  mime         String   @default("application/octet-stream")
+  sizeBytes    BigInt
+  method       String
+  partSize     Int
+  partCount    Int
+  receivedJson String   @default("[]")
+  status       String   @default("pending")
+  relPath      String   @default("")
+  fileId       String   @default("")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([userId, status])
+  @@index([projectId])
+}
+
+model Conversation {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id])
+  projectId String?
+  /// When set, chat token fen accrue only on this job's running bill.
+  jobId     String?
+  /// Task label shown in the workbench sidebar — derived from the first user
+  /// turn so a thread that never produced a plan is still recognisable.
+  title     String?
+  context   String    @default("{}")
+  createdAt DateTime  @default(now())
+  messages  Message[]
+
+  @@index([userId, jobId])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           String
+  content        String
+  payload        String       @default("{}")
+  createdAt      DateTime     @default(now())
+}
+
+model AnalysisPlan {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  projectId   String
+  project     Project  @relation(fields: [projectId], references: [id])
+  /// Owning chat thread. Set at draft time so the sidebar task list can pair a
+  /// conversation with the plan it produced (legacy plans stay null).
+  conversationId String?
+  pipelineId  String
+  /// Reference organism for this plan (human, mouse, …). Empty on legacy rows.
+  /// Production SQLite adds this with prisma/sql/20261009_analysis_plan_species.sql
+  /// (ensure-sqlite-additive.sh). Do not use `prisma db push --accept-data-loss`.
+  species     String   @default("")
+  genomeBuild String   @default("")
+  /// draft | locked | confirming | confirmed | planning | orchestrating | done (see src/lib/plan/status.ts)
+  status      String   @default("draft")
+  paramsJson  String   @default("{}")
+  cpus        Int      @default(4)
+  memMb       Int      @default(8192)
+  timeSec     Int      @default(1800)
+  sampleCount Int      @default(1)
+  estimateFen Int      @default(0)
+  /// plan | confirm | execute | debug | check | revise_draft | completed
+  workflowStage String @default("plan")
+  workflowMetaJson String @default("{}")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  jobs        Job[]
+
+  @@index([userId, status])
+  @@index([userId, workflowStage])
+  @@index([userId, conversationId])
+}
+
+model Job {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+  projectId   String
+  project     Project   @relation(fields: [projectId], references: [id])
+  planId      String?
+  plan        AnalysisPlan? @relation(fields: [planId], references: [id])
+  pipelineId  String
+  adapter     String    @default("mock")
+  externalId  String    @default("")
+  /// queued | planning | running | completed | failed | paused_forfeit (see src/lib/plan/status.ts)
+  status      String    @default("queued")
+  /// Adapter-side snapshot so local/mock status survives process restart.
+  adapterStatus String  @default("")
+  adapterElapsedSec Int @default(0)
+  cpus        Int
+  memMb       Int
+  timeSec     Int
+  logTail     String    @default("")
+  error       String    @default("")
+  /// Test hook: if > 0, watchdog uses this as accrued compute fen
+  forceAccruedFen Int   @default(0)
+  /// Mirrors AnalysisPlan workflow gate; persisted across refresh.
+  workflowStage String @default("plan")
+  workflowMetaJson String @default("{}")
+  /// Short-lived claim used by the BioGenius worker and API polling to serialize one phase.
+  workerLeaseUntil DateTime?
+  workerLeaseToken String?
+  /// Pull-based HPC execution agent claim and result manifest.
+  agentId           String    @default("")
+  agentLeaseUntil   DateTime?
+  agentLeaseToken   String?
+  agentArtifactsJson String   @default("[]")
+  startedAt   DateTime?
+  endedAt     DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  bill        TaskBill?
+  executionLedger ExecutionLedger[]
+  recoveryEvents RecoveryEvent[]
+
+  @@index([userId, status])
+  @@index([userId, workflowStage])
+  @@index([externalId])
+}
+
+/// Durable Biomni-compatible agent execution control plane. Scalar ids are
+/// intentionally not Prisma relations so this first additive layer does not
+/// rewrite existing ownership or billing models.
+model AgentRun {
+  id                    String    @id @default(cuid())
+  userId                String
+  projectId             String
+  conversationId        String?
+  planId                String?
+  status                String    @default("queued")
+  engineVersion         String
+  idempotencyKey        String
+  inputHash             String
+  approvedPlanRevisionId String?
+  billingJobId          String?  @unique
+  billingSettledAt      DateTime?
+  budgetJson            String    @default("{}")
+  consumedJson          String    @default("{}")
+  workerLeaseToken      String?
+  workerLeaseUntil      DateTime?
+  attempt               Int       @default(0)
+  cancelRequestedAt     DateTime?
+  errorCode             String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  startedAt             DateTime?
+  endedAt               DateTime?
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt])
+  @@index([projectId, createdAt])
+  @@index([status, workerLeaseUntil])
+  @@index([status, billingSettledAt])
+}
+
+model AgentRunEvent {
+  id         String   @id @default(cuid())
+  runId      String
+  seq        Int
+  type       String
+  payloadJson String  @default("{}")
+  createdAt  DateTime @default(now())
+
+  @@unique([runId, seq])
+  @@index([runId, createdAt])
+}
+
+model AgentToolInvocation {
+  id          String    @id @default(cuid())
+  runId       String
+  callId      String
+  toolName    String
+  status      String    @default("started")
+  argsDigest  String
+  resultJson  String?
+  errorCode   String?
+  startedAt   DateTime  @default(now())
+  endedAt     DateTime?
+
+  @@unique([runId, callId])
+  @@index([runId, startedAt])
+}
+
+model AgentPlanRevision {
+  id              String    @id @default(cuid())
+  runId           String
+  revision        Int
+  status          String    @default("draft")
+  planJson        String
+  inputHash       String
+  budgetJson      String    @default("{}")
+  approvedByUserId String?
+  approvedAt      DateTime?
+  createdAt       DateTime  @default(now())
+
+  @@unique([runId, revision])
+  @@index([runId, status])
+}
+
+model AgentArtifact {
+  id           String   @id @default(cuid())
+  runId        String
+  ownerUserId  String
+  projectId    String
+  name         String
+  uri          String
+  mediaType    String   @default("application/octet-stream")
+  sizeBytes    BigInt   @default(0)
+  sha256       String
+  metadataJson String   @default("{}")
+  createdAt    DateTime @default(now())
+
+  @@index([runId, createdAt])
+  @@index([ownerUserId, projectId])
+}
+
+model RecoveryEvent {
+  id        String   @id @default(cuid())
+  jobId     String
+  job       Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  kind      String
+  step      Int      @default(0)
+  automated Boolean  @default(false)
+  durationSec Int    @default(0)
+  note      String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([jobId, createdAt])
+  @@index([kind, createdAt])
+}
+
+model ExecutionLedger {
+  id                 String   @id @default(cuid())
+  jobId              String
+  job                Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  phase              String
+  status             String
+  adapter            String   @default("")
+  step               Int      @default(0)
+  commandDigest      String   @default("")
+  stdoutUri          String   @default("")
+  stderrUri          String   @default("")
+  inputManifestJson  String   @default("[]")
+  outputManifestJson String   @default("[]")
+  evidenceKind       String   @default("")
+  error              String   @default("")
+  createdAt          DateTime @default(now())
+
+  @@index([jobId, createdAt])
+  @@index([status, createdAt])
+  @@unique([jobId, phase, status, step])
+}
+
+/// Wallet top-up via WeChat / Alipay / WeCom / UnionPay (云闪付).
+/// Production notify verifies provider signatures then credits; sandbox HMAC still allowed.
+model PaymentOrder {
+  id              String    @id
+  userId          String
+  user            User      @relation(fields: [userId], references: [id])
+  channel         String
+  instrument      String    @default("checkout")
+  amountFen       Int
+  status          String    @default("pending")
+  providerOrderId String    @default("")
+  note            String    @default("")
+  paidAt          DateTime?
+  /// Go credit for `payment:<id>` when BIOGENIUS_CONTROL_PROXY=1.
+  /// `none` — not a Go credit (flag off, or not attempted). `credited` — Go accepted the key. `failed` — last attempt did not land.
+  controlCreditStatus String   @default("none")
+  /// Go wallet_ledger.id when controlCreditStatus is credited.
+  controlLedgerId     String   @default("")
+  /// Idempotency key posted to Go. Empty until a control credit is attempted.
+  controlCreditKey    String   @default("")
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status])
+  @@index([controlCreditStatus])
+}
+
+model TaskBill {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  jobId       String   @unique
+  job         Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  estimateFen Int
+  frozenFen   Int
+  computeFen  Int      @default(0)
+  tokenFen    Int      @default(0)
+  actualFen   Int      @default(0)
+  status      String   @default("running")
+  /// `local` — Prisma wallet owns the freeze. `control` — Go wallet owns it; this row is a mirror and must not move availableFen.
+  billingAuthority String @default("local")
+  /// Go task_bills.id when billingAuthority is control. Empty for Prisma freezes.
+  controlBillId    String @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+/// L3 self-improvement memory: a recurring failure signature accumulates an
+/// additive parameter patch that later diagnosis merges into its proposal.
+model ParamTune {
+  id         String   @id @default(cuid())
+  pipelineId String
+  /// Normalized failure signature (ids/numbers stripped, whitespace collapsed).
+  signature  String
+  /// Additive JSON patch suggested for the pipeline params.
+  patchJson  String   @default("{}")
+  hits       Int      @default(1)
+  /// Last job that reinforced this tune.
+  lastJobId  String   @default("")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  @@unique([pipelineId, signature])
+}
+
+/// ── Module 5 · Memory & RAG ────────────────────────────────────────────────
+/// SQLite ships no vector type, so embeddings are stored as JSON float arrays
+/// on KnowledgeChunk and compared in JS (see lib/rag/store.ts). The expected
+/// corpus here is small — SOP docs plus tens-to-hundreds of abstracts — where
+/// a full cosine scan costs well under a millisecond. Qdrant remains available
+/// for collections that outgrow that.
+
+/// One retrievable origin: a SOP doc, a catalog entry, a paper, or an episode.
+model KnowledgeSource {
+  id        String   @id @default(cuid())
+  /// sop | catalog | literature | episode | postmortem
+  kind      String
+  /// Stable external key: know-how doc id, "PMID:12345678", conversation id.
+  refId     String
+  title     String
+  url       String?
+  metaJson  String   @default("{}")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  chunks    KnowledgeChunk[]
+
+  @@unique([kind, refId])
+  @@index([kind])
+}
+
+model KnowledgeChunk {
+  id        String          @id @default(cuid())
+  sourceId  String
+  source    KnowledgeSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  ordinal   Int
+  text      String
+  /// JSON-serialised float vector. Its dimension must match the configured
+  /// embedding provider; the store rejects mismatches rather than silently
+  /// scoring nonsense against stored vectors of another width.
+  embedding String
+  tokens    Int             @default(0)
+  createdAt DateTime        @default(now())
+
+  @@index([sourceId])
+}
+
+/// Bibliographic truth for ingested literature. Kept separate from chunks so
+/// re-ingesting the same query stays idempotent and citations carry a DOI.
+model LiteratureRef {
+  pmid      String   @id
+  title     String
+  abstract  String
+  journal   String?
+  year      String?
+  doi       String?
+  /// Search expression that surfaced this record.
+  query     String
+  indexedAt DateTime @default(now())
+
+  @@index([query])
+}
+
+/// Episodic memory — what actually worked. Complements ParamTune: that table
+/// remembers how failures were repaired, this one remembers which pipeline and
+/// parameters successfully answered a line of questioning.
+model MemoryEpisode {
+  id             String   @id @default(cuid())
+  /// Normalised query signature (see lib/rag/signature.ts).
+  signature      String
+  summary        String
+  pipelineId     String   @default("")
+  paramsJson     String   @default("{}")
+  jobId          String   @default("")
+  conversationId String   @default("")
+  hits           Int      @default(1)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([signature, pipelineId])
+  @@index([signature])
+}
+
+/// User-submitted problem report / suggestion, filed from the workbench
+/// bottom-left account menu. Read-only triage: an ops admin moves it through
+/// pending -> processing -> resolved | rejected. Never touches billing.
+model Feedback {
+  id          String     @id @default(cuid())
+  userId      String
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// bug | suggestion | other
+  category    String     @default("bug")
+  title       String
+  content     String
+  /// Optional callback the reporter left (phone / email / 飞书). Snapshot only.
+  contact     String     @default("")
+  /// pending | processing | resolved | rejected
+  status      String     @default("pending")
+  /// Admin reply / triage note. Appended to, never overwritten by the reporter.
+  adminNote   String     @default("")
+  handledById String?
+  handledBy   AdminUser? @relation("FeedbackHandledBy", fields: [handledById], references: [id], onDelete: SetNull)
+  handledAt   DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@index([category])
+}

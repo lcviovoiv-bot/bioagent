@@ -1,0 +1,560 @@
+{
+  "schema_version": 6,
+  "revision": "V3.9",
+  "queue_kind": "eight_source_priority",
+  "common_code_base": "b5118bf22402eb82382bdf1f4c67acb96df94956",
+  "pr_base_branch": "main",
+  "state_registry": "15_主控审查与派工.json",
+  "parallel_executors": 8,
+  "max_writing_jobs_per_executor": 1,
+  "owners": [
+    {
+      "id": "WB1S",
+      "owner": "WorkBuddy-1",
+      "title": "官方 A1 工具预算与进程生命周期",
+      "base_sha": "b5118bf22402eb82382bdf1f4c67acb96df94956",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v38-wb1s-20261024",
+      "pr_base_branch": "main",
+      "document": "agents/v38/WB1S.md",
+      "files": [
+        "services/biomni-worker/a1_executor.py",
+        "services/biomni-worker/rpc_server.py",
+        "services/biomni-worker/test_rpc.py",
+        "tests/test_a1_execution_limits.py",
+        "docs/biomni-rebuild/evidence/v38-20261024/WB1S/"
+      ],
+      "tasks": [
+        "T05",
+        "T08",
+        "T09"
+      ],
+      "packages": [
+        "W06"
+      ],
+      "depends_on": [],
+      "integration_gates": []
+    },
+    {
+      "id": "WB2S",
+      "owner": "WorkBuddy-2",
+      "title": "工作台批准到终态真实页面闭环",
+      "base_sha": "b5118bf22402eb82382bdf1f4c67acb96df94956",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v38-wb2s-20261024",
+      "pr_base_branch": "main",
+      "document": "agents/v38/WB2S.md",
+      "files": [
+        "src/components/workbench/biomni/BiomniWorkbench.tsx",
+        "src/components/workbench/ResearchRunPane.tsx",
+        "src/lib/agent/runtime-client.ts",
+        "tests/browser/v38-runtime-ui/",
+        "tests/runtime-workbench-flow.test.tsx",
+        "docs/biomni-rebuild/evidence/v38-20261024/WB2S/"
+      ],
+      "tasks": [
+        "T23",
+        "T24"
+      ],
+      "packages": [
+        "W13"
+      ],
+      "depends_on": [],
+      "integration_gates": [
+        "WB1S",
+        "WB5S"
+      ]
+    },
+    {
+      "id": "WB3S",
+      "owner": "WorkBuddy-3",
+      "title": "TS 账务并发与冻结镜像恢复",
+      "base_sha": "b5118bf22402eb82382bdf1f4c67acb96df94956",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v38-wb3s-20261024",
+      "pr_base_branch": "main",
+      "document": "agents/v38/WB3S.md",
+      "files": [
+        "src/lib/agent/runtime/billing.ts",
+        "src/lib/billing/plan-confirm-freeze.ts",
+        "tests/go-authoritative-caller-matrix.test.ts",
+        "tests/agent-runtime-billing.test.ts",
+        "tests/agent-runtime-reconcile.test.ts",
+        "docs/biomni-rebuild/evidence/v38-20261024/WB3S/"
+      ],
+      "tasks": [
+        "T26",
+        "T28"
+      ],
+      "packages": [
+        "W03",
+        "W16"
+      ],
+      "depends_on": [],
+      "integration_gates": [
+        "WB4S"
+      ]
+    },
+    {
+      "id": "WB4S",
+      "owner": "WorkBuddy-4",
+      "title": "Go 账本冻结与结算交错",
+      "base_sha": "b5118bf22402eb82382bdf1f4c67acb96df94956",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v38-wb4s-20261024",
+      "pr_base_branch": "main",
+      "document": "agents/v38/WB4S.md",
+      "files": [
+        "control/internal/billing/",
+        "control/internal/jobs/job_test.go",
+        "tests/go-ledger-contract/",
+        "docs/biomni-rebuild/evidence/v38-20261024/WB4S/"
+      ],
+      "tasks": [
+        "T26",
+        "T28"
+      ],
+      "packages": [
+        "W03",
+        "W16"
+      ],
+      "depends_on": [],
+      "integration_gates": []
+    },
+    {
+      "id": "WB5S",
+      "owner": "WorkBuddy-5",
+      "title": "批准输入 staging 与官方 A1 隔离执行接线（主控已交付对话桥）",
+      "base_sha": "b5118bf22402eb82382bdf1f4c67acb96df94956",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v38-wb5s-20261024",
+      "pr_base_branch": "main",
+      "document": "agents/v38/WB5S.md",
+      "files": [
+        "src/lib/agent/runtime/session-executor.ts",
+        "src/lib/agent/runtime/isolated-session.ts",
+        "src/lib/agent/runtime/reference-mounts.ts",
+        "services/biomni-worker/adapter.ts",
+        "services/biomni-worker/worker.ts",
+        "docs/biomni-rebuild/evidence/v38-20261024/WB5S/",
+        "tests/approved-a1-input-staging.test.ts"
+      ],
+      "tasks": [
+        "T05",
+        "T19",
+        "T24"
+      ],
+      "packages": [
+        "W06",
+        "W10",
+        "W13"
+      ],
+      "depends_on": [],
+      "integration_gates": [
+        "WB1S"
+      ]
+    },
+    {
+      "id": "WB6S",
+      "owner": "WorkBuddy-6",
+      "title": "自托管 CI 独占库与组合证据",
+      "base_sha": "b5118bf22402eb82382bdf1f4c67acb96df94956",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v38-wb6s-20261024",
+      "pr_base_branch": "main",
+      "document": "agents/v38/WB6S.md",
+      "files": [
+        ".github/workflows/agent-guards.yml",
+        ".github/workflows/ci.yml",
+        ".github/workflows/public-brand.yml",
+        ".github/workflows/sku-matrix.yml",
+        "scripts/check-reviewed-ci-coverage.mjs",
+        "tests/reviewed-ci-coverage.test.ts",
+        "scripts/ci-owned-postgres.py",
+        "tests/test_ci_owned_postgres.py",
+        "scripts/ci-browser-owned-fixture.mjs",
+        "docs/biomni-rebuild/evidence/v38-20261024/WB6S/"
+      ],
+      "tasks": [
+        "T28",
+        "T38"
+      ],
+      "packages": [
+        "W16"
+      ],
+      "depends_on": [],
+      "integration_gates": [
+        "WB1S",
+        "WB2S",
+        "WB3S",
+        "WB4S",
+        "WB5S",
+        "WB7S",
+        "WB8S"
+      ]
+    },
+    {
+      "id": "WB7S",
+      "owner": "WorkBuddy-7",
+      "title": "真实 Airway 科学验收与独立 R 基线",
+      "tasks": [
+        "T17",
+        "T18",
+        "T28"
+      ],
+      "packages": [
+        "W09",
+        "W16"
+      ],
+      "files": [
+        "scripts/biomni-audit/airway-scientific-acceptance.py",
+        "tests/test_airway_scientific_acceptance.py",
+        "docs/biomni-rebuild/evidence/v39-20261025/WB7S/"
+      ],
+      "base_sha": "b5118bf22402eb82382bdf1f4c67acb96df94956",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v39-wb7s-20261025",
+      "pr_base_branch": "main",
+      "document": "agents/v39/WB7S.md",
+      "depends_on": [],
+      "integration_gates": [
+        "WB1S",
+        "WB2S",
+        "WB5S"
+      ]
+    },
+    {
+      "id": "WB8S",
+      "owner": "WorkBuddy-8",
+      "title": "PCR 酶切与富集库的官方源码替换",
+      "tasks": [
+        "T10"
+      ],
+      "packages": [
+        "W07"
+      ],
+      "files": [
+        "src/lib/agent/biomni/registry.ts",
+        "services/biomni-worker/reviewed_tool.py",
+        "services/biomni-worker/reviewed-adapter.ts",
+        "tests/agent-biomni-tools.test.ts",
+        "tests/official-compute-source.test.ts",
+        "tests/test_official_compute_source.py",
+        "docs/biomni-rebuild/evidence/v39-20261025/WB8S/"
+      ],
+      "base_sha": "b5118bf22402eb82382bdf1f4c67acb96df94956",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v39-wb8s-20261025",
+      "pr_base_branch": "main",
+      "document": "agents/v39/WB8S.md",
+      "depends_on": [],
+      "integration_gates": []
+    },
+    {
+      "owner": "Qclaw-1",
+      "id": "QC-DIALOGUE-01R",
+      "title": "#220 前端对话收口并移除ChatPane的HeroUI",
+      "branch": "qclaw/bioagent-dialogue-ui-20261023",
+      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+      "patch_start_sha": "3cb664afe65c93e1f8576565b7f26f94bdd26438",
+      "pr": 220,
+      "tasks": [
+        "T23"
+      ],
+      "packages": [
+        "W13"
+      ],
+      "files": [],
+      "checks": [
+        "用户已撤销分工；停止申领/开发/推送/合并。已有交付由主控接管审查，不自动删除。"
+      ],
+      "document": "agents/Qclaw-1.md",
+      "state": "released"
+    },
+    {
+      "owner": "Qclaw-2",
+      "id": "QC-UI-02",
+      "title": "旧工作台组件迁移停发：PR203已替换活动入口",
+      "branch": "qclaw/bioagent-workbench-native-ui-20261023",
+      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+      "tasks": [
+        "T23",
+        "T24"
+      ],
+      "packages": [
+        "W13"
+      ],
+      "files": [],
+      "checks": [
+        "用户已撤销分工；停止申领/开发/推送/合并。已有交付由主控接管审查，不自动删除。"
+      ],
+      "document": "agents/Qclaw-2.md",
+      "state": "released"
+    },
+    {
+      "owner": "Qclaw-3",
+      "id": "QC-UI-03",
+      "title": "登录与全局视觉迁移，统一Biomni样式",
+      "branch": "qclaw/bioagent-theme-auth-native-20261023",
+      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+      "tasks": [
+        "T23",
+        "T33"
+      ],
+      "packages": [
+        "W13",
+        "W12"
+      ],
+      "files": [],
+      "checks": [
+        "用户已撤销分工；停止申领/开发/推送/合并。已有交付由主控接管审查，不自动删除。"
+      ],
+      "document": "agents/Qclaw-3.md",
+      "state": "released"
+    }
+  ],
+  "task_packages": [
+    {
+      "id": "WB1S",
+      "owner": "WorkBuddy-1",
+      "title": "官方 A1 工具预算与进程生命周期",
+      "base_sha": "b5118bf22402eb82382bdf1f4c67acb96df94956",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v38-wb1s-20261024",
+      "pr_base_branch": "main",
+      "document": "agents/v38/WB1S.md",
+      "files": [
+        "services/biomni-worker/a1_executor.py",
+        "services/biomni-worker/rpc_server.py",
+        "services/biomni-worker/test_rpc.py",
+        "tests/test_a1_execution_limits.py",
+        "docs/biomni-rebuild/evidence/v38-20261024/WB1S/"
+      ],
+      "tasks": [
+        "T05",
+        "T08",
+        "T09"
+      ],
+      "packages": [
+        "W06"
+      ],
+      "depends_on": [],
+      "integration_gates": []
+    },
+    {
+      "id": "WB2S",
+      "owner": "WorkBuddy-2",
+      "title": "工作台批准到终态真实页面闭环",
+      "base_sha": "b5118bf22402eb82382bdf1f4c67acb96df94956",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v38-wb2s-20261024",
+      "pr_base_branch": "main",
+      "document": "agents/v38/WB2S.md",
+      "files": [
+        "src/components/workbench/biomni/BiomniWorkbench.tsx",
+        "src/components/workbench/ResearchRunPane.tsx",
+        "src/lib/agent/runtime-client.ts",
+        "tests/browser/v38-runtime-ui/",
+        "tests/runtime-workbench-flow.test.tsx",
+        "docs/biomni-rebuild/evidence/v38-20261024/WB2S/"
+      ],
+      "tasks": [
+        "T23",
+        "T24"
+      ],
+      "packages": [
+        "W13"
+      ],
+      "depends_on": [],
+      "integration_gates": [
+        "WB1S",
+        "WB5S"
+      ]
+    },
+    {
+      "id": "WB3S",
+      "owner": "WorkBuddy-3",
+      "title": "TS 账务并发与冻结镜像恢复",
+      "base_sha": "b5118bf22402eb82382bdf1f4c67acb96df94956",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v38-wb3s-20261024",
+      "pr_base_branch": "main",
+      "document": "agents/v38/WB3S.md",
+      "files": [
+        "src/lib/agent/runtime/billing.ts",
+        "src/lib/billing/plan-confirm-freeze.ts",
+        "tests/go-authoritative-caller-matrix.test.ts",
+        "tests/agent-runtime-billing.test.ts",
+        "tests/agent-runtime-reconcile.test.ts",
+        "docs/biomni-rebuild/evidence/v38-20261024/WB3S/"
+      ],
+      "tasks": [
+        "T26",
+        "T28"
+      ],
+      "packages": [
+        "W03",
+        "W16"
+      ],
+      "depends_on": [],
+      "integration_gates": [
+        "WB4S"
+      ]
+    },
+    {
+      "id": "WB4S",
+      "owner": "WorkBuddy-4",
+      "title": "Go 账本冻结与结算交错",
+      "base_sha": "b5118bf22402eb82382bdf1f4c67acb96df94956",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v38-wb4s-20261024",
+      "pr_base_branch": "main",
+      "document": "agents/v38/WB4S.md",
+      "files": [
+        "control/internal/billing/",
+        "control/internal/jobs/job_test.go",
+        "tests/go-ledger-contract/",
+        "docs/biomni-rebuild/evidence/v38-20261024/WB4S/"
+      ],
+      "tasks": [
+        "T26",
+        "T28"
+      ],
+      "packages": [
+        "W03",
+        "W16"
+      ],
+      "depends_on": [],
+      "integration_gates": []
+    },
+    {
+      "id": "WB5S",
+      "owner": "WorkBuddy-5",
+      "title": "批准输入 staging 与官方 A1 隔离执行接线（主控已交付对话桥）",
+      "base_sha": "b5118bf22402eb82382bdf1f4c67acb96df94956",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v38-wb5s-20261024",
+      "pr_base_branch": "main",
+      "document": "agents/v38/WB5S.md",
+      "files": [
+        "src/lib/agent/runtime/session-executor.ts",
+        "src/lib/agent/runtime/isolated-session.ts",
+        "src/lib/agent/runtime/reference-mounts.ts",
+        "services/biomni-worker/adapter.ts",
+        "services/biomni-worker/worker.ts",
+        "docs/biomni-rebuild/evidence/v38-20261024/WB5S/",
+        "tests/approved-a1-input-staging.test.ts"
+      ],
+      "tasks": [
+        "T05",
+        "T19",
+        "T24"
+      ],
+      "packages": [
+        "W06",
+        "W10",
+        "W13"
+      ],
+      "depends_on": [],
+      "integration_gates": [
+        "WB1S"
+      ]
+    },
+    {
+      "id": "WB6S",
+      "owner": "WorkBuddy-6",
+      "title": "自托管 CI 独占库与组合证据",
+      "base_sha": "b5118bf22402eb82382bdf1f4c67acb96df94956",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v38-wb6s-20261024",
+      "pr_base_branch": "main",
+      "document": "agents/v38/WB6S.md",
+      "files": [
+        ".github/workflows/agent-guards.yml",
+        ".github/workflows/ci.yml",
+        ".github/workflows/public-brand.yml",
+        ".github/workflows/sku-matrix.yml",
+        "scripts/check-reviewed-ci-coverage.mjs",
+        "tests/reviewed-ci-coverage.test.ts",
+        "scripts/ci-owned-postgres.py",
+        "tests/test_ci_owned_postgres.py",
+        "scripts/ci-browser-owned-fixture.mjs",
+        "docs/biomni-rebuild/evidence/v38-20261024/WB6S/"
+      ],
+      "tasks": [
+        "T28",
+        "T38"
+      ],
+      "packages": [
+        "W16"
+      ],
+      "depends_on": [],
+      "integration_gates": [
+        "WB1S",
+        "WB2S",
+        "WB3S",
+        "WB4S",
+        "WB5S",
+        "WB7S",
+        "WB8S"
+      ]
+    },
+    {
+      "id": "WB7S",
+      "owner": "WorkBuddy-7",
+      "title": "真实 Airway 科学验收与独立 R 基线",
+      "tasks": [
+        "T17",
+        "T18",
+        "T28"
+      ],
+      "packages": [
+        "W09",
+        "W16"
+      ],
+      "files": [
+        "scripts/biomni-audit/airway-scientific-acceptance.py",
+        "tests/test_airway_scientific_acceptance.py",
+        "docs/biomni-rebuild/evidence/v39-20261025/WB7S/"
+      ],
+      "base_sha": "b5118bf22402eb82382bdf1f4c67acb96df94956",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v39-wb7s-20261025",
+      "pr_base_branch": "main",
+      "document": "agents/v39/WB7S.md",
+      "depends_on": [],
+      "integration_gates": [
+        "WB1S",
+        "WB2S",
+        "WB5S"
+      ]
+    },
+    {
+      "id": "WB8S",
+      "owner": "WorkBuddy-8",
+      "title": "PCR 酶切与富集库的官方源码替换",
+      "tasks": [
+        "T10"
+      ],
+      "packages": [
+        "W07"
+      ],
+      "files": [
+        "src/lib/agent/biomni/registry.ts",
+        "services/biomni-worker/reviewed_tool.py",
+        "services/biomni-worker/reviewed-adapter.ts",
+        "tests/agent-biomni-tools.test.ts",
+        "tests/official-compute-source.test.ts",
+        "tests/test_official_compute_source.py",
+        "docs/biomni-rebuild/evidence/v39-20261025/WB8S/"
+      ],
+      "base_sha": "b5118bf22402eb82382bdf1f4c67acb96df94956",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v39-wb8s-20261025",
+      "pr_base_branch": "main",
+      "document": "agents/v39/WB8S.md",
+      "depends_on": [],
+      "integration_gates": []
+    }
+  ]
+}

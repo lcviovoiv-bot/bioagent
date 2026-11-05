@@ -1,0 +1,26 @@
+{
+  "baseUrl": "http://127.0.0.1:43161",
+  "steps": [
+    "01 login desktop (native panel)",
+    "02 home desktop",
+    "03 workbench desktop (composer+thread asserted, computed-color sidebar zoning)",
+    "04 workbench 390px",
+    "05 forgot-password desktop"
+  ],
+  "consoleErrors": [],
+  "herouiRuntimeRequests": [],
+  "workbenchProbe": {
+    "composerPresent": true,
+    "herouiClasses": false,
+    "threadContentPresent": true,
+    "zoning": {
+      "canvas": "rgb(255, 255, 255)",
+      "asideResolved": "rgb(238, 245, 245)",
+      "distinct": true
+    }
+  },
+  "historical_checkout_head": "325c53f5606337deaad66294e8a2994c0c1f8eae",
+  "controller_tested_tree": "0bd1209e1947e39dc7eaea2f4ed4575dc738842a",
+  "checkout_had_uncommitted_reviewed_changes": true,
+  "scope": "Actual local Chrome with local auth/storage; rule model path, not paid model/scientific execution"
+}

@@ -1,0 +1,12 @@
+{
+  "read_only_audit_exit": 0,
+  "start_timestamp_lower_bound": "2026-10-24T10:52:42.639218+00:00",
+  "incident": "legacy tests fell back to their hardcoded local development DB; fixture writes occurred; no claim of zero preexisting DB use",
+  "note": "No pre-run snapshot exists, so cannot prove absence of all schema or demo-seed changes. No manual deletion or rollback performed.",
+  "observed": {
+    "read_only": "on",
+    "recent_fixture_users": 0,
+    "recent_fixture_wallets": 0,
+    "recent_fixture_bills": 0
+  }
+}

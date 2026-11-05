@@ -1,0 +1,1779 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import ReactMarkdown from "react-markdown";
+import type { Components } from "react-markdown";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  ArrowUpDown,
+  Bell,
+  BellOff,
+  ChevronRight,
+  Columns2,
+  Copy,
+  Download,
+  FileText,
+  Folder,
+  GitFork,
+  House,
+  Info,
+  List,
+  RefreshCw,
+  Search,
+  Send,
+  ShieldCheck,
+  ThumbsDown,
+  ThumbsUp,
+  Trash2,
+  X,
+} from "lucide-react";
+import { USER_KEY, authHeaders } from "@/lib/client-auth";
+import { cn } from "@/lib/utils";
+import { clientTurnSignature, clearPendingClientTurn, pendingClientTurnStorageKey, readPendingClientTurn, writePendingClientTurn } from "@/lib/agent/stream-client";
+import { RunTimeline } from "@/components/workbench/RunTimeline";
+import { useRunEvents } from "@/lib/agent/use-run-events";
+import { RUN_EVENT_TERMINAL } from "@/lib/agent/run-event-client";
+import { biomniTaskReasonDetail, biomniTaskStatusDetail, biomniTaskStatusLabel, type BiomniTaskCard, type BiomniTaskStatus } from "@/lib/plan/status";
+import {
+  parseClarificationCard,
+  validateClarificationSubmission,
+  type ClarificationAnswer,
+  type ClarificationCard,
+  type ClarificationQuestion,
+  type ClarificationState,
+  type ClarificationSubmission,
+} from "@/lib/agent/clarification-contract";
+import {
+  ChatTopbar,
+  Composer,
+  HResizer,
+  SectionBar,
+  useDragHeight,
+  useDragWidth,
+} from "@/components/workbench/biomni/shell";
+import { relativeTime } from "@/components/workbench/biomni/BiomniShell";
+import {
+  LAYOUT_PANELS,
+  LayoutMenu,
+  ModelPicker,
+  ShareDialog,
+  type LayoutPanelKey,
+  type ModelTier,
+} from "@/components/workbench/biomni/overlays";
+import type { AnchorBox } from "@/components/workbench/biomni/shell";
+import { FilePreview } from "@/components/workbench/biomni/FilePreview";
+import { useI18n } from "@/lib/i18n";
+import type { MessageKey } from "@/lib/i18n/messages";
+
+/* ---------------------------------------------------------------- *
+ * Markdown 映射 —— 逐个元素对齐存档里的 class
+ * （存档用 tailwind typography 的 prose，本工程未装该插件，
+ *   所以按同名字号/间距显式还原）
+ * ---------------------------------------------------------------- */
+
+export const mdComponents: Components = {
+  h1: ({ children }) => (
+    <h1 className="mb-4 mt-6 break-words text-2xl font-bold first:mt-0">{children}</h1>
+  ),
+  h2: ({ children }) => (
+    <h2 className="mb-3 mt-5 break-words text-xl font-normal [&_strong]:font-normal">{children}</h2>
+  ),
+  h3: ({ children }) => <h3 className="mb-2 mt-4 break-words text-base font-semibold">{children}</h3>,
+  p: ({ children }) => (
+    <p className="mb-3 break-words leading-relaxed last:mb-0 [overflow-wrap:anywhere]">{children}</p>
+  ),
+  ul: ({ children }) => (
+    <ul className="mb-3 ml-5 list-outside list-disc space-y-1 last:mb-0">{children}</ul>
+  ),
+  ol: ({ children }) => (
+    <ol className="mb-3 ml-5 list-outside list-decimal space-y-1 last:mb-0">{children}</ol>
+  ),
+  li: ({ children }) => (
+    <li className="break-words leading-normal [overflow-wrap:anywhere]">{children}</li>
+  ),
+  strong: ({ children }) => <strong className="break-words font-semibold">{children}</strong>,
+  code: ({ className, children }) => {
+    const isBlock = typeof className === "string" && className.includes("language-");
+    if (isBlock) {
+      return (
+        <code className="block break-words whitespace-pre-wrap px-4 py-3 pr-10 font-mono text-xs text-foreground">
+          {children}
+        </code>
+      );
+    }
+    return (
+      <code className="break-words rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
+        {children}
+      </code>
+    );
+  },
+  pre: ({ children }) => (
+    <div className="my-4 w-full">
+      <div className="relative overflow-hidden rounded-md bg-muted">
+        <div className="absolute right-2 top-2 z-10">
+          <button
+            type="button"
+            aria-label="复制"
+            className="rounded p-1 transition-colors hover:bg-muted/50"
+          >
+            <Copy className="h-4 w-4 text-muted-foreground" />
+          </button>
+        </div>
+        <pre className="m-0 overflow-hidden whitespace-pre-wrap break-words bg-transparent p-0 font-mono text-xs text-foreground">
+          {children}
+        </pre>
+      </div>
+    </div>
+  ),
+  a: ({ href, children }) => (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className="text-[var(--link)] underline underline-offset-2 hover:text-[var(--link-hover)]"
+    >
+      {children}
+    </a>
+  ),
+  hr: () => <hr className="my-4 border-border" />,
+  table: ({ children }) => (
+    <div className="my-4 w-full overflow-x-auto">
+      <table className="w-full border-collapse text-sm">{children}</table>
+    </div>
+  ),
+  th: ({ children }) => (
+    <th className="border border-border px-2 py-1 text-left font-medium">{children}</th>
+  ),
+  td: ({ children }) => <td className="border border-border px-2 py-1">{children}</td>,
+};
+
+type ChatMessage = {
+  id: string;
+  role: string;
+  content: string;
+  cards?: unknown[];
+  clarificationState?: ClarificationState;
+};
+
+/* ---------------------------------------------------------------- *
+ * 澄清卡：纯函数（浏览器与测试共用，不依赖 React / DOM）
+ * ---------------------------------------------------------------- */
+
+/** 从助手消息的 `cards` 里取出唯一的澄清卡；损坏/畸形 payload 一律返回 null。 */
+export function clarificationCardFromCards(cards: unknown): ClarificationCard | null {
+  if (!Array.isArray(cards)) return null;
+  for (const entry of cards) {
+    const card = parseClarificationCard(entry);
+    if (card) return card;
+  }
+  return null;
+}
+
+/** Read the task card emitted by the server; a model's prose is not a task status. */
+export function biomniTaskCardFromCards(cards: unknown): BiomniTaskCard | null {
+  if (!Array.isArray(cards)) return null;
+  const statuses = new Set<BiomniTaskStatus>(["planning", "queued", "running", "completed", "blocked", "needs_review"]);
+  for (const entry of cards) {
+    if (!entry || typeof entry !== "object" || (entry as { kind?: unknown }).kind !== "task") continue;
+    const raw = (entry as { task?: unknown }).task;
+    if (!raw || typeof raw !== "object") continue;
+    const task = raw as Record<string, unknown>;
+    if (typeof task.id !== "string" || typeof task.conversationId !== "string" || typeof task.planId !== "string" ||
+        typeof task.status !== "string" || !statuses.has(task.status as BiomniTaskStatus) ||
+        !Number.isSafeInteger(task.budgetFen) || (task.budgetFen as number) < 0 ||
+        !Array.isArray(task.steps) || !task.steps.every((step) => typeof step === "string")) continue;
+    return {
+      id: task.id,
+      conversationId: task.conversationId,
+      planId: task.planId,
+      ...(typeof task.runId === "string" ? { runId: task.runId } : {}),
+      ...(typeof task.jobId === "string" ? { jobId: task.jobId } : {}),
+      status: task.status as BiomniTaskStatus,
+      ...(typeof task.reason === "string" ? { reason: task.reason } : {}),
+      budgetFen: task.budgetFen as number,
+      steps: task.steps as string[],
+    };
+  }
+  return null;
+}
+
+/** 生成一次提交的稳定标识（同一卡重试复用同一 id，幂等由服务端保证）。 */
+export function newClarificationSubmissionId(): string {
+  const cryptoApi = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
+  if (typeof cryptoApi?.randomUUID === "function") {
+    const uuid = cryptoApi.randomUUID();
+    if (uuid) return uuid;
+  }
+  return `sub-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
+/** 按服务端共享契约校验并构造提交；不合法返回 null（不发明协议）。 */
+export function buildClarificationSubmission(
+  card: ClarificationCard,
+  answers: ClarificationAnswer[],
+  submissionId: string,
+): ClarificationSubmission | null {
+  const validation = validateClarificationSubmission(card, {
+    cardId: card.id,
+    submissionId,
+    answers,
+  });
+  return validation.ok ? validation.submission : null;
+}
+
+/** 是否已答完所有必答题（复用共享契约校验，含选项合法性）。 */
+export function clarificationAnswersComplete(card: ClarificationCard, answers: ClarificationAnswer[]): boolean {
+  return buildClarificationSubmission(card, answers, newClarificationSubmissionId()) !== null;
+}
+
+export type ClarificationUiStatus = "none" | "pending" | "processing" | "submitted" | "superseded";
+
+/** 服务端派生状态 → UI 状态；未知状态当作无状态（不猜测）。 */
+export function clarificationUiStatus(state?: ClarificationState): ClarificationUiStatus {
+  if (!state) return "none";
+  if (
+    state.status === "pending" ||
+    state.status === "processing" ||
+    state.status === "submitted" ||
+    state.status === "superseded"
+  ) {
+    return state.status;
+  }
+  return "none";
+}
+
+/** 只读展示：题目标题 + 已选选项文案 + 自定义文本。 */
+export function clarificationAnswerSummary(
+  card: ClarificationCard,
+  answers: ClarificationAnswer[],
+): { questionId: string; title: string; value: string }[] {
+  const out: { questionId: string; title: string; value: string }[] = [];
+  for (const question of card.questions) {
+    const answer = answers.find((entry) => entry.questionId === question.id);
+    if (!answer) continue;
+    const chosen = question.options
+      .filter((option) => answer.optionIds.includes(option.id))
+      .map((option) => option.label);
+    const text = (answer.text ?? "").trim();
+    const parts = [...chosen, ...(text ? [text] : [])];
+    if (parts.length) out.push({ questionId: question.id, title: question.title, value: parts.join("、") });
+  }
+  return out;
+}
+
+/** 后端错误信封 → 可读文案；缺 message 时按 code 兜底。 */
+export function clarificationErrorMessage(body: unknown): string {
+  if (body && typeof body === "object") {
+    const record = body as { message?: unknown; code?: unknown };
+    if (typeof record.message === "string" && record.message.trim()) return record.message;
+    if (typeof record.code === "string") {
+      const fallback: Record<string, string> = {
+        clarification_invalid: "澄清回答格式不合法。",
+        clarification_not_found: "会话或澄清卡不存在或无权访问。",
+        clarification_superseded: "该澄清卡已过期或已被新主题替代。",
+        clarification_conflict: "该澄清卡已提交或回答与已保存内容冲突。",
+        clarification_processing: "该澄清回答正在处理中，请稍后重试。",
+        clarification_failed: "澄清回答处理失败，可重试。",
+      };
+      if (fallback[record.code]) return fallback[record.code];
+    }
+  }
+  return "提交失败，请稍后重试。";
+}
+
+const TIPS: MessageKey[] = ["chat.tip1", "chat.tip2", "chat.tip3"];
+
+/** 输入卡上方的「后续问题」建议，点一下直接填进输入框。 */
+const FOLLOWUPS: MessageKey[] = [
+  "chat.followup1",
+  "chat.followup2",
+  "chat.followup3",
+  "chat.followup4",
+];
+
+/** 各分区的空态文案，取自平台 i18n（taskView 段）原文。 */
+const PANEL_EMPTY: Record<
+  LayoutPanelKey,
+  { titleKey: MessageKey; hintKey: MessageKey }
+> = {
+  todo: { titleKey: "panel.emptyTodo", hintKey: "panel.emptyTodoHint" },
+  results: { titleKey: "panel.emptyResults", hintKey: "panel.emptyResultsHint" },
+  compute: { titleKey: "panel.emptyCompute", hintKey: "panel.emptyComputeHint" },
+  notes: { titleKey: "panel.emptyNotes", hintKey: "panel.emptyNotesHint" },
+};
+
+const PANEL_LABEL: Record<LayoutPanelKey, MessageKey> = {
+  todo: "panel.todo",
+  results: "panel.results",
+  compute: "panel.compute",
+  notes: "panel.notes",
+};
+
+/** 计算面板的四个页签（对应平台文档里的 machines/background/jobs/runs）。 */
+const COMPUTE_TABS = [
+  { key: "machines", labelKey: "compute.machines", count: 1 },
+  { key: "background", labelKey: "compute.background", count: 0 },
+  { key: "jobs", labelKey: "compute.jobs", count: 0 },
+  { key: "runs", labelKey: "compute.runs", count: 0 },
+] as const;
+
+type ComputeTabKey = (typeof COMPUTE_TABS)[number]["key"];
+
+/** 计算标题旁「?」的资源说明浮层 —— 文案取自平台 tooltip 原文。 */
+function ComputeHelpPopover({
+  anchor,
+  onClose,
+}: {
+  anchor: AnchorBox;
+  onClose: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="fixed inset-0 z-40" onClick={onClose}>
+      <div
+        role="tooltip"
+        id="compute-help"
+        onMouseLeave={onClose}
+        className="z-50 w-[280px] rounded-md border bg-popover p-3 text-xs leading-relaxed text-popover-foreground shadow-md"
+        style={{
+          position: "fixed",
+          top: anchor.top + anchor.height + 6,
+          left: Math.max(8, anchor.left + anchor.width - 280),
+        }}
+      >
+        <p className="mb-2 font-medium">{t("compute.helpTitle")}</p>
+        <ul className="space-y-1.5">
+          <li>
+            <span className="font-semibold">{t("compute.helpMachines")}</span>{" "}
+            {t("compute.helpMachinesDesc")}
+          </li>
+          <li>
+            <span className="font-semibold">{t("compute.helpBackground")}</span>{" "}
+            {t("compute.helpBackgroundDesc")}
+          </li>
+          <li>
+            <span className="font-semibold">{t("compute.helpJobs")}</span>{" "}
+            {t("compute.helpJobsDesc")}
+          </li>
+        </ul>
+        <p className="mt-2 text-muted-foreground">{t("compute.helpNote")}</p>
+      </div>
+    </div>
+  );
+}
+
+function ComputePanelBody() {
+  const { t } = useI18n();
+  const [tab, setTab] = useState<ComputeTabKey>("machines");
+  return (
+    <div className="flex min-h-0 flex-1 flex-col text-left">
+      <div className="flex flex-shrink-0 items-center gap-0.5 overflow-x-auto border-b border-border/60 px-2 py-1">
+        {COMPUTE_TABS.map((tabItem) => (
+          <button
+            key={tabItem.key}
+            type="button"
+            onClick={() => setTab(tabItem.key)}
+            className={cn(
+              "inline-flex items-center gap-1 whitespace-nowrap rounded px-2 py-1 text-xs transition-colors",
+              tab === tabItem.key
+                ? "bg-input font-medium text-foreground"
+                : "text-muted-foreground hover:bg-accent",
+            )}
+          >
+            {t(tabItem.labelKey)}
+            <span className="text-[10px] text-muted-foreground/70">{tabItem.count}</span>
+          </button>
+        ))}
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto p-2">
+        {tab === "machines" ? (
+          <div className="flex items-center gap-2 rounded px-2 py-1.5 text-sm transition-colors hover:bg-muted/50">
+            <span className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-muted-foreground/50" />
+            <span className="min-w-0 flex-1 truncate">worker-0</span>
+            <span className="flex-shrink-0 text-xs text-muted-foreground">{t("compute.idle")}</span>
+          </div>
+        ) : (
+          <p className="px-2 py-6 text-center text-xs text-muted-foreground">
+            {tab === "background" && t("compute.emptyBackground")}
+            {tab === "jobs" && t("compute.emptyJobs")}
+            {tab === "runs" && t("compute.emptyRuns")}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** 结果区里的一个文件（取自 /api/projects 的 files[]）。 */
+type ResultFile = { id: string; name: string; relPath: string; time: string };
+
+/** 按 relPath 首段分组：首段之后还有内容的算"文件夹"，只有一段的算根目录文件。 */
+function splitFolders(files: ResultFile[]) {
+  const root: ResultFile[] = [];
+  const map = new Map<string, ResultFile[]>();
+  for (const f of files) {
+    const segs = (f.relPath || f.name).replace(/\\/g, "/").split("/").filter(Boolean);
+    if (segs.length > 1) {
+      const dir = segs[0];
+      const list = map.get(dir);
+      if (list) list.push(f);
+      else map.set(dir, [f]);
+    } else {
+      root.push(f);
+    }
+  }
+  const folders = [...map.entries()]
+    .map(([name, list]) => ({ name, files: list }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  return { root, folders };
+}
+
+function EmptyBox({ title, hint }: { title: string; hint: string }) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-1 p-3 text-center">
+      <p className="text-sm text-foreground">{title}</p>
+      <p className="text-xs text-muted-foreground/70">{hint}</p>
+    </div>
+  );
+}
+
+/** 列表视图：平铺所有文件。 */
+function ResultsList({
+  files,
+  userId,
+  onDelete,
+  onPreview,
+}: {
+  files: ResultFile[];
+  userId: string;
+  onDelete: (f: ResultFile) => void;
+  onPreview: (f: ResultFile) => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
+      <div className="space-y-0.5 text-left">
+        {files.map((f) => (
+          <div
+            key={f.id || f.relPath || f.name}
+            className="group flex min-w-0 items-center gap-2 rounded px-2 py-1.5 text-sm text-foreground transition-colors hover:bg-muted/50"
+          >
+            <FileText className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />
+            <button
+              type="button"
+              onClick={() => onPreview(f)}
+              title={t("common.preview", { name: f.name })}
+              className="min-w-0 flex-1 truncate text-left transition-colors hover:text-primary"
+            >
+              {f.name}
+            </button>
+            <span className="flex-shrink-0 text-xs text-muted-foreground group-hover:hidden">
+              {f.time}
+            </span>
+            <span className="hidden flex-shrink-0 items-center gap-0.5 group-hover:flex">
+              <FileAction
+                label={t("panel.downloadFile", { name: f.name })}
+                userId={userId}
+                file={f}
+                kind="download"
+              />
+              <FileAction
+                label={t("panel.deleteFile", { name: f.name })}
+                userId={userId}
+                file={f}
+                kind="delete"
+                onDelete={onDelete}
+              />
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function FileAction({
+  label,
+  kind,
+  userId,
+  file,
+  onDelete,
+}: {
+  label: string;
+  kind: "download" | "delete";
+  userId: string;
+  file: ResultFile;
+  onDelete?: (f: ResultFile) => void;
+}) {
+  const cls =
+    "inline-flex h-5 w-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground";
+  if (kind === "download") {
+    const href = userId
+      ? `/api/files/${encodeURIComponent(userId)}/${(file.relPath || file.name)
+          .split("/")
+          .map(encodeURIComponent)
+          .join("/")}`
+      : "";
+    return (
+      <a
+        href={href || undefined}
+        download
+        title={label}
+        aria-label={label}
+        className={cn(cls, !href && "pointer-events-none opacity-40")}
+      >
+        <Download className="h-3 w-3" />
+      </a>
+    );
+  }
+  return (
+    <button type="button" onClick={() => onDelete?.(file)} title={label} aria-label={label} className={cls}>
+      <Trash2 className="h-3 w-3" />
+    </button>
+  );
+}
+
+/**
+ * 分栏视图：左列文件夹、右列该文件夹内的文件。
+ * 点文件夹 → 顶部出现 🏠 › 文件夹名 面包屑，右列换成该目录内容；
+ * 点面包屑的房子回到根目录。对应平台结果区"打开文件夹"后的页面。
+ */
+function ResultsColumns({
+  files,
+  userId,
+  onDelete,
+  onPreview,
+}: {
+  files: ResultFile[];
+  userId: string;
+  onDelete: (f: ResultFile) => void;
+  onPreview: (f: ResultFile) => void;
+}) {
+  const [open, setOpen] = useState<string | null>(null);
+  const { t } = useI18n();
+  // 文件夹列宽度：平台实测 min-w-[100px] max-w-[180px]，中间可拖
+  const col = useDragWidth(140, 100, 180);
+  const { root, folders } = useMemo(() => splitFolders(files), [files]);
+  const active = open && folders.some((f) => f.name === open) ? open : null;
+  const rightFiles = active ? (folders.find((f) => f.name === active)?.files ?? []) : root;
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      {/* 面包屑 */}
+      <div className="flex flex-shrink-0 items-center gap-1 border-b border-border/50 px-2 py-1 text-xs text-muted-foreground">
+        <button
+          type="button"
+          onClick={() => setOpen(null)}
+          aria-label={t("panel.returnRoot")}
+          title={t("panel.returnRoot")}
+          className="inline-flex h-5 w-5 items-center justify-center rounded transition-colors hover:bg-accent hover:text-foreground"
+        >
+          <House className="h-3 w-3" />
+        </button>
+        {active && (
+          <>
+            <ChevronRight className="h-3 w-3 flex-shrink-0" />
+            <span className="min-w-0 truncate text-foreground">{active}</span>
+          </>
+        )}
+      </div>
+
+      <div className="flex min-h-0 flex-1">
+        {/* 左列：文件夹 */}
+        <div
+          className="flex-shrink-0 overflow-y-auto py-1"
+          style={{ width: col.width }}
+        >
+          {folders.length === 0 ? (
+            <p className="px-2 py-3 text-[11px] text-muted-foreground/70">{t("panel.noFolders")}</p>
+          ) : (
+            folders.map((d) => {
+              const on = d.name === active;
+              return (
+                <button
+                  key={d.name}
+                  type="button"
+                  onClick={() => setOpen(on ? null : d.name)}
+                  aria-pressed={on}
+                  className={cn(
+                    "flex w-full min-w-0 items-center gap-1.5 px-2 py-1 text-left text-xs transition-colors",
+                    on ? "bg-accent text-foreground" : "text-foreground hover:bg-muted/50",
+                  )}
+                >
+                  <Folder className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />
+                  <span className="min-w-0 flex-1 truncate font-medium">{d.name}</span>
+                  <span className="flex-shrink-0 text-[11px] text-muted-foreground">
+                    {d.files.length}
+                  </span>
+                  <ChevronRight
+                    className={cn(
+                      "h-3 w-3 flex-shrink-0 text-muted-foreground transition-transform",
+                      on && "rotate-90",
+                    )}
+                  />
+                </button>
+              );
+            })
+          )}
+        </div>
+
+        {/* 可拖拽分隔条 */}
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label={t("panel.resizeFolderCol")}
+          onPointerDown={col.onPointerDown}
+          className="relative w-2 flex-shrink-0 cursor-col-resize transition-colors hover:bg-primary/50"
+        >
+          <span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-border" />
+        </div>
+
+        {/* 右列：文件 */}
+        <div className="min-w-0 flex-1 overflow-y-auto py-1">
+          {rightFiles.length === 0 ? (
+            <p className="px-2 py-3 text-[11px] text-muted-foreground/70">
+              {active ? t("panel.folderEmpty") : t("panel.rootEmpty")}
+            </p>
+          ) : (
+            rightFiles.map((f) => (
+              <div
+                key={f.id || f.relPath || f.name}
+                className="group flex min-w-0 items-center gap-1.5 px-2 py-1 text-xs text-foreground transition-colors hover:bg-muted/50"
+              >
+                <FileText className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />
+                <button
+                  type="button"
+                  onClick={() => onPreview(f)}
+                  title={t("common.preview", { name: f.name })}
+                  className="min-w-0 flex-1 truncate text-left transition-colors hover:text-primary"
+                >
+                  {f.name}
+                </button>
+                <FileAction
+                  label={t("panel.downloadFile", { name: f.name })}
+                  userId={userId}
+                  file={f}
+                  kind="download"
+                />
+                <FileAction
+                  label={t("panel.deleteFile", { name: f.name })}
+                  userId={userId}
+                  file={f}
+                  kind="delete"
+                  onDelete={onDelete}
+                />
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** 搜索紧接标题工具栏；计数保留给辅助技术，不再单独占一行。 */
+function ResultsFilter({
+  filter,
+  onFilter,
+  count,
+}: {
+  filter: string;
+  onFilter: (v: string) => void;
+  count: number;
+}) {
+  const { t } = useI18n();
+  return (
+    <>
+      <div className="flex-shrink-0 px-2 py-1.5">
+        <div className="relative">
+          <Search className="absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" />
+          <input
+            value={filter}
+            onChange={(e) => onFilter(e.target.value)}
+            placeholder={t("panel.filterFiles")}
+            aria-label={t("panel.filterFiles")}
+            className="h-7 w-full rounded border border-border bg-muted/50 pl-7 pr-7 text-xs outline-none transition-colors placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
+          />
+          {filter && (
+            <button
+              type="button"
+              onClick={() => onFilter("")}
+              aria-label={t("panel.clearFilter")}
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          )}
+        </div>
+        <div className="sr-only" role="status" aria-live="polite">
+          <span className="truncate">{t("panel.totalCount", { count })}</span>
+        </div>
+      </div>
+    </>
+  );
+}
+
+// localStorage is an external store: the server snapshot stays muted during
+// hydration and subscribers see both same-tab and cross-tab changes.
+let mutedFallback = true;
+let mutedStorageFailed = false;
+function getMuted(): boolean {
+  if (mutedStorageFailed) return mutedFallback;
+  try { const raw = window.localStorage.getItem("bioagent.compute.muted"); return raw === null ? mutedFallback : raw === "1"; }
+  catch { return mutedFallback; }
+}
+function subscribeMuted(notify: () => void): () => void {
+  window.addEventListener("storage", notify);
+  window.addEventListener("bioagent-muted-change", notify);
+  return () => { window.removeEventListener("storage", notify); window.removeEventListener("bioagent-muted-change", notify); };
+}
+
+/**
+ * 右侧单个分区 —— 除首个外都可上下拖拽调高（高度记在 localStorage）。
+ * 首个分区 flex-1，自动吃掉剩余空间。
+ */
+function DockPanel({
+  index,
+  panelKey,
+  files,
+  userId,
+  empty,
+  onDeleteFile,
+  onPreviewFile,
+  onRefresh,
+  onClose,
+}: {
+  index: number;
+  panelKey: LayoutPanelKey;
+  files: ResultFile[];
+  userId: string;
+  empty: { titleKey: MessageKey; hintKey: MessageKey };
+  onDeleteFile: (f: ResultFile) => void;
+  onPreviewFile: (f: ResultFile) => void;
+  onRefresh: () => Promise<void>;
+  onClose: () => void;
+}) {
+  const { t, locale } = useI18n();
+  const label = t(PANEL_LABEL[panelKey]);
+  const first = index === 0;
+  const drag = useDragHeight(220, 90, 720, `bioagent.dock.${panelKey}`);
+  const [filter, setFilter] = useState("");
+  const [sortAsc, setSortAsc] = useState(false);
+  const [view, setView] = useState<"list" | "columns">("columns");
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    try {
+      await onRefresh();
+    } finally {
+      setRefreshing(false);
+    }
+  };
+  /** 标题栏下箭头：最小化到只剩标题条 */
+  const [collapsed, setCollapsed] = useState(false);
+  const isResults = panelKey === "results";
+
+  // 计算标题旁的「?」说明浮层与「通知」静音开关
+  const [helpAnchor, setHelpAnchor] = useState<AnchorBox | null>(null);
+  const muted = useSyncExternalStore(subscribeMuted, getMuted, () => true);
+  const toggleMute = () => {
+    const next = !getMuted();
+    mutedFallback = next;
+    try { window.localStorage.setItem("bioagent.compute.muted", next ? "1" : "0"); mutedStorageFailed = false; } catch { mutedStorageFailed = true; }
+    window.dispatchEvent(new window.Event("bioagent-muted-change"));
+  };
+  const showHelp = (el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    setHelpAnchor({ top: r.top, left: r.left, width: r.width, height: r.height });
+  };
+
+  const shown = useMemo(() => {
+    const k = filter.trim().toLowerCase();
+    const list = k
+      ? files.filter((f) => f.name.toLowerCase().includes(k) || f.relPath.toLowerCase().includes(k))
+      : files.slice();
+    return sortAsc ? list : list.reverse();
+  }, [files, filter, sortAsc]);
+
+  return (
+    <>
+      {!first && !collapsed && (
+        <HResizer
+          label={t("panel.resizeArea", { label })}
+          dragging={drag.active}
+          onPointerDown={drag.onPointerDown}
+          onKeyDown={drag.onKeyDown}
+        />
+      )}
+      <div
+        className={cn(
+          "flex min-h-0 flex-col overflow-hidden",
+          collapsed
+            ? "shrink-0"
+            : first
+              ? "flex-1"
+              : "shrink",
+          !collapsed && "min-h-[110px]",
+        )}
+        style={
+          collapsed
+            ? { height: 40 }
+            : first
+              ? undefined
+              : { height: Math.max(drag.height, 110) }
+        }
+      >
+        <SectionBar
+          title={label}
+          className={isResults ? "gap-1 px-2 [&>div]:shrink-0 [&>div:first-child_button]:px-0 [&>div:first-child_span]:text-xs [&>div:last-child]:gap-0" : undefined}
+          collapsed={collapsed}
+          onToggle={() => setCollapsed((v) => !v)}
+          right={
+            <>
+              {isResults && (
+                <>
+                  <button
+                    type="button"
+                    title={t("common.refresh")}
+                    aria-label={t("common.refresh")}
+                    aria-busy={refreshing}
+                    disabled={refreshing}
+                    onClick={() => void refresh()}
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
+                  >
+                    <RefreshCw className={cn("h-3.5 w-3.5", refreshing && "animate-spin")} />
+                  </button>
+                  <div className="flex items-center rounded-md bg-muted p-0.5">
+                    {(["list", "columns"] as const).map((mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        title={t(mode === "list" ? "panel.listView" : "panel.columnsView")}
+                        aria-label={t(mode === "list" ? "panel.listView" : "panel.columnsView")}
+                        aria-pressed={view === mode}
+                        onClick={() => setView(mode)}
+                        className={cn(
+                          "inline-flex h-6 w-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
+                          view === mode && "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground",
+                        )}
+                      >
+                        {mode === "list" ? <List className="h-3.5 w-3.5" /> : <Columns2 className="h-3.5 w-3.5" />}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSortAsc((v) => !v)}
+                    aria-label={sortAsc ? t("panel.sortDesc") : t("panel.sortAsc")}
+                    className="inline-flex h-6 items-center gap-1 rounded px-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  >
+                    <ArrowUpDown className="h-3 w-3" />
+                    {t("panel.time")}
+                  </button>
+                  <button
+                    type="button"
+                    disabled
+                    title={`${t("common.downloadAll")} — ${locale === "en" ? "Not available yet" : "暂不可用"}`}
+                    aria-label={`${t("common.downloadAll")} — ${locale === "en" ? "Not available yet" : "暂不可用"}`}
+                    className="inline-flex h-6 w-6 cursor-not-allowed items-center justify-center rounded-md text-muted-foreground opacity-50"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                  </button>
+                </>
+              )}
+              {panelKey === "compute" && (
+                <>
+                  <button
+                    type="button"
+                    aria-label={t("compute.help")}
+                    aria-describedby={helpAnchor ? "compute-help" : undefined}
+                    onMouseEnter={(e) => showHelp(e.currentTarget)}
+                    onFocus={(e) => showHelp(e.currentTarget)}
+                    onClick={(e) => showHelp(e.currentTarget)}
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  >
+                    <Info className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={!muted}
+                    aria-label={muted ? t("compute.muteOn") : t("compute.muteOff")}
+                    title={muted ? t("compute.muteOn") : t("compute.muteOff")}
+                    onClick={toggleMute}
+                    data-state={muted ? "muted" : "on"}
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  >
+                    {muted ? <BellOff className="h-3.5 w-3.5" /> : <Bell className="h-3.5 w-3.5" />}
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                aria-label={t("panel.hide", { label })}
+                onClick={onClose}
+                className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </>
+          }
+        />
+        {!collapsed && (
+          <>
+            {isResults && (
+              <ResultsFilter
+                filter={filter}
+                onFilter={setFilter}
+                count={shown.length}
+              />
+            )}
+            {panelKey === "compute" ? (
+              <ComputePanelBody />
+            ) : isResults ? (
+              shown.length === 0 ? (
+                <EmptyBox title={t(empty.titleKey)} hint={t(empty.hintKey)} />
+              ) : view === "columns" ? (
+                <ResultsColumns
+                  files={shown}
+                  userId={userId}
+                  onDelete={onDeleteFile}
+                  onPreview={onPreviewFile}
+                />
+              ) : (
+                <ResultsList
+                  files={shown}
+                  userId={userId}
+                  onDelete={onDeleteFile}
+                  onPreview={onPreviewFile}
+                />
+              )
+            ) : (
+              <EmptyBox title={t(empty.titleKey)} hint={t(empty.hintKey)} />
+            )}
+          </>
+        )}
+      </div>
+      {helpAnchor && <ComputeHelpPopover anchor={helpAnchor} onClose={() => setHelpAnchor(null)} />}
+    </>
+  );
+}
+
+/* ---------------------------------------------------------------- *
+ * 澄清卡：动态问卷（问题/选项全部来自后端卡片，不写死科学澄清）
+ * ---------------------------------------------------------------- */
+
+function clarificationDraftOf(card: ClarificationCard, state?: ClarificationState): ClarificationAnswer[] {
+  // 处理中展示服务端校验过的重试快照，但不作为已完成答案。
+  if (state?.cardId === card.id && state.status === "processing" && state.retrySubmission?.submissionId === state.submissionId) {
+    const validated = validateClarificationSubmission(card, state.retrySubmission);
+    return validated.ok ? validated.submission.answers : [];
+  }
+  if (state?.cardId === card.id && state.status === "submitted") {
+    return (state.answers ?? []).filter((answer) => card.questions.some((q) => q.id === answer.questionId));
+  }
+  return [];
+}
+
+function ClarificationQuestionControl({
+  question,
+  answer,
+  disabled,
+  onChange,
+}: {
+  question: ClarificationQuestion;
+  answer?: ClarificationAnswer;
+  disabled?: boolean;
+  onChange: (answer: ClarificationAnswer) => void;
+}) {
+  const optionIds = answer?.optionIds ?? [];
+  const text = answer?.text ?? "";
+
+  const emit = (nextOptionIds: string[], nextText: string) => {
+    const trimmed = nextText.trim();
+    onChange({
+      questionId: question.id,
+      optionIds: nextOptionIds,
+      ...(trimmed ? { text: trimmed } : {}),
+    });
+  };
+
+  const toggleOption = (id: string) => {
+    if (question.type === "single") {
+      emit(optionIds.includes(id) ? [] : [id], text);
+    } else {
+      emit(
+        optionIds.includes(id) ? optionIds.filter((v) => v !== id) : [...optionIds, id],
+        text,
+      );
+    }
+  };
+
+  return (
+    <div className="space-y-1.5">
+      <p className="text-sm font-medium leading-snug text-foreground">
+        {question.title}
+        {question.required && <span className="ml-0.5 text-muted-foreground">*</span>}
+      </p>
+
+      {question.type !== "text" && (
+        <div className="flex flex-wrap gap-1.5">
+          {question.options.map((option) => {
+            const active = optionIds.includes(option.id);
+            return (
+              <button
+                key={option.id}
+                type="button"
+                disabled={disabled}
+                aria-pressed={active}
+                onClick={() => toggleOption(option.id)}
+                className={cn(
+                  "rounded-full border px-3 py-1 text-sm transition-colors",
+                  active
+                    ? "border-primary bg-primary/10 text-primary"
+                    : "border-border text-foreground hover:bg-accent",
+                  disabled && "cursor-not-allowed opacity-60",
+                )}
+              >
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {question.type === "text" && (
+        <textarea
+          value={text}
+          disabled={disabled}
+          rows={2}
+          onChange={(e) => emit([], e.target.value)}
+          placeholder="请输入…"
+          className="w-full rounded-md border border-border bg-muted/50 px-3 py-2 text-sm leading-normal outline-none transition-colors placeholder:text-muted-foreground focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
+        />
+      )}
+
+      {question.allowCustomAnswer && question.type !== "text" && (
+        <input
+          value={text}
+          disabled={disabled}
+          onChange={(e) => emit(optionIds, e.target.value)}
+          placeholder="或输入自定义回答…"
+          className="w-full rounded-md border border-border bg-muted/50 px-3 py-1.5 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
+        />
+      )}
+    </div>
+  );
+}
+
+type ClarificationCardViewProps = {
+  card: ClarificationCard;
+  state?: ClarificationState;
+  disabled?: boolean;
+  error?: string | null;
+  onSubmit: (submission: ClarificationSubmission) => void;
+};
+
+export function ClarificationCardView(props: ClarificationCardViewProps) {
+  // A message can be refreshed in place. Its next card must own a fresh draft
+  // and submission identity even when the surrounding message row is reused.
+  return <ClarificationCardForm key={props.card.id} {...props} />;
+}
+
+function ClarificationCardForm({
+  card,
+  state,
+  disabled = false,
+  error,
+  onSubmit,
+}: ClarificationCardViewProps) {
+  const matchingState = state?.cardId === card.id ? state : undefined;
+  // Foreign metadata must neither display another card's answers nor reopen a
+  // card whose authoritative lifecycle is unknown.
+  const status = state && !matchingState ? "superseded" : clarificationUiStatus(matchingState);
+  const retry = matchingState?.retrySubmission?.submissionId === matchingState?.submissionId
+    ? validateClarificationSubmission(card, matchingState?.retrySubmission) : null;
+  const [submissionId] = useState(() => newClarificationSubmissionId());
+  const [draft, setDraft] = useState<ClarificationAnswer[]>(() => clarificationDraftOf(card, matchingState));
+
+  const interactive = status === "pending" || status === "none";
+  const displayedAnswers = interactive ? draft : clarificationDraftOf(card, matchingState);
+  const controlsDisabled = disabled || !interactive;
+  const complete = clarificationAnswersComplete(card, draft);
+  const canSubmit = interactive && complete && !disabled;
+
+  const setAnswer = (next: ClarificationAnswer) => {
+    setDraft((prev) => {
+      const others = prev.filter((entry) => entry.questionId !== next.questionId);
+      const hasValue = next.optionIds.length > 0 || Boolean(next.text?.trim());
+      return hasValue ? [...others, next] : others;
+    });
+  };
+
+  const submit = () => {
+    if (!interactive || disabled) return;
+    const submission = buildClarificationSubmission(card, draft, submissionId);
+    if (submission) onSubmit(submission);
+  };
+
+  const summary = status === "submitted" ? clarificationAnswerSummary(card, matchingState?.answers ?? []) : [];
+
+  return (
+    <div
+      className="mt-3 w-full rounded-lg border border-border bg-background p-3 text-left"
+      data-clarification-status={status}
+      data-clarification-card={card.id}
+    >
+      <div className="mb-2 flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-foreground">{card.title}</p>
+          {card.description && (
+            <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{card.description}</p>
+          )}
+        </div>
+        {status === "submitted" && (
+          <span className="inline-flex flex-shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+            <ShieldCheck className="h-3 w-3" />
+            已提交
+          </span>
+        )}
+      </div>
+
+      {status === "processing" && (
+        <div className="mb-2 flex flex-wrap items-center gap-2 rounded-md bg-muted/50 px-2.5 py-1.5 text-xs text-muted-foreground">
+          <span className="h-1.5 w-1.5 flex-shrink-0 animate-pulse rounded-full bg-primary" />
+          回答已接收，正在处理…
+          {retry?.ok && (
+            <button type="button" disabled={disabled} onClick={() => onSubmit(retry.submission)} className="rounded border border-border px-2 py-1 disabled:opacity-40">重试处理</button>
+          )}
+        </div>
+      )}
+      {status === "superseded" && (
+        <div className="mb-2 rounded-md bg-muted/50 px-2.5 py-1.5 text-xs text-muted-foreground">
+          该澄清卡已过期或已被新主题替代，不可再提交。
+        </div>
+      )}
+
+      {status === "submitted" && summary.length > 0 ? (
+        <div className="space-y-1.5">
+          {summary.map((row) => (
+            <div key={row.questionId} className="text-sm">
+              <span className="text-muted-foreground">{row.title}：</span>
+              <span className="text-foreground">{row.value}</span>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {card.questions.map((question) => (
+            <ClarificationQuestionControl
+              key={question.id}
+              question={question}
+              answer={displayedAnswers.find((entry) => entry.questionId === question.id)}
+              disabled={controlsDisabled}
+              onChange={setAnswer}
+            />
+          ))}
+
+          {interactive && (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={!canSubmit}
+                onClick={submit}
+                className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Send className="h-3.5 w-3.5 stroke-[3]" />
+                提交
+              </button>
+              {!complete && (
+                <span className="text-xs text-muted-foreground">请先回答所有带 * 的必答题</span>
+              )}
+            </div>
+          )}
+
+          {error && (interactive || status === "processing") && (
+            <p className="rounded-md bg-destructive/10 px-2.5 py-1.5 text-xs text-destructive">{error}</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function ChatView({
+  conversationId,
+  taskTitle,
+}: {
+  conversationId: string;
+  taskTitle: string;
+}) {
+  // Conversation-local drafts, requests and errors must not survive a switch.
+  return <ChatSession key={conversationId} conversationId={conversationId} taskTitle={taskTitle} />;
+}
+
+function ChatSession({ conversationId, taskTitle }: { conversationId: string; taskTitle: string }) {
+  const router = useRouter();
+  const { t } = useI18n();
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [input, setInput] = useState("");
+  const [sending, setSending] = useState(false);
+  const [autoMode, setAutoMode] = useState(true);
+  const [planModeNext, setPlanModeNext] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [tipIndex, setTipIndex] = useState(0);
+  const [fetchedTitle, setFetchedTitle] = useState("");
+  const title = taskTitle || fetchedTitle;
+  /** 右侧「结果」区的文件列表 —— 与侧栏云盘同源（/api/projects） */
+  const [projectFiles, setProjectFiles] = useState<ResultFile[]>([]);
+  /** 下载链接要用 /api/files/{userId}/{relPath}，用户 id 从 project 一并取回 */
+  const [userId, setUserId] = useState("");
+
+  // 模型档位 + 布局面板显隐（对应顶栏「布局」与输入卡「标准」）
+  const [modelTier, setModelTier] = useState<ModelTier>("standard");
+  const [modelAnchor, setModelAnchor] = useState<AnchorBox | null>(null);
+  const [layoutAnchor, setLayoutAnchor] = useState<AnchorBox | null>(null);
+  const [panels, setPanels] = useState<Record<LayoutPanelKey, boolean>>({
+    todo: true,
+    results: true,
+    compute: false,
+    notes: false,
+  });
+  const openPanels = LAYOUT_PANELS.filter((p) => panels[p.key]);
+  /** 结果区点文件 → 中间列的文件预览面板 */
+  const [previewFile, setPreviewFile] = useState<ResultFile | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  // 澄清提交：进行中/错误 + 会话隔离守卫。
+  const [clarificationSubmitting, setClarificationSubmitting] = useState(false);
+  const [clarificationError, setClarificationError] = useState<string | null>(null);
+  const conversationRef = useRef(conversationId);
+  const clarificationSeq = useRef(0);
+  const pendingClientTurnRef = useRef<{ signature: string; id: string; planMode: boolean } | null>(null);
+  const messageLoadSeq = useRef(0);
+
+  // 顶栏标题：优先用调用方给的，否则从任务列表里按 conversationId 找
+  useEffect(() => {
+    if (taskTitle) return;
+    let alive = true;
+    void (async () => {
+      try {
+        const res = await fetch("/api/conversations", { headers: authHeaders() });
+        if (!res.ok) return;
+        const data = await res.json();
+        const hit = (data.tasks || []).find(
+          (t: { conversationId: string; title: string }) => t.conversationId === conversationId,
+        );
+        if (alive && hit?.title) setFetchedTitle(hit.title);
+      } catch {
+        /* 标题取不到就留空 */
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [conversationId, taskTitle]);
+
+  const loadMessages = useCallback((id: string) => {
+    if (!id || conversationRef.current !== id) return Promise.resolve();
+    const seq = ++messageLoadSeq.current;
+    let request: Promise<Response>;
+    try {
+      request = fetch(`/api/chat?conversationId=${encodeURIComponent(id)}`, {
+        headers: authHeaders(),
+      });
+    } catch { return Promise.resolve(); }
+    return request.then((res) => res.ok ? res.json() : null).then((data) => {
+      if (!data) return;
+      // 只接收当前代际的最新读取；同会话乱序和 A→B→A 都不能回填旧快照。
+      if (conversationRef.current !== id || seq !== messageLoadSeq.current) return;
+      setMessages(
+        (data.messages || []).map((m: { id: string; role: string; content: string; cards?: unknown; clarificationState?: ClarificationState }) => ({
+          id: m.id,
+          role: m.role,
+          content: m.content,
+          cards: Array.isArray(m.cards) ? m.cards : undefined,
+          clarificationState: m.clarificationState,
+        })),
+      );
+    }).catch(() => {
+      /* 读取失败就先显示空流 */
+    });
+  }, []);
+
+  useEffect(() => {
+    conversationRef.current = conversationId;
+    // 使任何在途澄清提交失效：旧会话的结果/错误都不允许回填到新会话。
+    clarificationSeq.current += 1;
+    void loadMessages(conversationId);
+    return () => {
+      conversationRef.current = "";
+      messageLoadSeq.current += 1;
+      clarificationSeq.current += 1;
+    };
+  }, [conversationId, loadMessages]);
+
+  const loadFiles = useCallback(() => {
+    let request: Promise<Response>;
+    try { request = fetch("/api/projects", { headers: authHeaders() }); } catch { return Promise.resolve(); }
+    return request
+      .then((res) => res.ok ? res.json() : null)
+      .then((data) => {
+      if (!data) return;
+      if (data?.project?.userId) setUserId(String(data.project.userId));
+      setProjectFiles(
+        (data.files || []).map(
+          (f: { id?: string; name: string; relPath?: string; createdAt?: string }) => ({
+            id: f.id ?? "",
+            name: f.name,
+            relPath: f.relPath || f.name,
+            time: relativeTime(f.createdAt),
+          }),
+        ),
+      );
+      }).catch(() => {
+      /* 文件列表取不到就保持空，不影响对话 */
+      });
+  }, []);
+
+  /** 结果区删除单个文件：走 DELETE /api/files/{id}，随后刷新列表。 */
+  const deleteFile = useCallback(
+    async (f: ResultFile) => {
+      if (!f.id) return;
+      try {
+        const res = await fetch(`/api/files/${encodeURIComponent(f.id)}`, {
+          method: "DELETE",
+          headers: authHeaders(),
+        });
+        if (res.ok) await loadFiles();
+      } catch {
+        /* 删除失败保持原样，列表不清空 */
+      }
+    },
+    [loadFiles],
+  );
+
+  useEffect(() => {
+    void loadFiles();
+  }, [loadFiles, conversationId]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setTipIndex((i) => (i + 1) % TIPS.length), 9000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!sending) return;
+    const timer = window.setInterval(() => setElapsed((s) => s + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [sending]);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [messages, sending]);
+
+  const send = useCallback(async () => {
+    const query = input.trim();
+    if (!query || sending) return;
+    const signature = await clientTurnSignature([conversationId, query]);
+    const ownerId = typeof window !== "undefined" ? localStorage.getItem(USER_KEY) || "anon" : "anon";
+    const pendingKey = pendingClientTurnStorageKey(ownerId, conversationId);
+    const storedTurn = pendingClientTurnRef.current ?? readPendingClientTurn(sessionStorage, pendingKey);
+    const pendingTurn = storedTurn?.signature === signature ? storedTurn : null;
+    const planMode = pendingTurn?.planMode ?? planModeNext;
+    setPlanModeNext(false);
+    const clientTurnId = pendingTurn?.id ?? crypto.randomUUID();
+    pendingClientTurnRef.current = { signature, id: clientTurnId, planMode };
+    writePendingClientTurn(sessionStorage, pendingKey, { signature, id: clientTurnId, planMode });
+    setInput("");
+    setSending(true);
+    setElapsed(0);
+    setMessages((prev) => [...prev, { id: `local-${Date.now()}`, role: "user", content: query }]);
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ query, conversationId, planMode, clientTurnId }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        if (pendingClientTurnRef.current?.id === clientTurnId) pendingClientTurnRef.current = null;
+        clearPendingClientTurn(sessionStorage, pendingKey, clientTurnId);
+      }
+      if (typeof data?.answer === "string") {
+        setMessages((prev) => [
+          ...prev,
+          { id: `local-a-${Date.now()}`, role: "assistant", content: data.answer },
+        ]);
+      } else {
+        await loadMessages(conversationId);
+      }
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        { id: `local-e-${Date.now()}`, role: "assistant", content: t("chat.error") },
+      ]);
+    } finally {
+      setSending(false);
+    }
+  }, [conversationId, input, loadMessages, planModeNext, sending, t]);
+
+  /**
+   * 提交澄清回答（真实 JSON 入口 POST /api/chat，`clarification` 专用路径）。
+   * - 未收到 200 前绝不把卡标成已提交；成功后重载消息，让服务端派生的
+   *   `clarificationState` 作为唯一权威状态。
+   * - 序号守卫：切会话或更新的提交会失效旧的 in-flight 请求，旧响应不回填。
+   * - 失败保留同一 submissionId，重试走服务端幂等（replay/conflict 语义）。
+   */
+  const submitClarification = useCallback(
+    async (submission: ClarificationSubmission) => {
+      const id = conversationRef.current;
+      const signature = await clientTurnSignature([id, submission.submissionId]);
+      const ownerId = typeof window !== "undefined" ? localStorage.getItem(USER_KEY) || "anon" : "anon";
+      const pendingKey = pendingClientTurnStorageKey(ownerId, id);
+      const storedTurn = pendingClientTurnRef.current ?? readPendingClientTurn(sessionStorage, pendingKey);
+      const pendingTurn = storedTurn?.signature === signature ? storedTurn : null;
+      const planMode = pendingTurn?.planMode ?? planModeNext;
+      setPlanModeNext(false);
+      const clientTurnId = pendingTurn?.id ?? crypto.randomUUID();
+      pendingClientTurnRef.current = { signature, id: clientTurnId, planMode };
+      writePendingClientTurn(sessionStorage, pendingKey, { signature, id: clientTurnId, planMode });
+      const seq = clarificationSeq.current + 1;
+      clarificationSeq.current = seq;
+      setClarificationSubmitting(true);
+      setClarificationError(null);
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...authHeaders() },
+          body: JSON.stringify({ conversationId: id, clarification: submission, planMode, clientTurnId }),
+        });
+        let body: unknown = null;
+        try {
+          body = await res.json();
+        } catch {
+          /* 非 JSON 响应按失败处理 */
+        }
+        if (seq !== clarificationSeq.current) return; // 已切会话/已有更新提交
+        if (res.ok) {
+          if (pendingClientTurnRef.current?.id === clientTurnId) pendingClientTurnRef.current = null;
+          clearPendingClientTurn(sessionStorage, pendingKey, clientTurnId);
+          await loadMessages(id);
+        } else {
+          setClarificationError(clarificationErrorMessage(body));
+          // conflict/superseded/not_found 都要回到权威状态，让卡如实反映。
+          await loadMessages(id);
+        }
+      } catch {
+        if (seq !== clarificationSeq.current) return;
+        setClarificationError("提交失败，请稍后重试。");
+      } finally {
+        if (seq === clarificationSeq.current) setClarificationSubmitting(false);
+      }
+    },
+    [loadMessages, planModeNext],
+  );
+
+  const runtimeLabel = useMemo(() => {
+    if (!sending) return "0s";
+    const m = Math.floor(elapsed / 60);
+    const s = elapsed % 60;
+    return m > 0 ? `${m}m ${s}s` : `${s}s`;
+  }, [elapsed, sending]);
+
+  return (
+    <>
+      <ChatTopbar
+        projectName={t("sidebar.quickTask")}
+        taskTitle={title || t("chat.task")}
+        runtimeLabel={runtimeLabel}
+        onShare={() => setShareOpen(true)}
+        onLayout={setLayoutAnchor}
+      />
+
+      <div className="relative flex min-h-0 flex-1">
+        <div className="relative flex min-w-0 flex-1 flex-col">
+          <div
+            ref={scrollRef}
+            className="min-h-0 flex-1 overflow-y-auto [&::-webkit-scrollbar]:w-4 [&::-webkit-scrollbar-track]:bg-transparent"
+          >
+            <div className="space-y-4 px-8 p-4 pt-6">
+              {messages.length === 0 && !sending ? (
+                <div className="flex flex-col items-center justify-center py-24 text-center text-muted-foreground">
+                  <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/20">
+                    <Search className="h-7 w-7 text-foreground/60" />
+                  </div>
+                  <p className="text-lg font-medium text-foreground">{t("chat.emptyTitle")}</p>
+                  <p className="mt-1 text-sm">{t("chat.emptyHint")}</p>
+                </div>
+              ) : (
+                messages.map((m) => (
+                  <MessageRow
+                    key={m.id}
+                    message={m}
+                    clarificationSubmitting={clarificationSubmitting}
+                    clarificationError={clarificationError}
+                    onClarificationSubmit={(submission) => void submitClarification(submission)}
+                  />
+                ))
+              )}
+
+              {sending && (
+                <div className="w-full">
+                  <div className="flex items-start justify-start">
+                    <div className="w-full rounded-lg p-3">
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
+                        {t("chat.working")}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <Composer
+            value={input}
+            onChange={setInput}
+            onSend={() => void send()}
+            disabled={sending || !input.trim()}
+            autoMode={autoMode}
+            onAutoModeChange={setAutoMode}
+            planMode={planModeNext}
+            onPlanModeChange={(value) => {
+              pendingClientTurnRef.current = null;
+              const ownerId = localStorage.getItem(USER_KEY) || "anon";
+              clearPendingClientTurn(sessionStorage, pendingClientTurnStorageKey(ownerId, conversationId));
+              setPlanModeNext(value);
+            }}
+            model={modelTier === "max" ? t("composer.modelMax") : t("composer.modelStandard")}
+            onModelChange={setModelAnchor}
+            tip={t(TIPS[tipIndex])}
+            followups={FOLLOWUPS.map((k) => t(k))}
+            onFilesChanged={loadFiles}
+          />
+
+          {/* 文件预览：覆盖中间列，左右两侧面板保持可见 */}
+          {previewFile && (
+            <FilePreview
+              file={previewFile}
+              userId={userId}
+              onClose={() => setPreviewFile(null)}
+            />
+          )}
+        </div>
+
+        {openPanels.length > 0 && (
+          <div className="hidden w-[30%] min-w-[250px] shrink-0 flex-col overflow-y-auto border-l border-border bg-background lg:flex">
+            {openPanels.map((p, i) => (
+              <DockPanel
+                key={p.key}
+                index={i}
+                panelKey={p.key}
+                files={projectFiles}
+                userId={userId}
+                empty={PANEL_EMPTY[p.key]}
+                onDeleteFile={(f) => void deleteFile(f)}
+                onPreviewFile={setPreviewFile}
+                onRefresh={loadFiles}
+                onClose={() => setPanels((v) => ({ ...v, [p.key]: false }))}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      <ShareDialog open={shareOpen} onClose={() => setShareOpen(false)} title={title || t("chat.task")} />
+
+      {layoutAnchor && (
+        <LayoutMenu
+          anchor={layoutAnchor}
+          visible={panels}
+          onToggle={(k) => setPanels((v) => ({ ...v, [k]: !v[k] }))}
+          onClose={() => setLayoutAnchor(null)}
+        />
+      )}
+
+      {modelAnchor && (
+        <ModelPicker
+          anchor={modelAnchor}
+          value={modelTier}
+          onChange={setModelTier}
+          onClose={() => setModelAnchor(null)}
+          onOpenSettings={() => router.push("/workbench/settings")}
+        />
+      )}
+    </>
+  );
+}
+
+
+/* ---------------------------------------------------------------- *
+ * 单条消息 —— 严格对齐存档两种气泡
+ * ---------------------------------------------------------------- */
+
+export function BiomniTaskCardView({ task }: { task: BiomniTaskCard }) {
+  const detail = biomniTaskStatusDetail(task);
+  const runEvents = useRunEvents(task.runId ?? null);
+  const terminalEvent = [...runEvents.events].reverse().find((event) => RUN_EVENT_TERMINAL.has(event.type));
+  const terminalLabel = terminalEvent?.type === "completed" ? "已完成" : terminalEvent?.type === "failed" ? "运行失败" : terminalEvent?.type === "cancelled" ? "已取消" : null;
+  const terminalReason = terminalEvent && terminalEvent.payload && typeof terminalEvent.payload === "object"
+    ? (terminalEvent.payload as { errorCode?: unknown }).errorCode
+    : undefined;
+  const statusLabel = terminalLabel || biomniTaskStatusLabel(task.status);
+  const statusDetail = terminalEvent?.type === "failed" && typeof terminalReason === "string"
+    ? `运行失败：${biomniTaskReasonDetail(terminalReason)}`
+    : detail;
+  return (
+    <section className="mt-4 space-y-2 rounded-lg border border-border bg-card p-4" aria-label="BioAgent 研究任务" data-testid="biomni-task-card">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-medium">研究任务</h3>
+        <span className={cn(
+          "rounded-full px-2 py-1 text-xs",
+          (terminalEvent?.type === "completed" || (!terminalEvent && task.status === "completed")) ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200" :
+            (terminalEvent?.type === "failed" || (!terminalEvent && task.status === "blocked")) ? "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200" :
+              "bg-muted text-muted-foreground",
+        )}>{statusLabel}</span>
+      </div>
+      {statusDetail ? <p className={cn("text-sm", terminalEvent?.type === "failed" || task.status === "blocked" ? "text-destructive" : "text-muted-foreground")}>{statusDetail}</p> : null}
+      <p className="text-sm text-muted-foreground">预算上限 ¥{(task.budgetFen / 100).toFixed(2)}</p>
+      {task.steps.length ? <ol className="list-decimal space-y-1 pl-5 text-sm">
+        {task.steps.map((step, index) => <li key={`${index}-${step}`}>{step}</li>)}
+      </ol> : null}
+      {task.runId ? (
+        <>
+          <p className="break-all font-mono text-xs text-muted-foreground">运行 ID：{task.runId}</p>
+          <RunTimeline runId={task.runId} source={runEvents} />
+        </>
+      ) : null}
+      {(task.runId || task.planId) ? <div className="flex flex-wrap gap-3 pt-1">
+        <Link href={task.runId
+          ? `/workbench/research?runId=${encodeURIComponent(task.runId)}`
+          : `/workbench/research?planId=${encodeURIComponent(task.planId)}`}
+          className="text-sm text-primary underline underline-offset-2">
+          {task.runId ? "打开科研运行工作台" : "检查此计划并继续"}
+        </Link>
+      </div> : null}
+    </section>
+  );
+}
+
+function MessageRow({
+  message,
+  clarificationSubmitting = false,
+  clarificationError = null,
+  onClarificationSubmit,
+}: {
+  message: ChatMessage;
+  clarificationSubmitting?: boolean;
+  clarificationError?: string | null;
+  onClarificationSubmit?: (submission: ClarificationSubmission) => void;
+}) {
+  const { t } = useI18n();
+  const isUser = message.role === "user";
+  const clarificationCard = useMemo(() => clarificationCardFromCards(message.cards), [message.cards]);
+  const taskCard = useMemo(() => biomniTaskCardFromCards(message.cards), [message.cards]);
+  // 处理中可显示失败，并允许同一已保存回答重试；已提交/过期卡不显示错误。
+  const showClarificationError =
+    clarificationCard && ["pending", "processing"].includes(clarificationUiStatus(message.clarificationState))
+      ? clarificationError
+      : null;
+
+  if (isUser) {
+    return (
+      <div className="group w-full">
+        <div className="flex items-start justify-end">
+          <div className="max-w-[70%] rounded-lg bg-sidebar p-3 text-foreground">
+            <div className="min-w-0 break-words text-foreground [word-break:break-word]">
+              <div className="max-w-full break-words">
+                <p className="mb-3 whitespace-pre-wrap leading-relaxed last:mb-0 [overflow-wrap:anywhere]">
+                  {message.content}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div className="mt-1 flex items-center justify-end gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+          <button
+            type="button"
+            aria-label={t("message.retry")}
+            className="cursor-pointer rounded p-1 text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+          </button>
+          <button type="button" aria-label={t("message.copy")} className="rounded p-1 transition-colors hover:bg-muted/50">
+            <Copy className="h-3 w-3 text-muted-foreground" />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full">
+      <div className="flex items-start justify-start">
+        <div className="w-full rounded-lg p-3">
+          <div className="min-w-0 break-words text-foreground [word-break:break-word]">
+            <div className="max-w-full break-words [overflow-wrap:anywhere]">
+              <ReactMarkdown components={mdComponents}>{message.content}</ReactMarkdown>
+            </div>
+          </div>
+
+          {clarificationCard && (
+            <ClarificationCardView
+              card={clarificationCard}
+              state={message.clarificationState}
+              disabled={clarificationSubmitting}
+              error={showClarificationError}
+              onSubmit={(submission) => onClarificationSubmit?.(submission)}
+            />
+          )}
+
+          {taskCard && <BiomniTaskCardView task={taskCard} />}
+
+          <div className="mt-2 flex items-center justify-end">
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              >
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                {t("message.review")}
+              </button>
+              <div className="mx-1.5 h-4 w-px bg-border/50" />
+              <button
+                type="button"
+                aria-label={t("message.like")}
+                className="cursor-pointer rounded p-1 text-muted-foreground transition-colors hover:bg-accent"
+              >
+                <ThumbsUp className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                aria-label={t("message.dislike")}
+                className="cursor-pointer rounded p-1 text-muted-foreground transition-colors hover:bg-accent"
+              >
+                <ThumbsDown className="h-3.5 w-3.5" />
+              </button>
+              <button type="button" aria-label={t("message.copy")} className="rounded p-1 transition-colors hover:bg-muted/50">
+                <Copy className="h-3 w-3 text-muted-foreground" />
+              </button>
+              <div className="mx-1.5 h-4 w-px bg-border/50" />
+              <button
+                type="button"
+                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              >
+                <GitFork className="h-3.5 w-3.5 shrink-0" />
+                {t("message.newTaskFromHere")}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

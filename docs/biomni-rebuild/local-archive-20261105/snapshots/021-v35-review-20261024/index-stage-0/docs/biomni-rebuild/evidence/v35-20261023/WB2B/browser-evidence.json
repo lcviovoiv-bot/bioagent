@@ -1,0 +1,23 @@
+{
+  "head": "f9d020bb4c7f6e5c9f1cc88c42813e1466695f65",
+  "baseUrl": "http://127.0.0.1:4392",
+  "steps": [
+    "01 login desktop (native panel)",
+    "02 home desktop",
+    "03 workbench desktop (composer+thread asserted, computed-color sidebar zoning)",
+    "04 workbench 390px",
+    "05 forgot-password desktop"
+  ],
+  "consoleErrors": [],
+  "herouiRuntimeRequests": [],
+  "workbenchProbe": {
+    "composerPresent": true,
+    "herouiClasses": false,
+    "threadContentPresent": true,
+    "zoning": {
+      "canvas": "rgb(255, 255, 255)",
+      "asideResolved": "rgb(238, 245, 245)",
+      "distinct": true
+    }
+  }
+}

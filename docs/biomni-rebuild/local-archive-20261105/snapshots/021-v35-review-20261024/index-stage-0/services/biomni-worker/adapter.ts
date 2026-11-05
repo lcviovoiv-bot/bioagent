@@ -1,0 +1,249 @@
+import { biomniTool, runBiomniTool } from "@/lib/agent/biomni/registry";
+import { executeReviewedTool } from "./reviewed-adapter";
+import type { ResolvedReferenceMount } from "@/lib/agent/runtime/reference-mounts";
+
+export type ApprovedExecution = {
+  runId: string;
+  inputHash: string;
+  revision: number;
+  budget: { cpuSeconds: number; memoryMb: number; maxToolCalls: number };
+  plan: Record<string, unknown>;
+  userId: string;
+  projectId: string;
+  signal: AbortSignal;
+  onEvent: (type: string, payload: unknown) => Promise<void>;
+  /**
+   * WB5B: verified readonly reference mounts — a SEPARATE, readonly input
+   * channel, never part of the writable plan params. Host paths are already
+   * server-derived; consumers only see identity + container alias.
+   */
+  referenceMounts?: ResolvedReferenceMount[];
+};
+
+export type ExecutionResult = { text: string; artifacts?: Array<{ name: string; uri: string; mediaType?: string; sizeBytes?: number; sha256: string; metadata?: unknown }> };
+
+export type RemoteExecutionStatus = {
+  runId: string;
+  revision: number;
+  requestDigest: string;
+  status: "running" | "cancel_requested" | "execution_unknown" | "completed" | "failed" | "cancelled";
+  errorCode?: string;
+  endedAt?: string;
+  response?: ExecutionResult;
+};
+
+const STATUS_TIMEOUT_MS = 5_000;
+const MAX_STATUS_BYTES = 1_100_000;
+const UTC_ISO_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|\+00:00)$/;
+
+/** Exact RPC errors whose implementations prove no A1 child was launched. */
+export const RPC_PRE_EXECUTION_FAILURE_CODES = new Set([
+  // HTTP/auth/request validation and RPC preflight happen before a durable run
+  // is created or before its executor is invoked.
+  "unauthorized", "invalid_json", "request_too_large", "request_object_required",
+  "invalid_run_id", "invalid_revision", "idempotency_key_mismatch", "invalid_input_hash",
+  "budget_required", "cpu_budget_exceeded", "memory_budget_exceeded", "tool_call_budget_exceeded",
+  "approved_plan_required", "approved_plan_invalid", "a1_adapter_disabled", "worker_auth_not_configured",
+  "sandbox_policy_unverified", "egress_policy_unverified", "restricted_posix_runtime_required",
+  "root_worker_forbidden", "service_uid_mismatch", "kernel_sandbox_state_unavailable",
+  "kernel_sandbox_state_unverified", "biomni_source_lock_mismatch", "biomni_data_path_unavailable",
+  "worker_execution_limits_invalid",
+  // execute_a1 rejects these before Popen; process-start failure is an OSError
+  // from Popen itself. Timeout/result/child failures are deliberately absent.
+  "approved_plan_prompt_missing", "tool_call_budget_enforcement_unavailable",
+  "process_tree_termination_unavailable", "a1_process_start_failed",
+]);
+
+export function isRpcPreExecutionFailureCode(code: unknown): code is string {
+  return typeof code === "string" && RPC_PRE_EXECUTION_FAILURE_CODES.has(code);
+}
+
+async function readJsonLimited(response: Response): Promise<unknown | null> {
+  const declaredLength = Number(response.headers.get("content-length"));
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_STATUS_BYTES) return null;
+  if (!response.body) return null;
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_STATUS_BYTES) {
+        await reader.cancel().catch(() => undefined);
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  try {
+    const bytes = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) as unknown;
+  } catch { return null; }
+}
+
+/**
+ * Execution boundary: configured A1 runs are delegated to an authenticated
+ * isolated worker service. The only in-process path is a reviewed native
+ * Biomni tool explicitly named by an approved plan; no shell/Python execution
+ * is performed in Next or this worker process.
+ */
+export async function executeApprovedPlan(input: ApprovedExecution): Promise<ExecutionResult> {
+  const params = input.plan.params && typeof input.plan.params === "object" ? input.plan.params as Record<string, unknown> : {};
+  // WB5R counterexample 3: the refusal must follow the FINAL effective branch,
+  // not the passed execution string. `execution: "a1"` with plan.biomniTool or
+  // params.biomniTool still routes to the in-process native tool — any such
+  // in-process path is refused outright when readonly reference mounts are
+  // present; mounts only ever travel to the isolated remote worker.
+  const effectiveToolName =
+    typeof input.plan.biomniTool === "string" ? input.plan.biomniTool
+      : typeof params.biomniTool === "string" ? params.biomniTool : "";
+  const effectiveInProcess =
+    params.execution === "reviewed-upstream-tool" || Boolean(effectiveToolName);
+  if (input.referenceMounts?.length && effectiveInProcess) {
+    throw new Error("reference_mounts_require_isolated_worker");
+  }
+  if (params.execution === "reviewed-upstream-tool") return executeReviewedTool(input);
+  const toolName = effectiveToolName;
+  if (toolName) {
+    const tool = biomniTool(toolName);
+    if (!tool || tool.kind !== "native") throw new Error("tool_not_runnable_in_process");
+    await input.onEvent("tool_start", { toolName });
+    const args = input.plan.biomniArgs && typeof input.plan.biomniArgs === "object" ? input.plan.biomniArgs : params.biomniArgs && typeof params.biomniArgs === "object" ? params.biomniArgs : {};
+    const text = await runBiomniTool(toolName, JSON.stringify(args), { userId: input.userId, projectId: input.projectId });
+    if (/^(错误|error|failed)\s*[:：]/i.test(text)) throw new Error("native_tool_execution_failed");
+    await input.onEvent("tool_result", { toolName, result: text });
+    return { text };
+  }
+
+  const base = process.env.BIOGENIUS_A1_WORKER_URL?.trim();
+  const token = process.env.BIOGENIUS_A1_WORKER_TOKEN?.trim();
+  if (!base || !token) throw new Error("a1_adapter_unconfigured");
+  const parsed = new URL(base);
+  if (parsed.protocol !== "https:" && parsed.hostname !== "localhost" && parsed.hostname !== "127.0.0.1") throw new Error("a1_adapter_requires_https");
+  const key = `${input.runId}:${input.revision}`;
+  const cancelRemote = () => {
+    void fetch(new URL(`/v1/approved-runs/${input.runId}`, base), {
+      method: "DELETE",
+      headers: { authorization: `Bearer ${token}`, "idempotency-key": key },
+    }).catch(() => undefined);
+  };
+  if (input.signal.aborted) cancelRemote();
+  input.signal.addEventListener("abort", cancelRemote, { once: true });
+  let response: Response;
+  try {
+    response = await fetch(new URL("/v1/approved-runs/execute", base), {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "idempotency-key": key },
+      body: JSON.stringify({
+        runId: input.runId, inputHash: input.inputHash, revision: input.revision, budget: input.budget, plan: input.plan,
+        // Readonly mounts travel under their own key: the remote worker mounts
+        // them read-only at the container alias; they can never be confused
+        // with the writable plan params.
+        ...(input.referenceMounts?.length ? { referenceMounts: input.referenceMounts.map(({ resourceId, version, manifestSha256, containerAlias, readOnly, isolation }) => ({ resourceId, version, manifestSha256, containerAlias, readOnly, isolation })) } : {}),
+      }),
+    signal: input.signal,
+    });
+  } catch {
+    // Abort/network failure says nothing about whether the remote process exited.
+    throw new Error("a1_execution_outcome_unknown");
+  } finally {
+    input.signal.removeEventListener("abort", cancelRemote);
+  }
+  if (!response.ok) {
+    let errorCode = `a1_adapter_http_${response.status}`;
+    let structured = false;
+    try {
+      const error = await response.json() as { error?: unknown };
+      if (typeof error.error === "string" && /^[a-z0-9_]{1,64}$/.test(error.error)) { errorCode = error.error; structured = true; }
+    } catch { /* non-JSON error */ }
+    if (!structured || !isRpcPreExecutionFailureCode(errorCode)) throw new Error("a1_execution_outcome_unknown");
+    throw new Error(errorCode);
+  }
+  let body: { status?: unknown; text?: unknown; artifacts?: unknown };
+  try { body = await response.json() as typeof body; }
+  catch { throw new Error("a1_execution_outcome_unknown"); }
+  if (body.status !== "completed" || typeof body.text !== "string") throw new Error("a1_execution_outcome_unknown");
+  if (body.artifacts !== undefined && (!Array.isArray(body.artifacts) || !body.artifacts.every(isArtifact))) throw new Error("a1_execution_outcome_unknown");
+  const artifacts = Array.isArray(body.artifacts) ? body.artifacts.filter(isArtifact) : [];
+  await input.onEvent("worker_observation", { adapter: "a1-http", status: body.status });
+  return { text: body.text, artifacts };
+}
+
+/**
+ * Read-only recovery lookup. Fail closed: unavailable, malformed, missing,
+ * unauthenticated or mismatched status data is never interpreted as an
+ * execution outcome. The caller must still verify requestDigest against the
+ * exact approved snapshot before making a terminal transition.
+ */
+export async function getApprovedRunStatus(input: Pick<ApprovedExecution, "runId" | "revision">): Promise<RemoteExecutionStatus | null> {
+  const base = process.env.BIOGENIUS_A1_WORKER_URL?.trim();
+  const token = process.env.BIOGENIUS_A1_WORKER_TOKEN?.trim();
+  if (!base || !token) return null;
+  let url: URL;
+  try {
+    url = new URL(base);
+    if (url.protocol !== "https:" && url.hostname !== "localhost" && url.hostname !== "127.0.0.1") return null;
+  } catch { return null; }
+  const idempotencyKey = `${input.runId}:${input.revision}`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), STATUS_TIMEOUT_MS);
+  timeout.unref?.();
+  try {
+    const response = await fetch(new URL(`/v1/approved-runs/${encodeURIComponent(input.runId)}`, base), {
+      method: "GET",
+      headers: { authorization: `Bearer ${token}`, "idempotency-key": idempotencyKey, accept: "application/json" },
+      signal: controller.signal,
+      cache: "no-store",
+    });
+    if (!response.ok) return null;
+    const parsed = await readJsonLimited(response);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    const raw = parsed as Record<string, unknown>;
+    if (!raw || typeof raw !== "object" || Array.isArray(raw) || raw.runId !== input.runId || raw.revision !== input.revision ||
+      typeof raw.requestDigest !== "string" || !/^[a-f0-9]{64}$/.test(raw.requestDigest) ||
+      !["running", "cancel_requested", "execution_unknown", "completed", "failed", "cancelled"].includes(String(raw.status))) return null;
+    if (raw.errorCode !== undefined && (typeof raw.errorCode !== "string" || !/^[a-z0-9_]{1,64}$/.test(raw.errorCode))) return null;
+    const status = raw.status as RemoteExecutionStatus["status"];
+    if (status !== "completed") {
+      const endedAt = raw.endedAt;
+      if (["failed", "cancelled"].includes(status) && (typeof endedAt !== "string" || !UTC_ISO_TIMESTAMP.test(endedAt) || !Number.isFinite(Date.parse(endedAt)))) return null;
+      return {
+      runId: raw.runId,
+      revision: raw.revision,
+      requestDigest: raw.requestDigest,
+      status,
+      ...(typeof raw.errorCode === "string" ? { errorCode: raw.errorCode } : {}),
+      ...(typeof endedAt === "string" ? { endedAt } : {}),
+      };
+    }
+    if (typeof raw.endedAt !== "string" || !UTC_ISO_TIMESTAMP.test(raw.endedAt) || !Number.isFinite(Date.parse(raw.endedAt))) return null;
+    if (!raw.response || typeof raw.response !== "object" || Array.isArray(raw.response)) return null;
+    const result = raw.response as Record<string, unknown>;
+    if (typeof result.text !== "string" || (result.artifacts !== undefined && (!Array.isArray(result.artifacts) || !result.artifacts.every(isArtifact)))) return null;
+    return {
+      runId: raw.runId,
+      revision: raw.revision,
+      requestDigest: raw.requestDigest,
+      status,
+      endedAt: raw.endedAt,
+      response: { text: result.text, artifacts: Array.isArray(result.artifacts) ? result.artifacts.filter(isArtifact) : [] },
+    };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function isArtifact(value: unknown): value is NonNullable<ExecutionResult["artifacts"]>[number] {
+  if (!value || typeof value !== "object") return false;
+  const a = value as Record<string, unknown>;
+  return typeof a.name === "string" && typeof a.uri === "string" && typeof a.sha256 === "string" && /^[a-f0-9]{64}$/i.test(a.sha256) &&
+    (a.mediaType === undefined || typeof a.mediaType === "string") && (a.sizeBytes === undefined || (Number.isSafeInteger(a.sizeBytes) && Number(a.sizeBytes) >= 0));
+}

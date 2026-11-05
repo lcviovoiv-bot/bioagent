@@ -1,0 +1,1139 @@
+import { readFile } from "fs/promises";
+import { join, resolve, sep } from "path";
+import { prisma } from "@/lib/db";
+import { addTokenFen } from "@/lib/billing/wallet";
+import { attachPlanRun, createDraftPlan, ensureProject } from "@/lib/hpc/jobs";
+import { extractPdfText } from "@/lib/literature/pdf";
+import {
+  draftPaperReproductionPlan,
+  extractPaperSignals,
+  isPaperReadingIntent,
+  isPaperReproductionIntent,
+  type PaperSignals,
+} from "@/lib/literature/reproduce";
+import {
+  COMING_SOON,
+  HUMAN_GENETICS_REFUSAL,
+  PIPELINES,
+  catalogListItems,
+  userRunnablePipelineLabel,
+  defaultPlanSteps,
+  getPipeline,
+  pipelinePriceFen,
+} from "@/lib/pipelines/catalog";
+import { hubHierarchyParams } from "@/lib/pipelines/hub-hierarchy";
+import { bioskillsForPipeline } from "@/lib/agent/bioskills-retrieve";
+import { classifyZhishengQuery } from "@/lib/agent/classify";
+import {
+  chainStepLabels,
+  chainStepsByGroup,
+  chainStepsToBiogeniusPlan,
+} from "@/lib/agent/chain-templates";
+import { decomposeQuery } from "@/lib/agent/decompose-query";
+import { loadConversationHistory, type HistoryTurn } from "@/lib/agent/history";
+import { DATA_TOOL_NAMES, dataToolSchemas, runDataTool, type DataToolContext, type DataToolName } from "@/lib/agent/data-tools";
+import { biomniCatalogDigest, biomniToolSchemas, runBiomniTool } from "@/lib/agent/biomni/registry";
+import { retrieveResources, formatRetrievalAsSuggestions } from "@/lib/agent/biomni/resource-retriever";
+import { formatCitations, type KnowHowHit } from "@/lib/agent/knowhow";
+import { retrieveContext, toKnowHowHits } from "@/lib/rag/index";
+import { gpuTierLabel } from "@/lib/pipelines/analysis-chain";
+import {
+  externalDepBadges,
+  externalDepNote,
+  mergeExternalDeps,
+} from "@/lib/pipelines/external-deps";
+import { retrieveMetaIntent, selectPipelineFromQuery } from "@/lib/agent/retrieve";
+import { diagnoseFailurePreferred, isReviseIntent, type FailedJobSnapshot } from "@/lib/agent/revise";
+import { classifyPlanUtterance, scrubUncommittedRunClaims } from "@/lib/agent/plan-intent";
+import { applyPlanUtterance } from "@/lib/agent/plan-utterance";
+import { summarizePlan } from "@/lib/plan/summary";
+import { PLAN_LIST_STYLE_PROMPT, rewritePlanMarkdownTables } from "@/lib/plan/present";
+import { CONFIRM_COPY } from "@/lib/plan/status";
+import { biogeniusGatewayConfigured, biogeniusPlan, planSteps } from "@/lib/biogenius/client";
+import { creditsFromFen, estimateFrozenFen } from "@/lib/money";
+import { projectDataReport, profileTableFile } from "@/lib/data/profile";
+import { pairFastqFiles, fastqPairSummary } from "@/lib/data/fastq";
+import { isFastqFilename } from "@/lib/files";
+import { summarizeDataReport } from "@/lib/data/summarize";
+import { formatFileIdentity } from "@/lib/uploads/file-identity";
+import { listInspectionFiles, listProjectPdfs, loadProjectFilesForChat } from "@/lib/uploads/project-files";
+import { isWorkbenchMode, type WorkbenchMode } from "@/lib/workbench/mode";
+import { taskTitleFromQuery } from "@/lib/workbench/tasks";
+
+export type ChatCard =
+  | {
+      kind: "plan";
+      plan: {
+        id: string;
+        pipelineId: string;
+        name: string;
+        status: string;
+        cpus: number;
+        memMb: number;
+        timeSec: number;
+        sampleCount: number;
+        estimateFen: number;
+        estimateCredits: string;
+        steps: string[];
+        params: Record<string, unknown>;
+      };
+    }
+  | {
+      kind: "pipelines";
+      items: {
+        id: string;
+        name: string;
+        description: string;
+        comingSoon?: boolean;
+        priceCopy?: string;
+        domain?: string;
+      }[];
+    }
+  | { kind: "wallet"; availableFen: number; frozenFen: number }
+  | { kind: "job"; jobId: string; status: string; logTail: string }
+  | { kind: "notice"; tone: "warn" | "info"; text: string }
+  | { kind: "citations"; docs: { id: string; title: string; snippet: string }[] }
+  | {
+      kind: "upgrade_draft";
+      pipelineId: string;
+      name: string;
+      reason: string;
+      sampleCount?: number;
+      params?: Record<string, unknown>;
+    }
+  | {
+      kind: "data_qa";
+      headline: string;
+      readyFor: string[];
+      items: { name: string; detectedKind: string; summary: string; issues: { level: string; message: string }[] }[];
+    };
+
+export type AgentProgress = { phase: string; label: string; detail?: string };
+
+export async function runZhisheng(input: {
+  query: string;
+  userId: string;
+  conversationId?: string;
+  /** Workbench entry mode — same confirm gate; changes retrieve vs draft aggressiveness. */
+  mode?: WorkbenchMode;
+  /** Plan the workbench is showing, so 「确认计划」locks that draft. */
+  planId?: string;
+  /** Unused for chat approve. Freeze stays on the task-card confirm route. */
+  billingRequest?: Request;
+  onProgress?: (event: AgentProgress) => void;
+  signal?: AbortSignal;
+}): Promise<{ reply: string; cards: ChatCard[]; conversationId: string; mode?: WorkbenchMode }> {
+  const mode: WorkbenchMode | undefined = isWorkbenchMode(input.mode) ? input.mode : undefined;
+  const project = await ensureProject(input.userId);
+  let conv = input.conversationId
+    ? await prisma.conversation.findFirst({ where: { id: input.conversationId, userId: input.userId } })
+    : null;
+  if (!conv)
+    conv = await prisma.conversation.create({
+      data: { userId: input.userId, projectId: project.id, title: taskTitleFromQuery(input.query) },
+    });
+
+  // Read the transcript BEFORE recording this turn, so the window handed to the
+  // model is exactly the prior conversation (no duplicated current query).
+  const history = await loadConversationHistory({ conversationId: conv.id, userId: input.userId });
+  input.onProgress?.({ phase: "context", label: "已读取项目与会话" });
+
+  await prisma.message.create({ data: { conversationId: conv.id, role: "user", content: input.query } });
+
+  const cards: ChatCard[] = [];
+  let reply = "";
+  const q = input.query.trim();
+  let tokenFen = 8;
+
+  // Accept either env name for the LLM key (matches hasLlmApiKeyConfigured /
+  // summarize.ts); the chat entry previously hardcoded DEEPSEEK_API_KEY, so a
+  // deployment configuring only LLM_API_KEY never woke the LLM in chat.
+  // BIOGENIUS_CHAT_LLM=0 force-disables the LLM (rule replies only) — used by
+  // tests that assert on deterministic canned text and by ops wanting a
+  // deterministic assistant.
+  const llmDisabled = process.env.BIOGENIUS_CHAT_LLM === "0";
+  const llmKey = llmDisabled ? "" : process.env.DEEPSEEK_API_KEY || process.env.LLM_API_KEY || "";
+  let approvedThisTurn = false;
+  const utterance = classifyPlanUtterance(q);
+  if (utterance) {
+    // Deterministic lock/approve. Do not let the model claim the job is queued.
+    const outcome = await applyPlanUtterance({
+      query: q,
+      userId: input.userId,
+      conversationId: conv.id,
+      planId: input.planId,
+    });
+    if (outcome) {
+      reply = outcome.reply;
+      approvedThisTurn = outcome.approved;
+      if (outcome.plan) {
+        const labels = outcome.steps.length ? outcome.steps : summarizePlan(outcome.plan).steps.map((s) => s.label);
+        cards.push(toPlanCard(outcome.plan, labels));
+      }
+      if (outcome.job) {
+        cards.push({
+          kind: "job",
+          jobId: outcome.job.id,
+          status: outcome.job.status,
+          logTail: outcome.job.logTail,
+        });
+      }
+    }
+  } else if (llmKey) {
+    try {
+      const llm = await callDeepseek(q, llmKey, history, {
+        projectId: project.id, userId: input.userId, onProgress: input.onProgress, signal: input.signal,
+      });
+      reply = llm.reply;
+      tokenFen = llm.tokenFen;
+    } catch (e) {
+      console.error("[zhisheng] llm call failed; falling back to rule reply:", e instanceof Error ? e.message : e);
+      reply = "";
+    }
+  }
+
+  if (!utterance) {
+  if (/积分|钱包|余额/.test(q)) {
+    const w = await prisma.userWallet.findUnique({ where: { userId: input.userId } });
+    cards.push({ kind: "wallet", availableFen: w?.availableFen ?? 0, frozenFen: w?.frozenFen ?? 0 });
+    reply ||= `当前可用 ${creditsFromFen(w?.availableFen ?? 0)} 积分，冻结 ${creditsFromFen(w?.frozenFen ?? 0)} 积分。`;
+  } else if (
+    /检查.*数据|数据.*(质控|体检|清洗|对不对)|体检|清洗数据|看看.*(文件|数据)|上传.*(对不对|什么)/.test(q) ||
+    (/(fastq|\bfq\b|原始读段|测序)/i.test(q) && /(全流程|质控|比对|定量|分析)/i.test(q))
+  ) {
+    // Tables and reads across the whole project. A newest-N window hid an old
+    // DEG table once a project accumulated hundreds of job outputs.
+    const files = await listInspectionFiles(project.id);
+    const profiles = [];
+    for (const f of files) {
+      if (!/\.(tsv|csv|txt)$/i.test(f.name)) continue;
+      try {
+        const text = await readFile(join(process.cwd(), "blobs", f.relPath), "utf8");
+        profiles.push(
+          profileTableFile({
+            name: f.name,
+            text,
+            declaredKind: f.kind as "counts" | "metadata" | "table" | "input",
+          }),
+        );
+      } catch {
+        /* skip */
+      }
+    }
+    // Raw reads are part of the dataset too — profiling only tables made the
+    // assistant answer "样本对不上" while ignoring the FASTQ it was given.
+    const fastqFiles = files
+      .filter((f) => f.kind === "fastq" || isFastqFilename(f.name))
+      .map((f) => ({ id: f.id, name: f.name, relPath: f.relPath, size: 0 }));
+    const pairs = pairFastqFiles(fastqFiles);
+    // A request that explicitly selects raw reads must not be blocked by an
+    // unrelated counts/metadata pair in the same project. The data-QA card
+    // still lists those tables when the user asks for a general inspection,
+    // but a FASTQ plan should be scoped to the FASTQ inputs.
+    const wantsRawPipeline =
+      pairs.length > 0 && /全流程|原始数据|原始读段|raw|fastq|\bfq\b|测序|reads|双端|pair/i.test(q);
+
+    if (!profiles.length && !pairs.length) {
+      reply ||= "还没有可体检的表格文件。请先在中间栏上传 counts.tsv / metadata.tsv，或 deg.tsv。";
+    } else {
+      const report = wantsRawPipeline ? null : profiles.length ? projectDataReport(profiles) : null;
+      if (report) {
+        const llm = await summarizeDataReport(report);
+        reply = llm.reply;
+        tokenFen += llm.tokenFen;
+      }
+      const items: {
+        name: string;
+        detectedKind: string;
+        summary: string;
+        issues: { level: string; message: string }[];
+      }[] = report
+        ? report.profiles.map((p) => ({
+            name: p.name,
+            detectedKind: p.detectedKind,
+            summary: p.summary,
+            issues: [
+              ...p.issues,
+              ...report.crossIssues.filter(
+                (i) => i.code === "sample_mismatch" || i.code === "extra_meta" || i.code === "paired",
+              ),
+            ].map((i) => ({ level: i.level, message: i.message })),
+          }))
+        : [];
+      for (const p of pairs) {
+        items.push({
+          name: p.paired ? `${p.r1?.name} + ${p.r2?.name}` : (p.r1?.name || p.r2?.name || p.sample),
+          detectedKind: "fastq",
+          summary: `原始测序读段 · ${p.paired ? "双端配对（_1/_2）" : "单端"}`,
+          issues: p.paired
+            ? []
+            : [{ level: "warn", message: "未找到配对文件（_1/_2），将按单端处理" }],
+        });
+      }
+
+      cards.push({
+        kind: "data_qa",
+        headline:
+          report?.headline ??
+          `检测到 ${pairs.length} 个样本的原始 FASTQ 读段`,
+        readyFor: report?.readyFor ?? ["bulk-rnaseq-fastq-v1"],
+        items,
+      });
+
+      // User brought raw reads and asked for the full pipeline: propose the
+      // FASTQ SKU instead of stopping at a table report.
+      if (wantsRawPipeline) {
+        try {
+          const pipe = getPipeline("bulk-rnaseq-fastq-v1");
+          const plan = await createDraftPlan({
+            userId: input.userId,
+            message: q,
+            projectId: project.id,
+            conversationId: conv.id,
+            pipelineId: pipe.id,
+            // _1/_2 is one sample — never bill it as two.
+            sampleCount: pairs.length,
+            params: {
+              goal: q,
+              fastqPairs: pairs.map((p) => ({
+                sample: p.sample,
+                paired: p.paired,
+                r1: p.r1?.name,
+                r2: p.r2?.name,
+              })),
+            },
+          });
+          cards.push(await planCardWithRun(plan, defaultPlanSteps(pipe)));
+          const pairLines = fastqPairSummary(pairs).join("、");
+          const intro = `数据集里有 ${pairs.length} 个样本的 FASTQ：${pairLines}。已按「${pipe.name}」起草计划`;
+          reply = `${reply ? `${reply}\n\n` : ""}${intro}。请点「${CONFIRM_COPY.lockButton}」，再在右侧任务卡点「${CONFIRM_COPY.approveButton}」后才会执行。${CONFIRM_COPY.draftHint}`;
+        } catch (e) {
+          const why = e instanceof Error ? e.message : "请稍后重试";
+          reply = `${reply ? `${reply}\n\n` : ""}已识别到 ${pairs.length} 个样本的 FASTQ，但起草计划失败：${why}`;
+        }
+      } else if (!report) {
+        reply ||= `检测到 ${pairs.length} 个样本的 FASTQ：${fastqPairSummary(pairs).join("、")}。要做 Bulk RNA-Seq 全流程，请说「用这些 FASTQ 做全流程」。`;
+      }
+    }
+  } else if (isPaperReproductionIntent(q)) {
+    // 文献复现：上传的 PDF → 抽取方法学/数据源 → 确认门控的复现计划（草稿）。
+    // BioMNI 只有 URL 版抽取；BioMaster 走 pdftotext→BioSkill；这里走智生
+    // 自己的路线：服务端抽文本 + 确定性信号 + 计划起草。起草免费可逆，
+    // 锁定/批准/冻结仍在任务卡上，所以不绕过「未确认不扣积分」。
+    const pdfFiles = await listProjectPdfs(project.id, q);
+    const pdf = pdfFiles[0];
+    if (!pdf) {
+      reply ||=
+        "要复现文献，请先把论文 PDF 上传到中间栏（拖拽即可）。上传后我会抽取方法学与数据来源，起草成可确认的复现计划。";
+      cards.push({ kind: "notice", tone: "info", text: "等待文献 PDF：上传后即可起草复现计划（未确认不扣积分）。" });
+    } else {
+      const draft = await draftPaperReproductionPlan({
+        userId: input.userId,
+        projectId: project.id,
+        pdf: { name: pdf.name, relPath: pdf.relPath, sha256: pdf.sha256, size: pdf.size },
+        query: q,
+      });
+      if (!draft.ok) {
+        reply = `暂时无法起草复现计划：${draft.error}`;
+        cards.push({ kind: "notice", tone: "warn", text: reply });
+      } else {
+        const plan = await prisma.analysisPlan.findUnique({ where: { id: draft.draft.planId } });
+        if (plan) cards.push(toPlanCard(plan, draft.draft.steps));
+        // Override (not ||=): the pre-branch LLM cannot draft a provenance-bound
+        // reproduction plan — the deterministic action result is the truth.
+        reply =
+          `${draft.draft.summary}` +
+          `已起草为草稿，请在中间栏核对步骤后点「${CONFIRM_COPY.lockButton}」，再在右侧任务卡点「${CONFIRM_COPY.approveButton}」。${CONFIRM_COPY.draftHint}`;
+      }
+    }
+  } else if (isPaperReadingIntent(q) && !reply) {
+    // 无 LLM（或 LLM 失败被清空）时的确定性文献摘要兜底；有 LLM 时模型会
+    // 自己调 read_uploaded_pdf，这里不覆盖它的回答。
+    const pdfFiles = await listProjectPdfs(project.id, q);
+    const pdf = pdfFiles[0];
+    if (pdf) {
+      const signals = await paperSignalsForProjectFile(pdf);
+      if (signals) {
+        const softwareLine = signals.software.length ? `；用到 ${signals.software.slice(0, 6).join("、")}` : "";
+        const dataLine = signals.geoAccessions.length
+          ? `；公开数据 ${signals.geoAccessions.slice(0, 3).join("、")}`
+          : "";
+        const doiLine = signals.doiList.length ? `（DOI ${signals.doiList[0]}）` : "";
+        reply =
+          `《${signals.title || pdf.name}》${doiLine}：` +
+          (signals.methodsText
+            ? `方法学段落已抽取${softwareLine}${dataLine}。`
+            : `未找到明确的方法学段落${softwareLine}${dataLine}。`) +
+          `需要复现时直接说「复现这篇文献」，我会起草确认门控的复现计划。`;
+      }
+    }
+  } else if (mode === "catalog" || /流程|pipeline|能做什么|服务|价目|目录/.test(q)) {
+    cards.push({ kind: "pipelines", items: catalogListItems({ includeComingSoon: true }) });
+    reply ||=
+      mode === "catalog"
+        ? "【目录模式】请点选下方流程起草草案。确认后才会预冻结积分。"
+        : "请点选下方流程起草草案。确认后才会预冻结积分。";
+  } else if (classifyZhishengQuery(q) === "coming_soon") {
+    reply ||= HUMAN_GENETICS_REFUSAL;
+    cards.push({ kind: "notice", tone: "warn", text: reply });
+    cards.push({ kind: "pipelines", items: catalogListItems({ includeComingSoon: true }) });
+  } else if (isReviseIntent(q)) {
+    const failedJob = await loadLatestFailedJob(input.userId);
+    if (!failedJob) {
+      reply ||=
+        `当前没有失败任务可修订。请先锁定计划并在右侧任务卡批准进入逐步编排；若失败，把日志发给我即可起草修订计划。${CONFIRM_COPY.draftHint}`;
+    } else {
+      // LLM-first revision (BioMaster "Revise plan" parity); deterministic rules
+      // remain the fallback when no key is set or the model output is unusable.
+      const proposal = await diagnoseFailurePreferred(failedJob, { userHint: q });
+      try {
+        const pipe = getPipeline(proposal.pipelineId);
+        const plan = await createDraftPlan({
+          userId: input.userId,
+          message: q,
+          projectId: project.id,
+          pipelineId: proposal.pipelineId,
+          params: proposal.params,
+          sampleCount: proposal.sampleCount,
+        });
+        const steps = proposal.stepsHint.length ? proposal.stepsHint : defaultPlanSteps(pipe);
+        cards.push(await planCardWithRun(plan, steps));
+        cards.push({
+          kind: "job",
+          jobId: failedJob.id,
+          status: "failed",
+          logTail: failedJob.logTail.slice(-1500),
+        });
+        // Overwrite (not ||=) the pre-branch LLM small talk: it asks the user
+        // to "paste the logs" while we just READ the failed job's logs and
+        // drafted the revision — the deterministic action reply is the truth.
+        const sourceHint = proposal.source === "llm" ? "（智生已阅读日志并重写参数）" : "";
+        reply = `${proposal.reason}${sourceHint} 已起草修订计划。请点「${CONFIRM_COPY.lockButton}」，再在右侧任务卡点「${CONFIRM_COPY.approveButton}」。${CONFIRM_COPY.draftHint}`;
+      } catch (e) {
+        reply = e instanceof Error ? e.message : "无法起草修订计划";
+        cards.push({ kind: "notice", tone: "warn", text: reply });
+      }
+    }
+  } else if (retrieveMetaIntent(q) === "catalog") {
+    cards.push({ kind: "pipelines", items: catalogListItems({ includeComingSoon: true }) });
+    reply ||= "请点选下方流程起草草案。确认后才会预冻结积分。";
+  } else if (mode === "explore") {
+    reply ||= await buildExploreReply(q, cards);
+  } else {
+    const decomposed = decomposeQuery(q);
+    const preferChain = mode === "orchestrate" || decomposed.mode === "chain";
+    if (preferChain && decomposed.mode === "chain" && decomposed.steps?.length && decomposed.primarySku) {
+      try {
+        const pipe = getPipeline(decomposed.primarySku);
+        const matchedSkills = bioskillsForPipeline(q, pipe.id);
+        const stepLabels = chainStepLabels(decomposed.steps);
+        const templatePlan = chainStepsToBiogeniusPlan(decomposed.steps, q);
+        const grouped = chainStepsByGroup(decomposed.steps);
+        const chainSkuIds = decomposed.steps.map((s) => s.sku);
+        const externalDeps = mergeExternalDeps(
+          pipe.externalDeps ?? [],
+          ...chainSkuIds.map((id) => getPipeline(id).externalDeps ?? []),
+        );
+        const plan = await createDraftPlan({
+          userId: input.userId,
+          message: q,
+          projectId: project.id,
+          pipelineId: pipe.id,
+          params: {
+            goal: q,
+            chainTemplateId: decomposed.templateId,
+            chainTemplateName: decomposed.templateName,
+            chainSteps: decomposed.steps,
+            chainGroups: decomposed.chainGroups,
+            chainStepsByGroup: grouped,
+            parentSku: decomposed.parentSku,
+            delegateSku: decomposed.delegateSku,
+            primaryLayerRole: pipe.layerRole,
+            gpuTier: pipe.gpuTier,
+            gpuHint: pipe.gpuTier ? gpuTierLabel(pipe.gpuTier) : undefined,
+            externalDeps,
+            externalDepBadges: externalDepBadges(externalDeps),
+            externalDepNote: externalDepNote(pipe.id),
+            plan: templatePlan,
+            chainDomains: decomposed.domains,
+            workbenchMode: mode || "orchestrate",
+            ...(matchedSkills.length
+              ? {
+                  upstreamBioskills: matchedSkills.map((s) => ({
+                    id: s.id,
+                    name: s.name,
+                    role: "index" as const,
+                    executable: false as const,
+                    pipelineId: s.pipelineId,
+                  })),
+                }
+              : {}),
+          },
+          sampleCount: 1,
+        });
+        cards.push(await planCardWithRun(plan, stepLabels));
+        const skillHint =
+          matchedSkills.length > 0
+            ? ` 已参考相关知识：${matchedSkills.map((s) => s.name).join("、")}。`
+            : "";
+        const groupHint = decomposed.chainGroups?.length
+          ? ` 分组：${decomposed.chainGroups.join(" → ")}。`
+          : "";
+        const modeHint = mode === "orchestrate" ? "【分析模式】" : "";
+        reply ||=
+          `${modeHint}已按「${decomposed.templateName}」分解为 ${decomposed.steps.length} 步分析（主流程：${pipe.name}）。${groupHint}${skillHint}` +
+          `请点「${CONFIRM_COPY.lockButton}」，再在右侧任务卡复核后点「${CONFIRM_COPY.approveButton}」。${CONFIRM_COPY.draftHint}`;
+      } catch (e) {
+        reply = e instanceof Error ? e.message : "无法起草链式计划";
+        cards.push({ kind: "notice", tone: "warn", text: reply });
+        cards.push({ kind: "pipelines", items: catalogListItems() });
+      }
+    } else if (mode === "orchestrate" && classifyZhishengQuery(q) !== "biogenius") {
+      // Orchestrate without a chain hit: still draft retrieved SKU but nudge toward timeline SKUs.
+      const retrieved = decomposed.retrieved ?? selectPipelineFromQuery(q);
+      if (retrieved) {
+        try {
+          const pipe = getPipeline(retrieved.pipelineId);
+          const matchedSkills = bioskillsForPipeline(q, pipe.id);
+          const hierarchy = hubHierarchyParams(pipe.id, retrieved.params);
+          const plan = await createDraftPlan({
+            userId: input.userId,
+            message: q,
+            projectId: project.id,
+            pipelineId: pipe.id,
+            params: {
+              ...retrieved.params,
+              ...hierarchy,
+              workbenchMode: "orchestrate",
+              gpuTier: pipe.gpuTier,
+              gpuHint: pipe.gpuTier ? gpuTierLabel(pipe.gpuTier) : undefined,
+              layerRole: pipe.layerRole,
+              externalDeps: pipe.externalDeps,
+              externalDepBadges: pipe.externalDeps ? externalDepBadges(pipe.externalDeps) : undefined,
+              externalDepNote: externalDepNote(pipe.id),
+              ...(matchedSkills.length
+                ? {
+                    upstreamBioskills: matchedSkills.map((s) => ({
+                      id: s.id,
+                      name: s.name,
+                      role: "index" as const,
+                      executable: false as const,
+                      pipelineId: s.pipelineId,
+                    })),
+                  }
+                : {}),
+            },
+            sampleCount: retrieved.sampleCount,
+          });
+          cards.push(await planCardWithRun(plan, defaultPlanSteps(pipe)));
+          reply ||=
+            `【分析模式】已起草「${pipe.name}」。请点「${CONFIRM_COPY.lockButton}」，再在右侧任务卡点「${CONFIRM_COPY.approveButton}」后按步骤执行。${CONFIRM_COPY.draftHint}`;
+        } catch (e) {
+          reply = e instanceof Error ? e.message : "无法起草计划";
+          cards.push({ kind: "notice", tone: "warn", text: reply });
+        }
+      } else {
+        reply ||=
+          "【分析模式】请描述你的课题（例如肺癌空间单细胞微环境），或从目录点选分析流程。确认后才冻结积分。";
+        cards.push({ kind: "pipelines", items: catalogListItems() });
+      }
+    } else if (classifyZhishengQuery(q) === "biogenius") {
+      try {
+        const { files } = await loadProjectFilesForChat(project.id);
+        const fileSpecs =
+          files.length > 0
+            ? files.map((f) => `./blobs/${f.relPath}: ${formatFileIdentity(f)}`)
+            : ["./data/demo-counts.tsv: gene-by-sample count matrix (demo)"];
+
+        // Vercel / demos often have no Python gateway sidecar. Prefer the live
+        // gateway when configured; otherwise draft a confirm-gated catalog plan
+        // so the user is not blocked by BIOGENIUS_GATEWAY_TOKEN / localhost:43128.
+        if (biogeniusGatewayConfigured()) {
+          try {
+            const bm = await biogeniusPlan({ goal: q, files: fileSpecs });
+            const plan = await createDraftPlan({
+              userId: input.userId,
+              message: q,
+              projectId: project.id,
+              pipelineId: "biogenius-v1",
+              params: { goal: q, taskId: bm.taskId, plan: bm.plan, files: fileSpecs, workbenchMode: mode },
+              sampleCount: 1,
+            });
+            const steps = planSteps(bm.plan);
+            cards.push(
+              await planCardWithRun(plan, steps.length ? steps : defaultPlanSteps(getPipeline("biogenius-v1"))),
+            );
+            reply ||= `已生成 ${(bm.plan.plan || []).length} 步分析计划。请点「${CONFIRM_COPY.lockButton}」，再在右侧任务卡点「${CONFIRM_COPY.approveButton}」后才会执行。${CONFIRM_COPY.draftHint}`;
+          } catch (e) {
+            // Gateway configured but unreachable — fall through to local draft.
+            const detail = e instanceof Error ? e.message : "gateway down";
+            const retrieved = decomposed.retrieved ?? selectPipelineFromQuery(q);
+            const pipelineId = retrieved?.pipelineId || "biogenius-v1";
+            const pipe = getPipeline(pipelineId);
+            const matchedSkills = bioskillsForPipeline(q, pipe.id);
+            const hierarchy = hubHierarchyParams(pipe.id, retrieved?.params ?? {});
+            const plan = await createDraftPlan({
+              userId: input.userId,
+              message: q,
+              projectId: project.id,
+              pipelineId,
+              params: {
+                goal: q,
+                files: fileSpecs,
+                workbenchMode: mode,
+                gatewayDeferred: true,
+                gatewayError: detail.slice(0, 200),
+                ...retrieved?.params,
+                ...hierarchy,
+                gpuTier: pipe.gpuTier,
+                gpuHint: pipe.gpuTier ? gpuTierLabel(pipe.gpuTier) : undefined,
+                layerRole: pipe.layerRole,
+                externalDeps: pipe.externalDeps,
+                externalDepBadges: pipe.externalDeps ? externalDepBadges(pipe.externalDeps) : undefined,
+                externalDepNote: externalDepNote(pipe.id),
+                ...(matchedSkills.length
+                  ? {
+                      upstreamBioskills: matchedSkills.map((s) => ({
+                        id: s.id,
+                        name: s.name,
+                        role: "index" as const,
+                        executable: false as const,
+                        pipelineId: s.pipelineId,
+                      })),
+                    }
+                  : {}),
+              },
+              sampleCount: retrieved?.sampleCount ?? 1,
+            });
+            cards.push(await planCardWithRun(plan, defaultPlanSteps(pipe)));
+            reply ||=
+              `分析网关暂时不可达，已改为本地起草「${pipe.name}」。请点「${CONFIRM_COPY.lockButton}」，再在右侧任务卡点「${CONFIRM_COPY.approveButton}」。${CONFIRM_COPY.draftHint}`;
+          }
+        } else {
+          const retrieved = decomposed.retrieved ?? selectPipelineFromQuery(q);
+          const pipelineId = retrieved?.pipelineId || "biogenius-v1";
+          const pipe = getPipeline(pipelineId);
+          const matchedSkills = bioskillsForPipeline(q, pipe.id);
+          const hierarchy = hubHierarchyParams(pipe.id, retrieved?.params ?? {});
+          const plan = await createDraftPlan({
+            userId: input.userId,
+            message: q,
+            projectId: project.id,
+            pipelineId,
+            params: {
+              goal: q,
+              files: fileSpecs,
+              workbenchMode: mode,
+              gatewayDeferred: true,
+              ...retrieved?.params,
+              ...hierarchy,
+              gpuTier: pipe.gpuTier,
+              gpuHint: pipe.gpuTier ? gpuTierLabel(pipe.gpuTier) : undefined,
+              layerRole: pipe.layerRole,
+              externalDeps: pipe.externalDeps,
+              externalDepBadges: pipe.externalDeps ? externalDepBadges(pipe.externalDeps) : undefined,
+              externalDepNote: externalDepNote(pipe.id),
+              ...(matchedSkills.length
+                ? {
+                    upstreamBioskills: matchedSkills.map((s) => ({
+                      id: s.id,
+                      name: s.name,
+                      role: "index" as const,
+                      executable: false as const,
+                      pipelineId: s.pipelineId,
+                    })),
+                  }
+                : {}),
+            },
+            sampleCount: retrieved?.sampleCount ?? 1,
+          });
+          cards.push(await planCardWithRun(plan, defaultPlanSteps(pipe)));
+          reply ||=
+            `已起草「${pipe.name}」分析计划（当前部署未连接 Python 分析网关，确认后走天河/本地执行路径）。请点「${CONFIRM_COPY.lockButton}」，再在右侧任务卡点「${CONFIRM_COPY.approveButton}」。${CONFIRM_COPY.draftHint}`;
+        }
+      } catch (e) {
+        reply ||= `无法起草分析计划（${e instanceof Error ? e.message : "请稍后重试"}）。可先从目录点选流程。`;
+        cards.push({
+          kind: "pipelines",
+          items: catalogListItems(),
+        });
+      }
+    } else {
+      const retrieved = decomposed.retrieved ?? selectPipelineFromQuery(q);
+      if (retrieved) {
+        try {
+          const pipe = getPipeline(retrieved.pipelineId);
+          const matchedSkills = bioskillsForPipeline(q, pipe.id);
+          const hierarchy = hubHierarchyParams(pipe.id, retrieved.params);
+          const plan = await createDraftPlan({
+            userId: input.userId,
+            message: q,
+            projectId: project.id,
+            pipelineId: pipe.id,
+            params: {
+              ...retrieved.params,
+              ...hierarchy,
+              gpuTier: pipe.gpuTier,
+              gpuHint: pipe.gpuTier ? gpuTierLabel(pipe.gpuTier) : undefined,
+              layerRole: pipe.layerRole,
+              externalDeps: pipe.externalDeps,
+              externalDepBadges: pipe.externalDeps ? externalDepBadges(pipe.externalDeps) : undefined,
+              externalDepNote: externalDepNote(pipe.id),
+              ...(matchedSkills.length
+                ? {
+                    upstreamBioskills: matchedSkills.map((s) => ({
+                      id: s.id,
+                      name: s.name,
+                      role: "index" as const,
+                      executable: false as const,
+                      pipelineId: s.pipelineId,
+                    })),
+                  }
+                : {}),
+            },
+            sampleCount: retrieved.sampleCount,
+          });
+          cards.push(await planCardWithRun(plan, defaultPlanSteps(pipe)));
+          const skillHint =
+            matchedSkills.length > 0
+              ? ` 已参考相关知识：${matchedSkills.map((s) => s.name).join("、")}。`
+              : "";
+          reply ||=
+            `已起草「${pipe.name}」计划（${pipe.priceCopy}）。${skillHint}请点「${CONFIRM_COPY.lockButton}」，再在右侧任务卡点「${CONFIRM_COPY.approveButton}」。${CONFIRM_COPY.draftHint}`;
+        } catch (e) {
+          reply = e instanceof Error ? e.message : "无法起草计划";
+          cards.push({ kind: "notice", tone: "warn", text: reply });
+          cards.push({ kind: "pipelines", items: catalogListItems() });
+        }
+      } else {
+        reply ||=
+          `我是智生，智生云算的分析助手。你可以：1）选择分析流程；2）上传数据文件；3）用自然语言描述课题，我会分解为分析步骤；4）在对话中锁定计划后，到右侧任务卡批准才会预冻结积分并提交计算。任务失败可说「根据日志修订计划」。`;
+        cards.push({
+          kind: "pipelines",
+          items: catalogListItems(),
+        });
+      }
+    }
+  }
+  }
+
+  // Additive Know-How citations — explore mode always prefers cites; others additive.
+  // Lock/approve replies stay exact: citations must not bury the 批准 instruction.
+  if (!utterance && reply && !cards.some((c) => c.kind === "wallet" && cards.length === 1)) {
+    const khQuery =
+      classifyZhishengQuery(q) === "coming_soon"
+        ? `${q} 合规 WGS`
+        : mode === "explore"
+          ? `${q} 探索 假设 Know-How 空间 TME`
+          : q;
+    reply = await attachKnowHow(khQuery, reply, cards, mode === "explore" ? 3 : 2);
+  }
+
+  if (!approvedThisTurn) reply = scrubUncommittedRunClaims(reply);
+  reply = rewritePlanMarkdownTables(reply);
+
+  if (conv.jobId && tokenFen > 0) {
+    const bound = await prisma.taskBill.findFirst({
+      where: { jobId: conv.jobId, status: "running" },
+    });
+    if (bound) await addTokenFen(bound.id, tokenFen);
+  }
+
+  await prisma.message.create({
+    data: {
+      conversationId: conv.id,
+      role: "assistant",
+      content: reply,
+      payload: JSON.stringify({ cards, mode }),
+    },
+  });
+
+  // Pair plans drafted this turn with the thread so the sidebar task list can
+  // offer them back; only unclaimed plans are touched, so a plan already owned
+  // by another thread keeps its owner.
+  const draftedPlanIds = cards.flatMap((c) => (c.kind === "plan" ? [c.plan.id] : []));
+  if (draftedPlanIds.length) {
+    await prisma.analysisPlan.updateMany({
+      where: { id: { in: draftedPlanIds }, conversationId: null },
+      data: { conversationId: conv.id },
+    });
+  }
+
+  return { reply, cards, conversationId: conv.id, mode };
+}
+
+/** Explore path: retrieve + Know-How; no auto draft; upgrade CTA only. */
+/** Read a project PDF blob and extract deterministic paper signals (never throws). */
+async function paperSignalsForProjectFile(pdf: { name: string; relPath: string }): Promise<PaperSignals | null> {
+  try {
+    const root = resolve(process.cwd(), "blobs");
+    const abs = resolve(root, pdf.relPath);
+    if (abs !== root && !abs.startsWith(root + sep)) return null;
+    const buf = await readFile(abs);
+    const out = await extractPdfText(buf, { maxChars: 40_000 });
+    if (!out.ok || !out.text.trim()) return null;
+    return extractPaperSignals(out.text);
+  } catch {
+    return null;
+  }
+}
+
+async function buildExploreReply(q: string, cards: ChatCard[]): Promise<string> {
+  const decomposed = decomposeQuery(q);
+  const retrieved = decomposed.retrieved ?? selectPipelineFromQuery(q);
+  // Explore mode pulls a wider net; the same retrieval backs both paths so a
+  // question answered in one is answered identically in the other.
+  const hits = toKnowHowHits(await retrieveContext(`${q} 探索 假设 空间 TME 单细胞`, { limit: 3 }).catch(() => []));
+  if (hits.length) pushCitations(cards, hits);
+
+  if (decomposed.mode === "chain" && decomposed.templateName) {
+    const pipe = decomposed.primarySku ? getPipeline(decomposed.primarySku) : null;
+    const name = pipe?.name || decomposed.primarySku || "多 Skill 链";
+    if (pipe) {
+      cards.push({
+        kind: "upgrade_draft",
+        pipelineId: pipe.id,
+        name,
+        reason: `升级为「${decomposed.templateName}」编排草案（仍须确认）`,
+        sampleCount: 1,
+        params: {
+          goal: q,
+          chainTemplateId: decomposed.templateId,
+          chainTemplateName: decomposed.templateName,
+          chainSteps: decomposed.steps,
+          chainGroups: decomposed.chainGroups,
+          chainStepsByGroup: decomposed.steps ? chainStepsByGroup(decomposed.steps) : undefined,
+          parentSku: decomposed.parentSku,
+          delegateSku: decomposed.delegateSku,
+          workbenchMode: "explore",
+          exploreUpgrade: true,
+        },
+      });
+    }
+    return (
+      `【探索模式】按课题可理解为「${decomposed.templateName}」方向（约 ${decomposed.steps?.length || "?"} 步），` +
+      `这是探讨式对话，不是已冻结作业。可点击下方升级为草案；升级后仍须确认才预冻结。`
+    );
+  }
+
+  if (retrieved) {
+    const pipe = getPipeline(retrieved.pipelineId);
+    cards.push({
+      kind: "upgrade_draft",
+      pipelineId: pipe.id,
+      name: pipe.name,
+      reason: `升级为「${pipe.name}」草案（仍须确认）`,
+      sampleCount: retrieved.sampleCount,
+      params: {
+        ...retrieved.params,
+        ...hubHierarchyParams(pipe.id, retrieved.params),
+        workbenchMode: "explore",
+        exploreUpgrade: true,
+      },
+    });
+    return (
+      `【探索模式】检索到可能相关流程「${pipe.name}」。` +
+      `当前仅探讨与引用，未起草可跑计划、未冻结积分。需要跑算时请升级为草案并确认。`
+    );
+  }
+
+  cards.push({ kind: "pipelines", items: catalogListItems() });
+  return (
+    "【探索模式】我可以帮你检索目录与经验知识、讨论假设与文献式问题。" +
+    "不会默认起草冻结作业。若要跑分析，请点「升级为草案」。"
+  );
+}
+
+/** Enrich spatial / ST hub hierarchy for plan UI (catalog or retrieve). */
+export { hubHierarchyParams } from "@/lib/pipelines/hub-hierarchy";
+
+function pushCitations(cards: ChatCard[], hits?: KnowHowHit[]) {
+  if (!hits?.length) return;
+  if (cards.some((c) => c.kind === "citations")) return;
+  cards.push({
+    kind: "citations",
+    docs: hits.map((h) => ({ id: h.id, title: h.title, snippet: h.snippet })),
+  });
+}
+
+/**
+ * Attach grounded citations from hybrid retrieval.
+ *
+ * Any failure returns the reply untouched, so the lexical behaviour shipped
+ * before Module 5 is a floor rather than something we can regress below.
+ */
+async function attachKnowHow(query: string, reply: string, cards: ChatCard[], limit = 2): Promise<string> {
+  let passages;
+  try {
+    passages = await retrieveContext(query, { limit });
+  } catch {
+    return reply;
+  }
+  if (!passages.length) return reply;
+  const hits = toKnowHowHits(passages);
+  pushCitations(cards, hits);
+  const cite = formatCitations(hits);
+  if (cite && !reply.includes("依据：")) return `${reply} ${cite}`.trim();
+  return reply;
+}
+
+/**
+ * Build a plan card, first giving the plan its step contract and run state.
+ *
+ * Every drafted plan therefore carries machine-checkable acceptance criteria
+ * and a real state machine (see lib/agent/orchestrator.ts) instead of bare
+ * labels — that is the difference between 智生 holding a run and 智生 printing
+ * a list. Attachment is best-effort: a plan is still usable without it.
+ */
+async function planCardWithRun(
+  plan: Parameters<typeof toPlanCard>[0],
+  steps: string[],
+): Promise<ChatCard> {
+  await attachPlanRun(plan.id, steps).catch(() => undefined);
+  return toPlanCard(plan, steps);
+}
+
+function toPlanCard(
+  plan: {
+    id: string;
+    pipelineId: string;
+    status: string;
+    cpus: number;
+    memMb: number;
+    timeSec: number;
+    sampleCount: number;
+    estimateFen: number;
+    paramsJson: string;
+  },
+  steps: string[],
+): ChatCard {
+  const pipe = PIPELINES.find((p) => p.id === plan.pipelineId);
+  return {
+    kind: "plan",
+    plan: {
+      id: plan.id,
+      pipelineId: plan.pipelineId,
+      name: pipe?.name || plan.pipelineId,
+      status: plan.status,
+      cpus: plan.cpus,
+      memMb: plan.memMb,
+      timeSec: plan.timeSec,
+      sampleCount: plan.sampleCount,
+      estimateFen: plan.estimateFen,
+      estimateCredits: creditsFromFen(plan.estimateFen),
+      steps,
+      params: JSON.parse(plan.paramsJson || "{}"),
+    },
+  };
+}
+
+/** Tool context for one turn: what to read, and who may have a plan drafted. */
+type AgentToolContext = DataToolContext & {
+  userId?: string;
+  onProgress?: (event: AgentProgress) => void;
+  signal?: AbortSignal;
+};
+
+/** How many tool round-trips a single turn may take before answering. */
+export const MAX_TOOL_ROUNDS = 12;
+
+type ToolCall = { id: string; type?: string; function: { name: string; arguments?: string } };
+type LlmMessage = {
+  role: string;
+  content?: string | null;
+  tool_calls?: ToolCall[];
+  tool_call_id?: string;
+};
+
+/**
+ * One chat completion for a turn, with a bounded read-only tool loop.
+ *
+ * `history` is the prior transcript of this conversation (see
+ * lib/agent/history.ts). It is replayed as real user/assistant messages rather
+ * than pasted into the system prompt so the model treats it as conversation
+ * rather than instructions — that is what makes 「它」「刚才那个」 resolve.
+ *
+ * `ctx` enables the upload-reading tools (lib/agent/data-tools.ts). Without it
+ * the call degrades to a plain completion, which is what the deterministic
+ * tests exercise.
+ */
+async function callDeepseek(
+  query: string,
+  apiKey: string,
+  history: HistoryTurn[] = [],
+  ctx?: AgentToolContext,
+): Promise<{ reply: string; tokenFen: number }> {
+  const key = apiKey;
+  const base = (process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com").replace(/\/$/, "");
+  const model = process.env.DEEPSEEK_MODEL || "deepseek-chat";
+  const nowCn = new Date().toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false });
+
+  const system: LlmMessage = {
+    role: "system",
+    content:
+      `当前日期时间：${nowCn}（北京时间）。用户提到「今天/最近/最新」等时间时以此为基准，不要凭记忆猜测日期。` +
+      "你是智生，智生云算生信助手。你只能起草或修订分析计划（draft/revise），不得声称任务已提交、已调度超算、已扣费或已跑完。" +
+      "不得说「计划已确认并进入执行队列」或「正在提交分析网关」。" +
+      "用户说「确认计划」「按这个执行」「就按这份计划」「确认」只表示锁定草案，锁定本身不会提交天河、不会进入执行队列。" +
+      "对话里说「批准」不会预冻结积分，也不会提交计算。用户须在右侧任务卡点击批准后才会预冻结积分并逐步编排。分析按步骤推进，不是一键黑盒跑完。" +
+      "用积分描述费用，不要用人民币符号。" +
+      "单细胞 RNA-Seq 不是 Bulk RNA-Seq，不要把 scRNA 当成 counts 差异分析。" +
+      "人源 WGS/WES：已呼叫 VCF 只做汇总。FASTQ 或 BAM 在天河做 BWA-MEM（已装 BWA-MEM2 且索引匹配时用它）、samtools 排序索引，以及 GATK HaplotypeCaller；肿瘤/正常配对用 Mutect2。只有未点名 GATK 且 GATK 不存在时，胚系才回退 bcftools。工具或参考缺失时作业失败，不要声称已经完成变异检测。" +
+      (ctx
+        ? "你可以用 list_uploaded_files / read_uploaded_table 读取用户上传的数据（只读）。" +
+          "FASTQ/FQ 原始读段不能按表格预览，但可以直接用于 Bulk RNA-Seq FASTQ 全流程；看到这类文件时不要说它们不可用。" +
+          "用户上传了 PDF 文献时，用 read_uploaded_pdf 读取论文正文；回答方法学、数据来源（GSE 编号）、结论等问题必须先读原文，不要凭记忆猜测论文内容。" +
+          "用户上传了 Word（.docx）、Excel（.xlsx）或 PPT（.pptx）时，用 read_uploaded_document 读取正文（Excel 会按工作表展开为表头 + 数据行，PPT 按页展开标题/正文与讲者备注）；回答方案、SOP、台账、样本登记表、汇报材料等问题必须先读原文。" +
+          "用户说「复现这篇文献/论文」时，如实在说明：平台会抽取论文方法学与数据信号并起草确认门控的复现计划（草稿），锁定与批准在中间栏/任务卡完成，未确认不扣积分。" +
+          "任何涉及「我的数据/我上传的文件/样本数/分组/列名」的问题，必须先调用工具看清真实内容再回答，" +
+          "不要凭猜测；工具返回为空或报错时，如实说明并给出下一步建议。" +
+          biomniCatalogDigest() +
+          "凡是工具返回的数值，直接引用工具结果，不要用你记忆中的数据集规模替代它。" +
+          "需要算力/环境的工具只能说「批准后才会交给分析网关」，不得说「正在提交分析网关」或「计划已确认并进入执行队列」，也不得声称已经跑出结果。"
+        : "") +
+      "对话历史会一并提供：用户用「它/这个/刚才那个/改成…」等指代时，按上文理解并直接沿用已确认的参数，" +
+      "不要重复询问已经说过的信息（样本数、物种、组织、目标等）；上文已起草计划时，修订请求应基于该计划而非另起一个。" +
+      `当前可直接提交并完成真实计算的分析：${userRunnablePipelineLabel()}。` +
+      "其他目录条目若尚未开放，应引导用户改用上述流程或 BioAgent 多智能体，不要声称已经能跑完整科学交付。" +
+      "用中文简短、面向研究者回答；不要提及 stub、formalUse、needs_env、SKU、占位 runner、内部成熟度或开发调试信息。" +
+      PLAN_LIST_STYLE_PROMPT + "\n" + formatRetrievalAsSuggestions(retrieveResources(query, { limit: 3 })),
+  };
+
+  const messages: LlmMessage[] = [
+    system,
+    ...history.map((h) => ({ role: h.role, content: h.content })),
+    { role: "user", content: query },
+  ];
+
+  // One flat tool namespace for the model: read-only access to the user's own
+  // uploads, plus the Biomni bridge. Dispatch is by name below.
+  const toolSchemas = () => [...dataToolSchemas(), ...biomniToolSchemas()];
+
+  async function post(withTools: boolean, msgs: LlmMessage[]) {
+    ctx?.signal?.throwIfAborted();
+    ctx?.onProgress?.({ phase: "model", label: "正在生成方法与下一步" });
+    const res = await fetch(`${base}/chat/completions`, {
+      method: "POST",
+      signal: ctx?.signal,
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model,
+        messages: msgs,
+        ...(withTools ? { tools: toolSchemas(), tool_choice: "auto" } : {}),
+      }),
+    });
+    return (await res.json()) as {
+      choices?: { message?: LlmMessage }[];
+      usage?: { total_tokens?: number };
+    };
+  }
+
+  let tokens = 0;
+  let reply = "";
+  // The tools are an enhancement, not a hard requirement: a provider (or a
+  // proxy) that rejects the `tools` field must still yield a usable answer.
+  let toolsUsable = Boolean(ctx);
+
+  for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
+    let data;
+    try {
+      data = await post(toolsUsable, messages);
+    } catch (e) {
+      if (toolsUsable) {
+        toolsUsable = false;
+        data = await post(false, messages);
+      } else {
+        throw e;
+      }
+    }
+    tokens += data.usage?.total_tokens || 0;
+    const msg = data.choices?.[0]?.message;
+    const calls = (msg?.tool_calls || []).filter((c) => c?.function?.name);
+
+    if (!calls.length) {
+      reply = msg?.content?.trim() || "";
+      break;
+    }
+    if (round === MAX_TOOL_ROUNDS) {
+      reply = "本轮工具调用已达到预算上限，研究尚未完成。请检查已有观测后继续，或调整计划预算。";
+      ctx?.onProgress?.({ phase: "budget", label: "已达到本轮工具预算", detail: "研究尚未完成" });
+      break;
+    }
+
+    // Canonical tool-calling order: the assistant turn that requested the tools
+    // must be echoed back, and every tool_call_id must be answered — the API
+    // rejects the next request otherwise.
+    messages.push({ role: "assistant", content: msg?.content || "", tool_calls: calls });
+    for (const call of calls) {
+      ctx?.signal?.throwIfAborted();
+      ctx?.onProgress?.({ phase: "tool_start", label: "调用科研工具", detail: call.function.name });
+      const out = await dispatchAgentTool(call.function.name, call.function.arguments || "", ctx);
+      ctx?.onProgress?.({ phase: "tool_result", label: "已收到工具观测", detail: call.function.name });
+      messages.push({ role: "tool", tool_call_id: call.id, content: out });
+    }
+  }
+
+  if (!reply && !tokens) tokens = 400;
+  return { reply, tokenFen: Math.max(1, Math.ceil(tokens / 200)) };
+}
+
+/**
+ * Route one tool call to the right namespace.
+ *
+ * Names are namespaced by registry, not by prefix, so an unknown name is
+ * rejected rather than silently mis-dispatched.
+ */
+export async function dispatchAgentTool(
+  name: string,
+  argsJson: string,
+  ctx?: AgentToolContext,
+): Promise<string> {
+  if ((DATA_TOOL_NAMES as readonly string[]).includes(name)) {
+    if (!ctx) return `错误：工具「${name}」需要项目上下文，当前不可用。`;
+    return runDataTool(name as DataToolName, argsJson, ctx);
+  }
+  // Routed Biomni tools need to know whose project to draft a plan into; native
+  // ones only need the caller's blobs (and some need nothing at all).
+  return runBiomniTool(name, argsJson, {
+    projectId: ctx?.projectId,
+    userId: ctx?.userId,
+  });
+}
+
+/**
+ * Test seam: drive the LLM turn (including the tool loop) without the rule
+ * engine, so the tool contract can be asserted independently of routing.
+ */
+export async function callZhishengWithTools(
+  query: string,
+  apiKey: string,
+  history: HistoryTurn[] = [],
+  ctx?: AgentToolContext,
+): Promise<string> {
+  return (await callDeepseek(query, apiKey, history, ctx)).reply;
+}
+
+async function loadLatestFailedJob(userId: string): Promise<FailedJobSnapshot | null> {
+  const job = await prisma.job.findFirst({
+    where: { userId, status: { in: ["failed", "paused_forfeit"] } },
+    orderBy: { createdAt: "desc" },
+    include: { plan: true },
+  });
+  if (!job) return null;
+  let params: Record<string, unknown> = {};
+  try {
+    params = JSON.parse(job.plan?.paramsJson || "{}") as Record<string, unknown>;
+  } catch {
+    params = {};
+  }
+  return {
+    id: job.id,
+    pipelineId: job.pipelineId,
+    error: job.error || "",
+    logTail: job.logTail || "",
+    params,
+    sampleCount: job.plan?.sampleCount,
+  };
+}
+
+export { estimateFrozenFen, pipelinePriceFen, COMING_SOON };

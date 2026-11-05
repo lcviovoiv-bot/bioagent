@@ -1,0 +1,271 @@
+{
+  "seed": {
+    "admin": {
+      "username": "admin",
+      "password": "admin123"
+    },
+    "counts": {
+      "users": 28,
+      "organizations": 28
+    },
+    "dbUrl": "file:E:/workbuddy/biogenius/wt-v31-wb2/prisma/admin-browser-evidence.db"
+  },
+  "fixture": {
+    "resourceId": "star",
+    "version": "2.7.11b",
+    "manifestSha256": "edba33c6c4415ab8c5b39be3f68d99385d5e8c16f4ae77bee9ed7869537b8771",
+    "registryRoot": "E:/workbuddy/biogenius/wt-v31-wb2/docs/biomni-rebuild/evidence/wave6-20261023/workbuddy-2/fixtures/reference-registry"
+  },
+  "results": {
+    "login": {
+      "formShownBeforeAuth": true,
+      "saw401BeforeLogin": true,
+      "postLoginDataRendered": 1,
+      "windowLabel": "统计口径\n时间区间\n近 7 个 UTC 自然日（含今日）\n时区\nUTC\n口径定义\n趋势按 Job.createdAt 落在 [UTC 当日 00:00, +1 天) 内计数；卡片里的用户/任务/组织/工具调用/扣款为全量累计，不受 days 约束。",
+      "metricLabels": "用户\n\n28\n\n全量累计，不受 days 约束\n\n任务\n\n12\n\n全量累计，不受 days 约束\n\n组织\n\n28\n\n全量累计，不受 days 约束\n\n工具调用记录\n\n8\n\n全量累计，不受 days 约束\n\n已实际扣款\n\n¥92.00\n\n含结算与熔断扣款，不含冻结；无此类账单时为 0\n\nLLM 调用\n\n—\n\n模型调用事件未持久化"
+    },
+    "navResources": {
+      "dashboardHeading": 1,
+      "resourcesHeading": 1,
+      "listCountText": 1,
+      "unverifiedDetailShown": 1
+    },
+    "navBackAndForth": {
+      "enterpriseOrgsRecords": 1
+    },
+    "navHooks": {
+      "hookOrderErrors": 0
+    },
+    "detailReachable": {
+      "mockListInjection": true,
+      "detailFetchFired": true,
+      "detailFetchOk": true,
+      "hasVersion": true,
+      "hasResourceId": true,
+      "hasFamily": true,
+      "hasLicenseApproved": true,
+      "hasValidationAvailable": true,
+      "hasFileCount": true,
+      "hasTotalBytes": true,
+      "hasManifestSha256": true,
+      "sensitiveRendered": []
+    },
+    "detailResponseSensitiveLeak": [],
+    "detailResponseFields": [
+      "manifest",
+      "admin"
+    ],
+    "refresh": {
+      "refetchFired": true,
+      "listStillRendered": 1
+    },
+    "emptyList": {
+      "mock": true,
+      "emptyStateShown": 1
+    },
+    "malformedList": {
+      "mock": true,
+      "errorShown": 1
+    },
+    "detailError": {
+      "realBackend409": true,
+      "errorShown": 1
+    },
+    "forbidden403": {
+      "mock": true,
+      "loginShown": 1,
+      "oldDataCleared": true
+    },
+    "unauthorized401": {
+      "mock": true,
+      "loginShown": 1,
+      "oldDataCleared": true
+    },
+    "outOfOrder": {
+      "mock": true,
+      "boltzRenderedFirst": true,
+      "staleStarBackfilled": false,
+      "fastResponseWon": true
+    },
+    "entrySwitch": {
+      "dashboardMetricLeakOnResources": 0,
+      "resourcesLeakOnDashboard": 0
+    },
+    "orgPlansDesktop": {
+      "tag": "G-desktop",
+      "width": 1440,
+      "windowText": "统计口径\n时间区间\n全量累计（无时间筛选）\n时区\nUTC\n口径定义\nOrganizationEntitlement 按 updatedAt 倒序；用量为该组织全部历史窗口累计，不是当日可用额度。",
+      "hasNullDailyLimit": 1,
+      "hasMoneyCell": 1,
+      "notice": 1,
+      "searchTotal": 1,
+      "nextEnabled": true,
+      "page2Range": 1,
+      "csv": {
+        "captured": true,
+        "hasScope": true,
+        "hasNullScopeLabel": true,
+        "moneyFenToYuan": true,
+        "noSecretLeak": true
+      }
+    },
+    "orgPlansMobile390": {
+      "tag": "G-mobile390",
+      "width": 390,
+      "windowText": "统计口径\n时间区间\n全量累计（无时间筛选）\n时区\nUTC\n口径定义\nOrganizationEntitlement 按 updatedAt 倒序；用量为该组织全部历史窗口累计，不是当日可用额度。",
+      "hasNullDailyLimit": 1,
+      "hasMoneyCell": 1,
+      "notice": 1,
+      "searchTotal": 1,
+      "nextEnabled": true,
+      "page2Range": 1,
+      "innerWidth": 390,
+      "noPageOverflow": true
+    },
+    "detailResponseShape": [
+      "admin",
+      "manifest"
+    ]
+  },
+  "screenshots": [
+    "E:\\workbuddy\\biogenius\\wt-v31-wb2\\docs\\biomni-rebuild\\evidence\\wave6-20261023\\workbuddy-2\\screenshots\\A-dashboard-desktop.png",
+    "E:\\workbuddy\\biogenius\\wt-v31-wb2\\docs\\biomni-rebuild\\evidence\\wave6-20261023\\workbuddy-2\\screenshots\\B-resources-unverified-detail.png",
+    "E:\\workbuddy\\biogenius\\wt-v31-wb2\\docs\\biomni-rebuild\\evidence\\wave6-20261023\\workbuddy-2\\screenshots\\B-enterprise-orgs.png",
+    "E:\\workbuddy\\biogenius\\wt-v31-wb2\\docs\\biomni-rebuild\\evidence\\wave6-20261023\\workbuddy-2\\screenshots\\C-resources-detail-8field.png",
+    "E:\\workbuddy\\biogenius\\wt-v31-wb2\\docs\\biomni-rebuild\\evidence\\wave6-20261023\\workbuddy-2\\screenshots\\E-resources-empty.png",
+    "E:\\workbuddy\\biogenius\\wt-v31-wb2\\docs\\biomni-rebuild\\evidence\\wave6-20261023\\workbuddy-2\\screenshots\\E-resources-malformed.png",
+    "E:\\workbuddy\\biogenius\\wt-v31-wb2\\docs\\biomni-rebuild\\evidence\\wave6-20261023\\workbuddy-2\\screenshots\\E-detail-409.png",
+    "E:\\workbuddy\\biogenius\\wt-v31-wb2\\docs\\biomni-rebuild\\evidence\\wave6-20261023\\workbuddy-2\\screenshots\\F-403-clears-data.png",
+    "E:\\workbuddy\\biogenius\\wt-v31-wb2\\docs\\biomni-rebuild\\evidence\\wave6-20261023\\workbuddy-2\\screenshots\\F-out-of-order.png",
+    "E:\\workbuddy\\biogenius\\wt-v31-wb2\\docs\\biomni-rebuild\\evidence\\wave6-20261023\\workbuddy-2\\screenshots\\G-org-plans-desktop.png",
+    "E:\\workbuddy\\biogenius\\wt-v31-wb2\\docs\\biomni-rebuild\\evidence\\wave6-20261023\\workbuddy-2\\screenshots\\G-org-plans-390.png"
+  ],
+  "consoleLines": [
+    "[A-login] error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "[A-login] error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "[E-detail-error] error: Failed to load resource: the server responded with a status of 409 (Conflict)",
+    "[F-403] error: Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "[F-401] error: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  ],
+  "networkLines": [
+    "[A-login] REQ GET /api/ops/biomni/console?section=dashboard&take=25&skip=0&days=7",
+    "[A-login] REQ GET /api/ops/biomni/catalog",
+    "[A-login] RES 401 /api/ops/biomni/console?section=dashboard&take=25&skip=0&days=7",
+    "[A-login] RES 401 /api/ops/biomni/catalog",
+    "[A-login] REQ POST /api/ops/login",
+    "[A-login] RES 200 /api/ops/login",
+    "[A-login] REQ GET /api/ops/biomni/catalog",
+    "[A-login] REQ GET /api/ops/biomni/console?section=dashboard&take=25&skip=0&days=7",
+    "[A-login] RES 200 /api/ops/biomni/catalog",
+    "[A-login] RES 200 /api/ops/biomni/console?section=dashboard&take=25&skip=0&days=7",
+    "[B-nav] REQ GET /api/ops/biomni/console?section=dashboard&take=25&skip=0&days=7",
+    "[B-nav] REQ GET /api/ops/biomni/catalog",
+    "[B-nav] RES 200 /api/ops/biomni/catalog",
+    "[B-nav] RES 200 /api/ops/biomni/console?section=dashboard&take=25&skip=0&days=7",
+    "[B-nav] REQ GET /api/ops/references",
+    "[B-nav] REQ GET /api/ops/biomni/catalog",
+    "[B-nav] RES 200 /api/ops/references",
+    "[B-nav] RES 200 /api/ops/biomni/catalog",
+    "[B-nav] REQ GET /api/ops/biomni/console?section=dashboard&take=25&skip=0&days=7",
+    "[B-nav] REQ GET /api/ops/biomni/catalog",
+    "[B-nav] RES 200 /api/ops/biomni/catalog",
+    "[B-nav] RES 200 /api/ops/biomni/console?section=dashboard&take=25&skip=0&days=7",
+    "[B-nav] REQ GET /api/ops/biomni/console?section=enterprise-orgs&take=25&skip=0&days=7",
+    "[B-nav] REQ GET /api/ops/biomni/catalog",
+    "[B-nav] RES 200 /api/ops/biomni/catalog",
+    "[B-nav] RES 200 /api/ops/biomni/console?section=enterprise-orgs&take=25&skip=0&days=7",
+    "[C-detail] REQ GET /api/ops/references",
+    "[C-detail] REQ GET /api/ops/biomni/catalog",
+    "[C-detail] RES 200 /api/ops/references",
+    "[C-detail] RES 200 /api/ops/biomni/catalog",
+    "[C-detail] REQ GET /api/ops/references/star?version=2.7.11b&manifestSha256=edba33c6c4415ab8c5b39be3f68d99385d5e8c16f4ae77bee9ed7869537b8771",
+    "[C-detail] RES 200 /api/ops/references/star?version=2.7.11b&manifestSha256=edba33c6c4415ab8c5b39be3f68d99385d5e8c16f4ae77bee9ed7869537b8771",
+    "[D-refresh] REQ GET /api/ops/references",
+    "[D-refresh] REQ GET /api/ops/biomni/catalog",
+    "[D-refresh] RES 200 /api/ops/references",
+    "[D-refresh] RES 200 /api/ops/biomni/catalog",
+    "[D-refresh] REQ GET /api/ops/references",
+    "[D-refresh] RES 200 /api/ops/references",
+    "[E-empty] REQ GET /api/ops/references",
+    "[E-empty] REQ GET /api/ops/biomni/catalog",
+    "[E-empty] RES 200 /api/ops/references",
+    "[E-empty] RES 200 /api/ops/biomni/catalog",
+    "[E-malformed] REQ GET /api/ops/references",
+    "[E-malformed] REQ GET /api/ops/biomni/catalog",
+    "[E-malformed] RES 200 /api/ops/references",
+    "[E-malformed] RES 200 /api/ops/biomni/catalog",
+    "[E-detail-error] REQ GET /api/ops/references",
+    "[E-detail-error] REQ GET /api/ops/biomni/catalog",
+    "[E-detail-error] RES 200 /api/ops/references",
+    "[E-detail-error] RES 200 /api/ops/biomni/catalog",
+    "[E-detail-error] REQ GET /api/ops/references/star?version=9.9.9&manifestSha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "[E-detail-error] RES 409 /api/ops/references/star?version=9.9.9&manifestSha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "[F-403] REQ GET /api/ops/biomni/console?section=dashboard&take=25&skip=0&days=7",
+    "[F-403] REQ GET /api/ops/biomni/catalog",
+    "[F-403] RES 200 /api/ops/biomni/catalog",
+    "[F-403] RES 200 /api/ops/biomni/console?section=dashboard&take=25&skip=0&days=7",
+    "[F-403] REQ GET /api/ops/biomni/console?section=dashboard&take=25&skip=0&days=7",
+    "[F-403] RES 403 /api/ops/biomni/console?section=dashboard&take=25&skip=0&days=7",
+    "[F-401] REQ GET /api/ops/biomni/console?section=dashboard&take=25&skip=0&days=7",
+    "[F-401] REQ GET /api/ops/biomni/catalog",
+    "[F-401] RES 200 /api/ops/biomni/catalog",
+    "[F-401] RES 200 /api/ops/biomni/console?section=dashboard&take=25&skip=0&days=7",
+    "[F-401] REQ GET /api/ops/biomni/console?section=dashboard&take=25&skip=0&days=7",
+    "[F-401] RES 401 /api/ops/biomni/console?section=dashboard&take=25&skip=0&days=7",
+    "[F-out-of-order] REQ GET /api/ops/references",
+    "[F-out-of-order] REQ GET /api/ops/biomni/catalog",
+    "[F-out-of-order] RES 200 /api/ops/references",
+    "[F-out-of-order] RES 200 /api/ops/biomni/catalog",
+    "[F-out-of-order] REQ GET /api/ops/references/star?version=2.7.11b&manifestSha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "[F-out-of-order] REQ GET /api/ops/references/boltz?version=1.2.3&manifestSha256=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "[F-out-of-order] RES 200 /api/ops/references/boltz?version=1.2.3&manifestSha256=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "[F-switch] REQ GET /api/ops/biomni/console?section=dashboard&take=25&skip=0&days=7",
+    "[F-switch] REQ GET /api/ops/biomni/catalog",
+    "[F-switch] RES 200 /api/ops/biomni/catalog",
+    "[F-switch] RES 200 /api/ops/biomni/console?section=dashboard&take=25&skip=0&days=7",
+    "[F-switch] REQ GET /api/ops/references",
+    "[F-switch] REQ GET /api/ops/biomni/catalog",
+    "[F-switch] RES 200 /api/ops/references",
+    "[F-switch] RES 200 /api/ops/biomni/catalog",
+    "[F-switch] REQ GET /api/ops/biomni/console?section=dashboard&take=25&skip=0&days=7",
+    "[F-switch] REQ GET /api/ops/biomni/catalog",
+    "[F-switch] RES 200 /api/ops/biomni/catalog",
+    "[F-switch] RES 200 /api/ops/biomni/console?section=dashboard&take=25&skip=0&days=7",
+    "[G-desktop] REQ GET /api/ops/biomni/console?section=organization-plans&take=25&skip=0&days=7",
+    "[G-desktop] REQ GET /api/ops/biomni/catalog",
+    "[G-desktop] RES 200 /api/ops/biomni/catalog",
+    "[G-desktop] RES 200 /api/ops/biomni/console?section=organization-plans&take=25&skip=0&days=7",
+    "[G-desktop] REQ GET /api/ops/biomni/console?section=organization-plans&take=25&skip=0&days=7&q=Acme",
+    "[G-desktop] RES 200 /api/ops/biomni/console?section=organization-plans&take=25&skip=0&days=7&q=Acme",
+    "[G-desktop] REQ GET /api/ops/biomni/console?section=organization-plans&take=25&skip=0&days=7",
+    "[G-desktop] RES 200 /api/ops/biomni/console?section=organization-plans&take=25&skip=0&days=7",
+    "[G-desktop] REQ GET /api/ops/biomni/console?section=organization-plans&take=25&skip=25&days=7",
+    "[G-desktop] RES 200 /api/ops/biomni/console?section=organization-plans&take=25&skip=25&days=7",
+    "[G-desktop] REQ GET /api/ops/biomni/console?section=organization-plans&take=25&skip=0&days=7",
+    "[G-desktop] RES 200 /api/ops/biomni/console?section=organization-plans&take=25&skip=0&days=7",
+    "[G-mobile390] REQ GET /api/ops/biomni/console?section=organization-plans&take=25&skip=0&days=7",
+    "[G-mobile390] REQ GET /api/ops/biomni/catalog",
+    "[G-mobile390] RES 200 /api/ops/biomni/catalog",
+    "[G-mobile390] RES 200 /api/ops/biomni/console?section=organization-plans&take=25&skip=0&days=7",
+    "[G-mobile390] REQ GET /api/ops/biomni/console?section=organization-plans&take=25&skip=0&days=7&q=Acme",
+    "[G-mobile390] RES 200 /api/ops/biomni/console?section=organization-plans&take=25&skip=0&days=7&q=Acme",
+    "[G-mobile390] REQ GET /api/ops/biomni/console?section=organization-plans&take=25&skip=0&days=7",
+    "[G-mobile390] RES 200 /api/ops/biomni/console?section=organization-plans&take=25&skip=0&days=7",
+    "[G-mobile390] REQ GET /api/ops/biomni/console?section=organization-plans&take=25&skip=25&days=7",
+    "[G-mobile390] RES 200 /api/ops/biomni/console?section=organization-plans&take=25&skip=25&days=7",
+    "[G-mobile390] REQ GET /api/ops/biomni/console?section=organization-plans&take=25&skip=0&days=7",
+    "[G-mobile390] RES 200 /api/ops/biomni/console?section=organization-plans&take=25&skip=0&days=7"
+  ],
+  "detailResponses": [
+    {
+      "tag": "C-detail",
+      "status": 200
+    }
+  ],
+  "csvDownloads": [
+    {
+      "name": "bioagent-organization-plans-page-1.csv",
+      "path": "C:\\Users\\LC\\AppData\\Local\\Temp\\playwright-artifacts-ak0GEh\\f8cc3f1c-0094-4f1b-8049-0cfc42c1836e"
+    }
+  ]
+}

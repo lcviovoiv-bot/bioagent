@@ -1,0 +1,156 @@
+#!/usr/bin/env node
+/**
+ * Reviewed-CI coverage guard. Parses workflow structure (including comments and
+ * disabled steps correctly) and counts tests only from executable job steps.
+ * Pending entries are visible in report mode; --strict additionally requires
+ * all pending dependencies to be present and wired before G0 can pass.
+ */
+import { readFileSync, existsSync } from "node:fs";
+import { join } from "node:path";
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
+
+const require = createRequire(import.meta.url);
+const yaml = require("js-yaml");
+const root = process.cwd();
+
+export const WORKFLOWS = [
+  ".github/workflows/ci.yml",
+  ".github/workflows/agent-guards.yml",
+  ".github/workflows/public-brand.yml",
+  ".github/workflows/sku-matrix.yml",
+];
+
+export const REVIEWED_TESTS = [
+  { file: "tests/approved-a1-proposal-flow.test.ts", packages: ["controller-A1-routing"], status: "merged" },
+  { file: "tests/chat-clarification-dynamic-boundary.test.ts", packages: ["WB1A"], status: "merged" },
+  { file: "tests/dialogue-policy.test.ts", packages: ["WB1A-regression"], status: "merged" },
+  { file: "tests/biomni-active-clarification.test.tsx", packages: ["WB1B"], status: "merged" },
+  { file: "tests/notifications-api.test.ts", packages: ["WB3A"], status: "merged" },
+  { file: "tests/test_notification_migration.py", packages: ["WB3A"], status: "merged" },
+  { file: "tests/auth-native-ui.test.tsx", packages: ["WB2A"], status: "merged" },
+  { file: "tests/heroui-login.test.ts", packages: ["WB2B"], status: "merged" },
+  { file: "tests/heroui-adopt-wave.test.ts", packages: ["WB2B"], status: "merged" },
+  { file: "tests/airway-freeze.test.ts", packages: ["WB6A"], status: "merged" },
+  { file: "tests/test_airway_input_inventory.py", packages: ["WB6A"], status: "merged" },
+  { file: "tests/run-timeline-client.test.ts", packages: ["WB5A"], status: "merged" },
+  { file: "tests/agent-events-resume.test.ts", packages: ["WB5A"], status: "merged" },
+  { file: "tests/research-run-pane-downloads.test.tsx", packages: ["WB4A"], status: "merged" },
+  { file: "tests/agent-artifact-archive.test.ts", packages: ["WB4B"], status: "merged" },
+  { file: "tests/agent-run-report.test.ts", packages: ["WB4B"], status: "merged" },
+  { file: "tests/tianhe-yh-smoke.test.ts", packages: ["WB6B"], status: "merged" },
+  { file: "tests/test_biomni_migration.py", packages: ["WB3A-regression"], status: "merged" },
+  { file: "tests/sqlite-additive.test.ts", packages: ["legacy-guard"], status: "merged" },
+  { file: "tests/biomni-admin.test.ts", packages: ["WB3A-regression"], status: "merged" },
+  { file: "tests/agent-runtime-billing.test.ts", packages: ["WB3B-regression"], status: "merged" },
+  { file: "tests/agent-runtime-reconcile.test.ts", packages: ["WB3B-regression"], status: "merged" },
+  { file: "tests/plan-approval.test.ts", packages: ["WB5B-regression"], status: "merged" },
+  { file: "tests/browser/fresh-database-fixture.test.mjs", packages:["controller-fixture-safety"], status:"merged" },
+  { file: "tests/agent-reference-approval-worker.test.ts", packages:["controller-reference-chain"], status:"merged" },
+  { file: "tests/reviewed-ci-coverage.test.ts", packages: ["WB6R"], status: "merged" },
+  { file: "tests/heroui-removal.test.ts", packages: ["WB2B"], status: "pending" },
+  { file: "tests/native-workbench-primitives.test.tsx", packages: ["WB2B"], status: "pending" },
+  { file: "tests/agent-runtime-reference-mounts.test.ts", packages: ["WB5B"], status: "pending" },
+  { file: "tests/go-authoritative-caller-matrix.test.ts", packages: ["WB3B"], status: "pending" },
+];
+
+function isDisabled(condition) {
+  return condition === false || (typeof condition === "string" && /^(?:false|\$\{\{\s*false\s*\}\})$/i.test(condition.trim()));
+}
+
+function commandText(run) {
+  if (typeof run === "string") return run;
+  if (Array.isArray(run)) return run.join("\n");
+  return "";
+}
+
+export function extractTestFiles(command) {
+  const found = new Set();
+  const patterns = [/tests\/[\w./-]+\.test\.(?:tsx?|mjs)/g, /tests\/test_[\w.-]+\.py/g, /-p\s+(test_[\w.-]+\.py)/g];
+  for (const rawLine of command.split(/\r?\n/)) {
+    const line = rawLine.trim().replace(/\s+#.*$/, "");
+    if (line.startsWith("#")) continue;
+    const nodeTest = /^(?:node|npx\s+tsx)\s/.test(line) && /(?:^|\s)--test(?:\s|$)/.test(line);
+    const pythonTest = /^(?:python(?:3)?|py)\s/.test(line);
+    if (!nodeTest && !pythonTest) continue;
+    for (const [i, re] of patterns.entries()) {
+      for (const match of line.matchAll(re)) found.add(i === 2 ? `tests/${match[1]}` : match[0]);
+    }
+  }
+  return found;
+}
+
+export function parseWorkflow(text) {
+  const doc = yaml.load(text);
+  if (!doc || typeof doc !== "object") throw new Error("workflow YAML must be a mapping");
+  const events = doc.on ?? doc[true]; // js-yaml YAML 1.1 may parse the key `on` as boolean true.
+  const jobs = doc.jobs;
+  if (!events || !jobs || typeof jobs !== "object") throw new Error("workflow must define events and jobs");
+  const executed = new Set();
+  const jobErrors = [];
+  for (const [jobName, job] of Object.entries(jobs)) {
+    if (!job || isDisabled(job.if)) continue;
+    const labels = Array.isArray(job["runs-on"]) ? job["runs-on"] : [job["runs-on"]];
+    if (!labels.includes("self-hosted") || !labels.includes("Windows") || !labels.includes("X64")) {
+      jobErrors.push(`job ${jobName}: runs-on must include self-hosted, Windows, X64`);
+    }
+    for (const step of job.steps ?? []) {
+      if (!step || isDisabled(step.if) || typeof step.run === "undefined") continue;
+      for (const file of extractTestFiles(commandText(step.run))) executed.add(file);
+    }
+  }
+  const eventNames = events && typeof events === "object" ? Object.keys(events) : [String(events)];
+  if (!eventNames.includes("workflow_dispatch")) jobErrors.push("workflow_dispatch trigger required");
+  if (!eventNames.includes("pull_request") || !eventNames.includes("push")) jobErrors.push("pull_request and push triggers required");
+  return { executed, errors: jobErrors };
+}
+
+export function coverageReport({ cwd = root, workflows = WORKFLOWS, reviewedTests = REVIEWED_TESTS, strict = false } = {}) {
+  const missing = [];
+  const stale = [];
+  const pending = [];
+  const executed = new Set();
+  for (const wf of workflows) {
+    const p = join(cwd, wf);
+    if (!existsSync(p)) return { error: `workflow missing: ${wf}` };
+    try {
+      const parsed = parseWorkflow(readFileSync(p, "utf8"));
+      for (const f of parsed.executed) executed.add(f);
+      for (const error of parsed.errors) missing.push({ file: wf, reason: error });
+    } catch (error) {
+      missing.push({ file: wf, reason: `invalid workflow structure: ${error.message}` });
+    }
+  }
+
+  for (const entry of reviewedTests) {
+    const present = existsSync(join(cwd, entry.file));
+    const referenced = executed.has(entry.file);
+    if (entry.status === "pending" && !present) {
+      pending.push({ file: entry.file, packages: entry.packages });
+    } else if (!present) {
+      stale.push({ file: entry.file, reason: `${entry.status} reviewed test file is missing` });
+    } else if (!referenced) {
+      missing.push({ file: entry.file, packages: entry.packages, reason: "present but not executed by an enabled workflow step" });
+    }
+  }
+  if (strict && pending.length) missing.push({ file: "reviewed-test-ledger", reason: `strict G0 requires zero pending tests (${pending.length} remain)` });
+  return { missing, stale, pending, executedCount: executed.size, mergedCount: reviewedTests.filter((e) => e.status === "merged").length, pendingCount: reviewedTests.filter((e) => e.status === "pending").length, g0: pending.length === 0 && missing.length === 0 && stale.length === 0 };
+}
+
+function main() {
+  const strict = process.argv.includes("--strict");
+  const report = coverageReport({ strict });
+  if (report.error) { console.error(`[ci-coverage] ${report.error}`); process.exit(1); }
+  for (const p of report.pending) console.log(`  PENDING: ${p.file} (${p.packages.join(", ")})`);
+  if (report.missing.length || report.stale.length) {
+    console.error("[ci-coverage] FAILED — coverage gaps:");
+    for (const m of report.missing) console.error(`  MISSING: ${JSON.stringify(m)}`);
+    for (const s of report.stale) console.error(`  STALE: ${JSON.stringify(s)}`);
+    console.error(`  (executable test paths: ${report.executedCount}, pending: ${report.pending.length})`);
+    process.exit(1);
+  }
+  if (report.g0) console.log(`[ci-coverage] STRUCTURE PASS — ${report.mergedCount + report.pendingCount} reviewed tests covered; pending=0. Actual integrated-head run evidence is still required for G0.`);
+  else console.log(`[ci-coverage] COVERAGE OK, G0 NOT CLEARED — ${report.mergedCount} merged tests covered; pending=${report.pending.length}.`);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

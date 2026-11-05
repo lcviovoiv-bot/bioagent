@@ -1,0 +1,86 @@
+{
+  "seed": {
+    "userId": "u-browser-evidence",
+    "token": "8b0c8d1c7490145305926b90a99a408fd79ac392f70e7b3fae75e049732fbd88",
+    "conversations": {
+      "doubleclick": {
+        "conversationId": "conv-browser-doubleclick",
+        "cardId": "cl_browser_doubleclick"
+      },
+      "desktop": {
+        "conversationId": "conv-browser-desktop",
+        "cardId": "cl_browser_desktop"
+      },
+      "mobile": {
+        "conversationId": "conv-browser-mobile",
+        "cardId": "cl_browser_mobile"
+      }
+    }
+  },
+  "results": {
+    "doubleClick": {
+      "clarifPostCountForThisTag": 1,
+      "expectedOne": true
+    },
+    "desktopPending": {
+      "status": "pending",
+      "hasTitle": true,
+      "hasCountsOption": true,
+      "hasSubmit": true
+    },
+    "desktopSubmit": {
+      "submitted": true
+    },
+    "reloadRecovery": {
+      "submittedAfterReload": true
+    },
+    "mobile390": {
+      "status": "pending",
+      "width": 390,
+      "hasSubmit": true,
+      "cardRect": {
+        "x": 362,
+        "y": -925,
+        "width": 26,
+        "height": 1205
+      }
+    }
+  },
+  "consoleLines": [],
+  "networkLines": [
+    "[doubleclick] REQ GET http://127.0.0.1:43127/api/chat?conversationId=conv-browser-doubleclick",
+    "[doubleclick] REQ GET http://127.0.0.1:43127/api/chat?conversationId=conv-browser-doubleclick",
+    "[doubleclick] RES 200 http://127.0.0.1:43127/api/chat?conversationId=conv-browser-doubleclick",
+    "[doubleclick] RES 200 http://127.0.0.1:43127/api/chat?conversationId=conv-browser-doubleclick",
+    "[doubleclick] REQ POST http://127.0.0.1:43127/api/chat",
+    "[desktop] REQ GET http://127.0.0.1:43127/api/chat?conversationId=conv-browser-desktop",
+    "[desktop] REQ GET http://127.0.0.1:43127/api/chat?conversationId=conv-browser-desktop",
+    "[desktop] RES 200 http://127.0.0.1:43127/api/chat?conversationId=conv-browser-desktop",
+    "[desktop] RES 200 http://127.0.0.1:43127/api/chat?conversationId=conv-browser-desktop",
+    "[desktop] REQ POST http://127.0.0.1:43127/api/chat",
+    "[desktop] RES 200 http://127.0.0.1:43127/api/chat",
+    "[desktop] REQ GET http://127.0.0.1:43127/api/chat?conversationId=conv-browser-desktop",
+    "[desktop] RES 200 http://127.0.0.1:43127/api/chat?conversationId=conv-browser-desktop",
+    "[desktop] REQ GET http://127.0.0.1:43127/api/chat?conversationId=conv-browser-desktop",
+    "[desktop] REQ GET http://127.0.0.1:43127/api/chat?conversationId=conv-browser-desktop",
+    "[desktop] RES 200 http://127.0.0.1:43127/api/chat?conversationId=conv-browser-desktop",
+    "[desktop] RES 200 http://127.0.0.1:43127/api/chat?conversationId=conv-browser-desktop",
+    "[mobile] REQ GET http://127.0.0.1:43127/api/chat?conversationId=conv-browser-mobile",
+    "[mobile] REQ GET http://127.0.0.1:43127/api/chat?conversationId=conv-browser-mobile",
+    "[mobile] RES 200 http://127.0.0.1:43127/api/chat?conversationId=conv-browser-mobile",
+    "[mobile] RES 200 http://127.0.0.1:43127/api/chat?conversationId=conv-browser-mobile"
+  ],
+  "clarifPostCount": 2,
+  "clarifPosts": [
+    {
+      "tag": "doubleclick",
+      "cardId": "cl_browser_doubleclick",
+      "submissionId": "7d9cc456-a139-402f-aa18-e00ebfb24276"
+    },
+    {
+      "tag": "desktop",
+      "cardId": "cl_browser_desktop",
+      "submissionId": "a5152a3e-d703-4459-b066-7ad9cba0f551"
+    }
+  ]
+}

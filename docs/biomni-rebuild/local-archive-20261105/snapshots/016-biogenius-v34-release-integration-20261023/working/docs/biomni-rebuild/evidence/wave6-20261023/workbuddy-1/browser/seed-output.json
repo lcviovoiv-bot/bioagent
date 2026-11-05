@@ -1,0 +1,18 @@
+{
+  "userId": "u-browser-evidence",
+  "token": "8b0c8d1c7490145305926b90a99a408fd79ac392f70e7b3fae75e049732fbd88",
+  "conversations": {
+    "doubleclick": {
+      "conversationId": "conv-browser-doubleclick",
+      "cardId": "cl_browser_doubleclick"
+    },
+    "desktop": {
+      "conversationId": "conv-browser-desktop",
+      "cardId": "cl_browser_desktop"
+    },
+    "mobile": {
+      "conversationId": "conv-browser-mobile",
+      "cardId": "cl_browser_mobile"
+    }
+  }
+}

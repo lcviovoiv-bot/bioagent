@@ -1,0 +1,137 @@
+"""Explicit, additive-only SQLite migration. Defaults to inspection; never creates a database."""
+from pathlib import Path
+import argparse
+import json
+import re
+import sqlite3
+
+TABLES = {'AgentRun','AgentRunEvent','AgentToolInvocation','AgentPlanRevision','AgentArtifact','PlatformConfig','PlatformConfigChange','Organization','OrganizationMember','OrganizationEntitlement','OrganizationUsageWindow','OrganizationUsageReservation','OrganizationAuditEvent'}
+
+# WB-03R (20261023): first-reserve resource snapshot columns. Expectations are
+# hardcoded here so a tampered SQL file cannot weaken the enforcement triggers.
+RESERVATION_SNAPSHOT_COLUMNS = {'cpus':'INTEGER','memMb':'INTEGER'}
+RESERVATION_TRIGGERS = {
+    'OrganizationUsageReservation_snapshot_required': """CREATE TRIGGER IF NOT EXISTS "OrganizationUsageReservation_snapshot_required" BEFORE INSERT ON "OrganizationUsageReservation" WHEN typeof(NEW."cpus") <> 'integer' OR NEW."cpus" < 1 OR NEW."cpus" > 9007199254740991 OR typeof(NEW."memMb") <> 'integer' OR NEW."memMb" < 1 OR NEW."memMb" > 9007199254740991 BEGIN SELECT RAISE(ABORT, 'organization_reservation_snapshot_required'); END""",
+    'OrganizationUsageReservation_immutable_identity_snapshot': """CREATE TRIGGER IF NOT EXISTS "OrganizationUsageReservation_immutable_identity_snapshot" BEFORE UPDATE ON "OrganizationUsageReservation" WHEN NEW."id" IS NOT OLD."id" OR NEW."organizationId" IS NOT OLD."organizationId" OR NEW."userId" IS NOT OLD."userId" OR NEW."jobId" IS NOT OLD."jobId" OR NEW."windowKey" IS NOT OLD."windowKey" OR NEW."timezone" IS NOT OLD."timezone" OR NEW."reservedFen" IS NOT OLD."reservedFen" OR NEW."cpus" IS NOT OLD."cpus" OR NEW."memMb" IS NOT OLD."memMb" OR NEW."createdAt" IS NOT OLD."createdAt" BEGIN SELECT RAISE(ABORT, 'organization_reservation_immutable'); END""",
+    'OrganizationUsageReservation_no_replace': """CREATE TRIGGER IF NOT EXISTS "OrganizationUsageReservation_no_replace" BEFORE INSERT ON "OrganizationUsageReservation" WHEN EXISTS ( SELECT 1 FROM "OrganizationUsageReservation" WHERE "id" = NEW."id" OR "jobId" = NEW."jobId" ) BEGIN SELECT RAISE(ABORT, 'organization_reservation_key_conflict'); END""",
+}
+
+def split_statements(text):
+    """SQLite knows whether a semicolon terminates a trigger body or its CREATE."""
+    pending=''
+    for char in text:
+        pending+=char
+        if char==';' and sqlite3.complete_statement(pending):
+            yield pending.strip().removesuffix(';').strip()
+            pending=''
+    if pending.strip():raise ValueError('Incomplete additive SQL')
+
+def normalize_sql(value):return re.sub(r'\s+',' ',value).strip().rstrip(';')
+
+def statements():
+    root=Path(__file__).resolve().parents[1]/'prisma'/'sql'
+    result=[]
+    for name in ['20261021_agent_runtime.sql','20261021_biomni_control.sql','20261022_organization_audit.sql','20261023_organization_reservation_resources.sql']:
+        text=(root/name).read_text(encoding='utf-8-sig')
+        text='\n'.join(line for line in text.splitlines() if not line.strip().startswith('--'))
+        for value in split_statements(text):
+            match=re.match(r'^CREATE (?:TABLE IF NOT EXISTS "([^"\n]+)"|(?:UNIQUE )?INDEX IF NOT EXISTS "[^"\n]+" ON "([^"\n]+)")',value)
+            trigger=re.fullmatch(r'CREATE TRIGGER IF NOT EXISTS "OrganizationAuditEvent_no_(update|delete)" BEFORE (UPDATE|DELETE) ON "OrganizationAuditEvent"\s+BEGIN\s+SELECT RAISE\(ABORT, \'organization_audit_append_only\'\);\s+END',value)
+            trigger_ok=trigger and trigger.group(1).upper()==trigger.group(2)
+            replace_trigger='''CREATE TRIGGER IF NOT EXISTS "OrganizationAuditEvent_no_replace" BEFORE INSERT ON "OrganizationAuditEvent"
+WHEN EXISTS (SELECT 1 FROM "OrganizationAuditEvent" WHERE "id" = NEW."id" OR ("organizationId" = NEW."organizationId" AND "eventKey" = NEW."eventKey"))
+BEGIN SELECT RAISE(ABORT, 'organization_audit_key_conflict'); END'''
+            trigger_ok=trigger_ok or normalize_sql(value)==normalize_sql(replace_trigger)
+            # WB-03R reservation triggers: accepted only when they byte-match the
+            # hardcoded expectations above (after whitespace normalization).
+            reservation_trigger=re.match(r'^CREATE TRIGGER IF NOT EXISTS "(OrganizationUsageReservation_[^"]+)"',value)
+            if reservation_trigger:
+                expected=RESERVATION_TRIGGERS.get(reservation_trigger.group(1))
+                trigger_ok=trigger_ok or (expected is not None and normalize_sql(value)==normalize_sql(expected))
+            alter=re.fullmatch(r'ALTER TABLE "OrganizationUsageReservation" ADD COLUMN "(cpus|memMb)" INTEGER',value)
+            if not trigger_ok and not alter and (not match or (match.group(1) or match.group(2)) not in TABLES):
+                raise ValueError('Refusing non-allowlisted additive SQL')
+            result.append(value)
+    return result
+
+def migrate(path: Path, apply=False):
+    path=path.resolve(strict=True)
+    if not path.is_file():raise ValueError('Expected an existing SQLite file')
+    connection=sqlite3.connect(path.as_uri()+('?mode=rw' if apply else '?mode=ro'),uri=True)
+    try:
+        before={row[0] for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        protected=before-{'sqlite_sequence'}
+        counts={table:connection.execute('SELECT COUNT(*) FROM "'+table.replace('"','""')+'"').fetchone()[0] for table in protected}
+        missing=sorted(TABLES-before)
+        if apply:
+            connection.execute('BEGIN IMMEDIATE')
+            for sql in statements():
+                # WB-03R: idempotent ALTER. SQLite has no ADD COLUMN IF NOT
+                # EXISTS, so the column check is the idempotence mechanism. A
+                # pre-existing column must be a nullable INTEGER or the schema
+                # is incompatible (fail closed, rollback everything).
+                reservation_alter=re.fullmatch(r'ALTER TABLE "OrganizationUsageReservation" ADD COLUMN "(cpus|memMb)" INTEGER',sql)
+                if reservation_alter:
+                    column=reservation_alter.group(1)
+                    info={row[1]:(row[2],row[3],row[4],row[5]) for row in connection.execute('PRAGMA table_info("OrganizationUsageReservation")')}
+                    if column in info:
+                        type_name,not_null,default_value,pk=info[column]
+                        if type_name.upper()!=RESERVATION_SNAPSHOT_COLUMNS[column] or not_null!=0 or pk!=0 or default_value is not None:
+                            raise ValueError('Incompatible reservation snapshot column: '+column)
+                        continue
+                    if 'OrganizationUsageReservation' not in {row[0] for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")}:
+                        raise ValueError('Reservation snapshot migration requires an existing OrganizationUsageReservation table')
+                    connection.execute(sql)
+                    continue
+                connection.execute(sql)
+                if sql.startswith('CREATE TABLE IF NOT EXISTS "AgentRun"'):
+                    columns={row[1] for row in connection.execute('PRAGMA table_info("AgentRun")')}
+                    if 'billingSettledAt' not in columns:
+                        connection.execute('ALTER TABLE "AgentRun" ADD COLUMN "billingSettledAt" DATETIME')
+            for sql in statements():
+                table=re.match(r'^CREATE TABLE IF NOT EXISTS "([^"]+)"',sql)
+                if table:
+                    expected=set(re.findall(r'^\s*"([^"]+)"',sql,re.MULTILINE))
+                    actual={row[1] for row in connection.execute('PRAGMA table_info("'+table.group(1)+'")')}
+                    if expected-actual:raise ValueError('Existing new-feature table has incompatible columns: '+table.group(1))
+            columns=connection.execute('PRAGMA table_info("OrganizationAuditEvent")').fetchall()
+            audit_create=next(s for s in statements() if s.startswith('CREATE TABLE IF NOT EXISTS "OrganizationAuditEvent"'))
+            if {row[1] for row in columns}!=set(re.findall(r'^\s*"([^"]+)"',audit_create,re.MULTILINE)):
+                raise ValueError('Incompatible organization audit columns')
+            for _,name,type_name,not_null,default_value,pk in columns:
+                expected_type='DATETIME' if name=='createdAt' else 'TEXT'
+                expected_default='CURRENT_TIMESTAMP' if name=='createdAt' else "'{}'" if name=='detailJson' else None
+                if type_name.upper()!=expected_type or not_null!=1 or pk!=(1 if name=='id' else 0) or default_value!=expected_default:
+                    raise ValueError('Incompatible organization audit column: '+name)
+            if connection.execute('PRAGMA foreign_key_list("OrganizationAuditEvent")').fetchall():
+                raise ValueError('Organization audit history must not depend on mutable identity foreign keys')
+            for table,count in counts.items():
+                if connection.execute('SELECT COUNT(*) FROM "'+table.replace('"','""')+'"').fetchone()[0]!=count:
+                    raise ValueError('Existing table row count changed')
+            # IF NOT EXISTS must not silently accept missing uniqueness or a
+            # pre-existing no-op trigger under the right name.
+            for sql in statements():
+                match=re.match(r'^CREATE (?:(?:UNIQUE )?INDEX|TRIGGER) IF NOT EXISTS "([^"]+)"',sql)
+                if match and match.group(1).startswith('OrganizationAuditEvent_'):
+                    row=connection.execute('SELECT sql FROM sqlite_master WHERE name=?',(match.group(1),)).fetchone()
+                    expected=normalize_sql(sql).replace(' IF NOT EXISTS','')
+                    if not row or normalize_sql(row[0])!=expected:
+                        raise ValueError('Incompatible organization audit enforcement: '+match.group(1))
+                if match and match.group(1).startswith('OrganizationUsageReservation_'):
+                    row=connection.execute('SELECT sql FROM sqlite_master WHERE name=?',(match.group(1),)).fetchone()
+                    expected=normalize_sql(sql).replace(' IF NOT EXISTS','')
+                    if not row or normalize_sql(row[0])!=expected:
+                        raise ValueError('Incompatible reservation enforcement: '+match.group(1))
+            connection.commit()
+        return {'mode':'apply' if apply else 'check','missing_before':missing,'existing_tables_preserved':len(counts),'applied':apply}
+    except BaseException:
+        connection.rollback()
+        raise
+    finally:connection.close()
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('database',type=Path)
+    parser.add_argument('--apply',action='store_true')
+    args=parser.parse_args()
+    print(json.dumps(migrate(args.database,args.apply),indent=2))

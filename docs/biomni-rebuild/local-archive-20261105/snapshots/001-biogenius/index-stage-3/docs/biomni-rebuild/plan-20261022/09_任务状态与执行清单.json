@@ -1,0 +1,2500 @@
+{
+  "schema_version": 2,
+  "snapshot_at": "2026-10-22T22:01:07.392675+08:00",
+  "scope": "P0-P11 / T00-T38 / A01-A17 unchanged",
+  "supersedes_status_only": [
+    "../02_任务清单.json",
+    "../05_能力追踪清单.json"
+  ],
+  "execution_baseline": {
+    "pr": 187,
+    "sha": "8594b25080ffb6ed0b47b13db72de9c6a5bd2da0",
+    "branch": "codex/biomni-verified-execution",
+    "not_merged": true
+  },
+  "levels": {
+    "L0": "规划/未实现；不能称有可用执行能力",
+    "L1": "静态清单/合同/helper及单测；不证明接入运行时",
+    "L2": "真实入口已接线且路径测试；仍须实际环境/端到端证据",
+    "L3": "指定有限范围有实际执行/真实字节或账本证据；不能外推全任务",
+    "L4": "按冻结A组完成独立验收并记录精确版本、负例与证据",
+    "L5": "另获生产授权且部署/灰度/回滚实测完成"
+  },
+  "rules": {
+    "no_completion_percentage": true,
+    "all_original_acceptance_preserved": true,
+    "contracts_are_not_execution_proof": true,
+    "blocked_is_not_complete": true,
+    "no_business_pr_auto_merge": true,
+    "no_production_authorization_implied": true
+  },
+  "gates": [
+    {
+      "id": "G0",
+      "criterion": "复审修复、CI接线、最新PR审查和集成起点固定",
+      "met": false
+    },
+    {
+      "id": "G0-fixes",
+      "criterion": "最新远端SHA残余缺陷已修复且原反例进入实际CI；历史已修项不得重复派工",
+      "met": false
+    },
+    {
+      "id": "G0-ci",
+      "criterion": "177/181/184/185/186及新增199/200测试在集成head实际CI步骤执行",
+      "met": false
+    },
+    {
+      "id": "G0-review-new",
+      "criterion": "188至201本轮重点PR精确SHA复审，未完整审查的旧PR明确标记",
+      "met": false
+    },
+    {
+      "id": "G1",
+      "criterion": "集成线继承187；旧工作树保护；真实固定工具、账务、迁移与旧guard回归通过",
+      "met": false
+    },
+    {
+      "id": "G2-sandbox",
+      "criterion": "每run OS隔离/挂载/资源/网络及逃逸后代终止证明、持久namespace实测",
+      "met": false
+    },
+    {
+      "id": "G2-A1",
+      "criterion": "真实A1多轮工具循环、准确调用预算、失败修正与usage实测",
+      "met": false
+    },
+    {
+      "id": "G2-runtime",
+      "criterion": "独立worker/会话/事件与恢复真实运行通过",
+      "met": false
+    },
+    {
+      "id": "G3-tools",
+      "criterion": "signature桥接及分批真实工具正反例完成，矩阵诚实",
+      "met": false
+    },
+    {
+      "id": "G3-airway",
+      "criterion": "合法完整原始输入hash与科学环境/方案冻结",
+      "met": false
+    },
+    {
+      "id": "G3-science",
+      "criterion": "Airway真实DESeq2与独立重算/失败取消修订通过",
+      "met": false
+    },
+    {
+      "id": "G4-preflight",
+      "criterion": "已批准、已校验与实际提交的bundle字节hash相同",
+      "met": false
+    },
+    {
+      "id": "G4-compose",
+      "criterion": "可执行Nextflow compose及已核验commit/container固定",
+      "met": false
+    },
+    {
+      "id": "G4-lifecycle",
+      "criterion": "同一run生命周期适配器、乱序鉴权/轮询与幂等接线通过",
+      "met": false
+    },
+    {
+      "id": "G4-live",
+      "criterion": "预算授权的真实HPC成功/失败/cancel/resume和产物usage已取证",
+      "met": false
+    },
+    {
+      "id": "G5-evidence",
+      "criterion": "第50/51轮逐项事实与权限集合冻结，15字段等订正纳入",
+      "met": false
+    },
+    {
+      "id": "G5-rbac",
+      "criterion": "真实member/org-admin/platform-admin服务端矩阵、跨scope和撤权通过",
+      "met": false
+    },
+    {
+      "id": "G5-billing",
+      "criterion": "Local/Go各自权威真实冻结结算补偿和周期限额通过",
+      "met": false
+    },
+    {
+      "id": "G5-workbench",
+      "criterion": "真实运行的浏览器跨会话/断线/预览/审批/下载与视觉证据",
+      "met": false
+    },
+    {
+      "id": "G5-admin",
+      "criterion": "28入口均有真实职责、API、权限及逐状态/视觉证据或用户确认差异",
+      "met": false
+    },
+    {
+      "id": "G5-config",
+      "criterion": "版本化配置实际影响新run，区域出口、发布审批与回滚通过",
+      "met": false
+    },
+    {
+      "id": "G5-resources",
+      "criterion": "10类完整登记；上线项hash/兼容/许可/实际工具验证，不伪造available",
+      "met": false
+    },
+    {
+      "id": "G5-delivery",
+      "criterion": "数值从表重算、真实报告/授权ZIP和离线replay通过",
+      "met": false
+    },
+    {
+      "id": "G6-admin",
+      "criterion": "A14–A17完整端到端验证，管理变更影响实际run/账本/挂载",
+      "met": false
+    },
+    {
+      "id": "G7-acceptance",
+      "criterion": "A01–A17全过或用户明确接受差异，全面工具与独立科研评测完结",
+      "met": false
+    },
+    {
+      "id": "EXPLICIT_HPC_BUDGET",
+      "criterion": "具名隔离环境、数据、资源/费用上限与执行窗口已获用户授权",
+      "met": false
+    },
+    {
+      "id": "EXPLICIT_PRODUCTION_APPROVAL",
+      "criterion": "备份/恢复/灰度/回滚方案已审查且用户明确授权生产切换",
+      "met": false
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T00",
+      "phase": "P0",
+      "title": "保存并整合远端提交与本地改动",
+      "depends_on": [],
+      "affected_areas": [
+        "git baseline",
+        "src/lib/hpc/prod-offhost.ts"
+      ],
+      "acceptance": [
+        "明确17提交与所有本地修改去向",
+        "独立checkout内保留用户工作",
+        "不reset/clean"
+      ],
+      "original_status": "planned",
+      "status": "partial",
+      "evidence_level": "L2",
+      "full_task_accepted": false,
+      "current_evidence": "原工作树保留；独立分支、规划与备份存在。",
+      "pull_requests": [
+        164
+      ],
+      "owner_role": "主控/集成",
+      "entry_paths": [
+        "git worktrees",
+        "原工作树与备份清单"
+      ],
+      "next_actions": [
+        "重新清点原工作树当前26条status记录，逐项与备份和远端比较；历史20+5计数不再当现值。",
+        "建立旧NGS/off-host改动的保留/已吸收/待集成去向，不reset/clean，不覆盖其他agent工作树。"
+      ],
+      "exit_gates": [],
+      "acceptance_groups": [
+        "A12"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T01",
+      "phase": "P0",
+      "title": "冻结源码与能力差异清单",
+      "depends_on": [
+        "T00"
+      ],
+      "affected_areas": [
+        "upstream/biomni",
+        "src/lib/agent/biomni/registry.ts"
+      ],
+      "acceptance": [
+        "锁定源码hash和schema集合",
+        "分别统计登记/发现/执行/验证",
+        "每项关联证据与许可"
+      ],
+      "original_status": "planned",
+      "status": "partial",
+      "evidence_level": "L2",
+      "full_task_accepted": false,
+      "current_evidence": "源码许可、来源与内容锁已建立；静态分母224个schema已校验。",
+      "pull_requests": [
+        164,
+        165,
+        168
+      ],
+      "owner_role": "工具/来源",
+      "entry_paths": [
+        "data/biomni-tools/inventory.json",
+        "data/biomni-tools/tool-matrix.json",
+        "services/biomni-worker/SOURCE.lock.json",
+        "upstream/biomni"
+      ],
+      "next_actions": [
+        "继承锁定源码与二进制/EOL规则，记录不同hash算法的域，禁止混比SOURCE.lock与inventory两个摘要。",
+        "以锁定schema为分母逐项绑定实现、许可、依赖、执行与验证证据，静态存在不计runnable/validated。"
+      ],
+      "exit_gates": [],
+      "acceptance_groups": [
+        "A06",
+        "A12"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T02",
+      "phase": "P1",
+      "title": "定义Run与计划版本数据合同",
+      "depends_on": [
+        "T00"
+      ],
+      "affected_areas": [
+        "prisma/schema.prisma",
+        "src/lib/agent/orchestrator.ts"
+      ],
+      "acceptance": [
+        "增量迁移不重置旧数据",
+        "输入hash和plan revision关联",
+        "唯一计费权威"
+      ],
+      "original_status": "planned",
+      "status": "partial",
+      "evidence_level": "L2",
+      "full_task_accepted": false,
+      "current_evidence": "Run/revision/events/tool/artifact增量模型和迁移检查；输入hash、原Job/TaskBill绑定。",
+      "pull_requests": [
+        164,
+        168,
+        187
+      ],
+      "owner_role": "主控/数据模型",
+      "entry_paths": [
+        "prisma/schema.prisma",
+        "src/lib/agent/runtime/store.ts",
+        "scripts/apply-biomni-schema.py"
+      ],
+      "next_actions": [
+        "在统一集成分支验证旧库升级/回滚兼容和并发约束，不建第二钱包权威。",
+        "接入新的step/session/resource/usage字段前由主控统一设计并出增量迁移。"
+      ],
+      "exit_gates": [
+        "G0"
+      ],
+      "acceptance_groups": [
+        "A01",
+        "A08",
+        "A11",
+        "A12"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T03",
+      "phase": "P1",
+      "title": "worker队列与运行恢复",
+      "depends_on": [
+        "T02"
+      ],
+      "affected_areas": [
+        "new agent worker",
+        "src/lib/hpc/execution-ledger.ts"
+      ],
+      "acceptance": [
+        "lease/heartbeat/reentry",
+        "重复消息只建一个run",
+        "重启恢复或明确终止"
+      ],
+      "original_status": "planned",
+      "status": "partial",
+      "evidence_level": "L2",
+      "full_task_accepted": false,
+      "current_evidence": "lease/heartbeat/fencing、digest绑定恢复、终态CAS、结算outbox已测试。",
+      "pull_requests": [
+        164,
+        168,
+        187
+      ],
+      "owner_role": "执行器",
+      "entry_paths": [
+        "services/biomni-worker/worker.ts",
+        "src/lib/agent/runtime/billing.ts",
+        "services/biomni-worker/rpc_server.py"
+      ],
+      "next_actions": [
+        "复用未知执行隔离语义；补独立worker进程退出、重启与租约接管实测。",
+        "区分真实终止、远端仍运行、资金不确定和可安全重试；不得未知即退款或重放。"
+      ],
+      "exit_gates": [
+        "G0",
+        "G1"
+      ],
+      "acceptance_groups": [
+        "A01",
+        "A08",
+        "A11"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T04",
+      "phase": "P1",
+      "title": "持久事件与真实SSE",
+      "depends_on": [
+        "T03"
+      ],
+      "affected_areas": [
+        "src/app/api/chat/stream/route.ts",
+        "new run event store"
+      ],
+      "acceptance": [
+        "顺序号与关联ID",
+        "断线续传去重",
+        "无预发执行完成状态"
+      ],
+      "original_status": "planned",
+      "status": "partial",
+      "evidence_level": "L2",
+      "full_task_accepted": false,
+      "current_evidence": "持久序号、SSE、客户端去重与真实工具观测已接入。",
+      "pull_requests": [
+        164,
+        168,
+        187
+      ],
+      "owner_role": "运行事件/前端",
+      "entry_paths": [
+        "src/app/api/agent-runs/[id]/events/route.ts",
+        "src/lib/agent/runtime-client.ts",
+        "src/components/workbench/ResearchRunPane.tsx"
+      ],
+      "next_actions": [
+        "以真实运行做断线/重连/乱序/重复/重启与跨会话切换浏览器验收。",
+        "统一chat和Research入口事件关联，不预发成功，不把token或模型文本当工具观测。"
+      ],
+      "exit_gates": [
+        "G1"
+      ],
+      "acceptance_groups": [
+        "A08",
+        "A13"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T05",
+      "phase": "P2",
+      "title": "接入A1优先的公开科研循环",
+      "depends_on": [
+        "T01",
+        "T03"
+      ],
+      "affected_areas": [
+        "new Python worker",
+        "src/lib/agent/engine.ts",
+        "biomni/agent/__init__.py"
+      ],
+      "acceptance": [
+        "README/tutorial公开能力兼容",
+        "真实工具观测驱动下一步",
+        "超过3次工具往返样例",
+        "预算停止不假报成功"
+      ],
+      "original_status": "planned",
+      "status": "blocked",
+      "evidence_level": "L1",
+      "full_task_accepted": false,
+      "current_evidence": "A1源码和RPC骨架复用；真实固定函数链路通过，但A1仍fail-closed。",
+      "pull_requests": [
+        164,
+        168,
+        187
+      ],
+      "owner_role": "执行器/A1",
+      "entry_paths": [
+        "services/biomni-worker/rpc_server.py",
+        "services/biomni-worker/a1_executor.py",
+        "services/biomni-worker/adapter.ts",
+        "src/lib/agent/engine.ts"
+      ],
+      "next_actions": [
+        "实现不能被循环/别名/动态代码绕过的实际工具预算，或提出可审查的新执行协议；不得删除拒绝门禁。",
+        "先完成每run OS隔离与进程树退出证明，再在批准的测试环境接A1.go。",
+        "验证观察→规划→工具/代码→真实失败→修正→交付且超过3轮；记录来源与真实usage。"
+      ],
+      "exit_gates": [
+        "G1",
+        "G2-sandbox"
+      ],
+      "acceptance_groups": [
+        "A02",
+        "A05",
+        "A10"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T06",
+      "phase": "P2",
+      "title": "资源提示词检索与上下文",
+      "depends_on": [
+        "T01",
+        "T05"
+      ],
+      "affected_areas": [
+        "biomni/model/retriever.py",
+        "src/lib/agent/retrieval-index.ts"
+      ],
+      "acceptance": [
+        "工具/数据/软件/know-how分源",
+        "结果记录来源和选择",
+        "规则仅作入口建议"
+      ],
+      "original_status": "planned",
+      "status": "partial",
+      "evidence_level": "L2",
+      "full_task_accepted": false,
+      "current_evidence": "工具/数据/软件/know-how分源检索进入实际prompt构建。",
+      "pull_requests": [
+        173,
+        187
+      ],
+      "owner_role": "Agent/检索",
+      "entry_paths": [
+        "src/lib/agent/biomni/resource-retriever.ts",
+        "src/lib/agent/engine.ts",
+        "data/biomni-retrieval"
+      ],
+      "next_actions": [
+        "把实际A1运行选用/拒绝的资源版本写入事件；验证检索建议不绕过权限和审批。",
+        "补真实领域问题的工具选择与反例，不把关键词命中当执行成功。"
+      ],
+      "exit_gates": [
+        "G2-A1"
+      ],
+      "acceptance_groups": [
+        "A02",
+        "A06"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T07",
+      "phase": "P2",
+      "title": "模型路由与可选ReAct引擎适配",
+      "depends_on": [
+        "T05"
+      ],
+      "affected_areas": [
+        "biomni/llm.py",
+        "new engine adapter"
+      ],
+      "acceptance": [
+        "provider能力与显式fallback",
+        "真实usage记录",
+        "A1核心协议能力不退化",
+        "ReAct进程策略不破坏会话namespace"
+      ],
+      "original_status": "planned",
+      "status": "contract_fix_verified",
+      "evidence_level": "L1",
+      "full_task_accepted": false,
+      "current_evidence": "八provider路由合同已提交；本轮usage派生总量溢出与Custom缺端点修正通过探针。仍未接实际provider adapter，不能证明模型已运行。",
+      "pull_requests": [
+        177
+      ],
+      "owner_role": "Agent/模型",
+      "entry_paths": [
+        "src/lib/agent/biomni/model-route.ts",
+        "tests/model-route.test.ts"
+      ],
+      "next_actions": [
+        "将已在原PR执行的测试纳入主控集成CI；以实际provider adapter验证fallback、预算和真实usage持久化。",
+        "ReAct保持可选，不能破坏会话namespace；无真实模型凭据时blocked且不付费试跑。"
+      ],
+      "exit_gates": [
+        "G0-fixes",
+        "G2-A1"
+      ],
+      "acceptance_groups": [
+        "A02",
+        "A06",
+        "A11"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T08",
+      "phase": "P3",
+      "title": "隔离Python持久会话",
+      "depends_on": [
+        "T03"
+      ],
+      "affected_areas": [
+        "new sandbox service"
+      ],
+      "acceptance": [
+        "同会话变量跨块",
+        "跨用户/项目隔离",
+        "挂载/网络/资源策略服务端执行"
+      ],
+      "original_status": "planned",
+      "status": "contract_only",
+      "evidence_level": "L1",
+      "full_task_accepted": false,
+      "current_evidence": "192/198提交离线会话合同与状态机，本轮发现跨会话restore；未启动真实持久解释器或OS隔离。 208离线128项覆盖通过；主控实测缺owner/project/schema快照仍恢复成功，真实Linux隔离未验收。",
+      "pull_requests": [
+        168,
+        192,
+        198,
+        208
+      ],
+      "owner_role": "执行器/隔离",
+      "entry_paths": [
+        "services/biomni-worker",
+        "新隔离执行服务与会话存储"
+      ],
+      "next_actions": [
+        "按27对应具名包与26精确SHA复审结论推进；已合并不等于验收，不覆盖他人分支。",
+        "先处理15_主控审查与派工.json对应CTRL缺陷并加入CI；按18/19具名任务书回执后执行。",
+        "建立非root、只读源码/参考、项目私有读写目录、凭据不可达、受控网络和资源限额。",
+        "Python namespace跨块持久；检查点只保存可序列化状态，重启时显式恢复或重放初始化。",
+        "通过跨用户读写拒绝及逃逸后代进程清理测试，禁止只用cwd/环境变量声称沙箱。"
+      ],
+      "exit_gates": [
+        "G1"
+      ],
+      "acceptance_groups": [
+        "A05",
+        "A10"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T09",
+      "phase": "P3",
+      "title": "R/Bash与超时取消观测",
+      "depends_on": [
+        "T08"
+      ],
+      "affected_areas": [
+        "new executor adapters"
+      ],
+      "acceptance": [
+        "R/Bash文件共享且状态语义清晰",
+        "stdout/stderr/plot/exitcode",
+        "取消清理进程树"
+      ],
+      "original_status": "planned",
+      "status": "contract_only",
+      "evidence_level": "L1",
+      "full_task_accepted": false,
+      "current_evidence": "198/199提交三语言状态/dispatch计划合同；仍不执行真实R/Bash，路径引用问题待修。 208已将Bash脚本路径改argv合同；实际执行入口与OS后代隔离仍未贯通。",
+      "pull_requests": [
+        174,
+        198,
+        199,
+        208
+      ],
+      "owner_role": "执行器/三语言",
+      "entry_paths": [
+        "src/lib/agent/exec-observation.ts",
+        "新隔离R/Bash/Python适配器"
+      ],
+      "next_actions": [
+        "按27对应具名包与26精确SHA复审结论推进；已合并不等于验收，不覆盖他人分支。",
+        "先处理15_主控审查与派工.json对应CTRL缺陷并加入CI；按18/19具名任务书回执后执行。",
+        "在T08隔离服务调用真实R/Bash，结构化捕获stdout/stderr/exit/elapsed/plots/截断。",
+        "按文件共享跨语言状态，不谎称R/Bash继承Python内存；超时取消停止整个run边界。"
+      ],
+      "exit_gates": [
+        "G2-sandbox"
+      ],
+      "acceptance_groups": [
+        "A05",
+        "A10"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T10",
+      "phase": "P4",
+      "title": "工具schema与signature桥接",
+      "depends_on": [
+        "T01",
+        "T08"
+      ],
+      "affected_areas": [
+        "src/lib/agent/biomni/registry.ts",
+        "pipelines/tianhe/biomni_invoke.py"
+      ],
+      "acceptance": [
+        "按signature绑定参数",
+        "无差别data_lake注入被消除",
+        "native与Python差异验证"
+      ],
+      "original_status": "planned",
+      "status": "partial",
+      "evidence_level": "L2",
+      "full_task_accepted": false,
+      "current_evidence": "signature桥接与静态覆盖基础存在；仅固定限制酶函数具本轮真实执行证明。",
+      "pull_requests": [
+        165,
+        187
+      ],
+      "owner_role": "工具桥接",
+      "entry_paths": [
+        "src/lib/agent/biomni/registry.ts",
+        "pipelines/tianhe/biomni_invoke.py",
+        "data/biomni-tools/inventory.json"
+      ],
+      "next_actions": [
+        "统一native/routed/Python工具调度：严格按signature绑定，只向支持参数的函数注入数据湖路径。",
+        "为224个schema逐项给registered/discoverable/runnable/validated/blocked及依赖许可来源；按风险小批提交。",
+        "同输入比较native与上游输出，记录科学差异而不静默替换算法。"
+      ],
+      "exit_gates": [
+        "G2-sandbox",
+        "G2-A1"
+      ],
+      "acceptance_groups": [
+        "A06",
+        "A10"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T11",
+      "phase": "P4",
+      "title": "数据湖版本路径与许可策略",
+      "depends_on": [
+        "T01"
+      ],
+      "affected_areas": [
+        "src/lib/agent/biomni/data-lake.ts",
+        "new resource manifest"
+      ],
+      "acceptance": [
+        "hash版本/路径映射",
+        "缓存/离线/配额",
+        "缺数据或权限明确blocked"
+      ],
+      "original_status": "planned",
+      "status": "partial",
+      "evidence_level": "L2",
+      "full_task_accepted": false,
+      "current_evidence": "实际hash/size、路径范围及限量预览已修；元数据目录不等于资源已挂载。",
+      "pull_requests": [
+        171,
+        187
+      ],
+      "owner_role": "资源/数据湖",
+      "entry_paths": [
+        "data/biomni-data-lake/manifest.json",
+        "src/lib/agent/biomni/data-lake-manifest.ts",
+        "src/lib/agent/biomni/data-lake.ts"
+      ],
+      "next_actions": [
+        "只读盘点自己的执行环境，逐资源补source/version/hash/bytes/license/缓存与权限。",
+        "hash未锁、数据未获、许可不明分别blocked；不自动下载整湖或反序列化pkl。",
+        "落实配额/缓存/失效策略及容器实际路径解析，资源发布与旧run固定版本相容。"
+      ],
+      "exit_gates": [
+        "G1"
+      ],
+      "acceptance_groups": [
+        "A06",
+        "A17"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T12",
+      "phase": "P4",
+      "title": "数据库协议与领域知识",
+      "depends_on": [
+        "T06",
+        "T10",
+        "T11"
+      ],
+      "affected_areas": [
+        "biomni/tool/schema_db",
+        "biomni/know_how",
+        "existing RAG"
+      ],
+      "acceptance": [
+        "schema和公开协议来源可追溯",
+        "逐领域成功/失败样例",
+        "不反序列化不可信pkl"
+      ],
+      "original_status": "planned",
+      "status": "contract_only",
+      "evidence_level": "L1",
+      "full_task_accepted": false,
+      "current_evidence": "数据库协议来源合同提交；未证明各领域真实调用。",
+      "pull_requests": [
+        178
+      ],
+      "owner_role": "工具/领域协议",
+      "entry_paths": [
+        "src/lib/agent/biomni/db-protocol.ts",
+        "upstream/biomni/biomni/tool/schema_db",
+        "领域知识索引"
+      ],
+      "next_actions": [
+        "核对实际新增文件名与来源，将schema/公开协议/know-how接入检索和工具执行。",
+        "逐领域保存成功、无结果、错误与权限样例，网络调用先离线合同再授权外联；拒绝不可信pkl。"
+      ],
+      "exit_gates": [
+        "G3-tools"
+      ],
+      "acceptance_groups": [
+        "A06"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T13",
+      "phase": "P4",
+      "title": "MCP与候选工具生成流水线",
+      "depends_on": [
+        "T10"
+      ],
+      "affected_areas": [
+        "new MCP adapter",
+        "new candidate tool pipeline"
+      ],
+      "acceptance": [
+        "双向工具白名单",
+        "调用账本和错误传播",
+        "生成代码经审核验证后才注册"
+      ],
+      "original_status": "planned",
+      "status": "contract_only",
+      "evidence_level": "L1",
+      "full_task_accepted": false,
+      "current_evidence": "双向白名单合同提交；未证明MCP实际消费、暴露或候选注册。",
+      "pull_requests": [
+        179
+      ],
+      "owner_role": "工具/MCP",
+      "entry_paths": [
+        "src/lib/agent/biomni/mcp-pipeline.ts",
+        "新MCP消费/暴露适配器"
+      ],
+      "next_actions": [
+        "接真实MCP transport，服务端白名单/参数/身份/错误/usage落入同一run调用账本。",
+        "候选生成工具先隔离验证和审批再注册，断连恢复不得重放非幂等副作用。"
+      ],
+      "exit_gates": [
+        "G3-tools"
+      ],
+      "acceptance_groups": [
+        "A06",
+        "A10"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T14",
+      "phase": "P5",
+      "title": "科学计划合同与检查",
+      "depends_on": [
+        "T02",
+        "T05"
+      ],
+      "affected_areas": [
+        "src/lib/agent/plan-steps.ts",
+        "src/lib/agent/orchestrator.ts",
+        "new plan schema"
+      ],
+      "acceptance": [
+        "配对/重复单位/满秩检查",
+        "预期输出和统计阈值可审查",
+        "不要求显著结果或PCA分离"
+      ],
+      "original_status": "planned",
+      "status": "partial",
+      "evidence_level": "L3",
+      "full_task_accepted": false,
+      "current_evidence": "设计矩阵、重复单位、阈值、禁强制显著/PCA及服务端警告确认进入真实审批。",
+      "pull_requests": [
+        166,
+        187
+      ],
+      "owner_role": "科学计划",
+      "entry_paths": [
+        "src/lib/agent/scientific-design.ts",
+        "src/lib/agent/runtime/preflight.ts",
+        "src/app/api/agent-runs/[id]/plans/[revision]/approve/route.ts"
+      ],
+      "next_actions": [
+        "统一完整科学计划schema、输入列映射、方法版本和预期产物；增加患者级重复/缺失/列错位真实数据反例。",
+        "warning证据绑定revision/input/user；修改设计使旧批准失效，不能在UI确认后绕过服务端。"
+      ],
+      "exit_gates": [
+        "G1",
+        "G2-A1"
+      ],
+      "acceptance_groups": [
+        "A03",
+        "A01"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T15",
+      "phase": "P5",
+      "title": "绑定批准版本与资源预算",
+      "depends_on": [
+        "T14"
+      ],
+      "affected_areas": [
+        "src/app/api/plans",
+        "src/lib/hpc/jobs.ts",
+        "src/lib/billing/plan-confirm-freeze.ts"
+      ],
+      "acceptance": [
+        "旧版本批准失效",
+        "冻结失败不Submit",
+        "重复批准幂等"
+      ],
+      "original_status": "planned",
+      "status": "partial",
+      "evidence_level": "L3",
+      "full_task_accepted": false,
+      "current_evidence": "本地真实冻结/执行/一次结算，审批snapshot及输入字节绑定；Go登录只验证身份。",
+      "pull_requests": [
+        167,
+        168,
+        187
+      ],
+      "owner_role": "主控/审批账务",
+      "entry_paths": [
+        "src/app/api/plans",
+        "src/app/api/agent-runs",
+        "src/lib/agent/runtime/billing.ts",
+        "src/lib/billing/plan-confirm-freeze.ts"
+      ],
+      "next_actions": [
+        "补并发重复批准、修订/输入/预算漂移与原有confirm入口不可绕过测试。",
+        "Go权威需要真实隔离control账本证据；资金不确定保持funding_unknown，不新造镜像余额。"
+      ],
+      "exit_gates": [
+        "G0",
+        "G1"
+      ],
+      "acceptance_groups": [
+        "A01",
+        "A11"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T16",
+      "phase": "P8",
+      "title": "Artifact manifest和权限下载",
+      "depends_on": [
+        "T02",
+        "T09"
+      ],
+      "affected_areas": [
+        "new artifact store",
+        "src/app/api/jobs",
+        "existing object store"
+      ],
+      "acceptance": [
+        "hash/mime/bytes/来源齐全",
+        "单文件/批量下载权限",
+        "报告引用稳定artifact ID"
+      ],
+      "original_status": "planned",
+      "status": "partial",
+      "evidence_level": "L3",
+      "full_task_accepted": false,
+      "current_evidence": "真实不可变字节存储、hash/size、owner/run/project单文件下载及URI脱敏已验证。",
+      "pull_requests": [
+        169,
+        187
+      ],
+      "owner_role": "产物/交付",
+      "entry_paths": [
+        "src/lib/agent/runtime/artifact-storage.ts",
+        "src/lib/agent/runtime/artifact.ts",
+        "src/app/api/agent-runs/[id]/artifacts"
+      ],
+      "next_actions": [
+        "增加授权批量ZIP、预览、可解析性、空文件和稳定引用验收，跨项目拒绝。",
+        "完善多host存储或明确单host部署边界，回收孤儿与磁盘配额；不把列表JSON当ZIP。"
+      ],
+      "exit_gates": [
+        "G1"
+      ],
+      "acceptance_groups": [
+        "A09",
+        "A10"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T17",
+      "phase": "P10",
+      "title": "冻结Airway输入与科学验收",
+      "depends_on": [
+        "T11",
+        "T14"
+      ],
+      "affected_areas": [
+        "test fixtures",
+        "03_证据数据/第49轮_DE分析实证"
+      ],
+      "acceptance": [
+        "确认合法原始输入可得",
+        "锁定包/设计/阈值/容差",
+        "缺输入blocked不造数据"
+      ],
+      "original_status": "planned",
+      "status": "input_unverified",
+      "evidence_level": "L1",
+      "full_task_accepted": false,
+      "current_evidence": "64102基因/8样本/4配对结构合同和两基因fixture拒绝；真实原始输入未在本轮定位验证。",
+      "pull_requests": [
+        172,
+        187
+      ],
+      "owner_role": "科学验收/数据",
+      "entry_paths": [
+        "src/lib/agent/airway-freeze.ts",
+        "合法counts/metadata与R环境锁"
+      ],
+      "next_actions": [
+        "先只读定位合法完整counts/metadata，记录来源许可与哈希；结果归档不能代替原始输入。",
+        "锁定R、airway、DESeq2、apeglm、annotation版本以及过滤/contrast/~ cell + dex/阈值/容差。",
+        "现代码容差是候选配置，需同版本基线和独立科学审查后冻结；不能强制823 DEG或PCA分离。"
+      ],
+      "exit_gates": [
+        "G1",
+        "G2-sandbox"
+      ],
+      "acceptance_groups": [
+        "A04",
+        "A03"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T18",
+      "phase": "P10",
+      "title": "首个真实科研纵向闭环",
+      "depends_on": [
+        "T04",
+        "T05",
+        "T09",
+        "T10",
+        "T15",
+        "T16",
+        "T17"
+      ],
+      "affected_areas": [
+        "isolated validation environment"
+      ],
+      "acceptance": [
+        "上传审核执行核查下载全程",
+        "独立重算关键统计",
+        "失败/取消/修订均有证据"
+      ],
+      "original_status": "planned",
+      "status": "partial",
+      "evidence_level": "L3",
+      "full_task_accepted": false,
+      "current_evidence": "限制酶固定工具真实纵向链路已通过Windows及Linux CI；不是Airway或完整A1科研闭环。 207的20项stdlib测试通过，真实输入缺失声明诚实；但覆盖输入/链接绕过/raw gzip hash/来源门禁阻止验收。",
+      "pull_requests": [
+        180,
+        187,
+        207
+      ],
+      "owner_role": "科学验收/集成",
+      "entry_paths": [
+        "tests/verified-execution.e2e.test.ts",
+        "src/lib/agent/biomni/e2e-closure.ts",
+        "真实科学重放证据"
+      ],
+      "next_actions": [
+        "按27对应具名包与26精确SHA复审结论推进；已合并不等于验收，不覆盖他人分支。",
+        "保留固定工具链路作回归底座，不另造同功能合同。",
+        "在T05/T09/T17到位后完成Airway上传→审核→真实DESeq2→独立重算→报告下载→修订/失败/取消。"
+      ],
+      "exit_gates": [
+        "G2-A1",
+        "G3-airway"
+      ],
+      "acceptance_groups": [
+        "A02",
+        "A04",
+        "A09",
+        "A11"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T19",
+      "phase": "P6",
+      "title": "preflight与提交bundle合同",
+      "depends_on": [
+        "T01",
+        "T15"
+      ],
+      "affected_areas": [
+        "new nextflow contract adapter",
+        "pipelines/tianhe",
+        "src/lib/hpc"
+      ],
+      "acceptance": [
+        "preflight与submit同hash",
+        "白名单和平台保留配置分离",
+        "词法兼容误拒可诊断"
+      ],
+      "original_status": "planned",
+      "status": "partial",
+      "evidence_level": "L2",
+      "full_task_accepted": false,
+      "current_evidence": "失败freeze/missing portable拒绝和审批sealed bundle已接入；未实际提交Nextflow。 208组合hash/只读mount仍属合同；resolve入口未强制可信真实manifest证明。",
+      "pull_requests": [
+        170,
+        187,
+        197,
+        208
+      ],
+      "owner_role": "资源/HPC",
+      "entry_paths": [
+        "src/lib/references/nextflow/preflight.ts",
+        "src/lib/references/nextflow/submit-bundle.ts",
+        "src/lib/agent/runtime/preflight.ts"
+      ],
+      "next_actions": [
+        "按27对应具名包与26精确SHA复审结论推进；已合并不等于验收，不覆盖他人分支。",
+        "接调度adapter时重新校验被批准的原字节bundle和portable hash，提交前漂移拒绝。",
+        "平台保留配置与用户白名单分层，签名锁定调度环境，真实提交记录可追溯到manifest。"
+      ],
+      "exit_gates": [
+        "G1"
+      ],
+      "acceptance_groups": [
+        "A07",
+        "A01"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T20",
+      "phase": "P6",
+      "title": "Nextflow compose与nf-core组件",
+      "depends_on": [
+        "T19"
+      ],
+      "affected_areas": [
+        "new compose adapter",
+        "new nf-core index"
+      ],
+      "acceptance": [
+        "八类检查保留",
+        "组件commit/container锁定",
+        "关键词检索与LLM选择分开"
+      ],
+      "original_status": "planned",
+      "status": "contract_only",
+      "evidence_level": "L1",
+      "full_task_accepted": false,
+      "current_evidence": "伪造pin/空commit/错误身份已阻断；caller supplied SHA不等于上游commit已验证。",
+      "pull_requests": [
+        175,
+        187
+      ],
+      "owner_role": "资源/Nextflow",
+      "entry_paths": [
+        "src/lib/references/nextflow/nf-core.ts",
+        "nf-core索引与compose adapter"
+      ],
+      "next_actions": [
+        "锁定可核验的vendor commit与container digest，离线证据不足保持unverified。",
+        "compose产出真实可执行bundle，保留八类检查、参数合同与检索/LLM选择分离。"
+      ],
+      "exit_gates": [
+        "G4-preflight"
+      ],
+      "acceptance_groups": [
+        "A07"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T21",
+      "phase": "P6",
+      "title": "HPC工具与任务生命周期",
+      "depends_on": [
+        "T19",
+        "T20"
+      ],
+      "affected_areas": [
+        "src/lib/hpc/adapter.ts",
+        "src/lib/hpc/tianhe.ts",
+        "src/lib/hpc/status-poller.ts"
+      ],
+      "acceptance": [
+        "run/status/logs/cancel/resume/resubmit",
+        "回调去重鉴权与轮询补偿",
+        "GPU不可用不能伪成功"
+      ],
+      "original_status": "planned",
+      "status": "contract_fix_verified_pending_integration",
+      "evidence_level": "L1",
+      "full_task_accepted": false,
+      "current_evidence": "签名已改无歧义JSON数组；传入lastSeq时可拒旧序号。lastSeq可选且无真实持久adapter，仍需接线。",
+      "pull_requests": [
+        181
+      ],
+      "owner_role": "资源/HPC回调",
+      "entry_paths": [
+        "src/lib/hpc/lifecycle-contract.ts",
+        "src/lib/hpc/tianhe.ts",
+        "src/lib/hpc/status-poller.ts"
+      ],
+      "next_actions": [
+        "真实adapter强制按execution/attempt持久lastSeq、身份和终态CAS，禁止省略lastSeq；保留乱序/身份篡改负例。",
+        "接现有scheduler/pull-agent/poller；run/status/logs/cancel/resume/resubmit同一run合同，掉回调靠轮询补偿。",
+        "GPU队列/权重/设备不具备就blocked，不能回落CPU宣称成功。"
+      ],
+      "exit_gates": [
+        "G0-fixes",
+        "G4-preflight",
+        "G4-compose"
+      ],
+      "acceptance_groups": [
+        "A07",
+        "A11"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T22",
+      "phase": "P6",
+      "title": "真实HPC成败与续跑验收",
+      "depends_on": [
+        "T21"
+      ],
+      "affected_areas": [
+        "isolated HPC validation project"
+      ],
+      "acceptance": [
+        "成功exit0与产物回收",
+        "失败/cancel/resume证据",
+        "预算授权后才用真实资源"
+      ],
+      "original_status": "planned",
+      "status": "contract_only",
+      "evidence_level": "L1",
+      "full_task_accepted": false,
+      "current_evidence": "201提交HPC smoke及作者live子集声明；本轮未复跑live，原始runlog待提交，退出码/产物/恢复脚本有缺陷，不能关闭T22。",
+      "pull_requests": [
+        201
+      ],
+      "owner_role": "HPC验证",
+      "entry_paths": [
+        "隔离HPC smoke项目",
+        "调度任务证据目录"
+      ],
+      "next_actions": [
+        "先处理15_主控审查与派工.json对应CTRL缺陷并加入CI；按18/19具名任务书回执后执行。",
+        "准备小型pipeline、输入/容器哈希、预算上限、成功/失败/cancel/resume脚本与回收清单。",
+        "先只读确认ssh bioserver资源；仅在用户授权的隔离执行窗口提交，禁止改生产systemd/RAID/LVM/Tailscale。",
+        "收集真实exit/log/trace/cache命中/产物/usage，不用mock scheduler证据代替。"
+      ],
+      "exit_gates": [
+        "G4-lifecycle",
+        "EXPLICIT_HPC_BUDGET"
+      ],
+      "acceptance_groups": [
+        "A07",
+        "A10",
+        "A11"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T23",
+      "phase": "P7",
+      "title": "项目会话文件与视觉交互还原",
+      "depends_on": [
+        "T04",
+        "T15",
+        "T16"
+      ],
+      "affected_areas": [
+        "src/components/workbench",
+        "src/app",
+        "第50轮CSS/token/组件计算样式"
+      ],
+      "acceptance": [
+        "跨会话不串数据",
+        "计划审核/澄清/修订",
+        "真实日志代码图件预览",
+        "原HSL与间距/按钮/字体fallback/响应式",
+        "同视口真实状态截图对照"
+      ],
+      "original_status": "planned",
+      "status": "partial",
+      "evidence_level": "L2",
+      "full_task_accepted": false,
+      "current_evidence": "Research执行入口和真实工具上传/锁定/审核/下载UI已实现；视觉合同不是页面还原。",
+      "pull_requests": [
+        164,
+        183,
+        187
+      ],
+      "owner_role": "工作台/视觉",
+      "entry_paths": [
+        "src/components/workbench",
+        "src/app/workbench",
+        "src/lib/agent/biomni/visual-contract.ts"
+      ],
+      "next_actions": [
+        "贯通原聊天工作台与Research运行，澄清/修订/文件/历史不串会话；浏览器验实际交互。",
+        "固定视口字体和数据状态，逐token/间距/focus/hover/图表公式代码/DAG截图比对；缺截图标未知。",
+        "不分发许可不明原字体；中文fallback、窄屏、加载/空/错/无权限状态逐页验收。"
+      ],
+      "exit_gates": [
+        "G1",
+        "G2-runtime"
+      ],
+      "acceptance_groups": [
+        "A08",
+        "A09",
+        "A13"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T24",
+      "phase": "P7",
+      "title": "作业DAG机器与额度界面",
+      "depends_on": [
+        "T21",
+        "T23"
+      ],
+      "affected_areas": [
+        "src/components/workbench/JobsPane.tsx",
+        "new resource UI"
+      ],
+      "acceptance": [
+        "DAG/trace/report可追溯",
+        "GPU能力来源真实",
+        "未支持功能明确不可用"
+      ],
+      "original_status": "planned",
+      "status": "contract_fix_verified_pending_runtime",
+      "evidence_level": "L1",
+      "full_task_accepted": false,
+      "current_evidence": "GPU lookup和unavailable/空字符串门禁已修；虚构非空artifact仍通过。 WB-01当前指定反例已在最新精确HEAD复审修复，12文件选取集成；主控另补权限/验收/总额边界防护。真实运行时任务仍未完整验收。",
+      "pull_requests": [
+        186
+      ],
+      "owner_role": "工作台/DAG",
+      "entry_paths": [
+        "src/lib/workbench/dag-machine.ts",
+        "src/components/workbench/JobsPane.tsx"
+      ],
+      "next_actions": [
+        "注入可信artifact解析器，验证存在性及owner/project/run/node；返回tier显式枚举校验。",
+        "从实际run/task/trace构造DAG与额度/机器视图，不能再造数组并自称真实证据。"
+      ],
+      "exit_gates": [
+        "G0-fixes",
+        "G4-lifecycle",
+        "G5-workbench"
+      ],
+      "acceptance_groups": [
+        "A07",
+        "A09",
+        "A13"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T25",
+      "phase": "P8",
+      "title": "报告与离线复现包",
+      "depends_on": [
+        "T16",
+        "T18"
+      ],
+      "affected_areas": [
+        "new report renderer",
+        "existing plotting/reporting"
+      ],
+      "acceptance": [
+        "数值从表重算",
+        "脚本环境输入输出manifest完整",
+        "实际replay后才标可复现"
+      ],
+      "original_status": "planned",
+      "status": "contract_fix_verified",
+      "evidence_level": "L1",
+      "full_task_accepted": false,
+      "current_evidence": "缺省replayMatches和默认假证据两项修正通过；仍仅验证调用方声明。 本轮已对最新远端SHA作定向只读复审；见15的修正/限制记录，不据此关闭完整任务。",
+      "pull_requests": [
+        184
+      ],
+      "owner_role": "交付/复现",
+      "entry_paths": [
+        "src/lib/pipelines/repro-package.ts",
+        "报告渲染与真实replay runner"
+      ],
+      "next_actions": [
+        "保留原PR已接CI的回归并加入集成白名单；实际replay runner生成绑定manifest/run/版本/输出hash的结果，禁止客户端boolean作权威。",
+        "产出Markdown/HTML或PDF、脚本与环境输入输出清单，关键数值独立从表重算并离线重放。"
+      ],
+      "exit_gates": [
+        "G0-ci",
+        "G3-science"
+      ],
+      "acceptance_groups": [
+        "A09",
+        "A04"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T26",
+      "phase": "P9",
+      "title": "计费限额与补偿收口",
+      "depends_on": [
+        "T15",
+        "T21"
+      ],
+      "affected_areas": [
+        "src/lib/billing",
+        "control",
+        "prisma/schema.prisma"
+      ],
+      "acceptance": [
+        "唯一权威",
+        "重复/取消/超时账本守恒",
+        "资源上限在调度前生效"
+      ],
+      "original_status": "planned",
+      "status": "contract_fix_verified_pending_runtime",
+      "evidence_level": "L3",
+      "full_task_accepted": false,
+      "current_evidence": "185已修settle/forfeit结果与初态/Map副作用；freeze溢出与不安全总额仍复现；实际Go账本未验。 WB-01当前指定反例已在最新精确HEAD复审修复，12文件选取集成；主控另补权限/验收/总额边界防护。真实运行时任务仍未完整验收。 210增加组织策略CAS重试；主控已修新测试单例隔离。真实caller异常/unknown与资源幂等仍开放。",
+      "pull_requests": [
+        168,
+        185,
+        187,
+        210
+      ],
+      "owner_role": "平台/账务",
+      "entry_paths": [
+        "src/lib/agent/runtime/billing.ts",
+        "src/lib/billing/billing-conservation.ts",
+        "src/lib/billing/wallet.ts",
+        "control"
+      ],
+      "next_actions": [
+        "按27对应具名包与26精确SHA复审结论推进；已合并不等于验收，不覆盖他人分支。",
+        "修复结果/total/cumCharge安全整数或BigInt边界及空流水初态校验；审计不修改调用者Map。",
+        "统一真实Local/Go账务、额度预留、取消/超时/部分成功/重复回调，并发唯一权威和守恒证据。",
+        "保留unknown资金状态，不因缺镜像账单认定已退款；实际模型usage与资源计量明确estimated/settled。"
+      ],
+      "exit_gates": [
+        "G0-fixes",
+        "G1",
+        "G4-lifecycle"
+      ],
+      "acceptance_groups": [
+        "A01",
+        "A11",
+        "A15"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T27",
+      "phase": "P9",
+      "title": "组织权限共享与运维审计",
+      "depends_on": [
+        "T23",
+        "T26"
+      ],
+      "affected_areas": [
+        "existing auth",
+        "new run authorization",
+        "new metrics"
+      ],
+      "acceptance": [
+        "跨组织/用户隔离",
+        "敏感日志脱敏",
+        "管理/共享/导出权限明确"
+      ],
+      "original_status": "planned",
+      "status": "partial_runtime_audit_pending",
+      "evidence_level": "L2",
+      "full_task_accepted": false,
+      "current_evidence": "独立OrganizationAuditEvent模型、13表增量迁移、三种不可变保护及runtime readiness已实现并测试；普通user无AdminFK，真实logger仍待WB02b，不据schema判审计闭环。 209两组织route真实logger已存在；主控19cf补存储双失败/运行时输入边界及哨兵隔离，37项通过但尚未合并补丁。",
+      "pull_requests": [
+        188,
+        205,
+        209
+      ],
+      "owner_role": "平台/审计",
+      "entry_paths": [
+        "src/lib/organizations/org-audit.ts",
+        "现有auth/ACL/导出/ops审计"
+      ],
+      "next_actions": [
+        "按27对应具名包与26精确SHA复审结论推进；已合并不等于验收，不覆盖他人分支。",
+        "按24_WB02b与WB03启动令接两route真实logger，唯一键重试回查/hash比对，成功/拒绝/故障证据持久化。",
+        "按21启动WB-02a真实组织GET鉴权；审计持久模型由主控另补，禁止伪造OpsAudit.adminUserId。",
+        "修正脱敏后接真实run/文件/共享/导出scope和审计查询，新增接线diff复审。",
+        "敏感日志脱敏、跨组织ID与撤权即时生效；不要以纯布尔判断代替服务端权限执行。"
+      ],
+      "exit_gates": [
+        "G0-review-new",
+        "G5-rbac"
+      ],
+      "acceptance_groups": [
+        "A10",
+        "A14"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T28",
+      "phase": "P10",
+      "title": "全面工具验证与独立科研评测",
+      "depends_on": [
+        "T12",
+        "T13",
+        "T18",
+        "T22",
+        "T25"
+      ],
+      "affected_areas": [
+        "tests",
+        "isolated evaluation ledger"
+      ],
+      "acceptance": [
+        "全量能力清单逐项决策",
+        "开发与held-out数据隔离",
+        "保存失败和成本"
+      ],
+      "original_status": "planned",
+      "status": "contract_only",
+      "evidence_level": "L1",
+      "full_task_accepted": false,
+      "current_evidence": "194独立评测ledger合同已提交；不是全面工具/科研评测完成。",
+      "pull_requests": [
+        194
+      ],
+      "owner_role": "独立验证/科学",
+      "entry_paths": [
+        "逐工具验证矩阵",
+        "项目本地research.md与held-out评测目录"
+      ],
+      "next_actions": [
+        "冻结科学接受条件和分割后再实验；保存所有失败/成本/参数/来源，主控唯一写研究ledger。",
+        "开发与held-out分离，处理患者/时间/批次等混杂，逐工具报告validated/trade-off/rejected/inconclusive/blocked。",
+        "未授权成本或缺资源时只准备测试，不能用假数据/模型自述填全量通过。"
+      ],
+      "exit_gates": [
+        "G3-science",
+        "G4-live",
+        "G5-delivery"
+      ],
+      "acceptance_groups": [
+        "A02",
+        "A03",
+        "A04",
+        "A06",
+        "A07",
+        "A12"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T29",
+      "phase": "P10",
+      "title": "迁移回滚与灰度验收",
+      "depends_on": [
+        "T24",
+        "T25",
+        "T26",
+        "T27",
+        "T28",
+        "T38"
+      ],
+      "affected_areas": [
+        "migrations",
+        "feature flags",
+        "deployment runbook"
+      ],
+      "acceptance": [
+        "备份恢复验证",
+        "旧run固定旧engine",
+        "另有生产授权后方切换"
+      ],
+      "original_status": "planned",
+      "status": "contract_only",
+      "evidence_level": "L1",
+      "full_task_accepted": false,
+      "current_evidence": "195迁移门禁合同已提交；未生产迁移或授权。",
+      "pull_requests": [
+        195
+      ],
+      "owner_role": "主控/发布",
+      "entry_paths": [
+        "迁移/恢复runbook",
+        "feature flags",
+        "部署验收记录"
+      ],
+      "next_actions": [
+        "先收齐A01–A17及T38，清理叠加PR关系并验证main集成回归。",
+        "备份恢复演练、旧run固定旧engine、在途执行/账务收敛、灰度开关与回滚演练。",
+        "生产切换需要用户另行明确授权；任何blocked项不能自动从总目标删除。"
+      ],
+      "exit_gates": [
+        "G6-admin",
+        "G7-acceptance",
+        "EXPLICIT_PRODUCTION_APPROVAL"
+      ],
+      "acceptance_groups": [
+        "A12",
+        "A14",
+        "A15",
+        "A16",
+        "A17"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T30",
+      "phase": "P11",
+      "title": "冻结第51轮管理API与证据合同",
+      "depends_on": [
+        "T01"
+      ],
+      "affected_areas": [
+        "r51-evidence-summary.json",
+        "src/app/api/ops"
+      ],
+      "acceptance": [
+        "区分GET405/POST未验证",
+        "28入口逐项对应合同",
+        "84能力/27 flags按原始快照核对"
+      ],
+      "original_status": "planned",
+      "status": "contract_only",
+      "evidence_level": "L1",
+      "full_task_accepted": false,
+      "current_evidence": "28/84/27/80等合同已有提交；需审查逐项集合与权限样本，不只比数量。",
+      "pull_requests": [
+        176
+      ],
+      "owner_role": "平台/证据",
+      "entry_paths": [
+        "第51轮脱敏证据合同",
+        "src/lib/ops/biomni/catalog.ts",
+        "28入口差异登记"
+      ],
+      "next_actions": [
+        "冻结28后台入口、84capabilities、15个schema字段、11discipline、27flags；旧补充写16字段应订正为15。",
+        "区分GET405/POST未验证、页面外壳200/内部未见、组织管理员/平台超级管理员，保留来源哈希。"
+      ],
+      "exit_gates": [
+        "G1"
+      ],
+      "acceptance_groups": [
+        "A14",
+        "A16"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T31",
+      "phase": "P11",
+      "title": "组织成员与平台管理员RBAC",
+      "depends_on": [
+        "T02",
+        "T30"
+      ],
+      "affected_areas": [
+        "src/lib/auth.ts",
+        "prisma/schema.prisma",
+        "src/app/api/ops"
+      ],
+      "acceptance": [
+        "member/org-admin/platform-admin分层",
+        "跨组织ID/文件/机器校验",
+        "权限撤销与审计"
+      ],
+      "original_status": "planned",
+      "status": "partial_scoped_read_verified",
+      "evidence_level": "L2",
+      "full_task_accepted": false,
+      "current_evidence": "主控复审205精确SHA，active成员/owner列表/分页scope/五super门禁正确；下游修Go身份和测试隔离，11个真实权限API用例通过。完整角色写操作/分享/导出仍未完成。 205权限子集与209持久审计已接线；主控补故障门禁，五全局super入口仍不降权；未验收后台28入口。",
+      "pull_requests": [
+        164,
+        189,
+        205,
+        209
+      ],
+      "owner_role": "平台/RBAC",
+      "entry_paths": [
+        "src/lib/organizations/rbac-contract.ts",
+        "src/lib/auth.ts",
+        "src/lib/organizations",
+        "src/app/api/ops"
+      ],
+      "next_actions": [
+        "按27对应具名包与26精确SHA复审结论推进；已合并不等于验收，不覆盖他人分支。",
+        "按21新建组织scope GET；现有五ops全局接口保持super，不将owner映射platform-admin。",
+        "关闭CTRL-189后接member/org-admin/platform-admin真实服务端读写矩阵与对象scope。",
+        "增量迁移成员/邀请/撤权；不得把普通组织管理员映射成平台superadmin；旧admin能力保留。",
+        "对run/文件/机器/导出覆盖跨组织ID替换与撤权，审计记录完整。"
+      ],
+      "exit_gates": [
+        "G0-review-new",
+        "G1"
+      ],
+      "acceptance_groups": [
+        "A14",
+        "A10"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T32",
+      "phase": "P11",
+      "title": "套餐周期额度与机器资源授权",
+      "depends_on": [
+        "T26",
+        "T31"
+      ],
+      "affected_areas": [
+        "src/lib/billing",
+        "control",
+        "new entitlement service"
+      ],
+      "acceptance": [
+        "按套餐timezone重置",
+        "原子预留/幂等/空余额",
+        "取消退款与资源上限",
+        "不硬编码75额度"
+      ],
+      "original_status": "planned",
+      "status": "contract_fix_verified_pending_runtime",
+      "evidence_level": "L2",
+      "full_task_accepted": false,
+      "current_evidence": "timezone窗口、原子预留/释放及基础org entitlement测试存在。 WB-01当前指定反例已在最新精确HEAD复审修复，12文件选取集成；主控另补权限/验收/总额边界防护。真实运行时任务仍未完整验收。",
+      "pull_requests": [
+        164,
+        168,
+        200
+      ],
+      "owner_role": "平台/额度",
+      "entry_paths": [
+        "src/lib/organizations/usage.ts",
+        "src/lib/ops/biomni/entitlements.ts",
+        "原钱包/Go control"
+      ],
+      "next_actions": [
+        "WB03a首批权限前置已解除，从14f6c9实现基线独立分支接真实组织额度/原账本；接口核心修改交主控。",
+        "接真实组织权限、机器CPU/内存/GPU/并发/磁盘上限，在调度前原子预留并绑定唯一账本。",
+        "覆盖跨日/DST、balance null、并发超额、取消/过期/重试、coupon幂等；不硬编码75或原套餐兑换率。"
+      ],
+      "exit_gates": [
+        "G0-fixes",
+        "G5-rbac",
+        "G5-billing"
+      ],
+      "acceptance_groups": [
+        "A15",
+        "A11"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T33",
+      "phase": "P11",
+      "title": "Biomni管理后台28入口与视觉体系",
+      "depends_on": [
+        "T23",
+        "T30",
+        "T31"
+      ],
+      "affected_areas": [
+        "src/app/ops",
+        "src/components/ops/ops-shell.tsx"
+      ],
+      "acceptance": [
+        "28入口逐项差异清单",
+        "真实数据/筛选/错误无权限状态",
+        "第50轮token截图对照",
+        "保留发票对账反馈审批"
+      ],
+      "original_status": "planned",
+      "status": "partial",
+      "evidence_level": "L2",
+      "full_task_accepted": false,
+      "current_evidence": "管理shell与overview/activity/catalog/config/organizations真实后端基础存在，未完成28页。",
+      "pull_requests": [
+        164,
+        176
+      ],
+      "owner_role": "平台/管理UI",
+      "entry_paths": [
+        "src/app/ops/biomni/page.tsx",
+        "src/components/ops/ops-shell.tsx",
+        "src/app/api/ops/biomni"
+      ],
+      "next_actions": [
+        "按13附件28入口逐项指定API、数据口径、角色、空/加载/错/无权限与视觉验收。",
+        "复用发票/支付对账/反馈/变更审批；unknown legacy/signal职责先明确，禁造指标或假成功mutation。",
+        "与工作台使用同一token与中文fallback，逐页同视口截图并登记未能观察的私有差异。"
+      ],
+      "exit_gates": [
+        "G5-workbench",
+        "G5-rbac",
+        "G5-evidence"
+      ],
+      "acceptance_groups": [
+        "A13",
+        "A16"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T34",
+      "phase": "P11",
+      "title": "真实运行模型工具与队列指标",
+      "depends_on": [
+        "T04",
+        "T21",
+        "T33"
+      ],
+      "affected_areas": [
+        "src/lib/ops",
+        "new telemetry queries",
+        "src/app/ops"
+      ],
+      "acceptance": [
+        "指标来源窗口与口径可追踪",
+        "tool calls/compactions/queue/evaluations",
+        "prompt debug脱敏",
+        "无静态假数据"
+      ],
+      "original_status": "planned",
+      "status": "partial",
+      "evidence_level": "L2",
+      "full_task_accepted": false,
+      "current_evidence": "实际用户/任务与基础活动查询可用；不是完整LLM/queue/compaction/evaluation指标。",
+      "pull_requests": [
+        164,
+        168
+      ],
+      "owner_role": "平台/遥测",
+      "entry_paths": [
+        "src/app/api/ops/biomni/overview/route.ts",
+        "src/app/api/ops/biomni/activity/route.ts",
+        "真实RunEvent/ToolInvocation/usage聚合"
+      ],
+      "next_actions": [
+        "为provider/model/token/latency/error、tool/queue/compaction/evaluation定义事件及查询窗口来源。",
+        "前后端逐指标追到真实run，估算与实际成本分开，prompt-debug脱敏且不展示私有推理。"
+      ],
+      "exit_gates": [
+        "G2-A1",
+        "G4-lifecycle",
+        "G5-admin"
+      ],
+      "acceptance_groups": [
+        "A16",
+        "A11"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T35",
+      "phase": "P11",
+      "title": "能力技能模型与产品开关发布治理",
+      "depends_on": [
+        "T06",
+        "T31",
+        "T33"
+      ],
+      "affected_areas": [
+        "src/lib/agent",
+        "new configuration/version store",
+        "src/app/ops"
+      ],
+      "acceptance": [
+        "84能力映射可运行状态",
+        "global/org/user effective flags",
+        "模型区域与fallback硬约束",
+        "发布审批与回滚"
+      ],
+      "original_status": "planned",
+      "status": "partial",
+      "evidence_level": "L2",
+      "full_task_accepted": false,
+      "current_evidence": "基础配置存储/审批入口存在，未证明全链effective配置和真实发布回滚。",
+      "pull_requests": [
+        164,
+        176,
+        177
+      ],
+      "owner_role": "平台/配置发布",
+      "entry_paths": [
+        "src/app/api/ops/biomni/config/route.ts",
+        "版本化配置/skills/capabilities/flags",
+        "实际模型出口"
+      ],
+      "next_actions": [
+        "实现global→org→user覆盖来源/版本、发布差异/审批/回滚，旧run固定配置快照。",
+        "84能力映射至实际可运行状态；模型region限制覆盖主路由与fallback实际出口。",
+        "禁止客户端flag代替服务端授权，外部通知/支付/原平台mutation不自动调用。"
+      ],
+      "exit_gates": [
+        "G2-A1",
+        "G5-rbac",
+        "G5-admin"
+      ],
+      "acceptance_groups": [
+        "A16",
+        "A06",
+        "A15"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T36",
+      "phase": "P4",
+      "title": "10类参考库注册与元数据治理",
+      "depends_on": [
+        "T11",
+        "T30"
+      ],
+      "affected_areas": [
+        "pipelines/tianhe/reference.py",
+        "07_参考库资源规划.json",
+        "new reference registry"
+      ],
+      "acceptance": [
+        "10类partial清单分别登记",
+        "source/version/hash/index/assembly/tool兼容",
+        "缺元数据不可标available",
+        "不覆盖既有未提交resolver"
+      ],
+      "original_status": "planned",
+      "status": "partial",
+      "evidence_level": "L2",
+      "full_task_accepted": false,
+      "current_evidence": "资源注册/manifest校验基础与10类元数据合同存在；本轮未验证10类实际可用。",
+      "pull_requests": [
+        164,
+        182
+      ],
+      "owner_role": "资源/参考库",
+      "entry_paths": [
+        "src/lib/references/registry.ts",
+        "src/lib/references/reference-governance.ts",
+        "pipelines/tianhe/reference.py"
+      ],
+      "next_actions": [
+        "合并登记与实际resolver，以resource_id/version/manifest_hash而非FSx字面路径绑定。",
+        "逐类补来源许可、hash/bytes、assembly/release、index builder/tool/container、运行预算与验收命令。",
+        "metadata_complete不等于available；保护原工作树未提交reference resolver。"
+      ],
+      "exit_gates": [
+        "G1",
+        "G5-evidence"
+      ],
+      "acceptance_groups": [
+        "A17"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T37",
+      "phase": "P6",
+      "title": "参考库只读挂载与资源preflight",
+      "depends_on": [
+        "T19",
+        "T36"
+      ],
+      "affected_areas": [
+        "src/lib/hpc",
+        "pipelines/tianhe/reference.py",
+        "new sandbox mount adapter"
+      ],
+      "acceptance": [
+        "resource_id/version/hash绑定run",
+        "宿主路径与容器alias分离",
+        "错assembly/index/hash/缺库阻断",
+        "GPU权重真实运行后上线"
+      ],
+      "original_status": "planned",
+      "status": "reviewed_contract_pending_integration",
+      "evidence_level": "L1",
+      "full_task_accepted": false,
+      "current_evidence": "190/196合同已只读复审；truthy hash和readonly标志不是真实hash/只读挂载。",
+      "pull_requests": [
+        164,
+        190,
+        196
+      ],
+      "owner_role": "资源/挂载",
+      "entry_paths": [
+        "src/lib/references/mount-preflight.ts",
+        "src/lib/references/registry.ts",
+        "实际sandbox/HPC挂载适配器"
+      ],
+      "next_actions": [
+        "复审#190后接真实挂载/容器内检查：资源只读、代码只读、用户输入/结果私有可写。",
+        "错assembly/index/hash/缺库拒绝；旧run固定旧版本，宿主路径不暴露前端。",
+        "GPU类需要真实设备+完整权重+最小调用后可标available；大库获取另需明确资源预算。"
+      ],
+      "exit_gates": [
+        "G0-review-new",
+        "G2-sandbox",
+        "G4-preflight",
+        "G5-resources"
+      ],
+      "acceptance_groups": [
+        "A17",
+        "A10",
+        "A07"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    },
+    {
+      "id": "T38",
+      "phase": "P11",
+      "title": "后台计费权限参考库端到端验收",
+      "depends_on": [
+        "T32",
+        "T33",
+        "T34",
+        "T35",
+        "T37"
+      ],
+      "affected_areas": [
+        "isolated admin/resource validation environment"
+      ],
+      "acceptance": [
+        "A14-A17完整验证",
+        "管理变更影响真实run和账本",
+        "后台页面不能200即完成",
+        "保留负例和回滚证据"
+      ],
+      "original_status": "planned",
+      "status": "contract_fix_verified_pending_runtime",
+      "evidence_level": "L1",
+      "full_task_accepted": false,
+      "current_evidence": "193端到端验收判定合同已提交；未执行真实跨组织/账本/后台/资源端到端。 WB-01当前指定反例已在最新精确HEAD复审修复，12文件选取集成；主控另补权限/验收/总额边界防护。真实运行时任务仍未完整验收。",
+      "pull_requests": [
+        193
+      ],
+      "owner_role": "独立验证/后台",
+      "entry_paths": [
+        "隔离组织/管理员/资源验收环境",
+        "后台浏览器与真实账本证据"
+      ],
+      "next_actions": [
+        "真实角色矩阵、套餐跨期并发、后台28入口与发布回滚、10资源生命周期分别验收。",
+        "管理变更必须影响实际run/额度/出口/挂载且可撤回，所有负例和截图留证。",
+        "未实测的大模型权重/私有页面标blocked或待用户确认差异，不能自动算完成。"
+      ],
+      "exit_gates": [
+        "G5-rbac",
+        "G5-billing",
+        "G5-admin",
+        "G5-config",
+        "G5-resources",
+        "G4-live"
+      ],
+      "acceptance_groups": [
+        "A14",
+        "A15",
+        "A16",
+        "A17"
+      ],
+      "status_rule": "原depends_on是完整任务退出依赖；可提前做独立准备，但不得据子集实测关闭整个任务"
+    }
+  ],
+  "open_review_findings": [
+    {
+      "id": "CTRL-198-restore",
+      "pr": 208,
+      "task": "T08",
+      "priority": "P1",
+      "location": "src/lib/agent/runtime/session-executor.ts:255; isolated-session.ts:217",
+      "problem": "owner/project/schema字段仍可省略，只有存在才校验；相同sessionId可跨scope导入旧格式快照",
+      "repro": "SessionExecutor(same,{ownerId:owner-b,projectId:project-b}).restore({sessionId:same,seq:1,snapshot:{fromOwnerA:true}}) => ok:true",
+      "fix": "持久化恢复拒绝缺失/空身份及版本；项目null必须显式且一致；两入口和便利helper均不能绕过",
+      "head_sha": "add6fa15a1f5524b7d7f902eebb3434c1708931b"
+    },
+    {
+      "id": "CTRL-201-terminal",
+      "pr": 201,
+      "task": "T22",
+      "priority": "P1",
+      "location": "scripts/hpc-smoke/smoke_success.sh:61",
+      "problem": "超时或错误终态后可能由最后tail返回0；fail/cancel类似",
+      "repro": "terminal FAILED或60轮超时后仍继续tail；tail成功则脚本成功",
+      "fix": "终态与ExitCode明确断言；超时/鉴权/命令失败非0；stub ssh负例",
+      "head_sha": "730b842c50dcd945ae0d9fe42443a2986ed0f5bc",
+      "current_head": "b87d607a4d41d4d6f33ec7a316b6433ea344e93c",
+      "review_status": "old_finding_at_oldSHA; newheadawaitingreview_notassumedstillreproducible"
+    },
+    {
+      "id": "CTRL-201-evidence",
+      "pr": 201,
+      "task": "T22",
+      "priority": "P2",
+      "location": "scripts/hpc-smoke/smoke_success.sh:33",
+      "problem": "产物写死HOME路径、未下载校验；resume读的submitted.json未由submit持久化",
+      "repro": "HPC_SMOKE_OUT覆盖只改变提交路径；resume缺状态文件；EVIDENCE正文无可定位原始runlog",
+      "fix": "唯一run目录、stage脚本到远端、原子持久externalId、真实回收hash及断进程重启；历史live声明单列待核",
+      "head_sha": "730b842c50dcd945ae0d9fe42443a2986ed0f5bc",
+      "current_head": "b87d607a4d41d4d6f33ec7a316b6433ea344e93c",
+      "review_status": "old_finding_at_oldSHA; newheadawaitingreview_notassumedstillreproducible"
+    },
+    {
+      "id": "CTRL-CI-new",
+      "pr": 208,
+      "task": "T28",
+      "priority": "P2",
+      "location": ".github/workflows/agent-guards.yml",
+      "problem": "207/208已合入WB01分支但206尚无这些测试/源码；209/210新增测试此前未接白名单，主控patch已接",
+      "repro": "新增tests/exec-dispatch与entitlement-idempotency未接CI；其他复审分支旧5项测试已新增",
+      "fix": "209/210随19cf修复执行哨兵测试；207/208修复后选择集成并加Python/7个TS测试，不能用全绿徽标代替测试调用",
+      "head_sha": "add6fa15a1f5524b7d7f902eebb3434c1708931b"
+    },
+    {
+      "id": "CTRL-207-output",
+      "pr": 207,
+      "task": "T18",
+      "priority": "P1",
+      "location": "scripts/biomni-audit/airway-input-inventory.py:712",
+      "problem": "out只字符串比较，可用相对/绝对别名覆盖原输入",
+      "repro": "绝对--counts加同目录相对--out counts.csv退出0且输入被改写",
+      "fix": "输出仅stdout或新建安全文件；拒绝samefile/符号/硬链接和既有路径，原始输入与失败路径hash保持不变",
+      "head_sha": "b4ef6e0211c39a9249367af09c5240a668dc834d"
+    },
+    {
+      "id": "CTRL-207-path",
+      "pr": 207,
+      "task": "T18",
+      "priority": "P1",
+      "location": "scripts/biomni-audit/airway-input-inventory.py:136",
+      "problem": "敏感路径过滤未解析链接，安全名可指向拒绝目录",
+      "repro": "安全CSV链接指向合成credentials目录仍被读取",
+      "fix": "可信路径边界+拒绝符号链接组件/目录链接，输出同样保护；用合成秘密路径负例，不读取真实密钥",
+      "head_sha": "b4ef6e0211c39a9249367af09c5240a668dc834d"
+    },
+    {
+      "id": "CTRL-207-rawhash",
+      "pr": 207,
+      "task": "T18",
+      "priority": "P2",
+      "location": "scripts/biomni-audit/airway-input-inventory.py:_HashingLineReader",
+      "problem": "gzip报告hash/bytes来自解压逻辑流，而非收到的原文件",
+      "repro": "压缩文件实际sha与报告不同；同内容重压缩得到相同报告hash",
+      "fix": "分别标记raw文件与逻辑流hash/bytes，流式读取，绑定原始压缩字节",
+      "head_sha": "b4ef6e0211c39a9249367af09c5240a668dc834d"
+    },
+    {
+      "id": "CTRL-207-provenance",
+      "pr": 207,
+      "task": "T18",
+      "priority": "P2",
+      "location": "scripts/biomni-audit/airway-input-inventory.py:456",
+      "problem": "三个任意字符串即可provenance_verified；一基因counts-only可production_ready",
+      "repro": "version/license/acquisition任填后两个标志true；validated仍false不能补救",
+      "fix": "来源元数据仅declared；无独立可信清单和科学环境时不得verified/ready；保持input_missing/source_unverified/environment_unverified",
+      "head_sha": "b4ef6e0211c39a9249367af09c5240a668dc834d"
+    },
+    {
+      "id": "CTRL-207-pairing",
+      "pr": 207,
+      "task": "T18",
+      "priority": "P2",
+      "location": "scripts/biomni-audit/airway-input-inventory.py:580",
+      "problem": "样本不匹配未纳入总体错误且expected_pairs未强制核对",
+      "repro": "静态审查确认alignment和pairing未进入ready门禁；待原作者补负例",
+      "fix": "缺/重复/多样本、配对不足/重复、组别不全均拒绝就绪；维度是校验对象而非待伪造结果",
+      "head_sha": "b4ef6e0211c39a9249367af09c5240a668dc834d"
+    },
+    {
+      "id": "CTRL-207-csv",
+      "pr": 207,
+      "task": "T18",
+      "priority": "P2",
+      "location": "scripts/biomni-audit/airway-input-inventory.py:234",
+      "problem": "CSV使用split而非引用规则解析",
+      "repro": "静态审查确认引号数字和字段逗号不能按标准CSV处理",
+      "fix": "使用stdlib csv流式解析；引号/嵌入分隔符/坏引号负例",
+      "head_sha": "b4ef6e0211c39a9249367af09c5240a668dc834d"
+    },
+    {
+      "id": "CTRL-208-mount-wiring",
+      "pr": 208,
+      "task": "T19",
+      "priority": "P1",
+      "location": "src/lib/references/readonly-mount.ts:196",
+      "problem": "resolveReadonlyMount未强制实际manifest核验；hash helper仅比较调用方字符串",
+      "repro": "离线入口可仅给格式正确hash得到spec，未调用验证helper；无真实生产调用点",
+      "fix": "接到可信registry/实际字节；任意string或boolean不能充当proof；主控接worker/schema共享文件",
+      "head_sha": "add6fa15a1f5524b7d7f902eebb3434c1708931b"
+    },
+    {
+      "id": "CTRL-210-resource-retry",
+      "pr": 210,
+      "task": "T26",
+      "priority": "P2",
+      "location": "src/lib/organizations/usage.ts:69",
+      "problem": "既有预留重试未比较CPU/memory，属于已有合同缺口而非本PR新引入",
+      "repro": "同job/org/user/金额，cpus1→999、mem512→999999仍返回同预留（已实测）",
+      "fix": "追踪真实caller不可变Job并验证资源身份；不能只加无实际调用helper，不先为测试扩schema",
+      "head_sha": "de7c2e7049e6c195477b0b0cdd3c067646e1b68e"
+    },
+    {
+      "id": "CTRL-210-real-caller",
+      "pr": 210,
+      "task": "T26",
+      "priority": "P2",
+      "location": "tests/organization-billing-integration.test.ts:133",
+      "problem": "手工reserve/freeze/close/settle不能证明真实caller失败/取消/unknown链路",
+      "repro": "生产源只新增CAS重试；测试顺序手调四函数",
+      "fix": "从fundApprovedRuntime/closePlanBill入口验证；unknown保留预留、不退款重投，原账本单次收敛",
+      "head_sha": "de7c2e7049e6c195477b0b0cdd3c067646e1b68e"
+    },
+    {
+      "id": "CTRL-legacy-billing-test-isolation",
+      "pr": 210,
+      "task": "T26",
+      "priority": "P2",
+      "location": "tests/agent-runtime-billing.test.ts",
+      "problem": "旧runtime billing测试也存在继承DATABASE_URL时静态单例隔离问题",
+      "repro": "本轮哨兵条件下旧测试失败；移除继承URL后原15项usage/runtime-billing通过",
+      "fix": "WB下一包先绑定临时DB再动态导入，纳入哨兵包装器前交主控接CI",
+      "head_sha": "de7c2e7049e6c195477b0b0cdd3c067646e1b68e"
+    }
+  ],
+  "work_packages": [
+    {
+      "id": "W00",
+      "title": "主控：锁定最新分支、保护WIP、确认集成线",
+      "tasks": [
+        "T00",
+        "T01",
+        "T02"
+      ],
+      "depends_on_packages": [],
+      "owner_role": "主控",
+      "scope": "各PR快照/旧WIP去向/源码锁/增量迁移",
+      "claim_registry": "14_执行锁.json",
+      "start_rule": "先刷新现有PR/工作树与主控领取记录；原PR修正由原实施者负责，未授权不得覆写其分支"
+    },
+    {
+      "id": "W01",
+      "title": "模型旧缺陷已修：保留回归并准备真实接线",
+      "tasks": [
+        "T07"
+      ],
+      "depends_on_packages": [
+        "W00"
+      ],
+      "owner_role": "模型实施者/主控复审",
+      "scope": "model-route.ts及自身测试；不得重复派已修usage/endpoint问题",
+      "claim_registry": "14_执行锁.json",
+      "start_rule": "先刷新现有PR/工作树与主控领取记录；原PR修正由原实施者负责，未授权不得覆写其分支"
+    },
+    {
+      "id": "W02",
+      "title": "回调签名已修：强制持久序号与真实生命周期接线",
+      "tasks": [
+        "T21"
+      ],
+      "depends_on_packages": [
+        "W00"
+      ],
+      "owner_role": "Qclaw待回执",
+      "scope": "lifecycle-contract.ts及自身测试",
+      "claim_registry": "14_执行锁.json",
+      "start_rule": "先刷新现有PR/工作树与主控领取记录；原PR修正由原实施者负责，未授权不得覆写其分支"
+    },
+    {
+      "id": "W03",
+      "title": "修正金额结果与审计初态",
+      "tasks": [
+        "T26"
+      ],
+      "depends_on_packages": [
+        "W00"
+      ],
+      "owner_role": "现有PR185实施者",
+      "scope": "billing-conservation.ts及自身测试",
+      "claim_registry": "14_执行锁.json",
+      "start_rule": "先刷新现有PR/工作树与主控领取记录；原PR修正由原实施者负责，未授权不得覆写其分支"
+    },
+    {
+      "id": "W04",
+      "title": "DAG真实artifact证据与tier边界",
+      "tasks": [
+        "T24"
+      ],
+      "depends_on_packages": [
+        "W00"
+      ],
+      "owner_role": "现有PR186实施者",
+      "scope": "dag-machine.ts及自身测试",
+      "claim_registry": "14_执行锁.json",
+      "start_rule": "先刷新现有PR/工作树与主控领取记录；原PR修正由原实施者负责，未授权不得覆写其分支"
+    },
+    {
+      "id": "W05",
+      "title": "本轮重点18个HEAD已审：修12开项及集成CI",
+      "tasks": [
+        "T27",
+        "T31",
+        "T37",
+        "T25",
+        "T28"
+      ],
+      "depends_on_packages": [
+        "W00"
+      ],
+      "owner_role": "主控审查；WB/QC修复待回执",
+      "scope": "精确分工见15/18/19；.github由主控唯一修改",
+      "claim_registry": "14_执行锁.json",
+      "start_rule": "先刷新现有PR/工作树与主控领取记录；原PR修正由原实施者负责，未授权不得覆写其分支"
+    },
+    {
+      "id": "W06",
+      "title": "隔离持久会话、三语言与准确预算/进程树",
+      "tasks": [
+        "T03",
+        "T05",
+        "T08",
+        "T09"
+      ],
+      "depends_on_packages": [
+        "W01",
+        "W02",
+        "W03",
+        "W04",
+        "W05"
+      ],
+      "owner_role": "执行器agent",
+      "scope": "services/biomni-worker及独立sandbox实现",
+      "claim_registry": "14_执行锁.json",
+      "start_rule": "先刷新现有PR/工作树与主控领取记录；原PR修正由原实施者负责，未授权不得覆写其分支"
+    },
+    {
+      "id": "W07",
+      "title": "真实A1循环与模型/检索/工具桥接",
+      "tasks": [
+        "T05",
+        "T06",
+        "T07",
+        "T10",
+        "T12",
+        "T13"
+      ],
+      "depends_on_packages": [
+        "W06"
+      ],
+      "owner_role": "Agent/工具agent",
+      "scope": "A1 adapter、registry及领域/MCP adapters",
+      "claim_registry": "14_执行锁.json",
+      "start_rule": "先刷新现有PR/工作树与主控领取记录；原PR修正由原实施者负责，未授权不得覆写其分支"
+    },
+    {
+      "id": "W08",
+      "title": "Airway合法输入及科学环境冻结",
+      "tasks": [
+        "T11",
+        "T14",
+        "T17"
+      ],
+      "depends_on_packages": [
+        "W00"
+      ],
+      "owner_role": "科学/资源agent",
+      "scope": "输入与环境清单；先只读盘点，不自动大下载",
+      "claim_registry": "14_执行锁.json",
+      "start_rule": "先刷新现有PR/工作树与主控领取记录；原PR修正由原实施者负责，未授权不得覆写其分支"
+    },
+    {
+      "id": "W09",
+      "title": "真实科研闭环及独立统计核查",
+      "tasks": [
+        "T14",
+        "T15",
+        "T17",
+        "T18"
+      ],
+      "depends_on_packages": [
+        "W07",
+        "W08"
+      ],
+      "owner_role": "科学验证agent",
+      "scope": "Airway实际runner/重算脚本和证据",
+      "claim_registry": "14_执行锁.json",
+      "start_rule": "先刷新现有PR/工作树与主控领取记录；原PR修正由原实施者负责，未授权不得覆写其分支"
+    },
+    {
+      "id": "W10",
+      "title": "实际Nextflow/HPC preflight→submit→生命周期",
+      "tasks": [
+        "T19",
+        "T20",
+        "T21",
+        "T22"
+      ],
+      "depends_on_packages": [
+        "W02",
+        "W06"
+      ],
+      "owner_role": "资源/HPC agent",
+      "scope": "nextflow/tianhe/poller；live阶段额外预算授权",
+      "claim_registry": "14_执行锁.json",
+      "start_rule": "先刷新现有PR/工作树与主控领取记录；原PR修正由原实施者负责，未授权不得覆写其分支"
+    },
+    {
+      "id": "W11",
+      "title": "真实Go/Local权威与套餐限额",
+      "tasks": [
+        "T15",
+        "T26",
+        "T32"
+      ],
+      "depends_on_packages": [
+        "W03",
+        "W05"
+      ],
+      "owner_role": "平台/账务agent",
+      "scope": "原billing/control/org usage；schema主控",
+      "claim_registry": "14_执行锁.json",
+      "start_rule": "先刷新现有PR/工作树与主控领取记录；原PR修正由原实施者负责，未授权不得覆写其分支"
+    },
+    {
+      "id": "W12",
+      "title": "真实RBAC/审计与后台发布治理",
+      "tasks": [
+        "T27",
+        "T30",
+        "T31",
+        "T33",
+        "T34",
+        "T35"
+      ],
+      "depends_on_packages": [
+        "W05"
+      ],
+      "owner_role": "平台agent",
+      "scope": "auth/organizations/ops APIs和UI；schema主控",
+      "claim_registry": "14_执行锁.json",
+      "start_rule": "先刷新现有PR/工作树与主控领取记录；原PR修正由原实施者负责，未授权不得覆写其分支"
+    },
+    {
+      "id": "W13",
+      "title": "工作台与DAG浏览器视觉验收",
+      "tasks": [
+        "T04",
+        "T23",
+        "T24"
+      ],
+      "depends_on_packages": [
+        "W04"
+      ],
+      "owner_role": "工作台agent",
+      "scope": "先基于187实际API做浏览器流；A1/HPC联调退出仍等对应原任务",
+      "claim_registry": "14_执行锁.json",
+      "start_rule": "先刷新现有PR/工作树与主控领取记录；原PR修正由原实施者负责，未授权不得覆写其分支"
+    },
+    {
+      "id": "W14",
+      "title": "10类资源实际登记、只读挂载与最小调用",
+      "tasks": [
+        "T11",
+        "T36",
+        "T37"
+      ],
+      "depends_on_packages": [
+        "W05",
+        "W06"
+      ],
+      "owner_role": "资源agent",
+      "scope": "registry/reference resolver/mount adapter；HPC联调退出仍等实际preflight",
+      "claim_registry": "14_执行锁.json",
+      "start_rule": "先刷新现有PR/工作树与主控领取记录；原PR修正由原实施者负责，未授权不得覆写其分支"
+    },
+    {
+      "id": "W15",
+      "title": "真实报告、授权ZIP和离线重放",
+      "tasks": [
+        "T16",
+        "T25"
+      ],
+      "depends_on_packages": [
+        "W09"
+      ],
+      "owner_role": "交付agent",
+      "scope": "artifact/report/replay；服务端证据",
+      "claim_registry": "14_执行锁.json",
+      "start_rule": "先刷新现有PR/工作树与主控领取记录；原PR修正由原实施者负责，未授权不得覆写其分支"
+    },
+    {
+      "id": "W16",
+      "title": "全面工具/后台/参考库独立验收",
+      "tasks": [
+        "T28",
+        "T38"
+      ],
+      "depends_on_packages": [
+        "W09",
+        "W10",
+        "W11",
+        "W12",
+        "W13",
+        "W14",
+        "W15"
+      ],
+      "owner_role": "独立验证agent",
+      "scope": "A01–A17 ledger；不自行修改验收阈值",
+      "claim_registry": "14_执行锁.json",
+      "start_rule": "先刷新现有PR/工作树与主控领取记录；原PR修正由原实施者负责，未授权不得覆写其分支"
+    },
+    {
+      "id": "W17",
+      "title": "最终合并、迁移、灰度与回滚",
+      "tasks": [
+        "T29"
+      ],
+      "depends_on_packages": [
+        "W16"
+      ],
+      "owner_role": "主控/发布",
+      "scope": "只有获生产授权后进入部署",
+      "claim_registry": "14_执行锁.json",
+      "start_rule": "先刷新现有PR/工作树与主控领取记录；原PR修正由原实施者负责，未授权不得覆写其分支"
+    }
+  ]
+}

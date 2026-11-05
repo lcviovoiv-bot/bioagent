@@ -1,0 +1,162 @@
+let prisma: typeof import("../src/lib/db").prisma;
+let closeOrganizationUsage: typeof import("../src/lib/organizations/usage").closeOrganizationUsage;
+let reserveOrganizationUsage: typeof import("../src/lib/organizations/usage").reserveOrganizationUsage;
+let usagePeriod: typeof import("../src/lib/organizations/usage").usagePeriod;
+let freezeForJob: typeof import("../src/lib/billing/wallet").freezeForJob;
+let settleBill: typeof import("../src/lib/billing/wallet").settleBill;
+import { after, before, describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "child_process";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { PrismaClient } from "@prisma/client";
+
+const dbPath = join(mkdtempSync(join(tmpdir(), "biomni-wb03-")), "wb03.db");
+const dbUrl = `file:${dbPath.replace(/\\/g, "/")}`;
+process.env.DATABASE_URL = dbUrl;
+
+before(async () => {
+  ({prisma} = await import("../src/lib/db"));
+  ({closeOrganizationUsage,reserveOrganizationUsage,usagePeriod} = await import("../src/lib/organizations/usage"));
+  ({freezeForJob,settleBill} = await import("../src/lib/billing/wallet"));
+  const { rm } = await import("fs/promises");
+  await rm(dbPath, { force: true }).catch(() => undefined);
+  await rm(`${dbPath}-journal`, { force: true }).catch(() => undefined);
+  execFileSync("python", ["-c", "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); c.execute('PRAGMA user_version=0'); c.close()", dbPath], { stdio: "inherit" });
+  execFileSync(process.execPath, ["node_modules/prisma/build/index.js", "db", "push", "--skip-generate"], {
+    env: { ...process.env, DATABASE_URL: dbUrl },
+    stdio: "inherit",
+  });
+});
+
+after(async () => {
+  await prisma.$disconnect().catch(() => undefined);
+  const { unlink } = await import("fs/promises");
+  await unlink(dbPath).catch(() => undefined);
+  await unlink(`${dbPath}-journal`).catch(() => undefined);
+});
+
+let seq = 0;
+async function seedOrg(over: { timezone?: string; dailyLimitFen?: number | null; maxConcurrent?: number } = {}) {
+  seq += 1;
+  const db = new PrismaClient();
+  const s = String(seq);
+  const organizationId = `org-bill-${s}`;
+  const userId = `owner-bill-${s}`;
+  await db.organization.create({ data: { id: organizationId, name: organizationId, slug: organizationId, ownerUserId: userId } });
+  await db.organizationMember.create({ data: { organizationId, userId, role: "owner" } });
+  await db.organizationEntitlement.create({
+    data: {
+      organizationId,
+      timezone: over.timezone ?? "Asia/Shanghai",
+      dailyLimitFen: over.dailyLimitFen === undefined ? 1000 : over.dailyLimitFen,
+      maxConcurrent: over.maxConcurrent ?? 5,
+    },
+  });
+  await db.user.create({ data: { id: userId, nickname: userId, orgName: "x", phone: `139${String(Date.now()).slice(-8)}${s}`, wallet: { create: { availableFen: 100000, frozenFen: 0 } } } });
+  return { db, organizationId, userId };
+}
+
+async function member(db: PrismaClient, organizationId: string, userId: string, role = "member") {
+  await db.user.create({ data: { id: userId, nickname: userId, orgName: "x", phone: `139${String(Date.now()).slice(-8)}${userId.slice(-4)}` } });
+  await db.organizationMember.create({ data: { organizationId, userId, role } });
+}
+
+describe("organization billing integration (WB-03a)", () => {
+  it("repeated reserve is idempotent and changed estimate/user/org is rejected", async () => {
+    const { db, organizationId, userId } = await seedOrg();
+    const base = { organizationId, userId, estimateFen: 300, cpus: 2, memMb: 1024 };
+    const a = await reserveOrganizationUsage({ ...base, jobId: "job-idem" }, db);
+    const b = await reserveOrganizationUsage({ ...base, jobId: "job-idem" }, db);
+    assert.equal(a.id, b.id);
+    await assert.rejects(reserveOrganizationUsage({ ...base, jobId: "job-idem", estimateFen: 301 }, db), /reservation_idempotency_conflict/);
+    // 改变 org：新 org 不存在 → 成员校验 fail-closed 拒绝
+    await assert.rejects(reserveOrganizationUsage({ ...base, jobId: "job-idem", organizationId: "other-org" }, db), /organization_access_denied/);
+    await member(db, organizationId, `other-user-${seq}`, "member");
+    await assert.rejects(reserveOrganizationUsage({ ...base, jobId: "job-idem", userId: `other-user-${seq}` }, db), /reservation_idempotency_conflict/);
+    await db.$disconnect();
+  });
+
+  it("concurrent reserves for the same org both succeed (version CAS retry)", async () => {
+    const { db, organizationId, userId } = await seedOrg({ maxConcurrent: 10 });
+    const mk = (jobId: string) => reserveOrganizationUsage({ organizationId, userId, jobId, estimateFen: 100, cpus: 1, memMb: 512 }, db);
+    const [a, b, c] = await Promise.all([mk("cc-a"), mk("cc-b"), mk("cc-c")]);
+    assert.ok(a.id && b.id && c.id);
+    assert.equal(await db.organizationUsageReservation.count({ where: { organizationId, status: "reserved" } }), 3);
+    await db.$disconnect();
+  });
+
+  it("cross-day close releases the correct DST window", async () => {
+    const { db, organizationId, userId } = await seedOrg({ timezone: "America/New_York", dailyLimitFen: 2000 });
+    const r = await reserveOrganizationUsage({ organizationId, userId, jobId: "dst-job", estimateFen: 500, cpus: 1, memMb: 512, now: new Date("2026-03-08T05:00:00Z") }, db);
+    assert.equal(r.windowKey, "2026-03-08");
+    // 跨日（甚至跨 DST 切换日）关闭，仍释放原窗口
+    await closeOrganizationUsage("dst-job", 300, db);
+    const row = await db.organizationUsageReservation.findUniqueOrThrow({ where: { jobId: "dst-job" } });
+    assert.equal(row.status, "closed");
+    assert.equal(row.consumedFen, 300);
+    const window = await db.organizationUsageWindow.findUniqueOrThrow({ where: { organizationId_windowKey: { organizationId, windowKey: "2026-03-08" } } });
+    assert.equal(window.reservedFen, 0);
+    assert.equal(window.consumedFen, 300);
+    assert.equal(window.activeCount, 0);
+    await db.$disconnect();
+  });
+
+  it("two organizations are isolated (daily + concurrency do not leak)", async () => {
+    const a = await seedOrg({ maxConcurrent: 1, dailyLimitFen: 300 });
+    const b = await seedOrg({ maxConcurrent: 1, dailyLimitFen: 300 });
+    await reserveOrganizationUsage({ organizationId: a.organizationId, userId: a.userId, jobId: "iso-a1", estimateFen: 300, cpus: 1, memMb: 512 }, a.db);
+    // a 已用满并发 + 额度，b 不受影响
+    await reserveOrganizationUsage({ organizationId: b.organizationId, userId: b.userId, jobId: "iso-b1", estimateFen: 300, cpus: 1, memMb: 512 }, b.db);
+    await assert.rejects(
+      reserveOrganizationUsage({ organizationId: a.organizationId, userId: a.userId, jobId: "iso-a2", estimateFen: 1, cpus: 1, memMb: 512 }, a.db),
+      /organization_concurrency_limit/,
+    );
+    assert.equal(await a.db.organizationUsageReservation.count({ where: { organizationId: b.organizationId } }), 1);
+    await a.db.$disconnect();
+    await b.db.$disconnect();
+  });
+
+  it("repeated close is idempotent and a settled reservation cannot be resurrected", async () => {
+    const { db, organizationId, userId } = await seedOrg();
+    await reserveOrganizationUsage({ organizationId, userId, jobId: "job-close", estimateFen: 400, cpus: 1, memMb: 512 }, db);
+    await closeOrganizationUsage("job-close", 250, db);
+    await closeOrganizationUsage("job-close", 999, db); // 幂等，不复活
+    const row = await db.organizationUsageReservation.findUniqueOrThrow({ where: { jobId: "job-close" } });
+    assert.equal(row.status, "closed");
+    assert.equal(row.consumedFen, 250);
+    const window = await db.organizationUsageWindow.findUniqueOrThrow({ where: { organizationId_windowKey: { organizationId, windowKey: row.windowKey } } });
+    assert.equal(window.reservedFen, 0);
+    assert.equal(window.consumedFen, 250);
+    await db.$disconnect();
+  });
+
+  it("TaskBill and reservation align line by line (freeze/settle mirror reserve/close)", async () => {
+    const { db, organizationId, userId } = await seedOrg();
+    // 组织预留与 TaskBill 冻结用同一 jobId、同一金额
+    const jobId = "job-align";
+    const project = await db.project.create({ data: { userId, name: "align-project" } });
+    await db.job.create({ data: { id: jobId, userId, projectId: project.id, pipelineId: "align-pipeline", adapter: "agent-runtime", cpus: 1, memMb: 512, timeSec: 0 } });
+    const reserve = await reserveOrganizationUsage({ organizationId, userId, jobId, estimateFen: 600, cpus: 1, memMb: 512 }, db);
+    const frozen = await freezeForJob({ userId, jobId, pipelinePriceFen: 600, cpus: 1, timeSec: 0, tokenEstimateFen: 0 });
+    assert.equal(reserve.reservedFen, frozen.bill.frozenFen);
+
+    // 关闭与结算用同一 actual，逐行对齐
+    await closeOrganizationUsage(jobId, 450, db);
+    await settleBill({ billId: frozen.bill.id, actualFen: 450 });
+
+    const reservation = await db.organizationUsageReservation.findUniqueOrThrow({ where: { jobId } });
+    const bill = await db.taskBill.findUniqueOrThrow({ where: { jobId } });
+    assert.equal(reservation.reservedFen, bill.frozenFen);
+    assert.equal(reservation.consumedFen, bill.actualFen);
+    assert.equal(bill.status, "settled");
+    await db.$disconnect();
+  });
+
+  it("usagePeriod stays civil-midnight aware including DST", () => {
+    assert.equal(usagePeriod(new Date("2026-03-08T05:00:00Z"), "America/New_York").resetsAt.toISOString(), "2026-03-09T04:00:00.000Z");
+    assert.equal(usagePeriod(new Date("2026-10-21T15:59:59Z"), "Asia/Shanghai").key, "2026-10-21");
+    assert.equal(usagePeriod(new Date("2026-10-21T16:00:00Z"), "Asia/Shanghai").key, "2026-10-22");
+  });
+});

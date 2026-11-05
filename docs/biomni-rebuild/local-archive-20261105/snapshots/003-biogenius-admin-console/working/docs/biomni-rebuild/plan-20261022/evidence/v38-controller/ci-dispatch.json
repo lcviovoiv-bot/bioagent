@@ -1,0 +1,22 @@
+[
+  {
+    "workflow": "agent-guards.yml",
+    "exit": 0,
+    "detail": ""
+  },
+  {
+    "workflow": "ci.yml",
+    "exit": 0,
+    "detail": ""
+  },
+  {
+    "workflow": "public-brand.yml",
+    "exit": 0,
+    "detail": ""
+  },
+  {
+    "workflow": "sku-matrix.yml",
+    "exit": 0,
+    "detail": ""
+  }
+]
