@@ -35,3 +35,17 @@
 - 外部服务 / 数据湖：IMA 图谱、Synapse、Addgene、ARCHS4、Ensembl BioMart、DDInter、CellTypist 权重。
 
 > 这些项保持 **fail-closed**：请求即失败，不返回占位结果。这是产品契约，不是缺陷。
+
+## 验收清单（L1-L5 的唯一来源）
+
+`MANIFEST-20261105.json` 是 L1-L5 验收的行级清单：每个抓取页、每个可见控件、
+每个 API 路由/SSE 帧、每个 matrix 行、每个 A1 内核行为各一行，字段为
+`id / domain / reference / bioagentFile / status / test / notes`。
+
+- 重新生成：`npm run parity:manifest`（脚本 `scripts/biomni-parity-manifest.mjs`，确定性输出）。
+- 校验：`tsx --test tests/biomni-parity-manifest.test.ts`，断言每个抓取 slug（110）与每个
+  matrix 行（264 = 224 工具 + 40 条 rea 审计）恰好出现一次，且引用文件真实存在。
+- status 只有 `full / partial / missing / fail-closed`；`partial` 表示入口存在但未做 1:1
+  DOM/契约复验，`missing` 表示本仓库没有对应实现，不得用"类似/近似"充数。
+- 9 个 `missing_dependency` 工具带 `gate` 字段；18 个 offline 工具、R bridge、默认单列 /
+  计划卡状态都在清单内。
