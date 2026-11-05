@@ -102,7 +102,7 @@ export const mdComponents: Components = {
     const isBlock = typeof className === "string" && className.includes("language-");
     if (isBlock) {
       return (
-        <code className="block break-words whitespace-pre-wrap px-4 py-3 pr-10 font-mono text-xs text-foreground">
+        <code className="block whitespace-pre px-4 py-3 pr-10 font-mono text-xs text-foreground">
           {children}
         </code>
       );
@@ -125,7 +125,7 @@ export const mdComponents: Components = {
             <Copy className="h-4 w-4 text-muted-foreground" />
           </button>
         </div>
-        <pre className="m-0 overflow-hidden whitespace-pre-wrap break-words bg-transparent p-0 font-mono text-xs text-foreground">
+        <pre className="m-0 overflow-x-auto whitespace-pre bg-transparent p-0 font-mono text-xs text-foreground">
           {children}
         </pre>
       </div>
@@ -195,14 +195,36 @@ function ThinkingLog({ steps, live = false }: { steps: ThinkingStep[]; live?: bo
 }
 
 /** Biomni-style transparent executor trace: token thinking is grouped per
- *  round, then rendered as a neutral sequence of step cards. */
-function A1EventLog({ events, live = false }: { events: A1StreamEvent[]; live?: boolean }) {
+ *  round, then rendered as a neutral sequence of step cards.
+ *
+ *  `defaultOpen` keeps the executor column readable at rest: the panel exists to
+ *  show the trace, so folding it into a single summary line would leave the
+ *  right column blank until the user clicks. The transcript never uses this
+ *  view, so the trace stays out of the left column. */
+function A1EventLog({
+  events,
+  live = false,
+  defaultOpen = false,
+}: {
+  events: A1StreamEvent[];
+  live?: boolean;
+  defaultOpen?: boolean;
+}) {
   const groups = groupA1Events(events);
   const [copied, setCopied] = useState<number | null>(null);
+  const [open, setOpen] = useState(live || defaultOpen);
+  // A live turn must reveal itself even if the user folded the previous trace.
+  useEffect(() => {
+    if (live) setOpen(true);
+  }, [live]);
   if (!groups.length) return null;
   const rounds = new Set(groups.map((group) => group.round)).size;
   return (
-    <details open={live} className="mt-2 rounded-lg border border-border/70 bg-card px-2.5 py-2">
+    <details
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+      className="mt-2 rounded-lg border border-border/70 bg-card px-2.5 py-2"
+    >
       <summary className="flex cursor-pointer select-none items-center gap-1.5 text-[11px] text-muted-foreground">
         <span
           aria-hidden="true"
@@ -281,7 +303,7 @@ function A1EventLog({ events, live = false }: { events: A1StreamEvent[]; live?: 
                         )}
                       </button>
                     </div>
-                    <pre className="m-0 max-h-64 overflow-auto whitespace-pre-wrap break-words bg-transparent p-2 font-mono text-[11px] leading-relaxed text-foreground">
+                    <pre className="m-0 max-h-64 overflow-auto whitespace-pre bg-transparent p-2 font-mono text-[11px] leading-relaxed text-foreground">
                       {group.text}
                     </pre>
                   </div>
@@ -348,7 +370,7 @@ function BiomniExecutorPanel({
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
         {events.length ? (
-          <A1EventLog events={events} live={live} />
+          <A1EventLog events={events} live={live} defaultOpen />
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-1 px-4 text-center text-muted-foreground">
             <Brain className="h-6 w-6 opacity-60" aria-hidden="true" />
