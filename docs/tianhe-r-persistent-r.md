@@ -1,8 +1,16 @@
 # Persistent R sessions on Tianhe (prototype)
 
 Status: prototype in services/biomni-worker/tianhe_r_session.py plus
-tianhe_r_session_supervisor.R, tested against Tianhe. It is **not wired into
-the chat path**: A1_TIANHE_R stays off and no chat executes R through it yet.
+tianhe_r_session_supervisor.R, tested against Tianhe. It is wired into the chat
+path only behind A1_TIANHE_R=1 and A1_TIANHE_R_PERSISTENT=1; both default off
+and production does not enable them.
+
+Isolation caveat: the per-session capability token is not a secret against the
+shared Tianhe Slurm UID. It prevents accidental cross-session access and keeps
+other cluster users out, but it cannot stop a hostile co-tenant that already
+runs code or reads files as the same service account. Real tenant isolation
+needs one Slurm account (or container/VM) per tenant, with the bridge
+authenticated to it; see "Slurm-account limitation" below.
 
 ## Why
 
