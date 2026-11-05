@@ -166,6 +166,7 @@ export async function POST(req: Request) {
         reply: replay.reply,
         cards: replay.cards,
         ...(replay.thinking?.length ? { thinking: replay.thinking } : {}),
+      ...(replay.a1Events?.length ? { a1Events: replay.a1Events } : {}),
         conversationId: body.conversationId,
         mode,
         replayed: true,

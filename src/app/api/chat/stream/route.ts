@@ -112,6 +112,7 @@ export async function POST(req: Request) {
     if (replay) {
       return sse(async (send) => {
         for (const step of replay.thinking ?? []) send("thinking", step);
+        for (const event of replay.a1Events ?? []) send("a1", event);
         send("reply", { reply: replay.reply });
         send("cards", { cards: replay.cards });
         send("done", { conversationId, replayed: true });

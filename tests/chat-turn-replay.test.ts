@@ -88,6 +88,29 @@ describe("chat turn replay", () => {
     assert.deepEqual(replay.cards, [{ kind: "artifact", id: "a1" }]);
   });
 
+  it("replays persisted A1 events with the answer", async () => {
+    const uid = "u-replay-a1";
+    const conv = await seed(uid, "13900003009");
+    await ask(conv.id, "strict a1 retry", 5_000);
+    await prisma.message.create({
+      data: {
+        conversationId: conv.id, role: "assistant", content: "42",
+        payload: JSON.stringify({ cards: [], a1Events: [
+          { type: "thinking", round: 0, text: "compute" },
+          { type: "execute", round: 0, code: "print(42)" },
+          { type: "solution", round: 1, text: "42" },
+        ] }),
+        createdAt: new Date(Date.now() - 4_000),
+      },
+    });
+
+    const { findReplayableTurn } = await import("../src/lib/agent/chat-turn-replay");
+    const replay = await findReplayableTurn({ userId: uid, conversationId: conv.id, query: "strict a1 retry" });
+    assert.ok(replay);
+    assert.equal(replay.reply, "42");
+    assert.equal((replay.a1Events as unknown[]).length, 3);
+  });
+
   it("ignores another user's conversation", async () => {
     const owner = "u-replay-2";
     const stranger = "u-replay-3";
