@@ -1,0 +1,609 @@
+{
+  "schemaVersion": 2,
+  "dataset": {
+    "sourceId": "synthetic-validation",
+    "version": "demo-2026.11",
+    "digest": "883e4b546e5ca87173dcc34dfe9b1b2e750412d2b35307ad3088b4a30d0574e3",
+    "rightsHolder": "BioGenius demo fixture (no third-party rights)",
+    "use": "internal validation of the atlas pipeline only",
+    "scope": "synthetic records; not a licensed dataset",
+    "licenseRef": "synthetic-no-rights",
+    "attribution": "MJFF T2T 帕金森图谱 演示样例：全部记录为合成数据，用于验证来源授权、评分与证据链路，不得用于科研或决策。",
+    "termsRef": "demo://license/synthetic-no-rights"
+  },
+  "authorization": {
+    "grantId": "grant-mjff-demo",
+    "principal": "mjff",
+    "purpose": "internal_validation",
+    "scopes": [
+      "display",
+      "derive_scores",
+      "show_evidence"
+    ],
+    "issuedAt": "2026-11-05T00:00:00Z",
+    "expiresAt": "2027-11-05T00:00:00Z"
+  },
+  "citations": [
+    {
+      "id": "cite-01",
+      "sourceId": "synthetic-validation",
+      "version": "demo-2026.11",
+      "locator": "demo://mjff/genetics_gwas/synthetic-table",
+      "retrievedAt": "2026-11-05T00:00:00Z"
+    },
+    {
+      "id": "cite-02",
+      "sourceId": "synthetic-validation",
+      "version": "demo-2026.11",
+      "locator": "demo://mjff/expression_sn/synthetic-table",
+      "retrievedAt": "2026-11-05T00:00:00Z"
+    },
+    {
+      "id": "cite-03",
+      "sourceId": "synthetic-validation",
+      "version": "demo-2026.11",
+      "locator": "demo://mjff/literature_patients/synthetic-table",
+      "retrievedAt": "2026-11-05T00:00:00Z"
+    },
+    {
+      "id": "cite-04",
+      "sourceId": "synthetic-validation",
+      "version": "demo-2026.11",
+      "locator": "demo://mjff/safety_loeuf/synthetic-table",
+      "retrievedAt": "2026-11-05T00:00:00Z"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev-001-01",
+      "targetId": "SYN-001",
+      "dimensionId": "genetics_gwas",
+      "assertion": "合成断言：SYN-001 在「遗传关联 · GWAS」维度取值为 0.83（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-01"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-001-02",
+      "targetId": "SYN-001",
+      "dimensionId": "expression_sn",
+      "assertion": "合成断言：SYN-001 在「黑质表达」维度取值为 0.38（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-02"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-001-03",
+      "targetId": "SYN-001",
+      "dimensionId": "literature_patients",
+      "assertion": "合成断言：SYN-001 在「患者样本文献支持」维度取值为 0.37（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-03"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-001-04",
+      "targetId": "SYN-001",
+      "dimensionId": "safety_loeuf",
+      "assertion": "合成断言：SYN-001 在「安全性 · LOEUF」维度取值为 0.52（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-04"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-002-02",
+      "targetId": "SYN-002",
+      "dimensionId": "expression_sn",
+      "assertion": "合成断言：SYN-002 在「黑质表达」维度取值为 0.45（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-02"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-002-03",
+      "targetId": "SYN-002",
+      "dimensionId": "literature_patients",
+      "assertion": "合成断言：SYN-002 在「患者样本文献支持」维度取值为 0.98（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-03"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-002-04",
+      "targetId": "SYN-002",
+      "dimensionId": "safety_loeuf",
+      "assertion": "合成断言：SYN-002 在「安全性 · LOEUF」维度取值为 0.29（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-04"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-003-01",
+      "targetId": "SYN-003",
+      "dimensionId": "genetics_gwas",
+      "assertion": "合成断言：SYN-003 在「遗传关联 · GWAS」维度取值为 0.19（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-01"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-003-02",
+      "targetId": "SYN-003",
+      "dimensionId": "expression_sn",
+      "assertion": "合成断言：SYN-003 在「黑质表达」维度取值为 0.99（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-02"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-003-03",
+      "targetId": "SYN-003",
+      "dimensionId": "literature_patients",
+      "assertion": "合成断言：SYN-003 在「患者样本文献支持」维度取值为 0.19（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-03"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-004-01",
+      "targetId": "SYN-004",
+      "dimensionId": "genetics_gwas",
+      "assertion": "合成断言：SYN-004 在「遗传关联 · GWAS」维度取值为 0.73（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-01"
+      ],
+      "gaps": [
+        "演示数据：无真实队列或实验支持。"
+      ],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-004-02",
+      "targetId": "SYN-004",
+      "dimensionId": "expression_sn",
+      "assertion": "合成断言：SYN-004 在「黑质表达」维度取值为 0.88（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-02"
+      ],
+      "gaps": [
+        "演示数据：无真实队列或实验支持。"
+      ],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-004-03",
+      "targetId": "SYN-004",
+      "dimensionId": "literature_patients",
+      "assertion": "合成断言：SYN-004 在「患者样本文献支持」维度取值为 0.21（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-03"
+      ],
+      "gaps": [
+        "演示数据：无真实队列或实验支持。"
+      ],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-004-04",
+      "targetId": "SYN-004",
+      "dimensionId": "safety_loeuf",
+      "assertion": "合成断言：SYN-004 在「安全性 · LOEUF」维度取值为 0.53（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-04"
+      ],
+      "gaps": [
+        "演示数据：无真实队列或实验支持。"
+      ],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-005-01",
+      "targetId": "SYN-005",
+      "dimensionId": "genetics_gwas",
+      "assertion": "合成断言：SYN-005 在「遗传关联 · GWAS」维度取值为 0.48（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-01"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-005-03",
+      "targetId": "SYN-005",
+      "dimensionId": "literature_patients",
+      "assertion": "合成断言：SYN-005 在「患者样本文献支持」维度取值为 0.97（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-03"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-006-01",
+      "targetId": "SYN-006",
+      "dimensionId": "genetics_gwas",
+      "assertion": "合成断言：SYN-006 在「遗传关联 · GWAS」维度取值为 0.42（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-01"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-006-02",
+      "targetId": "SYN-006",
+      "dimensionId": "expression_sn",
+      "assertion": "合成断言：SYN-006 在「黑质表达」维度取值为 0.78（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-02"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-007-02",
+      "targetId": "SYN-007",
+      "dimensionId": "expression_sn",
+      "assertion": "合成断言：SYN-007 在「黑质表达」维度取值为 0.05（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-02"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-008-01",
+      "targetId": "SYN-008",
+      "dimensionId": "genetics_gwas",
+      "assertion": "合成断言：SYN-008 在「遗传关联 · GWAS」维度取值为 0.60（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-01"
+      ],
+      "gaps": [
+        "演示数据：无真实队列或实验支持。"
+      ],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-008-03",
+      "targetId": "SYN-008",
+      "dimensionId": "literature_patients",
+      "assertion": "合成断言：SYN-008 在「患者样本文献支持」维度取值为 0.81（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-03"
+      ],
+      "gaps": [
+        "演示数据：无真实队列或实验支持。"
+      ],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-008-04",
+      "targetId": "SYN-008",
+      "dimensionId": "safety_loeuf",
+      "assertion": "合成断言：SYN-008 在「安全性 · LOEUF」维度取值为 0.88（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-04"
+      ],
+      "gaps": [
+        "演示数据：无真实队列或实验支持。"
+      ],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-009-02",
+      "targetId": "SYN-009",
+      "dimensionId": "expression_sn",
+      "assertion": "合成断言：SYN-009 在「黑质表达」维度取值为 0.56（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-02"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-009-03",
+      "targetId": "SYN-009",
+      "dimensionId": "literature_patients",
+      "assertion": "合成断言：SYN-009 在「患者样本文献支持」维度取值为 0.31（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-03"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-010-01",
+      "targetId": "SYN-010",
+      "dimensionId": "genetics_gwas",
+      "assertion": "合成断言：SYN-010 在「遗传关联 · GWAS」维度取值为 0.44（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-01"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-010-02",
+      "targetId": "SYN-010",
+      "dimensionId": "expression_sn",
+      "assertion": "合成断言：SYN-010 在「黑质表达」维度取值为 0.79（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-02"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-010-03",
+      "targetId": "SYN-010",
+      "dimensionId": "literature_patients",
+      "assertion": "合成断言：SYN-010 在「患者样本文献支持」维度取值为 0.79（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-03"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-010-04",
+      "targetId": "SYN-010",
+      "dimensionId": "safety_loeuf",
+      "assertion": "合成断言：SYN-010 在「安全性 · LOEUF」维度取值为 0.77（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-04"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    }
+  ],
+  "targets": [
+    {
+      "id": "SYN-001",
+      "label": "SYN-001",
+      "proteinClass": "synthetic",
+      "values": {
+        "genetics_gwas": 0.83,
+        "expression_sn": 0.38,
+        "literature_patients": 0.37,
+        "safety_loeuf": 0.52
+      },
+      "evidenceIds": [
+        "ev-001-01",
+        "ev-001-02",
+        "ev-001-03",
+        "ev-001-04"
+      ]
+    },
+    {
+      "id": "SYN-002",
+      "label": "SYN-002",
+      "proteinClass": "synthetic",
+      "values": {
+        "genetics_gwas": null,
+        "expression_sn": 0.45,
+        "literature_patients": 0.98,
+        "safety_loeuf": 0.29
+      },
+      "evidenceIds": [
+        "ev-002-02",
+        "ev-002-03",
+        "ev-002-04"
+      ]
+    },
+    {
+      "id": "SYN-003",
+      "label": "SYN-003",
+      "proteinClass": "synthetic",
+      "values": {
+        "genetics_gwas": 0.19,
+        "expression_sn": 0.99,
+        "literature_patients": 0.19,
+        "safety_loeuf": null
+      },
+      "evidenceIds": [
+        "ev-003-01",
+        "ev-003-02",
+        "ev-003-03"
+      ]
+    },
+    {
+      "id": "SYN-004",
+      "label": "SYN-004",
+      "proteinClass": "synthetic",
+      "values": {
+        "genetics_gwas": 0.73,
+        "expression_sn": 0.88,
+        "literature_patients": 0.21,
+        "safety_loeuf": 0.53
+      },
+      "evidenceIds": [
+        "ev-004-01",
+        "ev-004-02",
+        "ev-004-03",
+        "ev-004-04"
+      ]
+    },
+    {
+      "id": "SYN-005",
+      "label": "SYN-005",
+      "proteinClass": "synthetic",
+      "values": {
+        "genetics_gwas": 0.48,
+        "expression_sn": null,
+        "literature_patients": 0.97,
+        "safety_loeuf": null
+      },
+      "evidenceIds": [
+        "ev-005-01",
+        "ev-005-03"
+      ]
+    },
+    {
+      "id": "SYN-006",
+      "label": "SYN-006",
+      "proteinClass": "synthetic",
+      "values": {
+        "genetics_gwas": 0.42,
+        "expression_sn": 0.78,
+        "literature_patients": null,
+        "safety_loeuf": null
+      },
+      "evidenceIds": [
+        "ev-006-01",
+        "ev-006-02"
+      ]
+    },
+    {
+      "id": "SYN-007",
+      "label": "SYN-007",
+      "proteinClass": "synthetic",
+      "values": {
+        "genetics_gwas": null,
+        "expression_sn": 0.05,
+        "literature_patients": null,
+        "safety_loeuf": null
+      },
+      "evidenceIds": [
+        "ev-007-02"
+      ]
+    },
+    {
+      "id": "SYN-008",
+      "label": "SYN-008",
+      "proteinClass": "synthetic",
+      "values": {
+        "genetics_gwas": 0.6,
+        "expression_sn": null,
+        "literature_patients": 0.81,
+        "safety_loeuf": 0.88
+      },
+      "evidenceIds": [
+        "ev-008-01",
+        "ev-008-03",
+        "ev-008-04"
+      ]
+    },
+    {
+      "id": "SYN-009",
+      "label": "SYN-009",
+      "proteinClass": "synthetic",
+      "values": {
+        "genetics_gwas": null,
+        "expression_sn": 0.56,
+        "literature_patients": 0.31,
+        "safety_loeuf": null
+      },
+      "evidenceIds": [
+        "ev-009-02",
+        "ev-009-03"
+      ]
+    },
+    {
+      "id": "SYN-010",
+      "label": "SYN-010",
+      "proteinClass": "synthetic",
+      "values": {
+        "genetics_gwas": 0.44,
+        "expression_sn": 0.79,
+        "literature_patients": 0.79,
+        "safety_loeuf": 0.77
+      },
+      "evidenceIds": [
+        "ev-010-01",
+        "ev-010-02",
+        "ev-010-03",
+        "ev-010-04"
+      ]
+    }
+  ],
+  "method": {
+    "kind": "project_defined",
+    "name": "Atlas weighted mean",
+    "version": "1.0.0",
+    "definitionRef": "demo://method/weighted-mean-v1",
+    "inputDigest": "83722f2b9bd6ea4c0c8f58e0f3f80261c1a14e1417de2d389528e49e61fa0a53",
+    "denominator": "各靶点已取值维度的权重之和（缺失维度不计入分母）",
+    "missingPolicy": "exclude_missing",
+    "aggregation": "weighted_mean",
+    "normalization": "precomputed_unit",
+    "dimensions": [
+      {
+        "id": "genetics_gwas",
+        "label": "遗传关联 · GWAS",
+        "weight": 1,
+        "evidenceIds": [
+          "ev-001-01",
+          "ev-003-01",
+          "ev-004-01",
+          "ev-005-01",
+          "ev-006-01",
+          "ev-008-01",
+          "ev-010-01"
+        ]
+      },
+      {
+        "id": "expression_sn",
+        "label": "黑质表达",
+        "weight": 1,
+        "evidenceIds": [
+          "ev-001-02",
+          "ev-002-02",
+          "ev-003-02",
+          "ev-004-02",
+          "ev-006-02",
+          "ev-007-02",
+          "ev-009-02",
+          "ev-010-02"
+        ]
+      },
+      {
+        "id": "literature_patients",
+        "label": "患者样本文献支持",
+        "weight": 1,
+        "evidenceIds": [
+          "ev-001-03",
+          "ev-002-03",
+          "ev-003-03",
+          "ev-004-03",
+          "ev-005-03",
+          "ev-008-03",
+          "ev-009-03",
+          "ev-010-03"
+        ]
+      },
+      {
+        "id": "safety_loeuf",
+        "label": "安全性 · LOEUF",
+        "weight": 1,
+        "evidenceIds": [
+          "ev-001-04",
+          "ev-002-04",
+          "ev-004-04",
+          "ev-008-04",
+          "ev-010-04"
+        ]
+      }
+    ]
+  }
+}

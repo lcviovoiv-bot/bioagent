@@ -22,6 +22,7 @@
     "biogenius:worker": "tsx scripts/biogenius-worker.ts",
     "bioskills:index": "tsx scripts/build-bioskills-index.ts",
     "a1:receipt": "tsx scripts/a1-registration-receipt.ts",
+    "atlas:grant": "tsx scripts/atlas-grant.ts",
   "a1:registration:doctor": "tsx scripts/a1-registration-receipt.ts doctor",
   "tianhe:smoke": "tsx scripts/tianhe-yh-smoke.ts",
     "knowledge:index": "tsx scripts/knowledge-index.ts",

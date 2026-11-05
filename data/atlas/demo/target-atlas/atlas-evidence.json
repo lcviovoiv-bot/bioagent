@@ -1,0 +1,1303 @@
+{
+  "schemaVersion": 2,
+  "dataset": {
+    "sourceId": "synthetic-validation",
+    "version": "demo-2026.11",
+    "digest": "ca38f5b52b7b99ab1f4d5fd9611c344047af57abfd9a3e22a9295e814482932d",
+    "rightsHolder": "BioGenius demo fixture (no third-party rights)",
+    "use": "internal validation of the atlas pipeline only",
+    "scope": "synthetic records; not a licensed dataset",
+    "licenseRef": "synthetic-no-rights",
+    "attribution": "阿尔茨海默病靶点图谱 演示样例：全部记录为合成数据，用于验证来源授权、评分与证据链路，不得用于科研或决策。",
+    "termsRef": "demo://license/synthetic-no-rights"
+  },
+  "authorization": {
+    "grantId": "grant-target-atlas-demo",
+    "principal": "target-atlas",
+    "purpose": "internal_validation",
+    "scopes": [
+      "display",
+      "derive_scores",
+      "show_evidence"
+    ],
+    "issuedAt": "2026-11-05T00:00:00Z",
+    "expiresAt": "2027-11-05T00:00:00Z"
+  },
+  "citations": [
+    {
+      "id": "cite-01",
+      "sourceId": "synthetic-validation",
+      "version": "demo-2026.11",
+      "locator": "demo://target-atlas/genetics_gwas/synthetic-table",
+      "retrievedAt": "2026-11-05T00:00:00Z"
+    },
+    {
+      "id": "cite-02",
+      "sourceId": "synthetic-validation",
+      "version": "demo-2026.11",
+      "locator": "demo://target-atlas/genetics_rare/synthetic-table",
+      "retrievedAt": "2026-11-05T00:00:00Z"
+    },
+    {
+      "id": "cite-03",
+      "sourceId": "synthetic-validation",
+      "version": "demo-2026.11",
+      "locator": "demo://target-atlas/expression_microglia/synthetic-table",
+      "retrievedAt": "2026-11-05T00:00:00Z"
+    },
+    {
+      "id": "cite-04",
+      "sourceId": "synthetic-validation",
+      "version": "demo-2026.11",
+      "locator": "demo://target-atlas/expression_bulk/synthetic-table",
+      "retrievedAt": "2026-11-05T00:00:00Z"
+    },
+    {
+      "id": "cite-05",
+      "sourceId": "synthetic-validation",
+      "version": "demo-2026.11",
+      "locator": "demo://target-atlas/literature_patients/synthetic-table",
+      "retrievedAt": "2026-11-05T00:00:00Z"
+    },
+    {
+      "id": "cite-06",
+      "sourceId": "synthetic-validation",
+      "version": "demo-2026.11",
+      "locator": "demo://target-atlas/safety_loeuf/synthetic-table",
+      "retrievedAt": "2026-11-05T00:00:00Z"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev-001-01",
+      "targetId": "SYN-001",
+      "dimensionId": "genetics_gwas",
+      "assertion": "合成断言：SYN-001 在「遗传关联 · GWAS」维度取值为 0.27（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-01"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-001-03",
+      "targetId": "SYN-001",
+      "dimensionId": "expression_microglia",
+      "assertion": "合成断言：SYN-001 在「小胶质细胞表达」维度取值为 0.28（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-03"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-001-04",
+      "targetId": "SYN-001",
+      "dimensionId": "expression_bulk",
+      "assertion": "合成断言：SYN-001 在「组织差异表达」维度取值为 0.81（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-04"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-001-05",
+      "targetId": "SYN-001",
+      "dimensionId": "literature_patients",
+      "assertion": "合成断言：SYN-001 在「患者样本文献支持」维度取值为 0.98（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-05"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-001-06",
+      "targetId": "SYN-001",
+      "dimensionId": "safety_loeuf",
+      "assertion": "合成断言：SYN-001 在「安全性 · LOEUF」维度取值为 0.30（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-06"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-002-02",
+      "targetId": "SYN-002",
+      "dimensionId": "genetics_rare",
+      "assertion": "合成断言：SYN-002 在「罕见变异 · burden」维度取值为 0.08（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-02"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-002-03",
+      "targetId": "SYN-002",
+      "dimensionId": "expression_microglia",
+      "assertion": "合成断言：SYN-002 在「小胶质细胞表达」维度取值为 0.27（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-03"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-002-04",
+      "targetId": "SYN-002",
+      "dimensionId": "expression_bulk",
+      "assertion": "合成断言：SYN-002 在「组织差异表达」维度取值为 0.95（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-04"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-002-05",
+      "targetId": "SYN-002",
+      "dimensionId": "literature_patients",
+      "assertion": "合成断言：SYN-002 在「患者样本文献支持」维度取值为 0.49（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-05"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-002-06",
+      "targetId": "SYN-002",
+      "dimensionId": "safety_loeuf",
+      "assertion": "合成断言：SYN-002 在「安全性 · LOEUF」维度取值为 0.40（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-06"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-003-01",
+      "targetId": "SYN-003",
+      "dimensionId": "genetics_gwas",
+      "assertion": "合成断言：SYN-003 在「遗传关联 · GWAS」维度取值为 0.73（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-01"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-003-03",
+      "targetId": "SYN-003",
+      "dimensionId": "expression_microglia",
+      "assertion": "合成断言：SYN-003 在「小胶质细胞表达」维度取值为 0.86（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-03"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-003-04",
+      "targetId": "SYN-003",
+      "dimensionId": "expression_bulk",
+      "assertion": "合成断言：SYN-003 在「组织差异表达」维度取值为 0.90（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-04"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-003-05",
+      "targetId": "SYN-003",
+      "dimensionId": "literature_patients",
+      "assertion": "合成断言：SYN-003 在「患者样本文献支持」维度取值为 0.59（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-05"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-003-06",
+      "targetId": "SYN-003",
+      "dimensionId": "safety_loeuf",
+      "assertion": "合成断言：SYN-003 在「安全性 · LOEUF」维度取值为 0.77（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-06"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-004-02",
+      "targetId": "SYN-004",
+      "dimensionId": "genetics_rare",
+      "assertion": "合成断言：SYN-004 在「罕见变异 · burden」维度取值为 0.81（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-02"
+      ],
+      "gaps": [
+        "演示数据：无真实队列或实验支持。"
+      ],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-004-03",
+      "targetId": "SYN-004",
+      "dimensionId": "expression_microglia",
+      "assertion": "合成断言：SYN-004 在「小胶质细胞表达」维度取值为 0.31（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-03"
+      ],
+      "gaps": [
+        "演示数据：无真实队列或实验支持。"
+      ],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-004-04",
+      "targetId": "SYN-004",
+      "dimensionId": "expression_bulk",
+      "assertion": "合成断言：SYN-004 在「组织差异表达」维度取值为 0.89（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-04"
+      ],
+      "gaps": [
+        "演示数据：无真实队列或实验支持。"
+      ],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-004-05",
+      "targetId": "SYN-004",
+      "dimensionId": "literature_patients",
+      "assertion": "合成断言：SYN-004 在「患者样本文献支持」维度取值为 0.84（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-05"
+      ],
+      "gaps": [
+        "演示数据：无真实队列或实验支持。"
+      ],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-005-03",
+      "targetId": "SYN-005",
+      "dimensionId": "expression_microglia",
+      "assertion": "合成断言：SYN-005 在「小胶质细胞表达」维度取值为 0.47（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-03"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-005-04",
+      "targetId": "SYN-005",
+      "dimensionId": "expression_bulk",
+      "assertion": "合成断言：SYN-005 在「组织差异表达」维度取值为 0.14（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-04"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-005-05",
+      "targetId": "SYN-005",
+      "dimensionId": "literature_patients",
+      "assertion": "合成断言：SYN-005 在「患者样本文献支持」维度取值为 0.84（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-05"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-005-06",
+      "targetId": "SYN-005",
+      "dimensionId": "safety_loeuf",
+      "assertion": "合成断言：SYN-005 在「安全性 · LOEUF」维度取值为 0.54（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-06"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-006-01",
+      "targetId": "SYN-006",
+      "dimensionId": "genetics_gwas",
+      "assertion": "合成断言：SYN-006 在「遗传关联 · GWAS」维度取值为 0.98（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-01"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-006-03",
+      "targetId": "SYN-006",
+      "dimensionId": "expression_microglia",
+      "assertion": "合成断言：SYN-006 在「小胶质细胞表达」维度取值为 0.93（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-03"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-006-04",
+      "targetId": "SYN-006",
+      "dimensionId": "expression_bulk",
+      "assertion": "合成断言：SYN-006 在「组织差异表达」维度取值为 0.81（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-04"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-006-05",
+      "targetId": "SYN-006",
+      "dimensionId": "literature_patients",
+      "assertion": "合成断言：SYN-006 在「患者样本文献支持」维度取值为 0.74（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-05"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-006-06",
+      "targetId": "SYN-006",
+      "dimensionId": "safety_loeuf",
+      "assertion": "合成断言：SYN-006 在「安全性 · LOEUF」维度取值为 0.61（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-06"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-007-01",
+      "targetId": "SYN-007",
+      "dimensionId": "genetics_gwas",
+      "assertion": "合成断言：SYN-007 在「遗传关联 · GWAS」维度取值为 0.71（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-01"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-007-02",
+      "targetId": "SYN-007",
+      "dimensionId": "genetics_rare",
+      "assertion": "合成断言：SYN-007 在「罕见变异 · burden」维度取值为 0.74（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-02"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-007-03",
+      "targetId": "SYN-007",
+      "dimensionId": "expression_microglia",
+      "assertion": "合成断言：SYN-007 在「小胶质细胞表达」维度取值为 0.75（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-03"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-007-04",
+      "targetId": "SYN-007",
+      "dimensionId": "expression_bulk",
+      "assertion": "合成断言：SYN-007 在「组织差异表达」维度取值为 0.74（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-04"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-007-05",
+      "targetId": "SYN-007",
+      "dimensionId": "literature_patients",
+      "assertion": "合成断言：SYN-007 在「患者样本文献支持」维度取值为 0.90（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-05"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-007-06",
+      "targetId": "SYN-007",
+      "dimensionId": "safety_loeuf",
+      "assertion": "合成断言：SYN-007 在「安全性 · LOEUF」维度取值为 0.89（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-06"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-008-01",
+      "targetId": "SYN-008",
+      "dimensionId": "genetics_gwas",
+      "assertion": "合成断言：SYN-008 在「遗传关联 · GWAS」维度取值为 0.12（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-01"
+      ],
+      "gaps": [
+        "演示数据：无真实队列或实验支持。"
+      ],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-008-02",
+      "targetId": "SYN-008",
+      "dimensionId": "genetics_rare",
+      "assertion": "合成断言：SYN-008 在「罕见变异 · burden」维度取值为 0.53（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-02"
+      ],
+      "gaps": [
+        "演示数据：无真实队列或实验支持。"
+      ],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-008-03",
+      "targetId": "SYN-008",
+      "dimensionId": "expression_microglia",
+      "assertion": "合成断言：SYN-008 在「小胶质细胞表达」维度取值为 0.94（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-03"
+      ],
+      "gaps": [
+        "演示数据：无真实队列或实验支持。"
+      ],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-008-04",
+      "targetId": "SYN-008",
+      "dimensionId": "expression_bulk",
+      "assertion": "合成断言：SYN-008 在「组织差异表达」维度取值为 0.45（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-04"
+      ],
+      "gaps": [
+        "演示数据：无真实队列或实验支持。"
+      ],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-008-05",
+      "targetId": "SYN-008",
+      "dimensionId": "literature_patients",
+      "assertion": "合成断言：SYN-008 在「患者样本文献支持」维度取值为 0.98（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-05"
+      ],
+      "gaps": [
+        "演示数据：无真实队列或实验支持。"
+      ],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-008-06",
+      "targetId": "SYN-008",
+      "dimensionId": "safety_loeuf",
+      "assertion": "合成断言：SYN-008 在「安全性 · LOEUF」维度取值为 0.37（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-06"
+      ],
+      "gaps": [
+        "演示数据：无真实队列或实验支持。"
+      ],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-009-01",
+      "targetId": "SYN-009",
+      "dimensionId": "genetics_gwas",
+      "assertion": "合成断言：SYN-009 在「遗传关联 · GWAS」维度取值为 0.89（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-01"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-009-02",
+      "targetId": "SYN-009",
+      "dimensionId": "genetics_rare",
+      "assertion": "合成断言：SYN-009 在「罕见变异 · burden」维度取值为 0.03（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-02"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-009-03",
+      "targetId": "SYN-009",
+      "dimensionId": "expression_microglia",
+      "assertion": "合成断言：SYN-009 在「小胶质细胞表达」维度取值为 0.77（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-03"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-009-04",
+      "targetId": "SYN-009",
+      "dimensionId": "expression_bulk",
+      "assertion": "合成断言：SYN-009 在「组织差异表达」维度取值为 0.56（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-04"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-009-05",
+      "targetId": "SYN-009",
+      "dimensionId": "literature_patients",
+      "assertion": "合成断言：SYN-009 在「患者样本文献支持」维度取值为 0.37（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-05"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-009-06",
+      "targetId": "SYN-009",
+      "dimensionId": "safety_loeuf",
+      "assertion": "合成断言：SYN-009 在「安全性 · LOEUF」维度取值为 0.48（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-06"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-010-01",
+      "targetId": "SYN-010",
+      "dimensionId": "genetics_gwas",
+      "assertion": "合成断言：SYN-010 在「遗传关联 · GWAS」维度取值为 0.83（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-01"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-010-02",
+      "targetId": "SYN-010",
+      "dimensionId": "genetics_rare",
+      "assertion": "合成断言：SYN-010 在「罕见变异 · burden」维度取值为 0.24（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-02"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-010-03",
+      "targetId": "SYN-010",
+      "dimensionId": "expression_microglia",
+      "assertion": "合成断言：SYN-010 在「小胶质细胞表达」维度取值为 0.50（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-03"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-010-04",
+      "targetId": "SYN-010",
+      "dimensionId": "expression_bulk",
+      "assertion": "合成断言：SYN-010 在「组织差异表达」维度取值为 0.04（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-04"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-010-05",
+      "targetId": "SYN-010",
+      "dimensionId": "literature_patients",
+      "assertion": "合成断言：SYN-010 在「患者样本文献支持」维度取值为 0.21（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-05"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-010-06",
+      "targetId": "SYN-010",
+      "dimensionId": "safety_loeuf",
+      "assertion": "合成断言：SYN-010 在「安全性 · LOEUF」维度取值为 0.37（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-06"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-011-01",
+      "targetId": "SYN-011",
+      "dimensionId": "genetics_gwas",
+      "assertion": "合成断言：SYN-011 在「遗传关联 · GWAS」维度取值为 0.69（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-01"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-011-02",
+      "targetId": "SYN-011",
+      "dimensionId": "genetics_rare",
+      "assertion": "合成断言：SYN-011 在「罕见变异 · burden」维度取值为 0.13（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-02"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-011-03",
+      "targetId": "SYN-011",
+      "dimensionId": "expression_microglia",
+      "assertion": "合成断言：SYN-011 在「小胶质细胞表达」维度取值为 0.75（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-03"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-011-04",
+      "targetId": "SYN-011",
+      "dimensionId": "expression_bulk",
+      "assertion": "合成断言：SYN-011 在「组织差异表达」维度取值为 0.79（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-04"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-011-05",
+      "targetId": "SYN-011",
+      "dimensionId": "literature_patients",
+      "assertion": "合成断言：SYN-011 在「患者样本文献支持」维度取值为 0.10（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-05"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-011-06",
+      "targetId": "SYN-011",
+      "dimensionId": "safety_loeuf",
+      "assertion": "合成断言：SYN-011 在「安全性 · LOEUF」维度取值为 0.13（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-06"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-012-01",
+      "targetId": "SYN-012",
+      "dimensionId": "genetics_gwas",
+      "assertion": "合成断言：SYN-012 在「遗传关联 · GWAS」维度取值为 0.98（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-01"
+      ],
+      "gaps": [
+        "演示数据：无真实队列或实验支持。"
+      ],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-012-02",
+      "targetId": "SYN-012",
+      "dimensionId": "genetics_rare",
+      "assertion": "合成断言：SYN-012 在「罕见变异 · burden」维度取值为 0.23（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-02"
+      ],
+      "gaps": [
+        "演示数据：无真实队列或实验支持。"
+      ],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-012-03",
+      "targetId": "SYN-012",
+      "dimensionId": "expression_microglia",
+      "assertion": "合成断言：SYN-012 在「小胶质细胞表达」维度取值为 0.03（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-03"
+      ],
+      "gaps": [
+        "演示数据：无真实队列或实验支持。"
+      ],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-012-06",
+      "targetId": "SYN-012",
+      "dimensionId": "safety_loeuf",
+      "assertion": "合成断言：SYN-012 在「安全性 · LOEUF」维度取值为 0.93（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-06"
+      ],
+      "gaps": [
+        "演示数据：无真实队列或实验支持。"
+      ],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-013-01",
+      "targetId": "SYN-013",
+      "dimensionId": "genetics_gwas",
+      "assertion": "合成断言：SYN-013 在「遗传关联 · GWAS」维度取值为 0.09（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-01"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-013-02",
+      "targetId": "SYN-013",
+      "dimensionId": "genetics_rare",
+      "assertion": "合成断言：SYN-013 在「罕见变异 · burden」维度取值为 0.10（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-02"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-013-03",
+      "targetId": "SYN-013",
+      "dimensionId": "expression_microglia",
+      "assertion": "合成断言：SYN-013 在「小胶质细胞表达」维度取值为 0.81（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-03"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-013-04",
+      "targetId": "SYN-013",
+      "dimensionId": "expression_bulk",
+      "assertion": "合成断言：SYN-013 在「组织差异表达」维度取值为 0.72（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-04"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-013-05",
+      "targetId": "SYN-013",
+      "dimensionId": "literature_patients",
+      "assertion": "合成断言：SYN-013 在「患者样本文献支持」维度取值为 0.31（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-05"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-013-06",
+      "targetId": "SYN-013",
+      "dimensionId": "safety_loeuf",
+      "assertion": "合成断言：SYN-013 在「安全性 · LOEUF」维度取值为 0.76（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-06"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-014-01",
+      "targetId": "SYN-014",
+      "dimensionId": "genetics_gwas",
+      "assertion": "合成断言：SYN-014 在「遗传关联 · GWAS」维度取值为 0.12（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-01"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-014-04",
+      "targetId": "SYN-014",
+      "dimensionId": "expression_bulk",
+      "assertion": "合成断言：SYN-014 在「组织差异表达」维度取值为 0.99（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-04"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-014-05",
+      "targetId": "SYN-014",
+      "dimensionId": "literature_patients",
+      "assertion": "合成断言：SYN-014 在「患者样本文献支持」维度取值为 0.50（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-05"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    },
+    {
+      "id": "ev-014-06",
+      "targetId": "SYN-014",
+      "dimensionId": "safety_loeuf",
+      "assertion": "合成断言：SYN-014 在「安全性 · LOEUF」维度取值为 0.59（演示用，不代表真实生物学结论）。",
+      "citationIds": [
+        "cite-06"
+      ],
+      "gaps": [],
+      "confidence": "low"
+    }
+  ],
+  "targets": [
+    {
+      "id": "SYN-001",
+      "label": "SYN-001",
+      "proteinClass": "synthetic",
+      "values": {
+        "genetics_gwas": 0.27,
+        "genetics_rare": null,
+        "expression_microglia": 0.28,
+        "expression_bulk": 0.81,
+        "literature_patients": 0.98,
+        "safety_loeuf": 0.3
+      },
+      "evidenceIds": [
+        "ev-001-01",
+        "ev-001-03",
+        "ev-001-04",
+        "ev-001-05",
+        "ev-001-06"
+      ]
+    },
+    {
+      "id": "SYN-002",
+      "label": "SYN-002",
+      "proteinClass": "synthetic",
+      "values": {
+        "genetics_gwas": null,
+        "genetics_rare": 0.08,
+        "expression_microglia": 0.27,
+        "expression_bulk": 0.95,
+        "literature_patients": 0.49,
+        "safety_loeuf": 0.4
+      },
+      "evidenceIds": [
+        "ev-002-02",
+        "ev-002-03",
+        "ev-002-04",
+        "ev-002-05",
+        "ev-002-06"
+      ]
+    },
+    {
+      "id": "SYN-003",
+      "label": "SYN-003",
+      "proteinClass": "synthetic",
+      "values": {
+        "genetics_gwas": 0.73,
+        "genetics_rare": null,
+        "expression_microglia": 0.86,
+        "expression_bulk": 0.9,
+        "literature_patients": 0.59,
+        "safety_loeuf": 0.77
+      },
+      "evidenceIds": [
+        "ev-003-01",
+        "ev-003-03",
+        "ev-003-04",
+        "ev-003-05",
+        "ev-003-06"
+      ]
+    },
+    {
+      "id": "SYN-004",
+      "label": "SYN-004",
+      "proteinClass": "synthetic",
+      "values": {
+        "genetics_gwas": null,
+        "genetics_rare": 0.81,
+        "expression_microglia": 0.31,
+        "expression_bulk": 0.89,
+        "literature_patients": 0.84,
+        "safety_loeuf": null
+      },
+      "evidenceIds": [
+        "ev-004-02",
+        "ev-004-03",
+        "ev-004-04",
+        "ev-004-05"
+      ]
+    },
+    {
+      "id": "SYN-005",
+      "label": "SYN-005",
+      "proteinClass": "synthetic",
+      "values": {
+        "genetics_gwas": null,
+        "genetics_rare": null,
+        "expression_microglia": 0.47,
+        "expression_bulk": 0.14,
+        "literature_patients": 0.84,
+        "safety_loeuf": 0.54
+      },
+      "evidenceIds": [
+        "ev-005-03",
+        "ev-005-04",
+        "ev-005-05",
+        "ev-005-06"
+      ]
+    },
+    {
+      "id": "SYN-006",
+      "label": "SYN-006",
+      "proteinClass": "synthetic",
+      "values": {
+        "genetics_gwas": 0.98,
+        "genetics_rare": null,
+        "expression_microglia": 0.93,
+        "expression_bulk": 0.81,
+        "literature_patients": 0.74,
+        "safety_loeuf": 0.61
+      },
+      "evidenceIds": [
+        "ev-006-01",
+        "ev-006-03",
+        "ev-006-04",
+        "ev-006-05",
+        "ev-006-06"
+      ]
+    },
+    {
+      "id": "SYN-007",
+      "label": "SYN-007",
+      "proteinClass": "synthetic",
+      "values": {
+        "genetics_gwas": 0.71,
+        "genetics_rare": 0.74,
+        "expression_microglia": 0.75,
+        "expression_bulk": 0.74,
+        "literature_patients": 0.9,
+        "safety_loeuf": 0.89
+      },
+      "evidenceIds": [
+        "ev-007-01",
+        "ev-007-02",
+        "ev-007-03",
+        "ev-007-04",
+        "ev-007-05",
+        "ev-007-06"
+      ]
+    },
+    {
+      "id": "SYN-008",
+      "label": "SYN-008",
+      "proteinClass": "synthetic",
+      "values": {
+        "genetics_gwas": 0.12,
+        "genetics_rare": 0.53,
+        "expression_microglia": 0.94,
+        "expression_bulk": 0.45,
+        "literature_patients": 0.98,
+        "safety_loeuf": 0.37
+      },
+      "evidenceIds": [
+        "ev-008-01",
+        "ev-008-02",
+        "ev-008-03",
+        "ev-008-04",
+        "ev-008-05",
+        "ev-008-06"
+      ]
+    },
+    {
+      "id": "SYN-009",
+      "label": "SYN-009",
+      "proteinClass": "synthetic",
+      "values": {
+        "genetics_gwas": 0.89,
+        "genetics_rare": 0.03,
+        "expression_microglia": 0.77,
+        "expression_bulk": 0.56,
+        "literature_patients": 0.37,
+        "safety_loeuf": 0.48
+      },
+      "evidenceIds": [
+        "ev-009-01",
+        "ev-009-02",
+        "ev-009-03",
+        "ev-009-04",
+        "ev-009-05",
+        "ev-009-06"
+      ]
+    },
+    {
+      "id": "SYN-010",
+      "label": "SYN-010",
+      "proteinClass": "synthetic",
+      "values": {
+        "genetics_gwas": 0.83,
+        "genetics_rare": 0.24,
+        "expression_microglia": 0.5,
+        "expression_bulk": 0.04,
+        "literature_patients": 0.21,
+        "safety_loeuf": 0.37
+      },
+      "evidenceIds": [
+        "ev-010-01",
+        "ev-010-02",
+        "ev-010-03",
+        "ev-010-04",
+        "ev-010-05",
+        "ev-010-06"
+      ]
+    },
+    {
+      "id": "SYN-011",
+      "label": "SYN-011",
+      "proteinClass": "synthetic",
+      "values": {
+        "genetics_gwas": 0.69,
+        "genetics_rare": 0.13,
+        "expression_microglia": 0.75,
+        "expression_bulk": 0.79,
+        "literature_patients": 0.1,
+        "safety_loeuf": 0.13
+      },
+      "evidenceIds": [
+        "ev-011-01",
+        "ev-011-02",
+        "ev-011-03",
+        "ev-011-04",
+        "ev-011-05",
+        "ev-011-06"
+      ]
+    },
+    {
+      "id": "SYN-012",
+      "label": "SYN-012",
+      "proteinClass": "synthetic",
+      "values": {
+        "genetics_gwas": 0.98,
+        "genetics_rare": 0.23,
+        "expression_microglia": 0.03,
+        "expression_bulk": null,
+        "literature_patients": null,
+        "safety_loeuf": 0.93
+      },
+      "evidenceIds": [
+        "ev-012-01",
+        "ev-012-02",
+        "ev-012-03",
+        "ev-012-06"
+      ]
+    },
+    {
+      "id": "SYN-013",
+      "label": "SYN-013",
+      "proteinClass": "synthetic",
+      "values": {
+        "genetics_gwas": 0.09,
+        "genetics_rare": 0.1,
+        "expression_microglia": 0.81,
+        "expression_bulk": 0.72,
+        "literature_patients": 0.31,
+        "safety_loeuf": 0.76
+      },
+      "evidenceIds": [
+        "ev-013-01",
+        "ev-013-02",
+        "ev-013-03",
+        "ev-013-04",
+        "ev-013-05",
+        "ev-013-06"
+      ]
+    },
+    {
+      "id": "SYN-014",
+      "label": "SYN-014",
+      "proteinClass": "synthetic",
+      "values": {
+        "genetics_gwas": 0.12,
+        "genetics_rare": null,
+        "expression_microglia": null,
+        "expression_bulk": 0.99,
+        "literature_patients": 0.5,
+        "safety_loeuf": 0.59
+      },
+      "evidenceIds": [
+        "ev-014-01",
+        "ev-014-04",
+        "ev-014-05",
+        "ev-014-06"
+      ]
+    }
+  ],
+  "method": {
+    "kind": "project_defined",
+    "name": "Atlas weighted mean",
+    "version": "1.0.0",
+    "definitionRef": "demo://method/weighted-mean-v1",
+    "inputDigest": "59232e81b64685239d62884b49b078de2a8867ed983dd5be07ff5edfb9679301",
+    "denominator": "各靶点已取值维度的权重之和（缺失维度不计入分母）",
+    "missingPolicy": "exclude_missing",
+    "aggregation": "weighted_mean",
+    "normalization": "precomputed_unit",
+    "dimensions": [
+      {
+        "id": "genetics_gwas",
+        "label": "遗传关联 · GWAS",
+        "weight": 1,
+        "evidenceIds": [
+          "ev-001-01",
+          "ev-003-01",
+          "ev-006-01",
+          "ev-007-01",
+          "ev-008-01",
+          "ev-009-01",
+          "ev-010-01",
+          "ev-011-01",
+          "ev-012-01",
+          "ev-013-01",
+          "ev-014-01"
+        ]
+      },
+      {
+        "id": "genetics_rare",
+        "label": "罕见变异 · burden",
+        "weight": 1,
+        "evidenceIds": [
+          "ev-002-02",
+          "ev-004-02",
+          "ev-007-02",
+          "ev-008-02",
+          "ev-009-02",
+          "ev-010-02",
+          "ev-011-02",
+          "ev-012-02",
+          "ev-013-02"
+        ]
+      },
+      {
+        "id": "expression_microglia",
+        "label": "小胶质细胞表达",
+        "weight": 1,
+        "evidenceIds": [
+          "ev-001-03",
+          "ev-002-03",
+          "ev-003-03",
+          "ev-004-03",
+          "ev-005-03",
+          "ev-006-03",
+          "ev-007-03",
+          "ev-008-03",
+          "ev-009-03",
+          "ev-010-03",
+          "ev-011-03",
+          "ev-012-03",
+          "ev-013-03"
+        ]
+      },
+      {
+        "id": "expression_bulk",
+        "label": "组织差异表达",
+        "weight": 1,
+        "evidenceIds": [
+          "ev-001-04",
+          "ev-002-04",
+          "ev-003-04",
+          "ev-004-04",
+          "ev-005-04",
+          "ev-006-04",
+          "ev-007-04",
+          "ev-008-04",
+          "ev-009-04",
+          "ev-010-04",
+          "ev-011-04",
+          "ev-013-04",
+          "ev-014-04"
+        ]
+      },
+      {
+        "id": "literature_patients",
+        "label": "患者样本文献支持",
+        "weight": 1,
+        "evidenceIds": [
+          "ev-001-05",
+          "ev-002-05",
+          "ev-003-05",
+          "ev-004-05",
+          "ev-005-05",
+          "ev-006-05",
+          "ev-007-05",
+          "ev-008-05",
+          "ev-009-05",
+          "ev-010-05",
+          "ev-011-05",
+          "ev-013-05",
+          "ev-014-05"
+        ]
+      },
+      {
+        "id": "safety_loeuf",
+        "label": "安全性 · LOEUF",
+        "weight": 1,
+        "evidenceIds": [
+          "ev-001-06",
+          "ev-002-06",
+          "ev-003-06",
+          "ev-005-06",
+          "ev-006-06",
+          "ev-007-06",
+          "ev-008-06",
+          "ev-009-06",
+          "ev-010-06",
+          "ev-011-06",
+          "ev-012-06",
+          "ev-013-06",
+          "ev-014-06"
+        ]
+      }
+    ]
+  }
+}

@@ -53,3 +53,132 @@ export function validateAtlasStructure(value: unknown): StructuralResult {
   }
   return positive ? { status: "structurally_valid" } : invalid;
 }
+
+/* ------------------------------------------------------------------ *
+ * Contract v2: targets, per-dimension values, explicit authorization
+ * reference and a declared, reproducible scoring method.
+ * ------------------------------------------------------------------ */
+
+export const ATLAS_MISSING_POLICIES = ["exclude_missing", "zero_fill"] as const;
+export type AtlasMissingPolicy = (typeof ATLAS_MISSING_POLICIES)[number];
+export const ATLAS_PURPOSES = ["public_display", "internal_validation"] as const;
+export type AtlasPurpose = (typeof ATLAS_PURPOSES)[number];
+
+export type AtlasDimension = { id: string; label: string; weight: number; evidenceIds: string[] };
+export type AtlasTarget = { id: string; label: string; proteinClass?: string; values: Record<string, number | null>; evidenceIds: string[] };
+export type AtlasEvidenceItem = {
+  id: string; targetId?: string; dimensionId?: string; assertion: string;
+  citationIds: string[]; gaps: string[]; confidence?: "low" | "moderate" | "high";
+};
+export type AtlasCitation = { id: string; sourceId: string; version: string; locator: string; retrievedAt?: string };
+
+export type AtlasContractV2 = {
+  schemaVersion: 2;
+  dataset: {
+    sourceId: string; version: string; digest: string; rightsHolder: string; use: string; scope: string;
+    licenseRef: string; attribution: string; termsRef: string;
+  };
+  authorization: { grantId: string; principal: string; purpose: AtlasPurpose; scopes: string[]; issuedAt: string; expiresAt: string };
+  citations: AtlasCitation[];
+  evidence: AtlasEvidenceItem[];
+  targets: AtlasTarget[];
+  method: {
+    kind: "project_defined" | "externally_verified";
+    name: string; version: string; definitionRef: string; inputDigest: string;
+    denominator: string; missingPolicy: AtlasMissingPolicy;
+    aggregation: "weighted_mean";
+    normalization: "precomputed_unit" | "min_max";
+    dimensions: AtlasDimension[];
+  };
+};
+
+const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
+const LABEL = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+const isIso = (v: unknown): v is string => typeof v === "string" && ISO.test(v) && Number.isFinite(Date.parse(v));
+const unit = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1;
+const label = (v: unknown): v is string => typeof v === "string" && LABEL.test(v);
+
+/** Shape and referential integrity of a v2 contract. Still not an authorization decision. */
+export function validateAtlasContractV2(value: unknown): StructuralResult {
+  const invalid: StructuralResult = { status: "invalid_structure" };
+  if (!object(value) || value.schemaVersion !== 2) return invalid;
+  const d = value.dataset;
+  if (!object(d) || ![d.sourceId, d.version, d.rightsHolder, d.use, d.scope, d.licenseRef, d.attribution, d.termsRef].every(text) || !digest(d.digest)) return invalid;
+  if (!label(d.sourceId) || !label(d.version)) return invalid;
+
+  const a = value.authorization;
+  if (!object(a) || !label(a.grantId) || !label(a.principal) ||
+    !ATLAS_PURPOSES.includes(a.purpose as AtlasPurpose) ||
+    !strings(a.scopes) || a.scopes.length > 32 || !isIso(a.issuedAt) || !isIso(a.expiresAt) ||
+    Date.parse(a.expiresAt as string) <= Date.parse(a.issuedAt as string)) return invalid;
+
+  if (!list(value.citations)) return invalid;
+  const citationIds = new Set<string>();
+  for (const c of value.citations) {
+    if (!object(c) || !label(c.id) || !text(c.sourceId) || !text(c.version) || !text(c.locator) || citationIds.has(String(c.id))) return invalid;
+    citationIds.add(String(c.id));
+  }
+
+  if (!list(value.evidence)) return invalid;
+  const evidenceIds = new Set<string>();
+  for (const e of value.evidence) {
+    if (!object(e) || !label(e.id) || !text(e.assertion) ||
+      !strings(e.citationIds) || !e.citationIds.every((id) => citationIds.has(id)) ||
+      !Array.isArray(e.gaps) || e.gaps.length > 1000 || !e.gaps.every(text) || evidenceIds.has(String(e.id))) return invalid;
+    if (e.targetId !== undefined && !label(e.targetId)) return invalid;
+    if (e.dimensionId !== undefined && !label(e.dimensionId)) return invalid;
+    if (e.confidence !== undefined && !["low", "moderate", "high"].includes(e.confidence as string)) return invalid;
+    evidenceIds.add(String(e.id));
+  }
+
+  const m = value.method;
+  if (!object(m) || (m.kind !== "project_defined" && m.kind !== "externally_verified") ||
+    ![m.name, m.version, m.definitionRef, m.denominator].every(text) || !digest(m.inputDigest) ||
+    !ATLAS_MISSING_POLICIES.includes(m.missingPolicy as AtlasMissingPolicy) ||
+    (m.aggregation !== undefined && m.aggregation !== "weighted_mean") ||
+    (m.normalization !== "precomputed_unit" && m.normalization !== "min_max") ||
+    !list(m.dimensions) || m.dimensions.length > 64) return invalid;
+
+  const dimensionIds = new Set<string>();
+  let weightSum = 0;
+  for (const dimension of m.dimensions) {
+    if (!object(dimension) || !label(dimension.id) || dimensionIds.has(String(dimension.id)) ||
+      !text(dimension.label) || typeof dimension.weight !== "number" || !Number.isFinite(dimension.weight) ||
+      dimension.weight < 0 || dimension.weight > 2 ||
+      !strings(dimension.evidenceIds) || !dimension.evidenceIds.every((id) => evidenceIds.has(id))) return invalid;
+    dimensionIds.add(String(dimension.id));
+    weightSum += dimension.weight;
+  }
+  if (weightSum <= 0) return invalid;
+
+  const targetIds = new Set<string>();
+  const targetIdList: string[] = [];
+  for (const t of (Array.isArray(value.targets) ? value.targets : [])) {
+    if (!object(t) || !label(t.id) || !text(t.label) || targetIds.has(String(t.id)) || !object(t.values)) return invalid;
+    const entries = Object.entries(t.values);
+    if (entries.length > dimensionIds.size) return invalid;
+    for (const [id, raw] of entries) {
+      if (!dimensionIds.has(id)) return invalid;
+      if (raw !== null && !unit(raw)) return invalid;
+    }
+    if (!Array.isArray(t.evidenceIds) || !t.evidenceIds.every((id) => evidenceIds.has(String(id)))) return invalid;
+    if (t.proteinClass !== undefined && !text(t.proteinClass)) return invalid;
+    targetIds.add(String(t.id));
+    targetIdList.push(String(t.id));
+  }
+  if (!Array.isArray(value.targets) || value.targets.length === 0 || value.targets.length > 5000) return invalid;
+  for (const e of value.evidence as Array<Record<string, unknown>>) {
+    if (e.targetId !== undefined && !targetIds.has(String(e.targetId))) return invalid;
+    if (e.dimensionId !== undefined && !dimensionIds.has(String(e.dimensionId))) return invalid;
+  }
+  for (const dimension of m.dimensions as AtlasDimension[]) {
+    if (!(value.targets as AtlasTarget[]).some((t) => t.values[String(dimension.id)] !== undefined && t.values[String(dimension.id)] !== null)) return invalid;
+  }
+  return targetIdList.length > 0 ? { status: "structurally_valid" } : invalid;
+}
+
+/** Dispatch by declared schema version; v1 remains shape-only. */
+export function validateAtlasContract(value: unknown): StructuralResult {
+  if (object(value) && "schemaVersion" in value) return validateAtlasContractV2(value);
+  return validateAtlasStructure(value);
+}
