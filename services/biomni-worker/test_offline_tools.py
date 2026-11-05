@@ -12,6 +12,7 @@ Run from the repository root:
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -392,6 +393,43 @@ class ProtocolTests(unittest.TestCase):
         self.assertIn("37\u00b0C", standard["steps"][5]["description"])
         self.assertIn("30\u00b0C", repetitive["steps"][5]["description"])
         self.assertIn("kanamycin", repetitive["steps"][6]["description"])
+
+
+class UpstreamVectorTests(unittest.TestCase):
+    """Replay the oracle vectors captured from the pinned upstream code path.
+
+    Each case was produced by executing the upstream function body from
+    upstream/biomni (runtime 0.0.8) under Biopython 1.88; the expected value is
+    that function's JSON-normalised return value. These tests therefore compare
+    against upstream, not against this module's own output.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        with (HERE / "offline_tools_vectors.json").open(encoding="utf-8") as handle:
+            cls.vectors = json.load(handle)
+
+    def test_vectors_are_traceable(self):
+        self.assertEqual(self.vectors["schema"], "bioagent.offline-tools.vectors/v1")
+        self.assertIn("runtime 0.0.8", self.vectors["provenance"]["upstream"])
+        self.assertEqual(len(self.vectors["tools"]), 12)
+        self.assertIn("find_restriction_enzymes", self.vectors["not_vectorised"])
+        for name, entry in self.vectors["tools"].items():
+            with self.subTest(tool=name):
+                self.assertTrue(entry["upstream"].startswith("biomni.tool."))
+                self.assertTrue(entry["upstream"].endswith("." + name))
+                self.assertTrue(entry["docstring"])
+                self.assertTrue(entry["cases"])
+
+    def test_every_upstream_vector_matches(self):
+        total = 0
+        for name, entry in self.vectors["tools"].items():
+            for case in entry["cases"]:
+                total += 1
+                with self.subTest(tool=name, args=case["args"], kwargs=case["kwargs"]):
+                    actual = json.loads(json.dumps(getattr(offline, name)(*case["args"], **case["kwargs"])))
+                    self.assertEqual(actual, case["expected"])
+        self.assertEqual(total, 28)
 
 
 if __name__ == "__main__":

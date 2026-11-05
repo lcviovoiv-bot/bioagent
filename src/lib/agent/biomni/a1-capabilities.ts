@@ -16,7 +16,7 @@
  *   - services/biomni-worker/requirements-reviewed.txt (numpy / Biopython)
  *   - services/biomni-worker/offline_tools.py (13 standard-library mirrors of
  *     pure upstream functions, each mapped to its upstream module/function)
- *   - services/biomni-worker/test_offline_tools.py (38 known-value tests)
+ *   - services/biomni-worker/test_offline_tools.py (40 known-value + vector tests)
  *   - docs/biomni-parity/OFFLINE-TOOLS-20261105.md (source mapping / gaps)
  *   - docs/biomni-parity/README.md "明确不复刻" GPU / data-lake / external lists
  *

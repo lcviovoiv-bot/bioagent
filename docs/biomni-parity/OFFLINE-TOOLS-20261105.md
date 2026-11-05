@@ -10,7 +10,8 @@ mount set, or any production deployment.
 | Item | Path |
 |---|---|
 | Module (Python 3.11+, stdlib only) | `services/biomni-worker/offline_tools.py` |
-| Known-value tests (38, stdlib `unittest`) | `services/biomni-worker/test_offline_tools.py` |
+| Known-value tests (40, stdlib `unittest`) | `services/biomni-worker/test_offline_tools.py` |
+| Upstream oracle vectors (28 cases, 12 tools) | `services/biomni-worker/offline_tools_vectors.json` |
 | Capability boundary entry | `src/lib/agent/biomni/a1-capabilities.ts` (`usable.offlineToolkit`) |
 | Upstream source of truth | `upstream/biomni/biomni/tool/*.py` (runtime 0.0.8) |
 
@@ -130,7 +131,7 @@ binaries (MACS2, HOMER, pLannotate, Prokka, MUSCLE/IQTree, Nextflow, ...).
 
 ```powershell
 py -3 -m unittest discover -s services/biomni-worker -p "test_offline_tools.py"
-# Ran 38 tests ... OK
+# Ran 40 tests ... OK
 ```
 
 The Python module is deliberately dependency-free, so the tests run on any
