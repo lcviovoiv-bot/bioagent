@@ -13,6 +13,7 @@ import {
   type A1LoopResult,
 } from "./a1-loop";
 import { createA1WorkerExecutor, type A1WorkerExecutorConfig } from "./a1-worker-executor";
+import { kernelA1Config, kernelA1Enabled, runKernelA1Turn } from "./a1-kernel-transport";
 
 export type StrictA1TurnInput = {
   query: string;
@@ -87,6 +88,29 @@ function thinkingByRound(events: A1Event[]): DialogueThinking[] {
  * credits are frozen.
  */
 export async function runStrictA1Turn(input: StrictA1TurnInput): Promise<StrictA1TurnResult> {
+  if (strictA1Transport() === "kernel") {
+    const config = kernelA1Config();
+    if (!config) throw new Error("a1_kernel_configuration_unavailable");
+    const kernel = await runKernelA1Turn({
+      query: input.query,
+      conversationId: input.conversationId,
+      history: input.history,
+      signal: input.signal,
+      onEvent: input.onEvent,
+      config,
+    });
+    // The upstream kernel does not expose provider token usage yet. Do not
+    // invent a number; the caller's billing path must see zero.
+    input.onUsage?.(0);
+    return {
+      reply: kernel.reply,
+      thinking: thinkingByRound(kernel.events),
+      events: compactA1Events(kernel.events),
+      totalTokens: 0,
+      rounds: kernel.rounds,
+    };
+  }
+
   const worker = input.worker;
   const executor = input.executor ?? (worker ? createA1WorkerExecutor(worker) : null);
   if (!executor) throw new Error("a1_worker_configuration_unavailable");
@@ -137,6 +161,16 @@ export async function runStrictA1Turn(input: StrictA1TurnInput): Promise<StrictA
  *  tool-calling dialogue until the bridge has passed the release gates. */
 export function strictA1Enabled(env: NodeJS.ProcessEnv = process.env): boolean {
   return env.BIOGENIUS_AGENT_PROTOCOL === "biomni-a1";
+}
+
+/** Which strict transport the engine should use. Kernel wins when explicitly
+ *  enabled; otherwise the existing TypeScript loop is the default-off path. */
+export type StrictA1Transport = "off" | "loop" | "kernel";
+
+export function strictA1Transport(env: NodeJS.ProcessEnv = process.env): StrictA1Transport {
+  if (kernelA1Enabled(env)) return "kernel";
+  if (strictA1Enabled(env)) return "loop";
+  return "off";
 }
 
 export function strictA1WorkerConfig(

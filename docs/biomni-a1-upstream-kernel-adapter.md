@@ -32,8 +32,10 @@ upstream A1 turn:
   solution. A malformed response produces parse_error and upstream's exact
   correction prompt.
 
-The adapter is flag-gated. It is not imported by a1_chat_server.py, the
-TypeScript loop, or any production route. Default behaviour is unchanged.
+Both sides are flag-gated. The Python worker module is not imported by
+a1_chat_server.py; the TypeScript selector is default-off. With both
+BIOGENIUS_A1_KERNEL and BIOGENIUS_AGENT_PROTOCOL unset, the existing native
+dialogue is unchanged.
 
 ## Files
 
@@ -55,6 +57,14 @@ TypeScript loop, or any production route. Default behaviour is unchanged.
   - contract, normal-path, cancellation, timeout, auth and disabled-route tests
 * services/biomni-worker/requirements-a1-kernel-prototype.txt
   - exact Python packages used for the proof; not wired into production
+* src/lib/agent/biomni/a1-kernel-transport.ts
+  - SSE client, flag/config resolution, AbortSignal cancellation and timeout
+* src/lib/agent/biomni/a1-turn.ts
+  - strictA1Transport selection and kernel result mapping (default off)
+* src/lib/agent/engine.ts
+  - selects runStrictA1Turn for the kernel transport without requiring the loop worker
+* tests/a1-kernel-transport.test.ts
+  - fake kernel server + fake loop worker; mapping, cancellation, timeout, errors
 * docs/biomni-a1-upstream-kernel-adapter.md (this file)
 
 ## How the adapter hooks the upstream execute node
@@ -128,11 +138,17 @@ PROVEN by tests:
   execute, observation, solution, parse_error), persists a turn record with
   history, and maps DELETE/timeout to turn_cancelled/turn_timeout.
 * History is seeded before the current query and is not replayed as events.
+* The TypeScript kernel path is selected only when BIOGENIUS_A1_KERNEL is set;
+  it maps SSE a1/reply/done/error to A1Event + StrictA1TurnResult, ignores the
+  loop worker, and is default-off.
+* AbortSignal -> DELETE, client deadline -> a1_kernel_timeout, server
+  turn_timeout -> retryable error, turn_cancelled -> aborted error.
 
 NOT proven / missing:
-* No browser transport or UI wiring: a1-turn.ts and the app routes are
-  untouched. The swap plan below is the integration contract, not a production
-  cutover.
+* No app-route/UI changes: engine.ts selects the transport, but no Next.js
+  integration test or browser rendering pass was run in this worktree.
+* The TypeScript kernel path is tested against a fake SSE server, not against a
+  live Python a1_kernel_server.py process.
 * Persistence is in-memory only; there is no database row, replay store or
   multi-process coordination.
 * Cancellation is cooperative. A synchronous executor that ignores its own
@@ -244,32 +260,70 @@ server/contract tests, all pass. On this Windows host the first import can take
 a few minutes because of real-time scanning of the fresh venv; later runs are
 faster.
 
-## Swap plan for a1-turn.ts
+TypeScript transport/selection tests:
 
-The server already emits the exact A1StreamEvent shape, so the browser does not
-need a second rendering path.
+    Set-Location E:\BioGenius-a1-kernel-20261105
+    .\node_modules\.bin\tsx.cmd --test --test-concurrency=1 tests/a1-kernel-transport.test.ts tests/a1-turn.test.ts tests/a1-e2e-harness.test.ts
 
-1. Add src/lib/agent/biomni/a1-kernel-transport.ts behind
-   BIOGENIUS_A1_KERNEL=upstream. It POSTs to /v1/chat/a1/kernel/turn with
-   {conversationId, query, history, timeoutSeconds} and parses SSE frames:
-   event a1 -> onEvent(A1StreamEvent); event reply -> result reply; event done
-   -> resolve; event error -> reject with code/retryable; aborted fetch ->
-   DELETE /v1/chat/a1/kernel/turn/{turnId} and resolve as aborted, not as an
-   error.
-2. In runStrictA1Turn, branch: if the kernel flag is on, call the transport;
-   otherwise keep runBiomniA1 + createA1WorkerExecutor unchanged. The returned
-   {reply, thinking, events, rounds} shape stays identical; compactA1Events and
-   thinkingByRound keep working because the event shape is already thinking.
-3. Pass the existing history array and conversationId; persist strictTurn.events
-   in the same message payload as today. The server TurnRecord fields line up
-   with that payload for replay/debugging; no schema migration is needed for
-   the prototype.
-4. Map turn_cancelled to an abort (do not surface an error card) and
-   turn_timeout to the existing retryable error path.
-5. Keep the TS loop as the rollback path. Run parity tests on event order,
+Expected: 15 tests, all pass (8 kernel transport + 4 strict turn + 3 e2e).
+
+## TypeScript selection (implemented prototype)
+
+strictA1Transport(env) in a1-turn.ts returns:
+
+* "kernel" when BIOGENIUS_A1_KERNEL is upstream/1/true/biomni-a1-upstream.
+  Kernel wins even when BIOGENIUS_AGENT_PROTOCOL=biomni-a1.
+* "loop" when only BIOGENIUS_AGENT_PROTOCOL=biomni-a1 is set.
+* "off" otherwise (the existing native dialogue is unchanged).
+
+The kernel branch of runStrictA1Turn:
+
+* resolves URL/token/timeout via kernelA1Config from
+  BIOGENIUS_A1_KERNEL_URL/TOKEN/TIMEOUT_MS, with the existing
+  BIOGENIUS_A1_CHAT_URL/TOKEN/TIMEOUT_MS names as fallbacks;
+* POSTs {conversationId, query, history, turnId, timeoutSeconds} to
+  /v1/chat/a1/kernel/turn and parses event:a1/reply/done/error;
+* forwards each event:a1 to the existing onEvent(A1Event) callback, then maps
+  the final result to the same {reply, thinking, events, totalTokens, rounds}
+  shape using thinkingByRound + compactA1Events;
+* does not create the loop worker or call the provider; totalTokens is 0 until
+  the kernel route reports real usage, and onUsage(0) is explicit.
+
+engine.ts uses strictA1Transport() !== "off". The loop branch still requires
+strictA1WorkerConfig; the kernel branch does not, because the Python worker
+owns the sandbox.
+
+Cancellation and timeout:
+
+* AbortSignal aborts fetch and DELETEs /v1/chat/a1/kernel/turn/{turnId}.
+* The client deadline produces KernelA1Error code a1_kernel_timeout,
+  retryable=true, aborted=true.
+* A server event:error turn_cancelled becomes KernelA1Error with aborted=true;
+  turn_timeout stays retryable. The UI should treat aborted as cancellation,
+  not as a failed answer.
+* A stream that closes without done rejects as a1_kernel_stream_incomplete.
+
+Enable:
+
+    BIOGENIUS_A1_KERNEL=upstream
+    BIOGENIUS_A1_KERNEL_URL=http://127.0.0.1:18793
+    BIOGENIUS_A1_KERNEL_TOKEN=<at least 32 characters>
+    BIOGENIUS_A1_KERNEL_TIMEOUT_MS=900000
+
+Default is off. Unset BIOGENIUS_A1_KERNEL to roll back to the TypeScript loop
+(BIOGENIUS_AGENT_PROTOCOL=biomni-a1) or native dialogue.
+
+## Remaining swap steps
+
+1. Replace the prototype TurnStore with the production persistence/replay
+   store and pass provider token usage back through event:done.
+2. Point the kernel runner at the real provider LLM and the existing
+   HttpChatSandboxExecutor instead of the scripted runner.
+3. Run the engine-level parity test in a staging Next.js process: event order,
    observation text, 10 kB truncation, parse-error correction, cancellation,
-   timeout, history seeding, and no-plan/no-approval assertions before
-   enabling the flag in any shared environment.
+   timeout, history seeding, and no-plan/no-approval assertions.
+4. Keep the TypeScript loop as the rollback path until that staging pass is
+   green; do not enable the flag by default.
 
 ## Why this is not a full replacement yet
 

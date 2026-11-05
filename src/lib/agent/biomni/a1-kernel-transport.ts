@@ -1,0 +1,316 @@
+import { randomUUID } from "node:crypto";
+import type { A1Event } from "./a1-loop";
+
+/**
+ * Client for the flag-gated upstream A1 kernel SSE turn route.
+ *
+ * The route is implemented by services/biomni-worker/a1_kernel_server.py and
+ * emits the existing browser A1StreamEvent shape:
+ *   event: a1    {type:"thinking"|"execute"|"observation"|"solution"|"parse_error", round, ...}
+ *   event: reply {reply}
+ *   event: done  {conversationId, mode, turnId, rounds, reply}
+ *   event: error {code, message, retryable}
+ *
+ * Nothing here is enabled by default. kernelA1Enabled() is true only when
+ * BIOGENIUS_A1_KERNEL is explicitly upstream/1/true/biomni-a1-upstream.
+ */
+
+export type KernelA1TransportConfig = {
+  baseUrl: string;
+  token: string;
+  timeoutMs: number;
+};
+
+export type KernelA1TurnInput = {
+  query: string;
+  conversationId: string;
+  history: { role: "user" | "assistant"; content: string }[];
+  onEvent?: (event: A1Event) => void;
+  signal?: AbortSignal;
+  /** Client-side deadline; defaults to the transport config (15 minutes). */
+  timeoutMs?: number;
+  /** Test seams. Production uses global fetch and process.env. */
+  fetchImpl?: typeof fetch;
+  env?: NodeJS.ProcessEnv;
+  config?: KernelA1TransportConfig;
+};
+
+export type KernelA1TurnResult = {
+  reply: string;
+  events: A1Event[];
+  rounds: number;
+  turnId: string;
+};
+
+export class KernelA1Error extends Error {
+  readonly code: string;
+  readonly retryable: boolean;
+  readonly aborted: boolean;
+
+  constructor(code: string, message: string, retryable = false, aborted = false) {
+    super(message);
+    this.name = "KernelA1Error";
+    this.code = code;
+    this.retryable = retryable;
+    this.aborted = aborted;
+  }
+}
+
+const KERNEL_VALUES = new Set(["upstream", "1", "true", "biomni-a1-upstream"]);
+
+/** Default is off; only an explicit env value selects the kernel. */
+export function kernelA1Enabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  const value = env.BIOGENIUS_A1_KERNEL?.trim().toLowerCase();
+  return value !== undefined && KERNEL_VALUES.has(value);
+}
+
+/**
+ * Resolve the kernel route URL/token. The kernel-specific names win; the
+ * existing strict-worker names are accepted so one worker deployment can serve
+ * both transports during the rollout.
+ */
+export function kernelA1Config(env: NodeJS.ProcessEnv = process.env): KernelA1TransportConfig | undefined {
+  const rawUrl = env.BIOGENIUS_A1_KERNEL_URL?.trim() || env.BIOGENIUS_A1_CHAT_URL?.trim();
+  const token = env.BIOGENIUS_A1_KERNEL_TOKEN?.trim() || env.BIOGENIUS_A1_CHAT_TOKEN?.trim();
+  if (!rawUrl || !token || token.length < 32) return undefined;
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return undefined;
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return undefined;
+  const configured = Number(env.BIOGENIUS_A1_KERNEL_TIMEOUT_MS || env.BIOGENIUS_A1_CHAT_TIMEOUT_MS || 900_000);
+  const timeoutMs = Number.isFinite(configured) && configured > 0 ? Math.floor(configured) : 900_000;
+  return {
+    baseUrl: parsed.toString().replace(/\/+$/, ""),
+    token,
+    timeoutMs,
+  };
+}
+
+function turnIdFor(conversationId: string): string {
+  const base = conversationId.replace(/[^A-Za-z0-9_-]/g, "_").replace(/^[^A-Za-z0-9]+/, "").slice(0, 100) || "chat";
+  return base + "-" + randomUUID().replace(/-/g, "").slice(0, 12);
+}
+
+function abortError(timedOut: boolean): Error {
+  if (timedOut) {
+    return new KernelA1Error("a1_kernel_timeout", "The upstream kernel turn timed out.", true, true);
+  }
+  return new DOMException("The upstream kernel turn was aborted.", "AbortError");
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Runtime guard: never forward a malformed server frame into the UI. */
+function asA1Event(value: unknown): A1Event | undefined {
+  if (!isRecord(value)) return undefined;
+  const type = value.type;
+  const round = value.round;
+  if (typeof round !== "number" || !Number.isInteger(round) || round < 0) return undefined;
+  if (type === "thinking" || type === "observation" || type === "solution" || type === "parse_error") {
+    return typeof value.text === "string" ? ({ type, round, text: value.text } as A1Event) : undefined;
+  }
+  if (type === "execute") {
+    return typeof value.code === "string" ? { type, round, code: value.code } : undefined;
+  }
+  return undefined;
+}
+
+type SseFrame = { event: string; data: unknown };
+
+/** Parse SSE without depending on the browser stream client module. */
+async function* parseSse(response: Response): AsyncGenerator<SseFrame> {
+  const body = response.body;
+  if (!body) return;
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let separator = buffer.indexOf("\n\n");
+      while (separator !== -1) {
+        const frame = buffer.slice(0, separator);
+        buffer = buffer.slice(separator + 2);
+        const parsed = parseFrame(frame);
+        if (parsed) yield parsed;
+        separator = buffer.indexOf("\n\n");
+      }
+    }
+    buffer += decoder.decode();
+    const trailing = parseFrame(buffer);
+    if (trailing) yield trailing;
+  } finally {
+    try {
+      await reader.cancel();
+    } catch {
+      /* The stream is already closed. */
+    }
+    reader.releaseLock();
+  }
+}
+
+function parseFrame(frame: string): SseFrame | undefined {
+  let event = "message";
+  const dataLines: string[] = [];
+  for (const line of frame.split(/\r?\n/)) {
+    if (line.startsWith("event:")) event = line.slice(6).trim();
+    else if (line.startsWith("data:")) dataLines.push(line.slice(5).trimStart());
+  }
+  if (dataLines.length === 0) return undefined;
+  try {
+    return { event, data: JSON.parse(dataLines.join("\n")) };
+  } catch {
+    return undefined;
+  }
+}
+
+async function deleteTurn(
+  config: KernelA1TransportConfig,
+  turnId: string,
+  fetchImpl: typeof fetch,
+): Promise<void> {
+  try {
+    await fetchImpl(config.baseUrl + "/v1/chat/a1/kernel/turn/" + encodeURIComponent(turnId), {
+      method: "DELETE",
+      headers: { Authorization: "Bearer " + config.token },
+      signal: AbortSignal.timeout(1_000),
+    });
+  } catch {
+    /* Cancellation is best-effort; the server deadline is the backstop. */
+  }
+}
+
+/**
+ * Run one turn against the kernel SSE route. The caller owns the feature flag
+ * and must only call this when kernelA1Enabled() is true.
+ */
+export async function runKernelA1Turn(input: KernelA1TurnInput): Promise<KernelA1TurnResult> {
+  const config = input.config ?? kernelA1Config(input.env);
+  if (!config) {
+    throw new KernelA1Error(
+      "a1_kernel_configuration_unavailable",
+      "The upstream A1 kernel URL/token is not configured.",
+      false,
+    );
+  }
+  const fetchImpl = input.fetchImpl ?? fetch;
+  const turnId = turnIdFor(input.conversationId);
+  const timeoutMs = Math.max(1, Math.floor(input.timeoutMs ?? config.timeoutMs));
+  const timeoutSeconds = Math.max(1, Math.min(3600, Math.ceil(timeoutMs / 1_000)));
+
+  const controller = new AbortController();
+  let timedOut = false;
+  let terminal = false;
+  const onExternalAbort = () => controller.abort(input.signal?.reason);
+  if (input.signal?.aborted) {
+    controller.abort(input.signal.reason);
+  } else {
+    input.signal?.addEventListener("abort", onExternalAbort, { once: true });
+  }
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort(new Error("a1_kernel_timeout"));
+  }, timeoutMs);
+
+  try {
+    const response = await fetchImpl(config.baseUrl + "/v1/chat/a1/kernel/turn", {
+      method: "POST",
+      redirect: "error",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + config.token,
+      },
+      body: JSON.stringify({
+        conversationId: input.conversationId,
+        query: input.query,
+        history: input.history,
+        turnId,
+        timeoutSeconds,
+      }),
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      terminal = true;
+      let code = "a1_kernel_http_error";
+      let message = "The upstream kernel route returned " + response.status + ".";
+      let retryable = response.status >= 500;
+      try {
+        const payload = (await response.json()) as unknown;
+        if (isRecord(payload)) {
+          if (typeof payload.code === "string" && /^[a-z0-9_]{1,80}$/.test(payload.code)) code = payload.code;
+          if (typeof payload.message === "string") message = payload.message;
+          if (typeof payload.retryable === "boolean") retryable = payload.retryable;
+        }
+      } catch {
+        /* Keep the status-derived fallback. */
+      }
+      throw new KernelA1Error(code, message, retryable);
+    }
+
+    const events: A1Event[] = [];
+    let reply = "";
+    let rounds = 0;
+    let done = false;
+
+    for await (const frame of parseSse(response)) {
+      if (controller.signal.aborted) break;
+      if (frame.event === "a1") {
+        const event = asA1Event(frame.data);
+        if (event) {
+          events.push(event);
+          rounds = Math.max(rounds, event.round + 1);
+          input.onEvent?.(event);
+        }
+        continue;
+      }
+      if (frame.event === "reply") {
+        if (isRecord(frame.data) && typeof frame.data.reply === "string") reply = frame.data.reply;
+        continue;
+      }
+      if (frame.event === "done") {
+        if (isRecord(frame.data)) {
+          if (typeof frame.data.reply === "string") reply = frame.data.reply;
+          if (typeof frame.data.rounds === "number" && Number.isInteger(frame.data.rounds)) rounds = frame.data.rounds;
+        }
+        done = true;
+        terminal = true;
+        break;
+      }
+      if (frame.event === "error") {
+        terminal = true;
+        const payload = isRecord(frame.data) ? frame.data : {};
+        const code = typeof payload.code === "string" && payload.code ? payload.code : "a1_kernel_turn_failed";
+        const message = typeof payload.message === "string" ? payload.message : "The upstream kernel turn failed.";
+        const retryable = payload.retryable === true;
+        throw new KernelA1Error(code, message, retryable, code === "turn_cancelled");
+      }
+    }
+
+    if (controller.signal.aborted) throw abortError(timedOut);
+    if (!done) {
+      throw new KernelA1Error(
+        "a1_kernel_stream_incomplete",
+        "The upstream kernel stream ended before the done event.",
+        true,
+      );
+    }
+    return { reply, events, rounds, turnId };
+  } catch (error) {
+    if (error instanceof KernelA1Error) throw error;
+    if (controller.signal.aborted) throw abortError(timedOut);
+    const message = error instanceof Error && error.message ? error.message : "The upstream kernel request failed.";
+    throw new KernelA1Error("a1_kernel_transport_failed", message, true);
+  } finally {
+    clearTimeout(timer);
+    input.signal?.removeEventListener("abort", onExternalAbort);
+    if (!terminal) await deleteTurn(config, turnId, fetchImpl);
+  }
+}
