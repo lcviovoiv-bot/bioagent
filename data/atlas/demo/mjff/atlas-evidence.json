@@ -30,9 +30,29 @@
       "version": "capture-20261027",
       "locator": "docs/biomni-rebuild/evidence/rea-apps-20261027/dom/ui__app_mjff_t2t_parkinsons__column_weights__iframe.html",
       "retrievedAt": "2026-10-27T00:00:00Z"
+    },
+    {
+      "id": "cap-mjff-profile",
+      "sourceId": "biomni-capture",
+      "version": "capture-20261027",
+      "locator": "docs/biomni-rebuild/evidence/rea-apps-20261027/dom/ui__app_mjff_t2t_parkinsons__target_profile__iframe.html",
+      "retrievedAt": "2026-10-27T00:00:00Z"
     }
   ],
-  "evidence": [],
+  "evidence": [
+    {
+      "id": "ev-cohort-coverage",
+      "assertion": "参考页面说明：当前队列 229 个靶点中 215 个在 2×2 视图中有双轴取值，14 个缺一轴或两轴；虚线为队列中位数。",
+      "citationIds": [
+        "cap-mjff-profile",
+        "cap-mjff"
+      ],
+      "gaps": [
+        "抓证不含每个靶点的轴值，也不含缺失靶点名单。"
+      ],
+      "confidence": "high"
+    }
+  ],
   "targets": [
     {
       "id": "TMEM175",
@@ -1675,7 +1695,9 @@
         "id": "genetics",
         "label": "Genetics",
         "weight": 1.5,
-        "evidenceIds": [],
+        "evidenceIds": [
+          "ev-cohort-coverage"
+        ],
         "group": "T2T · Genetics"
       },
       {
