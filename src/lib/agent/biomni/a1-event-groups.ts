@@ -52,3 +52,32 @@ export function groupA1Events(
 export function normalizeA1Events(value: unknown): A1StreamEvent[] | undefined {
   return Array.isArray(value) ? (value as A1StreamEvent[]) : undefined;
 }
+
+/** Header numbers for the transcript's plan/trace card. */
+export type PlanTraceSummary = {
+  rounds: number;
+  steps: number;
+  labels: string[];
+  thinking: string;
+};
+
+/**
+ * Collapse a turn's A1 timeline into what the plan/trace card shows: how many
+ * rounds and steps it had, which block labels appeared, and the first thinking
+ * line used as the compact preview while the executor split is closed.
+ */
+export function planTraceSummary(
+  events: readonly A1StreamEvent[] | null | undefined,
+): PlanTraceSummary {
+  const groups = groupA1Events(events);
+  const labels: string[] = [];
+  for (const group of groups) {
+    if (group.kind === "block" && !labels.includes(group.label)) labels.push(group.label);
+  }
+  return {
+    rounds: new Set(groups.map((group) => group.round)).size,
+    steps: groups.length,
+    labels,
+    thinking: groups.find((group) => group.kind === "thinking")?.text ?? "",
+  };
+}

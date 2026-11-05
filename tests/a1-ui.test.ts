@@ -5,6 +5,7 @@ import {
   a1EventLabel,
   groupA1Events,
   normalizeA1Events,
+  planTraceSummary,
 } from "../src/lib/agent/biomni/a1-event-groups";
 import type { A1StreamEvent } from "../src/lib/agent/stream-client";
 
@@ -78,6 +79,24 @@ describe("A1 event grouping", () => {
   });
 });
 
+describe("Plan/trace card summary", () => {
+  it("derives rounds, steps, labels and the thinking preview", () => {
+    const summary = planTraceSummary([
+      { type: "thinking", round: 0, text: "先核对样本顺序" },
+      { type: "execute", round: 0, code: "print(1)" },
+      { type: "observation", round: 0, text: "1" },
+      { type: "thinking", round: 1, text: "再检查 top hit" },
+      { type: "solution", round: 1, text: "done" },
+    ]);
+    assert.equal(summary.rounds, 2);
+    assert.equal(summary.steps, 5);
+    assert.deepEqual(summary.labels, ["执行代码", "观测结果", "最终答案"]);
+    assert.equal(summary.thinking, "先核对样本顺序");
+    // Empty timelines never invent a card.
+    assert.deepEqual(planTraceSummary(undefined), { rounds: 0, steps: 0, labels: [], thinking: "" });
+  });
+});
+
 describe("A1 step labels", () => {
   it("maps every strict A1 event type to its Chinese label", () => {
     assert.equal(a1EventLabel("thinking"), "思考");
@@ -97,9 +116,10 @@ describe("A1 executor layout contract", () => {
     assert.match(source, /function BiomniExecutorPanel/);
     assert.match(source, /lg:grid-cols-2/);
     assert.match(source, /A1 思考与执行/);
-    // Live events feed the active turn; persisted a1Events replay afterwards.
+    // Live events feed the active turn; the turn picked from its plan card is
+    // replayed from its persisted a1Events.
     assert.match(source, /liveEvents=\{liveA1Events\}/);
-    assert.match(source, /persisted=\{latestA1Trace\}/);
+    assert.match(source, /persisted=\{executorMessage\}/);
     assert.match(source, /normalizeA1Events\(m\.a1Events\)/);
   });
 
@@ -111,9 +131,38 @@ describe("A1 executor layout contract", () => {
     // The executor column exists to show the trace: a folded summary leaves it blank.
     assert.match(source, /<A1EventLog events=\{events\} live=\{live\} defaultOpen \/>/);
     assert.match(source, /defaultOpen\?: boolean/);
-    // The transcript must not render the A1 timeline (no duplicate trace).
-    const row = source.slice(source.indexOf("function MessageRow"));
-    assert.doesNotMatch(row, /<A1EventLog/);
+  });
+
+  it("keeps the executor split opt-in behind the plan/trace card", () => {
+    const source = readFileSync(
+      new URL("../src/components/workbench/biomni/BiomniWorkbench.tsx", import.meta.url),
+      "utf8",
+    );
+    // Default is the single-column Biomni Lab layout.
+    assert.match(source, /const \[executorTurnId, setExecutorTurnId\] = useState<string \| null>\(null\)/);
+    assert.match(source, /executorMessage && "lg:grid/);
+    // The card is a real button and reports its split state.
+    assert.match(source, /aria-expanded=\{open\}/);
+    assert.match(source, /aria-controls=\{open \? "biomni-executor" : undefined\}/);
+    assert.match(source, /id="biomni-executor"/);
+    // Close control returns to the single column.
+    assert.match(source, /aria-label="关闭执行器"/);
+    assert.match(source, /onClose=\{\(\) => setExecutorTurnId\(null\)\}/);
+    // Inline trace only while the split is closed (no duplicate trace).
+    assert.match(source, /\{!executorOpen && message\.a1Events\?\.length \? <A1EventLog/);
+  });
+
+  it("keeps the composer toolbar on one line at 390px", () => {
+    const shell = readFileSync(
+      new URL("../src/components/workbench/biomni/shell.tsx", import.meta.url),
+      "utf8",
+    );
+    // The auto label must not shrink into two stacked characters, and the help
+    // icon must not slide under the model picker on a 390px composer.
+    assert.match(shell, /shrink-0 whitespace-nowrap text-sm text-muted-foreground/);
+    assert.match(shell, /h-4 w-4 shrink-0 cursor-pointer/);
+    assert.match(shell, /className="px-4 sm:px-8"/);
+    assert.match(shell, /flex items-center justify-between gap-1\.5 px-2 py-1 sm:gap-2/);
   });
 
   it("keeps the chat task page on the mobile drawer shell", () => {

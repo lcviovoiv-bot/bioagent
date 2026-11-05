@@ -618,7 +618,7 @@ export function Composer({
   }, [value]);
 
   return (
-    <div className="px-8">
+    <div className="px-4 sm:px-8">
       <input
         ref={fileInputRef}
         type="file"
@@ -661,8 +661,8 @@ export function Composer({
                 </div>
 
                 {/* 单行工具栏：左「+ / 自动 / ?」，右「模型 / 发送」 */}
-                <div className="flex items-center justify-between gap-2 px-2 py-1">
-                  <div className="flex min-w-0 items-center gap-2">
+                <div className="flex items-center justify-between gap-1.5 px-2 py-1 sm:gap-2">
+                  <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
                     <button
                       type="button"
                       aria-label={t("composer.addToMessage")}
@@ -699,10 +699,10 @@ export function Composer({
                         )}
                       />
                     </button>
-                    <span className="text-sm text-muted-foreground">{t("composer.auto")}</span>
+                    <span className="shrink-0 whitespace-nowrap text-sm text-muted-foreground">{t("composer.auto")}</span>
                     <span
                       title={t("composer.autoHint")}
-                      className="inline-flex h-4 w-4 cursor-pointer items-center justify-center text-muted-foreground/70 hover:text-muted-foreground"
+                      className="inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center text-muted-foreground/70 hover:text-muted-foreground"
                     >
                       <svg viewBox="0 0 24 24" fill="none" className="h-3.5 w-3.5" stroke="currentColor" strokeWidth="2">
                         <circle cx="12" cy="12" r="10" />
@@ -711,16 +711,16 @@ export function Composer({
                       </svg>
                     </span>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2">
+                  <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
                     <button
                       type="button"
                       onClick={(e) => {
                         const r = e.currentTarget.getBoundingClientRect();
                         onModelChange({ top: r.top, left: r.left, width: r.width, height: r.height });
                       }}
-                      className="flex h-7 items-center gap-1 rounded-md px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted"
+                      className="flex h-7 min-w-0 items-center gap-1 rounded-md px-2 text-sm text-muted-foreground transition-colors hover:bg-muted sm:px-2.5"
                     >
-                      <span className="truncate">{model}</span>
+                      <span className="truncate whitespace-nowrap">{model}</span>
                       <ChevronDown className="h-3.5 w-3.5 shrink-0" />
                     </button>
                     <button
