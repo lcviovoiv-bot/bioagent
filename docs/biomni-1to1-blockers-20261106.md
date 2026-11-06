@@ -110,7 +110,7 @@
 
 - 事实：2026-11-06 部署时服务器磁盘 100%，scp 失败；原因是 /opt/biogenius/releases 累积 11 个 459MB 备份。
 - 已处理：保留 pre-atlas2 / pre-fullscreen / pre-0.2.5，删除其余；100% → 64%，释放约 14GB。
-- 仍需：release 备份保留策略（只留最近 2 个 + 基线），部署脚本增加磁盘检查。
+- 已补脚本：`scripts/deploy-next-release.sh`，部署前检查至少 1GiB，保留最近 2 个 release + 基线，然后 rsync/restart/smoke。
 
 ### P1-5 Worker CI 环境
 
