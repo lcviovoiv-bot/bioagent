@@ -7,14 +7,14 @@
 
 | 状态 | v2 | v3 | Δ |
 |---|---:|---:|---:|
-| parity | 45 | **76** | +31 |
-| partial | 37 | **6** | -31 |
+| parity | 45 | **77** | +32 |
+| partial | 37 | **5** | -32 |
 | stub | 3 | **2** | -1 |
 | divergent | 13 | 13 | 0 |
 | absent | 0 | 0 | 0 |
 | n/a | 12 | **13** | +1 |
 
-缺口：**40 → 8**。
+缺口：**40 → 7**。
 
 ## 关闭
 
@@ -43,6 +43,7 @@
 | 110 | ui__composer_plus_connectors | 🟡 → ✅ | 抓包与生产都是 GitHub/Linear/管理连接器禁用不可点；原 partial 判定与描述自相矛盾 |
 | 8/15 | ui__help / help_again | 🟡 → ✅ | 菜单顺序/文案对齐：在线聊天、加入Slack、报告错误、文档、观看教程、最新动态；Pylon widget、Slack invite、docs URL 已接 |
 | 32 | ui__compute_machines | 🟠 → ⬜ | 抓包只截到折叠标题，机器内容/go版本未进入 DOM；无可比对象，标 n/a |
+| 33 | ui__compute_background | 🟠 → ✅ | 真实 job 列表 + CPU/time/耗时 + 展开日志 + 停止运行中作业 |
 
 ## 仍未关闭
 
@@ -54,4 +55,4 @@
 
 ## 结论
 
-v3 缺口 **8**；下一批优先 settings OAuth 与剩余 partial。
+v3 缺口 **7**；下一批优先 settings OAuth 与剩余 partial。
