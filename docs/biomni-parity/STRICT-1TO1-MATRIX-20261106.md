@@ -48,6 +48,15 @@
 | 106 | start variant pipeline | 运行中瞬时态 | live A1 stream 对照 |
 | 108 | start variant calling | 运行中瞬时态 | live A1 stream 对照 |
 
+## B2. 2026-11-06 iframe 试点结果（已回退）
+
+尝试把 Atlas/MJFF 表面放入真实 iframe（生产构建 /embed/atlas、/embed/mjff）：
+
+- iframe 能加载，但原生 surface 缺少上游外层布局，Column Weights 与表格重叠，视觉明显劣化。
+- 抓包 HTML 的 iframe JS 指向 S3 预签名 URL（X-Amz-Expires=3600），该 URL 已过期；仓库没有上游 app bundle。
+- 结论：没有上游 bundle，无法恢复“功能可用且 DOM/像素一致”的 13 个 iframe 页面。
+- 已将 AtlasView 回退原生实现，生产恢复到可用版本。
+
 ## C. 执行顺序
 
 1. Atlas 7 页 iframe/DOM 还原（先做 dashboard + 2×2 + column weights + detail + genetics + expression）。
