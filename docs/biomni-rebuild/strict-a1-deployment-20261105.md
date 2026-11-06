@@ -114,7 +114,7 @@ BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178
 
 ## 2026-11-06 1:1 UI 构建上线
 
-- VERSION `7e2e9fcc`，BUILD_ID `Hfj6UOE9BlOFIl3KLcvsh`
+- VERSION `122e5f50`，BUILD_ID `5mp2Tb4SGRRZQeu4_i38D`
 - 默认单列 Biomni Lab：rail + 320px 侧栏 + chat + 439px 右栏 + composer 在 chat 列内；点计划/轨迹卡才开双列。
 - Biomni 主题：页面背景 #fff（唯一 BioAgent 例外）、primary #e5e96d、foreground #2a2622、card #f7f6f2、border #dddad5、link 深 lime、Georgia serif 标题、root 16px。
 - 生产 CSS 实测：`--background:#fff`，`--primary:#e5e96d`，`--card:#f7f6f2`，`--border:#dddad5`，`font:100%`。
@@ -159,6 +159,7 @@ BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178
 - 研究领域标签改为抓包英文（Genomics/Transcriptomics/…），兼容旧中文值；settings 25/25 测试通过。
 - 个性化页对齐：分段控件底色、关闭开关灰色、自定义指令英文空态/占位、加号/下拉按钮。
 - 连接器 MCP 描述改抓包英文；关闭态不再渲染 "Not enabled" 行。
+- 外部集成：7 个描述改英文、去掉“未配置”状态与“测试”按钮、保存按钮改抓包黄色、描述缩短；像素差异 9.17%→8.61%。
 - 帮助菜单对齐抓包：Pylon 在线聊天、Slack、报告错误、文档、观看教程、最新动态；Pylon widget 懒加载。
 - 计算作业行补 CPU、timeSec、开始/结束时长；background/jobs/runs 共用真实数据。
 - 任务菜单“移动到项目”接真实项目列表与 PATCH conversation.projectId；“移动到分组”仍无分组模型。
