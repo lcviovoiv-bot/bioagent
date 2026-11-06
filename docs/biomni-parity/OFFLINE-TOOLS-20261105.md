@@ -1,4 +1,4 @@
-# Offline Biomni tools: 27 standard-library mirrors + 11 exact fail-closed entries (2026-11-05)
+# Offline Biomni tools: 33 standard-library mirrors + 15 exact fail-closed entries (2026-11-05)
 
 Status: **offline capability, not parity.** Batch 1 shipped 13 pure mirrors;
 batch 2 added five local algorithms (verification-primer design, Golden Gate
@@ -8,9 +8,13 @@ entries and records all 25 mirrors in `matrix.csv` (the earlier batches were
 implemented but never flipped their matrix rows); batch 4 adds the HPO name
 mapper, the static PyLabRobot liquid-handling notes and six more exact
 fail-closed entries (bioimaging's nibabel import, the Synapse pre-flight and the
-material-handling docs fetch), bringing the surface to 27 mirrors + 11
-exact fail-closed entries. The chat loop, sandbox policy and deployments are
-untouched.
+material-handling docs fetch), bringing the surface to 27 mirrors + 11 exact fail-closed entries. Batch 5 adds
+six numeric tools whose only upstream dependency is numpy/scipy - CD spectra,
+ABR P1 metrics, cosinor, biofilm biomass, GC fatty-acid composition, arsenic
+speciation - re-implemented with stdlib arithmetic and checked against a live
+oracle on the pinned runtime; it also adds four exact fail-closed entries
+(torch/esm module imports and libsbml). Surface: 33 mirrors + 15 exact
+fail-closed entries. The chat loop, sandbox policy and deployments are untouched.
 
 ## Where the code lives
 
@@ -18,8 +22,8 @@ untouched.
 |---|---|
 | Module (Python 3.11+, stdlib only) | `services/biomni-worker/offline_tools.py` |
 | Known-value + vector + mount tests (79, stdlib `unittest`) | `services/biomni-worker/test_offline_tools.py` |
-| Upstream oracle vectors (59 cases, 33 tools) | `services/biomni-worker/offline_tools_vectors.json` |
-| Capability boundary entry | `src/lib/agent/biomni/a1-capabilities.ts` (`usable.offlineToolkit`, 27 tools) |
+| Upstream oracle vectors (78 cases, 43 tools) | `services/biomni-worker/offline_tools_vectors.json` |
+| Capability boundary entry | `src/lib/agent/biomni/a1-capabilities.ts` (`usable.offlineToolkit`, 33 tools) |
 | Upstream source of truth | `upstream/biomni/biomni/tool/*.py` (runtime 0.0.8) |
 
 Inside the A1 sandbox the file is bind-mounted read-only at
@@ -118,7 +122,42 @@ ot.get_pylabrobot_documentation_liquid()
   sandbox-upstream output. The material-handling variant has no static text, so
   it is fail-closed rather than an empty placeholder.
 
-## Exact fail-closed entries (11)
+## Batch 5 tools (6, new)
+
+| Offline function | Upstream module | Parity | matrix before -> now |
+|---|---|---|---|
+| `analyze_circular_dichroism_spectra` | `biochemistry` | mirrored | missing -> full |
+| `analyze_abr_waveform_p1_metrics` | `physiology` | mirrored | missing -> full |
+| `perform_cosinor_analysis` | `physiology` | subset | partial -> partial (offline mirror recorded) |
+| `quantify_biofilm_biomass_crystal_violet` | `microbiology` | mirrored | missing -> full |
+| `analyze_fatty_acid_composition_by_gc` | `physiology` | mirrored | missing -> full |
+| `analyze_arsenic_speciation_hplc_icpms` | `microbiology` | subset | missing -> partial |
+
+### Batch 5 fidelity notes
+
+* The oracle is the live upstream function on the pinned conda runtime
+  (`biomni_e1`: Python 3.11.18, numpy 2.1.0, scipy 1.17.1, pandas 3.1.0) with
+  `datetime` frozen at 2026-11-05T12:00:00. All 15 batch-5 cases match exactly,
+  including formatted floats, the nan p-value and the file paths in the log.
+* `analyze_circular_dichroism_spectra` replaces numpy boolean masks with linear
+  scans and the argmin-with-first-tie rule; the unknown-sample-type branch keeps
+  upstream's `UnboundLocalError`, which is vectorised as an expected error.
+* `analyze_abr_waveform_p1_metrics` reproduces `scipy.signal.find_peaks(height=0)`
+  for smooth data (strict local maxima, height >= 0) plus the 1-3 ms P1 window.
+* `perform_cosinor_analysis` solves the linear-in-parameters cosinor model in
+  closed form (same least-squares optimum as `curve_fit`) and rebuilds the
+  covariance from the analytic Jacobian, so the standard errors match. It
+  converts array-likes, so plain lists fit where upstream raises - hence subset.
+* `quantify_biofilm_biomass_crystal_violet` keeps upstream's single-sample
+  t-test behaviour (nan p-value, not significant); CSV writing replaces the
+  pandas frame.
+* `analyze_fatty_acid_composition_by_gc` and
+  `analyze_arsenic_speciation_hplc_icpms` do CSV parsing with `csv`; the return
+  logs match byte for byte, while the written CSV files use plain stdlib
+  formatting instead of pandas float rendering (documented, not part of the
+  return value). Arsenic accepts JSON string keys, which is why it is subset.
+
+## Exact fail-closed entries (15)
 
 These carry the upstream signature and the upstream *failure* for a dependency
 this runtime lacks. They never return a fabricated annotation, count or guide.
@@ -136,6 +175,10 @@ this runtime lacks. They never return a fabricated annotation, count or guide.
 | `prepare_input_for_nnunet` | `nibabel` (bioimaging module import) | `ModuleNotFoundError: No module named 'nibabel'` | fail-closed (unchanged) |
 | `create_segmentation_visualization` | `nibabel` (bioimaging module import) | `ModuleNotFoundError: No module named 'nibabel'` | missing → fail-closed |
 | `calculate_similarity_metrics` | `nibabel` (bioimaging module import) | `ModuleNotFoundError: No module named 'nibabel'` | missing → fail-closed |
+| `liftover_coordinates` | `torch` (genetics module import) | `ModuleNotFoundError: No module named 'torch'` | missing → fail-closed |
+| `map_to_ima_interpret_scRNA` | `esm` (genomics module import) | `ModuleNotFoundError: No module named 'esm'` | missing → fail-closed |
+| `generate_gene_embeddings_with_ESM_models` | `esm` (genomics module import) | `ModuleNotFoundError: No module named 'esm'` | missing → fail-closed |
+| `create_biochemical_network_sbml_model` | `libsbml` | `ModuleNotFoundError: No module named 'libsbml'` | missing → fail-closed |
 
 ## Fidelity notes (all tools)
 
@@ -168,7 +211,8 @@ the seven batch-3 functions, the HPO mapper and the PyLabRobot doc loaders. The
 committed vectors are the upstream return values (or exact upstream
 exceptions), not this module's output; the bioimaging `expected_error` is the
 live sandbox import probe recorded in
-tests/fixtures/a1-sandbox-probe-20261105.json.
+tests/fixtures/a1-sandbox-probe-20261105.json, and the batch-5 numeric cases were
+captured by executing the pinned bodies on the biomni_e1 conda runtime.
 
 ## Remaining tools (not implemented here)
 
@@ -184,11 +228,11 @@ tests/fixtures/a1-sandbox-probe-20261105.json.
   every `query_*` database/literature function: no network.
 * `predict_rna_secondary_structure` (ViennaRNA) and `count_bacterial_colonies`
   / imaging tools (cv2, numpy, scipy, skimage): missing Python packages.
-* `perform_cosinor_analysis`, `analyze_enzyme_kinetics_assay`,
-  `analyze_protease_kinetics`, `analyze_itc_binding_thermodynamics`,
-  `analyze_circular_dichroism_spectra` and the systems-biology ODE models need
-  numpy/scipy; a stdlib port would have to match scipy numerics and is out of
-  scope for this batch (the CD row stays missing on purpose).
+* `analyze_enzyme_kinetics_assay`, `analyze_protease_kinetics`,
+  `analyze_itc_binding_thermodynamics`, `analyze_hemodynamic_data`,
+  `estimate_cell_cycle_phase_durations`, the ODE/Gillespie simulations and the
+  imaging statistics still need numpy/scipy or cv2/skimage; batch 5 covered the
+  closed-form subset (CD, ABR, cosinor, biofilm, GC fatty acids, arsenic).
 * Permanently fail-closed by product contract: GPU/weights tools (Cellpose,
   nnU-Net, scVI, scGPT, State, UCE, ESM, Transcriptformer, ChatNT, TxGNN,
   DeepPurpose, DiffDock/Vina) and external services.

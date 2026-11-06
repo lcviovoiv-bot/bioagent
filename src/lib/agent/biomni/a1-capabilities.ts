@@ -161,8 +161,6 @@ const BIOMNI_TOOL_MODULES = [
 ] as const;
 
 const VERIFIED_OFFLINE_TOOLS: readonly A1OfflineTool[] = [
-  { module: "molecular_biology", tool: "annotate_open_reading_frames" },
-  { module: "molecular_biology", tool: "align_sequences" },
   { module: "molecular_biology", tool: "find_restriction_sites" },
 ];
 
@@ -319,6 +317,36 @@ const OFFLINE_TOOLKIT: A1OfflineToolkit = {
       upstream: "biomni.tool.lab_automation.get_pylabrobot_documentation_liquid",
       parity: "subset",
     },
+    {
+      name: "analyze_circular_dichroism_spectra",
+      upstream: "biomni.tool.biochemistry.analyze_circular_dichroism_spectra",
+      parity: "mirrored",
+    },
+    {
+      name: "analyze_abr_waveform_p1_metrics",
+      upstream: "biomni.tool.physiology.analyze_abr_waveform_p1_metrics",
+      parity: "mirrored",
+    },
+    {
+      name: "perform_cosinor_analysis",
+      upstream: "biomni.tool.physiology.perform_cosinor_analysis",
+      parity: "subset",
+    },
+    {
+      name: "quantify_biofilm_biomass_crystal_violet",
+      upstream: "biomni.tool.microbiology.quantify_biofilm_biomass_crystal_violet",
+      parity: "mirrored",
+    },
+    {
+      name: "analyze_fatty_acid_composition_by_gc",
+      upstream: "biomni.tool.physiology.analyze_fatty_acid_composition_by_gc",
+      parity: "mirrored",
+    },
+    {
+      name: "analyze_arsenic_speciation_hplc_icpms",
+      upstream: "biomni.tool.microbiology.analyze_arsenic_speciation_hplc_icpms",
+      parity: "subset",
+    },
   ],
   helpers: [
     "reverse_complement",
@@ -329,10 +357,10 @@ const OFFLINE_TOOLKIT: A1OfflineToolkit = {
     "list_offline_tools",
   ],
   note:
-    "27 standard-library mirrors (upstream names/shapes) verified against the pinned upstream code path with " +
-    "known-value tests + oracle vectors; importable inside <execute> as offline_tools. Restriction scanning " +
-    "is a 34-enzyme subset; codon optimisation writes two upstream sequence files. Eleven exact fail-closed " +
-    "entries (ViennaRNA, sgRNA data lake, pLannotate, cv2, Prokka, nibabel, Synapse) fail with the upstream error.",
+    "33 standard-library mirrors verified against the pinned upstream code path with known-value tests + " +
+    "oracle vectors (batch 5 against the live numpy/scipy runtime); importable as offline_tools. " +
+    "Restriction scanning is a 34-enzyme subset. Fifteen exact fail-closed entries (ViennaRNA, sgRNA lake, " +
+    "pLannotate, cv2, Prokka, nibabel, Synapse, torch, esm, libsbml) fail with the upstream error.",
 };
 
 const AUXILIARY_MODULES: readonly A1AuxiliaryModule[] = [
@@ -365,28 +393,26 @@ export const A1_CAPABILITY_BOUNDARY: A1CapabilityBoundary = {
     biomniModules: [...BIOMNI_TOOL_MODULES],
     auxiliaryModules: AUXILIARY_MODULES,
     biomniModulePolicy:
-      "The package root and biomni.tool are importable in the pinned tree, but four domain modules fail to " +
-      "import there today: bioimaging (nibabel), genetics (torch), genomics (esm) and literature (PyPDF2). " +
-      "Probe the import first; a failed import is fail-closed and no function in that module is reachable.",
+      "biomni.tool is importable in the pinned tree, but four domain modules fail to import: bioimaging " +
+      "(nibabel), genetics (torch), genomics (esm), literature (PyPDF2). Probe the import first; a failed " +
+      "import is fail-closed and no function in that module is reachable.",
     verifiedOfflineTools: VERIFIED_OFFLINE_TOOLS,
     offlineToolkit: OFFLINE_TOOLKIT,
     inventory: {
       toolFunctions: 224,
       note:
-        "224 upstream functions were statically inventoried; that is not execution evidence. " +
-        "Only functions whose code path is local and whose imports probe successfully are usable.",
+        "224 upstream functions were statically inventoried, not executed; only local code paths with " +
+        "passing import probes are usable.",
     },
     limits: [
       "No package installation (pip/conda) and no downloads.",
       "No GPU, CUDA, model weights, or model inference.",
       "No mounted Biomni data lake (BIOMNI_DATA_LAKE_PATH is unset).",
       "No external network or external services; the sandbox runs with --unshare-net.",
-      "Additional third-party libraries are usable only if importlib.util.find_spec finds them.",
-      "offline_tools (25 stdlib-only parity functions plus 5 exact fail-closed entries) is mounted read-only " +
+      "offline_tools (33 stdlib-only parity functions plus 15 exact fail-closed entries) is mounted read-only " +
         "at /upstream/offline_tools.py; inside <execute> it is importable. Other modules are usable only when " +
         "their import probe succeeds.",
-      "optimize_codons_for_heterologous_expression writes original_sequence.txt and optimized_sequence.txt into " +
-        "the current working directory, as upstream does; use /work and do not overwrite inputs.",
+      "optimize_codons_for_heterologous_expression writes two sequence files into the working directory, as upstream does.",
       "Restriction digest/site tools cover a curated 34-enzyme subset of Biopython's catalogue, not all ~600 enzymes.",
     ],
   },
@@ -395,41 +421,25 @@ export const A1_CAPABILITY_BOUNDARY: A1CapabilityBoundary = {
       id: "gpu",
       reason:
         "No GPU or pretrained weights: CUDA/torch inference and model download are unavailable and refused, never replaced with placeholder results.",
-      examples: [
-        "Cellpose / nnU-Net / StarDist segmentation",
-        "scVI / scGPT / STATE / UCE / ESM / Transcriptformer embeddings",
-        "ChatNT, TxGNN, DeepPurpose ADMET, DiffDock",
-      ],
+      examples: ["Cellpose / nnU-Net / scVI / ESM / Transcriptformer embeddings"],
     },
     {
       id: "data_lake",
       reason:
         "The ~11 GB data lake is not mounted (BIOMNI_DATA_LAKE_PATH unset); named datasets cannot be read offline.",
-      examples: [
-        "DDInter, Synapse, ARCHS4, IMA atlas",
-        "CellTypist / Azimuth reference models",
-        "sgRNA knockout libraries (sgRNA_KO_SP_*.txt) and TxGNN pickles",
-      ],
+      examples: ["DDInter, Synapse, ARCHS4, IMA atlas, CellTypist weights"],
     },
     {
       id: "external_network",
       reason:
         "No network namespace (--unshare-net): HTTP(S), installs and remote APIs fail; no credentials leave the process.",
-      examples: [
-        "UniProt / NCBI / PubMed / Ensembl BioMart / Addgene",
-        "protocols.io, Google Scholar, arXiv, openFDA",
-        "requests / urllib / httpx / curl / wget / pip install / git clone",
-      ],
+      examples: ["UniProt / NCBI / PubMed / Ensembl BioMart / Addgene / protocols.io"],
     },
     {
       id: "external_binary",
       reason:
         "Named external programs are not installed and cannot be downloaded or built offline.",
-      examples: [
-        "MACS2, HOMER, Cell Ranger, Bismark, Juicer",
-        "CNVkit, ASCAT, LUMPY, SnpEff, Vina, AutoSite",
-        "Prokka, MUSCLE / ClustalW / IQTree, Nextflow, pLannotate",
-      ],
+      examples: ["MACS2, HOMER, Cell Ranger, Vina, Prokka, MUSCLE/IQTree, Nextflow, pLannotate"],
     },
     {
       id: "missing_dependency",
@@ -437,17 +447,12 @@ export const A1_CAPABILITY_BOUNDARY: A1CapabilityBoundary = {
         "Four catalogued modules cannot be imported: bioimaging (nibabel), genetics (torch), genomics (esm), " +
         "literature (PyPDF2). A function there is unreachable even when its own code is local; probe the import, " +
         "then refuse and name the missing package.",
-      examples: [
-        "bioimaging: nibabel, SimpleITK, nnunet",
-        "genetics: torch, msprime",
-        "genomics: esm, scanpy embeddings",
-        "literature: PyPDF2",
-      ],
+      examples: ["bioimaging: nibabel/SimpleITK", "genetics: torch", "genomics: esm", "literature: PyPDF2"],
     },
     {
       id: "unknown",
       reason:
-        "Fail-closed by default: unlisted tools, libraries, datasets and services do not work; say what is missing instead of fabricating an execution.",
+        "Fail-closed by default: unlisted tools, libraries, datasets and services do not work; say what is missing.",
       examples: [
         "an unlisted tool or package",
         "a request the boundary does not classify",

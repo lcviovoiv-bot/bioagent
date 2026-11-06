@@ -20,21 +20,24 @@
 > 2026-11-05 批次 3：services/biomni-worker/offline_tools.py 现有 25 个 stdlib 镜像 + 5 个精确 fail-closed 条目。
 > 本文的状态/代码位置/差距列已按 matrix.csv 同步（full -> 完全复刻）；matrix.csv 仍是 manifest 的唯一来源。
 
+> 2026-11-05 批次 3：services/biomni-worker/offline_tools.py 现有 25 个 stdlib 镜像 + 5 个精确 fail-closed 条目。
+> 本文的状态/代码位置/差距列已按 matrix.csv 同步（full -> 完全复刻）；matrix.csv 仍是 manifest 的唯一来源。
+
 ## 总览
 
 | 域 | 条目 | 完全复刻 | 部分复刻 | 明确拒绝 | 未实现 |
 |---|---:|---:|---:|---:|---:|
 | db-lit-protocol | 52 | 3 | 13 | 1 | 35 |
 | rea-20261103 | 40 | 13 | 11 | 6 | 10 |
-| chem-pharma | 34 | 2 | 7 | 8 | 17 |
-| micro-imm-phys | 33 | 0 | 10 | 5 | 18 |
+| chem-pharma | 34 | 3 | 7 | 8 | 16 |
+| micro-imm-phys | 33 | 3 | 11 | 5 | 14 |
 | cell-molecular | 23 | 11 | 4 | 5 | 3 |
-| lab-synth-glyco | 21 | 4 | 4 | 11 | 2 |
-| genomics | 19 | 0 | 7 | 4 | 8 |
+| lab-synth-glyco | 21 | 4 | 4 | 12 | 1 |
+| genomics | 19 | 0 | 7 | 6 | 6 |
 | imaging-path | 17 | 0 | 0 | 11 | 6 |
-| genetics-cancer | 15 | 0 | 8 | 1 | 6 |
+| genetics-cancer | 15 | 0 | 8 | 2 | 5 |
 | omics-support | 10 | 1 | 2 | 5 | 2 |
-| **合计** | **256** | **34** | **66** | **57** | **107** |
+| **合计** | **256** | **38** | **67** | **61** | **98** |
 
 ## db-lit-protocol
 
@@ -177,7 +180,7 @@
 | `find_alternative_drugs_ddinter` | 在 DDInter 中检索不与禁忌药相互作用、可安全替代的同类药物。 |  | `` | 未实现 | 无治疗类别索引与替代药检索逻辑；依赖 DDInter 数据湖与药物注册表，BioAgent 未建。 |
 | `check_fda_drug_recalls` | 查 FDA 药品召回与执法行动，可按召回分级与日期过滤。 |  | `` | 未实现 | 未接 openFDA drug/enforcement 端点，白名单只有 drug/event 与 drug/label；纯 HTTP 可复刻，无数据湖依赖。 |
 | `analyze_fda_safety_signals` | 跨多药对比不良事件分布，用阈值做安全信号检测（PRR/ROR 类）。 |  | `` | 未实现 | 无多药对比与信号统计量，只回单药 Top-5 计数；需多次 openFDA 聚合加比例失衡分析，可复刻。 |
-| `analyze_circular_dichroism_spectra` | 解析圆二色谱数据，得到蛋白或核酸二级结构组成与热变性 Tm。 |  | `` | 未实现 | enzyme-kinetics-v1 的 limitations 明确写了不含圆二色谱二级结构解析，也没有对应 SKU；基线校正与二级结构拟合可复刻。 |
+| `analyze_circular_dichroism_spectra` | 解析圆二色谱数据，得到蛋白或核酸二级结构组成与热变性 Tm。 |  | `services/biomni-worker/offline_tools.py#analyze_circular_dichroism_spectra` | 完全复刻 | A1 离线镜像与上游函数语义等价，配 upstream oracle 向量对照。 |
 | `analyze_rna_secondary_structure_features` | 由 dot-bracket 表示计算 RNA 二级结构的配对、茎环、自由能等数值特征。 |  | `services/biomni-worker/offline_tools.py#analyze_rna_secondary_structure_features` | 完全复刻 | A1 离线镜像与上游函数语义等价，配 upstream oracle 向量对照。 |
 | `analyze_itc_binding_thermodynamics` | 拟合等温滴定量热数据，得 Kd、ΔH、ΔS 与结合化学计量比。 |  | `` | 未实现 | 需注射热积分加结合模型全局拟合，可复刻（现有 nelderMead/曲线拟合够用），但 enzyme-kinetics-v1 明确不含 ITC，无其他 SKU。 |
 | `analyze_protein_conservation` | 做多序列比对与系统发生分析，识别蛋白的保守区域。 |  | `` | 未实现 | 需 MUSCLE/Clustal 外部比对程序与 Biopython 建树，BioAgent 的 proteomics-v1 只做差异丰度；外部程序依赖，可复刻但未接。 |
@@ -198,15 +201,15 @@
 | `analyze_ebv_antibody_titers` | 用 ELISA 标准曲线把 OD 换算成 EBV 各抗原（VCA/EA/EBNA1）抗体滴度并分组。 | immunology-assay-v1 | `src/lib/pipelines/real/runners/matrix.ts:335` | 部分复刻 | 有标准品四参数 logistic 与 OD 反解浓度，但只有单曲线，不区分 VCA/EA/EBNA1 六种抗体，也不做样本元数据分组；可复刻，纯数值。 |
 | `analyze_cns_lesion_histology` | 对 CNS 病灶切片图像量化免疫浸润、脱髓鞘面积与组织损伤。 | pathology-image-v1 | `src/lib/pipelines/real/runners/batch-j.ts:274` | 部分复刻 | upstream-map 记的是 immunology-assay-v1，实际只有 pathology-image-v1 能算：把已二值化的不超过 256×256 数值 mask 或区域测量表统计阳性比例，不读图像、不区分 H&E/LFB/IHC；染色分解可复刻，但需图像解码。 |
 | `analyze_immunohistochemistry_image` | 对免疫组化染色切片图像量化蛋白表达强度与空间分布。 | pathology-image-v1 | `src/lib/pipelines/real/runners/batch-j.ts:274` | 部分复刻 | 只统计数值 mask 的阳性像素占比或区域均值/极值，没有 DAB 光密度与空间分布指标，且拒收图像文件；LAB 反卷积可复刻，需图像解码。 |
-| `perform_cosinor_analysis` | 对生理时间序列做余弦节律（cosinor）分析，估计中值、振幅与相位。 | physiology-v1 | `src/lib/pipelines/real/runners/light-extra.ts:11` | 部分复刻 | 余弦回归是真实实现，但周期写死 24 h（Biomni 可传 period），且缺振幅/相位的显著性检验与置信区间；补 period 参数与 F 检验即可等价复刻。 |
+| `perform_cosinor_analysis` | 对生理时间序列做余弦节律（cosinor）分析，估计中值、振幅与相位。 | physiology-v1 | `src/lib/pipelines/real/runners/light-extra.ts:11` + `services/biomni-worker/offline_tools.py#perform_cosinor_analysis` | 部分复刻 | A1 离线镜像是上游酶表的子集（34 酶 / 17 常用酶），非完整 REBASE 目录。 |
 | `quantify_amyloid_beta_plaques` | 对脑组织图像检测并量化 β-淀粉样斑块（阈值、最小斑块面积、斑块计数）。 | pathology-image-v1 | `src/lib/pipelines/real/runners/batch-j.ts:274` | 部分复刻 | 只能对已二值化的不超过 256×256 数值 mask 统计阳性像素占比，没有 otsu/adaptive/manual 阈值、连通域斑块计数与最小面积过滤，且拒收图像；可复刻。 |
 | `annotate_bacterial_genome` | 用 Prokka 注释细菌基因组的基因、蛋白与功能元件。 | bacterial-genome-v1 | `src/lib/pipelines/real/runners/longtail.ts:170` + `services/biomni-worker/offline_tools.py#annotate_bacterial_genome` | 明确拒绝 | 精确 fail-closed 条目：依赖缺失按上游错误语义失败，不返回占位。 |
 | `segment_cells_with_deep_learning` | 调用 Cellpose/Omnipose 预训练模型对荧光显微图像做深度学习细胞分割。 | bioimaging-seg-v1 | `src/lib/pipelines/real/runners/batch-k.ts:15` | 明确拒绝 | BLOCKED_IMAGING 明确点名 cellpose 并拒绝加载任何权重，设了权重路径也失败；等价需 GPU 与 Cellpose/Omnipose 权重（模型下载）。 |
 | `analyze_atac_seq_differential_accessibility` | 对处理与对照的 ATAC-seq BAM 用 MACS2 做峰调用，再比较差异染色质可及性。 | atac-bulk-v1 | `src/lib/pipelines/real/runners/ngs.ts:230` | 明确拒绝 | 传 BAM 会因「不调用 MACS2、不比对 FASTQ」被明确拒绝；只对已 callpeak 的 peak×样本计数做 Welch + BH，差异半段可用，峰调用仍需 MACS2。 |
 | `optimize_anaerobic_digestion_process` | 优化厌氧消化的工艺条件，以最大化 VFA 产量或甲烷产率（支持 RSM 与遗传算法）。 |  | `` | 未实现 | 没有厌氧消化产气/产酸模型，也没有 RSM 或遗传算法优化器；属纯表运算，可复刻，不依赖外部 API。 |
-| `analyze_arsenic_speciation_hplc_icpms` | 按 HPLC-ICP-MS 的保留时间与信号强度解析液体样品的砷形态并做标准曲线定量。 |  | `` | 未实现 | 没有色谱峰识别、保留时间匹配与校准曲线反演；可按数值表复刻，只需本地标准品保留时间表，不依赖仪器或 API。 |
+| `analyze_arsenic_speciation_hplc_icpms` | 按 HPLC-ICP-MS 的保留时间与信号强度解析液体样品的砷形态并做标准曲线定量。 |  | `services/biomni-worker/offline_tools.py#analyze_arsenic_speciation_hplc_icpms` | 部分复刻 | A1 离线镜像是上游酶表的子集（34 酶 / 17 常用酶），非完整 REBASE 目录。 |
 | `enumerate_bacterial_cfu_by_serial_dilution` | 用系列稀释与点滴平板法推算初始菌液的 CFU/mL。 | bacterial-genome-v1 | `` | 未实现 | 没有稀释序列、点滴体积与 CFU/mL 计数公式；纯公式与 CSV 输出即可复刻。 |
-| `quantify_biofilm_biomass_crystal_violet` | 用结晶紫染色的 OD 读数扣除阴性对照后量化生物膜生物量。 | bacterial-genome-v1 | `` | 未实现 | 没有空白对照校正、生物膜强弱分级与逐样本 CSV 报告；纯表运算可复刻。 |
+| `quantify_biofilm_biomass_crystal_violet` | 用结晶紫染色的 OD 读数扣除阴性对照后量化生物膜生物量。 | bacterial-genome-v1 | `services/biomni-worker/offline_tools.py#quantify_biofilm_biomass_crystal_violet` | 完全复刻 | A1 离线镜像与上游函数语义等价，配 upstream oracle 向量对照。 |
 | `simulate_generalized_lotka_volterra_dynamics` | 用广义 Lotka-Volterra 模型模拟多物种微生物群落的动态。 |  | `` | 未实现 | 没有 gLV 相互作用矩阵的 ODE 求解与轨迹输出；可复刻（矩阵 ODE + RK4），纯 CPU。 |
 | `predict_rna_secondary_structure` | 用 ViennaRNA 预测 RNA 序列的二级结构与最小自由能。 |  | `services/biomni-worker/offline_tools.py#predict_rna_secondary_structure` | 明确拒绝 | 精确 fail-closed 条目：依赖缺失按上游错误语义失败，不返回占位。 |
 | `simulate_microbial_population_dynamics` | 用 Gillespie 随机模拟算法模拟多物种微生物种群的随机动态。 |  | `` | 未实现 | 没有随机模拟（SSA）与多次重复轨迹统计；可复刻（Gillespie 直接法），纯 CPU。 |
@@ -214,12 +217,12 @@
 | `estimate_cell_cycle_phase_durations` | 用 EdU/BrdU 双标流式数据与数学模型估计各细胞周期时相时长。 |  | `` | 未实现 | 没有细胞周期模型的最小二乘/ODE 拟合；可复刻（scipy least_squares），纯 CPU。 |
 | `track_immune_cells_under_flow` | 在流动条件下逐帧追踪免疫细胞并按运动行为分类。 |  | `` | 未实现 | 没有目标检测、帧间关联跟踪与行为分类；可复刻（卡尔曼/匈牙利匹配），但需视频解码。 |
 | `reconstruct_3d_face_from_mri` | 从头颈 MRI（NIfTI）分割面部组织并重建三维面部模型。 |  | `` | 未实现 | 没有 NIfTI 体数据读取、阈值分割与三维网格导出；可复刻但需 SimpleITK/VTK 类重依赖，主要受影像数据限制而非算力。 |
-| `analyze_abr_waveform_p1_metrics` | 从听觉脑干反应（ABR）波形中提取 P1 波幅与潜伏期。 |  | `` | 未实现 | 没有波形滤波、基线校正与 P1 峰识别；可复刻（峰值检测），纯 CPU。 |
+| `analyze_abr_waveform_p1_metrics` | 从听觉脑干反应（ABR）波形中提取 P1 波幅与潜伏期。 |  | `services/biomni-worker/offline_tools.py#analyze_abr_waveform_p1_metrics` | 完全复刻 | A1 离线镜像与上游函数语义等价，配 upstream oracle 向量对照。 |
 | `analyze_ciliary_beat_frequency` | 对高速显微视频用 FFT 分析纤毛摆动频率。 |  | `` | 未实现 | 没有视频帧读取、ROI 选择与频谱估计；可复刻（FFT），但需视频解码。 |
 | `analyze_protein_colocalization` | 对两个荧光通道做阈值化并计算蛋白共定位指标（Pearson/Manders）。 |  | `` | 未实现 | 没有图像读取、Otsu/Li/Yen 阈值与共定位系数计算；可复刻，但需图像解码。 |
 | `calculate_brain_adc_map` | 用单指数扩散模型把 4D DWI 与 b 值表算成表观扩散系数（ADC）图。 |  | `` | 未实现 | 没有 NIfTI 4D 读取、逐体素指数拟合与 mask 裁剪；可复刻，需 nibabel + numpy。 |
 | `analyze_endolysosomal_calcium_dynamics` | 用 ELGA/ELGA1 探针的发光时序分析内溶酶体钙动态（基线、峰值、衰减）。 |  | `` | 未实现 | 没有基线校正、给药时刻峰值与衰减速率拟合；可复刻，纯数值。 |
-| `analyze_fatty_acid_composition_by_gc` | 由气相色谱的保留时间与峰面积推算组织脂肪酸组成。 |  | `` | 未实现 | 没有色谱峰归属与脂肪酸甲酯换算表；可复刻，但依赖本地保留时间—脂肪酸映射表（数据）。 |
+| `analyze_fatty_acid_composition_by_gc` | 由气相色谱的保留时间与峰面积推算组织脂肪酸组成。 |  | `services/biomni-worker/offline_tools.py#analyze_fatty_acid_composition_by_gc` | 完全复刻 | A1 离线镜像与上游函数语义等价，配 upstream oracle 向量对照。 |
 | `analyze_hemodynamic_data` | 从原始血压波形计算收缩压、舒张压、平均动脉压、脉压等血流动力学参数。 |  | `` | 未实现 | 没有血压波形的搏动检测与参数计算；可复刻（峰值/谷值检测），纯 CPU。 |
 | `simulate_thyroid_hormone_pharmacokinetics` | 用多室 ODE 药代模型模拟甲状腺激素在各组织间的转运与结合。 |  | `` | 未实现 | 没有多室 ODE 求解与时间曲线输出；可复刻（RK4/odeint），纯 CPU。 |
 
@@ -277,7 +280,7 @@
 | `simulate_whole_cell_ode_model` | 以 ODE 系统仿真全细胞模型，支持 LSODA/RK45/BDF 等积分方法。 | bioengineering-v1 | `src/lib/pipelines/real/runners/batch-j.ts (bioengineeringRunner, L164-168)` | 明确拒绝 | 全细胞 ODE 被显式拒绝；固定步长 RK4 可复刻，但 LSODA/BDF 等刚性求解器需 scipy 或外部数值库，自定义 ode_function 回调在 TS 侧也无法直接透传。 |
 | `get_pylabrobot_documentation_liquid` | 返回 PyLabRobot 教程中液体处理（liquid handling）章节的文档文本。 |  | `services/biomni-worker/offline_tools.py#get_pylabrobot_documentation_liquid` | 部分复刻 | A1 离线镜像是上游酶表的子集（34 酶 / 17 常用酶），非完整 REBASE 目录。 |
 | `get_pylabrobot_documentation_material` | 返回 PyLabRobot 教程中物料处理（material handling）章节的文档文本。 |  | `services/biomni-worker/offline_tools.py#get_pylabrobot_documentation_material` | 明确拒绝 | 精确 fail-closed 条目：依赖缺失按上游错误语义失败，不返回占位。 |
-| `create_biochemical_network_sbml_model` | 按反应网络与动力学参数组装并写出 SBML 格式的生化网络模型文件。 |  | `` | 未实现 | BioAgent 只消费 SBML（fba-metabolic-v1 解小型化学计量模型，反而拒绝速率规则），没有生成 SBML 的写出器；纯本地建模可复刻，需 SBML 库或手写 XML 序列化。 |
+| `create_biochemical_network_sbml_model` | 按反应网络与动力学参数组装并写出 SBML 格式的生化网络模型文件。 |  | `services/biomni-worker/offline_tools.py#create_biochemical_network_sbml_model` | 明确拒绝 | 精确 fail-closed 条目：依赖缺失按上游错误语义失败，不返回占位。 |
 | `identify_fas_functional_domains` | 识别脂肪酸合酶（FAS）序列中的功能域并预测各域角色。 |  | `` | 未实现 | BioAgent 无多结构域注释工具（molbio-clone-v1 只扫限制酶位点、ORF、引物 Tm 与 NGG sgRNA），也没有对应拒绝路径；启发式域扫描可复刻，准确的域边界依赖 Pfam/InterPro 数据或 API。 |
 | `list_glycoengineering_resources` | 返回糖基化工程相关外部工具与资源的精选清单（链接与备注）。 |  | `services/biomni-worker/offline_tools.py#list_glycoengineering_resources` | 完全复刻 | A1 离线镜像与上游函数语义等价，配 upstream oracle 向量对照。 |
 
@@ -299,12 +302,12 @@
 | `perform_chipseq_peak_calling_with_macs2` | 用 MACS2 对 ChIP-seq 读段做 peak calling。 | chipseq-v1 | `src/lib/pipelines/real/runners/ngs.ts` | 明确拒绝 | 显式不调 MACS2，只接收上游已调用的 narrowPeak/BED 并做汇总；本地装 MACS2（C/Python 二进制，CPU 可跑）即可复刻。 |
 | `generate_embeddings_with_state` | 用 STATE SE-600M 模型为单细胞数据生成细胞状态嵌入。 | sc-foundation-v1 | `src/lib/pipelines/real/runners/gpu-infer.ts` | 明确拒绝 | 仓库不捆绑 STATE/scGPT 权重，仅转调外部 python 推理程序（pipelines/tianhe/gpu_infer.py），缺权重/GPU 即拒绝执行；复刻依赖 HF 模型下载 + GPU。 |
 | `get_uce_embeddings_scRNA` | 用 UCE 基础模型生成单细胞嵌入并映射到细胞类型。 |  | `` | 未实现 | 无 UCE 实现（upstream-map 仅名义映射到 sc-batch-v1，该 runner 不含任何嵌入）；复刻依赖 UCE 权重 + GPU，属外部模型。 |
-| `map_to_ima_interpret_scRNA` | 把细胞嵌入映射到 IMA（Integrated Mega-Atlas）参考图谱并解读细胞状态。 |  | `` | 未实现 | 无 IMA 图谱与 interpret 模型；依赖外部 Atlas 数据湖与模型下载，非本地可复刻。 |
+| `map_to_ima_interpret_scRNA` | 把细胞嵌入映射到 IMA（Integrated Mega-Atlas）参考图谱并解读细胞状态。 |  | `services/biomni-worker/offline_tools.py#map_to_ima_interpret_scRNA` | 明确拒绝 | 精确 fail-closed 条目：依赖缺失按上游错误语义失败，不返回占位。 |
 | `get_rna_seq_archs4` | 按基因名查询 ARCHS4，返回 TPM 最高的若干组织表达谱。 |  | `` | 未实现 | database-query-v1 白名单只有 UniProt/GEO/ClinVar，不含 ARCHS4；接入 ARCHS4 REST API 即可复刻，属外部 API + 归档 H5 数据。 |
 | `analyze_comparative_genomics_and_haplotypes` | 把多个基因组比对到参考，识别变异、共享/特有区段并判定单倍型结构。 |  | `` | 未实现 | upstream-map 名义映射到 chipseq-v1 但无语义；wgs/wes 只汇总已呼叫 VCF 且显式拒绝 BWA/GATK/HaplotypeCaller；复刻需 MSA + 变异 + 单倍型分型工具链（外部二进制、参考基因组）。 |
 | `unsupervised_celltype_transfer_between_scRNA_datasets` | 用 popV 把已注释参考 scRNA 的细胞类型标签迁移到未注释查询数据。 |  | `` | 未实现 | 无参考→查询标签迁移能力（sc-annotation 只做 marker 打分并拒绝 CellTypist/SingleR/Azimuth）；kNN 标签迁移可纯 CPU 复刻，popV/scANVI 路线依赖 scVI 训练与参考图谱。 |
 | `interspecies_gene_conversion` | 用 Ensembl BioMart 同源映射把 ENSEMBL 基因 ID 在物种间转换。 |  | `` | 未实现 | 无 BioMart 客户端，database-query-v1 白名单不含 ensembl.org；接入 BioMart REST 即可复刻，依赖外部 API 与同源映射表。 |
-| `generate_gene_embeddings_with_ESM_models` | 用 ESM 蛋白语言模型计算各 isoform 嵌入并取均值作为基因表示。 |  | `` | 未实现 | 无 ESM 推理（protein-design-v1 是 LigandMPNN/BindCraft/ProteinMPNN 设计而非嵌入）；需 ESM 权重 + GPU，可借 sc-foundation 的外部推理挂载点复刻。 |
+| `generate_gene_embeddings_with_ESM_models` | 用 ESM 蛋白语言模型计算各 isoform 嵌入并取均值作为基因表示。 |  | `services/biomni-worker/offline_tools.py#generate_gene_embeddings_with_ESM_models` | 明确拒绝 | 精确 fail-closed 条目：依赖缺失按上游错误语义失败，不返回占位。 |
 | `generate_transcriptformer_embeddings` | 下载 Transcriptformer 检查点并生成细胞或基因级嵌入。 |  | `` | 未实现 | 无 Transcriptformer 支持，sc-foundation 只识别 scGPT 权重；依赖 checkpoint 下载 + GPU，属外部模型。 |
 
 ## imaging-path
@@ -346,7 +349,7 @@
 | `detect_and_characterize_structural_variations` | 用 LUMPY 从测序数据检测结构变异，并用 COSMIC/ClinVar 做癌症与临床注释。 | longread-v1 | `src/lib/pipelines/real/runners/batch-h.ts` | 部分复刻 | longreadRunner 只汇总已有 SV 表的类型与长度中位数，不做 LUMPY 检测，也没有 COSMIC/ClinVar 注释（database-query-v1 只按 UID 查 ClinVar）；检测依赖外部工具与数据湖，注释部分可复刻。 |
 | `analyze_copy_number_purity_ploidy_and_focal_events` | CNVkit 分段 + 纯度/倍性近似 + 简化 HRD 指标 + 指定基因的 focal 扩增/缺失。 | cancer-cnv-v1 | `src/lib/pipelines/real/runners/intervals.ts` | 部分复刻 | cancerCnvRunner 只对已有 segments.tsv 按 \|log2\|≥0.3 标 focal，缺 CNVkit 分段、纯度/倍性与 HRD 评分（ASCAT/ABSOLUTE/FACETS/PureCN/GISTIC 一律拒绝）；分段依赖 CNVkit+BAM 流程，focal 与 HRD 指标可复刻。 |
 | `perform_gene_expression_nmf_analysis` | 对表达矩阵做非负矩阵分解，提取 metagene 与样本权重用于肿瘤亚型识别。 | cancer-cnv-v1 | `src/lib/pipelines/real/runners/intervals.ts` | 明确拒绝 | CNV_BLOCKED 把 nmf 列为拒绝项（method=nmf 直接作业失败），SKU 描述亦写「不做 NMF」；无 metagene/权重分解，但可复刻（CPU，sklearn NMF 或自写乘性迭代）。 |
-| `liftover_coordinates` | 用 liftover chain 文件把基因组坐标在 hg19 与 hg38 之间互相转换，并输出中间步骤。 |  | `` | 未实现 | 仓库内没有任何坐标转换实现（src/lib/pipelines/upstream-map.ts 只是把该工具声明映射到 gwas-v1，而 gwasRunner 仅做 summary statistics 质控）；可复刻，但需内置 UCSC chain 文件（离线数据，约 GB 级）。 |
+| `liftover_coordinates` | 用 liftover chain 文件把基因组坐标在 hg19 与 hg38 之间互相转换，并输出中间步骤。 |  | `services/biomni-worker/offline_tools.py#liftover_coordinates` | 明确拒绝 | 精确 fail-closed 条目：依赖缺失按上游错误语义失败，不返回占位。 |
 | `bayesian_finemapping_with_deep_vi` | 用深度变分推断对 GWAS summary statistics 做贝叶斯精细定位，给出后验包含概率与可信集。 |  | `` | 未实现 | gwas-v1 的 limitations 明确写「不做精细定位」，只输出 lambda GC 与 p<5e-8 位点；复刻需 LD 矩阵 + 变分模型（训练依赖 GPU/权重），属重资产，短期难落地。 |
 | `simulate_demographic_history` | 用 msprime 按人口历史与溯祖模型（Kingman/beta）模拟 DNA 序列并输出 VCF。 |  | `` | 未实现 | 无溯祖/人口史模拟，runner 目录与树中均无 msprime 痕迹；可复刻，需新建 conda 环境装 msprime（CPU 即可）。 |
 | `fit_genomic_prediction_model` | 用基因型与表型数据拟合线性混合模型做基因组预测（可含显性效应）。 |  | `` | 未实现 | 无 GBLUP/混合模型实现，gwas-v1 明确拒绝基因型矩阵（VCF/PLINK/BGEN 直接报错）；可复刻但需基因型矩阵与数值线性代数求解，工程量大、CPU 可跑。 |

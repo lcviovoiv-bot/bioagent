@@ -10,12 +10,12 @@
   "boundary": "src/lib/agent/biomni/a1-capabilities.ts"
  },
  "summary": {
-  "total": 1572,
+  "total": 1578,
   "byStatus": {
-   "full": 81,
-   "partial": 510,
-   "missing": 924,
-   "fail-closed": 57
+   "full": 91,
+   "partial": 511,
+   "missing": 915,
+   "fail-closed": 61
   },
   "byDomain": {
    "api.route": 138,
@@ -24,7 +24,7 @@
    "kernel.r": 4,
    "tool.audit": 40,
    "tool.matrix": 224,
-   "tool.offline": 27,
+   "tool.offline": 33,
    "ui.control": 998,
    "ui.page": 110,
    "ui.state": 8
@@ -1900,11 +1900,11 @@
    "id": "tool.matrix.analyze_abr_waveform_p1_metrics",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#analyze_abr_waveform_p1_metrics",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#analyze_abr_waveform_p1_metrics",
+   "status": "full",
    "test": "",
    "gate": "",
-   "notes": "没有波形滤波、基线校正与 P1 峰识别；可复刻（峰值检测），纯 CPU。"
+   "notes": "A1 offline mirror offline_tools.py#analyze_abr_waveform_p1_metrics reproduces the scipy find_peaks(height=0) P1 window logic and the upstream log; oracle-checked against the pinned runtime"
   },
   {
    "id": "tool.matrix.analyze_accelerated_stability_of_pharmaceutical_formulations",
@@ -1930,11 +1930,11 @@
    "id": "tool.matrix.analyze_arsenic_speciation_hplc_icpms",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#analyze_arsenic_speciation_hplc_icpms",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#analyze_arsenic_speciation_hplc_icpms",
+   "status": "partial",
    "test": "",
    "gate": "",
-   "notes": "没有色谱峰识别、保留时间匹配与校准曲线反演；可按数值表复刻，只需本地标准品保留时间表，不依赖仪器或 API。"
+   "notes": "A1 offline mirror offline_tools.py#analyze_arsenic_speciation_hplc_icpms mirrors retention-time matching and the default calibration table; accepts JSON string keys in addition to float keys, hence partial"
   },
   {
    "id": "tool.matrix.analyze_atac_seq_differential_accessibility",
@@ -2090,11 +2090,11 @@
    "id": "tool.matrix.analyze_circular_dichroism_spectra",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#analyze_circular_dichroism_spectra",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#analyze_circular_dichroism_spectra",
+   "status": "full",
    "test": "",
    "gate": "",
-   "notes": "enzyme-kinetics-v1 的 limitations 明确写了不含圆二色谱二级结构解析，也没有对应 SKU；基线校正与二级结构拟合可复刻。"
+   "notes": "A1 offline mirror offline_tools.py#analyze_circular_dichroism_spectra reproduces the pinned upstream CD report (signal-window call, Tm from the unfolded fraction) against a live oracle on the pinned runtime (numpy 2.1.0 "
   },
   {
    "id": "tool.matrix.analyze_cns_lesion_histology",
@@ -2190,11 +2190,11 @@
    "id": "tool.matrix.analyze_fatty_acid_composition_by_gc",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#analyze_fatty_acid_composition_by_gc",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#analyze_fatty_acid_composition_by_gc",
+   "status": "full",
    "test": "",
    "gate": "",
-   "notes": "没有色谱峰归属与脂肪酸甲酯换算表；可复刻，但依赖本地保留时间—脂肪酸映射表（数据）。"
+   "notes": "A1 offline mirror offline_tools.py#analyze_fatty_acid_composition_by_gc reads the GC peak CSV and reproduces percentages, top-3 and the saturated/unsaturated ratio; oracle-checked"
   },
   {
    "id": "tool.matrix.analyze_fda_safety_signals",
@@ -2570,11 +2570,11 @@
    "id": "tool.matrix.create_biochemical_network_sbml_model",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#create_biochemical_network_sbml_model",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#create_biochemical_network_sbml_model",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "BioAgent 只消费 SBML（fba-metabolic-v1 解小型化学计量模型，反而拒绝速率规则），没有生成 SBML 的写出器；纯本地建模可复刻，需 SBML 库或手写 XML 序列化。"
+   "notes": "Exact fail-closed entry offline_tools.py#create_biochemical_network_sbml_model: the upstream body imports libsbml, which is absent from the pinned runtime (ModuleNotFoundError: libsbml)"
   },
   {
    "id": "tool.matrix.create_harmony_embeddings_scRNA",
@@ -2890,11 +2890,11 @@
    "id": "tool.matrix.generate_gene_embeddings_with_ESM_models",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#generate_gene_embeddings_with_ESM_models",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#generate_gene_embeddings_with_ESM_models",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "无 ESM 推理（protein-design-v1 是 LigandMPNN/BindCraft/ProteinMPNN 设计而非嵌入）；需 ESM 权重 + GPU，可借 sc-foundation 的外部推理挂载点复刻。"
+   "notes": "Exact fail-closed entry offline_tools.py#generate_gene_embeddings_with_ESM_models: biomni.tool.genomics cannot be imported in the sandbox (ModuleNotFoundError: esm); ESM weights are GPU/data-lake only"
   },
   {
    "id": "tool.matrix.generate_transcriptformer_embeddings",
@@ -3100,11 +3100,11 @@
    "id": "tool.matrix.liftover_coordinates",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#liftover_coordinates",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#liftover_coordinates",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "仓库内没有任何坐标转换实现（src/lib/pipelines/upstream-map.ts 只是把该工具声明映射到 gwas-v1，而 gwasRunner 仅做 summary statistics 质控）；可复刻，但需内置 UCSC chain 文件（离线数据，约 GB 级）。"
+   "notes": "Exact fail-closed entry offline_tools.py#liftover_coordinates: biomni.tool.genetics cannot be imported in the sandbox (ModuleNotFoundError: torch); pyliftover and chain files are absent too"
   },
   {
    "id": "tool.matrix.list_glycoengineering_resources",
@@ -3130,11 +3130,11 @@
    "id": "tool.matrix.map_to_ima_interpret_scRNA",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#map_to_ima_interpret_scRNA",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#map_to_ima_interpret_scRNA",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "无 IMA 图谱与 interpret 模型；依赖外部 Atlas 数据湖与模型下载，非本地可复刻。"
+   "notes": "Exact fail-closed entry offline_tools.py#map_to_ima_interpret_scRNA: biomni.tool.genomics cannot be imported in the sandbox (ModuleNotFoundError: esm); the IMA map is data-lake only"
   },
   {
    "id": "tool.matrix.model_bacterial_growth_dynamics",
@@ -3200,11 +3200,11 @@
    "id": "tool.matrix.perform_cosinor_analysis",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#perform_cosinor_analysis",
-   "bioagentFile": "src/lib/pipelines/real/runners/light-extra.ts:11",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#perform_cosinor_analysis",
    "status": "partial",
    "test": "",
    "gate": "",
-   "notes": "余弦回归是真实实现，但周期写死 24 h（Biomni 可传 period），且缺振幅/相位的显著性检验与置信区间；补 period 参数与 F 检验即可等价复刻。"
+   "notes": "A1 offline mirror offline_tools.py#perform_cosinor_analysis replaces scipy curve_fit with a closed-form least-squares solve (same optimum, analytic covariance) and converts array-likes; oracle-checked on the pinned runti"
   },
   {
    "id": "tool.matrix.perform_crispr_cas9_genome_editing",
@@ -3350,11 +3350,11 @@
    "id": "tool.matrix.quantify_biofilm_biomass_crystal_violet",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#quantify_biofilm_biomass_crystal_violet",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#quantify_biofilm_biomass_crystal_violet",
+   "status": "full",
    "test": "",
    "gate": "",
-   "notes": "没有空白对照校正、生物膜强弱分级与逐样本 CSV 报告；纯表运算可复刻。"
+   "notes": "A1 offline mirror offline_tools.py#quantify_biofilm_biomass_crystal_violet replaces numpy/scipy with stdlib arithmetic, keeping the upstream nan p-value behaviour for single-sample t-tests; oracle-checked"
   },
   {
    "id": "tool.matrix.quantify_cell_cycle_phases_from_microscopy",
@@ -4135,6 +4135,42 @@
    "notes": "mirrored from biomni.tool.molecular_biology.align_sequences (parity: mirrored); mounted at /upstream/offline_tools.py"
   },
   {
+   "id": "tool.offline.analyze_abr_waveform_p1_metrics",
+   "domain": "tool.offline",
+   "reference": "services/biomni-worker/offline_tools.py#analyze_abr_waveform_p1_metrics",
+   "bioagentFile": "services/biomni-worker/offline_tools.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_offline_tools.py",
+   "notes": "mirrored from biomni.tool.physiology.analyze_abr_waveform_p1_metrics (parity: mirrored); mounted at /upstream/offline_tools.py"
+  },
+  {
+   "id": "tool.offline.analyze_arsenic_speciation_hplc_icpms",
+   "domain": "tool.offline",
+   "reference": "services/biomni-worker/offline_tools.py#analyze_arsenic_speciation_hplc_icpms",
+   "bioagentFile": "services/biomni-worker/offline_tools.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_offline_tools.py",
+   "notes": "mirrored from biomni.tool.microbiology.analyze_arsenic_speciation_hplc_icpms (parity: subset); mounted at /upstream/offline_tools.py"
+  },
+  {
+   "id": "tool.offline.analyze_circular_dichroism_spectra",
+   "domain": "tool.offline",
+   "reference": "services/biomni-worker/offline_tools.py#analyze_circular_dichroism_spectra",
+   "bioagentFile": "services/biomni-worker/offline_tools.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_offline_tools.py",
+   "notes": "mirrored from biomni.tool.biochemistry.analyze_circular_dichroism_spectra (parity: mirrored); mounted at /upstream/offline_tools.py"
+  },
+  {
+   "id": "tool.offline.analyze_fatty_acid_composition_by_gc",
+   "domain": "tool.offline",
+   "reference": "services/biomni-worker/offline_tools.py#analyze_fatty_acid_composition_by_gc",
+   "bioagentFile": "services/biomni-worker/offline_tools.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_offline_tools.py",
+   "notes": "mirrored from biomni.tool.physiology.analyze_fatty_acid_composition_by_gc (parity: mirrored); mounted at /upstream/offline_tools.py"
+  },
+  {
    "id": "tool.offline.analyze_rna_secondary_structure_features",
    "domain": "tool.offline",
    "reference": "services/biomni-worker/offline_tools.py#analyze_rna_secondary_structure_features",
@@ -4324,6 +4360,15 @@
    "notes": "mirrored from biomni.tool.molecular_biology.pcr_simple (parity: mirrored); mounted at /upstream/offline_tools.py"
   },
   {
+   "id": "tool.offline.perform_cosinor_analysis",
+   "domain": "tool.offline",
+   "reference": "services/biomni-worker/offline_tools.py#perform_cosinor_analysis",
+   "bioagentFile": "services/biomni-worker/offline_tools.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_offline_tools.py",
+   "notes": "mirrored from biomni.tool.physiology.perform_cosinor_analysis (parity: subset); mounted at /upstream/offline_tools.py"
+  },
+  {
    "id": "tool.offline.perform_crispr_cas9_genome_editing",
    "domain": "tool.offline",
    "reference": "services/biomni-worker/offline_tools.py#perform_crispr_cas9_genome_editing",
@@ -4340,6 +4385,15 @@
    "status": "full",
    "test": "services/biomni-worker/test_offline_tools.py",
    "notes": "mirrored from biomni.tool.glycoengineering.predict_o_glycosylation_hotspots (parity: mirrored); mounted at /upstream/offline_tools.py"
+  },
+  {
+   "id": "tool.offline.quantify_biofilm_biomass_crystal_violet",
+   "domain": "tool.offline",
+   "reference": "services/biomni-worker/offline_tools.py#quantify_biofilm_biomass_crystal_violet",
+   "bioagentFile": "services/biomni-worker/offline_tools.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_offline_tools.py",
+   "notes": "mirrored from biomni.tool.microbiology.quantify_biofilm_biomass_crystal_violet (parity: mirrored); mounted at /upstream/offline_tools.py"
   },
   {
    "id": "tool.offline.read_function_source_code",
