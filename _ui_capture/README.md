@@ -9,3 +9,5 @@ Synced from the local collector at `D:/Bioserver/_ui_capture/pages/` for product
 - Payment/submit buttons were not clicked during capture.
 
 See `pages/index.json` for the capture inventory.
+
+Built frontend bundles and the Target Atlas `app.query` capture for 1:1 replication live in `upstream-apps/` (captured 2026-11-06). Presigned S3 signature parameters in that tree are redacted.
