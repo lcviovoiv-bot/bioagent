@@ -726,6 +726,13 @@ function ComputePanelBody({
           );
         })}
       </div>
+      {tab === "jobs" ? (
+        <div className="flex flex-shrink-0 items-center gap-3 border-b border-border/50 px-3 py-1.5 text-[11px] text-muted-foreground">
+          <span>作业限制</span>
+          <span>GPU 作业: 0/1</span>
+          <span>CPU 作业: 0/3</span>
+        </div>
+      ) : null}
       <div className="flex min-h-0 flex-1 flex-col">
         {phase === "loading" ? (
           <PanelStateView
