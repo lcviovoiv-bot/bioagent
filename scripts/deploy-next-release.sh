@@ -35,6 +35,17 @@ rm -rf ~/next-ship && mkdir -p ~/next-ship
 tar xzf "$TGZ" -C ~/next-ship
 rsync -a --delete --exclude '/cache/' ~/next-ship/ "$APP/.next/"
 chown -R biogenius:biogenius "$APP/.next"
+
+# Optional schema sync + client generation. A .next built against a newer
+# schema fails at runtime if the deployed Prisma client is stale.
+if [ -n "${SCHEMA_FILE:-}" ]; then
+  cp "$SCHEMA_FILE" "$APP/prisma/schema.prisma"
+fi
+if [ "${PRISMA_GENERATE:-1}" = "1" ]; then
+  (cd "$APP" && npx prisma generate >/tmp/prisma-generate.log 2>&1) || {
+    echo "ABORT_PRISMA_GENERATE"; tail -20 /tmp/prisma-generate.log; exit 1;
+  }
+fi
 echo "$VERSION" > "$APP/VERSION"
 LANDED="$(cat "$APP/.next/BUILD_ID")"
 [ "$LANDED" = "$BID" ] || { echo "ABORT_BID:$LANDED"; exit 1; }
