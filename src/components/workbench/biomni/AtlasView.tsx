@@ -100,7 +100,11 @@ export function AtlasAppPage({ appId }: { appId: AppId }) {
       }
       if (message.operation === "app.query") {
         void loadAtlasQueryData().then((rows) => {
-          const hit = rows.find((row) => row.sql === message.payload?.sql);
+          const sql = String(message.payload?.sql || "");
+          const hit =
+            rows.find((row) => row.sql === sql) ||
+            rows.find((row) => sql.includes("dashboard_profile_parameter") && row.sql.includes("dashboard_profile_parameter")) ||
+            rows.find((row) => sql.includes("exact_match") && row.sql.includes("exact_match"));
           replyToApp(event.source, {
             type: "phylo-app-response",
             requestId: message.requestId,
