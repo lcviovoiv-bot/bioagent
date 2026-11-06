@@ -7,14 +7,14 @@
 
 | 状态 | v2 | v3 | Δ |
 |---|---:|---:|---:|
-| parity | 45 | **60** | +15 |
-| partial | 37 | **22** | -15 |
+| parity | 45 | **61** | +16 |
+| partial | 37 | **21** | -16 |
 | stub | 3 | 3 | 0 |
 | divergent | 13 | 13 | 0 |
 | absent | 0 | 0 | 0 |
 | n/a | 12 | 12 | 0 |
 
-缺口：**40 → 25**。
+缺口：**40 → 24**。
 
 ## 关闭
 
@@ -31,6 +31,7 @@
 | 103/105/107 | start constraint / variant pipeline / variant calling | 🟡 → ✅ | CAPABILITIES 增加 genetic-constraint-gating、variant-calling-from-sequencing 与 nf-core/sarek 三张卡；prompt 逐字、技能 chip 可移除；NewTaskView.tsx |
 | 89 | ui__skills_new_menu | 🟡 → ✅ | 菜单文案改为抓包的 “Create with Biomni Lab” / “使用 Biomni Lab 创建”；med-chem-filters 已存在 |
 | 17 | skills__skill_30b65ae0 | 🟡 → ✅ | 补 Evidence Tier、Data Sources & Licenses、Resource Identity 三段与逐条链接；skills-extra.ts |
+| 18 | skills__skill_7e75edeb | 🟡 → ✅ | 补 Evidence Tier / Data Sources / Resource Identity 与资源链接；skills-extra.ts |
 
 ## 仍未关闭
 
@@ -41,4 +42,4 @@
 
 ## 结论
 
-v3 缺口 **25**；下一批优先其余 skill body 5 页、settings OAuth。
+v3 缺口 **24**；下一批优先其余 skill body 4 页、settings OAuth。

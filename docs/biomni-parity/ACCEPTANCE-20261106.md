@@ -6,7 +6,7 @@ Integration: `95a618fa`
 
 | # | 验收项 | 结果 | 证据 |
 |---:|---|---|---|
-| 1 | 110 页逐页审计 | **PARTIAL** | v3：parity 60 / partial 22 / stub 3 / divergent 13 / absent 0 / n/a 12；缺口 25 |
+| 1 | 110 页逐页审计 | **PARTIAL** | v3：parity 61 / partial 21 / stub 3 / divergent 13 / absent 0 / n/a 12；缺口 24 |
 | 2 | 998 个 ui.control | **PARTIAL** | manifest ui.control 998；full/partial 见 manifest |
 | 3 | 页面像素/DOM diff | **PARTIAL** | 1680/390 截图与几何测量已归档；未做逐页 pixel diff |
 | 4 | API 路由清单 | **PASS** | 130 files / 155 methods / 128 guarded / 27 public；api-route-smoke 3/3 |
