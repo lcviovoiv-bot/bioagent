@@ -17,7 +17,6 @@ import {
 } from "lucide-react";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { ComposerAddMenu } from "@/components/workbench/ComposerAddMenu";
-import { AGENT_SELF_INTRO } from "@/lib/brand";
 import { authHeaders } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
 
@@ -31,30 +30,30 @@ const APPS = [
 const CAPABILITIES = [
   {
     id: "survival-and-clinical-outcomes",
-    tag: "多组学",
-    title: "生存分析与临床结局",
-    desc: "Kaplan–Meier 生存曲线、Cox 回归与风险分层。",
-    kind: "技能",
+    tag: "MULTI-OMICS",
+    title: "Survival & clinical outcomes",
+    desc: "Kaplan–Meier, Cox regression, and risk stratification.",
+    kind: "Skill",
     skillId: "survival-analysis-clinical",
     prompt:
       "Run a survival analysis on breast cancer clinical data to identify prognostic factors and stratify patients by risk. Generate a PDF report with an intro, methods, results, conclusions and figures from all of the analyses you perform.",
   },
   {
     id: "tissue-expression-specificity-safety",
-    tag: "药物发现",
-    title: "组织表达特异性与安全性",
-    desc: "基于 GTEx / HPA 的跨组织表达，评估靶点特异性与在靶安全性。",
-    kind: "技能",
+    tag: "DRUG DISCOVERY",
+    title: "Tissue expression specificity & safety",
+    desc: "Target expression across tissues (GTEx / HPA) for specificity and on-target safety.",
+    kind: "Skill",
     skillId: "tissue-expression-specificity",
     prompt:
       "Assess tissue-expression specificity and on-target safety risk for a target across GTEx and the Human Protein Atlas, flagging tissues with high baseline expression. Generate a PDF report with an intro, methods, results, conclusions and figures from all of the analyses you perform.",
   },
   {
     id: "target-prioritization",
-    tag: "药物发现",
-    title: "靶点优先级排序（scRNA-seq）",
-    desc: "结合遗传证据的端到端疾病分析，用于筛选优先靶点。",
-    kind: "技能",
+    tag: "DRUG DISCOVERY",
+    title: "Target prioritization (scRNA-seq)",
+    desc: "End-to-end disease analysis with genetic evidence to prioritize targets.",
+    kind: "Skill",
     skillId: "scrna-disease-drug-discovery",
     prompt:
       "Run an end-to-end scRNA-seq disease drug discovery analysis on GSE195452 systemic sclerosis skin biopsies with genetic evidence integration to identify and prioritize therapeutic targets. Perform differential expression, pathway analysis, ligand-receptor interactions, genetic target evidence from Open Targets and GeneBass, and multi-omics target prioritization. Generate a PDF report with intro, methods, results, conclusions and figures.",
@@ -183,7 +182,7 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
                 <h1 className="text-3xl font-bold">{greeting}</h1>
               </div>
               <p className="mb-3 text-base text-muted-foreground">
-                {AGENT_SELF_INTRO}
+                我是 Biomni，您的虚拟研究协作者——专为推理、计算和迭代而设计。
               </p>
             </div>
 
@@ -289,7 +288,7 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
                     type="button"
                     className="flex h-7 items-center gap-1 rounded-md px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   >
-                    <span className="truncate">标准</span>
+                    <span className="truncate">Standard</span>
                     <ChevronDown className="h-3.5 w-3.5 shrink-0" />
                   </button>
                   <button
@@ -327,7 +326,7 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
                     className={cn("h-3 w-3 transition-transform", !appRowOpen && "-rotate-90")}
                   />
                   <LayoutDashboard className="h-3.5 w-3.5" />
-                  BioAgent 应用
+                  BIOMNI APPS
                 </button>
               </div>
 
@@ -366,15 +365,15 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
                   <ChevronDown
                     className={cn("h-3 w-3 transition-transform", !capOpen && "-rotate-90")}
                   />
-                  探索 BioAgent 能力
+                  EXPLORE BIOMNI CAPABILITIES
                 </button>
                 <div className="relative ml-auto w-full max-w-[180px]">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
                   <input
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="搜索…"
-                    aria-label="搜索功能"
+                    placeholder="Search..."
+                    aria-label="Search capabilities"
                     className="w-full rounded-full border border-border/60 bg-background py-1.5 pl-8 pr-7 text-xs outline-none transition-colors focus:border-border"
                   />
                 </div>
@@ -415,7 +414,7 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
                         </p>
                         <div className="mt-auto flex h-5 items-center justify-between gap-2">
                           <span className="flex items-center gap-1 text-xs font-medium text-foreground">
-                            开始
+                            Start
                             <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground transition-colors group-hover:text-foreground" />
                           </span>
                           <span className="inline-flex max-w-[55%] flex-none items-center gap-1 rounded-full border border-border bg-muted/50 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
@@ -433,7 +432,7 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
                       onClick={() => router.push("/capabilities")}
                       className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
                     >
-                      浏览全部能力
+                      Browse all capabilities
                       <span>→</span>
                     </button>
                   </div>

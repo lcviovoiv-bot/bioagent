@@ -26,7 +26,10 @@ export type A1Message = { role: "system" | "user" | "assistant"; content: string
  * thinking is legitimate, a run of them means the stream is truncated or the
  * model is degenerating, and continuing would burn tokens without progress.
  */
-const MAX_THINK_ONLY_ROUNDS = 2;
+// Upstream a1.py treats a think-only response as "continue thinking" and only
+// stops at its 500-step recursion ceiling. Two rounds was a product cap that
+// truncated legitimate long reasoning; keep the upstream ceiling instead.
+const MAX_THINK_ONLY_ROUNDS = 500;
 
 export type A1ExecOutcome = {
   ok: boolean;

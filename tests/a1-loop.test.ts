@@ -98,6 +98,20 @@ describe("strict A1 loop", () => {
     assert.equal(result.rounds, 3);
   });
 
+  it("keeps thinking past the old two-round cap, then executes", async () => {
+    const script = Array.from({ length: 6 }, (_, i) => `<think>reasoning ${i}</think>`).concat(
+      "<think>now act</think><execute>print('after six')</execute>",
+      "<think>done</think><solution>after six</solution>",
+    );
+    const c = completer(script);
+    const e = executor();
+    const result = await runBiomniA1({ query: "q", complete: c.fn, executor: e });
+    assert.equal(result.answer, "after six");
+    assert.deepEqual(e.codes, ["print('after six')"]);
+    assert.equal(result.rounds, 8);
+    assert.equal(result.error, undefined);
+  });
+
   it("stops after two consecutive malformed responses", async () => {
     const c = completer(["plain one", "plain two", "<think>x</think><solution>never</solution>"]);
     const result = await runBiomniA1({ query: "q", complete: c.fn, executor: executor() });
