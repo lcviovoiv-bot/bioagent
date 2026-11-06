@@ -1,0 +1,5 @@
+DeepPurpose
+PyTDC
+cobra
+python-libsbml
+rdkit

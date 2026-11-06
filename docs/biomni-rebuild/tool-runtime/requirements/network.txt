@@ -1,0 +1,13 @@
+PyPDF2
+anthropic
+arxiv
+beautifulsoup4
+fair-esm
+gget
+googlesearch-python
+pybiomart
+pymed
+scanpy
+scholarly
+torch
+tqdm
