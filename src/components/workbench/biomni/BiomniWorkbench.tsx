@@ -757,7 +757,7 @@ function ComputePanelBody({
               <span className="flex-shrink-0 text-xs text-muted-foreground">{t("compute.idle")}</span>
             </div>
           </div>
-        ) : tab !== "machines" && jobs.length > 0 ? (
+        ) : jobs.length > 0 ? (
           <ul className="min-h-0 flex-1 space-y-0.5 overflow-y-auto p-2">
             {jobs.map((job) => (
               <li
