@@ -127,6 +127,27 @@ docs/biomni-rebuild/tool-runtime/evidence/core-image.json
 docs/biomni-rebuild/tool-runtime/evidence/core-build.log
 ```
 
+## Execution receipts
+
+`receipt.py` records a real command, exit code, input/output hashes and timing.
+A tool becomes `runnable` only when the command exits 0 and the declared output
+exists; `validated` is never inferred by the script.
+
+```bash
+python docs/biomni-rebuild/tool-runtime/receipt.py \
+  --tool <module>.<name> \
+  --image <image-id> \
+  --input in.json --output out.txt \
+  -- python /work/run_tool.py
+```
+
+Current receipt ledger:
+
+```text
+data/biomni-tools/tool-execution-receipts.json
+total 0 / runnable 0 / validated 0
+```
+
 ## Per-tool lookup
 
 ```bash
