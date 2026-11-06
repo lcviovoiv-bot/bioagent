@@ -988,10 +988,9 @@ export function IntegrationsPanel() {
               <div className="space-y-0.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm font-medium">{integration.name}</p>
-                  <span className="text-xs text-muted-foreground">
-                    {INTEGRATION_STATUS_TEXT[integration.status]}
-                    {integration.configured && integration.keyHint ? ` · 尾号 ${integration.keyHint}` : ""}
-                  </span>
+                  {integration.configured && integration.keyHint ? (
+                    <span className="text-xs text-muted-foreground">尾号 {integration.keyHint}</span>
+                  ) : null}
                 </div>
                 <p className="text-sm text-muted-foreground">{integration.description}</p>
               </div>
@@ -1019,17 +1018,9 @@ export function IntegrationsPanel() {
                   type="button"
                   disabled={busy === integration.key}
                   onClick={() => void save(integration)}
-                  className={cn(outlineBtnCls, "disabled:cursor-not-allowed disabled:opacity-60")}
+                  className={cn("inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60",)}
                 >
                   保存
-                </button>
-                <button
-                  type="button"
-                  disabled={busy === integration.key || !integration.configured}
-                  onClick={() => void test(integration)}
-                  className={cn(outlineBtnCls, "disabled:cursor-not-allowed disabled:opacity-60")}
-                >
-                  测试
                 </button>
                 {integration.configured && (
                   <button

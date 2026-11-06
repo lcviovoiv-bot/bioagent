@@ -31,39 +31,39 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
   {
     key: "adaptyv",
     name: "Adaptyv",
-    description: "Adaptyv Bio Foundry API，用于蛋白质表征实验。",
+    description: "Adaptyv Bio Foundry API for protein characterization experiments.",
   },
   {
     key: "boltz",
     name: "Boltz",
-    description: "Boltz Compute API，用于运行 Boltz 结构预测与建模工作流。",
+    description: "Boltz Compute API for running Boltz structure prediction and modeling workflows.",
   },
   {
     key: "nvidia-nim",
     name: "NVIDIA NIM",
     description:
-      "NVIDIA API 密钥（build.nvidia.com），用于任意 NVIDIA 托管的 NIM 模型——覆盖生物、基因组学、化学及通用 LLM（如 Evo 2、OpenFold3、AlphaFold2、RFdiffusion，以及智生云算（BioAgent）未原生托管的模型）。",
+      "NVIDIA API key (build.nvidia.com) for any NVIDIA-hosted NIM model — biology, genomics, chemistry, and general LLMs (e.g. Evo 2, OpenFold3, AlphaFold2, RFdiffusion, plus models Phylo does not host natively).",
     probeUrl: "https://integrate.api.nvidia.com/v1/models",
   },
   {
     key: "disgenet",
     name: "DISGENET",
-    description: "基因-疾病关联数据库，提供变异-疾病映射与证据评分。",
+    description: "Gene-disease association database with variant-disease mappings and evidence scores.",
   },
   {
     key: "oncokb",
     name: "OncoKB",
-    description: "精准肿瘤学知识库，用于注释突变、拷贝数变异、融合及临床可操作性。",
+    description: "Precision oncology knowledge base for annotating mutations, copy-number alterations, fusions, and clinical actionability.",
   },
   {
     key: "synapse",
     name: "Synapse",
-    description: "Sage Bionetworks 数据仓库，用于共享和获取生物医学数据集。",
+    description: "Sage Bionetworks data repository for sharing and accessing biomedical datasets.",
   },
   {
     key: "genomic-intelligence",
     name: "Genomic Intelligence",
-    description: "托管的 DNA 序列模型，用于启动子、剪接、增强子、染色质、表达及基因结构预测。",
+    description: "Hosted DNA sequence models for promoter, splice, enhancer, chromatin, expression and gene-structure prediction.",
   },
 ];
 
