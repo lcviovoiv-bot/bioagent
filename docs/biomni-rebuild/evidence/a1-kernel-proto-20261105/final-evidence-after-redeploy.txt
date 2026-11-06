@@ -1,0 +1,103 @@
+########## FINAL EVIDENCE 2026-11-05T15:17:22Z ##########
+=== unit ===
+Restart=on-failure
+MainPID=578112
+ExecMainStartTimestamp=Thu 2026-11-05 15:15:30 UTC
+ControlGroup=/system.slice/a1-kernel-proto.service
+Delegate=yes
+User=ubuntu
+Description=BioAgent A1 upstream kernel prototype (temporary, delegated)
+ActiveState=active
+SubState=running
+enabled_state=disabled
+=== healthz ===
+{"status":"ok","kernel":"upstream","mode":"biomni-a1-kernel"}
+=== sockets ===
+LISTEN 0      5          127.0.0.1:18796      0.0.0.0:*          
+LISTEN 0      5          127.0.0.1:18792      0.0.0.0:*          
+LISTEN 0      511          0.0.0.0:8443       0.0.0.0:*          
+LISTEN 0      5          127.0.0.1:8765       0.0.0.0:*          
+LISTEN 0      511             [::]:8443          [::]:*          
+=== journal tail (post-redeploy) ===
+kernel-a1 "POST /v1/chat/a1/kernel/turn HTTP/1.1" 401 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/unknown HTTP/1.1" 401 -
+kernel-a1 "DELETE /v1/chat/a1/kernel/turn/unknown HTTP/1.1" 401 -
+kernel-a1 "POST /v1/chat/a1/kernel/turn HTTP/1.1" 200 -
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+/home/ubuntu/miniconda3/envs/biomni_e1/lib/python3.11/site-packages/langgraph/checkpoint/base/__init__.py:18: LangChainPendingDeprecationWarning: The default value of `allowed_objects` will change in a future version. Pass an explicit value (e.g., allowed_objects='messages' or allowed_objects='core') to suppress this warning.
+  from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
+kernel-a1 "GET /v1/chat/a1/kernel/turn/proto-normal-1793891750969 HTTP/1.1" 200 -
+kernel-a1 "POST /v1/chat/a1/kernel/turn HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/proto-transport-1793891762777 HTTP/1.1" 200 -
+kernel-a1 "POST /v1/chat/a1/kernel/turn HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/proto-history-1793891771276 HTTP/1.1" 200 -
+kernel-a1 "POST /v1/chat/a1/kernel/turn HTTP/1.1" 200 -
+kernel-a1 "DELETE /v1/chat/a1/kernel/turn/proto-del-1793891779587 HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/proto-del-1793891779587 HTTP/1.1" 200 -
+kernel-a1 "POST /v1/chat/a1/kernel/turn HTTP/1.1" 200 -
+kernel-a1 "DELETE /v1/chat/a1/kernel/turn/proto-abort-1793891787965 HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/proto-abort-1793891787965 HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/proto-abort-1793891787965 HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/proto-abort-1793891787965 HTTP/1.1" 200 -
+kernel-a1 "POST /v1/chat/a1/kernel/turn HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/proto-timeout-1793891796194 HTTP/1.1" 200 -
+kernel-a1 "DELETE /v1/chat/a1/kernel/turn/proto-never-seen HTTP/1.1" 404 -
+kernel-a1 "POST /v1/chat/a1/kernel/turn HTTP/1.1" 422 -
+kernel-a1 "POST /v1/chat/a1/kernel/turn HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/live-normal-1793891802193 HTTP/1.1" 200 -
+kernel-a1 "POST /v1/chat/a1/kernel/turn HTTP/1.1" 200 -
+kernel-a1 "DELETE /v1/chat/a1/kernel/turn/live-cancel-1793891812498 HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/live-cancel-1793891812498 HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/live-cancel-1793891812498 HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/live-cancel-1793891812498 HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/live-cancel-1793891812498 HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/live-cancel-1793891812498 HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/live-cancel-1793891812498 HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/live-cancel-1793891812498 HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/live-cancel-1793891812498 HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/live-cancel-1793891812498 HTTP/1.1" 200 -
+kernel-a1 "POST /v1/chat/a1/kernel/turn HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/live-timeout-1793891822065 HTTP/1.1" 200 -
+kernel-a1 "GET /healthz HTTP/1.1" 200 -
+=== production untouched ===
+MainPID=567027
+ActiveState=active
+ActiveEnterTimestamp=Thu 2026-11-05 14:02:48 UTC
+a1_chat_exec_calls_in_window=0
+kernel_flag_in_prod_env=0
+kernel_flag_in_systemd=0
+kernel_files_in_prod_app=0
+=== env hash (unchanged across redeploy) ===
+61e4b4ea4b7b24d9eba7f299d45920c8c82dd3277edb813dd2a1286f33cc94b0  /etc/biomni-worker/a1-kernel-proto.env
+=== deployed hashes ===
+a51491e4f612937d66efe500a98800fdfe9b01e8064fbd41d35983d496ad3a01  /opt/biogenius/a1-kernel-prototype/app/a1_kernel_adapter.py
+8fe43610f38e80dbc3f4283f7d4479de8559e300eb590722adc4a41c6352a414  /opt/biogenius/a1-kernel-prototype/app/a1_kernel_contract.py
+2629288a084cec137f28b80068570e3ca029bbf54253d7518c2c6dcbe0779dc9  /opt/biogenius/a1-kernel-prototype/app/a1_kernel_server.py
+f85d15b4e5bee0e60686c9311c399dcfdf2f0ebbbda7f6912cad256385512758  /opt/biogenius/a1-kernel-prototype/responses.json
+=== python unit tests on host (deployed files, real upstream) ===
+test_upstream_parser_emits_exact_correction_for_untagged_response (test_a1_kernel_adapter.A1KernelAdapterTest.test_upstream_parser_emits_exact_correction_for_untagged_response) ... ok
+test_adapter_events_map_to_existing_a1_stream_shape (test_a1_kernel_server.KernelContractTest.test_adapter_events_map_to_existing_a1_stream_shape) ... ok
+test_request_validation_and_sse_frame (test_a1_kernel_server.KernelContractTest.test_request_validation_and_sse_frame) ... ok
+test_server_config_is_flag_and_token_gated (test_a1_kernel_server.KernelContractTest.test_server_config_is_flag_and_token_gated) ... ok
+test_auth_validation_unknown_turn_and_disabled_route (test_a1_kernel_server.KernelServerBoundaryTest.test_auth_validation_unknown_turn_and_disabled_route) ... kernel-a1 "POST /v1/chat/a1/kernel/turn HTTP/1.1" 401 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/missing HTTP/1.1" 404 -
+kernel-a1 "POST /v1/chat/a1/kernel/turn HTTP/1.1" 422 -
+kernel-a1 "GET /healthz HTTP/1.1" 200 -
+kernel-a1 "POST /v1/chat/a1/kernel/turn HTTP/1.1" 404 -
+ok
+test_cancel_endpoint_stops_the_stream_and_marks_cancelled (test_a1_kernel_server.KernelServerTurnTest.test_cancel_endpoint_stops_the_stream_and_marks_cancelled) ... kernel-a1 "POST /v1/chat/a1/kernel/turn HTTP/1.1" 200 -
+kernel-a1 "DELETE /v1/chat/a1/kernel/turn/turn-cancel HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/turn-cancel HTTP/1.1" 200 -
+ok
+test_timeout_marks_turn_timeout (test_a1_kernel_server.KernelServerTurnTest.test_timeout_marks_turn_timeout) ... kernel-a1 "POST /v1/chat/a1/kernel/turn HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/turn-timeout HTTP/1.1" 200 -
+ok
+test_turn_streams_ordered_a1_events_and_persists_shape (test_a1_kernel_server.KernelServerTurnTest.test_turn_streams_ordered_a1_events_and_persists_shape) ... kernel-a1 "POST /v1/chat/a1/kernel/turn HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/turn-normal HTTP/1.1" 200 -
+ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 4.220s
+
+OK
+PYTEST_EXIT=0

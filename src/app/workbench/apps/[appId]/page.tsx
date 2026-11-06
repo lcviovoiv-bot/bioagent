@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { BioAgentShell } from "@/components/workbench/biomni/BiomniShell";
 import { AtlasView } from "@/components/workbench/biomni/AtlasView";
+import { ChatTopbar } from "@/components/workbench/biomni/shell";
 import "@/components/workbench/biomni/atlas/atlas-app.css";
 import "@/components/workbench/biomni/atlas/mjff-app.css";
 
@@ -9,7 +10,21 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+/**
+ * App page chrome matches the captured Biomni app page: the top bar reads
+ * "Quick Tasks / Untitled Session" with the share / Transfer / layout actions.
+ * App content itself lives in AtlasView; do not translate it.
+ */
 export default async function AtlasPage({ params }: { params: Promise<{ appId: string }> }) {
   const { appId } = await params;
-  return <BioAgentShell activeRail="projects"><AtlasView appId={appId} /></BioAgentShell>;
+  return (
+    <BioAgentShell activeRail="projects">
+      <div className="flex h-full min-h-0 flex-col">
+        <ChatTopbar projectName="Quick Tasks" taskTitle="Untitled Session" />
+        <div className="min-h-0 flex-1 overflow-hidden">
+          <AtlasView appId={appId} />
+        </div>
+      </div>
+    </BioAgentShell>
+  );
 }

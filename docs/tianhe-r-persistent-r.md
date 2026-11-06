@@ -1,8 +1,16 @@
 # Persistent R sessions on Tianhe (prototype)
 
 Status: prototype in services/biomni-worker/tianhe_r_session.py plus
-tianhe_r_session_supervisor.R, tested against Tianhe. It is **not wired into
-the chat path**: A1_TIANHE_R stays off and no chat executes R through it yet.
+tianhe_r_session_supervisor.R, tested against Tianhe. It is wired into the chat
+path only behind A1_TIANHE_R=1 and A1_TIANHE_R_PERSISTENT=1; both default off
+and production does not enable them.
+
+Isolation caveat: the per-session capability token is not a secret against the
+shared Tianhe Slurm UID. It prevents accidental cross-session access and keeps
+other cluster users out, but it cannot stop a hostile co-tenant that already
+runs code or reads files as the same service account. Real tenant isolation
+needs one Slurm account (or container/VM) per tenant, with the bridge
+authenticated to it; see "Slurm-account limitation" below.
 
 ## Why
 
@@ -148,14 +156,54 @@ FIFO probe, job 7287093: mkfifo on Lustre succeeded, the compute-node reader
 timed out after 120 s, and the login-node writer blocked in open() until it was
 killed. This is why the mailbox design was chosen.
 
-## Security / trust boundary
+## Per-tenant isolation (prototype)
 
-The session runs as the Tianhe service account on a compute node, outside
-bwrap. The mailbox has no authentication beyond filesystem permissions: the
-transport uses umask 077 (session dir 700, files 600), so another cluster user
-cannot read or inject requests, but any process running as the same service
-account can. R code can read that account's home and scratch trees. Output is
-untrusted, as with the bwrap path.
+The mailbox now has both a filesystem contract and a per-session capability:
+
+- **Tenant-scoped directory:** every session lives at
+  <root>/<tenant>/<sessionId>. The tenant directory and session directory are
+  created with umask 077 and an explicit chmod 700. The shared root should also
+  be pre-created 0700 by the operator.
+- **Capability token:** 32 random bytes (64 hex) are generated per session.
+  Every request meta file starts with token=<token>; the supervisor compares it
+  with A1_SESSION_TOKEN and, on a mismatch, deletes the request and appends to
+  a rejected log without evaluating anything. The shutdown marker must carry
+  the same token. The registry stores only tokenHash and tenant, never the raw
+  token.
+- **No clobbering:** start() refuses (tianhe_r_session_exists) to reuse the
+  directory of a live session; attach() requires the tenant and token; close()
+  and cancel() verify the token hash before writing shutdown or calling
+  yhcancel, so an object that only knows the session id cannot stop it.
+- **Chat binding:** one worker serves one tenant (A1_TIANHE_R_SESSION_TENANT is
+  required when A1_TIANHE_R_PERSISTENT=1). The adapter keeps a token cache
+  (A1_TIANHE_R_SESSION_TOKEN_STORE, a 0600 JSON file) so a restarted worker can
+  reattach; without the store a restart starts a fresh session.
+
+test_tianhe_r_tenant.py (16 tests) covers the 0700 staging command, tenant
+paths, wrong-token attach/close/cancel, wrong tenant in the registry,
+live-session start refusal, cross-tenant close being a no-op, same-tenant
+session hijack refusal and reattach through the token store.
+
+## Slurm-account limitation
+
+The isolation above is application-level. The job and every bridge process run
+as the same Tianhe service account, so:
+
+- The token store, registry and 0600 files are readable by that account. A
+  malicious tenant able to run code as the shared account could read another
+  tenant's token, rm -rf its directory, or yhcancel its job.
+- 0700 directories keep other cluster users out, not the shared account; the
+  kernel has no per-tenant UID to enforce against.
+- R code can read the shared root and any directory whose mode allows it.
+- There is no per-tenant Slurm accounting or quota; one tenant can exhaust the
+  partition or walltime.
+
+Real tenant isolation needs one Slurm account (or container/VM) per tenant,
+with the bridge authenticating the tenant to that account and never sharing
+filesystem credentials. The token and directory contract remove accidental
+cross-session access and protect against other cluster users; they are not a
+security boundary against a hostile co-tenant on the same account. Keep
+A1_TIANHE_R_PERSISTENT off until that account-level isolation exists.
 
 ## Configuration
 
@@ -169,6 +217,8 @@ Session-specific:
 | variable | default |
 | --- | --- |
 | A1_TIANHE_R_SESSION_ROOT | /vol8/home/hnyy_lc/zhisheng-chat-r/sessions |
+| A1_TIANHE_R_SESSION_TENANT | default (chat requires an explicit value) |
+| A1_TIANHE_R_SESSION_TOKEN_STORE | empty (in-memory only) |
 | A1_TIANHE_R_SESSION_WALLTIME | 01:00:00 |
 | A1_TIANHE_R_SESSION_IDLE_TIMEOUT | 600 |
 | A1_TIANHE_R_SESSION_MAX_LIFETIME | 3300 |
@@ -218,24 +268,23 @@ Real chat-path smoke (2026-11-05, job 7287124): ChatSessions execute("r",
 completed "42" on the same job, then close() -> True; the job ended and the
 session directory was removed.
 
+Real isolation smoke (2026-11-05, job 7287134, cn6156, R 4.2.2, tenant
+tenant-smoke): the tenant and session directories were both mode 700; x <- 41;
+cat('set') returned "set"; a request written with token=000...0 was not
+answered and its id appeared in rejected/ while cat(x + 1) still returned
+"42"; a second session object with a wrong token calling close() raised
+tianhe_r_session_token_mismatch; close() removed the session directory and left
+the 0700 tenant directory.
+
 ## Safety: stop line for multi-tenant use
 
-This is a flag-gated prototype, not production-safe for multiple tenants:
-
-- Every tenant's R runs as the same Tianhe service account, so an R block can
-  list and read another tenant's session directory under the shared root.
-  umask 077 (session dir 700) protects against other cluster users, not against
-  the same account.
-- The mailbox has no per-session token or nonce; any same-account process can
-  inject requests or read responses.
-- There is no per-tenant CPU/memory/queue quota or accounting; one tenant can
-  exhaust the partition or walltime.
-- The chat layer's authentication is the only mapping from a request to a
-  session id, and the Tianhe side trusts that mapping.
-
-Keep A1_TIANHE_R_PERSISTENT unset in production until per-tenant isolation and
-authorization exist (separate account or container per tenant, authenticated
-request nonce, quotas). The code is fail-closed and opt-in on purpose.
+This is still a flag-gated prototype. The token and 0700 tenant directory stop
+accidental cross-session access and other cluster users, but the shared Tianhe
+service account cannot be a security boundary between tenants (see the Slurm
+limitation above). Keep A1_TIANHE_R_PERSISTENT unset in production until each
+tenant has its own Slurm account or container, the bridge authenticates the
+tenant to that account, and quotas/accounting exist. The code is fail-closed
+and opt-in on purpose.
 
 ## Tests
 
@@ -250,10 +299,16 @@ configuration validation, and SSH command/staging construction. Responses are
 built by a tiny fake R-like evaluator; the real R supervisor is covered by the
 Tianhe smoke above.
 
-test_tianhe_r_wiring.py adds 20 tests for backend selection (default off,
-per-job, persistent, invalid config), routing in ChatSessions, persistent
-close/close_all, attach after a worker restart, restart-on-expired-session,
-retry-on-dead-job, startup failure mapping, and the unchanged default path.
+test_tianhe_r_wiring.py adds 21 tests for backend selection (default off,
+per-job, persistent, missing tenant, invalid config), routing in ChatSessions,
+persistent close/close_all, attach after a worker restart,
+restart-on-expired-session, retry-on-dead-job, startup failure mapping, and the
+unchanged default path.
+
+test_tianhe_r_tenant.py adds 16 cross-session tests: tenant-scoped paths,
+0700 staging, token and tenant checks on attach/close/cancel, refusal to
+start over a live session, cross-tenant close no-op, same-tenant hijack
+refusal, registry tokenHash, and reattach through the 0600 token store.
 
 ## Remaining gaps
 
@@ -266,8 +321,8 @@ retry-on-dead-job, startup failure mapping, and the unchanged default path.
 - No streaming output and no artifacts/inputs.
 - The cooperative R limit can leave partially mutated state; the hard deadline
   correctly closes the session instead of guessing.
-- No token or nonce on the mailbox beyond filesystem permissions; the root
-  directory should be pre-created with mode 700.
+- The token store and 0700 contract are only as strong as the shared Slurm
+  account; the root directory should be pre-created with mode 700.
 - No stale-directory reaper for a worker that crashes and never reattaches.
 - No preemption/requeue test, no long-duration soak, no multi-session
   concurrency test.

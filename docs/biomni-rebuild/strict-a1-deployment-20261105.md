@@ -112,6 +112,15 @@ BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178
 - Worker：168 个 Python 测试通过；真实 bwrap 验收 18/18；GCP 部署 2dea2199 worker，A1_TIANHE_R* 均未启用
 - 天河 R：4.5.3（zs_viz）+ ggplot2/ragg/svglite；持久 R 原型 flag 关闭，未多租户上线
 
+## 2026-11-06 1:1 UI 构建上线
+
+- VERSION `e8ff662c`，BUILD_ID `FjSufkkt2j3y5HOdAJS2b`
+- 默认单列 Biomni Lab：rail + 320px 侧栏 + chat + 439px 右栏 + composer 在 chat 列内；点计划/轨迹卡才开双列。
+- Biomni 主题：页面背景 #fff（唯一 BioAgent 例外）、primary #e5e96d、foreground #2a2622、card #f7f6f2、border #dddad5、link 深 lime、Georgia serif 标题、root 16px。
+- 生产 CSS 实测：`--background:#fff`，`--primary:#e5e96d`，`--card:#f7f6f2`，`--border:#dddad5`，`font:100%`。
+- Worker offline_tools 已升级到 **27** 个，GCP 实测 `27 / GCAT`。
+- 仍未完成：Atlas/MJFF 1:1、W0 shell 控件、W5 API 契约、264 工具剩余项、main 合并。
+
 ## 仍未完成
 
 - 严格 A1 的 UI 真机截图/浏览器回归（代码与 SSE 已验证）

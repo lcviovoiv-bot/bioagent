@@ -111,6 +111,12 @@ def build_r_executor(environ=None):
     if env.get("A1_TIANHE_R", "").strip() != "1":
         return None
     if env.get("A1_TIANHE_R_PERSISTENT", "").strip() == "1":
+        # Persistent sessions are tenant-scoped: one worker serves one tenant
+        # directory (root/<tenant>/<session>). Refuse to silently share the
+        # default tenant across a multi-tenant deployment.
+        if not env.get("A1_TIANHE_R_SESSION_TENANT", "").strip():
+            from tianhe_r_session import TianheRError
+            raise TianheRError("tianhe_r_tenant_required")
         from tianhe_r_session import PersistentRChatExecutor, PersistentSessionConfig
         return PersistentRChatExecutor(PersistentSessionConfig.from_env(env))
     from tianhe_r_bridge import executor_from_env

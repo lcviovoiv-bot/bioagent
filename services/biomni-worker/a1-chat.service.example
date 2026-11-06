@@ -17,8 +17,11 @@
 # Optional persistent per-session R process (requires A1_TIANHE_R=1; default
 # off, and NOT multi-tenant safe yet - see docs/tianhe-r-persistent-r.md):
 #   A1_TIANHE_R_PERSISTENT=1
+#   A1_TIANHE_R_SESSION_TENANT=<tenant-id>            # required in persistent mode
+#   A1_TIANHE_R_SESSION_TOKEN_STORE=/opt/biogenius/state/a1_r_tokens.json
 # See docs/tianhe-r-chat-bridge.md for the full variable list and the
-# per-job (non-persistent) R state contract.
+# per-job (non-persistent) R state contract; docs/tianhe-r-persistent-r.md
+# covers the tenant/token contract and the shared-Slurm-account limitation.
 [Unit]
 Description=BioAgent strict A1 chat sandbox bridge
 After=network.target

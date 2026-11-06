@@ -1,0 +1,162 @@
+########## EVIDENCE 2026-11-05T15:13:59Z ##########
+=== 1. unit identity/status ===
+Restart=on-failure
+MainPID=576922
+ExecMainStartTimestamp=Thu 2026-11-05 15:08:17 UTC
+ControlGroup=/system.slice/a1-kernel-proto.service
+Delegate=yes
+User=ubuntu
+Description=BioAgent A1 upstream kernel prototype (temporary, delegated)
+ActiveState=active
+SubState=running
+enabled_state=disabled
+=== 2. unit file ===
+[Unit]
+Description=BioAgent A1 upstream kernel prototype (temporary, delegated)
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/opt/biogenius/a1-kernel-prototype/app
+EnvironmentFile=/etc/biomni-worker/a1-kernel-proto.env
+UnsetEnvironment=PYTHONPATH PYTHONHOME
+ExecStart=/opt/biogenius/a1-kernel-prototype/venv/bin/python /opt/biogenius/a1-kernel-prototype/app/a1_kernel_server.py
+Restart=on-failure
+RestartSec=2
+Delegate=cpu memory pids
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+[Install]
+WantedBy=multi-user.target
+=== 3. env keys (values redacted) ===
+BIOGENIUS_A1_KERNEL=<redacted>
+BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT=<redacted>
+BIOGENIUS_A1_KERNEL_EXECUTOR=<redacted>
+BIOGENIUS_A1_KERNEL_RESPONSES_FILE=<redacted>
+BIOMNI_A1_KERNEL_TOKEN=<redacted>
+BIOMNI_A1_KERNEL_HOST=<redacted>
+BIOMNI_A1_KERNEL_PORT=<redacted>
+BIOMNI_A1_KERNEL_TIMEOUT_SECONDS=<redacted>
+BIOMNI_A1_KERNEL_MAX_TURNS=<redacted>
+BIOMNI_A1_KERNEL_MAX_ACTIVE=<redacted>
+PYTHONIOENCODING=<redacted>
+env_file_mode=600 root:root
+=== 4. listen sockets / connections ===
+LISTEN 0      5          127.0.0.1:18796      0.0.0.0:*          
+LISTEN 0      5          127.0.0.1:18792      0.0.0.0:*          
+LISTEN 0      511          0.0.0.0:8443       0.0.0.0:*          
+LISTEN 0      5          127.0.0.1:8765       0.0.0.0:*          
+LISTEN 0      511             [::]:8443          [::]:*          
+--- established to 18796/18792 ---
+none
+=== 5. cgroup delegation ===
+Control group /system.slice/a1-kernel-proto.service:
+└─576922 /opt/biogenius/a1-kernel-prototype/venv/bin/python /opt/biogenius/a1-k…
+cpuset cpu io memory hugetlb pids rdma misc
+=== 6. healthz ===
+{"status":"ok","kernel":"upstream","mode":"biomni-a1-kernel"}
+=== 7. journal (unit) ===
+Started BioAgent A1 upstream kernel prototype (temporary, delegated).
+{"status": "listening", "host": "127.0.0.1", "port": 18796, "mode": "biomni-a1-kernel"}
+kernel-a1 "GET /healthz HTTP/1.1" 200 -
+kernel-a1 "GET /healthz HTTP/1.1" 200 -
+kernel-a1 "GET /healthz HTTP/1.1" 200 -
+kernel-a1 "GET /healthz HTTP/1.1" 200 -
+kernel-a1 "GET /healthz HTTP/1.1" 200 -
+kernel-a1 "POST /v1/chat/a1/kernel/turn HTTP/1.1" 401 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/unknown HTTP/1.1" 401 -
+kernel-a1 "DELETE /v1/chat/a1/kernel/turn/unknown HTTP/1.1" 401 -
+kernel-a1 "POST /v1/chat/a1/kernel/turn HTTP/1.1" 200 -
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+/home/ubuntu/miniconda3/envs/biomni_e1/lib/python3.11/site-packages/langgraph/checkpoint/base/__init__.py:18: LangChainPendingDeprecationWarning: The default value of `allowed_objects` will change in a future version. Pass an explicit value (e.g., allowed_objects='messages' or allowed_objects='core') to suppress this warning.
+  from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
+kernel-a1 "GET /v1/chat/a1/kernel/turn/proto-normal-1793891425072 HTTP/1.1" 200 -
+kernel-a1 "GET /healthz HTTP/1.1" 200 -
+kernel-a1 "POST /v1/chat/a1/kernel/turn HTTP/1.1" 401 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/unknown HTTP/1.1" 401 -
+kernel-a1 "DELETE /v1/chat/a1/kernel/turn/unknown HTTP/1.1" 401 -
+kernel-a1 "POST /v1/chat/a1/kernel/turn HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/proto-normal-1793891453311 HTTP/1.1" 200 -
+kernel-a1 "POST /v1/chat/a1/kernel/turn HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/proto-transport-1793891462370 HTTP/1.1" 200 -
+kernel-a1 "POST /v1/chat/a1/kernel/turn HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/proto-history-1793891471094 HTTP/1.1" 200 -
+kernel-a1 "POST /v1/chat/a1/kernel/turn HTTP/1.1" 200 -
+kernel-a1 "DELETE /v1/chat/a1/kernel/turn/proto-del-1793891479568 HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/proto-del-1793891479568 HTTP/1.1" 200 -
+kernel-a1 "POST /v1/chat/a1/kernel/turn HTTP/1.1" 200 -
+kernel-a1 "DELETE /v1/chat/a1/kernel/turn/proto-abort-1793891487132 HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/proto-abort-1793891487132 HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/proto-abort-1793891487132 HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/proto-abort-1793891487132 HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/proto-abort-1793891487132 HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/proto-abort-1793891487132 HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/proto-abort-1793891487132 HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/proto-abort-1793891487132 HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/proto-abort-1793891487132 HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/proto-abort-1793891487132 HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/proto-abort-1793891487132 HTTP/1.1" 200 -
+kernel-a1 "POST /v1/chat/a1/kernel/turn HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/proto-timeout-1793891494495 HTTP/1.1" 200 -
+kernel-a1 "DELETE /v1/chat/a1/kernel/turn/proto-never-seen HTTP/1.1" 404 -
+kernel-a1 "POST /v1/chat/a1/kernel/turn HTTP/1.1" 422 -
+kernel-a1 "POST /v1/chat/a1/kernel/turn HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/live-normal-1793891520588 HTTP/1.1" 200 -
+kernel-a1 "POST /v1/chat/a1/kernel/turn HTTP/1.1" 200 -
+kernel-a1 "DELETE /v1/chat/a1/kernel/turn/live-cancel-1793891528246 HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/live-cancel-1793891528246 HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/live-cancel-1793891528246 HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/live-cancel-1793891528246 HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/live-cancel-1793891528246 HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/live-cancel-1793891528246 HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/live-cancel-1793891528246 HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/live-cancel-1793891528246 HTTP/1.1" 200 -
+kernel-a1 "POST /v1/chat/a1/kernel/turn HTTP/1.1" 200 -
+kernel-a1 "GET /v1/chat/a1/kernel/turn/live-timeout-1793891537365 HTTP/1.1" 200 -
+kernel-a1 "GET /healthz HTTP/1.1" 200 -
+=== 8. a1-chat production service untouched ===
+MainPID=567027
+ActiveState=active
+ActiveEnterTimestamp=Thu 2026-11-05 14:02:48 UTC
+--- a1-chat journal in test window grep exec ---
+0
+--- a1-chat journal tail ---
+-- No entries --
+=== 9. production flag must be absent ===
+--- files containing BIOGENIUS_A1_KERNEL ---
+/etc/biomni-worker/a1-kernel-proto.env
+--- systemd units containing BIOGENIUS_A1_KERNEL ---
+none
+--- production app dir kernel files (must be none) ---
+none
+=== 10. fail-closed without flag (real exit code) ===
+disabled_exit_code=2
+{"error": "a1_upstream_kernel_disabled"}
+=== 11. persisted turn records (live store) ===
+--- record proto-normal-1793891453311 ---
+{"turnId": "proto-normal-1793891453311", "status": "completed", "rounds": 2, "mode": "biomni-a1-kernel", "historyItems": 2, "eventTypes": ["thinking", "execute", "observation", "thinking", "solution"], "reply": "The answer is 42.", "error": null}
+--- record proto-del-1793891479568 ---
+{"turnId": "proto-del-1793891479568", "status": "cancelled", "rounds": 1, "mode": "biomni-a1-kernel", "historyItems": 0, "eventTypes": ["thinking", "execute"], "reply": "", "error": {"code": "turn_cancelled", "message": "The turn was cancelled.", "retryable": false}}
+--- record proto-timeout-1793891494495 ---
+{"turnId": "proto-timeout-1793891494495", "status": "timeout", "rounds": 1, "mode": "biomni-a1-kernel", "historyItems": 0, "eventTypes": ["thinking", "execute"], "reply": "", "error": {"code": "turn_timeout", "message": "The turn exceeded its deadline.", "retryable": true}}
+--- record proto-history-1793891471094 ---
+{"turnId": "proto-history-1793891471094", "status": "completed", "rounds": 2, "mode": "biomni-a1-kernel", "historyItems": 3, "eventTypes": ["thinking", "execute", "observation", "thinking", "solution"], "reply": "The answer is 42.", "error": null}
+=== 12. server file hashes (deployed == repo) ===
+a51491e4f612937d66efe500a98800fdfe9b01e8064fbd41d35983d496ad3a01  /opt/biogenius/a1-kernel-prototype/app/a1_kernel_adapter.py
+8fe43610f38e80dbc3f4283f7d4479de8559e300eb590722adc4a41c6352a414  /opt/biogenius/a1-kernel-prototype/app/a1_kernel_contract.py
+2629288a084cec137f28b80068570e3ca029bbf54253d7518c2c6dcbe0779dc9  /opt/biogenius/a1-kernel-prototype/app/a1_kernel_server.py
+1cdb3ae13c2f18f48fc07a0d15ccac6fab3e97b5180118dc682a621474cc2609  /opt/biogenius/a1-kernel-prototype/responses.json
+=== 13. venv provenance ===
+home = /home/ubuntu/miniconda3/envs/biomni_e1/bin
+include-system-site-packages = true
+version = 3.11.18
+executable = /home/ubuntu/miniconda3/envs/biomni_e1/bin/python3.11
+command = /home/ubuntu/miniconda3/envs/biomni_e1/bin/python3.11 -m venv --system-site-packages /opt/biogenius/a1-kernel-prototype/venv
+3.11.18 (main, Oct 26 2026, 11:35:17) [GCC 15.3.0]
+=== 14. unit not enabled at boot ===
+ls: cannot access '/etc/systemd/system/multi-user.target.wants/a1-kernel-proto.service': No such file or directory
+no boot symlink

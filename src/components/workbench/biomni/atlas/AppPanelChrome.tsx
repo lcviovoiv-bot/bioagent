@@ -23,7 +23,6 @@ export function AppPanelChrome({
 }) {
   return (
     <section className="flex h-full min-h-0 w-full flex-col border-l border-border bg-[#F7F6F2]">
-      <div className="h-14 shrink-0 bg-[#F7F6F2]" />
       <div className="flex h-[42px] shrink-0 items-stretch border-b border-[#DCDAD1] bg-[#F7F6F2]">
         <div className="relative flex items-center gap-2 border-r border-[#DCDAD1] bg-[#F3F2EE] px-3">
           <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] bg-primary">

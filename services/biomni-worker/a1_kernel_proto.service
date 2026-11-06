@@ -1,0 +1,21 @@
+[Unit]
+Description=BioAgent A1 upstream kernel prototype (temporary, delegated)
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/opt/biogenius/a1-kernel-prototype/app
+EnvironmentFile=/etc/biomni-worker/a1-kernel-proto.env
+UnsetEnvironment=PYTHONPATH PYTHONHOME
+ExecStart=/opt/biogenius/a1-kernel-prototype/venv/bin/python /opt/biogenius/a1-kernel-prototype/app/a1_kernel_server.py
+Restart=on-failure
+RestartSec=2
+Delegate=cpu memory pids
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+[Install]
+WantedBy=multi-user.target

@@ -370,3 +370,23 @@ real SSE keep-alive/reconnect, a database-backed TurnStore, and the production
 worker sandbox executor in place of the scripted runner. The prototype stops at
 a tested turn/SSE contract so the remaining work is integration, not an
 unvalidated rewrite.
+
+## Live GCP prototype deployment (2026-11-05)
+
+A separate worktree (`feat/a1-kernel-prod-20261105`, base `de99c190`)
+deployed the same `a1_kernel_{adapter,contract,server}.py` files as a
+**temporary delegated systemd unit** on GCP `biomni-a1`
+(`a1-kernel-proto.service`, loopback `127.0.0.1:18796`, root-only bearer
+token, scripted model, `subprocess` executor). The real TypeScript transport
+(`runStrictA1Turn` -> `runKernelA1Turn`) was pointed at that process through an
+SSH local-forward and proved `a1`/`reply`/`done`, history round-trip, DELETE
+cancellation, AbortSignal cancellation, server timeout, auth/404 edges and
+`workerCalls=0`; 16 host Python tests and 12 local TS tests passed on the
+restarted unit. Production stayed default-off: no flag in
+`/opt/biogenius/biogenius.env`, no production unit restart, no nginx/TLS
+exposure, and the unit is not enabled at boot.
+
+* Deployment, exact env, systemd and rollback:
+  [docs/biomni-rebuild/a1-kernel-proto-deployment-20261105.md](biomni-rebuild/a1-kernel-proto-deployment-20261105.md)
+* Raw evidence:
+  [docs/biomni-rebuild/evidence/a1-kernel-proto-20261105/](biomni-rebuild/evidence/a1-kernel-proto-20261105/README.md)

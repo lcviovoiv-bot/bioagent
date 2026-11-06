@@ -14,10 +14,10 @@
  *         resolve to the pinned 0.0.8 source tree
  *   - services/biomni-worker/UPSTREAM.lock.json (runtimeVersion 0.0.8)
  *   - services/biomni-worker/requirements-reviewed.txt (numpy / Biopython)
- *   - services/biomni-worker/offline_tools.py (18 standard-library mirrors of
+ *   - services/biomni-worker/offline_tools.py (25 standard-library mirrors of
  *     pure upstream functions, each mapped to its upstream module/function)
  *       * mounted read-only at /upstream/offline_tools.py inside the sandbox
- *   - services/biomni-worker/test_offline_tools.py (54 tests: known values,
+ *   - services/biomni-worker/test_offline_tools.py (72 tests: known values,
  *     upstream oracle vectors, and the sandbox mount/import contract)
  *   - docs/biomni-parity/OFFLINE-TOOLS-20261105.md (source mapping / gaps)
  *   - tests/fixtures/a1-sandbox-probe-20261105.json (live import probe of the
@@ -78,7 +78,7 @@ export type A1AuxiliaryModule = {
 /**
  * The offline parity module that ships with the worker service.
  *
- * It is deliberately *not* a parity claim: 18 pure functions are mirrored and
+ * It is deliberately *not* a parity claim: 25 pure functions are mirrored and
  * unit-tested with known values, while GPU, data-lake, network, external-binary
  * and heavy-dependency tools stay fail-closed. The sandbox binds this single
  * stdlib file read-only under the existing /upstream import root, so
@@ -163,16 +163,11 @@ const BIOMNI_TOOL_MODULES = [
 const VERIFIED_OFFLINE_TOOLS: readonly A1OfflineTool[] = [
   { module: "molecular_biology", tool: "annotate_open_reading_frames" },
   { module: "molecular_biology", tool: "align_sequences" },
-  { module: "molecular_biology", tool: "pcr_simple" },
-  { module: "molecular_biology", tool: "digest_sequence" },
   { module: "molecular_biology", tool: "find_restriction_sites" },
-  { module: "microbiology", tool: "analyze_arsenic_speciation_hplc_icpms" },
-  { module: "microbiology", tool: "enumerate_bacterial_cfu_by_serial_dilution" },
-  { module: "microbiology", tool: "quantify_biofilm_biomass_crystal_violet" },
 ];
 
 /**
- * 18 pure upstream functions mirrored with the Python standard library.
+ * 25 pure upstream functions mirrored with the Python standard library.
  *
  * Per-tool matrix coverage and SKU mapping live in
  * docs/biomni-parity/OFFLINE-TOOLS-20261105.md; they are deliberately not
@@ -279,20 +274,65 @@ const OFFLINE_TOOLKIT: A1OfflineToolkit = {
       upstream: "biomni.tool.synthetic_biology.optimize_codons_for_heterologous_expression",
       parity: "mirrored",
     },
+    {
+      name: "list_glycoengineering_resources",
+      upstream: "biomni.tool.glycoengineering.list_glycoengineering_resources",
+      parity: "mirrored",
+    },
+    {
+      name: "perform_crispr_cas9_genome_editing",
+      upstream: "biomni.tool.bioengineering.perform_crispr_cas9_genome_editing",
+      parity: "mirrored",
+    },
+    {
+      name: "run_3d_chondrogenic_aggregate_assay",
+      upstream: "biomni.tool.pharmacology.run_3d_chondrogenic_aggregate_assay",
+      parity: "mirrored",
+    },
+    {
+      name: "read_function_source_code",
+      upstream: "biomni.tool.support_tools.read_function_source_code",
+      parity: "mirrored",
+    },
+    {
+      name: "get_captured_plots",
+      upstream: "biomni.tool.support_tools.get_captured_plots",
+      parity: "mirrored",
+    },
+    {
+      name: "clear_captured_plots",
+      upstream: "biomni.tool.support_tools.clear_captured_plots",
+      parity: "mirrored",
+    },
+    {
+      name: "_format_query_results",
+      upstream: "biomni.tool.database._format_query_results",
+      parity: "mirrored",
+    },
+    {
+      name: "get_hpo_names",
+      upstream: "biomni.tool.database.get_hpo_names",
+      parity: "mirrored",
+    },
+    {
+      name: "get_pylabrobot_documentation_liquid",
+      upstream: "biomni.tool.lab_automation.get_pylabrobot_documentation_liquid",
+      parity: "subset",
+    },
   ],
   helpers: [
     "reverse_complement",
+    "parse_hpo_obo",
     "gc_content",
     "melting_temperature",
     "translate_dna_to_stop",
     "list_offline_tools",
   ],
   note:
-    "18 standard-library mirrors, verified against the pinned upstream code path with known-value tests and " +
-    "replayed oracle vectors. The file is mounted read-only at /upstream/offline_tools.py and is importable " +
-    "inside <execute> as offline_tools. Restriction scanning uses 34 curated enzymes, not the full REBASE " +
-    "catalogue; golden_gate_assembly omits upstream's debug prints, and codon optimisation writes the two " +
-    "upstream sequence files into the working directory.",
+    "27 standard-library mirrors (upstream names/shapes) verified against the pinned upstream code path with " +
+    "known-value tests + oracle vectors; importable inside <execute> as offline_tools. Restriction scanning " +
+    "is a 34-enzyme subset; codon optimisation writes two upstream sequence files. Eleven exact fail-closed " +
+    "entries (ViennaRNA, sgRNA data lake, pLannotate, cv2, Prokka, nibabel, Synapse) fail with the upstream error.",
 };
 
 const AUXILIARY_MODULES: readonly A1AuxiliaryModule[] = [
@@ -342,8 +382,9 @@ export const A1_CAPABILITY_BOUNDARY: A1CapabilityBoundary = {
       "No mounted Biomni data lake (BIOMNI_DATA_LAKE_PATH is unset).",
       "No external network or external services; the sandbox runs with --unshare-net.",
       "Additional third-party libraries are usable only if importlib.util.find_spec finds them.",
-      "offline_tools (18 stdlib-only parity functions) is mounted read-only at /upstream/offline_tools.py; " +
-        "inside <execute> it is importable. Other modules are usable only when their import probe succeeds.",
+      "offline_tools (25 stdlib-only parity functions plus 5 exact fail-closed entries) is mounted read-only " +
+        "at /upstream/offline_tools.py; inside <execute> it is importable. Other modules are usable only when " +
+        "their import probe succeeds.",
       "optimize_codons_for_heterologous_expression writes original_sequence.txt and optimized_sequence.txt into " +
         "the current working directory, as upstream does; use /work and do not overwrite inputs.",
       "Restriction digest/site tools cover a curated 34-enzyme subset of Biopython's catalogue, not all ~600 enzymes.",
@@ -353,7 +394,7 @@ export const A1_CAPABILITY_BOUNDARY: A1CapabilityBoundary = {
     {
       id: "gpu",
       reason:
-        "No GPU device and no pretrained weights. CUDA/torch inference and model download are unavailable; requests are refused, never replaced with placeholder results.",
+        "No GPU or pretrained weights: CUDA/torch inference and model download are unavailable and refused, never replaced with placeholder results.",
       examples: [
         "Cellpose / nnU-Net / StarDist segmentation",
         "scVI / scGPT / STATE / UCE / ESM / Transcriptformer embeddings",
@@ -363,7 +404,7 @@ export const A1_CAPABILITY_BOUNDARY: A1CapabilityBoundary = {
     {
       id: "data_lake",
       reason:
-        "The ~11 GB Biomni data lake is not mounted (BIOMNI_DATA_LAKE_PATH unset). Named datasets cannot be read or fetched offline.",
+        "The ~11 GB data lake is not mounted (BIOMNI_DATA_LAKE_PATH unset); named datasets cannot be read offline.",
       examples: [
         "DDInter, Synapse, ARCHS4, IMA atlas",
         "CellTypist / Azimuth reference models",
@@ -373,7 +414,7 @@ export const A1_CAPABILITY_BOUNDARY: A1CapabilityBoundary = {
     {
       id: "external_network",
       reason:
-        "The sandbox has no network namespace (--unshare-net). HTTP(S), package installs, and remote APIs fail; no credentials leave the process.",
+        "No network namespace (--unshare-net): HTTP(S), installs and remote APIs fail; no credentials leave the process.",
       examples: [
         "UniProt / NCBI / PubMed / Ensembl BioMart / Addgene",
         "protocols.io, Google Scholar, arXiv, openFDA",
@@ -383,7 +424,7 @@ export const A1_CAPABILITY_BOUNDARY: A1CapabilityBoundary = {
     {
       id: "external_binary",
       reason:
-        "Named external programs are not installed in the sandbox and cannot be downloaded or built offline.",
+        "Named external programs are not installed and cannot be downloaded or built offline.",
       examples: [
         "MACS2, HOMER, Cell Ranger, Bismark, Juicer",
         "CNVkit, ASCAT, LUMPY, SnpEff, Vina, AutoSite",
@@ -393,9 +434,9 @@ export const A1_CAPABILITY_BOUNDARY: A1CapabilityBoundary = {
     {
       id: "missing_dependency",
       reason:
-        "Four catalogued domain modules cannot be imported in the pinned runtime: bioimaging (nibabel), " +
-        "genetics (torch), genomics (esm), literature (PyPDF2). A function in such a module is unreachable " +
-        "even when its own code path is local; probe the module import, then refuse and name the missing package.",
+        "Four catalogued modules cannot be imported: bioimaging (nibabel), genetics (torch), genomics (esm), " +
+        "literature (PyPDF2). A function there is unreachable even when its own code is local; probe the import, " +
+        "then refuse and name the missing package.",
       examples: [
         "bioimaging: nibabel, SimpleITK, nnunet",
         "genetics: torch, msprime",
@@ -406,7 +447,7 @@ export const A1_CAPABILITY_BOUNDARY: A1CapabilityBoundary = {
     {
       id: "unknown",
       reason:
-        "The default is fail-closed: an unlisted tool, library, dataset, or service is not assumed to work. The agent must say what is missing instead of fabricating an execution.",
+        "Fail-closed by default: unlisted tools, libraries, datasets and services do not work; say what is missing instead of fabricating an execution.",
       examples: [
         "an unlisted tool or package",
         "a request the boundary does not classify",

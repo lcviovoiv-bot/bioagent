@@ -1,18 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {
-  ArrowRightLeft,
-  CircleHelp,
-  Copy,
-  Plus,
-  Send,
-  Settings2,
-  Share2,
-  Sparkles,
-  ThumbsDown,
-  ThumbsUp,
-} from "lucide-react";
+import { CircleHelp, Copy, Plus, Send, Sparkles, ThumbsDown, ThumbsUp } from "lucide-react";
 
 /**
  * Left-hand chat column of the app page, copied 1:1 from the capture:
@@ -36,38 +25,9 @@ export function AppChatColumn({
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-background">
-      <header className="flex h-14 shrink-0 items-center gap-1.5 border-b border-border px-4 text-sm">
-        <span className="truncate font-medium text-muted-foreground">Quick Tasks</span>
-        <span className="text-muted-foreground">/</span>
-        <span className="truncate font-medium">Untitled Session</span>
-        <div className="ml-1 flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            className="inline-flex items-center justify-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium transition-colors hover:bg-accent"
-          >
-            <Share2 className="h-4 w-4" />
-            <span className="hidden text-xs sm:inline">分享</span>
-          </button>
-          <span
-            aria-disabled="true"
-            title="只有共享项目中的会话可以移交。"
-            className="inline-flex cursor-not-allowed items-center justify-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium text-muted-foreground/70"
-          >
-            <ArrowRightLeft className="h-4 w-4" />
-            <span className="hidden text-xs sm:inline">Transfer</span>
-          </span>
-          <button
-            type="button"
-            className="inline-flex items-center justify-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium transition-colors hover:bg-accent"
-          >
-            <Settings2 className="h-4 w-4" />
-            <span className="hidden text-xs sm:inline">布局</span>
-          </button>
-        </div>
-      </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-7 pb-6">
-        <div className="w-full max-w-[400px] pt-6">
+        <div className="w-full max-w-[400px] pt-[38px]">
           <p className="text-sm leading-6 text-foreground">{welcome}</p>
           <ul className="mt-5 list-disc space-y-2.5 pl-5 text-sm leading-6 text-foreground">
             {bullets.map((bullet) => (

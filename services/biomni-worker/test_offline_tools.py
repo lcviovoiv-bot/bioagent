@@ -12,8 +12,13 @@ Run from the repository root:
 from __future__ import annotations
 
 import ast
+import contextlib
+import datetime
 import importlib.util
+import io
 import json
+import os
+import random
 import shutil
 import subprocess
 import sys
@@ -45,8 +50,42 @@ ORF_EXPLANATION = (
 )
 
 
+FROZEN_NOW = datetime.datetime(2026, 11, 5, 12, 0, 0)
+
+
+class _FrozenDatetime(datetime.datetime):
+    @classmethod
+    def now(cls, tz=None):
+        return FROZEN_NOW
+
+    @classmethod
+    def utcnow(cls):
+        return FROZEN_NOW
+
+
+@contextlib.contextmanager
+def frozen_clock():
+    """Freeze datetime.now() the way the batch-3 oracle vectors were captured."""
+    module = type(sys)("datetime")
+    module.datetime = _FrozenDatetime
+    module.date = datetime.date
+    module.time = datetime.time
+    module.timedelta = datetime.timedelta
+    module.timezone = datetime.timezone
+    module.tzinfo = datetime.tzinfo
+    saved = sys.modules.get("datetime")
+    sys.modules["datetime"] = module
+    try:
+        yield
+    finally:
+        if saved is not None:
+            sys.modules["datetime"] = saved
+        else:
+            sys.modules.pop("datetime", None)
+
+
 class RegistryTests(unittest.TestCase):
-    def test_surface_lists_thirteen_upstream_functions(self):
+    def test_surface_lists_twenty_seven_upstream_functions(self):
         names = {entry["name"] for entry in offline.OFFLINE_TOOLS}
         self.assertEqual(
             names,
@@ -69,6 +108,15 @@ class RegistryTests(unittest.TestCase):
                 "golden_gate_assembly",
                 "analyze_rna_secondary_structure_features",
                 "optimize_codons_for_heterologous_expression",
+                "list_glycoengineering_resources",
+                "perform_crispr_cas9_genome_editing",
+                "run_3d_chondrogenic_aggregate_assay",
+                "read_function_source_code",
+                "get_captured_plots",
+                "clear_captured_plots",
+                "_format_query_results",
+                "get_hpo_names",
+                "get_pylabrobot_documentation_liquid",
             },
         )
 
@@ -90,8 +138,35 @@ class RegistryTests(unittest.TestCase):
         helper_names = {entry["name"] for entry in offline.LOCAL_HELPERS}
         self.assertEqual(
             helper_names,
-            {"reverse_complement", "gc_content", "melting_temperature", "translate_dna_to_stop"},
+            {"reverse_complement", "gc_content", "melting_temperature", "translate_dna_to_stop", "parse_hpo_obo"},
         )
+
+    def test_fail_closed_entries_name_their_dependency(self):
+        names = {entry["name"] for entry in offline.FAIL_CLOSED_TOOLS}
+        self.assertEqual(
+            names,
+            {
+                "predict_rna_secondary_structure",
+                "design_knockout_sgrna",
+                "annotate_plasmid",
+                "count_bacterial_colonies",
+                "annotate_bacterial_genome",
+                "get_pylabrobot_documentation_material",
+                "download_synapse_data",
+                "split_modalities",
+                "prepare_input_for_nnunet",
+                "create_segmentation_visualization",
+                "calculate_similarity_metrics",
+            },
+        )
+        for entry in offline.FAIL_CLOSED_TOOLS:
+            with self.subTest(tool=entry["name"]):
+                self.assertTrue(entry["upstream_module"].startswith("biomni.tool."))
+                self.assertTrue(entry["dependency"])
+                self.assertTrue(entry["upstream_behaviour"])
+                self.assertEqual(entry["matrix_coverage"], "fail-closed")
+                self.assertTrue(callable(getattr(offline, entry["name"])))
+                self.assertNotIn(entry["name"], {t["name"] for t in offline.OFFLINE_TOOLS})
 
 
 class SequenceHelperTests(unittest.TestCase):
@@ -636,9 +711,11 @@ class UpstreamVectorTests(unittest.TestCase):
     """Replay the oracle vectors captured from the pinned upstream code path.
 
     Each case was produced by executing the upstream function body from
-    upstream/biomni (runtime 0.0.8) under Biopython 1.88; the expected value is
-    that function's JSON-normalised return value. These tests therefore compare
-    against upstream, not against this module's own output.
+    upstream/biomni (runtime 0.0.8); the expected value is that function's
+    JSON-normalised return value or its exact exception. Batch-3 cases freeze
+    datetime.now() and seed the stdlib random module, because the upstream
+    bodies read both directly. These tests therefore compare against upstream,
+    not against this module's own output.
     """
 
     @classmethod
@@ -649,8 +726,10 @@ class UpstreamVectorTests(unittest.TestCase):
     def test_vectors_are_traceable(self):
         self.assertEqual(self.vectors["schema"], "bioagent.offline-tools.vectors/v1")
         self.assertIn("runtime 0.0.8", self.vectors["provenance"]["upstream"])
-        self.assertEqual(len(self.vectors["tools"]), 16)
+        self.assertIn("batch3_clock", self.vectors["provenance"])
+        self.assertEqual(len(self.vectors["tools"]), 33)
         self.assertIn("find_restriction_enzymes", self.vectors["not_vectorised"])
+        self.assertIn("get_captured_plots", self.vectors["not_vectorised"])
         for name, entry in self.vectors["tools"].items():
             with self.subTest(tool=name):
                 self.assertTrue(entry["upstream"].startswith("biomni.tool."))
@@ -664,9 +743,33 @@ class UpstreamVectorTests(unittest.TestCase):
             for case in entry["cases"]:
                 total += 1
                 with self.subTest(tool=name, args=case["args"], kwargs=case["kwargs"]):
-                    actual = json.loads(json.dumps(getattr(offline, name)(*case["args"], **case["kwargs"])))
-                    self.assertEqual(actual, case["expected"])
-        self.assertEqual(total, 36)
+                    cwd = os.getcwd()
+                    with tempfile.TemporaryDirectory() as temp_dir:
+                        try:
+                            os.chdir(temp_dir)
+                            fixture = case.get("fixture")
+                            if fixture:
+                                fixture_path = Path(fixture["path"])
+                                fixture_path.parent.mkdir(parents=True, exist_ok=True)
+                                fixture_path.write_text(fixture["content"], encoding="utf-8")
+                            if case.get("seed") is not None:
+                                random.seed(case["seed"])
+                            with frozen_clock(), contextlib.redirect_stdout(io.StringIO()):
+                                if "expected_error" in case:
+                                    try:
+                                        getattr(offline, name)(*case["args"], **case["kwargs"])
+                                        raised = None
+                                    except Exception as exc:  # noqa: BLE001 - the failure is the vector
+                                        raised = {"type": type(exc).__name__, "message": str(exc)}
+                                    self.assertEqual(raised, case["expected_error"])
+                                else:
+                                    actual = json.loads(
+                                        json.dumps(getattr(offline, name)(*case["args"], **case["kwargs"]))
+                                    )
+                                    self.assertEqual(actual, case["expected"])
+                        finally:
+                            os.chdir(cwd)
+        self.assertEqual(total, 59)
 
 
 class SandboxMountTests(unittest.TestCase):
@@ -678,8 +781,17 @@ class SandboxMountTests(unittest.TestCase):
         self.assertIn('"PYTHONPATH", "/upstream"', source)
 
     def test_module_has_no_third_party_imports(self):
+        """Only standard-library modules, and only typing at module scope.
+
+        Batch 3 mirrors upstream bodies that import datetime/os/random/
+        subprocess/tempfile/importlib/inspect; those imports stay inside the
+        function that uses them so the module still imports with nothing but
+        the standard library present.
+        """
         tree = ast.parse((HERE / "offline_tools.py").read_text(encoding="utf-8"))
+        stdlib = set(sys.stdlib_module_names) | {"__future__"}
         imported = set()
+        top_level = set()
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 imported.update(alias.name.split(".")[0] for alias in node.names)
@@ -688,7 +800,13 @@ class SandboxMountTests(unittest.TestCase):
                     self.fail("offline_tools must not use relative imports")
                 if node.module:
                     imported.add(node.module.split(".")[0])
-        self.assertEqual(imported, {"__future__", "typing"})
+        for node in tree.body:
+            if isinstance(node, ast.Import):
+                top_level.update(alias.name.split(".")[0] for alias in node.names)
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                top_level.add(node.module.split(".")[0])
+        self.assertEqual(imported - stdlib, set(), "offline_tools imported a non-stdlib module")
+        self.assertEqual(top_level, {"__future__", "typing"})
 
     def test_isolated_import_matches_sandbox_layout(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -705,7 +823,262 @@ class SandboxMountTests(unittest.TestCase):
                 timeout=60,
             )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.strip(), "18")
+        self.assertEqual(result.stdout.strip(), "27")
+
+
+class GlycoengineeringResourceTests(unittest.TestCase):
+    def test_resource_list_is_the_upstream_text(self):
+        text = offline.list_glycoengineering_resources()
+        self.assertTrue(text.startswith("# Glycoengineering tools and resources (curated)"))
+        self.assertIn("https://gitlab.mpcdf.mpg.de/dioscuri-biophysics/glycoshield-md/", text)
+        self.assertIn("NetOGlyc 4.0", text)
+        self.assertTrue(text.endswith("MCP wrappers or CLI installers."))
+
+
+class CrisprCas9SimulationTests(unittest.TestCase):
+    guide = "ATGCGTACGTAGCTAGCTAG"
+    target = "CCC" + guide + "AGG" + "TTTAAACCCGGG"
+
+    def test_simulation_reports_the_upstream_steps_and_writes_files(self):
+        cwd = os.getcwd()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            try:
+                os.chdir(temp_dir)
+                random.seed(20261105)
+                with frozen_clock():
+                    log = offline.perform_crispr_cas9_genome_editing([self.guide], self.target, "HEK293")
+                with open(os.path.join("crispr_results", "original_sequence.txt"), encoding="utf-8") as handle:
+                    original = handle.read()
+                with open(os.path.join("crispr_results", "modified_sequence.txt"), encoding="utf-8") as handle:
+                    modified = handle.read()
+            finally:
+                os.chdir(cwd)
+        self.assertEqual(original, ">Original_Sequence" + chr(10) + self.target + chr(10))
+        self.assertTrue(modified.startswith(">Modified_Sequence"))
+        marker = "Simulated edit: "
+        indel = int(log[log.index(marker) + len(marker)])
+        self.assertIn("Date: 2026-11-05 12:00:00", log)
+        self.assertIn("Guide 1: VALID", log)
+        self.assertIn("PAM: Found", log)
+        self.assertIn("Estimated delivery efficiency: 85.0%", log)
+        self.assertIn("Target position: 3 to 22", log)
+        self.assertIn(str(indel) + "bp deletion at cut site", log)
+        self.assertIn("Original sequence length: " + str(len(self.target)) + " bp", log)
+        self.assertIn("Modified sequence length: " + str(len(self.target) - indel) + " bp", log)
+
+    def test_no_valid_guides_short_circuits(self):
+        log = offline.perform_crispr_cas9_genome_editing(["ATG"], "AAATTT", "HeLa")
+        self.assertIn("Guide 1: INVALID", log)
+        self.assertIn("No valid guide RNAs found", log)
+
+    def test_guides_without_a_target_site_short_circuit(self):
+        log = offline.perform_crispr_cas9_genome_editing([self.guide], "AAATTTGGGCCCTTT", "iPSC")
+        self.assertIn("No match found in target sequence", log)
+        self.assertIn("No matching target sites found", log)
+
+
+class ChondrogenicProtocolTests(unittest.TestCase):
+    cells = {"source": "human articular cartilage", "passage_number": 2, "cell_density": 1000000}
+    compounds = [
+        {"name": "TGF-beta inhibitor", "concentration": "10 uM", "vehicle": "DMSO"},
+        {"name": "BMP-2", "concentration": "100 ng/mL", "vehicle": "PBS"},
+    ]
+
+    def test_default_timepoints_and_compound_list(self):
+        with frozen_clock():
+            protocol = offline.run_3d_chondrogenic_aggregate_assay(self.cells, self.compounds)
+        self.assertIn("CHOND3D_20261105_120000", protocol)
+        self.assertIn("- Measurement timepoints: 0, 7, 14, 21 days", protocol)
+        self.assertIn("- Compound 1: TGF-beta inhibitor at 10 uM in DMSO", protocol)
+        self.assertIn("- Compound 2: BMP-2 at 100 ng/mL in PBS", protocol)
+        self.assertIn("- Control: Vehicle only", protocol)
+
+    def test_final_day_is_appended_when_not_on_the_interval(self):
+        with frozen_clock():
+            protocol = offline.run_3d_chondrogenic_aggregate_assay(
+                self.cells, self.compounds[:1], culture_duration_days=14, measurement_intervals=5
+            )
+        self.assertIn("- Measurement timepoints: 0, 5, 10, 14 days", protocol)
+
+
+class IntrospectionTests(unittest.TestCase):
+    def test_reads_source_of_a_temporary_module(self):
+        body = "def probe(x):" + chr(10) + "    return x + 1" + chr(10)
+        cwd = os.getcwd()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            (Path(temp_dir) / "offline_probe_module.py").write_text(body, encoding="utf-8")
+            try:
+                os.chdir(temp_dir)
+                sys.path.insert(0, temp_dir)
+                try:
+                    source = offline.read_function_source_code("offline_probe_module.probe")
+                finally:
+                    sys.path.remove(temp_dir)
+                    sys.modules.pop("offline_probe_module", None)
+            finally:
+                os.chdir(cwd)
+        self.assertEqual(source, body)
+
+    def test_missing_module_returns_the_upstream_error_string(self):
+        self.assertEqual(
+            offline.read_function_source_code("no_such_module.fn"),
+            "Error: Could not find function 'no_such_module.fn'. Details: No module named 'no_such_module'",
+        )
+
+
+class CapturedPlotTests(unittest.TestCase):
+    def test_get_returns_a_copy_and_clear_resets(self):
+        offline.clear_captured_plots()
+        self.assertEqual(offline.get_captured_plots(), [])
+        offline._CAPTURED_PLOTS.append("plot-1")
+        snapshot = offline.get_captured_plots()
+        self.assertEqual(snapshot, ["plot-1"])
+        snapshot.append("mutated-copy")
+        self.assertEqual(offline.get_captured_plots(), ["plot-1"])
+        self.assertIsNone(offline.clear_captured_plots())
+        self.assertEqual(offline.get_captured_plots(), [])
+
+
+class QueryResultFormatterTests(unittest.TestCase):
+    def test_summarises_long_lists(self):
+        formatted = offline._format_query_results({"items": list(range(7))})
+        self.assertEqual(formatted["items"], {"_summary": "List with 7 items (all int)", "_sample": [0, 1, 2]})
+
+    def test_include_keys_and_max_items(self):
+        formatted = offline._format_query_results(
+            {"keep": [1, 2, 3, 4], "drop": 1}, {"include_keys": ["keep"], "max_items": 2}
+        )
+        self.assertEqual(formatted, {"keep": {"_summary": "List with 4 items (all int)", "_sample": [1, 2, 3]}})
+
+    def test_excludes_debug_keys_and_truncates_strings(self):
+        formatted = offline._format_query_results(
+            {"text": "x" * 20, "raw_response": {"a": 1}}, {"truncate_strings": 5}
+        )
+        self.assertEqual(formatted, {"text": "xxxxx... (truncated)"})
+
+
+class FailClosedTests(unittest.TestCase):
+    def test_predict_rna_secondary_structure_returns_the_upstream_error(self):
+        self.assertEqual(
+            offline.predict_rna_secondary_structure("AUGCUAGCUAGC"),
+            "ERROR: ViennaRNA Python package not installed. Install with 'pip install ViennaRNA'",
+        )
+
+    def test_design_knockout_sgrna_raises_the_upstream_file_error(self):
+        with self.assertRaises(FileNotFoundError) as ctx:
+            offline.design_knockout_sgrna("EGFR", "/nonexistent/datalake")
+        expected = (
+            "Library file for human not found at path: /nonexistent/datalake/sgRNA_KO_SP_human.txt"
+            + chr(10) + chr(10)
+            + "This error typically occurs when the datalake files are not available."
+        )
+        self.assertEqual(str(ctx.exception), expected)
+
+    def test_annotate_plasmid_returns_none_and_reports_the_os_error(self):
+        cwd = os.getcwd()
+        captured = io.StringIO()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            try:
+                os.chdir(temp_dir)
+                with contextlib.redirect_stdout(captured):
+                    result = offline.annotate_plasmid("ATGCGTACGTAGCTAGCTAG")
+            finally:
+                os.chdir(cwd)
+        self.assertIsNone(result)
+        self.assertIn("Error during annotation:", captured.getvalue())
+
+    def test_count_bacterial_colonies_fails_on_the_missing_cv2(self):
+        with self.assertRaises(ModuleNotFoundError) as ctx:
+            offline.count_bacterial_colonies("plate.jpg")
+        self.assertEqual(str(ctx.exception), "No module named 'cv2'")
+
+    def test_annotate_bacterial_genome_returns_the_upstream_prokka_error(self):
+        cwd = os.getcwd()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            try:
+                os.chdir(temp_dir)
+                result = offline.annotate_bacterial_genome("genome.fasta")
+            finally:
+                os.chdir(cwd)
+        self.assertEqual(
+            result, "ERROR: Prokka is not installed or not in PATH. Please install Prokka first."
+        )
+
+
+class Batch4Tests(unittest.TestCase):
+    def test_hpo_name_mapping_and_error_path(self):
+        obo = chr(10).join([
+            "format-version: 1.2",
+            "[Term]",
+            "id: HP:0001250",
+            "name: Seizure",
+            "",
+            "[Term]",
+            "id: HP:0001252",
+            "name: Hypotonia",
+            "",
+        ])
+        cwd = os.getcwd()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            try:
+                os.chdir(temp_dir)
+                os.makedirs("datalake")
+                with open(os.path.join("datalake", "hp.obo"), "w", encoding="utf-8") as handle:
+                    handle.write(obo)
+                names = offline.get_hpo_names(["HP:0001250", "HP:9999999"], "datalake")
+            finally:
+                os.chdir(cwd)
+        self.assertEqual(names, ["Seizure", "Unknown term: HP:9999999"])
+
+    def test_hpo_name_mapping_without_data_lake_raises_file_error(self):
+        with self.assertRaises(FileNotFoundError):
+            offline.get_hpo_names(["HP:0001250"], "missing_datalake")
+
+    def test_parse_hpo_obo_helper(self):
+        cwd = os.getcwd()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            try:
+                os.chdir(temp_dir)
+                with open("hp.obo", "w", encoding="utf-8") as handle:
+                    handle.write("[Term]" + chr(10) + "id: HP:0000001" + chr(10) + "name: All" + chr(10))
+                parsed = offline.parse_hpo_obo("hp.obo")
+            finally:
+                os.chdir(cwd)
+        self.assertEqual(parsed, {"HP:0000001": "All"})
+
+    def test_pylabrobot_liquid_notes_are_the_static_upstream_prefix(self):
+        notes = offline.get_pylabrobot_documentation_liquid()
+        self.assertTrue(notes.startswith("Notes:"))
+        self.assertIn("hamilton_96_tiprack_1000uL_filter", notes)
+        self.assertTrue(notes.endswith("Do not use a list of lists. "))
+
+    def test_pylabrobot_material_docs_are_empty_when_the_fetch_fails(self):
+        self.assertEqual(offline.get_pylabrobot_documentation_material(), "")
+
+    def test_synapse_download_returns_the_upstream_auth_error(self):
+        os.environ.pop("SYNAPSE_AUTH_TOKEN", None)
+        result = offline.download_synapse_data("syn123456", entity_type="dataset")
+        self.assertEqual(
+            result,
+            {
+                "success": False,
+                "error": "SYNAPSE_AUTH_TOKEN environment variable is required for downloading",
+                "suggestion": "Set SYNAPSE_AUTH_TOKEN with your Synapse personal access token",
+            },
+        )
+
+    def test_bioimaging_wrappers_fail_on_the_module_import(self):
+        cases = [
+            ("split_modalities", ("in.mha", "out")),
+            ("prepare_input_for_nnunet", ("in.mha", "out")),
+            ("create_segmentation_visualization", ("mri.mha", "seg.mha")),
+            ("calculate_similarity_metrics", ("a.mha", "b.mha")),
+        ]
+        for name, args in cases:
+            with self.subTest(tool=name):
+                with self.assertRaises(ModuleNotFoundError) as ctx:
+                    getattr(offline, name)(*args)
+                self.assertEqual(str(ctx.exception), "No module named 'nibabel'")
 
 
 if __name__ == "__main__":
