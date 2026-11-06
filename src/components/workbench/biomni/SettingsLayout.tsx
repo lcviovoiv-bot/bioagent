@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   CreditCard,
   Database,
@@ -19,41 +19,51 @@ import type { MessageKey } from "@/lib/i18n/messages";
 
 /* 复刻 /settings：左侧分组导航（三个分组，顺序与官网一致） */
 
-type NavItem = { href: string; labelKey: MessageKey; icon: React.ElementType };
+type NavItem = { href: string; labelKey: MessageKey; icon: React.ElementType; section?: string };
 
 const GROUPS: { titleKey: MessageKey; items: NavItem[] }[] = [
   {
     titleKey: "settings.account",
-    items: [{ href: "/workbench/settings/profile", labelKey: "settings.profile", icon: User }],
+    items: [{ href: "/settings?section=profile", labelKey: "settings.profile", icon: User, section: "profile" }],
   },
   {
     titleKey: "settings.workspace",
     items: [
       {
-        href: "/workbench/settings/personalization",
+        href: "/settings?section=personalization",
         labelKey: "settings.personalization",
         icon: Palette,
+        section: "personalization",
       },
       { href: "/workbench/projects", labelKey: "settings.projects", icon: FolderKanban },
-      { href: "/workbench/settings/team", labelKey: "settings.team", icon: Users },
-      { href: "/workbench/settings", labelKey: "settings.usage", icon: CreditCard },
+      { href: "/settings?section=team", labelKey: "settings.team", icon: Users, section: "team" },
+      { href: "/settings?section=billing", labelKey: "settings.usage", icon: CreditCard, section: "billing" },
     ],
   },
   {
     titleKey: "settings.data",
     items: [
-      { href: "/workbench/settings/connectors", labelKey: "settings.connectors", icon: Plug },
-      { href: "/workbench/settings/integrations", labelKey: "settings.integrations", icon: Database },
-      { href: "/workbench/settings/privacy", labelKey: "settings.privacy", icon: Shield },
+      { href: "/settings?section=connectors", labelKey: "settings.connectors", icon: Plug, section: "connectors" },
+      { href: "/settings?section=integrations", labelKey: "settings.integrations", icon: Database, section: "integrations" },
+      { href: "/settings?section=privacy", labelKey: "settings.privacy", icon: Shield, section: "privacy" },
     ],
   },
 ];
 
 export function SettingsLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname() || "";
+  const searchParams = useSearchParams();
   const { t } = useI18n();
-  const isActive = (href: string) =>
-    href === "/workbench/settings" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+  const querySection = searchParams.get("section") || (pathname === "/settings" ? "profile" : "");
+  const isActive = (item: NavItem) => {
+    if (item.section) {
+      if (pathname === "/settings") return querySection === item.section;
+      return pathname === item.href ||
+        (item.section === "billing" && pathname === "/workbench/settings") ||
+        pathname === `/workbench/settings/${item.section}`;
+    }
+    return pathname === item.href || pathname.startsWith(`${item.href}/`);
+  };
 
   return (
     <div className="h-full overflow-y-auto">
@@ -73,7 +83,7 @@ export function SettingsLayout({ children }: { children: ReactNode }) {
                 <ul className="space-y-1">
                   {g.items.map((it) => {
                     const Icon = it.icon;
-                    const active = isActive(it.href);
+                    const active = isActive(it);
                     return (
                       <li key={it.href}>
                         <Link
