@@ -114,11 +114,12 @@ BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178
 
 ## 2026-11-06 1:1 UI 构建上线
 
-- VERSION `e8ff662c`，BUILD_ID `FjSufkkt2j3y5HOdAJS2b`
+- VERSION `395b3eec`，BUILD_ID `J2ZDftMJankkfRmf7C1qo`
 - 默认单列 Biomni Lab：rail + 320px 侧栏 + chat + 439px 右栏 + composer 在 chat 列内；点计划/轨迹卡才开双列。
 - Biomni 主题：页面背景 #fff（唯一 BioAgent 例外）、primary #e5e96d、foreground #2a2622、card #f7f6f2、border #dddad5、link 深 lime、Georgia serif 标题、root 16px。
 - 生产 CSS 实测：`--background:#fff`，`--primary:#e5e96d`，`--card:#f7f6f2`，`--border:#dddad5`，`font:100%`。
-- Worker offline_tools 已升级到 **27** 个，GCP 实测 `27 / GCAT`。
+- Worker offline_tools 已升级到 **33** 个（15 个 fail-closed），GCP 实测 `33 15 / GCAT`。
+- App 页顶栏已上线：`Quick Tasks / Untitled Session` + 分享/Transfer/布局；Atlas 应用页仍待 1:1 重写。
 - 仍未完成：Atlas/MJFF 1:1、W0 shell 控件、W5 API 契约、264 工具剩余项、main 合并。
 
 ## 仍未完成
