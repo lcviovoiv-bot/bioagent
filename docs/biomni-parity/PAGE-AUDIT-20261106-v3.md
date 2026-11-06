@@ -7,14 +7,14 @@
 
 | 状态 | v2 | v3 | Δ |
 |---|---:|---:|---:|
-| parity | 45 | **61** | +16 |
-| partial | 37 | **21** | -16 |
+| parity | 45 | **62** | +17 |
+| partial | 37 | **20** | -17 |
 | stub | 3 | 3 | 0 |
 | divergent | 13 | 13 | 0 |
 | absent | 0 | 0 | 0 |
 | n/a | 12 | 12 | 0 |
 
-缺口：**40 → 24**。
+缺口：**40 → 23**。
 
 ## 关闭
 
@@ -32,6 +32,7 @@
 | 89 | ui__skills_new_menu | 🟡 → ✅ | 菜单文案改为抓包的 “Create with Biomni Lab” / “使用 Biomni Lab 创建”；med-chem-filters 已存在 |
 | 17 | skills__skill_30b65ae0 | 🟡 → ✅ | 补 Evidence Tier、Data Sources & Licenses、Resource Identity 三段与逐条链接；skills-extra.ts |
 | 18 | skills__skill_7e75edeb | 🟡 → ✅ | 补 Evidence Tier / Data Sources / Resource Identity 与资源链接；skills-extra.ts |
+| 19 | skills__skill_b65a0753 | 🟡 → ✅ | 启用/停用已持久化：use-skill-preferences.ts 基于 localStorage + storage 事件；抓包正文未展开，生产正文为附加 |
 
 ## 仍未关闭
 
@@ -42,4 +43,4 @@
 
 ## 结论
 
-v3 缺口 **24**；下一批优先其余 skill body 4 页、settings OAuth。
+v3 缺口 **23**；下一批优先其余 skill body 3 页、settings OAuth。
