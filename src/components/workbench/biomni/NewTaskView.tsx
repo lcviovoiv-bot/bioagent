@@ -58,6 +58,36 @@ const CAPABILITIES = [
     prompt:
       "Run an end-to-end scRNA-seq disease drug discovery analysis on GSE195452 systemic sclerosis skin biopsies with genetic evidence integration to identify and prioritize therapeutic targets. Perform differential expression, pathway analysis, ligand-receptor interactions, genetic target evidence from Open Targets and GeneBass, and multi-omics target prioritization. Generate a PDF report with intro, methods, results, conclusions and figures.",
   },
+  {
+    id: "gene-constraint-analysis",
+    tag: "GENOMICS & GENETICS",
+    title: "Gene constraint analysis",
+    desc: "Flag loss-of-function intolerant genes with gnomAD LOEUF and pLI.",
+    kind: "Skill",
+    skillId: "genetic-constraint-gating",
+    prompt:
+      "Flag which of my candidate genes are loss-of-function intolerant using gnomAD constraint metrics (LOEUF and pLI). Generate a PDF report with an intro, methods, results, conclusions and figures from all of the analyses you perform.",
+  },
+  {
+    id: "wes-variant-calling",
+    tag: "GENOMICS & GENETICS",
+    title: "WES variant calling",
+    desc: "Call germline variants with GATK and DeepVariant.",
+    kind: "Skill",
+    skillId: "variant-calling-from-sequencing",
+    prompt:
+      "Call germline variants from a whole-exome sequencing dataset using GATK and DeepVariant, and produce an annotated VCF. Generate a PDF report with an intro, methods, results, conclusions and figures from all of the analyses you perform.",
+  },
+  {
+    id: "sarek-variant-pipeline",
+    tag: "GENOMICS & GENETICS",
+    title: "Sarek variant pipeline",
+    desc: "Run nf-core/sarek with samplesheet validation and plan approval.",
+    kind: "Pipeline",
+    skillId: "",
+    prompt:
+      "Run nf-core/sarek on my uploaded sequencing data for variant calling. Build and validate the samplesheet, asking me whether this is germline or tumor/normal and for missing patient/sample labels, genome reference, or variant caller. Show me the configured pipeline plan and expected outputs for approval before running it, then summarize the variant calls and QC.",
+  },
 ];
 
 export function NewTaskView({ nickname }: { nickname?: string }) {
@@ -167,7 +197,7 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
       c.tag.toLowerCase().includes(q)
     );
   });
-  const rotated = capSeed === 0 ? filtered : [...filtered].sort(() => Math.random() - 0.5);
+  const rotated = (capSeed === 0 ? filtered : [...filtered].sort(() => Math.random() - 0.5)).slice(0, 3);
 
   return (
     <div className="flex h-full flex-col">
@@ -400,7 +430,7 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
                         type="button"
                         onClick={() => {
                           setValue(c.prompt);
-                          setSelectedSkill({ id: c.skillId, name: c.title });
+                          setSelectedSkill(c.skillId ? { id: c.skillId, name: c.title } : null);
                           requestAnimationFrame(() => areaRef.current?.focus());
                         }}
                         className="group flex min-h-[112px] flex-col gap-1.5 rounded-lg border border-border/50 bg-background p-3.5 text-left transition-colors hover:bg-muted/50"
