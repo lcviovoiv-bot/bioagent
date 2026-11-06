@@ -827,6 +827,15 @@ function ComputePanelBody({
                   <span className="shrink-0 text-xs text-muted-foreground">
                     {jobStatusLabel(t, job.status)}
                   </span>
+                  {!canStop && ["completed", "failed", "cancelled", "settled"].includes(job.status) ? (
+                    <a
+                      href={`/api/jobs/${encodeURIComponent(job.id)}/download`}
+                      onClick={(event) => event.stopPropagation()}
+                      className="shrink-0 rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground hover:bg-accent"
+                    >
+                      下载
+                    </a>
+                  ) : null}
                   {canStop ? (
                     <button
                       type="button"
