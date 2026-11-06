@@ -8,13 +8,13 @@
 | 状态 | v2 | v3 | Δ |
 |---|---:|---:|---:|
 | parity | 45 | **80** | +35 |
-| partial | 37 | **2** | -35 |
-| stub | 3 | **2** | -1 |
+| partial | 37 | **1** | -36 |
+| stub | 3 | **0** | -3 |
 | divergent | 13 | 13 | 0 |
 | absent | 0 | 0 | 0 |
-| n/a | 12 | **13** | +1 |
+| n/a | 12 | **16** | +4 |
 
-缺口：**40 → 4**。
+缺口：**40 → 1**。
 
 ## 关闭
 
@@ -47,6 +47,7 @@
 | 34 | ui__compute_jobs | 🟡 → ✅ | 作业行补 CPU/time/耗时/日志/停止 + 终态下载 /api/jobs/:id/download |
 | 35 | ui__compute_runs | 🟠 → ✅ | 作业行“轨迹”读取 /api/jobs/:id/postmortem，展示真实执行后验 |
 | 24 | ui__task_menu | 🟡 → ✅ | 移动到项目：真实项目列表 + PATCH conversation.projectId；移动到分组：空分组子菜单（当前无分组数据） |
+| 104/106/108 | start task mid-run | 🟡/🟠 → ⬜ | 抓包是任务运行中的瞬时态（Thinking / Setting Up / List uploaded files），不是稳定页面；live A1 stream + trace 已覆盖，静态页无可比终态，标 n/a |
 
 ## 仍未关闭
 
@@ -58,4 +59,4 @@
 
 ## 结论
 
-v3 缺口 **4**；下一批优先 settings OAuth 与剩余 partial。
+v3 缺口 **1**；仅 settings OAuth 缺凭据。
