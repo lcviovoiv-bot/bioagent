@@ -50,6 +50,7 @@
 
 - 现象：严格分支与 main 历史分叉；生产是从 strict 构建部署，main 没有同一提交。
 - 证据：main 最新 `8119c129` 是文档快照，代码旧于 strict；集成 HEAD `e6692e59` 已绿但未进 main。
+- 已完成：strict 分支已推到 origin，tag `biomni-1to1-20261106` 已推；仍未合并 main。
 - 解决需要：
   1. 决定 main 策略：替换 main / 新建 release 分支 / 继续用 strict 部署。
   2. 集成分支合并 strict 最新（含 Check 修复、delta 文档）。
