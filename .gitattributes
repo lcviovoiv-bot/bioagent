@@ -13,6 +13,7 @@ deploy/tencent-cloud/ensure-sqlite-additive.sh text eol=lf
 deploy/tencent-cloud/biomni-isolation-check/** text eol=lf
 src/lib/sqlite-additive.ts text eol=lf
 prisma/sql/20261009_analysis_plan_species.sql text eol=lf
+prisma/sql/20261103_a1_model_producer_policy.sql text eol=lf
 # check-sku-matrix.mjs compares rendered bytes against this file; CRLF on
 # Windows checkout (core.autocrlf) would otherwise make it "differ" spuriously.
 docs/sku-capability-matrix.md text eol=lf
