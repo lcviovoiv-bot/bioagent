@@ -97,10 +97,10 @@ describe("A1 catalog vs the GCP sandbox", () => {
     }
   });
 
-  it("keeps all 25 offline mirrors importable, plus five helpers", () => {
+  it("keeps all 33 offline mirrors importable, plus six helpers", () => {
     const live = new Set(fixture.offlineTools);
     const toolkit = A1_CAPABILITY_BOUNDARY.usable.offlineToolkit;
-    assert.equal(toolkit.tools.length, 25);
+    assert.equal(toolkit.tools.length, 33);
     for (const tool of toolkit.tools) {
       assert.ok(live.has(tool.name), `offline mirror missing in sandbox: ${tool.name}`);
     }
