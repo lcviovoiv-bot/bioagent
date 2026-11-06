@@ -366,6 +366,7 @@
     "get_pylabrobot_documentation_liquid",
     "golden_gate_assembly",
     "list_glycoengineering_resources",
+    "list_local_protocols",
     "list_offline_tools",
     "melting_temperature",
     "optimize_codons_for_heterologous_expression",
@@ -376,8 +377,10 @@
     "predict_o_glycosylation_hotspots",
     "quantify_biofilm_biomass_crystal_violet",
     "read_function_source_code",
+    "read_local_protocol",
     "reverse_complement",
     "run_3d_chondrogenic_aggregate_assay",
+    "run_python_repl",
     "translate_dna_to_stop"
   ]
 }

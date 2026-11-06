@@ -347,6 +347,21 @@ const OFFLINE_TOOLKIT: A1OfflineToolkit = {
       upstream: "biomni.tool.microbiology.analyze_arsenic_speciation_hplc_icpms",
       parity: "subset",
     },
+    {
+      name: "run_python_repl",
+      upstream: "biomni.tool.support_tools.run_python_repl",
+      parity: "mirrored",
+    },
+    {
+      name: "list_local_protocols",
+      upstream: "biomni.tool.protocols.list_local_protocols",
+      parity: "mirrored",
+    },
+    {
+      name: "read_local_protocol",
+      upstream: "biomni.tool.protocols.read_local_protocol",
+      parity: "mirrored",
+    },
   ],
   helpers: [
     "reverse_complement",
@@ -357,10 +372,11 @@ const OFFLINE_TOOLKIT: A1OfflineToolkit = {
     "list_offline_tools",
   ],
   note:
-    "33 standard-library mirrors verified against the pinned upstream code path with known-value tests + " +
-    "oracle vectors (batch 5 against the live numpy/scipy runtime); importable as offline_tools. " +
-    "Restriction scanning is a 34-enzyme subset. Fifteen exact fail-closed entries (ViennaRNA, sgRNA lake, " +
-    "pLannotate, cv2, Prokka, nibabel, Synapse, torch, esm, libsbml) fail with the upstream error.",
+    "36 standard-library mirrors verified against the pinned upstream code path with known-value tests + " +
+    "oracle vectors (batch 6 adds a persistent python repl and local protocol readers); importable as " +
+    "offline_tools. Restriction scanning is a 34-enzyme subset. Fifty-nine exact fail-closed entries " +
+    "(ViennaRNA, sgRNA lake, pLannotate, cv2, Prokka, nibabel, Synapse, torch, esm, libsbml, protocols.io, " +
+    "rdkit) fail with the upstream error.",
 };
 
 const AUXILIARY_MODULES: readonly A1AuxiliaryModule[] = [
