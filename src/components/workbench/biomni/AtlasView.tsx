@@ -58,7 +58,18 @@ export function AtlasAppPage({ appId }: { appId: AppId }) {
       </div>
       <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
         <AppPanelChrome tabTitle={meta.tabTitle} breadcrumb={breadcrumb}>
-          {appId === "mjff" ? <MjffSurface /> : <AtlasSurface onBreadcrumb={setBreadcrumb} />}
+          {process.env.NODE_ENV === "production" ? (
+            <iframe
+              key={appId}
+              title={meta.tabTitle}
+              src={appId === "mjff" ? "/biomni-apps/mjff/index.html" : "/biomni-apps/atlas/index.html"}
+              className="h-full w-full border-0 bg-white"
+            />
+          ) : appId === "mjff" ? (
+            <MjffSurface />
+          ) : (
+            <AtlasSurface onBreadcrumb={setBreadcrumb} />
+          )}
         </AppPanelChrome>
       </div>
     </div>
