@@ -7,7 +7,8 @@
   "batch3_clock": "datetime frozen at 2026-11-05T12:00:00; random seeded per case",
   "batch4_method": "Batch-4 cases execute the pinned upstream bodies too: the PyLabRobot doc loaders are run with the GitHub fetch stubbed to '' (the value upstream itself returns when the fetch fails, because the sandbox has no network); get_hpo_names runs against a synthetic hp.obo; download_synapse_data runs with SYNAPSE_AUTH_TOKEN unset. The four bioimaging wrappers cannot be executed because the pinned module fails its own import in the sandbox; their expected_error is the live probe recorded in tests/fixtures/a1-sandbox-probe-20261105.json.",
   "batch5_runtime": "batch-5 numeric cases were executed on the pinned conda runtime biomni_e1 (python 3.11.18, numpy 2.1.0, scipy 1.17.1, pandas 3.1.0) against /opt/biogenius/app/upstream/biomni with datetime frozen at 2026-11-06T09:00:00; the expected strings are that runtime's return values.",
-  "batch5_method": "The six numeric tools are the upstream functions' live output, captured by exec'ing the pinned function bodies with numpy/scipy/pandas injected. Cosinor inputs were passed as numpy arrays because the upstream body rejects plain lists. The four fail-closed entries record the exact module- or function-level ImportError of the pinned runtime. The CD unknown-sample-type case is not vectorised because CPython's UnboundLocalError wording differs between 3.10/3.11+; the mirror keeps the same unbound-local behaviour and a unit test asserts the exception type."
+  "batch5_method": "The six numeric tools are the upstream functions' live output, captured by exec'ing the pinned function bodies with numpy/scipy/pandas injected. Cosinor inputs were passed as numpy arrays because the upstream body rejects plain lists. The four fail-closed entries record the exact module- or function-level ImportError of the pinned runtime. The CD unknown-sample-type case is not vectorised because CPython's UnboundLocalError wording differs between 3.10/3.11+; the mirror keeps the same unbound-local behaviour and a unit test asserts the exception type.",
+  "batch6_method": "Batch-6 REPL cases were executed from the pinned support_tools module on Python 3.12 with matplotlib absent; expected strings are its live return values (assignment prints nothing, the namespace persists across cases, and the fenced block is stripped exactly like upstream). The two protocol readers are covered by unit tests against a synthetic BIOMNI_PROTOCOLS_DIR because their absolute path field depends on the mounted tree."
  },
  "tools": {
   "_format_query_results": {
@@ -3118,6 +3119,40 @@
       "measurement_intervals": 5
      },
      "expected": "# 3D Chondrogenic Aggregate Culture Assay Protocol - CHOND3D_20261105_120000\n\n## 1. Materials and Reagents\n\n- Chondrocyte cells\n- Chondrogenic differentiation medium\n- Transforming growth factor-β3 (TGF-β3)\n- Dexamethasone\n- Ascorbate-2-phosphate\n- 96-well V-bottom plates\n- Gaussia luciferase reporter assay kit\n- Luminometer\n- Test compounds with respective vehicles\n- Centrifuge\n- CO2 incubator\n- Sterile pipettes and tips\n\n## 2. Experimental Information\n\n### Cell Information:\n- Cell source: human articular cartilage\n- Passage number: 2\n- Cell density: 1000000 cells/mL\n\n### Experimental Design:\n- Culture duration: 14 days\n- Measurement timepoints: 0, 5, 10, 14 days\n\n### Test Compounds:\n- Compound 1: TGF-beta inhibitor at 10 uM in DMSO\n- Control: Vehicle only\n\n## 3. Detailed Procedure\n\n### Day 0: Setup\n\n1. Prepare chondrogenic differentiation medium containing:\n   - High-glucose DMEM\n   - 10 ng/mL TGF-β3\n   - 100 nM Dexamethasone\n   - 50 μg/mL Ascorbate-2-phosphate\n   - 1% ITS+ premix (insulin, transferrin, selenium)\n   - 1 mM Sodium pyruvate\n   - 100 U/mL Penicillin/Streptomycin\n\n2. Harvest and count chondrocyte cells\n\n3. Prepare cell suspension at the specified density:\n   - 1000000 cells/mL\n\n4. Form 3D cell aggregates:\n   - Aliquot 2.5×10^5 cells per well in 96-well V-bottom plates\n   - Centrifuge plates at 500g for 5 minutes to pellet cells\n\n5. Add test compounds to respective wells:\n   - Add TGF-beta inhibitor at 10 uM in DMSO\n   - Add vehicle only to control wells\n\n6. Incubate the plates at 37°C, 5% CO2\n\n### Day 1 to Day 14:\n\n1. Change medium every 2-3 days:\n   - Carefully remove 50% of the medium without disturbing the aggregates\n   - Replace with fresh medium containing test compounds at the same concentrations\n\n2. At days 0, 5, 10, 14, collect samples for analysis:\n   - Take medium samples for Gaussia luciferase activity measurement (if using COL2A1-GLuc reporter cells)\n   - Fix aggregates in 4% paraformaldehyde for histological analysis\n\n"
+    }
+   ]
+  },
+  "run_python_repl": {
+   "upstream": "biomni.tool.support_tools.run_python_repl",
+   "docstring": "Executes the provided Python command in a persistent environment and returns the output.",
+   "cases": [
+    {
+     "args": [
+      "repl_batch6_value = 6 * 7\nprint(repl_batch6_value)"
+     ],
+     "kwargs": {},
+     "expected": "42\n"
+    },
+    {
+     "args": [
+      "print(repl_batch6_value + 1)"
+     ],
+     "kwargs": {},
+     "expected": "43\n"
+    },
+    {
+     "args": [
+      "1/0"
+     ],
+     "kwargs": {},
+     "expected": "Error: division by zero"
+    },
+    {
+     "args": [
+      "```\nprint('fenced')\n```"
+     ],
+     "kwargs": {},
+     "expected": "fenced\n"
     }
    ]
   },

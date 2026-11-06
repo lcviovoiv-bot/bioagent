@@ -13,7 +13,7 @@ offline instead of gesturing at "some molecular biology tools".
 
 Parity scope (honest boundary)
 ------------------------------
-* 33 upstream functions are mirrored (see OFFLINE_TOOLS); each was checked
+* 36 upstream functions are mirrored (see OFFLINE_TOOLS); each was checked
   against the pinned upstream source upstream/biomni (runtime 0.0.8) and,
   where Biopython was available, against the upstream code path itself.
   Batch 3 adds seven stdlib-only tools (protocol/resource text, a CRISPR-Cas9
@@ -22,12 +22,16 @@ Parity scope (honest boundary)
   PyLabRobot liquid-handling notes; batch 5 adds six numeric tools whose only
   upstream dependency is numpy/scipy (CD spectra, ABR P1 metrics, cosinor,
   biofilm biomass, GC fatty-acid composition, arsenic speciation) and were
-  checked against a live oracle run on the pinned conda runtime.
-* Fifteen more upstream functions are present only as exact fail-closed entries
-  (see FAIL_CLOSED_TOOLS): they raise or return precisely what the pinned
-  upstream code produces when its dependency is absent (ViennaRNA, the sgRNA
-  data lake, the pLannotate binary, cv2, the Prokka binary). No entry returns
-  a fabricated annotation, count or guide.
+  checked against a live oracle run on the pinned conda runtime; batch 6 adds
+  the persistent Python REPL and the two local protocol readers, which need
+  only os / io / sys.
+* Fifty-nine upstream functions are present only as exact fail-closed
+  entries (see FAIL_CLOSED_TOOLS): they raise or return precisely what the
+  pinned upstream code produces when its dependency is absent (ViennaRNA, the
+  sgRNA data lake, the pLannotate binary, cv2, the Prokka binary, rdkit and
+  the protocols.io token) or when the whole module cannot be imported
+  (bioimaging/nibabel, genetics/torch, genomics/esm, literature/PyPDF2).
+  No entry returns a fabricated annotation, count, guide or network result.
 * The module imports only standard-library modules, and only inside function
   bodies; nothing is imported at module scope except __future__ and typing.
 * Return shapes are mirrored. ORF records are plain dicts instead of the
@@ -318,6 +322,30 @@ OFFLINE_TOOLS: tuple[dict[str, Any], ...] = (
         "matrix_sku": "",
         "note": "Retention-time matching plus the default calibration table; accepts JSON string keys, which the upstream float-key dict also resolves to.",
     },
+    {
+        "name": "run_python_repl",
+        "upstream_module": "biomni.tool.support_tools",
+        "parity": "subset",
+        "matrix_coverage": "partial",
+        "matrix_sku": "biogenius-v1",
+        "note": "Persistent exec namespace, stdout capture, code-fence stripping and the upstream 'Error: ...' string; the offline build has no matplotlib capture hook.",
+    },
+    {
+        "name": "list_local_protocols",
+        "upstream_module": "biomni.tool.protocols",
+        "parity": "subset",
+        "matrix_coverage": "partial",
+        "matrix_sku": "",
+        "note": "Lists the vendored addgene/thermofisher text files; the protocols root is resolved from BIOMNI_PROTOCOLS_DIR or the mounted upstream tree, not biomni.__file__.",
+    },
+    {
+        "name": "read_local_protocol",
+        "upstream_module": "biomni.tool.protocols",
+        "parity": "subset",
+        "matrix_coverage": "partial",
+        "matrix_sku": "",
+        "note": "Reads the same vendored protocol text; same root-resolution caveat and the upstream FileNotFoundError strings.",
+    },
 )
 
 #: Upstream functions whose dependency is absent from the offline runtime. They
@@ -432,6 +460,135 @@ FAIL_CLOSED_TOOLS: tuple[dict[str, Any], ...] = (
     },
 )
 
+#: The rest of the surface of the four modules the sandbox cannot import. The
+#: pinned probe (tests/fixtures/a1-sandbox-probe-20261105.json) records one
+#: module-level ImportError per module; every public function in that module
+#: fails at import, before its own body runs. Naming each function keeps the
+#: boundary explicit instead of turning a call into AttributeError.
+_MODULE_IMPORT_FAIL_CLOSED: tuple[tuple[str, str, str, str, tuple[str, ...]], ...] = (
+    (
+        "biomni.tool.bioimaging",
+        "nibabel",
+        "nibabel (biomni.tool.bioimaging module import)",
+        "module import raises ModuleNotFoundError: No module named 'nibabel'",
+        (
+            "segment_with_nn_unet",
+            "preprocess_image",
+            "quick_rigid_registration",
+            "quick_affine_registration",
+            "quick_deformable_registration",
+            "batch_register_images",
+        ),
+    ),
+    (
+        "biomni.tool.genetics",
+        "torch",
+        "torch (biomni.tool.genetics module import)",
+        "module import raises ModuleNotFoundError: No module named 'torch'",
+        (
+            "bayesian_finemapping_with_deep_vi",
+            "analyze_cas9_mutation_outcomes",
+            "analyze_crispr_genome_editing",
+            "simulate_demographic_history",
+            "identify_transcription_factor_binding_sites",
+            "fit_genomic_prediction_model",
+            "perform_pcr_and_gel_electrophoresis",
+            "analyze_protein_phylogeny",
+        ),
+    ),
+    (
+        "biomni.tool.genomics",
+        "esm",
+        "esm (biomni.tool.genomics module import)",
+        "module import raises ModuleNotFoundError: No module named 'esm'",
+        (
+            "unsupervised_celltype_transfer_between_scRNA_datasets",
+            "interspecies_gene_conversion",
+            "annotate_celltype_scRNA",
+            "annotate_celltype_with_panhumanpy",
+            "create_scvi_embeddings_scRNA",
+            "create_harmony_embeddings_scRNA",
+            "get_uce_embeddings_scRNA",
+            "get_rna_seq_archs4",
+            "get_gene_set_enrichment_analysis_supported_database_list",
+            "gene_set_enrichment_analysis",
+            "analyze_chromatin_interactions",
+            "analyze_comparative_genomics_and_haplotypes",
+            "perform_chipseq_peak_calling_with_macs2",
+            "find_enriched_motifs_with_homer",
+            "analyze_genomic_region_overlap",
+            "generate_embeddings_with_state",
+            "generate_transformer_embeddings",
+        ),
+    ),
+    (
+        "biomni.tool.literature",
+        "PyPDF2",
+        "PyPDF2 (biomni.tool.literature module import)",
+        "module import raises ModuleNotFoundError: No module named 'PyPDF2'",
+        (
+            "fetch_supplementary_info_from_doi",
+            "query_arxiv",
+            "query_scholar",
+            "query_pubmed",
+            "search_google",
+            "advanced_web_search_claude",
+            "extract_url_content",
+            "extract_pdf_content",
+        ),
+    ),
+)
+
+_EXTRA_FAIL_CLOSED: tuple[dict[str, Any], ...] = (
+    {
+        "name": "search_protocols",
+        "upstream_module": "biomni.tool.protocols",
+        "dependency": "protocols.io access token + network",
+        "upstream_behaviour": "raises ValueError with the token-required message when no token is configured; the offline build refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "get_protocol_details",
+        "upstream_module": "biomni.tool.protocols",
+        "dependency": "protocols.io access token + network",
+        "upstream_behaviour": "raises ValueError with the token-required message when no token is configured; the offline build refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "calculate_physicochemical_properties",
+        "upstream_module": "biomni.tool.pharmacology",
+        "dependency": "rdkit",
+        "upstream_behaviour": "function-level import raises ModuleNotFoundError: No module named 'rdkit'",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "predict_admet_properties",
+        "upstream_module": "biomni.tool.pharmacology",
+        "dependency": "DeepPurpose",
+        "upstream_behaviour": "function-level import raises ModuleNotFoundError: No module named 'DeepPurpose' (upstream also attempts an offline pip install first; the mirror refuses immediately)",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "predict_binding_affinity_protein_1d_sequence",
+        "upstream_module": "biomni.tool.pharmacology",
+        "dependency": "DeepPurpose",
+        "upstream_behaviour": "function-level import raises ModuleNotFoundError: No module named 'DeepPurpose' (upstream also attempts an offline pip install first; the mirror refuses immediately)",
+        "matrix_coverage": "fail-closed",
+    },
+)
+
+FAIL_CLOSED_TOOLS = FAIL_CLOSED_TOOLS + tuple(
+    {
+        "name": name,
+        "upstream_module": module,
+        "dependency": dependency,
+        "upstream_behaviour": behaviour,
+        "matrix_coverage": "fail-closed",
+    }
+    for module, _missing, dependency, behaviour, names in _MODULE_IMPORT_FAIL_CLOSED
+    for name in names
+) + _EXTRA_FAIL_CLOSED
+
 #: Internal state for the two captured-plot mirrors.
 _CAPTURED_PLOTS: list[str] = []
 
@@ -536,6 +693,242 @@ _CODON_TABLE = {
 def list_offline_tools() -> list[dict[str, Any]]:
     """Return the mirrored offline surface as fresh dictionaries."""
     return [dict(entry) for entry in OFFLINE_TOOLS]
+
+
+#: Shared namespace for run_python_repl, mirroring support_tools._persistent_namespace.
+_PERSISTENT_NAMESPACE: dict[str, Any] = {}
+
+_PROTOCOLS_IO_TOKEN_ERROR = (
+    "Protocols.io access token is not configured. Set PROTOCOLS_IO_ACCESS_TOKEN or "
+    "BIOMNI_PROTOCOLS_IO_ACCESS_TOKEN env var, or configure BiomniConfig.protocols_io_access_token."
+)
+
+
+def _make_module_import_fail_closed(name: str, module: str, missing_module: str) -> Any:
+    """Build a callable that fails exactly like the missing module import."""
+
+    def tool(*args: Any, **kwargs: Any) -> Any:
+        raise ModuleNotFoundError(f"No module named '{missing_module}'")
+
+    tool.__name__ = name
+    tool.__qualname__ = name
+    tool.__doc__ = (
+        f"Exact fail-closed mirror of {module}.{name}: the pinned module "
+        f"cannot be imported without {missing_module}."
+    )
+    return tool
+
+
+for _module, _missing, _dependency, _behaviour, _names in _MODULE_IMPORT_FAIL_CLOSED:
+    for _tool_name in _names:
+        globals()[_tool_name] = _make_module_import_fail_closed(_tool_name, _module, _missing)
+del _module, _missing, _dependency, _behaviour, _names, _tool_name
+
+
+def _apply_matplotlib_patches() -> None:
+    """No-op version of the upstream hook: this build has no plot capture."""
+    return None
+
+
+def run_python_repl(command: str) -> str:
+    """Execute Python in a persistent namespace and capture stdout, like upstream.
+
+    The upstream helper monkey-patches matplotlib when that package is present;
+    the offline runtime does not capture plots, so the patch hook is a no-op.
+    Everything else - the persistent globals, the code-fence strip and the
+    exact 'Error: ...' string - follows support_tools.run_python_repl.
+    """
+
+    def execute_in_repl(command: str) -> str:
+        import io
+        import sys
+
+        old_stdout = sys.stdout
+        sys.stdout = mystdout = io.StringIO()
+        try:
+            _apply_matplotlib_patches()
+            exec(command, _PERSISTENT_NAMESPACE)
+            output = mystdout.getvalue()
+        except Exception as e:  # noqa: BLE001 - upstream returns the message
+            output = f"Error: {str(e)}"
+        finally:
+            sys.stdout = old_stdout
+        return output
+
+    command = command.strip(chr(96) * 3).strip()
+    return execute_in_repl(command)
+
+
+def _protocols_directory() -> str:
+    """Resolve the vendored protocols tree without importing biomni.
+
+    Upstream uses os.path.dirname(biomni.__file__)/tool/protocols. The offline
+    module is mounted beside, not inside, the upstream package, so the same
+    tree is found relative to this file; BIOMNI_PROTOCOLS_DIR overrides the
+    search for tests or a caller-managed copy.
+    """
+    import os
+
+    override = os.environ.get("BIOMNI_PROTOCOLS_DIR")
+    if override:
+        return override
+    here = os.path.dirname(os.path.abspath(__file__))
+    candidates = (
+        os.path.join(here, "protocols"),
+        os.path.join(here, "biomni", "tool", "protocols"),
+        os.path.join(os.path.dirname(here), "upstream", "biomni", "biomni", "tool", "protocols"),
+        os.path.join(
+            os.path.dirname(os.path.dirname(here)),
+            "upstream",
+            "biomni",
+            "biomni",
+            "tool",
+            "protocols",
+        ),
+    )
+    for candidate in candidates:
+        if os.path.isdir(candidate):
+            return candidate
+    return candidates[0]
+
+
+def list_local_protocols(source: str | None = None) -> dict[str, Any]:
+    """List the local addgene/thermofisher protocol text files, like upstream."""
+    import os
+
+    protocols_dir = _protocols_directory()
+
+    if not os.path.exists(protocols_dir):
+        return {
+            "protocols": [],
+            "total_count": 0,
+            "sources": [],
+            "error": f"Protocols directory not found: {protocols_dir}",
+        }
+
+    protocols = []
+    sources = []
+
+    for item in os.listdir(protocols_dir):
+        item_path = os.path.join(protocols_dir, item)
+        if os.path.isdir(item_path):
+            sources.append(item)
+
+    search_dirs = [source] if source and source in sources else sources
+
+    for source_dir in search_dirs:
+        source_path = os.path.join(protocols_dir, source_dir)
+        if os.path.isdir(source_path):
+            for filename in os.listdir(source_path):
+                if filename.endswith(".txt"):
+                    file_path = os.path.join(source_path, filename)
+                    protocols.append(
+                        {
+                            "name": filename,
+                            "source": source_dir,
+                            "path": file_path,
+                            "relative_path": os.path.join(source_dir, filename),
+                        }
+                    )
+
+    return {
+        "protocols": sorted(protocols, key=lambda x: (x["source"], x["name"])),
+        "total_count": len(protocols),
+        "sources": sorted(sources),
+    }
+
+
+def read_local_protocol(filename: str, source: str | None = None) -> dict[str, Any]:
+    """Read one local protocol text file, raising the upstream errors."""
+    import os
+
+    if not filename or not filename.strip():
+        raise ValueError("Filename cannot be empty")
+
+    filename = filename.strip()
+    protocols_dir = _protocols_directory()
+
+    if not os.path.exists(protocols_dir):
+        raise FileNotFoundError(f"Protocols directory not found: {protocols_dir}")
+
+    if source:
+        file_path = os.path.join(protocols_dir, source, filename)
+        if os.path.exists(file_path):
+            with open(file_path, encoding="utf-8") as f:
+                content = f.read()
+            return {
+                "content": content,
+                "filename": filename,
+                "source": source,
+                "path": file_path,
+            }
+        raise FileNotFoundError(f"Protocol file not found: {source}/{filename}")
+
+    for source_dir in os.listdir(protocols_dir):
+        source_path = os.path.join(protocols_dir, source_dir)
+        if os.path.isdir(source_path):
+            file_path = os.path.join(source_path, filename)
+            if os.path.exists(file_path):
+                with open(file_path, encoding="utf-8") as f:
+                    content = f.read()
+                return {
+                    "content": content,
+                    "filename": filename,
+                    "source": source_dir,
+                    "path": file_path,
+                }
+
+    raise FileNotFoundError(f"Protocol file not found in any source directory: {filename}")
+
+
+def _protocols_io_token() -> str | None:
+    import os
+
+    return os.environ.get("PROTOCOLS_IO_ACCESS_TOKEN") or os.environ.get(
+        "BIOMNI_PROTOCOLS_IO_ACCESS_TOKEN"
+    )
+
+
+# Upstream resolves ACCESS_TOKEN once at module import; freeze the same view so
+# a token set later in the process does not silently change the guard.
+_PROTOCOLS_IO_ACCESS_TOKEN = _protocols_io_token()
+
+
+def search_protocols(query: str) -> dict[str, Any]:
+    """Fail-closed protocols.io search: same token guard, never a network call."""
+    if not query or not query.strip():
+        raise ValueError("Query cannot be empty")
+    if not _PROTOCOLS_IO_ACCESS_TOKEN:
+        raise ValueError(_PROTOCOLS_IO_TOKEN_ERROR)
+    raise ConnectionError(
+        "protocols.io is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+def get_protocol_details(protocol_id: int, timeout: int = 30) -> dict[str, Any]:
+    """Fail-closed protocols.io detail lookup: same token guard, no network."""
+    if not _PROTOCOLS_IO_ACCESS_TOKEN:
+        raise ValueError(_PROTOCOLS_IO_TOKEN_ERROR)
+    raise ConnectionError(
+        "protocols.io is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+def calculate_physicochemical_properties(smiles_string: str) -> str:
+    """Fail-closed: the pinned RDKit import is unavailable offline."""
+    raise ModuleNotFoundError("No module named 'rdkit'")
+
+
+def predict_admet_properties(smiles_list, ADMET_model_type="MPNN"):
+    """Fail-closed: DeepPurpose is absent; do not attempt the upstream pip install."""
+    raise ModuleNotFoundError("No module named 'DeepPurpose'")
+
+
+def predict_binding_affinity_protein_1d_sequence(
+    smiles_list, amino_acid_sequence, affinity_model_type="MPNN-CNN"
+):
+    """Fail-closed: DeepPurpose is absent; do not attempt the upstream pip install."""
+    raise ModuleNotFoundError("No module named 'DeepPurpose'")
 
 
 def reverse_complement(sequence: str) -> str:
