@@ -356,6 +356,7 @@ export function TaskMenu({
   const { t } = useI18n();
   const [projects, setProjects] = useState<{ id: string; name: string }[]>([]);
   const [projectOpen, setProjectOpen] = useState(false);
+  const [groupOpen, setGroupOpen] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     void (async () => {
@@ -381,8 +382,8 @@ export function TaskMenu({
     },
     {
       label: t("common.moveToGroup"),
-      icon: <ChevronRight className="ml-auto h-4 w-4" />,
-      onClick: onClose,
+      icon: <ChevronRight className={"ml-auto h-4 w-4 transition-transform " + (groupOpen ? "rotate-90" : "")} />,
+      onClick: () => setGroupOpen((value) => !value),
     },
     { label: t("common.duplicate"), onClick: onDuplicate },
   ];
@@ -409,6 +410,11 @@ export function TaskMenu({
             {it.icon}
           </div>
         ))}
+        {groupOpen ? (
+          <div role="menu" aria-label={t("common.moveToGroup")} className="mb-1 ml-3 border-l border-border pl-2">
+            <div className="px-2 py-1 text-xs text-muted-foreground">{t("common.noGroups")}</div>
+          </div>
+        ) : null}
         {projectOpen ? (
           <div role="menu" aria-label={t("common.moveToProject")} className="mb-1 ml-3 border-l border-border pl-2">
             {projects.length === 0 ? (
