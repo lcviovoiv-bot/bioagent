@@ -44,6 +44,19 @@ const PRIVATE_SOURCES = [
 ];
 
 const nextConfig: NextConfig = {
+  // Captured upstream uses root-level task/app routes; keep the captured URL.
+  async rewrites() {
+    return {
+      beforeFiles: [
+        { source: "/new", destination: "/workbench/new" },
+        { source: "/files", destination: "/workbench/files" },
+        { source: "/pipelines", destination: "/workbench/pipelines" },
+        { source: "/skills", destination: "/workbench/skills" },
+        { source: "/skills/:id", destination: "/workbench/skills/:id" },
+        { source: "/whats-new", destination: "/workbench/whats-new" },
+      ],
+    };
+  },
   // Preview / computer-use / Cloudflare Tunnel hit these origins; without them
   // Next 16 blocks /_next JS so the shell HTML paints but client never hydrates.
   allowedDevOrigins: ["127.0.0.1", "localhost", ...extraOrigins],
