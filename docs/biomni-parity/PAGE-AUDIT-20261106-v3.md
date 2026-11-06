@@ -7,14 +7,14 @@
 
 | 状态 | v2 | v3 | Δ |
 |---|---:|---:|---:|
-| parity | 45 | **63** | +18 |
-| partial | 37 | **19** | -18 |
+| parity | 45 | **64** | +19 |
+| partial | 37 | **18** | -19 |
 | stub | 3 | 3 | 0 |
 | divergent | 13 | 13 | 0 |
 | absent | 0 | 0 | 0 |
 | n/a | 12 | 12 | 0 |
 
-缺口：**40 → 22**。
+缺口：**40 → 21**。
 
 ## 关闭
 
@@ -34,6 +34,7 @@
 | 18 | skills__skill_7e75edeb | 🟡 → ✅ | 补 Evidence Tier / Data Sources / Resource Identity 与资源链接；skills-extra.ts |
 | 19 | skills__skill_b65a0753 | 🟡 → ✅ | 启用/停用已持久化：use-skill-preferences.ts 基于 localStorage + storage 事件；抓包正文未展开，生产正文为附加 |
 | 20 | skills__skill_3a9f742f | 🟡 → ✅ | 补 Outputs（/mnt/results/）与 Stage 5 — Rank + robustness；skills-extra.ts |
+| 21 | skills__skill_57ac6963 | 🟡 → ✅ | 补 Addgene 数据、CRISPick Option 2/3、Export（all tiers）与商业许可说明；skills-extra.ts |
 
 ## 仍未关闭
 
@@ -45,4 +46,4 @@
 
 ## 结论
 
-v3 缺口 **22**；下一批优先其余 skill body 2 页、settings OAuth。
+v3 缺口 **21**；下一批优先最后 skill body 1 页、settings OAuth。
