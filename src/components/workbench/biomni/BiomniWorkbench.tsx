@@ -730,6 +730,7 @@ function ComputePanelBody({
 }) {
   const { t } = useI18n();
   const [tab, setTab] = useState<ComputeTabKey>("machines");
+  const [openJob, setOpenJob] = useState<string | null>(null);
   const phase = panelViewState({
     loading: state.status === "loading",
     error: state.status === "error" ? state.error ?? "error" : null,
@@ -798,28 +799,54 @@ function ComputePanelBody({
           </div>
         ) : jobs.length > 0 ? (
           <ul className="min-h-0 flex-1 space-y-0.5 overflow-y-auto p-2">
-            {jobs.map((job) => (
-              <li
-                key={job.id}
-                className="flex items-center gap-2 rounded px-2 py-1.5 text-sm transition-colors hover:bg-muted/50"
-              >
-                <span
-                  className={cn(
-                    "h-1.5 w-1.5 flex-shrink-0 rounded-full",
-                    job.status === "failed"
-                      ? "bg-destructive"
-                      : job.status === "running"
-                        ? "bg-primary"
-                        : "bg-muted-foreground/50",
-                  )}
-                />
-                <span className="min-w-0 flex-1 truncate" title={job.error || job.logTail || job.planId || job.id}>{job.planId || job.pipelineId || job.id}</span>
-                {computeJobDetail(job) ? <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">{computeJobDetail(job)}</span> : null}
-                <span className="shrink-0 text-xs text-muted-foreground">
-                  {jobStatusLabel(t, job.status)}
-                </span>
+            {jobs.map((job) => {
+              const canStop = ["queued", "running", "submitting", "staging"].includes(job.status);
+              return (
+              <li key={job.id} className="rounded text-sm transition-colors hover:bg-muted/50">
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setOpenJob((value) => (value === job.id ? null : job.id))}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") setOpenJob((value) => (value === job.id ? null : job.id));
+                  }}
+                  className="flex cursor-pointer items-center gap-2 px-2 py-1.5"
+                >
+                  <span
+                    className={cn(
+                      "h-1.5 w-1.5 flex-shrink-0 rounded-full",
+                      job.status === "failed"
+                        ? "bg-destructive"
+                        : job.status === "running"
+                          ? "bg-primary"
+                          : "bg-muted-foreground/50",
+                    )}
+                  />
+                  <span className="min-w-0 flex-1 truncate" title={job.error || job.logTail || job.planId || job.id}>{job.planId || job.pipelineId || job.id}</span>
+                  {computeJobDetail(job) ? <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">{computeJobDetail(job)}</span> : null}
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {jobStatusLabel(t, job.status)}
+                  </span>
+                  {canStop ? (
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        void fetch(`/api/jobs/${encodeURIComponent(job.id)}`, { method: "DELETE", headers: authHeaders() }).then(() => window.location.reload());
+                      }}
+                      className="shrink-0 rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground hover:bg-accent"
+                    >
+                      停止
+                    </button>
+                  ) : null}
+                </div>
+                {openJob === job.id ? (
+                  <pre className="max-h-40 overflow-auto border-t border-border/40 bg-muted/20 px-2 py-1.5 text-[11px] leading-relaxed text-muted-foreground">
+                    {job.logTail || job.error || "暂无日志输出"}
+                  </pre>
+                ) : null}
               </li>
-            ))}
+            );})}
           </ul>
         ) : (
           <PanelStateView state="empty" title={emptyTab.title} hint={emptyTab.hint} />
