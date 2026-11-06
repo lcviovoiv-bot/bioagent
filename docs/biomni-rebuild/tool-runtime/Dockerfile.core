@@ -1,0 +1,17 @@
+# Minimal, fast smoke layer for the tool runtime matrix.
+# It intentionally excludes apt binaries, imaging/chem/ML extras and GPU wheels.
+# Build from the repository root:
+#   docker build -f docs/biomni-rebuild/tool-runtime/Dockerfile.core -t biogenius/biomni-tools:core-20261106 .
+FROM python:3.12-slim-bookworm
+
+ARG PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple
+ARG PIP_TRUSTED_HOST=mirrors.aliyun.com
+COPY docs/biomni-rebuild/tool-runtime/requirements/core.txt /tmp/core.txt
+RUN pip install --no-cache-dir --index-url "$PIP_INDEX_URL" --trusted-host "$PIP_TRUSTED_HOST" -r /tmp/core.txt
+
+COPY upstream/biomni /opt/biomni
+ENV PYTHONPATH=/opt/biomni
+WORKDIR /workspace
+
+RUN python -c "import numpy, pandas, scipy, matplotlib, Bio, requests, sklearn, skimage; print('core tool imports ok')"
+CMD ["python", "-c", "print('biomni core smoke image')"]

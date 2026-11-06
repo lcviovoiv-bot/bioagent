@@ -1,0 +1,11 @@
+biopython
+langchain-core
+matplotlib
+numpy
+opencv-python-headless
+pandas
+requests
+scikit-image
+scikit-learn
+scipy
+statsmodels
