@@ -638,6 +638,10 @@ function ComputeHelpPopover({
             <span className="font-semibold">{t("compute.helpJobs")}</span>{" "}
             {t("compute.helpJobsDesc")}
           </li>
+          <li>
+            <span className="font-semibold">{t("compute.helpRuns")}</span>{" "}
+            {t("compute.helpRunsDesc")}
+          </li>
         </ul>
         <p className="mt-2 text-muted-foreground">{t("compute.helpNote")}</p>
       </div>
@@ -951,6 +955,18 @@ function NotesPanelBody({ conversationId }: { conversationId: string }) {
 }
 
 /** 列表视图：平铺所有文件。 */
+function formatFileSize(bytes?: number): string {
+  if (typeof bytes !== "number" || bytes <= 0) return "";
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  return (unit === 0 ? value.toFixed(0) : value.toFixed(value >= 10 ? 0 : 1)) + " " + units[unit];
+}
+
 function ResultsList({
   files,
   userId,
@@ -980,6 +996,9 @@ function ResultsList({
             >
               {f.name}
             </button>
+            <span className="flex-shrink-0 text-xs tabular-nums text-muted-foreground group-hover:hidden">
+              {formatFileSize(f.size)}
+            </span>
             <span className="flex-shrink-0 text-xs text-muted-foreground group-hover:hidden">
               {f.time}
             </span>
