@@ -25,13 +25,14 @@ Integration: `95a618fa`
 | 17 | 生产路由 | **PASS** | /, /workbench, atlas, mjff, settings, pipelines, new, share 200 |
 | 18 | 部署/回滚 | **PASS** | deploy-next-release.sh：磁盘守卫、release 保留、sha256、BUILD_ID、Prisma generate |
 | 19 | 科学审查四段 | **PASS（功能）** | /api/science-review 真实 DeepSeek；Approach/Materials/Hallucinations/Limitations；写回 payload；抓包无打开态 DOM，外观按四段实现 |
-| 20 | 账单/Stripe | **N/A** | /billing 抓包 404 |
+| 20 | Stripe 支付 | **FAIL（缺凭据）** | 生产/仓库均无 STRIPE_*；需 secret key + webhook secret + price ID |
 
 ## 结论
 
 - **PASS**：API/SSE/持久化/提示词/tool.audit/沙箱/测试/路由/部署
 - **PARTIAL**：页面、控件、pixel diff、工具矩阵、A1/R 内核
 - **FAIL**：生产 kernel flag、main 合并
-- **N/A**：科学审查、Stripe 账单
+- **N/A**：科学审查抓包无 DOM；科学审查功能已 PASS
+- **FAIL**：Stripe 缺凭据
 
 因此当前**不能**宣称“1:1 全部通过”；目标保持 active。

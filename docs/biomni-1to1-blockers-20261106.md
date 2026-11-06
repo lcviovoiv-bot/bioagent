@@ -87,13 +87,13 @@
 - 结果写回 message payload；UI 对话框有 loading/error/retry。
 - 生产用 6×7 会话实测 200，返回真实审查文本。
 
-### P1-2 账单/支付是产品分叉，不是复刻卡点
+### P1-2 Stripe 支付 → 阻塞：缺凭据
 
-- 事实：抓包 `/billing` 本身 404；BioAgent 是 CNY 钱包。
-- 若“开店”包含收费，需要：
-  1. 定价/套餐/发票/退款的产品决策。
-  2. Stripe/微信/支付宝通道与合规。
-  3. 不属于 1:1 复刻，属于商业化范围。
+- 用户已要求 Stripe 真实可用，优先于旧的“抓包 404 属 n/a”口径。
+- 生产 .env、GCP worker env、仓库均无 STRIPE_*。
+- 不能伪造成功。
+- 需要 STRIPE_SECRET_KEY、STRIPE_WEBHOOK_SECRET、NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY、STRIPE_PRICE_PRO_MONTHLY、STRIPE_PRICE_PRO_YEARLY。
+- Webhook 建议 https://bioagent.cloud/api/payments/notify/stripe。
 
 ### P1-3 工具矩阵仍大
 
