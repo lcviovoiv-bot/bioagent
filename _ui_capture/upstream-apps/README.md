@@ -15,6 +15,10 @@ Session: `https://biomni.phylo.bio/projects/proj_8c9b116ac5/tasks/sess_c33878a20
 | `index.sess_c33878a2075a.html` | S3 `app/dist/index.html` for this session. Asset URLs are relative (`./assets/...`). |
 | `index__sess_c33878a2075a.html` | HTML as rendered in the parent iframe, including the Phylo preview bridge script. Asset URLs are absolute S3 URLs with the signature parameters redacted. |
 | `app-query-capture.json` | Array of `{label, type, sql, request, response, phase, t_ms}` from iframe↔parent `postMessage` traffic (`phylo-app-request` / `phylo-app-response`, `app.query`, `app.getFileUrl`, `app.setViewState`) for dashboard load and the PSEN1 target profile. SQL and result rows are intact. |
+| `app-query-capture-downloads.json` | 21 entries from a later pass over the same session: dashboard load, the PSEN1 profile route, font `app.getFileUrl` calls, and the seven profile source-file clicks. Same record shape, plus `button`, `note`, and `file` on the link clicks. Signature parameters are redacted. |
+| `downloads-sources.md` | Name, byte size, and source URL for those seven external files. The files themselves are not in the repo. |
+
+Target Atlas has no download or export that goes through `app.getFileUrl`. All 11 `app.getFileUrl` calls in the download capture request fonts under `source/public/fonts/` (`DieGrotesk`, `Signifier`, Inter). The PSEN1 profile opens with `app.setViewState` and route `/targets/PSEN1.html?ind=ad`. Its seven "source file" links are plain external links (`external_link_click (no postMessage)`, `request` and `response` null): six Mathys/Boix/Akay 2024 `aggregated_fullset.*.tsv.gz` files on `personal.broadinstitute.org`, and the Mathys lab ROSMAP 2023 `Oli_tangles.csv` on `raw.githubusercontent.com`. See `downloads-sources.md`.
 
 ## `sess_ccfd07a87353/` — MJFF T2T Parkinson's
 
