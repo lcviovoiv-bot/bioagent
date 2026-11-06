@@ -1,0 +1,1 @@
+{"mode":"normal","turnId":"live-normal-1793891802193","reply":"The answer is 42.","rounds":2,"totalTokens":0,"workerCalls":0,"streamed":["thinking","execute","observation","thinking","solution"],"persistedStatus":"completed","persistedEvents":["thinking","execute","observation","thinking","solution"]}

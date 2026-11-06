@@ -1,0 +1,1 @@
+{"mode":"cancel","turnId":"live-cancel-1793891812498","aborted":true,"errorName":"AbortError","streamed":["thinking","execute"],"persistedStatus":"cancelled","persistedError":"turn_cancelled"}
