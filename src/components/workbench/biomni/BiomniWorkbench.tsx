@@ -11,6 +11,7 @@ import {
   Bell,
   BellOff,
   Brain,
+  Check,
   CheckCircle2,
   ChevronRight,
   Code2,
