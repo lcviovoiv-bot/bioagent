@@ -1,0 +1,145 @@
+# Biomni 1:1 卡点统计与上线（开店）条件
+
+日期：2026-11-06  
+基线：strict `e26b7b3d`；生产 `e6209b3c` / `3LaOLILvZQLF4WobxZQs2`
+
+## 1. 数字总览
+
+### 1.1 Parity manifest（1,615 行）
+
+| 状态 | 行数 | 占比 |
+|---|---:|---:|
+| full | 121 | 7.5% |
+| partial | 811 | 50.2% |
+| missing | 552 | 34.2% |
+| fail-closed | 131 | 8.1% |
+
+按域：ui.control 998、tool.matrix 224、api.route 155、ui.page 110、tool.audit 40、tool.offline 52、kernel.a1 12、api.sse 12、ui.state 8、kernel.r 4。
+
+### 1.2 页面审计（110 页，上一版）
+
+| 状态 | 页数 | 占比 |
+|---|---:|---:|
+| parity | 25 | 22.7% |
+| partial | 54 | 49.1% |
+| stub | 4 | 3.6% |
+| divergent | 21 | 19.1% |
+| absent | 2 | 1.8% |
+| n/a | 4 | 3.6% |
+
+已收口 50 页（parity 25 + divergent 21 + n/a 4）；仍缺口 60 页。
+注：page audit v2 尚未落盘；Share/fork/results/pipeline 等已关闭项未计入。
+
+### 1.3 工程门
+
+| 门 | 结果 |
+|---|---|
+| 生产主路由 | 8/8 200 |
+| 集成 tsc | 0 |
+| api-route-smoke | 3/3 |
+| panel states | 17/17 |
+| settings + skills | 31/31 |
+| Atlas / MJFF | 12/12 + 4/4 |
+| A1 中文流 | 200，0 parse_error，正常 done |
+| worker offline | 110 tests |
+| worker 全量 | 282 tests，1 fail/7 error，均为 pandas 环境缺失 |
+| manifest validator | 7/7 |
+
+## 2. 卡点清单（按上线阻塞度）
+
+### P0-1 发布路径未闭合
+
+- 现象：严格分支与 main 历史分叉；生产是从 strict 构建部署，main 没有同一提交。
+- 证据：main 最新 `8119c129` 是文档快照，代码旧于 strict；集成 HEAD `e6692e59` 已绿但未进 main。
+- 解决需要：
+  1. 决定 main 策略：替换 main / 新建 release 分支 / 继续用 strict 部署。
+  2. 集成分支合并 strict 最新（含 Check 修复、delta 文档）。
+  3. 全量 CI 绿后打 tag，保留回滚点。
+  4. 若替换 main，需一次明确的 force-push 授权，不能由代理自行决定。
+
+### P0-2 Page audit v2 未落盘
+
+- 现象：上一版仍有 54 partial + 4 stub + 2 absent。
+- 证据：Share/fork/results/pipeline/team/files/Atlas detail 已实现，但审计未重算。
+- 解决需要：
+  1. 生成 110 页 v2 表，逐页给 evidence。
+  2. 把已关闭项从 partial 升 parity，或记录剩余差异。
+  3. 对无抓包态标 n/a，不造 UI。
+  4. 重算后给出真实缺口数，才能判断“开店”范围。
+
+### P0-3 A1 上游 kernel 未进生产
+
+- 现象：`BIOGENIUS_A1_KERNEL` 未设置；生产走 TypeScript A1 loop。
+- 证据：GCP 原型 `a1-kernel-proto.service` 只使用 scripted responses，normal/cancel/timeout 通过，但不是真实 LLM。
+- 解决需要：
+  1. 决定是否把 a1.py 作为唯一内核；若是，接入真实 provider + bwrap sandbox。
+  2. 金丝雀 flag：`BIOGENIUS_A1_KERNEL=upstream`，小流量验证。
+  3. 回滚开关与监控（turn timeout/cancel/parse_error）。
+  4. 不能把 scripted 原型当生产内核。
+
+### P1-1 科学审查打开态无抓包
+
+- 现象：只有 `审查` 按钮和 5 条 phase 文案，没有打开态 DOM。
+- 解决需要：重新抓取打开态，或产品明确标 n/a；不能凭空造四段内容。
+
+### P1-2 账单/支付是产品分叉，不是复刻卡点
+
+- 事实：抓包 `/billing` 本身 404；BioAgent 是 CNY 钱包。
+- 若“开店”包含收费，需要：
+  1. 定价/套餐/发票/退款的产品决策。
+  2. Stripe/微信/支付宝通道与合规。
+  3. 不属于 1:1 复刻，属于商业化范围。
+
+### P1-3 工具矩阵仍大
+
+- 现象：tool.matrix 224 行中仍有 missing/partial；manifest 总 missing 552。
+- 解决需要：
+  1. 冻结上线工具清单：可离线 / 精确 fail-closed / 外部入口。
+  2. 对 fail-closed 工具验证真实报错语义。
+  3. 不以占位函数充数。
+
+### P1-4 Worker CI 环境
+
+- 现象：Windows 全量 worker 282 tests 中 1 fail/7 error，均为 pandas 缺失。
+- 解决需要：CI 固定 Python 3.12 + pandas/scipy 镜像；不要用 Store 的 `python` stub。
+
+### P2-1 暗色不是抓包参照
+
+- 现象：抓包只有 light；暗色是产品扩展。
+- 解决：默认 light；暗色单列为产品功能，不纳入 1:1 验收。
+
+### P2-2 科学审查/账单之外的 54 partial
+
+- 需要 page audit v2 后重新分类，避免把已实现项继续算缺口。
+
+## 3. “开店”需要什么
+
+### 3.1 必须先做的决策
+
+1. **复刻范围冻结**：哪些页面/状态必须 parity；哪些标 n/a（科学审查、暗色）。
+2. **发布策略**：main 替换还是 release 分支；谁授权 force-push。
+3. **内核策略**：TS loop 还是 a1.py；是否上真实 provider。
+4. **商业化范围**：是否收费；收费则账单/支付单独立项，不混入 1:1。
+
+### 3.2 工程交付
+
+- Page audit v2 + 缺口清单
+- 全量 CI 绿（tsc、API、SSE、UI、settings、Atlas/MJFF、worker）
+- 生产部署回滚演练
+- kernel 金丝雀与监控
+- 工具清单冻结 + fail-closed 验证
+- 1680/390 light 截图与 DOM 指标归档
+
+### 3.3 运营/合规
+
+- 生产 DB 备份与迁移记录（settings/share 已做）
+- 监控：5xx、A1 timeout、SSE 断流、share 404
+- 用户协议/隐私/退款/发票（若收费）
+- 客服与故障公告模板
+
+## 4. 结论
+
+- **外观 1:1**：已接近；剩余主要是 page audit 重算与无抓包态。
+- **功能 1:1**：Share/fork/results/pipeline/settings/Atlas/MJFF 已上线；科学审查无参照。
+- **上线（开店）**：不是“再写几个组件”，而是 4 个决策 + 全量 CI + 发布/回滚/kernel/商业化。
+- 当前不能宣称完成；目标保持 active。
