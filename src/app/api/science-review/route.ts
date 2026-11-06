@@ -85,7 +85,7 @@ export async function POST(req: Request) {
         { role: "user", content: "Review this session transcript:\n\n" + transcript },
       ],
     });
-    const review = parseReview(completion.message.content);
+    const review = parseReview(completion.message.content ?? "");
     if (!review) return NextResponse.json({ error: "review_response_invalid" }, { status: 502 });
     let payload: Record<string, unknown> = {};
     try { payload = JSON.parse(message.payload || "{}") as Record<string, unknown>; } catch { payload = {}; }
