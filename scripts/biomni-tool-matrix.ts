@@ -21,7 +21,7 @@
  */
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { BIOAGENT_TOOLS } from "@/lib/agent/biomni/registry";
+import { ALL_BIOAGENT_TOOLS } from "@/lib/agent/biomni/registry";
 
 type InventoryParam = { name: string; type?: string | null; hasDefault?: boolean };
 type InventoryTool = {
@@ -117,10 +117,11 @@ function paramParityFor(
 
 function buildMatrix(): { summary: Record<string, unknown>; tools: MatrixTool[] } {
   const { tools: inventoryTools, versionHash } = loadInventoryTools();
+  const registryTools = ALL_BIOAGENT_TOOLS();
   const testReferences = loadTestReferences();
   const inventoryByKey = new Map(inventoryTools.map((t) => [`${t.module}\u0000${t.name}`, t]));
 
-  const registryByName = new Map(BIOAGENT_TOOLS.map((t) => [`${t.module}\u0000${t.name}`, t]));
+  const registryByName = new Map(registryTools.map((t) => [`${t.module}\u0000${t.name}`, t]));
 
   const matrix: MatrixTool[] = [];
 
@@ -159,7 +160,7 @@ function buildMatrix(): { summary: Record<string, unknown>; tools: MatrixTool[] 
 
   // 2) registry tools absent from the inventory (e.g. data-lake tools whose
   //    source lives in biomni/env_desc.py, outside biomni/tool/).
-  for (const reg of BIOAGENT_TOOLS) {
+  for (const reg of registryTools) {
     if (inventoryByKey.has(`${reg.module}\u0000${reg.name}`)) continue;
     const runnable = reg.kind === "native" ? null : false;
     matrix.push({
@@ -189,7 +190,7 @@ function buildMatrix(): { summary: Record<string, unknown>; tools: MatrixTool[] 
   const registeredCount = matrix.filter((t) => t.registered).length;
   const summary = {
     inventoryTools: inventoryTools.length,
-    registryTools: BIOAGENT_TOOLS.length,
+    registryTools: registryTools.length,
     matrixTools: matrix.length,
     registryOnlyTools: matrix.filter((t) => t.registered && !t.inInventory).length,
     registered: registeredCount,

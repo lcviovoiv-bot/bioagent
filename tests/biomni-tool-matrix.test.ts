@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { BIOMNI_TOOLS } from "../src/lib/agent/biomni/registry";
+import { ALL_BIOAGENT_TOOLS } from "../src/lib/agent/biomni/registry";
 
 type Matrix = {
   summary: {
@@ -49,6 +49,7 @@ type Matrix = {
   }[];
 };
 
+const REGISTRY_TOOLS = ALL_BIOAGENT_TOOLS();
 const matrix = JSON.parse(
   readFileSync(join(process.cwd(), "data", "biomni-tools", "tool-matrix.json"), "utf8"),
 ) as Matrix;
@@ -70,12 +71,12 @@ describe("biomni / tool coverage matrix", () => {
     assert.equal(s.validated, matrix.tools.filter((t) => t.validated).length);
     assert.equal(s.blocked, matrix.tools.filter((t) => t.blocked).length);
     assert.equal(s.paramParityDiffs, matrix.tools.filter((t) => t.paramParity).length);
-    assert.equal(s.registryTools, BIOMNI_TOOLS.length);
+    assert.equal(s.registryTools, REGISTRY_TOOLS.length);
   });
 
   it("distinguishes registry presence from native model discovery", () => {
     const byKey = new Map(matrix.tools.map((t) => [`${t.module}\u0000${t.name}`, t]));
-    for (const reg of BIOMNI_TOOLS) {
+    for (const reg of REGISTRY_TOOLS) {
       const row = byKey.get(`${reg.module}\u0000${reg.name}`);
       assert.ok(row, `matrix missing registry tool ${reg.module}.${reg.name}`);
       assert.equal(row.registered, true);
