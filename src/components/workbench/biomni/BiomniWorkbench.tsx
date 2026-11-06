@@ -1915,6 +1915,19 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
   const toggleExecutor = useCallback((messageId: string) => {
     setExecutorTurnId((current) => (current === messageId ? null : messageId));
   }, []);
+  const forkFrom = useCallback(
+    async (messageId: string) => {
+      if (!conversationId) return;
+      const res = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}/fork`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ messageId }),
+      });
+      const body = (await res.json().catch(() => ({}))) as { id?: string };
+      if (res.ok && body.id) router.push(`/workbench/t/${encodeURIComponent(body.id)}`);
+    },
+    [conversationId, router],
+  );
   /** 结果区点文件 → 中间列的文件预览面板 */
   const [previewFile, setPreviewFile] = useState<ResultFile | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -2272,6 +2285,7 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
                     onClarificationSubmit={(submission) => void submitClarification(submission)}
                     executorOpen={executorTurnId === m.id}
                     onToggleExecutor={toggleExecutor}
+                    onFork={forkFrom}
                   />
                 ))
               )}
@@ -2394,6 +2408,7 @@ function MessageRow({
   onClarificationSubmit,
   executorOpen = false,
   onToggleExecutor,
+  onFork,
 }: {
   message: ChatMessage;
   clarificationSubmitting?: boolean;
@@ -2402,6 +2417,7 @@ function MessageRow({
   /** The executor split is open for this turn (only one turn at a time). */
   executorOpen?: boolean;
   onToggleExecutor?: (messageId: string) => void;
+  onFork?: (messageId: string) => void;
 }) {
   const { t } = useI18n();
   const isUser = message.role === "user";
@@ -2501,12 +2517,22 @@ function MessageRow({
               >
                 <ThumbsDown className="h-3.5 w-3.5" />
               </button>
-              <button type="button" aria-label={t("message.copy")} className="rounded p-1 transition-colors hover:bg-muted/50">
+              <button
+                type="button"
+                aria-label={t("message.copy")}
+                title={t("message.copy")}
+                onClick={() => {
+                  const copied = navigator.clipboard?.writeText(message.content);
+                  if (copied) void copied.catch(() => undefined);
+                }}
+                className="rounded p-1 transition-colors hover:bg-muted/50"
+              >
                 <Copy className="h-3 w-3 text-muted-foreground" />
               </button>
               <div className="mx-1.5 h-4 w-px bg-border/50" />
               <button
                 type="button"
+                onClick={() => onFork?.(message.id)}
                 className="inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
                 <GitFork className="h-3.5 w-3.5 shrink-0" />
