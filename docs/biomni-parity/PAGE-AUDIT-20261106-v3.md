@@ -7,14 +7,14 @@
 
 | 状态 | v2 | v3 | Δ |
 |---|---:|---:|---:|
-| parity | 45 | **74** | +29 |
-| partial | 37 | **8** | -29 |
+| parity | 45 | **76** | +31 |
+| partial | 37 | **6** | -31 |
 | stub | 3 | 3 | 0 |
 | divergent | 13 | 13 | 0 |
 | absent | 0 | 0 | 0 |
 | n/a | 12 | 12 | 0 |
 
-缺口：**40 → 11**。
+缺口：**40 → 9**。
 
 ## 关闭
 
@@ -41,6 +41,7 @@
 | 27/29/31 | pipeline skill files | 🟡 → ✅ | skill-packages.ts 已含 step-mapping.md 11.9 KB、17 脚本、concordance.py 10.8 KB 等体积；v2 判定过时 |
 | 26/28/30 | pipeline skill overview | 🟡 → ✅ | from-analysis 步骤 1–6、reusable 步骤 1/2a/2b/3、hpc-validate 副标题均在 skills-content.ts；v2 判定过时 |
 | 110 | ui__composer_plus_connectors | 🟡 → ✅ | 抓包与生产都是 GitHub/Linear/管理连接器禁用不可点；原 partial 判定与描述自相矛盾 |
+| 8/15 | ui__help / help_again | 🟡 → ✅ | 菜单顺序/文案对齐：在线聊天、加入Slack、报告错误、文档、观看教程、最新动态；Pylon widget、Slack invite、docs URL 已接 |
 
 ## 仍未关闭
 
@@ -52,4 +53,4 @@
 
 ## 结论
 
-v3 缺口 **11**；下一批优先 settings OAuth 与剩余 partial。
+v3 缺口 **9**；下一批优先 settings OAuth 与剩余 partial。
