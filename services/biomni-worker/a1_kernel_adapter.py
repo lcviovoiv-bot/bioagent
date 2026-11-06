@@ -355,7 +355,7 @@ def _load_upstream_module(upstream_root: str | Path | None) -> Any:
     return a1_module
 
 
-def _build_agent(a1_module: Any, llm: ScriptedChatModel, work_dir: str, timeout_seconds: int) -> Any:
+def _build_agent(a1_module: Any, llm: Any, work_dir: str, timeout_seconds: int) -> Any:
     original_get_llm = a1_module.get_llm
     a1_module.get_llm = lambda *args, **kwargs: llm
     try:
@@ -412,8 +412,9 @@ def _solution_text(raw: str) -> str:
 
 def run_turn(
     query: str,
-    responses: Sequence[str],
+    responses: Sequence[str] = (),
     *,
+    llm: Any | None = None,
     executor: SandboxExecutor,
     upstream_root: str | Path | None = None,
     work_dir: str | Path | None = None,
@@ -439,7 +440,8 @@ def run_turn(
         raise KernelCancelledError("cancelled")
 
     a1_module = _load_upstream_module(upstream_root)
-    llm = ScriptedChatModel(responses, cancel_event=cancel_event)
+    if llm is None:
+        llm = ScriptedChatModel(responses, cancel_event=cancel_event)
     events: list[dict[str, Any]] = []
     executions: list[ExecutionRecord] = []
     current_round = [-1]
@@ -648,7 +650,7 @@ def run_turn(
         graph_nodes=graph_nodes,
         upstream_module=str(Path(a1_module.__file__).resolve()),
         system_prompt_chars=len(getattr(agent, "system_prompt", "")),
-        llm_trace=list(llm.calls),
+        llm_trace=list(getattr(llm, "calls", [])),
     )
 
 

@@ -63,6 +63,7 @@ class KernelServerConfig:
     default_timeout_seconds: int = 600
     upstream_root: str | None = None
     enabled: bool = True
+    mode: str = "biomni-a1-kernel"
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> "KernelServerConfig":
@@ -203,6 +204,94 @@ class TurnRunner(Protocol):
         ...
 
 
+class ProviderKernelRunner:
+    """Real-model runner for production.
+
+    The upstream A1 graph is unchanged; only the chat model is replaced with
+    an OpenAI-compatible provider. Credentials stay in the process env and are
+    never logged or returned by the SSE route.
+    """
+
+    def __init__(
+        self,
+        llm: Any,
+        executor_factory: Callable[[], kernel.SandboxExecutor],
+        *,
+        upstream_root: str | None = None,
+    ):
+        self.llm = llm
+        self.executor_factory = executor_factory
+        self.upstream_root = upstream_root
+
+    def __call__(
+        self,
+        query: str,
+        *,
+        history: list[dict[str, str]],
+        on_event: Callable[[dict[str, Any]], None],
+        cancel_event: threading.Event,
+        timeout_seconds: int,
+    ) -> kernel.KernelTurnResult:
+        return kernel.run_turn(
+            query,
+            executor=self.executor_factory(),
+            llm=self.llm,
+            upstream_root=self.upstream_root,
+            enabled=True,
+            timeout_seconds=timeout_seconds,
+            history=history,
+            on_event=on_event,
+            cancel_event=cancel_event,
+        )
+
+
+def provider_model_from_env(env: Mapping[str, str]) -> Any:
+    """Build an OpenAI-compatible chat model from the worker env.
+
+    DeepSeek is the default tuple; BIOMNI_CUSTOM_* is accepted for a pinned
+    private endpoint. Missing credentials fail closed instead of falling back
+    to the scripted harness.
+    """
+    provider = (env.get("BIOMNI_A1_KERNEL_PROVIDER") or "").strip().lower()
+    if provider not in {"deepseek", "openai-compatible"}:
+        raise KernelServerDisabled("a1_kernel_provider_invalid")
+    api_key = (env.get("DEEPSEEK_API_KEY") or env.get("LLM_API_KEY") or env.get("BIOMNI_CUSTOM_API_KEY") or "").strip()
+    if len(api_key) < 16:
+        raise KernelServerDisabled("a1_kernel_provider_key_missing")
+    base_url = (env.get("DEEPSEEK_BASE_URL") or env.get("BIOMNI_CUSTOM_BASE_URL") or "https://api.deepseek.com").strip()
+    model = (env.get("DEEPSEEK_MODEL") or env.get("BIOMNI_LLM") or "deepseek-chat").strip()
+    try:
+        from langchain_openai import ChatOpenAI
+    except Exception as error:  # pragma: no cover - deployment dependency guard
+        raise KernelServerDisabled("a1_kernel_provider_dependency_missing") from error
+    return ChatOpenAI(
+        model=model,
+        api_key=api_key,
+        base_url=base_url,
+        temperature=0.0,
+        max_tokens=int(env.get("BIOMNI_A1_KERNEL_MAX_TOKENS", "8192")),
+        timeout=float(env.get("BIOMNI_A1_KERNEL_LLM_TIMEOUT_SECONDS", "540")),
+        max_retries=1,
+    )
+
+
+class HttpExecutorFactory:
+    """Create one bearer-authenticated worker session per kernel turn."""
+
+    def __init__(self, env: Mapping[str, str]):
+        self.url = env.get("BIOGENIUS_A1_KERNEL_HTTP_URL") or env.get("BIOGENIUS_A1_CHAT_URL") or ""
+        self.token = env.get("BIOMNI_CHAT_A1_TOKEN") or env.get("BIOGENIUS_A1_CHAT_TOKEN") or ""
+        if not self.url or len(self.token) < 16:
+            raise KernelServerDisabled("a1_kernel_http_executor_configuration_missing")
+
+    def __call__(self) -> kernel.SandboxExecutor:
+        return kernel.HttpChatSandboxExecutor(
+            self.url,
+            self.token,
+            "kernel-" + uuid.uuid4().hex[:16],
+        )
+
+
 class ScriptedKernelRunner:
     """Default local runner: scripted model + injected executor.
 
@@ -322,7 +411,7 @@ def make_handler(config: KernelServerConfig, store: TurnStore, runtime: TurnRunt
         def do_GET(self) -> None:
             path = urlsplit(self.path).path
             if path == "/healthz":
-                self._send(200, {"status": "ok", "kernel": "upstream", "mode": "biomni-a1-kernel"})
+                self._send(200, {"status": "ok", "kernel": "upstream", "mode": config.mode})
                 return
             prefix = "/v1/chat/a1/kernel/turn/"
             if path.startswith(prefix):
@@ -518,16 +607,34 @@ def main(argv: list[str] | None = None) -> int:
             config.host = args.host
         if args.port:
             config.port = args.port
-        runner = ScriptedKernelRunner(
-            _responses_from_env(env),
-            _executor_from_env(env),
-            upstream_root=config.upstream_root,
-        )
+        if (env.get("BIOMNI_A1_KERNEL_PROVIDER") or "").strip():
+            kind = env.get("BIOGENIUS_A1_KERNEL_EXECUTOR", "subprocess")
+            if kind == "http":
+                executor_factory = HttpExecutorFactory(env)
+            elif kind == "subprocess":
+                shared = _executor_from_env(env)
+                executor_factory = lambda: shared
+            else:
+                raise KernelServerDisabled("a1_kernel_executor_invalid")
+            runner: TurnRunner = ProviderKernelRunner(
+                provider_model_from_env(env),
+                executor_factory,
+                upstream_root=config.upstream_root,
+            )
+            mode = "biomni-a1-kernel-provider"
+        else:
+            runner = ScriptedKernelRunner(
+                _responses_from_env(env),
+                _executor_from_env(env),
+                upstream_root=config.upstream_root,
+            )
+            mode = "biomni-a1-kernel"
+        config.mode = mode
         server = create_server(config, runner)
     except KernelServerDisabled as error:
         print(json.dumps({"error": str(error)}), file=sys.stderr)
         return 2
-    print(json.dumps({"status": "listening", "host": config.host, "port": config.port, "mode": "biomni-a1-kernel"}))
+    print(json.dumps({"status": "listening", "host": config.host, "port": config.port, "mode": mode}))
     sys.stdout.flush()
     try:
         server.serve_forever(poll_interval=0.1)
