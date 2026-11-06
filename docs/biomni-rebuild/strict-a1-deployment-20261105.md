@@ -114,14 +114,16 @@ BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178
 
 ## 2026-11-06 1:1 UI 构建上线
 
-- VERSION `3a20f72c`，BUILD_ID `_xwQBhWcp7fzpf8kFkcN1`
+- VERSION `9c0e8aef`，BUILD_ID `5egcmRhO-VXaexgNTTDhN`
 - 默认单列 Biomni Lab：rail + 320px 侧栏 + chat + 439px 右栏 + composer 在 chat 列内；点计划/轨迹卡才开双列。
 - Biomni 主题：页面背景 #fff（唯一 BioAgent 例外）、primary #e5e96d、foreground #2a2622、card #f7f6f2、border #dddad5、link 深 lime、Georgia serif 标题、root 16px。
 - 生产 CSS 实测：`--background:#fff`，`--primary:#e5e96d`，`--card:#f7f6f2`，`--border:#dddad5`，`font:100%`。
 - Worker offline_tools 已升级到 **36** 个（59 个 fail-closed），GCP 实测 `36 59 / GCAT`。
 - App 页顶栏：`Quick Tasks / Untitled Session` + 分享/Transfer/布局。
 - Target Atlas 与 MJFF 应用页已 1:1 上线：无 300px 项目侧栏，rail 60 + 左 chat 537 + 右 app 1083；capture 文案/列头/页脚/权重面板已替换原中文仪表盘。生产 HTML 实测 `Welcome to Target Atlas`、`Column Weights`、`Weighted avg.`、`MJFF`、`229`，旧 `数据来源与许可` 不再出现。
-- 仍未完成：Atlas/MJFF 1:1、W0 shell 控件、W5 API 契约、264 工具剩余项、main 合并。
+- W0 shell 控件已上线：Ctrl+K、查看全部、折叠面板、rail 控件。
+- W5 API/SSE 契约已上线：非法 JSON 400、conversationExists、SSE 12 帧、终端 error.code。
+- 仍未完成：Atlas target detail / 2x2 / column weights 子状态、MJFF detail/profile、W1 composer/right panel、264 工具剩余项、main 合并。
 
 ## 仍未完成
 
