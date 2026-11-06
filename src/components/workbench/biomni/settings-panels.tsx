@@ -609,8 +609,8 @@ export function ConnectorsPanel() {
     <div className="space-y-6">
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <SettingsCard
-        title="已连接云存储"
-        description="连接您的云存储账户，无需先下载即可直接导入文件。"
+        title="Connected Cloud Storage"
+        description="Connect your cloud storage accounts to import files directly without downloading them first."
         icon={<Cloud className="h-5 w-5" />}
       >
         {loading ? (
@@ -621,7 +621,7 @@ export function ConnectorsPanel() {
               <div key={store.key} className="flex items-center justify-between rounded-lg border px-3 py-2">
                 <div className="flex items-center gap-3">
                   <span className="text-sm font-medium">{store.name}</span>
-                  <span className="text-xs text-muted-foreground">{store.connected ? "已连接" : "未连接"}</span>
+                  <span className="text-xs text-muted-foreground">{store.connected ? "Connected" : "Not connected"}</span>
                 </div>
                 <button
                   type="button"
@@ -629,7 +629,7 @@ export function ConnectorsPanel() {
                   onClick={() => void patchConnector(store.key, store.connected ? { connected: false } : { connected: true })}
                   className={cn(outlineBtnCls, "disabled:cursor-not-allowed disabled:opacity-60")}
                 >
-                  {busy === store.key ? "处理中…" : store.connected ? "断开" : "连接"}
+                  {busy === store.key ? "Connecting…" : store.connected ? "Disconnect" : "Connect"}
                 </button>
               </div>
             ))}
@@ -638,8 +638,8 @@ export function ConnectorsPanel() {
       </SettingsCard>
 
       <SettingsCard
-        title="MCP 连接器"
-        description="启用您组织可用的 MCP 服务器，然后连接您的账户，让代理能够以您的名义使用它们的工具。"
+        title="MCP Connectors"
+        description="Enable the MCP servers your organization can use, then connect your account so the agent can use their tools on your behalf during a session."
       >
         {loading ? (
           <p role="status" className="text-sm text-muted-foreground">加载连接器…</p>
@@ -653,10 +653,10 @@ export function ConnectorsPanel() {
                     <p className="text-xs text-muted-foreground">{server.description}</p>
                     <p className="text-xs text-muted-foreground">
                       {server.connected
-                        ? `已连接${server.accountLabel ? `（${server.accountLabel}）` : ""}`
+                        ? `Connected${server.accountLabel ? ` (${server.accountLabel})` : ""}`
                         : server.enabled
-                          ? "已启用，账户未连接"
-                          : "未启用"}
+                          ? "Enabled, account not connected"
+                          : "Not enabled"}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
@@ -672,7 +672,7 @@ export function ConnectorsPanel() {
                         onClick={() => void patchConnector(server.key, { connected: !server.connected })}
                         className={cn(outlineBtnCls, "px-2.5 py-1 text-xs disabled:cursor-not-allowed disabled:opacity-60")}
                       >
-                        {server.connected ? "断开账户" : "连接账户"}
+                        {server.connected ? "Disconnect" : "Connect account"}
                       </button>
                     )}
                   </div>
@@ -692,7 +692,7 @@ export function ConnectorsPanel() {
                         {connector.description && <p className="text-xs text-muted-foreground">{connector.description}</p>}
                         <p className="text-xs text-muted-foreground">
                           {connector.authMode === "token" ? "令牌授权" : "OAuth"} ·{" "}
-                          {connector.connected ? "已连接" : connector.enabled ? "已启用" : "未启用"}
+                          {connector.connected ? "Connected" : connector.enabled ? "Enabled" : "Not enabled"}
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
@@ -720,7 +720,7 @@ export function ConnectorsPanel() {
             <div>
               <button type="button" onClick={() => setDialogOpen(true)} className={outlineBtnCls}>
                 <Plus className="mr-2 h-4 w-4" />
-                添加自定义连接器
+                Add custom connector
               </button>
             </div>
           </div>
