@@ -975,7 +975,7 @@ export function IntegrationsPanel() {
   return (
     <SettingsCard
       title="外部集成"
-      description="通过提供 API 密钥连接外部数据源。密钥加密后保存在服务器，配置后 AI 代理可在分析会话期间访问这些数据源。"
+      description="通过提供API密钥连接外部数据源。配置后，AI代理将能够在分析会话期间访问这些数据源。"
       icon={<Database className="h-5 w-5" />}
     >
       {loading ? (
@@ -1018,7 +1018,7 @@ export function IntegrationsPanel() {
                   type="button"
                   disabled={busy === integration.key}
                   onClick={() => void save(integration)}
-                  className={cn("inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60",)}
+                  className="inline-flex h-[38px] items-center justify-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   保存
                 </button>
