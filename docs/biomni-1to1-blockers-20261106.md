@@ -69,7 +69,7 @@
   - What's New changelog（3）
   - Atlas Genetics/Expression 两张表（2）
   - file-preview header/size/time（2）
-  - settings email/OAuth（2）
+  - settings OAuth（1；邮箱变更已关闭）
   - plus menu 上传文件（2）
   - Start skill chips（5）
 - 解决需要：

@@ -114,7 +114,7 @@ BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178
 
 ## 2026-11-06 1:1 UI 构建上线
 
-- VERSION `6c843323`，BUILD_ID `YPxm0k90cA24p0LqsB_dJ`
+- VERSION `c872192b`，BUILD_ID `Xf1Iw8TFwP-31Oi48mgsP`
 - 默认单列 Biomni Lab：rail + 320px 侧栏 + chat + 439px 右栏 + composer 在 chat 列内；点计划/轨迹卡才开双列。
 - Biomni 主题：页面背景 #fff（唯一 BioAgent 例外）、primary #e5e96d、foreground #2a2622、card #f7f6f2、border #dddad5、link 深 lime、Georgia serif 标题、root 16px。
 - 生产 CSS 实测：`--background:#fff`，`--primary:#e5e96d`，`--card:#f7f6f2`，`--border:#dddad5`，`font:100%`。
@@ -139,6 +139,8 @@ BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178
 - 流水线“运行此流水线”已使用 capture 的 href：`/new?prompt=Help+me+run+<id>+...&pipelineUrl=nf-core/<id>&pipelineRevision=<version>`，生产实测链接中存在；落地页会预填该 prompt。
 - Atlas 详情已补 capture 的 Rare and clinical variants 16 行表，以及 Cell Type Expression Profile 14×2 点阵。
 - 计算面板补 capture 的“作业限制 GPU 作业: 0/1 / CPU 作业: 0/3”行。
+- 设置→个人资料“更改邮箱”已接通：User.email + PUT /api/settings/profile，生产实测可写可读；迁移 profile-email-20261106.sql。
+- 部署使用 scripts/deploy-next-release.sh（磁盘守卫 + release 保留）。
 - 运维：服务器磁盘曾 100%，已删除旧 release 备份（保留 pre-atlas2 / pre-fullscreen / pre-0.2.5），从 100% 降到 64%，释放约 14GB。
 - 文件预览已补 capture 的 `Full Screen` / `Exit full screen` 切换。
 - 结果排序已补 capture 的 Time / Size / Name 菜单，并可切换升/降序；排序菜单的 Check 图标已补 import，避免运行时崩溃。
