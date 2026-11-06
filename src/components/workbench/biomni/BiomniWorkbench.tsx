@@ -72,6 +72,7 @@ import {
 } from "@/components/workbench/biomni/overlays";
 import type { AnchorBox } from "@/components/workbench/biomni/shell";
 import { FilePreview } from "@/components/workbench/biomni/FilePreview";
+import { ScienceReviewDialog } from "@/components/workbench/biomni/ScienceReviewDialog";
 import { PanelStateView, panelViewState } from "@/components/workbench/biomni/PanelState";
 import { useI18n } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/i18n/messages";
@@ -1976,6 +1977,7 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
   );
   /** 结果区点文件 → 中间列的文件预览面板 */
   const [previewFile, setPreviewFile] = useState<ResultFile | null>(null);
+  const [reviewMessageId, setReviewMessageId] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   // 澄清提交：进行中/错误 + 会话隔离守卫。
@@ -2333,6 +2335,7 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
                     executorOpen={executorTurnId === m.id}
                     onToggleExecutor={toggleExecutor}
                     onFork={forkFrom}
+                    onReview={setReviewMessageId}
                   />
                 ))
               )}
@@ -2389,6 +2392,14 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
               onClose={() => setPreviewFile(null)}
             />
           )}
+
+          {reviewMessageId && conversationId ? (
+            <ScienceReviewDialog
+              conversationId={conversationId}
+              messageId={reviewMessageId}
+              onClose={() => setReviewMessageId(null)}
+            />
+          ) : null}
         </div>
 
         {openPanels.length > 0 && (
@@ -2456,6 +2467,7 @@ function MessageRow({
   executorOpen = false,
   onToggleExecutor,
   onFork,
+  onReview,
 }: {
   message: ChatMessage;
   clarificationSubmitting?: boolean;
@@ -2465,6 +2477,7 @@ function MessageRow({
   executorOpen?: boolean;
   onToggleExecutor?: (messageId: string) => void;
   onFork?: (messageId: string) => void;
+  onReview?: (messageId: string) => void;
 }) {
   const { t } = useI18n();
   const isUser = message.role === "user";
@@ -2544,6 +2557,7 @@ function MessageRow({
             <div className="flex flex-wrap items-center justify-end gap-1">
               <button
                 type="button"
+                onClick={() => onReview?.(message.id)}
                 className="inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
                 <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
