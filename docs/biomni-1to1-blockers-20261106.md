@@ -50,8 +50,8 @@
 
 - 现象：严格分支与 main 历史分叉；生产是从 strict 构建部署，main 没有同一提交。
 - 证据：main 最新 `8119c129` 是文档快照，代码旧于 strict；集成 HEAD `e6692e59` 已绿但未进 main。
-- 已完成：strict 分支已推到 origin，tag `biomni-1to1-20261106` 已推；PR #484 已创建。
-- PR 状态：`CONFLICTING / DIRTY`，因为 main 与 strict 历史无关；不能用 -X ours 强行覆盖 main，需明确 release 策略。
+- **已解决（2026-11-06）**：按用户授权，main 已强制替换为 strict `55fcdaae`；旧 main `bdc6907f` 删除；PR #484 自动变为 **MERGED**。
+- 现在 `main == feat/biomni-a1-strict-20261105 == 55fcdaae`，不再存在分叉。
 - 解决需要：
   1. 决定 main 策略：替换 main / 新建 release 分支 / 继续用 strict 部署。
   2. 集成分支合并 strict 最新（含 Check 修复、delta 文档）。

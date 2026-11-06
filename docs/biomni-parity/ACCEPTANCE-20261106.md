@@ -19,7 +19,7 @@ Integration: `95a618fa`
 | 11 | R 内核 4 | **PARTIAL** | kernel.r 4 rows；Tianhe R flags 未开 |
 | 12 | 沙箱行为 | **PASS** | bwrap/cgroup v2/no-network；owner-thread ChatSessions；timeout eviction |
 | 13 | 独立 worktree | **PASS** | strict / integration / W0 / atlas / mjff 分支 |
-| 14 | 生产 flag | **FAIL** | kernel flag off；main 未合并 |
+| 14 | 生产 flag | **PARTIAL** | main 已替换为 strict；kernel flag 仍未开 |
 | 15 | tsc | **PASS** | strict exit 0；integration exit 0 |
 | 16 | 单元/集成测试 | **PASS** | full key suite 61/61、worker offline 110 |
 | 17 | 生产路由 | **PASS** | /, /workbench, atlas, mjff, settings, pipelines, new, share 200 |
