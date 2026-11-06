@@ -1,0 +1,7 @@
+# Core + lightweight imaging/network imports; no torch.
+FROM biogenius/biomni-tools:core-20261106
+RUN pip install --no-cache-dir --index-url https://mirrors.aliyun.com/pypi/simple --trusted-host mirrors.aliyun.com \
+      SimpleITK googlesearch-python
+COPY upstream/biomni /opt/biomni
+ENV PYTHONPATH=/opt/biomni
+CMD ["python","-c","import SimpleITK, googlesearch; print('core-plus imports ok')"]

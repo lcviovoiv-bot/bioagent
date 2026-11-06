@@ -79,3 +79,33 @@ torch-2.15.0 cp312 manylinux_2_28_x86_64.whl (539.2 MB)
 ```
 
 No progress for ~10 minutes; build aborted. No full image digest exists.
+
+## CPU torch layer
+
+Instead of the 539 MB PyPI wheel, a CPU-only torch layer was built:
+
+```text
+image:  biogenius/biomni-tools:core-torch-20261106
+digest: sha256:798bf058e642b69bf0b4bda1212bb7cbc557014deedbcd7a6ee73518e3e5ce9b
+```
+
+It adds CPU torch, SimpleITK, googlesearch-python, nnunetv2 and fair-esm.
+
+Module smoke inside it:
+
+```text
+ok      18
+failed   5
+```
+
+Remaining:
+
+```text
+bioimaging      No module named 'nnunet' (nnunetv2 installed; legacy nnunet import remains)
+genomics        No module named 'gget'
+flow_cytometry  upstream module absent
+neuroscience    upstream module absent
+transcriptomics upstream module absent
+```
+
+This is not the full 224-tool image; no tool is runnable.
