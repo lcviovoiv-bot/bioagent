@@ -114,7 +114,7 @@ BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178
 
 ## 2026-11-06 1:1 UI 构建上线
 
-- VERSION `52bcb7e5`，BUILD_ID `WsfXH4e6t4NS4er8eCpH6`
+- VERSION `9bfc764d`，BUILD_ID `f8D6MKtbhuLCwv0-KmlL3`
 - 默认单列 Biomni Lab：rail + 320px 侧栏 + chat + 439px 右栏 + composer 在 chat 列内；点计划/轨迹卡才开双列。
 - Biomni 主题：页面背景 #fff（唯一 BioAgent 例外）、primary #e5e96d、foreground #2a2622、card #f7f6f2、border #dddad5、link 深 lime、Georgia serif 标题、root 16px。
 - 生产 CSS 实测：`--background:#fff`，`--primary:#e5e96d`，`--card:#f7f6f2`，`--border:#dddad5`，`font:100%`。
@@ -126,6 +126,7 @@ BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178
 - W5 API/SSE 契约已上线：非法 JSON 400、conversationExists、SSE 12 帧、终端 error.code。
 - 落地页已按 capture 英文重写：`BIOMNI APPS` / `EXPLORE BIOMNI CAPABILITIES` / `Survival & clinical outcomes` / `Start` / `Browse all capabilities` / `Standard`；副标题改为 "我是 Biomni..."。
 - A1 think-only 不再被 2 轮上限截断：实测中文 RNA-seq 请求 18,827 个 a1 帧、0 parse_error、正常 done。
+- 390px 落地页侧栏已改为抽屉：实测 chat 不再被 320px 侧栏裁切，rail 60 保留。
 - 仍未完成：Atlas target detail / 2x2 / column weights 子状态、MJFF detail/profile、W1 composer/right panel、main 合并。
 
 ## 仍未完成
