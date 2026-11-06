@@ -93,7 +93,7 @@
 - 生产设置 BIOGENIUS_LOCAL_WALLET=1，walletAuthority=local，单一 Prisma 账本。
 - 微信下单实测返回 weixin:// codeUrl；支付宝下单返回 openapi.alipay.com payUrl。
 - 钱包页 200，/api/wallet 200，测试订单已清理。
-- 真实付款回调仍待一笔实际支付验证。
+- 真实付款已验：微信 4500000571202611067589103774、支付宝 2026110622001497611416368115 均 SUCCESS；钱包 19199→19399，ledger 两条 recharge。
 
 ### P1-3 工具矩阵仍大
 

@@ -114,7 +114,7 @@ BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178
 
 ## 2026-11-06 1:1 UI 构建上线
 
-- VERSION `1ce38923`，BUILD_ID `L08JwK2g7TGCY1tNh5EYQ`
+- VERSION `5a8c9cf8`，BUILD_ID `zxcT41Hsvsz04BbM1m4AB`
 - 默认单列 Biomni Lab：rail + 320px 侧栏 + chat + 439px 右栏 + composer 在 chat 列内；点计划/轨迹卡才开双列。
 - Biomni 主题：页面背景 #fff（唯一 BioAgent 例外）、primary #e5e96d、foreground #2a2622、card #f7f6f2、border #dddad5、link 深 lime、Georgia serif 标题、root 16px。
 - 生产 CSS 实测：`--background:#fff`，`--primary:#e5e96d`，`--card:#f7f6f2`，`--border:#dddad5`，`font:100%`。
@@ -153,7 +153,8 @@ BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178
 - 技能 99b62aa3 正文补 Outputs 路径、Step 6/7/8 与参数示例。
 - 科学审查已接真实 DeepSeek：/api/science-review 返回 Approach/Materials/Hallucinations/Limitations，并写回 message payload；生产实测 200。
 - 结果列表补文件大小列；计算帮助补 Runs 说明。
-- 支付：BIOGENIUS_LOCAL_WALLET=1、LIVE_PAYMENTS=1、cutover gate 打开；生产实测微信 codeUrl、支付宝 payUrl 下单成功；测试订单已清理。
+- 支付：BIOGENIUS_LOCAL_WALLET=1、LIVE_PAYMENTS=1、cutover gate 打开；真实付款验证：微信/支付宝各 1.00 元，均 SUCCESS，钱包 19199→19399，ledger 已入账。
+- 登录改为手机号验证码唯一入口；连接器 OAuth 按用户选择标 n/a。
 - 帮助菜单对齐抓包：Pylon 在线聊天、Slack、报告错误、文档、观看教程、最新动态；Pylon widget 懒加载。
 - 计算作业行补 CPU、timeSec、开始/结束时长；background/jobs/runs 共用真实数据。
 - 任务菜单“移动到项目”接真实项目列表与 PATCH conversation.projectId；“移动到分组”仍无分组模型。

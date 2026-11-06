@@ -25,7 +25,7 @@ Integration: `95a618fa`
 | 17 | 生产路由 | **PASS** | /, /workbench, atlas, mjff, settings, pipelines, new, share 200 |
 | 18 | 部署/回滚 | **PASS** | deploy-next-release.sh：磁盘守卫、release 保留、sha256、BUILD_ID、Prisma generate |
 | 19 | 科学审查四段 | **PASS（功能）** | /api/science-review 真实 DeepSeek；Approach/Materials/Hallucinations/Limitations；写回 payload；抓包无打开态 DOM，外观按四段实现 |
-| 20 | 支付（微信/支付宝） | **PASS（下单）** | LIVE_PAYMENTS=1 + 本地账本；生产实测微信返回 weixin:// codeUrl、支付宝返回 openapi.alipay.com payUrl；回调待真实付款验证 |
+| 20 | 支付（微信/支付宝） | **PASS（真实付款）** | 微信 4500000571202611067589103774、支付宝 2026110622001497611416368115 均查询为 SUCCESS；钱包 19199→19399；两条 recharge 已入账 |
 
 ## 结论
 
