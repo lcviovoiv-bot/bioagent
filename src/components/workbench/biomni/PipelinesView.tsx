@@ -18,9 +18,9 @@ const COPY = {
     pipelines: "流水线", modules: "模块", custom: "开始自己的分析", customDesc: "从任务工作台描述需求并选择可用分析。",
     openTask: "打开任务工作台", reference: "nf-core 参考流程", disclaimer: "此页介绍上游参考流程，并不表示 BioAgent 可以运行对应的 nf-core 流程。",
     related: "BioAgent 相关分析", relatedNote: "以下是相关的 BioAgent 目录项目，输入、输出和执行范围可能不同。",
-    unmapped: "此参考流程尚未关联 BioAgent 目录项目。", upstream: "查看 nf-core 文档", status: "目录状态",
+    unmapped: "此参考流程尚未关联 BioAgent 目录项目。", upstream: "流水线文档", status: "目录状态",
     rareDiseaseNote: "BioAgent 暂不承接人源全基因组或全外显子组测序分析。",
-    inputs: "上游参考输入", outputs: "上游参考输出", topology: "流程拓扑", topologyNote: "请在上游文档中查看该参考流程的步骤；此处不展示未经验证的执行图。",
+    inputs: "所需输入", outputs: "生成的输出", topology: "流水线拓扑", topologyNote: "请在上游文档中查看该参考流程的步骤；此处不展示未经验证的执行图。", launch: "运行此流水线",
     topologyReference: "以下是 FetchNGS 参考图。连接与模块对应关系尚未验证，实际步骤取决于输入和配置。", skillHeading: "相关技能参考",
     live: "可用", configured: "已配置", demo: "演示", stub: "模板", coming_soon: "尚未开放",
     notRunnable: "当前不在可提交的用户流程中", runnable: "可在任务工作台选择",
@@ -33,9 +33,9 @@ const COPY = {
     pipelines: "Pipelines", modules: "Modules", custom: "Start your own analysis", customDesc: "Describe your task and choose an available analysis in the workbench.",
     openTask: "Open task workbench", reference: "nf-core reference workflow", disclaimer: "This page describes an upstream reference; it does not mean BioAgent can run the corresponding nf-core workflow.",
     related: "Related BioAgent analyses", relatedNote: "These are related BioAgent catalog entries; inputs, outputs and execution scope can differ.",
-    unmapped: "No BioAgent catalog entry is mapped to this reference yet.", upstream: "View nf-core documentation", status: "Catalog status",
+    unmapped: "No BioAgent catalog entry is mapped to this reference yet.", upstream: "Pipeline documentation", status: "Catalog status",
     rareDiseaseNote: "BioAgent does not currently accept human whole-genome or whole-exome sequencing analyses.",
-    inputs: "Upstream reference inputs", outputs: "Upstream reference outputs", topology: "Workflow topology", topologyNote: "See the upstream documentation for workflow steps; an unverified execution graph is not shown here.",
+    inputs: "Required inputs", outputs: "Generated outputs", topology: "Workflow topology", topologyNote: "See the upstream documentation for workflow steps; an unverified execution graph is not shown here.", launch: "Run this pipeline",
     topologyReference: "This is a FetchNGS reference diagram. Connections and module mappings are unverified; actual steps depend on the inputs and configuration.", skillHeading: "Related skill references",
     live: "Available", configured: "Configured", demo: "Demonstration", stub: "Template", coming_soon: "Not available",
     notRunnable: "Not currently in the user-submittable workflows", runnable: "Selectable in the task workbench",
@@ -44,6 +44,19 @@ const COPY = {
     moduleSearch: "Search name, tag or description", sectionTitle: "How components combine", sectionBody: "A module wraps a single tool or analysis step. A subworkflow chains modules into a larger workflow. Compose these components into a pipeline, add local modules for your own steps, and choose the validation level before an HPC run.", moduleAll: "All components", kindModule: "Module", kindSubworkflow: "Subworkflow", moduleEmpty: "No matching modules.", moduleCount: "{n} entries",
   },
 } as const;
+
+const VERSIONS: Record<string, string> = {
+  rnaseq: "3.27.0",
+  sarek: "3.10.0",
+  fetchngs: "1.13.0",
+  scrnaseq: "4.2.0",
+  chipseq: "2.1.0",
+  atacseq: "2.1.2",
+  methylseq: "4.2.0",
+  nanoseq: "3.1.0",
+  raredisease: "3.1.2",
+  oncoanalyser: "3.0.0",
+};
 
 const SKILLS = [
   { id: "pipeline-from-analysis", zh: "从分析开始", en: "Start from an analysis" },
@@ -180,10 +193,19 @@ export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedS
                 </div>
               </nav>
               <section className="min-w-0 rounded-xl border border-border bg-card p-5 sm:p-7">
-                <p className="text-xs text-muted-foreground">{t.reference}</p>
-                <h2 className="mt-1 text-xl font-semibold">{current.title}</h2>
-                <p className="mt-2 text-sm text-muted-foreground">{current[locale]}</p>
-                <p className="mt-4 rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">{t.disclaimer}</p>
+                <div className="flex items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <h2 className="text-xl font-semibold">{current.title}</h2>
+                    <p className="mt-2 text-sm text-muted-foreground">{current[locale]}</p>
+                    <p className="mt-2 text-xs text-muted-foreground">版本：{VERSIONS[current.id] ?? ""}</p>
+                  </div>
+                  <Link
+                    href={`/workbench/new?pipeline=${current.id}`}
+                    className="shrink-0 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
+                  >
+                    {t.launch}
+                  </Link>
+                </div>
                 {current.id === "raredisease" && <p className="mt-3 text-sm text-muted-foreground">{t.rareDiseaseNote}</p>}
                 <div className="mt-6 grid gap-5 sm:grid-cols-2">
                   {([[t.inputs, details.inputs[locale]], [t.outputs, details.outputs[locale]]] as const).map(([heading, entries]) => (
