@@ -1,0 +1,2216 @@
+{
+  "checkedBy": "docs/biomni-rebuild/tool-runtime/verify.py",
+  "python": "C:\\Users\\LC\\AppData\\Local\\Microsoft\\WindowsApps\\python.EXE",
+  "packageStatus": {
+    "DeepPurpose": false,
+    "FlowCytometryTools": false,
+    "FlowKit": false,
+    "PyPDF2": true,
+    "PyTDC": false,
+    "SimpleITK": true,
+    "accelerate": false,
+    "anthropic": false,
+    "arxiv": false,
+    "beautifulsoup4": true,
+    "biopython": true,
+    "cellpose": false,
+    "cobra": false,
+    "cooler": false,
+    "fair-esm": true,
+    "gget": true,
+    "googlesearch-python": false,
+    "gseapy": true,
+    "harmonypy": false,
+    "langchain-core": true,
+    "matplotlib": true,
+    "msprime": false,
+    "networkx": true,
+    "nibabel": true,
+    "numpy": true,
+    "opencv-python-headless": false,
+    "pandas": true,
+    "popv": false,
+    "pybedtools": false,
+    "pybiomart": true,
+    "pykalman": false,
+    "pyliftover": false,
+    "pymed": false,
+    "python-libsbml": false,
+    "python-louvain": false,
+    "rdkit": false,
+    "reportlab": false,
+    "requests": true,
+    "scanpy": true,
+    "scholarly": false,
+    "scikit-image": false,
+    "scikit-learn": true,
+    "scipy": true,
+    "scvi-tools": false,
+    "statsmodels": true,
+    "torch": true,
+    "tqdm": true,
+    "trackpy": false,
+    "transformers": false
+  },
+  "binaryStatus": {
+    "bcftools": false,
+    "bwa": false,
+    "docker": true,
+    "macs2": false,
+    "python": true,
+    "samtools": false
+  },
+  "summary": {
+    "tools": 224,
+    "importableTools": 167,
+    "binaryCompleteTools": 221,
+    "missingUniquePackages": 28,
+    "missingUniqueBinaries": 4
+  },
+  "tools": [
+    {
+      "module": "biochemistry",
+      "name": "analyze_circular_dichroism_spectra",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "biochemistry",
+      "name": "analyze_enzyme_kinetics_assay",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "biochemistry",
+      "name": "analyze_itc_binding_thermodynamics",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "biochemistry",
+      "name": "analyze_protease_kinetics",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "biochemistry",
+      "name": "analyze_protein_conservation",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "biochemistry",
+      "name": "analyze_rna_secondary_structure_features",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "bioengineering",
+      "name": "analyze_calcium_imaging_data",
+      "missingPackages": [
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "bioengineering",
+      "name": "analyze_cell_migration_metrics",
+      "missingPackages": [
+        "scikit-image",
+        "trackpy"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "bioengineering",
+      "name": "analyze_in_vitro_drug_release_kinetics",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "bioengineering",
+      "name": "analyze_myofiber_morphology",
+      "missingPackages": [
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "bioengineering",
+      "name": "decode_behavior_from_neural_trajectories",
+      "missingPackages": [
+        "pykalman"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "bioengineering",
+      "name": "perform_crispr_cas9_genome_editing",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "bioengineering",
+      "name": "simulate_whole_cell_ode_model",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "bioimaging",
+      "name": "batch_register_images",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "bioimaging",
+      "name": "calculate_similarity_metrics",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "bioimaging",
+      "name": "create_registration_visualization",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "bioimaging",
+      "name": "create_segmentation_visualization",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "bioimaging",
+      "name": "prepare_input_for_nnunet",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "bioimaging",
+      "name": "quick_affine_registration",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "bioimaging",
+      "name": "quick_deformable_registration",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "bioimaging",
+      "name": "quick_rigid_registration",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "bioimaging",
+      "name": "segment_with_nn_unet",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "bioimaging",
+      "name": "split_modalities",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "biophysics",
+      "name": "analyze_cell_morphology_and_cytoskeleton",
+      "missingPackages": [
+        "opencv-python-headless",
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "biophysics",
+      "name": "analyze_tissue_deformation_flow",
+      "missingPackages": [
+        "opencv-python-headless"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "biophysics",
+      "name": "predict_protein_disorder_regions",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "cancer_biology",
+      "name": "analyze_cell_senescence_and_apoptosis",
+      "missingPackages": [
+        "FlowCytometryTools"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "cancer_biology",
+      "name": "analyze_copy_number_purity_ploidy_and_focal_events",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "cancer_biology",
+      "name": "analyze_ddr_network_in_cancer",
+      "missingPackages": [
+        "python-louvain"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "cancer_biology",
+      "name": "detect_and_annotate_somatic_mutations",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "cancer_biology",
+      "name": "detect_and_characterize_structural_variations",
+      "missingPackages": [],
+      "missingBinaries": [
+        "bcftools",
+        "samtools"
+      ],
+      "importable": true,
+      "binaryPresent": false,
+      "execution": "not_executed"
+    },
+    {
+      "module": "cancer_biology",
+      "name": "perform_gene_expression_nmf_analysis",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "cell_biology",
+      "name": "analyze_flow_cytometry_immunophenotyping",
+      "missingPackages": [
+        "FlowCytometryTools"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "cell_biology",
+      "name": "analyze_mitochondrial_morphology_and_potential",
+      "missingPackages": [
+        "opencv-python-headless",
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "cell_biology",
+      "name": "perform_facs_cell_sorting",
+      "missingPackages": [
+        "FlowKit"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "cell_biology",
+      "name": "quantify_and_cluster_cell_motility",
+      "missingPackages": [
+        "opencv-python-headless"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "cell_biology",
+      "name": "quantify_cell_cycle_phases_from_microscopy",
+      "missingPackages": [
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "blast_sequence",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "get_genes_near_ccre",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_alphafold",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_cbioportal",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_chembl",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_clinicaltrials",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_clinvar",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_dailymed",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_dbsnp",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_emdb",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_encode",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_ensembl",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_geo",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_gnomad",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_gtopdb",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_gwas_catalog",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_interpro",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_iucn",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_jaspar",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_kegg",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_monarch",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_mpd",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_openfda",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_opentarget",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_paleobiology",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_pdb",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_pdb_identifiers",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_pride",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_pubchem",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_quickgo",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_reactome",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_regulomedb",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_remap",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_stringdb",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_synapse",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_ucsc",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_unichem",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_uniprot",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "query_worms",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "database",
+      "name": "region_to_ccre_screen",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "genetics",
+      "name": "analyze_cas9_mutation_outcomes",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "genetics",
+      "name": "analyze_crispr_genome_editing",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "genetics",
+      "name": "analyze_protein_phylogeny",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "genetics",
+      "name": "bayesian_finemapping_with_deep_vi",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "genetics",
+      "name": "fit_genomic_prediction_model",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "genetics",
+      "name": "identify_transcription_factor_binding_sites",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "genetics",
+      "name": "liftover_coordinates",
+      "missingPackages": [
+        "pyliftover"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "genetics",
+      "name": "perform_pcr_and_gel_electrophoresis",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "genetics",
+      "name": "simulate_demographic_history",
+      "missingPackages": [
+        "msprime"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "genomics",
+      "name": "analyze_chromatin_interactions",
+      "missingPackages": [
+        "cooler"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "genomics",
+      "name": "analyze_comparative_genomics_and_haplotypes",
+      "missingPackages": [],
+      "missingBinaries": [
+        "bwa"
+      ],
+      "importable": true,
+      "binaryPresent": false,
+      "execution": "not_executed"
+    },
+    {
+      "module": "genomics",
+      "name": "analyze_genomic_region_overlap",
+      "missingPackages": [
+        "pybedtools"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "genomics",
+      "name": "annotate_celltype_scRNA",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "genomics",
+      "name": "annotate_celltype_with_panhumanpy",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "genomics",
+      "name": "create_harmony_embeddings_scRNA",
+      "missingPackages": [
+        "harmonypy"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "genomics",
+      "name": "create_scvi_embeddings_scRNA",
+      "missingPackages": [
+        "scvi-tools"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "genomics",
+      "name": "find_enriched_motifs_with_homer",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "genomics",
+      "name": "gene_set_enrichment_analysis",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "genomics",
+      "name": "generate_embeddings_with_state",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "genomics",
+      "name": "generate_gene_embeddings_with_ESM_models",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "genomics",
+      "name": "generate_transcriptformer_embeddings",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "genomics",
+      "name": "get_gene_set_enrichment_analysis_supported_database_list",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "genomics",
+      "name": "get_rna_seq_archs4",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "genomics",
+      "name": "get_uce_embeddings_scRNA",
+      "missingPackages": [
+        "accelerate"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "genomics",
+      "name": "interspecies_gene_conversion",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "genomics",
+      "name": "map_to_ima_interpret_scRNA",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "genomics",
+      "name": "perform_chipseq_peak_calling_with_macs2",
+      "missingPackages": [],
+      "missingBinaries": [
+        "macs2"
+      ],
+      "importable": true,
+      "binaryPresent": false,
+      "execution": "not_executed"
+    },
+    {
+      "module": "genomics",
+      "name": "unsupervised_celltype_transfer_between_scRNA_datasets",
+      "missingPackages": [
+        "popv"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "glycoengineering",
+      "name": "find_n_glycosylation_motifs",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "glycoengineering",
+      "name": "list_glycoengineering_resources",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "glycoengineering",
+      "name": "predict_o_glycosylation_hotspots",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_atac_seq_differential_accessibility",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_bacterial_growth_curve",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_cfse_cell_proliferation",
+      "missingPackages": [
+        "FlowCytometryTools"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_cns_lesion_histology",
+      "missingPackages": [
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_cytokine_production_in_cd4_tcells",
+      "missingPackages": [
+        "FlowCytometryTools"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_ebv_antibody_titers",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_immunohistochemistry_image",
+      "missingPackages": [
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "immunology",
+      "name": "estimate_cell_cycle_phase_durations",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "immunology",
+      "name": "isolate_purify_immune_cells",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "immunology",
+      "name": "track_immune_cells_under_flow",
+      "missingPackages": [
+        "opencv-python-headless",
+        "trackpy"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "lab_automation",
+      "name": "get_pylabrobot_documentation_liquid",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "lab_automation",
+      "name": "get_pylabrobot_documentation_material",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "lab_automation",
+      "name": "test_pylabrobot_script",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "literature",
+      "name": "advanced_web_search_claude",
+      "missingPackages": [
+        "anthropic"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "literature",
+      "name": "extract_pdf_content",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "literature",
+      "name": "extract_url_content",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "literature",
+      "name": "fetch_supplementary_info_from_doi",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "literature",
+      "name": "query_arxiv",
+      "missingPackages": [
+        "arxiv",
+        "googlesearch-python"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "literature",
+      "name": "query_pubmed",
+      "missingPackages": [
+        "pymed"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "literature",
+      "name": "query_scholar",
+      "missingPackages": [
+        "scholarly"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "literature",
+      "name": "search_google",
+      "missingPackages": [
+        "googlesearch-python"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "microbiology",
+      "name": "analyze_arsenic_speciation_hplc_icpms",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "microbiology",
+      "name": "annotate_bacterial_genome",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "microbiology",
+      "name": "count_bacterial_colonies",
+      "missingPackages": [
+        "opencv-python-headless"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "microbiology",
+      "name": "enumerate_bacterial_cfu_by_serial_dilution",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "microbiology",
+      "name": "model_bacterial_growth_dynamics",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "microbiology",
+      "name": "optimize_anaerobic_digestion_process",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "microbiology",
+      "name": "predict_rna_secondary_structure",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "microbiology",
+      "name": "quantify_biofilm_biomass_crystal_violet",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "microbiology",
+      "name": "segment_and_analyze_microbial_cells",
+      "missingPackages": [
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "microbiology",
+      "name": "segment_cells_with_deep_learning",
+      "missingPackages": [
+        "cellpose",
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "microbiology",
+      "name": "simulate_generalized_lotka_volterra_dynamics",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "microbiology",
+      "name": "simulate_microbial_population_dynamics",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "align_sequences",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "annotate_open_reading_frames",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "annotate_plasmid",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "design_golden_gate_oligos",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "design_knockout_sgrna",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "design_primer",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "design_verification_primers",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "digest_sequence",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "find_restriction_enzymes",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "find_restriction_sites",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "find_sequence_mutations",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "get_bacterial_transformation_protocol",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "get_gene_coding_sequence",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "get_golden_gate_assembly_protocol",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "get_oligo_annealing_protocol",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "get_plasmid_sequence",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "golden_gate_assembly",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "pcr_simple",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "pathology",
+      "name": "analyze_aortic_diameter_and_geometry",
+      "missingPackages": [
+        "opencv-python-headless"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "pathology",
+      "name": "analyze_atp_luminescence_assay",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "pathology",
+      "name": "analyze_bone_microct_morphometry",
+      "missingPackages": [
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "pathology",
+      "name": "analyze_intracellular_calcium_with_rhod2",
+      "missingPackages": [
+        "opencv-python-headless"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "pathology",
+      "name": "analyze_thrombus_histology",
+      "missingPackages": [
+        "opencv-python-headless",
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "pathology",
+      "name": "quantify_corneal_nerve_fibers",
+      "missingPackages": [
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "pathology",
+      "name": "segment_and_quantify_cells_in_multiplexed_images",
+      "missingPackages": [
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_accelerated_stability_of_pharmaceutical_formulations",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_fda_safety_signals",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_interaction_mechanisms",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_pixel_distribution",
+      "missingPackages": [
+        "opencv-python-headless"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_radiolabeled_antibody_biodistribution",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_western_blot",
+      "missingPackages": [
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_xenograft_tumor_growth_inhibition",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "pharmacology",
+      "name": "calculate_physicochemical_properties",
+      "missingPackages": [
+        "rdkit"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "pharmacology",
+      "name": "check_drug_combination_safety",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "pharmacology",
+      "name": "check_fda_drug_recalls",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "pharmacology",
+      "name": "docking_autodock_vina",
+      "missingPackages": [
+        "PyTDC"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "pharmacology",
+      "name": "estimate_alpha_particle_radiotherapy_dosimetry",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "pharmacology",
+      "name": "find_alternative_drugs_ddinter",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "pharmacology",
+      "name": "find_roi_from_image",
+      "missingPackages": [
+        "opencv-python-headless"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "pharmacology",
+      "name": "get_fda_drug_label_info",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "pharmacology",
+      "name": "grade_adverse_events_using_vcog_ctcae",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "pharmacology",
+      "name": "perform_mwas_cyp2c19_metabolizer_status",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "pharmacology",
+      "name": "predict_admet_properties",
+      "missingPackages": [
+        "DeepPurpose"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "pharmacology",
+      "name": "predict_binding_affinity_protein_1d_sequence",
+      "missingPackages": [
+        "DeepPurpose"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "pharmacology",
+      "name": "query_drug_interactions",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "pharmacology",
+      "name": "query_fda_adverse_events",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "pharmacology",
+      "name": "retrieve_topk_repurposing_drugs_from_disease_txgnn",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "pharmacology",
+      "name": "run_3d_chondrogenic_aggregate_assay",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "pharmacology",
+      "name": "run_autosite",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "pharmacology",
+      "name": "run_diffdock_with_smiles",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "physiology",
+      "name": "analyze_abr_waveform_p1_metrics",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "physiology",
+      "name": "analyze_ciliary_beat_frequency",
+      "missingPackages": [
+        "opencv-python-headless"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "physiology",
+      "name": "analyze_endolysosomal_calcium_dynamics",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "physiology",
+      "name": "analyze_fatty_acid_composition_by_gc",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "physiology",
+      "name": "analyze_hemodynamic_data",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "physiology",
+      "name": "analyze_protein_colocalization",
+      "missingPackages": [
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "physiology",
+      "name": "calculate_brain_adc_map",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "physiology",
+      "name": "perform_cosinor_analysis",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "physiology",
+      "name": "quantify_amyloid_beta_plaques",
+      "missingPackages": [
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "physiology",
+      "name": "reconstruct_3d_face_from_mri",
+      "missingPackages": [
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "physiology",
+      "name": "simulate_thyroid_hormone_pharmacokinetics",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "protocols",
+      "name": "get_protocol_details",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "protocols",
+      "name": "list_local_protocols",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "protocols",
+      "name": "read_local_protocol",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "protocols",
+      "name": "search_protocols",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "support_tools",
+      "name": "download_synapse_data",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "support_tools",
+      "name": "read_function_source_code",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "support_tools",
+      "name": "run_python_repl",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "analyze_bacterial_growth_rate",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "analyze_barcode_sequencing_data",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "analyze_bifurcation_diagram",
+      "missingPackages": [
+        "reportlab"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "create_biochemical_network_sbml_model",
+      "missingPackages": [
+        "python-libsbml"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "engineer_bacterial_genome_for_therapeutic_delivery",
+      "missingPackages": [
+        "reportlab"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "identify_fas_functional_domains",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "optimize_codons_for_heterologous_expression",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "simulate_gene_circuit_with_growth_feedback",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "systems_biology",
+      "name": "compare_protein_structures",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "systems_biology",
+      "name": "model_protein_dimerization_network",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "systems_biology",
+      "name": "perform_flux_balance_analysis",
+      "missingPackages": [
+        "cobra"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "systems_biology",
+      "name": "query_chatnt",
+      "missingPackages": [
+        "transformers"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "systems_biology",
+      "name": "simulate_metabolic_network_perturbation",
+      "missingPackages": [
+        "cobra"
+      ],
+      "missingBinaries": [],
+      "importable": false,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "systems_biology",
+      "name": "simulate_protein_signaling_network",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    },
+    {
+      "module": "systems_biology",
+      "name": "simulate_renin_angiotensin_system_dynamics",
+      "missingPackages": [],
+      "missingBinaries": [],
+      "importable": true,
+      "binaryPresent": true,
+      "execution": "not_executed"
+    }
+  ]
+}

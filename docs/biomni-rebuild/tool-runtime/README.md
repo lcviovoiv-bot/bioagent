@@ -54,7 +54,7 @@ import/binary probe and the registry gate.
 `data/biomni-tools/tool-runtime-remediation.json` adds per-tool install hints:
 
 ```text
-with pip install       169
+with pip install        57
 with apt install         3
 GPU-blocked              7
 ```
@@ -62,9 +62,15 @@ GPU-blocked              7
 Commands are remediation hints, never execution evidence.
 
 ```text
+importableTools                 167
+missingUniquePackages            28
+module import smoke          22/23
+```
+
+```text
 tools                         224
-blocked                       224
-environment_ready_not_executed  0
+blocked                       216
+environment_ready_not_executed  8
 runnable                        0
 validated                       0
 ```
@@ -72,10 +78,10 @@ validated                       0
 Reasons:
 
 ```text
-module_import_failed       224
 not_registered             198
-python_package_missing     169
+python_package_missing      57
 network_unverified          57
+module_import_failed        10
 gpu_unverified               7
 binary_missing               3
 unknown_local_import         2
