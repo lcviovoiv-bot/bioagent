@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "D:/Bioserver/_rea_web/smoke_tool_imports.py",
+  "python": "3.12.14",
+  "summary": {
+    "modules": 23,
+    "ok": 0,
+    "failed": 23,
+    "timeout": 0,
+    "note": "Module import smoke only; no tool function is invoked."
+  },
+  "modules": [
+    {
+      "module": "biochemistry",
+      "status": "failed",
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "durationMs": 4560
+    },
+    {
+      "module": "bioengineering",
+      "status": "failed",
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "durationMs": 512
+    },
+    {
+      "module": "bioimaging",
+      "status": "failed",
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "durationMs": 480
+    },
+    {
+      "module": "biophysics",
+      "status": "failed",
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "durationMs": 503
+    },
+    {
+      "module": "cancer_biology",
+      "status": "failed",
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "durationMs": 471
+    },
+    {
+      "module": "cell_biology",
+      "status": "failed",
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "durationMs": 466
+    },
+    {
+      "module": "database",
+      "status": "failed",
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "durationMs": 478
+    },
+    {
+      "module": "genetics",
+      "status": "failed",
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "durationMs": 470
+    },
+    {
+      "module": "genomics",
+      "status": "failed",
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "durationMs": 474
+    },
+    {
+      "module": "glycoengineering",
+      "status": "failed",
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "durationMs": 469
+    },
+    {
+      "module": "immunology",
+      "status": "failed",
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "durationMs": 465
+    },
+    {
+      "module": "lab_automation",
+      "status": "failed",
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "durationMs": 478
+    },
+    {
+      "module": "literature",
+      "status": "failed",
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "durationMs": 473
+    },
+    {
+      "module": "microbiology",
+      "status": "failed",
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "durationMs": 470
+    },
+    {
+      "module": "molecular_biology",
+      "status": "failed",
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "durationMs": 490
+    },
+    {
+      "module": "pathology",
+      "status": "failed",
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "durationMs": 492
+    },
+    {
+      "module": "pharmacology",
+      "status": "failed",
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "durationMs": 471
+    },
+    {
+      "module": "physiology",
+      "status": "failed",
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "durationMs": 480
+    },
+    {
+      "module": "protocols",
+      "status": "failed",
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "durationMs": 480
+    },
+    {
+      "module": "support_tools",
+      "status": "failed",
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "durationMs": 480
+    },
+    {
+      "module": "synthetic_biology",
+      "status": "failed",
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "durationMs": 473
+    },
+    {
+      "module": "systems_biology",
+      "status": "failed",
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "durationMs": 471
+    },
+    {
+      "module": "tool_registry",
+      "status": "failed",
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "durationMs": 467
+    }
+  ]
+}
