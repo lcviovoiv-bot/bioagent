@@ -1,0 +1,37 @@
+# Biomni 1:1 Acceptance Checklist — 2026-11-06
+
+Production: `1f5514dd` / `XPSY9iUsX3UBpYcgzgo8Y`  
+Strict: `eb904b1d`  
+Integration: `95a618fa`
+
+| # | 验收项 | 结果 | 证据 |
+|---:|---|---|---|
+| 1 | 110 页逐页审计 | **PARTIAL** | v3：parity 51 / partial 31 / stub 3 / divergent 13 / absent 0 / n/a 12；缺口 34 |
+| 2 | 998 个 ui.control | **PARTIAL** | manifest ui.control 998；full/partial 见 manifest |
+| 3 | 页面像素/DOM diff | **PARTIAL** | 1680/390 截图与几何测量已归档；未做逐页 pixel diff |
+| 4 | API 路由清单 | **PASS** | 130 files / 155 methods / 128 guarded / 27 public；api-route-smoke 3/3 |
+| 5 | SSE 事件 | **PASS** | a1/reply/cards/done/error；A1 中文流 200，0 parse_error，done |
+| 6 | 持久化契约 | **PASS** | Conversation/Message、ShareLink、UserProfile/Preference、Connector、Integration、User.email；settings 25/25 |
+| 7 | A1 提示词 | **PASS** | a1-capabilities 52 offline + 113 fail-closed；prompt 14.8–15k |
+| 8 | 工具矩阵 224 | **PARTIAL** | manifest tool.matrix 224；52 offline / 131 fail-closed；仍有 missing/partial |
+| 9 | tool.audit 40 | **PASS** | manifest 40 rows |
+| 10 | A1 内核 12 | **PARTIAL** | kernel.a1 12 rows；GCP proto scripted；生产 BIOGENIUS_A1_KERNEL 未开 |
+| 11 | R 内核 4 | **PARTIAL** | kernel.r 4 rows；Tianhe R flags 未开 |
+| 12 | 沙箱行为 | **PASS** | bwrap/cgroup v2/no-network；owner-thread ChatSessions；timeout eviction |
+| 13 | 独立 worktree | **PASS** | strict / integration / W0 / atlas / mjff 分支 |
+| 14 | 生产 flag | **FAIL** | kernel flag off；main 未合并 |
+| 15 | tsc | **PASS** | strict exit 0；integration exit 0 |
+| 16 | 单元/集成测试 | **PASS** | panel 17、settings/API/panel 45、Atlas 12、MJFF 4、worker offline 110 |
+| 17 | 生产路由 | **PASS** | /, /workbench, atlas, mjff, settings, pipelines, new, share 200 |
+| 18 | 部署/回滚 | **PASS** | deploy-next-release.sh：磁盘守卫、release 保留、sha256、BUILD_ID、Prisma generate |
+| 19 | 科学审查四段 | **N/A** | 抓包无打开态 DOM |
+| 20 | 账单/Stripe | **N/A** | /billing 抓包 404 |
+
+## 结论
+
+- **PASS**：API/SSE/持久化/提示词/tool.audit/沙箱/测试/路由/部署
+- **PARTIAL**：页面、控件、pixel diff、工具矩阵、A1/R 内核
+- **FAIL**：生产 kernel flag、main 合并
+- **N/A**：科学审查、Stripe 账单
+
+因此当前**不能**宣称“1:1 全部通过”；目标保持 active。
