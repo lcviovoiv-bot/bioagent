@@ -114,7 +114,7 @@ BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178
 
 ## 2026-11-06 1:1 UI 构建上线
 
-- VERSION `925bbd98`，BUILD_ID `m2CeKDwaolOPyKcDrLfSG`
+- VERSION `1b8f6212`，BUILD_ID `COXR1FidXm7xfGyGT6-NG`
 - 默认单列 Biomni Lab：rail + 320px 侧栏 + chat + 439px 右栏 + composer 在 chat 列内；点计划/轨迹卡才开双列。
 - Biomni 主题：页面背景 #fff（唯一 BioAgent 例外）、primary #e5e96d、foreground #2a2622、card #f7f6f2、border #dddad5、link 深 lime、Georgia serif 标题、root 16px。
 - 生产 CSS 实测：`--background:#fff`，`--primary:#e5e96d`，`--card:#f7f6f2`，`--border:#dddad5`，`font:100%`。
@@ -159,6 +159,7 @@ BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178
 - 任务菜单“移动到项目”接真实项目列表与 PATCH conversation.projectId；“移动到分组”仍无分组模型。
 - 计算作业行可展开日志、停止运行中作业、终态下载 /api/jobs/:id/download、轨迹读取 postmortem。
 - A1 trace 卡文案改为抓包的 Planning / Show traces / Hide traces。
+- 任务菜单“移动到项目”接真实列表；“移动到分组”显示空分组子菜单。
 - A1 kernel 生产开启：upstream + DeepSeek + worker HTTP sandbox；开机自启。
 - 修复 compute tab 类型收窄 TS2367：machines 分支后不再比较 tab !== "machines"，tsc 回到 0。
 - 结果排序已补 capture 的 Time / Size / Name 菜单，并可切换升/降序；排序菜单的 Check 图标已补 import，避免运行时崩溃。
