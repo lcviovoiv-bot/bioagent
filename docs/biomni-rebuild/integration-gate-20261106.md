@@ -4,7 +4,7 @@
 
 - Worktree: `E:\BioGenius-integration-20261105`
 - Branch: `merge/a1-tianhe-main-integration-20261105`
-- HEAD: `e6692e59`（strict `8eeb9fe0` + Tianhe/main 集成）
+- HEAD: `95a618fa`（strict `9e76d851` + Tianhe/main 集成）
 - 已含：W5 API/SSE、W0、Atlas/MJFF 1:1、Settings、ShareLink、Fork、Results grid/sort、Pipeline launch prompt。
 
 ## 通过
@@ -15,7 +15,7 @@
 | TypeScript | `npx tsc -p tsconfig.json --noEmit` | **exit 0** |
 | W5 API inventory + fail-closed | `tests/api-route-smoke.test.ts` | **3/3** |
 | Panel states | `tests/biomni-panel-states.test.tsx` | **17/17** |
-| Settings/skills | `tests/settings-api.test.ts` / `skill-gaps` | **31/31** |
+| Settings/skills | `tests/settings-api.test.ts` / `skill-gaps` | **45/45（含 email）** |
 | Atlas/MJFF | `tests/atlas-app-pages.test.tsx` / `mjff-target-detail` | **12/12 + 4/4** |
 
 ## 已知红/限制
