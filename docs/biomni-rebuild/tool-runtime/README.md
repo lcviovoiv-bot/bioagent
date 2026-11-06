@@ -51,6 +51,16 @@ External binaries are only those passed to a process/which call in the tool or o
 `data/biomni-tools/tool-runtime-blockers.json` joins the static matrix, the local
 import/binary probe and the registry gate.
 
+`data/biomni-tools/tool-runtime-remediation.json` adds per-tool install hints:
+
+```text
+with pip install       169
+with apt install         3
+GPU-blocked              7
+```
+
+Commands are remediation hints, never execution evidence.
+
 ```text
 tools                         224
 blocked                       224

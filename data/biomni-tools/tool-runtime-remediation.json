@@ -1,0 +1,4045 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "D:/Bioserver/_rea_web/build_tool_remediation.py",
+  "method": "Derived from the static matrix and the local import/binary probe; commands are remediation hints, not execution evidence.",
+  "summary": {
+    "tools": 224,
+    "withPipInstall": 169,
+    "withAptInstall": 3,
+    "networkOnlyBlocked": 0,
+    "gpuBlocked": 7,
+    "uniqueMissingPackages": [
+      "DeepPurpose",
+      "FlowCytometryTools",
+      "FlowKit",
+      "PyPDF2",
+      "PyTDC",
+      "SimpleITK",
+      "accelerate",
+      "anthropic",
+      "arxiv",
+      "beautifulsoup4",
+      "biopython",
+      "cellpose",
+      "cobra",
+      "cooler",
+      "fair-esm",
+      "gget",
+      "googlesearch-python",
+      "gseapy",
+      "harmonypy",
+      "langchain-core",
+      "matplotlib",
+      "msprime",
+      "networkx",
+      "nibabel",
+      "opencv-python-headless",
+      "popv",
+      "pybedtools",
+      "pybiomart",
+      "pykalman",
+      "pyliftover",
+      "pymed",
+      "python-libsbml",
+      "python-louvain",
+      "rdkit",
+      "reportlab",
+      "requests",
+      "scanpy",
+      "scholarly",
+      "scikit-image",
+      "scikit-learn",
+      "scipy",
+      "scvi-tools",
+      "statsmodels",
+      "torch",
+      "tqdm",
+      "trackpy",
+      "transformers"
+    ],
+    "uniqueMissingBinaries": [
+      "bcftools",
+      "bwa",
+      "macs2",
+      "samtools"
+    ]
+  },
+  "tools": [
+    {
+      "module": "biochemistry",
+      "name": "analyze_circular_dichroism_spectra",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "biochemistry",
+      "name": "analyze_enzyme_kinetics_assay",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "biochemistry",
+      "name": "analyze_itc_binding_thermodynamics",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "biochemistry",
+      "name": "analyze_protease_kinetics",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "matplotlib",
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install matplotlib scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "biochemistry",
+      "name": "analyze_protein_conservation",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "biopython"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install biopython"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "biochemistry",
+      "name": "analyze_rna_secondary_structure_features",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "bioengineering",
+      "name": "analyze_calcium_imaging_data",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scikit-image",
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scikit-image scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "bioengineering",
+      "name": "analyze_cell_migration_metrics",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "matplotlib",
+        "scikit-image",
+        "trackpy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install matplotlib scikit-image trackpy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "bioengineering",
+      "name": "analyze_in_vitro_drug_release_kinetics",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "matplotlib",
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install matplotlib scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "bioengineering",
+      "name": "analyze_myofiber_morphology",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scikit-image"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "bioengineering",
+      "name": "decode_behavior_from_neural_trajectories",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "matplotlib",
+        "pykalman",
+        "scikit-learn"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install matplotlib pykalman scikit-learn"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "bioengineering",
+      "name": "perform_crispr_cas9_genome_editing",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "bioengineering",
+      "name": "simulate_whole_cell_ode_model",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "bioimaging",
+      "name": "batch_register_images",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "SimpleITK"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install SimpleITK"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "bioimaging",
+      "name": "calculate_similarity_metrics",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "bioimaging",
+      "name": "create_registration_visualization",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "bioimaging",
+      "name": "create_segmentation_visualization",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "bioimaging",
+      "name": "prepare_input_for_nnunet",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "bioimaging",
+      "name": "quick_affine_registration",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "SimpleITK"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install SimpleITK"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "bioimaging",
+      "name": "quick_deformable_registration",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "SimpleITK"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install SimpleITK"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "bioimaging",
+      "name": "quick_rigid_registration",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "SimpleITK"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install SimpleITK"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "bioimaging",
+      "name": "segment_with_nn_unet",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "bioimaging",
+      "name": "split_modalities",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "biophysics",
+      "name": "analyze_cell_morphology_and_cytoskeleton",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "opencv-python-headless",
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install opencv-python-headless scikit-image"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "biophysics",
+      "name": "analyze_tissue_deformation_flow",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "opencv-python-headless"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install opencv-python-headless"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "biophysics",
+      "name": "predict_protein_disorder_regions",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "cancer_biology",
+      "name": "analyze_cell_senescence_and_apoptosis",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "FlowCytometryTools"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install FlowCytometryTools"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "cancer_biology",
+      "name": "analyze_copy_number_purity_ploidy_and_focal_events",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "cancer_biology",
+      "name": "analyze_ddr_network_in_cancer",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "gseapy",
+        "networkx",
+        "python-louvain",
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install gseapy networkx python-louvain scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "cancer_biology",
+      "name": "detect_and_annotate_somatic_mutations",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "cancer_biology",
+      "name": "detect_and_characterize_structural_variations",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "binary_missing",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [
+        "bcftools",
+        "samtools"
+      ],
+      "installCommands": [
+        "apt-get install -y bcftools samtools"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "cancer_biology",
+      "name": "perform_gene_expression_nmf_analysis",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scikit-learn"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scikit-learn"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "cell_biology",
+      "name": "analyze_flow_cytometry_immunophenotyping",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "FlowCytometryTools"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install FlowCytometryTools"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "cell_biology",
+      "name": "analyze_mitochondrial_morphology_and_potential",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "opencv-python-headless",
+        "scikit-image",
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install opencv-python-headless scikit-image scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "cell_biology",
+      "name": "perform_facs_cell_sorting",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "FlowKit"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install FlowKit"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "cell_biology",
+      "name": "quantify_and_cluster_cell_motility",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "opencv-python-headless",
+        "scikit-learn"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install opencv-python-headless scikit-learn"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "cell_biology",
+      "name": "quantify_cell_cycle_phases_from_microscopy",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scikit-image"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "blast_sequence",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "biopython"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install biopython"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "get_genes_near_ccre",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_alphafold",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified"
+      ],
+      "missingPackages": [
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_cbioportal",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "langchain-core",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_chembl",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "langchain-core",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_clinicaltrials",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "langchain-core",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_clinvar",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified"
+      ],
+      "missingPackages": [
+        "langchain-core"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_dailymed",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "langchain-core",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_dbsnp",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified"
+      ],
+      "missingPackages": [
+        "langchain-core"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_emdb",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "langchain-core",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_encode",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "langchain-core",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_ensembl",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "langchain-core",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_geo",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified"
+      ],
+      "missingPackages": [
+        "langchain-core"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_gnomad",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "langchain-core",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_gtopdb",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "langchain-core",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_gwas_catalog",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "langchain-core",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_interpro",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified"
+      ],
+      "missingPackages": [
+        "langchain-core",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_iucn",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "langchain-core",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_jaspar",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "langchain-core",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_kegg",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified"
+      ],
+      "missingPackages": [
+        "langchain-core",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_monarch",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "langchain-core",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_mpd",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "langchain-core",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_openfda",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "langchain-core",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_opentarget",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "langchain-core",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_paleobiology",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "langchain-core",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_pdb",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified"
+      ],
+      "missingPackages": [
+        "langchain-core",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_pdb_identifiers",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_pride",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "langchain-core",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_pubchem",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "langchain-core",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_quickgo",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "langchain-core",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_reactome",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "langchain-core",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_regulomedb",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "langchain-core",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_remap",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "langchain-core",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_stringdb",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified"
+      ],
+      "missingPackages": [
+        "langchain-core",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_synapse",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "langchain-core",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_ucsc",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "langchain-core",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_unichem",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "langchain-core",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_uniprot",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified"
+      ],
+      "missingPackages": [
+        "langchain-core",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "query_worms",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "langchain-core",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "database",
+      "name": "region_to_ccre_screen",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "genetics",
+      "name": "analyze_cas9_mutation_outcomes",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "biopython"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install biopython"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "genetics",
+      "name": "analyze_crispr_genome_editing",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "biopython"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install biopython"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "genetics",
+      "name": "analyze_protein_phylogeny",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "biopython",
+        "matplotlib"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install biopython matplotlib"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "genetics",
+      "name": "bayesian_finemapping_with_deep_vi",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "gpu_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "matplotlib",
+        "scipy",
+        "torch"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install matplotlib scipy torch",
+        "# requires GPU runtime and CUDA-compatible wheels"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "genetics",
+      "name": "fit_genomic_prediction_model",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "genetics",
+      "name": "identify_transcription_factor_binding_sites",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "biopython",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install biopython requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "genetics",
+      "name": "liftover_coordinates",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "pyliftover"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install pyliftover"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "genetics",
+      "name": "perform_pcr_and_gel_electrophoresis",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "biopython",
+        "matplotlib"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install biopython matplotlib"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "genetics",
+      "name": "simulate_demographic_history",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "msprime"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install msprime"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "genomics",
+      "name": "analyze_chromatin_interactions",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing"
+      ],
+      "missingPackages": [
+        "cooler",
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install cooler scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "genomics",
+      "name": "analyze_comparative_genomics_and_haplotypes",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "binary_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "biopython"
+      ],
+      "missingBinaries": [
+        "bwa"
+      ],
+      "installCommands": [
+        "pip install biopython",
+        "apt-get install -y bwa"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "genomics",
+      "name": "analyze_genomic_region_overlap",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "pybedtools",
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install pybedtools scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "genomics",
+      "name": "annotate_celltype_scRNA",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing"
+      ],
+      "missingPackages": [
+        "langchain-core",
+        "scanpy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install langchain-core scanpy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "genomics",
+      "name": "annotate_celltype_with_panhumanpy",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "genomics",
+      "name": "create_harmony_embeddings_scRNA",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "harmonypy",
+        "scanpy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install harmonypy scanpy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "genomics",
+      "name": "create_scvi_embeddings_scRNA",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "gpu_unverified"
+      ],
+      "missingPackages": [
+        "scanpy",
+        "scvi-tools"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scanpy scvi-tools",
+        "# requires GPU runtime and CUDA-compatible wheels"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "genomics",
+      "name": "find_enriched_motifs_with_homer",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "genomics",
+      "name": "gene_set_enrichment_analysis",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "gget"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install gget",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "genomics",
+      "name": "generate_embeddings_with_state",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "gpu_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scanpy",
+        "torch"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scanpy torch",
+        "# requires network/API access and credentials",
+        "# requires GPU runtime and CUDA-compatible wheels"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "genomics",
+      "name": "generate_gene_embeddings_with_ESM_models",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "gpu_unverified"
+      ],
+      "missingPackages": [
+        "fair-esm",
+        "requests",
+        "torch",
+        "tqdm"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install fair-esm requests torch tqdm",
+        "# requires network/API access and credentials",
+        "# requires GPU runtime and CUDA-compatible wheels"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "genomics",
+      "name": "generate_transcriptformer_embeddings",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "gpu_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scanpy",
+        "torch"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scanpy torch",
+        "# requires GPU runtime and CUDA-compatible wheels"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "genomics",
+      "name": "get_gene_set_enrichment_analysis_supported_database_list",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing"
+      ],
+      "missingPackages": [
+        "gseapy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install gseapy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "genomics",
+      "name": "get_rna_seq_archs4",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified"
+      ],
+      "missingPackages": [
+        "gget"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install gget",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "genomics",
+      "name": "get_uce_embeddings_scRNA",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "unknown_local_import",
+        "gpu_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "accelerate"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install accelerate",
+        "# requires GPU runtime and CUDA-compatible wheels",
+        "# resolve local imports: eval_single_anndata"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "genomics",
+      "name": "interspecies_gene_conversion",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "pybiomart"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install pybiomart",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "genomics",
+      "name": "map_to_ima_interpret_scRNA",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scanpy",
+        "scikit-learn"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scanpy scikit-learn"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "genomics",
+      "name": "perform_chipseq_peak_calling_with_macs2",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "binary_missing"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [
+        "macs2"
+      ],
+      "installCommands": [
+        "apt-get install -y python3-macs2"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "genomics",
+      "name": "unsupervised_celltype_transfer_between_scRNA_datasets",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "popv",
+        "scanpy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install popv scanpy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "glycoengineering",
+      "name": "find_n_glycosylation_motifs",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "glycoengineering",
+      "name": "list_glycoengineering_resources",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "glycoengineering",
+      "name": "predict_o_glycosylation_hotspots",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_atac_seq_differential_accessibility",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_bacterial_growth_curve",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "matplotlib",
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install matplotlib scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_cfse_cell_proliferation",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "FlowCytometryTools"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install FlowCytometryTools"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_cns_lesion_histology",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scikit-image"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_cytokine_production_in_cd4_tcells",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "FlowCytometryTools"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install FlowCytometryTools"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_ebv_antibody_titers",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_immunohistochemistry_image",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scikit-image",
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scikit-image scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "immunology",
+      "name": "estimate_cell_cycle_phase_durations",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "immunology",
+      "name": "isolate_purify_immune_cells",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "immunology",
+      "name": "track_immune_cells_under_flow",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "opencv-python-headless",
+        "trackpy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install opencv-python-headless trackpy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "lab_automation",
+      "name": "get_pylabrobot_documentation_liquid",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "lab_automation",
+      "name": "get_pylabrobot_documentation_material",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "lab_automation",
+      "name": "test_pylabrobot_script",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "literature",
+      "name": "advanced_web_search_claude",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "anthropic"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install anthropic"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "literature",
+      "name": "extract_pdf_content",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified"
+      ],
+      "missingPackages": [
+        "PyPDF2",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install PyPDF2 requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "literature",
+      "name": "extract_url_content",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified"
+      ],
+      "missingPackages": [
+        "beautifulsoup4",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install beautifulsoup4 requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "literature",
+      "name": "fetch_supplementary_info_from_doi",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "beautifulsoup4",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install beautifulsoup4 requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "literature",
+      "name": "query_arxiv",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified"
+      ],
+      "missingPackages": [
+        "arxiv",
+        "googlesearch-python"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install arxiv googlesearch-python",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "literature",
+      "name": "query_pubmed",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified"
+      ],
+      "missingPackages": [
+        "pymed"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install pymed",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "literature",
+      "name": "query_scholar",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scholarly"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scholarly",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "literature",
+      "name": "search_google",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "googlesearch-python"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install googlesearch-python",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "microbiology",
+      "name": "analyze_arsenic_speciation_hplc_icpms",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "microbiology",
+      "name": "annotate_bacterial_genome",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "microbiology",
+      "name": "count_bacterial_colonies",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "opencv-python-headless",
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install opencv-python-headless scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "microbiology",
+      "name": "enumerate_bacterial_cfu_by_serial_dilution",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "microbiology",
+      "name": "model_bacterial_growth_dynamics",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "microbiology",
+      "name": "optimize_anaerobic_digestion_process",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "matplotlib",
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install matplotlib scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "microbiology",
+      "name": "predict_rna_secondary_structure",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "unknown_local_import",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [
+        "# resolve local imports: RNA"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "microbiology",
+      "name": "quantify_biofilm_biomass_crystal_violet",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "microbiology",
+      "name": "segment_and_analyze_microbial_cells",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scikit-image",
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scikit-image scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "microbiology",
+      "name": "segment_cells_with_deep_learning",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "gpu_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "cellpose",
+        "matplotlib",
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install cellpose matplotlib scikit-image",
+        "# requires GPU runtime and CUDA-compatible wheels"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "microbiology",
+      "name": "simulate_generalized_lotka_volterra_dynamics",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "microbiology",
+      "name": "simulate_microbial_population_dynamics",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "align_sequences",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "annotate_open_reading_frames",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "biopython"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install biopython"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "annotate_plasmid",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "design_golden_gate_oligos",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "design_knockout_sgrna",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "design_primer",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "biopython"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install biopython"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "design_verification_primers",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "biopython"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install biopython"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "digest_sequence",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "biopython"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install biopython"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "find_restriction_enzymes",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "biopython"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install biopython"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "find_restriction_sites",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing"
+      ],
+      "missingPackages": [
+        "biopython"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install biopython"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "find_sequence_mutations",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "get_bacterial_transformation_protocol",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "get_gene_coding_sequence",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "biopython"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install biopython"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "get_golden_gate_assembly_protocol",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "get_oligo_annealing_protocol",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "get_plasmid_sequence",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "beautifulsoup4",
+        "biopython",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install beautifulsoup4 biopython requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "golden_gate_assembly",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "pcr_simple",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing"
+      ],
+      "missingPackages": [
+        "biopython"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install biopython"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "pathology",
+      "name": "analyze_aortic_diameter_and_geometry",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "opencv-python-headless"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install opencv-python-headless"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "pathology",
+      "name": "analyze_atp_luminescence_assay",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "pathology",
+      "name": "analyze_bone_microct_morphometry",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scikit-image",
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scikit-image scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "pathology",
+      "name": "analyze_intracellular_calcium_with_rhod2",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "matplotlib",
+        "opencv-python-headless"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install matplotlib opencv-python-headless"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "pathology",
+      "name": "analyze_thrombus_histology",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "opencv-python-headless",
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install opencv-python-headless scikit-image"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "pathology",
+      "name": "quantify_corneal_nerve_fibers",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scikit-image"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "pathology",
+      "name": "segment_and_quantify_cells_in_multiplexed_images",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scikit-image",
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scikit-image scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_accelerated_stability_of_pharmaceutical_formulations",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_fda_safety_signals",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_interaction_mechanisms",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_pixel_distribution",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "opencv-python-headless"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install opencv-python-headless"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_radiolabeled_antibody_biodistribution",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_western_blot",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scikit-image"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_xenograft_tumor_growth_inhibition",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "matplotlib",
+        "scipy",
+        "statsmodels"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install matplotlib scipy statsmodels"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "pharmacology",
+      "name": "calculate_physicochemical_properties",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "rdkit"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install rdkit"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "pharmacology",
+      "name": "check_drug_combination_safety",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "pharmacology",
+      "name": "check_fda_drug_recalls",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "pharmacology",
+      "name": "docking_autodock_vina",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "PyTDC"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install PyTDC"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "pharmacology",
+      "name": "estimate_alpha_particle_radiotherapy_dosimetry",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "pharmacology",
+      "name": "find_alternative_drugs_ddinter",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "pharmacology",
+      "name": "find_roi_from_image",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "opencv-python-headless"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install opencv-python-headless"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "pharmacology",
+      "name": "get_fda_drug_label_info",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "pharmacology",
+      "name": "grade_adverse_events_using_vcog_ctcae",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "pharmacology",
+      "name": "perform_mwas_cyp2c19_metabolizer_status",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scipy",
+        "statsmodels"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scipy statsmodels"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "pharmacology",
+      "name": "predict_admet_properties",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "DeepPurpose"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install DeepPurpose"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "pharmacology",
+      "name": "predict_binding_affinity_protein_1d_sequence",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "DeepPurpose"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install DeepPurpose"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "pharmacology",
+      "name": "query_drug_interactions",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "pharmacology",
+      "name": "query_fda_adverse_events",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "pharmacology",
+      "name": "retrieve_topk_repurposing_drugs_from_disease_txgnn",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "pharmacology",
+      "name": "run_3d_chondrogenic_aggregate_assay",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "pharmacology",
+      "name": "run_autosite",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "pharmacology",
+      "name": "run_diffdock_with_smiles",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "physiology",
+      "name": "analyze_abr_waveform_p1_metrics",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "physiology",
+      "name": "analyze_ciliary_beat_frequency",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "opencv-python-headless",
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install opencv-python-headless scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "physiology",
+      "name": "analyze_endolysosomal_calcium_dynamics",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "physiology",
+      "name": "analyze_fatty_acid_composition_by_gc",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "physiology",
+      "name": "analyze_hemodynamic_data",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "physiology",
+      "name": "analyze_protein_colocalization",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "matplotlib",
+        "scikit-image",
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install matplotlib scikit-image scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "physiology",
+      "name": "calculate_brain_adc_map",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "nibabel",
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install nibabel scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "physiology",
+      "name": "perform_cosinor_analysis",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "physiology",
+      "name": "quantify_amyloid_beta_plaques",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scikit-image"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "physiology",
+      "name": "reconstruct_3d_face_from_mri",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "SimpleITK",
+        "nibabel",
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install SimpleITK nibabel scikit-image"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "physiology",
+      "name": "simulate_thyroid_hormone_pharmacokinetics",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "protocols",
+      "name": "get_protocol_details",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "protocols",
+      "name": "list_local_protocols",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "protocols",
+      "name": "read_local_protocol",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "protocols",
+      "name": "search_protocols",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "support_tools",
+      "name": "download_synapse_data",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "support_tools",
+      "name": "read_function_source_code",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "missingPackages": [],
+      "missingBinaries": [],
+      "installCommands": [],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "support_tools",
+      "name": "run_python_repl",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing"
+      ],
+      "missingPackages": [
+        "matplotlib"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install matplotlib"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "analyze_bacterial_growth_rate",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "matplotlib",
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install matplotlib scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "analyze_barcode_sequencing_data",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "biopython",
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install biopython scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "analyze_bifurcation_diagram",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "matplotlib",
+        "reportlab",
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install matplotlib reportlab scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "create_biochemical_network_sbml_model",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "python-libsbml"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install python-libsbml"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "engineer_bacterial_genome_for_therapeutic_delivery",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "biopython",
+        "reportlab"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install biopython reportlab"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "identify_fas_functional_domains",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "biopython",
+        "requests"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install biopython requests",
+        "# requires network/API access and credentials"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "optimize_codons_for_heterologous_expression",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "biopython"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install biopython"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "simulate_gene_circuit_with_growth_feedback",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "systems_biology",
+      "name": "compare_protein_structures",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "biopython"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install biopython"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "systems_biology",
+      "name": "model_protein_dimerization_network",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "systems_biology",
+      "name": "perform_flux_balance_analysis",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "cobra"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install cobra"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "systems_biology",
+      "name": "query_chatnt",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "transformers"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install transformers"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "systems_biology",
+      "name": "simulate_metabolic_network_perturbation",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "cobra",
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install cobra scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "systems_biology",
+      "name": "simulate_protein_signaling_network",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scipy"
+      ],
+      "environmentStatus": "blocked"
+    },
+    {
+      "module": "systems_biology",
+      "name": "simulate_renin_angiotensin_system_dynamics",
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "python_package_missing",
+        "not_registered"
+      ],
+      "missingPackages": [
+        "scipy"
+      ],
+      "missingBinaries": [],
+      "installCommands": [
+        "pip install scipy"
+      ],
+      "environmentStatus": "blocked"
+    }
+  ]
+}
