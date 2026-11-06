@@ -16,19 +16,18 @@
 
 按域：ui.control 998、tool.matrix 224、api.route 155、ui.page 110、tool.audit 40、tool.offline 52、kernel.a1 12、api.sse 12、ui.state 8、kernel.r 4。
 
-### 1.2 页面审计（110 页，上一版）
+### 1.2 页面审计（110 页，v2）
 
 | 状态 | 页数 | 占比 |
 |---|---:|---:|
-| parity | 25 | 22.7% |
-| partial | 54 | 49.1% |
-| stub | 4 | 3.6% |
-| divergent | 21 | 19.1% |
-| absent | 2 | 1.8% |
-| n/a | 4 | 3.6% |
+| parity | 45 | 40.9% |
+| partial | 37 | 33.6% |
+| stub | 3 | 2.7% |
+| divergent | 13 | 11.8% |
+| absent | 0 | 0% |
+| n/a | 12 | 10.9% |
 
-已收口 50 页（parity 25 + divergent 21 + n/a 4）；仍缺口 60 页。
-注：page audit v2 尚未落盘；Share/fork/results/pipeline 等已关闭项未计入。
+已收口 70 页（parity 45 + divergent 13 + n/a 12）；仍缺口 40 页（partial 37 + stub 3）。
 
 ### 1.3 工程门
 
@@ -57,15 +56,24 @@
   3. 全量 CI 绿后打 tag，保留回滚点。
   4. 若替换 main，需一次明确的 force-push 授权，不能由代理自行决定。
 
-### P0-2 Page audit v2 未落盘
+### P0-2 40 页仍 partial/stub
 
-- 现象：上一版仍有 54 partial + 4 stub + 2 absent。
-- 证据：Share/fork/results/pipeline/team/files/Atlas detail 已实现，但审计未重算。
+- 现状：v2 已落盘，parity 45 / partial 37 / stub 3 / divergent 13 / absent 0 / n/a 12。
+- 仍缺口 40 页，主要是：
+  - todo/notes 空态（30+）
+  - compute machines/background/runs（3）
+  - skill body Evidence Tier/Resource Identity（6）
+  - med-chem-filters set drift（2）
+  - What's New changelog（3）
+  - Atlas Genetics/Expression 两张表（2）
+  - file-preview header/size/time（2）
+  - settings email/OAuth（2）
+  - plus menu 上传文件（2）
+  - Start skill chips（5）
 - 解决需要：
-  1. 生成 110 页 v2 表，逐页给 evidence。
-  2. 把已关闭项从 partial 升 parity，或记录剩余差异。
-  3. 对无抓包态标 n/a，不造 UI。
-  4. 重算后给出真实缺口数，才能判断“开店”范围。
+  1. 逐项实现或按抓包标 n/a。
+  2. 重新生成 v3，确认缺口下降。
+  3. 不能把“已实现但未重审”继续算 partial。
 
 ### P0-3 A1 上游 kernel 未进生产
 
@@ -77,10 +85,10 @@
   3. 回滚开关与监控（turn timeout/cancel/parse_error）。
   4. 不能把 scripted 原型当生产内核。
 
-### P1-1 科学审查打开态无抓包
+### P1-1 科学审查打开态无抓包 → n/a
 
 - 现象：只有 `审查` 按钮和 5 条 phase 文案，没有打开态 DOM。
-- 解决需要：重新抓取打开态，或产品明确标 n/a；不能凭空造四段内容。
+- v2 已在 §3 标 n/a，不计入 40 页缺口；除非补抓打开态，否则不实现。
 
 ### P1-2 账单/支付是产品分叉，不是复刻卡点
 
@@ -108,9 +116,10 @@
 - 现象：抓包只有 light；暗色是产品扩展。
 - 解决：默认 light；暗色单列为产品功能，不纳入 1:1 验收。
 
-### P2-2 科学审查/账单之外的 54 partial
+### P2-2 v2 剩余 40 页
 
-- 需要 page audit v2 后重新分类，避免把已实现项继续算缺口。
+- v2 已把 Share/fork/results/pipeline/team/files/Atlas detail 等升 parity。
+- 剩余 40 页按 v2 的 top list 逐项关闭，不再用旧 54。
 
 ## 3. “开店”需要什么
 
@@ -139,7 +148,7 @@
 
 ## 4. 结论
 
-- **外观 1:1**：已接近；剩余主要是 page audit 重算与无抓包态。
-- **功能 1:1**：Share/fork/results/pipeline/settings/Atlas/MJFF 已上线；科学审查无参照。
+- **外观 1:1**：v2 已 45 parity / 40 open；剩余是 Atlas 两张表、file preview、skill body、What's New、compute 三项、settings email/OAuth 等。
+- **功能 1:1**：Share/fork/results/pipeline/settings/Atlas/MJFF 已上线；科学审查标 n/a。
 - **上线（开店）**：不是“再写几个组件”，而是 4 个决策 + 全量 CI + 发布/回滚/kernel/商业化。
 - 当前不能宣称完成；目标保持 active。
