@@ -47,7 +47,7 @@ describe("workbench pane divider alignment", () => {
     assert.match(wb, /relative border-t border-sidebar-border p-2\.5"/);
     assert.doesNotMatch(wb, /relative border-t border-sidebar-border p-2"/);
     const chat = read("src/components/workbench/ChatPane.tsx");
-    assert.match(chat, /className="flex gap-2 border-t border-border p-3"/);
+    assert.match(chat, /className="flex items-center gap-2 border-t border-border p-3"/);
   });
 });
 
