@@ -4,12 +4,12 @@ import { JSDOM } from "jsdom";
 import React from "react";
 
 /**
- * WB2R — the sidebar toggle must actually toggle.
+ * WB2R + W0 — the sidebar toggle must actually toggle.
  *
- * The header button (lucide `PanelLeft`, next to the project-settings gear) used
- * to render without an onClick, so clicking it did nothing. These assertions
- * click the real DOM node and watch the two states the user sees: the full
- * sidebar, and the 44px strip that carries the button back to the same corner.
+ * W0 replaced the old 44px "collapsed strip" with the captured Biomni state:
+ * the sidebar wrapper animates 320px → 0px, its content fades to
+ * opacity-0/pointer-events-none, and only the 60px rail remains. The preference
+ * still persists and Ctrl+B still toggles the same state.
  */
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
@@ -37,6 +37,11 @@ Object.defineProperty(globals, "navigator", {
   value: dom.window.navigator,
   configurable: true,
 });
+globalThis.fetch = (async () => ({
+  status: 200,
+  ok: true,
+  json: async () => ({ project: { id: "p1", name: "Quick Tasks" }, files: [], tasks: [] }),
+})) as unknown as typeof fetch;
 
 const { act } = React;
 
@@ -101,26 +106,31 @@ async function click(node: Element | null) {
 }
 
 describe("BioAgentShell sidebar toggle", () => {
-  it("collapses to a narrow strip and expands back from it", async () => {
+  it("collapses to a 0-width rail-only layout and expands back", async () => {
     window.localStorage.clear();
     const { container, root } = await mountShell();
 
-    assert.ok(!sidebar(container).className.includes("hidden"), "starts expanded");
+    assert.equal(sidebar(container).style.width, "320px", "starts expanded");
+    assert.equal(sidebar(container).getAttribute("data-collapsed"), null);
 
-    const collapse = container.querySelector('button[aria-controls="bioagent-sidebar"]');
-    assert.ok(collapse, "the header toggle is wired to the sidebar region");
+    const collapse = container.querySelector('button[title="折叠面板"]');
+    assert.ok(collapse, "the header toggle carries the captured 折叠面板 title");
     assert.equal(collapse.getAttribute("aria-expanded"), "true");
 
     await click(collapse);
-    assert.ok(sidebar(container).className.includes("hidden"), "collapsed hides the panel");
+    assert.equal(sidebar(container).style.width, "0px", "collapsed leaves only the 60px rail");
+    assert.equal(sidebar(container).getAttribute("data-collapsed"), "true");
+    const content = sidebar(container).querySelector(".absolute.inset-0");
+    assert.ok(content, "sidebar content wrapper exists");
+    assert.match(content.className, /opacity-0/);
+    assert.match(content.className, /pointer-events-none/);
     assert.equal(window.localStorage.getItem("bioagent.sidebar.collapsed"), "1");
+    assert.equal(collapse.getAttribute("aria-expanded"), "false");
 
-    const expand = container.querySelector('button[aria-expanded="false"]');
-    assert.ok(expand, "the collapsed strip still offers a way back");
-    assert.match(expand.getAttribute("aria-label") ?? "", /侧栏/);
-
-    await click(expand);
-    assert.ok(!sidebar(container).className.includes("hidden"), "expand restores the panel");
+    await act(async () => {
+      window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "b", ctrlKey: true }));
+    });
+    assert.equal(sidebar(container).style.width, "320px", "Ctrl+B restores the panel");
     assert.equal(window.localStorage.getItem("bioagent.sidebar.collapsed"), "0");
 
     await act(async () => root.unmount());
@@ -133,12 +143,12 @@ describe("BioAgentShell sidebar toggle", () => {
     await act(async () => {
       window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "b", ctrlKey: true }));
     });
-    assert.ok(sidebar(container).className.includes("hidden"), "Ctrl+B collapses");
+    assert.equal(sidebar(container).style.width, "0px", "Ctrl+B collapses");
 
     await act(async () => {
       window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "b", ctrlKey: true }));
     });
-    assert.ok(!sidebar(container).className.includes("hidden"), "Ctrl+B expands again");
+    assert.equal(sidebar(container).style.width, "320px", "Ctrl+B expands again");
 
     await act(async () => root.unmount());
   });

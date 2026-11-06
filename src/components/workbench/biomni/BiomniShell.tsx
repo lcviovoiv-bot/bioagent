@@ -221,6 +221,10 @@ export function BioAgentShell({
     return m ? decodeURIComponent(m[1]) : "";
   }, [pathname]);
 
+  /** 抓取页里项目名：已选项目用项目名，未选项目时是英文默认名「Quick Tasks」 */
+  const projectLabel =
+    variant === "picker" ? t("sidebar.selectProject") : (project?.name ?? t("sidebar.quickTask"));
+
   // Ctrl+K / ⌘K 打开命令面板；Ctrl+B / ⌘B 收起或展开侧栏
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -348,58 +352,58 @@ export function BioAgentShell({
         />
       </div>
 
-      {/* 侧栏收起后留下的窄条：按钮回到同一位置的左上角，随时再展开 */}
-      {sidebarCollapsed && (
-        <div
-          className={cn(
-            "h-screen w-11 shrink-0 flex-col items-center border-r border-sidebar-border bg-sidebar pt-9",
-            // 手机端有独立抽屉的页面不显示窄条，避免和右上角的抽屉按钮抢位置
-            compactSidebarOnMobile ? "hidden md:flex" : "flex",
-          )}
-        >
-          <IconButton
-            title={`${t("sidebar.expand")} (Ctrl+B)`}
-            ariaExpanded={false}
-            onClick={toggleSidebar}
-          >
-            <PanelLeft className="h-4 w-4" />
-          </IconButton>
-        </div>
-      )}
-
+      {/* 侧栏：外层负责 320→0 的宽度过渡，内容绝对定位并在收起时淡出。
+          抓取页收起后只剩 60px rail（没有额外窄条），展开靠 Ctrl+B / 折叠按钮。 */}
       <div
         id="bioagent-sidebar"
+        data-collapsed={sidebarCollapsed ? "true" : undefined}
         className={cn(
-          "relative flex h-screen shrink-0 flex-col border-r border-sidebar-border bg-sidebar shadow-2xl",
-          // 收起：桌面端整块让位。类里不能留下 md:flex 之类，否则媒体查询会盖过 hidden；
-          // 手机端有抽屉的页面继续走抽屉逻辑，右上角按钮照旧能把侧栏拉出来。
-          sidebarCollapsed
-            ? compactSidebarOnMobile && mobileSidebarOpen
-              ? "absolute left-[60px] top-0 z-40 md:hidden"
-              : "hidden"
-            : compactSidebarOnMobile &&
-                (mobileSidebarOpen ? "absolute left-[60px] top-0 z-40 md:relative md:left-auto" : "hidden md:flex"),
+          "relative overflow-hidden transition-all duration-300 ease-in-out",
+          // 手机端有独立抽屉的页面：抽屉关闭时整块隐藏，打开时浮在内容上方。
+          compactSidebarOnMobile && !mobileSidebarOpen ? "hidden md:block" : "block",
+          compactSidebarOnMobile && mobileSidebarOpen
+            ? "absolute left-[60px] top-0 z-40 md:relative md:left-auto"
+            : undefined,
         )}
-        style={{ width: sidebar.width }}
+        style={{
+          width:
+            sidebarCollapsed && !(compactSidebarOnMobile && mobileSidebarOpen)
+              ? 0
+              : sidebar.width,
+        }}
       >
+        <div className="relative h-screen" style={{ width: sidebar.width }}>
+          <div
+            className={cn(
+              "absolute inset-0 transition-opacity duration-200",
+              sidebarCollapsed ? "pointer-events-none opacity-0" : "opacity-100",
+            )}
+          >
+            <div className="flex h-screen w-full flex-col border-r border-sidebar-border bg-sidebar shadow-2xl">
         {/* 项目选择器 */}
         <div className="flex min-w-0 flex-shrink-0 items-center justify-between gap-2 px-4 pb-3 pt-5">
           <button
             type="button"
+            role="combobox"
+            aria-controls="project-switcher-options"
+            aria-expanded={pickerAnchor ? "true" : "false"}
+            aria-haspopup="dialog"
             aria-label={t("sidebar.selectProject")}
+            data-state={pickerAnchor ? "open" : "closed"}
             onClick={(e) => setPickerAnchor(rectOf(e.currentTarget))}
-            className="-ml-2 flex h-auto min-w-0 flex-1 items-center gap-1.5 rounded-md border border-transparent bg-transparent px-2 py-2 transition-colors hover:bg-accent"
+            className="-ml-2 flex h-auto min-w-0 flex-1 items-center justify-between gap-1 rounded-md border border-transparent bg-transparent px-2 py-2 transition-colors hover:border-border/50 hover:bg-accent/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
           >
             <div className="flex min-w-0 flex-1 flex-col items-start">
               <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
                 {t("sidebar.project")}
               </span>
               <div className="flex min-w-0 max-w-full items-center gap-1.5">
-                <span className="block min-w-0 overflow-hidden text-xl font-normal leading-7">
-                  <span className="block overflow-hidden text-ellipsis whitespace-nowrap">
-                    {variant === "picker"
-                      ? t("sidebar.selectProject")
-                      : (project?.name ?? t("sidebar.quickTask"))}
+                <span
+                  className="block min-w-0 overflow-hidden text-xl font-display font-normal leading-7"
+                  title={projectLabel}
+                >
+                  <span className="block whitespace-nowrap overflow-hidden text-ellipsis">
+                    {projectLabel}
                   </span>
                 </span>
               </div>
@@ -409,33 +413,39 @@ export function BioAgentShell({
           <div className="flex items-center gap-1">
             <IconButton
               title={t("sidebar.projectSettings")}
+              ariaHasPopup="menu"
               onClick={(e) => setProjectAnchor(rectOf(e.currentTarget))}
+              className="h-8 w-8 flex-shrink-0"
             >
               <Settings className="h-4 w-4" />
             </IconButton>
             <IconButton
-              title={`${t("sidebar.collapse")} (Ctrl+B)`}
-              ariaExpanded={true}
+              title={t("sidebar.collapsePanel")}
+              ariaExpanded={!sidebarCollapsed}
               ariaControls="bioagent-sidebar"
+              ariaKeyshortcuts="Control+B"
               onClick={toggleSidebar}
               // 手机的侧栏是抽屉，收起没有意义，只在桌面端露出这个按钮
-              className={compactSidebarOnMobile ? "hidden md:inline-flex" : undefined}
+              className={compactSidebarOnMobile ? "hidden h-8 w-8 flex-shrink-0 md:inline-flex" : "h-8 w-8 flex-shrink-0"}
             >
               <PanelLeft className="h-4 w-4" />
             </IconButton>
           </div>
         </div>
 
-        {/* 搜索 */}
+        {/* 搜索 —— 抓取页：h-9 输入条，Ctrl+K 提示只在 hover/focus 时出现 */}
         <div className="flex shrink-0 gap-2 px-3 pb-3.5">
           <button
             type="button"
+            data-testid="sidebar-search-bar"
+            aria-label={t("sidebar.searchShortcutLabel")}
+            aria-keyshortcuts="Control+K"
             onClick={() => setCmdkOpen(true)}
-            className="group flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg bg-input pl-2.5 pr-1.5 text-sm text-muted-foreground transition-colors hover:bg-input/80"
+            className="group flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg bg-input pl-2.5 pr-1.5 text-sm text-muted-foreground transition-colors hover:bg-[hsl(47_16%_84%)] hover:text-foreground focus-visible:bg-[hsl(47_16%_84%)] focus-visible:text-foreground focus-visible:outline-none"
           >
             <Search className="h-[15px] w-[15px] shrink-0" />
             <span className="min-w-0 flex-1 truncate text-left">{t("sidebar.search")}</span>
-            <kbd className="pointer-events-none flex h-[22px] items-center gap-0.5 rounded-[5px] border border-border bg-muted px-1.5 font-mono text-[10px] text-muted-foreground">
+            <kbd className="pointer-events-none flex h-[22px] items-center gap-0.5 rounded-[5px] border border-[hsl(46_15%_78%)] bg-muted px-1.5 font-sans text-xs text-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
               Ctrl+K
             </kbd>
           </button>
@@ -447,19 +457,21 @@ export function BioAgentShell({
             title={t("sidebar.tasks")}
             collapsed={tasksCollapsed}
             onToggle={() => setTasksCollapsed((v) => !v)}
+            topBorder
             right={
               <>
                 {variant === "project" && (
                   <button
                     type="button"
+                    title={t("sidebar.newTask")}
                     onClick={() => router.push("/workbench/new")}
-                    className="inline-flex h-6 items-center gap-1 rounded px-1.5 text-xs font-medium transition-colors hover:bg-accent"
+                    className="inline-flex h-6 items-center gap-1 rounded-md px-2 text-[13px] font-medium transition-colors hover:bg-accent hover:text-accent-foreground"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    {t("sidebar.newTask")}
+                    <span>{t("sidebar.newTask")}</span>
                   </button>
                 )}
-                <IconButton title={t("common.view")}>
+                <IconButton title={t("sidebar.viewAll")} onClick={() => router.push("/workbench")}>
                   <LayoutGrid className="h-3.5 w-3.5" />
                 </IconButton>
               </>
@@ -469,8 +481,8 @@ export function BioAgentShell({
           {!tasksCollapsed && (
             <div className="min-h-0 flex-1 overflow-y-auto py-1">
               <div className="mx-2 space-y-0.5">
-                <div className="mb-1">
-                  <div className="flex w-full items-center gap-1.5 px-3 py-1.5 text-sm text-muted-foreground">
+                <div className="mb-1" data-testid="project-sidebar-awaiting-section">
+                  <div className="group/header flex w-full items-center gap-1.5 px-3 py-1.5 text-sm text-muted-foreground">
                     <button type="button" className="flex items-center">
                       <ChevronDown className="h-3.5 w-3.5" />
                     </button>
@@ -496,6 +508,9 @@ export function BioAgentShell({
                         key={task.id}
                         role="button"
                         tabIndex={0}
+                        data-testid="project-sidebar-task"
+                        data-session-id={task.conversationId}
+                        data-active={active ? "true" : "false"}
                         onClick={() =>
                           router.push(`/workbench/t/${encodeURIComponent(task.conversationId)}`)
                         }
@@ -505,21 +520,33 @@ export function BioAgentShell({
                           }
                         }}
                         className={cn(
-                          "group ml-2 flex cursor-pointer items-center gap-2 rounded-md border-l-2 px-3 py-1.5 transition-colors",
+                          "group ml-2 flex cursor-pointer items-center gap-2 rounded-md border-l-2 px-3 py-1.5 transition-colors duration-500",
                           active
                             ? "border-l-primary bg-accent text-foreground"
-                            : "border-l-transparent hover:bg-accent/60",
+                            : "border-transparent hover:bg-accent/50",
                         )}
                       >
-                        <span className="inline-flex h-2.5 w-2.5 flex-shrink-0 items-center justify-center">
-                          <span
+                        <span
+                          role="img"
+                          aria-label={task.status === "done" ? "Completed" : "Awaiting your input"}
+                          title={task.status === "done" ? "Completed" : "Awaiting your input"}
+                          className="inline-flex h-2.5 w-2.5 flex-shrink-0 items-center justify-center"
+                        >
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="currentColor"
+                            stroke="currentColor"
+                            strokeWidth="0"
                             className={cn(
-                              "h-2.5 w-2.5 rounded-full",
+                              "h-2.5 w-2.5",
                               task.status === "done"
-                                ? "bg-muted-foreground/70"
-                                : "bg-[var(--chart-5)]",
+                                ? "text-muted-foreground/70"
+                                : "text-[hsl(var(--chart-5))]",
                             )}
-                          />
+                            aria-hidden="true"
+                          >
+                            <circle cx="12" cy="12" r="10" />
+                          </svg>
                         </span>
                         <span className="flex min-w-0 flex-1 items-center gap-1.5 text-sm">
                           <span className="min-w-0 flex-1 truncate">{task.title}</span>
@@ -565,21 +592,22 @@ export function BioAgentShell({
             onToggle={() => setDriveCollapsed((v) => !v)}
             right={
               <>
-                <IconButton title={t("sidebar.searchFiles")}>
+                <IconButton title={t("sidebar.search")}>
                   <Search className="h-3.5 w-3.5" />
                 </IconButton>
                 {variant === "project" && (
                   <button
                     type="button"
+                    title={t("common.upload")}
                     onClick={() => fileInputRef.current?.click()}
                     disabled={uploading}
-                    className="inline-flex h-6 items-center gap-1 rounded px-1.5 text-xs font-medium transition-colors hover:bg-accent disabled:opacity-60"
+                    className="inline-flex h-6 items-center gap-1 rounded-md px-2 text-[13px] font-medium transition-colors hover:bg-accent hover:text-accent-foreground disabled:opacity-60"
                   >
                     <Upload className="h-3.5 w-3.5" />
-                    {uploading ? "上传中…" : t("common.upload")}
+                    <span>{uploading ? "上传中…" : t("common.upload")}</span>
                   </button>
                 )}
-                <IconButton title={t("common.view")}>
+                <IconButton title={t("sidebar.viewAll")} onClick={() => router.push("/workbench")}>
                   <LayoutGrid className="h-3.5 w-3.5" />
                 </IconButton>
               </>
@@ -649,10 +677,13 @@ export function BioAgentShell({
           )}
         </div>
 
-        <div
-          onPointerDown={sidebar.onPointerDown}
-          className="absolute bottom-0 right-0 top-0 z-10 hidden w-1 cursor-col-resize hover:bg-primary/20 md:block"
-        />
+                <div
+                  onPointerDown={sidebar.onPointerDown}
+                  className="absolute bottom-0 right-0 top-0 z-10 hidden w-1 cursor-col-resize hover:bg-primary/20 md:block"
+                />
+            </div>
+          </div>
+        </div>
       </div>
 
       <div className={cn("flex h-screen min-w-0 flex-1 flex-col overflow-hidden bg-background", compactSidebarOnMobile && "pt-14 md:pt-0")}>

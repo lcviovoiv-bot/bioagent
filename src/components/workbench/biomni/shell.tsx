@@ -74,7 +74,7 @@ export function Rail({
 }) {
   const { t } = useI18n();
   return (
-    <div className="relative z-10 flex h-screen w-[60px] flex-col items-center border-r border-sidebar-border bg-[var(--rail)] py-3">
+    <div className="relative z-10 flex h-screen w-[60px] flex-col items-center border-r bg-sidebar py-3">
       <div className="mb-6 mt-2 flex flex-col items-center">
         <Link href="/workbench" className="cursor-pointer transition-opacity hover:opacity-80" aria-label="BioAgent">
           {logoSrc ? (
@@ -105,7 +105,7 @@ export function Rail({
               <div
                 className={cn(
                   "flex h-9 w-9 items-center justify-center rounded-full transition-colors",
-                  isActive ? "bg-primary text-primary-foreground" : "group-hover:bg-muted",
+                  isActive ? "bg-primary text-foreground" : "group-hover:bg-muted",
                 )}
               >
                 {item.icon}
@@ -120,11 +120,12 @@ export function Rail({
         <button
           type="button"
           aria-label={t("rail.help")}
+          aria-haspopup="menu"
           onClick={(e) => {
             const r = e.currentTarget.getBoundingClientRect();
             onHelp?.({ top: r.top, left: r.left, width: r.width, height: r.height });
           }}
-          className="group flex w-full flex-col items-center gap-1 py-1 text-muted-foreground transition-colors hover:text-foreground"
+          className="group flex w-full flex-col items-center gap-1 py-1 text-muted-foreground transition-colors hover:text-foreground focus:outline-none"
         >
           <div className="flex h-9 w-9 items-center justify-center rounded-full transition-colors group-hover:bg-muted">
             <svg viewBox="0 0 24 24" fill="none" className="h-4.5 w-4.5" stroke="currentColor" strokeWidth="2">
@@ -143,10 +144,12 @@ export function Rail({
             const r = e.currentTarget.getBoundingClientRect();
             onAccount?.({ top: r.top, left: r.left, width: r.width, height: r.height });
           }}
-          className="inline-flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl"
+          className="inline-flex h-11 w-11 items-center justify-center gap-2 overflow-hidden rounded-xl p-0 hover:bg-transparent hover:opacity-80"
         >
-          <span className="flex h-full w-full items-center justify-center rounded-xl bg-gradient-to-br from-primary/70 to-primary text-xs font-medium text-foreground">
-            {initials}
+          <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl">
+            <span className="flex h-full w-full items-center justify-center rounded-xl bg-muted bg-gradient-to-br from-pink-300 via-purple-300 to-orange-300 text-xs font-medium text-foreground">
+              {initials}
+            </span>
           </span>
         </button>
       </div>
@@ -166,31 +169,38 @@ export function SectionBar({
   collapsed,
   onToggle,
   className,
+  topBorder,
 }: {
   title: string;
   right?: ReactNode;
   collapsed?: boolean;
   onToggle?: () => void;
   className?: string;
+  /** 抓取页里「任务」区块多一道上边框（border-t border-t-black），云盘/右栏没有 */
+  topBorder?: boolean;
 }) {
+  const { t } = useI18n();
   return (
     <div
       className={cn(
-        "flex min-h-[40px] shrink-0 select-none items-center justify-between border-b border-t bg-muted/50 px-3",
+        "flex min-h-[40px] shrink-0 select-none items-center justify-between border-b-2 border-b-primary bg-muted/50 px-3",
+        topBorder && "border-t border-t-black",
         className,
       )}
     >
-      <div className="flex items-center gap-1">
+      <div className="flex min-w-0 flex-1 items-center gap-1">
         <button
           type="button"
           onClick={onToggle}
-          className="inline-flex items-center justify-center gap-1 rounded-md px-1 py-0.5 text-sm font-medium transition-colors hover:bg-accent"
+          title={t("sidebar.collapseSection")}
+          aria-expanded={collapsed === undefined ? undefined : !collapsed}
+          className="-ml-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ChevronDown
             className={cn("h-3.5 w-3.5 transition-transform", collapsed && "-rotate-90")}
           />
-          <span className="text-sm font-medium">{title}</span>
         </button>
+        <span className="text-sm font-medium">{title}</span>
       </div>
       <div className="flex items-center gap-1">{right}</div>
     </div>
@@ -206,6 +216,8 @@ export function IconButton({
   className,
   ariaExpanded,
   ariaControls,
+  ariaHasPopup,
+  ariaKeyshortcuts,
 }: {
   children: ReactNode;
   onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
@@ -215,6 +227,8 @@ export function IconButton({
   /** 展开 / 收起类按钮用：告诉读屏器它控制的那块区域现在是开还是关 */
   ariaExpanded?: boolean;
   ariaControls?: string;
+  ariaHasPopup?: "menu" | "dialog" | "listbox" | "true" | "false";
+  ariaKeyshortcuts?: string;
 }) {
   return (
     <button
@@ -223,6 +237,8 @@ export function IconButton({
       aria-label={title}
       aria-expanded={ariaExpanded}
       aria-controls={ariaControls}
+      aria-haspopup={ariaHasPopup}
+      aria-keyshortcuts={ariaKeyshortcuts}
       onClick={onClick}
       className={cn(
         "inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
@@ -376,20 +392,13 @@ export function HResizer({
       onPointerDown={onPointerDown}
       onKeyDown={onKeyDown}
       className={cn(
-        "group relative h-px flex-shrink-0 cursor-row-resize bg-border outline-none transition-colors",
-        "hover:bg-primary/60 focus-visible:bg-primary",
-        dragging && "bg-primary",
+        "relative h-px flex-shrink-0 cursor-row-resize bg-black outline-none transition-all",
+        "hover:h-1 hover:bg-primary/30 focus-visible:h-1 focus-visible:bg-primary",
+        dragging && "h-1 bg-primary/30",
       )}
     >
       {/* 命中区放大到 7px，视觉上仍是 1px */}
       <span className="absolute inset-x-0 -top-[3px] -bottom-[3px]" />
-      <span
-        className={cn(
-          "pointer-events-none absolute left-1/2 top-1/2 h-1 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary opacity-0 transition-opacity",
-          "group-hover:opacity-100 group-focus-visible:opacity-100",
-          dragging && "opacity-100",
-        )}
-      />
     </div>
   );
 }
