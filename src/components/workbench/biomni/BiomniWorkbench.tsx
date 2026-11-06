@@ -182,14 +182,14 @@ function ThinkingLog({ steps, live = false }: { steps: ThinkingStep[]; live?: bo
       className="mt-2 rounded-lg border border-border/70 bg-background/60 px-2.5 py-2"
     >
       <summary className="flex cursor-pointer select-none items-center gap-1.5 text-[11px] text-muted-foreground">
-        <span>思考过程</span>
-        <span className="tabular-nums">· {steps.length} 步</span>
+        <span>Thinking</span>
+        <span className="tabular-nums">· {steps.length} steps</span>
       </summary>
       <div className="mt-2 space-y-2 border-t border-border/60 pt-2">
         {steps.map((step, i) => (
           <div key={`${step.round}-${i}`}>
             <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
-              第 {step.round + 1} 轮
+              Round {step.round + 1}
             </div>
             <div className="whitespace-pre-wrap break-words text-xs leading-relaxed text-foreground/90">
               {step.text}
