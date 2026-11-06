@@ -193,15 +193,18 @@ describe("settings profile", () => {
       websiteUrl: "https://lab.example.com",
       orcid: "0000-0002-1825-0097",
       researchAreas: ["Genomics", "Single Cell", "CRISPR / Gene Editing"],
+      email: "Alice@Example.com",
     });
     assert.equal(response.status, 200);
     const body = (await response.json()) as Json;
     assert.equal(body.firstName, "Alice");
     assert.equal(body.lastName, "Zhang");
+    assert.equal(body.email, "alice@example.com");
     assert.deepEqual(body.researchAreas, ["Genomics", "Single Cell", "CRISPR / Gene Editing"]);
 
     const readBack = (await (await profileGet()).json()) as Json;
     assert.equal(readBack.firstName, "Alice");
+    assert.equal(readBack.email, "alice@example.com");
     assert.deepEqual(readBack.researchAreas, ["Genomics", "Single Cell", "CRISPR / Gene Editing"]);
   });
 
@@ -210,6 +213,8 @@ describe("settings profile", () => {
     assert.equal(badOrcid.status, 400);
     const badUrl = await profilePut({ websiteUrl: "javascript:alert(1)" });
     assert.equal(badUrl.status, 400);
+    const badEmail = await profilePut({ email: "not-an-email" });
+    assert.equal(badEmail.status, 400);
     const unknownField = await profilePut({ phone: "13900001009" });
     assert.equal(unknownField.status, 400);
   });

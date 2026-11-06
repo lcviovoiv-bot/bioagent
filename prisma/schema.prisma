@@ -136,6 +136,7 @@ model User {
   department   String   @default("")
   contactName  String   @default("")
   phone        String
+  email        String   @default("")
   passwordHash String   @default("")
   createdAt    DateTime @default(now())
 

@@ -40,6 +40,7 @@ type ProfileView = {
   orcid: string;
   researchAreas: string[];
   phone: string;
+  email: string;
   avatar: string;
 };
 
@@ -84,6 +85,7 @@ export function ProfilePanel() {
   const [first, setFirst] = useState("");
   const [last, setLast] = useState("");
   const [email, setEmail] = useState("");
+  const [emailEditing, setEmailEditing] = useState(false);
   const [org, setOrg] = useState("");
   const [jobTitle, setJobTitle] = useState("");
   const [scholar, setScholar] = useState("");
@@ -114,10 +116,11 @@ export function ProfilePanel() {
         setWebsite(profile.websiteUrl);
         setOrcid(profile.orcid);
         setAreas(profile.researchAreas);
+        setEmail(profile.email || "");
         if (meRes.ok) {
           const me = (await meRes.json()) as { user?: { phone?: unknown } };
           const phone = typeof me.user?.phone === "string" ? me.user.phone : "";
-          setEmail(phone ? `${phone}（手机号登录）` : "未绑定邮箱");
+          if (!profile.email && phone) setEmail(phone);
         }
       } catch (caught) {
         if (alive) setError(caught instanceof Error ? caught.message : "个人资料加载失败。");
@@ -147,6 +150,7 @@ export function ProfilePanel() {
           websiteUrl: website,
           orcid,
           researchAreas: areas,
+          email,
         }),
       });
       if (!response.ok) throw new Error(await responseError(response));
@@ -159,6 +163,8 @@ export function ProfilePanel() {
       setWebsite(profile.websiteUrl);
       setOrcid(profile.orcid);
       setAreas(profile.researchAreas);
+      setEmail(profile.email || "");
+      setEmailEditing(false);
       setSaved("已保存到服务器。");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "保存失败。");
@@ -209,13 +215,29 @@ export function ProfilePanel() {
           </div>
 
           <div className="space-y-3 border-y border-border/30 py-4">
-            <div className="flex items-center justify-between gap-4">
-              <div className="min-w-0 space-y-1">
-                <label className={labelCls}>账户邮箱</label>
-                <p className="truncate text-sm font-medium">{email || "—"}</p>
+            <div className="flex items-end justify-between gap-4">
+              <div className="min-w-0 flex-1 space-y-1">
+                <label className={labelCls} htmlFor="settings-email">账户邮箱</label>
+                {emailEditing ? (
+                  <input
+                    id="settings-email"
+                    type="email"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    placeholder="you@example.com"
+                    className={inputCls}
+                  />
+                ) : (
+                  <p className="truncate text-sm font-medium">{email || "—"}</p>
+                )}
               </div>
-              <button type="button" disabled title="邮箱变更尚未接入" className={cn(outlineBtnCls, "cursor-not-allowed opacity-60")}>
-                更改邮箱
+              <button
+                type="button"
+                onClick={() => setEmailEditing((value) => !value)}
+                className={outlineBtnCls}
+              >
+                {emailEditing ? "取消" : "更改邮箱"}
               </button>
             </div>
           </div>

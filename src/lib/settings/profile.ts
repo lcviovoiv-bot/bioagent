@@ -12,6 +12,7 @@ export type SettingsProfile = {
   orcid: string;
   researchAreas: string[];
   phone: string;
+  email: string;
   avatar: string;
 };
 
@@ -25,6 +26,7 @@ const PROFILE_KEYS = [
   "websiteUrl",
   "orcid",
   "researchAreas",
+  "email",
 ] as const;
 
 function controlChars(value: string): boolean {
@@ -76,7 +78,7 @@ export async function readSettingsProfile(userId: string): Promise<SettingsProfi
   const [user, saved] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
-      select: { nickname: true, orgName: true, department: true, phone: true, avatar: true },
+      select: { nickname: true, orgName: true, department: true, phone: true, email: true, avatar: true },
     }),
     prisma.userProfile.findUnique({ where: { userId } }),
   ]);
@@ -91,6 +93,7 @@ export async function readSettingsProfile(userId: string): Promise<SettingsProfi
     orcid: saved?.orcid || "",
     researchAreas: saved ? parseSavedAreas(saved.researchAreasJson) : [...DEFAULT_RESEARCH_AREAS],
     phone: user.phone,
+    email: user.email,
     avatar: user.avatar,
   };
 }
@@ -114,7 +117,9 @@ export async function saveSettingsProfile(
   const scholarUrl = input.scholarUrl === undefined ? current.scholarUrl : cleanText(input.scholarUrl, 500);
   const websiteUrl = input.websiteUrl === undefined ? current.websiteUrl : cleanText(input.websiteUrl, 500);
   const orcid = input.orcid === undefined ? current.orcid : cleanText(input.orcid, 19);
+  const email = input.email === undefined ? current.email : cleanText(input.email, 254).toLowerCase();
   if (!httpUrl(scholarUrl) || !httpUrl(websiteUrl)) throw new SettingsHttpError(400, "invalid_profile");
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new SettingsHttpError(400, "invalid_profile");
   if (orcid && !/^\d{4}-\d{4}-\d{4}-[\dX]{4}$/.test(orcid)) throw new SettingsHttpError(400, "invalid_profile");
   const researchAreas = input.researchAreas === undefined ? current.researchAreas : parseAreas(input.researchAreas);
 
@@ -122,7 +127,7 @@ export async function saveSettingsProfile(
   await prisma.$transaction(async (tx) => {
     const updated = await tx.user.updateMany({
       where: { id: userId },
-      data: { nickname, orgName: organization, department: jobTitle },
+      data: { nickname, orgName: organization, department: jobTitle, email },
     });
     if (updated.count !== 1) throw new SettingsHttpError(404, "user_not_found");
     await tx.userProfile.upsert({
