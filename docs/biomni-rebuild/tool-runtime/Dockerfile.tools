@@ -1,0 +1,39 @@
+# Reference runtime for the 224 upstream Biomni tool declarations.
+# Build from the repository root:
+#   docker build -f docs/biomni-rebuild/tool-runtime/Dockerfile.tools -t biogenius/biomni-tools:20261106 .
+# This image is a dependency declaration, not an execution/validation receipt.
+FROM python:3.12-slim-bookworm
+
+USER root
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates curl git build-essential procps samtools bcftools bwa \
+ && rm -rf /var/lib/apt/lists/*
+
+COPY docs/biomni-rebuild/tool-runtime/requirements /tmp/biomni-requirements
+ARG PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple
+ARG PIP_TRUSTED_HOST=mirrors.aliyun.com
+RUN pip install --no-cache-dir --index-url "$PIP_INDEX_URL" --trusted-host "$PIP_TRUSTED_HOST" \
+      -r /tmp/biomni-requirements/core.txt \
+      -r /tmp/biomni-requirements/bio.txt \
+      -r /tmp/biomni-requirements/imaging.txt \
+      -r /tmp/biomni-requirements/chem.txt \
+      -r /tmp/biomni-requirements/network.txt \
+ && pip install --no-cache-dir --index-url "$PIP_INDEX_URL" --trusted-host "$PIP_TRUSTED_HOST" macs2
+
+# GPU is opt-in because CPU-only hosts should not download CUDA wheels.
+ARG INSTALL_GPU=0
+RUN if [ "$INSTALL_GPU" = "1" ]; then \
+      pip install --no-cache-dir \
+        -r /tmp/biomni-requirements/ml.txt \
+        -r /tmp/biomni-requirements/gpu.txt; \
+    fi
+
+# The upstream package stays a read-only reference tree; no install is required.
+COPY upstream/biomni /opt/biomni
+ENV PYTHONPATH=/opt/biomni
+WORKDIR /workspace
+
+# Fail the build if the interpreter cannot import the core scientific stack.
+RUN python -c "import numpy, pandas, scipy, matplotlib, Bio; print('core imports ok')"
+
+CMD ["python", "-c", "import os; print('biomni-tools runtime; PYTHONPATH=' + os.environ.get('PYTHONPATH',''))"]
