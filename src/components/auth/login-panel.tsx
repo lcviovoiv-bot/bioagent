@@ -30,8 +30,7 @@ import { AuthShell } from "@/components/auth/auth-shell";
 type LoginMode = "password" | "sms";
 
 const MODES: { id: LoginMode; label: string; hint: string }[] = [
-  { id: "password", label: "账号密码登录", hint: "使用手机号和密码登录" },
-  { id: "sms", label: "验证码登录", hint: "使用手机号和短信验证码登录" },
+  { id: "sms", label: "手机号验证码登录", hint: "使用手机号和短信验证码登录" },
 ];
 
 const INPUT_CLASS =
@@ -43,7 +42,7 @@ const INPUT_CLASS =
  * business: the standalone panel redirects to /workbench.
  */
 export function NativeLoginForm({ embedded = false, onSignedIn }: { embedded?: boolean; onSignedIn?: () => void }) {
-  const [mode, setMode] = useState<LoginMode>("password");
+  const [mode, setMode] = useState<LoginMode>("sms");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [smsCode, setSmsCode] = useState("");
@@ -163,7 +162,7 @@ export function NativeLoginForm({ embedded = false, onSignedIn }: { embedded?: b
           <div
             role="radiogroup"
             aria-label="登录方式"
-            className="mt-2 grid grid-cols-2 gap-1 rounded-lg bg-[#efeee8] p-1"
+            className="mt-2 grid grid-cols-1 gap-1 rounded-lg bg-[#efeee8] p-1"
           >
             {MODES.map((m) => {
               const active = m.id === mode;
