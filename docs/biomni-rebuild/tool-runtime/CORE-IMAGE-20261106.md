@@ -86,26 +86,27 @@ Instead of the 539 MB PyPI wheel, a CPU-only torch layer was built:
 
 ```text
 image:  biogenius/biomni-tools:core-torch-20261106
-digest: sha256:798bf058e642b69bf0b4bda1212bb7cbc557014deedbcd7a6ee73518e3e5ce9b
+digest: sha256:564a37690ede460d5a4a8c0f2b3e29bfefadefa35db614fdb5c17e5c9a6152ce
 ```
 
-It adds CPU torch, SimpleITK, googlesearch-python, nnunetv2 and fair-esm.
+It adds CPU torch, SimpleITK, googlesearch-python, nnunetv2, fair-esm, gget, gseapy, scanpy and pybiomart.
 
 Module smoke inside it:
 
 ```text
-ok      18
-failed   5
+ok      19
+failed   4
 ```
 
 Remaining:
 
 ```text
-bioimaging      No module named 'nnunet' (nnunetv2 installed; legacy nnunet import remains)
-genomics        No module named 'gget'
+bioimaging      No module named 'nnunet' (nnunetv2 installed; legacy nnunet.inference.predict import remains)
 flow_cytometry  upstream module absent
 neuroscience    upstream module absent
 transcriptomics upstream module absent
 ```
+
+The three absent modules are not in the upstream tree; 19 of 20 real modules import.
 
 This is not the full 224-tool image; no tool is runnable.
