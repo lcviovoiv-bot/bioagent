@@ -21,7 +21,7 @@ Integration: `95a618fa`
 | 13 | 独立 worktree | **PASS** | strict / integration / W0 / atlas / mjff 分支 |
 | 14 | 生产 flag | **FAIL** | kernel flag off；main 未合并 |
 | 15 | tsc | **PASS** | strict exit 0；integration exit 0 |
-| 16 | 单元/集成测试 | **PASS** | panel 17、settings/API/panel 45、Atlas 12、MJFF 4、worker offline 110 |
+| 16 | 单元/集成测试 | **PASS** | full key suite 61/61、worker offline 110 |
 | 17 | 生产路由 | **PASS** | /, /workbench, atlas, mjff, settings, pipelines, new, share 200 |
 | 18 | 部署/回滚 | **PASS** | deploy-next-release.sh：磁盘守卫、release 保留、sha256、BUILD_ID、Prisma generate |
 | 19 | 科学审查四段 | **N/A** | 抓包无打开态 DOM |

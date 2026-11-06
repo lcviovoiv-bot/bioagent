@@ -16,6 +16,7 @@
 | W5 API inventory + fail-closed | `tests/api-route-smoke.test.ts` | **3/3** |
 | Panel states | `tests/biomni-panel-states.test.tsx` | **17/17** |
 | Settings/skills | `tests/settings-api.test.ts` / `skill-gaps` | **45/45（含 email）** |
+| Full key suite | settings + API + panel + Atlas + MJFF | **61/61（exit 0）** |
 | Atlas/MJFF | `tests/atlas-app-pages.test.tsx` / `mjff-target-detail` | **12/12 + 4/4** |
 
 ## 已知红/限制
