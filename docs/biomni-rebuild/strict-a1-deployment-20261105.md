@@ -114,7 +114,7 @@ BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178
 
 ## 2026-11-06 1:1 UI 构建上线
 
-- VERSION `1f5514dd`，BUILD_ID `XPSY9iUsX3UBpYcgzgo8Y`
+- VERSION `613bc2b2`，BUILD_ID `OQltJZJG6Br6WGC_HcBbU`
 - 默认单列 Biomni Lab：rail + 320px 侧栏 + chat + 439px 右栏 + composer 在 chat 列内；点计划/轨迹卡才开双列。
 - Biomni 主题：页面背景 #fff（唯一 BioAgent 例外）、primary #e5e96d、foreground #2a2622、card #f7f6f2、border #dddad5、link 深 lime、Georgia serif 标题、root 16px。
 - 生产 CSS 实测：`--background:#fff`，`--primary:#e5e96d`，`--card:#f7f6f2`，`--border:#dddad5`，`font:100%`。
@@ -144,6 +144,7 @@ BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178
 - 运维：服务器磁盘曾 100%，已删除旧 release 备份（保留 pre-atlas2 / pre-fullscreen / pre-0.2.5），从 100% 降到 64%，释放约 14GB。
 - 文件预览已补 capture 的 `Full Screen` / `Exit full screen` 切换。
 - CSV/TSV 预览改为表格渲染，支持“首行作表头”切换；抓包的表头/表格态已对齐。
+- What's New 改为抓包的 3 页发布日志模态：日期/进度/Previous/Next/Got it/三段正文与抓图；图片位于 public/images/whats-new。
 - 结果排序已补 capture 的 Time / Size / Name 菜单，并可切换升/降序；排序菜单的 Check 图标已补 import，避免运行时崩溃。
 - 仍未完成：科学审查四段、账单方案卡、main 合并。
 
