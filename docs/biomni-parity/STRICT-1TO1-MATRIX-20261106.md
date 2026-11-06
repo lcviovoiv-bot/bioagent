@@ -72,6 +72,38 @@
 
 剩余差异主要是中英文文案、资料数据、标签与布局宽度，不是路由。
 
+## B4. 224 工具矩阵修复（2026-11-06）
+
+矩阵生成脚本原先只读 `BIOAGENT_TOOLS`，测试读 `ALL_BIOAGENT_TOOLS()`，两边分母不同，导致 3 个断言失败。
+
+已修：
+
+- generator 改用 `ALL_BIOAGENT_TOOLS()`
+- 测试同步同一 registry
+- 重新生成 `data/biomni-tools/tool-matrix.json`
+
+结果：
+
+```text
+inventoryTools: 224
+registryTools: 229
+matrixTools: 229
+native: 20
+routed: 209
+runnable: 0
+validated: 0
+paramParityDiffs: 17
+```
+
+测试：
+
+```text
+biomni-tool-matrix.test.ts 9/9
+a1-capabilities.test.ts 12/12
+```
+
+注意：229 是 224 上游 inventory + 5 个 registry-only 工具，不是 224 全部可执行；runnable 仍为 0，routed 209 只可起草计划。
+
 ## C. 执行顺序
 
 1. Atlas 7 页 iframe/DOM 还原（先做 dashboard + 2×2 + column weights + detail + genetics + expression）。
