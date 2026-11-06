@@ -23,6 +23,7 @@ import {
   GitFork,
   House,
   Info,
+  LayoutGrid,
   List,
   RefreshCw,
   Search,
@@ -1041,6 +1042,56 @@ function FileAction({
  * 点文件夹 → 顶部出现 🏠 › 文件夹名 面包屑，右列换成该目录内容；
  * 点面包屑的房子回到根目录。对应平台结果区"打开文件夹"后的页面。
  */
+function ResultsGrid({
+  files,
+  userId,
+  onDelete,
+  onPreview,
+}: {
+  files: ResultFile[];
+  userId: string;
+  onDelete: (f: ResultFile) => void;
+  onPreview: (f: ResultFile) => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto p-2">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {files.map((f) => (
+          <div
+            key={f.id || f.relPath || f.name}
+            className="group flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-background p-2 text-left"
+          >
+            <button
+              type="button"
+              onClick={() => onPreview(f)}
+              title={t("common.preview", { name: f.name })}
+              className="flex min-h-[58px] min-w-0 items-center justify-center rounded-md bg-muted/40 text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <FileText className="h-6 w-6" />
+            </button>
+            <div className="min-w-0">
+              <button
+                type="button"
+                onClick={() => onPreview(f)}
+                className="block w-full truncate text-left text-xs font-medium text-foreground hover:text-primary"
+                title={f.name}
+              >
+                {f.name}
+              </button>
+              <span className="mt-0.5 block truncate text-[10px] text-muted-foreground">{f.time}</span>
+            </div>
+            <div className="flex items-center justify-end gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+              <FileAction label={t("panel.downloadFile", { name: f.name })} userId={userId} file={f} kind="download" />
+              <FileAction label={t("panel.deleteFile", { name: f.name })} userId={userId} file={f} kind="delete" onDelete={onDelete} />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function ResultsColumns({
   files,
   userId,
@@ -1278,8 +1329,24 @@ export function DockPanel({
   const drag = useDragHeight(220, 90, 720, `bioagent.dock.${panelKey}`);
   const [filter, setFilter] = useState("");
   const [sortAsc, setSortAsc] = useState(false);
-  const [view, setView] = useState<"list" | "columns">("columns");
+  const [view, setView] = useState<"list" | "columns" | "grid">("columns");
   const [refreshing, setRefreshing] = useState(false);
+  const downloadAll = () => {
+    if (!userId) return;
+    for (const file of shown) {
+      const href = `/api/files/${encodeURIComponent(userId)}/${(file.relPath || file.name)
+        .split("/")
+        .map(encodeURIComponent)
+        .join("/")}`;
+      const anchor = document.createElement("a");
+      anchor.href = href;
+      anchor.download = file.name;
+      anchor.rel = "noopener";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+    }
+  };
   const refresh = async () => {
     if (refreshing) return;
     setRefreshing(true);
@@ -1364,12 +1431,12 @@ export function DockPanel({
                     <RefreshCw className={cn("h-3.5 w-3.5", refreshing && "animate-spin")} />
                   </button>
                   <div className="flex items-center rounded-md bg-muted p-0.5">
-                    {(["list", "columns"] as const).map((mode) => (
+                    {(["list", "columns", "grid"] as const).map((mode) => (
                       <button
                         key={mode}
                         type="button"
-                        title={t(mode === "list" ? "panel.listView" : "panel.columnsView")}
-                        aria-label={t(mode === "list" ? "panel.listView" : "panel.columnsView")}
+                        title={t(mode === "list" ? "panel.listView" : mode === "columns" ? "panel.columnsView" : "panel.gridView")}
+                        aria-label={t(mode === "list" ? "panel.listView" : mode === "columns" ? "panel.columnsView" : "panel.gridView")}
                         aria-pressed={view === mode}
                         onClick={() => setView(mode)}
                         className={cn(
@@ -1377,7 +1444,13 @@ export function DockPanel({
                           view === mode && "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground",
                         )}
                       >
-                        {mode === "list" ? <List className="h-3.5 w-3.5" /> : <Columns2 className="h-3.5 w-3.5" />}
+                        {mode === "list" ? (
+                          <List className="h-3.5 w-3.5" />
+                        ) : mode === "columns" ? (
+                          <Columns2 className="h-3.5 w-3.5" />
+                        ) : (
+                          <LayoutGrid className="h-3.5 w-3.5" />
+                        )}
                       </button>
                     ))}
                   </div>
@@ -1392,10 +1465,11 @@ export function DockPanel({
                   </button>
                   <button
                     type="button"
-                    disabled
-                    title={`${t("common.downloadAll")} — ${locale === "en" ? "Not available yet" : "暂不可用"}`}
-                    aria-label={`${t("common.downloadAll")} — ${locale === "en" ? "Not available yet" : "暂不可用"}`}
-                    className="inline-flex h-6 w-6 cursor-not-allowed items-center justify-center rounded-md text-muted-foreground opacity-50"
+                    disabled={!shown.length || !userId}
+                    title={t("common.downloadAll")}
+                    aria-label={t("common.downloadAll")}
+                    onClick={downloadAll}
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Download className="h-3.5 w-3.5" />
                   </button>
@@ -1505,6 +1579,13 @@ export function DockPanel({
               />
             ) : view === "columns" ? (
               <ResultsColumns
+                files={shown}
+                userId={userId}
+                onDelete={onDeleteFile}
+                onPreview={onPreviewFile}
+              />
+            ) : view === "grid" ? (
+              <ResultsGrid
                 files={shown}
                 userId={userId}
                 onDelete={onDeleteFile}
