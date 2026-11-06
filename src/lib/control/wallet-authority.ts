@@ -16,7 +16,7 @@
 
 import { controlProxyEnabled } from "@/lib/control/config";
 
-export type WalletAuthority = "control" | "fixture";
+export type WalletAuthority = "control" | "fixture" | "local";
 
 /** Thrown when a production process tries to move money through Prisma. */
 export class PrismaWalletReadOnlyError extends Error {
@@ -49,6 +49,9 @@ function sandboxUnderControlEnabled(): boolean {
 
 export function walletAuthority(): WalletAuthority {
   if (sandboxUnderControlEnabled()) return "fixture";
+  // Explicit single-ledger local mode. Used only while the Go control service
+  // is unavailable; every writer still goes through one Prisma ledger.
+  if (!controlProxyEnabled() && process.env.BIOGENIUS_LOCAL_WALLET === "1") return "local";
   if (!testMode()) return "control";
   return controlProxyEnabled() ? "control" : "fixture";
 }
