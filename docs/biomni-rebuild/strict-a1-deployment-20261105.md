@@ -114,7 +114,7 @@ BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178
 
 ## 2026-11-06 1:1 UI 构建上线
 
-- VERSION `460d3898`，BUILD_ID `2VkPyC5N3mRpluNkab970`
+- VERSION `a20d024c`，BUILD_ID `X_90TQoMe_G41MI3gjYxn`
 - 默认单列 Biomni Lab：rail + 320px 侧栏 + chat + 439px 右栏 + composer 在 chat 列内；点计划/轨迹卡才开双列。
 - Biomni 主题：页面背景 #fff（唯一 BioAgent 例外）、primary #e5e96d、foreground #2a2622、card #f7f6f2、border #dddad5、link 深 lime、Georgia serif 标题、root 16px。
 - 生产 CSS 实测：`--background:#fff`，`--primary:#e5e96d`，`--card:#f7f6f2`，`--border:#dddad5`，`font:100%`。
@@ -152,6 +152,7 @@ BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178
 - 技能 57ac6963 正文补 Addgene 数据、CRISPick Option 2/3、Export（all tiers）。
 - 技能 99b62aa3 正文补 Outputs 路径、Step 6/7/8 与参数示例。
 - 科学审查已接真实 DeepSeek：/api/science-review 返回 Approach/Materials/Hallucinations/Limitations，并写回 message payload；生产实测 200。
+- 结果列表补文件大小列；计算帮助补 Runs 说明。
 - A1 kernel 生产开启：upstream + DeepSeek + worker HTTP sandbox；开机自启。
 - 修复 compute tab 类型收窄 TS2367：machines 分支后不再比较 tab !== "machines"，tsc 回到 0。
 - 结果排序已补 capture 的 Time / Size / Name 菜单，并可切换升/降序；排序菜单的 Check 图标已补 import，避免运行时崩溃。

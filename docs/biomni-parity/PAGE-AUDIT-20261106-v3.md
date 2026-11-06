@@ -7,14 +7,14 @@
 
 | 状态 | v2 | v3 | Δ |
 |---|---:|---:|---:|
-| parity | 45 | **65** | +20 |
-| partial | 37 | **17** | -20 |
+| parity | 45 | **67** | +22 |
+| partial | 37 | **15** | -22 |
 | stub | 3 | 3 | 0 |
 | divergent | 13 | 13 | 0 |
 | absent | 0 | 0 | 0 |
 | n/a | 12 | 12 | 0 |
 
-缺口：**40 → 20**。
+缺口：**40 → 18**。
 
 ## 关闭
 
@@ -36,6 +36,8 @@
 | 20 | skills__skill_3a9f742f | 🟡 → ✅ | 补 Outputs（/mnt/results/）与 Stage 5 — Rank + robustness；skills-extra.ts |
 | 21 | skills__skill_57ac6963 | 🟡 → ✅ | 补 Addgene 数据、CRISPick Option 2/3、Export（all tiers）与商业许可说明；skills-extra.ts |
 | 22 | skills__skill_99b62aa3 | 🟡 → ✅ | 补 Outputs 路径、Step 6/7/8 与参数示例；skills-extra.ts |
+| 36 | ui__results_list | 🟡 → ✅ | 列表补文件大小列（与类型图标、时间并列）；BiomniWorkbench.tsx |
+| 50 | ui__compute_help | 🟡 → ✅ | ComputeHelpPopover 渲染 compute.helpRuns / helpRunsDesc |
 
 ## 仍未关闭
 
@@ -47,4 +49,4 @@
 
 ## 结论
 
-v3 缺口 **20**；下一批优先 settings OAuth 与剩余 partial。
+v3 缺口 **18**；下一批优先 settings OAuth 与剩余 partial。
