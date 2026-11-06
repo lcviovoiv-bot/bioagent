@@ -65,7 +65,7 @@ export function AtlasAppPage({ appId }: { appId: AppId }) {
   const [breadcrumb, setBreadcrumb] = useState(meta.breadcrumb);
 
   useEffect(() => {
-    if (appId !== "atlas" || process.env.NODE_ENV !== "production") return;
+    if (appId === "mjff" || process.env.NODE_ENV !== "production") return;
     const onMessage = (event: MessageEvent) => {
       const message = event.data as {
         type?: string;
