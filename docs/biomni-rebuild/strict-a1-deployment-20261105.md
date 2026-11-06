@@ -114,7 +114,7 @@ BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178
 
 ## 2026-11-06 1:1 UI 构建上线
 
-- VERSION `0abe0c27`，BUILD_ID `9jlp6uo1fC3AObQ2WY_Bl`
+- VERSION `ad6a0c9f`，BUILD_ID `kvYUDrfu0KvjDcilLI5UI`
 - 默认单列 Biomni Lab：rail + 320px 侧栏 + chat + 439px 右栏 + composer 在 chat 列内；点计划/轨迹卡才开双列。
 - Biomni 主题：页面背景 #fff（唯一 BioAgent 例外）、primary #e5e96d、foreground #2a2622、card #f7f6f2、border #dddad5、link 深 lime、Georgia serif 标题、root 16px。
 - 生产 CSS 实测：`--background:#fff`，`--primary:#e5e96d`，`--card:#f7f6f2`，`--border:#dddad5`，`font:100%`。
@@ -129,7 +129,9 @@ BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178
 - 390px 落地页侧栏已改为抽屉：实测 chat 不再被 320px 侧栏裁切，rail 60 保留。
 - Atlas Target Detail / 2×2 / Column Weights 已上线：APP 侧栏 summary/cohort、基因点选、app 内 profile。
 - MJFF Target Detail / Profile 已上线：TMEM175 抽屉、Selected 2×2 scoring、229 靶点 profile。
-- 仍未完成：W1 composer/right panel、W2 settings 接线、W3 第 92 skill、main 合并。
+- Settings 已真实接线：profile / privacy / connectors / integrations API，生产实测 `settings/profile` 200、connectors/integrations 有数据；生产 schema 与 Prisma client 已更新。
+- Skills 92 条 + enable/disable 持久化 + Evidence Tier/Resource Identity 已提交。
+- 仍未完成：W1 composer/right panel、分享落库、计算四 tab 真实数据、main 合并。
 
 ## 仍未完成
 
