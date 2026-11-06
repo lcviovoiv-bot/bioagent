@@ -7,14 +7,14 @@
 
 | 状态 | v2 | v3 | Δ |
 |---|---:|---:|---:|
-| parity | 45 | **78** | +33 |
-| partial | 37 | **4** | -33 |
+| parity | 45 | **79** | +34 |
+| partial | 37 | **3** | -34 |
 | stub | 3 | **2** | -1 |
 | divergent | 13 | 13 | 0 |
 | absent | 0 | 0 | 0 |
 | n/a | 12 | **13** | +1 |
 
-缺口：**40 → 6**。
+缺口：**40 → 5**。
 
 ## 关闭
 
@@ -45,6 +45,7 @@
 | 32 | ui__compute_machines | 🟠 → ⬜ | 抓包只截到折叠标题，机器内容/go版本未进入 DOM；无可比对象，标 n/a |
 | 33 | ui__compute_background | 🟠 → ✅ | 真实 job 列表 + CPU/time/耗时 + 展开日志 + 停止运行中作业 |
 | 34 | ui__compute_jobs | 🟡 → ✅ | 作业行补 CPU/time/耗时/日志/停止 + 终态下载 /api/jobs/:id/download |
+| 35 | ui__compute_runs | 🟠 → ✅ | 作业行“轨迹”读取 /api/jobs/:id/postmortem，展示真实执行后验 |
 
 ## 仍未关闭
 
@@ -56,4 +57,4 @@
 
 ## 结论
 
-v3 缺口 **6**；下一批优先 settings OAuth 与剩余 partial。
+v3 缺口 **5**；下一批优先 settings OAuth 与剩余 partial。

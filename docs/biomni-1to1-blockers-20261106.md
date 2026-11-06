@@ -20,14 +20,14 @@
 
 | 状态 | 页数 | 占比 |
 |---|---:|---:|
-| parity | 78 | 70.9% |
-| partial | 4 | 3.6% |
+| parity | 79 | 71.8% |
+| partial | 3 | 2.7% |
 | stub | 2 | 1.8% |
 | divergent | 13 | 11.8% |
 | absent | 0 | 0% |
 | n/a | 12 | 10.9% |
 
-已收口 104 页（parity 78 + divergent 13 + n/a 13）；仍缺口 6 页（partial 4 + stub 2）。
+已收口 105 页（parity 79 + divergent 13 + n/a 13）；仍缺口 5 页（partial 3 + stub 2）。
 
 ### 1.3 工程门
 
@@ -58,10 +58,10 @@
   3. 全量 CI 绿后打 tag，保留回滚点。
   4. 若替换 main，需一次明确的 force-push 授权，不能由代理自行决定。
 
-### P0-2 6 页仍 partial/stub
+### P0-2 5 页仍 partial/stub
 
-- 现状：v3，parity 78 / partial 4 / stub 2 / divergent 13 / absent 0 / n/a 13。
-- 仍缺口 6 页，主要是：
+- 现状：v3，parity 79 / partial 3 / stub 2 / divergent 13 / absent 0 / n/a 13。
+- 仍缺口 5 页，主要是：
   - 共享 todo/notes 空态已核对，不再单列
   - compute machines/background/runs（3）
   - settings OAuth（1；邮箱变更已关闭）
@@ -151,7 +151,7 @@
 
 ## 4. 结论
 
-- **外观 1:1**：v3 已 78 parity / 6 open；剩余是 Atlas References、file preview 表头、skill body、What's New、compute 三项、settings OAuth 等。
+- **外观 1:1**：v3 已 79 parity / 5 open；剩余是 Atlas References、file preview 表头、skill body、What's New、compute 三项、settings OAuth 等。
 - **功能 1:1**：Share/fork/results/pipeline/settings/Atlas/MJFF 已上线；科学审查标 n/a。
 - **上线（开店）**：不是“再写几个组件”，而是 4 个决策 + 全量 CI + 发布/回滚/kernel/商业化。
 - 当前不能宣称完成；目标保持 active。
