@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Download, FileText, Pencil, X } from "lucide-react";
+import { Download, FileText, Maximize2, Minimize2, Pencil, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 
@@ -32,6 +32,7 @@ export function FilePreview({
 }) {
   const { t } = useI18n();
   const [annotating, setAnnotating] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
   const [text, setText] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -82,7 +83,7 @@ export function FilePreview({
     "inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground";
 
   return (
-    <div className="absolute inset-0 z-20 flex flex-col bg-background">
+    <div className={cn("z-20 flex flex-col bg-background", fullscreen ? "fixed inset-0 z-50" : "absolute inset-0")}>
       {/* 标签条 */}
       <div className="flex h-9 flex-shrink-0 items-center gap-1 border-b border-border bg-muted/40 px-2">
         <div className="flex h-7 max-w-[280px] items-center gap-1.5 rounded-md bg-background px-2 text-xs text-foreground shadow-sm">
@@ -104,6 +105,15 @@ export function FilePreview({
         <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground" title={path}>
           {path}
         </span>
+        <button
+          type="button"
+          onClick={() => setFullscreen((v) => !v)}
+          aria-pressed={fullscreen}
+          className={btn}
+        >
+          {fullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+          {fullscreen ? "Exit full screen" : "Full Screen"}
+        </button>
         <a
           href={fileUrl ? `${fileUrl}?inline=1` : undefined}
           download={file.name}
