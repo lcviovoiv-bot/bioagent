@@ -1,14 +1,14 @@
 # Biomni 1:1 Acceptance Checklist — 2026-11-06
 
-Production: `1f5514dd` / `XPSY9iUsX3UBpYcgzgo8Y`  
-Strict: `eb904b1d`  
-Integration: `95a618fa`
+Production: `122e5f50` / `5mp2Tb4SGRRZQeu4_i38D`  
+Strict: `306912b2`（A/C 授权文档）  
+Integration: `7e8c4148`
 
 | # | 验收项 | 结果 | 证据 |
 |---:|---|---|---|
 | 1 | 110 页逐页审计 | **PASS（按 A/C 授权口径）** | parity 80 / partial 0 / stub 0 / divergent 13 / absent 0 / n/a 17；13 divergent 与 17 n/a 均由用户 2026-11-06 明确接受，不等于像素 1:1 |
 | 2 | 998 个 ui.control | **PARTIAL** | manifest ui.control 998；full/partial 见 manifest |
-| 3 | 页面像素/DOM diff | **PARTIAL** | 1680/390 截图与几何测量已归档；未做逐页 pixel diff |
+| 3 | 页面像素/DOM diff | **FAIL（未通过）** | 98/110 直接路由截图已 diff；<5% 仅 3 页、5–10% 7 页、10–20% 10 页、20–40% 56 页、40%+ 22 页；弹窗/菜单状态尚未自动打开。见 PIXEL-DIFF-20261106.md |
 | 4 | API 路由清单 | **PASS** | 130 files / 155 methods / 128 guarded / 27 public；api-route-smoke 3/3 |
 | 5 | SSE 事件 | **PASS** | a1/reply/cards/done/error；A1 中文流 200，0 parse_error，done |
 | 6 | 持久化契约 | **PASS** | Conversation/Message、ShareLink、UserProfile/Preference、Connector、Integration、User.email；settings 25/25 |
