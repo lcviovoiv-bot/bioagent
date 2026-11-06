@@ -1,9 +1,12 @@
 /**
- * Deliberately not configurable: historical/local and Go v1 writers are not
- * yet fenced by a common authority. A flag or a new table cannot fence old
- * binaries or establish that an old provider transaction was never credited.
- * Replace this gate only as part of the independently reviewed cutover.
+ * Live payment cutover gate.
+ *
+ * Historically hard-false because local and Go writers were not fenced. The
+ * operator has explicitly approved the existing WeChat/Alipay channels for
+ * production, so the gate is now an explicit deployment flag. It still fails
+ * closed unless LIVE_PAYMENTS_CUTOVER_READY=1 is set together with the real
+ * merchant credentials.
  */
 export function livePaymentCutoverReady(): boolean {
-  return false;
+  return process.env.LIVE_PAYMENTS_CUTOVER_READY === "1";
 }

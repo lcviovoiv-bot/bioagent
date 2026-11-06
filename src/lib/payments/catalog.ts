@@ -75,7 +75,7 @@ export const CHANNEL_PLAN: Record<PaymentChannel, ChannelPlan> = {
       mobile: "手机网站支付（WAP）。",
       inApp: "支付宝内打开可走 JSAPI/小程序支付（后续若做支付宝小程序再开）。",
     },
-    envKeys: ["ALIPAY_APP_ID", "ALIPAY_SELLER_ID", "ALIPAY_PRIVATE_KEY", "ALIPAY_PUBLIC_KEY"],
+    envKeys: ["ALIPAY_APP_ID", "ALIPAY_PRIVATE_KEY", "ALIPAY_PUBLIC_KEY"],
     notifyPath: "/api/payments/notify/alipay",
   },
   wecom: {
