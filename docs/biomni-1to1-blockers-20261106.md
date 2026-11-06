@@ -87,16 +87,13 @@
 - 结果写回 message payload；UI 对话框有 loading/error/retry。
 - 生产用 6×7 会话实测 200，返回真实审查文本。
 
-### P1-2 支付通道 → 阻塞：control 账本
+### P1-2 支付通道 → **已启用（本地账本）**
 
-- 用户改为使用现有微信/支付宝，不需要 Stripe。
-- 生产微信/支付宝商户凭据齐全；LIVE_PAYMENTS=1，cutover gate 已开。
-- 但生产 walletAuthority() 固定为 control，本地 /api/payments 返回 control_payment_recipient_binding_unavailable；Prisma 钱包写入被只读守卫拒绝。
-- 已用 3001 临时实例验证 A：设 BIOGENIUS_CONTROL_PROXY=1 后 /api/auth/me 返回 502 control_unreachable，/api/payments 503；A 当前不可用。
-- 需要二选一：
-  A) 修复 Go control 服务/网络后重试；
-  B) 明确授权本地账本模式（会与 Go 账本形成双写，现有代码明确禁止）。
-- 不能静默切本地账本。
+- 用户要求使用现有微信/支付宝；Go control 18080 未运行，A 路不可用。
+- 生产设置 BIOGENIUS_LOCAL_WALLET=1，walletAuthority=local，单一 Prisma 账本。
+- 微信下单实测返回 weixin:// codeUrl；支付宝下单返回 openapi.alipay.com payUrl。
+- 钱包页 200，/api/wallet 200，测试订单已清理。
+- 真实付款回调仍待一笔实际支付验证。
 
 ### P1-3 工具矩阵仍大
 
