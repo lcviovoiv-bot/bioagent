@@ -1,7 +1,7 @@
 /**
  * W5 broad route smoke.
  *
- * Scope: every route module in src/app/api (120 files / 138 method rows). The
+ * Scope: every route module in src/app/api (129 files / 154 method rows). The
  * suite does not replace the per-route contract tests; it proves the shared
  * surface they all rely on:
  *
@@ -91,6 +91,7 @@ const SESSION_GUARDS = [
   "requireUserId",
   "requireLinkedUser",
   "requirePlanUser",
+  "requireSettingsUser",
   "requireAdmin",
   "requireSuperAdmin",
   "requireSuperAdminCredential",
@@ -114,6 +115,7 @@ const INDIRECT_GUARDS = new Map([
  * public surface cannot grow silently.
  */
 const PUBLIC_ROUTES = new Set([
+  "src/app/api/share/[token]/route.ts#GET",
   "src/app/api/auth/login/route.ts#POST",
   "src/app/api/auth/logout/route.ts#POST",
   "src/app/api/auth/password-reset/route.ts#POST",
@@ -160,8 +162,8 @@ const routeRows = manifest.rows.filter((row) => row.domain === "api.route");
 
 describe("W5 broad route smoke — inventory", () => {
   it("covers every route file and method exactly once in the manifest", () => {
-    assert.equal(routeFiles.length, 120, "route file count changed; update the W5 inventory");
-    assert.equal(routeRows.length, 138, "api.route row count changed; regenerate the manifest");
+    assert.equal(routeFiles.length, 129, "route file count changed; update the W5 inventory");
+    assert.equal(routeRows.length, 154, "api.route row count changed; regenerate the manifest");
 
     const byReference = new Map<string, RouteRow[]>();
     for (const row of routeRows) {
@@ -216,7 +218,7 @@ describe("W5 broad route smoke — inventory", () => {
       }
     }
     assert.deepEqual(unclassified, [], "new unguarded route methods must be classified in this test");
-    assert.equal(guardedMethods, 112, "guarded method count changed; review the swath this smoke proves");
+    assert.equal(guardedMethods, 127, "guarded method count changed; review the swath this smoke proves");
   });
 });
 
@@ -274,6 +276,6 @@ describe("W5 broad route smoke — unauthenticated fail-closed", () => {
     assert.deepEqual(serverErrors, [], "no unauthenticated handler may answer 5xx (503 fail-closed exception documented)");
     assert.deepEqual(wrongStatus, [], "every guarded handler must fail closed with the documented status");
     assert.deepEqual(nonJson, [], "every fail-closed answer must be JSON with an {error} envelope");
-    assert.equal(checked.length, 112, "the smoke must exercise every guarded method");
+    assert.equal(checked.length, 127, "the smoke must exercise every guarded method");
   });
 });
