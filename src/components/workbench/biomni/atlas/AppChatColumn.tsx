@@ -4,9 +4,10 @@ import { useState } from "react";
 import { CircleHelp, Copy, Plus, Send, Sparkles, ThumbsDown, ThumbsUp } from "lucide-react";
 
 /**
- * Left-hand chat column of the app page, copied 1:1 from the capture:
- * "Quick Tasks / Untitled Session" topbar, the app welcome message with its four
- * bullets, the feedback row and the composer ("问我任何问题...").
+ * Left-hand chat column of the app page, copied 1:1 from the capture: the app
+ * welcome message with its four bullets, the feedback row and the composer
+ * ("问我任何问题..."). The "Quick Tasks / Untitled Session" top bar itself is
+ * rendered by the route through the shared ChatTopbar.
  *
  * Shell strings stay mixed Chinese/English exactly as captured; the app panel is
  * the only fully-English surface.

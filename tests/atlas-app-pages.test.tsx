@@ -2,6 +2,7 @@ import React from "react";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { renderToStaticMarkup } from "react-dom/server";
+import { readFileSync } from "node:fs";
 import { AtlasView } from "../src/components/workbench/biomni/AtlasView";
 import { ATLAS, MJFF, MJFF_FILTERS, MJFF_PANEL_GROUPS, MJFF_POINTS, ATLAS_PANEL } from "../src/components/workbench/biomni/atlas/app-data";
 
@@ -11,8 +12,6 @@ const mjffHtml = () => renderToStaticMarkup(<AtlasView appId="mjff" />);
 test("Target Atlas app page renders the captured shell, chat copy and app chrome", () => {
   const html = atlasHtml();
   // chat column
-  assert.match(html, /Quick Tasks/);
-  assert.match(html, /Untitled Session/);
   assert.match(html, /Welcome to Target Atlas \(beta\): Pick a disease from the disease menu, then:/);
   assert.match(html, /Filter and re-rank: filter and sort any evidence column, or adjust column weights to change what counts most\./);
   assert.match(html, /Compare in 2×2 View: plot any two evidence fields across all targets\./);
@@ -59,6 +58,15 @@ test("Target Atlas app page renders the captured shell, chat copy and app chrome
   // legacy placeholder copy must be gone from the app page
   assert.doesNotMatch(html, /演示数据/);
   assert.doesNotMatch(html, /数据来源与许可/);
+});
+
+test("the app route renders the captured Quick Tasks / Untitled Session top bar", () => {
+  const page = readFileSync(new URL("../src/app/workbench/apps/[appId]/page.tsx", import.meta.url), "utf8");
+  assert.match(page, /import \{ ChatTopbar \}/);
+  assert.match(page, /projectName="Quick Tasks"/);
+  assert.match(page, /taskTitle="Untitled Session"/);
+  assert.match(page, /atlas-app\.css/);
+  assert.match(page, /mjff-app\.css/);
 });
 
 test("Target Atlas keeps every captured column and the first page rows verbatim", () => {
