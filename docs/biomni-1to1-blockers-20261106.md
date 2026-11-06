@@ -92,8 +92,9 @@
 - 用户改为使用现有微信/支付宝，不需要 Stripe。
 - 生产微信/支付宝商户凭据齐全；LIVE_PAYMENTS=1，cutover gate 已开。
 - 但生产 walletAuthority() 固定为 control，本地 /api/payments 返回 control_payment_recipient_binding_unavailable；Prisma 钱包写入被只读守卫拒绝。
+- 已用 3001 临时实例验证 A：设 BIOGENIUS_CONTROL_PROXY=1 后 /api/auth/me 返回 502 control_unreachable，/api/payments 503；A 当前不可用。
 - 需要二选一：
-  A) 设 BIOGENIUS_CONTROL_PROXY=1 并打通 Go control 的支付会话/收款绑定；
+  A) 修复 Go control 服务/网络后重试；
   B) 明确授权本地账本模式（会与 Go 账本形成双写，现有代码明确禁止）。
 - 不能静默切本地账本。
 
