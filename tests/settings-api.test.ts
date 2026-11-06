@@ -474,14 +474,14 @@ describe("settings integrations", () => {
 });
 
 describe("research area translation", () => {
-  it("maps every canonical key to a unique Chinese label", async () => {
+  it("maps every canonical key to a unique captured English label", async () => {
     const { RESEARCH_AREAS, RESEARCH_AREA_LABELS, DEFAULT_RESEARCH_AREA, researchAreaLabel, researchAreaValue, isResearchArea } =
       await import("../src/lib/settings/research-areas");
     assert.equal(RESEARCH_AREAS.length, 14);
     const labels = RESEARCH_AREAS.map((area) => RESEARCH_AREA_LABELS[area]);
     assert.equal(new Set(labels).size, labels.length);
     assert.ok(labels.every((label) => label.trim().length > 0));
-    assert.equal(researchAreaLabel(DEFAULT_RESEARCH_AREA), "基因组学");
+    assert.equal(researchAreaLabel(DEFAULT_RESEARCH_AREA), "Genomics");
     assert.equal(researchAreaValue("单细胞"), "Single Cell");
     assert.equal(researchAreaValue("Genomics"), "Genomics");
     assert.equal(researchAreaValue("not a research area"), null);

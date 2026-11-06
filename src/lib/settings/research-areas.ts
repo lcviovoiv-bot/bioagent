@@ -27,22 +27,40 @@ export type ResearchArea = (typeof RESEARCH_AREAS)[number];
 
 export const DEFAULT_RESEARCH_AREA: ResearchArea = "Genomics";
 
-/** Chinese labels in the same order as the reference product's list. */
+/** Captured settings page renders the canonical English labels. */
 export const RESEARCH_AREA_LABELS: Readonly<Record<ResearchArea, string>> = {
-  Genomics: "基因组学",
-  Transcriptomics: "转录组学",
-  Proteomics: "蛋白质组学",
-  "Structural Biology": "结构生物学",
-  "Drug Discovery": "药物发现",
-  "CRISPR / Gene Editing": "CRISPR / 基因编辑",
-  "Human Genetics": "人类遗传学",
-  Immunology: "免疫学",
-  Neuroscience: "神经科学",
-  Metabolomics: "代谢组学",
-  "Single Cell": "单细胞",
-  "Clinical Research": "临床研究",
-  Bioinformatics: "生物信息学",
-  Other: "其他",
+  Genomics: "Genomics",
+  Transcriptomics: "Transcriptomics",
+  Proteomics: "Proteomics",
+  "Structural Biology": "Structural Biology",
+  "Drug Discovery": "Drug Discovery",
+  "CRISPR / Gene Editing": "CRISPR / Gene Editing",
+  "Human Genetics": "Human Genetics",
+  Immunology: "Immunology",
+  Neuroscience: "Neuroscience",
+  Metabolomics: "Metabolomics",
+  "Single Cell": "Single Cell",
+  "Clinical Research": "Clinical Research",
+  Bioinformatics: "Bioinformatics",
+  Other: "Other",
+};
+
+/** Stored legacy Chinese values still resolve to their canonical key. */
+const LEGACY_AREA_LABELS: Readonly<Record<string, ResearchArea>> = {
+  "基因组学": "Genomics",
+  "转录组学": "Transcriptomics",
+  "蛋白质组学": "Proteomics",
+  "结构生物学": "Structural Biology",
+  "药物发现": "Drug Discovery",
+  "CRISPR / 基因编辑": "CRISPR / Gene Editing",
+  "人类遗传学": "Human Genetics",
+  "免疫学": "Immunology",
+  "神经科学": "Neuroscience",
+  "代谢组学": "Metabolomics",
+  "单细胞": "Single Cell",
+  "临床研究": "Clinical Research",
+  "生物信息学": "Bioinformatics",
+  "其他": "Other",
 };
 
 export function isResearchArea(value: unknown): value is ResearchArea {
@@ -57,6 +75,5 @@ export function researchAreaLabel(value: string): string {
 /** Accept either a canonical key or a Chinese label (used by pickers/tests). */
 export function researchAreaValue(value: string): ResearchArea | null {
   if (isResearchArea(value)) return value;
-  const match = RESEARCH_AREAS.find((area) => RESEARCH_AREA_LABELS[area] === value);
-  return match ?? null;
+  return LEGACY_AREA_LABELS[value] ?? null;
 }
