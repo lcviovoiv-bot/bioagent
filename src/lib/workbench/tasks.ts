@@ -23,6 +23,7 @@ export type WorkbenchTask = {
   /** AnalysisPlan.status when a plan exists, otherwise "chat". */
   status: string;
   pipelineId: string;
+  projectId: string;
   createdAt: string;
 };
 
@@ -98,6 +99,7 @@ export async function listWorkbenchTasks(userId: string, take = 50): Promise<Wor
       title: c.title || taskTitleFromQuery(firstByConv.get(c.id) || ""),
       status: plan?.status || "chat",
       pipelineId: plan?.pipelineId || "",
+      projectId: c.projectId,
       createdAt: at.toISOString(),
     };
   });
@@ -117,6 +119,7 @@ export async function listWorkbenchTasks(userId: string, take = 50): Promise<Wor
       title: pipelineLabel(p.pipelineId),
       status: p.status,
       pipelineId: p.pipelineId,
+      projectId: p.projectId,
       createdAt: p.createdAt.toISOString(),
     });
   }

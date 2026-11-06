@@ -9,6 +9,11 @@ export async function GET(req: Request) {
   const userId = await requireLinkedUser(req);
   if (userId instanceof NextResponse) return userId;
   const project = await ensureProject(userId);
+  const projects = await prisma.project.findMany({
+    where: { userId },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, name: true },
+  });
   const files = await prisma.projectFile.findMany({ where: { projectId: project.id }, orderBy: { createdAt: "desc" } });
   const datasets = await prisma.dataset.findMany({
     where: { projectId: project.id },
@@ -28,6 +33,7 @@ export async function GET(req: Request) {
   );
   return NextResponse.json({
     project,
+    projects,
     files: files.map(serializeFile),
     datasets: datasets.map((d) => ({
       ...d,

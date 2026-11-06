@@ -343,6 +343,7 @@ export function TaskMenu({
   onRename,
   onDelete,
   onDuplicate,
+  onMoveToProject,
 }: {
   anchor: AnchorRect;
   task: SidebarTask;
@@ -350,14 +351,33 @@ export function TaskMenu({
   onRename: () => void;
   onDelete: () => void;
   onDuplicate: () => void;
+  onMoveToProject?: (projectId: string) => void;
 }) {
   const { t } = useI18n();
+  const [projects, setProjects] = useState<{ id: string; name: string }[]>([]);
+  const [projectOpen, setProjectOpen] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const response = await fetch("/api/projects", { headers: authHeaders(), cache: "no-store", signal: controller.signal });
+        if (!response.ok) return;
+        const body = (await response.json()) as { projects?: unknown };
+        if (!Array.isArray(body.projects)) return;
+        const rows = body.projects.filter((row): row is { id: string; name: string } => !!row && typeof row === "object" && typeof (row as { id?: unknown }).id === "string" && typeof (row as { name?: unknown }).name === "string");
+        if (!controller.signal.aborted) setProjects(rows);
+      } catch {
+        /* The menu still works for rename/delete without the project list. */
+      }
+    })();
+    return () => controller.abort();
+  }, []);
   const items: { label: string; icon?: React.ReactNode; onClick: () => void; danger?: boolean }[] = [
     { label: t("common.rename"), onClick: onRename },
     {
       label: t("common.moveToProject"),
-      icon: <ChevronRight className="ml-auto h-4 w-4" />,
-      onClick: onClose,
+      icon: <ChevronRight className={"ml-auto h-4 w-4 transition-transform " + (projectOpen ? "rotate-90" : "")} />,
+      onClick: () => setProjectOpen((value) => !value),
     },
     {
       label: t("common.moveToGroup"),
@@ -389,6 +409,29 @@ export function TaskMenu({
             {it.icon}
           </div>
         ))}
+        {projectOpen ? (
+          <div role="menu" aria-label={t("common.moveToProject")} className="mb-1 ml-3 border-l border-border pl-2">
+            {projects.length === 0 ? (
+              <div className="px-2 py-1 text-xs text-muted-foreground">{t("common.noProjects")}</div>
+            ) : (
+              projects.map((project) => (
+                <button
+                  key={project.id}
+                  type="button"
+                  role="menuitem"
+                  disabled={project.id === task.projectId}
+                  onClick={() => {
+                    onMoveToProject?.(project.id);
+                    onClose();
+                  }}
+                  className="flex w-full items-center rounded-sm px-2 py-1 text-left text-sm hover:bg-accent disabled:opacity-50"
+                >
+                  {project.name}
+                </button>
+              ))
+            )}
+          </div>
+        ) : null}
         <div role="separator" className="-mx-1 my-1 h-px bg-muted" />
         <div
           role="menuitem"

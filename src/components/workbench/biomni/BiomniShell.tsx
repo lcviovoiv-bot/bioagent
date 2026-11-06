@@ -50,6 +50,7 @@ export type SidebarTask = {
   title: string;
   status: string;
   pipelineId: string;
+  projectId?: string;
   createdAt: string;
 };
 
@@ -265,6 +266,21 @@ export function BioAgentShell({
       await load();
     },
     [activeConversationId, load, router],
+  );
+
+  const moveTaskToProject = useCallback(
+    async (task: SidebarTask, projectId: string) => {
+      setMenu(null);
+      if (!task.conversationId) return;
+      await fetch(`/api/conversations/${encodeURIComponent(task.conversationId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ projectId }),
+      });
+      await load();
+      router.refresh();
+    },
+    [load, router],
   );
 
   /** 项目重命名 —— 标题直接跟后端名字走，改完立刻刷新 */
@@ -833,6 +849,7 @@ export function BioAgentShell({
           }}
           onDelete={() => void deleteTask(menu.task)}
           onDuplicate={() => setMenu(null)}
+          onMoveToProject={(projectId) => void moveTaskToProject(menu.task, projectId)}
         />
       )}
 

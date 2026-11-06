@@ -74,13 +74,21 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   const conv = await prisma.conversation.findFirst({ where: { id, userId }, select: { id: true } });
   if (!conv) return NextResponse.json({ error: "会话不存在" }, { status: 404 });
 
-  let title = "";
+  let body: { title?: unknown; projectId?: unknown };
   try {
-    const body = (await req.json()) as { title?: unknown };
-    title = typeof body.title === "string" ? body.title.replace(/\s+/g, " ").trim() : "";
+    body = (await req.json()) as { title?: unknown; projectId?: unknown };
   } catch {
     return NextResponse.json({ error: "invalid body" }, { status: 400 });
   }
+
+  if (typeof body.projectId === "string" && body.projectId) {
+    const project = await prisma.project.findFirst({ where: { id: body.projectId, userId }, select: { id: true } });
+    if (!project) return NextResponse.json({ error: "项目不存在" }, { status: 404 });
+    await prisma.conversation.update({ where: { id }, data: { projectId: project.id } });
+    return NextResponse.json({ ok: true, projectId: project.id });
+  }
+
+  let title = typeof body.title === "string" ? body.title.replace(/\s+/g, " ").trim() : "";
   if (!title) return NextResponse.json({ error: "标题不能为空" }, { status: 400 });
   if (title.length > TITLE_MAX) title = title.slice(0, TITLE_MAX);
 
