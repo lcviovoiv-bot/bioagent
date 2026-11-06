@@ -12,7 +12,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
     select: { id: true, title: true },
   });
   if (!conversation) return NextResponse.json({ error: "share_not_found" }, { status: 404 });
-  const messages = await prisma.chatMessage.findMany({
+  const messages = await prisma.message.findMany({
     where: { conversationId: conversation.id },
     orderBy: { createdAt: "asc" },
     select: { id: true, role: true, content: true, payload: true, createdAt: true },
