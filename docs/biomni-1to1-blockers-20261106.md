@@ -20,14 +20,14 @@
 
 | 状态 | 页数 | 占比 |
 |---|---:|---:|
-| parity | 45 | 40.9% |
-| partial | 37 | 33.6% |
+| parity | 47 | 42.7% |
+| partial | 35 | 31.8% |
 | stub | 3 | 2.7% |
 | divergent | 13 | 11.8% |
 | absent | 0 | 0% |
 | n/a | 12 | 10.9% |
 
-已收口 70 页（parity 45 + divergent 13 + n/a 12）；仍缺口 40 页（partial 37 + stub 3）。
+已收口 72 页（parity 47 + divergent 13 + n/a 12）；仍缺口 38 页（partial 35 + stub 3）。
 
 ### 1.3 工程门
 
@@ -58,17 +58,17 @@
   3. 全量 CI 绿后打 tag，保留回滚点。
   4. 若替换 main，需一次明确的 force-push 授权，不能由代理自行决定。
 
-### P0-2 40 页仍 partial/stub
+### P0-2 38 页仍 partial/stub
 
-- 现状：v2 已落盘，parity 45 / partial 37 / stub 3 / divergent 13 / absent 0 / n/a 12。
-- 仍缺口 40 页，主要是：
-  - todo/notes 空态（30+）
+- 现状：v3，parity 47 / partial 35 / stub 3 / divergent 13 / absent 0 / n/a 12。
+- 仍缺口 38 页，主要是：
+  - 共享 todo/notes 空态已核对，不再单列
   - compute machines/background/runs（3）
   - skill body Evidence Tier/Resource Identity（6）
   - med-chem-filters set drift（2）
   - What's New changelog（3）
-  - Atlas Genetics/Expression 两张表（2）
-  - file-preview header/size/time（2）
+  - Atlas Genetics References（1；Rare 表已补）
+  - file-preview 表头/size/time（2；Full Screen 已补）
   - settings OAuth（1；邮箱变更已关闭）
   - plus menu 上传文件（2）
   - Start skill chips（5）
@@ -156,7 +156,7 @@
 
 ## 4. 结论
 
-- **外观 1:1**：v2 已 45 parity / 40 open；剩余是 Atlas 两张表、file preview、skill body、What's New、compute 三项、settings email/OAuth 等。
+- **外观 1:1**：v3 已 47 parity / 38 open；剩余是 Atlas References、file preview 表头、skill body、What's New、compute 三项、settings OAuth 等。
 - **功能 1:1**：Share/fork/results/pipeline/settings/Atlas/MJFF 已上线；科学审查标 n/a。
 - **上线（开店）**：不是“再写几个组件”，而是 4 个决策 + 全量 CI + 发布/回滚/kernel/商业化。
 - 当前不能宣称完成；目标保持 active。
