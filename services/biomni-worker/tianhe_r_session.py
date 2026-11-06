@@ -56,11 +56,13 @@ Tianhe smoke.
 from __future__ import annotations
 
 import base64
+import hashlib
 import io
 import json
 import os
 import posixpath
 import re
+import secrets
 import shlex
 import subprocess
 import tarfile
@@ -76,6 +78,8 @@ except ImportError:
     from tianhe_r_bridge import TianheRError, parse_job_id
 
 _SESSION_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,119}\Z")
+_TENANT = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}\Z")
+_TOKEN = re.compile(r"[0-9a-f]{64}\Z")
 _REQUEST_ID = re.compile(r"[0-9a-f]{32}\Z")
 _ABS_PATH = re.compile(r"/[A-Za-z0-9._+/-]{0,511}\Z")
 _SSH_TARGET = re.compile(r"(?:[A-Za-z0-9._-]+@)?[A-Za-z0-9.-]{1,253}\Z")
@@ -88,7 +92,7 @@ _WRITE_NAME = re.compile(
     r"(?:ready|heartbeat|state|shutdown|session\.json|"
     r"requests/[A-Za-z0-9_-]{1,64}\.(?:R|meta|ok))\Z")
 _READ_NAME = re.compile(
-    r"(?:ready|heartbeat|state|session\.json|job\.out|job\.err|setup\.log|exit-code|"
+    r"(?:ready|heartbeat|state|rejected|session\.json|job\.out|job\.err|setup\.log|exit-code|"
     r"responses/[0-9a-f]{32}\.body)\Z")
 
 _MAX_CODE_BYTES = 512_000
@@ -105,6 +109,7 @@ class PersistentSessionConfig:
     ssh_connect_timeout_seconds: int = 20
     command_timeout_seconds: int = 60
     remote_root: str = "/vol8/home/hnyy_lc/zhisheng-chat-r/sessions"
+    tenant_id: str = "default"
     rscript: str = "/vol8/appsoftware/R/R-4.2.2/bin/Rscript"
     env_sh: str = "/vol8/home/hnyy_lc/biogenius-agent/pipelines/tianhe/env.sh"
     queue: str = "ft_test"
@@ -118,6 +123,9 @@ class PersistentSessionConfig:
     poll_interval_seconds: float = 1.0
     max_output_chars: int = 100_000
     keep_scratch: bool = False
+    # Worker-local capability-token cache (0600 JSON) so a restarted worker can
+    # reattach to its live sessions. Empty means in-memory only.
+    token_store_path: str = ""
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str] | None = None) -> "PersistentSessionConfig":
@@ -146,6 +154,7 @@ class PersistentSessionConfig:
             ssh_connect_timeout_seconds=positive("A1_TIANHE_R_SSH_CONNECT_TIMEOUT", 20, 300),
             command_timeout_seconds=positive("A1_TIANHE_R_COMMAND_TIMEOUT", 60, 900),
             remote_root=text("A1_TIANHE_R_SESSION_ROOT", cls.remote_root),
+            tenant_id=text("A1_TIANHE_R_SESSION_TENANT", cls.tenant_id),
             rscript=text("A1_TIANHE_R_RSCRIPT", cls.rscript),
             env_sh=text("A1_TIANHE_R_ENV_SH", cls.env_sh),
             queue=text("A1_TIANHE_R_QUEUE", cls.queue),
@@ -159,6 +168,7 @@ class PersistentSessionConfig:
             poll_interval_seconds=_poll_seconds(env),
             max_output_chars=positive("A1_TIANHE_R_SESSION_MAX_OUTPUT", 100_000, 1_000_000),
             keep_scratch=env.get("A1_TIANHE_R_SESSION_KEEP_SCRATCH", "0").strip() == "1",
+            token_store_path=env.get("A1_TIANHE_R_SESSION_TOKEN_STORE", "").strip(),
         )
         _validate_config(config)
         return config
@@ -198,6 +208,7 @@ def _validate_config(config: PersistentSessionConfig) -> None:
             or not config.ssh_binary.strip()
             or (config.ssh_identity is not None and not config.ssh_identity.strip())
             or not _valid_abs_path(config.remote_root)
+            or _TENANT.fullmatch(config.tenant_id) is None
             or not _valid_abs_path(config.rscript)
             or not _valid_abs_path(config.env_sh)
             or _QUEUE.fullmatch(config.queue) is None
@@ -207,7 +218,8 @@ def _validate_config(config: PersistentSessionConfig) -> None:
             or config.idle_timeout_seconds > config.max_lifetime_seconds
             or not 1 <= config.request_timeout_seconds <= _MAX_REQUEST_TIMEOUT
             or not 0.2 <= config.poll_interval_seconds <= 30
-            or not 1 <= config.max_output_chars <= 1_000_000):
+            or not 1 <= config.max_output_chars <= 1_000_000
+            or (config.token_store_path != "" and not _valid_abs_path(config.token_store_path))):
         raise TianheRError("tianhe_r_session_config_invalid")
 
 
@@ -293,10 +305,17 @@ class SshSessionTransport:
             raise TianheRError("tianhe_r_unreachable") from None
 
     def stage_and_submit(self, session_dir: str, files: Mapping[str, bytes], *, job_name: str) -> str:
-        if not _valid_abs_path(session_dir) or _JOB_NAME.fullmatch(job_name) is None:
+        tenant_dir = posixpath.dirname(session_dir)
+        if (not _valid_abs_path(session_dir) or _JOB_NAME.fullmatch(job_name) is None
+                or not _is_under(self.config.remote_root, session_dir)
+                or not _is_under(self.config.remote_root, tenant_dir)):
             raise TianheRError("tianhe_r_request_invalid")
-        command = ("set -eu; umask 077; rm -rf {dir}; mkdir -p {dir}; "
-                   "tar -xf - -C {dir}; cd {dir}; yhbatch run.sh").format(dir=_quote(session_dir))
+        # The tenant directory is the per-user isolation boundary: 0700 keeps
+        # other cluster users out even when the shared root is traversable.
+        command = ("set -eu; umask 077; mkdir -p {tenant}; chmod 700 {tenant}; "
+                   "rm -rf {dir}; mkdir -p {dir}; chmod 700 {dir}; "
+                   "tar -xf - -C {dir}; cd {dir}; yhbatch run.sh").format(
+            tenant=_quote(tenant_dir), dir=_quote(session_dir))
         code, out, err = self._call(command, _tar_bytes(files))
         if code == 255:
             raise TianheRError("tianhe_r_unreachable")
@@ -436,15 +455,26 @@ class PersistentRSession:
     """One long-lived Tianhe R process, addressed by a chat session id."""
 
     def __init__(self, config: PersistentSessionConfig, session_id: str, *,
+                 tenant: str | None = None,
+                 token: str | None = None,
                  transport: SessionTransport | None = None,
                  clock: Callable[[], float] | None = None,
                  wall_clock: Callable[[], float] | None = None,
                  sleep: Callable[[float], None] | None = None):
         if not isinstance(session_id, str) or _SESSION_ID.fullmatch(session_id) is None:
             raise TianheRError("tianhe_r_request_invalid")
+        tenant = config.tenant_id if tenant is None else tenant
+        if not isinstance(tenant, str) or _TENANT.fullmatch(tenant) is None:
+            raise TianheRError("tianhe_r_tenant_invalid")
+        if token is not None and (not isinstance(token, str) or _TOKEN.fullmatch(token) is None):
+            raise TianheRError("tianhe_r_session_token_invalid")
         _validate_config(config)
         self.config = config
         self.session_id = session_id
+        self.tenant = tenant
+        # Capability token for the mailbox: every request and the shutdown
+        # marker must carry it; the supervisor ignores anything else.
+        self._token = token if token is not None else secrets.token_hex(32)
         self.transport: SessionTransport = transport if transport is not None else SshSessionTransport(config)
         self._clock = clock or time.monotonic
         self._wall_clock = wall_clock or time.time
@@ -455,7 +485,11 @@ class PersistentRSession:
 
     @property
     def session_dir(self) -> str:
-        return posixpath.join(self.config.remote_root, self.session_id)
+        return posixpath.join(self.config.remote_root, self.tenant, self.session_id)
+
+    @property
+    def token(self) -> str:
+        return self._token
 
     @property
     def job_id(self) -> str | None:
@@ -470,6 +504,10 @@ class PersistentRSession:
     def start(self) -> dict[str, Any]:
         if self._active:
             return self._registry()
+        # Never overwrite a live session with the same tenant/session id: a
+        # second caller must attach with the capability token instead.
+        if not self._replaceable():
+            raise TianheRError("tianhe_r_session_exists")
         job_name = "a1rs-" + uuid.uuid4().hex[:10]
         files = {
             "run.sh": self._job_script(self.session_dir, job_name).encode("utf-8"),
@@ -495,6 +533,8 @@ class PersistentRSession:
             self._sleep(self.config.poll_interval_seconds)
         registry = {
             "sessionId": self.session_id,
+            "tenant": self.tenant,
+            "tokenHash": hashlib.sha256(self._token.encode("ascii")).hexdigest(),
             "jobId": job_id,
             "node": _parse_ready(ready).get("host"),
             "pid": _parse_ready(ready).get("pid"),
@@ -531,7 +571,8 @@ class PersistentRSession:
             timeout = timeout_seconds
 
         request_id = uuid.uuid4().hex
-        self.transport.write_text(self.session_dir, "requests/" + request_id + ".meta", str(timeout))
+        meta = "token=" + self._token + "\ntimeout=" + str(timeout) + "\n"
+        self.transport.write_text(self.session_dir, "requests/" + request_id + ".meta", meta)
         self.transport.write_text(self.session_dir, "requests/" + request_id + ".R", code)
         self.transport.write_text(self.session_dir, "requests/" + request_id + ".ok", "1")
         deadline = self._clock() + timeout + self.config.response_grace_seconds
@@ -557,12 +598,16 @@ class PersistentRSession:
     def close(self) -> None:
         if self._closed:
             return
+        # A caller without this session's capability token must not be able to
+        # stop (or delete) it, even if it knows the session id.
+        self._assert_owned()
+        if self._job_id is None:
+            self._closed = True
+            return
         self._closed = True
         self._active = False
-        if self._job_id is None:
-            return
         try:
-            self.transport.write_text(self.session_dir, "shutdown", "1")
+            self.transport.write_text(self.session_dir, "shutdown", self._token)
             deadline = self._clock() + self.config.shutdown_timeout_seconds
             while True:
                 if self.transport.read_text(self.session_dir, "state", 300) is not None:
@@ -584,17 +629,37 @@ class PersistentRSession:
     def cancel(self) -> None:
         if self._closed:
             return
+        self._assert_owned()
         self._closed = True
         self._active = False
         self._cancel_and_cleanup()
 
+    def _assert_owned(self) -> None:
+        """Refuse to act on a remote session this object has no token for."""
+        text = self.transport.read_text(self.session_dir, "session.json", 4096)
+        if text is None:
+            return
+        try:
+            registry = json.loads(text)
+        except (ValueError, TypeError):
+            raise TianheRError("tianhe_r_session_registry_invalid") from None
+        if registry.get("tenant") != self.tenant:
+            raise TianheRError("tianhe_r_session_tenant_mismatch")
+        expected = registry.get("tokenHash")
+        actual = hashlib.sha256(self._token.encode("ascii")).hexdigest()
+        if not isinstance(expected, str) or not secrets.compare_digest(expected, actual):
+            raise TianheRError("tianhe_r_session_token_mismatch")
+
     @classmethod
     def attach(cls, session_id: str, config: PersistentSessionConfig, *,
+               tenant: str | None = None,
+               token: str,
                transport: SessionTransport | None = None,
                clock: Callable[[], float] | None = None,
                wall_clock: Callable[[], float] | None = None,
                sleep: Callable[[float], None] | None = None) -> "PersistentRSession":
-        session = cls(config, session_id, transport=transport, clock=clock,
+        session = cls(config, session_id, tenant=tenant, token=token,
+                      transport=transport, clock=clock,
                       wall_clock=wall_clock, sleep=sleep)
         registry_text = session.transport.read_text(session.session_dir, "session.json", 4096)
         if registry_text is None:
@@ -604,6 +669,12 @@ class PersistentRSession:
             job_id = registry["jobId"]
         except (ValueError, KeyError, TypeError):
             raise TianheRError("tianhe_r_session_registry_invalid") from None
+        if registry.get("tenant") != session.tenant:
+            raise TianheRError("tianhe_r_session_tenant_mismatch")
+        expected = registry.get("tokenHash")
+        actual = hashlib.sha256(session.token.encode("ascii")).hexdigest()
+        if not isinstance(expected, str) or not secrets.compare_digest(expected, actual):
+            raise TianheRError("tianhe_r_session_token_mismatch")
         if not isinstance(job_id, str) or _JOB_ID.fullmatch(job_id) is None:
             raise TianheRError("tianhe_r_session_registry_invalid")
         state = session.transport.read_text(session.session_dir, "state", 300)
@@ -626,6 +697,25 @@ class PersistentRSession:
         return session
 
     # -- internals --------------------------------------------------------
+
+    def _replaceable(self) -> bool:
+        """A dead or terminal session directory may be reused; a live one may not."""
+        text = self.transport.read_text(self.session_dir, "session.json", 4096)
+        if text is None:
+            return True
+        try:
+            registry = json.loads(text)
+            job_id = registry.get("jobId")
+        except (ValueError, TypeError):
+            return False
+        if not isinstance(job_id, str) or _JOB_ID.fullmatch(job_id) is None:
+            return False
+        state = self.transport.read_text(self.session_dir, "state", 300)
+        if state is not None:
+            reason = (state.split() or ["exited"])[0]
+            if reason in {"idle_exit", "lifetime_exit", "closed", "exited"}:
+                return True
+        return self.transport.job_state(job_id) != "running"
 
     def _registry(self) -> dict[str, Any]:
         text = self.transport.read_text(self.session_dir, "session.json", 4096) or "{}"
@@ -682,9 +772,54 @@ class PersistentRSession:
             "export A1_REQUEST_TIMEOUT=" + str(self.config.request_timeout_seconds),
             "export A1_POLL_SECONDS=" + str(self.config.poll_interval_seconds),
             "export A1_MAX_OUTPUT_CHARS=" + str(self.config.max_output_chars),
+            "export A1_SESSION_TOKEN=" + self._token,
             q(self.config.rscript) + " --vanilla supervisor.R",
             "",
         ])
+
+
+class FileTokenStore:
+    """0600 JSON capability-token cache so a restarted worker can reattach.
+
+    The token is a capability, not a secret against the Tianhe service account:
+    any process running as that account can read this file. It prevents another
+    session (or a worker that never owned the session) from attaching by id.
+    """
+
+    def __init__(self, path: str | Path):
+        self.path = Path(path)
+
+    def _read(self) -> dict[str, str]:
+        try:
+            data = json.loads(self.path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+        return data if isinstance(data, dict) else {}
+
+    def _write(self, data: dict[str, str]) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        temporary = self.path.with_name(self.path.name + ".tmp")
+        descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        try:
+            os.write(descriptor, json.dumps(data, separators=(",", ":")).encode("utf-8"))
+        finally:
+            os.close(descriptor)
+        os.replace(temporary, self.path)
+
+    def get(self, key: str) -> str | None:
+        value = self._read().get(key)
+        return value if isinstance(value, str) and _TOKEN.fullmatch(value) else None
+
+    def set(self, key: str, token: str) -> None:
+        data = self._read()
+        data[key] = token
+        self._write(data)
+
+    def delete(self, key: str) -> None:
+        data = self._read()
+        if key in data:
+            data.pop(key)
+            self._write(data)
 
 
 class PersistentRChatExecutor:
@@ -715,13 +850,41 @@ class PersistentRChatExecutor:
                  transport: SessionTransport | None = None, *,
                  clock: Callable[[], float] | None = None,
                  wall_clock: Callable[[], float] | None = None,
-                 sleep: Callable[[float], None] | None = None):
+                 sleep: Callable[[float], None] | None = None,
+                 token_store: Any = None):
         self.config = config
         self._transport = transport
         self._clock = clock
         self._wall_clock = wall_clock
         self._sleep = sleep
         self._sessions: dict[str, PersistentRSession] = {}
+        if token_store is not None:
+            self._tokens = token_store
+        elif config.token_store_path:
+            self._tokens = FileTokenStore(config.token_store_path)
+        else:
+            self._tokens: Any = {}
+
+    def _token_key(self, session_id: str) -> str:
+        return self.config.tenant_id + "/" + session_id
+
+    def _token_get(self, session_id: str) -> str | None:
+        value = self._tokens.get(self._token_key(session_id))
+        return value if isinstance(value, str) and _TOKEN.fullmatch(value) else None
+
+    def _token_set(self, session_id: str, token: str) -> None:
+        setter = getattr(self._tokens, "set", None)
+        if setter is not None:
+            setter(self._token_key(session_id), token)
+        else:
+            self._tokens[self._token_key(session_id)] = token
+
+    def _token_delete(self, session_id: str) -> None:
+        deleter = getattr(self._tokens, "delete", None)
+        if deleter is not None:
+            deleter(self._token_key(session_id))
+        else:
+            self._tokens.pop(self._token_key(session_id), None)
 
     def execute(self, session_id: str, code: str, timeout_seconds: int = 600) -> dict[str, Any]:
         session, restarted = self._ensure(session_id)
@@ -744,29 +907,37 @@ class PersistentRChatExecutor:
         if current is not None and current.active:
             return current, False
         self._sessions.pop(session_id, None)
+        token = self._token_get(session_id)
+        if token is None:
+            # No handle and no capability token: this worker never owned the
+            # session (fresh id, or another session id it must not read).
+            return self._start(session_id), False
         try:
             session = PersistentRSession.attach(
-                session_id, self.config, transport=self._transport,
-                clock=self._clock, wall_clock=self._wall_clock, sleep=self._sleep)
+                session_id, self.config, tenant=self.config.tenant_id, token=token,
+                transport=self._transport, clock=self._clock,
+                wall_clock=self._wall_clock, sleep=self._sleep)
         except TianheRError as error:
             if error.code not in self._RECOVERABLE:
                 raise
-            # A missing registry means this is the first block of a brand-new
-            # chat session, not a recovery from a lost one.
-            return self._start(session_id), error.code != "tianhe_r_session_not_found"
+            # The token proves prior ownership; the session is gone/expired.
+            return self._start(session_id), True
         self._sessions[session_id] = session
         return session, False
 
     def _start(self, session_id: str) -> PersistentRSession:
         session = PersistentRSession(
-            self.config, session_id, transport=self._transport,
-            clock=self._clock, wall_clock=self._wall_clock, sleep=self._sleep)
+            self.config, session_id, tenant=self.config.tenant_id,
+            transport=self._transport, clock=self._clock,
+            wall_clock=self._wall_clock, sleep=self._sleep)
         session.start()
         self._sessions[session_id] = session
+        self._token_set(session_id, session.token)
         return session
 
     def _forget(self, session_id: str) -> None:
         session = self._sessions.pop(session_id, None)
+        self._token_delete(session_id)
         if session is None:
             return
         try:
@@ -781,7 +952,9 @@ class PersistentRChatExecutor:
         try:
             session.close()
         except TianheRError:
-            pass
+            return False
+        finally:
+            self._token_delete(session_id)
         return True
 
     def close_all(self) -> None:
@@ -791,6 +964,8 @@ class PersistentRChatExecutor:
                 session.cancel()
             except TianheRError:
                 pass
+            finally:
+                self._token_delete(session_id)
 
 
 _SUPERVISOR: str | None = None
