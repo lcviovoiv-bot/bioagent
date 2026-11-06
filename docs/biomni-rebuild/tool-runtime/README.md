@@ -111,6 +111,22 @@ docker build \
   -t biogenius/biomni-tools:core-20261106 .
 ```
 
+Actual core image built on GCP `biomni-a1` (2026-11-06):
+
+```text
+image     biogenius/biomni-tools:core-20261106
+image ID  sha256:07f2c33e57c47edc46acbcf3960b6fae2802889bda7cb54b5d1f6dab4f99bd70
+size      249,829,798 bytes
+smoke     core-import-smoke-ok 3.12.16
+```
+
+Evidence:
+
+```text
+docs/biomni-rebuild/tool-runtime/evidence/core-image.json
+docs/biomni-rebuild/tool-runtime/evidence/core-build.log
+```
+
 ## Per-tool lookup
 
 ```bash
