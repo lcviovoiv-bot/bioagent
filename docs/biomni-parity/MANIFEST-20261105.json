@@ -10,15 +10,15 @@
   "boundary": "src/lib/agent/biomni/a1-capabilities.ts"
  },
  "summary": {
-  "total": 1614,
+  "total": 1615,
   "byStatus": {
    "full": 121,
-   "partial": 810,
+   "partial": 811,
    "missing": 552,
    "fail-closed": 131
   },
   "byDomain": {
-   "api.route": 154,
+   "api.route": 155,
    "api.sse": 12,
    "kernel.a1": 12,
    "kernel.r": 4,
@@ -921,6 +921,15 @@
    "status": "full",
    "test": "tests/api-chat-contract.test.ts",
    "notes": "POST /api/chat/stream; route exists, contract test pending"
+  },
+  {
+   "id": "api.route.POST.api-conversations-id-fork",
+   "domain": "api.route",
+   "reference": "src/app/api/conversations/[id]/fork/route.ts",
+   "bioagentFile": "src/app/api/conversations/[id]/fork/route.ts",
+   "status": "partial",
+   "test": "",
+   "notes": "POST /api/conversations/[id]/fork; route exists, contract test pending"
   },
   {
    "id": "api.route.POST.api-datasets",
