@@ -87,13 +87,15 @@
 - 结果写回 message payload；UI 对话框有 loading/error/retry。
 - 生产用 6×7 会话实测 200，返回真实审查文本。
 
-### P1-2 Stripe 支付 → 阻塞：缺凭据
+### P1-2 支付通道 → 阻塞：control 账本
 
-- 用户已要求 Stripe 真实可用，优先于旧的“抓包 404 属 n/a”口径。
-- 生产 .env、GCP worker env、仓库均无 STRIPE_*。
-- 不能伪造成功。
-- 需要 STRIPE_SECRET_KEY、STRIPE_WEBHOOK_SECRET、NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY、STRIPE_PRICE_PRO_MONTHLY、STRIPE_PRICE_PRO_YEARLY。
-- Webhook 建议 https://bioagent.cloud/api/payments/notify/stripe。
+- 用户改为使用现有微信/支付宝，不需要 Stripe。
+- 生产微信/支付宝商户凭据齐全；LIVE_PAYMENTS=1，cutover gate 已开。
+- 但生产 walletAuthority() 固定为 control，本地 /api/payments 返回 control_payment_recipient_binding_unavailable；Prisma 钱包写入被只读守卫拒绝。
+- 需要二选一：
+  A) 设 BIOGENIUS_CONTROL_PROXY=1 并打通 Go control 的支付会话/收款绑定；
+  B) 明确授权本地账本模式（会与 Go 账本形成双写，现有代码明确禁止）。
+- 不能静默切本地账本。
 
 ### P1-3 工具矩阵仍大
 

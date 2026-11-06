@@ -25,7 +25,7 @@ Integration: `95a618fa`
 | 17 | 生产路由 | **PASS** | /, /workbench, atlas, mjff, settings, pipelines, new, share 200 |
 | 18 | 部署/回滚 | **PASS** | deploy-next-release.sh：磁盘守卫、release 保留、sha256、BUILD_ID、Prisma generate |
 | 19 | 科学审查四段 | **PASS（功能）** | /api/science-review 真实 DeepSeek；Approach/Materials/Hallucinations/Limitations；写回 payload；抓包无打开态 DOM，外观按四段实现 |
-| 20 | Stripe 支付 | **FAIL（缺凭据）** | 生产/仓库均无 STRIPE_*；需 secret key + webhook secret + price ID |
+| 20 | 支付（微信/支付宝） | **FAIL（control 账本）** | 商户凭据齐全、LIVE_PAYMENTS=1；但 walletAuthority=control，POST /api/payments 返回 control_payment_recipient_binding_unavailable；需 control 代理或授权本地账本 |
 
 ## 结论
 
