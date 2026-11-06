@@ -19,6 +19,7 @@ import { mdComponents } from "@/components/workbench/biomni/BiomniWorkbench";
 import { cn } from "@/lib/utils";
 import type { BioAgentSkillMeta } from "@/lib/biomni/skills-index";
 import { categoryZh, skillDescZh, skillDisplayName, updatedZh } from "@/lib/biomni/skills-i18n";
+import { useSkillEnabled } from "@/lib/biomni/use-skill-preferences";
 import {
   SKILL_PACKAGES,
   flattenPackage,
@@ -120,7 +121,7 @@ export function SkillDetailView({
   brandingNotice?: string;
 }) {
   const [tab, setTab] = useState<"overview" | "files">("overview");
-  const [enabled, setEnabled] = useState(skill.enabled);
+  const [enabled, setEnabled] = useSkillEnabled(skill.id, skill.enabled);
 
   const pkg = SKILL_PACKAGES[skill.id];
   const allFiles = pkg ? flattenPackage(pkg).filter((n) => n.kind === "file") : [];
@@ -196,7 +197,8 @@ export function SkillDetailView({
                   <button
                     type="button"
                     aria-label={enabled ? "停用技能" : "启用技能"}
-                    onClick={() => setEnabled((v) => !v)}
+                    onClick={() => setEnabled(!enabled)}
+                    aria-pressed={enabled}
                     className={cn(
                       "group/ctl inline-flex h-9 items-center gap-1.5 rounded-full border px-4 text-xs font-semibold transition-colors",
                       enabled

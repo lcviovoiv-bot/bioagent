@@ -18,6 +18,7 @@ import { useI18n } from "@/lib/i18n";
 import { LOCALES } from "@/lib/i18n/messages";
 import { PRO_FREE_DAILY_USAGE_POINT_RATIO, SUBSCRIPTION_POLICY, formatCnyFen, formatDailyUsagePoints } from "@/lib/billing/subscription-policy";
 import { SettingsCard, SettingsSwitch, Segmented } from "@/components/workbench/biomni/SettingsLayout";
+import { DEFAULT_RESEARCH_AREA, RESEARCH_AREAS, RESEARCH_AREA_LABELS } from "@/lib/settings/research-areas";
 import {
   Dialog,
   DialogContent,
@@ -29,22 +30,55 @@ import {
  * 个人资料 /settings/profile
  * ---------------------------------------------------------------- */
 
-const RESEARCH_AREAS = [
-  "基因组学",
-  "转录组学",
-  "蛋白质组学",
-  "结构生物学",
-  "药物发现",
-  "CRISPR / 基因编辑",
-  "人类遗传学",
-  "免疫学",
-  "神经科学",
-  "代谢组学",
-  "单细胞",
-  "临床研究",
-  "生物信息学",
-  "其他",
-];
+type ProfileView = {
+  firstName: string;
+  lastName: string;
+  organization: string;
+  jobTitle: string;
+  scholarUrl: string;
+  websiteUrl: string;
+  orcid: string;
+  researchAreas: string[];
+  phone: string;
+  avatar: string;
+};
+
+const SETTINGS_ERROR_TEXT: Record<string, string> = {
+  unauthenticated: "请先登录后再修改设置。",
+  settings_unavailable: "设置服务暂不可用，请稍后重试。",
+  settings_secret_unavailable:
+    "服务器未配置集成密钥托管（BIOGENIUS_SETTINGS_SECRET），暂时无法保存或测试 API 密钥。",
+  user_not_found: "当前账户不存在，请重新登录。",
+  invalid_profile: "资料格式无效，请检查网址、ORCID 与研究领域。",
+  invalid_privacy: "隐私设置格式无效。",
+  invalid_connector: "连接器信息无效，请检查名称、地址与授权方式。",
+  invalid_connector_state: "连接器状态无效。",
+  connector_exists: "已有同名连接器。",
+  connector_not_found: "连接器不存在或已被删除。",
+  builtin_connector: "内置连接器不能删除。",
+  invalid_integration: "API 密钥格式无效（需 8–512 个字符）。",
+  unknown_integration: "未知的集成。",
+  integration_not_configured: "请先保存 API 密钥。",
+  credential_unreadable: "已保存的密钥无法解密，请重新保存。",
+  cross_origin_forbidden: "跨站请求已被拒绝。",
+};
+
+function settingsErrorText(code: string): string {
+  return SETTINGS_ERROR_TEXT[code] ?? `请求失败（${code}）。`;
+}
+
+async function responseError(response: Response): Promise<string> {
+  try {
+    const body = (await response.json()) as { error?: unknown };
+    return typeof body.error === "string" ? settingsErrorText(body.error) : `请求失败（HTTP ${response.status}）。`;
+  } catch {
+    return `请求失败（HTTP ${response.status}）。`;
+  }
+}
+
+function mutationHeaders(): HeadersInit {
+  return { ...authHeaders(), "Content-Type": "application/json" };
+}
 
 export function ProfilePanel() {
   const [first, setFirst] = useState("");
@@ -55,27 +89,40 @@ export function ProfilePanel() {
   const [scholar, setScholar] = useState("");
   const [website, setWebsite] = useState("");
   const [orcid, setOrcid] = useState("");
-  const [areas, setAreas] = useState<string[]>(["基因组学"]);
-  const [saved, setSaved] = useState(false);
+  const [areas, setAreas] = useState<string[]>([DEFAULT_RESEARCH_AREA]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState("");
 
   useEffect(() => {
     let alive = true;
     void (async () => {
       try {
-        const res = await fetch("/api/auth/me", { headers: authHeaders() });
-        if (!res.ok) return;
-        const data = await res.json();
+        const [profileRes, meRes] = await Promise.all([
+          fetch("/api/settings/profile", { headers: authHeaders(), cache: "no-store" }),
+          fetch("/api/auth/me", { headers: authHeaders(), cache: "no-store" }),
+        ]);
+        if (!profileRes.ok) throw new Error(await responseError(profileRes));
+        const profile = (await profileRes.json()) as ProfileView;
         if (!alive) return;
-        const nick: string = data?.user?.nickname ?? "";
-        // 昵称按「完整称呼」处理：名=完整昵称，姓留空，避免中文昵称被拆成单字。
-        setFirst(nick.trim() || "C");
-        setLast("");
-        setOrg(data?.user?.orgName ?? "");
-        setJobTitle(data?.user?.department ?? "");
-        const phone: string = data?.user?.phone ?? "";
-        setEmail(phone ? `${phone}（手机号登录）` : "未绑定邮箱");
-      } catch {
-        /* 未登录时保持空态 */
+        setFirst(profile.firstName);
+        setLast(profile.lastName);
+        setOrg(profile.organization);
+        setJobTitle(profile.jobTitle);
+        setScholar(profile.scholarUrl);
+        setWebsite(profile.websiteUrl);
+        setOrcid(profile.orcid);
+        setAreas(profile.researchAreas);
+        if (meRes.ok) {
+          const me = (await meRes.json()) as { user?: { phone?: unknown } };
+          const phone = typeof me.user?.phone === "string" ? me.user.phone : "";
+          setEmail(phone ? `${phone}（手机号登录）` : "未绑定邮箱");
+        }
+      } catch (caught) {
+        if (alive) setError(caught instanceof Error ? caught.message : "个人资料加载失败。");
+      } finally {
+        if (alive) setLoading(false);
       }
     })();
     return () => {
@@ -83,154 +130,192 @@ export function ProfilePanel() {
     };
   }, []);
 
+  async function save() {
+    setSaving(true);
+    setSaved("");
+    setError("");
+    try {
+      const response = await fetch("/api/settings/profile", {
+        method: "PUT",
+        headers: mutationHeaders(),
+        body: JSON.stringify({
+          firstName: first,
+          lastName: last,
+          organization: org,
+          jobTitle,
+          scholarUrl: scholar,
+          websiteUrl: website,
+          orcid,
+          researchAreas: areas,
+        }),
+      });
+      if (!response.ok) throw new Error(await responseError(response));
+      const profile = (await response.json()) as ProfileView;
+      setFirst(profile.firstName);
+      setLast(profile.lastName);
+      setOrg(profile.organization);
+      setJobTitle(profile.jobTitle);
+      setScholar(profile.scholarUrl);
+      setWebsite(profile.websiteUrl);
+      setOrcid(profile.orcid);
+      setAreas(profile.researchAreas);
+      setSaved("已保存到服务器。");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "保存失败。");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   const initials = (first.trim().slice(0, 2) || "CL").toUpperCase();
 
   return (
     <SettingsCard title="个人资料" description="更新您的个人信息和研究详情。">
-      <div className="space-y-5">
-        <div className="flex items-center gap-4">
-          <div className="group relative">
-            <span className="relative flex h-16 w-16 shrink-0 overflow-hidden rounded-full">
-              <span className="flex h-full w-full items-center justify-center rounded-full bg-gradient-to-br from-pink-300 via-purple-300 to-orange-300 text-lg font-medium text-foreground">
-                {initials}
+      {loading ? (
+        <p role="status" className="text-sm text-muted-foreground">加载个人资料…</p>
+      ) : (
+        <div className="space-y-5">
+          <div className="flex items-center gap-4">
+            <div className="group relative">
+              <span className="relative flex h-16 w-16 shrink-0 overflow-hidden rounded-full">
+                <span className="flex h-full w-full items-center justify-center rounded-full bg-gradient-to-br from-pink-300 via-purple-300 to-orange-300 text-lg font-medium text-foreground">
+                  {initials}
+                </span>
               </span>
-            </span>
+              <button
+                type="button"
+                aria-label="上传头像"
+                disabled
+                title="头像上传尚未接入"
+                className="absolute inset-0 flex cursor-not-allowed items-center justify-center rounded-full bg-black/40 opacity-0 transition-opacity group-hover:opacity-100"
+              >
+                <CameraIcon />
+              </button>
+              <input type="file" accept="image/*" className="hidden" />
+            </div>
+            <div className="space-y-1">
+              <p className="text-sm font-medium">个人头像</p>
+              <p className="text-xs text-muted-foreground">头像上传尚未接入，当前显示姓名首字。</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <Field label="名" htmlFor="settings-firstName">
+              <input id="settings-firstName" value={first} onChange={(e) => setFirst(e.target.value)} className={inputCls} />
+            </Field>
+            <Field label="姓" htmlFor="settings-lastName">
+              <input id="settings-lastName" value={last} onChange={(e) => setLast(e.target.value)} className={inputCls} />
+            </Field>
+          </div>
+
+          <div className="space-y-3 border-y border-border/30 py-4">
+            <div className="flex items-center justify-between gap-4">
+              <div className="min-w-0 space-y-1">
+                <label className={labelCls}>账户邮箱</label>
+                <p className="truncate text-sm font-medium">{email || "—"}</p>
+              </div>
+              <button type="button" disabled title="邮箱变更尚未接入" className={cn(outlineBtnCls, "cursor-not-allowed opacity-60")}>
+                更改邮箱
+              </button>
+            </div>
+          </div>
+
+          <Field label="所属机构" htmlFor="settings-company">
+            <input
+              id="settings-company"
+              value={org}
+              onChange={(e) => setOrg(e.target.value)}
+              placeholder="您的大学、公司或组织"
+              className={inputCls}
+            />
+          </Field>
+
+          <Field label="职位" htmlFor="settings-jobTitle">
+            <input
+              id="settings-jobTitle"
+              value={jobTitle}
+              onChange={(e) => setJobTitle(e.target.value)}
+              placeholder="例如：博士生、研究员、教授"
+              className={inputCls}
+            />
+          </Field>
+
+          <div className="space-y-2">
+            <label className={labelCls}>研究链接</label>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label className="text-xs font-normal text-muted-foreground">Google Scholar</label>
+                <input
+                  value={scholar}
+                  onChange={(e) => setScholar(e.target.value)}
+                  placeholder="Scholar 个人资料 URL"
+                  className={inputCls}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-normal text-muted-foreground">实验室或个人网站</label>
+                <input
+                  value={website}
+                  onChange={(e) => setWebsite(e.target.value)}
+                  placeholder="网站 URL"
+                  className={inputCls}
+                />
+              </div>
+            </div>
+          </div>
+
+          <Field label="ORCID iD" htmlFor="settings-orcidId">
+            <input
+              id="settings-orcidId"
+              value={orcid}
+              onChange={(e) => setOrcid(e.target.value)}
+              placeholder="例如 0000-0002-1825-0097"
+              className={inputCls}
+            />
+          </Field>
+
+          <div className="space-y-3">
+            <label className={labelCls}>研究领域</label>
+            <p className="text-xs text-muted-foreground">展示为中文标签，保存时使用与参考产品一致的英文键。</p>
+            <div className="flex flex-wrap gap-2">
+              {RESEARCH_AREAS.map((area) => {
+                const on = areas.includes(area);
+                return (
+                  <button
+                    key={area}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setAreas((prev) => (on ? prev.filter((value) => value !== area) : [...prev, area]))}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition-all",
+                      on
+                        ? "border-transparent bg-primary text-primary-foreground"
+                        : "border-border bg-background text-foreground hover:bg-muted",
+                    )}
+                  >
+                    {on && <Check className="h-3.5 w-3.5" />}
+                    {RESEARCH_AREA_LABELS[area]}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+
+          <div className="flex items-center gap-3 border-t border-border/30 pt-2">
             <button
               type="button"
-              aria-label="上传头像"
-              className="absolute inset-0 flex cursor-pointer items-center justify-center rounded-full bg-black/40 opacity-0 transition-opacity group-hover:opacity-100"
+              onClick={() => void save()}
+              disabled={saving}
+              className={cn(primaryBtnCls, "disabled:cursor-not-allowed disabled:opacity-60")}
             >
-              <CameraIcon />
+              {saving ? "保存中…" : "保存"}
             </button>
-            <input type="file" accept="image/*" className="hidden" />
-          </div>
-          <div className="space-y-1">
-            <p className="text-sm font-medium">个人头像</p>
-            <p className="text-xs text-muted-foreground">
-              点击上传（PNG、JPG、WebP、GIF — 最大 5 MB）
-            </p>
+            {saved && <span role="status" className="text-xs text-muted-foreground">{saved}</span>}
           </div>
         </div>
-
-        <div className="grid grid-cols-2 gap-4">
-          <Field label="名" htmlFor="settings-firstName">
-            <input
-              id="settings-firstName"
-              value={first}
-              onChange={(e) => setFirst(e.target.value)}
-              className={inputCls}
-            />
-          </Field>
-          <Field label="姓" htmlFor="settings-lastName">
-            <input
-              id="settings-lastName"
-              value={last}
-              onChange={(e) => setLast(e.target.value)}
-              className={inputCls}
-            />
-          </Field>
-        </div>
-
-        <div className="space-y-3 border-y border-border/30 py-4">
-          <div className="flex items-center justify-between gap-4">
-            <div className="min-w-0 space-y-1">
-              <label className={labelCls}>账户邮箱</label>
-              <p className="truncate text-sm font-medium">{email || "—"}</p>
-            </div>
-            <button type="button" className={outlineBtnCls}>
-              更改邮箱
-            </button>
-          </div>
-        </div>
-
-        <Field label="所属机构" htmlFor="settings-company">
-          <input
-            id="settings-company"
-            value={org}
-            onChange={(e) => setOrg(e.target.value)}
-            placeholder="您的大学、公司或组织"
-            className={inputCls}
-          />
-        </Field>
-
-        <Field label="职位" htmlFor="settings-jobTitle">
-          <input
-            id="settings-jobTitle"
-            value={jobTitle}
-            onChange={(e) => setJobTitle(e.target.value)}
-            placeholder="例如：博士生、研究员、教授"
-            className={inputCls}
-          />
-        </Field>
-
-        <div className="space-y-2">
-          <label className={labelCls}>研究链接</label>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <label className="text-xs font-normal text-muted-foreground">Google Scholar</label>
-              <input
-                value={scholar}
-                onChange={(e) => setScholar(e.target.value)}
-                placeholder="Scholar 个人资料 URL"
-                className={inputCls}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-xs font-normal text-muted-foreground">实验室或个人网站</label>
-              <input
-                value={website}
-                onChange={(e) => setWebsite(e.target.value)}
-                placeholder="网站 URL"
-                className={inputCls}
-              />
-            </div>
-          </div>
-        </div>
-
-        <Field label="ORCID iD" htmlFor="settings-orcidId">
-          <input
-            id="settings-orcidId"
-            value={orcid}
-            onChange={(e) => setOrcid(e.target.value)}
-            placeholder="例如 0000-0002-1825-0097"
-            className={inputCls}
-          />
-        </Field>
-
-        <div className="space-y-3">
-          <label className={labelCls}>研究领域</label>
-          <div className="flex flex-wrap gap-2">
-            {RESEARCH_AREAS.map((a) => {
-              const on = areas.includes(a);
-              return (
-                <button
-                  key={a}
-                  type="button"
-                  onClick={() =>
-                    setAreas((prev) => (on ? prev.filter((x) => x !== a) : [...prev, a]))
-                  }
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition-all",
-                    on
-                      ? "border-transparent bg-primary text-primary-foreground"
-                      : "border-border bg-background text-foreground hover:bg-muted",
-                  )}
-                >
-                  {on && <Check className="h-3.5 w-3.5" />}
-                  {a}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3 border-t border-border/30 pt-2">
-          <button type="button" onClick={() => setSaved(true)} className={primaryBtnCls}>
-            保存
-          </button>
-          {saved && <span className="text-xs text-muted-foreground">本地已保存（后端暂无资料接口）</span>}
-        </div>
-      </div>
+      )}
     </SettingsCard>
   );
 }
@@ -412,91 +497,326 @@ export function PersonalizationPanel() {
 }
 
 /* ---------------------------------------------------------------- *
- * 团队 /settings/team
- * ---------------------------------------------------------------- */
-
-export function TeamPanel() {
-  return (
-    <SettingsCard title="团队" description="创建团队与同事协作，获得优先访问权限。">
-      <div>
-        <button type="button" className={primaryBtnCls}>
-          <Plus className="h-4 w-4" />
-          创建团队
-        </button>
-      </div>
-    </SettingsCard>
-  );
-}
-
-/* ---------------------------------------------------------------- *
  * 连接器 /settings/connectors
  * ---------------------------------------------------------------- */
 
-const CLOUD_STORES = ["Google Drive", "Dropbox", "Box"];
-
-const MCP_SERVERS = [
-  { name: "GitHub", desc: "GitHub 托管的 MCP 服务器（仓库、议题、拉取请求、操作）。" },
-  { name: "Linear", desc: "Linear 托管的 MCP 服务器（议题、项目、评论、周期）。" },
-];
+type ConnectorState = { key: string; enabled: boolean; connected: boolean; accountLabel: string };
+type CustomConnectorView = ConnectorState & {
+  id: string;
+  name: string;
+  serverUrl: string;
+  authMode: "oauth" | "token";
+  description: string;
+  custom: true;
+};
+type ConnectorsView = {
+  cloudStores: Array<{ key: string; name: string; connected: boolean }>;
+  mcpServers: Array<{
+    key: string;
+    name: string;
+    description: string;
+    enabled: boolean;
+    connected: boolean;
+    accountLabel: string;
+  }>;
+  customConnectors: CustomConnectorView[];
+};
 
 export function ConnectorsPanel() {
-  const [mcp, setMcp] = useState<Record<string, boolean>>({});
+  const [view, setView] = useState<ConnectorsView | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState("");
+  const [dialogOpen, setDialogOpen] = useState(false);
+
+  async function load() {
+    setLoading(true);
+    setError("");
+    try {
+      const response = await fetch("/api/settings/connectors", { headers: authHeaders(), cache: "no-store" });
+      if (!response.ok) throw new Error(await responseError(response));
+      setView((await response.json()) as ConnectorsView);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "连接器加载失败。");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void load();
+  }, []);
+
+  async function patchConnector(key: string, body: Record<string, unknown>) {
+    setBusy(key);
+    setError("");
+    try {
+      const response = await fetch(`/api/settings/connectors/${encodeURIComponent(key)}`, {
+        method: "PATCH",
+        headers: mutationHeaders(),
+        body: JSON.stringify(body),
+      });
+      if (!response.ok) throw new Error(await responseError(response));
+      await load();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "连接器更新失败。");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function removeCustom(connector: CustomConnectorView) {
+    if (typeof window !== "undefined" && !window.confirm(`删除连接器「${connector.name}」？`)) return;
+    setBusy(connector.key);
+    setError("");
+    try {
+      const response = await fetch(`/api/settings/connectors/${encodeURIComponent(connector.key)}`, {
+        method: "DELETE",
+        headers: authHeaders(),
+      });
+      if (!response.ok) throw new Error(await responseError(response));
+      await load();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "连接器删除失败。");
+    } finally {
+      setBusy("");
+    }
+  }
 
   return (
     <div className="space-y-6">
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <SettingsCard
         title="已连接云存储"
         description="连接您的云存储账户，无需先下载即可直接导入文件。"
         icon={<Cloud className="h-5 w-5" />}
       >
-        <div className="space-y-3">
-          {CLOUD_STORES.map((s) => (
-            <div key={s} className="flex items-center justify-between rounded-lg border px-3 py-2">
-              <div className="flex items-center gap-3">
-                <span className="text-sm font-medium">{s}</span>
-                <span className="text-xs text-muted-foreground">未连接</span>
+        {loading ? (
+          <p role="status" className="text-sm text-muted-foreground">加载连接器…</p>
+        ) : (
+          <div className="space-y-3">
+            {(view?.cloudStores ?? []).map((store) => (
+              <div key={store.key} className="flex items-center justify-between rounded-lg border px-3 py-2">
+                <div className="flex items-center gap-3">
+                  <span className="text-sm font-medium">{store.name}</span>
+                  <span className="text-xs text-muted-foreground">{store.connected ? "已连接" : "未连接"}</span>
+                </div>
+                <button
+                  type="button"
+                  disabled={busy === store.key}
+                  onClick={() => void patchConnector(store.key, store.connected ? { connected: false } : { connected: true })}
+                  className={cn(outlineBtnCls, "disabled:cursor-not-allowed disabled:opacity-60")}
+                >
+                  {busy === store.key ? "处理中…" : store.connected ? "断开" : "连接"}
+                </button>
               </div>
-              <button type="button" className={outlineBtnCls}>
-                连接
-              </button>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </SettingsCard>
 
       <SettingsCard
         title="MCP 连接器"
         description="启用您组织可用的 MCP 服务器，然后连接您的账户，让代理能够以您的名义使用它们的工具。"
       >
-        <div className="space-y-4">
-          {MCP_SERVERS.map((s) => (
-            <div key={s.name} className="rounded-md border p-3 opacity-70">
-              <div className="flex items-start justify-between gap-4">
-                <div className="space-y-0.5">
-                  <p className="text-sm font-medium">{s.name}</p>
-                  <p className="text-xs text-muted-foreground">{s.desc}</p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="flex items-center gap-2">
+        {loading ? (
+          <p role="status" className="text-sm text-muted-foreground">加载连接器…</p>
+        ) : (
+          <div className="space-y-4">
+            {(view?.mcpServers ?? []).map((server) => (
+              <div key={server.key} className="rounded-md border p-3">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="space-y-0.5">
+                    <p className="text-sm font-medium">{server.name}</p>
+                    <p className="text-xs text-muted-foreground">{server.description}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {server.connected
+                        ? `已连接${server.accountLabel ? `（${server.accountLabel}）` : ""}`
+                        : server.enabled
+                          ? "已启用，账户未连接"
+                          : "未启用"}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3">
                     <SettingsSwitch
-                      label={`启用 ${s.name}`}
-                      checked={Boolean(mcp[s.name])}
-                      onChange={(v) => setMcp((prev) => ({ ...prev, [s.name]: v }))}
+                      label={`启用 ${server.name}`}
+                      checked={server.enabled}
+                      onChange={(value) => void patchConnector(server.key, { enabled: value })}
                     />
+                    {server.enabled && (
+                      <button
+                        type="button"
+                        disabled={busy === server.key}
+                        onClick={() => void patchConnector(server.key, { connected: !server.connected })}
+                        className={cn(outlineBtnCls, "px-2.5 py-1 text-xs disabled:cursor-not-allowed disabled:opacity-60")}
+                      >
+                        {server.connected ? "断开账户" : "连接账户"}
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
+            ))}
+
+            {(view?.customConnectors ?? []).length > 0 && (
+              <div className="space-y-3 border-t border-border/30 pt-3">
+                <p className="text-sm font-medium">自定义连接器</p>
+                {view?.customConnectors.map((connector) => (
+                  <div key={connector.key} className="rounded-md border p-3">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="min-w-0 space-y-0.5">
+                        <p className="truncate text-sm font-medium">{connector.name}</p>
+                        <p className="truncate text-xs text-muted-foreground">{connector.serverUrl}</p>
+                        {connector.description && <p className="text-xs text-muted-foreground">{connector.description}</p>}
+                        <p className="text-xs text-muted-foreground">
+                          {connector.authMode === "token" ? "令牌授权" : "OAuth"} ·{" "}
+                          {connector.connected ? "已连接" : connector.enabled ? "已启用" : "未启用"}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <SettingsSwitch
+                          label={`启用 ${connector.name}`}
+                          checked={connector.enabled}
+                          onChange={(value) => void patchConnector(connector.key, { enabled: value })}
+                        />
+                        <button
+                          type="button"
+                          disabled={busy === connector.key}
+                          onClick={() => void removeCustom(connector)}
+                          className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-destructive disabled:cursor-not-allowed disabled:opacity-60"
+                          aria-label={`删除 ${connector.name}`}
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div>
+              <button type="button" onClick={() => setDialogOpen(true)} className={outlineBtnCls}>
+                <Plus className="mr-2 h-4 w-4" />
+                添加自定义连接器
+              </button>
             </div>
-          ))}
-          <div>
-            <button type="button" className={outlineBtnCls}>
-              <Plus className="mr-2 h-4 w-4" />
-              添加自定义连接器
+          </div>
+        )}
+      </SettingsCard>
+
+      <CustomConnectorDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        onCreated={() => {
+          setDialogOpen(false);
+          void load();
+        }}
+      />
+    </div>
+  );
+}
+
+function CustomConnectorDialog({
+  open,
+  onOpenChange,
+  onCreated,
+}: {
+  open: boolean;
+  onOpenChange: (value: boolean) => void;
+  onCreated: () => void;
+}) {
+  const [name, setName] = useState("");
+  const [serverUrl, setServerUrl] = useState("");
+  const [authMode, setAuthMode] = useState<"oauth" | "token">("oauth");
+  const [description, setDescription] = useState("");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  async function create() {
+    setSaving(true);
+    setError("");
+    try {
+      const response = await fetch("/api/settings/connectors", {
+        method: "POST",
+        headers: mutationHeaders(),
+        body: JSON.stringify({ name, serverUrl, authMode, description }),
+      });
+      if (!response.ok) throw new Error(await responseError(response));
+      setName("");
+      setServerUrl("");
+      setAuthMode("oauth");
+      setDescription("");
+      onCreated();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "连接器创建失败。");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>添加自定义连接器</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-3">
+          <Field label="名称" htmlFor="connector-name">
+            <input
+              id="connector-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="例如：实验室 MCP"
+              className={inputCls}
+            />
+          </Field>
+          <Field label="服务器地址" htmlFor="connector-url">
+            <input
+              id="connector-url"
+              value={serverUrl}
+              onChange={(e) => setServerUrl(e.target.value)}
+              placeholder="https://example.com/mcp"
+              className={inputCls}
+            />
+          </Field>
+          <Field label="授权方式" htmlFor="connector-auth">
+            <select
+              id="connector-auth"
+              value={authMode}
+              onChange={(e) => setAuthMode(e.target.value === "token" ? "token" : "oauth")}
+              className={inputCls}
+            >
+              <option value="oauth">OAuth</option>
+              <option value="token">访问令牌</option>
+            </select>
+          </Field>
+          <Field label="说明" htmlFor="connector-description">
+            <input
+              id="connector-description"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="可选"
+              className={inputCls}
+            />
+          </Field>
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          <div className="flex justify-end gap-2 pt-1">
+            <button type="button" onClick={() => onOpenChange(false)} className={outlineBtnCls}>
+              取消
+            </button>
+            <button
+              type="button"
+              onClick={() => void create()}
+              disabled={saving || !name.trim() || !serverUrl.trim()}
+              className={cn(primaryBtnCls, "disabled:cursor-not-allowed disabled:opacity-60")}
+            >
+              {saving ? "保存中…" : "保存"}
             </button>
           </div>
         </div>
-      </SettingsCard>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -504,76 +824,209 @@ export function ConnectorsPanel() {
  * 外部集成 /settings/integrations
  * ---------------------------------------------------------------- */
 
-const INTEGRATIONS = [
-  { name: "Adaptyv", desc: "Adaptyv Bio Foundry API，用于蛋白质表征实验。" },
-  {
-    name: "Boltz",
-    desc: "Boltz Compute API，用于运行 Boltz 结构预测与建模工作流。",
-  },
-  {
-    name: "NVIDIA NIM",
-    desc: "NVIDIA API 密钥（build.nvidia.com），用于任意 NVIDIA 托管的 NIM 模型——覆盖生物、基因组学、化学及通用 LLM（如 Evo 2、OpenFold3、AlphaFold2、RFdiffusion，以及智生云算（BioAgent）未原生托管的模型）。",
-  },
-  {
-    name: "DISGENET",
-    desc: "基因-疾病关联数据库，提供变异-疾病映射与证据评分。",
-  },
-  {
-    name: "OncoKB",
-    desc: "精准肿瘤学知识库，用于注释突变、拷贝数变异、融合及临床可操作性。",
-  },
-  {
-    name: "Synapse",
-    desc: "Sage Bionetworks 数据仓库，用于共享和获取生物医学数据集。",
-  },
-  {
-    name: "Genomic Intelligence",
-    desc: "托管的 DNA 序列模型，用于启动子、剪接、增强子、染色质、表达及基因结构预测。",
-  },
-];
+type IntegrationStatus = "unconfigured" | "saved" | "verified" | "failed";
+type IntegrationView = {
+  key: string;
+  name: string;
+  description: string;
+  configured: boolean;
+  keyHint: string;
+  status: IntegrationStatus;
+  testedAt: string | null;
+};
+
+const INTEGRATION_STATUS_TEXT: Record<IntegrationStatus, string> = {
+  unconfigured: "未配置",
+  saved: "已保存，未测试",
+  verified: "已通过测试",
+  failed: "测试未通过",
+};
 
 export function IntegrationsPanel() {
-  const [keys, setKeys] = useState<Record<string, string>>({});
+  const [integrations, setIntegrations] = useState<IntegrationView[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [visible, setVisible] = useState<Record<string, boolean>>({});
+  const [busy, setBusy] = useState("");
+  const [notes, setNotes] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      try {
+        const response = await fetch("/api/settings/integrations", { headers: authHeaders(), cache: "no-store" });
+        if (!response.ok) throw new Error(await responseError(response));
+        const body = (await response.json()) as { integrations: IntegrationView[] };
+        if (alive) setIntegrations(body.integrations);
+      } catch (caught) {
+        if (alive) setError(caught instanceof Error ? caught.message : "外部集成加载失败。");
+      } finally {
+        if (alive) setLoading(false);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  function replaceIntegration(next: IntegrationView) {
+    setIntegrations((prev) => prev.map((entry) => (entry.key === next.key ? next : entry)));
+  }
+
+  async function save(integration: IntegrationView) {
+    const apiKey = drafts[integration.key]?.trim() ?? "";
+    if (!apiKey) {
+      setNotes((prev) => ({ ...prev, [integration.key]: "请先输入 API 密钥。" }));
+      return;
+    }
+    setBusy(integration.key);
+    setNotes((prev) => ({ ...prev, [integration.key]: "" }));
+    try {
+      const response = await fetch("/api/settings/integrations", {
+        method: "PUT",
+        headers: mutationHeaders(),
+        body: JSON.stringify({ key: integration.key, apiKey }),
+      });
+      if (!response.ok) throw new Error(await responseError(response));
+      const next = (await response.json()) as IntegrationView;
+      replaceIntegration(next);
+      setDrafts((prev) => ({ ...prev, [integration.key]: "" }));
+      setNotes((prev) => ({ ...prev, [integration.key]: "已加密保存。" }));
+    } catch (caught) {
+      setNotes((prev) => ({ ...prev, [integration.key]: caught instanceof Error ? caught.message : "保存失败。" }));
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function test(integration: IntegrationView) {
+    setBusy(integration.key);
+    setNotes((prev) => ({ ...prev, [integration.key]: "测试中…" }));
+    try {
+      const response = await fetch(`/api/settings/integrations/${encodeURIComponent(integration.key)}/test`, {
+        method: "POST",
+        headers: authHeaders(),
+      });
+      if (!response.ok) throw new Error(await responseError(response));
+      const result = (await response.json()) as { ok: boolean; message: string; mode: "live" | "format" };
+      setIntegrations((prev) =>
+        prev.map((entry) =>
+          entry.key === integration.key
+            ? { ...entry, status: result.ok ? "verified" : "failed", testedAt: new Date().toISOString() }
+            : entry,
+        ),
+      );
+      setNotes((prev) => ({ ...prev, [integration.key]: result.message }));
+    } catch (caught) {
+      setNotes((prev) => ({ ...prev, [integration.key]: caught instanceof Error ? caught.message : "测试失败。" }));
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function remove(integration: IntegrationView) {
+    setBusy(integration.key);
+    setNotes((prev) => ({ ...prev, [integration.key]: "" }));
+    try {
+      const response = await fetch(`/api/settings/integrations/${encodeURIComponent(integration.key)}`, {
+        method: "DELETE",
+        headers: authHeaders(),
+      });
+      if (!response.ok) throw new Error(await responseError(response));
+      setIntegrations((prev) =>
+        prev.map((entry) =>
+          entry.key === integration.key
+            ? { ...entry, configured: false, keyHint: "", status: "unconfigured", testedAt: null }
+            : entry,
+        ),
+      );
+      setNotes((prev) => ({ ...prev, [integration.key]: "已清除保存的密钥。" }));
+    } catch (caught) {
+      setNotes((prev) => ({ ...prev, [integration.key]: caught instanceof Error ? caught.message : "清除失败。" }));
+    } finally {
+      setBusy("");
+    }
+  }
 
   return (
     <SettingsCard
       title="外部集成"
-      description="通过提供API密钥连接外部数据源。配置后，AI代理将能够在分析会话期间访问这些数据源。"
+      description="通过提供 API 密钥连接外部数据源。密钥加密后保存在服务器，配置后 AI 代理可在分析会话期间访问这些数据源。"
       icon={<Database className="h-5 w-5" />}
     >
-      <div className="space-y-6">
-        {INTEGRATIONS.map((it) => (
-          <div key={it.name} className="space-y-3 border-b border-border/30 pb-4 last:border-b-0 last:pb-0">
-            <div className="space-y-0.5">
-              <p className="text-sm font-medium">{it.name}</p>
-              <p className="text-sm text-muted-foreground">{it.desc}</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="relative flex-1">
-                <input
-                  type={visible[it.name] ? "text" : "password"}
-                  value={keys[it.name] ?? ""}
-                  onChange={(e) => setKeys((prev) => ({ ...prev, [it.name]: e.target.value }))}
-                  placeholder="输入API密钥"
-                  className={inputCls}
-                />
+      {loading ? (
+        <p role="status" className="text-sm text-muted-foreground">加载外部集成…</p>
+      ) : (
+        <div className="space-y-6">
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          {integrations.map((integration) => (
+            <div key={integration.key} className="space-y-3 border-b border-border/30 pb-4 last:border-b-0 last:pb-0">
+              <div className="space-y-0.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-sm font-medium">{integration.name}</p>
+                  <span className="text-xs text-muted-foreground">
+                    {INTEGRATION_STATUS_TEXT[integration.status]}
+                    {integration.configured && integration.keyHint ? ` · 尾号 ${integration.keyHint}` : ""}
+                  </span>
+                </div>
+                <p className="text-sm text-muted-foreground">{integration.description}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1">
+                  <input
+                    type={visible[integration.key] ? "text" : "password"}
+                    value={drafts[integration.key] ?? ""}
+                    onChange={(e) => setDrafts((prev) => ({ ...prev, [integration.key]: e.target.value }))}
+                    placeholder={integration.configured ? "输入新密钥以替换已保存的密钥" : "输入API密钥"}
+                    aria-label={`${integration.name} API 密钥`}
+                    autoComplete="off"
+                    className={inputCls}
+                  />
+                  <button
+                    type="button"
+                    aria-label={`${visible[integration.key] ? "隐藏" : "显示"} ${integration.name} API 密钥`}
+                    onClick={() => setVisible((prev) => ({ ...prev, [integration.key]: !prev[integration.key] }))}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  >
+                    {visible[integration.key] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
                 <button
                   type="button"
-                  aria-label={`Show ${it.name} API key`}
-                  onClick={() => setVisible((prev) => ({ ...prev, [it.name]: !prev[it.name] }))}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  disabled={busy === integration.key}
+                  onClick={() => void save(integration)}
+                  className={cn(outlineBtnCls, "disabled:cursor-not-allowed disabled:opacity-60")}
                 >
-                  {visible[it.name] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  保存
                 </button>
+                <button
+                  type="button"
+                  disabled={busy === integration.key || !integration.configured}
+                  onClick={() => void test(integration)}
+                  className={cn(outlineBtnCls, "disabled:cursor-not-allowed disabled:opacity-60")}
+                >
+                  测试
+                </button>
+                {integration.configured && (
+                  <button
+                    type="button"
+                    disabled={busy === integration.key}
+                    onClick={() => void remove(integration)}
+                    className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-destructive disabled:cursor-not-allowed disabled:opacity-60"
+                    aria-label={`清除 ${integration.name} API 密钥`}
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
               </div>
-              <button type="button" className={outlineBtnCls}>
-                保存
-              </button>
+              {notes[integration.key] && (
+                <p role="status" className="text-xs text-muted-foreground">{notes[integration.key]}</p>
+              )}
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </SettingsCard>
   );
 }
@@ -584,15 +1037,65 @@ export function IntegrationsPanel() {
 
 export function PrivacyPanel() {
   const [optIn, setOptIn] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      try {
+        const response = await fetch("/api/settings/privacy", { headers: authHeaders(), cache: "no-store" });
+        if (!response.ok) throw new Error(await responseError(response));
+        const body = (await response.json()) as { improveExperience: boolean };
+        if (alive) setOptIn(body.improveExperience);
+      } catch (caught) {
+        if (alive) setError(caught instanceof Error ? caught.message : "隐私设置加载失败。");
+      } finally {
+        if (alive) setLoading(false);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  async function update(next: boolean) {
+    const previous = optIn;
+    setOptIn(next);
+    setSaving(true);
+    setError("");
+    try {
+      const response = await fetch("/api/settings/privacy", {
+        method: "PUT",
+        headers: mutationHeaders(),
+        body: JSON.stringify({ improveExperience: next }),
+      });
+      if (!response.ok) throw new Error(await responseError(response));
+      const body = (await response.json()) as { improveExperience: boolean };
+      setOptIn(body.improveExperience);
+    } catch (caught) {
+      setOptIn(previous);
+      setError(caught instanceof Error ? caught.message : "隐私设置保存失败。");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
     <SettingsCard title="隐私">
-      <SwitchRow
-        title="帮助改善智生云算"
-        desc="允许使用您的任务会话来训练和改进智生云算（BioAgent）AI 模型。"
-        checked={optIn}
-        onChange={setOptIn}
-        bordered={false}
-      />
+      <div className="space-y-3">
+        <SwitchRow
+          title="帮助改善智生云算"
+          desc="允许使用您的任务会话来训练和改进智生云算（BioAgent）AI 模型。"
+          checked={optIn}
+          onChange={(value) => void update(value)}
+          bordered={false}
+        />
+        {loading && <p role="status" className="text-xs text-muted-foreground">加载隐私设置…</p>}
+        {saving && <p role="status" className="text-xs text-muted-foreground">保存中…</p>}
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      </div>
     </SettingsCard>
   );
 }

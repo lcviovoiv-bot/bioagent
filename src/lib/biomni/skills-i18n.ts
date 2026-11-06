@@ -207,6 +207,8 @@ export const SKILL_DESC_ZH: Record<string, string> = {
     "用于预测或基准测试单细胞对 CRISPR、CRISPRi 或 CRISPRa 扰动的转录响应。在 Perturb-seq/GEARS 格式数据上评估 scGPT、GEARS、scFoundation 或 CellFlow 等虚拟细胞模型，含未见扰动的泛化与留出差异表达指标。",
   "gwas-to-function-twas":
     "用于通过全转录组关联研究（TWAS）把 GWAS 位点连接到候选因果基因与治疗靶点。",
+  "med-chem-filters":
+    "用于对一组小分子（SMILES、CSV/TSV、Excel .xlsx、SDF 或 InChI）应用药物化学过滤器：assay-interference 警示（PAINS）、反应性与毒性结构警示（Brenk、NIH、ChEMBL 警示集）、NIBR 严重度、Lilly MedChem 扣分、类药性规则（Ro5、Veber、lead-like、CNS 等）与化学合理性检查，基于 RDKit FilterCatalog 与 datamol-io/medchem。先解读数据集并询问要应用哪些过滤器、以及采用拒绝（严格通过/不通过）、打分（扣分、严重度）还是专家规则集共识（可配置的一致性启发式），再执行过滤；用户授权时只应用共识结果。返回带全部分数的通过/未通过数据集，以及 md 与 html 报告。不用于数据集清洗（请用 molecular-dataset-qc）或 ADMET 性质预测（请用 molecular-property-admet）。",
 };
 
 /** 取中文简介；没有译文时回落到原英文，避免出现空白卡片。 */

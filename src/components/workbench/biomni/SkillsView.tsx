@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Check, ChevronDown, Plus, Search } from "lucide-react";
 import { BIOAGENT_SKILLS, SKILL_CATEGORIES } from "@/lib/biomni/skills-index";
 import { categoryZh, skillDescZh, skillDisplayName, updatedZh } from "@/lib/biomni/skills-i18n";
+import { isSkillEnabled } from "@/lib/biomni/skill-preferences";
+import { setSkillEnabled, useDisabledSkillIds } from "@/lib/biomni/use-skill-preferences";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 
@@ -26,6 +28,7 @@ export function SkillsView() {
   const [source, setSource] = useState("all");
   const [category, setCategory] = useState("");
   const [catOpen, setCatOpen] = useState(false);
+  const disabledSkillIds = useDisabledSkillIds();
 
   const list = useMemo(() => {
     const k = q.trim().toLowerCase();
@@ -198,7 +201,9 @@ export function SkillsView() {
                         <span className="h-px flex-1 bg-border" />
                       </div>
 
-                      {list.map((s) => (
+                      {list.map((s) => {
+                        const enabled = isSkillEnabled(s.id, s.enabled, disabledSkillIds);
+                        return (
                         <article
                           key={s.id}
                           className="group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border border-border bg-background p-5 text-left transition-all hover:border-primary/30"
@@ -234,14 +239,21 @@ export function SkillsView() {
                             </span>
                             <button
                               type="button"
+                              aria-label={
+                                enabled
+                                  ? locale === "en" ? "Disable skill" : "停用技能"
+                                  : locale === "en" ? "Enable skill" : "启用技能"
+                              }
+                              aria-pressed={enabled}
+                              onClick={() => setSkillEnabled(s.id, !enabled)}
                               className={cn(
                                 "group/ctl inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
-                                s.enabled
+                                enabled
                                   ? "border-primary/40 bg-primary/20"
                                   : "border-border bg-background text-muted-foreground hover:bg-muted",
                               )}
                             >
-                              {s.enabled ? (
+                              {enabled ? (
                                 <>
                                   <Check className="h-3.5 w-3.5 text-primary group-hover/ctl:hidden" />
                                   <span className="group-hover/ctl:hidden">{locale === "en" ? "Enabled" : "已启用"}</span>
@@ -255,7 +267,8 @@ export function SkillsView() {
                             </button>
                           </div>
                         </article>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 )}

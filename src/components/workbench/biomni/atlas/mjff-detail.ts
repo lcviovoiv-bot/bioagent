@@ -140,7 +140,7 @@ export function isMissing(raw: string | undefined): boolean {
 
 /** Values are formatted exactly as the captured drawer formats them. */
 export function formatReading(raw: string | undefined, unit?: MjffUnit): string {
-  if (isMissing(raw)) return "—";
+  if (raw === undefined || isMissing(raw)) return "—";
   if (unit === "percent") return raw + "%";
   if (unit === "cell-types") return raw + " of 8";
   if (unit === "log2fc") return raw + " log₂FC";

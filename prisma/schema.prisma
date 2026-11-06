@@ -154,6 +154,11 @@ model User {
   invoiceProfiles InvoiceProfile[]
   invoiceRequests InvoiceRequest[]
   feedback        Feedback[]
+  profile          UserProfile?
+  preference       UserPreference?
+  customConnectors CustomConnector[]
+  connectorStates  ConnectorState[]
+  integrations     IntegrationCredential[]
 
   @@index([phone])
 }
@@ -1127,4 +1132,72 @@ model RuntimePrestartFailureFence {
   reason      String
   createdAtMs BigInt
   protocol    String
+}
+
+// Settings → Profile. One row per user; a missing row falls back to User fields.
+model UserProfile {
+  userId            String   @id
+  firstName         String   @default("")
+  lastName          String   @default("")
+  scholarUrl        String   @default("")
+  websiteUrl        String   @default("")
+  orcid             String   @default("")
+  researchAreasJson String   @default("[]")
+  updatedAt         DateTime @updatedAt
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Settings → Privacy. A missing row means the reference default (opt in).
+model UserPreference {
+  userId            String   @id
+  improveExperience Boolean  @default(true)
+  updatedAt         DateTime @updatedAt
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Settings → Connectors. Custom MCP connectors are stored per user.
+model CustomConnector {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  serverUrl   String
+  authMode    String   @default("oauth")
+  description String   @default("")
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, name])
+  @@index([userId])
+}
+
+// Settings → Connectors. Enable/connect state for built-in and custom connectors.
+model ConnectorState {
+  id           String   @id @default(cuid())
+  userId       String
+  connectorKey String
+  enabled      Boolean  @default(false)
+  connected    Boolean  @default(false)
+  accountLabel String   @default("")
+  updatedAt    DateTime @updatedAt
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, connectorKey])
+  @@index([userId])
+}
+
+// Settings → Integrations. Only the sealed key and a last-4 hint are stored.
+model IntegrationCredential {
+  id             String    @id @default(cuid())
+  userId         String
+  integrationKey String
+  sealedKey      String
+  keyHint        String    @default("")
+  status         String    @default("saved")
+  testedAt       DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, integrationKey])
+  @@index([userId])
 }

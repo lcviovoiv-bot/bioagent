@@ -763,6 +763,14 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     enabled: true,
     detailId: "6313334ee7324c7099fa65c5f5ee9590",
   },
+  {
+    id: "med-chem-filters",
+    name: "med-chem-filters",
+    category: "Drug Discovery",
+    description: "Use to screen a set of small molecules (SMILES, CSV/TSV, Excel .xlsx, SDF or InChI) with medicinal-chemistry filters: assay-interference alerts (PAINS), reactive and toxic structural alerts (Brenk, NIH, ChEMBL alert sets), NIBR severity, Lilly MedChem demerits, drug-likeness rules (Ro5, Veber, lead-like, CNS, ...) and chemical sanity checks, via RDKit FilterCatalog and datamol-io/medchem. Interprets the dataset and asks which filters to apply and whether to reject (strict pass/fail), score (demerits, severities) or apply the consensus of expert rule sets (a configurable agreement heuristic), before filtering anything; when the user delegates, applies only the consensus. Returns passing and failing datasets with all scores attached plus md and html reports. Not for dataset cleaning (use molecular-dataset-qc) or ADMET property prediction (use molecular-property-admet).",
+    updated: "Last updated 2026年10月31日",
+    enabled: true,
+  },
 ];
 
 export function getBioAgentSkillMeta(id: string): BioAgentSkillMeta | undefined {
