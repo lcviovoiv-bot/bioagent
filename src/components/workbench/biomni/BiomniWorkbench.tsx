@@ -652,7 +652,18 @@ function ComputeHelpPopover({
 export type PanelLoadState = { status: "loading" | "ready" | "error"; error: string | null };
 
 /** 计算面板里的一行作业：只取列表需要的字段，畸形项直接丢弃。 */
-export type ComputeJob = { id: string; status: string; planId: string };
+export type ComputeJob = {
+  id: string;
+  status: string;
+  planId: string;
+  pipelineId?: string;
+  cpus?: number;
+  timeSec?: number;
+  startedAt?: string;
+  endedAt?: string;
+  logTail?: string;
+  error?: string;
+};
 
 export function computeJobsFromPayload(payload: unknown): ComputeJob[] {
   if (!payload || typeof payload !== "object") return [];
@@ -667,6 +678,13 @@ export function computeJobsFromPayload(payload: unknown): ComputeJob[] {
       id: row.id,
       status: typeof row.status === "string" && row.status ? row.status : "unknown",
       planId: typeof row.planId === "string" ? row.planId : "",
+      pipelineId: typeof row.pipelineId === "string" ? row.pipelineId : "",
+      cpus: typeof row.cpus === "number" ? row.cpus : undefined,
+      timeSec: typeof row.timeSec === "number" ? row.timeSec : undefined,
+      startedAt: typeof row.startedAt === "string" ? row.startedAt : undefined,
+      endedAt: typeof row.endedAt === "string" ? row.endedAt : undefined,
+      logTail: typeof row.logTail === "string" ? row.logTail : undefined,
+      error: typeof row.error === "string" ? row.error : undefined,
     });
   }
   return out;
@@ -683,6 +701,21 @@ function jobStatusLabel(t: ReturnType<typeof useI18n>["t"], status: string): str
     paused: "compute.statusPaused",
   };
   return key[status] ? t(key[status]) : status;
+}
+
+function computeJobDetail(job: ComputeJob): string {
+  const parts: string[] = [];
+  if (job.cpus) parts.push(job.cpus + " CPU");
+  if (job.timeSec) parts.push(job.timeSec + "s");
+  if (job.startedAt) {
+    const start = Date.parse(job.startedAt);
+    const end = job.endedAt ? Date.parse(job.endedAt) : Date.now();
+    if (Number.isFinite(start) && Number.isFinite(end) && end >= start) {
+      const seconds = Math.round((end - start) / 1000);
+      parts.push(seconds < 60 ? seconds + "s" : Math.round(seconds / 60) + "m");
+    }
+  }
+  return parts.join(" · ");
 }
 
 function ComputePanelBody({
@@ -779,7 +812,8 @@ function ComputePanelBody({
                         : "bg-muted-foreground/50",
                   )}
                 />
-                <span className="min-w-0 flex-1 truncate">{job.planId || job.id}</span>
+                <span className="min-w-0 flex-1 truncate" title={job.error || job.logTail || job.planId || job.id}>{job.planId || job.pipelineId || job.id}</span>
+                {computeJobDetail(job) ? <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">{computeJobDetail(job)}</span> : null}
                 <span className="shrink-0 text-xs text-muted-foreground">
                   {jobStatusLabel(t, job.status)}
                 </span>
