@@ -1,7 +1,7 @@
 /**
  * W5 broad route smoke.
  *
- * Scope: every route module in src/app/api (130 files / 155 method rows). The
+ * Scope: every route module in src/app/api (131 files / 156 method rows). The
  * suite does not replace the per-route contract tests; it proves the shared
  * surface they all rely on:
  *
@@ -162,8 +162,8 @@ const routeRows = manifest.rows.filter((row) => row.domain === "api.route");
 
 describe("W5 broad route smoke — inventory", () => {
   it("covers every route file and method exactly once in the manifest", () => {
-    assert.equal(routeFiles.length, 130, "route file count changed; update the W5 inventory");
-    assert.equal(routeRows.length, 155, "api.route row count changed; regenerate the manifest");
+    assert.equal(routeFiles.length, 131, "route file count changed; update the W5 inventory");
+    assert.equal(routeRows.length, 156, "api.route row count changed; regenerate the manifest");
 
     const byReference = new Map<string, RouteRow[]>();
     for (const row of routeRows) {
@@ -218,7 +218,7 @@ describe("W5 broad route smoke — inventory", () => {
       }
     }
     assert.deepEqual(unclassified, [], "new unguarded route methods must be classified in this test");
-    assert.equal(guardedMethods, 128, "guarded method count changed; review the swath this smoke proves");
+    assert.equal(guardedMethods, 129, "guarded method count changed; review the swath this smoke proves");
   });
 });
 
@@ -276,6 +276,6 @@ describe("W5 broad route smoke — unauthenticated fail-closed", () => {
     assert.deepEqual(serverErrors, [], "no unauthenticated handler may answer 5xx (503 fail-closed exception documented)");
     assert.deepEqual(wrongStatus, [], "every guarded handler must fail closed with the documented status");
     assert.deepEqual(nonJson, [], "every fail-closed answer must be JSON with an {error} envelope");
-    assert.equal(checked.length, 128, "the smoke must exercise every guarded method");
+    assert.equal(checked.length, 129, "the smoke must exercise every guarded method");
   });
 });

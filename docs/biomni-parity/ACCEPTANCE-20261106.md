@@ -24,7 +24,7 @@ Integration: `95a618fa`
 | 16 | 单元/集成测试 | **PASS** | full key suite 61/61、worker offline 110 |
 | 17 | 生产路由 | **PASS** | /, /workbench, atlas, mjff, settings, pipelines, new, share 200 |
 | 18 | 部署/回滚 | **PASS** | deploy-next-release.sh：磁盘守卫、release 保留、sha256、BUILD_ID、Prisma generate |
-| 19 | 科学审查四段 | **N/A** | 抓包无打开态 DOM |
+| 19 | 科学审查四段 | **PASS（功能）** | /api/science-review 真实 DeepSeek；Approach/Materials/Hallucinations/Limitations；写回 payload；抓包无打开态 DOM，外观按四段实现 |
 | 20 | 账单/Stripe | **N/A** | /billing 抓包 404 |
 
 ## 结论

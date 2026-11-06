@@ -80,10 +80,12 @@
   - `Use Python to compute 6*7` → execute `print(6*7)` → observation `42` → solution 42。
 - 服务已 `enable`，开机自启；health：`mode=biomni-a1-kernel-provider`。
 
-### P1-1 科学审查打开态无抓包 → n/a
+### P1-1 科学审查 → **已实现**
 
-- 现象：只有 `审查` 按钮和 5 条 phase 文案，没有打开态 DOM。
-- v2 已在 §3 标 n/a，不计入 40 页缺口；除非补抓打开态，否则不实现。
+- 抓包没有打开态 DOM，但生产已接真实 DeepSeek。
+- `POST /api/science-review` 返回四段：Approach / Materials / Hallucinations / Limitations。
+- 结果写回 message payload；UI 对话框有 loading/error/retry。
+- 生产用 6×7 会话实测 200，返回真实审查文本。
 
 ### P1-2 账单/支付是产品分叉，不是复刻卡点
 
