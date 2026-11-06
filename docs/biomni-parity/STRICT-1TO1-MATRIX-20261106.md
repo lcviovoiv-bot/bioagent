@@ -1,0 +1,69 @@
+# STRICT 1:1 GAP MATRIX — 2026-11-06
+
+目标：110 页逐页 DOM/像素 1:1；唯一允许视觉差异是 BioAgent 页背景 #fff。
+当前：80 parity / 13 divergent / 17 n/a / 0 unclassified。
+
+状态说明：
+- parity：内容、控件、文案、动作已对齐；尚无全量 pixel diff 证明。
+- divergent：有页面但实现结构不同（多为原生 React 替代上游 blob iframe）。
+- n/a：抓包为空、外部订阅面、历史别名、或用户明确排除。
+
+## A. 13 divergent
+
+| # | slug | 当前实现 | 严格 1:1 需要 | 证据/文件 |
+|---:|---|---|---|---|
+| 59 | ui__pricing | 人民币三档 + FAQ | 恢复抓包 Phylo 英文 $100/月、$83.34/月年付版式；或证明像素等价 | app/pricing/page.tsx |
+| 64 | app_mjff_t2t_parkinsons__iframe | 原生 MjffSurface | 恢复 iframe 载体与父级 DOM | MjffSurface.tsx |
+| 66 | ...__column_weights__iframe | 原生 Column Weights | 恢复 iframe 内的权重面板 | MjffSurface.tsx:348-400 |
+| 67 | app_target_atlas__iframe | 原生 AtlasSurface | 恢复 iframe 载体 | AtlasSurface.tsx |
+| 68 | ...__2x2_view__iframe | 原生 2×2 | 恢复 iframe/2×2 DOM | MjffSurface.tsx:260-340 |
+| 70 | ...__target_profile__iframe | 原生全页 profile | 恢复 iframe/profile 载体 | MjffTargetDetail.tsx |
+| 72 | app_target_atlas__column_weights__iframe | 原生权重面板 | 恢复 iframe 内 DOM | AtlasSurface.tsx:749-870 |
+| 74 | ...__dashboard__iframe | 原生 Dashboard | 恢复 iframe 内 DOM | AtlasSurface.tsx:387-620 |
+| 77 | ...__2x2_view__iframe | 原生 2×2 | 恢复 iframe/2×2 DOM | AtlasSurface.tsx:620-740 |
+| 78 | ...__target_detail__iframe | 原生 summary 侧栏 | 恢复 iframe 详情载体 | AtlasTargetDetail.tsx |
+| 80 | ...__genetics__iframe | 原生 Genetics | 恢复 iframe 内 Genetics DOM | AtlasTargetDetail.tsx:194-293 |
+| 82 | ...__expression__iframe | 原生 Expression | 恢复 iframe 内 Expression DOM | AtlasTargetDetail.tsx:295-372 |
+| 84 | ...__target_detail__iframe | 原生详情抽屉 | 恢复 iframe 抽屉载体 | MjffTargetDetail.tsx |
+
+## B. 17 n/a
+
+| # | slug | 为什么 n/a | 严格 1:1 需要 |
+|---:|---|---|---|
+| 4 | settings__connectors | 用户决定不用 Google/Dropbox/Box/GitHub/Linear OAuth；无凭据 | 外部凭据 + OAuth 流，或保留用户授权排除证据 |
+| 11 | ui__transfer | 抓包按钮禁用、无内容 | 保留空态证据 |
+| 32 | ui__compute_machines | 抓包只有折叠标题，内容未进 DOM | 保留折叠态证据 |
+| 47 | ui__results_download | 历史索引别名，无 HTML/PNG | 索引证据 |
+| 52 | settings__billing | 上游 /billing 是 Next 404；Phylo $100 订阅面 | 仅复刻 404，或保留产品分叉证据 |
+| 53 | ui__billing_usage | 同上 | 同上 |
+| 54 | ui__billing_coupon | 同上 | 同上 |
+| 55 | ui__upgrade_external | 同上 | 同上 |
+| 56 | ui__billing_details_portal | 外部 Stripe 门户，secret 已脱敏 | 保留 n/a 证据 |
+| 57 | ui__upgrade_pro | 订阅面 | 同上 |
+| 58 | ui__upgrade_dialog | 订阅面 | 同上 |
+| 60 | ui__upgrade_pro_monthly | $100/月卡 | 同上 |
+| 61 | ui__upgrade_pro_yearly | $83.34/月年付卡 | 同上 |
+| 71 | mjff target_profile | 抓包未进 DOM | 保留证据 |
+| 104 | start genetic constraint | 运行中瞬时态 | live A1 stream 对照 |
+| 106 | start variant pipeline | 运行中瞬时态 | live A1 stream 对照 |
+| 108 | start variant calling | 运行中瞬时态 | live A1 stream 对照 |
+
+## C. 执行顺序
+
+1. Atlas 7 页 iframe/DOM 还原（先做 dashboard + 2×2 + column weights + detail + genetics + expression）。
+2. MJFF 5 页 iframe/DOM 还原。
+3. pricing 与 n/a 证据/实现二选一。
+4. 110 页截图 diff：1680×1050，同一 headless Chrome，cookie 注入；输出 pixel diff + bbox。
+5. 224 工具逐项矩阵。
+6. 生产/验收。
+
+## D. 已测到的真实差异
+
+pricing 生产截图 vs 抓包：
+
+    capture 1680×1050
+    prod    1680×1050
+    diff pixels 51.6%
+    mean diff 39.5
+
+说明 pricing 不能算 parity。
