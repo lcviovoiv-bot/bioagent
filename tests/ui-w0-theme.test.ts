@@ -25,13 +25,18 @@ const rootBlock = (() => {
   assert.ok(start >= 0, ":root block exists");
   const end = css.indexOf("\n}", start);
   assert.ok(end > start, ":root block terminates");
-  return css.slice(start, end);
+  // Strip comments: the captured values are also quoted in the header comment,
+  // and the token contract must read the declarations, not the prose.
+  return css.slice(start, end).replace(/\/\*[\s\S]*?\*\//g, "");
 })();
 
 function token(name: string): string {
   const m = new RegExp("--" + name.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&") + ":\\s*([^;]+);").exec(rootBlock);
   assert.ok(m, "missing token --" + name);
-  return m[1].trim();
+  const raw = m[1].trim();
+  // Tailwind v4 stores colour tokens as bare HSL triplets; the contract is
+  // the rendered hsl() value, so normalise before comparing.
+  return /^\d+(\.\d+)?\s+\d+(\.\d+)?%\s+\d+(\.\d+)?%$/.test(raw) ? `hsl(${raw})` : raw;
 }
 
 describe("W0 Biomni theme tokens", () => {
