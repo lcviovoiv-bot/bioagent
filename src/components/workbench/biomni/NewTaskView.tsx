@@ -105,6 +105,10 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
 
   useEffect(() => {
     areaRef.current?.focus();
+    // The captured pipeline "运行此流水线" link carries a prompt plus the
+    // nf-core pipeline metadata; prefill it without overwriting a typed draft.
+    const prompt = new URLSearchParams(window.location.search).get("prompt");
+    if (prompt) setValue((current) => current || prompt);
   }, []);
 
   const addAttachedFiles = useCallback((names: string[]) => {

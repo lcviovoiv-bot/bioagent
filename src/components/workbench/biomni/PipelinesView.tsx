@@ -74,6 +74,13 @@ export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedS
   const [moduleKind, setModuleKind] = useState<"all" | "module" | "subworkflow">("all");
   const current = PIPELINE_REFERENCES.find((pipeline) => pipeline.id === selected) ?? PIPELINE_REFERENCES[0];
   const details = pipelineIO[current.id];
+  const version = VERSIONS[current.id] ?? "";
+  const launchHref = "/workbench/new?" + new URLSearchParams({
+    prompt: `Help me run ${current.id} (nf-core/${current.id}, revision ${version}) on my data. Use the curated pipeline guide, ask me for the required inputs and analysis goals, and confirm the configuration before submitting the run.`,
+    pipelineUrl: `nf-core/${current.id}`,
+    pipelineName: current.id,
+    pipelineRevision: version,
+  }).toString();
   const related = current.related.filter((id) => relatedStatus[id] && RELATED_COPY[id]);
   const allModules = (MODULE_REFERENCES as { name: string; kind?: string; url: string; tags?: string[]; description?: string }[][]).flat();
   const query = moduleQuery.trim().toLowerCase();
@@ -197,10 +204,10 @@ export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedS
                   <div className="min-w-0">
                     <h2 className="text-xl font-semibold">{current.title}</h2>
                     <p className="mt-2 text-sm text-muted-foreground">{current[locale]}</p>
-                    <p className="mt-2 text-xs text-muted-foreground">版本：{VERSIONS[current.id] ?? ""}</p>
+                    <p className="mt-2 text-xs text-muted-foreground">版本：{version}</p>
                   </div>
                   <Link
-                    href={`/workbench/new?pipeline=${current.id}`}
+                    href={launchHref}
                     className="shrink-0 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
                   >
                     {t.launch}
