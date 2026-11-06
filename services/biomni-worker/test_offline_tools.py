@@ -85,7 +85,7 @@ def frozen_clock():
 
 
 class RegistryTests(unittest.TestCase):
-    def test_surface_lists_twenty_seven_upstream_functions(self):
+    def test_surface_lists_thirty_three_upstream_functions(self):
         names = {entry["name"] for entry in offline.OFFLINE_TOOLS}
         self.assertEqual(
             names,
@@ -117,6 +117,12 @@ class RegistryTests(unittest.TestCase):
                 "_format_query_results",
                 "get_hpo_names",
                 "get_pylabrobot_documentation_liquid",
+                "analyze_circular_dichroism_spectra",
+                "analyze_abr_waveform_p1_metrics",
+                "perform_cosinor_analysis",
+                "quantify_biofilm_biomass_crystal_violet",
+                "analyze_fatty_acid_composition_by_gc",
+                "analyze_arsenic_speciation_hplc_icpms",
             },
         )
 
@@ -157,6 +163,10 @@ class RegistryTests(unittest.TestCase):
                 "prepare_input_for_nnunet",
                 "create_segmentation_visualization",
                 "calculate_similarity_metrics",
+                "liftover_coordinates",
+                "map_to_ima_interpret_scRNA",
+                "generate_gene_embeddings_with_ESM_models",
+                "create_biochemical_network_sbml_model",
             },
         )
         for entry in offline.FAIL_CLOSED_TOOLS:
@@ -707,6 +717,13 @@ class CodonOptimizationTests(unittest.TestCase):
         self.assertIn("Non-standard codon detected: NNN", log)
 
 
+def _normalise_separators(value):
+    """Path separators are platform-specific; the oracle ran on Linux."""
+    if isinstance(value, str):
+        return value.replace(os.sep, "/").replace(chr(92), "/")
+    return value
+
+
 class UpstreamVectorTests(unittest.TestCase):
     """Replay the oracle vectors captured from the pinned upstream code path.
 
@@ -727,7 +744,7 @@ class UpstreamVectorTests(unittest.TestCase):
         self.assertEqual(self.vectors["schema"], "bioagent.offline-tools.vectors/v1")
         self.assertIn("runtime 0.0.8", self.vectors["provenance"]["upstream"])
         self.assertIn("batch3_clock", self.vectors["provenance"])
-        self.assertEqual(len(self.vectors["tools"]), 33)
+        self.assertEqual(len(self.vectors["tools"]), 43)
         self.assertIn("find_restriction_enzymes", self.vectors["not_vectorised"])
         self.assertIn("get_captured_plots", self.vectors["not_vectorised"])
         for name, entry in self.vectors["tools"].items():
@@ -766,10 +783,18 @@ class UpstreamVectorTests(unittest.TestCase):
                                     actual = json.loads(
                                         json.dumps(getattr(offline, name)(*case["args"], **case["kwargs"]))
                                     )
-                                    self.assertEqual(actual, case["expected"])
+                                    self.assertEqual(_normalise_separators(actual), _normalise_separators(case["expected"]))
                         finally:
                             os.chdir(cwd)
-        self.assertEqual(total, 59)
+        self.assertEqual(total, 77)
+
+
+class CircularDichroismErrorTests(unittest.TestCase):
+    def test_unknown_sample_type_raises_unbound_local(self):
+        with self.assertRaises(UnboundLocalError):
+            offline.analyze_circular_dichroism_spectra(
+                "X", "unknown_type", [250.0, 252.0], [5.0, 4.0], output_dir=tempfile.mkdtemp()
+            )
 
 
 class SandboxMountTests(unittest.TestCase):
@@ -823,7 +848,7 @@ class SandboxMountTests(unittest.TestCase):
                 timeout=60,
             )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.strip(), "27")
+        self.assertEqual(result.stdout.strip(), "33")
 
 
 class GlycoengineeringResourceTests(unittest.TestCase):

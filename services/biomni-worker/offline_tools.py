@@ -13,14 +13,17 @@ offline instead of gesturing at "some molecular biology tools".
 
 Parity scope (honest boundary)
 ------------------------------
-* 27 upstream functions are mirrored (see OFFLINE_TOOLS); each was checked
+* 33 upstream functions are mirrored (see OFFLINE_TOOLS); each was checked
   against the pinned upstream source upstream/biomni (runtime 0.0.8) and,
   where Biopython was available, against the upstream code path itself.
   Batch 3 adds seven stdlib-only tools (protocol/resource text, a CRISPR-Cas9
   simulation, function introspection, the captured-plot pair and the database
   result condenser); batch 4 adds the HPO name mapper and the static
-  PyLabRobot liquid-handling notes.
-* Eleven more upstream functions are present only as exact fail-closed entries
+  PyLabRobot liquid-handling notes; batch 5 adds six numeric tools whose only
+  upstream dependency is numpy/scipy (CD spectra, ABR P1 metrics, cosinor,
+  biofilm biomass, GC fatty-acid composition, arsenic speciation) and were
+  checked against a live oracle run on the pinned conda runtime.
+* Fifteen more upstream functions are present only as exact fail-closed entries
   (see FAIL_CLOSED_TOOLS): they raise or return precisely what the pinned
   upstream code produces when its dependency is absent (ViennaRNA, the sgRNA
   data lake, the pLannotate binary, cv2, the Prokka binary). No entry returns
@@ -267,6 +270,54 @@ OFFLINE_TOOLS: tuple[dict[str, Any], ...] = (
         "matrix_sku": "lab-liquid-handler-v1",
         "note": "Static liquid-handling notes are exact; the GitHub tutorial zip cannot be fetched offline, and upstream returns the same notes when that fetch fails.",
     },
+    {
+        "name": "analyze_circular_dichroism_spectra",
+        "upstream_module": "biomni.tool.biochemistry",
+        "parity": "mirrored",
+        "matrix_coverage": "full",
+        "matrix_sku": "",
+        "note": "Signal-window classification and Tm from the folded fraction; numpy masks replaced by stdlib scans, oracle-checked.",
+    },
+    {
+        "name": "analyze_abr_waveform_p1_metrics",
+        "upstream_module": "biomni.tool.physiology",
+        "parity": "mirrored",
+        "matrix_coverage": "full",
+        "matrix_sku": "",
+        "note": "Local-maximum peaks then the 1-3 ms P1 window; mirrors scipy find_peaks(height=0) on smooth data.",
+    },
+    {
+        "name": "perform_cosinor_analysis",
+        "upstream_module": "biomni.tool.physiology",
+        "parity": "subset",
+        "matrix_coverage": "partial",
+        "matrix_sku": "",
+        "note": "Closed-form linear least squares replaces scipy curve_fit (same optimum, analytic covariance); array-likes are converted, so list input fits where upstream raises.",
+    },
+    {
+        "name": "quantify_biofilm_biomass_crystal_violet",
+        "upstream_module": "biomni.tool.microbiology",
+        "parity": "mirrored",
+        "matrix_coverage": "full",
+        "matrix_sku": "",
+        "note": "Control-subtracted mean/std plus the single-value t-test nan p-value upstream produces.",
+    },
+    {
+        "name": "analyze_fatty_acid_composition_by_gc",
+        "upstream_module": "biomni.tool.physiology",
+        "parity": "mirrored",
+        "matrix_coverage": "full",
+        "matrix_sku": "",
+        "note": "GC peak table to per-fatty-acid percentages and the saturated/unsaturated ratio; CSV read/write in stdlib.",
+    },
+    {
+        "name": "analyze_arsenic_speciation_hplc_icpms",
+        "upstream_module": "biomni.tool.microbiology",
+        "parity": "subset",
+        "matrix_coverage": "full",
+        "matrix_sku": "",
+        "note": "Retention-time matching plus the default calibration table; accepts JSON string keys, which the upstream float-key dict also resolves to.",
+    },
 )
 
 #: Upstream functions whose dependency is absent from the offline runtime. They
@@ -349,6 +400,34 @@ FAIL_CLOSED_TOOLS: tuple[dict[str, Any], ...] = (
         "upstream_module": "biomni.tool.bioimaging",
         "dependency": "nibabel (biomni.tool.bioimaging module import)",
         "upstream_behaviour": "module import raises ModuleNotFoundError: No module named 'nibabel'",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "liftover_coordinates",
+        "upstream_module": "biomni.tool.genetics",
+        "dependency": "torch (biomni.tool.genetics module import)",
+        "upstream_behaviour": "module import raises ModuleNotFoundError: No module named 'torch'",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "map_to_ima_interpret_scRNA",
+        "upstream_module": "biomni.tool.genomics",
+        "dependency": "esm (biomni.tool.genomics module import)",
+        "upstream_behaviour": "module import raises ModuleNotFoundError: No module named 'esm'",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "generate_gene_embeddings_with_ESM_models",
+        "upstream_module": "biomni.tool.genomics",
+        "dependency": "esm (biomni.tool.genomics module import)",
+        "upstream_behaviour": "module import raises ModuleNotFoundError: No module named 'esm'",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "create_biochemical_network_sbml_model",
+        "upstream_module": "biomni.tool.synthetic_biology",
+        "dependency": "libsbml",
+        "upstream_behaviour": "function-level import raises ModuleNotFoundError: No module named 'libsbml'",
         "matrix_coverage": "fail-closed",
     },
 )
@@ -2739,3 +2818,641 @@ def calculate_similarity_metrics(image1_path: str, image2_path: str) -> dict[str
     """ImageRegistrationTool cannot be imported: bioimaging needs nibabel."""
     del image1_path, image2_path
     _raise_missing_module("nibabel")
+
+
+
+# ---------------------------------------------------------------------------
+# Batch 5: numeric mirrors whose upstream dependency is numpy/scipy only
+# (re-implemented with stdlib arithmetic against the pinned runtime oracle)
+# ---------------------------------------------------------------------------
+
+
+def _to_floats(values):
+    """Array-likes (including JSON lists) -> list[float], as np.array would."""
+    return [float(value) for value in values]
+
+
+def analyze_abr_waveform_p1_metrics(time_ms, amplitude_uv):
+    """Extract P1 amplitude/latency; mirrors scipy find_peaks(height=0)."""
+    times = _to_floats(time_ms)
+    amps = _to_floats(amplitude_uv)
+
+    peaks = [
+        i for i in range(1, len(amps) - 1) if amps[i] > amps[i - 1] and amps[i] > amps[i + 1]
+    ]
+    peaks = [i for i in peaks if amps[i] >= 0]
+
+    if not peaks:
+        return "Research Log: No positive peaks detected in the ABR waveform."
+
+    peak_heights = [amps[i] for i in peaks]
+    peak_latencies = [times[i] for i in peaks]
+
+    window = [k for k, latency in enumerate(peak_latencies) if 1 <= latency <= 3]
+
+    if not window:
+        p1_index = 0
+    else:
+        p1_index = window[0]
+        for k in window:
+            if peak_heights[k] > peak_heights[p1_index]:
+                p1_index = k
+
+    p1_amplitude = peak_heights[p1_index]
+    p1_latency = peak_latencies[p1_index]
+
+    return (
+        "Research Log: ABR Waveform P1 Analysis\n"
+        f"- Analyzed waveform with {len(times)} data points\n"
+        f"- Detected {len(peaks)} positive peaks in the waveform\n"
+        "- Identified P1 peak metrics:\n"
+        f"  * P1 Amplitude: {p1_amplitude:.2f} \u03bcV\n"
+        f"  * P1 Latency: {p1_latency:.2f} ms\n"
+        "- Analysis complete"
+    )
+
+
+def analyze_circular_dichroism_spectra(
+    sample_name,
+    sample_type,
+    wavelength_data,
+    cd_signal_data,
+    temperature_data=None,
+    thermal_cd_data=None,
+    output_dir="./",
+):
+    """CD secondary-structure call and thermal-stability summary (numpy-free)."""
+    import os
+    from datetime import datetime
+
+    wavelengths = _to_floats(wavelength_data)
+    signals = _to_floats(cd_signal_data)
+
+    log = f"# Circular Dichroism Analysis Report for {sample_name}\n"
+    log += f"Date: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n\n"
+    log += "## Sample Information\n"
+    log += f"- Sample Name: {sample_name}\n"
+    log += f"- Sample Type: {sample_type}\n\n"
+
+    if not os.path.exists(output_dir):
+        os.makedirs(output_dir)
+
+    log += "## Secondary Structure Analysis\n"
+
+    if sample_type.lower() == "protein":
+        alpha_helix_signal = sum(
+            1 for w, s in zip(wavelengths, signals) if 190 <= w <= 195 and s > 0
+        )
+        beta_sheet_signal = sum(
+            1 for w, s in zip(wavelengths, signals) if 215 <= w <= 220 and s < 0
+        )
+        random_coil_signal = sum(
+            1 for w, s in zip(wavelengths, signals) if 195 <= w <= 200 and s < 0
+        )
+
+        if alpha_helix_signal > beta_sheet_signal and alpha_helix_signal > random_coil_signal:
+            structure = "predominantly alpha-helical"
+        elif beta_sheet_signal > alpha_helix_signal and beta_sheet_signal > random_coil_signal:
+            structure = "predominantly beta-sheet"
+        else:
+            structure = "mixed or predominantly random coil"
+
+        log += f"- The CD spectrum indicates {structure} structure for {sample_name}.\n"
+        log += "- Key spectral features:\n"
+        log += "  - 190-195 nm region: associated with alpha-helical content\n"
+        log += "  - 215-220 nm region: associated with beta-sheet content\n\n"
+
+    elif sample_type.lower() == "nucleic_acid":
+        g_quadruplex_signal = sum(
+            1 for w, s in zip(wavelengths, signals) if 290 <= w <= 300 and s > 0
+        )
+        b_form_signal = sum(1 for w, s in zip(wavelengths, signals) if 270 <= w <= 280 and s > 0)
+
+        if g_quadruplex_signal > 0:
+            structure = "G-quadruplex characteristics"
+        elif b_form_signal > 0:
+            structure = "B-form characteristics"
+        else:
+            structure = "non-standard structure"
+
+        log += f"- The CD spectrum indicates {structure} for {sample_name}.\n"
+        log += "- Key spectral features:\n"
+        log += "  - 290-300 nm positive peak: characteristic of G-quadruplex structures\n"
+        log += "  - 270-280 nm positive peak: characteristic of B-form DNA\n\n"
+
+    spectral_file = os.path.join(output_dir, f"{sample_name}_cd_spectrum_analysis.txt")
+    with open(spectral_file, "w") as f:
+        f.write("Wavelength (nm)\tCD Signal\n")
+        for wl, signal in zip(wavelengths, signals):
+            f.write(f"{wl:.1f}\t{signal:.4f}\n")
+
+    log += f"- Detailed spectral data saved to: {spectral_file}\n\n"
+
+    if temperature_data is not None and thermal_cd_data is not None:
+        temps = _to_floats(temperature_data)
+        thermal = _to_floats(thermal_cd_data)
+
+        log += "## Thermal Stability Analysis\n"
+
+        min_signal = min(thermal)
+        max_signal = max(thermal)
+        unfolded_fraction = [(value - min_signal) / (max_signal - min_signal) for value in thermal]
+
+        tm_idx = 0
+        best_distance = abs(unfolded_fraction[0] - 0.5)
+        for i, fraction in enumerate(unfolded_fraction):
+            distance = abs(fraction - 0.5)
+            if distance < best_distance:
+                best_distance = distance
+                tm_idx = i
+        tm = temps[tm_idx]
+
+        log += f"- Estimated melting temperature (Tm): {tm:.1f}\u00b0C\n"
+
+        t_range = temps[-1] - temps[0]
+        transition_width = (
+            t_range
+            / len(temps)
+            * sum(1 for f in unfolded_fraction if 0.2 < f < 0.8)
+        )
+
+        if transition_width < 0.2 * t_range:
+            cooperativity = "highly cooperative (sharp transition)"
+        elif transition_width < 0.4 * t_range:
+            cooperativity = "moderately cooperative"
+        else:
+            cooperativity = "non-cooperative (broad transition)"
+
+        log += f"- Thermal transition: {cooperativity}\n"
+
+        thermal_file = os.path.join(output_dir, f"{sample_name}_thermal_denaturation.txt")
+        with open(thermal_file, "w") as f:
+            f.write("Temperature (\u00b0C)\tCD Signal\tUnfolded Fraction\n")
+            for temp, signal, unfold in zip(temps, thermal, unfolded_fraction):
+                f.write(f"{temp:.1f}\t{signal:.4f}\t{unfold:.4f}\n")
+
+        log += f"- Thermal denaturation data saved to: {thermal_file}\n\n"
+
+    log += "## Conclusions\n"
+    if sample_type.lower() == "protein":
+        log += f"- {sample_name} shows {structure} according to CD spectroscopy.\n"
+    else:
+        log += f"- {sample_name} exhibits {structure} according to CD spectroscopy.\n"
+
+    if temperature_data is not None:
+        log += f"- The molecule has a melting temperature of {tm:.1f}\u00b0C with {cooperativity}.\n"
+
+    return log
+
+
+
+def _solve_3x3(rows, rhs):
+    """Solve a 3x3 linear system with partial pivoting (pure Python)."""
+    m = [list(map(float, row)) + [float(value)] for row, value in zip(rows, rhs)]
+    for col in range(3):
+        pivot = max(range(col, 3), key=lambda r: abs(m[r][col]))
+        if pivot != col:
+            m[col], m[pivot] = m[pivot], m[col]
+        for r in range(3):
+            if r == col:
+                continue
+            factor = m[r][col] / m[col][col]
+            for c in range(col, 4):
+                m[r][c] -= factor * m[col][c]
+    return [m[i][3] / m[i][i] for i in range(3)]
+
+
+def _invert_3x3(matrix):
+    """Inverse of a 3x3 matrix via cofactors (pure Python)."""
+    a, b, c = matrix[0]
+    d, e, f = matrix[1]
+    g, h, i = matrix[2]
+    det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g)
+    return [
+        [(e * i - f * h) / det, (c * h - b * i) / det, (b * f - c * e) / det],
+        [(f * g - d * i) / det, (a * i - c * g) / det, (c * d - a * f) / det],
+        [(d * h - e * g) / det, (b * g - a * h) / det, (a * e - b * d) / det],
+    ]
+
+
+def perform_cosinor_analysis(time_data, physiological_data, period=24.0):
+    """Cosinor fit via closed-form linear least squares (scipy curve_fit equivalent)."""
+    import math
+    from datetime import datetime
+
+    times = _to_floats(time_data)
+    values = _to_floats(physiological_data)
+
+    try:
+        theta = [2 * math.pi * t / period for t in times]
+        cosines = [math.cos(angle) for angle in theta]
+        sines = [math.sin(angle) for angle in theta]
+
+        n = len(times)
+        rows = [
+            [float(n), sum(cosines), sum(sines)],
+            [sum(cosines), sum(c * c for c in cosines), sum(c * s for c, s in zip(cosines, sines))],
+            [sum(sines), sum(c * s for c, s in zip(cosines, sines)), sum(s * s for s in sines)],
+        ]
+        rhs = [
+            sum(values),
+            sum(y * c for y, c in zip(values, cosines)),
+            sum(y * s for y, s in zip(values, sines)),
+        ]
+        mesor, cosine_coefficient, sine_coefficient = _solve_3x3(rows, rhs)
+        amplitude = math.hypot(cosine_coefficient, sine_coefficient)
+        acrophase = math.atan2(sine_coefficient, cosine_coefficient)
+
+        acrophase_hours = (acrophase * period) / (2 * math.pi)
+        acrophase_hours = acrophase_hours % period
+
+        predicted_values = [
+            mesor + amplitude * math.cos(angle - acrophase) for angle in theta
+        ]
+
+        residuals = [y - p for y, p in zip(values, predicted_values)]
+        mean_value = sum(values) / n
+        ss_total = sum((y - mean_value) ** 2 for y in values)
+        ss_residual = sum(r * r for r in residuals)
+        r_squared = 1 - (ss_residual / ss_total)
+
+        jacobian = [
+            [1.0, math.cos(angle - acrophase), amplitude * math.sin(angle - acrophase)]
+            for angle in theta
+        ]
+        jtj = [
+            [sum(row[i] * row[j] for row in jacobian) for j in range(3)] for i in range(3)
+        ]
+        if n > 3:
+            scale = ss_residual / (n - 3)
+        else:
+            scale = float("inf")
+        covariance = _invert_3x3(jtj)
+        pcov = [[value * scale for value in row] for row in covariance]
+        std_errors = [math.sqrt(pcov[i][i]) if pcov[i][i] >= 0 else float("nan") for i in range(3)]
+
+        results = {
+            "Mesor": f"{mesor:.4f} \u00b1 {std_errors[0]:.4f}",
+            "Amplitude": f"{amplitude:.4f} \u00b1 {std_errors[1]:.4f}",
+            "Acrophase (radians)": f"{acrophase:.4f} \u00b1 {std_errors[2]:.4f}",
+            "Peak Time (hours)": f"{acrophase_hours:.2f}",
+            "R-squared": f"{r_squared:.4f}",
+        }
+
+        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        log = f"Cosinor Analysis Research Log - {timestamp}\n"
+        log += "=" * 50 + "\n\n"
+        log += "ANALYSIS SUMMARY:\n"
+        log += f"Analyzed {len(times)} data points over {max(times) - min(times):.1f} hours\n"
+        log += f"Fitted a cosine curve with period = {period} hours\n\n"
+
+        log += "CIRCADIAN RHYTHM PARAMETERS:\n"
+        for param, value in results.items():
+            log += f"- {param}: {value}\n"
+
+        log += "\nINTERPRETATION:\n"
+        log += f"- The rhythm-adjusted mean (mesor) is {mesor:.4f}\n"
+        log += f"- The rhythm shows a peak-to-trough variation of {2 * amplitude:.4f}\n"
+        log += f"- The peak of the rhythm occurs at {acrophase_hours:.2f} hours\n"
+        log += f"- The model explains {r_squared * 100:.1f}% of the variation in the data\n"
+
+        if r_squared < 0.3:
+            log += "\nNOTE: The low R-squared suggests a weak circadian pattern in this data.\n"
+
+        return log
+
+    except Exception as e:
+        return f"Error in cosinor analysis: {str(e)}"
+
+
+def quantify_biofilm_biomass_crystal_violet(od_values, sample_names=None, control_index=0, save_path=None):
+    """Crystal-violet biofilm biomass summary; numpy/scipy arithmetic in stdlib."""
+    import math
+    import os
+    from datetime import datetime
+
+    ods = _to_floats(od_values)
+
+    if sample_names is None:
+        sample_names = [f"Sample {i + 1}" for i in range(len(ods))]
+
+    log = "## Biofilm Biomass Quantification using Crystal Violet Staining\n"
+    log += f"Date: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n\n"
+
+    log += "### Samples Analyzed:\n"
+    for i, name in enumerate(sample_names):
+        log += f"- {name}: OD = {ods[i]:.4f}\n"
+
+    control_value = ods[control_index]
+    normalized_values = [value - control_value for value in ods]
+
+    log += "\n### Normalization:\n"
+    log += f"- Control sample: {sample_names[control_index]} (OD = {control_value:.4f})\n"
+    log += "- Normalized values (Control subtracted):\n"
+
+    for i, name in enumerate(sample_names):
+        if i != control_index:
+            log += f"  - {name}: {normalized_values[i]:.4f}\n"
+
+    positives = [value for value in normalized_values if value > 0]
+    if positives:
+        mean_biomass = sum(positives) / len(positives)
+        std_biomass = math.sqrt(
+            sum((value - mean_biomass) ** 2 for value in positives) / len(positives)
+        )
+    else:
+        mean_biomass = float("nan")
+        std_biomass = float("nan")
+
+    log += "\n### Statistical Analysis:\n"
+    log += f"- Mean normalized biomass: {mean_biomass:.4f}\n"
+    log += f"- Standard deviation: {std_biomass:.4f}\n"
+
+    log += "\n### Statistical Significance:\n"
+    for i, name in enumerate(sample_names):
+        if i != control_index:
+            # upstream ttest_1samp on a single value yields nan/nan
+            p_val = float("nan")
+            significance = "significant" if p_val < 0.05 else "not significant"
+            log += f"- {name} vs Control: p-value = {p_val:.4f} ({significance})\n"
+
+    if save_path:
+        results_file = os.path.join(
+            save_path,
+            f"biofilm_biomass_results_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv",
+        )
+        with open(results_file, "w", newline="") as handle:
+            handle.write("Sample,OD_Value,Normalized_Value\n")
+            for name, od, norm in zip(sample_names, ods, normalized_values):
+                handle.write(f"{name},{od},{norm}\n")
+        log += "\n### Results Saved:\n"
+        log += f"- Data saved to: {results_file}\n"
+
+    log += "\n### Conclusion:\n"
+    log += "- Crystal violet staining assay successfully quantified biofilm biomass.\n"
+    log += (
+        "- Samples showed varying levels of biofilm formation with mean biomass of "
+        f"{mean_biomass:.4f} \u00b1 {std_biomass:.4f}.\n"
+    )
+
+    return log
+
+
+def analyze_fatty_acid_composition_by_gc(gc_data_file, tissue_type, sample_id, output_directory="./results"):
+    """Fatty-acid composition from a GC peak table; pandas CSV reading in stdlib."""
+    import csv
+    import os
+    from datetime import datetime
+
+    os.makedirs(output_directory, exist_ok=True)
+
+    log = "FATTY ACID COMPOSITION ANALYSIS LOG\n"
+    log += f"Date: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
+    log += f"Sample ID: {sample_id}\n"
+    log += f"Tissue Type: {tissue_type}\n\n"
+
+    log += "Step 1: Loading gas chromatography data\n"
+    try:
+        with open(gc_data_file, newline="", encoding="utf-8") as handle:
+            reader = csv.DictReader(handle)
+            fieldnames = list(reader.fieldnames or [])
+            rows = list(reader)
+        expected_cols = {"retention_time", "peak_area"}
+        if not expected_cols.issubset(set(fieldnames)):
+            missing_cols = expected_cols - set(fieldnames)
+            log += f"  - Error: Missing columns: {', '.join(missing_cols)}\n"
+            return log
+        log += f"  - Successfully loaded data from {gc_data_file}\n"
+        log += f"  - Data contains {len(rows)} data points\n\n"
+    except Exception as e:
+        log += f"  - Error loading data: {str(e)}\n"
+        return log
+
+    retention_times = [float(row["retention_time"]) for row in rows]
+    peak_areas = [float(row["peak_area"]) for row in rows]
+
+    log += "Step 2: Identifying fatty acid peaks\n"
+
+    fatty_acid_standards = {
+        (2.1, 2.3): "Myristic acid (C14:0)",
+        (2.8, 3.0): "Palmitic acid (C16:0)",
+        (3.1, 3.3): "Palmitoleic acid (C16:1)",
+        (3.7, 3.9): "Stearic acid (C18:0)",
+        (4.0, 4.2): "Oleic acid (C18:1)",
+        (4.4, 4.6): "Linoleic acid (C18:2)",
+        (4.7, 4.9): "\u03b1-Linolenic acid (C18:3)",
+        (5.1, 5.3): "Arachidonic acid (C20:4)",
+        (5.5, 5.7): "EPA (C20:5)",
+        (6.3, 6.5): "DHA (C22:6)",
+        (5.8, 6.0): "t10c12-CLA",
+    }
+
+    total_area = sum(peak_areas)
+    if total_area == 0:
+        log += "  - Error: Total peak area is zero, cannot calculate percentages.\n"
+        return log
+
+    identified_peaks = {}
+    for (rt_min, rt_max), fatty_acid in fatty_acid_standards.items():
+        area = sum(
+            peak_area
+            for rt, peak_area in zip(retention_times, peak_areas)
+            if rt_min <= rt <= rt_max
+        )
+        percentage = (area / total_area) * 100 if area > 0 else 0.0
+        identified_peaks[fatty_acid] = {"area": area, "percentage": percentage}
+        log += (
+            f"  - {fatty_acid}: {percentage:.2f}% "
+            f"({'Detected' if area > 0 else 'Not Detected'})\n"
+        )
+
+    detected_count = sum(1 for fatty_acid in identified_peaks.values() if fatty_acid["area"] > 0)
+    log += f"  - Total detected fatty acids: {detected_count}/{len(fatty_acid_standards)}\n\n"
+
+    log += "Step 3: Generating fatty acid composition results\n"
+    ordered = sorted(
+        identified_peaks.items(), key=lambda item: item[1]["percentage"], reverse=True
+    )
+
+    output_file = os.path.join(
+        output_directory, f"{sample_id}_{tissue_type}_fatty_acid_composition.csv"
+    )
+    with open(output_file, "w", newline="") as handle:
+        handle.write("Fatty Acid,Peak Area,Percentage (%)\n")
+        for fatty_acid, values in ordered:
+            handle.write(f"{fatty_acid},{values['area']},{values['percentage']}\n")
+    log += f"  - Results saved to: {output_file}\n\n"
+
+    log += "Step 4: Summary of fatty acid composition\n"
+    detected_results = [(name, values) for name, values in ordered if values["area"] > 0]
+    if detected_results:
+        log += "  - Most abundant fatty acids:\n"
+        for name, values in detected_results[:3]:
+            log += f"    * {name}: {values['percentage']:.2f}%\n"
+
+        saturated = [
+            "Myristic acid (C14:0)",
+            "Palmitic acid (C16:0)",
+            "Stearic acid (C18:0)",
+        ]
+        unsaturated = [name for name in identified_peaks if name not in saturated]
+
+        saturated_total = sum(identified_peaks[name]["percentage"] for name in saturated)
+        unsaturated_total = sum(identified_peaks[name]["percentage"] for name in unsaturated)
+
+        if unsaturated_total > 0:
+            sat_unsat_ratio = saturated_total / unsaturated_total
+            log += f"  - Saturated to unsaturated fatty acid ratio: {sat_unsat_ratio:.2f}\n"
+        else:
+            log += "  - Unsaturated fatty acids not detected; cannot calculate ratio.\n"
+    else:
+        log += "  - No fatty acids detected; please verify input data.\n"
+
+    log += "\nAnalysis completed successfully."
+
+    return log
+
+
+def analyze_arsenic_speciation_hplc_icpms(sample_data, sample_name="Unknown Sample", calibration_data=None):
+    """Arsenic speciation by retention-time matching; pandas replaced by dicts."""
+    import csv
+    from datetime import datetime
+
+    log = "# Arsenic Speciation Analysis by HPLC-ICP-MS\n"
+    log += f"Date: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
+    log += f"Sample: {sample_name}\n\n"
+
+    log += "## 1. Sample Preparation\n"
+    log += "- Filtered sample through 0.45 \u03bcm filter\n"
+    log += "- Diluted sample with mobile phase (if necessary)\n"
+    log += "- Prepared for injection into HPLC system\n\n"
+
+    log += "## 2. HPLC-ICP-MS Analysis\n"
+    log += "- Column: Anion exchange column\n"
+    log += "- Mobile phase: 20 mM NH4H2PO4 (pH 6.0)\n"
+    log += "- Flow rate: 1.0 mL/min\n"
+    log += "- Injection volume: 50 \u03bcL\n"
+    log += "- ICP-MS detection: m/z 75 for arsenic\n\n"
+
+    log += "## 3. Chromatographic Separation and Detection\n"
+    log += "- Running chromatographic separation\n"
+    log += "- Monitoring arsenic signal (m/z 75)\n"
+    log += "- Collecting retention time data for species identification\n\n"
+
+    arsenic_species = {
+        "As(III)": 2.8,
+        "As(V)": 7.5,
+        "MMAs(III)": 3.9,
+        "MMAs(V)": 6.2,
+        "DMAs(III)": 4.7,
+        "DMAs(V)": 5.3,
+    }
+
+    if calibration_data is None:
+        calibration_data = {
+            "As(III)": {"factor": 0.85, "limit": 0.1},
+            "As(V)": {"factor": 0.92, "limit": 0.1},
+            "MMAs(III)": {"factor": 0.78, "limit": 0.2},
+            "MMAs(V)": {"factor": 0.88, "limit": 0.15},
+            "DMAs(III)": {"factor": 0.81, "limit": 0.2},
+            "DMAs(V)": {"factor": 0.90, "limit": 0.15},
+        }
+
+    log += "## 4. Data Analysis and Quantification\n"
+
+    results = {}
+    for sample_id, sample in sample_data.items():
+        species_concentrations = {}
+        # JSON round-trips dict keys as strings; accept both, as the oracle did with floats
+        measurements = {float(rt): intensity for rt, intensity in sample.items()}
+        for species, expected_rt in arsenic_species.items():
+            closest_rt = min(measurements.keys(), key=lambda rt: abs(rt - expected_rt))
+
+            if abs(closest_rt - expected_rt) <= 0.3:
+                intensity = measurements[closest_rt]
+                concentration = intensity * calibration_data[species]["factor"]
+
+                if concentration >= calibration_data[species]["limit"]:
+                    species_concentrations[species] = concentration
+                else:
+                    species_concentrations[species] = (
+                        f"<{calibration_data[species]['limit']} (Below detection limit)"
+                    )
+            else:
+                species_concentrations[species] = "Not detected"
+
+        results[sample_id] = species_concentrations
+
+    log += "- Identified arsenic species based on retention times\n"
+    log += "- Quantified concentrations using calibration standards\n"
+    log += "- Applied detection limits for each species\n\n"
+
+    log += "## 5. Results\n"
+    log += "Detected arsenic species and their concentrations (\u03bcg/L):\n\n"
+
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    results_filename = f"arsenic_speciation_results_{sample_name.replace(' ', '_')}_{timestamp}.csv"
+    with open(results_filename, "w", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow([""] + list(arsenic_species))
+        for sample_id, species_data in results.items():
+            writer.writerow([sample_id] + [species_data[name] for name in arsenic_species])
+
+    log += f"Results have been saved to: {results_filename}\n\n"
+
+    log += "## 6. Summary\n"
+
+    for sample_id, species_data in results.items():
+        numeric_concs = {
+            key: value for key, value in species_data.items() if isinstance(value, (int, float))
+        }
+        if numeric_concs:
+            predominant_species = max(numeric_concs.items(), key=lambda item: item[1])
+            log += (
+                f"Sample {sample_id}: Predominant arsenic species is {predominant_species[0]} "
+                f"at {predominant_species[1]:.2f} \u03bcg/L\n"
+            )
+        else:
+            log += f"Sample {sample_id}: No arsenic species detected above quantification limits\n"
+
+    return log
+
+
+# ---------------------------------------------------------------------------
+# Batch 5 exact fail-closed entries (module- or function-level import failure)
+# ---------------------------------------------------------------------------
+
+
+def liftover_coordinates(chromosome, position, input_format, output_format, data_path):
+    """biomni.tool.genetics cannot be imported in the sandbox (torch is absent)."""
+    del chromosome, position, input_format, output_format, data_path
+    raise ModuleNotFoundError("No module named 'torch'")
+
+
+def map_to_ima_interpret_scRNA(adata_filename, data_dir, custom_args=None):
+    """biomni.tool.genomics cannot be imported in the sandbox (esm is absent)."""
+    del adata_filename, data_dir, custom_args
+    raise ModuleNotFoundError("No module named 'esm'")
+
+
+def generate_gene_embeddings_with_ESM_models(
+    ensembl_gene_ids,
+    model_name="esm2_t6_8M_UR50D",
+    layer=6,
+    save_path=None,
+    batch_size=1,
+    max_sequence_length=1024,
+):
+    """biomni.tool.genomics cannot be imported in the sandbox (esm is absent)."""
+    del ensembl_gene_ids, model_name, layer, save_path, batch_size, max_sequence_length
+    raise ModuleNotFoundError("No module named 'esm'")
+
+
+def create_biochemical_network_sbml_model(
+    reaction_network,
+    kinetic_parameters,
+    output_file="biochemical_model.xml",
+):
+    """libsbml is absent from the pinned runtime; the upstream body fails on import."""
+    del reaction_network, kinetic_parameters, output_file
+    raise ModuleNotFoundError("No module named 'libsbml'")
