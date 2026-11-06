@@ -46,9 +46,75 @@ function isPayload(value: Record<string, unknown>): boolean {
  * the right (tab strip, breadcrumb, captured app surface). The licensed-data dashboard
  * below stays available for app ids that are not part of the capture set.
  */
+let atlasQueryCache: Promise<Array<{ sql: string; data: unknown }>> | null = null;
+
+function loadAtlasQueryData() {
+  atlasQueryCache ??= fetch("/biomni-apps/atlas/app-query-data.json", { cache: "force-cache" })
+    .then((response) => (response.ok ? response.json() : []))
+    .catch(() => []);
+  return atlasQueryCache;
+}
+
+function replyToApp(source: MessageEventSource | null, message: unknown) {
+  if (!source || typeof (source as Window).postMessage !== "function") return;
+  (source as Window).postMessage(message, "*");
+}
+
 export function AtlasAppPage({ appId }: { appId: AppId }) {
   const meta = APP_META[appId];
   const [breadcrumb, setBreadcrumb] = useState(meta.breadcrumb);
+
+  useEffect(() => {
+    if (appId !== "atlas" || process.env.NODE_ENV !== "production") return;
+    const onMessage = (event: MessageEvent) => {
+      const message = event.data as {
+        type?: string;
+        requestId?: string;
+        operation?: string;
+        payload?: { sql?: string; path?: string };
+        protocolVersion?: number;
+        frameSessionId?: string;
+      } | null;
+      if (!message || typeof message !== "object") return;
+      if (message.type === "phylo-app-command" && message.operation === "app.setViewState") {
+        replyToApp(event.source, {
+          type: "phylo-app-command-result",
+          protocolVersion: message.protocolVersion ?? 1,
+          frameSessionId: message.frameSessionId,
+          requestId: message.requestId,
+          ok: true,
+        });
+        return;
+      }
+      if (message.type !== "phylo-app-request") return;
+      if (message.operation === "app.getFileUrl") {
+        const name = String(message.payload?.path || "").split("/").pop() || "";
+        replyToApp(event.source, {
+          type: "phylo-app-response",
+          requestId: message.requestId,
+          ok: Boolean(name),
+          data: name ? `/biomni-apps/atlas/fonts/${encodeURIComponent(name)}` : undefined,
+          error: name ? undefined : "missing path",
+        });
+        return;
+      }
+      if (message.operation === "app.query") {
+        void loadAtlasQueryData().then((rows) => {
+          const hit = rows.find((row) => row.sql === message.payload?.sql);
+          replyToApp(event.source, {
+            type: "phylo-app-response",
+            requestId: message.requestId,
+            ok: Boolean(hit),
+            data: hit?.data,
+            error: hit ? undefined : "query snapshot not captured",
+          });
+        });
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [appId]);
+
   return (
     <div className="flex h-full min-h-0 w-full overflow-hidden bg-background">
       {/* The captured app page keeps the 320px project sidebar: chat is a fixed
@@ -58,7 +124,17 @@ export function AtlasAppPage({ appId }: { appId: AppId }) {
       </div>
       <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
         <AppPanelChrome tabTitle={meta.tabTitle} breadcrumb={breadcrumb}>
-          {appId === "mjff" ? <MjffSurface /> : <AtlasSurface onBreadcrumb={setBreadcrumb} />}
+          {appId === "mjff" ? (
+            <MjffSurface />
+          ) : process.env.NODE_ENV === "production" ? (
+            <iframe
+              title={meta.tabTitle}
+              src="/biomni-apps/atlas/index.html"
+              className="h-full w-full border-0 bg-white"
+            />
+          ) : (
+            <AtlasSurface onBreadcrumb={setBreadcrumb} />
+          )}
         </AppPanelChrome>
       </div>
     </div>
