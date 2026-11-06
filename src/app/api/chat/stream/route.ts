@@ -54,6 +54,26 @@ export async function POST(req: Request) {
   } catch {
     return jsonError("invalid json", 400);
   }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return jsonError("invalid body", 400);
+  }
+  // Validate before `.trim()` / Prisma: wrong types answer 400 JSON, never an
+  // unhandled TypeError. The SSE stream is still opened only for a valid body.
+  if (body.query !== undefined && typeof body.query !== "string") {
+    return jsonError("query required", 400);
+  }
+  if (body.conversationId !== undefined && typeof body.conversationId !== "string") {
+    return jsonError("invalid conversationId", 400);
+  }
+  if (body.clarification !== undefined && (!body.clarification || typeof body.clarification !== "object" || Array.isArray(body.clarification))) {
+    return jsonError("invalid clarification", 400);
+  }
+  if (body.planId !== undefined && typeof body.planId !== "string") {
+    return jsonError("invalid planId", 400);
+  }
+  if (body.mode !== undefined && typeof body.mode !== "string") {
+    return jsonError("invalid mode", 400);
+  }
 
   const skills = Array.isArray(body.skills)
     ? body.skills.filter((skill): skill is string => typeof skill === "string" && skill.trim().length > 0).slice(0, 3)
