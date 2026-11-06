@@ -652,13 +652,13 @@ export function ConnectorsPanel() {
                   <div className="space-y-0.5">
                     <p className="text-sm font-medium">{server.name}</p>
                     <p className="text-xs text-muted-foreground">{server.description}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {server.connected
-                        ? `Connected${server.accountLabel ? ` (${server.accountLabel})` : ""}`
-                        : server.enabled
-                          ? "Enabled, account not connected"
-                          : "Not enabled"}
-                    </p>
+                    {server.connected || server.enabled ? (
+                      <p className="text-xs text-muted-foreground">
+                        {server.connected
+                          ? `Connected${server.accountLabel ? ` (${server.accountLabel})` : ""}`
+                          : "Enabled, account not connected"}
+                      </p>
+                    ) : null}
                   </div>
                   <div className="flex items-center gap-3">
                     <SettingsSwitch

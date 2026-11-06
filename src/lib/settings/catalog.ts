@@ -9,12 +9,12 @@ export const MCP_SERVERS = [
   {
     key: "github",
     name: "GitHub",
-    description: "GitHub 托管的 MCP 服务器（仓库、议题、拉取请求、操作）。",
+    description: "GitHub's hosted MCP server (repos, issues, pull requests, actions).",
   },
   {
     key: "linear",
     name: "Linear",
-    description: "Linear 托管的 MCP 服务器（议题、项目、评论、周期）。",
+    description: "Linear's hosted MCP server (issues, projects, comments, cycles).",
   },
 ] as const;
 
