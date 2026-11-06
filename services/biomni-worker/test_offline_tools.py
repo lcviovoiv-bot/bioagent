@@ -85,7 +85,7 @@ def frozen_clock():
 
 
 class RegistryTests(unittest.TestCase):
-    def test_surface_lists_thirty_three_upstream_functions(self):
+    def test_surface_lists_thirty_six_upstream_functions(self):
         names = {entry["name"] for entry in offline.OFFLINE_TOOLS}
         self.assertEqual(
             names,
@@ -123,6 +123,9 @@ class RegistryTests(unittest.TestCase):
                 "quantify_biofilm_biomass_crystal_violet",
                 "analyze_fatty_acid_composition_by_gc",
                 "analyze_arsenic_speciation_hplc_icpms",
+                "run_python_repl",
+                "list_local_protocols",
+                "read_local_protocol",
             },
         )
 
@@ -149,26 +152,79 @@ class RegistryTests(unittest.TestCase):
 
     def test_fail_closed_entries_name_their_dependency(self):
         names = {entry["name"] for entry in offline.FAIL_CLOSED_TOOLS}
-        self.assertEqual(
-            names,
-            {
-                "predict_rna_secondary_structure",
-                "design_knockout_sgrna",
-                "annotate_plasmid",
-                "count_bacterial_colonies",
-                "annotate_bacterial_genome",
-                "get_pylabrobot_documentation_material",
-                "download_synapse_data",
-                "split_modalities",
-                "prepare_input_for_nnunet",
-                "create_segmentation_visualization",
-                "calculate_similarity_metrics",
-                "liftover_coordinates",
-                "map_to_ima_interpret_scRNA",
-                "generate_gene_embeddings_with_ESM_models",
-                "create_biochemical_network_sbml_model",
-            },
-        )
+        core = {
+            "predict_rna_secondary_structure",
+            "design_knockout_sgrna",
+            "annotate_plasmid",
+            "count_bacterial_colonies",
+            "annotate_bacterial_genome",
+            "get_pylabrobot_documentation_material",
+            "download_synapse_data",
+            "split_modalities",
+            "prepare_input_for_nnunet",
+            "create_segmentation_visualization",
+            "calculate_similarity_metrics",
+            "liftover_coordinates",
+            "map_to_ima_interpret_scRNA",
+            "generate_gene_embeddings_with_ESM_models",
+            "create_biochemical_network_sbml_model",
+        }
+        module_import = {
+            # bioimaging: nibabel
+            "segment_with_nn_unet",
+            "preprocess_image",
+            "quick_rigid_registration",
+            "quick_affine_registration",
+            "quick_deformable_registration",
+            "batch_register_images",
+            # genetics: torch
+            "bayesian_finemapping_with_deep_vi",
+            "analyze_cas9_mutation_outcomes",
+            "analyze_crispr_genome_editing",
+            "simulate_demographic_history",
+            "identify_transcription_factor_binding_sites",
+            "fit_genomic_prediction_model",
+            "perform_pcr_and_gel_electrophoresis",
+            "analyze_protein_phylogeny",
+            # genomics: esm
+            "unsupervised_celltype_transfer_between_scRNA_datasets",
+            "interspecies_gene_conversion",
+            "annotate_celltype_scRNA",
+            "annotate_celltype_with_panhumanpy",
+            "create_scvi_embeddings_scRNA",
+            "create_harmony_embeddings_scRNA",
+            "get_uce_embeddings_scRNA",
+            "get_rna_seq_archs4",
+            "get_gene_set_enrichment_analysis_supported_database_list",
+            "gene_set_enrichment_analysis",
+            "analyze_chromatin_interactions",
+            "analyze_comparative_genomics_and_haplotypes",
+            "perform_chipseq_peak_calling_with_macs2",
+            "find_enriched_motifs_with_homer",
+            "analyze_genomic_region_overlap",
+            "generate_embeddings_with_state",
+            "generate_transformer_embeddings",
+            # literature: PyPDF2
+            "fetch_supplementary_info_from_doi",
+            "query_arxiv",
+            "query_scholar",
+            "query_pubmed",
+            "search_google",
+            "advanced_web_search_claude",
+            "extract_url_content",
+            "extract_pdf_content",
+            # protocols.io token + network
+            "search_protocols",
+            "get_protocol_details",
+        }
+        function_import = {
+            # pharmacology: rdkit / DeepPurpose
+            "calculate_physicochemical_properties",
+            "predict_admet_properties",
+            "predict_binding_affinity_protein_1d_sequence",
+        }
+        self.assertEqual(len(names), 59)
+        self.assertEqual(names, core | module_import | function_import)
         for entry in offline.FAIL_CLOSED_TOOLS:
             with self.subTest(tool=entry["name"]):
                 self.assertTrue(entry["upstream_module"].startswith("biomni.tool."))
@@ -744,7 +800,7 @@ class UpstreamVectorTests(unittest.TestCase):
         self.assertEqual(self.vectors["schema"], "bioagent.offline-tools.vectors/v1")
         self.assertIn("runtime 0.0.8", self.vectors["provenance"]["upstream"])
         self.assertIn("batch3_clock", self.vectors["provenance"])
-        self.assertEqual(len(self.vectors["tools"]), 43)
+        self.assertEqual(len(self.vectors["tools"]), 44)
         self.assertIn("find_restriction_enzymes", self.vectors["not_vectorised"])
         self.assertIn("get_captured_plots", self.vectors["not_vectorised"])
         for name, entry in self.vectors["tools"].items():
@@ -786,7 +842,157 @@ class UpstreamVectorTests(unittest.TestCase):
                                     self.assertEqual(_normalise_separators(actual), _normalise_separators(case["expected"]))
                         finally:
                             os.chdir(cwd)
-        self.assertEqual(total, 77)
+        self.assertEqual(total, 81)
+
+
+class Batch6ReplTests(unittest.TestCase):
+    """support_tools.run_python_repl: persistent namespace, stdout and errors."""
+
+    def setUp(self):
+        offline._PERSISTENT_NAMESPACE.clear()
+
+    def test_assignment_is_silent_and_persists(self):
+        self.assertEqual(offline.run_python_repl("batch6_value = 6 * 7"), "")
+        self.assertEqual(offline.run_python_repl("print(batch6_value)"), "42\n")
+
+    def test_stdout_error_and_mutation_persist(self):
+        offline.run_python_repl("batch6_items = []")
+        self.assertEqual(
+            offline.run_python_repl("batch6_items.append(3); print(batch6_items)"),
+            "[3]\n",
+        )
+        self.assertEqual(offline.run_python_repl("1/0"), "Error: division by zero")
+
+    def test_code_fence_is_stripped(self):
+        fence = chr(96) * 3
+        command = fence + "\nprint('fenced')\n" + fence
+        self.assertEqual(offline.run_python_repl(command), "fenced\n")
+
+
+class Batch6ProtocolTests(unittest.TestCase):
+    """protocols.list_local_protocols / read_local_protocol against a temp tree."""
+
+    def setUp(self):
+        self._root = tempfile.TemporaryDirectory()
+        self.addCleanup(self._root.cleanup)
+        root = Path(self._root.name)
+        (root / "addgene").mkdir()
+        (root / "thermofisher").mkdir()
+        (root / "addgene" / "A.txt").write_text("alpha\n", encoding="utf-8")
+        (root / "addgene" / "B.txt").write_text("beta\n", encoding="utf-8")
+        (root / "thermofisher" / "C.txt").write_text("gamma\n", encoding="utf-8")
+        (root / "README.md").write_text("ignored\n", encoding="utf-8")
+        self._saved = os.environ.get("BIOMNI_PROTOCOLS_DIR")
+        os.environ["BIOMNI_PROTOCOLS_DIR"] = str(root)
+        self.addCleanup(self._restore_env)
+
+    def _restore_env(self):
+        if self._saved is None:
+            os.environ.pop("BIOMNI_PROTOCOLS_DIR", None)
+        else:
+            os.environ["BIOMNI_PROTOCOLS_DIR"] = self._saved
+
+    def test_lists_sorted_sources_and_text_files(self):
+        result = offline.list_local_protocols()
+        self.assertEqual(result["total_count"], 3)
+        self.assertEqual(result["sources"], ["addgene", "thermofisher"])
+        self.assertEqual([entry["name"] for entry in result["protocols"]], ["A.txt", "B.txt", "C.txt"])
+        first = result["protocols"][0]
+        self.assertEqual(first["source"], "addgene")
+        self.assertEqual(first["relative_path"], os.path.join("addgene", "A.txt"))
+        self.assertEqual(first["path"], os.path.join(self._root.name, "addgene", "A.txt"))
+
+    def test_source_filter_and_unknown_source_fall_back_to_all(self):
+        self.assertEqual(offline.list_local_protocols("addgene")["total_count"], 2)
+        self.assertEqual([entry["source"] for entry in offline.list_local_protocols("addgene")["protocols"]], ["addgene", "addgene"])
+        # Upstream falls back to every source when the requested one is absent.
+        self.assertEqual(offline.list_local_protocols("missing")["total_count"], 3)
+
+    def test_reads_content_and_reports_source(self):
+        record = offline.read_local_protocol("A.txt")
+        self.assertEqual(record["content"], "alpha\n")
+        self.assertEqual(record["source"], "addgene")
+        filtered = offline.read_local_protocol("C.txt", source="thermofisher")
+        self.assertEqual(filtered["content"], "gamma\n")
+        self.assertEqual(filtered["source"], "thermofisher")
+
+    def test_missing_file_and_empty_name_errors(self):
+        with self.assertRaises(ValueError):
+            offline.read_local_protocol("   ")
+        with self.assertRaises(FileNotFoundError) as ctx:
+            offline.read_local_protocol("missing.txt")
+        self.assertEqual(
+            str(ctx.exception),
+            "Protocol file not found in any source directory: missing.txt",
+        )
+        with self.assertRaises(FileNotFoundError) as ctx:
+            offline.read_local_protocol("A.txt", source="thermofisher")
+        self.assertEqual(str(ctx.exception), "Protocol file not found: thermofisher/A.txt")
+
+    def test_missing_directory_is_reported_without_fabricating_files(self):
+        os.environ["BIOMNI_PROTOCOLS_DIR"] = os.path.join(self._root.name, "absent")
+        result = offline.list_local_protocols()
+        self.assertEqual(result["total_count"], 0)
+        self.assertEqual(result["protocols"], [])
+        self.assertIn("Protocols directory not found", result["error"])
+        with self.assertRaises(FileNotFoundError):
+            offline.read_local_protocol("A.txt")
+
+
+class Batch6FailClosedModuleTests(unittest.TestCase):
+    """Every remaining function of the four unimportable modules fails exactly."""
+
+    def test_module_import_entries_match_the_sandbox_probe(self):
+        expected = {
+            "bioimaging": "nibabel",
+            "genetics": "torch",
+            "genomics": "esm",
+            "literature": "PyPDF2",
+        }
+        for module, missing, _dependency, _behaviour, names in offline._MODULE_IMPORT_FAIL_CLOSED:
+            module_name = module.rsplit(".", 1)[1]
+            self.assertEqual(missing, expected[module_name])
+            for name in names:
+                with self.subTest(tool=name):
+                    with self.assertRaises(ModuleNotFoundError) as ctx:
+                        getattr(offline, name)()
+                    self.assertEqual(str(ctx.exception), f"No module named '{missing}'")
+
+    def test_pharmacology_dependencies_fail_at_the_function_import(self):
+        cases = [
+            ("calculate_physicochemical_properties", ("CCO",), "rdkit"),
+            ("predict_admet_properties", (["CCO"],), "DeepPurpose"),
+            (
+                "predict_binding_affinity_protein_1d_sequence",
+                (["CCO"], "MKTAYIAK"),
+                "DeepPurpose",
+            ),
+        ]
+        for name, args, missing in cases:
+            with self.subTest(tool=name):
+                with self.assertRaises(ModuleNotFoundError) as ctx:
+                    getattr(offline, name)(*args)
+                self.assertEqual(str(ctx.exception), f"No module named '{missing}'")
+
+    def test_protocols_io_never_calls_the_network(self):
+        saved = offline._PROTOCOLS_IO_ACCESS_TOKEN
+        try:
+            offline._PROTOCOLS_IO_ACCESS_TOKEN = None
+            with self.assertRaises(ValueError) as ctx:
+                offline.search_protocols("CRISPR")
+            self.assertEqual(str(ctx.exception), offline._PROTOCOLS_IO_TOKEN_ERROR)
+            with self.assertRaises(ValueError):
+                offline.search_protocols("")
+            with self.assertRaises(ValueError):
+                offline.get_protocol_details(123)
+
+            offline._PROTOCOLS_IO_ACCESS_TOKEN = "test-token"
+            with self.assertRaises(ConnectionError):
+                offline.search_protocols("CRISPR")
+            with self.assertRaises(ConnectionError):
+                offline.get_protocol_details(123)
+        finally:
+            offline._PROTOCOLS_IO_ACCESS_TOKEN = saved
 
 
 class CircularDichroismErrorTests(unittest.TestCase):
@@ -848,7 +1054,7 @@ class SandboxMountTests(unittest.TestCase):
                 timeout=60,
             )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.strip(), "33")
+        self.assertEqual(result.stdout.strip(), "36")
 
 
 class GlycoengineeringResourceTests(unittest.TestCase):
