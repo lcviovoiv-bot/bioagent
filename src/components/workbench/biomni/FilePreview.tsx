@@ -16,6 +16,39 @@ function extOf(name: string): string {
   return i >= 0 ? name.slice(i).toLowerCase() : "";
 }
 
+/** Split one CSV/TSV line, honouring double-quoted cells. */
+function splitRow(line: string, delimiter: string): string[] {
+  const cells: string[] = [];
+  let cell = "";
+  let quoted = false;
+  for (let i = 0; i < line.length; i += 1) {
+    const char = line[i];
+    if (char === '"') {
+      if (quoted && line[i + 1] === '"') {
+        cell += '"';
+        i += 1;
+      } else {
+        quoted = !quoted;
+      }
+    } else if (char === delimiter && !quoted) {
+      cells.push(cell);
+      cell = "";
+    } else {
+      cell += char;
+    }
+  }
+  cells.push(cell);
+  return cells;
+}
+
+function parseTable(text: string, delimiter: string): string[][] {
+  return text
+    .split(/\r?\n/)
+    .filter((line) => line.length > 0)
+    .slice(0, 500)
+    .map((line) => splitRow(line, delimiter).slice(0, 50));
+}
+
 /**
  * 结果文件预览 —— 复刻平台的文件预览面板：
  * 顶部标签条（文件名 + 关闭）、工具条（路径 / 下载 / 铅笔 / 关闭），
@@ -33,6 +66,7 @@ export function FilePreview({
   const { t } = useI18n();
   const [annotating, setAnnotating] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
+  const [headerRow, setHeaderRow] = useState(true);
   const [text, setText] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -40,6 +74,11 @@ export function FilePreview({
   const ext = extOf(file.name);
   const isImage = IMAGE_EXT.includes(ext);
   const isText = !isImage && TEXT_EXT.includes(ext);
+  const isTabular = isText && (ext === ".csv" || ext === ".tsv");
+  const table = useMemo(
+    () => (isTabular && text ? parseTable(text, ext === ".tsv" ? "\t" : ",") : []),
+    [ext, isTabular, text],
+  );
 
   const fileUrl = useMemo(
     () =>
@@ -105,6 +144,16 @@ export function FilePreview({
         <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground" title={path}>
           {path}
         </span>
+        {isTabular ? (
+          <button
+            type="button"
+            onClick={() => setHeaderRow((v) => !v)}
+            aria-pressed={headerRow}
+            className={cn(btn, headerRow && "bg-primary/10 text-primary")}
+          >
+            首行作表头
+          </button>
+        ) : null}
         <button
           type="button"
           onClick={() => setFullscreen((v) => !v)}
@@ -181,6 +230,33 @@ export function FilePreview({
           ) : isText ? (
             failed ? (
               <p className="mt-16 text-sm text-muted-foreground">{t("panel.previewFailed")}</p>
+            ) : isTabular && table.length > 0 ? (
+              <div className="w-full overflow-auto rounded-md border border-border bg-background">
+                <table className="w-max min-w-full border-collapse text-left text-xs">
+                  <thead className="sticky top-0 bg-muted/80">
+                    {headerRow ? (
+                      <tr>
+                        {table[0].map((cell, index) => (
+                          <th key={"h" + index} className="whitespace-nowrap border-b border-border px-2 py-1.5 font-medium">
+                            {cell || "\u00a0"}
+                          </th>
+                        ))}
+                      </tr>
+                    ) : null}
+                  </thead>
+                  <tbody>
+                    {(headerRow ? table.slice(1) : table).map((row, rowIndex) => (
+                      <tr key={"r" + rowIndex} className="odd:bg-muted/20">
+                        {row.map((cell, cellIndex) => (
+                          <td key={"c" + cellIndex} className="whitespace-nowrap border-b border-border/50 px-2 py-1">
+                            {cell || "\u00a0"}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             ) : (
               <pre className="w-full whitespace-pre-wrap break-words rounded-md border border-border bg-background p-3 text-xs leading-relaxed text-foreground">
                 {text ?? "…"}
