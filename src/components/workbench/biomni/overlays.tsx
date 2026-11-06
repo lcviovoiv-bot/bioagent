@@ -700,6 +700,22 @@ function rel(iso?: string) {
  * 但目标集中到本站文档与反馈，避免跳到别家站点。
  * ------------------------------------------------------------------ */
 
+const PYLON_WIDGET = "https://widget.usepylon.com/widget/0db52876-30ef-413e-8854-5a36923a71cc";
+
+function openPylonChat(): void {
+  const w = window as unknown as { Pylon?: ((...args: unknown[]) => void) & { q?: unknown[][] } };
+  if (typeof w.Pylon !== "function") {
+    const queued = ((...args: unknown[]) => queued.q?.push(args)) as ((...args: unknown[]) => void) & { q?: unknown[][] };
+    queued.q = [];
+    w.Pylon = queued;
+    const script = document.createElement("script");
+    script.src = PYLON_WIDGET;
+    script.async = true;
+    document.body.appendChild(script);
+  }
+  w.Pylon("show");
+}
+
 export function HelpMenu({
   anchor,
   onClose,
@@ -709,11 +725,13 @@ export function HelpMenu({
   onClose: () => void;
   onReport?: () => void;
 }) {
-  const items = [
-    { label: "文档", icon: <BookOpen className="h-4 w-4" />, href: "/docs" },
-    { label: "观看教程", icon: <GraduationCap className="h-4 w-4" />, href: "/docs/quickstart", external: false },
-    { label: "常见问题", icon: <MessageCircle className="h-4 w-4" />, href: "/faq" },
-    { label: "能力目录", icon: <Hash className="h-4 w-4" />, href: "/capabilities" },
+  const items: { label: string; icon: React.ReactNode; href?: string; external?: boolean; onClick?: () => void }[] = [
+    { label: "在线聊天", icon: <MessageCircle className="h-4 w-4" />, onClick: openPylonChat },
+    { label: "加入Slack", icon: <Hash className="h-4 w-4" />, href: "https://join.slack.com/t/biomnigroup/shared_invite/zt-478z7aarm-~JC0jFpGZZorug6FhcuZFA", external: true },
+    { label: "报告错误", icon: <Bug className="h-4 w-4" />, onClick: () => onReport?.() },
+    { label: "文档", icon: <BookOpen className="h-4 w-4" />, href: "https://docs.biomni.phylo.bio", external: true },
+    { label: "观看教程", icon: <GraduationCap className="h-4 w-4" />, href: "https://docs.biomni.phylo.bio", external: true },
+    { label: "最新动态", icon: <History className="h-4 w-4" />, href: "/workbench/whats-new" },
   ];
 
   return (
@@ -729,34 +747,35 @@ export function HelpMenu({
           left: anchor.left + anchor.width + 8,
         }}
       >
-        {items.map((it) => (
-          <a
-            key={it.label}
-            href={it.href}
-            role="menuitem"
-            target={it.external ? "_blank" : undefined}
-            rel={it.external ? "noreferrer" : undefined}
-            className="flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent"
-          >
-            <span className="text-muted-foreground">{it.icon}</span>
-            {it.label}
-          </a>
-        ))}
-        <div role="separator" className="-mx-1 my-1 h-px bg-muted" />
-        <button
-          type="button"
-          role="menuitem"
-          onClick={() => {
-            onClose();
-            onReport?.();
-          }}
-          className="flex w-full cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent"
-        >
-          <span className="text-muted-foreground">
-            <Bug className="h-4 w-4" />
-          </span>
-          报告错误
-        </button>
+        {items.map((it) =>
+          it.onClick ? (
+            <button
+              key={it.label}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                it.onClick?.();
+                onClose();
+              }}
+              className="flex w-full cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-none transition-colors hover:bg-accent"
+            >
+              <span className="text-muted-foreground">{it.icon}</span>
+              {it.label}
+            </button>
+          ) : (
+            <a
+              key={it.label}
+              href={it.href}
+              role="menuitem"
+              target={it.external ? "_blank" : undefined}
+              rel={it.external ? "noreferrer" : undefined}
+              className="flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent"
+            >
+              <span className="text-muted-foreground">{it.icon}</span>
+              {it.label}
+            </a>
+          ),
+        )}
       </div>
     </div>
   );
