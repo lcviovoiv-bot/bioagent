@@ -28,7 +28,7 @@
 ## 仍未关闭
 
 - #81 Genetics：已关闭（Rare 16 行 + Papers & databases 列）。
-- #14/#49 file preview：Full Screen 已补，但首行作表头、大小/时间列仍缺 → partial 保持。
+- #14/#49 file preview：Full Screen 与首行作表头已补；大小/时间列仍缺 → partial 保持。
 - #34 compute jobs：quota 行已补，但仍无耗时/日志/下载列 → partial 保持。
 - #104/#106/#108：待办/笔记空态文案与抓包一致（messages.ts panel.emptyTodo / emptyNotes），但规划行等仍 partial；不要再把共享空态单独算 30+ 缺口。
 
