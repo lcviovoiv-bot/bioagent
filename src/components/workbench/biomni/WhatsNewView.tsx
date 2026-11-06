@@ -7,7 +7,7 @@ import { ChevronLeft, ChevronRight, X } from "lucide-react";
 
 type Slide = {
   title: string;
-  image: string;
+  image: string | string[];
   body: ReactNode;
 };
 
@@ -32,7 +32,7 @@ const SLIDES: Slide[] = [
   },
   {
     title: "Point Biomni to the change you want",
-    image: "/images/whats-new/slide2.png",
+    image: ["/images/whats-new/slide2a.png", "/images/whats-new/slide2b.png"],
     body: (
       <>
         <p>
@@ -122,12 +122,15 @@ export function WhatsNewView() {
           <div className="mt-3 space-y-3 text-sm leading-6 text-foreground [&_strong]:font-semibold">
             {slide.body}
           </div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={slide.image}
-            alt=""
-            className="mt-4 w-full rounded border border-border bg-white"
-          />
+          {(Array.isArray(slide.image) ? slide.image : [slide.image]).map((src) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={src}
+              src={src}
+              alt=""
+              className="mt-3 w-full rounded border border-border bg-white"
+            />
+          ))}
         </div>
 
         <div className="flex flex-shrink-0 items-center justify-between px-7 pb-6 pt-3">
