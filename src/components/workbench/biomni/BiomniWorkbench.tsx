@@ -674,18 +674,19 @@ export function computeJobsFromPayload(payload: unknown): ComputeJob[] {
     if (!raw || typeof raw !== "object") continue;
     const row = raw as Record<string, unknown>;
     if (typeof row.id !== "string" || !row.id) continue;
-    out.push({
+    const job: ComputeJob = {
       id: row.id,
       status: typeof row.status === "string" && row.status ? row.status : "unknown",
       planId: typeof row.planId === "string" ? row.planId : "",
-      pipelineId: typeof row.pipelineId === "string" ? row.pipelineId : "",
-      cpus: typeof row.cpus === "number" ? row.cpus : undefined,
-      timeSec: typeof row.timeSec === "number" ? row.timeSec : undefined,
-      startedAt: typeof row.startedAt === "string" ? row.startedAt : undefined,
-      endedAt: typeof row.endedAt === "string" ? row.endedAt : undefined,
-      logTail: typeof row.logTail === "string" ? row.logTail : undefined,
-      error: typeof row.error === "string" ? row.error : undefined,
-    });
+    };
+    if (typeof row.pipelineId === "string" && row.pipelineId) job.pipelineId = row.pipelineId;
+    if (typeof row.cpus === "number") job.cpus = row.cpus;
+    if (typeof row.timeSec === "number") job.timeSec = row.timeSec;
+    if (typeof row.startedAt === "string") job.startedAt = row.startedAt;
+    if (typeof row.endedAt === "string") job.endedAt = row.endedAt;
+    if (typeof row.logTail === "string") job.logTail = row.logTail;
+    if (typeof row.error === "string") job.error = row.error;
+    out.push(job);
   }
   return out;
 }
