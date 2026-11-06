@@ -70,6 +70,7 @@ import {
 } from "@/components/workbench/biomni/overlays";
 import type { AnchorBox } from "@/components/workbench/biomni/shell";
 import { FilePreview } from "@/components/workbench/biomni/FilePreview";
+import { PanelStateView, panelViewState } from "@/components/workbench/biomni/PanelState";
 import { useI18n } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/i18n/messages";
 
@@ -641,42 +642,138 @@ function ComputeHelpPopover({
   );
 }
 
-function ComputePanelBody() {
+export type PanelLoadState = { status: "loading" | "ready" | "error"; error: string | null };
+
+/** 计算面板里的一行作业：只取列表需要的字段，畸形项直接丢弃。 */
+export type ComputeJob = { id: string; status: string; planId: string };
+
+export function computeJobsFromPayload(payload: unknown): ComputeJob[] {
+  if (!payload || typeof payload !== "object") return [];
+  const jobs = (payload as { jobs?: unknown }).jobs;
+  if (!Array.isArray(jobs)) return [];
+  const out: ComputeJob[] = [];
+  for (const raw of jobs) {
+    if (!raw || typeof raw !== "object") continue;
+    const row = raw as Record<string, unknown>;
+    if (typeof row.id !== "string" || !row.id) continue;
+    out.push({
+      id: row.id,
+      status: typeof row.status === "string" && row.status ? row.status : "unknown",
+      planId: typeof row.planId === "string" ? row.planId : "",
+    });
+  }
+  return out;
+}
+
+function jobStatusLabel(t: ReturnType<typeof useI18n>["t"], status: string): string {
+  const key: Record<string, MessageKey> = {
+    queued: "compute.statusQueued",
+    running: "compute.statusRunning",
+    completed: "compute.statusCompleted",
+    succeeded: "compute.statusCompleted",
+    failed: "compute.statusFailed",
+    cancelled: "compute.statusCancelled",
+    paused: "compute.statusPaused",
+  };
+  return key[status] ? t(key[status]) : status;
+}
+
+function ComputePanelBody({
+  jobs,
+  state,
+  onRetry,
+}: {
+  jobs: ComputeJob[];
+  state: PanelLoadState;
+  onRetry: () => void;
+}) {
   const { t } = useI18n();
   const [tab, setTab] = useState<ComputeTabKey>("machines");
+  const phase = panelViewState({
+    loading: state.status === "loading",
+    error: state.status === "error" ? state.error ?? "error" : null,
+    count: jobs.length,
+  });
+  const emptyTab =
+    tab === "background"
+      ? { title: t("compute.emptyBackground"), hint: t("compute.emptyBackgroundHint") }
+      : tab === "jobs"
+        ? { title: t("compute.emptyJobs"), hint: t("compute.emptyJobsHint") }
+        : { title: t("compute.emptyRuns"), hint: t("compute.emptyRunsHint") };
+
   return (
     <div className="flex min-h-0 flex-1 flex-col text-left">
       <div className="flex flex-shrink-0 items-center gap-0.5 overflow-x-auto border-b border-border/60 px-2 py-1">
-        {COMPUTE_TABS.map((tabItem) => (
-          <button
-            key={tabItem.key}
-            type="button"
-            onClick={() => setTab(tabItem.key)}
-            className={cn(
-              "inline-flex items-center gap-1 whitespace-nowrap rounded px-2 py-1 text-xs transition-colors",
-              tab === tabItem.key
-                ? "bg-input font-medium text-foreground"
-                : "text-muted-foreground hover:bg-accent",
-            )}
-          >
-            {t(tabItem.labelKey)}
-            <span className="text-[10px] text-muted-foreground/70">{tabItem.count}</span>
-          </button>
-        ))}
+        {COMPUTE_TABS.map((tabItem) => {
+          const count = tabItem.key === "jobs" ? jobs.length : tabItem.count;
+          return (
+            <button
+              key={tabItem.key}
+              type="button"
+              onClick={() => setTab(tabItem.key)}
+              className={cn(
+                "inline-flex items-center gap-1 whitespace-nowrap rounded px-2 py-1 text-xs transition-colors",
+                tab === tabItem.key
+                  ? "bg-input font-medium text-foreground"
+                  : "text-muted-foreground hover:bg-accent",
+              )}
+            >
+              {t(tabItem.labelKey)}
+              <span className="text-[10px] text-muted-foreground/70">{count}</span>
+            </button>
+          );
+        })}
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto p-2">
-        {tab === "machines" ? (
-          <div className="flex items-center gap-2 rounded px-2 py-1.5 text-sm transition-colors hover:bg-muted/50">
-            <span className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-muted-foreground/50" />
-            <span className="min-w-0 flex-1 truncate">worker-0</span>
-            <span className="flex-shrink-0 text-xs text-muted-foreground">{t("compute.idle")}</span>
+      <div className="flex min-h-0 flex-1 flex-col">
+        {phase === "loading" ? (
+          <PanelStateView
+            state="loading"
+            title={t("compute.loading")}
+            hint={t("panel.loadingHint")}
+          />
+        ) : phase === "error" ? (
+          <PanelStateView
+            state="error"
+            title={t("compute.loadFailed")}
+            hint={t("panel.loadFailedHint")}
+            detail={state.error}
+            retryLabel={t("panel.retry")}
+            onRetry={onRetry}
+          />
+        ) : tab === "machines" ? (
+          <div className="min-h-0 flex-1 overflow-y-auto p-2">
+            <div className="flex items-center gap-2 rounded px-2 py-1.5 text-sm transition-colors hover:bg-muted/50">
+              <span className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-muted-foreground/50" />
+              <span className="min-w-0 flex-1 truncate">worker-0</span>
+              <span className="flex-shrink-0 text-xs text-muted-foreground">{t("compute.idle")}</span>
+            </div>
           </div>
+        ) : tab === "jobs" && jobs.length > 0 ? (
+          <ul className="min-h-0 flex-1 space-y-0.5 overflow-y-auto p-2">
+            {jobs.map((job) => (
+              <li
+                key={job.id}
+                className="flex items-center gap-2 rounded px-2 py-1.5 text-sm transition-colors hover:bg-muted/50"
+              >
+                <span
+                  className={cn(
+                    "h-1.5 w-1.5 flex-shrink-0 rounded-full",
+                    job.status === "failed"
+                      ? "bg-destructive"
+                      : job.status === "running"
+                        ? "bg-primary"
+                        : "bg-muted-foreground/50",
+                  )}
+                />
+                <span className="min-w-0 flex-1 truncate">{job.planId || job.id}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  {jobStatusLabel(t, job.status)}
+                </span>
+              </li>
+            ))}
+          </ul>
         ) : (
-          <p className="px-2 py-6 text-center text-xs text-muted-foreground">
-            {tab === "background" && t("compute.emptyBackground")}
-            {tab === "jobs" && t("compute.emptyJobs")}
-            {tab === "runs" && t("compute.emptyRuns")}
-          </p>
+          <PanelStateView state="empty" title={emptyTab.title} hint={emptyTab.hint} />
         )}
       </div>
     </div>
@@ -707,11 +804,138 @@ function splitFolders(files: ResultFile[]) {
   return { root, folders };
 }
 
-function EmptyBox({ title, hint }: { title: string; hint: string }) {
+/** 笔记按会话隔离存在浏览器里；键必须可预测，测试也用它。 */
+export function notesStorageKey(conversationId: string): string {
+  return `bioagent.notes.${encodeURIComponent(conversationId)}`;
+}
+
+export function readStoredNote(
+  storage: { getItem(key: string): string | null },
+  key: string,
+): string {
+  const raw = storage.getItem(key);
+  return typeof raw === "string" ? raw : "";
+}
+
+/**
+ * 笔记分区：本地持久化（不经过后端），但同样按 capture 的
+ * loading / empty / error + retry 呈现。保存失败时保留文本并提供重试。
+ */
+function NotesPanelBody({ conversationId }: { conversationId: string }) {
+  const { t } = useI18n();
+  const key = notesStorageKey(conversationId);
+  const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  const [text, setText] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const [loadToken, setLoadToken] = useState(0);
+  const [saveToken, setSaveToken] = useState(0);
+  const lastSaved = useRef("");
+  const alive = useRef(true);
+
+  useEffect(() => {
+    alive.current = true;
+    // 读取本身是同步的，但放到宏任务里既避免在 effect 体内同步 setState，
+    // 又让首帧稳定显示 loading（capture 的载入态）。
+    const timer = window.setTimeout(() => {
+      try {
+        const raw = readStoredNote(window.localStorage, key);
+        lastSaved.current = raw;
+        setText(raw);
+        setState("ready");
+      } catch {
+        setState("error");
+      }
+    }, 0);
+    return () => {
+      alive.current = false;
+      window.clearTimeout(timer);
+    };
+  }, [key, loadToken]);
+
+  useEffect(() => {
+    if (state !== "ready") return;
+    if (text === lastSaved.current) return;
+    setSaving(true);
+    setSaved(false);
+    setSaveError(false);
+    const timer = window.setTimeout(() => {
+      try {
+        window.localStorage.setItem(key, text);
+        lastSaved.current = text;
+        if (!alive.current) return;
+        setSaving(false);
+        setSaved(true);
+      } catch {
+        if (!alive.current) return;
+        setSaving(false);
+        setSaveError(true);
+      }
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [text, state, key, saveToken]);
+
+  if (state === "loading") {
+    return <PanelStateView state="loading" title={t("panel.loading")} hint={t("panel.loadingHint")} />;
+  }
+  if (state === "error") {
+    return (
+      <PanelStateView
+        state="error"
+        title={t("panel.loadFailed", { label: t("panel.notes") })}
+        hint={t("panel.loadFailedHint")}
+        retryLabel={t("panel.retry")}
+        onRetry={() => {
+          setState("loading");
+          setSaveError(false);
+          setSaved(false);
+          setLoadToken((v) => v + 1);
+        }}
+      />
+    );
+  }
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-1 p-3 text-center">
-      <p className="text-sm text-foreground">{title}</p>
-      <p className="text-xs text-muted-foreground/70">{hint}</p>
+    <div className="flex min-h-0 flex-1 flex-col">
+      {text.trim() ? null : (
+        <div data-panel-state="empty" className="px-3 pb-1 pt-3 text-center">
+          <p className="text-sm text-foreground">{t("panel.emptyNotes")}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground/70">{t("panel.emptyNotesHint")}</p>
+        </div>
+      )}
+      <label className="sr-only" htmlFor={`notes-${conversationId}`}>
+        {t("panel.myNotes")}
+      </label>
+      <textarea
+        id={`notes-${conversationId}`}
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        placeholder={t("panel.emptyNotesHint")}
+        className="m-2 mt-1 min-h-[88px] flex-1 resize-none rounded-md border border-border bg-muted/30 p-2 text-sm leading-relaxed outline-none transition-colors placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
+      />
+      <div
+        role="status"
+        aria-live="polite"
+        className="flex min-h-[22px] items-center justify-end gap-2 px-3 pb-2 text-[11px] text-muted-foreground"
+      >
+        {saveError ? (
+          <>
+            <span className="text-destructive">{t("panel.notesSaveFailed")}</span>
+            <button
+              type="button"
+              onClick={() => setSaveToken((v) => v + 1)}
+              className="underline underline-offset-4"
+            >
+              {t("panel.retry")}
+            </button>
+          </>
+        ) : saving ? (
+          <span>{t("panel.saving")}</span>
+        ) : saved ? (
+          <span>{t("panel.saved")}</span>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -1011,12 +1235,20 @@ function subscribeMuted(notify: () => void): () => void {
  * 右侧单个分区 —— 除首个外都可上下拖拽调高（高度记在 localStorage）。
  * 首个分区 flex-1，自动吃掉剩余空间。
  */
-function DockPanel({
+export function DockPanel({
   index,
   panelKey,
   files,
   userId,
   empty,
+  conversationId,
+  todoState,
+  resultsState,
+  computeState,
+  jobs,
+  onRetryTodo,
+  onRetryResults,
+  onRetryCompute,
   onDeleteFile,
   onPreviewFile,
   onRefresh,
@@ -1027,6 +1259,14 @@ function DockPanel({
   files: ResultFile[];
   userId: string;
   empty: { titleKey: MessageKey; hintKey: MessageKey };
+  conversationId: string;
+  todoState: PanelLoadState;
+  resultsState: PanelLoadState;
+  computeState: PanelLoadState;
+  jobs: ComputeJob[];
+  onRetryTodo: () => void;
+  onRetryResults: () => void;
+  onRetryCompute: () => void;
   onDeleteFile: (f: ResultFile) => void;
   onPreviewFile: (f: ResultFile) => void;
   onRefresh: () => Promise<void>;
@@ -1207,28 +1447,76 @@ function DockPanel({
                 count={shown.length}
               />
             )}
+            {isResults && resultsState.status === "error" && files.length > 0 ? (
+              <div
+                role="alert"
+                className="flex items-center justify-between gap-2 border-b border-destructive/30 bg-destructive/5 px-2 py-1 text-[11px] text-destructive"
+              >
+                <span>{t("panel.loadFailed", { label })}</span>
+                <button
+                  type="button"
+                  data-panel-retry="true"
+                  onClick={() => void refresh()}
+                  className="rounded border border-destructive/30 px-1.5 py-0.5 font-medium"
+                >
+                  {t("panel.retry")}
+                </button>
+              </div>
+            ) : null}
             {panelKey === "compute" ? (
-              <ComputePanelBody />
-            ) : isResults ? (
-              shown.length === 0 ? (
-                <EmptyBox title={t(empty.titleKey)} hint={t(empty.hintKey)} />
-              ) : view === "columns" ? (
-                <ResultsColumns
-                  files={shown}
-                  userId={userId}
-                  onDelete={onDeleteFile}
-                  onPreview={onPreviewFile}
+              <ComputePanelBody jobs={jobs} state={computeState} onRetry={onRetryCompute} />
+            ) : panelKey === "notes" ? (
+              <NotesPanelBody key={conversationId} conversationId={conversationId} />
+            ) : panelKey === "todo" ? (
+              todoState.status === "loading" ? (
+                <PanelStateView state="loading" title={t("panel.loading")} hint={t("panel.loadingHint")} />
+              ) : todoState.status === "error" ? (
+                <PanelStateView
+                  state="error"
+                  title={t("panel.loadFailed", { label })}
+                  hint={t("panel.loadFailedHint")}
+                  detail={todoState.error}
+                  retryLabel={t("panel.retry")}
+                  onRetry={onRetryTodo}
                 />
               ) : (
-                <ResultsList
-                  files={shown}
-                  userId={userId}
-                  onDelete={onDeleteFile}
-                  onPreview={onPreviewFile}
+                <PanelStateView
+                  state="empty"
+                  title={t(empty.titleKey)}
+                  hint={t(empty.hintKey)}
                 />
               )
+            ) : resultsState.status === "loading" && files.length === 0 ? (
+              <PanelStateView state="loading" title={t("panel.loading")} hint={t("panel.loadingHint")} />
+            ) : resultsState.status === "error" && files.length === 0 ? (
+              <PanelStateView
+                state="error"
+                title={t("panel.loadFailed", { label })}
+                hint={t("panel.loadFailedHint")}
+                detail={resultsState.error}
+                retryLabel={t("panel.retry")}
+                onRetry={onRetryResults}
+              />
+            ) : shown.length === 0 ? (
+              <PanelStateView
+                state="empty"
+                title={files.length === 0 ? t(empty.titleKey) : t("panel.noMatchFiles")}
+                hint={files.length === 0 ? t(empty.hintKey) : undefined}
+              />
+            ) : view === "columns" ? (
+              <ResultsColumns
+                files={shown}
+                userId={userId}
+                onDelete={onDeleteFile}
+                onPreview={onPreviewFile}
+              />
             ) : (
-              <EmptyBox title={t(empty.titleKey)} hint={t(empty.hintKey)} />
+              <ResultsList
+                files={shown}
+                userId={userId}
+                onDelete={onDeleteFile}
+                onPreview={onPreviewFile}
+              />
             )}
           </>
         )}
@@ -1512,6 +1800,15 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
   const [projectFiles, setProjectFiles] = useState<ResultFile[]>([]);
   /** 下载链接要用 /api/files/{userId}/{relPath}，用户 id 从 project 一并取回 */
   const [userId, setUserId] = useState("");
+  /** 右栏四区的载入状态：数据未回来前显示 capture 的 loading 态。 */
+  const [messagesLoad, setMessagesLoad] = useState<PanelLoadState>(() =>
+    conversationId ? { status: "loading", error: null } : { status: "ready", error: null },
+  );
+  const [filesLoad, setFilesLoad] = useState<PanelLoadState>({ status: "loading", error: null });
+  const [computeJobs, setComputeJobs] = useState<ComputeJob[]>([]);
+  const [computeLoad, setComputeLoad] = useState<PanelLoadState>({ status: "loading", error: null });
+  const filesSeq = useRef(0);
+  const computeSeq = useRef(0);
 
   // 模型档位 + 布局面板显隐（对应顶栏「布局」与输入卡「标准」）
   const [modelTier, setModelTier] = useState<ModelTier>("standard");
@@ -1573,38 +1870,60 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
   const loadMessages = useCallback((id: string) => {
     if (!id || conversationRef.current !== id) return Promise.resolve();
     const seq = ++messageLoadSeq.current;
+    setMessagesLoad({ status: "loading", error: null });
     let request: Promise<Response>;
     try {
       request = fetch(`/api/chat?conversationId=${encodeURIComponent(id)}`, {
         headers: authHeaders(),
       });
-    } catch { return Promise.resolve(); }
-    return request.then((res) => res.ok ? res.json() : null).then((data) => {
-      if (!data) return;
-      // 只接收当前代际的最新读取；同会话乱序和 A→B→A 都不能回填旧快照。
-      if (conversationRef.current !== id || seq !== messageLoadSeq.current) return;
-      setMessages(
-        (data.messages || []).map((m: { id: string; role: string; content: string; cards?: unknown; clarificationState?: ClarificationState; thinking?: unknown; a1Events?: unknown }) => ({
-          id: m.id,
-          role: m.role,
-          content: m.content,
-          cards: Array.isArray(m.cards) ? m.cards : undefined,
-          clarificationState: m.clarificationState,
-          thinking: Array.isArray(m.thinking) ? (m.thinking as ThinkingStep[]) : undefined,
-          a1Events: normalizeA1Events(m.a1Events),
-        })),
-      );
-    }).catch(() => {
-      /* 读取失败就先显示空流 */
-    });
+    } catch {
+      setMessagesLoad({ status: "error", error: "fetch" });
+      return Promise.resolve();
+    }
+    return request
+      .then(async (res) => {
+        if (!res.ok) {
+          if (conversationRef.current === id && seq === messageLoadSeq.current) {
+            setMessagesLoad({ status: "error", error: `HTTP ${res.status}` });
+          }
+          return;
+        }
+        const data = await res.json().catch(() => null);
+        if (!data) {
+          if (conversationRef.current === id && seq === messageLoadSeq.current) {
+            setMessagesLoad({ status: "error", error: "empty" });
+          }
+          return;
+        }
+        // 只接收当前代际的最新读取；同会话乱序和 A→B→A 都不能回填旧快照。
+        if (conversationRef.current !== id || seq !== messageLoadSeq.current) return;
+        setMessages(
+          (data.messages || []).map((m: { id: string; role: string; content: string; cards?: unknown; clarificationState?: ClarificationState; thinking?: unknown; a1Events?: unknown }) => ({
+            id: m.id,
+            role: m.role,
+            content: m.content,
+            cards: Array.isArray(m.cards) ? m.cards : undefined,
+            clarificationState: m.clarificationState,
+            thinking: Array.isArray(m.thinking) ? (m.thinking as ThinkingStep[]) : undefined,
+            a1Events: normalizeA1Events(m.a1Events),
+          })),
+        );
+        setMessagesLoad({ status: "ready", error: null });
+      })
+      .catch(() => {
+        if (conversationRef.current === id && seq === messageLoadSeq.current) {
+          setMessagesLoad({ status: "error", error: "network" });
+        }
+      });
   }, []);
 
   useEffect(() => {
     conversationRef.current = conversationId;
     // 使任何在途澄清提交失效：旧会话的结果/错误都不允许回填到新会话。
     clarificationSeq.current += 1;
-    void loadMessages(conversationId);
+    const timer = window.setTimeout(() => void loadMessages(conversationId), 0);
     return () => {
+      window.clearTimeout(timer);
       streamRef.current?.abort();
       streamRef.current = null;
       conversationRef.current = "";
@@ -1614,25 +1933,69 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
   }, [conversationId, loadMessages]);
 
   const loadFiles = useCallback(() => {
+    const seq = ++filesSeq.current;
+    setFilesLoad({ status: "loading", error: null });
     let request: Promise<Response>;
-    try { request = fetch("/api/projects", { headers: authHeaders() }); } catch { return Promise.resolve(); }
+    try { request = fetch("/api/projects", { headers: authHeaders() }); } catch {
+      setFilesLoad({ status: "error", error: "fetch" });
+      return Promise.resolve();
+    }
     return request
-      .then((res) => res.ok ? res.json() : null)
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data) throw new Error("empty");
+        return data;
+      })
       .then((data) => {
-      if (!data) return;
-      if (data?.project?.userId) setUserId(String(data.project.userId));
-      setProjectFiles(
-        (data.files || []).map(
-          (f: { id?: string; name: string; relPath?: string; createdAt?: string }) => ({
-            id: f.id ?? "",
-            name: f.name,
-            relPath: f.relPath || f.name,
-            time: relativeTime(f.createdAt),
-          }),
-        ),
-      );
-      }).catch(() => {
-      /* 文件列表取不到就保持空，不影响对话 */
+        if (seq !== filesSeq.current) return;
+        if (data?.project?.userId) setUserId(String(data.project.userId));
+        setProjectFiles(
+          (data.files || []).map(
+            (f: { id?: string; name: string; relPath?: string; createdAt?: string }) => ({
+              id: f.id ?? "",
+              name: f.name,
+              relPath: f.relPath || f.name,
+              time: relativeTime(f.createdAt),
+            }),
+          ),
+        );
+        setFilesLoad({ status: "ready", error: null });
+      })
+      .catch((e) => {
+        if (seq !== filesSeq.current) return;
+        setFilesLoad({
+          status: "error",
+          error: e instanceof Error && e.message ? e.message : "network",
+        });
+      });
+  }, []);
+
+  /** 计算区只读本用户的作业列表；失败时保留旧列表并给出重试。 */
+  const loadCompute = useCallback(() => {
+    const seq = ++computeSeq.current;
+    setComputeLoad({ status: "loading", error: null });
+    let request: Promise<Response>;
+    try { request = fetch("/api/jobs", { headers: authHeaders() }); } catch {
+      setComputeLoad({ status: "error", error: "fetch" });
+      return Promise.resolve();
+    }
+    return request
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then((data) => {
+        if (seq !== computeSeq.current) return;
+        setComputeJobs(computeJobsFromPayload(data));
+        setComputeLoad({ status: "ready", error: null });
+      })
+      .catch((e) => {
+        if (seq !== computeSeq.current) return;
+        setComputeLoad({
+          status: "error",
+          error: e instanceof Error && e.message ? e.message : "network",
+        });
       });
   }, []);
 
@@ -1654,8 +2017,14 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
   );
 
   useEffect(() => {
-    void loadFiles();
+    const timer = window.setTimeout(() => void loadFiles(), 0);
+    return () => window.clearTimeout(timer);
   }, [loadFiles, conversationId]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => void loadCompute(), 0);
+    return () => window.clearTimeout(timer);
+  }, [loadCompute, conversationId]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setTipIndex((i) => (i + 1) % TIPS.length), 9000);
@@ -1890,6 +2259,14 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
                 files={projectFiles}
                 userId={userId}
                 empty={PANEL_EMPTY[p.key]}
+                conversationId={conversationId}
+                todoState={messagesLoad}
+                resultsState={filesLoad}
+                computeState={computeLoad}
+                jobs={computeJobs}
+                onRetryTodo={() => void loadMessages(conversationId)}
+                onRetryResults={() => void loadFiles()}
+                onRetryCompute={() => void loadCompute()}
                 onDeleteFile={(f) => void deleteFile(f)}
                 onPreviewFile={setPreviewFile}
                 onRefresh={loadFiles}
