@@ -7,14 +7,14 @@
 
 | 状态 | v2 | v3 | Δ |
 |---|---:|---:|---:|
-| parity | 45 | **70** | +25 |
-| partial | 37 | **12** | -25 |
+| parity | 45 | **73** | +28 |
+| partial | 37 | **9** | -28 |
 | stub | 3 | 3 | 0 |
 | divergent | 13 | 13 | 0 |
 | absent | 0 | 0 | 0 |
 | n/a | 12 | 12 | 0 |
 
-缺口：**40 → 15**。
+缺口：**40 → 12**。
 
 ## 关闭
 
@@ -39,6 +39,7 @@
 | 36 | ui__results_list | 🟡 → ✅ | 列表补文件大小列（与类型图标、时间并列）；BiomniWorkbench.tsx |
 | 50 | ui__compute_help | 🟡 → ✅ | ComputeHelpPopover 渲染 compute.helpRuns / helpRunsDesc |
 | 27/29/31 | pipeline skill files | 🟡 → ✅ | skill-packages.ts 已含 step-mapping.md 11.9 KB、17 脚本、concordance.py 10.8 KB 等体积；v2 判定过时 |
+| 26/28/30 | pipeline skill overview | 🟡 → ✅ | from-analysis 步骤 1–6、reusable 步骤 1/2a/2b/3、hpc-validate 副标题均在 skills-content.ts；v2 判定过时 |
 
 ## 仍未关闭
 
@@ -50,4 +51,4 @@
 
 ## 结论
 
-v3 缺口 **15**；下一批优先 settings OAuth 与剩余 partial。
+v3 缺口 **12**；下一批优先 settings OAuth 与剩余 partial。
