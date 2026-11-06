@@ -37,7 +37,7 @@ const DEFAULT_TERMINAL_EVENTS = ["done", "error"] as const;
 /** Backward-compatible terminal frame: the same shape the routes always sent. */
 const DEFAULT_MISSING_TERMINAL: { event: string; data: unknown } = {
   event: "error",
-  data: { message: "对话意外中断，请重试", retryable: true },
+  data: { code: "chat_turn_failed", message: "对话意外中断，请重试", retryable: true },
 };
 
 /**
@@ -111,6 +111,7 @@ export function sseResponse(
           // frame into a stream nobody is reading.
           if (!closed && !detached.signal.aborted) {
             send("error", {
+              code: "chat_turn_failed",
               message: error instanceof Error && error.message ? error.message : "对话失败",
             });
           }

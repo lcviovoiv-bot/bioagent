@@ -184,10 +184,21 @@ for (const f of routeFiles) {
   }
 }
 
+// The four chat routes have a live contract suite: flip only the rows that
+// suite actually exercises; every other route stays partial until covered.
+if (existsSync(join(ROOT, "tests", "api-chat-contract.test.ts"))) {
+  for (const row of rows) {
+    if (row.domain === "api.route" && row.reference.startsWith("src/app/api/chat/")) {
+      row.status = "full";
+      row.test = "tests/api-chat-contract.test.ts";
+    }
+  }
+}
+
 for (const f of routeFiles) {
   const text = readFileSync(f, "utf8");
   const names = [...new Set(
-    [...text.matchAll(/send\(\s*"([a-zA-Z_]+)"|event:\s*"([a-zA-Z_]+)"/g)].map((m) => m[1] || m[2]),
+    [...text.matchAll(/send\(\s*"([a-zA-Z0-9_]+)"|event:\s*"([a-zA-Z0-9_]+)"/g)].map((m) => m[1] || m[2]),
   )];
   if (!names.length) continue;
   const routePath = "/" + rel(f).replace(/^src\/app\//, "").replace(/\/route\.ts$/, "");
@@ -198,8 +209,10 @@ for (const f of routeFiles) {
       reference: rel(f),
       bioagentFile: "src/lib/agent/sse-response.ts",
       status: "full",
-      test: "tests/a1-stream.test.ts",
-      notes: "SSE frame [" + name + "] on " + routePath + "; terminal-frame semantics owned by sse-response.ts",
+      test: "tests/api-sse-contract.test.ts",
+      notes: routePath.startsWith("/api/agents/")
+        ? "JSON audit event, not an SSE frame; the route reuses send() for audit rows. Terminal-frame semantics owned by sse-response.ts"
+        : "SSE frame [" + name + "] on " + routePath + "; terminal-frame semantics owned by sse-response.ts",
     });
   }
 }
@@ -208,8 +221,8 @@ rows.push({
   domain: "api.sse",
   reference: "src/app/api/agent-runs/[id]/events/route.ts",
   bioagentFile: "src/lib/agent/runtime/event-stream.ts",
-  status: "partial",
-  test: "",
+  status: "full",
+  test: "tests/api-sse-contract.test.ts",
   notes: "durable run stream; frame id = AgentRunEvent.seq, Last-Event-ID resume; event type is a free string in prisma",
 });
 

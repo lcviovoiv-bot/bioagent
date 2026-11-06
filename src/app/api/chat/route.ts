@@ -65,7 +65,9 @@ export async function GET(req: Request) {
   const userId = await requireLinkedUser(req);
   if (userId instanceof NextResponse) return userId;
   const conversationId = new URL(req.url).searchParams.get("conversationId");
-  if (!conversationId) return NextResponse.json({ messages: [] });
+  // The field is part of the GET contract in every branch so a client can tell
+  // "no thread requested" from "thread deleted / not yours" without guessing.
+  if (!conversationId) return NextResponse.json({ conversationExists: false, messages: [] });
   // Existence is reported separately from messages: a freshly attached thread
   // (continue-this-analysis) legitimately has zero turns, and the client must
   // be able to tell that apart from "thread deleted / not yours".
@@ -117,7 +119,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const userId = await requireLinkedUser(req);
   if (userId instanceof NextResponse) return userId;
-  const body = (await req.json()) as {
+  let body: {
     query?: string;
     conversationId?: string;
     mode?: string;
@@ -125,6 +127,33 @@ export async function POST(req: Request) {
     skills?: unknown;
     clarification?: unknown;
   };
+  // Malformed JSON is a client error, not a server crash: answer with the same
+  // envelope the SSE route uses instead of letting SyntaxError become a 500.
+  try {
+    body = (await req.json()) as typeof body;
+  } catch {
+    return NextResponse.json({ error: "invalid json" }, { status: 400 });
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ error: "invalid body" }, { status: 400 });
+  }
+  // Validate before touching string methods / Prisma: wrong types are 400s,
+  // never TypeError or Prisma validation 500s.
+  if (body.query !== undefined && typeof body.query !== "string") {
+    return NextResponse.json({ error: "query required" }, { status: 400 });
+  }
+  if (body.conversationId !== undefined && typeof body.conversationId !== "string") {
+    return NextResponse.json({ error: "invalid conversationId" }, { status: 400 });
+  }
+  if (body.clarification !== undefined && (!body.clarification || typeof body.clarification !== "object" || Array.isArray(body.clarification))) {
+    return NextResponse.json({ error: "invalid clarification" }, { status: 400 });
+  }
+  if (body.planId !== undefined && typeof body.planId !== "string") {
+    return NextResponse.json({ error: "invalid planId" }, { status: 400 });
+  }
+  if (body.mode !== undefined && typeof body.mode !== "string") {
+    return NextResponse.json({ error: "invalid mode" }, { status: 400 });
+  }
   const skills = Array.isArray(body.skills)
     ? body.skills.filter((skill): skill is string => typeof skill === "string" && skill.trim().length > 0).slice(0, 3)
     : undefined;

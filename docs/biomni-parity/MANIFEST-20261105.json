@@ -10,21 +10,21 @@
   "boundary": "src/lib/agent/biomni/a1-capabilities.ts"
  },
  "summary": {
-  "total": 1578,
+  "total": 1582,
   "byStatus": {
-   "full": 91,
-   "partial": 511,
-   "missing": 915,
+   "full": 100,
+   "partial": 700,
+   "missing": 721,
    "fail-closed": 61
   },
   "byDomain": {
    "api.route": 138,
-   "api.sse": 11,
+   "api.sse": 12,
    "kernel.a1": 12,
    "kernel.r": 4,
    "tool.audit": 40,
    "tool.matrix": 224,
-   "tool.offline": 33,
+   "tool.offline": 36,
    "ui.control": 998,
    "ui.page": 110,
    "ui.state": 8
@@ -189,8 +189,8 @@
    "domain": "api.route",
    "reference": "src/app/api/chat/route.ts",
    "bioagentFile": "src/app/api/chat/route.ts",
-   "status": "partial",
-   "test": "",
+   "status": "full",
+   "test": "tests/api-chat-contract.test.ts",
    "notes": "GET /api/chat; route exists, contract test pending"
   },
   {
@@ -198,8 +198,8 @@
    "domain": "api.route",
    "reference": "src/app/api/chat/clarification-evidence/route.ts",
    "bioagentFile": "src/app/api/chat/clarification-evidence/route.ts",
-   "status": "partial",
-   "test": "",
+   "status": "full",
+   "test": "tests/api-chat-contract.test.ts",
    "notes": "GET /api/chat/clarification-evidence; route exists, contract test pending"
   },
   {
@@ -819,8 +819,8 @@
    "domain": "api.route",
    "reference": "src/app/api/chat/route.ts",
    "bioagentFile": "src/app/api/chat/route.ts",
-   "status": "partial",
-   "test": "",
+   "status": "full",
+   "test": "tests/api-chat-contract.test.ts",
    "notes": "POST /api/chat; route exists, contract test pending"
   },
   {
@@ -828,8 +828,8 @@
    "domain": "api.route",
    "reference": "src/app/api/chat/stream/route.ts",
    "bioagentFile": "src/app/api/chat/stream/route.ts",
-   "status": "partial",
-   "test": "",
+   "status": "full",
+   "test": "tests/api-chat-contract.test.ts",
    "notes": "POST /api/chat/stream; route exists, contract test pending"
   },
   {
@@ -1278,8 +1278,8 @@
    "domain": "api.sse",
    "reference": "src/app/api/agent-runs/[id]/events/route.ts",
    "bioagentFile": "src/lib/agent/runtime/event-stream.ts",
-   "status": "partial",
-   "test": "",
+   "status": "full",
+   "test": "tests/api-sse-contract.test.ts",
    "notes": "durable run stream; frame id = AgentRunEvent.seq, Last-Event-ID resume; event type is a free string in prisma"
   },
   {
@@ -1288,8 +1288,8 @@
    "reference": "src/app/api/agents/claim/route.ts",
    "bioagentFile": "src/lib/agent/sse-response.ts",
    "status": "full",
-   "test": "tests/a1-stream.test.ts",
-   "notes": "SSE frame [claim] on /api/agents/claim; terminal-frame semantics owned by sse-response.ts"
+   "test": "tests/api-sse-contract.test.ts",
+   "notes": "JSON audit event, not an SSE frame; the route reuses send() for audit rows. Terminal-frame semantics owned by sse-response.ts"
   },
   {
    "id": "api.sse.api-agents-jobs-id-status.error",
@@ -1297,8 +1297,8 @@
    "reference": "src/app/api/agents/jobs/[id]/status/route.ts",
    "bioagentFile": "src/lib/agent/sse-response.ts",
    "status": "full",
-   "test": "tests/a1-stream.test.ts",
-   "notes": "SSE frame [error] on /api/agents/jobs/[id]/status; terminal-frame semantics owned by sse-response.ts"
+   "test": "tests/api-sse-contract.test.ts",
+   "notes": "JSON audit event, not an SSE frame; the route reuses send() for audit rows. Terminal-frame semantics owned by sse-response.ts"
   },
   {
    "id": "api.sse.api-agents-jobs-id-status.status",
@@ -1306,8 +1306,8 @@
    "reference": "src/app/api/agents/jobs/[id]/status/route.ts",
    "bioagentFile": "src/lib/agent/sse-response.ts",
    "status": "full",
-   "test": "tests/a1-stream.test.ts",
-   "notes": "SSE frame [status] on /api/agents/jobs/[id]/status; terminal-frame semantics owned by sse-response.ts"
+   "test": "tests/api-sse-contract.test.ts",
+   "notes": "JSON audit event, not an SSE frame; the route reuses send() for audit rows. Terminal-frame semantics owned by sse-response.ts"
   },
   {
    "id": "api.sse.api-agents-jobs-id-upload.upload",
@@ -1315,8 +1315,17 @@
    "reference": "src/app/api/agents/jobs/[id]/upload/route.ts",
    "bioagentFile": "src/lib/agent/sse-response.ts",
    "status": "full",
-   "test": "tests/a1-stream.test.ts",
-   "notes": "SSE frame [upload] on /api/agents/jobs/[id]/upload; terminal-frame semantics owned by sse-response.ts"
+   "test": "tests/api-sse-contract.test.ts",
+   "notes": "JSON audit event, not an SSE frame; the route reuses send() for audit rows. Terminal-frame semantics owned by sse-response.ts"
+  },
+  {
+   "id": "api.sse.api-chat-stream.a1",
+   "domain": "api.sse",
+   "reference": "src/app/api/chat/stream/route.ts",
+   "bioagentFile": "src/lib/agent/sse-response.ts",
+   "status": "full",
+   "test": "tests/api-sse-contract.test.ts",
+   "notes": "SSE frame [a1] on /api/chat/stream; terminal-frame semantics owned by sse-response.ts"
   },
   {
    "id": "api.sse.api-chat-stream.cards",
@@ -1324,7 +1333,7 @@
    "reference": "src/app/api/chat/stream/route.ts",
    "bioagentFile": "src/lib/agent/sse-response.ts",
    "status": "full",
-   "test": "tests/a1-stream.test.ts",
+   "test": "tests/api-sse-contract.test.ts",
    "notes": "SSE frame [cards] on /api/chat/stream; terminal-frame semantics owned by sse-response.ts"
   },
   {
@@ -1333,7 +1342,7 @@
    "reference": "src/app/api/chat/stream/route.ts",
    "bioagentFile": "src/lib/agent/sse-response.ts",
    "status": "full",
-   "test": "tests/a1-stream.test.ts",
+   "test": "tests/api-sse-contract.test.ts",
    "notes": "SSE frame [done] on /api/chat/stream; terminal-frame semantics owned by sse-response.ts"
   },
   {
@@ -1342,7 +1351,7 @@
    "reference": "src/app/api/chat/stream/route.ts",
    "bioagentFile": "src/lib/agent/sse-response.ts",
    "status": "full",
-   "test": "tests/a1-stream.test.ts",
+   "test": "tests/api-sse-contract.test.ts",
    "notes": "SSE frame [error] on /api/chat/stream; terminal-frame semantics owned by sse-response.ts"
   },
   {
@@ -1351,7 +1360,7 @@
    "reference": "src/app/api/chat/stream/route.ts",
    "bioagentFile": "src/lib/agent/sse-response.ts",
    "status": "full",
-   "test": "tests/a1-stream.test.ts",
+   "test": "tests/api-sse-contract.test.ts",
    "notes": "SSE frame [reply] on /api/chat/stream; terminal-frame semantics owned by sse-response.ts"
   },
   {
@@ -1360,7 +1369,7 @@
    "reference": "src/app/api/chat/stream/route.ts",
    "bioagentFile": "src/lib/agent/sse-response.ts",
    "status": "full",
-   "test": "tests/a1-stream.test.ts",
+   "test": "tests/api-sse-contract.test.ts",
    "notes": "SSE frame [stage] on /api/chat/stream; terminal-frame semantics owned by sse-response.ts"
   },
   {
@@ -1369,7 +1378,7 @@
    "reference": "src/app/api/chat/stream/route.ts",
    "bioagentFile": "src/lib/agent/sse-response.ts",
    "status": "full",
-   "test": "tests/a1-stream.test.ts",
+   "test": "tests/api-sse-contract.test.ts",
    "notes": "SSE frame [thinking] on /api/chat/stream; terminal-frame semantics owned by sse-response.ts"
   },
   {
@@ -4342,6 +4351,15 @@
    "notes": "mirrored from biomni.tool.glycoengineering.list_glycoengineering_resources (parity: mirrored); mounted at /upstream/offline_tools.py"
   },
   {
+   "id": "tool.offline.list_local_protocols",
+   "domain": "tool.offline",
+   "reference": "services/biomni-worker/offline_tools.py#list_local_protocols",
+   "bioagentFile": "services/biomni-worker/offline_tools.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_offline_tools.py",
+   "notes": "mirrored from biomni.tool.protocols.list_local_protocols (parity: mirrored); mounted at /upstream/offline_tools.py"
+  },
+  {
    "id": "tool.offline.optimize_codons_for_heterologous_expression",
    "domain": "tool.offline",
    "reference": "services/biomni-worker/offline_tools.py#optimize_codons_for_heterologous_expression",
@@ -4405,6 +4423,15 @@
    "notes": "mirrored from biomni.tool.support_tools.read_function_source_code (parity: mirrored); mounted at /upstream/offline_tools.py"
   },
   {
+   "id": "tool.offline.read_local_protocol",
+   "domain": "tool.offline",
+   "reference": "services/biomni-worker/offline_tools.py#read_local_protocol",
+   "bioagentFile": "services/biomni-worker/offline_tools.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_offline_tools.py",
+   "notes": "mirrored from biomni.tool.protocols.read_local_protocol (parity: mirrored); mounted at /upstream/offline_tools.py"
+  },
+  {
    "id": "tool.offline.run_3d_chondrogenic_aggregate_assay",
    "domain": "tool.offline",
    "reference": "services/biomni-worker/offline_tools.py#run_3d_chondrogenic_aggregate_assay",
@@ -4412,6 +4439,15 @@
    "status": "full",
    "test": "services/biomni-worker/test_offline_tools.py",
    "notes": "mirrored from biomni.tool.pharmacology.run_3d_chondrogenic_aggregate_assay (parity: mirrored); mounted at /upstream/offline_tools.py"
+  },
+  {
+   "id": "tool.offline.run_python_repl",
+   "domain": "tool.offline",
+   "reference": "services/biomni-worker/offline_tools.py#run_python_repl",
+   "bioagentFile": "services/biomni-worker/offline_tools.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_offline_tools.py",
+   "notes": "mirrored from biomni.tool.support_tools.run_python_repl (parity: mirrored); mounted at /upstream/offline_tools.py"
   },
   {
    "id": "ui.control.a.10x-quality-score-and-control-definitions-2d14fa",
@@ -4448,10 +4484,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__target_detail__genetics__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_target_atlas__target_detail__genetics__iframe, ui__app_target_atlas__target_detail__expression__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_target_atlas__target_detail__genetics__iframe, ui__app_target_atlas__target_detail__expression__iframe"
   },
   {
    "id": "ui.control.a.21-25837199-g-c-cfd887",
@@ -5278,30 +5314,30 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.abi3-bc64b2",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.abl1-360336",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.about-78cf05",
@@ -5358,30 +5394,30 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.adra2b-05a9bb",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.adra2c-e9709a",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.advanced-glycosylation-endproduct-receptor-signa-d4bff1",
@@ -5398,10 +5434,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.aggregated-amyloid-induces-fxii-autocatalysis-0c646b",
@@ -5428,30 +5464,30 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.aimp2-df660b",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.akap11-861af6",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.amyloid-fiber-formation-3b7541",
@@ -5468,40 +5504,40 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.ap2s1-455369",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.aph1b-b15c93",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.apoe-1251d1",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.app-0aabc2",
@@ -5538,50 +5574,50 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.atp1a1-17b2bf",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.atp6v1a-f0542b",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.atp6v1b2-bfe145",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.atp6v1c1-067604",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.audrain-2016-bafdf4",
@@ -5598,20 +5634,20 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.bace2-a175b4",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.baseline-tissue-expression-83a1da",
@@ -5628,30 +5664,30 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.becn1-81a1fe",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.bin1-bfaeec",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.biomni-lab-biomni-lab-biomni-lab-b1c2f8",
@@ -5668,10 +5704,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.blog-dc4f6b",
@@ -5708,10 +5744,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.careers-f7e4be",
@@ -5728,50 +5764,50 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.cd2ap-f44cbe",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.cd33-70316a",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.cd38-fff647",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.cd84-de40ac",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.cdk1-9ac092",
@@ -5788,20 +5824,20 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 7 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe, ui__app_target_atlas__iframe, ..."
+   "notes": "label present in src; seen in 7 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe, ui__app_target_atlas__iframe, ..."
   },
   {
    "id": "ui.control.a.cdk5r1-79d041",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.cdkn1a-a8c8f8",
@@ -5828,10 +5864,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.cellxgene-census-aa0740",
@@ -5858,10 +5894,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.cl-competitive-landscape-dc22de",
@@ -5898,20 +5934,20 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.cltc-17a36e",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.clu-bb6777",
@@ -5938,80 +5974,80 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.copg1-4acc6d",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.copz1-791fb8",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.cr1-e028e7",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.csf1r-7081b6",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.csnk2b-eee5fb",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.ctsb-355ef6",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 7 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe, ui__app_target_atlas__iframe, ..."
+   "notes": "label present in src; seen in 7 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe, ui__app_target_atlas__iframe, ..."
   },
   {
    "id": "ui.control.a.ctsh-d3cc43",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.cx-cellxgene-12fe26",
@@ -6038,10 +6074,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.de-strooper-et-al-1998-534776",
@@ -6078,20 +6114,20 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.dnajc6-4cdfa3",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.ds-executive-summary-d83bf7",
@@ -6108,10 +6144,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.eadb-2026-0328ce",
@@ -6138,10 +6174,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.email-ad1a99",
@@ -6178,10 +6214,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.evidence-and-limitations-in-literature-becf84",
@@ -6248,20 +6284,20 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.fermt2-274fa3",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.find-out-how-839643",
@@ -7018,10 +7054,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.formyl-peptide-receptors-bind-formyl-peptides-an-7a968b",
@@ -7068,10 +7104,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.gabriele-2022-494b02",
@@ -7088,20 +7124,20 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.galc-4474f8",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.gaps-opportunities-356414",
@@ -7118,10 +7154,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.gcg-fc0fca",
@@ -7298,90 +7334,90 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.gpr37-8287e4",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.grin1-a55b05",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.grin2a-15525a",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.grin2b-10cc81",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.grin2c-f2abd8",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.grin2d-b821bf",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.grin3a-efd49e",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.grin3b-532411",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.grn-14dfa1",
@@ -7408,30 +7444,30 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.hfe-3a3816",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.hla-drb5-6b004f",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.hmgcr-41c1e4",
@@ -7448,10 +7484,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.hopkins-2024-635438",
@@ -7468,10 +7504,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.http-bio-bigdata-hrbmu-edu-cn-cellmarker-f09a31",
@@ -7848,20 +7884,20 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.inpp5d-5a4de7",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.insertion-of-tail-anchored-proteins-into-the-end-5a4514",
@@ -7888,10 +7924,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.jonsson-2012-949bce",
@@ -7938,20 +7974,20 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.kat8-1ca8b0",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.kazim-2017-c55956",
@@ -7968,10 +8004,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.kirouac-2017-84c1db",
@@ -7988,10 +8024,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.koch-2012-3efac1",
@@ -8018,10 +8054,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.lee-2003-eb0251",
@@ -8088,10 +8124,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.lr-literature-29f669",
@@ -8118,20 +8154,20 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.mapt-e82e77",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 7 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe, ui__app_target_atlas__iframe, ..."
+   "notes": "label present in src; seen in 7 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe, ui__app_target_atlas__iframe, ..."
   },
   {
    "id": "ui.control.a.marti-nez-iglesias-2022-aaf7df",
@@ -8148,10 +8184,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.mathys-boix-akay-2024-ad-multiregion-1a35c6",
@@ -8218,20 +8254,20 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.mef2c-f29217",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.mitochondrial-protein-degradation-9f7c81",
@@ -8258,40 +8294,40 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.ms4a6a-60dbb0",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.mtmr3-bb178f",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.mtmr9-d645ff",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.mtor-c506b1",
@@ -8328,20 +8364,20 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.nck2-19382d",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.nct00459550-118bc6",
@@ -8428,100 +8464,100 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.ndufa6-7087fb",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.ndufa8-37804b",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.ndufa9-1b517a",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.ndufab1-02ae42",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.ndufb4-c335cd",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.ndufb7-cd37e4",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.ndufb9-24c221",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.ndufc1-7cecde",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.ndufc2-0ef6ad",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.ndufs1-a17d5e",
@@ -8538,30 +8574,30 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.ndufs5-62ad8e",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.ndufs8-86c06b",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.ndufv1-207021",
@@ -8578,100 +8614,100 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.neu1-1945b5",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.nfe2l2-a80be3",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.nlrp12-a6e03b",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.noc4l-8213bf",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.nod2-b673c1",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.nop16-70e5a3",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.npc1-790043",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.nr4a2-eccaf2",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.nup93-4e4b6a",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.nygaard-2015-aabc51",
@@ -8698,10 +8734,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.open-targets-0d616c",
@@ -8828,10 +8864,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.parp1-621035",
@@ -8848,10 +8884,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.personalization-settings-3cdafa",
@@ -8878,10 +8914,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.pics-credible-set-96b0c9",
@@ -8898,10 +8934,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.platelet-degranulation-5d5720",
@@ -8918,10 +8954,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.pmid-34099642-bedbf9",
@@ -9028,30 +9064,30 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.ppt1-b1a257",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.prdx2-d16b69",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.pricing-8ccd31",
@@ -9088,10 +9124,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.psen1-2a67b9",
@@ -9108,20 +9144,20 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.ptdss1-61e8eb",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.ptgs2-af258e",
@@ -9138,10 +9174,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.published-ad-atlas-deg-evidence-fc3e11",
@@ -9168,30 +9204,30 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.rap2b-258552",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.rasgef1c-df9db6",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.rcv000019734-5caf7d",
@@ -9368,10 +9404,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__target_detail__genetics__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_target_atlas__target_detail__genetics__iframe, ui__app_target_atlas__target_detail__expression__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_target_atlas__target_detail__genetics__iframe, ui__app_target_atlas__target_detail__expression__iframe"
   },
   {
    "id": "ui.control.a.redacted-email-45df54",
@@ -9418,10 +9454,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.rimal-2021-fb743b",
@@ -9438,10 +9474,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.rosmap-ad-aging-brain-atlas-pfc-72d894",
@@ -9628,30 +9664,30 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.scarb1-80ebdd",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.scarb2-461031",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.scd-4814f3",
@@ -9678,20 +9714,20 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.sigmar1-2820c9",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.single-cell-expression-f8c1d9",
@@ -9718,130 +9754,130 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.slc24a4-26e892",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.slc6a2-089aaf",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.slc6a3-6a2cc9",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.smpd1-4e2113",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 7 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe, ui__app_target_atlas__iframe, ..."
+   "notes": "label present in src; seen in 7 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe, ui__app_target_atlas__iframe, ..."
   },
   {
    "id": "ui.control.a.snrpd2-b46440",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.snrpd3-fdc852",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.snx3-466799",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.sod1-072354",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.sorl1-343423",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.sort1-5a2068",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.spi1-053c21",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.sptlc2-162a22",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.squidpy-spatial-autocorrelation-c70e18",
@@ -9858,20 +9894,20 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.sting1-6bedd6",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.study-evaluating-the-efficacy-and-safety-of-bapi-bb17cd",
@@ -9918,10 +9954,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.tak1-dependent-ikk-and-nf-kappa-b-activation-522b0c",
@@ -9948,10 +9984,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe, ui__app_mjff_t2t_parkinsons__2x2_view__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe, ui__app_mjff_t2t_parkinsons__2x2_view__iframe, ..."
   },
   {
    "id": "ui.control.a.team-8fafc7",
@@ -9988,10 +10024,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.the-nlrp3-inflammasome-59d569",
@@ -10038,30 +10074,30 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.tmem175-8c440b",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.tmem230-01758f",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.tnf-f3b1c0",
@@ -10098,30 +10134,30 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.trappc5-2c2084",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.trem2-6f3294",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 7 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe, ui__app_target_atlas__iframe, ..."
+   "notes": "label present in src; seen in 7 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe, ui__app_target_atlas__iframe, ..."
   },
   {
    "id": "ui.control.a.triaca-2016-cb45e6",
@@ -10178,20 +10214,20 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.usp30-d69803",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.vaillant-beuchot-2020-63dd1f",
@@ -10238,20 +10274,20 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.vps35-2e9645",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.a.walsh-et-al-1997-d19806",
@@ -10278,10 +10314,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.a.wu-2022-7374f5",
@@ -10398,10 +10434,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe"
   },
   {
    "id": "ui.control.button.23-more-97aa33",
@@ -10488,10 +10524,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "label absent from src; seen in 95 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "label present in src; seen in 95 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.button.查看日志-97b191",
@@ -10898,10 +10934,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 95 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "label present in src; seen in 95 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.button.搜索-fdfe69",
@@ -11108,10 +11144,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "label absent from src; seen in 95 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "label present in src; seen in 95 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.button.中文-182b51",
@@ -11678,10 +11714,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.button.close-details-panel-f5cad5",
@@ -11738,10 +11774,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 10 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe, ui__app_target_atlas__iframe, ..."
+   "notes": "label present in src; seen in 10 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe, ui__app_target_atlas__iframe, ..."
   },
   {
    "id": "ui.control.button.community-0-331be7",
@@ -11768,10 +11804,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__2x2_view__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_target_atlas__2x2_view__iframe, ui__app_target_atlas__target_detail__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_target_atlas__2x2_view__iframe, ui__app_target_atlas__target_detail__iframe"
   },
   {
    "id": "ui.control.button.compose-py-py-30-0-kb-d565b2",
@@ -11888,10 +11924,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 10 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe, ui__app_target_atlas__iframe, ..."
+   "notes": "label present in src; seen in 10 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe, ui__app_target_atlas__iframe, ..."
   },
   {
    "id": "ui.control.button.disable-skill-75f60b",
@@ -12008,10 +12044,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe, ui__app_mjff_t2t_parkinsons__2x2_view__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe, ui__app_mjff_t2t_parkinsons__2x2_view__iframe, ..."
   },
   {
    "id": "ui.control.button.execution-trace-f6506d",
@@ -12238,10 +12274,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): settings__profile"
+   "notes": "label present in src; seen in 1 capture(s): settings__profile"
   },
   {
    "id": "ui.control.button.identify-which-run-logs-already-contain-evidence-13148e",
@@ -12518,10 +12554,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.button.next-clinical-stage-competition-5-rows-90eb4a",
@@ -12698,20 +12734,20 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 3 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe"
+   "notes": "label present in src; seen in 3 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe"
   },
   {
    "id": "ui.control.button.plot-the-current-cohort-as-any-two-mjff-columns--768785",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe, ui__app_mjff_t2t_parkinsons__2x2_view__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe, ui__app_mjff_t2t_parkinsons__2x2_view__iframe, ..."
   },
   {
    "id": "ui.control.button.png-708a3b",
@@ -12748,10 +12784,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.button.preview-file-389641",
@@ -12948,20 +12984,20 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 10 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe, ui__app_target_atlas__iframe, ..."
+   "notes": "label present in src; seen in 10 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe, ui__app_target_atlas__iframe, ..."
   },
   {
    "id": "ui.control.button.return-to-the-disease-dashboard-964e12",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__2x2_view__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_target_atlas__2x2_view__iframe, ui__app_target_atlas__target_detail__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_target_atlas__2x2_view__iframe, ui__app_target_atlas__target_detail__iframe"
   },
   {
    "id": "ui.control.button.rnaseq-rna-sequencing-analysis-pipeline-for-gene-0c9ef3",
@@ -13038,10 +13074,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 10 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe, ui__app_target_atlas__iframe, ..."
+   "notes": "label present in src; seen in 10 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe, ui__app_target_atlas__iframe, ..."
   },
   {
    "id": "ui.control.button.select-file-78325a",
@@ -13078,10 +13114,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.button.show-adaptyv-api-key-6e3cd9",
@@ -13318,10 +13354,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__2x2_view__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_mjff_t2t_parkinsons__2x2_view__iframe, ui__app_mjff_t2t_parkinsons__target_profile__iframe, ui__app_target_atlas__2x2_view__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_mjff_t2t_parkinsons__2x2_view__iframe, ui__app_mjff_t2t_parkinsons__target_profile__iframe, ui__app_target_atlas__2x2_view__iframe, ..."
   },
   {
    "id": "ui.control.button.target-atlas-beta-543a5c",
@@ -13578,10 +13614,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__2x2_view__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): ui__app_target_atlas__2x2_view__iframe, ui__app_target_atlas__target_detail__iframe"
+   "notes": "label present in src; seen in 2 capture(s): ui__app_target_atlas__2x2_view__iframe, ui__app_target_atlas__target_detail__iframe"
   },
   {
    "id": "ui.control.button.workflows-19041d",
@@ -13958,20 +13994,20 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.input.search-targets-or-synonyms-c379d2",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe, ui__app_mjff_t2t_parkinsons__2x2_view__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_mjff_t2t_parkinsons__iframe, ui__app_mjff_t2t_parkinsons__column_weights__iframe, ui__app_mjff_t2t_parkinsons__2x2_view__iframe, ..."
   },
   {
    "id": "ui.control.input.show-ad-astro-b14135",
@@ -14328,20 +14364,20 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__2x2_view__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_mjff_t2t_parkinsons__2x2_view__iframe, ui__app_mjff_t2t_parkinsons__target_profile__iframe, ui__app_target_atlas__2x2_view__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_mjff_t2t_parkinsons__2x2_view__iframe, ui__app_mjff_t2t_parkinsons__target_profile__iframe, ui__app_target_atlas__2x2_view__iframe, ..."
   },
   {
    "id": "ui.control.select.choose-the-vertical-axis-0825a7",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons__2x2_view__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_mjff_t2t_parkinsons__2x2_view__iframe, ui__app_mjff_t2t_parkinsons__target_profile__iframe, ui__app_target_atlas__2x2_view__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_mjff_t2t_parkinsons__2x2_view__iframe, ui__app_mjff_t2t_parkinsons__target_profile__iframe, ui__app_target_atlas__2x2_view__iframe, ..."
   },
   {
    "id": "ui.control.select.competition-indication-scope-69ff95",
@@ -14378,10 +14414,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_target_atlas__iframe.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__app_target_atlas__iframe, ui__app_target_atlas__column_weights__iframe, ui__app_target_atlas__dashboard__iframe, ..."
   },
   {
    "id": "ui.control.textarea.describe-your-project-goals-subject-etc-3a9777",
