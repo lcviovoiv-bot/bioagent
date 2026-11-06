@@ -146,11 +146,12 @@ api.route 155 / tool.matrix 224 / ui.control 998 / ui.page 110
 - 需要决策：替换 main / release 分支 / strict-only
 - force-push 必须明确授权
 
-### P0-2 A1 kernel 生产 flag
+### P0-2 A1 kernel 生产 flag → **已完成**
 
-- `BIOGENIUS_A1_KERNEL` 未设置
-- GCP 原型是 scripted responses
-- 需要：真实 provider + sandbox + 金丝雀 + 回滚
+- `BIOGENIUS_A1_KERNEL=upstream` 已开
+- GCP 内核已接真实 DeepSeek
+- 执行走 worker `/v1/chat/a1/exec`，保留 bwrap 沙箱
+- 服务开机自启；真实 execute/observation/solution 实测通过
 
 ### P0-3 20 页残留
 

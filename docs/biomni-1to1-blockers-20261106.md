@@ -70,15 +70,15 @@
   2. 重新生成 v3，确认缺口下降。
   3. 不能把“已实现但未重审”继续算 partial。
 
-### P0-3 A1 上游 kernel 未进生产
+### P0-3 A1 上游 kernel 未进生产 → **已解决**
 
-- 现象：`BIOGENIUS_A1_KERNEL` 未设置；生产走 TypeScript A1 loop。
-- 证据：GCP 原型 `a1-kernel-proto.service` 只使用 scripted responses，normal/cancel/timeout 通过，但不是真实 LLM。
-- 解决需要：
-  1. 决定是否把 a1.py 作为唯一内核；若是，接入真实 provider + bwrap sandbox。
-  2. 金丝雀 flag：`BIOGENIUS_A1_KERNEL=upstream`，小流量验证。
-  3. 回滚开关与监控（turn timeout/cancel/parse_error）。
-  4. 不能把 scripted 原型当生产内核。
+- 生产 `BIOGENIUS_A1_KERNEL=upstream` 已开启，URL/token 指向 GCP `a1-kernel-proto.service`。
+- 内核已从 scripted 切到真实 **DeepSeek**（`deepseek-chat`，`DEEPSEEK_API_KEY`）。
+- 执行器切到现有 worker HTTP `/v1/chat/a1/exec`，每轮独立 session，保留 bwrap/cgroup 沙箱。
+- 生产实测：
+  - `What is 2+2?` → solution 4，done。
+  - `Use Python to compute 6*7` → execute `print(6*7)` → observation `42` → solution 42。
+- 服务已 `enable`，开机自启；health：`mode=biomni-a1-kernel-provider`。
 
 ### P1-1 科学审查打开态无抓包 → n/a
 

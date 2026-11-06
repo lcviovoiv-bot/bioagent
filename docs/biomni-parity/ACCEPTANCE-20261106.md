@@ -15,11 +15,11 @@ Integration: `95a618fa`
 | 7 | A1 提示词 | **PASS** | a1-capabilities 52 offline + 113 fail-closed；prompt 14.8–15k |
 | 8 | 工具矩阵 224 | **PARTIAL** | manifest tool.matrix 224；52 offline / 131 fail-closed；仍有 missing/partial |
 | 9 | tool.audit 40 | **PASS** | manifest 40 rows |
-| 10 | A1 内核 12 | **PARTIAL** | kernel.a1 12 rows；GCP proto scripted；生产 BIOGENIUS_A1_KERNEL 未开 |
+| 10 | A1 内核 12 | **PASS** | 生产 flag upstream；真实 DeepSeek；a1.py generate→execute；execute/observation/solution 实测 |
 | 11 | R 内核 4 | **PARTIAL** | kernel.r 4 rows；Tianhe R flags 未开 |
 | 12 | 沙箱行为 | **PASS** | bwrap/cgroup v2/no-network；owner-thread ChatSessions；timeout eviction |
 | 13 | 独立 worktree | **PASS** | strict / integration / W0 / atlas / mjff 分支 |
-| 14 | 生产 flag | **PARTIAL** | main 已替换为 strict；kernel flag 仍未开 |
+| 14 | 生产 flag | **PASS** | main 已替换为 strict；BIOGENIUS_A1_KERNEL=upstream；kernel 开机自启 |
 | 15 | tsc | **PASS** | strict exit 0；integration exit 0 |
 | 16 | 单元/集成测试 | **PASS** | full key suite 61/61、worker offline 110 |
 | 17 | 生产路由 | **PASS** | /, /workbench, atlas, mjff, settings, pipelines, new, share 200 |
