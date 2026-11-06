@@ -731,6 +731,7 @@ function ComputePanelBody({
   const { t } = useI18n();
   const [tab, setTab] = useState<ComputeTabKey>("machines");
   const [openJob, setOpenJob] = useState<string | null>(null);
+  const [postmortem, setPostmortem] = useState<{ id: string; text: string } | null>(null);
   const phase = panelViewState({
     loading: state.status === "loading",
     error: state.status === "error" ? state.error ?? "error" : null,
@@ -827,6 +828,27 @@ function ComputePanelBody({
                   <span className="shrink-0 text-xs text-muted-foreground">
                     {jobStatusLabel(t, job.status)}
                   </span>
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      void fetch(`/api/jobs/${encodeURIComponent(job.id)}/postmortem`, { headers: authHeaders() })
+                        .then(async (response) => {
+                          const body = await response.text();
+                          let text = body;
+                          try {
+                            text = JSON.stringify(JSON.parse(body), null, 2);
+                          } catch {
+                            /* keep the raw body */
+                          }
+                          setPostmortem({ id: job.id, text });
+                        })
+                        .catch(() => setPostmortem({ id: job.id, text: "轨迹读取失败" }));
+                    }}
+                    className="shrink-0 rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground hover:bg-accent"
+                  >
+                    轨迹
+                  </button>
                   {!canStop && ["completed", "failed", "cancelled", "settled"].includes(job.status) ? (
                     <a
                       href={`/api/jobs/${encodeURIComponent(job.id)}/download`}
@@ -852,6 +874,11 @@ function ComputePanelBody({
                 {openJob === job.id ? (
                   <pre className="max-h-40 overflow-auto border-t border-border/40 bg-muted/20 px-2 py-1.5 text-[11px] leading-relaxed text-muted-foreground">
                     {job.logTail || job.error || "暂无日志输出"}
+                  </pre>
+                ) : null}
+                {postmortem?.id === job.id ? (
+                  <pre className="max-h-56 overflow-auto border-t border-border/40 bg-muted/10 px-2 py-1.5 text-[11px] leading-relaxed text-muted-foreground">
+                    {postmortem.text}
                   </pre>
                 ) : null}
               </li>
