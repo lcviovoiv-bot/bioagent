@@ -104,6 +104,28 @@ a1-capabilities.test.ts 12/12
 
 注意：229 是 224 上游 inventory + 5 个 registry-only 工具，不是 224 全部可执行；runnable 仍为 0，routed 209 只可起草计划。
 
+## B5. 上游 bundle 尝试（2026-11-06）
+
+收到用户提供的 `biomni-bundle.tar.gz`：
+
+- `index-ClxJF_0i.js` 841 KB
+- `index-C9LEtb-p.js` 566 KB
+- `style-DMVSIxvf.css`
+- 两份 HTML
+
+已复制到 `public/biomni-apps/{atlas,mjff}`，重写 S3 引用为本地相对路径，生产 iframe 加载。
+
+结果：iframe 能载入 React 外壳，但一直停在 `Loading target evidence…`。原因：
+
+- app 通过 `window.parent.postMessage({type:"phylo-app-request", operation:"app.query"})` 请求父级 SQL 数据。
+- 父级没有实现 `app.query` 数据桥，也没有抓包时的 SQL 结果。
+- bundle 只含前端，不含数据。
+
+已回退生产原生实现。若要继续 iframe 1:1，需要：
+
+- 抓包时 `app.query` 的请求/响应 JSON，或
+- 上游数据桥实现/数据库快照。
+
 ## C. 执行顺序
 
 1. Atlas 7 页 iframe/DOM 还原（先做 dashboard + 2×2 + column weights + detail + genetics + expression）。
