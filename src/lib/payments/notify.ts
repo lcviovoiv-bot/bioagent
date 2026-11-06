@@ -111,7 +111,7 @@ export function assertVerifiedNotifyMatchesOrder(order: NotifyOrderSnapshot, ver
 
 /** Caller owns the transaction. Unique providerTxnKey must be installed before enabling live payments. */
 export async function claimVerifiedNotify(tx: Prisma.TransactionClient, verified: VerifiedNotify, expectedAuthority: "local" | "control") {
-  await assertControlOrderReady(tx);
+  if (expectedAuthority === "control") await assertControlOrderReady(tx);
   const order = await tx.paymentOrder.findUnique({ where: { id: verified.orderId } });
   if (!order) throw new PaymentError("订单不存在", 404);
   assertVerifiedNotifyMatchesOrder(order, verified, expectedAuthority);

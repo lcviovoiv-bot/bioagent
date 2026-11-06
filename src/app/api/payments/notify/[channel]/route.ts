@@ -35,9 +35,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ channel: strin
   try {
     const rawBody = await boundedBody(req);
     const verified = await verifyPaymentNotify({ channel, headers: req.headers, rawBody });
-    if (verified.mode === "live") {
-      // Evidence and the inbox case commit together. Acceptance is not a
-      // provider ACK: the authenticated processing and alert path is pending.
+    if (verified.mode === "live" && verified.orderId.startsWith("cpo_")) {
       const { persistVerifiedPaymentNotice } = await import("@/lib/payments/recovery-runtime.mjs");
       await persistVerifiedPaymentNotice({ prisma, verified, rawBody, headers: req.headers });
       return NextResponse.json({ error: "payment_processing_pending" }, { status: 503 });
