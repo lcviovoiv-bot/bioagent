@@ -107,7 +107,13 @@ export function useI18n(): I18nValue {
     return {
       locale: "zh",
       setLocale: () => {},
-      t: (key) => MESSAGES.zh[key] ?? key,
+      t: (key, vars) => {
+        const raw = MESSAGES.zh[key] ?? key;
+        if (!vars) return raw;
+        return raw.replace(/\{(\w+)\}/g, (match, name: string) =>
+          vars[name] === undefined ? match : String(vars[name]),
+        );
+      },
       formatRelative: () => "",
     };
   }
