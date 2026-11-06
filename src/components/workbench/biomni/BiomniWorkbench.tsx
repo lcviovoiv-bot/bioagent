@@ -381,7 +381,7 @@ function PlanTraceCard({
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-medium text-foreground/80">分析计划</span>
+          <span className="text-[11px] font-medium text-foreground/80">Planning</span>
           <span className="rounded border border-border/70 bg-muted/50 px-1 py-0.5 text-[10px] tabular-nums text-muted-foreground">
             {summary.rounds} 轮 / {summary.steps} 步
           </span>
@@ -405,7 +405,7 @@ function PlanTraceCard({
         ) : null}
       </span>
       <span className="flex shrink-0 items-center gap-1 self-center text-[11px] text-muted-foreground">
-        {open ? "收起执行器" : "打开执行器"}
+        {open ? "Hide traces" : "Show traces"}
         <ChevronRight className={cn("h-3 w-3 transition-transform", open && "rotate-90")} aria-hidden="true" />
       </span>
     </button>
