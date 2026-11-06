@@ -114,7 +114,7 @@ BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178
 
 ## 2026-11-06 1:1 UI 构建上线
 
-- VERSION `57400867`，BUILD_ID `7JSVNjINhJrXmafZkDgfN`
+- VERSION `68d14395`，BUILD_ID `AXO1IFDJQhDutTRamy7yg`
 - 默认单列 Biomni Lab：rail + 320px 侧栏 + chat + 439px 右栏 + composer 在 chat 列内；点计划/轨迹卡才开双列。
 - Biomni 主题：页面背景 #fff（唯一 BioAgent 例外）、primary #e5e96d、foreground #2a2622、card #f7f6f2、border #dddad5、link 深 lime、Georgia serif 标题、root 16px。
 - 生产 CSS 实测：`--background:#fff`，`--primary:#e5e96d`，`--card:#f7f6f2`，`--border:#dddad5`，`font:100%`。
@@ -147,6 +147,7 @@ BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178
 - What's New 改为抓包的 3 页发布日志模态：日期/进度/Previous/Next/Got it/三段正文与抓图；图片位于 public/images/whats-new。
 - Start 能力卡新增 genetic-constraint-gating、variant-calling-from-sequencing 与 nf-core/sarek 三张，prompt 逐字、技能 chip 可移除。
 - 技能 30b65ae0 与 7e75edeb 正文补 Evidence Tier、Data Sources & Licenses、Resource Identity 与逐条链接；skills-extra.ts。
+- 计算面板“后台/作业/运行”三个 tab 都渲染真实 jobs 行，不再固定空态；抓包的运行列表可见。
 - 结果排序已补 capture 的 Time / Size / Name 菜单，并可切换升/降序；排序菜单的 Check 图标已补 import，避免运行时崩溃。
 - 仍未完成：科学审查四段、账单方案卡、main 合并。
 
