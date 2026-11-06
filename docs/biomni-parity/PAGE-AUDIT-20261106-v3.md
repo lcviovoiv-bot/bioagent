@@ -7,14 +7,14 @@
 
 | 状态 | v2 | v3 | Δ |
 |---|---:|---:|---:|
-| parity | 45 | **54** | +9 |
-| partial | 37 | **28** | -9 |
+| parity | 45 | **55** | +10 |
+| partial | 37 | **27** | -10 |
 | stub | 3 | 3 | 0 |
 | divergent | 13 | 13 | 0 |
 | absent | 0 | 0 | 0 |
 | n/a | 12 | 12 | 0 |
 
-缺口：**40 → 31**。
+缺口：**40 → 30**。
 
 ## 关闭
 
@@ -27,6 +27,7 @@
 | 14 | ui__file_preview | 🟡 → ✅ | Files 表已有 Name/Size/Last modified/Actions；预览补 Full Screen + CSV 表格 + 首行作表头；FilesView.tsx + FilePreview.tsx |
 | 49 | ui__results_file_preview | 🟡 → ✅ | 结果区文件预览同一 FilePreview 组件，已补 Full Screen + CSV 表格/表头 |
 | 86-88 | ui__whats_new_1/2/3 | 🟡 → ✅ | 3 页发布日志模态：2026-10-28、View all updates、进度 1–3、Previous/Next/Got it、三段正文与抓图；WhatsNewView.tsx + public/images/whats-new |
+| 16 | ui__skills_rail | 🟡 → ✅ | med-chem-filters 已在 skills-index.ts:767 与 skills-i18n.ts:210；v2 的“集合仍缺”为旧快照 |
 
 ## 仍未关闭
 
@@ -37,4 +38,4 @@
 
 ## 结论
 
-v3 缺口 **31**；下一批优先 #103/#105/#107 技能 chip、settings OAuth。
+v3 缺口 **30**；下一批优先 #103/#105/#107 技能 chip、settings OAuth。
