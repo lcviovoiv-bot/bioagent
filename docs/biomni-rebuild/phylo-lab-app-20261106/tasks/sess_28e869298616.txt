@@ -1,0 +1,126 @@
+项目
+技能
+流水线
+帮助
+CL
+PROJECT
+Quick Tasks
+搜索
+Ctrl+K
+任务
+新建任务
+等待输入
+7
+Loss-of-Function Constraint Analysis
+17h ago
+Sarek Variant Calling Pipeline Setup
+17h ago
+WES Variant Calling and Analysis Report
+17h ago
+Sarek Variant Calling Pipeline Setup
+17h ago
+Gene Constraint Analysis Report
+17h ago
+Analyze gene expression data
+2w ago
+Explore a GEO dataset
+2w ago
+Target Atlas (beta)
+11h ago
+MJFF T2T Parkinson's Atlas
+11h ago
+MJFF T2T Parkinson's Atlas
+18h ago
+Data Analysis Complete Pipeline
+1d ago
+Data Analysis Complete Pipeline (1)
+3d ago
+Data Analysis Complete Pipeline (2)
+3d ago
+Target Atlas (beta)
+1w ago
+MJFF T2T Parkinson's Atlas
+1w ago
+MJFF T2T Parkinson's Atlas
+1w ago
+MJFF T2T Parkinson's Atlas
+1w ago
+REA private pkg dump (1)
+2w ago
+Greeting Response Task
+2w ago
+Greeting Response Request
+2w ago
+REA private pkg dump
+2w ago
+What can Biomni help me with?
+2w ago
+云盘
+User uploads
+Published results
+New
+No published results yet. Drag results here to publish them.
+Quick Tasks
+/
+What can Biomni help me with?
+分享
+Transfer
+布局
+6s
+
+I'm a researcher working in genomics. What can you help me with?
+
+As a genomics researcher, here's where I can be most useful:
+
+Data analysis (end-to-end)
+
+Bulk RNA-seq: raw FASTQ → counts (STAR/Salmon) → DESeq2 differential expression → pathway enrichment and GSEA
+Single-cell: full Scanpy or Seurat workflows — QC, normalization, integration, clustering, annotation; trajectories and RNA velocity; Perturb-seq/CRISPR screen analysis; cell-cell communication (CellChat)
+Variant work: SNV/indel calling from FASTQ/BAM (Germline short- and long-read), structural variant calling (Sniffles2), annotation with clinical significance (ClinVar/CIViC), fine-mapping GWAS loci with SuSiE
+Epigenomics: ChIP-seq/ATAC-seq differential binding/accessibility, peak enrichment against public datasets
+Multi-omics: MOFA+ integration, deconvolution of bulk data with single-cell references, spatial transcriptomics (Visium/Xenium)
+
+Drug discovery & target research
+
+Target identification and prioritization (Open Targets, knowledge-graph reasoning, genetic constraint/LOEUF gating)
+DepMap essentiality interpretation, direction-of-effect (inhibit vs. activate)
+Small-molecule work: ChEMBL bioactivity profiling, SAR triage, docking/virtual screening, ADMET and property prediction, de novo generation
+Antibody/nanobody design, humanization, developability assessment; CAR design
+
+Literature & evidence
+
+Systematic literature reviews with citation-grounded synthesis, preclinical evidence extraction, meta-analysis, clinical trial landscape mapping, Mendelian randomization
+
+Experiment design & infrastructure
+
+Power/sample-size calculations, microplate layout design, primer design
+HPC compute for heavy jobs (alignment, assembly, structure prediction with AlphaFold2/Boltz-2/Chai-1, protein design with RFdiffusion/ProteinMPNN)
+Turning analyses into reproducible Nextflow pipelines
+
+Practical notes: I work in Python and R, keep a reproducible notebook of everything I run, and save figures/tables to a results folder you can access. I'll ask clarifying questions before making methodological choices that affect interpretation.
+
+审查
+从此处新建任务
+后续问题
+Describe your current project so I can suggest the most relevant analyses
+Walk through the typical workflow for one of these areas, e.g. bulk RNA-seq from FASTQ to DE results
+Show how you handle data I upload, including QC and reproducibility
+Identify which public databases you can pull data from directly
+Visit the Hub to discover and install verified skills curated by Biomni
+问我任何问题...
+自动
+Standard
+待办
+
+暂无待办列表
+
+多步骤任务会显示待办项
+
+结果
+
+暂无结果
+
+文件将显示在此处
+
+计算
+笔记

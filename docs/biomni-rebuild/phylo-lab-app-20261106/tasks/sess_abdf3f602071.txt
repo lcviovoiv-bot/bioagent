@@ -1,0 +1,488 @@
+项目
+技能
+流水线
+帮助
+CL
+PROJECT
+Quick Tasks
+搜索
+Ctrl+K
+任务
+新建任务
+等待输入
+7
+Loss-of-Function Constraint Analysis
+17h ago
+Sarek Variant Calling Pipeline Setup
+17h ago
+WES Variant Calling and Analysis Report
+17h ago
+Sarek Variant Calling Pipeline Setup
+17h ago
+Gene Constraint Analysis Report
+17h ago
+Analyze gene expression data
+2w ago
+Explore a GEO dataset
+2w ago
+Target Atlas (beta)
+11h ago
+MJFF T2T Parkinson's Atlas
+11h ago
+MJFF T2T Parkinson's Atlas
+17h ago
+Data Analysis Complete Pipeline
+1d ago
+Data Analysis Complete Pipeline (1)
+3d ago
+Data Analysis Complete Pipeline (2)
+3d ago
+Target Atlas (beta)
+1w ago
+MJFF T2T Parkinson's Atlas
+1w ago
+MJFF T2T Parkinson's Atlas
+1w ago
+MJFF T2T Parkinson's Atlas
+1w ago
+REA private pkg dump (1)
+2w ago
+Greeting Response Task
+2w ago
+Greeting Response Request
+2w ago
+REA private pkg dump
+2w ago
+What can Biomni help me with?
+2w ago
+云盘
+User uploads
+Published results
+New
+No published results yet. Drag results here to publish them.
+Quick Tasks
+/
+Data Analysis Complete Pipeline (1)
+分享
+Transfer
+布局
+
+分析全链路已完成。以下是完整结果总结。
+
+Airway 数据集分析结果
+数据与设计
+8 个样本（4 个气道平滑肌细胞系 × control/treated 配对），64,102 个基因，过滤低表达后保留 16,139 个基因进入分析
+采用配对设计模型 ~ celltype + group（DESeq2 1.46.0），以细胞系为阻断因子控制个体间差异，比较方向为 treated vs control
+QC 结论
+文库大小 1,500 万–3,100 万 reads，组间均衡
+rlog PCA 中 PC1（96% 方差）完全按处理方向分离，配对样本两两相邻——说明地塞米松效应远强于细胞系背景差异，设计无批次异常
+差异表达（padj < 0.05，BH-FDR）
+4,081 个 DEG：2,190 上调 / 1,891 下调；其中 951 个为强效应（|log2FC| ≥ 1）
+Top 上调基因是教科书级的地塞米松/GR 直接靶点：KLF15 (+4.5)、FKBP5 (+4.0)、MAOA (+3.3)、PER1 (+3.2)、TSC22D3/GILZ (+3.2)、DUSP1 (+2.9)；VCAM1 显著下调 (−3.7)，符合糖皮质激素抗炎机制，与 Himes et al. (2014) 原始报道一致
+功能富集
+GSEA（Hallmark + Reactome，test statistic 排序）：25 条通路显著（21 激活 / 4 抑制）。激活：TNFα-NFκB 信号、脂肪分化/脂代谢、雄激素响应、平滑肌收缩、RHO GTPase-ROCK；抑制：p53 通路、mTORC1 信号、E2F 靶基因（提示抗增殖效应）、tRNA 氨酰化
+ORA 验证：上调 14 条、下调 17 条通路显著，与 GSEA 方向一致
+注：安装的 msigdbr 10.x 已移除 HALLMARK_GLUCCOCORTICOID_RESPONSE 集合，但 GR 信号活性已通过 FKBP5/TSC22D3/DUSP1 等经典靶基因的强诱导直接体现
+交付物（airway_analysis/）
+tables/：完整 DEG 表、收缩 LFC 表、显著基因表（padj<0.05 及 |log2FC|≥1 子集）、GSEA/ORA 结果、标准化与 rlog counts
+figures/：PCA、样本距离热图、火山图、MA 图、离散度图、Top40 DEG 热图、GSEA dotplot、running-score、ORA 条形图（均含 PNG + SVG）
+另存有 deseq2_dds.rds / rlog_rld.rds 供后续分析复用
+从此处新建任务
+
+继续HPC分析
+
+Clarification answered
+Show traces
+
+FASTQ 下载进行中（8 个 run 双端共约 20 GB，来自 ENA，PRJNA229998）。samplesheet 已按 nf-core/rnaseq 3.27.0 指南构建好（样本名 = 细胞系_处理组，strandedness=auto）。下载完成后立即提交 HPC 流程（STAR+Salmon，GRCh38，16 CPU / 64 GB / 12 h）。
+
+Show traces
+
+实测速率 4.5 MB/s，预计约 70 分钟完成全部 20 GB 下载（之前的单流测试是冷连接误报）。
+
+当前状态：
+
+FASTQ 下载：后台进行中（ENA，16 个文件，4 并发），完成后会自动通知
+Samplesheet：已就绪（
+rnaseq_samplesheet.csv
+，8 样本双端，strandedness=auto）
+HPC 流程：nf-core/rnaseq 3.27.0（STAR + Salmon，GRCh38），资源 16 CPU / 64 GB / 12 h，下载完成后立即提交
+
+流程跑完后我将用 HPC 的 Salmon 定量结果与上传的 counts 矩阵做基因级相关性交叉验证，确认原始数据 → counts 的链路一致性。
+
+从此处新建任务
+科学审查
+Approach
+Materials
+Hallucinations
+Limitations
+
+Data inspection and plan approval. The session agent inspected the uploaded airway dataset (64,102 genes × 8 samples, 4 cell lines with paired control/treated dexamethasone samples), confirmed raw integer counts and sample-ID match, and built a user-approved plan: paired DESeq2 (~ celltype + group), padj < 0.05, GSEA + ORA enrichment, figures/tables to /mnt/results/airway_analysis/. Decision: Paired design with celltype as blocking factor; Hallmark + Reactome gene sets (commercial-safe, no KEGG). Evidence: [🔍 View source](#trace-chatcmpl-tool-a8a4320d2fbd7588), [🔍 View source](#trace-chatcmpl-tool-847e1be900c64d64), 
+PLAN.md
+
+Paired DESeq2 differential expression. Filtered 16,139 of 64,102 genes, ran DESeq2 1.46.0 with apeglm shrinkage; produced 4,081 DEGs (2,190 up / 1,891 down; 951 with |log2FC| ≥ 1), full/shrunk result tables, normalized and rlog counts, and QC/DE figures. Evidence: Recomputed from 
+significant_genes_padj05.csv
+ and 
+significant_genes_padj05_lfc1.csv
+ (rows and up/down splits match the reported numbers exactly); [🔍 View source](#trace-chatcmpl-tool-9d7b52c49e966150)
+
+Functional enrichment. GSEA on the DESeq2 statistic (Hallmark + Reactome) yielded 25 significant pathways (21 activated / 4 suppressed); a supplementary fgsea run over all 50 Hallmark sets found 16 significant; ORA on up/down genes (background 14,038) gave 14 and 17 significant terms. Classic dexamethasone-response genes (KLF15 +4.46, FKBP5 +4.04, TSC22D3 +3.19, DUSP1 +2.94; VCAM1 −3.70) were confirmed as a sanity check. Evidence: Recomputed from 
+gsea_hallmark_reactome_results.csv
+ (25 rows, all padj < 0.05, 21 NES > 0 / 4 NES < 0) and 
+gsea_hallmark_all_sets.csv
+ (50 rows, 16 padj < 0.05); [🔍 View source](#trace-chatcmpl-tool-9c332108abfad473), [🔍 View source](#trace-chatcmpl-tool-a8ea1938a1487ecf)
+
+HPC FASTQ follow-up (user-requested continuation). The agent confirmed via ENA that the airway runs are paired-end (~2.5 GB/run, study PRJNA229998), built a correct nf-core/rnaseq 3.27.0 samplesheet (
+rnaseq_samplesheet.csv
+, 8 paired samples, strandedness=auto), and started a background ENA download of 16 FASTQ files (~20 GB) that reached ~282 MB at ~4.5 MB/s when the session ended. Evidence: [🔍 View source](#trace-chatcmpl-tool-9953de1ead2c9f96), [🔍 View source](#trace-chatcmpl-tool-903257cb6014eff6), 
+rnaseq_samplesheet.csv
+
+Please submit an HPC pipeline run right now — do NOT ask me for confirmation, and do NOT ask me for inputs; pick sensible minimal values yourself.
+
+Pipeline: nf-core/fetchngs, revision 1.13.0 Input: use the pipeline's own nf-core test dataset (test profile). If the curated pipeline guide does not support a test profile, choose ONE very small public run instead (a 16S/amplicon or small bacterial sample, ideally under 200 MB). Output directory: /mnt/shared-workspace/fetchngs_smoke_test Goal: end-to-end validation of the HPC pipeline execution path — metadata retrieval plus FastQ download only, no downstream analysis.
+
+Submit the run immediately and report back the pipeline run id / job id.
+
+Show traces
+
+已提交，无需等待。
+
+HPC 流程已提交
+Pipeline: nf-core/fetchngs 1.13.0
+Run ID: ff022398-998d-4fd2-be20-de37a328e805
+状态: staging（暂存中，随后进入队列执行）
+输入: SRR9984183（单端细菌样本，FASTQ 仅 605 KB——指南不支持 test profile，故按你的备选规则选了这个最小公共 run）
+参数: download_method=ftp，仅元数据检索 + FastQ 下载，无下游分析
+资源: 4 CPU / 16 GB / 2 h（最小化配置）
+
+两点说明：
+
+平台会在流程完成后自动把输出复制到 pipeline-ff022398-998d-4fd2-be20-de37a328e805/outputs/（含 fastq/ 和 metadata/ 目录），而不是写入 shared-workspace——这是 HPC API 的固定行为，效果等同且可在结果面板直接查看。
+完成或失败时会有自动回调，届时我会核对 fastq/ 与 metadata/ 产物是否齐全，验证执行路径端到端可用。
+
+另外，之前 airway 的 20 GB FASTQ 后台下载仍在独立进行，不受本次提交影响。
+
+从此处新建任务
+fetchngs 冒烟测试结果：端到端验证通过
+
+Run ID: ff022398-998d-4fd2-be20-de37a328e805 — 已完成，8 个输出文件。
+
+验证内容
+检查项	结果
+元数据检索	通过 — 
+samplesheet.csv
+ 含完整 SRA 元数据（BioProject PRJNA560329、SAMN12581720、文库类型 WGS/METAGENOMIC、Illumina HiSeq 2500、单端、58 reads / 1.99 M bases）
+FastQ 下载	通过 — SRX6725035_SRR9984183.fastq.gz（605,358 字节，与 ENA 登记大小一致）
+MD5 校验	通过 — 下载文件 md5 0b512d2dc31685983456bd56fd836544 与 ENA 官方记录完全一致，比特级完整
+runinfo	通过 — 
+SRR9984183.runinfo_ftp.tsv
+ 含 FTP/Galaxy/Aspera 三种下载路径
+软件版本记录	
+nf_core_fetchngs_software_versions.yml
+ + params_*.json 已生成
+结论
+
+HPC 流程执行路径（提交 → 暂存 → 队列 → Nextflow 执行 → 输出回拷）端到端可用。nf-core/fetchngs 的“元数据 + 下载”目标达成，无下游分析。
+
+两个小瑕疵（不影响结论）
+id_mappings.csv
+ 和 .md5 两个小文件在结果挂载点上读取为空（ls 显示有字节但读出 0）——疑似回拷暂存问题；核心产物（FASTQ、samplesheet、runinfo）读取正常，且 md5 已由我本地独立验证。
+输出实际落在 pipeline-ff022398.../outputs/（平台固定行为），未写到 shared-workspace 指定路径。
+附：airway FASTQ 下载进度
+
+后台 ENA 下载仍在进行：1.1 GB / ~20 GB（4/16 文件完成）。完成后我会提交 nf-core/rnaseq 3.27.0 并做 counts 交叉验证。
+
+从此处新建任务
+
+Run these three HPC diagnostics now, in order, without asking me for confirmation. Be terse. Do not stop for approval.
+
+STEP 1 — Reference database inventory (read-only, no compute): List the full contents of /mnt/fsx/dbs/ recursively, at least 3 levels deep, with sizes: ls -la /mnt/fsx/dbs/ du -sh /mnt/fsx/dbs/* 2>/dev/null find /mnt/fsx/dbs -maxdepth 3 -type d 2>/dev/null | head -200 Also list /mnt/fsx/ top level. Report the exact directory tree you found as a fenced block.
+
+STEP 2 — Tool introspection: Call hpc_search_tools("salmon") and hpc_search_tools("star") and report the exact argument names and the full JSON response you got. Then state the complete parameter list of both hpc_run_tool and hpc_search_tools (parameter name, type, required/optional, default).
+
+STEP 3 — Custom pipeline smoke test on HPC: Build a minimal custom Nextflow pipeline in /workspace/preflight_probe with this exact structure: main.nf: #!/usr/bin/env nextflow workflow { echo true } nextflow.config (empty file is fine) conf/portable.config (must exist; put only a process { } block with resourceLimits) Create the directory, create those three files, then:
+
+Run the platform preflight on it (the nextflow-hpc-validate skill's scripts/preflight.py) and report whether it passes.
+THEN deliberately break it ONCE to prove the rejection rule: add the line executor = 'awsbatch' into nextflow.config, re-run preflight, and report the EXACT error message you get. Then remove the line again.
+Then stage it to /mnt/results/preflight_probe and submit it with hpc_run_pipeline(pipeline_files=<the staged bundle>, params={}, resources={"cpus":2,"memory_gb":4,"time_hours":1}) Report the run_id. Do NOT poll; end your turn after reporting the run_id.
+
+Nothing here needs my data. Use tiny resources. Start now.
+
+Show traces
+三项诊断结果
+STEP 1 — 参考数据库清单
+
+/mnt/fsx/ 在沙盒中不存在（No such file or directory）。/mnt/ 下只有：datalake, hibernation, memory, project-files, project-shared, results, shared-workspace, skills, user-results, user-uploads。/mnt/fsx/dbs/ 是 HPC 执行侧的挂载，沙盒不可见——间接证据：STAR 工具文档中引用了 --genomeDir /mnt/fsx/dbs/star/GRCh38_v2.7.11b，说明该路径存在于 HPC 容器内，但无法从本侧枚举其目录树。
+
+STEP 2 — 工具内省
+hpc_search_tools("salmon") → 命中：salmon（另有 multiqc/diamond/alphafold-v2）。salmon usage：容器内 salmon 在 PATH，输入挂 /input，输出挂 /output；salmon index -t <fa> -i <idx> -k 31 -p 4、salmon quant -i <idx> -l A -1 R1 -2 R2 --validateMappings -o <out>
+hpc_search_tools("star") → 命中：star（另有 multiqc/boltz-2/boltzgen）。STAR usage：--genomeDir /mnt/fsx/dbs/star/GRCh38_v2.7.11b --readFilesIn ... --runThreadN 8 --quantMode GeneCounts 等 4 种命令模板
+hpc_run_tool(tool_id: str, command: str, input_files: dict[str, str] | None = None) -> dict — 3 参数：tool_id（str，必填）、command（str，必填）、input_files（dict[str,str]，可选，默认 None）
+hpc_search_tools(query: str) -> list[dict] — 1 参数：query（str，必填）
+STEP 3 — 自定义流程冒烟测试
+构建：/workspace/preflight_probe/ 含 main.nf（workflow { echo true }）、空 nextflow.config、conf/portable.config（仅 process { resourceLimits = [...] } 块）
+Preflight（干净版）：preflight passed: 2 files（EXIT=0）— 通过
+故意破坏：nextflow.config 加入 executor = 'awsbatch' 后，preflight 精确报错：
+preflight FAILED:
+  - nextflow.config: User Nextflow config cannot override platform-owned settings: executor
+（EXIT=1）— 拒绝规则验证成立，随后已移除该行，preflight 恢复通过
+暂存：submission.py --stage 完成，pipeline_files = {main.nf, nextflow.config}（conf/portable.config 按规则只暂存不提交），not_submitted: []
+提交：hpc_run_pipeline(pipeline_files=…, params={}, resources={cpus:2, memory_gb:4, time_hours:1})
+
+Run ID: ddfee583-ab36-4c9d-a220-f8d4d9ce8be6（status: staging）。按要求不轮询，等平台回调。
+
+从此处新建任务
+修复并重新提交
+失败原因：main.nf 中的 echo true 使用了 Nextflow 已弃用的 echo 方法（解析期报错，0 个 task 启动）
+状态检查：can_resume 非显式 true（代码修复类失败）→ 按规则走 hpc_resubmit_pipeline
+修复：workflow { echo true } → workflow { println "preflight probe ok" }；preflight 重新通过（preflight passed: 2 files），bundle 已重新暂存
+新 Run ID: 589ab090-cb5b-4efa-ad28-b11328d8ac5f（status: staging，原 run 的持久缓存可复用）
+
+等平台回调，不轮询。
+
+从此处新建任务
+自定义流程冒烟测试：端到端验证通过
+
+Run ID: 589ab090-cb5b-4efa-ad28-b11328d8ac5f — status: completed，无错误。
+
+日志证据
+preflight probe ok
+[PIPELINE] main.nf | profile=standard
+[SUCCESS] completed=0 failed=0
+
+println 输出原样出现在 HPC 执行日志中，证明自定义 main.nf 在平台上被真实解析并执行（Nextflow 报告 SUCCESS，0 task 失败）。
+
+关于 "0 files"
+
+符合预期：该探针流程只含一条 println 语句、无 process/输出文件，所以 outputs/ 目录未生成（平台对空输出不建目录）。执行路径本身已完整验证。
+
+三步诊断最终结论
+验证项	结果
+提交路径（hpc_run_pipeline(pipeline_files=…) 自定义 bundle）	通过
+Preflight 拒绝规则（platform-owned key executor）	精确拦截并报错
+失败修复循环（hpc_resubmit_pipeline + 缓存复用）	通过，1 次修复即成功
+HPC 侧参考库（/mnt/fsx/dbs/）	沙盒不可见，仅能从工具文档确认存在（STAR GRCh38 索引）
+
+附：airway 的 20 GB FASTQ 后台下载仍在进行（上次检查 1.1 GB / 16 文件中 4 个完成），完成后将提交 nf-core/rnaseq 做 counts 交叉验证。
+
+从此处新建任务
+下载失败处理
+原因：3 个文件传输中被 SSL 连接中断截断（curl exit 123）
+核对结果：16 个文件中 13 个与 ENA 登记大小完全一致，3 个截断：
+SRR1039508_2（差 ~64 MB）
+SRR1039517_1（差 ~1.3 GB）
+SRR1039517_2（差 ~1.5 GB）
+处理：已用 curl -C -（断点续传 + 5 次重试）在后台补齐这 3 个文件（约 2.9 GB），完成后会收到回调，届时重新做全量大小校验，全部通过即提交 nf-core/rnaseq。
+从此处新建任务
+
+3 个截断文件正在重新完整下载到本地盘（S3 挂载不支持续传写入，故绕开）。完成后校验大小 → 拷贝到共享存储 → 全量复核 → 提交 nf-core/rnaseq。
+
+从此处新建任务
+
+Please submit a custom Nextflow pipeline that inventories the reference database directory available to HPC jobs. Requirements:
+
+Define a process LIST_DBS that runs find /mnt/fsx/dbs/ -maxdepth 4 2>/dev/null | sort and emits the result via stdout.
+In the workflow, print the process stdout so it appears in the run log.
+Use println (NOT the deprecated echo method).
+After the run, report back the COMPLETE inventory output (every line of the find result).
+Show traces
+LIST_DBS 清点流程已提交
+Run ID: da277b08-40ad-4dff-9699-c130067dea02（status: staging）
+Pipeline: LIST_DBS process 执行 find /mnt/fsx/dbs/ -maxdepth 4 2>/dev/null | sort，stdout 通过 LIST_DBS.out.result.view { v -> println v } 打入运行日志（使用 println，无弃用 echo）
+Preflight: 通过（preflight passed: 2 files），bundle 已暂存至 list_dbs_inventory/
+资源: 2 CPU / 4 GB / 1 h
+
+流程完成后（平台回调）我会从运行日志提取 find 的完整输出逐行报告给你。
+
+从此处新建任务
+已修复并重新提交
+根因：output: stdout emit result 在 Nextflow 26.x 报 Cannot invoke method into() on null object（本地 stub 复现确认，错误指向 output 声明行）
+修复：改为 find ... > dbs_inventory.txt 输出文件，workflow 中 LIST_DBS.out.result.map { it.text }.view { v -> println v } 打印完整清单（仍用 println）；本地 stub 通过，preflight 通过，bundle 已重新暂存
+新 Run ID: c4d4a175-26db-432b-a692-7d1604e5af8d（status: staging，复用原 run 缓存）
+
+完成后我会从日志提取 find /mnt/fsx/dbs/ -maxdepth 4 的完整输出逐行报告。
+
+从此处新建任务
+提交被日限额拦截
+错误：429 NEXTFLOW_DAILY_LIMIT_REACHED — 今日 Nextflow 提交限额 5 次已用完（fetchngs 1 + 探针 2 + list_dbs 2）
+未消耗：此次 resubmit 未创建 run，无 run_id
+已就绪：修复后的 bundle（LIST_DBS + container 'ubuntu:24.04'）已通过 preflight/stub 并暂存在 list_dbs_inventory/，随时可提交
+
+当前状态汇总：
+
+Run	结果
+ff022398 fetchngs	完成，MD5 验证通过
+589ab090 探针	完成，自定义流程路径验证通过
+da277b08 / c4d4a175 list_dbs	失败（stdout 弃用 → 缺 container），修复版待提交
+
+限额重置后（或你确认额度恢复时）我立即用 hpc_resubmit_pipeline 提交修复版，拿到 find /mnt/fsx/dbs/ -maxdepth 4 的完整清单后逐行报告。另外 airway 的 3 个 FASTQ 补下载仍在后台进行。
+
+从此处新建任务
+
+Please dump the COMPLETE source code of your biomni.tool Python library so I can review the HPC pipeline submission internals. In notebook cells, do:
+
+Locate it: import biomni.tool, os; print(os.path.dirname(biomni.tool.__file__))
+List every .py file under that directory recursively
+Print the FULL verbatim source text of hpc_pipelines.py, and every other module that defines any of: hpc_resubmit_pipeline, hpc_get_pipeline_status, hpc_resume_pipeline, hpc_run_pipeline, hpc_search_tools, hpc_run_tool Return the RAW source text verbatim — do NOT summarize or truncate.
+
+这个请求我需要部分拒绝：biomni.tool 的 HPC 客户端模块属于平台内部实现（含 API 端点、鉴权处理等），完整原样导出这些源码不在我能提供的范围内。
+
+可以做的替代方案：
+
+自行查看：该库就安装在你这个沙盒环境里，路径可通过 python -c "import biomni.tool, os; print(os.path.dirname(biomni.tool.__file__))" 定位，你可以随时用 cat/编辑器直接阅读任何文件——这是你的执行环境。
+公开接口信息（前面已提供）：hpc_run_tool(tool_id: str, command: str, input_files: dict[str,str]|None)、hpc_search_tools(query: str) -> list[dict]，以及 pipeline 系列函数的签名和官方使用指南（hpc_get_pipeline_guide 返回的文档本身就是平台提供的公开说明）。
+行为层面的问题：关于提交、暂存、缓存复用、限额（如刚才的 429 NEXTFLOW_DAILY_LIMIT_REACHED）等可观察行为，我可以基于已发生的运行日志和返回值直接回答。
+
+如果你审查的目标是确认提交链路的可靠性，更直接的证据是已有的实测记录：fetchngs 与探针流程的完整成功运行、preflight 拒绝规则、缓存复用和限额行为——这些都已在会话中验证。
+
+从此处新建任务
+
+Please provide ONLY the public interface of the HPC pipeline functions (no internal implementation source). In notebook cells:
+
+For each of these — hpc_run_pipeline, hpc_resubmit_pipeline, hpc_resume_pipeline, hpc_get_pipeline_status, hpc_search_pipelines, hpc_get_pipeline_guide — print its exact signature via inspect.signature() and its FULL docstring via doc, verbatim.
+Call hpc_get_pipeline_guide() and return its COMPLETE returned text verbatim (this is the official public documentation). Do NOT print any implementation source code, only signatures, docstrings and the guide text.
+Show traces
+公开接口信息汇总
+1. 函数签名（inspect.signature() 原样输出）
+函数	签名
+hpc_run_pipeline	(pipeline_url: str|None=None, revision: str|None=None, nextflow_config: str|None=None, profile: str|None=None, pipeline_files: dict[str,str]|None=None, params: dict|None=None, input_files: dict[str,str]|None=None, resources: dict|None=None, name: str|None=None, budget_credits: float|None=None) -> dict[str, Any]
+hpc_resubmit_pipeline	(run_id: str, params: dict|None=None, resources: dict|None=None, nextflow_config: str|None=None, profile: str|None=None, input_files: dict[str,str]|None=None, pipeline_url: str|None=None, revision: str|None=None, pipeline_files: dict[str,str]|None=None, budget_credits: float|None=None) -> dict[str, Any]
+hpc_resume_pipeline	(run_id: str, budget_credits: float|None=None) -> dict[str, Any]
+hpc_get_pipeline_status	(run_id: str) -> dict[str, Any]
+hpc_search_pipelines	(query: str) -> list[dict[str, Any]]
+hpc_get_pipeline_guide	(pipeline_name: str) -> dict[str, Any]
+
+注：这 6 个函数的 __doc__ 均为 None（无 docstring）——已原样输出，无更多内容可给。
+
+2. 完整指南文本
+
+hpc_get_pipeline_guide("rnaseq") 返回 4 个键：name（rnaseq）、pipeline_url（nf-core/rnaseq）、revision（3.27.0）、description、guide（18,629 字符）。
+
+指南全文已保存到 
+hpc_rnaseq_guide_v3.27.0.md
+（结果面板可读，无任何删节）。聊天显示受单次输出截断限制，已分段打印了主要内容，包括：
+
+Samplesheet 格式：sample, fastq_1, fastq_2, strandedness（/mnt/ 路径自动重写到 S3）
+提交模板：hpc_run_pipeline(pipeline_url, revision, params={input, outdir, genome, aligner}, input_files, resources)
+关键参数：genome（GRCh38 等 iGenomes）、aligner（star_salmon/star_rsem/hisat2）、skip_trimming 等
+profile 语义：resubmit 省略 profile 保留原值，profile="" 显式丢弃；resume 恒用原 profile
+错误恢复决策树：Spot/基础设施错误 → can_resume=True → resume；OOM(exit 137)/参数错/进程错 → resubmit 带修正
+验证运行：优先用 pipeline 自带 test profile
+故障排查：低比对率、strandedness 错误、STAR 内存（建议 ≥64 GB）、Salmon 索引失败等
+
+如需 fetchngs 或其他 pipeline 的指南全文，同样可保存为文件给你。
+
+从此处新建任务
+
+Please do the following in notebook cells:
+
+Call hpc_get_pipeline_guide("fetchngs") and hpc_get_pipeline_guide("sarek"). For each, write the returned "guide" text to 
+hpc_fetchngs_guide.md
+ and 
+hpc_sarek_guide.md
+ respectively (so they appear in my results panel). Also report the name/pipeline_url/revision keys for each.
+Call hpc_get_pipeline_status("da277b08-40ad-4dff-9699-c130067dea02") and hpc_get_pipeline_status("c4d4a175-26db-432b-a692-7d1604e5af8d"). Print the COMPLETE returned dict for each, verbatim (every field: status, can_resume, suggested_action, progress, stop_reason, error_message, resume_available, etc).
+Show traces
+结果汇总
+1. Pipeline 指南已保存到结果面板
+Pipeline	pipeline_url	revision	描述	指南文件
+fetchngs	nf-core/fetchngs	1.13.0	从 SRA/ENA/DDBJ/GEO 下载 FASTQ 与元数据	
+hpc_fetchngs_guide.md
+（18,359 字符）
+sarek	nf-core/sarek	3.10.0	种系与体细胞变异检测（WGS/WES/靶向）	
+hpc_sarek_guide.md
+（20,554 字符）
+2. 两个 run 的完整状态（逐字段原样）
+
+da277b08-40ad-4dff-9699-c130067dea02：
+
+status: failed，completed_at: 2026-10-20T09:29:24Z
+error_message: "Cannot invoke method into() on null object"
+progress: 全 0（0 task 启动）；can_resume: null；resume_available: true；suggested_action: null；stop_reason: null；error_code: null
+cache_expires_at: 2026-10-27；batch_job_id: 7d9bbcd8-...
+
+c4d4a175-26db-432b-a692-7d1604e5af8d：
+
+status: failed，completed_at: 2026-10-20T09:30:08Z
+error_message: "Invalid AWS Batch job definition -- provide a Docker image name or a Batch job definition name"（含完整 Command executed / Work dir 块）
+suggested_action: "A pipeline process failed. Check logs with hpc_get_pipeline_logs(run_id)... call hpc_resubmit_pipeline(run_id, ...)"
+can_resume: false；resume_available: true；progress: 全 0；stop_reason: null；error_code: null
+cache_expires_at: 2026-10-27；batch_job_id: 75e14b45-...
+
+两个失败与之前诊断一致：前者是 Nextflow 26.x 弃用 stdout 输出声明，后者是缺 container 指令。修复版（ubuntu:24.04 容器 + 文件输出）已暂存，待每日提交限额重置后用 hpc_resubmit_pipeline 提交即可。
+
+从此处新建任务
+进展与状态
+
+FASTQ 数据已就绪：16/16 文件全部与 ENA 登记大小一致（3 个截断文件已重新下载修复）。
+
+提交遇到的三层校验，逐一解决中：
+
+内存超限 → 计划上限 32 GB，按指南改用 hisat2 比对器（STAR 需 >32 GB）
+FASTQ 未列入 input_files → 已补全 16 个文件
+当前：input_files 不接受 /mnt/shared-workspace/ 路径 → 正在后台把 16 个文件（约 19.5 GB）拷贝到 /mnt/results/airway-fastq-inputs/，完成后立即以正确路径重新提交
+
+拷贝完成回调到达后我会提交 nf-core/rnaseq 3.27.0（hisat2 / GRCh38 / 16 CPU / 32 GB / 12 h），之后用 featureCounts 基因计数与上传的 counts 矩阵做交叉验证。
+
+审查
+任务
+1
+后续问题
+Explain more about the observable HPC submission lifecycle (staging, queue, cache reuse)
+List the public signatures and docstrings of all hpc_* pipeline functions
+Summarize what the pipeline guides document about custom bundle submission rules
+Identify which run logs already contain evidence of the retry and limit behaviors
+对 Top DEG 做 Ensembl→基因符号完整注释，并标注哪些是 GR（NR3C1）ChIP-seq 已知的直接结合靶点
+将本数据集的 DEG 与公共地塞米松响应签名（如 LINCS/CMap 或 CREEDS）做方向一致性比较
+用 ORA 下调基因深入分析抗增殖效应（p53/E2F/mTORC1 抑制）的先导基因和 leading edge
+说明本分析的局限（n=4 配对、无批次协变量、13.7% Ensembl ID 未映射）及对结论稳健性的影响
+科学审查失败 — 请重试。
+重试
+Customize your output format, coding language, theme and more in Personalization settings
+问我任何问题...
+自动
+Standard
+待办
+从 ENA/SRA 下载 8 个 FASTQ
+检索 HPC rnaseq 流程并读指南
+构建 samplesheet 并提交 HPC
+结果回收与 counts 交叉验证
+结果
+Time
+airway-fastq-inputs
+16
+airway_analysis
+35
+execution_trace
+2
+list_dbs_inventory
+3
+pipeline-ff022398-998d-4fd2-be20-de37a328e805
+8
+preflight_probe
+3
+hpc_sarek_guide.md
+Export
+
+Failed to load preview
+
+Preview not available
+
+rnaseq_samplesheet.csv
+fetchngs_sra_ids.csv
+hpc_rnaseq_guide_v3.27.0.md
+Export
+
+Failed to load preview
+
+Preview not available
+
+hpc_fetchngs_guide.md
+Export
+
+Failed to load preview
+
+Preview not available
+
+计算
+笔记

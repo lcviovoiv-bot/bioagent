@@ -1,0 +1,115 @@
+项目
+技能
+流水线
+帮助
+CL
+PROJECT
+Quick Tasks
+搜索
+Ctrl+K
+任务
+新建任务
+等待输入
+7
+Loss-of-Function Constraint Analysis
+17h ago
+Sarek Variant Calling Pipeline Setup
+17h ago
+WES Variant Calling and Analysis Report
+17h ago
+Sarek Variant Calling Pipeline Setup
+17h ago
+Gene Constraint Analysis Report
+17h ago
+Analyze gene expression data
+2w ago
+Explore a GEO dataset
+2w ago
+Target Atlas (beta)
+11h ago
+MJFF T2T Parkinson's Atlas
+11h ago
+MJFF T2T Parkinson's Atlas
+17h ago
+Data Analysis Complete Pipeline
+1d ago
+Data Analysis Complete Pipeline (1)
+3d ago
+Data Analysis Complete Pipeline (2)
+3d ago
+Target Atlas (beta)
+1w ago
+MJFF T2T Parkinson's Atlas
+1w ago
+MJFF T2T Parkinson's Atlas
+1w ago
+MJFF T2T Parkinson's Atlas
+1w ago
+REA private pkg dump (1)
+2w ago
+Greeting Response Task
+2w ago
+Greeting Response Request
+2w ago
+REA private pkg dump
+2w ago
+What can Biomni help me with?
+2w ago
+云盘
+User uploads
+Published results
+New
+No published results yet. Drag results here to publish them.
+Quick Tasks
+/
+Loss-of-Function Constraint Analysis
+genetic-constraint-gating
+分享
+Transfer
+布局
+14s
+
+Flag which of my candidate genes are loss-of-function intolerant using gnomAD constraint metrics (LOEUF and pLI). Generate a PDF report with an intro, methods, results, conclusions and figures from all of the analyses you perform.
+
+Show traces
+
+I don't see a candidate gene list in your uploads — only the airway RNA-seq count files. To run the gnomAD LoF-constraint triage (LOEUF + pLI flagging, KO-tolerance tiers, PDF report), I need the gene set: either paste the HGNC symbols in chat or upload a CSV/TXT with a gene column.
+
+Before I proceed, I'd like to clarify a few things:
+
+1. Gene list
+
+How would you like to provide your candidate genes for the gnomAD constraint analysis?
+
+Paste symbols in chat
+
+Type the HGNC gene symbols (space- or comma-separated) in your next message.
+
+Upload a file
+
+Upload a CSV/TXT with a gene column (or one symbol per line) and tell me the filename.
+
+Use airway DE genes
+
+Derive candidates from the airway RNA-seq data (e.g. top DE genes) — specify the contrast/criteria you want.
+
+Other
+Submit
+Hover over any task in the sidebar and click  to rename, move, or organize it
+问我任何问题...
+自动
+Standard
+待办
+
+暂无待办列表
+
+多步骤任务会显示待办项
+
+结果
+
+暂无结果
+
+文件将显示在此处
+
+计算
+笔记

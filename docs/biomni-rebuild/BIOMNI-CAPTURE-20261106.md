@@ -1,0 +1,1 @@
+2026-11-06 Biomni read-only captures. phylo-lab-docs-20261106: refreshed 51-page public documentation. phylo-lab-app-20261106: 101 Skills, 22 task details, 10 pipelines and application captures. No browser credentials or uploaded user data.

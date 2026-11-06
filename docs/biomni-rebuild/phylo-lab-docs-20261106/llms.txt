@@ -1,0 +1,64 @@
+# Biomni Lab
+
+- [Introduction](https://docs.biomni.phylo.bio/introduction.md): A research workspace where an AI agent can analyze data, run tools, and produce verifiable results
+- [Quickstart](https://docs.biomni.phylo.bio/quickstart.md): Create a task, add your data, and work with Biomni's results
+- [How to Prompt](https://docs.biomni.phylo.bio/how-to-prompt.md): Give Biomni a clear scientific goal, the right inputs, and useful constraints
+- [FAQ](https://docs.biomni.phylo.bio/faq.md): Frequently asked questions about Biomni Lab
+- [Projects & Drive](https://docs.biomni.phylo.bio/features/projects-and-drive.md): Organize related tasks, files, results, and project-wide instructions
+- [Skills](https://docs.biomni.phylo.bio/features/skills-and-capabilities.md): Start from a proven scientific workflow
+- [Pipelines](https://docs.biomni.phylo.bio/features/pipelines.md): Prepare, run, and review scientific workflows with Nextflow
+- [Resources](https://docs.biomni.phylo.bio/features/resources.md): Point Biomni at scientific databases, tools, and packages
+- [Scientific Review](https://docs.biomni.phylo.bio/features/scientific-review.md): Ask a second agent to critique a completed Biomni response
+- [Models & Compute](https://docs.biomni.phylo.bio/features/models-and-compute.md): Choose a model profile and understand how Biomni runs computational work
+- [Cloud Storage](https://docs.biomni.phylo.bio/features/cloud-storage.md): Bring files into a project from connected drives or public links
+- [Collaboration](https://docs.biomni.phylo.bio/features/collaboration.md): Share projects with members of your Team workspace
+- [MCP Connectors](https://docs.biomni.phylo.bio/features/connectors.md): Connect external tools and services so the agent can use them in your tasks
+- [Personalization & Memory](https://docs.biomni.phylo.bio/features/memory.md): Set persistent preferences and project-specific instructions
+- [Pricing FAQ](https://docs.biomni.phylo.bio/pricing-faq.md): Frequently asked questions about Biomni Lab pricing, plans, and billing
+- [Report a Bug](https://docs.biomni.phylo.bio/support/bug-reporting.md): Send the details the Biomni team needs to investigate a product issue
+- [Customer Support](https://docs.biomni.phylo.bio/support/customer-support.md): Get product, account, billing, or technical help
+- [Refund Policy](https://docs.biomni.phylo.bio/support/refund-policy.md): When paid Biomni Lab plans qualify for a refund and how to request one
+- [Verifying AI-Generated Content](https://docs.biomni.phylo.bio/support/verifying-ai-generated-content.md): How to check whether content came from Biomni, using free tools
+- [Quickstart](https://docs.biomni.phylo.bio/api/quickstart.md): From an API key to running an agent task and downloading its results
+- [Authentication](https://docs.biomni.phylo.bio/api/authentication.md): Create an API key and authenticate your requests to the Phylo API
+- [Errors](https://docs.biomni.phylo.bio/api/errors.md): Status codes and error responses for the Phylo API
+- [Rate limits](https://docs.biomni.phylo.bio/api/rate-limits.md): Request limits for each Phylo API endpoint
+- [Building a Python client](https://docs.biomni.phylo.bio/api/recipes/wrapping-the-api-in-python.md)
+- [Running and grading an analysis](https://docs.biomni.phylo.bio/api/recipes/running-an-analysis.md): Run an analysis task through the Phylo API, then grade its result in a second task
+- [Running batch analyses in parallel](https://docs.biomni.phylo.bio/api/recipes/batch-analysis.md): Run one analysis on many datasets in parallel, then grade each result in a second task
+- [Reviewing a gene list](https://docs.biomni.phylo.bio/api/recipes/gene-list-review.md): Send a gene list for a first-pass review, then hand what it flags to a scientist to check
+- [Create a project](https://docs.biomni.phylo.bio/api-reference/pages/create-project.md): Create a project to group related tasks and files.
+- [List projects](https://docs.biomni.phylo.bio/api-reference/pages/list-projects.md): List your projects, newest first.
+- [Get a project](https://docs.biomni.phylo.bio/api-reference/pages/get-project.md): Get a project by id.
+- [Update a project](https://docs.biomni.phylo.bio/api-reference/pages/update-project.md): Rename a project or edit its description.
+- [Delete a project](https://docs.biomni.phylo.bio/api-reference/pages/delete-project.md): Delete a project and everything in it.
+- [Start a task](https://docs.biomni.phylo.bio/api-reference/pages/start-task.md): Create an idle task inside a project, or start it immediately with initial messages.
+- [List tasks](https://docs.biomni.phylo.bio/api-reference/pages/list-tasks.md): List a project's tasks, newest first.
+- [Get a task](https://docs.biomni.phylo.bio/api-reference/pages/get-task.md): Get a task, its status, and any scientific reviews of it.
+- [Delete a task](https://docs.biomni.phylo.bio/api-reference/pages/delete-task.md): Delete a task and its messages.
+- [Cancel a task](https://docs.biomni.phylo.bio/api-reference/pages/cancel-task.md): Stop a running task.
+- [Run a scientific review](https://docs.biomni.phylo.bio/api-reference/pages/review-task.md): Check a completed task's analysis for scientific accuracy.
+- [List task results](https://docs.biomni.phylo.bio/api-reference/pages/list-results.md): List the files the agent produced under a task, each with a download link.
+- [Download a result](https://docs.biomni.phylo.bio/api-reference/pages/download-result.md): Get a fresh download link for one of a task's result files.
+- [Send a message](https://docs.biomni.phylo.bio/api-reference/pages/send-message.md): Send a message to the agent and get its reply.
+- [List messages](https://docs.biomni.phylo.bio/api-reference/pages/list-messages.md): List a task's messages in order, oldest first.
+- [Get a message](https://docs.biomni.phylo.bio/api-reference/pages/get-message.md): Look up a single message by id.
+- [Cancel a reply](https://docs.biomni.phylo.bio/api-reference/pages/cancel-reply.md): Stop the agent while it is writing this reply.
+- [List skills](https://docs.biomni.phylo.bio/api-reference/pages/list-skills.md): List the skills you can run in a task.
+- [Upload a file](https://docs.biomni.phylo.bio/api-reference/pages/upload-file.md): Start an upload so the agent can use the file in a task.
+- [Get multipart part URLs](https://docs.biomni.phylo.bio/api-reference/pages/get-part-urls.md): Get upload URLs for a multipart upload's parts.
+- [Finalize an upload](https://docs.biomni.phylo.bio/api-reference/pages/finalize-upload.md): Finish an upload so the file becomes available to the agent.
+- [List files](https://docs.biomni.phylo.bio/api-reference/pages/list-files.md): List the files uploaded to a project.
+- [Get a file](https://docs.biomni.phylo.bio/api-reference/pages/get-file.md): Get metadata for one uploaded file.
+- [Download a file](https://docs.biomni.phylo.bio/api-reference/pages/download-file.md): Download an input or result file.
+
+## OpenAPI Specs
+
+- [openapi](/api-reference/openapi.json)
+
+## Optional
+
+- [Slack Community](https://join.slack.com/t/biomnigroup/shared_invite/zt-478z7aarm-~JC0jFpGZZorug6FhcuZFA)
+
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
