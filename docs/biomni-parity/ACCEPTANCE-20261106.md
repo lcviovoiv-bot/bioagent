@@ -9,15 +9,15 @@ Integration: `7e8c4148`
 | 1 | 110 页逐页审计 | **PASS（按 A/C 授权口径）** | parity 80 / partial 0 / stub 0 / divergent 13 / absent 0 / n/a 17；13 divergent 与 17 n/a 均由用户 2026-11-06 明确接受，不等于像素 1:1 |
 | 2 | 998 个 ui.control | **PARTIAL** | manifest ui.control 998；full/partial 见 manifest |
 | 3 | 页面像素/DOM diff | **FAIL（未通过）** | 98/110 直接路由截图已 diff；<5% 仅 3 页、5–10% 7 页、10–20% 10 页、20–40% 56 页、40%+ 22 页；弹窗/菜单状态尚未自动打开。见 PIXEL-DIFF-20261106.md |
-| 4 | API 路由清单 | **PASS** | 130 files / 155 methods / 128 guarded / 27 public；api-route-smoke 3/3 |
-| 5 | SSE 事件 | **PASS** | a1/reply/cards/done/error；A1 中文流 200，0 parse_error，done |
+| 4 | API 路由清单 | **PASS** | 130 files / 155 methods / 128 guarded / 27 public；api-route-smoke 3/3；API/chat/SSE targeted 89/89 |
+| 5 | SSE 事件 | **PASS** | a1/reply/cards/done/error；A1 中文流 200，0 parse_error，done；sse-response + api-sse 89/89 |
 | 6 | 持久化契约 | **PASS** | Conversation/Message、ShareLink、UserProfile/Preference、Connector、Integration、User.email；settings 25/25 |
 | 7 | A1 提示词 | **PASS** | a1-capabilities 52 offline + 113 fail-closed；prompt 14.8–15k |
 | 8 | 工具矩阵 224 | **PARTIAL** | 224 tools；module import 22/23（bioimaging 缺 nnunet）；importableTools 167/224；binaryComplete 221/224；blocked 216，environment_ready_not_executed 8；runnable 0 / validated 0 |
 | 9 | tool.audit 40 | **PASS** | manifest 40 rows |
 | 10 | A1 内核 12 | **PASS** | 生产 flag upstream；真实 DeepSeek；a1.py generate→execute；execute/observation/solution 实测 |
 | 11 | R 内核 4 | **PARTIAL** | kernel.r 4 rows；Tianhe R flags 未开 |
-| 12 | 沙箱行为 | **PASS** | bwrap/cgroup v2/no-network；owner-thread ChatSessions；timeout eviction |
+| 12 | 沙箱行为 | **PASS** | bwrap/cgroup v2/no-network；owner-thread ChatSessions；timeout eviction；sandbox + a1-sandbox targeted 89/89 |
 | 13 | 独立 worktree | **PASS** | strict / integration / W0 / atlas / mjff 分支 |
 | 14 | 生产 flag | **PASS** | main 已替换为 strict；BIOGENIUS_A1_KERNEL=upstream；kernel 开机自启 |
 | 15 | tsc | **PASS** | strict exit 0；integration exit 0 |
