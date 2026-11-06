@@ -782,7 +782,7 @@ function ComputePanelBody({
 }
 
 /** 结果区里的一个文件（取自 /api/projects 的 files[]）。 */
-type ResultFile = { id: string; name: string; relPath: string; time: string };
+type ResultFile = { id: string; name: string; relPath: string; time: string; size?: number };
 
 /** 按 relPath 首段分组：首段之后还有内容的算"文件夹"，只有一段的算根目录文件。 */
 function splitFolders(files: ResultFile[]) {
@@ -1329,6 +1329,8 @@ export function DockPanel({
   const drag = useDragHeight(220, 90, 720, `bioagent.dock.${panelKey}`);
   const [filter, setFilter] = useState("");
   const [sortAsc, setSortAsc] = useState(false);
+  const [sortKey, setSortKey] = useState<"time" | "size" | "name">("time");
+  const [sortOpen, setSortOpen] = useState(false);
   const [view, setView] = useState<"list" | "columns" | "grid">("columns");
   const [refreshing, setRefreshing] = useState(false);
   const downloadAll = () => {
@@ -1379,8 +1381,10 @@ export function DockPanel({
     const list = k
       ? files.filter((f) => f.name.toLowerCase().includes(k) || f.relPath.toLowerCase().includes(k))
       : files.slice();
+    if (sortKey === "name") list.sort((a, b) => a.name.localeCompare(b.name));
+    else if (sortKey === "size") list.sort((a, b) => (a.size ?? 0) - (b.size ?? 0));
     return sortAsc ? list : list.reverse();
-  }, [files, filter, sortAsc]);
+  }, [files, filter, sortAsc, sortKey]);
 
   return (
     <>
@@ -1454,15 +1458,49 @@ export function DockPanel({
                       </button>
                     ))}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setSortAsc((v) => !v)}
-                    aria-label={sortAsc ? t("panel.sortDesc") : t("panel.sortAsc")}
-                    className="inline-flex h-6 items-center gap-1 rounded px-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                  >
-                    <ArrowUpDown className="h-3 w-3" />
-                    {t("panel.time")}
-                  </button>
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setSortOpen((v) => !v)}
+                      aria-label={sortAsc ? t("panel.sortDesc") : t("panel.sortAsc")}
+                      aria-expanded={sortOpen}
+                      className="inline-flex h-6 items-center gap-1 rounded px-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                    >
+                      <ArrowUpDown className="h-3 w-3" />
+                      {sortKey === "time" ? t("panel.time") : sortKey === "size" ? t("panel.size") : t("panel.name")}
+                    </button>
+                    {sortOpen ? (
+                      <div role="menu" className="absolute right-0 top-7 z-50 w-32 rounded-lg border border-border bg-popover p-1 text-xs shadow-lg">
+                        {(["time", "size", "name"] as const).map((key) => (
+                          <button
+                            key={key}
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={sortKey === key}
+                            onClick={() => {
+                              setSortKey(key);
+                              setSortOpen(false);
+                            }}
+                            className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left hover:bg-accent"
+                          >
+                            <span>{key === "time" ? t("panel.time") : key === "size" ? t("panel.size") : t("panel.name")}</span>
+                            {sortKey === key ? <Check className="h-3 w-3" /> : null}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSortAsc((v) => !v);
+                            setSortOpen(false);
+                          }}
+                          className="mt-0.5 flex w-full items-center gap-1 rounded border-t border-border px-2 py-1.5 text-left text-muted-foreground hover:bg-accent"
+                        >
+                          <ArrowUpDown className="h-3 w-3" />
+                          {sortAsc ? t("panel.sortAsc") : t("panel.sortDesc")}
+                        </button>
+                      </div>
+                    ) : null}
+                  </div>
                   <button
                     type="button"
                     disabled={!shown.length || !userId}
@@ -2046,11 +2084,12 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
         if (data?.project?.userId) setUserId(String(data.project.userId));
         setProjectFiles(
           (data.files || []).map(
-            (f: { id?: string; name: string; relPath?: string; createdAt?: string }) => ({
+            (f: { id?: string; name: string; relPath?: string; createdAt?: string; size?: number }) => ({
               id: f.id ?? "",
               name: f.name,
               relPath: f.relPath || f.name,
               time: relativeTime(f.createdAt),
+              size: typeof f.size === "number" ? f.size : 0,
             }),
           ),
         );
