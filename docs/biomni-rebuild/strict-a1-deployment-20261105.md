@@ -114,7 +114,7 @@ BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178
 
 ## 2026-11-06 1:1 UI 构建上线
 
-- VERSION `555eef78`，BUILD_ID `nV8i4RQWW08m5nr8jcZjC`
+- VERSION `7f1ad189`，BUILD_ID `zmbBE-apwtOo06ZBQxwWv`
 - 默认单列 Biomni Lab：rail + 320px 侧栏 + chat + 439px 右栏 + composer 在 chat 列内；点计划/轨迹卡才开双列。
 - Biomni 主题：页面背景 #fff（唯一 BioAgent 例外）、primary #e5e96d、foreground #2a2622、card #f7f6f2、border #dddad5、link 深 lime、Georgia serif 标题、root 16px。
 - 生产 CSS 实测：`--background:#fff`，`--primary:#e5e96d`，`--card:#f7f6f2`，`--border:#dddad5`，`font:100%`。
@@ -136,7 +136,8 @@ BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178
 - 流水线页已补 capture 的 `运行此流水线`、`所需输入`、`生成的输出`、`流水线文档`、版本号；生产 HTML 实测四者均在。
 - 结果区已补 capture 的网格视图与“下载全部”（不再禁用）。
 - 消息操作已接线：复制正文；`从此处新建任务` 调用 /api/conversations/[id]/fork，生产实测返回新会话 id。
-- 仍未完成：科学审查四段、账单方案卡、团队动作、main 合并。
+- 流水线“运行此流水线”已使用 capture 的 href：`/new?prompt=Help+me+run+<id>+...&pipelineUrl=nf-core/<id>&pipelineRevision=<version>`，生产实测链接中存在；落地页会预填该 prompt。
+- 仍未完成：科学审查四段、账单方案卡、main 合并。
 
 ## 仍未完成
 
