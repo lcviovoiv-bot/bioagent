@@ -7,14 +7,14 @@
 
 | 状态 | v2 | v3 | Δ |
 |---|---:|---:|---:|
-| parity | 45 | **55** | +10 |
-| partial | 37 | **27** | -10 |
+| parity | 45 | **58** | +13 |
+| partial | 37 | **24** | -13 |
 | stub | 3 | 3 | 0 |
 | divergent | 13 | 13 | 0 |
 | absent | 0 | 0 | 0 |
 | n/a | 12 | 12 | 0 |
 
-缺口：**40 → 30**。
+缺口：**40 → 27**。
 
 ## 关闭
 
@@ -28,6 +28,7 @@
 | 49 | ui__results_file_preview | 🟡 → ✅ | 结果区文件预览同一 FilePreview 组件，已补 Full Screen + CSV 表格/表头 |
 | 86-88 | ui__whats_new_1/2/3 | 🟡 → ✅ | 3 页发布日志模态：2026-10-28、View all updates、进度 1–3、Previous/Next/Got it、三段正文与抓图；WhatsNewView.tsx + public/images/whats-new |
 | 16 | ui__skills_rail | 🟡 → ✅ | med-chem-filters 已在 skills-index.ts:767 与 skills-i18n.ts:210；v2 的“集合仍缺”为旧快照 |
+| 103/105/107 | start constraint / variant pipeline / variant calling | 🟡 → ✅ | CAPABILITIES 增加 genetic-constraint-gating、variant-calling-from-sequencing 与 nf-core/sarek 三张卡；prompt 逐字、技能 chip 可移除；NewTaskView.tsx |
 
 ## 仍未关闭
 
@@ -38,4 +39,4 @@
 
 ## 结论
 
-v3 缺口 **30**；下一批优先 #103/#105/#107 技能 chip、settings OAuth。
+v3 缺口 **27**；下一批优先 skill body 6 页、settings OAuth。
