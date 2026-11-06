@@ -114,7 +114,7 @@ BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178
 
 ## 2026-11-06 1:1 UI 构建上线
 
-- VERSION `b15ec5c6`，BUILD_ID `NXJn8RhABGSuhjnMw8KT0`
+- VERSION `6c843323`，BUILD_ID `YPxm0k90cA24p0LqsB_dJ`
 - 默认单列 Biomni Lab：rail + 320px 侧栏 + chat + 439px 右栏 + composer 在 chat 列内；点计划/轨迹卡才开双列。
 - Biomni 主题：页面背景 #fff（唯一 BioAgent 例外）、primary #e5e96d、foreground #2a2622、card #f7f6f2、border #dddad5、link 深 lime、Georgia serif 标题、root 16px。
 - 生产 CSS 实测：`--background:#fff`，`--primary:#e5e96d`，`--card:#f7f6f2`，`--border:#dddad5`，`font:100%`。
@@ -138,6 +138,8 @@ BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178
 - 消息操作已接线：复制正文；`从此处新建任务` 调用 /api/conversations/[id]/fork，生产实测返回新会话 id。
 - 流水线“运行此流水线”已使用 capture 的 href：`/new?prompt=Help+me+run+<id>+...&pipelineUrl=nf-core/<id>&pipelineRevision=<version>`，生产实测链接中存在；落地页会预填该 prompt。
 - Atlas 详情已补 capture 的 Rare and clinical variants 16 行表，以及 Cell Type Expression Profile 14×2 点阵。
+- 计算面板补 capture 的“作业限制 GPU 作业: 0/1 / CPU 作业: 0/3”行。
+- 运维：服务器磁盘曾 100%，已删除旧 release 备份（保留 pre-atlas2 / pre-fullscreen / pre-0.2.5），从 100% 降到 64%，释放约 14GB。
 - 文件预览已补 capture 的 `Full Screen` / `Exit full screen` 切换。
 - 结果排序已补 capture 的 Time / Size / Name 菜单，并可切换升/降序；排序菜单的 Check 图标已补 import，避免运行时崩溃。
 - 仍未完成：科学审查四段、账单方案卡、main 合并。

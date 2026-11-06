@@ -106,7 +106,13 @@
   2. 对 fail-closed 工具验证真实报错语义。
   3. 不以占位函数充数。
 
-### P1-4 Worker CI 环境
+### P1-4 生产磁盘容量
+
+- 事实：2026-11-06 部署时服务器磁盘 100%，scp 失败；原因是 /opt/biogenius/releases 累积 11 个 459MB 备份。
+- 已处理：保留 pre-atlas2 / pre-fullscreen / pre-0.2.5，删除其余；100% → 64%，释放约 14GB。
+- 仍需：release 备份保留策略（只留最近 2 个 + 基线），部署脚本增加磁盘检查。
+
+### P1-5 Worker CI 环境
 
 - 现象：Windows 全量 worker 282 tests 中 1 fail/7 error，均为 pandas 缺失。
 - 解决需要：CI 固定 Python 3.12 + pandas/scipy 镜像；不要用 Store 的 `python` stub。
