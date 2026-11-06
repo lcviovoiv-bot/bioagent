@@ -1,6 +1,8 @@
 "use client";
 
 import { APP_PROFILE, APP_SUMMARY, summaryFor } from "./target-detail";
+import { RARE_VARIANTS } from "./atlas-genetics";
+import { EXPRESSION_PROFILE } from "./atlas-expression";
 
 const ARROW = "\u2192";
 const EXTERNAL = "\u2197";
@@ -289,6 +291,41 @@ export function TargetProfile({
                   </tbody>
                 </table>
               </div>
+
+              <div className="target-profile-group-head">
+                <h3>Rare and clinical variants</h3>
+                <span>ClinVar and reviewed risk/protective findings</span>
+              </div>
+              <h4 className="target-profile-disease">Alzheimer's disease</h4>
+              <p className="target-profile-note">
+                16 variant entries. ClinVar condition assertions and reviewed literature share one entry when
+                sequence identity matches. Rare risk and protective variants include disease modifiers;
+                frequency varies by population. References may share participants and are not replication counts.
+              </p>
+              <div className="target-profile-table-wrap">
+                <table className="target-profile-table">
+                  <thead>
+                    <tr>
+                      <th>Variant / aliases</th>
+                      <th>Disease-specific effect</th>
+                      <th>Evidence strength</th>
+                      <th>Annotation &amp; study details</th>
+                      <th>Papers &amp; databases</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {RARE_VARIANTS.map((row, index) => (
+                      <tr key={row.variant + "-" + index}>
+                        <td>{row.variant}</td>
+                        <td>{row.effect}</td>
+                        <td>{row.strength}</td>
+                        <td>{row.details}</td>
+                        <td>{row.papers}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </section>
 
@@ -366,6 +403,37 @@ export function TargetProfile({
               <div className="target-profile-card-grid">
                 {profile.dlpfc.map(([label, value, note]) => (
                   <ProfileCard key={label} label={label} value={value} note={note} />
+                ))}
+              </div>
+
+              <h4 className="target-profile-subtitle">Cell Type Expression Profile</h4>
+              <p className="target-profile-note">
+                Interpretation: Values are direct percent-expressing summaries from AD and normal brain
+                single-cell/nucleus data. Dot size encodes the fraction of cells with non-zero expression;
+                color encodes mean expression among expressing cells, scaled within this gene.
+              </p>
+              <div className="space-y-3">
+                {EXPRESSION_PROFILE.map((row) => (
+                  <div key={row.condition} className="flex items-start gap-3">
+                    <div className="w-16 shrink-0 pt-2 text-xs font-medium">{row.condition}</div>
+                    <div className="flex flex-wrap gap-3">
+                      {row.cells.map((cell) => (
+                        <div key={row.condition + cell.name} className="w-14 text-center" title={cell.name + ": " + cell.pct + " " + cell.mean}>
+                          <div className="truncate text-[10px] text-muted-foreground">{cell.name}</div>
+                          <div
+                            className="mx-auto my-1 rounded-full opacity-80"
+                            style={{
+                              width: Number((cell.style.match(/width:\s*([\d.]+)px/) || [])[1] ?? 12) + "px",
+                              height: Number((cell.style.match(/height:\s*([\d.]+)px/) || [])[1] ?? 12) + "px",
+                              background: (cell.style.match(/background:\s*([^;]+)/) || [])[1] ?? "#d9d9d9",
+                            }}
+                          />
+                          <div className="text-[10px] tabular-nums">{cell.pct}</div>
+                          <div className="text-[9px] text-muted-foreground">{cell.mean}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 ))}
               </div>
             </div>
