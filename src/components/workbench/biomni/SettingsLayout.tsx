@@ -170,7 +170,7 @@ export function SettingsSwitch({
       onClick={() => onChange(!checked)}
       className={cn(
         "peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-        checked ? "bg-primary" : "bg-input",
+        checked ? "bg-primary" : "bg-[#E5E7EB]",
       )}
     >
       <span
@@ -195,7 +195,7 @@ export function Segmented<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="flex gap-1.5 rounded-lg bg-muted/50 p-1">
+    <div className="flex gap-1.5 rounded-lg bg-[#F5F4F0] p-1">
       {options.map((o) => {
         const active = o.value === value;
         return (

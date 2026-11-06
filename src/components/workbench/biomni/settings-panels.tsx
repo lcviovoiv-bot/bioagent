@@ -473,24 +473,25 @@ export function PersonalizationPanel() {
                   className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none placeholder:text-muted-foreground"
                 />
               </div>
+              <button
+                type="button"
+                aria-label={t("settings.addEntryButton")}
+                title={t("settings.addEntryButton")}
+                onClick={() => {
+                  if (draft.trim()) {
+                    setInstructions((prev) => [...prev, draft.trim()]);
+                    setDraft("");
+                  }
+                }}
+                className={iconBtnCls}
+              >
+                <Plus className="h-4 w-4" />
+              </button>
               <button type="button" title={t("settings.expandInput")} className={iconBtnCls}>
                 <ChevronDownIcon />
               </button>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              if (draft.trim()) {
-                setInstructions((prev) => [...prev, draft.trim()]);
-                setDraft("");
-              }
-            }}
-            className={outlineBtnCls}
-          >
-            <Plus className="h-4 w-4" />
-            {t("settings.addEntryButton")}
-          </button>
         </div>
 
         <SwitchRow
