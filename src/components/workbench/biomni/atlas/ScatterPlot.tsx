@@ -49,6 +49,8 @@ export function ScatterPlot({
   yTitle,
   quadrants,
   note,
+  onSelect,
+  onPointClick,
 }: {
   points: ScatterPoint[];
   xAxis: ScatterAxis;
@@ -57,7 +59,10 @@ export function ScatterPlot({
   yTitle: string;
   quadrants: [string, string, string, string];
   note?: string;
+  onSelect?: (name: string) => void;
+  onPointClick?: (name: string) => void;
 }) {
+  const select = onSelect ?? onPointClick;
   const W = 1000;
   const H = 620;
   const left = 78;
@@ -135,7 +140,25 @@ export function ScatterPlot({
           const cy = py(point.y);
           const anchorEnd = point.x > 0.86;
           return (
-            <g key={`${point.name}-${index}`} className="sc-pt">
+            <g
+              key={point.name + "-" + index}
+              className={onPointClick ? "sc-gate-pt" : "sc-pt"}
+              role={select ? "button" : undefined}
+              tabIndex={select ? 0 : undefined}
+              aria-label={select ? "Open " + point.name + " details" : undefined}
+              data-gene={onPointClick ? point.name : undefined}
+              onClick={select ? () => select(point.name) : undefined}
+              onKeyDown={
+                select
+                  ? (event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        select(point.name);
+                      }
+                    }
+                  : undefined
+              }
+            >
               <circle
                 cx={cx}
                 cy={cy}

@@ -1143,3 +1143,125 @@
 .atlas-app-root .atlas-dashboard:not(.scatter-active) .scatter-container { display: none; }
 .atlas-app-root .scatter-scroll { width: 100%; min-height: 547px; }
 .atlas-app-root .dashboard-header h1 { margin: 0; }
+
+
+/* ---- Target Atlas target detail (captured target_detail*.png/html) ---- */
+.atlas-app-root .target-summary-profile-link{display: inline-flex; align-items: center; gap: 3px;
+  margin: 0 0 14px; padding: 0; border: 0; background: transparent; color: #4e6532;
+  font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer;}
+.atlas-app-root .target-summary-profile-link:hover{color: #263419;}
+.atlas-app-root .target-summary-description{margin: 0 0 16px; color: #555047; font-size: 12.5px; line-height: 1.55;}
+.atlas-app-root .target-summary-fact-card{padding: 10px 18px;}
+.atlas-app-root .target-summary-fact{padding: 15px 0; border-top: 1px solid #e7e1d7;}
+.atlas-app-root .target-summary-fact:first-child{padding-top: 4px; border-top: 0;}
+.atlas-app-root .target-summary-fact:last-child{padding-bottom: 4px;}
+.atlas-app-root .target-summary-fact-label{color: #667348; font-size: 12.5px; font-weight: 600; line-height: 1.35;}
+.atlas-app-root .target-summary-fact-label span{font-size: 14px;}
+.atlas-app-root .target-summary-fact-title{margin-top: 8px; color: #2A2622; font-size: 12.5px; font-weight: 700; line-height: 1.45;}
+.atlas-app-root .target-summary-fact-detail{margin: 5px 0 0; color: #5f5a53; font-size: 12px; line-height: 1.55;}
+.atlas-app-root .target-summary-included{margin: 0 0 7px; color: #403d37; font-size: 12px;}
+.atlas-app-root .target-summary-section > h4{font-family: inherit; letter-spacing: 0;}
+
+/* ---- Target Atlas full profile (captured target_detail__expression/genetics) ---- */
+.atlas-app-root .target-profile{display: flex; flex-direction: column; height: 100%; min-height: 0; background: #F7F6F2; color: #2A2622; overflow: hidden;}
+.atlas-app-root .target-profile-topbar{display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  flex: 0 0 auto; min-height: 44px; padding: 8px 24px; background: #fff; border-bottom: 1px solid #E3E1D8;}
+.atlas-app-root .target-profile-brand{font-family: "Signifier", Georgia, serif; font-size: 16px; color: #2A2622; text-decoration: none;}
+.atlas-app-root .target-profile-actions{display: flex; align-items: center; gap: 8px;}
+.atlas-app-root .target-profile-actions button{padding: 4px 10px; border: 1px solid #D8D5CA; border-radius: 5px;
+  background: #fff; color: #3B372F; font: inherit; font-size: 12px; cursor: pointer;}
+.atlas-app-root .target-profile-actions button:hover{border-color: #A39A2E; background: #FAFBE6;}
+.atlas-app-root .target-profile-scroll{flex: 1 1 auto; min-height: 0; overflow: auto; position: relative;}
+.atlas-app-root .target-profile-sticky{position: sticky; top: 0; z-index: 20;}
+.atlas-app-root .target-profile-hero{background: #F5F6D8; border-left: 4px solid #75a025; padding: 22px 30px 18px;}
+.atlas-app-root .target-profile-eyebrow{font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: #6B6558; font-weight: 700;}
+.atlas-app-root .target-profile-hero h1{font-family: "Signifier", Georgia, serif; font-weight: 400; font-size: 30px; line-height: 1.15; margin: 4px 0 6px; color: #2A2622;}
+.atlas-app-root .target-profile-hero h1 span{display: block; margin-top: 2px; font-family: "DieGrotesk", "Inter", sans-serif;
+  font-weight: 300; font-size: 16px; color: #6B6558;}
+.atlas-app-root .target-profile-ids{font-size: 12px; color: #6B6558;}
+.atlas-app-root .target-profile-ids a{color: inherit; text-decoration: underline; text-underline-offset: 2px;}
+.atlas-app-root .target-profile-ids .sep{margin: 0 5px; color: #A39A2E;}
+.atlas-app-root .target-profile-aliases{margin-top: 8px; font-size: 11px; line-height: 1.5; color: #6B6558;}
+.atlas-app-root .target-profile-admission{margin-top: 7px; font-size: 11px; color: #6B6558;}
+.atlas-app-root .target-profile-admission strong{color: #555047;}
+.atlas-app-root .target-profile-admission ul{display: inline; margin: 0 0 0 4px; padding: 0; list-style: none;}
+.atlas-app-root .target-profile-admission li{display: inline;}
+.atlas-app-root .target-profile-admission li + li::before{content: " ¡¤ "; color: #A39A2E;}
+.atlas-app-root .target-profile-nav{display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 7px;
+  padding: 14px 24px 12px; border-bottom: 1px solid #E3E1D8; background: #F7F6F2;}
+.atlas-app-root .target-profile-nav-heading{grid-column: 1 / -1; color: #8B8477; font-size: 11px; font-weight: 600;}
+.atlas-app-root .target-profile-nav-card{display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid #E3E1D8;
+  border-radius: 6px; background: #fff; color: #3B372F; text-decoration: none; font-size: 11.5px;}
+.atlas-app-root .target-profile-nav-card:hover{border-color: #A39A2E; background: #FAFBE6;}
+.atlas-app-root .target-profile-nav-icon{display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 28px; height: 20px; border-radius: 4px; background: #EEF1E2; color: #5D6A3A; font-size: 8.5px; font-weight: 700;}
+.atlas-app-root .target-profile-content{padding: 6px 24px 70px; max-width: 1060px; margin: 0 auto;}
+.atlas-app-root .target-profile-section{border: 1px solid #E7E1D7; border-radius: 8px; background: #fff; margin: 14px 0;}
+.atlas-app-root .target-profile-section-head{padding: 12px 16px; border-bottom: 1px solid #EEE9DF;}
+.atlas-app-root .target-profile-section-head h2{font-family: "Signifier", Georgia, serif; font-size: 18px; font-weight: 400; margin: 0; color: #2A2622;}
+.atlas-app-root .target-profile-source{display: block; margin-top: 3px; color: #817B70; font-size: 10.5px;}
+.atlas-app-root .target-profile-source a{color: #4e6532;}
+.atlas-app-root .target-profile-body{padding: 12px 16px 16px; font-size: 12px; line-height: 1.55;}
+.atlas-app-root .target-profile-context{display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 6px; margin: 0 0 10px; font-size: 14px; color: #343127;}
+.atlas-app-root .target-profile-context span:last-child{margin-left: auto; color: #756f62; font-size: 11.5px;}
+.atlas-app-root .target-profile-snapshot{margin: 0; border-top: 1px solid #E3E1D8;}
+.atlas-app-root .target-profile-snapshot-row{display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px; padding: 9px 0; border-bottom: 1px solid #E3E1D8;}
+.atlas-app-root .target-profile-snapshot-row dt{color: #667348; font-size: 11.5px; font-weight: 650;}
+.atlas-app-root .target-profile-snapshot-row dd{margin: 0; min-width: 0;}
+.atlas-app-root .target-profile-snapshot-row dd strong{display: block; color: #2A2622; font-size: 12px; font-weight: 700;}
+.atlas-app-root .target-profile-snapshot-row dd span{display: block; margin-top: 2px; color: #5F5A53;}
+.atlas-app-root .target-profile-group-head{display: flex; align-items: baseline; gap: 9px; margin: 4px 0 8px;}
+.atlas-app-root .target-profile-group-head h3{margin: 0; font-family: inherit; font-size: 15px; font-weight: 700; color: #2A2622;}
+.atlas-app-root .target-profile-group-head span{color: #817B70; font-size: 10.5px;}
+.atlas-app-root .target-profile-gwas-head{margin-top: 22px;}
+.atlas-app-root .target-profile-disease{margin: 8px 0; font-family: inherit; font-size: 12px; font-weight: 650; color: #403D37;}
+.atlas-app-root .target-profile-score-grid{display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px;}
+.atlas-app-root .target-profile-score-card{min-width: 0;}
+.atlas-app-root .target-profile-score{display: inline-block; min-width: 132px; padding: 8px 10px; border: 1px solid #E3E1D8; border-radius: 7px; background: #F7F6F2;}
+.atlas-app-root .target-profile-score-label{color: #8B8477; font-size: 10px; font-weight: 600;}
+.atlas-app-root .target-profile-score-value{margin-top: 1px; color: #3B372F; font-size: 19px; font-weight: 700; line-height: 1.2;}
+.atlas-app-root .target-profile-score-copy{margin-top: 8px;}
+.atlas-app-root .target-profile-score-copy p{margin: 0 0 7px;}
+.atlas-app-root .target-profile-source-note{margin: 10px 0 0; color: #817B70; font-size: 10.5px;}
+.atlas-app-root .target-profile-methods{margin-top: 8px; font-size: 11px;}
+.atlas-app-root .target-profile-methods summary{cursor: pointer; color: #59683e; font-weight: 600;}
+.atlas-app-root .target-profile-methods ul{margin: 7px 0 0; padding-left: 18px;}
+.atlas-app-root .target-profile-methods li{margin-bottom: 5px;}
+.atlas-app-root .target-profile-methods code{padding: 1px 4px; background: #F3F1E8; border-radius: 3px; font-size: 10.5px;}
+.atlas-app-root .target-profile-note{margin: 5px 0 8px; color: #5F5A53; font-size: 11px;}
+.atlas-app-root .target-profile-showall{margin: 8px 0; font-size: 11.5px; color: #555047;}
+.atlas-app-root .target-profile-showall strong{margin-right: 5px; color: #2A2622;}
+.atlas-app-root .target-profile-table-wrap{overflow-x: auto; border: 1px solid #E7E1D7; border-radius: 6px;}
+.atlas-app-root .target-profile-table{width: 100%; border-collapse: collapse; font-size: 9.5px; line-height: 1.35;}
+.atlas-app-root .target-profile-table th{position: static; padding: 5px 6px; border-bottom: 1px solid #DCD8CC; background: #F3F1E8;
+  color: #59544A; text-align: left; font-weight: 650; white-space: nowrap;}
+.atlas-app-root .target-profile-table td{padding: 5px 6px; border-bottom: 1px solid #EEE9DF; vertical-align: top; text-align: left;}
+.atlas-app-root .target-profile-table tr:last-child td{border-bottom: 0;}
+.atlas-app-root .target-profile-callout{padding: 9px 11px; margin-bottom: 10px; border-left: 3px solid #7c873e; border-radius: 0 5px 5px 0;
+  background: #F5F5E8; color: #34332D;}
+.atlas-app-root .target-profile-card-grid{display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; margin-bottom: 12px;}
+.atlas-app-root .target-profile-card{padding: 8px 10px; border: 1px solid #E3E1D8; border-radius: 7px; background: #F7F6F2;}
+.atlas-app-root .target-profile-card-label{color: #8B8477; font-size: 9px; font-weight: 650; letter-spacing: .03em; text-transform: uppercase;}
+.atlas-app-root .target-profile-card-value{margin-top: 2px; color: #3B372F; font-size: 14px; font-weight: 700;}
+.atlas-app-root .target-profile-card-note{margin-top: 1px; color: #817B70; font-size: 9.5px;}
+.atlas-app-root .target-profile-subtitle{margin: 12px 0 5px; font-family: inherit; font-size: 11px; font-weight: 700; color: #403D37;}
+.atlas-app-root .target-profile-organ-grid{column-count: 2; column-gap: 22px;}
+.atlas-app-root .target-profile-organ-row{display: flex; align-items: center; gap: 6px; break-inside: avoid; padding: 2px 0; font-size: 10px;}
+.atlas-app-root .target-profile-organ-row > span:first-child{flex: 0 0 72px; color: #5F5A53;}
+.atlas-app-root .target-profile-organ-bar{flex: 1 1 auto; height: 5px; border-radius: 3px; background: #EDEAE0; overflow: hidden;}
+.atlas-app-root .target-profile-organ-bar i{display: block; height: 100%; border-radius: 3px; background: #A7B25B;}
+.atlas-app-root .target-profile-organ-value{flex: 0 0 38px; text-align: right; color: #555047; font-variant-numeric: tabular-nums;}
+.atlas-app-root .target-profile-pathway-group ul{margin: 3px 0 10px; padding-left: 18px;}
+.atlas-app-root .target-profile-pathway-group li{margin-bottom: 3px; font-size: 10.5px;}
+.atlas-app-root .target-profile-meta-strip{display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 9px; padding: 6px 8px;
+  border-radius: 5px; background: #F3F1E8; color: #5F5A53; font-size: 10px;}
+.atlas-app-root .target-profile-list{margin: 3px 0 10px; padding-left: 18px;}
+.atlas-app-root .target-profile-list li{margin-bottom: 5px;}
+.atlas-app-root .target-profile-top{position: sticky; bottom: 14px; float: right; margin: 0 18px 14px 0; padding: 5px 9px;
+  border: 1px solid #D8D5CA; border-radius: 5px; background: #FFF; color: #3B372F; font: inherit; font-size: 10.5px; cursor: pointer;}
+.atlas-app-root .target-profile-empty{max-width: 560px; color: #5F5A53; font-size: 12px;}
+@container (max-width: 760px) {
+  .atlas-app-root .target-profile-snapshot-row{grid-template-columns: 1fr; gap: 4px;}
+  .atlas-app-root .target-profile-organ-grid{column-count: 1;}
+}
+

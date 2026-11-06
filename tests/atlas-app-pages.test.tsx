@@ -5,6 +5,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { AtlasView } from "../src/components/workbench/biomni/AtlasView";
 import { ATLAS, MJFF, MJFF_FILTERS, MJFF_PANEL_GROUPS, MJFF_POINTS, ATLAS_PANEL } from "../src/components/workbench/biomni/atlas/app-data";
+import { ATLAS_COLUMN_KEYS, ATLAS_NORMALIZED } from "../src/components/workbench/biomni/atlas/atlas-numeric";
+import { TargetProfile, TargetSummaryPanel } from "../src/components/workbench/biomni/atlas/AtlasTargetDetail";
 
 const atlasHtml = () => renderToStaticMarkup(<AtlasView appId="target-atlas" />);
 const mjffHtml = () => renderToStaticMarkup(<AtlasView appId="mjff" />);
@@ -192,6 +194,83 @@ test("MJFF capture data keeps 229 targets and the captured weights groups", () =
     "Direction:",
   ]);
   assert.deepEqual(MJFF_FILTERS[3].options, ["All", "Enzyme", "Epigenetic", "GPCR", "Ion Channel", "Kinase", "Ligand", "NR", "Other", "TF", "Transporter", "not available"]);
+});
+
+test("Target Atlas renders the captured target summary and cohort admission", () => {
+  const html = atlasHtml();
+  assert.match(html, /Target summary/);
+  assert.match(html, /APP in AD/);
+  assert.match(html, /Open APP profile/);
+  assert.match(html, /Functions as a cell surface receptor and performs physiological functions on the surface of neurons relevant to neurite growth, neuronal adhesion and axonogenesis\./);
+  assert.match(html, /Executive Summary/);
+  assert.match(html, /Direct inherited evidence links APP to AD, most strongly in particular alleles and familial dosage changes\./);
+  assert.match(html, /Evidence favors reducing target activity/);
+  assert.match(html, /No quantified disease–control contrast available/);
+  assert.match(html, /RNA detected in 83\.8% of vein endothelial cells \(800 cells\)/);
+  assert.match(html, /How this target entered the cohort/);
+  assert.match(html, /Included because:/);
+  assert.match(html, /clinical programs in this disease/);
+  assert.match(html, /common-variant genetics \(GWAS\)/);
+  assert.match(html, /rare coding \/ Mendelian genetics/);
+  assert.match(html, /literature nomination \(curated full-text review\)/);
+
+  const panel = renderToStaticMarkup(
+    <TargetSummaryPanel symbol="APP" open onClose={() => {}} onOpenProfile={() => {}} />,
+  );
+  assert.match(panel, /axis-rubric-panel open/);
+  assert.match(panel, /aria-hidden="false"/);
+  assert.match(panel, /Close details panel/);
+});
+
+test("Target Atlas 2×2 View wires real evidence columns and point selection", () => {
+  const html = atlasHtml();
+  assert.match(html, /<option value="Score">Weighted Average Score<\/option>/);
+  assert.match(html, /<option value="Competitive Whitespace">Competitive Whitespace \(proxy\)<\/option>/);
+  assert.match(html, /Swap axes/);
+  assert.match(html, /role="button"/);
+  assert.match(html, /Open APP details/);
+});
+
+test("Target Atlas target profile renders the captured APP profile", () => {
+  const html = renderToStaticMarkup(
+    <TargetProfile symbol="APP" onDashboard={() => {}} onScatter={() => {}} />,
+  );
+  assert.match(html, /Target profile/);
+  assert.match(html, /amyloid beta precursor protein/);
+  assert.match(html, /Also known as:/);
+  assert.match(html, /Included because:/);
+  assert.match(html, /On this page/);
+  assert.match(html, /Genetic evidence summary/);
+  assert.match(html, /GWAS evidence score/);
+  assert.match(html, /0\.81/);
+  assert.match(html, /ClinVar evidence score/);
+  assert.match(html, /0\.93/);
+  assert.match(html, /Curated Mendelian evidence score/);
+  assert.match(html, /0\.96/);
+  assert.match(html, /GWAS associations/);
+  assert.match(html, /rs215448121_26101558_C_T/);
+  assert.match(html, /1\.96e-14/);
+  assert.match(html, /Baseline Tissue Expression/);
+  assert.match(html, /548\.2/);
+  assert.match(html, /Safety Profile/);
+  assert.match(html, /Gaps &amp; Opportunities/);
+});
+
+test("Target Atlas numeric capture keeps every target and the default scatter columns", () => {
+  assert.equal(ATLAS_NORMALIZED.length, 147);
+  assert.equal(ATLAS_COLUMN_KEYS.length, 33);
+  assert.equal(ATLAS_COLUMN_KEYS[1], "Score");
+  assert.equal(ATLAS_NORMALIZED[0][1], 0.872);
+  assert.equal(ATLAS_NORMALIZED[0][ATLAS_COLUMN_KEYS.indexOf("Competitive Whitespace")], 0.133);
+});
+
+test("app page keeps the captured chat537 column and lets the app fill the rest", () => {
+  const view = readFileSync(new URL("../src/components/workbench/biomni/AtlasView.tsx", import.meta.url), "utf8");
+  assert.match(view, /flex: "0 0 537px"/);
+  assert.match(view, /width: 537/);
+  // The 320px project sidebar is present, so the app panel must not also
+  // reserve 1083px (that would overflow a 1680px viewport).
+  assert.doesNotMatch(view, /minWidth: 1083/);
 });
 
 test("unknown app ids keep the licensed payload dashboard path", () => {

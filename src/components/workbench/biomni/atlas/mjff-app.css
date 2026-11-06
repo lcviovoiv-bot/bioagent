@@ -709,3 +709,24 @@
 .mjff-app-root[data-view="heatmap"] .scatter-container { display: none; }
 .mjff-app-root .scatter-plot { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .mjff-app-root .scatter-scroll { width: 100%; min-height: 547px; }
+
+/* ---- target profile (full evidence view opened from the target detail drawer) ---- */
+.mjff-app-root .target-profile{display:flex; flex-direction:column; height:100%; min-height:0; overflow-y:auto; background:#F7F6F2; color:#403D37;}
+.mjff-app-root .tp-topbar{position:sticky; top:0; z-index:2; display:flex; align-items:center; gap:14px; flex:0 0 auto; padding:12px 22px; border-bottom:1px solid #E4DFD3; background:rgba(247,246,242,.96);}
+.mjff-app-root .tp-back{border:1px solid #D9D3C5; border-radius:5px; background:#FFFDF7; color:#41402F; font-family:inherit; font-size:11.5px; line-height:1; padding:7px 10px; cursor:pointer;}
+.mjff-app-root .tp-back:hover{background:#EEECDF; border-color:#C7C1B0;}
+.mjff-app-root .tp-kicker{color:#8A847C; font-size:10px; letter-spacing:.6px; text-transform:uppercase;}
+.mjff-app-root .tp-hero{flex:0 0 auto; padding:22px 26px 18px; border-bottom:1px solid #E7E1D7; background:#FBFAF6;}
+.mjff-app-root .tp-hero-head{display:flex; align-items:baseline; justify-content:space-between; gap:16px; flex-wrap:wrap;}
+.mjff-app-root .tp-hero h2{margin:0; color:#24231F; font-family:"Signifier", Georgia, serif; font-size:30px; font-weight:400; line-height:1.1;}
+.mjff-app-root .tp-scoreline{display:flex; align-items:baseline; gap:16px; color:#6B6558; font-size:11.5px;}
+.mjff-app-root .tp-scoreline strong{margin-left:4px; color:#33312F; font-size:14px; font-weight:700;}
+.mjff-app-root .tp-protein{margin:10px 0 0; color:#56514A; font-size:13px; line-height:1.5;}
+.mjff-app-root .tp-synonyms{margin:6px 0 0; color:#8A847C; font-size:11px; line-height:1.5;}
+.mjff-app-root .tp-meta{display:grid; grid-template-columns:repeat(auto-fit,minmax(128px,1fr)); gap:9px 18px; margin:15px 0 0;}
+.mjff-app-root .tp-meta-item{min-width:0;}
+.mjff-app-root .tp-meta-item dt{margin:0; color:#8A847C; font-size:9.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase;}
+.mjff-app-root .tp-meta-item dd{margin:2px 0 0; color:#33312F; font-size:12px; font-weight:600;}
+.mjff-app-root .tp-body{flex:0 0 auto; width:100%; max-width:900px; padding:18px 26px 42px;}
+.mjff-app-root .tp-body .tdp-section{margin:10px 0;}
+.mjff-app-root .tp-body .tdp-note{margin-top:18px;}

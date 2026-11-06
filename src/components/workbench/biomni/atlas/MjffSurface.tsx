@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { MJFF, MJFF_FILTERS, MJFF_PANEL_GROUPS, MJFF_POINTS, MJFF_SUBTITLE } from "./app-data";
+import { MjffTargetDetailPanel, MjffTargetProfile } from "./MjffTargetDetail";
 import { ScatterPlot, type ScatterPoint } from "./ScatterPlot";
 
 const SCATTER_TITLE_TIP =
@@ -46,6 +47,8 @@ function initialGroups(): GroupState[] {
 export function MjffSurface() {
   const [view, setView] = useState<"scatter" | "heatmap">("scatter");
   const [weightsOpen, setWeightsOpen] = useState(false);
+  const [detailGene, setDetailGene] = useState<string | null>(null);
+  const [profileGene, setProfileGene] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [yAxis, setYAxis] = useState("Rank");
   const [xAxis, setXAxis] = useState("DA Neuron Expression (scRNAseq)");
@@ -101,6 +104,14 @@ export function MjffSurface() {
       for (const column of MJFF.columns) map[column.label] = value;
       return map;
     });
+
+  if (profileGene) {
+    return (
+      <div className="mjff-app-root" data-view="profile">
+        <MjffTargetProfile gene={profileGene} onBack={() => setProfileGene(null)} />
+      </div>
+    );
+  }
 
   return (
     <div className="mjff-app-root" data-view={view}>
@@ -218,7 +229,15 @@ export function MjffSurface() {
               {filteredRows.map((row) => (
                 <tr key={row.target}>
                   <td>
-                    <a className="gene-link" href="#target-profile">
+                    <a
+                      className="gene-link"
+                      href="#target-profile"
+                      aria-label={"Open details for " + row.target}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        setDetailGene(row.target);
+                      }}
+                    >
                       {row.target}
                     </a>
                   </td>
@@ -330,6 +349,7 @@ export function MjffSurface() {
               xTitle={labelFor(xAxis)}
               yTitle={labelFor(yAxis)}
               quadrants={["High Y", "High both", "Low both", "High X"]}
+              onPointClick={setDetailGene}
               note="215 of 229 targets in the current cohort plotted — 14 lack a value on one or both axes. Dashed guides mark the cohort median on each axis."
             />
           </div>
@@ -432,6 +452,16 @@ export function MjffSurface() {
           </div>
         </div>
       </div>
+      <MjffTargetDetailPanel
+        gene={detailGene}
+        yAxis={yAxis}
+        xAxis={xAxis}
+        onClose={() => setDetailGene(null)}
+        onOpenProfile={(gene) => {
+          setDetailGene(null);
+          setProfileGene(gene);
+        }}
+      />
     </div>
   );
 }

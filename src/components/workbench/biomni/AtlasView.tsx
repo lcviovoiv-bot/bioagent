@@ -48,14 +48,17 @@ function isPayload(value: Record<string, unknown>): boolean {
  */
 export function AtlasAppPage({ appId }: { appId: AppId }) {
   const meta = APP_META[appId];
+  const [breadcrumb, setBreadcrumb] = useState(meta.breadcrumb);
   return (
     <div className="flex h-full min-h-0 w-full overflow-hidden bg-background">
-      <div className="flex h-full min-h-0 min-w-0 flex-col" style={{ flex: "0 0 38.8%" }}>
+      {/* The captured app page keeps the 320px project sidebar: chat is a fixed
+          537px column and the app panel takes the remaining width. */}
+      <div className="flex h-full min-h-0 min-w-0 flex-col" style={{ flex: "0 0 537px", width: 537 }}>
         <AppChatColumn welcome={meta.welcome} bullets={meta.bullets} hint={meta.hint} />
       </div>
       <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
-        <AppPanelChrome tabTitle={meta.tabTitle} breadcrumb={meta.breadcrumb}>
-          {appId === "mjff" ? <MjffSurface /> : <AtlasSurface />}
+        <AppPanelChrome tabTitle={meta.tabTitle} breadcrumb={breadcrumb}>
+          {appId === "mjff" ? <MjffSurface /> : <AtlasSurface onBreadcrumb={setBreadcrumb} />}
         </AppPanelChrome>
       </div>
     </div>

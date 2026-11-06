@@ -1,8 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ATLAS, ATLAS_PANEL, type AppColumn } from "./app-data";
+import { ATLAS_COLUMN_KEYS, ATLAS_NORMALIZED } from "./atlas-numeric";
 import { ScatterPlot, type ScatterPoint } from "./ScatterPlot";
+import { TargetProfile, TargetSummaryPanel } from "./AtlasTargetDetail";
 
 const DISEASE_GROUPS: { label: string; options: { value: string; label: string }[] }[] = [
   {
@@ -105,7 +107,22 @@ function initialPillars(): PillarState[] {
   }));
 }
 
-export function AtlasSurface() {
+function axisLabel(value: string): string {
+  for (const group of ATLAS.axisGroups) {
+    const hit = group.options.find((option) => option.value === value);
+    if (hit) return hit.label;
+  }
+  return value;
+}
+
+function columnValue(rowIndex: number, axis: string): number {
+  const index = ATLAS_COLUMN_KEYS.indexOf(axis);
+  if (index < 0) return 0;
+  const value = ATLAS_NORMALIZED[rowIndex]?.[index];
+  return typeof value === "number" ? Math.min(1, Math.max(0, value)) : 0;
+}
+
+export function AtlasSurface({ onBreadcrumb }: { onBreadcrumb?: (value: string) => void } = {}) {
   const [view, setView] = useState<"dashboard" | "scatter">("dashboard");
   const [weightsOpen, setWeightsOpen] = useState(true);
   const [search, setSearch] = useState("");
@@ -123,11 +140,52 @@ export function AtlasSurface() {
     return map;
   });
   const [pillars, setPillars] = useState<PillarState[]>(initialPillars);
-  const [yAxis, setYAxis] = useState("Weighted Average Score");
-  const [xAxis, setXAxis] = useState("Competitive Whitespace (proxy)");
+  const [yAxis, setYAxis] = useState("Score");
+  const [xAxis, setXAxis] = useState("Competitive Whitespace");
+  const [detailSymbol, setDetailSymbol] = useState("APP");
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [profileSymbol, setProfileSymbol] = useState<string | null>(null);
+
+  const openDetail = (symbol: string) => {
+    setDetailSymbol(symbol);
+    setDetailOpen(true);
+    setProfileSymbol(null);
+    onBreadcrumb?.("Target Atlas | Alzheimer's Disease");
+  };
+  const closeDetail = () => setDetailOpen(false);
+  const openProfile = () => {
+    setProfileSymbol(detailSymbol);
+    setDetailOpen(false);
+    onBreadcrumb?.(detailSymbol + " | Target Atlas");
+  };
+  const closeProfile = () => {
+    setProfileSymbol(null);
+    onBreadcrumb?.("Target Atlas | Alzheimer's Disease");
+  };
+  const showDashboard = () => {
+    closeProfile();
+    setView("dashboard");
+  };
+  const showScatter = () => {
+    closeProfile();
+    setView("scatter");
+  };
+
+  useEffect(() => {
+    if (!detailOpen && !profileSymbol) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (detailOpen) setDetailOpen(false);
+      if (profileSymbol) closeProfile();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [detailOpen, profileSymbol]);
 
   const visibleColumns = useMemo(
-    () => ATLAS.columns.filter((column) => checked[column.label] !== false),
+    // Target and Weighted avg. are rendered as fixed leading columns; the
+    // captured header row starts its toggleable columns at Surface.
+    () => ATLAS.columns.slice(2).filter((column) => checked[column.label] !== false),
     [checked],
   );
 
@@ -157,6 +215,11 @@ export function AtlasSurface() {
     const total = pillar.baseTotal * pillar.mult;
     return { total, share: activeWeight > 0 ? (total / activeWeight) * 100 : 0 };
   });
+  const shownVisibility = ATLAS_PANEL.visibility.reduce(
+    (sum, group) => sum + group.items.filter((item) => checked[item.label] !== false).length,
+    0,
+  );
+  const totalVisibility = ATLAS_PANEL.visibility.reduce((sum, group) => sum + group.items.length, 0);
 
   const toggleColumn = (label: string) =>
     setChecked((previous) => ({ ...previous, [label]: previous[label] === false }));
@@ -169,19 +232,23 @@ export function AtlasSurface() {
 
   const scatterPoints: ScatterPoint[] = useMemo(
     () =>
-      ATLAS.rows.map((row) => {
-        const y = Math.min(1, Math.max(0, Number.parseFloat(row.score) || 0));
-        const x = (hash(row.target) % 1000) / 1000;
+      ATLAS.rows.map((row, rowIndex) => {
+        const y = columnValue(rowIndex, yAxis);
+        const x = columnValue(rowIndex, xAxis);
         const bucket = hash(row.target + "|colour") % 100;
         const category: ScatterPoint["category"] =
           bucket < 52 ? "inhibit" : bucket < 88 ? "activate" : bucket < 97 ? "unclear" : "limited";
-        return { name: row.target, x: x * 0.92 + 0.02, y, category };
+        return { name: row.target, x, y, category };
       }),
-    [],
+    [xAxis, yAxis],
   );
 
   return (
     <div className="atlas-app-root">
+      {profileSymbol ? (
+        <TargetProfile symbol={profileSymbol} onDashboard={showDashboard} onScatter={showScatter} />
+      ) : (
+        <>
       <div className={`atlas-dashboard${view === "scatter" ? " scatter-active" : ""}`}>
         <div className="dashboard-header">
           <div className="dashboard-title-row">
@@ -349,7 +416,14 @@ export function AtlasSurface() {
                 <tr key={row.target}>
                   <td>
                     <div className="target-cell-inner">
-                      <a className="gene-link" href="#target-profile">
+                      <a
+                        className="gene-link"
+                        href={"#target-" + row.target}
+                        onClick={(event) => {
+                          event.preventDefault();
+                          openDetail(row.target);
+                        }}
+                      >
                         {row.target}
                       </a>
                     </div>
@@ -413,12 +487,12 @@ export function AtlasSurface() {
         <div className="scatter-container" id="scatterContainer">
           <div className="scatter-head" id="scatterHead">
             <div className="scatter-title" id="scatterTitle">
-              <button type="button" className="scatter-axis-open">
-                {yAxis}
+              <button type="button" className="scatter-axis-open" onClick={() => setYAxis(yAxis === "Score" ? "Competitive Whitespace" : "Score")}>
+                {axisLabel(yAxis)}
               </button>{" "}
               <span className="scatter-vs">vs</span>{" "}
-              <button type="button" className="scatter-axis-open">
-                {xAxis}
+              <button type="button" className="scatter-axis-open" onClick={() => setXAxis(xAxis === "Score" ? "Competitive Whitespace" : "Score")}>
+                {axisLabel(xAxis)}
               </button>
             </div>
             <div className="scatter-axis-pickers" aria-label="2×2 plot axes">
@@ -433,7 +507,7 @@ export function AtlasSurface() {
                   {ATLAS.axisGroups.map((group) => (
                     <optgroup key={group.label} label={group.label}>
                       {group.options.map((option) => (
-                        <option key={option.value} value={option.label}>
+                        <option key={option.value} value={option.value}>
                           {option.label}
                         </option>
                       ))}
@@ -452,7 +526,7 @@ export function AtlasSurface() {
                   {ATLAS.axisGroups.map((group) => (
                     <optgroup key={group.label} label={group.label}>
                       {group.options.map((option) => (
-                        <option key={option.value} value={option.label}>
+                        <option key={option.value} value={option.value}>
                           {option.label}
                         </option>
                       ))}
@@ -486,11 +560,12 @@ export function AtlasSurface() {
           <div className="scatter-plot">
             <ScatterPlot
               points={scatterPoints}
-              xAxis={{ label: xAxis, ticks: [0, 0.2, 0.4, 0.6, 0.8, 1].map((value) => ({ value: value.toFixed(2), at: value })) }}
-              yAxis={{ label: yAxis, ticks: [0, 0.2, 0.4, 0.6, 0.8, 1].map((value) => ({ value: value.toFixed(2), at: value })) }}
-              xTitle={xAxis}
-              yTitle={yAxis}
+              xAxis={{ label: axisLabel(xAxis), ticks: [0, 0.2, 0.4, 0.6, 0.8, 1].map((value) => ({ value: value.toFixed(2), at: value })) }}
+              yAxis={{ label: axisLabel(yAxis), ticks: [0, 0.2, 0.4, 0.6, 0.8, 1].map((value) => ({ value: value.toFixed(2), at: value })) }}
+              xTitle={axisLabel(xAxis)}
+              yTitle={axisLabel(yAxis)}
               quadrants={["High Y", "High both", "Low both", "High X"]}
+              onSelect={openDetail}
             />
           </div>
         </div>
@@ -525,6 +600,14 @@ export function AtlasSurface() {
           }}
         />
       </div>
+      <TargetSummaryPanel
+        symbol={detailSymbol}
+        open={detailOpen}
+        onClose={closeDetail}
+        onOpenProfile={openProfile}
+      />
+        </>
+      )}
     </div>
   );
 }
@@ -554,6 +637,11 @@ function AtlasColumnWeights({
   reset: () => void;
   equalWeights: () => void;
 }) {
+  const visibilityShown = ATLAS_PANEL.visibility.reduce(
+    (sum, group) => sum + group.items.filter((item) => checked[item.label] !== false).length,
+    0,
+  );
+  const visibilityTotal = ATLAS_PANEL.visibility.reduce((sum, group) => sum + group.items.length, 0);
   return (
     <div
       className={`col-options-panel${open ? " open" : ""}`}
@@ -677,7 +765,7 @@ function AtlasColumnWeights({
             </div>
             <details className="pillar-cols">
               <summary>{ATLAS_PANEL.pillars[pillarIndex].summary}</summary>
-              {pillar.columns.map((column) => (
+              {pillar.columns.map((column, columnIndex) => (
                 <div className="col-option-row" key={column.label}>
                   <label className="toggle-switch" title={checked[column.label] !== false ? "Shown" : "Hidden"}>
                     <input
@@ -690,6 +778,11 @@ function AtlasColumnWeights({
                   </label>
                   <span className="col-option-name">
                     <span className="col-option-label">{column.label}</span>
+                    {ATLAS_PANEL.pillars[pillarIndex].columns[columnIndex]?.detail ? (
+                      <span className="col-option-detail">
+                        {ATLAS_PANEL.pillars[pillarIndex].columns[columnIndex].detail}
+                      </span>
+                    ) : null}
                   </span>
                   <div className="col-option-weight">
                     <input
@@ -726,7 +819,10 @@ function AtlasColumnWeights({
         ))}
         <details className="column-visibility" id="columnVisibility">
           <summary>
-            Show or hide table columns <span className="column-visibility-count">(20 of 20 shown)</span>
+            Show or hide table columns{" "}
+            <span className="column-visibility-count">
+              ({visibilityShown} of {visibilityTotal} shown)
+            </span>
           </summary>
           <p className="column-visibility-hint">
             These columns are not in the Score. Scored columns are shown or hidden in their pillar
