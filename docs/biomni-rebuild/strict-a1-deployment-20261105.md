@@ -114,7 +114,7 @@ BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178
 
 ## 2026-11-06 1:1 UI 构建上线
 
-- VERSION `2f6dca34`，BUILD_ID `dTanhF9fhqIvuTNl9CSu0`
+- VERSION `555eef78`，BUILD_ID `nV8i4RQWW08m5nr8jcZjC`
 - 默认单列 Biomni Lab：rail + 320px 侧栏 + chat + 439px 右栏 + composer 在 chat 列内；点计划/轨迹卡才开双列。
 - Biomni 主题：页面背景 #fff（唯一 BioAgent 例外）、primary #e5e96d、foreground #2a2622、card #f7f6f2、border #dddad5、link 深 lime、Georgia serif 标题、root 16px。
 - 生产 CSS 实测：`--background:#fff`，`--primary:#e5e96d`，`--card:#f7f6f2`，`--border:#dddad5`，`font:100%`。
@@ -135,7 +135,8 @@ BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178
 - 分享已落库：ShareLink 表、/api/share 创建/撤销、/api/share/[token] 公开回放、/share/[token] 页面；生产实测创建链接与公开读取成功。
 - 流水线页已补 capture 的 `运行此流水线`、`所需输入`、`生成的输出`、`流水线文档`、版本号；生产 HTML 实测四者均在。
 - 结果区已补 capture 的网格视图与“下载全部”（不再禁用）。
-- 仍未完成：科学审查四段、main 合并。
+- 消息操作已接线：复制正文；`从此处新建任务` 调用 /api/conversations/[id]/fork，生产实测返回新会话 id。
+- 仍未完成：科学审查四段、账单方案卡、团队动作、main 合并。
 
 ## 仍未完成
 
