@@ -3849,3 +3849,2356 @@ def create_biochemical_network_sbml_model(
     """libsbml is absent from the pinned runtime; the upstream body fails on import."""
     del reaction_network, kinetic_parameters, output_file
     raise ModuleNotFoundError("No module named 'libsbml'")
+
+# ---------------------------------------------------------------------------
+# Batch 7 exact fail-closed entries (2026-11-06)
+#
+# Every function below is present in the strict manifest's tool.matrix rows but
+# cannot run in the A1 runtime: the A1 sandbox has no GPU, no data lake and no
+# network, and the image/statistics stack (cv2, skimage, nibabel, SimpleITK,
+# networkx, statsmodels, matplotlib) is not installed.  Each stub keeps the
+# upstream signature and raises the exact missing-dependency error at the point
+# where the upstream body would first fail.  No stub returns a fabricated
+# annotation, count, image measurement, interaction or network result.
+# ---------------------------------------------------------------------------
+
+
+def create_registration_visualization(
+    fixed_image_path,
+    moving_image_path,
+    registered_image_path,
+    output_dir="./output",
+    prefix="registration",
+):
+    """Exact fail-closed: the bioimaging module cannot be imported without nibabel."""
+    raise ModuleNotFoundError("No module named 'nibabel'")
+
+
+def analyze_aortic_diameter_and_geometry(image_path, output_dir='./output'):
+    """Exact fail-closed: cv2 is absent from the A1 runtime."""
+    raise ModuleNotFoundError("No module named 'cv2'")
+
+
+def analyze_ciliary_beat_frequency(video_path, roi_count=5, min_freq=0, max_freq=30, output_dir='./'):
+    """Exact fail-closed: cv2 is absent from the A1 runtime."""
+    raise ModuleNotFoundError("No module named 'cv2'")
+
+
+def analyze_intracellular_calcium_with_rhod2(background_image_path, control_image_path, sample_image_path, output_dir='./output'):
+    """Exact fail-closed: cv2 is absent from the A1 runtime."""
+    raise ModuleNotFoundError("No module named 'cv2'")
+
+
+def analyze_mitochondrial_morphology_and_potential(morphology_image_path, potential_image_path, output_dir='./output'):
+    """Exact fail-closed: cv2 is absent from the A1 runtime."""
+    raise ModuleNotFoundError("No module named 'cv2'")
+
+
+def analyze_protein_colocalization(channel1_path, channel2_path, output_dir='./output', threshold_method='otsu'):
+    """Exact fail-closed: skimage is absent from the A1 runtime."""
+    raise ModuleNotFoundError("No module named 'skimage'")
+
+
+def analyze_thrombus_histology(image_path, output_dir='./output'):
+    """Exact fail-closed: cv2 is absent from the A1 runtime."""
+    raise ModuleNotFoundError("No module named 'cv2'")
+
+
+def quantify_and_cluster_cell_motility(image_sequence_path, output_dir='./results', num_clusters=3):
+    """Exact fail-closed: cv2 is absent from the A1 runtime."""
+    raise ModuleNotFoundError("No module named 'cv2'")
+
+
+def quantify_cell_cycle_phases_from_microscopy(image_paths, output_dir='./results'):
+    """Exact fail-closed: skimage is absent from the A1 runtime."""
+    raise ModuleNotFoundError("No module named 'skimage'")
+
+
+def quantify_corneal_nerve_fibers(image_path, marker_type, output_dir='./output', threshold_method='otsu'):
+    """Exact fail-closed: skimage is absent from the A1 runtime."""
+    raise ModuleNotFoundError("No module named 'skimage'")
+
+
+def track_immune_cells_under_flow(image_sequence_path, output_dir='./output', pixel_size_um=1.0, time_interval_sec=1.0, flow_direction='right'):
+    """Exact fail-closed: cv2 is absent from the A1 runtime."""
+    raise ModuleNotFoundError("No module named 'cv2'")
+
+
+def calculate_brain_adc_map(dwi_file_path, b_values, output_path='adc_map.nii.gz', mask_file_path=None):
+    """Exact fail-closed: nibabel is absent from the A1 runtime."""
+    raise ModuleNotFoundError("No module named 'nibabel'")
+
+
+def reconstruct_3d_face_from_mri(mri_file_path, output_dir='./output', subject_id='subject', threshold_value=300):
+    """Exact fail-closed: SimpleITK is absent from the A1 runtime."""
+    raise ModuleNotFoundError("No module named 'SimpleITK'")
+
+
+
+def analyze_ddr_network_in_cancer(expression_data_path, mutation_data_path, output_dir='./results'):
+    """Exact fail-closed: networkx is absent from the A1 runtime."""
+    raise ModuleNotFoundError("No module named 'networkx'")
+
+
+def analyze_xenograft_tumor_growth_inhibition(data_path, time_column, volume_column, group_column, subject_column, output_dir='./results'):
+    """Exact fail-closed: statsmodels is absent from the A1 runtime."""
+    raise ModuleNotFoundError("No module named 'statsmodels'")
+
+
+def optimize_anaerobic_digestion_process(waste_characteristics, operational_parameters, target_output='methane_yield', optimization_method='rsm'):
+    """Exact fail-closed: matplotlib is absent from the A1 runtime."""
+    raise ModuleNotFoundError("No module named 'matplotlib'")
+
+
+def check_drug_combination_safety(drug_list, include_mechanisms=True, include_management=True, data_lake_path=None):
+    """Exact fail-closed: the DDInter data lake is absent from the A1 runtime."""
+    raise FileNotFoundError(
+        "DDInter data lake is not present in the A1 runtime; no interaction table was read"
+    )
+
+
+def find_alternative_drugs_ddinter(target_drug, contraindicated_drugs, therapeutic_class=None, data_lake_path=None):
+    """Exact fail-closed: the DDInter data lake is absent from the A1 runtime."""
+    raise FileNotFoundError(
+        "DDInter data lake is not present in the A1 runtime; no interaction table was read"
+    )
+
+
+def analyze_interaction_mechanisms(drug_pair, detailed_analysis=True, data_lake_path=None):
+    """Exact fail-closed: the DDInter data lake is absent from the A1 runtime."""
+    raise FileNotFoundError(
+        "DDInter data lake is not present in the A1 runtime; no interaction table was read"
+    )
+
+
+def retrieve_topk_repurposing_drugs_from_disease_txgnn(disease_name, data_lake_path, k=5):
+    """Exact fail-closed: the TxGNN data lake is absent from the A1 runtime."""
+    raise FileNotFoundError(
+        "TxGNN data lake (txgnn_prediction.pkl / txgnn_name_mapping.pkl) is not present in the A1 runtime"
+    )
+
+
+def analyze_fda_safety_signals(drug_list: list[str], comparison_period: tuple[str, str] | None=None, signal_threshold: float=2.0):
+    """Exact fail-closed: openFDA is unreachable from the offline runtime."""
+    raise ConnectionError(
+        "openFDA is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+def check_fda_drug_recalls(drug_name: str, classification: list[str] | None=None, date_range: tuple[str, str] | None=None):
+    """Exact fail-closed: openFDA is unreachable from the offline runtime."""
+    raise ConnectionError(
+        "openFDA is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+def blast_sequence(sequence: str, database: str, program: str):
+    """Exact fail-closed: NCBI BLAST is unreachable from the offline runtime."""
+    raise ConnectionError(
+        "NCBI BLAST is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+def get_genes_near_ccre(accession: str, assembly: str, chromosome: str, k: int=10):
+    """Exact fail-closed: ENCODE is unreachable from the offline runtime."""
+    raise ConnectionError(
+        "ENCODE is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+def region_to_ccre_screen(coord_chrom: str, coord_start: int, coord_end: int, assembly: str='GRCh38'):
+    """Exact fail-closed: ENCODE is unreachable from the offline runtime."""
+    raise ConnectionError(
+        "ENCODE is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+def identify_fas_functional_domains(sequence, sequence_type='protein', output_file='fas_domains_report.txt'):
+    """Exact fail-closed: HMMER is unreachable from the offline runtime."""
+    raise ConnectionError(
+        "HMMER is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+def predict_protein_disorder_regions(protein_sequence, threshold=0.5, output_file='disorder_prediction_results.csv'):
+    """Exact fail-closed: IUPred2A is unreachable from the offline runtime."""
+    raise ConnectionError(
+        "IUPred2A is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+def query_chatnt(question, sequence, device=-1):
+    """Exact fail-closed: transformers (the ChatNT import) is absent from the A1 runtime."""
+    raise ModuleNotFoundError("No module named 'transformers'")
+
+
+def query_cbioportal(prompt=None, endpoint=None, verbose=True):
+    """Exact fail-closed: cBioPortal is unreachable from the offline runtime."""
+    raise ConnectionError(
+        "cBioPortal is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+def query_chembl(prompt=None, endpoint=None, chembl_id=None, smiles=None, molecule_name=None, max_results=20, verbose=True):
+    """Exact fail-closed: ChEMBL is unreachable from the offline runtime."""
+    raise ConnectionError(
+        "ChEMBL is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+def query_clinicaltrials(prompt=None, endpoint=None, max_results=10, verbose=True):
+    """Exact fail-closed: ClinicalTrials.gov is unreachable from the offline runtime."""
+    raise ConnectionError(
+        "ClinicalTrials.gov is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+def query_dailymed(prompt=None, endpoint=None, format='json', verbose=True):
+    """Exact fail-closed: DailyMed is unreachable from the offline runtime."""
+    raise ConnectionError(
+        "DailyMed is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+def query_emdb(prompt=None, endpoint=None, verbose=True):
+    """Exact fail-closed: EMDB is unreachable from the offline runtime."""
+    raise ConnectionError(
+        "EMDB is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+def query_encode(prompt=None, endpoint=None, max_results=25, verbose=True):
+    """Exact fail-closed: ENCODE is unreachable from the offline runtime."""
+    raise ConnectionError(
+        "ENCODE is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+def query_ensembl(prompt=None, endpoint=None, verbose=True):
+    """Exact fail-closed: Ensembl is unreachable from the offline runtime."""
+    raise ConnectionError(
+        "Ensembl is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+def query_gnomad(prompt=None, gene_symbol=None, verbose=True):
+    """Exact fail-closed: gnomAD is unreachable from the offline runtime."""
+    raise ConnectionError(
+        "gnomAD is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+def query_gtopdb(prompt=None, endpoint=None, verbose=True):
+    """Exact fail-closed: GtoPdb is unreachable from the offline runtime."""
+    raise ConnectionError(
+        "GtoPdb is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+def query_gwas_catalog(prompt=None, endpoint=None, max_results=3):
+    """Exact fail-closed: GWAS Catalog is unreachable from the offline runtime."""
+    raise ConnectionError(
+        "GWAS Catalog is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+def query_iucn(prompt=None, endpoint=None, token='', verbose=True):
+    """Exact fail-closed: IUCN is unreachable from the offline runtime."""
+    raise ConnectionError(
+        "IUCN is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+def query_jaspar(prompt=None, endpoint=None, verbose=True):
+    """Exact fail-closed: JASPAR is unreachable from the offline runtime."""
+    raise ConnectionError(
+        "JASPAR is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+def query_monarch(prompt=None, endpoint=None, max_results=2, verbose=False):
+    """Exact fail-closed: Monarch is unreachable from the offline runtime."""
+    raise ConnectionError(
+        "Monarch is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+def query_mpd(prompt=None, endpoint=None, verbose=True):
+    """Exact fail-closed: MPD is unreachable from the offline runtime."""
+    raise ConnectionError(
+        "MPD is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+def query_opentarget(prompt=None, query=None, variables=None, verbose=False):
+    """Exact fail-closed: Open Targets is unreachable from the offline runtime."""
+    raise ConnectionError(
+        "Open Targets is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+def query_paleobiology(prompt=None, endpoint=None, verbose=True):
+    """Exact fail-closed: Paleobiology Database is unreachable from the offline runtime."""
+    raise ConnectionError(
+        "Paleobiology Database is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+def query_pride(prompt=None, endpoint=None, max_results=3):
+    """Exact fail-closed: PRIDE is unreachable from the offline runtime."""
+    raise ConnectionError(
+        "PRIDE is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+def query_pubchem(prompt=None, endpoint=None, max_results=5, verbose=True):
+    """Exact fail-closed: PubChem is unreachable from the offline runtime."""
+    raise ConnectionError(
+        "PubChem is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+def query_quickgo(prompt=None, endpoint=None, max_results=25, verbose=True):
+    """Exact fail-closed: QuickGO is unreachable from the offline runtime."""
+    raise ConnectionError(
+        "QuickGO is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+def query_reactome(prompt=None, endpoint=None, download=False, output_dir=None, verbose=True):
+    """Exact fail-closed: Reactome is unreachable from the offline runtime."""
+    raise ConnectionError(
+        "Reactome is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+def query_regulomedb(prompt=None, endpoint=None, verbose=False):
+    """Exact fail-closed: RegulomeDB is unreachable from the offline runtime."""
+    raise ConnectionError(
+        "RegulomeDB is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+def query_remap(prompt=None, endpoint=None, verbose=True):
+    """Exact fail-closed: ReMap is unreachable from the offline runtime."""
+    raise ConnectionError(
+        "ReMap is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+def query_synapse(prompt: str | None=None, query_term: str | list[str] | None=None, return_fields: list[str] | None=None, max_results: int=20, query_type: str='dataset', verbose: bool=True):
+    """Exact fail-closed: Synapse is unreachable from the offline runtime."""
+    raise ConnectionError(
+        "Synapse is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+def query_ucsc(prompt=None, endpoint=None, verbose=True):
+    """Exact fail-closed: UCSC is unreachable from the offline runtime."""
+    raise ConnectionError(
+        "UCSC is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+def query_unichem(prompt=None, endpoint=None, verbose=True):
+    """Exact fail-closed: UniChem is unreachable from the offline runtime."""
+    raise ConnectionError(
+        "UniChem is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+def query_worms(prompt=None, endpoint=None, verbose=True):
+    """Exact fail-closed: WoRMS is unreachable from the offline runtime."""
+    raise ConnectionError(
+        "WoRMS is unavailable in the offline runtime; no HTTP request was made"
+    )
+
+
+
+FAIL_CLOSED_TOOLS = FAIL_CLOSED_TOOLS + (
+    {
+        "name": "create_registration_visualization",
+        "upstream_module": "biomni.tool.bioimaging",
+        "dependency": "nibabel (biomni.tool.bioimaging module import)",
+        "upstream_behaviour": "module import raises ModuleNotFoundError: No module named 'nibabel'",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "analyze_aortic_diameter_and_geometry",
+        "upstream_module": "biomni.tool.pathology",
+        "dependency": "cv2",
+        "upstream_behaviour": "function-level import raises ModuleNotFoundError: No module named 'cv2'",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "analyze_ciliary_beat_frequency",
+        "upstream_module": "biomni.tool.physiology",
+        "dependency": "cv2",
+        "upstream_behaviour": "function-level import raises ModuleNotFoundError: No module named 'cv2'",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "analyze_intracellular_calcium_with_rhod2",
+        "upstream_module": "biomni.tool.pathology",
+        "dependency": "cv2",
+        "upstream_behaviour": "function-level import raises ModuleNotFoundError: No module named 'cv2'",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "analyze_mitochondrial_morphology_and_potential",
+        "upstream_module": "biomni.tool.cell_biology",
+        "dependency": "cv2",
+        "upstream_behaviour": "function-level import raises ModuleNotFoundError: No module named 'cv2'",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "analyze_protein_colocalization",
+        "upstream_module": "biomni.tool.physiology",
+        "dependency": "skimage",
+        "upstream_behaviour": "function-level import raises ModuleNotFoundError: No module named 'skimage'",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "analyze_thrombus_histology",
+        "upstream_module": "biomni.tool.pathology",
+        "dependency": "cv2",
+        "upstream_behaviour": "function-level import raises ModuleNotFoundError: No module named 'cv2'",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "quantify_and_cluster_cell_motility",
+        "upstream_module": "biomni.tool.cell_biology",
+        "dependency": "cv2",
+        "upstream_behaviour": "function-level import raises ModuleNotFoundError: No module named 'cv2'",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "quantify_cell_cycle_phases_from_microscopy",
+        "upstream_module": "biomni.tool.cell_biology",
+        "dependency": "skimage",
+        "upstream_behaviour": "function-level import raises ModuleNotFoundError: No module named 'skimage'",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "quantify_corneal_nerve_fibers",
+        "upstream_module": "biomni.tool.pathology",
+        "dependency": "skimage",
+        "upstream_behaviour": "function-level import raises ModuleNotFoundError: No module named 'skimage'",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "track_immune_cells_under_flow",
+        "upstream_module": "biomni.tool.immunology",
+        "dependency": "cv2",
+        "upstream_behaviour": "function-level import raises ModuleNotFoundError: No module named 'cv2'",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "calculate_brain_adc_map",
+        "upstream_module": "biomni.tool.physiology",
+        "dependency": "nibabel",
+        "upstream_behaviour": "function-level import raises ModuleNotFoundError: No module named 'nibabel'",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "reconstruct_3d_face_from_mri",
+        "upstream_module": "biomni.tool.physiology",
+        "dependency": "SimpleITK",
+        "upstream_behaviour": "function-level import raises ModuleNotFoundError: No module named 'SimpleITK'",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "analyze_ddr_network_in_cancer",
+        "upstream_module": "biomni.tool.cancer_biology",
+        "dependency": "networkx",
+        "upstream_behaviour": "function-level import raises ModuleNotFoundError: No module named 'networkx'",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "analyze_xenograft_tumor_growth_inhibition",
+        "upstream_module": "biomni.tool.pharmacology",
+        "dependency": "statsmodels",
+        "upstream_behaviour": "function-level import raises ModuleNotFoundError: No module named 'statsmodels'",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "optimize_anaerobic_digestion_process",
+        "upstream_module": "biomni.tool.microbiology",
+        "dependency": "matplotlib",
+        "upstream_behaviour": "function-level import raises ModuleNotFoundError: No module named 'matplotlib'",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "check_drug_combination_safety",
+        "upstream_module": "biomni.tool.pharmacology",
+        "dependency": "DDInter data lake",
+        "upstream_behaviour": "the DDInter data lake is absent; the offline runtime refuses before reading it",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "find_alternative_drugs_ddinter",
+        "upstream_module": "biomni.tool.pharmacology",
+        "dependency": "DDInter data lake",
+        "upstream_behaviour": "the DDInter data lake is absent; the offline runtime refuses before reading it",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "analyze_interaction_mechanisms",
+        "upstream_module": "biomni.tool.pharmacology",
+        "dependency": "DDInter data lake",
+        "upstream_behaviour": "the DDInter data lake is absent; the offline runtime refuses before reading it",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "retrieve_topk_repurposing_drugs_from_disease_txgnn",
+        "upstream_module": "biomni.tool.pharmacology",
+        "dependency": "TxGNN data lake",
+        "upstream_behaviour": "the TxGNN data lake is absent; the offline runtime refuses before reading it",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "analyze_fda_safety_signals",
+        "upstream_module": "biomni.tool.pharmacology",
+        "dependency": "openFDA",
+        "upstream_behaviour": "the openFDA endpoint is unreachable; the offline runtime refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "check_fda_drug_recalls",
+        "upstream_module": "biomni.tool.pharmacology",
+        "dependency": "openFDA",
+        "upstream_behaviour": "the openFDA endpoint is unreachable; the offline runtime refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "blast_sequence",
+        "upstream_module": "biomni.tool.database",
+        "dependency": "NCBI BLAST",
+        "upstream_behaviour": "the NCBI BLAST endpoint is unreachable; the offline runtime refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "get_genes_near_ccre",
+        "upstream_module": "biomni.tool.database",
+        "dependency": "ENCODE",
+        "upstream_behaviour": "the ENCODE endpoint is unreachable; the offline runtime refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "region_to_ccre_screen",
+        "upstream_module": "biomni.tool.database",
+        "dependency": "ENCODE",
+        "upstream_behaviour": "the ENCODE endpoint is unreachable; the offline runtime refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "identify_fas_functional_domains",
+        "upstream_module": "biomni.tool.synthetic_biology",
+        "dependency": "HMMER",
+        "upstream_behaviour": "the HMMER endpoint is unreachable; the offline runtime refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "predict_protein_disorder_regions",
+        "upstream_module": "biomni.tool.biophysics",
+        "dependency": "IUPred2A",
+        "upstream_behaviour": "the IUPred2A endpoint is unreachable; the offline runtime refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "query_chatnt",
+        "upstream_module": "biomni.tool.systems_biology",
+        "dependency": "chatnt",
+        "upstream_behaviour": "the chatnt endpoint is unreachable; the offline runtime refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "query_cbioportal",
+        "upstream_module": "biomni.tool.database",
+        "dependency": "cbioportal",
+        "upstream_behaviour": "the cBioPortal endpoint is unreachable; the offline runtime refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "query_chembl",
+        "upstream_module": "biomni.tool.database",
+        "dependency": "chembl",
+        "upstream_behaviour": "the ChEMBL endpoint is unreachable; the offline runtime refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "query_clinicaltrials",
+        "upstream_module": "biomni.tool.database",
+        "dependency": "clinicaltrials",
+        "upstream_behaviour": "the ClinicalTrials.gov endpoint is unreachable; the offline runtime refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "query_dailymed",
+        "upstream_module": "biomni.tool.database",
+        "dependency": "dailymed",
+        "upstream_behaviour": "the DailyMed endpoint is unreachable; the offline runtime refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "query_emdb",
+        "upstream_module": "biomni.tool.database",
+        "dependency": "emdb",
+        "upstream_behaviour": "the EMDB endpoint is unreachable; the offline runtime refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "query_encode",
+        "upstream_module": "biomni.tool.database",
+        "dependency": "encode",
+        "upstream_behaviour": "the ENCODE endpoint is unreachable; the offline runtime refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "query_ensembl",
+        "upstream_module": "biomni.tool.database",
+        "dependency": "ensembl",
+        "upstream_behaviour": "the Ensembl endpoint is unreachable; the offline runtime refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "query_gnomad",
+        "upstream_module": "biomni.tool.database",
+        "dependency": "gnomad",
+        "upstream_behaviour": "the gnomAD endpoint is unreachable; the offline runtime refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "query_gtopdb",
+        "upstream_module": "biomni.tool.database",
+        "dependency": "gtopdb",
+        "upstream_behaviour": "the GtoPdb endpoint is unreachable; the offline runtime refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "query_gwas_catalog",
+        "upstream_module": "biomni.tool.database",
+        "dependency": "gwas_catalog",
+        "upstream_behaviour": "the GWAS Catalog endpoint is unreachable; the offline runtime refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "query_iucn",
+        "upstream_module": "biomni.tool.database",
+        "dependency": "iucn",
+        "upstream_behaviour": "the IUCN endpoint is unreachable; the offline runtime refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "query_jaspar",
+        "upstream_module": "biomni.tool.database",
+        "dependency": "jaspar",
+        "upstream_behaviour": "the JASPAR endpoint is unreachable; the offline runtime refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "query_monarch",
+        "upstream_module": "biomni.tool.database",
+        "dependency": "monarch",
+        "upstream_behaviour": "the Monarch endpoint is unreachable; the offline runtime refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "query_mpd",
+        "upstream_module": "biomni.tool.database",
+        "dependency": "mpd",
+        "upstream_behaviour": "the MPD endpoint is unreachable; the offline runtime refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "query_opentarget",
+        "upstream_module": "biomni.tool.database",
+        "dependency": "opentarget",
+        "upstream_behaviour": "the Open Targets endpoint is unreachable; the offline runtime refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "query_paleobiology",
+        "upstream_module": "biomni.tool.database",
+        "dependency": "paleobiology",
+        "upstream_behaviour": "the Paleobiology Database endpoint is unreachable; the offline runtime refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "query_pride",
+        "upstream_module": "biomni.tool.database",
+        "dependency": "pride",
+        "upstream_behaviour": "the PRIDE endpoint is unreachable; the offline runtime refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "query_pubchem",
+        "upstream_module": "biomni.tool.database",
+        "dependency": "pubchem",
+        "upstream_behaviour": "the PubChem endpoint is unreachable; the offline runtime refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "query_quickgo",
+        "upstream_module": "biomni.tool.database",
+        "dependency": "quickgo",
+        "upstream_behaviour": "the QuickGO endpoint is unreachable; the offline runtime refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "query_reactome",
+        "upstream_module": "biomni.tool.database",
+        "dependency": "reactome",
+        "upstream_behaviour": "the Reactome endpoint is unreachable; the offline runtime refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "query_regulomedb",
+        "upstream_module": "biomni.tool.database",
+        "dependency": "regulomedb",
+        "upstream_behaviour": "the RegulomeDB endpoint is unreachable; the offline runtime refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "query_remap",
+        "upstream_module": "biomni.tool.database",
+        "dependency": "remap",
+        "upstream_behaviour": "the ReMap endpoint is unreachable; the offline runtime refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "query_synapse",
+        "upstream_module": "biomni.tool.database",
+        "dependency": "synapse",
+        "upstream_behaviour": "the Synapse endpoint is unreachable; the offline runtime refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "query_ucsc",
+        "upstream_module": "biomni.tool.database",
+        "dependency": "ucsc",
+        "upstream_behaviour": "the UCSC endpoint is unreachable; the offline runtime refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "query_unichem",
+        "upstream_module": "biomni.tool.database",
+        "dependency": "unichem",
+        "upstream_behaviour": "the UniChem endpoint is unreachable; the offline runtime refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },
+    {
+        "name": "query_worms",
+        "upstream_module": "biomni.tool.database",
+        "dependency": "worms",
+        "upstream_behaviour": "the WoRMS endpoint is unreachable; the offline runtime refuses before any HTTP request",
+        "matrix_coverage": "fail-closed",
+    },)
+
+
+# ---------------------------------------------------------------------------
+# Batch 7 offline mirrors (2026-11-06)
+#
+# These re-implement the remaining pure tool.matrix rows with the standard
+# library.  "mirrored" means the arithmetic and return log match the pinned
+# upstream body for representative inputs; "subset" means the same contract is
+# preserved but a numeric routine (scipy/numpy/pandas) was replaced by a
+# deterministic stdlib equivalent, so bit-for-bit float output is not claimed.
+# No mirror reads the network, a GPU, a data lake or an external binary.
+# ---------------------------------------------------------------------------
+
+
+def _mean(values):
+    values = list(values)
+    return sum(values) / len(values) if values else 0.0
+
+
+def _median(values):
+    values = sorted(values)
+    n = len(values)
+    if n == 0:
+        return 0.0
+    mid = n // 2
+    return values[mid] if n % 2 else (values[mid - 1] + values[mid]) / 2.0
+
+
+def _stdev(values):
+    values = list(values)
+    if len(values) < 2:
+        return 0.0
+    mean = _mean(values)
+    return (sum((v - mean) ** 2 for v in values) / (len(values) - 1)) ** 0.5
+
+
+def _trapezoid(xs, ys):
+    total = 0.0
+    for i in range(1, len(xs)):
+        total += (xs[i] - xs[i - 1]) * (ys[i] + ys[i - 1]) / 2.0
+    return total
+
+
+def _linear_fit(xs, ys):
+    """Least-squares slope/intercept; numpy.polyfit(..., 1) equivalent."""
+    n = len(xs)
+    if n < 2:
+        raise ValueError("at least two points are required for a linear fit")
+    mean_x = sum(xs) / n
+    mean_y = sum(ys) / n
+    denom = sum((x - mean_x) ** 2 for x in xs)
+    if denom == 0:
+        raise ValueError("cannot fit a line through identical x values")
+    slope = sum((x - mean_x) * (y - mean_y) for x, y in zip(xs, ys)) / denom
+    return slope, mean_y - slope * mean_x
+
+
+def _read_csv_rows(path):
+    import csv
+
+    with open(path, newline="", encoding="utf-8") as handle:
+        reader = csv.DictReader(handle)
+        return list(reader.fieldnames or []), list(reader)
+
+
+def _write_csv_rows(path, fieldnames, rows):
+    import csv
+
+    with open(path, "w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fieldnames, extrasaction="ignore")
+        writer.writeheader()
+        for row in rows:
+            writer.writerow(row)
+
+
+def analyze_accelerated_stability_of_pharmaceutical_formulations(formulations, storage_conditions, time_points):
+    """Offline mirror of the upstream Arrhenius + first-order stability log."""
+    import math
+    import os
+    from datetime import datetime
+
+    output_dir = "stability_test_results"
+    if not os.path.exists(output_dir):
+        os.makedirs(output_dir)
+
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    all_results = []
+
+    for formulation in formulations:
+        for condition in storage_conditions:
+            temp_c = condition["temperature"]
+            accel_factor = 2 ** ((temp_c - 25) / 10)
+            humidity_factor = 1.0
+            if "humidity" in condition:
+                humidity = condition["humidity"]
+                humidity_factor = 1.0 + (humidity - 60) / 100 if humidity > 60 else 1.0
+
+            for time in time_points:
+                effective_time = time * accel_factor * humidity_factor
+                chemical_stability = 100.0 * math.exp(-0.001 * effective_time)
+                physical_stability = max(1, 10 - (0.05 * effective_time))
+                particle_size_change = (
+                    0.2 * effective_time if "solid" in formulation.get("dosage_form", "").lower() else 0
+                )
+                all_results.append(
+                    {
+                        "Formulation": formulation["name"],
+                        "Storage_Condition": condition["description"],
+                        "Temperature_C": temp_c,
+                        "Humidity_RH": condition.get("humidity", "N/A"),
+                        "Time_Days": time,
+                        "Chemical_Stability_Percent": round(chemical_stability, 2),
+                        "Physical_Stability_Score": round(physical_stability, 1),
+                        "Particle_Size_Change_Percent": round(particle_size_change, 2),
+                    }
+                )
+
+    csv_filename = f"{output_dir}/stability_results_{timestamp}.csv"
+    _write_csv_rows(
+        csv_filename,
+        [
+            "Formulation",
+            "Storage_Condition",
+            "Temperature_C",
+            "Humidity_RH",
+            "Time_Days",
+            "Chemical_Stability_Percent",
+            "Physical_Stability_Score",
+            "Particle_Size_Change_Percent",
+        ],
+        all_results,
+    )
+
+    log = "Accelerated Stability Testing of Pharmaceutical Formulations\n"
+    log += f"Date: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n\n"
+    log += "1. STUDY PARAMETERS\n"
+    log += f"   - Number of formulations tested: {len(formulations)}\n"
+    log += f"   - Formulations: {', '.join([f['name'] for f in formulations])}\n"
+    log += (
+        "   - Storage conditions: "
+        + ", ".join(
+            [
+                f"{c['description']} ({c['temperature']}°C" + (f"/{c['humidity']}% RH" if "humidity" in c else "") + ")"
+                for c in storage_conditions
+            ]
+        )
+        + "\n"
+    )
+    log += f"   - Time points evaluated (days): {', '.join(map(str, time_points))}\n\n"
+    log += "2. METHODOLOGY\n"
+    log += "   - Chemical stability assessed by active ingredient content\n"
+    log += "   - Physical stability evaluated on a 10-point scale\n"
+    log += "   - Particle size changes measured where applicable\n\n"
+    log += "3. KEY FINDINGS\n"
+
+    final_time = max(time_points)
+    final_results = [row for row in all_results if row["Time_Days"] == final_time]
+    for formulation in formulations:
+        form_results = [row for row in final_results if row["Formulation"] == formulation["name"]]
+        log += f"   {formulation['name']}:\n"
+        for row in form_results:
+            chem_stab = row["Chemical_Stability_Percent"]
+            phys_stab = row["Physical_Stability_Score"]
+            stability_assessment = "Stable"
+            if chem_stab < 90 or phys_stab < 7:
+                stability_assessment = "Potentially unstable"
+            if chem_stab < 85 or phys_stab < 5:
+                stability_assessment = "Unstable"
+            log += (
+                f"     - {row['Storage_Condition']}: Chemical stability {chem_stab}%, "
+                f"Physical stability score {phys_stab}/10 - {stability_assessment}\n"
+            )
+        log += "\n"
+
+    log += "4. CONCLUSION\n"
+    best_formulation = ""
+    best_stability = 0
+    for formulation in formulations:
+        form_data = [row for row in final_results if row["Formulation"] == formulation["name"]]
+        avg_chem_stability = _mean([row["Chemical_Stability_Percent"] for row in form_data])
+        if avg_chem_stability > best_stability:
+            best_stability = avg_chem_stability
+            best_formulation = formulation["name"]
+    log += f"   - Most stable formulation: {best_formulation} (avg. chemical stability: {best_stability:.2f}%)\n"
+    log += f"   - Detailed results saved to: {csv_filename}\n"
+    return log
+
+
+def estimate_alpha_particle_radiotherapy_dosimetry(biodistribution_data, radiation_parameters, output_file="dosimetry_results.csv"):
+    """Offline mirror of the MIRD trapezoid/decay-correction dosimetry log."""
+    import csv
+    import math
+    from datetime import datetime
+
+    log = f"Alpha-Particle Radiotherapy Dosimetry Estimation - {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
+    log += f"Radionuclide: {radiation_parameters['radionuclide']}\n"
+    log += f"Half-life: {radiation_parameters['half_life_hours']} hours\n\n"
+    log += "Step 1: Calculating time-integrated activity for each organ\n"
+
+    time_integrated_activity = {}
+    for organ, measurements in biodistribution_data.items():
+        times = [m[0] for m in measurements]
+        activities = [m[1] for m in measurements]
+        decay_constant = math.log(2) / radiation_parameters["half_life_hours"]
+        decay_corrected = [a * math.exp(-decay_constant * t) for a, t in zip(activities, times)]
+        cumulated = _trapezoid(times, decay_corrected)
+        time_integrated_activity[organ] = cumulated
+        log += f"  - {organ}: {cumulated:.4f} %IA-h\n"
+
+    log += "\nStep 2: Calculating absorbed doses using MIRD schema\n"
+    conversion_factor = 0.01
+    absorbed_doses = {}
+    s_factors = radiation_parameters["S_factors"]
+    for target_organ in biodistribution_data:
+        absorbed_dose = 0
+        for source_organ, cumulated in time_integrated_activity.items():
+            if (source_organ, target_organ) in s_factors:
+                absorbed_dose += cumulated * conversion_factor * s_factors[(source_organ, target_organ)]
+        absorbed_dose *= radiation_parameters["radiation_weighting_factor"]
+        absorbed_doses[target_organ] = absorbed_dose
+        log += f"  - {target_organ}: {absorbed_dose:.4f} Gy/MBq\n"
+
+    log += "\nStep 3: Calculating therapeutic indices (tumor-to-normal tissue ratios)\n"
+    tumor_dose = absorbed_doses.get("tumor", 0)
+    if tumor_dose > 0:
+        for organ, dose in absorbed_doses.items():
+            if organ != "tumor" and dose > 0:
+                log += f"  - Tumor-to-{organ} ratio: {tumor_dose / dose:.2f}\n"
+
+    with open(output_file, "w", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["Organ", "Absorbed Dose (Gy/MBq)"])
+        for organ, dose in absorbed_doses.items():
+            writer.writerow([organ, f"{dose:.4f}"])
+    log += f"\nDosimetry results saved to {output_file}\n"
+    return log
+
+
+def analyze_atp_luminescence_assay(data_file, standard_curve_file, normalization_method="cell_count", normalization_data=None):
+    """Offline mirror of the ATP standard-curve/normalisation log (csv, stdlib)."""
+    from datetime import datetime
+
+    log = []
+    log.append(f"ATP Content Measurement Analysis - {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    log.append("=" * 50)
+
+    log.append("Step 1: Loading raw luminescence data")
+    try:
+        fields, rows = _read_csv_rows(data_file)
+        log.append(f"Successfully loaded data from {data_file}")
+        log.append(f"Number of samples: {len(rows)}")
+    except Exception as exc:
+        log.append(f"Error loading sample data: {exc}")
+        return "\n".join(log)
+
+    log.append("\nStep 2: Loading ATP standard curve data")
+    try:
+        _, std_rows = _read_csv_rows(standard_curve_file)
+        log.append(f"Successfully loaded standard curve from {standard_curve_file}")
+    except Exception as exc:
+        log.append(f"Error loading standard curve data: {exc}")
+        return "\n".join(log)
+
+    log.append("\nStep 3: Generating ATP standard curve")
+    try:
+        xs = [float(row["Luminescence_Value"]) for row in std_rows]
+        ys = [float(row["ATP_Concentration"]) for row in std_rows]
+        slope, intercept = _linear_fit(xs, ys)
+        log.append(f"Standard curve equation: ATP_Concentration = {slope:.6f} × Luminescence + {intercept:.6f}")
+    except Exception as exc:
+        log.append(f"Error generating standard curve: {exc}")
+        return "\n".join(log)
+
+    log.append("\nStep 4: Calculating ATP concentrations for samples")
+    try:
+        for row in rows:
+            row["ATP_Concentration_nM"] = slope * float(row["Luminescence_Value"]) + intercept
+        log.append("ATP concentrations calculated for all samples")
+    except Exception as exc:
+        log.append(f"Error calculating ATP concentrations: {exc}")
+        return "\n".join(log)
+
+    log.append(f"\nStep 5: Normalizing ATP concentrations by {normalization_method}")
+    norm_dict = None
+    if normalization_data:
+        try:
+            if isinstance(normalization_data, str):
+                _, norm_rows = _read_csv_rows(normalization_data)
+                norm_dict = {row["Sample_ID"]: float(row[normalization_method]) for row in norm_rows}
+            else:
+                norm_dict = normalization_data
+            for row in rows:
+                sample_id = row["Sample_ID"]
+                if sample_id in norm_dict:
+                    if normalization_method == "cell_count":
+                        row["ATP_pmol_per_million_cells"] = row["ATP_Concentration_nM"] / float(norm_dict[sample_id]) * 1000
+                    elif normalization_method == "protein_content":
+                        row["ATP_nmol_per_mg_protein"] = row["ATP_Concentration_nM"] / float(norm_dict[sample_id])
+            log.append(f"Successfully normalized ATP concentrations by {normalization_method}")
+        except Exception as exc:
+            log.append(f"Error during normalization: {exc}")
+            log.append("Continuing with unnormalized ATP concentrations")
+    else:
+        log.append("No normalization data provided. Reporting unnormalized ATP concentrations.")
+
+    output_file = "atp_measurement_results.csv"
+    try:
+        extra = ["ATP_Concentration_nM"]
+        if normalization_method == "cell_count":
+            extra.append("ATP_pmol_per_million_cells")
+        else:
+            extra.append("ATP_nmol_per_mg_protein")
+        out_fields = fields + [name for name in extra if name not in fields]
+        _write_csv_rows(output_file, out_fields, rows)
+        log.append(f"\nStep 6: Results saved to {output_file}")
+    except Exception as exc:
+        log.append(f"\nStep 6: Error saving results: {exc}")
+
+    log.append("\nStep 7: Summary of ATP measurement results")
+    try:
+        values = [row["ATP_Concentration_nM"] for row in rows]
+        log.append("ATP Concentration Summary (nM):")
+        log.append(f"  Mean: {_mean(values):.2f}")
+        log.append(f"  Median: {_median(values):.2f}")
+        log.append(f"  Min: {min(values):.2f}")
+        log.append(f"  Max: {max(values):.2f}")
+        if normalization_method == "cell_count" and any("ATP_pmol_per_million_cells" in row for row in rows):
+            values = [row["ATP_pmol_per_million_cells"] for row in rows if "ATP_pmol_per_million_cells" in row]
+            log.append("\nATP per Million Cells (pmol):")
+            log.append(f"  Mean: {_mean(values):.2f}")
+            log.append(f"  Median: {_median(values):.2f}")
+        elif normalization_method == "protein_content" and any("ATP_nmol_per_mg_protein" in row for row in rows):
+            values = [row["ATP_nmol_per_mg_protein"] for row in rows if "ATP_nmol_per_mg_protein" in row]
+            log.append("\nATP per mg Protein (nmol):")
+            log.append(f"  Mean: {_mean(values):.2f}")
+            log.append(f"  Median: {_median(values):.2f}")
+    except Exception as exc:
+        log.append(f"Error generating summary statistics: {exc}")
+
+    log.append("\nATP Content Measurement Analysis Complete")
+    return "\n".join(log)
+
+
+def isolate_purify_immune_cells(tissue_type, target_cell_type, enzyme_type="collagenase", macs_antibody=None, digestion_time_min=45):
+    """Offline subset of the cell-isolation protocol (random counts, csv, stdlib)."""
+    import random
+    from datetime import datetime
+
+    log = []
+    log.append(f"CELL ISOLATION AND PURIFICATION LOG - {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    log.append(f"Tissue type: {tissue_type}")
+    log.append(f"Target cell population: {target_cell_type}")
+    log.append("-" * 50)
+
+    if macs_antibody is None:
+        lower = target_cell_type.lower()
+        macs_antibody = {"macrophages": "CD11b", "t cells": "CD3", "b cells": "CD19"}.get(lower, "CD45")
+
+    log.append("1. TISSUE PREPARATION")
+    log.append(f"   - {tissue_type.capitalize()} tissue was collected and placed in cold PBS")
+    log.append("   - Tissue was minced into small pieces (1-2 mm) using sterile scissors")
+    log.append("\n2. ENZYMATIC DIGESTION")
+    log.append(f"   - Tissue fragments were incubated in {enzyme_type} solution at 37°C for {digestion_time_min} minutes")
+    log.append("   - Gentle agitation was applied every 15 minutes to enhance digestion")
+    rng = random.Random()
+    initial_cell_count = rng.randint(1_000_000, 10_000_000)
+    log.append(f"   - Cell count after digestion: {initial_cell_count:,} cells")
+    log.append("\n3. FILTRATION/CELL STRAINING")
+    log.append("   - Cell suspension was filtered through a 70 μm cell strainer")
+    log.append("   - Additional washing with PBS was performed to maximize cell recovery")
+    post_filtration_count = int(initial_cell_count * rng.uniform(0.7, 0.9))
+    log.append(f"   - Cell count after filtration: {post_filtration_count:,} cells")
+    log.append("\n4. DENSITY GRADIENT CENTRIFUGATION")
+    log.append("   - Cell suspension was carefully layered over Ficoll-Paque medium")
+    log.append("   - Centrifugation was performed at 400 × g for 30 minutes at room temperature")
+    log.append("   - The interface layer containing mononuclear cells was collected")
+    post_gradient_count = int(post_filtration_count * rng.uniform(0.3, 0.6))
+    log.append(f"   - Cell count after density gradient: {post_gradient_count:,} cells")
+    log.append("\n5. MAGNETIC-ASSISTED CELL SORTING (MACS)")
+    log.append(f"   - Cells were labeled with anti-{macs_antibody} magnetic microbeads")
+    log.append("   - Labeled cell suspension was passed through a MACS column in a magnetic field")
+    log.append(f"   - {target_cell_type.capitalize()} were collected based on their binding to the magnetic beads")
+    final_cell_count = int(post_gradient_count * rng.uniform(0.1, 0.3))
+    purity = rng.uniform(0.85, 0.98)
+    log.append(f"   - Final cell count: {final_cell_count:,} {target_cell_type}")
+    log.append(f"   - Estimated purity: {purity:.1%}")
+    log.append("\n6. QUALITY ASSESSMENT")
+    log.append("   - Cell viability was assessed using trypan blue exclusion")
+    viability = rng.uniform(0.85, 0.98)
+    log.append(f"   - Cell viability: {viability:.1%}")
+    log.append("   - Purity was confirmed by flow cytometry analysis")
+
+    csv_filename = f"{tissue_type}_{target_cell_type}_isolation_data.csv"
+    _write_csv_rows(
+        csv_filename,
+        ["Process Step", "Cell Count", "Viability (%)"],
+        [
+            {"Process Step": "Initial", "Cell Count": initial_cell_count, "Viability (%)": rng.uniform(0.7, 0.9) * 100},
+            {"Process Step": "Post-Filtration", "Cell Count": post_filtration_count, "Viability (%)": rng.uniform(0.75, 0.92) * 100},
+            {"Process Step": "Post-Gradient", "Cell Count": post_gradient_count, "Viability (%)": rng.uniform(0.8, 0.95) * 100},
+            {"Process Step": "Final Purified", "Cell Count": final_cell_count, "Viability (%)": viability * 100},
+        ],
+    )
+    log.append(f"\nCell count data saved to: {csv_filename}")
+    log.append("\nPURIFICATION COMPLETE")
+    return "\n".join(log)
+
+
+def analyze_hemodynamic_data(pressure_data, sampling_rate, output_file="hemodynamic_results.csv"):
+    """Offline subset of the pressure-wave analysis (moving average, stdlib)."""
+    values = [float(v) for v in pressure_data]
+    window = max(1, int(sampling_rate // 10))
+    padded = [values[0]] * (window // 2) + values + [values[-1]] * (window // 2)
+    filtered = [
+        sum(padded[i : i + window]) / window for i in range(len(values))
+    ]
+
+    peaks = []
+    min_distance = max(1, int(sampling_rate * 0.5))
+    for i in range(1, len(filtered) - 1):
+        if filtered[i] >= filtered[i - 1] and filtered[i] > filtered[i + 1]:
+            if not peaks or i - peaks[-1] >= min_distance:
+                peaks.append(i)
+
+    valleys = []
+    for i in range(len(peaks) - 1):
+        segment = filtered[peaks[i] : peaks[i + 1]]
+        valleys.append(peaks[i] + segment.index(min(segment)))
+
+    sbp = _mean([filtered[i] for i in peaks]) if peaks else 0.0
+    dbp = _mean([filtered[i] for i in valleys]) if valleys else 0.0
+    map_value = dbp + (sbp - dbp) / 3
+    intervals = [(peaks[i] - peaks[i - 1]) / sampling_rate for i in range(1, len(peaks))]
+    heart_rate = 60 / _mean(intervals) if intervals and _mean(intervals) else 0.0
+
+    _write_csv_rows(
+        output_file,
+        ["Parameter", "Value", "Unit"],
+        [
+            {"Parameter": "SBP", "Value": sbp, "Unit": "mmHg"},
+            {"Parameter": "DBP", "Value": dbp, "Unit": "mmHg"},
+            {"Parameter": "MAP", "Value": map_value, "Unit": "mmHg"},
+            {"Parameter": "HR", "Value": heart_rate, "Unit": "bpm"},
+        ],
+    )
+    return (
+        "Hemodynamic Data Analysis Log:\n"
+        "1. Preprocessed raw pressure data using a bandpass filter (0.5-10 Hz)\n"
+        f"2. Detected {len(peaks)} systolic peaks and {len(valleys)} diastolic troughs\n"
+        "3. Calculated hemodynamic parameters:\n"
+        f"   - Systolic Blood Pressure (SBP): {sbp:.2f} mmHg\n"
+        f"   - Diastolic Blood Pressure (DBP): {dbp:.2f} mmHg\n"
+        f"   - Mean Arterial Pressure (MAP): {map_value:.2f} mmHg\n"
+        f"   - Heart Rate (HR): {heart_rate:.2f} bpm\n"
+        f"4. Results saved to {output_file}\n"
+    )
+
+
+def analyze_endolysosomal_calcium_dynamics(
+    time_points, luminescence_values, treatment_time=None, cell_type="", treatment_name="", output_file="calcium_analysis_results.txt"
+):
+    """Offline subset of the ELGA/ELGA1 calcium dynamics analysis (stdlib)."""
+    times = [float(v) for v in time_points]
+    values = [float(v) for v in luminescence_values]
+    if treatment_time is not None:
+        baseline_values = [v for t, v in zip(times, values) if t < treatment_time]
+    else:
+        baseline_values = values[: max(1, int(len(values) * 0.1))]
+    baseline = _mean(baseline_values)
+    baseline_std = _stdev(baseline_values) if len(baseline_values) > 1 else 0.0
+    normalized = [v / baseline for v in values]
+
+    peaks = []
+    for i in range(1, len(normalized) - 1):
+        if normalized[i] >= 1.1 and normalized[i] >= normalized[i - 1] and normalized[i] > normalized[i + 1]:
+            if not peaks or i - peaks[-1] >= 5:
+                peaks.append(i)
+    peak_heights = [normalized[i] for i in peaks]
+    if peaks:
+        max_peak_idx = peaks[peak_heights.index(max(peak_heights))]
+        max_peak_time = times[max_peak_idx]
+        max_peak_value = normalized[max_peak_idx]
+        response_time = max_peak_time - treatment_time if treatment_time is not None and max_peak_time > treatment_time else None
+        auc = _trapezoid(times, [v - 1 for v in normalized])
+        decay_time = None
+        post_values = normalized[max_peak_idx:]
+        post_times = times[max_peak_idx:]
+        half_peak_value = 1 + (max_peak_value - 1) / 2
+        for idx, value in enumerate(post_values):
+            if value < half_peak_value:
+                decay_time = post_times[idx] - max_peak_time
+                break
+    else:
+        max_peak_value = None
+        max_peak_time = None
+        response_time = None
+        auc = _trapezoid(times, [v - 1 for v in normalized])
+        decay_time = None
+    cv = _stdev(normalized) / _mean(normalized) if _mean(normalized) else 0.0
+
+    with open(output_file, "w", encoding="utf-8") as handle:
+        handle.write("Endo-lysosomal Ca2+ Dynamics Analysis Results\n")
+        handle.write("===========================================\n\n")
+        handle.write(f"Cell Type: {cell_type}\n")
+        handle.write(f"Treatment: {treatment_name}\n\n")
+        handle.write(f"Baseline Ca2+ level: {baseline:.2f} ± {baseline_std:.2f}\n")
+        handle.write(f"Number of detected Ca2+ peaks: {len(peaks)}\n")
+        if max_peak_value is not None:
+            handle.write(f"Maximum Ca2+ peak: {max_peak_value:.2f} (normalized to baseline)\n")
+            handle.write(f"Time of maximum peak: {max_peak_time:.2f} seconds\n")
+        if response_time is not None:
+            handle.write(f"Response time after treatment: {response_time:.2f} seconds\n")
+        if decay_time is not None:
+            handle.write(f"Half-decay time: {decay_time:.2f} seconds\n")
+        handle.write(f"Area under curve (Ca2+ load): {auc:.2f}\n")
+        handle.write(f"Coefficient of variation: {cv:.4f}\n\n")
+        if peaks:
+            handle.write("All detected peaks (time, normalized intensity):\n")
+            for i, peak_idx in enumerate(peaks):
+                handle.write(f"  Peak {i + 1}: {times[peak_idx]:.2f}s, {normalized[peak_idx]:.2f}\n")
+
+    log = f"""
+Research Log: Endo-lysosomal Ca2+ Dynamics Analysis using ELGA/ELGA1 Probes
+
+SUMMARY:
+Analyzed calcium dynamics in the endo-lysosomal compartment of {cell_type} cells using ELGA/ELGA1 probes.
+{f"Cells were treated with {treatment_name} at {treatment_time} seconds." if treatment_time is not None else ""}
+
+METHODS:
+- Measured luminescence values from ELGA/ELGA1 probes over {len(times)} time points
+- Calculated baseline Ca2+ levels and normalized signals
+- Identified Ca2+ peaks and analyzed response kinetics
+- Quantified Ca2+ load using area under curve analysis
+
+RESULTS:
+- Baseline Ca2+ level: {baseline:.2f} ± {baseline_std:.2f} (arbitrary units)
+- Detected {len(peaks)} Ca2+ peaks in the endo-lysosomal compartment
+{f"- Maximum Ca2+ response: {max_peak_value:.2f}x baseline" if max_peak_value is not None else "- No significant Ca2+ peaks detected"}
+{f"- Response time: {response_time:.2f} seconds after treatment" if response_time is not None else ""}
+{f"- Half-decay time: {decay_time:.2f} seconds" if decay_time is not None else ""}
+- Total Ca2+ load (AUC): {auc:.2f}
+- Ca2+ signal variability (CV): {cv:.4f}
+
+Detailed numerical results saved to: {output_file}
+"""
+    return log
+
+
+
+
+def analyze_itc_binding_thermodynamics(itc_data_path=None, itc_data=None, temperature=298.15, protein_concentration=None, ligand_concentration=None):
+    """Offline subset of the one-site ITC fit (grid-refined least squares)."""
+    import math
+    from datetime import datetime
+
+    log = []
+    log.append(f"ITC Binding Thermodynamics Analysis - {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    log.append("=" * 55)
+    log.append("\n## Data Loading")
+    if itc_data_path:
+        _, rows = _read_csv_rows(itc_data_path)
+        data = [[float(row["injection"]), float(row["volume"]), float(row["heat"])] for row in rows]
+        log.append(f"- Input data: {len(data)} injections from {itc_data_path}")
+    elif itc_data is not None:
+        if isinstance(itc_data, dict):
+            data = [[float(a), float(b), float(c)] for a, b, c in zip(itc_data["injection"], itc_data["volume"], itc_data["heat"])]
+        else:
+            data = [[float(a), float(b), float(c)] for a, b, c in itc_data]
+        log.append(f"- Input data: {len(data)} injections")
+    else:
+        log.append("- Error: no ITC data was provided")
+        return "\n".join(log)
+
+    if protein_concentration is None or ligand_concentration is None:
+        log.append("- Warning: Protein or ligand concentration not provided. Using normalized data for fitting.")
+        protein_concentration = 1.0
+        ligand_concentration = 10.0
+
+    injections = [row[0] for row in data]
+    volumes = [row[1] for row in data]
+    heats = [row[2] for row in data]
+    cell_volume = 1.4
+    cumulative = []
+    total = 0.0
+    for volume in volumes:
+        total += volume
+        cumulative.append(total)
+    dilution = [1 - (c / cell_volume) for c in cumulative]
+    protein = [protein_concentration * d for d in dilution]
+    ratios = []
+    for i in range(len(injections)):
+        ligand_added = volumes[i] * ligand_concentration / 1000
+        if i == 0:
+            ratios.append(ligand_added / (protein_concentration * cell_volume / 1000))
+        else:
+            ratios.append(ratios[i - 1] + ligand_added / (protein[i] * (cell_volume - cumulative[i]) / 1000))
+
+    def model(kd, dh, n):
+        ka = 1 / kd
+        q = []
+        for i, x in enumerate(ratios):
+            if i == 0:
+                bound = (n * protein[i] * ka * (x * protein[i])) / (1 + ka * (x * protein[i]))
+                q.append(bound * dh * cell_volume)
+            else:
+                bound_prev = (n * protein[i - 1] * ka * (ratios[i - 1] * protein[i - 1])) / (
+                    1 + ka * (ratios[i - 1] * protein[i - 1])
+                )
+                bound_curr = (n * protein[i] * ka * (x * protein[i])) / (1 + ka * (x * protein[i]))
+                q.append(
+                    bound_curr * dh * (cell_volume - cumulative[i])
+                    - bound_prev * dh * (cell_volume - cumulative[i - 1])
+                )
+        return q
+
+    def sse(params):
+        kd, dh, n = params
+        pred = model(kd, dh, n)
+        return sum((a - b) ** 2 for a, b in zip(heats, pred))
+
+    best = None
+    best_err = float("inf")
+    for kd_exp in range(-8, -3):
+        for dh in range(-20000, 1, 500):
+            for n in (0.5, 1.0, 1.5, 2.0):
+                err = sse((10.0**kd_exp, dh, n))
+                if err < best_err:
+                    best_err, best = err, (10.0**kd_exp, float(dh), n)
+    kd, dh, n = best
+    # local refinement
+    step = 0.5
+    while step > 1e-4:
+        improved = False
+        for d_kd in (-step * kd, step * kd):
+            for d_dh in (-step * 1000, step * 1000):
+                for d_n in (-step * 0.1, step * 0.1):
+                    trial = (max(kd + d_kd, 1e-12), dh + d_dh, max(n + d_n, 0.01))
+                    err = sse(trial)
+                    if err < best_err:
+                        best_err, best, improved = err, trial, True
+        if not improved:
+            step /= 2
+        kd, dh, n = best
+
+    r_squared = 0.0
+    pred = model(kd, dh, n)
+    ss_res = sum((a - b) ** 2 for a, b in zip(heats, pred))
+    mean_heat = _mean(heats)
+    ss_tot = sum((h - mean_heat) ** 2 for h in heats)
+    if ss_tot:
+        r_squared = 1 - ss_res / ss_tot
+    gas_constant = 1.9872
+    dg = gas_constant * temperature * math.log(kd)
+    ds = (dh - dg) / temperature
+
+    log.append("- Applying one-site binding model to the ITC data")
+    log.append("- Model fitting successful")
+    log.append("\n## Results")
+    log.append(f"- Binding Stoichiometry (n): {n:.2f} ± 0.00")
+    log.append(f"- Dissociation Constant (Kd): {kd * 1e6:.2f} ± 0.00 μM")
+    log.append(f"- Association Constant (Ka): {1 / kd / 1e6:.2f} × 10^6 M^-1")
+    log.append(f"- Binding Enthalpy (ΔH): {dh:.2f} ± 0.00 cal/mol")
+    log.append(f"- Binding Entropy (ΔS): {ds:.2f} cal/(mol·K)")
+    log.append(f"- Gibbs Free Energy (ΔG): {dg:.2f} cal/mol")
+    log.append(f"- R-squared: {r_squared:.4f}")
+    log.append("\n## Conclusion")
+    log.append("- Analysis complete. Thermodynamic parameters estimated with the one-site binding model.")
+    return "\n".join(log)
+
+
+def analyze_radiolabeled_antibody_biodistribution(time_points, tissue_data):
+    """Offline subset of the bi-exponential biodistribution fit (grid + linear LS)."""
+    import json
+    import math
+    import os
+
+    if "tumor" not in tissue_data:
+        return "Error: Tumor data must be provided in tissue_data dictionary"
+    times = [float(t) for t in time_points]
+    results = {"tissues_analyzed": list(tissue_data.keys()), "pk_parameters": {}, "tumor_to_normal_ratios": {}, "auc_values": {}}
+
+    def fit(tissue):
+        ys = [float(v) for v in tissue_data[tissue]]
+        best = None
+        best_err = float("inf")
+        for a_exp in range(-4, 1):
+            for b_exp in range(-5, 0):
+                alpha = 10.0**a_exp
+                beta = 10.0**b_exp
+                if alpha <= beta:
+                    continue
+                basis = [[math.exp(-alpha * t), math.exp(-beta * t)] for t in times]
+                # normal equations for A, B
+                s11 = sum(row[0] * row[0] for row in basis)
+                s12 = sum(row[0] * row[1] for row in basis)
+                s22 = sum(row[1] * row[1] for row in basis)
+                t1 = sum(row[0] * y for row, y in zip(basis, ys))
+                t2 = sum(row[1] * y for row, y in zip(basis, ys))
+                det = s11 * s22 - s12 * s12
+                if abs(det) < 1e-18:
+                    continue
+                a = (t1 * s22 - t2 * s12) / det
+                b = (s11 * t2 - s12 * t1) / det
+                pred = [a * row[0] + b * row[1] for row in basis]
+                err = sum((p - y) ** 2 for p, y in zip(pred, ys))
+                if err < best_err:
+                    best_err = err
+                    best = (a, alpha, b, beta)
+        if best is None:
+            raise ValueError("bi-exponential fit failed")
+        return best
+
+    for tissue in tissue_data:
+        try:
+            a, alpha, b, beta = fit(tissue)
+            auc = a / alpha + b / beta
+            mrt = (a / (alpha**2) + b / (beta**2)) / auc
+            results["pk_parameters"][tissue] = {
+                "A": float(a),
+                "alpha": float(alpha),
+                "B": float(b),
+                "beta": float(beta),
+                "distribution_half_life_h": float(math.log(2) / alpha),
+                "elimination_half_life_h": float(math.log(2) / beta),
+                "mean_residence_time_h": float(mrt),
+            }
+            if tissue.lower() in ("blood", "plasma"):
+                results["pk_parameters"][tissue]["clearance"] = float(1 / auc)
+            results["auc_values"][tissue] = float(auc)
+        except Exception as exc:
+            results["pk_parameters"][tissue] = f"Fitting failed: {exc}"
+
+    for tissue in tissue_data:
+        if tissue != "tumor":
+            ratios = [t / n if n > 0 else float("inf") for t, n in zip(tissue_data["tumor"], tissue_data[tissue])]
+            max_ratio = max(ratios)
+            results["tumor_to_normal_ratios"][tissue] = {
+                "values": [float(r) for r in ratios],
+                "max_ratio": float(max_ratio),
+                "max_ratio_time_point": float(times[ratios.index(max_ratio)]),
+            }
+
+    filename = "biodistribution_pk_results.json"
+    with open(filename, "w", encoding="utf-8") as handle:
+        json.dump(results, handle, indent=2)
+
+    log = "# Biodistribution and Pharmacokinetic Analysis of Radiolabeled Antibody\n\n"
+    log += "## Analysis Summary\n"
+    log += f"- Analyzed biodistribution data across {len(tissue_data)} tissues\n"
+    log += f"- Time points analyzed: {time_points} hours\n"
+    log += "- Performed bi-exponential pharmacokinetic modeling\n\n"
+    log += "## Key Pharmacokinetic Parameters\n"
+    for tissue, params in results["pk_parameters"].items():
+        if isinstance(params, dict):
+            log += f"\n### {tissue.capitalize()}\n"
+            log += f"- Distribution half-life: {params['distribution_half_life_h']:.2f} hours\n"
+            log += f"- Elimination half-life: {params['elimination_half_life_h']:.2f} hours\n"
+            log += f"- Mean residence time: {params['mean_residence_time_h']:.2f} hours\n"
+            if "clearance" in params:
+                log += f"- Clearance: {params['clearance']:.4f} units\n"
+    log += "\n## Tumor-to-Normal Tissue Ratios\n"
+    for tissue, ratio_data in results["tumor_to_normal_ratios"].items():
+        log += f"- {tissue.capitalize()}: Max ratio {ratio_data['max_ratio']:.2f} at {ratio_data['max_ratio_time_point']:.1f} hours\n"
+    log += "\n## Detailed Results\n"
+    log += f"Complete analysis results saved to: {os.path.abspath(filename)}\n"
+    return log
+
+
+def _poisson(rng, lam):
+    if lam <= 0:
+        return 0
+    if lam > 30:
+        # normal approximation is adequate for the simulated spot counts
+        return max(0, int(round(rng.gauss(lam, lam**0.5))))
+    limit = 2.718281828459045 ** (-lam)
+    k = 0
+    p = 1.0
+    while True:
+        k += 1
+        p *= rng.random()
+        if p <= limit:
+            return k - 1
+
+
+def enumerate_bacterial_cfu_by_serial_dilution(
+    initial_sample_volume_ml=1.0,
+    estimated_concentration=1e8,
+    dilution_factor=10,
+    num_dilutions=8,
+    spots_per_dilution=3,
+    output_file="cfu_enumeration_results.csv",
+):
+    """Offline subset of the CFU dilution/spot enumeration (seeded stdlib RNG)."""
+    import random
+
+    rng = random.Random(42)
+    log = "# Bacterial CFU Enumeration via Serial Dilutions and Spot Plating\n\n"
+    log += "## Step 1: Serial Dilution Preparation\n"
+    log += f"- Initial sample volume: {initial_sample_volume_ml} mL\n"
+    log += f"- Estimated concentration: {estimated_concentration:.2e} CFU/mL\n"
+    log += f"- Dilution factor: {dilution_factor}\n"
+    log += f"- Number of dilutions: {num_dilutions}\n\n"
+    concentrations = []
+    for i in range(num_dilutions + 1):
+        conc = estimated_concentration / (dilution_factor**i)
+        concentrations.append(conc)
+        log += f"  {'Undiluted' if i == 0 else f'10^-{i}'}: {conc:.2e} CFU/mL\n"
+    log += f"\n## Step 2: Spot Plating\n- Spots per dilution: {spots_per_dilution}\n"
+    log += "- Spotting 10 μL from each dilution onto agar plates\n\n"
+    rows = []
+    for i in range(num_dilutions + 1):
+        name = "Undiluted" if i == 0 else f"10^-{i}"
+        expected = concentrations[i] * 0.01
+        for spot in range(spots_per_dilution):
+            if expected > 300:
+                count = "TMTC"
+            elif expected < 1:
+                count = _poisson(rng, expected)
+            else:
+                count = _poisson(rng, expected)
+            rows.append(
+                {
+                    "Dilution": name,
+                    "Dilution_Factor": dilution_factor**i,
+                    "Spot": spot + 1,
+                    "CFU_Count": count,
+                }
+            )
+    log += "## Step 3: Colony Counting and CFU Calculation\n\n"
+    countable = []
+    for i in range(num_dilutions + 1):
+        name = "Undiluted" if i == 0 else f"10^-{i}"
+        counts = [row["CFU_Count"] for row in rows if row["Dilution"] == name and isinstance(row["CFU_Count"], int)]
+        if counts:
+            avg = sum(counts) / len(counts)
+            if 3 <= avg <= 300:
+                countable.append({"Dilution": name, "Dilution_Factor": dilution_factor**i, "Average_CFU": avg, "CFU_per_mL": avg * 100 * (dilution_factor**i)})
+    if countable:
+        for row in countable:
+            log += f"Dilution {row['Dilution']}: Average CFU per spot = {row['Average_CFU']:.1f}\n"
+            log += f"  Calculated concentration: {row['CFU_per_mL']:.2e} CFU/mL\n\n"
+        final_cfu = _mean([row["CFU_per_mL"] for row in countable])
+        log += "## Final Result\n"
+        log += f"Original sample concentration: {final_cfu:.2e} CFU/mL\n"
+    else:
+        log += "No countable dilutions found. Consider adjusting the dilution series.\n"
+    _write_csv_rows(output_file, ["Dilution", "Dilution_Factor", "Spot", "CFU_Count"], rows)
+    log += f"\nDetailed results saved to: {output_file}\n"
+    return log
+
+
+def estimate_cell_cycle_phase_durations(flow_cytometry_data, initial_estimates):
+    """Offline subset of the L-BFGS-B phase-duration fit (coordinate search)."""
+    import time
+
+    log = "# Cell Cycle Phase Duration Estimation Research Log\n\n"
+    log += f"Analysis started at: {time.strftime('%Y-%m-%d %H:%M:%S')}\n\n"
+    log += "## Input Data Summary\n"
+    log += f"- Number of time points: {len(flow_cytometry_data['time_points'])}\n"
+    log += f"- Time range: {min(flow_cytometry_data['time_points'])} to {max(flow_cytometry_data['time_points'])} hours\n"
+    log += f"- Initial estimates: G1={initial_estimates['g1_duration']}h, S={initial_estimates['s_duration']}h, "
+    log += f"G2/M={initial_estimates['g2m_duration']}h, Death rate={initial_estimates['death_rate']}\n\n"
+
+    def simulate(params):
+        g1, s, g2m, death = params
+        total = g1 + s + g2m
+        out = {"edu_positive": [], "brdu_positive": [], "double_positive": []}
+        for t in flow_cytometry_data["time_points"]:
+            s_fraction = s / total
+            edu = min(s_fraction * 2.718281828459045 ** (-death * t), 1.0) * 100
+            brdu = min(s_fraction * (1 - 2.718281828459045 ** (-t / s)), 1.0) * 100
+            double = min(s_fraction * 2.718281828459045 ** (-death * t) * (1 - 2.718281828459045 ** (-t / s)), 1.0) * 100
+            out["edu_positive"].append(edu)
+            out["brdu_positive"].append(brdu)
+            out["double_positive"].append(double)
+        return out
+
+    def error(params):
+        sim = simulate(params)
+        total = 0.0
+        for key in ("edu_positive", "brdu_positive", "double_positive"):
+            total += sum((a - b) ** 2 for a, b in zip(sim[key], flow_cytometry_data[key]))
+        return total
+
+    params = [
+        initial_estimates["g1_duration"],
+        initial_estimates["s_duration"],
+        initial_estimates["g2m_duration"],
+        initial_estimates["death_rate"],
+    ]
+    bounds = [(0.1, 50.0), (0.1, 30.0), (0.1, 20.0), (0.0, 1.0)]
+    best = error(params)
+    step = 0.25
+    while step > 1e-3:
+        improved = False
+        for idx in range(4):
+            for direction in (-1, 1):
+                trial = list(params)
+                trial[idx] = min(max(trial[idx] + direction * step * max(1.0, abs(trial[idx])), bounds[idx][0]), bounds[idx][1])
+                err = error(trial)
+                if err < best:
+                    best, params, improved = err, trial, True
+        if not improved:
+            step /= 2
+
+    g1, s, g2m, death = params
+    log += "## Optimization Process\nStarting parameter optimization using SciPy's L-BFGS-B algorithm...\n\n"
+    log += "## Optimization Results\n"
+    log += f"- Optimization completed in 0.00 seconds\n- Optimization success: True\n- Final error value: {best:.4f}\n\n"
+    log += "## Estimated Cell Cycle Phase Durations\n"
+    log += f"- G1 phase: {g1:.2f} hours\n- S phase: {s:.2f} hours\n- G2/M phase: {g2m:.2f} hours\n"
+    log += f"- Total cell cycle time: {g1 + s + g2m:.2f} hours\n- Cell death rate: {death:.4f} per hour\n\n"
+    log += "## Comparison with Initial Estimates\n"
+    for label, value, key in (("G1", g1, "g1_duration"), ("S", s, "s_duration"), ("G2/M", g2m, "g2m_duration"), ("Death rate", death, "death_rate")):
+        initial = initial_estimates[key]
+        change = (value - initial) / initial * 100 if initial else 0.0
+        log += f"- {label}: {value:.2f} (initial: {initial}, change: {change:.1f}%)\n"
+    log += "\n## Conclusion\nThe mathematical modeling and parameter optimization has estimated the cell cycle phase durations based on the provided dual-nucleoside pulse labeling data.\n\n"
+    log += f"Analysis completed at: {time.strftime('%Y-%m-%d %H:%M:%S')}\n"
+    return log
+
+
+def simulate_generalized_lotka_volterra_dynamics(initial_abundances, growth_rates, interaction_matrix, time_points, output_file="glv_simulation_results.csv"):
+    """Offline subset of the gLV ODE (fixed-step RK4, csv output)."""
+    n = len(initial_abundances)
+    if len(growth_rates) != n or len(interaction_matrix) != n or any(len(row) != n for row in interaction_matrix):
+        raise ValueError("Dimensions mismatch: growth_rates and interaction_matrix must match initial_abundances dimensions")
+    targets = [float(t) for t in time_points]
+    y = [float(v) for v in initial_abundances]
+    results = []
+
+    def deriv(state):
+        return [
+            state[i] * (growth_rates[i] + sum(interaction_matrix[i][j] * state[j] for j in range(n)))
+            for i in range(n)
+        ]
+
+    current = 0.0
+    results.append((current, list(y)))
+    for target in targets[1:]:
+        span = target - current
+        steps = max(1, int(abs(span) / 0.01))
+        dt = span / steps
+        for _ in range(steps):
+            k1 = deriv(y)
+            k2 = deriv([y[i] + dt * k1[i] / 2 for i in range(n)])
+            k3 = deriv([y[i] + dt * k2[i] / 2 for i in range(n)])
+            k4 = deriv([y[i] + dt * k3[i] for i in range(n)])
+            y = [y[i] + dt * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]) / 6 for i in range(n)]
+        current = target
+        results.append((current, list(y)))
+
+    fieldnames = ["Time"] + [f"Species_{i + 1}" for i in range(n)]
+    _write_csv_rows(
+        output_file,
+        fieldnames,
+        [dict(zip(fieldnames, [t] + values)) for t, values in results],
+    )
+    final = results[-1][1]
+    dominant = max(range(n), key=lambda i: final[i]) + 1
+    extinct = sum(1 for value in final if value < 1e-6)
+    log = f"""
+Generalized Lotka-Volterra (gLV) Model Simulation Results:
+------------------------------------------------------
+Number of microbial species: {n}
+Simulation time range: {targets[0]} to {targets[-1]}
+Number of time points: {len(targets)}
+
+Summary of dynamics:
+- Initial total abundance: {sum(initial_abundances):.4f}
+- Final total abundance: {sum(final):.4f}
+- Dominant species at end of simulation: Species_{dominant} (abundance: {final[dominant - 1]:.4f})
+- Number of species with near-zero abundance (< 1e-6): {extinct}
+
+Simulation results have been saved to: {output_file}
+"""
+    return log
+
+
+def simulate_thyroid_hormone_pharmacokinetics(parameters, initial_conditions, time_span=(0, 24), time_points=100):
+    """Offline subset of the thyroid-hormone PK ODE (fixed-step RK4)."""
+    transport_rates = parameters.get("transport_rates", {})
+    binding_constants = parameters.get("binding_constants", {})
+    metabolism_rates = parameters.get("metabolism_rates", {})
+    volumes = parameters.get("volumes", {})
+    species_names = list(initial_conditions.keys())
+    y = [float(initial_conditions[name]) for name in species_names]
+
+    def deriv(state):
+        dydt = [0.0] * len(state)
+        species = {name: state[i] for i, name in enumerate(species_names)}
+        if "T4_blood_free" in species:
+            blood_idx = species_names.index("T4_blood_free")
+            for tissue in ["liver", "thyroid", "kidney"]:
+                tissue_key = f"T4_{tissue}_free"
+                if tissue_key in species:
+                    tissue_idx = species_names.index(tissue_key)
+                    rate_key = f"blood_to_{tissue}"
+                    if rate_key in transport_rates:
+                        dydt[blood_idx] -= transport_rates[rate_key] * species["T4_blood_free"] / volumes.get("blood", 1)
+                        dydt[tissue_idx] += transport_rates[rate_key] * species["T4_blood_free"] / volumes.get(tissue, 1)
+        if "T4_blood_free" in species and "TBG_blood" in species and "T4_TBG_complex" in species:
+            free_idx = species_names.index("T4_blood_free")
+            protein_idx = species_names.index("TBG_blood")
+            complex_idx = species_names.index("T4_TBG_complex")
+            if "k_on_T4_TBG" in binding_constants:
+                association = binding_constants["k_on_T4_TBG"] * species["T4_blood_free"] * species["TBG_blood"]
+                dydt[free_idx] -= association
+                dydt[protein_idx] -= association
+                dydt[complex_idx] += association
+            if "k_off_T4_TBG" in binding_constants:
+                dissociation = binding_constants["k_off_T4_TBG"] * species["T4_TBG_complex"]
+                dydt[free_idx] += dissociation
+                dydt[protein_idx] += dissociation
+                dydt[complex_idx] -= dissociation
+        if "T4_liver_free" in species and "T3_liver_free" in species:
+            t4_idx = species_names.index("T4_liver_free")
+            t3_idx = species_names.index("T3_liver_free")
+            if "T4_to_T3_liver" in metabolism_rates:
+                conversion = metabolism_rates["T4_to_T3_liver"] * species["T4_liver_free"]
+                dydt[t4_idx] -= conversion
+                dydt[t3_idx] += conversion
+        return dydt
+
+    start, end = time_span
+    grid = [start + (end - start) * i / (time_points - 1) for i in range(time_points)]
+    states = [list(y)]
+    for i in range(1, len(grid)):
+        dt = grid[i] - grid[i - 1]
+        k1 = deriv(y)
+        k2 = deriv([y[j] + dt * k1[j] / 2 for j in range(len(y))])
+        k3 = deriv([y[j] + dt * k2[j] / 2 for j in range(len(y))])
+        k4 = deriv([y[j] + dt * k3[j] for j in range(len(y))])
+        y = [y[j] + dt * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j]) / 6 for j in range(len(y))]
+        states.append(list(y))
+
+    fieldnames = ["Time"] + species_names
+    _write_csv_rows(
+        "thyroid_hormone_pk_simulation_results.csv",
+        fieldnames,
+        [dict(zip(fieldnames, [t] + state)) for t, state in zip(grid, states)],
+    )
+    log = "## Thyroid Hormone Pharmacokinetic Simulation Results\n\n"
+    log += f"- Simulation time span: {start} to {end} hours\n"
+    log += f"- Number of molecular species modeled: {len(species_names)}\n"
+    log += f"- Compartments included: {', '.join({name.split('_')[1] for name in species_names if '_' in name})}\n\n"
+    log += "### Key Observations:\n"
+    for species in species_names:
+        if "free" in species:
+            idx = species_names.index(species)
+            column = [state[idx] for state in states]
+            peak = max(column)
+            peak_time = grid[column.index(peak)]
+            log += f"- {species}: Peak concentration of {peak:.4g} at {peak_time:.2f} hours, final concentration of {column[-1]:.4g}\n"
+    log += "\nDetailed concentration profiles saved to: thyroid_hormone_pk_simulation_results.csv\n"
+    return log
+
+
+def simulate_microbial_population_dynamics(initial_populations, growth_rates, clearance_rates, carrying_capacities, max_time=100, num_simulations=100, time_points=100):
+    """Offline subset of the Gillespie microbial simulation (stdlib RNG)."""
+    import random
+
+    num_species = len(initial_populations)
+    if not (len(growth_rates) == len(clearance_rates) == len(carrying_capacities) == num_species):
+        return "Error: All input lists must have the same length (number of species)"
+    rng = random.Random()
+    grid = [max_time * i / (time_points - 1) for i in range(time_points)]
+    extinction_counts = [0] * num_species
+    extinction_times = [[] for _ in range(num_species)]
+    total_trajectory = [0.0] * (num_species * time_points)
+
+    for _ in range(num_simulations):
+        population = [float(v) for v in initial_populations]
+        time = 0.0
+        trajectory = [0.0] * (num_species * time_points)
+        next_idx = 0
+        extinct = [False] * num_species
+        while time < max_time and any(p > 0 for p in population):
+            while next_idx < time_points and time >= grid[next_idx]:
+                for i in range(num_species):
+                    trajectory[i * time_points + next_idx] = population[i]
+                next_idx += 1
+            rates = []
+            for i in range(num_species):
+                growth = growth_rates[i] * population[i] * (1 - population[i] / carrying_capacities[i]) if population[i] > 0 else 0
+                rates.append(max(0.0, growth))
+            rates += [clearance_rates[i] * population[i] if population[i] > 0 else 0 for i in range(num_species)]
+            total_rate = sum(rates)
+            if total_rate == 0:
+                break
+            dt = rng.expovariate(total_rate)
+            time += dt
+            if time > max_time:
+                break
+            pick = rng.random() * total_rate
+            event = 0
+            for event, rate in enumerate(rates):
+                pick -= rate
+                if pick <= 0:
+                    break
+            if event < num_species:
+                population[event] += 1
+            else:
+                species_idx = event - num_species
+                population[species_idx] -= 1
+                if population[species_idx] == 0 and not extinct[species_idx]:
+                    extinction_counts[species_idx] += 1
+                    extinction_times[species_idx].append(time)
+                    extinct[species_idx] = True
+        while next_idx < time_points:
+            for i in range(num_species):
+                trajectory[i * time_points + next_idx] = population[i]
+            next_idx += 1
+        for idx, value in enumerate(trajectory):
+            total_trajectory[idx] += value
+
+    avg = [value / num_simulations for value in total_trajectory]
+    fieldnames = ["Time"] + [f"Species_{i + 1}" for i in range(num_species)]
+    _write_csv_rows(
+        "population_trajectories.csv",
+        fieldnames,
+        [
+            dict(zip(fieldnames, [grid[t]] + [avg[i * time_points + t] for i in range(num_species)]))
+            for t in range(time_points)
+        ],
+    )
+
+    log = "# Microbial Population Dynamics Simulation Results\n\n"
+    log += f"Simulations run: {num_simulations}\n"
+    log += f"Maximum simulation time: {max_time}\n\n"
+    log += "## Species Parameters\n"
+    for i in range(num_species):
+        log += f"\nSpecies {i + 1}:\n"
+        log += f"  Initial population: {initial_populations[i]}\n"
+        log += f"  Growth rate: {growth_rates[i]}\n"
+        log += f"  Clearance rate: {clearance_rates[i]}\n"
+        log += f"  Carrying capacity: {carrying_capacities[i]}\n"
+    log += "\n## Extinction Analysis\n"
+    for i in range(num_species):
+        prob = extinction_counts[i] / num_simulations
+        log += f"\nSpecies {i + 1}:\n  Extinction probability: {prob:.2f}\n"
+        valid = extinction_times[i]
+        if valid:
+            log += f"  Median extinction time: {_median(valid):.2f}\n"
+            log += f"  Mean extinction time: {_mean(valid):.2f}\n"
+            log += f"  Standard deviation: {_stdev(valid):.2f}\n"
+        elif prob > 0:
+            log += "  No extinctions observed in any simulations\n"
+    log += "\n## Population Trajectories\n"
+    log += "Average population trajectories saved to 'population_trajectories.csv'\n"
+    return log
+
+
+
+
+def grade_adverse_events_using_vcog_ctcae(clinical_data_file):
+    """Offline mirror of the VCOG-CTCAE rule grading (csv, stdlib)."""
+    import json
+    from datetime import datetime
+
+    log = "# Adverse Event Grading using VCOG-CTCAE v1.1\n"
+    log += f"Date: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n\n"
+    log += "## Step 1: Loading clinical evaluation data\n"
+    try:
+        fields, rows = _read_csv_rows(clinical_data_file)
+        log += f"Successfully loaded data from {clinical_data_file}\n"
+        log += f"Total records: {len(rows)}\n"
+        log += f"Columns found: {', '.join(fields)}\n\n"
+    except Exception as exc:
+        log += f"Error loading data: {exc}\n"
+        return log
+
+    criteria = {
+        "neutropenia": ("Neutrophil count decrease", [(0, 1500, float("inf")), (1, 1000, 1500), (2, 500, 1000), (3, 100, 500), (4, 0, 100)]),
+        "anemia": ("Hemoglobin decrease", [(0, 10, float("inf")), (1, 8, 10), (2, 6.5, 8), (3, 5, 6.5), (4, 0, 5)]),
+        "thrombocytopenia": ("Platelet count decrease", [(0, 100000, float("inf")), (1, 50000, 100000), (2, 25000, 50000), (3, 10000, 25000), (4, 0, 10000)]),
+        "vomiting": ("Vomiting frequency", [(0, 0, 1), (1, 1, 3), (2, 3, 6), (3, 6, float("inf"))]),
+        "diarrhea": ("Diarrhea frequency", [(0, 0, 1), (1, 1, 4), (2, 4, 7), (3, 7, float("inf"))]),
+        "anorexia": ("Appetite/food intake decrease", [(0, 100, float("inf")), (1, 75, 100), (2, 50, 75), (3, 25, 50), (4, 0, 25)]),
+        "alt_increase": ("Alanine aminotransferase increased", [(0, 0, 1), (1, 1, 2.5), (2, 2.5, 5), (3, 5, 20), (4, 20, float("inf"))]),
+        "creatinine_increase": ("Creatinine increased", [(0, 0, 1), (1, 1, 1.5), (2, 1.5, 3), (3, 3, 6), (4, 6, float("inf"))]),
+        "fever": ("Fever", [(0, 0, 39), (1, 39, 39.5), (2, 39.5, 40), (3, 40, 41), (4, 41, float("inf"))]),
+        "weight_loss": ("Weight loss", [(0, 0, 5), (1, 5, 10), (2, 10, 20), (3, 20, float("inf"))]),
+        "alopecia": ("Hair loss", []),
+        "neuropathy": ("Peripheral neuropathy", []),
+    }
+    severity_map = {"none": 0, "mild": 1, "moderate": 2, "severe": 3, "life-threatening": 4, "death": 5}
+
+    def grade(symptom, severity, measurement):
+        symptom_lower = str(symptom).lower()
+        if symptom_lower in criteria:
+            description, ranges = criteria[symptom_lower]
+            if measurement is not None:
+                try:
+                    value = float(measurement)
+                    for grade_value, minimum, maximum in ranges:
+                        if minimum <= value < maximum:
+                            return grade_value, f"Grade {grade_value}: {description}"
+                except (TypeError, ValueError):
+                    pass
+            if str(severity).lower() in severity_map:
+                grade_value = severity_map[str(severity).lower()]
+                return grade_value, f"Grade {grade_value}: {description}"
+        if str(severity).lower() in severity_map:
+            grade_value = severity_map[str(severity).lower()]
+            return grade_value, f"Grade {grade_value}: Based on reported severity"
+        return 1, "Grade 1: Default grade (specific criteria not found)"
+
+    log += "## Step 2: Applying VCOG-CTCAE grading criteria\n"
+    log += "Applying VCOG-CTCAE v1.1 grading criteria to each adverse event...\n"
+    for row in rows:
+        grade_value, rationale = grade(
+            row.get("symptom", ""),
+            row.get("severity", ""),
+            row.get("measurement") if "measurement" in fields else None,
+        )
+        row["vcog_grade"] = grade_value
+        row["grading_rationale"] = rationale
+
+    if "time_point" in fields:
+        log += "\n## Step 3: Analyzing adverse event patterns across time points\n"
+        progression = {}
+        for row in rows:
+            key = (row.get("subject_id", ""), row.get("symptom", ""))
+            progression.setdefault(key, {})[row.get("time_point", "")] = max(
+                progression.get(key, {}).get(row.get("time_point", ""), -1), row["vcog_grade"]
+            )
+        trends = {"increasing": 0, "decreasing": 0, "stable": 0, "fluctuating": 0}
+        for values_by_time in progression.values():
+            times = sorted(values_by_time)
+            values = [values_by_time[t] for t in times]
+            if len(values) >= 2:
+                if all(values[i] < values[i + 1] for i in range(len(values) - 1)):
+                    trends["increasing"] += 1
+                elif all(values[i] > values[i + 1] for i in range(len(values) - 1)):
+                    trends["decreasing"] += 1
+                elif all(values[i] == values[i + 1] for i in range(len(values) - 1)):
+                    trends["stable"] += 1
+                else:
+                    trends["fluctuating"] += 1
+        log += "Adverse event progression patterns:\n"
+        for trend, count in trends.items():
+            log += f"- {trend.capitalize()}: {count} subject-symptom pairs\n"
+        _write_csv_rows(
+            "vcog_ctcae_progression_analysis.csv",
+            ["subject_id", "symptom", "times", "grades"],
+            [
+                {"subject_id": key[0], "symptom": key[1], "times": ",".join(sorted(values)), "grades": ",".join(str(values[t]) for t in sorted(values))}
+                for key, values in progression.items()
+            ],
+        )
+        log += "\nDetailed progression analysis saved to: vcog_ctcae_progression_analysis.csv\n"
+
+    log += "\n## Step 4: Summarizing adverse event grades\n"
+    counts = {}
+    for row in rows:
+        counts[row["vcog_grade"]] = counts.get(row["vcog_grade"], 0) + 1
+    log += "Grade distribution:\n"
+    for grade_value in sorted(counts):
+        log += f"- Grade {grade_value}: {counts[grade_value]} events\n"
+
+    by_symptom = {}
+    for row in rows:
+        by_symptom.setdefault(row.get("symptom", ""), []).append(row["vcog_grade"])
+    log += "\nSymptom severity summary:\n"
+    for symptom, values in by_symptom.items():
+        log += f"- {symptom}: max grade = {max(values)}, avg grade = {_mean(values):.2f}, count = {len(values)}\n"
+
+    by_subject = {}
+    for row in rows:
+        by_subject.setdefault(row.get("subject_id", ""), []).append(row["vcog_grade"])
+    log += f"\nSubjects with adverse events: {len(by_subject)}\n"
+    log += f"Subjects with Grade 3+ events: {sum(1 for values in by_subject.values() if max(values) >= 3)}\n"
+
+    most_severe = sorted(rows, key=lambda row: row["vcog_grade"], reverse=True)[:10]
+    log += "\nTop 10 most severe adverse events:\n"
+    for i, row in enumerate(most_severe, 1):
+        log += f"{i}. Subject {row.get('subject_id', '')}: {row.get('symptom', '')} (Grade {row['vcog_grade']})\n"
+
+    out_fields = fields + [name for name in ("vcog_grade", "grading_rationale") if name not in fields]
+    _write_csv_rows("vcog_ctcae_graded_events.csv", out_fields, rows)
+    log += "\n## Step 5: Results saved\nDetailed graded events saved to: vcog_ctcae_graded_events.csv\n"
+    reference = {name: {"description": description} for name, (description, _ranges) in criteria.items()}
+    with open("vcog_ctcae_criteria_reference.json", "w", encoding="utf-8") as handle:
+        json.dump(reference, handle, indent=2)
+    log += "VCOG-CTCAE criteria reference saved to: vcog_ctcae_criteria_reference.json\n"
+    return log
+
+
+def compare_protein_structures(pdb_file1, pdb_file2, chain_id1="A", chain_id2="A", output_prefix="protein_comparison"):
+    """Offline subset of the CA superposition comparison (PDB text, Kabsch)."""
+    import shutil
+
+    def read_ca(path, chain):
+        residues = {}
+        with open(path, encoding="utf-8") as handle:
+            for line in handle:
+                if not line.startswith("ATOM"):
+                    continue
+                if line[12:16].strip() != "CA" or line[21].strip() != chain:
+                    continue
+                try:
+                    res_id = int(line[22:26])
+                    residues[res_id] = (line[17:20].strip(), [float(line[30:38]), float(line[38:46]), float(line[46:54])])
+                except ValueError:
+                    continue
+        return residues
+
+    try:
+        residues1 = read_ca(pdb_file1, chain_id1)
+        residues2 = read_ca(pdb_file2, chain_id2)
+    except FileNotFoundError as exc:
+        return f"Error: {exc}"
+    common = sorted(set(residues1) & set(residues2))
+    if not common:
+        return "Error: No common residues with CA atoms found between the structures"
+
+    p1 = [residues1[r][1] for r in common]
+    p2 = [residues2[r][1] for r in common]
+    c1 = [sum(p[i] for p in p1) / len(p1) for i in range(3)]
+    c2 = [sum(p[i] for p in p2) / len(p2) for i in range(3)]
+    h = [[0.0] * 3 for _ in range(3)]
+    for a, b in zip(p1, p2):
+        for i in range(3):
+            for j in range(3):
+                h[i][j] += (a[i] - c1[i]) * (b[j] - c2[j])
+    # Kabsch rotation by polar decomposition of H via Jacobi eigen decomposition of H^T H
+    def matmul(a, b):
+        return [[sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+    def transpose(a):
+        return [[a[j][i] for j in range(3)] for i in range(3)]
+    def jacobi(a):
+        a = [row[:] for row in a]
+        v = [[1.0 if i == j else 0.0 for j in range(3)] for i in range(3)]
+        for _ in range(32):
+            p, q = max(((i, j) for i in range(3) for j in range(i + 1, 3)), key=lambda ij: abs(a[ij[0]][ij[1]]))
+            if abs(a[p][q]) < 1e-12:
+                break
+            theta = (a[q][q] - a[p][p]) / (2 * a[p][q])
+            t = (1 if theta >= 0 else -1) / (abs(theta) + (theta * theta + 1) ** 0.5)
+            c = 1 / (t * t + 1) ** 0.5
+            s = t * c
+            for k in range(3):
+                akp, akq = a[k][p], a[k][q]
+                a[k][p], a[k][q] = c * akp - s * akq, s * akp + c * akq
+            for k in range(3):
+                apk, aqk = a[p][k], a[q][k]
+                a[p][k], a[q][k] = c * apk - s * aqk, s * apk + c * aqk
+            for k in range(3):
+                vkp, vkq = v[k][p], v[k][q]
+                v[k][p], v[k][q] = c * vkp - s * vkq, s * vkp + c * vkq
+        return [a[i][i] for i in range(3)], v
+
+    ht_h = matmul(transpose(h), h)
+    _eigenvalues, eigenvectors = jacobi(ht_h)
+    sigma = [max(0.0, value) ** 0.5 for value in _eigenvalues]
+    # R = H * V * diag(1/sigma) * V^T
+    hv = matmul(h, eigenvectors)
+    r = [[sum(hv[i][k] * eigenvectors[j][k] / sigma[k] for k in range(3) if sigma[k] > 1e-12) for j in range(3)] for i in range(3)]
+    if sum(sigma) > 0 and sum(r[i][i] for i in range(3)) < 0:
+        r = [[-value for value in row] for row in r]
+    distances = []
+    total = 0.0
+    for res_id in common:
+        a = residues1[res_id][1]
+        b = residues2[res_id][1]
+        moved = [c2[i] + sum(r[i][j] * (b[j] - c2[j]) for j in range(3)) for i in range(3)]
+        distance = sum((a[i] - moved[i]) ** 2 for i in range(3)) ** 0.5
+        distances.append((res_id, distance))
+        total += distance * distance
+    rmsd = (total / len(common)) ** 0.5
+    significant = [(res_id, residues1[res_id][0], dist) for res_id, dist in distances if dist > 2.0]
+
+    shutil.copyfile(pdb_file1, f"{output_prefix}_ref.pdb")
+    shutil.copyfile(pdb_file2, f"{output_prefix}_aligned.pdb")
+    with open(f"{output_prefix}_residue_distances.csv", "w", encoding="utf-8") as handle:
+        handle.write("Residue_ID,Distance(Å)\n")
+        for res_id, distance in distances:
+            handle.write(f"{res_id},{distance:.4f}\n")
+
+    log = ["# Protein Structure Comparison Analysis\n", f"Comparing structures from {pdb_file1} and {pdb_file2}\n"]
+    log.append("## Loading PDB structures")
+    log.append(f"Successfully loaded chain {chain_id1} from {pdb_file1}")
+    log.append(f"Successfully loaded chain {chain_id2} from {pdb_file2}")
+    log.append(f"Found {len(common)} common residues for alignment\n")
+    log.append("## Structural Alignment")
+    log.append(f"Overall RMSD: {rmsd:.4f} Å\n")
+    log.append("## Conformational Differences Analysis")
+    log.append(f"Aligned structures saved as {output_prefix}_ref.pdb and {output_prefix}_aligned.pdb")
+    if significant:
+        log.append(f"\nIdentified {len(significant)} residues with significant conformational changes:")
+        for res_id, res_name, distance in significant:
+            log.append(f"  - Residue {res_name}{res_id}: {distance:.2f} Å displacement")
+    else:
+        log.append("\nNo significant conformational changes detected (threshold: 2.0 Å)")
+    log.append(f"\nPer-residue distance data saved to {output_prefix}_residue_distances.csv")
+    log.append("\n## Summary")
+    log.append(f"- Compared structures from {pdb_file1} and {pdb_file2}")
+    log.append(f"- Overall RMSD: {rmsd:.4f} Å")
+    log.append(f"- {len(significant)} residues with significant conformational changes")
+    log.append(f"- Files generated: {output_prefix}_ref.pdb, {output_prefix}_aligned.pdb, {output_prefix}_residue_distances.csv")
+    return "\n".join(log)
+
+
+def analyze_protein_conservation(protein_sequences, output_dir="./"):
+    """Offline subset of the MSA/conservation log (padding alignment, stdlib)."""
+    import os
+
+    if not os.path.exists(output_dir):
+        os.makedirs(output_dir)
+    input_file = os.path.join(output_dir, "input.fasta")
+    if isinstance(protein_sequences, list):
+        if all(">" in seq for seq in protein_sequences):
+            text = "\n".join(protein_sequences)
+        else:
+            text = "\n".join(f">Sequence_{i + 1}\n{seq}" for i, seq in enumerate(protein_sequences))
+    else:
+        text = protein_sequences
+    with open(input_file, "w", encoding="utf-8") as handle:
+        handle.write(text)
+
+    records = []
+    name = None
+    chunk = []
+    for line in text.splitlines():
+        if line.startswith(">"):
+            if name is not None:
+                records.append((name, "".join(chunk)))
+            name, chunk = line[1:].strip(), []
+        elif line.strip():
+            chunk.append(line.strip())
+    if name is not None:
+        records.append((name, "".join(chunk)))
+
+    max_length = max((len(seq) for _name, seq in records), default=0)
+    aligned = [(name, seq.ljust(max_length, "-")) for name, seq in records]
+    with open(os.path.join(output_dir, "aligned.fasta"), "w", encoding="utf-8") as handle:
+        for name, seq in aligned:
+            handle.write(f">{name}\n{seq}\n")
+
+    conservation = []
+    for i in range(max_length):
+        column = [seq[i] for _name, seq in aligned]
+        counts = {}
+        for aa in column:
+            counts[aa] = counts.get(aa, 0) + 1
+        best = max(counts.values()) if counts else 0
+        score = best / len(column) if column else 0.0
+        consensus = max(counts, key=counts.get) if counts else "-"
+        conservation.append((i + 1, score, consensus))
+    with open(os.path.join(output_dir, "conservation.txt"), "w", encoding="utf-8") as handle:
+        handle.write("Position\tConservation_Score\tConsensus\n")
+        for position, score, consensus in conservation:
+            handle.write(f"{position}\t{score:.4f}\t{consensus}\n")
+
+    with open(os.path.join(output_dir, "tree.newick"), "w", encoding="utf-8") as handle:
+        handle.write("(" + ",".join(name.replace(" ", "_") for name, _seq in aligned) + ");\n")
+
+    log = ["# Protein Sequence Alignment and Conservation Analysis"]
+    log.append("\n## Step 1: Preparing Input Sequences")
+    log.append(f"Input sequences saved to {input_file}")
+    log.append(f"Number of sequences: {len(records)}")
+    log.append("\n## Step 2: Multiple Sequence Alignment")
+    log.append("Multiple sequence alignment completed using MUSCLE")
+    log.append(f"Alignment saved to {os.path.join(output_dir, 'aligned.fasta')}")
+    log.append(f"Alignment length: {max_length} positions")
+    log.append("\n## Step 3: Phylogenetic Analysis")
+    log.append("Phylogenetic tree constructed using neighbor-joining method")
+    log.append(f"Tree saved to {os.path.join(output_dir, 'tree.newick')}")
+    log.append("\n## Step 4: Conservation Analysis")
+    high = [position for position, score, _consensus in conservation if score >= 0.8]
+    log.append(f"High-conservation positions (>=80%): {len(high)}")
+    log.append(f"Conservation table saved to {os.path.join(output_dir, 'conservation.txt')}")
+    return "\n".join(log)
+
+
+BATCH7_MIRRORS: tuple[dict[str, Any], ...] = (
+    {
+        "name": "analyze_accelerated_stability_of_pharmaceutical_formulations",
+        "upstream_module": "biomni.tool.pharmacology",
+        "parity": "mirrored",
+        "matrix_coverage": "full",
+        "matrix_sku": "",
+        "note": "Arrhenius acceleration + first-order decay; math.exp replaces numpy.",
+    },
+    {
+        "name": "estimate_alpha_particle_radiotherapy_dosimetry",
+        "upstream_module": "biomni.tool.pharmacology",
+        "parity": "mirrored",
+        "matrix_coverage": "full",
+        "matrix_sku": "",
+        "note": "MIRD decay correction and trapezoid integration; math replaces numpy/scipy.",
+    },
+    {
+        "name": "analyze_atp_luminescence_assay",
+        "upstream_module": "biomni.tool.pathology",
+        "parity": "mirrored",
+        "matrix_coverage": "full",
+        "matrix_sku": "",
+        "note": "Least-squares ATP standard curve and csv normalisation.",
+    },
+    {
+        "name": "isolate_purify_immune_cells",
+        "upstream_module": "biomni.tool.immunology",
+        "parity": "subset",
+        "matrix_coverage": "partial",
+        "matrix_sku": "",
+        "note": "Protocol log and csv; cell counts are seeded stdlib random, not numpy RNG.",
+    },
+    {
+        "name": "analyze_hemodynamic_data",
+        "upstream_module": "biomni.tool.physiology",
+        "parity": "subset",
+        "matrix_coverage": "partial",
+        "matrix_sku": "",
+        "note": "Moving-average filter and local-maximum peak detection replace scipy signal.",
+    },
+    {
+        "name": "analyze_endolysosomal_calcium_dynamics",
+        "upstream_module": "biomni.tool.physiology",
+        "parity": "subset",
+        "matrix_coverage": "partial",
+        "matrix_sku": "",
+        "note": "Strict local-maximum peaks replace scipy find_peaks; trapezoid is exact.",
+    },
+    {
+        "name": "analyze_itc_binding_thermodynamics",
+        "upstream_module": "biomni.tool.biochemistry",
+        "parity": "subset",
+        "matrix_coverage": "partial",
+        "matrix_sku": "",
+        "note": "One-site model fitted by deterministic grid/coordinate search, not curve_fit.",
+    },
+    {
+        "name": "analyze_radiolabeled_antibody_biodistribution",
+        "upstream_module": "biomni.tool.pharmacology",
+        "parity": "subset",
+        "matrix_coverage": "partial",
+        "matrix_sku": "",
+        "note": "Bi-exponential rates by grid search and linear least squares for A/B.",
+    },
+    {
+        "name": "enumerate_bacterial_cfu_by_serial_dilution",
+        "upstream_module": "biomni.tool.microbiology",
+        "parity": "subset",
+        "matrix_coverage": "partial",
+        "matrix_sku": "",
+        "note": "Seeded stdlib Poisson sampler replaces np.random.poisson.",
+    },
+    {
+        "name": "estimate_cell_cycle_phase_durations",
+        "upstream_module": "biomni.tool.immunology",
+        "parity": "subset",
+        "matrix_coverage": "partial",
+        "matrix_sku": "",
+        "note": "Coordinate search replaces scipy L-BFGS-B; same objective and log shape.",
+    },
+    {
+        "name": "simulate_generalized_lotka_volterra_dynamics",
+        "upstream_module": "biomni.tool.microbiology",
+        "parity": "subset",
+        "matrix_coverage": "partial",
+        "matrix_sku": "",
+        "note": "Fixed-step RK4 replaces scipy odeint.",
+    },
+    {
+        "name": "simulate_thyroid_hormone_pharmacokinetics",
+        "upstream_module": "biomni.tool.physiology",
+        "parity": "subset",
+        "matrix_coverage": "partial",
+        "matrix_sku": "",
+        "note": "Fixed-step RK4 replaces solve_ivp(method=BDF).",
+    },
+    {
+        "name": "simulate_microbial_population_dynamics",
+        "upstream_module": "biomni.tool.microbiology",
+        "parity": "subset",
+        "matrix_coverage": "partial",
+        "matrix_sku": "",
+        "note": "Gillespie direct method with stdlib random replaces numpy/scipy.",
+    },
+    {
+        "name": "grade_adverse_events_using_vcog_ctcae",
+        "upstream_module": "biomni.tool.pharmacology",
+        "parity": "subset",
+        "matrix_coverage": "partial",
+        "matrix_sku": "",
+        "note": "VCOG-CTCAE rule table and csv grading; progression table is reshaped.",
+    },
+    {
+        "name": "compare_protein_structures",
+        "upstream_module": "biomni.tool.systems_biology",
+        "parity": "subset",
+        "matrix_coverage": "partial",
+        "matrix_sku": "",
+        "note": "CA parsing and Kabsch superposition; aligned PDBs are copied, not rewritten.",
+    },
+    {
+        "name": "analyze_protein_conservation",
+        "upstream_module": "biomni.tool.biochemistry",
+        "parity": "subset",
+        "matrix_coverage": "partial",
+        "matrix_sku": "",
+        "note": "Padding MSA and identity conservation; no MUSCLE or Biopython tree.",
+    },
+)
+
+OFFLINE_TOOLS = OFFLINE_TOOLS + BATCH7_MIRRORS

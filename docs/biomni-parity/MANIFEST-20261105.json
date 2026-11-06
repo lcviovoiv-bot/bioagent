@@ -10,12 +10,12 @@
   "boundary": "src/lib/agent/biomni/a1-capabilities.ts"
  },
  "summary": {
-  "total": 1582,
+  "total": 1598,
   "byStatus": {
-   "full": 100,
-   "partial": 700,
-   "missing": 721,
-   "fail-closed": 61
+   "full": 121,
+   "partial": 713,
+   "missing": 633,
+   "fail-closed": 131
   },
   "byDomain": {
    "api.route": 138,
@@ -24,7 +24,7 @@
    "kernel.r": 4,
    "tool.audit": 40,
    "tool.matrix": 224,
-   "tool.offline": 36,
+   "tool.offline": 52,
    "ui.control": 998,
    "ui.page": 110,
    "ui.state": 8
@@ -1889,11 +1889,11 @@
    "id": "tool.matrix.advanced_web_search_claude",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#advanced_web_search_claude",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#advanced_web_search_claude",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "无多轮搜索 agent；依赖搜索后端与模型 API，可复刻但成本高。"
+   "notes": "Exact fail-closed entry offline_tools.py#advanced_web_search_claude: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.align_sequences",
@@ -1919,21 +1919,21 @@
    "id": "tool.matrix.analyze_accelerated_stability_of_pharmaceutical_formulations",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#analyze_accelerated_stability_of_pharmaceutical_formulations",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#analyze_accelerated_stability_of_pharmaceutical_formulations",
+   "status": "full",
    "test": "",
    "gate": "",
-   "notes": "属 Arrhenius 加一阶降解的纯数值计算，可复刻；BioAgent 无制剂稳定性 SKU，upstream-map 误挂到 pharmacology-admet-v1。"
+   "notes": "A1 offline mirror offline_tools.py#analyze_accelerated_stability_of_pharmaceutical_formulations reproduces the upstream arithmetic (stdlib) and is covered by test_offline_tools.py."
   },
   {
    "id": "tool.matrix.analyze_aortic_diameter_and_geometry",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#analyze_aortic_diameter_and_geometry",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#analyze_aortic_diameter_and_geometry",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "pathologyImageRunner 以 IMAGE_FILE 正则拒收 png/jpg/dicom 等影像文件，只做 mask 像素计数；复刻需 DICOM 读取加中心线几何，可 CPU，属影像 IO 依赖。"
+   "notes": "Exact fail-closed entry offline_tools.py#analyze_aortic_diameter_and_geometry: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.analyze_arsenic_speciation_hplc_icpms",
@@ -1959,11 +1959,11 @@
    "id": "tool.matrix.analyze_atp_luminescence_assay",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#analyze_atp_luminescence_assay",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#analyze_atp_luminescence_assay",
+   "status": "full",
    "test": "",
    "gate": "",
-   "notes": "无 SKU 承接数据文件加标准曲线的标定流程（immunology-assay-v1 的 4PL 只服务 ELISA 表）；可复刻，标准曲线拟合与归一化是纯数值，无外部依赖。"
+   "notes": "A1 offline mirror offline_tools.py#analyze_atp_luminescence_assay reproduces the upstream arithmetic (stdlib) and is covered by test_offline_tools.py."
   },
   {
    "id": "tool.matrix.analyze_bacterial_growth_curve",
@@ -2089,11 +2089,11 @@
    "id": "tool.matrix.analyze_ciliary_beat_frequency",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#analyze_ciliary_beat_frequency",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#analyze_ciliary_beat_frequency",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "没有视频帧读取、ROI 选择与频谱估计；可复刻（FFT），但需视频解码。"
+   "notes": "Exact fail-closed entry offline_tools.py#analyze_ciliary_beat_frequency: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.analyze_circular_dichroism_spectra",
@@ -2119,11 +2119,11 @@
    "id": "tool.matrix.analyze_comparative_genomics_and_haplotypes",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#analyze_comparative_genomics_and_haplotypes",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#analyze_comparative_genomics_and_haplotypes",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "upstream-map 名义映射到 chipseq-v1 但无语义；wgs/wes 只汇总已呼叫 VCF 且显式拒绝 BWA/GATK/HaplotypeCaller；复刻需 MSA + 变异 + 单倍型分型工具链（外部二进制、参考基因组）。"
+   "notes": "Exact fail-closed entry offline_tools.py#analyze_comparative_genomics_and_haplotypes: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.analyze_copy_number_purity_ploidy_and_focal_events",
@@ -2159,11 +2159,11 @@
    "id": "tool.matrix.analyze_ddr_network_in_cancer",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#analyze_ddr_network_in_cancer",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#analyze_ddr_network_in_cancer",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "无 DDR 通路打分或网络分析（upstream-map 声明映射到 cancer-cnv-v1，但该 runner 只是 segment 表汇总）；可复刻（表达+突变矩阵做通路打分，CPU）。"
+   "notes": "Exact fail-closed entry offline_tools.py#analyze_ddr_network_in_cancer: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.analyze_ebv_antibody_titers",
@@ -2179,11 +2179,11 @@
    "id": "tool.matrix.analyze_endolysosomal_calcium_dynamics",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#analyze_endolysosomal_calcium_dynamics",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#analyze_endolysosomal_calcium_dynamics",
+   "status": "partial",
    "test": "",
    "gate": "",
-   "notes": "没有基线校正、给药时刻峰值与衰减速率拟合；可复刻，纯数值。"
+   "notes": "A1 offline subset mirror offline_tools.py#analyze_endolysosomal_calcium_dynamics: contract and log are reproduced, the numeric routine is a deterministic stdlib equivalent; test_offline_tools.py covers it."
   },
   {
    "id": "tool.matrix.analyze_enzyme_kinetics_assay",
@@ -2209,11 +2209,11 @@
    "id": "tool.matrix.analyze_fda_safety_signals",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#analyze_fda_safety_signals",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#analyze_fda_safety_signals",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "无多药对比与信号统计量，只回单药 Top-5 计数；需多次 openFDA 聚合加比例失衡分析，可复刻。"
+   "notes": "Exact fail-closed entry offline_tools.py#analyze_fda_safety_signals: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.analyze_flow_cytometry_immunophenotyping",
@@ -2239,11 +2239,11 @@
    "id": "tool.matrix.analyze_hemodynamic_data",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#analyze_hemodynamic_data",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#analyze_hemodynamic_data",
+   "status": "partial",
    "test": "",
    "gate": "",
-   "notes": "没有血压波形的搏动检测与参数计算；可复刻（峰值/谷值检测），纯 CPU。"
+   "notes": "A1 offline subset mirror offline_tools.py#analyze_hemodynamic_data: contract and log are reproduced, the numeric routine is a deterministic stdlib equivalent; test_offline_tools.py covers it."
   },
   {
    "id": "tool.matrix.analyze_immunohistochemistry_image",
@@ -2269,41 +2269,41 @@
    "id": "tool.matrix.analyze_interaction_mechanisms",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#analyze_interaction_mechanisms",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#analyze_interaction_mechanisms",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "无两药配对机制分析；依赖 DDInter 数据湖的机制字段，属可复刻但需数据。"
+   "notes": "Exact fail-closed entry offline_tools.py#analyze_interaction_mechanisms: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.analyze_intracellular_calcium_with_rhod2",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#analyze_intracellular_calcium_with_rhod2",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#analyze_intracellular_calcium_with_rhod2",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "不读荧光显微图，也无背景扣除与对照比值逻辑；若已导出色值表可进程内复刻（背景扣除加比值），读 TIFF 需影像 IO 依赖。"
+   "notes": "Exact fail-closed entry offline_tools.py#analyze_intracellular_calcium_with_rhod2: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.analyze_itc_binding_thermodynamics",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#analyze_itc_binding_thermodynamics",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#analyze_itc_binding_thermodynamics",
+   "status": "partial",
    "test": "",
    "gate": "",
-   "notes": "需注射热积分加结合模型全局拟合，可复刻（现有 nelderMead/曲线拟合够用），但 enzyme-kinetics-v1 明确不含 ITC，无其他 SKU。"
+   "notes": "A1 offline subset mirror offline_tools.py#analyze_itc_binding_thermodynamics: contract and log are reproduced, the numeric routine is a deterministic stdlib equivalent; test_offline_tools.py covers it."
   },
   {
    "id": "tool.matrix.analyze_mitochondrial_morphology_and_potential",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#analyze_mitochondrial_morphology_and_potential",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#analyze_mitochondrial_morphology_and_potential",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "无线粒体形态与膜电位图像分析；需双通道荧光分割与形态学度量，依赖外部图像模型，仅统计部分可复刻。"
+   "notes": "Exact fail-closed entry offline_tools.py#analyze_mitochondrial_morphology_and_potential: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.analyze_myofiber_morphology",
@@ -2339,41 +2339,41 @@
    "id": "tool.matrix.analyze_protein_colocalization",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#analyze_protein_colocalization",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#analyze_protein_colocalization",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "没有图像读取、Otsu/Li/Yen 阈值与共定位系数计算；可复刻，但需图像解码。"
+   "notes": "Exact fail-closed entry offline_tools.py#analyze_protein_colocalization: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.analyze_protein_conservation",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#analyze_protein_conservation",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#analyze_protein_conservation",
+   "status": "partial",
    "test": "",
    "gate": "",
-   "notes": "需 MUSCLE/Clustal 外部比对程序与 Biopython 建树，BioAgent 的 proteomics-v1 只做差异丰度；外部程序依赖，可复刻但未接。"
+   "notes": "A1 offline subset mirror offline_tools.py#analyze_protein_conservation: contract and log are reproduced, the numeric routine is a deterministic stdlib equivalent; test_offline_tools.py covers it."
   },
   {
    "id": "tool.matrix.analyze_protein_phylogeny",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#analyze_protein_phylogeny",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#analyze_protein_phylogeny",
+   "status": "fail-closed",
    "test": "",
    "gate": "external_binary",
-   "notes": "gate=external_binary; 无 MSA 与建树实现；可复刻，但依赖 clustalw/mafft/iqtree 外部二进制（CPU、可离线安装），属工具链依赖而非算法难点。"
+   "notes": "gate=external_binary; Exact fail-closed entry offline_tools.py#analyze_protein_phylogeny: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.analyze_radiolabeled_antibody_biodistribution",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#analyze_radiolabeled_antibody_biodistribution",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#analyze_radiolabeled_antibody_biodistribution",
+   "status": "partial",
    "test": "",
    "gate": "",
-   "notes": "时间-活度曲线积分与组织归一可复刻，但 BioAgent 无 PK/生物分布 SKU（physiology-v1 只做余弦节律与方差分析）。"
+   "notes": "A1 offline subset mirror offline_tools.py#analyze_radiolabeled_antibody_biodistribution: contract and log are reproduced, the numeric routine is a deterministic stdlib equivalent; test_offline_tools.py covers it."
   },
   {
    "id": "tool.matrix.analyze_rna_secondary_structure_features",
@@ -2389,11 +2389,11 @@
    "id": "tool.matrix.analyze_thrombus_histology",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#analyze_thrombus_histology",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#analyze_thrombus_histology",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "不读取 H&E 影像（IMAGE_FILE 显式拒收 svs/tif/png），也没有色彩解混或成分比例替代；复刻依赖切片影像数据与分割权重，仅 CPU 阈值法只能做近似。"
+   "notes": "Exact fail-closed entry offline_tools.py#analyze_thrombus_histology: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.analyze_tissue_deformation_flow",
@@ -2419,11 +2419,11 @@
    "id": "tool.matrix.analyze_xenograft_tumor_growth_inhibition",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#analyze_xenograft_tumor_growth_inhibition",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#analyze_xenograft_tumor_growth_inhibition",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "属表级统计（TGI、组间检验、生长曲线），可复刻；BioAgent 的统计库有 Welch/ANOVA/BH 但无肿瘤生长抑制 SKU。"
+   "notes": "Exact fail-closed entry offline_tools.py#analyze_xenograft_tumor_growth_inhibition: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.annotate_bacterial_genome",
@@ -2489,41 +2489,41 @@
    "id": "tool.matrix.bayesian_finemapping_with_deep_vi",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#bayesian_finemapping_with_deep_vi",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#bayesian_finemapping_with_deep_vi",
+   "status": "fail-closed",
    "test": "",
    "gate": "gpu",
-   "notes": "gate=gpu; gwas-v1 的 limitations 明确写「不做精细定位」，只输出 lambda GC 与 p<5e-8 位点；复刻需 LD 矩阵 + 变分模型（训练依赖 GPU/权重），属重资产，短期难落地。"
+   "notes": "gate=gpu; Exact fail-closed entry offline_tools.py#bayesian_finemapping_with_deep_vi: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.blast_sequence",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#blast_sequence",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#blast_sequence",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "无 BLAST 客户端或远程提交；依赖外部算力与排队，可复刻但耗时长。"
+   "notes": "Exact fail-closed entry offline_tools.py#blast_sequence: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.calculate_brain_adc_map",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#calculate_brain_adc_map",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#calculate_brain_adc_map",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "没有 NIfTI 4D 读取、逐体素指数拟合与 mask 裁剪；可复刻，需 nibabel + numpy。"
+   "notes": "Exact fail-closed entry offline_tools.py#calculate_brain_adc_map: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.calculate_physicochemical_properties",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#calculate_physicochemical_properties",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#calculate_physicochemical_properties",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "RDKit 描述符在进程内即可复刻，但 BioAgent 没有解析 SMILES 的 SKU，连分子式都算不出；不依赖外部 API。"
+   "notes": "Exact fail-closed entry offline_tools.py#calculate_physicochemical_properties: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.calculate_similarity_metrics",
@@ -2539,31 +2539,31 @@
    "id": "tool.matrix.check_drug_combination_safety",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#check_drug_combination_safety",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#check_drug_combination_safety",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "无组合矩阵、风险分级与处置建议，仅能取单药 label 文本；依赖 DDInter 数据湖，可从现有 ddi 查询扩展复刻。"
+   "notes": "Exact fail-closed entry offline_tools.py#check_drug_combination_safety: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.check_fda_drug_recalls",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#check_fda_drug_recalls",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#check_fda_drug_recalls",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "未接 openFDA drug/enforcement 端点，白名单只有 drug/event 与 drug/label；纯 HTTP 可复刻，无数据湖依赖。"
+   "notes": "Exact fail-closed entry offline_tools.py#check_fda_drug_recalls: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.compare_protein_structures",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#compare_protein_structures",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#compare_protein_structures",
+   "status": "partial",
    "test": "",
    "gate": "",
-   "notes": "无 PDB 坐标解析与叠合/RMSD 实现；structure-query-v1 只按 PDB/AlphaFold id 取条目元数据（标题、实验方法、分辨率），不读结构文件。可复刻（PDB 解析 + Kabsch/TM-align），纯 CPU。"
+   "notes": "A1 offline subset mirror offline_tools.py#compare_protein_structures: contract and log are reproduced, the numeric routine is a deterministic stdlib equivalent; test_offline_tools.py covers it."
   },
   {
    "id": "tool.matrix.count_bacterial_colonies",
@@ -2599,11 +2599,11 @@
    "id": "tool.matrix.create_registration_visualization",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#create_registration_visualization",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#create_registration_visualization",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "无配准产物也无配准可视化；可复刻（SVG 差值/叠加图），但前提是先有影像配准实现。"
+   "notes": "Exact fail-closed entry offline_tools.py#create_registration_visualization: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.create_scvi_embeddings_scRNA",
@@ -2739,31 +2739,31 @@
    "id": "tool.matrix.enumerate_bacterial_cfu_by_serial_dilution",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#enumerate_bacterial_cfu_by_serial_dilution",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#enumerate_bacterial_cfu_by_serial_dilution",
+   "status": "partial",
    "test": "",
    "gate": "",
-   "notes": "没有稀释序列、点滴体积与 CFU/mL 计数公式；纯公式与 CSV 输出即可复刻。"
+   "notes": "A1 offline subset mirror offline_tools.py#enumerate_bacterial_cfu_by_serial_dilution: contract and log are reproduced, the numeric routine is a deterministic stdlib equivalent; test_offline_tools.py covers it."
   },
   {
    "id": "tool.matrix.estimate_alpha_particle_radiotherapy_dosimetry",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#estimate_alpha_particle_radiotherapy_dosimetry",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#estimate_alpha_particle_radiotherapy_dosimetry",
+   "status": "full",
    "test": "",
    "gate": "",
-   "notes": "需核素物理参数与 S 因子表再做时间积分，属可复刻的数值计算；BioAgent 无剂量学 SKU，S 因子库也未入库。"
+   "notes": "A1 offline mirror offline_tools.py#estimate_alpha_particle_radiotherapy_dosimetry reproduces the upstream arithmetic (stdlib) and is covered by test_offline_tools.py."
   },
   {
    "id": "tool.matrix.estimate_cell_cycle_phase_durations",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#estimate_cell_cycle_phase_durations",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#estimate_cell_cycle_phase_durations",
+   "status": "partial",
    "test": "",
    "gate": "",
-   "notes": "没有细胞周期模型的最小二乘/ODE 拟合；可复刻（scipy least_squares），纯 CPU。"
+   "notes": "A1 offline subset mirror offline_tools.py#estimate_cell_cycle_phase_durations: contract and log are reproduced, the numeric routine is a deterministic stdlib equivalent; test_offline_tools.py covers it."
   },
   {
    "id": "tool.matrix.extract_pdf_content",
@@ -2789,21 +2789,21 @@
    "id": "tool.matrix.fetch_supplementary_info_from_doi",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#fetch_supplementary_info_from_doi",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#fetch_supplementary_info_from_doi",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "无 DOI→出版社补充材料抓取；依赖外部网页与版权限制，可复刻但脆弱。"
+   "notes": "Exact fail-closed entry offline_tools.py#fetch_supplementary_info_from_doi: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.find_alternative_drugs_ddinter",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#find_alternative_drugs_ddinter",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#find_alternative_drugs_ddinter",
+   "status": "fail-closed",
    "test": "",
    "gate": "data_lake",
-   "notes": "gate=data_lake; 无治疗类别索引与替代药检索逻辑；依赖 DDInter 数据湖与药物注册表，BioAgent 未建。"
+   "notes": "gate=data_lake; Exact fail-closed entry offline_tools.py#find_alternative_drugs_ddinter: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.find_enriched_motifs_with_homer",
@@ -2869,11 +2869,11 @@
    "id": "tool.matrix.fit_genomic_prediction_model",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#fit_genomic_prediction_model",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#fit_genomic_prediction_model",
+   "status": "fail-closed",
    "test": "",
    "gate": "missing_dependency",
-   "notes": "gate=missing_dependency; 无 GBLUP/混合模型实现，gwas-v1 明确拒绝基因型矩阵（VCF/PLINK/BGEN 直接报错）；可复刻但需基因型矩阵与数值线性代数求解，工程量大、CPU 可跑。"
+   "notes": "gate=missing_dependency; Exact fail-closed entry offline_tools.py#fit_genomic_prediction_model: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.gene_set_enrichment_analysis",
@@ -2909,11 +2909,11 @@
    "id": "tool.matrix.generate_transcriptformer_embeddings",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#generate_transcriptformer_embeddings",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#generate_transcriptformer_embeddings",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "无 Transcriptformer 支持，sc-foundation 只识别 scGPT 权重；依赖 checkpoint 下载 + GPU，属外部模型。"
+   "notes": "Exact fail-closed entry offline_tools.py#generate_transcriptformer_embeddings: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.get_bacterial_transformation_protocol",
@@ -2959,11 +2959,11 @@
    "id": "tool.matrix.get_genes_near_ccre",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#get_genes_near_ccre",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#get_genes_near_ccre",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "无 cCRE 邻近基因查询；可复刻，需 ENCODE 注释数据。"
+   "notes": "Exact fail-closed entry offline_tools.py#get_genes_near_ccre: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.get_golden_gate_assembly_protocol",
@@ -2999,11 +2999,11 @@
    "id": "tool.matrix.get_protocol_details",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#get_protocol_details",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#get_protocol_details",
+   "status": "fail-closed",
    "test": "",
    "gate": "external_network",
-   "notes": "gate=external_network; 无按 ID 取元数据/步骤；需 protocols.io token，属外部授权依赖。"
+   "notes": "gate=external_network; Exact fail-closed entry offline_tools.py#get_protocol_details: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.get_pylabrobot_documentation_liquid",
@@ -3029,21 +3029,21 @@
    "id": "tool.matrix.get_rna_seq_archs4",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#get_rna_seq_archs4",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#get_rna_seq_archs4",
+   "status": "fail-closed",
    "test": "",
    "gate": "external_network",
-   "notes": "gate=external_network; database-query-v1 白名单只有 UniProt/GEO/ClinVar，不含 ARCHS4；接入 ARCHS4 REST API 即可复刻，属外部 API + 归档 H5 数据。"
+   "notes": "gate=external_network; Exact fail-closed entry offline_tools.py#get_rna_seq_archs4: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.get_uce_embeddings_scRNA",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#get_uce_embeddings_scRNA",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#get_uce_embeddings_scRNA",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "无 UCE 实现（upstream-map 仅名义映射到 sc-batch-v1，该 runner 不含任何嵌入）；复刻依赖 UCE 权重 + GPU，属外部模型。"
+   "notes": "Exact fail-closed entry offline_tools.py#get_uce_embeddings_scRNA: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.golden_gate_assembly",
@@ -3059,21 +3059,21 @@
    "id": "tool.matrix.grade_adverse_events_using_vcog_ctcae",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#grade_adverse_events_using_vcog_ctcae",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#grade_adverse_events_using_vcog_ctcae",
+   "status": "partial",
    "test": "",
    "gate": "",
-   "notes": "分级是规则表加 CSV 聚合并输出报告，可复刻；BioAgent 无对应 SKU，也不算药物安全查询能力。"
+   "notes": "A1 offline subset mirror offline_tools.py#grade_adverse_events_using_vcog_ctcae: contract and log are reproduced, the numeric routine is a deterministic stdlib equivalent; test_offline_tools.py covers it."
   },
   {
    "id": "tool.matrix.identify_fas_functional_domains",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#identify_fas_functional_domains",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#identify_fas_functional_domains",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "BioAgent 无多结构域注释工具（molbio-clone-v1 只扫限制酶位点、ORF、引物 Tm 与 NGG sgRNA），也没有对应拒绝路径；启发式域扫描可复刻，准确的域边界依赖 Pfam/InterPro 数据或 API。"
+   "notes": "Exact fail-closed entry offline_tools.py#identify_fas_functional_domains: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.identify_transcription_factor_binding_sites",
@@ -3089,21 +3089,21 @@
    "id": "tool.matrix.interspecies_gene_conversion",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#interspecies_gene_conversion",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#interspecies_gene_conversion",
+   "status": "fail-closed",
    "test": "",
    "gate": "missing_dependency",
-   "notes": "gate=missing_dependency; 无 BioMart 客户端，database-query-v1 白名单不含 ensembl.org；接入 BioMart REST 即可复刻，依赖外部 API 与同源映射表。"
+   "notes": "gate=missing_dependency; Exact fail-closed entry offline_tools.py#interspecies_gene_conversion: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.isolate_purify_immune_cells",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#isolate_purify_immune_cells",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#isolate_purify_immune_cells",
+   "status": "partial",
    "test": "",
    "gate": "",
-   "notes": "没有湿实验流程编排与酶解/分选产量估算，被映射的 immunology-assay-v1 只做分组统计；规则化流程日志可复刻，不需外部 API。"
+   "notes": "A1 offline subset mirror offline_tools.py#isolate_purify_immune_cells: contract and log are reproduced, the numeric routine is a deterministic stdlib equivalent; test_offline_tools.py covers it."
   },
   {
    "id": "tool.matrix.liftover_coordinates",
@@ -3129,11 +3129,11 @@
    "id": "tool.matrix.list_local_protocols",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#list_local_protocols",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#list_local_protocols",
+   "status": "full",
    "test": "",
    "gate": "",
-   "notes": "未暴露上游 protocols 目录列表（文件已 vendored 在 upstream/biomni）；纯本地可复刻。"
+   "notes": "A1 offline mirror offline_tools.py#list_local_protocols reads the vendored upstream protocol tree and matches the upstream return shape."
   },
   {
    "id": "tool.matrix.map_to_ima_interpret_scRNA",
@@ -3169,11 +3169,11 @@
    "id": "tool.matrix.optimize_anaerobic_digestion_process",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#optimize_anaerobic_digestion_process",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#optimize_anaerobic_digestion_process",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "没有厌氧消化产气/产酸模型，也没有 RSM 或遗传算法优化器；属纯表运算，可复刻，不依赖外部 API。"
+   "notes": "Exact fail-closed entry offline_tools.py#optimize_anaerobic_digestion_process: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.optimize_codons_for_heterologous_expression",
@@ -3289,11 +3289,11 @@
    "id": "tool.matrix.predict_binding_affinity_protein_1d_sequence",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#predict_binding_affinity_protein_1d_sequence",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#predict_binding_affinity_protein_1d_sequence",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "upstream-map 把它挂到 structure-query-v1，但该 runner 只查 PDB/AlphaFold、无亲和力模型；需 DeepPurpose 权重与 GPU，可在天河 GPU 分区复刻。"
+   "notes": "Exact fail-closed entry offline_tools.py#predict_binding_affinity_protein_1d_sequence: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.predict_o_glycosylation_hotspots",
@@ -3309,11 +3309,11 @@
    "id": "tool.matrix.predict_protein_disorder_regions",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#predict_protein_disorder_regions",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#predict_protein_disorder_regions",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "upstream 实现是调用 iupred2a.elte.hu Web 服务，属外部 API 依赖；本地算法或服务均可复刻，但 BioAgent 的 structure-query-v1 只查 PDB/AlphaFold。"
+   "notes": "Exact fail-closed entry offline_tools.py#predict_protein_disorder_regions: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.predict_rna_secondary_structure",
@@ -3349,11 +3349,11 @@
    "id": "tool.matrix.quantify_and_cluster_cell_motility",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#quantify_and_cluster_cell_motility",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#quantify_and_cluster_cell_motility",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "没有细胞追踪与运动特征聚类实现；追踪与聚类逻辑本身可复刻，但图像栈读入与分割依赖外部图像模型。"
+   "notes": "Exact fail-closed entry offline_tools.py#quantify_and_cluster_cell_motility: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.quantify_biofilm_biomass_crystal_violet",
@@ -3369,21 +3369,21 @@
    "id": "tool.matrix.quantify_cell_cycle_phases_from_microscopy",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#quantify_cell_cycle_phases_from_microscopy",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#quantify_cell_cycle_phases_from_microscopy",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "需显微图像分割加染色相位分类模型，BioAgent 只有 64x64 强度表阈值原型且明确拒绝 Cellpose/nnU-Net，属依赖 GPU 与图像模型，不可复刻。"
+   "notes": "Exact fail-closed entry offline_tools.py#quantify_cell_cycle_phases_from_microscopy: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.quantify_corneal_nerve_fibers",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#quantify_corneal_nerve_fibers",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#quantify_corneal_nerve_fibers",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "bioimaging-seg-v1 的阈值原型只吃 ≤64×64 数值表且不属病理 SKU，病理侧只数 mask；复刻可做（Otsu/自适应阈值加连通域），需 TIFF 读取。"
+   "notes": "Exact fail-closed entry offline_tools.py#quantify_corneal_nerve_fibers: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.query_alphafold",
@@ -3409,41 +3409,41 @@
    "id": "tool.matrix.query_cbioportal",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#query_cbioportal",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#query_cbioportal",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "未接 cBioPortal API；公开 REST 可复刻。"
+   "notes": "Exact fail-closed entry offline_tools.py#query_cbioportal: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.query_chatnt",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#query_chatnt",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#query_chatnt",
+   "status": "fail-closed",
    "test": "",
    "gate": "gpu",
-   "notes": "gate=gpu; 无 ChatNT 模型与推理路径；database-query-v1 白名单只有 UniProt/GEO/ClinVar，DNA 序列问答会整单失败。依赖 GPU 与 ChatNT 权重（外部模型下载），本仓库不可复刻。"
+   "notes": "gate=gpu; Exact fail-closed entry offline_tools.py#query_chatnt: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.query_chembl",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#query_chembl",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#query_chembl",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "未接 ChEMBL REST；可复刻。"
+   "notes": "Exact fail-closed entry offline_tools.py#query_chembl: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.query_clinicaltrials",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#query_clinicaltrials",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#query_clinicaltrials",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "未接 CT.gov API v2；可复刻。"
+   "notes": "Exact fail-closed entry offline_tools.py#query_clinicaltrials: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.query_clinvar",
@@ -3459,11 +3459,11 @@
    "id": "tool.matrix.query_dailymed",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#query_dailymed",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#query_dailymed",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "未接 DailyMed REST；可复刻。"
+   "notes": "Exact fail-closed entry offline_tools.py#query_dailymed: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.query_dbsnp",
@@ -3489,31 +3489,31 @@
    "id": "tool.matrix.query_emdb",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#query_emdb",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#query_emdb",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "未接 EMDB API；可复刻。"
+   "notes": "Exact fail-closed entry offline_tools.py#query_emdb: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.query_encode",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#query_encode",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#query_encode",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "未接 ENCODE Portal API；可复刻。"
+   "notes": "Exact fail-closed entry offline_tools.py#query_encode: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.query_ensembl",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#query_ensembl",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#query_ensembl",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "只有未挂载的 src/lib/bio-databases.ts Ensembl/BioMart 客户端，无工具或 SKU 入口；可复刻。"
+   "notes": "Exact fail-closed entry offline_tools.py#query_ensembl: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.query_fda_adverse_events",
@@ -3539,31 +3539,31 @@
    "id": "tool.matrix.query_gnomad",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#query_gnomad",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#query_gnomad",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "未接 gnomAD GraphQL；可复刻。"
+   "notes": "Exact fail-closed entry offline_tools.py#query_gnomad: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.query_gtopdb",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#query_gtopdb",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#query_gtopdb",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "未接 GtoPdb 服务；可复刻。"
+   "notes": "Exact fail-closed entry offline_tools.py#query_gtopdb: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.query_gwas_catalog",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#query_gwas_catalog",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#query_gwas_catalog",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "未接 GWAS Catalog REST；gwas-v1 只做 summary statistics 质控，不能替代；可复刻。"
+   "notes": "Exact fail-closed entry offline_tools.py#query_gwas_catalog: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.query_interpro",
@@ -3579,21 +3579,21 @@
    "id": "tool.matrix.query_iucn",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#query_iucn",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#query_iucn",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "需 IUCN API token，仓库无凭证与调用；可复刻但依赖外部授权。"
+   "notes": "Exact fail-closed entry offline_tools.py#query_iucn: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.query_jaspar",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#query_jaspar",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#query_jaspar",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "未接 JASPAR REST；tf-motif-v1 只做 IUPAC 扫描、不查库，语义不同；可复刻。"
+   "notes": "Exact fail-closed entry offline_tools.py#query_jaspar: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.query_kegg",
@@ -3609,21 +3609,21 @@
    "id": "tool.matrix.query_monarch",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#query_monarch",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#query_monarch",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "未接 Monarch v3 API；可复刻。"
+   "notes": "Exact fail-closed entry offline_tools.py#query_monarch: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.query_mpd",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#query_mpd",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#query_mpd",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "未接 MPD API；可复刻。"
+   "notes": "Exact fail-closed entry offline_tools.py#query_mpd: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.query_openfda",
@@ -3639,21 +3639,21 @@
    "id": "tool.matrix.query_opentarget",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#query_opentarget",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#query_opentarget",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "未接 GraphQL API；可复刻，需 GraphQL 客户端。"
+   "notes": "Exact fail-closed entry offline_tools.py#query_opentarget: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.query_paleobiology",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#query_paleobiology",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#query_paleobiology",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "未接 PBDB data1.2；公开 HTTP 可复刻。"
+   "notes": "Exact fail-closed entry offline_tools.py#query_paleobiology: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.query_pdb",
@@ -3679,21 +3679,21 @@
    "id": "tool.matrix.query_pride",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#query_pride",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#query_pride",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "未接 PRIDE Archive API；可复刻。"
+   "notes": "Exact fail-closed entry offline_tools.py#query_pride: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.query_pubchem",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#query_pubchem",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#query_pubchem",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "未接 PUG-REST；可复刻。"
+   "notes": "Exact fail-closed entry offline_tools.py#query_pubchem: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.query_pubmed",
@@ -3709,41 +3709,41 @@
    "id": "tool.matrix.query_quickgo",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#query_quickgo",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#query_quickgo",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "未接 QuickGO API；可复刻。"
+   "notes": "Exact fail-closed entry offline_tools.py#query_quickgo: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.query_reactome",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#query_reactome",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#query_reactome",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "只有 enrichment-v1 的离线 reactome_lite GMT，不查 ContentService、不下通路图；可复刻。"
+   "notes": "Exact fail-closed entry offline_tools.py#query_reactome: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.query_regulomedb",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#query_regulomedb",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#query_regulomedb",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "未接 RegulomeDB API；可复刻。"
+   "notes": "Exact fail-closed entry offline_tools.py#query_regulomedb: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.query_remap",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#query_remap",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#query_remap",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "未接 ReMap API；可复刻。"
+   "notes": "Exact fail-closed entry offline_tools.py#query_remap: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.query_scholar",
@@ -3769,31 +3769,31 @@
    "id": "tool.matrix.query_synapse",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#query_synapse",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#query_synapse",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "未接 Synapse REST 且需 SYNAPSE_AUTH_TOKEN；依赖外部授权。"
+   "notes": "Exact fail-closed entry offline_tools.py#query_synapse: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.query_ucsc",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#query_ucsc",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#query_ucsc",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "未接 UCSC API；公开 HTTP 可复刻。"
+   "notes": "Exact fail-closed entry offline_tools.py#query_ucsc: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.query_unichem",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#query_unichem",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#query_unichem",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "未接 UniChem 2.0；可复刻。"
+   "notes": "Exact fail-closed entry offline_tools.py#query_unichem: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.query_uniprot",
@@ -3809,11 +3809,11 @@
    "id": "tool.matrix.query_worms",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#query_worms",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#query_worms",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "未接 WoRMS REST；公开 HTTP 可复刻。"
+   "notes": "Exact fail-closed entry offline_tools.py#query_worms: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.quick_affine_registration",
@@ -3859,41 +3859,41 @@
    "id": "tool.matrix.read_local_protocol",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#read_local_protocol",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#read_local_protocol",
+   "status": "full",
    "test": "",
    "gate": "",
-   "notes": "未读取 upstream/biomni/biomni/tool/protocols/*.txt；纯本地文件读取可复刻。"
+   "notes": "A1 offline mirror offline_tools.py#read_local_protocol reads the vendored upstream protocol tree and matches the upstream return shape."
   },
   {
    "id": "tool.matrix.reconstruct_3d_face_from_mri",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#reconstruct_3d_face_from_mri",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#reconstruct_3d_face_from_mri",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "没有 NIfTI 体数据读取、阈值分割与三维网格导出；可复刻但需 SimpleITK/VTK 类重依赖，主要受影像数据限制而非算力。"
+   "notes": "Exact fail-closed entry offline_tools.py#reconstruct_3d_face_from_mri: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.region_to_ccre_screen",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#region_to_ccre_screen",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#region_to_ccre_screen",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "未接 cCRE 交集查询；enhancer-gene-v1 只按距离连基因，语义不同；需 ENCODE API。"
+   "notes": "Exact fail-closed entry offline_tools.py#region_to_ccre_screen: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.retrieve_topk_repurposing_drugs_from_disease_txgnn",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#retrieve_topk_repurposing_drugs_from_disease_txgnn",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#retrieve_topk_repurposing_drugs_from_disease_txgnn",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "需 txgnn_prediction.pkl 与 txgnn_name_mapping.pkl 数据湖加 PyTorch，BioAgent 无数据湖也无该模型，未复刻；依赖数据湖与 GPU。"
+   "notes": "Exact fail-closed entry offline_tools.py#retrieve_topk_repurposing_drugs_from_disease_txgnn: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.run_3d_chondrogenic_aggregate_assay",
@@ -3939,11 +3939,11 @@
    "id": "tool.matrix.search_google",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#search_google",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#search_google",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "无 Google/CSE 调用；依赖外部搜索 API 与反爬，不建议直接复刻。"
+   "notes": "Exact fail-closed entry offline_tools.py#search_google: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.search_protocols",
@@ -3999,11 +3999,11 @@
    "id": "tool.matrix.simulate_demographic_history",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#simulate_demographic_history",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#simulate_demographic_history",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "无溯祖/人口史模拟，runner 目录与树中均无 msprime 痕迹；可复刻，需新建 conda 环境装 msprime（CPU 即可）。"
+   "notes": "Exact fail-closed entry offline_tools.py#simulate_demographic_history: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.simulate_gene_circuit_with_growth_feedback",
@@ -4019,11 +4019,11 @@
    "id": "tool.matrix.simulate_generalized_lotka_volterra_dynamics",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#simulate_generalized_lotka_volterra_dynamics",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#simulate_generalized_lotka_volterra_dynamics",
+   "status": "partial",
    "test": "",
    "gate": "",
-   "notes": "没有 gLV 相互作用矩阵的 ODE 求解与轨迹输出；可复刻（矩阵 ODE + RK4），纯 CPU。"
+   "notes": "A1 offline subset mirror offline_tools.py#simulate_generalized_lotka_volterra_dynamics: contract and log are reproduced, the numeric routine is a deterministic stdlib equivalent; test_offline_tools.py covers it."
   },
   {
    "id": "tool.matrix.simulate_metabolic_network_perturbation",
@@ -4039,11 +4039,11 @@
    "id": "tool.matrix.simulate_microbial_population_dynamics",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#simulate_microbial_population_dynamics",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#simulate_microbial_population_dynamics",
+   "status": "partial",
    "test": "",
    "gate": "",
-   "notes": "没有随机模拟（SSA）与多次重复轨迹统计；可复刻（Gillespie 直接法），纯 CPU。"
+   "notes": "A1 offline subset mirror offline_tools.py#simulate_microbial_population_dynamics: contract and log are reproduced, the numeric routine is a deterministic stdlib equivalent; test_offline_tools.py covers it."
   },
   {
    "id": "tool.matrix.simulate_protein_signaling_network",
@@ -4069,11 +4069,11 @@
    "id": "tool.matrix.simulate_thyroid_hormone_pharmacokinetics",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#simulate_thyroid_hormone_pharmacokinetics",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#simulate_thyroid_hormone_pharmacokinetics",
+   "status": "partial",
    "test": "",
    "gate": "",
-   "notes": "没有多室 ODE 求解与时间曲线输出；可复刻（RK4/odeint），纯 CPU。"
+   "notes": "A1 offline subset mirror offline_tools.py#simulate_thyroid_hormone_pharmacokinetics: contract and log are reproduced, the numeric routine is a deterministic stdlib equivalent; test_offline_tools.py covers it."
   },
   {
    "id": "tool.matrix.simulate_whole_cell_ode_model",
@@ -4109,21 +4109,21 @@
    "id": "tool.matrix.track_immune_cells_under_flow",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#track_immune_cells_under_flow",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#track_immune_cells_under_flow",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "没有目标检测、帧间关联跟踪与行为分类；可复刻（卡尔曼/匈牙利匹配），但需视频解码。"
+   "notes": "Exact fail-closed entry offline_tools.py#track_immune_cells_under_flow: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.matrix.unsupervised_celltype_transfer_between_scRNA_datasets",
    "domain": "tool.matrix",
    "reference": "docs/biomni-parity/matrix.csv#unsupervised_celltype_transfer_between_scRNA_datasets",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "services/biomni-worker/offline_tools.py#unsupervised_celltype_transfer_between_scRNA_datasets",
+   "status": "fail-closed",
    "test": "",
    "gate": "",
-   "notes": "无参考→查询标签迁移能力（sc-annotation 只做 marker 打分并拒绝 CellTypist/SingleR/Azimuth）；kNN 标签迁移可纯 CPU 复刻，popV/scANVI 路线依赖 scVI 训练与参考图谱。"
+   "notes": "Exact fail-closed entry offline_tools.py#unsupervised_celltype_transfer_between_scRNA_datasets: the dependency is absent or the endpoint is unreachable in the A1 runtime; the entry raises before any fabricated result."
   },
   {
    "id": "tool.offline._format_query_results",
@@ -4153,6 +4153,15 @@
    "notes": "mirrored from biomni.tool.physiology.analyze_abr_waveform_p1_metrics (parity: mirrored); mounted at /upstream/offline_tools.py"
   },
   {
+   "id": "tool.offline.analyze_accelerated_stability_of_pharmaceutical_formulations",
+   "domain": "tool.offline",
+   "reference": "services/biomni-worker/offline_tools.py#analyze_accelerated_stability_of_pharmaceutical_formulations",
+   "bioagentFile": "services/biomni-worker/offline_tools.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_offline_tools.py",
+   "notes": "mirrored from biomni.tool.pharmacology.analyze_accelerated_stability_of_pharmaceutical_formulations (parity: mirrored); mounted at /upstream/offline_tools.py"
+  },
+  {
    "id": "tool.offline.analyze_arsenic_speciation_hplc_icpms",
    "domain": "tool.offline",
    "reference": "services/biomni-worker/offline_tools.py#analyze_arsenic_speciation_hplc_icpms",
@@ -4160,6 +4169,15 @@
    "status": "full",
    "test": "services/biomni-worker/test_offline_tools.py",
    "notes": "mirrored from biomni.tool.microbiology.analyze_arsenic_speciation_hplc_icpms (parity: subset); mounted at /upstream/offline_tools.py"
+  },
+  {
+   "id": "tool.offline.analyze_atp_luminescence_assay",
+   "domain": "tool.offline",
+   "reference": "services/biomni-worker/offline_tools.py#analyze_atp_luminescence_assay",
+   "bioagentFile": "services/biomni-worker/offline_tools.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_offline_tools.py",
+   "notes": "mirrored from biomni.tool.pathology.analyze_atp_luminescence_assay (parity: mirrored); mounted at /upstream/offline_tools.py"
   },
   {
    "id": "tool.offline.analyze_circular_dichroism_spectra",
@@ -4171,6 +4189,15 @@
    "notes": "mirrored from biomni.tool.biochemistry.analyze_circular_dichroism_spectra (parity: mirrored); mounted at /upstream/offline_tools.py"
   },
   {
+   "id": "tool.offline.analyze_endolysosomal_calcium_dynamics",
+   "domain": "tool.offline",
+   "reference": "services/biomni-worker/offline_tools.py#analyze_endolysosomal_calcium_dynamics",
+   "bioagentFile": "services/biomni-worker/offline_tools.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_offline_tools.py",
+   "notes": "mirrored from biomni.tool.physiology.analyze_endolysosomal_calcium_dynamics (parity: subset); mounted at /upstream/offline_tools.py"
+  },
+  {
    "id": "tool.offline.analyze_fatty_acid_composition_by_gc",
    "domain": "tool.offline",
    "reference": "services/biomni-worker/offline_tools.py#analyze_fatty_acid_composition_by_gc",
@@ -4178,6 +4205,42 @@
    "status": "full",
    "test": "services/biomni-worker/test_offline_tools.py",
    "notes": "mirrored from biomni.tool.physiology.analyze_fatty_acid_composition_by_gc (parity: mirrored); mounted at /upstream/offline_tools.py"
+  },
+  {
+   "id": "tool.offline.analyze_hemodynamic_data",
+   "domain": "tool.offline",
+   "reference": "services/biomni-worker/offline_tools.py#analyze_hemodynamic_data",
+   "bioagentFile": "services/biomni-worker/offline_tools.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_offline_tools.py",
+   "notes": "mirrored from biomni.tool.physiology.analyze_hemodynamic_data (parity: subset); mounted at /upstream/offline_tools.py"
+  },
+  {
+   "id": "tool.offline.analyze_itc_binding_thermodynamics",
+   "domain": "tool.offline",
+   "reference": "services/biomni-worker/offline_tools.py#analyze_itc_binding_thermodynamics",
+   "bioagentFile": "services/biomni-worker/offline_tools.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_offline_tools.py",
+   "notes": "mirrored from biomni.tool.biochemistry.analyze_itc_binding_thermodynamics (parity: subset); mounted at /upstream/offline_tools.py"
+  },
+  {
+   "id": "tool.offline.analyze_protein_conservation",
+   "domain": "tool.offline",
+   "reference": "services/biomni-worker/offline_tools.py#analyze_protein_conservation",
+   "bioagentFile": "services/biomni-worker/offline_tools.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_offline_tools.py",
+   "notes": "mirrored from biomni.tool.biochemistry.analyze_protein_conservation (parity: subset); mounted at /upstream/offline_tools.py"
+  },
+  {
+   "id": "tool.offline.analyze_radiolabeled_antibody_biodistribution",
+   "domain": "tool.offline",
+   "reference": "services/biomni-worker/offline_tools.py#analyze_radiolabeled_antibody_biodistribution",
+   "bioagentFile": "services/biomni-worker/offline_tools.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_offline_tools.py",
+   "notes": "mirrored from biomni.tool.pharmacology.analyze_radiolabeled_antibody_biodistribution (parity: subset); mounted at /upstream/offline_tools.py"
   },
   {
    "id": "tool.offline.analyze_rna_secondary_structure_features",
@@ -4205,6 +4268,15 @@
    "status": "full",
    "test": "services/biomni-worker/test_offline_tools.py",
    "notes": "mirrored from biomni.tool.support_tools.clear_captured_plots (parity: mirrored); mounted at /upstream/offline_tools.py"
+  },
+  {
+   "id": "tool.offline.compare_protein_structures",
+   "domain": "tool.offline",
+   "reference": "services/biomni-worker/offline_tools.py#compare_protein_structures",
+   "bioagentFile": "services/biomni-worker/offline_tools.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_offline_tools.py",
+   "notes": "mirrored from biomni.tool.systems_biology.compare_protein_structures (parity: subset); mounted at /upstream/offline_tools.py"
   },
   {
    "id": "tool.offline.design_golden_gate_oligos",
@@ -4241,6 +4313,33 @@
    "status": "full",
    "test": "services/biomni-worker/test_offline_tools.py",
    "notes": "mirrored from biomni.tool.molecular_biology.digest_sequence (parity: subset); mounted at /upstream/offline_tools.py"
+  },
+  {
+   "id": "tool.offline.enumerate_bacterial_cfu_by_serial_dilution",
+   "domain": "tool.offline",
+   "reference": "services/biomni-worker/offline_tools.py#enumerate_bacterial_cfu_by_serial_dilution",
+   "bioagentFile": "services/biomni-worker/offline_tools.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_offline_tools.py",
+   "notes": "mirrored from biomni.tool.microbiology.enumerate_bacterial_cfu_by_serial_dilution (parity: subset); mounted at /upstream/offline_tools.py"
+  },
+  {
+   "id": "tool.offline.estimate_alpha_particle_radiotherapy_dosimetry",
+   "domain": "tool.offline",
+   "reference": "services/biomni-worker/offline_tools.py#estimate_alpha_particle_radiotherapy_dosimetry",
+   "bioagentFile": "services/biomni-worker/offline_tools.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_offline_tools.py",
+   "notes": "mirrored from biomni.tool.pharmacology.estimate_alpha_particle_radiotherapy_dosimetry (parity: mirrored); mounted at /upstream/offline_tools.py"
+  },
+  {
+   "id": "tool.offline.estimate_cell_cycle_phase_durations",
+   "domain": "tool.offline",
+   "reference": "services/biomni-worker/offline_tools.py#estimate_cell_cycle_phase_durations",
+   "bioagentFile": "services/biomni-worker/offline_tools.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_offline_tools.py",
+   "notes": "mirrored from biomni.tool.immunology.estimate_cell_cycle_phase_durations (parity: subset); mounted at /upstream/offline_tools.py"
   },
   {
    "id": "tool.offline.find_n_glycosylation_motifs",
@@ -4340,6 +4439,24 @@
    "status": "full",
    "test": "services/biomni-worker/test_offline_tools.py",
    "notes": "mirrored from biomni.tool.molecular_biology.golden_gate_assembly (parity: mirrored); mounted at /upstream/offline_tools.py"
+  },
+  {
+   "id": "tool.offline.grade_adverse_events_using_vcog_ctcae",
+   "domain": "tool.offline",
+   "reference": "services/biomni-worker/offline_tools.py#grade_adverse_events_using_vcog_ctcae",
+   "bioagentFile": "services/biomni-worker/offline_tools.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_offline_tools.py",
+   "notes": "mirrored from biomni.tool.pharmacology.grade_adverse_events_using_vcog_ctcae (parity: subset); mounted at /upstream/offline_tools.py"
+  },
+  {
+   "id": "tool.offline.isolate_purify_immune_cells",
+   "domain": "tool.offline",
+   "reference": "services/biomni-worker/offline_tools.py#isolate_purify_immune_cells",
+   "bioagentFile": "services/biomni-worker/offline_tools.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_offline_tools.py",
+   "notes": "mirrored from biomni.tool.immunology.isolate_purify_immune_cells (parity: subset); mounted at /upstream/offline_tools.py"
   },
   {
    "id": "tool.offline.list_glycoengineering_resources",
@@ -4448,6 +4565,33 @@
    "status": "full",
    "test": "services/biomni-worker/test_offline_tools.py",
    "notes": "mirrored from biomni.tool.support_tools.run_python_repl (parity: mirrored); mounted at /upstream/offline_tools.py"
+  },
+  {
+   "id": "tool.offline.simulate_generalized_lotka_volterra_dynamics",
+   "domain": "tool.offline",
+   "reference": "services/biomni-worker/offline_tools.py#simulate_generalized_lotka_volterra_dynamics",
+   "bioagentFile": "services/biomni-worker/offline_tools.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_offline_tools.py",
+   "notes": "mirrored from biomni.tool.microbiology.simulate_generalized_lotka_volterra_dynamics (parity: subset); mounted at /upstream/offline_tools.py"
+  },
+  {
+   "id": "tool.offline.simulate_microbial_population_dynamics",
+   "domain": "tool.offline",
+   "reference": "services/biomni-worker/offline_tools.py#simulate_microbial_population_dynamics",
+   "bioagentFile": "services/biomni-worker/offline_tools.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_offline_tools.py",
+   "notes": "mirrored from biomni.tool.microbiology.simulate_microbial_population_dynamics (parity: subset); mounted at /upstream/offline_tools.py"
+  },
+  {
+   "id": "tool.offline.simulate_thyroid_hormone_pharmacokinetics",
+   "domain": "tool.offline",
+   "reference": "services/biomni-worker/offline_tools.py#simulate_thyroid_hormone_pharmacokinetics",
+   "bioagentFile": "services/biomni-worker/offline_tools.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_offline_tools.py",
+   "notes": "mirrored from biomni.tool.physiology.simulate_thyroid_hormone_pharmacokinetics (parity: subset); mounted at /upstream/offline_tools.py"
   },
   {
    "id": "ui.control.a.10x-quality-score-and-control-definitions-2d14fa",

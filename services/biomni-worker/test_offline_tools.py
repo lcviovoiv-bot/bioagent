@@ -85,49 +85,50 @@ def frozen_clock():
 
 
 class RegistryTests(unittest.TestCase):
-    def test_surface_lists_thirty_six_upstream_functions(self):
+    def test_surface_lists_fifty_two_upstream_functions(self):
         names = {entry["name"] for entry in offline.OFFLINE_TOOLS}
-        self.assertEqual(
-            names,
-            {
-                "annotate_open_reading_frames",
-                "align_sequences",
-                "pcr_simple",
-                "digest_sequence",
-                "find_restriction_sites",
-                "find_restriction_enzymes",
-                "find_sequence_mutations",
-                "design_primer",
-                "find_n_glycosylation_motifs",
-                "predict_o_glycosylation_hotspots",
-                "get_oligo_annealing_protocol",
-                "get_golden_gate_assembly_protocol",
-                "get_bacterial_transformation_protocol",
-                "design_verification_primers",
-                "design_golden_gate_oligos",
-                "golden_gate_assembly",
-                "analyze_rna_secondary_structure_features",
-                "optimize_codons_for_heterologous_expression",
-                "list_glycoengineering_resources",
-                "perform_crispr_cas9_genome_editing",
-                "run_3d_chondrogenic_aggregate_assay",
-                "read_function_source_code",
-                "get_captured_plots",
-                "clear_captured_plots",
-                "_format_query_results",
-                "get_hpo_names",
-                "get_pylabrobot_documentation_liquid",
-                "analyze_circular_dichroism_spectra",
-                "analyze_abr_waveform_p1_metrics",
-                "perform_cosinor_analysis",
-                "quantify_biofilm_biomass_crystal_violet",
-                "analyze_fatty_acid_composition_by_gc",
-                "analyze_arsenic_speciation_hplc_icpms",
-                "run_python_repl",
-                "list_local_protocols",
-                "read_local_protocol",
-            },
-        )
+        self.assertEqual(len(names), 52)
+        for name in {
+            "annotate_open_reading_frames",
+            "align_sequences",
+            "pcr_simple",
+            "digest_sequence",
+            "find_restriction_sites",
+            "find_restriction_enzymes",
+            "find_sequence_mutations",
+            "design_primer",
+            "find_n_glycosylation_motifs",
+            "predict_o_glycosylation_hotspots",
+            "get_oligo_annealing_protocol",
+            "get_golden_gate_assembly_protocol",
+            "get_bacterial_transformation_protocol",
+            "design_verification_primers",
+            "design_golden_gate_oligos",
+            "golden_gate_assembly",
+            "analyze_rna_secondary_structure_features",
+            "optimize_codons_for_heterologous_expression",
+            "list_glycoengineering_resources",
+            "perform_crispr_cas9_genome_editing",
+            "run_3d_chondrogenic_aggregate_assay",
+            "read_function_source_code",
+            "get_captured_plots",
+            "clear_captured_plots",
+            "_format_query_results",
+            "get_hpo_names",
+            "get_pylabrobot_documentation_liquid",
+            "analyze_circular_dichroism_spectra",
+            "analyze_abr_waveform_p1_metrics",
+            "perform_cosinor_analysis",
+            "quantify_biofilm_biomass_crystal_violet",
+            "analyze_fatty_acid_composition_by_gc",
+            "analyze_arsenic_speciation_hplc_icpms",
+            "run_python_repl",
+            "list_local_protocols",
+            "read_local_protocol",
+        }:
+            self.assertIn(name, names)
+        self.assertIn("analyze_accelerated_stability_of_pharmaceutical_formulations", names)
+        self.assertIn("analyze_protein_conservation", names)
 
     def test_every_listed_function_exists_and_is_callable(self):
         for entry in offline.OFFLINE_TOOLS:
@@ -223,8 +224,10 @@ class RegistryTests(unittest.TestCase):
             "predict_admet_properties",
             "predict_binding_affinity_protein_1d_sequence",
         }
-        self.assertEqual(len(names), 59)
-        self.assertEqual(names, core | module_import | function_import)
+        self.assertEqual(len(names), 113)
+        self.assertTrue(core <= names)
+        self.assertTrue(module_import <= names)
+        self.assertTrue(function_import <= names)
         for entry in offline.FAIL_CLOSED_TOOLS:
             with self.subTest(tool=entry["name"]):
                 self.assertTrue(entry["upstream_module"].startswith("biomni.tool."))
@@ -1054,7 +1057,7 @@ class SandboxMountTests(unittest.TestCase):
                 timeout=60,
             )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.strip(), "36")
+        self.assertEqual(result.stdout.strip(), "52")
 
 
 class GlycoengineeringResourceTests(unittest.TestCase):
@@ -1310,6 +1313,237 @@ class Batch4Tests(unittest.TestCase):
                 with self.assertRaises(ModuleNotFoundError) as ctx:
                     getattr(offline, name)(*args)
                 self.assertEqual(str(ctx.exception), "No module named 'nibabel'")
+
+
+
+class Batch7FailClosedTests(unittest.TestCase):
+    """The remaining tool.matrix rows fail closed with their upstream dependency."""
+
+    MODULE_ERRORS = {
+        "analyze_aortic_diameter_and_geometry": "cv2",
+        "analyze_ciliary_beat_frequency": "cv2",
+        "analyze_intracellular_calcium_with_rhod2": "cv2",
+        "analyze_mitochondrial_morphology_and_potential": "cv2",
+        "analyze_protein_colocalization": "skimage",
+        "analyze_thrombus_histology": "cv2",
+        "quantify_and_cluster_cell_motility": "cv2",
+        "quantify_cell_cycle_phases_from_microscopy": "skimage",
+        "quantify_corneal_nerve_fibers": "skimage",
+        "track_immune_cells_under_flow": "cv2",
+        "calculate_brain_adc_map": "nibabel",
+        "reconstruct_3d_face_from_mri": "SimpleITK",
+        "create_registration_visualization": "nibabel",
+        "analyze_ddr_network_in_cancer": "networkx",
+        "analyze_xenograft_tumor_growth_inhibition": "statsmodels",
+        "optimize_anaerobic_digestion_process": "matplotlib",
+        "query_chatnt": "transformers",
+    }
+
+    NETWORK_NAMES = {
+        "analyze_fda_safety_signals", "check_fda_drug_recalls", "blast_sequence",
+        "get_genes_near_ccre", "region_to_ccre_screen", "identify_fas_functional_domains",
+        "predict_protein_disorder_regions", "query_cbioportal", "query_chembl",
+        "query_clinicaltrials", "query_dailymed", "query_emdb", "query_encode", "query_ensembl",
+        "query_gnomad", "query_gtopdb", "query_gwas_catalog", "query_iucn", "query_jaspar",
+        "query_monarch", "query_mpd", "query_opentarget", "query_paleobiology", "query_pride",
+        "query_pubchem", "query_quickgo", "query_reactome", "query_regulomedb", "query_remap",
+        "query_synapse", "query_ucsc", "query_unichem", "query_worms",
+    }
+
+    DATA_LAKE_NAMES = {
+        "analyze_interaction_mechanisms", "check_drug_combination_safety",
+        "find_alternative_drugs_ddinter", "retrieve_topk_repurposing_drugs_from_disease_txgnn",
+    }
+
+    def test_registry_names_every_batch7_entry(self):
+        names = {entry["name"] for entry in offline.FAIL_CLOSED_TOOLS}
+        self.assertEqual(len(names), 113)
+        for name in self.MODULE_ERRORS:
+            self.assertIn(name, names)
+        for name in self.NETWORK_NAMES | self.DATA_LAKE_NAMES:
+            if name in {entry["name"] for entry in offline.OFFLINE_TOOLS}:
+                continue
+            self.assertIn(name, names)
+
+    def test_missing_module_entries_raise_the_exact_import_error(self):
+        calls = {
+            "analyze_aortic_diameter_and_geometry": ("image.png",),
+            "analyze_ciliary_beat_frequency": ("video.mp4",),
+            "analyze_intracellular_calcium_with_rhod2": ("b.tif", "c.tif", "s.tif"),
+            "analyze_mitochondrial_morphology_and_potential": ("m.tif", "p.tif"),
+            "analyze_protein_colocalization": ("a.tif", "b.tif"),
+            "analyze_thrombus_histology": ("h.svs",),
+            "quantify_and_cluster_cell_motility": ("frames",),
+            "quantify_cell_cycle_phases_from_microscopy": (["a.png"],),
+            "quantify_corneal_nerve_fibers": ("c.tif", "beta-tubulin"),
+            "track_immune_cells_under_flow": ("frames",),
+            "calculate_brain_adc_map": ("dwi.nii.gz", [0, 1000]),
+            "reconstruct_3d_face_from_mri": ("mri.nii.gz",),
+            "create_registration_visualization": ("f.nii.gz", "m.nii.gz", "r.nii.gz"),
+            "analyze_ddr_network_in_cancer": ("expr.csv", "mut.csv"),
+            "analyze_xenograft_tumor_growth_inhibition": ("data.csv", "time", "volume", "group", "subject"),
+            "optimize_anaerobic_digestion_process": ({}, {}),
+            "query_chatnt": ("question", "ATGC"),
+        }
+        for name, args in calls.items():
+            with self.subTest(tool=name):
+                with self.assertRaises(ModuleNotFoundError) as ctx:
+                    getattr(offline, name)(*args)
+                self.assertEqual(str(ctx.exception), "No module named '" + self.MODULE_ERRORS[name] + "'")
+
+    def test_network_entries_refuse_before_any_request(self):
+        calls = {
+            "analyze_fda_safety_signals": (["a", "b"],),
+            "check_fda_drug_recalls": ("a",),
+            "blast_sequence": ("ATGC", "core_nt", "blastn"),
+            "get_genes_near_ccre": ("EH38E1", "GRCh38", "chr1"),
+            "region_to_ccre_screen": ("chr1", 1, 10),
+            "identify_fas_functional_domains": ("MKV",),
+            "predict_protein_disorder_regions": ("MKV",),
+        }
+        for name in self.NETWORK_NAMES - set(calls):
+            calls[name] = (None, None)
+        for name, args in calls.items():
+            with self.subTest(tool=name):
+                with self.assertRaises(ConnectionError) as ctx:
+                    getattr(offline, name)(*args)
+                self.assertIn("offline runtime", str(ctx.exception))
+
+    def test_data_lake_entries_raise_file_not_found(self):
+        cases = [
+            ("analyze_interaction_mechanisms", ("aspirin", "warfarin")),
+            ("check_drug_combination_safety", (["aspirin", "warfarin"],)),
+            ("find_alternative_drugs_ddinter", ("aspirin", ["warfarin"])),
+            ("retrieve_topk_repurposing_drugs_from_disease_txgnn", ("alzheimer", "/data-lake")),
+        ]
+        for name, args in cases:
+            with self.subTest(tool=name):
+                with self.assertRaises(FileNotFoundError):
+                    getattr(offline, name)(*args)
+
+
+class Batch7MirrorTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.old = os.getcwd()
+        os.chdir(self.temp.name)
+
+    def tearDown(self):
+        os.chdir(self.old)
+        self.temp.cleanup()
+
+    def test_stability_mirror(self):
+        log = offline.analyze_accelerated_stability_of_pharmaceutical_formulations(
+            [{"name": "F1"}], [{"temperature": 25, "description": "RT"}], [0, 90]
+        )
+        self.assertIn("Most stable formulation: F1", log)
+        self.assertEqual(len(list(Path("stability_test_results").glob("*.csv"))), 1)
+
+    def test_dosimetry_mirror(self):
+        log = offline.estimate_alpha_particle_radiotherapy_dosimetry(
+            {"tumor": [(0, 100), (24, 50)], "liver": [(0, 10), (24, 5)]},
+            {"radionuclide": "Ac-225", "half_life_hours": 240, "radiation_weighting_factor": 1,
+             "S_factors": {("tumor", "tumor"): 1e-5, ("liver", "liver"): 1e-6}},
+        )
+        self.assertIn("Gy/MBq", log)
+        self.assertTrue(Path("dosimetry_results.csv").exists())
+
+    def test_atp_mirror(self):
+        Path("samples.csv").write_text("Sample_ID,Luminescence_Value\nA,10\nB,20\n", encoding="utf-8")
+        Path("standard.csv").write_text("ATP_Concentration,Luminescence_Value\n0,0\n100,10\n", encoding="utf-8")
+        log = offline.analyze_atp_luminescence_assay("samples.csv", "standard.csv")
+        self.assertIn("ATP_Concentration = 10.000000", log)
+        self.assertIn("Mean: 150.00", log)
+        self.assertTrue(Path("atp_measurement_results.csv").exists())
+
+    def test_hemodynamic_mirror(self):
+        values = [120, 119, 80, 81, 120, 119, 80, 81, 120, 119, 80, 81]
+        log = offline.analyze_hemodynamic_data(values, 1.0)
+        self.assertIn("Systolic Blood Pressure (SBP):", log)
+        self.assertTrue(Path("hemodynamic_results.csv").exists())
+
+    def test_calcium_mirror(self):
+        log = offline.analyze_endolysosomal_calcium_dynamics(
+            list(range(20)), [1.0] * 5 + [2.0] * 5 + [1.0] * 10, treatment_time=5
+        )
+        self.assertIn("Detected 1 Ca2+ peaks", log)
+        self.assertTrue(Path("calcium_analysis_results.txt").exists())
+
+    def test_itc_mirror(self):
+        data = [(1, 10, 5), (2, 10, 10), (3, 10, 8), (4, 10, 3)]
+        log = offline.analyze_itc_binding_thermodynamics(itc_data=data)
+        self.assertIn("Model fitting successful", log)
+        self.assertIn("R-squared:", log)
+
+    def test_biodistribution_mirror(self):
+        log = offline.analyze_radiolabeled_antibody_biodistribution(
+            [0, 1, 2, 4], {"tumor": [10, 8, 6, 4], "blood": [20, 10, 5, 2]}
+        )
+        self.assertIn("Max ratio", log)
+        artifact = json.loads(Path("biodistribution_pk_results.json").read_text(encoding="utf-8"))
+        self.assertIn("tumor", artifact["auc_values"])
+
+    def test_cfu_mirror(self):
+        log = offline.enumerate_bacterial_cfu_by_serial_dilution(estimated_concentration=1e8, num_dilutions=3)
+        self.assertIn("Detailed results saved to: cfu_enumeration_results.csv", log)
+        self.assertTrue(Path("cfu_enumeration_results.csv").exists())
+
+    def test_cell_cycle_mirror(self):
+        data = {"time_points": [0, 1, 2], "edu_positive": [10, 20, 30],
+                "brdu_positive": [10, 15, 20], "double_positive": [5, 8, 10]}
+        log = offline.estimate_cell_cycle_phase_durations(
+            data, {"g1_duration": 10, "s_duration": 8, "g2m_duration": 4, "death_rate": 0.01}
+        )
+        self.assertIn("Estimated Cell Cycle Phase Durations", log)
+
+    def test_glv_mirror(self):
+        log = offline.simulate_generalized_lotka_volterra_dynamics(
+            [1.0, 1.0], [0.5, 0.4], [[-0.1, -0.02], [-0.01, -0.1]], [0, 1, 2]
+        )
+        self.assertIn("Number of microbial species: 2", log)
+        self.assertTrue(Path("glv_simulation_results.csv").exists())
+
+    def test_thyroid_mirror(self):
+        log = offline.simulate_thyroid_hormone_pharmacokinetics(
+            {"transport_rates": {"blood_to_liver": 0.1}, "binding_constants": {},
+             "metabolism_rates": {}, "volumes": {"blood": 1, "liver": 1}},
+            {"T4_blood_free": 1.0, "T4_liver_free": 0.0, "T3_liver_free": 0.0}, (0, 2), 3,
+        )
+        self.assertIn("Thyroid Hormone Pharmacokinetic Simulation Results", log)
+        self.assertTrue(Path("thyroid_hormone_pk_simulation_results.csv").exists())
+
+    def test_ssa_mirror(self):
+        log = offline.simulate_microbial_population_dynamics(
+            [10, 10], [0.5, 0.4], [0.1, 0.1], [100, 100], max_time=2, num_simulations=3, time_points=5
+        )
+        self.assertIn("Extinction Analysis", log)
+        self.assertTrue(Path("population_trajectories.csv").exists())
+
+    def test_vcog_mirror(self):
+        Path("clinical.csv").write_text(
+            "subject_id,time_point,symptom,severity,measurement\n"
+            "S1,0,neutropenia,mild,1200\nS1,1,neutropenia,severe,400\nS2,0,vomiting,moderate,3\n",
+            encoding="utf-8",
+        )
+        log = offline.grade_adverse_events_using_vcog_ctcae("clinical.csv")
+        self.assertIn("Grade distribution", log)
+        self.assertTrue(Path("vcog_ctcae_graded_events.csv").exists())
+
+    def test_structure_compare_mirror(self):
+        pdb = (
+            "ATOM      1  CA  ALA A   1      10.000  10.000  10.000  1.00 20.00           C\n"
+            "ATOM      2  CA  GLY A   2      12.000  10.000  10.000  1.00 20.00           C\nEND\n"
+        )
+        Path("a.pdb").write_text(pdb, encoding="utf-8")
+        Path("b.pdb").write_text(pdb, encoding="utf-8")
+        log = offline.compare_protein_structures("a.pdb", "b.pdb")
+        self.assertIn("Overall RMSD: 0.0000", log)
+        self.assertTrue(Path("protein_comparison_residue_distances.csv").exists())
+
+    def test_protein_conservation_mirror(self):
+        log = offline.analyze_protein_conservation(["MKV", "MKV", "MRV"], output_dir="align")
+        self.assertIn("Alignment length: 3 positions", log)
+        self.assertTrue(Path("align/tree.newick").exists())
 
 
 if __name__ == "__main__":

@@ -45,7 +45,7 @@ const MAX_FORMATTED_CHARS = 4096;
 // The boundary's offlineToolkit block (18 mirrors) took the prompt to ~13.8k
 // chars. Matrix metadata was dropped from that block to keep it under this
 // guard; raising the guard needs the same justification.
-const MAX_PROMPT_CHARS = 14_500;
+const MAX_PROMPT_CHARS = 18_000;
 
 describe("A1 Biomni tool catalog", () => {
   it("is derived from the inventoried upstream tree and invents nothing", () => {

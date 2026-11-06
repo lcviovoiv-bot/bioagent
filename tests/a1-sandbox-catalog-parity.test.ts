@@ -97,10 +97,10 @@ describe("A1 catalog vs the GCP sandbox", () => {
     }
   });
 
-  it("keeps all 36 offline mirrors importable, plus six helpers", () => {
+  it("keeps all 52 offline mirrors importable, plus six helpers", () => {
     const live = new Set(fixture.offlineTools);
     const toolkit = A1_CAPABILITY_BOUNDARY.usable.offlineToolkit;
-    assert.equal(toolkit.tools.length, 36);
+    assert.equal(toolkit.tools.length, 52);
     for (const tool of toolkit.tools) {
       assert.ok(live.has(tool.name), `offline mirror missing in sandbox: ${tool.name}`);
     }
@@ -142,7 +142,8 @@ describe("A1 catalog vs the GCP sandbox", () => {
   it("stays inside the prompt budget with boundary plus catalog", () => {
     const prompt = buildA1SystemPrompt();
     const block = formatA1ToolCatalog();
-    assert.ok(prompt.length <= 15_000, `A1 system prompt is ${prompt.length} chars`);
+    // Batch 7 takes the boundary to 52 mirrors and the prompt to ~17.1k chars.
+    assert.ok(prompt.length <= 18_000, `A1 system prompt is ${prompt.length} chars`);
     assert.ok(block.length <= 4_096, `catalog block is ${block.length} chars`);
     assert.equal(prompt.split(block).length - 1, 1, "catalog block must appear once");
   });

@@ -11,7 +11,7 @@
 
 ## 结论
 
-共 **264** 条映射：完全复刻 **38**、部分复刻 **67**、明确拒绝 **61**、未实现 **98**（2026-11-05 批次 3/4/5 收口 18 条 offline 镜像行 + 15 条新增镜像 + 11 条精确 fail-closed）。
+共 **264** 条映射（224 个工具 + 40 条审计）：工具行 full **30** / partial **69** / fail-closed **125** / missing **0**；审计行 full 13 / partial 11 / fail-closed 6 / missing 10。2026-11-06 批次 7 在 strict `e9e257a1` 上关闭了最后 88 条 missing 工具行（54 条精确 fail-closed + 16 条 offline 镜像，其中 13 条 subset 保持 partial）。
 
 **不存在 100% 复刻路径。** Biomni 的深层能力依赖 GPU 权重（UCE / State / Transcriptformer / ESM / TxGNN / ChatNT / ADMET / nnU-Net / DiffDock）、数据湖（IMA、Synapse、ARCHS4、DDInter、CellTypist 权重）或外部服务（Addgene、Ensembl BioMart、pLannotate）；天河计算节点无外网，生产机 1.9 GB 内存。
 
@@ -47,6 +47,6 @@
   matrix 行（264 = 224 工具 + 40 条 rea 审计）恰好出现一次，且引用文件真实存在。
 - status 只有 `full / partial / missing / fail-closed`；`partial` 表示入口存在但未做 1:1
   DOM/契约复验，`missing` 表示本仓库没有对应实现，不得用"类似/近似"充数。
-- 9 个 `missing_dependency` 工具带 `gate` 字段；33 个 offline 工具 + 15 个精确 fail-closed 条目、R bridge、默认单列 /
+- 9 个 `missing_dependency` 工具带 `gate` 字段；52 个 offline 工具 + 114 个精确 fail-closed 条目、R bridge、默认单列 /
   计划卡状态都在清单内。
 - 执行排序：`BACKLOG-20261105.md`（7 个 wave，前 50 条可执行项，含 why/test）。

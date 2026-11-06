@@ -1,4 +1,4 @@
-# Offline Biomni tools: 33 standard-library mirrors + 15 exact fail-closed entries (2026-11-05)
+# Offline Biomni tools: 52 standard-library mirrors + 114 exact fail-closed entries (2026-11-06)
 
 Status: **offline capability, not parity.** Batch 1 shipped 13 pure mirrors;
 batch 2 added five local algorithms (verification-primer design, Golden Gate
@@ -8,22 +8,28 @@ entries and records all 25 mirrors in `matrix.csv` (the earlier batches were
 implemented but never flipped their matrix rows); batch 4 adds the HPO name
 mapper, the static PyLabRobot liquid-handling notes and six more exact
 fail-closed entries (bioimaging's nibabel import, the Synapse pre-flight and the
-material-handling docs fetch), bringing the surface to 27 mirrors + 11 exact fail-closed entries. Batch 5 adds
-six numeric tools whose only upstream dependency is numpy/scipy - CD spectra,
-ABR P1 metrics, cosinor, biofilm biomass, GC fatty-acid composition, arsenic
-speciation - re-implemented with stdlib arithmetic and checked against a live
-oracle on the pinned runtime; it also adds four exact fail-closed entries
-(torch/esm module imports and libsbml). Surface: 33 mirrors + 15 exact
-fail-closed entries. The chat loop, sandbox policy and deployments are untouched.
+material-handling docs fetch); batch 5 adds six numeric tools (CD spectra, ABR
+P1 metrics, cosinor, biofilm biomass, GC fatty-acid composition, arsenic
+speciation); batch 6 adds the persistent Python REPL, the two local protocol
+readers and the remaining bioimaging/genetics/genomics/literature,
+protocols.io, rdkit and DeepPurpose fail-closed entries. Batch 7 closes the
+last 88 `tool.matrix` rows that were still `missing`: 54 new exact
+fail-closed entries (image/statistics/GPU/data-lake/network tools) and 16 new
+offline mirrors (stability, dosimetry, ATP, ITC, biodistribution, CFU, cell
+cycle, gVLV/thyroid/microbial simulation, VCOG grading, structure comparison,
+conservation, haemodynamics and endo-lysosomal calcium). The surface is now
+**52 mirrors + 114 exact fail-closed entries**; 13 of the 16 batch-7 mirrors
+are recorded as `subset` and keep their matrix row at `partial`.
+The chat loop, sandbox policy and deployments are untouched.
 
 ## Where the code lives
 
 | Item | Path |
 |---|---|
 | Module (Python 3.11+, stdlib only) | `services/biomni-worker/offline_tools.py` |
-| Known-value + vector + mount tests (79, stdlib `unittest`) | `services/biomni-worker/test_offline_tools.py` |
-| Upstream oracle vectors (78 cases, 43 tools) | `services/biomni-worker/offline_tools_vectors.json` |
-| Capability boundary entry | `src/lib/agent/biomni/a1-capabilities.ts` (`usable.offlineToolkit`, 33 tools) |
+| Known-value + vector + mount + batch-7 tests (110, stdlib `unittest`) | `services/biomni-worker/test_offline_tools.py` |
+| Upstream oracle vectors (78 cases, 43 tools; batch-7 subset mirrors are known-value tested, not oracle-verified) | `services/biomni-worker/offline_tools_vectors.json` |
+| Capability boundary entry | `src/lib/agent/biomni/a1-capabilities.ts` (`usable.offlineToolkit`, 52 tools) |
 | Upstream source of truth | `upstream/biomni/biomni/tool/*.py` (runtime 0.0.8) |
 
 Inside the A1 sandbox the file is bind-mounted read-only at
@@ -157,7 +163,47 @@ ot.get_pylabrobot_documentation_liquid()
   formatting instead of pandas float rendering (documented, not part of the
   return value). Arsenic accepts JSON string keys, which is why it is subset.
 
-## Exact fail-closed entries (15)
+## Batch 7 tools (16, new)
+
+| Offline function | Upstream module | Parity | matrix now |
+|---|---|---|---|
+| `analyze_accelerated_stability_of_pharmaceutical_formulations` | `pharmacology` | mirrored | full |
+| `estimate_alpha_particle_radiotherapy_dosimetry` | `pharmacology` | mirrored | full |
+| `analyze_atp_luminescence_assay` | `pathology` | mirrored | full |
+| `isolate_purify_immune_cells` | `immunology` | subset | partial |
+| `analyze_hemodynamic_data` | `physiology` | subset | partial |
+| `analyze_endolysosomal_calcium_dynamics` | `physiology` | subset | partial |
+| `analyze_itc_binding_thermodynamics` | `biochemistry` | subset | partial |
+| `analyze_radiolabeled_antibody_biodistribution` | `pharmacology` | subset | partial |
+| `enumerate_bacterial_cfu_by_serial_dilution` | `microbiology` | subset | partial |
+| `estimate_cell_cycle_phase_durations` | `immunology` | subset | partial |
+| `simulate_generalized_lotka_volterra_dynamics` | `microbiology` | subset | partial |
+| `simulate_thyroid_hormone_pharmacokinetics` | `physiology` | subset | partial |
+| `simulate_microbial_population_dynamics` | `microbiology` | subset | partial |
+| `grade_adverse_events_using_vcog_ctcae` | `pharmacology` | subset | partial |
+| `compare_protein_structures` | `systems_biology` | subset | partial |
+| `analyze_protein_conservation` | `biochemistry` | subset | partial |
+
+### Batch 7 fidelity notes
+
+* The three `mirrored` entries reproduce their upstream arithmetic with
+  `math`/csv: Arrhenius acceleration and first-order decay, MIRD decay
+  correction plus trapezoid integration, and the least-squares ATP standard
+  curve. Known-value tests assert the stable value and the CSV artifacts.
+* The thirteen `subset` entries keep the upstream signature, control flow and
+  return log, but replace a numeric library: moving-average/peak detection for
+  scipy signal, grid/coordinate search for curve_fit/L-BFGS-B, fixed-step RK4
+  for odeint/solve_ivp, seeded stdlib RNG for numpy random, Kabsch for
+  Bio.PDB Superimposer, and a padding MSA for MUSCLE. They are recorded as
+  `partial` in `matrix.csv`; bit-for-bit float parity is not claimed.
+* The 54 new exact fail-closed entries cover the remaining image stack
+  (cv2/skimage/nibabel/SimpleITK), statistics/GPU (networkx, statsmodels,
+  matplotlib, transformers), the DDInter/TxGNN data lakes, openFDA/NCBI/HMMER/
+  IUPred2A/ENCODE, and the twenty-eight `query_*` REST/GraphQL tools. Each
+  raises the exact missing-module error or a deterministic
+  `ConnectionError`/`FileNotFoundError` before any fabricated result.
+
+## Exact fail-closed entries (114)
 
 These carry the upstream signature and the upstream *failure* for a dependency
 this runtime lacks. They never return a fabricated annotation, count or guide.
@@ -199,7 +245,7 @@ this runtime lacks. They never return a fabricated annotation, count or guide.
 
 ```powershell
 py -3 -m unittest discover -s services/biomni-worker -p "test_offline_tools.py"
-# Ran 79 tests ... OK
+# Ran 110 tests ... OK
 ```
 
 Every mirrored function was differentially checked against the pinned upstream
@@ -216,23 +262,26 @@ captured by executing the pinned bodies on the biomni_e1 conda runtime.
 
 ## Remaining tools (not implemented here)
 
-* `design_knockout_sgrna`, `get_hpo_names`, data-lake readers: absent data lake.
-* Bioimaging (`nibabel`) and Synapse (`SYNAPSE_AUTH_TOKEN`) now have exact
-  fail-closed entries in this module; they still cannot run.
-* `annotate_plasmid` (pLannotate), `annotate_bacterial_genome` (Prokka),
-  `perform_chipseq_peak_calling_with_macs2` (MACS2),
-  `find_enriched_motifs_with_homer` (HOMER),
-  `analyze_atac_seq_differential_accessibility` (external tools):
-  external binaries; fail-closed.
-* `get_plasmid_sequence` / `get_gene_coding_sequence` (NCBI Entrez/Addgene) and
-  every `query_*` database/literature function: no network.
-* `predict_rna_secondary_structure` (ViennaRNA) and `count_bacterial_colonies`
-  / imaging tools (cv2, numpy, scipy, skimage): missing Python packages.
-* `analyze_enzyme_kinetics_assay`, `analyze_protease_kinetics`,
-  `analyze_itc_binding_thermodynamics`, `analyze_hemodynamic_data`,
-  `estimate_cell_cycle_phase_durations`, the ODE/Gillespie simulations and the
-  imaging statistics still need numpy/scipy or cv2/skimage; batch 5 covered the
-  closed-form subset (CD, ABR, cosinor, biofilm, GC fatty acids, arsenic).
+Batch 7 closes every `tool.matrix` row that was still `missing` in the
+strict manifest at `e9e257a1`; the tool matrix now has **0 missing / 69
+partial / 30 full / 125 fail-closed**. The 69 partial rows are the pre-existing
+subset implementations plus the thirteen batch-7 subset mirrors above. They are
+not silently upgraded to `full`.
+
+* The 13 batch-7 subset mirrors keep a `partial` row because their numeric
+  routine is a stdlib equivalent of scipy/numpy/pandas; the contract and log
+  are reproduced but bit-exact float parity is not claimed.
+* The pre-existing subset mirrors (`digest_sequence`,
+  `find_restriction_sites`, `find_restriction_enzymes`,
+  `optimize_codons_for_heterologous_expression`,
+  `perform_cosinor_analysis`, `analyze_arsenic_speciation_hplc_icpms`,
+  `get_pylabrobot_documentation_liquid`) remain `partial`.
 * Permanently fail-closed by product contract: GPU/weights tools (Cellpose,
   nnU-Net, scVI, scGPT, State, UCE, ESM, Transcriptformer, ChatNT, TxGNN,
-  DeepPurpose, DiffDock/Vina) and external services.
+  DeepPurpose, DiffDock/Vina), data lakes (DDInter, TxGNN) and external
+  services/binaries. Batch 7 added the exact entries for the functions that
+  were still missing; it did not fabricate any output.
+* The remaining `partial` runner rows (FCS parsing, image decoding, external
+  tools and live REST enrichments) keep their existing SKU limitation; they
+  are not blocked from later closure, but closing them needs the corresponding
+  data/imagery/network path.

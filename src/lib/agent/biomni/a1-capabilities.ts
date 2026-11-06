@@ -14,7 +14,7 @@
  *         resolve to the pinned 0.0.8 source tree
  *   - services/biomni-worker/UPSTREAM.lock.json (runtimeVersion 0.0.8)
  *   - services/biomni-worker/requirements-reviewed.txt (numpy / Biopython)
- *   - services/biomni-worker/offline_tools.py (25 standard-library mirrors of
+ *   - services/biomni-worker/offline_tools.py (52 standard-library mirrors of
  *     pure upstream functions, each mapped to its upstream module/function)
  *       * mounted read-only at /upstream/offline_tools.py inside the sandbox
  *   - services/biomni-worker/test_offline_tools.py (72 tests: known values,
@@ -78,7 +78,7 @@ export type A1AuxiliaryModule = {
 /**
  * The offline parity module that ships with the worker service.
  *
- * It is deliberately *not* a parity claim: 25 pure functions are mirrored and
+ * It is deliberately *not* a parity claim: 52 pure functions are mirrored and
  * unit-tested with known values, while GPU, data-lake, network, external-binary
  * and heavy-dependency tools stay fail-closed. The sandbox binds this single
  * stdlib file read-only under the existing /upstream import root, so
@@ -165,7 +165,7 @@ const VERIFIED_OFFLINE_TOOLS: readonly A1OfflineTool[] = [
 ];
 
 /**
- * 25 pure upstream functions mirrored with the Python standard library.
+ * 52 pure upstream functions mirrored with the Python standard library.
  *
  * Per-tool matrix coverage and SKU mapping live in
  * docs/biomni-parity/OFFLINE-TOOLS-20261105.md; they are deliberately not
@@ -362,6 +362,86 @@ const OFFLINE_TOOLKIT: A1OfflineToolkit = {
       upstream: "biomni.tool.protocols.read_local_protocol",
       parity: "mirrored",
     },
+    {
+      name: "analyze_accelerated_stability_of_pharmaceutical_formulations",
+      upstream: "biomni.tool.pharmacology.analyze_accelerated_stability_of_pharmaceutical_formulations",
+      parity: "mirrored",
+    },
+    {
+      name: "estimate_alpha_particle_radiotherapy_dosimetry",
+      upstream: "biomni.tool.pharmacology.estimate_alpha_particle_radiotherapy_dosimetry",
+      parity: "mirrored",
+    },
+    {
+      name: "analyze_atp_luminescence_assay",
+      upstream: "biomni.tool.pathology.analyze_atp_luminescence_assay",
+      parity: "mirrored",
+    },
+    {
+      name: "isolate_purify_immune_cells",
+      upstream: "biomni.tool.immunology.isolate_purify_immune_cells",
+      parity: "subset",
+    },
+    {
+      name: "analyze_hemodynamic_data",
+      upstream: "biomni.tool.physiology.analyze_hemodynamic_data",
+      parity: "subset",
+    },
+    {
+      name: "analyze_endolysosomal_calcium_dynamics",
+      upstream: "biomni.tool.physiology.analyze_endolysosomal_calcium_dynamics",
+      parity: "subset",
+    },
+    {
+      name: "analyze_itc_binding_thermodynamics",
+      upstream: "biomni.tool.biochemistry.analyze_itc_binding_thermodynamics",
+      parity: "subset",
+    },
+    {
+      name: "analyze_radiolabeled_antibody_biodistribution",
+      upstream: "biomni.tool.pharmacology.analyze_radiolabeled_antibody_biodistribution",
+      parity: "subset",
+    },
+    {
+      name: "enumerate_bacterial_cfu_by_serial_dilution",
+      upstream: "biomni.tool.microbiology.enumerate_bacterial_cfu_by_serial_dilution",
+      parity: "subset",
+    },
+    {
+      name: "estimate_cell_cycle_phase_durations",
+      upstream: "biomni.tool.immunology.estimate_cell_cycle_phase_durations",
+      parity: "subset",
+    },
+    {
+      name: "simulate_generalized_lotka_volterra_dynamics",
+      upstream: "biomni.tool.microbiology.simulate_generalized_lotka_volterra_dynamics",
+      parity: "subset",
+    },
+    {
+      name: "simulate_thyroid_hormone_pharmacokinetics",
+      upstream: "biomni.tool.physiology.simulate_thyroid_hormone_pharmacokinetics",
+      parity: "subset",
+    },
+    {
+      name: "simulate_microbial_population_dynamics",
+      upstream: "biomni.tool.microbiology.simulate_microbial_population_dynamics",
+      parity: "subset",
+    },
+    {
+      name: "grade_adverse_events_using_vcog_ctcae",
+      upstream: "biomni.tool.pharmacology.grade_adverse_events_using_vcog_ctcae",
+      parity: "subset",
+    },
+    {
+      name: "compare_protein_structures",
+      upstream: "biomni.tool.systems_biology.compare_protein_structures",
+      parity: "subset",
+    },
+    {
+      name: "analyze_protein_conservation",
+      upstream: "biomni.tool.biochemistry.analyze_protein_conservation",
+      parity: "subset",
+    },
   ],
   helpers: [
     "reverse_complement",
@@ -372,9 +452,9 @@ const OFFLINE_TOOLKIT: A1OfflineToolkit = {
     "list_offline_tools",
   ],
   note:
-    "36 standard-library mirrors verified against the pinned upstream code path with known-value tests + " +
-    "oracle vectors (batch 6 adds a persistent python repl and local protocol readers); importable as " +
-    "offline_tools. Restriction scanning is a 34-enzyme subset. Fifty-nine exact fail-closed entries " +
+    "52 standard-library mirrors verified against the pinned upstream code path with known-value tests + " +
+    "oracle vectors (batch 7 adds sixteen numeric/protocol mirrors); importable as " +
+    "offline_tools. Restriction scanning is a 34-enzyme subset. One hundred and fourteen exact fail-closed entries " +
     "(ViennaRNA, sgRNA lake, pLannotate, cv2, Prokka, nibabel, Synapse, torch, esm, libsbml, protocols.io, " +
     "rdkit) fail with the upstream error.",
 };
@@ -425,7 +505,7 @@ export const A1_CAPABILITY_BOUNDARY: A1CapabilityBoundary = {
       "No GPU, CUDA, model weights, or model inference.",
       "No mounted Biomni data lake (BIOMNI_DATA_LAKE_PATH is unset).",
       "No external network or external services; the sandbox runs with --unshare-net.",
-      "offline_tools (33 stdlib-only parity functions plus 15 exact fail-closed entries) is mounted read-only " +
+      "offline_tools (52 stdlib-only parity functions plus 114 exact fail-closed entries) is mounted read-only " +
         "at /upstream/offline_tools.py; inside <execute> it is importable. Other modules are usable only when " +
         "their import probe succeeds.",
       "optimize_codons_for_heterologous_expression writes two sequence files into the working directory, as upstream does.",
