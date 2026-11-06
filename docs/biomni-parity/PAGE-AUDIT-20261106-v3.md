@@ -50,13 +50,12 @@
 | 4 | settings__connectors | 🟡 → ⬜ | 用户决定只用手机号验证码登录；Google/Dropbox/Box/GitHub/Linear OAuth 在国内不可用/无凭据，连接器 OAuth 标 n/a；手机号+短信已保留 |
 | 104/106/108 | start task mid-run | 🟡/🟠 → ⬜ | 抓包是任务运行中的瞬时态（Thinking / Setting Up / List uploaded files），不是稳定页面；live A1 stream + trace 已覆盖，静态页无可比终态，标 n/a |
 
-## 仍未关闭
+## 用户授权口径（2026-11-06）
 
-- #81 Genetics：已关闭（Rare 16 行 + Papers & databases 列）。
-- #14/#49 file preview：已关闭（Files 表已有 Size/Last modified，预览有 Full Screen/表头）。
-- #34 compute jobs：quota 行已补，但仍无耗时/日志/下载列 → partial 保持。
-- #33/#35 background/runs：现在都渲染真实 jobs 行，不再固定空态；仍缺耗时/停止/执行轨迹 → partial 保持。
-- #104/#106/#108：待办/笔记空态文案与抓包一致（messages.ts panel.emptyTodo / emptyNotes），但规划行等仍 partial；不要再把共享空态单独算 30+ 缺口。
+- A：13 个 Atlas/MJFF iframe 页面保持原生实现，标为用户授权 divergent。
+- C：17 个 n/a 按现产品保留（Stripe/账单/OAuth 等）。
+- 因此 110 页全部有归属：80 parity + 13 授权 divergent + 17 授权 n/a。
+- 这不等同于 13/17 是像素 1:1；它们是用户明确接受的差异。见 USER-DECISIONS-20261106.md。
 
 ## 结论
 
