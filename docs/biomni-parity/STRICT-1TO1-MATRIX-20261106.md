@@ -57,6 +57,20 @@
 - 结论：没有上游 bundle，无法恢复“功能可用且 DOM/像素一致”的 13 个 iframe 页面。
 - 已将 AtlasView 回退原生实现，生产恢复到可用版本。
 
+## B3. /settings 路由补齐（2026-11-06）
+
+抓包真实路径是 `/settings?section=profile`，生产原先只有 `/workbench/settings/profile`，直接访问 `/settings` 返回 404。
+
+已新增 `src/app/settings/page.tsx`，按 `section` 渲染对应面板；生产 `/settings?section=profile` 200。
+
+像素对比：
+
+    route 修复前: 26.8% 差异
+    route 修复后: 8.21% 差异
+    mean: 11.58
+
+剩余差异主要是中英文文案、资料数据、标签与布局宽度，不是路由。
+
 ## C. 执行顺序
 
 1. Atlas 7 页 iframe/DOM 还原（先做 dashboard + 2×2 + column weights + detail + genetics + expression）。

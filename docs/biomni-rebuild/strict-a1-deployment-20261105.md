@@ -114,7 +114,7 @@ BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178
 
 ## 2026-11-06 1:1 UI 构建上线
 
-- VERSION `642f33bb`，BUILD_ID `n9GMq2zD5UOhYGEPQbQsv`
+- VERSION `a3233f29`，BUILD_ID `t3COuDTaPQGFsN72wsfSH`
 - 默认单列 Biomni Lab：rail + 320px 侧栏 + chat + 439px 右栏 + composer 在 chat 列内；点计划/轨迹卡才开双列。
 - Biomni 主题：页面背景 #fff（唯一 BioAgent 例外）、primary #e5e96d、foreground #2a2622、card #f7f6f2、border #dddad5、link 深 lime、Georgia serif 标题、root 16px。
 - 生产 CSS 实测：`--background:#fff`，`--primary:#e5e96d`，`--card:#f7f6f2`，`--border:#dddad5`，`font:100%`。
@@ -155,6 +155,7 @@ BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178
 - 结果列表补文件大小列；计算帮助补 Runs 说明。
 - 支付：BIOGENIUS_LOCAL_WALLET=1、LIVE_PAYMENTS=1、cutover gate 打开；真实付款验证：微信/支付宝各 1.00 元，均 SUCCESS，钱包 19199→19399，ledger 已入账。
 - 登录改为手机号验证码唯一入口；未注册手机号验证码通过后自动建号（初始 50 元余额 + 默认项目）；连接器 OAuth 按用户选择标 n/a。
+- 补齐抓包真实路径 /settings?section=…；/settings?section=profile 200，像素差异从 26.8% 降到 8.21%。
 - 帮助菜单对齐抓包：Pylon 在线聊天、Slack、报告错误、文档、观看教程、最新动态；Pylon widget 懒加载。
 - 计算作业行补 CPU、timeSec、开始/结束时长；background/jobs/runs 共用真实数据。
 - 任务菜单“移动到项目”接真实项目列表与 PATCH conversation.projectId；“移动到分组”仍无分组模型。
