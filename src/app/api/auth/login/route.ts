@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { attachSessionCookie, createUserSession, normalizePhone, publicUser, verifyPassword } from "@/lib/auth";
+import { attachSessionCookie, createUserSession, isValidPhone, normalizePhone, publicUser, verifyPassword } from "@/lib/auth";
+import { newId } from "@/lib/ids";
 import { controlProxyEnabled } from "@/lib/control/config";
 import { proxyAuthLogin } from "@/lib/control/handlers";
 import { SmsError, consumeSmsCode } from "@/lib/sms";
@@ -25,19 +26,18 @@ export async function POST(req: Request) {
   const mode = parseMode(body.mode);
   const phone = normalizePhone(body.phone || "");
 
-  const user = await prisma.user.findFirst({ where: { phone } });
-  if (!user) {
-    // Deliberately vague: do not reveal whether the phone is registered.
-    return NextResponse.json({ error: "手机号或密码错误" }, { status: 401 });
-  }
+  let user = await prisma.user.findFirst({ where: { phone } });
 
   if (mode === "password") {
+    // Password sign-in remains for existing accounts only.
+    if (!user) return NextResponse.json({ error: "手机号或密码错误" }, { status: 401 });
     // Password sign-in is phone + password only. An SMS code is not a second
     // factor here; register, password reset, and SMS-mode login keep theirs.
     if (!verifyPassword(body.password || "", user.passwordHash)) {
       return NextResponse.json({ error: "手机号或密码错误" }, { status: 401 });
     }
   } else {
+    if (!isValidPhone(phone)) return NextResponse.json({ error: "请填写大陆 11 位手机号" }, { status: 400 });
     // SMS sign-in has no password; a code must never be optional, including
     // when legacy configuration disables an SMS requirement or uses a demo.
     try {
@@ -47,6 +47,21 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: e.message }, { status: e.status });
       }
       throw e;
+    }
+    // Phone + SMS is the only sign-in path: a verified new phone becomes an
+    // account instead of failing with a misleading password error.
+    if (!user) {
+      user = await prisma.user.create({
+        data: {
+          id: newId("user"),
+          nickname: `用户${phone.slice(-4)}`,
+          orgName: "未填写单位",
+          phone,
+          passwordHash: "",
+          wallet: { create: { availableFen: 5000, frozenFen: 0 } },
+          projects: { create: { name: "默认项目" } },
+        },
+      });
     }
   }
 
