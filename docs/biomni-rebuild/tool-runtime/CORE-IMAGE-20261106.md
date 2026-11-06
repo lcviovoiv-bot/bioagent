@@ -69,3 +69,13 @@ validated         0
 
 This is a real image, not a static claim, but it is **not** the 224-tool runtime and
 does not mark any tool runnable.
+
+## Full tools image attempt
+
+`Dockerfile.tools` now has all requirement layers, but the build stalled on:
+
+```text
+torch-2.15.0 cp312 manylinux_2_28_x86_64.whl (539.2 MB)
+```
+
+No progress for ~10 minutes; build aborted. No full image digest exists.

@@ -1,0 +1,4 @@
+# Imaging layer: SimpleITK + cell segmentation/tracking
+SimpleITK
+cellpose
+trackpy

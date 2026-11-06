@@ -1,0 +1,5 @@
+# ML layer: CPU torch + sequence/model helpers
+torch
+transformers
+accelerate
+fair-esm
