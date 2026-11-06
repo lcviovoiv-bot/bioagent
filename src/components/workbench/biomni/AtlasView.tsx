@@ -6,6 +6,11 @@ import { atlasApp } from "@/lib/atlas/catalog";
 import { defaultWeights, publishedAtlas, scoreAtlas, type AtlasWeights, type ScoredTarget } from "@/lib/atlas/scoring";
 import type { AtlasDimension } from "@/lib/atlas/evidence-contract";
 import type { AtlasPayload } from "@/lib/atlas/serve";
+import { AppChatColumn } from "./atlas/AppChatColumn";
+import { AppPanelChrome } from "./atlas/AppPanelChrome";
+import { AtlasSurface } from "./atlas/AtlasSurface";
+import { MjffSurface } from "./atlas/MjffSurface";
+import { APP_META, isAppId, type AppId } from "./atlas/app-meta";
 
 export type AtlasLoad =
   | { status: "available"; payload: AtlasPayload }
@@ -35,7 +40,30 @@ function isPayload(value: Record<string, unknown>): boolean {
     Array.isArray(value.evidence) && !!value.provenance && typeof value.provenance === "object";
 }
 
+/**
+ * 1:1 reconstruction of a captured Biomni app page: the workbench chat column on the
+ * left (Quick Tasks / Untitled Session + welcome copy + composer) and the app panel on
+ * the right (tab strip, breadcrumb, captured app surface). The licensed-data dashboard
+ * below stays available for app ids that are not part of the capture set.
+ */
+export function AtlasAppPage({ appId }: { appId: AppId }) {
+  const meta = APP_META[appId];
+  return (
+    <div className="flex h-full min-h-0 w-full overflow-hidden bg-background">
+      <div className="flex h-full min-h-0 min-w-0 flex-col" style={{ flex: "0 0 38.8%" }}>
+        <AppChatColumn welcome={meta.welcome} bullets={meta.bullets} hint={meta.hint} />
+      </div>
+      <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
+        <AppPanelChrome tabTitle={meta.tabTitle} breadcrumb={meta.breadcrumb}>
+          {appId === "mjff" ? <MjffSurface /> : <AtlasSurface />}
+        </AppPanelChrome>
+      </div>
+    </div>
+  );
+}
+
 export function AtlasView({ appId }: { appId: string }) {
+  if (isAppId(appId)) return <AtlasAppPage appId={appId} />;
   return <AtlasRequest key={appId} appId={appId} />;
 }
 

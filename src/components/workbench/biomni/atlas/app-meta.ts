@@ -1,0 +1,56 @@
+/**
+ * Captured app metadata. Every string below is copied verbatim from
+ * _ui_capture/pages/ui__app_*.png and the sanitized DOM archive
+ * docs/biomni-rebuild/evidence/rea-apps-20261027/dom/.
+ *
+ * The capture redacted the support email (rendered "support@ph…" behind the weights
+ * panel); the visible prefix and the shared Phylo/Biomni shell point at phylo.bio.
+ */
+
+export type AppId = "target-atlas" | "mjff";
+
+export const APP_IDS: AppId[] = ["target-atlas", "mjff"];
+
+const COMMON_BULLETS = [
+  "Filter and re-rank: filter and sort any evidence column, or adjust column weights to change what counts most.",
+  "Compare in 2×2 View: plot any two evidence fields across all targets.",
+  "Open a target: see the evidence behind its score, then its full profile.",
+  "Ask Biomni: chat about any profile, or upload your own data and ask Biomni to add or modify columns, or update profiles. Biomni can see the app you're viewing. Changes stay in this session.",
+];
+
+export type AppMeta = {
+  id: AppId;
+  /** Sidebar/task title for this app (truncated by the tab itself). */
+  taskTitle: string;
+  tabTitle: string;
+  breadcrumb: string;
+  welcome: string;
+  bullets: string[];
+  hint: string;
+};
+
+export const APP_META: Record<AppId, AppMeta> = {
+  "target-atlas": {
+    id: "target-atlas",
+    taskTitle: "Target Atlas (beta)",
+    tabTitle: "Target Atlas (beta)",
+    breadcrumb: "Target Atlas | Alzheimer's Disease",
+    welcome: "Welcome to Target Atlas (beta): Pick a disease from the disease menu, then:",
+    bullets: COMMON_BULLETS,
+    hint: "Ask Biomni to create skills to save reusable workflows",
+  },
+  mjff: {
+    id: "mjff",
+    taskTitle: "MJFF T2T Parkinson's Atlas",
+    tabTitle: "MJFF T2T Parkinson's Atlas",
+    breadcrumb:
+      "Parkinson's Disease Therapeutic Target Prioritization | Michael J. Fox Foundation",
+    welcome: "Welcome to the MJFF Targets to Therapies (T2T) Parkinson's Atlas. You can:",
+    bullets: COMMON_BULLETS,
+    hint: "Ask Biomni to create skills to save reusable workflows",
+  },
+};
+
+export function isAppId(value: string): value is AppId {
+  return (APP_IDS as string[]).includes(value);
+}

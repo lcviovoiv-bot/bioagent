@@ -1,6 +1,14 @@
+import type { Metadata } from "next";
 import { BioAgentShell } from "@/components/workbench/biomni/BiomniShell";
 import { AtlasView } from "@/components/workbench/biomni/AtlasView";
 import { ChatTopbar } from "@/components/workbench/biomni/shell";
+import "@/components/workbench/biomni/atlas/atlas-app.css";
+import "@/components/workbench/biomni/atlas/mjff-app.css";
+
+export const metadata: Metadata = {
+  title: { absolute: "应用" },
+  robots: { index: false, follow: false },
+};
 
 /**
  * App page chrome matches the captured Biomni app page: the top bar reads
@@ -13,7 +21,7 @@ export default async function AtlasPage({ params }: { params: Promise<{ appId: s
     <BioAgentShell activeRail="projects">
       <div className="flex h-full min-h-0 flex-col">
         <ChatTopbar projectName="Quick Tasks" taskTitle="Untitled Session" />
-        <div className="min-h-0 flex-1 overflow-auto">
+        <div className="min-h-0 flex-1 overflow-hidden">
           <AtlasView appId={appId} />
         </div>
       </div>
