@@ -2277,7 +2277,7 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
         )}
       </div>
 
-      <ShareDialog open={shareOpen} onClose={() => setShareOpen(false)} title={title || t("chat.task")} />
+      <ShareDialog open={shareOpen} onClose={() => setShareOpen(false)} title={title || t("chat.task")} conversationId={conversationId} />
 
       {layoutAnchor && (
         <LayoutMenu

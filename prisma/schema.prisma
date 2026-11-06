@@ -1201,3 +1201,19 @@ model IntegrationCredential {
   @@unique([userId, integrationKey])
   @@index([userId])
 }
+
+// Public replay link created from 「分享会话」. The token is the only secret;
+// revokedAt makes revocation immediate without deleting the audit row.
+model ShareLink {
+  id             String    @id @default(cuid())
+  token          String    @unique
+  conversationId String
+  userId         String
+  access         String    @default("anyone")
+  includeFiles   Boolean   @default(false)
+  revokedAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([conversationId])
+  @@index([userId])
+}

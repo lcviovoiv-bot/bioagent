@@ -24,6 +24,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { authHeaders } from "@/lib/client-auth";
 import { useI18n } from "@/lib/i18n";
 import type { ListedFile, SidebarTask } from "@/components/workbench/biomni/BiomniShell";
 
@@ -411,22 +412,79 @@ export function ShareDialog({
   open,
   onClose,
   title,
+  conversationId,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
+  conversationId: string;
 }) {
   const [access, setAccess] = useState<"anyone" | "invited">("anyone");
   const [withFiles, setWithFiles] = useState(false);
   const [link, setLink] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     if (!open) {
       setLink("");
       setAccess("anyone");
       setWithFiles(false);
+      setCopied(false);
+      setError("");
+      return;
     }
-  }, [open]);
+    if (!conversationId) return;
+    let alive = true;
+    fetch("/api/share?conversationId=" + encodeURIComponent(conversationId), { headers: authHeaders(), cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body: { links?: { url: string; access: string; includeFiles: boolean }[] } | null) => {
+        const current = body?.links?.[0];
+        if (!alive || !current) return;
+        setLink(current.url);
+        setAccess(current.access === "invited" ? "invited" : "anyone");
+        setWithFiles(current.includeFiles);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [open, conversationId]);
+
+  async function createLink() {
+    if (!conversationId || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch("/api/share", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ conversationId, access, includeFiles: withFiles }),
+      });
+      const body = (await res.json().catch(() => ({}))) as { link?: { url: string }; error?: string };
+      if (!res.ok || !body.link) throw new Error(body.error || "share_failed");
+      setLink(body.link.url);
+      setCopied(false);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "share_failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function revoke() {
+    if (!link || busy) return;
+    const token = link.split("/").pop() || "";
+    setBusy(true);
+    try {
+      await fetch("/api/share?token=" + encodeURIComponent(token), { method: "DELETE", headers: authHeaders() });
+      setLink("");
+      setCopied(false);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   if (!open) return null;
 
@@ -499,16 +557,38 @@ export function ShareDialog({
 
             <button
               type="button"
-              onClick={() => setLink(`${window.location.origin}/workbench/t/${encodeURIComponent(title)}`)}
-              className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-[var(--accent-hover)]"
+              disabled={busy}
+              onClick={() => void createLink()}
+              className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-50"
             >
               <Link2 className="h-4 w-4" />
-              创建分享链接
+              {busy ? "正在创建…" : link ? "重新创建分享链接" : "创建分享链接"}
             </button>
+            {error ? <p className="text-xs text-destructive">{error === "conversation_not_found" ? "会话不存在或无权分享。" : "分享链接创建失败。"}</p> : null}
             {link && (
-              <p className="break-all rounded-md bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
-                {link}
-              </p>
+              <div className="space-y-2 rounded-md bg-muted/50 px-3 py-2">
+                <p className="break-all text-xs text-muted-foreground">{link}</p>
+                <div className="flex items-center gap-3 text-xs font-medium">
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1 text-foreground"
+                    onClick={() => {
+                      const copiedText = navigator.clipboard?.writeText(link);
+                      if (!copiedText) {
+                        setCopied(false);
+                        return;
+                      }
+                      void copiedText.then(() => setCopied(true)).catch(() => setCopied(false));
+                    }}
+                  >
+                    {copied ? <Check className="h-3.5 w-3.5" /> : <Link2 className="h-3.5 w-3.5" />}
+                    {copied ? "已复制" : "复制链接"}
+                  </button>
+                  <button type="button" className="text-muted-foreground hover:text-foreground" onClick={() => void revoke()}>
+                    撤销
+                  </button>
+                </div>
+              </div>
             )}
           </div>
         </div>
