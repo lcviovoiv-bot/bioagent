@@ -99,7 +99,7 @@ export async function listWorkbenchTasks(userId: string, take = 50): Promise<Wor
       title: c.title || taskTitleFromQuery(firstByConv.get(c.id) || ""),
       status: plan?.status || "chat",
       pipelineId: plan?.pipelineId || "",
-      projectId: c.projectId,
+      projectId: c.projectId ?? "",
       createdAt: at.toISOString(),
     };
   });
@@ -108,7 +108,7 @@ export async function listWorkbenchTasks(userId: string, take = 50): Promise<Wor
   const orphanPlans = await prisma.analysisPlan.findMany({
     where: { userId, conversationId: null },
     orderBy: { createdAt: "desc" },
-    select: { id: true, status: true, pipelineId: true, createdAt: true },
+    select: { id: true, status: true, pipelineId: true, projectId: true, createdAt: true },
     take,
   });
   for (const p of orphanPlans) {
@@ -119,7 +119,7 @@ export async function listWorkbenchTasks(userId: string, take = 50): Promise<Wor
       title: pipelineLabel(p.pipelineId),
       status: p.status,
       pipelineId: p.pipelineId,
-      projectId: p.projectId,
+      projectId: p.projectId ?? "",
       createdAt: p.createdAt.toISOString(),
     });
   }
