@@ -44,3 +44,22 @@
 
     E:/ResDomain/_tmp/a1chat/fullshots/*.png
     E:/ResDomain/_tmp/a1chat/fullshots/diff.json
+
+
+## Atlas iframe 状态复测（2026-11-06 23:5x）
+
+上游 bundle + 抓包 `app.query` 数据桥上线后，Atlas 不再 skeleton。
+
+| 状态 | 对比文件 | mean | pct |
+|---|---|---:|---:|
+| dashboard 默认（无 weights） | dashboard__iframe | 25.27 | 38.47% |
+| dashboard + Column Weights | dashboard__iframe | 14.33 | 17.47% |
+| 2×2 + Column Weights | 2x2_view__iframe | 12.77 | 13.29% |
+
+结论：
+
+- 数据/表格/图表已由真实上游 app 渲染。
+- 剩余差异主要来自左栏会话/云盘数据、chat 历史、2 个过期字体、面板宽度与滚动位置。
+- 抓包 dashboard/2×2 都带 Column Weights 面板；当前生产默认不自动打开，需按状态驱动。
+- APP profile 未抓，PSEN1 profile 已可打开。
+
