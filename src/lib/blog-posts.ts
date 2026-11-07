@@ -3,21 +3,21 @@ export type BlogPost = { slug: string; title: string; date: string; readTime: st
 export const BLOG_POSTS: BlogPost[] = [
   {
     "slug": "biomni-lab-api",
-    "title": "Introducing Biomni Lab API: Programmatic access to agentic science",
+    "title": "Introducing BioAgent API: Programmatic access to agentic science",
     "date": "Nov 5",
     "readTime": "3 min read",
     "image": "https://cdn.sanity.io/images/68oocy6x/production/72fc67ef8a7fb6c3797cea25967aaa6d5d523d37-2000x2000.jpg"
   },
   {
     "slug": "bayer-partnership",
-    "title": "BioAgent’s Biomni Lab to expand the use of AI agents in scientific research at Bayer",
+    "title": "BioAgent’s BioAgent to expand the use of AI agents in scientific research at Bayer",
     "date": "Oct 22",
     "readTime": "2 min read",
     "image": "https://cdn.sanity.io/images/68oocy6x/production/7f975d2486657353b8935b9aece18d1194ac7cde-1024x576.jpg"
   },
   {
     "slug": "pipelines",
-    "title": "Introducing Pipelines in Biomni Lab",
+    "title": "Introducing Pipelines in BioAgent",
     "date": "Oct 19",
     "readTime": "4 min read",
     "image": "https://cdn.sanity.io/images/68oocy6x/production/8956fcb58c39c27d59b0213ce6287d2c6faeb357-1024x1024.jpg"
@@ -59,14 +59,14 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     "slug": "biomni-everywhere",
-    "title": "Announcing Biomni Everywhere",
+    "title": "Announcing BioAgent Everywhere",
     "date": "Jun 25",
     "readTime": "1 min read",
     "image": "https://cdn.sanity.io/images/68oocy6x/production/63bf28365803e0095dcf6ba7eb087d9c32f0991e-2000x2000.jpg"
   },
   {
     "slug": "bionemo",
-    "title": "BioAgent Brings the NVIDIA BioNeMo Ecosystem into Biomni Lab",
+    "title": "BioAgent Brings the NVIDIA BioNeMo Ecosystem into BioAgent",
     "date": "Jun 23",
     "readTime": "3 min read",
     "image": "https://cdn.sanity.io/images/68oocy6x/production/efbcc736f3d903313090a229428a087b1aa9e421-2000x2000.jpg"
@@ -80,7 +80,7 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     "slug": "biohub-partnership",
-    "title": "BioAgent x Biohub: ESMC-6B and ESMFold2 are integrated in Biomni Lab!",
+    "title": "BioAgent x Biohub: ESMC-6B and ESMFold2 are integrated in BioAgent!",
     "date": "May 27",
     "readTime": "2 min read",
     "image": "https://cdn.sanity.io/images/68oocy6x/production/04e0793f0c9fcfcd6399374cfd3022c048a62d1d-2000x2000.jpg"
@@ -108,7 +108,7 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     "slug": "biomni-lab-x-genecards-grounded-biomedical-agentic-queries-powered-by-comprehensive-integrated-biomedical-knowledge-base",
-    "title": "Biomni Lab x GeneCards: Grounded biomedical agentic queries powered by comprehensive integrated biomedical knowledge base",
+    "title": "BioAgent x GeneCards: Grounded biomedical agentic queries powered by comprehensive integrated biomedical knowledge base",
     "date": "Apr 23",
     "readTime": "3 min read",
     "image": "https://cdn.sanity.io/images/68oocy6x/production/9dee68a3e8a9b8ab8840c7a2731d033e33f00cc0-540x540.png"
@@ -136,7 +136,7 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     "slug": "how-the-biomni-agent-uses-high-performance-computing-for-biology",
-    "title": "How the Biomni agent uses high-performance computing for biology",
+    "title": "How the BioAgent agent uses high-performance computing for biology",
     "date": "Mar 3",
     "readTime": "12 min read",
     "image": "https://cdn.sanity.io/images/68oocy6x/production/b5131f94045f7f293bb162320d980c0b0d4a4716-1024x1024.jpg"
@@ -157,14 +157,14 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     "slug": "company-fundraising-announcement",
-    "title": "Announcing BioAgent & Biomni Lab",
+    "title": "Announcing BioAgent & BioAgent",
     "date": "Feb 3",
     "readTime": "5 Min",
     "image": "https://cdn.sanity.io/images/68oocy6x/production/3327f6464777553221b2e59874956c096a3a266e-1080x1080.jpg"
   },
   {
     "slug": "ginkgo-biomni-lab-biomni-democratizes-rapid-interpretation-of-complex-transcriptomic-and-cell-painting-data",
-    "title": "Ginkgo × Biomni Lab: Biomni Democratizes Rapid Interpretation of Complex Transcriptomic and Cell Painting Data",
+    "title": "Ginkgo × BioAgent: BioAgent Democratizes Rapid Interpretation of Complex Transcriptomic and Cell Painting Data",
     "date": "Jan 28",
     "readTime": "6 min read",
     "image": "https://cdn.sanity.io/images/68oocy6x/production/bc30c0989fa53c6444172cc6cb9cb30c8d9ec800-1024x1024.jpg"
