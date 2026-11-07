@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { saveSession } from "@/lib/client-auth";
@@ -16,6 +16,12 @@ export function BiomniEmailLogin() {
   const [step, setStep] = useState<"email" | "password">("email");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("google_error");
+    if (code === "not_configured") setError("Google 登录尚未配置，请使用邮箱和密码登录");
+    else if (code) setError("Google 登录失败，请重试或使用邮箱登录");
+  }, []);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -98,14 +104,13 @@ export function BiomniEmailLogin() {
           <span className="h-px flex-1 bg-[#e7e5dc]" />或<span className="h-px flex-1 bg-[#e7e5dc]" />
         </div>
 
-        <button
-          type="button"
-          onClick={() => setError("Google 登录暂未开通，请使用邮箱和密码登录")}
+        <a
+          href="/api/auth/google/start"
           className="flex h-11 w-full items-center justify-center gap-2 rounded-md border border-[#dedcd2] bg-white text-sm font-medium text-[#3b3a32] hover:bg-[#f7f5ed]"
         >
           <span className="text-[17px] font-semibold text-[#4285F4]">G</span>
           使用 Google 继续
-        </button>
+        </a>
 
         <p className="mt-6 text-center text-sm text-[#77766d]">
           还没有账户？ <Link href="/register" className="font-medium text-[#8f8100] hover:underline">注册</Link>
