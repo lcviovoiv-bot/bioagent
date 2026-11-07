@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DocMarkdown } from "@/components/docs/doc-markdown";
+import { CopyPageButton } from "@/components/docs/copy-page-button";
 import { DocsShell } from "@/components/docs/docs-shell";
 import { PRODUCT_NAME_ZH } from "@/lib/brand";
 import { getDocPage } from "@/lib/docs/content";
@@ -119,6 +120,7 @@ export default async function DocsPage({ params }: PageProps) {
         </p>
       ) : null}
 
+      <CopyPageButton markdown={page.markdown} />
       <DocMarkdown markdown={page.markdown} />
 
       <nav className="mt-12 flex flex-col gap-2 border-t border-border pt-5 sm:flex-row sm:justify-between">
