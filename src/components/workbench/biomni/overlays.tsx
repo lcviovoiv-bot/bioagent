@@ -10,7 +10,6 @@ import {
   CornerDownLeft,
   FlaskConical,
   GraduationCap,
-  Hash,
   History,
   Link2,
   Lock,
@@ -776,10 +775,9 @@ export function HelpMenu({
 }) {
   const items: { label: string; icon: React.ReactNode; href?: string; external?: boolean; onClick?: () => void }[] = [
     { label: "在线聊天", icon: <MessageCircle className="h-4 w-4" />, onClick: openPylonChat },
-    { label: "加入Slack", icon: <Hash className="h-4 w-4" />, href: "https://join.slack.com/t/biomnigroup/shared_invite/zt-478z7aarm-~JC0jFpGZZorug6FhcuZFA", external: true },
     { label: "报告错误", icon: <Bug className="h-4 w-4" />, onClick: () => onReport?.() },
-    { label: "文档", icon: <BookOpen className="h-4 w-4" />, href: "https://docs.biomni.phylo.bio", external: true },
-    { label: "观看教程", icon: <GraduationCap className="h-4 w-4" />, href: "https://docs.biomni.phylo.bio", external: true },
+    { label: "文档", icon: <BookOpen className="h-4 w-4" />, href: "/about" },
+    { label: "观看教程", icon: <GraduationCap className="h-4 w-4" />, href: "/about" },
     { label: "最新动态", icon: <History className="h-4 w-4" />, href: "/workbench/whats-new" },
   ];
 

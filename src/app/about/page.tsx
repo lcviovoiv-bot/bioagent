@@ -141,7 +141,7 @@ export default function AboutPage() {
         </li>
         <li>
           <span className="font-medium text-foreground">运行环境。</span>
-          单细胞、蛋白质组、空间组学等重计算跑在 Biomni E1 的 Python 环境里（micromamba，默认 biomni_e1），工具与参考基因组缺失时作业失败，而不是悄悄降级。
+          单细胞、蛋白质组、空间组学等重计算跑在 BioAgent E1 的 Python 环境里（micromamba），工具与参考基因组缺失时作业失败，而不是悄悄降级。
         </li>
         <li>
           <span className="font-medium text-foreground">数据。</span>
@@ -172,13 +172,13 @@ export default function AboutPage() {
         这里对不上「不看计划就提交」：确认门是产品的一部分。人源 WGS/WES 可以提交，但当前只汇总已经呼叫好的 VCF，不会从 FASTQ 做比对或变异呼叫。平台不能替代湿实验结论，也不会秒出顶刊级结果。能力目录只收录已经接通、能出真实结果的分析，未接通的不写进去。
       </p>
 
-      <h2 className="mt-10 text-xl font-semibold">和 Biomni 是什么关系</h2>
+      <h2 className="mt-10 text-xl font-semibold">和 BioAgent 是什么关系</h2>
       <p className="mt-3 leading-relaxed text-muted-foreground">
-        智生云算把 Biomni 官方源码当作领域目录：上面那 {scale.officialTools} 条工具描述、{scale.officialModules}{" "}
-        个学科模块和数据湖清单，都是从锁定版本的官方源码投影出来的（Apache-2.0，记录 SHA）。A1 是 Biomni 的智能体架构名，我们沿用这套架构的边界，但执行放在自己的授权、账本和调度里。
+        智生云算把 BioAgent 官方源码当作领域目录：上面那 {scale.officialTools} 条工具描述、{scale.officialModules}{" "}
+        个学科模块和数据湖清单，都是从锁定版本的官方源码投影出来的（Apache-2.0，记录 SHA）。A1 是 BioAgent 的智能体架构名，我们沿用这套架构的边界，但执行放在自己的授权、账本和调度里。
       </p>
       <p className="mt-3 leading-relaxed text-muted-foreground">
-        需要分清楚：Biomni 对外介绍的是它自己的环境（150 个专用工具、59 个数据库、105 个软件），那是它的规模；本页只写我们自己跑得出来、并且已经上线的通路。工具描述进目录，不等于每一条都已经在本平台跑通——这也是为什么能力目录逐条标注状态。
+        需要分清楚：BioAgent 对外介绍的是它自己的环境（150 个专用工具、59 个数据库、105 个软件），那是它的规模；本页只写我们自己跑得出来、并且已经上线的通路。工具描述进目录，不等于每一条都已经在本平台跑通——这也是为什么能力目录逐条标注状态。
       </p>
 
       <h2 className="mt-10 text-xl font-semibold">怎么开始试用</h2>

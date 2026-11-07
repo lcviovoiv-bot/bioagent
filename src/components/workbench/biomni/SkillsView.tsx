@@ -86,7 +86,7 @@ export function SkillsView() {
                         <div className="mt-0.5 text-xs">{locale === "en" ? "Not available yet" : "暂不可用"}</div>
                       </div>
                       <div className="rounded px-3 py-2 text-sm text-muted-foreground">
-                        <div>{locale === "en" ? "Create with Biomni Lab" : "使用 Biomni Lab 创建"}</div>
+                        <div>{locale === "en" ? "Create with BioAgent Lab" : "使用 BioAgent Lab 创建"}</div>
                         <div className="mt-0.5 text-xs">{locale === "en" ? "Not available yet" : "暂不可用"}</div>
                       </div>
                     </div>
@@ -223,7 +223,7 @@ export function SkillsView() {
                           </div>
 
                           <p className="mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground">
-                            {locale === "en" ? (s.id === "phylo-create-skill" ? s.description.replace("Phylo BioAgent skills", "Biomni skills") : s.description) : skillDescZh(s.id, s.description)}
+                            {locale === "en" ? (s.id === "phylo-create-skill" ? s.description.replace("Phylo BioAgent skills", "BioAgent skills") : s.description) : skillDescZh(s.id, s.description)}
                           </p>
 
                           <time className="mt-3 text-xs text-muted-foreground">

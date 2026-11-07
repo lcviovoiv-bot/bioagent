@@ -148,7 +148,7 @@ export function formatReading(raw: string | undefined, unit?: MjffUnit): string 
 }
 
 export function sourceLabel(source: Exclude<MjffSource, "both">): string {
-  return source === "t2t" ? "T2T" : "Biomni Agent";
+  return source === "t2t" ? "T2T" : "BioAgent";
 }
 
 export function sourceClass(source: Exclude<MjffSource, "both">): string {

@@ -12,7 +12,7 @@ import {
 import { OrganizationTeamPanel } from "@/components/workbench/biomni/OrganizationTeamPanel";
 
 export const metadata: Metadata = {
-  title: { absolute: "设置 · Biomni Lab" },
+  title: { absolute: "设置 · BioAgent Lab" },
   robots: { index: false, follow: false },
 };
 

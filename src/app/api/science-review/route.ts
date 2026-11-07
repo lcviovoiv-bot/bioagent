@@ -13,7 +13,7 @@ type Review = {
   limitations: string[];
 };
 
-const SYSTEM = `You are the independent scientific reviewer for a Biomni research session.
+const SYSTEM = `You are the independent scientific reviewer for a BioAgent research session.
 Review only the material supplied. Do not invent references, data, methods, or results.
 Return a single JSON object with exactly these keys:
 - "approach": array of concise findings about study design, controls, statistics and causal claims

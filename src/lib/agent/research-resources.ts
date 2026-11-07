@@ -5,7 +5,7 @@ import { retrieveResources } from "./biomni/resource-retriever";
 
 export const researchResourceSchemas = [
   { type: "function" as const, function: {
-    name: "search_research_resources", description: "Find relevant research skills and Biomni tool/data/software/know-how references. Results are reference material, not evidence that resources are installed or data is mounted. Choose based on the task.",
+    name: "search_research_resources", description: "Find relevant research skills and BioAgent tool/data/software/know-how references. Results are reference material, not evidence that resources are installed or data is mounted. Choose based on the task.",
     parameters: { type: "object", additionalProperties: false, required: ["query"], properties: { query: { type: "string", maxLength: 2000 } } },
   } },
   { type: "function" as const, function: {
@@ -30,7 +30,7 @@ export function runResearchResourceTool(name: string, argumentsJson: string): st
       score: terms.filter(term => `${skill.id} ${skill.category} ${skill.description}`.toLowerCase().includes(term)).length,
     })).filter(entry => entry.score > 0).sort((a, b) => b.score - a.score).slice(0, 10)
       .map(({ skill }) => ({ id: skill.id, description: skill.description, category: skill.category, contentAvailable: Boolean(skill.detailId) }));
-    return JSON.stringify({ source: "repository research skill catalog and locked Biomni resource indices", readiness: "reference_only", skills, resources: retrieveResources(query, { limit: 5 }) });
+    return JSON.stringify({ source: "repository research skill catalog and locked BioAgent resource indices", readiness: "reference_only", skills, resources: retrieveResources(query, { limit: 5 }) });
   }
   if (typeof value.skill_id !== "string") return JSON.stringify({ error: "invalid_skill_id" });
   const meta = getBioAgentSkillMeta(value.skill_id);

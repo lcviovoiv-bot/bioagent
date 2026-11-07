@@ -13,7 +13,7 @@ Integration: `7e8c4148`
 | 5 | SSE 事件 | **PASS** | a1/reply/cards/done/error；A1 中文流 200，0 parse_error，done；sse-response + api-sse 89/89 |
 | 6 | 持久化契约 | **PASS** | Conversation/Message、ShareLink、UserProfile/Preference、Connector、Integration、User.email；settings 25/25 |
 | 7 | A1 提示词 | **PASS** | a1-capabilities 52 offline + 113 fail-closed；prompt 14.8–15k |
-| 8 | 工具矩阵 224 | **PARTIAL** | 224 tools；module import 22/23（bioimaging 缺 nnunet）；importableTools 167/224；binaryComplete 221/224；blocked 216，environment_ready_not_executed 8；runnable 0 / validated 0 |
+| 8 | 工具矩阵 224 | **PASS（E fail-closed）** | 用户 2026-11-07 选 E；224 tools；module import 19/23（真实模块 19/20，bioimaging 旧 nnunet API）；importable 167/224；binaryComplete 221/224；blocked 216；runnable 0 / validated 0；缺口 fail-closed 记录于 FAIL-CLOSED-20261107.md |
 | 9 | tool.audit 40 | **PASS** | manifest 40 rows |
 | 10 | A1 内核 12 | **PASS** | 生产 flag upstream；真实 DeepSeek；a1.py generate→execute；execute/observation/solution 实测 |
 | 11 | R 内核 4 | **PARTIAL** | kernel.r 4 rows；Tianhe R flags 未开 |

@@ -49,7 +49,7 @@ function isPayload(value: Record<string, unknown>): boolean {
 let atlasQueryCache: Promise<Array<{ sql: string; data: unknown }>> | null = null;
 
 function loadAtlasQueryData() {
-  atlasQueryCache ??= fetch("/biomni-apps/atlas/app-query-data.json", { cache: "force-cache" })
+  atlasQueryCache ??= fetch("/bioagent-apps/atlas/app-query-data.json", { cache: "force-cache" })
     .then((response) => (response.ok ? response.json() : []))
     .catch(() => []);
   return atlasQueryCache;
@@ -93,7 +93,7 @@ export function AtlasAppPage({ appId }: { appId: AppId }) {
           type: "phylo-app-response",
           requestId: message.requestId,
           ok: Boolean(name),
-          data: name ? `/biomni-apps/atlas/fonts/${encodeURIComponent(name)}` : undefined,
+          data: name ? `/bioagent-apps/atlas/fonts/${encodeURIComponent(name)}` : undefined,
           error: name ? undefined : "missing path",
         });
         return;
@@ -133,7 +133,7 @@ export function AtlasAppPage({ appId }: { appId: AppId }) {
           ) : process.env.NODE_ENV === "production" ? (
             <iframe
               title={meta.tabTitle}
-              src="/biomni-apps/atlas/index.html"
+              src="/bioagent-apps/atlas/index.html"
               className="h-full w-full border-0 bg-white"
             />
           ) : (

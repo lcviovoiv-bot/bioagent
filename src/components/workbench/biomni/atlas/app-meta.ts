@@ -15,7 +15,7 @@ const COMMON_BULLETS = [
   "Filter and re-rank: filter and sort any evidence column, or adjust column weights to change what counts most.",
   "Compare in 2×2 View: plot any two evidence fields across all targets.",
   "Open a target: see the evidence behind its score, then its full profile.",
-  "Ask Biomni: chat about any profile, or upload your own data and ask Biomni to add or modify columns, or update profiles. Biomni can see the app you're viewing. Changes stay in this session.",
+  "Ask BioAgent: chat about any profile, or upload your own data and ask BioAgent to add or modify columns, or update profiles. BioAgent can see the app you're viewing. Changes stay in this session.",
 ];
 
 export type AppMeta = {
@@ -37,7 +37,7 @@ export const APP_META: Record<AppId, AppMeta> = {
     breadcrumb: "Target Atlas | Alzheimer's Disease",
     welcome: "Welcome to Target Atlas (beta): Pick a disease from the disease menu, then:",
     bullets: COMMON_BULLETS,
-    hint: "Ask Biomni to create skills to save reusable workflows",
+    hint: "Ask BioAgent to create skills to save reusable workflows",
   },
   mjff: {
     id: "mjff",
@@ -47,7 +47,7 @@ export const APP_META: Record<AppId, AppMeta> = {
       "Parkinson's Disease Therapeutic Target Prioritization | Michael J. Fox Foundation",
     welcome: "Welcome to the MJFF Targets to Therapies (T2T) Parkinson's Atlas. You can:",
     bullets: COMMON_BULLETS,
-    hint: "Ask Biomni to create skills to save reusable workflows",
+    hint: "Ask BioAgent to create skills to save reusable workflows",
   },
 };
 

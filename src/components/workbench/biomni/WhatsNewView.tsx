@@ -31,7 +31,7 @@ const SLIDES: Slide[] = [
     ),
   },
   {
-    title: "Point Biomni to the change you want",
+    title: "Point BioAgent to the change you want",
     image: ["/images/whats-new/slide2a.png", "/images/whats-new/slide2b.png"],
     body: (
       <>
@@ -65,7 +65,7 @@ const SLIDES: Slide[] = [
           <strong>Download</strong> to save an SVG or PNG.
         </p>
         <p>
-          Text saved as shapes can&apos;t be rewritten. To update a figure already embedded in a deck, ask Biomni to
+          Text saved as shapes can&apos;t be rewritten. To update a figure already embedded in a deck, ask BioAgent to
           rebuild the deck after saving.
         </p>
       </>

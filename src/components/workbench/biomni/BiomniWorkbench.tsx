@@ -435,7 +435,7 @@ function BiomniExecutorPanel({
           <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded border border-border bg-muted/50 text-muted-foreground">
             <Code2 className="h-3 w-3" aria-hidden="true" />
           </span>
-          <span className="truncate text-sm font-medium text-foreground">Biomni 执行器</span>
+          <span className="truncate text-sm font-medium text-foreground">BioAgent 执行器</span>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
@@ -466,7 +466,7 @@ function BiomniExecutorPanel({
           <div className="flex h-full flex-col items-center justify-center gap-1 px-4 text-center text-muted-foreground">
             <Brain className="h-6 w-6 opacity-60" aria-hidden="true" />
             <p className="text-sm">暂无 A1 执行轨迹</p>
-            <p className="text-xs">开启 Biomni A1 对话后，思考、代码与观测会显示在这里。</p>
+            <p className="text-xs">开启 BioAgent A1 对话后，思考、代码与观测会显示在这里。</p>
           </div>
         )}
       </div>
@@ -2487,7 +2487,7 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
             />
             </div>
 
-            {/* Biomni 执行器：只在用户点开某轮计划/轨迹卡时出现。桌面等宽并排，
+            {/* BioAgent 执行器：只在用户点开某轮计划/轨迹卡时出现。桌面等宽并排，
                 窄屏堆叠在对话下方，可用面板右上角的关闭按钮收起。 */}
             {executorMessage ? (
               <div className="max-h-[45%] min-h-[180px] shrink-0 overflow-y-auto border-t border-border lg:max-h-none lg:min-h-0 lg:border-l lg:border-t-0">
