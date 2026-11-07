@@ -103,6 +103,34 @@ describe("A1 input selection", () => {
     const files = Array.from({ length: 9 }, (_, i) => file(`f${i}.txt`, 1, `2026-11-0${i + 1}T00:00:00Z`));
     assert.equal(pickA1Inputs(files, "").length, 4);
   });
+
+  it("keeps the goal inside Biomni's 10k budget by trimming the inventory", async () => {
+    const { a1ProposalParams, A1_GOAL_MAX_CHARS } = await import("../src/lib/agent/runtime/a1-proposal");
+    const recentFiles = Array.from({ length: 20 }, (_, i) => ({
+      name: `very-long-sample-name-${i}-${"x".repeat(60)}.vcf`,
+      kind: "data",
+      sizeBytes: "123456789",
+      uploadedAt: "2026-11-07T02:00:00.000Z",
+    }));
+    const params = a1ProposalParams({
+      goal: "检查我刚上传的数据".repeat(800),
+      a1ResearchContext: { family: "research", answers: [], cloudDrive: { fileCount: 20, recentFiles, note: "云盘文件清单" } },
+    });
+    const goal = String(params.goal);
+    assert.ok(goal.length <= A1_GOAL_MAX_CHARS, `goal ${goal.length} exceeds the cap`);
+    // The persisted context must match what the goal actually carried.
+    const persisted = params.a1ResearchContext as { cloudDrive: { fileCount: number; recentFiles: unknown[] } };
+    assert.equal(persisted.cloudDrive.fileCount, 20);
+    assert.ok(persisted.cloudDrive.recentFiles.length < 20);
+  });
+
+  it("keeps only output names the approval freeze accepts", async () => {    const { normalizeA1OutputFiles } = await import("../src/lib/agent/runtime/a1-proposal");
+    assert.deepEqual(
+      normalizeA1OutputFiles(["deg.tsv", "deg.TSV", "../evil.tsv", "plot.png", "notes.exe", "a".repeat(140) + ".tsv", "con.txt"]),
+      ["deg.tsv", "plot.png"],
+    );
+    assert.deepEqual(normalizeA1OutputFiles("deg.tsv"), []);
+  });
 });
 
 describe("A1 proposals bind the cloud drive", () => {

@@ -401,7 +401,8 @@ export const BIOAGENT_TOOLS: BioAgentToolMeta[] = [
     name: "propose_official_biomni_research", module: "a1_proposal", kind: "routed",
     summary: "生成交给 BioAgent A1 的研究计划；计划生成后由对话立即提交执行并预冻结积分。",
     needs: ["python"], pipelineId: "biogenius-v1",
-    params: [{name:"goal",type:"string",required:true,description:"包含研究目的与预期输出"},{name:"tool_names",type:"string[]",description:"可选，来自 list_official_biomni_tools 的官方名称；A1仍可选择其他合适工具"}],
+    params: [{name:"goal",type:"string",required:true,description:"包含研究目的与预期输出"},{name:"tool_names",type:"string[]",description:"可选，来自 list_official_biomni_tools 的官方名称；A1仍可选择其他合适工具"},
+      {name:"output_files",type:"string[]",description:"可选：本计划要产出的文件名（csv/tsv/json/txt/png/pdf，最多16个）。A1 只导出这里声明的文件，跑完会回到云盘；不填则不回传任何产物。"}],
   },
 ];
 
@@ -1205,7 +1206,8 @@ async function routeToA1Proposal(
       userId: ctx.userId, projectId: ctx.projectId, conversationId: ctx.conversationId,
       pipelineId: meta.pipelineId || "biogenius-v1",
       params: officialProposal
-        ? { goal: String(args.goal), a1ResearchContext: { ...ctx.researchContext, requestedOfficialTools: args.tool_names ?? [] }, workbenchMode: "orchestrate" }
+        ? { goal: String(args.goal), a1ResearchContext: { ...ctx.researchContext, requestedOfficialTools: args.tool_names ?? [] }, workbenchMode: "orchestrate",
+          ...(Array.isArray(args.output_files) && args.output_files.length ? { outputFiles: args.output_files } : {}) }
         : { goal: ctx.query || `使用 BioAgent A1 完成 ${meta.name}`, a1ResearchContext: ctx.researchContext, biomniTool: meta.name, biomniArgs: args, biomniModule: meta.module, workbenchMode: "orchestrate" },
       sampleCount: 1, routeSource: `biomni-a1:${meta.module}`,
     });

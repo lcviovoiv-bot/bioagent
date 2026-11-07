@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { runArtifactsToResultFiles } from "@/lib/workbench/run-results";
 import ReactMarkdown from "react-markdown";
 import type { Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -893,7 +894,7 @@ function ComputePanelBody({
 }
 
 /** 结果区里的一个文件（取自 /api/projects 的 files[]）。 */
-type ResultFile = { id: string; name: string; relPath: string; time: string; size?: number };
+type ResultFile = import("@/lib/workbench/run-results").ResultFile;
 
 /** 按 relPath 首段分组：首段之后还有内容的算"文件夹"，只有一段的算根目录文件。 */
 function splitFolders(files: ResultFile[]) {
@@ -1138,12 +1139,14 @@ function FileAction({
   const cls =
     "inline-flex h-5 w-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground";
   if (kind === "download") {
-    const href = userId
-      ? `/api/files/${encodeURIComponent(userId)}/${(file.relPath || file.name)
-          .split("/")
-          .map(encodeURIComponent)
-          .join("/")}`
-      : "";
+    const href = file.href
+      ? file.href
+      : userId
+        ? `/api/files/${encodeURIComponent(userId)}/${(file.relPath || file.name)
+            .split("/")
+            .map(encodeURIComponent)
+            .join("/")}`
+        : "";
     return (
       <a
         href={href || undefined}

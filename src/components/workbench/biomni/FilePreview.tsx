@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 
 /** 结果区可预览的文件形状（与 ResultsColumns / ResultsList 一致） */
-export type PreviewFile = { id: string; name: string; relPath: string; time?: string };
+export type PreviewFile = { id: string; name: string; relPath: string; time?: string; href?: string };
 
 const IMAGE_EXT = [".svg", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".avif"];
 const TEXT_EXT = [".txt", ".md", ".json", ".log", ".yaml", ".yml", ".tsv", ".csv", ".html", ".xml"];
@@ -82,10 +82,12 @@ export function FilePreview({
 
   const fileUrl = useMemo(
     () =>
-      userId
-        ? `/api/files/${encodeURIComponent(userId)}/${path.split("/").map(encodeURIComponent).join("/")}`
-        : "",
-    [userId, path],
+      file.href
+        ? file.href
+        : userId
+          ? `/api/files/${encodeURIComponent(userId)}/${path.split("/").map(encodeURIComponent).join("/")}`
+          : "",
+    [file.href, userId, path],
   );
 
   useEffect(() => {
