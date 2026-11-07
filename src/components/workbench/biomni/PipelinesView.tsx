@@ -15,13 +15,13 @@ export type RelatedStatus = Record<string, { status: Status; runnable: boolean }
 const COPY = {
   zh: {
     eyebrow: "工作流参考", title: "流水线", intro: "浏览 nf-core 参考流程，了解 BioAgent 中相关分析的实际能力。",
-    pipelines: "流水线", modules: "模块", custom: "开始自己的分析", customDesc: "从任务工作台描述需求并选择可用分析。",
-    openTask: "打开任务工作台", reference: "nf-core 参考流程", disclaimer: "此页介绍上游参考流程，并不表示 BioAgent 可以运行对应的 nf-core 流程。",
+    pipelines: "流水线", modules: "模块", custom: "自定义流水线", customDesc: "通过引导式计划和验证选项，将分析或笔记本构建为可复现的流水线。",
+    openTask: "构建自定义流水线", reference: "nf-core 参考流程", disclaimer: "此页介绍上游参考流程，并不表示 BioAgent 可以运行对应的 nf-core 流程。",
     related: "BioAgent 相关分析", relatedNote: "以下是相关的 BioAgent 目录项目，输入、输出和执行范围可能不同。",
     unmapped: "此参考流程尚未关联 BioAgent 目录项目。", upstream: "流水线文档", status: "目录状态",
     rareDiseaseNote: "BioAgent 暂不承接人源全基因组或全外显子组测序分析。",
     inputs: "所需输入", outputs: "生成的输出", topology: "流水线拓扑", topologyNote: "请在上游文档中查看该参考流程的步骤；此处不展示未经验证的执行图。", launch: "运行此流水线",
-    topologyReference: "以下是 FetchNGS 参考图。连接与模块对应关系尚未验证，实际步骤取决于输入和配置。", skillHeading: "相关技能参考",
+    topologyReference: "以下是 FetchNGS 参考图。连接与模块对应关系尚未验证，实际步骤取决于输入和配置。", skillHeading: "使用 Nextflow 技能构建",
     live: "可用", configured: "已配置", demo: "演示", stub: "模板", coming_soon: "尚未开放",
     notRunnable: "当前不在可提交的用户流程中", runnable: "可在任务工作台选择",
     moduleTitle: "模块参考", moduleIntro: "模块条目来自上游资料；BioAgent 的模块库尚未开放执行。",
@@ -30,13 +30,13 @@ const COPY = {
   },
   en: {
     eyebrow: "WORKFLOW REFERENCES", title: "Pipelines", intro: "Browse nf-core references and see the actual scope of related BioAgent analyses.",
-    pipelines: "Pipelines", modules: "Modules", custom: "Start your own analysis", customDesc: "Describe your task and choose an available analysis in the workbench.",
-    openTask: "Open task workbench", reference: "nf-core reference workflow", disclaimer: "This page describes an upstream reference; it does not mean BioAgent can run the corresponding nf-core workflow.",
+    pipelines: "Pipelines", modules: "Modules", custom: "Custom pipelines", customDesc: "Build an analysis or notebook into a reproducible pipeline with guided planning and validation options.",
+    openTask: "Build a custom pipeline", reference: "nf-core reference workflow", disclaimer: "This page describes an upstream reference; it does not mean BioAgent can run the corresponding nf-core workflow.",
     related: "Related BioAgent analyses", relatedNote: "These are related BioAgent catalog entries; inputs, outputs and execution scope can differ.",
     unmapped: "No BioAgent catalog entry is mapped to this reference yet.", upstream: "Pipeline documentation", status: "Catalog status",
     rareDiseaseNote: "BioAgent does not currently accept human whole-genome or whole-exome sequencing analyses.",
     inputs: "Required inputs", outputs: "Generated outputs", topology: "Workflow topology", topologyNote: "See the upstream documentation for workflow steps; an unverified execution graph is not shown here.", launch: "Run this pipeline",
-    topologyReference: "This is a FetchNGS reference diagram. Connections and module mappings are unverified; actual steps depend on the inputs and configuration.", skillHeading: "Related skill references",
+    topologyReference: "This is a FetchNGS reference diagram. Connections and module mappings are unverified; actual steps depend on the inputs and configuration.", skillHeading: "Build with Nextflow skills",
     live: "Available", configured: "Configured", demo: "Demonstration", stub: "Template", coming_soon: "Not available",
     notRunnable: "Not currently in the user-submittable workflows", runnable: "Selectable in the task workbench",
     moduleTitle: "Module references", moduleIntro: "Module entries come from upstream material; execution from the BioAgent module library is not available.",
@@ -59,9 +59,9 @@ const VERSIONS: Record<string, string> = {
 };
 
 const SKILLS = [
-  { id: "pipeline-from-analysis", zh: "从分析开始", en: "Start from an analysis" },
-  { id: "pipeline-module-author", zh: "创建可复用模块", en: "Create reusable modules" },
-  { id: "pipeline-hpc-validate", zh: "为 HPC 验证", en: "Validate for HPC" },
+  { id: "pipeline-from-analysis", zh: "从分析开始", en: "Start from an analysis", descZh: "将分析或笔记本转换为流水线。", descEn: "Turn an analysis or notebook into a pipeline.", badge: "从这里开始" },
+  { id: "pipeline-module-author", zh: "创建可复用模块", en: "Create reusable modules", descZh: "将工具或分析步骤封装为可复用模块。", descEn: "Package a tool or analysis step as a reusable module." },
+  { id: "pipeline-hpc-validate", zh: "为 HPC 验证", en: "Validate for HPC", descZh: "在 HPC 运行前检查流水线。", descEn: "Validate a pipeline before running it on HPC." },
 ] as const;
 
 export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedStatus }) {
@@ -98,7 +98,6 @@ export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedS
         <header className="mb-7">
           <p className="text-xs font-medium tracking-widest text-muted-foreground">{t.eyebrow}</p>
           <h1 className="mt-1 text-2xl font-semibold">{t.title}</h1>
-          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{t.intro}</p>
         </header>
         <div role="tablist" aria-label={t.title} className="mb-6 flex w-fit gap-1 rounded-lg bg-muted p-1">
           {(["pipelines", "modules"] as const).map((item) => (
@@ -184,8 +183,17 @@ export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedS
             </section>
             <section className="mb-6 rounded-xl border border-border bg-card p-5">
               <h2 className="font-semibold">{t.skillHeading}</h2>
-              <ul className="mt-3 grid gap-2 sm:grid-cols-3">{SKILLS.map((skill) => (
-                <li key={skill.id}><Link href={`/workbench/skills/${skill.id}`} className="block rounded-lg border border-border px-4 py-3 text-sm text-[var(--link)] hover:bg-muted">{skill[locale]}</Link></li>
+              <ul className="mt-3 grid gap-3 sm:grid-cols-3">{SKILLS.map((skill) => (
+                <li key={skill.id}>
+                  <Link href={`/workbench/skills/${skill.id}`} className="flex h-full flex-col rounded-xl border border-border bg-card p-4 hover:border-[#c9d3ae]">
+                    <span className="flex items-center gap-2">
+                      <span className="font-medium text-foreground">{skill[locale]}</span>
+                      {"badge" in skill && skill.badge ? <span className="ml-auto rounded bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">{skill.badge}</span> : null}
+                    </span>
+                    <span className="mt-2 text-xs leading-5 text-muted-foreground">{locale === "zh" ? skill.descZh : skill.descEn}</span>
+                    <span className="mt-4 text-xs text-[var(--link)]">打开技能 →</span>
+                  </Link>
+                </li>
               ))}</ul>
             </section>
             <div className="grid gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
@@ -193,7 +201,7 @@ export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedS
                 <div className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-1">
                   {PIPELINE_REFERENCES.map((pipeline) => (
                     <button key={pipeline.id} type="button" aria-pressed={selected === pipeline.id} onClick={() => setSelected(pipeline.id)}
-                      className={`rounded-lg px-3 py-2 text-left text-sm focus-visible:outline-2 focus-visible:outline-ring ${selected === pipeline.id ? "bg-muted font-semibold text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
+                      className={`rounded-lg px-3 py-2 text-left text-sm focus-visible:outline-2 focus-visible:outline-ring ${selected === pipeline.id ? "bg-[#fbfbe4] font-semibold text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
                       {pipeline.title}
                     </button>
                   ))}
