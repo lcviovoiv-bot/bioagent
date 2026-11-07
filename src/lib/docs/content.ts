@@ -52,8 +52,6 @@ export function normalizeMarkdown(raw: string): string {
     let line = lines[index];
 
     // Mintlify card rows: "> [card] [Title](url) — copy"
-    line = line.replace(/^>\s*\[card\]\s*/i, "> ");
-    line = line.replace(/\[card\]\s*/gi, "");
 
     // Mintlify callout markers that carry no meaning here.
     line = line.replace(/^>\s*\[(note|tip|warning|info|check)\]\s*/i, "> ");
