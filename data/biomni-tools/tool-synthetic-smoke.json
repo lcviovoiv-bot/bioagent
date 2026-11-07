@@ -1,0 +1,1695 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-11-07",
+  "method": "synthetic call with generated arguments; network disabled; core-torch image",
+  "summary": {
+    "tools": 224,
+    "runnable_synthetic": 114,
+    "blocked": 110,
+    "validated": 0
+  },
+  "results": [
+    {
+      "module": "biochemistry",
+      "name": "analyze_circular_dichroism_spectra",
+      "status": "blocked",
+      "reason": "TypeError: iteration over a 0-d array",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/biochemistry.py\", line 99, in analyze_circular_dichroism_spectra\n    for wl, signal in zip(wavelength_data, cd_signal_data, strict=False):\n                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nTypeError: iteration over a 0-d array\n"
+    },
+    {
+      "module": "biochemistry",
+      "name": "analyze_enzyme_kinetics_assay",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/biochemistry__analyze_enzyme_kinetics_assay.json",
+      "elapsed": 0.228
+    },
+    {
+      "module": "biochemistry",
+      "name": "analyze_itc_binding_thermodynamics",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/biochemistry__analyze_itc_binding_thermodynamics.json",
+      "elapsed": 0
+    },
+    {
+      "module": "biochemistry",
+      "name": "analyze_protease_kinetics",
+      "status": "blocked",
+      "reason": "UFuncTypeError: ufunc 'add' did not contain a loop with signature matching types (dtype('<U1'), dtype('float64')) -> None",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/biochemistry.py\", line 368, in analyze_protease_kinetics\n    slope, _ = np.polyfit(time_points[:num_points], fluorescence_curve[:num_points], 1)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/numpy/lib/_polynomial_impl.py\", line 639, in polyfit\n    y = NX.asarray(y) + 0.0\n        ~~~~~~~~~~~~~~^~~~~\nnumpy._core._exceptions._UFuncNoLoopError: ufunc 'add' did not contain a loop with signature matching types (dtype('<U1'), dtype('float64')) -> None\n"
+    },
+    {
+      "module": "biochemistry",
+      "name": "analyze_protein_conservation",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'Bio.Align.Applications'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/biochemistry.py\", line 891, in analyze_protein_conservation\n    from Bio.Align.Applications import MuscleCommandline\nModuleNotFoundError: No module named 'Bio.Align.Applications'\n"
+    },
+    {
+      "module": "biochemistry",
+      "name": "analyze_rna_secondary_structure_features",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/biochemistry__analyze_rna_secondary_structure_features.json",
+      "elapsed": 0
+    },
+    {
+      "module": "bioengineering",
+      "name": "analyze_calcium_imaging_data",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/bioengineering__analyze_calcium_imaging_data.json",
+      "elapsed": 0.428
+    },
+    {
+      "module": "bioengineering",
+      "name": "analyze_cell_migration_metrics",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'trackpy'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/bioengineering.py\", line 34, in analyze_cell_migration_metrics\n    import trackpy as tp\nModuleNotFoundError: No module named 'trackpy'\n"
+    },
+    {
+      "module": "bioengineering",
+      "name": "analyze_in_vitro_drug_release_kinetics",
+      "status": "blocked",
+      "reason": "ValueError: x and y must have same first dimension, but have shapes (3,) and (1,)",
+      "trace": "value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/bioengineering.py\", line 804, in analyze_in_vitro_drug_release_kinetics\n    plt.plot(time_points, cumulative_release, \"o-\", label=\"Experimental data\")\n  File \"/usr/local/lib/python3.12/site-packages/matplotlib/pyplot.py\", line 4043, in plot\n    return gca().plot(\n           ^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/matplotlib/axes/_axes.py\", line 1792, in plot\n    lines = [*self._get_lines(self, *args, data=data, **kwargs)]\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/matplotlib/axes/_base.py\", line 331, in __call__\n    yield from self._plot_args(\n               ^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/matplotlib/axes/_base.py\", line 509, in _plot_args\n    raise ValueError(f\"x and y must have same first dimension, but \"\nValueError: x and y must have same first dimension, but have shapes (3,) and (1,)\n"
+    },
+    {
+      "module": "bioengineering",
+      "name": "analyze_myofiber_morphology",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/bioengineering__analyze_myofiber_morphology.json",
+      "elapsed": 0.022
+    },
+    {
+      "module": "bioengineering",
+      "name": "decode_behavior_from_neural_trajectories",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'pykalman'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/bioengineering.py\", line 1087, in decode_behavior_from_neural_trajectories\n    from pykalman import KalmanFilter\nModuleNotFoundError: No module named 'pykalman'\n"
+    },
+    {
+      "module": "bioengineering",
+      "name": "perform_crispr_cas9_genome_editing",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/bioengineering__perform_crispr_cas9_genome_editing.json",
+      "elapsed": 0
+    },
+    {
+      "module": "bioengineering",
+      "name": "simulate_whole_cell_ode_model",
+      "status": "blocked",
+      "reason": "AttributeError: 'str' object has no attribute 'items'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/bioengineering.py\", line 1342, in simulate_whole_cell_ode_model\n    for param, value in parameters.items():\n                        ^^^^^^^^^^^^^^^^\nAttributeError: 'str' object has no attribute 'items'\n"
+    },
+    {
+      "module": "bioimaging",
+      "name": "batch_register_images",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'nnunet'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 109, in main\n    mod = __import__(f\"biomni.tool.{module}\", fromlist=[\"*\"])\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/bioimaging.py\", line 14, in <module>\n    from nnunet.inference.predict import predict_from_folder\nModuleNotFoundError: No module named 'nnunet'\n"
+    },
+    {
+      "module": "bioimaging",
+      "name": "calculate_similarity_metrics",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'nnunet'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 109, in main\n    mod = __import__(f\"biomni.tool.{module}\", fromlist=[\"*\"])\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/bioimaging.py\", line 14, in <module>\n    from nnunet.inference.predict import predict_from_folder\nModuleNotFoundError: No module named 'nnunet'\n"
+    },
+    {
+      "module": "bioimaging",
+      "name": "create_registration_visualization",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'nnunet'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 109, in main\n    mod = __import__(f\"biomni.tool.{module}\", fromlist=[\"*\"])\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/bioimaging.py\", line 14, in <module>\n    from nnunet.inference.predict import predict_from_folder\nModuleNotFoundError: No module named 'nnunet'\n"
+    },
+    {
+      "module": "bioimaging",
+      "name": "create_segmentation_visualization",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'nnunet'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 109, in main\n    mod = __import__(f\"biomni.tool.{module}\", fromlist=[\"*\"])\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/bioimaging.py\", line 14, in <module>\n    from nnunet.inference.predict import predict_from_folder\nModuleNotFoundError: No module named 'nnunet'\n"
+    },
+    {
+      "module": "bioimaging",
+      "name": "prepare_input_for_nnunet",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'nnunet'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 109, in main\n    mod = __import__(f\"biomni.tool.{module}\", fromlist=[\"*\"])\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/bioimaging.py\", line 14, in <module>\n    from nnunet.inference.predict import predict_from_folder\nModuleNotFoundError: No module named 'nnunet'\n"
+    },
+    {
+      "module": "bioimaging",
+      "name": "quick_affine_registration",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'nnunet'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 109, in main\n    mod = __import__(f\"biomni.tool.{module}\", fromlist=[\"*\"])\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/bioimaging.py\", line 14, in <module>\n    from nnunet.inference.predict import predict_from_folder\nModuleNotFoundError: No module named 'nnunet'\n"
+    },
+    {
+      "module": "bioimaging",
+      "name": "quick_deformable_registration",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'nnunet'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 109, in main\n    mod = __import__(f\"biomni.tool.{module}\", fromlist=[\"*\"])\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/bioimaging.py\", line 14, in <module>\n    from nnunet.inference.predict import predict_from_folder\nModuleNotFoundError: No module named 'nnunet'\n"
+    },
+    {
+      "module": "bioimaging",
+      "name": "quick_rigid_registration",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'nnunet'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 109, in main\n    mod = __import__(f\"biomni.tool.{module}\", fromlist=[\"*\"])\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/bioimaging.py\", line 14, in <module>\n    from nnunet.inference.predict import predict_from_folder\nModuleNotFoundError: No module named 'nnunet'\n"
+    },
+    {
+      "module": "bioimaging",
+      "name": "segment_with_nn_unet",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'nnunet'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 109, in main\n    mod = __import__(f\"biomni.tool.{module}\", fromlist=[\"*\"])\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/bioimaging.py\", line 14, in <module>\n    from nnunet.inference.predict import predict_from_folder\nModuleNotFoundError: No module named 'nnunet'\n"
+    },
+    {
+      "module": "bioimaging",
+      "name": "split_modalities",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'nnunet'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 109, in main\n    mod = __import__(f\"biomni.tool.{module}\", fromlist=[\"*\"])\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/bioimaging.py\", line 14, in <module>\n    from nnunet.inference.predict import predict_from_folder\nModuleNotFoundError: No module named 'nnunet'\n"
+    },
+    {
+      "module": "biophysics",
+      "name": "analyze_cell_morphology_and_cytoskeleton",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/biophysics__analyze_cell_morphology_and_cytoskeleton.json",
+      "elapsed": 0.1
+    },
+    {
+      "module": "biophysics",
+      "name": "analyze_tissue_deformation_flow",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/biophysics__analyze_tissue_deformation_flow.json",
+      "elapsed": 0
+    },
+    {
+      "module": "biophysics",
+      "name": "predict_protein_disorder_regions",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/biophysics__predict_protein_disorder_regions.json",
+      "elapsed": 0.005
+    },
+    {
+      "module": "cancer_biology",
+      "name": "analyze_cell_senescence_and_apoptosis",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'FlowCytometryTools'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/cancer_biology.py\", line 287, in analyze_cell_senescence_and_apoptosis\n    from FlowCytometryTools import FCMeasurement\nModuleNotFoundError: No module named 'FlowCytometryTools'\n"
+    },
+    {
+      "module": "cancer_biology",
+      "name": "analyze_copy_number_purity_ploidy_and_focal_events",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/cancer_biology__analyze_copy_number_purity_ploidy_and_focal_events.json",
+      "elapsed": 0.009
+    },
+    {
+      "module": "cancer_biology",
+      "name": "analyze_ddr_network_in_cancer",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/cancer_biology__analyze_ddr_network_in_cancer.json",
+      "elapsed": 0.17
+    },
+    {
+      "module": "cancer_biology",
+      "name": "detect_and_annotate_somatic_mutations",
+      "status": "blocked",
+      "reason": "FileNotFoundError: [Errno 2] No such file or directory: 'gatk'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/cancer_biology.py\", line 482, in detect_and_annotate_somatic_mutations\n    subprocess.run(mutect2_cmd, check=True, capture_output=True)\n  File \"/usr/local/lib/python3.12/subprocess.py\", line 548, in run\n    with Popen(*popenargs, **kwargs) as process:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/subprocess.py\", line 1026, in __init__\n    self._execute_child(args, executable, preexec_fn, close_fds,\n  File \"/usr/local/lib/python3.12/subprocess.py\", line 1955, in _execute_child\n    raise child_exception_type(errno_num, err_msg, err_filename)\nFileNotFoundError: [Errno 2] No such file or directory: 'gatk'\n"
+    },
+    {
+      "module": "cancer_biology",
+      "name": "detect_and_characterize_structural_variations",
+      "status": "blocked",
+      "reason": "FileExistsError: [Errno 17] File exists: '/tmp/smoke_i7jkd1kq/input_30.txt'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/cancer_biology.py\", line 608, in detect_and_characterize_structural_variations\n    os.makedirs(output_dir, exist_ok=True)\n  File \"<frozen os>\", line 225, in makedirs\nFileExistsError: [Errno 17] File exists: '/tmp/smoke_i7jkd1kq/input_30.txt'\n"
+    },
+    {
+      "module": "cancer_biology",
+      "name": "perform_gene_expression_nmf_analysis",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/cancer_biology__perform_gene_expression_nmf_analysis.json",
+      "elapsed": 0.231
+    },
+    {
+      "module": "cell_biology",
+      "name": "analyze_flow_cytometry_immunophenotyping",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'FlowCytometryTools'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/cell_biology.py\", line 499, in analyze_flow_cytometry_immunophenotyping\n    from FlowCytometryTools import FCMeasurement\nModuleNotFoundError: No module named 'FlowCytometryTools'\n"
+    },
+    {
+      "module": "cell_biology",
+      "name": "analyze_mitochondrial_morphology_and_potential",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/cell_biology__analyze_mitochondrial_morphology_and_potential.json",
+      "elapsed": 0.006
+    },
+    {
+      "module": "cell_biology",
+      "name": "perform_facs_cell_sorting",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/cell_biology__perform_facs_cell_sorting.json",
+      "elapsed": 0
+    },
+    {
+      "module": "cell_biology",
+      "name": "quantify_and_cluster_cell_motility",
+      "status": "blocked",
+      "reason": "NotADirectoryError: [Errno 20] Not a directory: '/tmp/smoke_07jwn715/input_35.png'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/cell_biology.py\", line 192, in quantify_and_cluster_cell_motility\n    [f for f in os.listdir(image_sequence_path) if f.endswith((\".tif\", \".tiff\", \".png\", \".jpg\", \".jpeg\"))]\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nNotADirectoryError: [Errno 20] Not a directory: '/tmp/smoke_07jwn715/input_35.png'\n"
+    },
+    {
+      "module": "cell_biology",
+      "name": "quantify_cell_cycle_phases_from_microscopy",
+      "status": "blocked",
+      "reason": "OSError: ImageIO does not support reading folders. Use a URI pointing to an individual file instead.",
+      "trace": "^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/skimage/_shared/utils.py\", line 690, in wrapped\n    return func(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/skimage/io/manage_plugins.py\", line 254, in call_plugin\n    return func(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/skimage/io/_plugins/imageio_plugin.py\", line 11, in imread\n    out = np.asarray(imageio_imread(*args, **kwargs))\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/imageio/v3.py\", line 53, in imread\n    with imopen(uri, \"r\", **plugin_kwargs) as img_file:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/imageio/core/imopen.py\", line 220, in imopen\n    raise err_type(err_msg)\nOSError: ImageIO does not support reading folders. Use a URI pointing to an individual file instead.\n"
+    },
+    {
+      "module": "database",
+      "name": "blast_sequence",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__blast_sequence.json",
+      "elapsed": 0
+    },
+    {
+      "module": "database",
+      "name": "get_genes_near_ccre",
+      "status": "blocked",
+      "reason": "ConnectionError: HTTPSConnectionPool(host='screen-beta-api.wenglab.org', port=443): Max retries exceeded with url: /dataws/re_detail/nearbyGenomic (Caused by NameResolutionError(\"HTTPSConnection(host='screen-beta-api.wenglab.org', port=443): Failed to resolve 'screen-beta-api.wenglab.org' ([Errno -3] Temporary failu",
+      "trace": "uests/api.py\", line 71, in request\n    return session.request(method=method, url=url, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/requests/sessions.py\", line 651, in request\n    resp = self.send(prep, **send_kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/requests/sessions.py\", line 784, in send\n    r = adapter.send(request, **kwargs)\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/requests/adapters.py\", line 729, in send\n    raise ConnectionError(e, request=request)\nrequests.exceptions.ConnectionError: HTTPSConnectionPool(host='screen-beta-api.wenglab.org', port=443): Max retries exceeded with url: /dataws/re_detail/nearbyGenomic (Caused by NameResolutionError(\"HTTPSConnection(host='screen-beta-api.wenglab.org', port=443): Failed to resolve 'screen-beta-api.wenglab.org' ([Errno -3] Temporary failure in name resolution)\"))\n"
+    },
+    {
+      "module": "database",
+      "name": "query_alphafold",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_alphafold.json",
+      "elapsed": 0.001
+    },
+    {
+      "module": "database",
+      "name": "query_cbioportal",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_cbioportal.json",
+      "elapsed": 0
+    },
+    {
+      "module": "database",
+      "name": "query_chembl",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_chembl.json",
+      "elapsed": 0
+    },
+    {
+      "module": "database",
+      "name": "query_clinicaltrials",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_clinicaltrials.json",
+      "elapsed": 0
+    },
+    {
+      "module": "database",
+      "name": "query_clinvar",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_clinvar.json",
+      "elapsed": 0
+    },
+    {
+      "module": "database",
+      "name": "query_dailymed",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_dailymed.json",
+      "elapsed": 0
+    },
+    {
+      "module": "database",
+      "name": "query_dbsnp",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_dbsnp.json",
+      "elapsed": 0
+    },
+    {
+      "module": "database",
+      "name": "query_emdb",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_emdb.json",
+      "elapsed": 0
+    },
+    {
+      "module": "database",
+      "name": "query_encode",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_encode.json",
+      "elapsed": 0
+    },
+    {
+      "module": "database",
+      "name": "query_ensembl",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_ensembl.json",
+      "elapsed": 0
+    },
+    {
+      "module": "database",
+      "name": "query_geo",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_geo.json",
+      "elapsed": 0
+    },
+    {
+      "module": "database",
+      "name": "query_gnomad",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_gnomad.json",
+      "elapsed": 0
+    },
+    {
+      "module": "database",
+      "name": "query_gtopdb",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_gtopdb.json",
+      "elapsed": 0
+    },
+    {
+      "module": "database",
+      "name": "query_gwas_catalog",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_gwas_catalog.json",
+      "elapsed": 0
+    },
+    {
+      "module": "database",
+      "name": "query_interpro",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_interpro.json",
+      "elapsed": 0
+    },
+    {
+      "module": "database",
+      "name": "query_iucn",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_iucn.json",
+      "elapsed": 0
+    },
+    {
+      "module": "database",
+      "name": "query_jaspar",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_jaspar.json",
+      "elapsed": 0
+    },
+    {
+      "module": "database",
+      "name": "query_kegg",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_kegg.json",
+      "elapsed": 0.002
+    },
+    {
+      "module": "database",
+      "name": "query_monarch",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_monarch.json",
+      "elapsed": 0
+    },
+    {
+      "module": "database",
+      "name": "query_mpd",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_mpd.json",
+      "elapsed": 0
+    },
+    {
+      "module": "database",
+      "name": "query_openfda",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_openfda.json",
+      "elapsed": 0
+    },
+    {
+      "module": "database",
+      "name": "query_opentarget",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_opentarget.json",
+      "elapsed": 0
+    },
+    {
+      "module": "database",
+      "name": "query_paleobiology",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_paleobiology.json",
+      "elapsed": 0
+    },
+    {
+      "module": "database",
+      "name": "query_pdb",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_pdb.json",
+      "elapsed": 0.001
+    },
+    {
+      "module": "database",
+      "name": "query_pdb_identifiers",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_pdb_identifiers.json",
+      "elapsed": 0.003
+    },
+    {
+      "module": "database",
+      "name": "query_pride",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_pride.json",
+      "elapsed": 0
+    },
+    {
+      "module": "database",
+      "name": "query_pubchem",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_pubchem.json",
+      "elapsed": 0
+    },
+    {
+      "module": "database",
+      "name": "query_quickgo",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_quickgo.json",
+      "elapsed": 0
+    },
+    {
+      "module": "database",
+      "name": "query_reactome",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_reactome.json",
+      "elapsed": 0
+    },
+    {
+      "module": "database",
+      "name": "query_regulomedb",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_regulomedb.json",
+      "elapsed": 0
+    },
+    {
+      "module": "database",
+      "name": "query_remap",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_remap.json",
+      "elapsed": 0
+    },
+    {
+      "module": "database",
+      "name": "query_stringdb",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_stringdb.json",
+      "elapsed": 0
+    },
+    {
+      "module": "database",
+      "name": "query_synapse",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_synapse.json",
+      "elapsed": 0.001
+    },
+    {
+      "module": "database",
+      "name": "query_ucsc",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_ucsc.json",
+      "elapsed": 0
+    },
+    {
+      "module": "database",
+      "name": "query_unichem",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_unichem.json",
+      "elapsed": 0
+    },
+    {
+      "module": "database",
+      "name": "query_uniprot",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_uniprot.json",
+      "elapsed": 0
+    },
+    {
+      "module": "database",
+      "name": "query_worms",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__query_worms.json",
+      "elapsed": 0
+    },
+    {
+      "module": "database",
+      "name": "region_to_ccre_screen",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/database__region_to_ccre_screen.json",
+      "elapsed": 0.001
+    },
+    {
+      "module": "genetics",
+      "name": "analyze_cas9_mutation_outcomes",
+      "status": "blocked",
+      "reason": "AttributeError: 'str' object has no attribute 'items'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/genetics.py\", line 374, in analyze_cas9_mutation_outcomes\n    for seq_id, ref_seq in reference_sequences.items():\n                           ^^^^^^^^^^^^^^^^^^^^^^^^^\nAttributeError: 'str' object has no attribute 'items'\n"
+    },
+    {
+      "module": "genetics",
+      "name": "analyze_crispr_genome_editing",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/genetics__analyze_crispr_genome_editing.json",
+      "elapsed": 0
+    },
+    {
+      "module": "genetics",
+      "name": "analyze_protein_phylogeny",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'Bio.Align.Applications'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/genetics.py\", line 1478, in analyze_protein_phylogeny\n    from Bio.Align.Applications import ClustalwCommandline, MuscleCommandline\nModuleNotFoundError: No module named 'Bio.Align.Applications'\n"
+    },
+    {
+      "module": "genetics",
+      "name": "bayesian_finemapping_with_deep_vi",
+      "status": "blocked",
+      "reason": "AttributeError: 'str' object has no attribute 'shape'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/genetics.py\", line 167, in bayesian_finemapping_with_deep_vi\n    if ld_matrix.shape[0] != n_variants or ld_matrix.shape[1] != n_variants:\n       ^^^^^^^^^^^^^^^\nAttributeError: 'str' object has no attribute 'shape'\n"
+    },
+    {
+      "module": "genetics",
+      "name": "fit_genomic_prediction_model",
+      "status": "blocked",
+      "reason": "AttributeError: 'str' object has no attribute 'shape'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/genetics.py\", line 1015, in fit_genomic_prediction_model\n    n_individuals, n_markers = genotypes.shape\n                               ^^^^^^^^^^^^^^^\nAttributeError: 'str' object has no attribute 'shape'\n"
+    },
+    {
+      "module": "genetics",
+      "name": "identify_transcription_factor_binding_sites",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/genetics__identify_transcription_factor_binding_sites.json",
+      "elapsed": 0.002
+    },
+    {
+      "module": "genetics",
+      "name": "liftover_coordinates",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'pyliftover'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/genetics.py\", line 21, in liftover_coordinates\n    from pyliftover import LiftOver\nModuleNotFoundError: No module named 'pyliftover'\n"
+    },
+    {
+      "module": "genetics",
+      "name": "perform_pcr_and_gel_electrophoresis",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/genetics__perform_pcr_and_gel_electrophoresis.json",
+      "elapsed": 0
+    },
+    {
+      "module": "genetics",
+      "name": "simulate_demographic_history",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'msprime'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/genetics.py\", line 709, in simulate_demographic_history\n    import msprime\nModuleNotFoundError: No module named 'msprime'\n"
+    },
+    {
+      "module": "genomics",
+      "name": "analyze_chromatin_interactions",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'cooler'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/genomics.py\", line 1110, in analyze_chromatin_interactions\n    import cooler\nModuleNotFoundError: No module named 'cooler'\n"
+    },
+    {
+      "module": "genomics",
+      "name": "analyze_comparative_genomics_and_haplotypes",
+      "status": "blocked",
+      "reason": "ValueError: This FASTA file contains comments at the beginning of the file, which are not\nallowed by the 'fasta' parser.\n\nTo parse this file, you have three options:\n\n(1) Modify your FASTA file to remove such comments at the beginning of the\nfile.\n\n(2) Use SeqIO.parse with the 'fasta-pearson' format instead of ",
+      "trace": "erator(handle)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/Bio/SeqIO/FastaIO.py\", line 202, in __init__\n    raise ValueError(\nValueError: This FASTA file contains comments at the beginning of the file, which are not\nallowed by the 'fasta' parser.\n\nTo parse this file, you have three options:\n\n(1) Modify your FASTA file to remove such comments at the beginning of the\nfile.\n\n(2) Use SeqIO.parse with the 'fasta-pearson' format instead of 'fasta'. This\nformat is consistent with the FASTA format defined by William Pearson's FASTA\naligner software. This format allows for comments before the first sequence;\nlines starting with the ';' character anywhere in the file are also regarded\nas comment lines and are ignored.\n\n(3) Use the 'fasta-blast' format. This format regards any lines \"starting with\n'!', '#', or ';' as comment lines. The 'fasta-blast' format may be safer than\nthe 'fasta-pearson' format, as it explicitly indicates which lines are comments.\n\n"
+    },
+    {
+      "module": "genomics",
+      "name": "analyze_genomic_region_overlap",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'pybedtools'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/genomics.py\", line 1986, in analyze_genomic_region_overlap\n    import pybedtools\nModuleNotFoundError: No module named 'pybedtools'\n"
+    },
+    {
+      "module": "genomics",
+      "name": "annotate_celltype_scRNA",
+      "status": "blocked",
+      "reason": "NotADirectoryError: [Errno 20] Unable to synchronously open file (unable to open file: name = '/tmp/smoke_l7s3nshq/input_89.txt//tmp/smoke_l7s3nshq/input_89.txt', errno = 20, error message = 'Not a directory', flags = 0, o_flags = 0)",
+      "trace": " File \"/usr/local/lib/python3.12/site-packages/anndata/_io/h5ad.py\", line 275, in read_h5ad\n    with h5py.File(filename, \"r\") as f:\n         ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/h5py/_hl/files.py\", line 555, in __init__\n    fid = make_fid(name, mode, userblock_size, fapl, fcpl, swmr=swmr)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/h5py/_hl/files.py\", line 232, in make_fid\n    fid = h5f.open(name, flags, fapl=fapl)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"h5py/_objects.pyx\", line 54, in h5py._objects.with_phil.wrapper\n  File \"h5py/_objects.pyx\", line 55, in h5py._objects.with_phil.wrapper\n  File \"h5py/h5f.pyx\", line 106, in h5py.h5f.open\nNotADirectoryError: [Errno 20] Unable to synchronously open file (unable to open file: name = '/tmp/smoke_l7s3nshq/input_89.txt//tmp/smoke_l7s3nshq/input_89.txt', errno = 20, error message = 'Not a directory', flags = 0, o_flags = 0)\n"
+    },
+    {
+      "module": "genomics",
+      "name": "annotate_celltype_with_panhumanpy",
+      "status": "blocked",
+      "reason": "FileNotFoundError: [Errno 2] No such file or directory: 'conda'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/genomics.py\", line 659, in annotate_celltype_with_panhumanpy\n    create_panhumanpy_env(PANHUMANPY_ENV)\n  File \"/opt/biomni/biomni/tool/genomics.py\", line 648, in create_panhumanpy_env\n    subprocess.run([\"conda\", \"create\", \"-y\", \"-n\", env_name, \"python=3.10\"], check=True)\n  File \"/usr/local/lib/python3.12/subprocess.py\", line 548, in run\n    with Popen(*popenargs, **kwargs) as process:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/subprocess.py\", line 1026, in __init__\n    self._execute_child(args, executable, preexec_fn, close_fds,\n  File \"/usr/local/lib/python3.12/subprocess.py\", line 1955, in _execute_child\n    raise child_exception_type(errno_num, err_msg, err_filename)\nFileNotFoundError: [Errno 2] No such file or directory: 'conda'\n"
+    },
+    {
+      "module": "genomics",
+      "name": "create_harmony_embeddings_scRNA",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'harmony'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/genomics.py\", line 844, in create_harmony_embeddings_scRNA\n    from harmony import harmonize\nModuleNotFoundError: No module named 'harmony'\n"
+    },
+    {
+      "module": "genomics",
+      "name": "create_scvi_embeddings_scRNA",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/genomics__create_scvi_embeddings_scRNA.json",
+      "elapsed": 0
+    },
+    {
+      "module": "genomics",
+      "name": "find_enriched_motifs_with_homer",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/genomics__find_enriched_motifs_with_homer.json",
+      "elapsed": 0.001
+    },
+    {
+      "module": "genomics",
+      "name": "gene_set_enrichment_analysis",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/genomics__gene_set_enrichment_analysis.json",
+      "elapsed": 0.009
+    },
+    {
+      "module": "genomics",
+      "name": "generate_embeddings_with_state",
+      "status": "blocked",
+      "reason": "ValueError: h5ad file validation failed: Unable to synchronously open file (file signature not found)",
+      "trace": "ake_fid(name, mode, userblock_size, fapl, fcpl, swmr=swmr)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/h5py/_hl/files.py\", line 232, in make_fid\n    fid = h5f.open(name, flags, fapl=fapl)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"h5py/_objects.pyx\", line 54, in h5py._objects.with_phil.wrapper\n  File \"h5py/_objects.pyx\", line 55, in h5py._objects.with_phil.wrapper\n  File \"h5py/h5f.pyx\", line 106, in h5py.h5f.open\nOSError: Unable to synchronously open file (file signature not found)\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/genomics.py\", line 2264, in generate_embeddings_with_state\n    raise ValueError(error_msg) from e\nValueError: h5ad file validation failed: Unable to synchronously open file (file signature not found)\n"
+    },
+    {
+      "module": "genomics",
+      "name": "generate_gene_embeddings_with_ESM_models",
+      "status": "blocked",
+      "reason": "URLError: <urlopen error [Errno -3] Temporary failure in name resolution>",
+      "trace": "3.12/urllib/request.py\", line 215, in urlopen\n    return opener.open(url, data, timeout)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/urllib/request.py\", line 515, in open\n    response = self._open(req, data)\n               ^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/urllib/request.py\", line 532, in _open\n    result = self._call_chain(self.handle_open, protocol, protocol +\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/urllib/request.py\", line 492, in _call_chain\n    result = func(*args)\n             ^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/urllib/request.py\", line 1392, in https_open\n    return self.do_open(http.client.HTTPSConnection, req,\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/urllib/request.py\", line 1347, in do_open\n    raise URLError(err)\nurllib.error.URLError: <urlopen error [Errno -3] Temporary failure in name resolution>\n"
+    },
+    {
+      "module": "genomics",
+      "name": "generate_transcriptformer_embeddings",
+      "status": "blocked",
+      "reason": "FileNotFoundError: [Errno 2] No such file or directory: 'transcriptformer'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/genomics.py\", line 2555, in generate_transcriptformer_embeddings\n    process = subprocess.Popen(\n              ^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/subprocess.py\", line 1026, in __init__\n    self._execute_child(args, executable, preexec_fn, close_fds,\n  File \"/usr/local/lib/python3.12/subprocess.py\", line 1955, in _execute_child\n    raise child_exception_type(errno_num, err_msg, err_filename)\nFileNotFoundError: [Errno 2] No such file or directory: 'transcriptformer'\n"
+    },
+    {
+      "module": "genomics",
+      "name": "get_gene_set_enrichment_analysis_supported_database_list",
+      "status": "blocked",
+      "reason": "ConnectionError: smoke timeout",
+      "trace": "^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/requests/sessions.py\", line 651, in request\n    resp = self.send(prep, **send_kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/requests_cache/session.py\", line 255, in send\n    response = self._send_and_cache(request, actions, cached_response, **kwargs)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/requests_cache/session.py\", line 279, in _send_and_cache\n    response = super().send(request, **kwargs)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/requests/sessions.py\", line 784, in send\n    r = adapter.send(request, **kwargs)\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/requests/adapters.py\", line 711, in send\n    raise ConnectionError(err, request=request)\nrequests.exceptions.ConnectionError: smoke timeout\n"
+    },
+    {
+      "module": "genomics",
+      "name": "get_rna_seq_archs4",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/genomics__get_rna_seq_archs4.json",
+      "elapsed": 0.002
+    },
+    {
+      "module": "genomics",
+      "name": "get_uce_embeddings_scRNA",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/genomics__get_uce_embeddings_scRNA.json",
+      "elapsed": 0
+    },
+    {
+      "module": "genomics",
+      "name": "interspecies_gene_conversion",
+      "status": "blocked",
+      "reason": "ValueError: Source species 'test_101' not supported. Available species: ['human', 'mouse', 'rat', 'zebrafish', 'fly', 'drosophila', 'worm', 'yeast', 'chicken', 'pig', 'cow', 'dog', 'macaque']",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/genomics.py\", line 191, in interspecies_gene_conversion\n    raise ValueError(\nValueError: Source species 'test_101' not supported. Available species: ['human', 'mouse', 'rat', 'zebrafish', 'fly', 'drosophila', 'worm', 'yeast', 'chicken', 'pig', 'cow', 'dog', 'macaque']\n"
+    },
+    {
+      "module": "genomics",
+      "name": "map_to_ima_interpret_scRNA",
+      "status": "blocked",
+      "reason": "NotADirectoryError: [Errno 20] Unable to synchronously open file (unable to open file: name = '/tmp/smoke_krv3mc8f/input_102.txt//tmp/smoke_krv3mc8f/input_102.txt', errno = 20, error message = 'Not a directory', flags = 0, o_flags = 0)",
+      "trace": "ile \"/usr/local/lib/python3.12/site-packages/anndata/_io/h5ad.py\", line 275, in read_h5ad\n    with h5py.File(filename, \"r\") as f:\n         ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/h5py/_hl/files.py\", line 555, in __init__\n    fid = make_fid(name, mode, userblock_size, fapl, fcpl, swmr=swmr)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/h5py/_hl/files.py\", line 232, in make_fid\n    fid = h5f.open(name, flags, fapl=fapl)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"h5py/_objects.pyx\", line 54, in h5py._objects.with_phil.wrapper\n  File \"h5py/_objects.pyx\", line 55, in h5py._objects.with_phil.wrapper\n  File \"h5py/h5f.pyx\", line 106, in h5py.h5f.open\nNotADirectoryError: [Errno 20] Unable to synchronously open file (unable to open file: name = '/tmp/smoke_krv3mc8f/input_102.txt//tmp/smoke_krv3mc8f/input_102.txt', errno = 20, error message = 'Not a directory', flags = 0, o_flags = 0)\n"
+    },
+    {
+      "module": "genomics",
+      "name": "perform_chipseq_peak_calling_with_macs2",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/genomics__perform_chipseq_peak_calling_with_macs2.json",
+      "elapsed": 0.003
+    },
+    {
+      "module": "genomics",
+      "name": "unsupervised_celltype_transfer_between_scRNA_datasets",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'popv'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/genomics.py\", line 43, in unsupervised_celltype_transfer_between_scRNA_datasets\n    import popv\nModuleNotFoundError: No module named 'popv'\n"
+    },
+    {
+      "module": "glycoengineering",
+      "name": "find_n_glycosylation_motifs",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/glycoengineering__find_n_glycosylation_motifs.json",
+      "elapsed": 0
+    },
+    {
+      "module": "glycoengineering",
+      "name": "list_glycoengineering_resources",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/glycoengineering__list_glycoengineering_resources.json",
+      "elapsed": 0
+    },
+    {
+      "module": "glycoengineering",
+      "name": "predict_o_glycosylation_hotspots",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/glycoengineering__predict_o_glycosylation_hotspots.json",
+      "elapsed": 0
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_atac_seq_differential_accessibility",
+      "status": "blocked",
+      "reason": "FileNotFoundError: [Errno 2] No such file or directory: 'macs2'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/immunology.py\", line 70, in analyze_atac_seq_differential_accessibility\n    subprocess.run(treatment_cmd, check=True, capture_output=True, text=True)\n  File \"/usr/local/lib/python3.12/subprocess.py\", line 548, in run\n    with Popen(*popenargs, **kwargs) as process:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/subprocess.py\", line 1026, in __init__\n    self._execute_child(args, executable, preexec_fn, close_fds,\n  File \"/usr/local/lib/python3.12/subprocess.py\", line 1955, in _execute_child\n    raise child_exception_type(errno_num, err_msg, err_filename)\nFileNotFoundError: [Errno 2] No such file or directory: 'macs2'\n"
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_bacterial_growth_curve",
+      "status": "blocked",
+      "reason": "TypeError: iteration over a 0-d array",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/immunology.py\", line 238, in analyze_bacterial_growth_curve\n    p0 = [max(od_values), od_values[0], 0.5]\n          ^^^^^^^^^^^^^^\nTypeError: iteration over a 0-d array\n"
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_cfse_cell_proliferation",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/immunology__analyze_cfse_cell_proliferation.json",
+      "elapsed": 0.003
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_cns_lesion_histology",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/immunology__analyze_cns_lesion_histology.json",
+      "elapsed": 0.056
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_cytokine_production_in_cd4_tcells",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'FlowCytometryTools'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/immunology.py\", line 1200, in analyze_cytokine_production_in_cd4_tcells\n    from FlowCytometryTools import FCMeasurement\nModuleNotFoundError: No module named 'FlowCytometryTools'\n"
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_ebv_antibody_titers",
+      "status": "blocked",
+      "reason": "AttributeError: 'str' object has no attribute 'items'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/immunology.py\", line 1388, in analyze_ebv_antibody_titers\n    for sample_id, readings in raw_od_data.items():\n                               ^^^^^^^^^^^^^^^^^\nAttributeError: 'str' object has no attribute 'items'\n"
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_immunohistochemistry_image",
+      "status": "blocked",
+      "reason": "OSError: cannot write mode I as PNG",
+      "trace": "   ^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/skimage/io/manage_plugins.py\", line 254, in call_plugin\n    return func(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/imageio/v3.py\", line 139, in imwrite\n    with imopen(\n         ^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/imageio/core/v3_plugin_api.py\", line 367, in __exit__\n    self.close()\n  File \"/usr/local/lib/python3.12/site-packages/imageio/plugins/pillow.py\", line 145, in close\n    self._flush_writer()\n  File \"/usr/local/lib/python3.12/site-packages/imageio/plugins/pillow.py\", line 489, in _flush_writer\n    primary_image.save(self._request.get_file(), **self.save_args)\n  File \"/usr/local/lib/python3.12/site-packages/PIL/Image.py\", line 2712, in save\n    save_handler(self, fp, filename)\n  File \"/usr/local/lib/python3.12/site-packages/PIL/PngImagePlugin.py\", line 1432, in _save\n    raise OSError(msg) from e\nOSError: cannot write mode I as PNG\n"
+    },
+    {
+      "module": "immunology",
+      "name": "estimate_cell_cycle_phase_durations",
+      "status": "blocked",
+      "reason": "TypeError: string indices must be integers, not 'str'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/immunology.py\", line 493, in estimate_cell_cycle_phase_durations\n    log += f\"- Number of time points: {len(flow_cytometry_data['time_points'])}\\n\"\n                                           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^\nTypeError: string indices must be integers, not 'str'\n"
+    },
+    {
+      "module": "immunology",
+      "name": "isolate_purify_immune_cells",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/immunology__isolate_purify_immune_cells.json",
+      "elapsed": 0.007
+    },
+    {
+      "module": "immunology",
+      "name": "track_immune_cells_under_flow",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'trackpy'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/immunology.py\", line 658, in track_immune_cells_under_flow\n    import trackpy as tp\nModuleNotFoundError: No module named 'trackpy'\n"
+    },
+    {
+      "module": "lab_automation",
+      "name": "get_pylabrobot_documentation_liquid",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/lab_automation__get_pylabrobot_documentation_liquid.json",
+      "elapsed": 0
+    },
+    {
+      "module": "lab_automation",
+      "name": "get_pylabrobot_documentation_material",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/lab_automation__get_pylabrobot_documentation_material.json",
+      "elapsed": 0
+    },
+    {
+      "module": "lab_automation",
+      "name": "test_pylabrobot_script",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/lab_automation__test_pylabrobot_script.json",
+      "elapsed": 0.003
+    },
+    {
+      "module": "literature",
+      "name": "advanced_web_search_claude",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'anthropic'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/literature.py\", line 243, in advanced_web_search_claude\n    import anthropic\nModuleNotFoundError: No module named 'anthropic'\n"
+    },
+    {
+      "module": "literature",
+      "name": "extract_pdf_content",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/literature__extract_pdf_content.json",
+      "elapsed": 0.003
+    },
+    {
+      "module": "literature",
+      "name": "extract_url_content",
+      "status": "blocked",
+      "reason": "ConnectionError: HTTPSConnectionPool(host='example.invalid', port=443): Max retries exceeded with url: / (Caused by NameResolutionError(\"HTTPSConnection(host='example.invalid', port=443): Failed to resolve 'example.invalid' ([Errno -3] Temporary failure in name resolution)\"))",
+      "trace": "_cache/session.py\", line 255, in send\n    response = self._send_and_cache(request, actions, cached_response, **kwargs)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/requests_cache/session.py\", line 279, in _send_and_cache\n    response = super().send(request, **kwargs)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/requests/sessions.py\", line 784, in send\n    r = adapter.send(request, **kwargs)\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/requests/adapters.py\", line 729, in send\n    raise ConnectionError(e, request=request)\nrequests.exceptions.ConnectionError: HTTPSConnectionPool(host='example.invalid', port=443): Max retries exceeded with url: / (Caused by NameResolutionError(\"HTTPSConnection(host='example.invalid', port=443): Failed to resolve 'example.invalid' ([Errno -3] Temporary failure in name resolution)\"))\n"
+    },
+    {
+      "module": "literature",
+      "name": "fetch_supplementary_info_from_doi",
+      "status": "blocked",
+      "reason": "ConnectionError: HTTPSConnectionPool(host='doi.org', port=443): Max retries exceeded with url: /test_124 (Caused by NameResolutionError(\"HTTPSConnection(host='doi.org', port=443): Failed to resolve 'doi.org' ([Errno -3] Temporary failure in name resolution)\"))",
+      "trace": "ackages/requests_cache/session.py\", line 255, in send\n    response = self._send_and_cache(request, actions, cached_response, **kwargs)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/requests_cache/session.py\", line 279, in _send_and_cache\n    response = super().send(request, **kwargs)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/requests/sessions.py\", line 784, in send\n    r = adapter.send(request, **kwargs)\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/requests/adapters.py\", line 729, in send\n    raise ConnectionError(e, request=request)\nrequests.exceptions.ConnectionError: HTTPSConnectionPool(host='doi.org', port=443): Max retries exceeded with url: /test_124 (Caused by NameResolutionError(\"HTTPSConnection(host='doi.org', port=443): Failed to resolve 'doi.org' ([Errno -3] Temporary failure in name resolution)\"))\n"
+    },
+    {
+      "module": "literature",
+      "name": "query_arxiv",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'arxiv'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/literature.py\", line 103, in query_arxiv\n    import arxiv\nModuleNotFoundError: No module named 'arxiv'\n"
+    },
+    {
+      "module": "literature",
+      "name": "query_pubmed",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'pymed'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/literature.py\", line 158, in query_pubmed\n    from pymed import PubMed\nModuleNotFoundError: No module named 'pymed'\n"
+    },
+    {
+      "module": "literature",
+      "name": "query_scholar",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'scholarly'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/literature.py\", line 126, in query_scholar\n    from scholarly import ProxyGenerator, scholarly\nModuleNotFoundError: No module named 'scholarly'\n"
+    },
+    {
+      "module": "literature",
+      "name": "search_google",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/literature__search_google.json",
+      "elapsed": 0.001
+    },
+    {
+      "module": "microbiology",
+      "name": "analyze_arsenic_speciation_hplc_icpms",
+      "status": "blocked",
+      "reason": "AttributeError: 'str' object has no attribute 'items'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/microbiology.py\", line 332, in analyze_arsenic_speciation_hplc_icpms\n    for sample_id, sample in sample_data.items():\n                             ^^^^^^^^^^^^^^^^^\nAttributeError: 'str' object has no attribute 'items'\n"
+    },
+    {
+      "module": "microbiology",
+      "name": "annotate_bacterial_genome",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/microbiology__annotate_bacterial_genome.json",
+      "elapsed": 0
+    },
+    {
+      "module": "microbiology",
+      "name": "count_bacterial_colonies",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/microbiology__count_bacterial_colonies.json",
+      "elapsed": 0.008
+    },
+    {
+      "module": "microbiology",
+      "name": "enumerate_bacterial_cfu_by_serial_dilution",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/microbiology__enumerate_bacterial_cfu_by_serial_dilution.json",
+      "elapsed": 0.009
+    },
+    {
+      "module": "microbiology",
+      "name": "model_bacterial_growth_dynamics",
+      "status": "blocked",
+      "reason": "ValueError: could not convert string to float: np.str_('test_133')",
+      "trace": " method=\"RK45\")\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/scipy/integrate/_ivp/ivp.py\", line 626, in solve_ivp\n    solver = method(fun, t0, y0, tf, vectorized=vectorized, **options)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/scipy/integrate/_ivp/rk.py\", line 89, in __init__\n    super().__init__(fun, t0, y0, t_bound, vectorized,\n  File \"/usr/local/lib/python3.12/site-packages/scipy/integrate/_ivp/base.py\", line 139, in __init__\n    self._fun, self.y = check_arguments(fun, y0, support_complex)\n                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/scipy/integrate/_ivp/base.py\", line 15, in check_arguments\n    y0 = y0.astype(dtype, copy=False)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: could not convert string to float: np.str_('test_133')\n"
+    },
+    {
+      "module": "microbiology",
+      "name": "optimize_anaerobic_digestion_process",
+      "status": "blocked",
+      "reason": "AttributeError: 'str' object has no attribute 'items'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/microbiology.py\", line 48, in optimize_anaerobic_digestion_process\n    for key, value in waste_characteristics.items():\n                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAttributeError: 'str' object has no attribute 'items'\n"
+    },
+    {
+      "module": "microbiology",
+      "name": "predict_rna_secondary_structure",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/microbiology__predict_rna_secondary_structure.json",
+      "elapsed": 0
+    },
+    {
+      "module": "microbiology",
+      "name": "quantify_biofilm_biomass_crystal_violet",
+      "status": "blocked",
+      "reason": "ValueError: could not convert string to float: 'test_136'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/microbiology.py\", line 931, in quantify_biofilm_biomass_crystal_violet\n    od_values = np.array(od_values, dtype=float)\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: could not convert string to float: 'test_136'\n"
+    },
+    {
+      "module": "microbiology",
+      "name": "segment_and_analyze_microbial_cells",
+      "status": "blocked",
+      "reason": "ValueError: zero-size array to reduction operation minimum which has no identity",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/microbiology.py\", line 1096, in segment_and_analyze_microbial_cells\n    - Size range: {np.min(props[\"area\"]):.2f} to {np.max(props[\"area\"]):.2f} pixels²\n                   ^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/numpy/_core/fromnumeric.py\", line 3299, in min\n    return _wrapreduction(a, np.minimum, 'min', axis, None, out,\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/numpy/_core/fromnumeric.py\", line 83, in _wrapreduction\n    return ufunc.reduce(obj, axis, dtype, out, **passkwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: zero-size array to reduction operation minimum which has no identity\n"
+    },
+    {
+      "module": "microbiology",
+      "name": "segment_cells_with_deep_learning",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'cellpose'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/microbiology.py\", line 1147, in segment_cells_with_deep_learning\n    from cellpose import models\nModuleNotFoundError: No module named 'cellpose'\n"
+    },
+    {
+      "module": "microbiology",
+      "name": "simulate_generalized_lotka_volterra_dynamics",
+      "status": "blocked",
+      "reason": "AttributeError: 'int' object has no attribute 'shape'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/microbiology.py\", line 1299, in simulate_generalized_lotka_volterra_dynamics\n    if len(growth_rates) != n_species or interaction_matrix.shape != (\n                                         ^^^^^^^^^^^^^^^^^^^^^^^^\nAttributeError: 'int' object has no attribute 'shape'\n"
+    },
+    {
+      "module": "microbiology",
+      "name": "simulate_microbial_population_dynamics",
+      "status": "blocked",
+      "reason": "ValueError: could not convert string to float: 'test_140'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/microbiology.py\", line 1484, in simulate_microbial_population_dynamics\n    population = np.array(initial_populations, dtype=float)\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: could not convert string to float: 'test_140'\n"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "align_sequences",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/molecular_biology__align_sequences.json",
+      "elapsed": 0
+    },
+    {
+      "module": "molecular_biology",
+      "name": "annotate_open_reading_frames",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/molecular_biology__annotate_open_reading_frames.json",
+      "elapsed": 0
+    },
+    {
+      "module": "molecular_biology",
+      "name": "annotate_plasmid",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/molecular_biology__annotate_plasmid.json",
+      "elapsed": 0.002
+    },
+    {
+      "module": "molecular_biology",
+      "name": "design_golden_gate_oligos",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/molecular_biology__design_golden_gate_oligos.json",
+      "elapsed": 0
+    },
+    {
+      "module": "molecular_biology",
+      "name": "design_knockout_sgrna",
+      "status": "blocked",
+      "reason": "FileNotFoundError: Library file for human not found at path: /tmp/smoke_zwcti3bq/input_145.txt/sgRNA_KO_SP_human.txt\n\nThis error typically occurs when the datalake files are not available.",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/molecular_biology.py\", line 910, in design_knockout_sgrna\n    raise FileNotFoundError(error_msg)\nFileNotFoundError: Library file for human not found at path: /tmp/smoke_zwcti3bq/input_145.txt/sgRNA_KO_SP_human.txt\n\nThis error typically occurs when the datalake files are not available.\n"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "design_primer",
+      "status": "blocked",
+      "reason": "TypeError: can only concatenate str (not \"int\") to str",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/molecular_biology.py\", line 1305, in design_primer\n    primer_region_end = min(start_pos + search_window, len(sequence))\n                            ~~~~~~~~~~^~~~~~~~~~~~~~~\nTypeError: can only concatenate str (not \"int\") to str\n"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "design_verification_primers",
+      "status": "blocked",
+      "reason": "ValueError: too many values to unpack (expected 2)",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/molecular_biology.py\", line 1465, in design_verification_primers\n    start, end = target_region\n    ^^^^^^^^^^\nValueError: too many values to unpack (expected 2)\n"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "digest_sequence",
+      "status": "blocked",
+      "reason": "TypeError: attribute name must be string, not 'int'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/molecular_biology.py\", line 621, in digest_sequence\n    enzyme_obj = getattr(Restriction, enzyme_name)\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nTypeError: attribute name must be string, not 'int'\n"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "find_restriction_enzymes",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/molecular_biology__find_restriction_enzymes.json",
+      "elapsed": 0.004
+    },
+    {
+      "module": "molecular_biology",
+      "name": "find_restriction_sites",
+      "status": "blocked",
+      "reason": "ValueError: <class 'int'> is not a RestrictionType",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/molecular_biology.py\", line 741, in find_restriction_sites\n    rb = Restriction.RestrictionBatch(enzymes)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/Bio/Restriction/Restriction.py\", line 1993, in __init__\n    first = [self.format(x) for x in first]\n             ^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/Bio/Restriction/Restriction.py\", line 2149, in format\n    raise ValueError(f\"{y.__class__} is not a RestrictionType\")\nValueError: <class 'int'> is not a RestrictionType\n"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "find_sequence_mutations",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/molecular_biology__find_sequence_mutations.json",
+      "elapsed": 0
+    },
+    {
+      "module": "molecular_biology",
+      "name": "get_bacterial_transformation_protocol",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/molecular_biology__get_bacterial_transformation_protocol.json",
+      "elapsed": 0
+    },
+    {
+      "module": "molecular_biology",
+      "name": "get_gene_coding_sequence",
+      "status": "blocked",
+      "reason": "RuntimeError: Failed to retrieve coding sequences: smoke timeout",
+      "trace": "/molecular_biology.py\", line 272, in search_gene\n    with Entrez.esearch(db=\"gene\", term=query, retmax=5) as handle:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/Bio/Entrez/__init__.py\", line 238, in esearch\n    return _open(request)\n           ^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/Bio/Entrez/__init__.py\", line 613, in _open\n    time.sleep(sleep_between_tries)\n  File \"/work/smoke.py\", line 127, in _timeout\n    raise TimeoutError(\"smoke timeout\")\nTimeoutError: smoke timeout\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/molecular_biology.py\", line 327, in get_gene_coding_sequence\n    raise RuntimeError(f\"Failed to retrieve coding sequences: {str(e)}\") from e\nRuntimeError: Failed to retrieve coding sequences: smoke timeout\n"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "get_golden_gate_assembly_protocol",
+      "status": "blocked",
+      "reason": "ValueError: Unsupported enzyme: None. Currently supporting: BsaI, BsmBI, BbsI, Esp3I, BtgZI, SapI",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/molecular_biology.py\", line 1032, in get_golden_gate_assembly_protocol\n    raise ValueError(f\"Unsupported enzyme: {enzyme_name}. Currently supporting: {', '.join(supported_enzymes)}\")\nValueError: Unsupported enzyme: None. Currently supporting: BsaI, BsmBI, BbsI, Esp3I, BtgZI, SapI\n"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "get_oligo_annealing_protocol",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/molecular_biology__get_oligo_annealing_protocol.json",
+      "elapsed": 0
+    },
+    {
+      "module": "molecular_biology",
+      "name": "get_plasmid_sequence",
+      "status": "blocked",
+      "reason": "TimeoutError: smoke timeout",
+      "trace": " exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/molecular_biology.py\", line 419, in get_plasmid_sequence\n    return _get_sequence_from_ncbi(identifier)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/molecular_biology.py\", line 384, in _get_sequence_from_ncbi\n    with Entrez.esearch(db=\"nuccore\", term=query, retmax=1, sort=\"relevance\") as handle:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/Bio/Entrez/__init__.py\", line 238, in esearch\n    return _open(request)\n           ^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/Bio/Entrez/__init__.py\", line 613, in _open\n    time.sleep(sleep_between_tries)\n  File \"/work/smoke.py\", line 127, in _timeout\n    raise TimeoutError(\"smoke timeout\")\nTimeoutError: smoke timeout\n"
+    },
+    {
+      "module": "molecular_biology",
+      "name": "golden_gate_assembly",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/molecular_biology__golden_gate_assembly.json",
+      "elapsed": 0
+    },
+    {
+      "module": "molecular_biology",
+      "name": "pcr_simple",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/molecular_biology__pcr_simple.json",
+      "elapsed": 0
+    },
+    {
+      "module": "pathology",
+      "name": "analyze_aortic_diameter_and_geometry",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/pathology__analyze_aortic_diameter_and_geometry.json",
+      "elapsed": 0.001
+    },
+    {
+      "module": "pathology",
+      "name": "analyze_atp_luminescence_assay",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/pathology__analyze_atp_luminescence_assay.json",
+      "elapsed": 0.003
+    },
+    {
+      "module": "pathology",
+      "name": "analyze_bone_microct_morphometry",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/pathology__analyze_bone_microct_morphometry.json",
+      "elapsed": 0.028
+    },
+    {
+      "module": "pathology",
+      "name": "analyze_intracellular_calcium_with_rhod2",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/pathology__analyze_intracellular_calcium_with_rhod2.json",
+      "elapsed": 0.151
+    },
+    {
+      "module": "pathology",
+      "name": "analyze_thrombus_histology",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/pathology__analyze_thrombus_histology.json",
+      "elapsed": 0.001
+    },
+    {
+      "module": "pathology",
+      "name": "quantify_corneal_nerve_fibers",
+      "status": "blocked",
+      "reason": "ValueError: autodetected range of [nan, nan] is not finite",
+      "trace": "ns, source_range, normalize)\n                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/skimage/exposure/exposure.py\", line 306, in _histogram\n    hist, bin_edges = np.histogram(image, bins=bins, range=hist_range)\n                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/numpy/lib/_histograms_impl.py\", line 792, in histogram\n    bin_edges, uniform_bins = _get_bin_edges(a, bins, range, weights)\n                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/numpy/lib/_histograms_impl.py\", line 425, in _get_bin_edges\n    first_edge, last_edge = _get_outer_edges(a, range)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/numpy/lib/_histograms_impl.py\", line 317, in _get_outer_edges\n    raise ValueError(\nValueError: autodetected range of [nan, nan] is not finite\n"
+    },
+    {
+      "module": "pathology",
+      "name": "segment_and_quantify_cells_in_multiplexed_images",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/pathology__segment_and_quantify_cells_in_multiplexed_images.json",
+      "elapsed": 0
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_accelerated_stability_of_pharmaceutical_formulations",
+      "status": "blocked",
+      "reason": "TypeError: string indices must be integers, not 'str'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/pharmacology.py\", line 458, in analyze_accelerated_stability_of_pharmaceutical_formulations\n    temp_c = condition[\"temperature\"]\n             ~~~~~~~~~^^^^^^^^^^^^^^^\nTypeError: string indices must be integers, not 'str'\n"
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_fda_safety_signals",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/pharmacology__analyze_fda_safety_signals.json",
+      "elapsed": 0
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_interaction_mechanisms",
+      "status": "blocked",
+      "reason": "ValueError: too many values to unpack (expected 2)",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/pharmacology.py\", line 3126, in analyze_interaction_mechanisms\n    drug_a, drug_b = drug_pair\n    ^^^^^^^^^^^^^^\nValueError: too many values to unpack (expected 2)\n"
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_pixel_distribution",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/pharmacology__analyze_pixel_distribution.json",
+      "elapsed": 0.001
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_radiolabeled_antibody_biodistribution",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/pharmacology__analyze_radiolabeled_antibody_biodistribution.json",
+      "elapsed": 0
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_western_blot",
+      "status": "blocked",
+      "reason": "TypeError: string indices must be integers, not 'str'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/pharmacology.py\", line 2400, in analyze_western_blot\n    \"loading_control\": {\"name\": loading_control_band[\"name\"], \"intensity\": 0},\n                                ~~~~~~~~~~~~~~~~~~~~^^^^^^^^\nTypeError: string indices must be integers, not 'str'\n"
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_xenograft_tumor_growth_inhibition",
+      "status": "blocked",
+      "reason": "TypeError: unhashable type: 'list'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/pharmacology.py\", line 1681, in analyze_xenograft_tumor_growth_inhibition\n    missing_columns = [col for col in required_columns if col not in data_df.columns]\n                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/pandas/core/indexes/base.py\", line 5657, in __contains__\n    hash(key)\nTypeError: unhashable type: 'list'\n"
+    },
+    {
+      "module": "pharmacology",
+      "name": "calculate_physicochemical_properties",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'rdkit'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/pharmacology.py\", line 1541, in calculate_physicochemical_properties\n    from rdkit import Chem\nModuleNotFoundError: No module named 'rdkit'\n"
+    },
+    {
+      "module": "pharmacology",
+      "name": "check_drug_combination_safety",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/pharmacology__check_drug_combination_safety.json",
+      "elapsed": 0
+    },
+    {
+      "module": "pharmacology",
+      "name": "check_fda_drug_recalls",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/pharmacology__check_fda_drug_recalls.json",
+      "elapsed": 3.005
+    },
+    {
+      "module": "pharmacology",
+      "name": "docking_autodock_vina",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'tdc'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/pharmacology.py\", line 97, in docking_autodock_vina\n    from tdc import Oracle\nModuleNotFoundError: No module named 'tdc'\n"
+    },
+    {
+      "module": "pharmacology",
+      "name": "estimate_alpha_particle_radiotherapy_dosimetry",
+      "status": "blocked",
+      "reason": "TypeError: 'int' object is not subscriptable",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/pharmacology.py\", line 1249, in estimate_alpha_particle_radiotherapy_dosimetry\n    log += f\"Radionuclide: {radiation_parameters['radionuclide']}\\n\"\n                            ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^\nTypeError: 'int' object is not subscriptable\n"
+    },
+    {
+      "module": "pharmacology",
+      "name": "find_alternative_drugs_ddinter",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/pharmacology__find_alternative_drugs_ddinter.json",
+      "elapsed": 0
+    },
+    {
+      "module": "pharmacology",
+      "name": "find_roi_from_image",
+      "status": "blocked",
+      "reason": "TypeError: '<=' not supported between instances of 'int' and 'str'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/pharmacology.py\", line 2314, in find_roi_from_image\n    if not 0 <= lower_threshold <= 255:\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\nTypeError: '<=' not supported between instances of 'int' and 'str'\n"
+    },
+    {
+      "module": "pharmacology",
+      "name": "get_fda_drug_label_info",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/pharmacology__get_fda_drug_label_info.json",
+      "elapsed": 3.004
+    },
+    {
+      "module": "pharmacology",
+      "name": "grade_adverse_events_using_vcog_ctcae",
+      "status": "blocked",
+      "reason": "KeyError: 'symptom'",
+      "trace": "call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/pharmacology.py\", line 1043, in grade_adverse_events_using_vcog_ctcae\n    symptom_summary = data.groupby(\"symptom\")[\"vcog_grade\"].agg([\"max\", \"mean\", \"count\"])\n                      ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/pandas/util/_decorators.py\", line 335, in wrapper\n    return func(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/pandas/core/frame.py\", line 13788, in groupby\n    return DataFrameGroupBy(\n           ^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/pandas/core/groupby/groupby.py\", line 849, in __init__\n    grouper, exclusions, obj = get_grouper(\n                               ^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/pandas/core/groupby/grouper.py\", line 925, in get_grouper\n    raise KeyError(gpr)\nKeyError: 'symptom'\n"
+    },
+    {
+      "module": "pharmacology",
+      "name": "perform_mwas_cyp2c19_metabolizer_status",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/pharmacology__perform_mwas_cyp2c19_metabolizer_status.json",
+      "elapsed": 0.001
+    },
+    {
+      "module": "pharmacology",
+      "name": "predict_admet_properties",
+      "status": "blocked",
+      "reason": "TimeoutError: smoke timeout",
+      "trace": "gy.py\", line 253, in predict_admet_properties\n    subprocess.run([sys.executable, \"-m\", \"pip\", \"install\", \"DeepPurpose\"], check=False)\n  File \"/usr/local/lib/python3.12/subprocess.py\", line 550, in run\n    stdout, stderr = process.communicate(input, timeout=timeout)\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/subprocess.py\", line 1201, in communicate\n    self.wait()\n  File \"/usr/local/lib/python3.12/subprocess.py\", line 1264, in wait\n    return self._wait(timeout=timeout)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/subprocess.py\", line 2053, in _wait\n    (pid, sts) = self._try_wait(0)\n                 ^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/subprocess.py\", line 2011, in _try_wait\n    (pid, sts) = os.waitpid(self.pid, wait_flags)\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/smoke.py\", line 127, in _timeout\n    raise TimeoutError(\"smoke timeout\")\nTimeoutError: smoke timeout\n"
+    },
+    {
+      "module": "pharmacology",
+      "name": "predict_binding_affinity_protein_1d_sequence",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'DeepPurpose'",
+      "trace": "Traceback (most recent call last):\n  File \"/opt/biomni/biomni/tool/pharmacology.py\", line 366, in predict_binding_affinity_protein_1d_sequence\n    from DeepPurpose import DTI, utils\nModuleNotFoundError: No module named 'DeepPurpose'\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/pharmacology.py\", line 369, in predict_binding_affinity_protein_1d_sequence\n    from DeepPurpose import DTI, utils\nModuleNotFoundError: No module named 'DeepPurpose'\n"
+    },
+    {
+      "module": "pharmacology",
+      "name": "query_drug_interactions",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/pharmacology__query_drug_interactions.json",
+      "elapsed": 0
+    },
+    {
+      "module": "pharmacology",
+      "name": "query_fda_adverse_events",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/pharmacology__query_fda_adverse_events.json",
+      "elapsed": 3.004
+    },
+    {
+      "module": "pharmacology",
+      "name": "retrieve_topk_repurposing_drugs_from_disease_txgnn",
+      "status": "blocked",
+      "reason": "NotADirectoryError: [Errno 20] Not a directory: '/tmp/smoke_eurj_skr/input_187.txt/txgnn_name_mapping.pkl'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/pharmacology.py\", line 206, in retrieve_topk_repurposing_drugs_from_disease_txgnn\n    with open(name_mapping_path, \"rb\") as f:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nNotADirectoryError: [Errno 20] Not a directory: '/tmp/smoke_eurj_skr/input_187.txt/txgnn_name_mapping.pkl'\n"
+    },
+    {
+      "module": "pharmacology",
+      "name": "run_3d_chondrogenic_aggregate_assay",
+      "status": "blocked",
+      "reason": "TypeError: string indices must be integers, not 'str'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/pharmacology.py\", line 628, in run_3d_chondrogenic_aggregate_assay\n    protocol += f\"- Cell source: {chondrocyte_cells['source']}\\n\"\n                                  ~~~~~~~~~~~~~~~~~^^^^^^^^^^\nTypeError: string indices must be integers, not 'str'\n"
+    },
+    {
+      "module": "pharmacology",
+      "name": "run_autosite",
+      "status": "blocked",
+      "reason": "FileNotFoundError: [Errno 2] No such file or directory: 'prepare_receptor'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/pharmacology.py\", line 143, in run_autosite\n    subprocess.run([\"prepare_receptor\", \"-r\", pdb_file, \"-o\", pdbqt_file], check=True)\n  File \"/usr/local/lib/python3.12/subprocess.py\", line 548, in run\n    with Popen(*popenargs, **kwargs) as process:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/subprocess.py\", line 1026, in __init__\n    self._execute_child(args, executable, preexec_fn, close_fds,\n  File \"/usr/local/lib/python3.12/subprocess.py\", line 1955, in _execute_child\n    raise child_exception_type(errno_num, err_msg, err_filename)\nFileNotFoundError: [Errno 2] No such file or directory: 'prepare_receptor'\n"
+    },
+    {
+      "module": "pharmacology",
+      "name": "run_diffdock_with_smiles",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/pharmacology__run_diffdock_with_smiles.json",
+      "elapsed": 0
+    },
+    {
+      "module": "physiology",
+      "name": "analyze_abr_waveform_p1_metrics",
+      "status": "blocked",
+      "reason": "ValueError: could not convert string to float: np.str_('test_191')",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/physiology.py\", line 178, in analyze_abr_waveform_p1_metrics\n    peaks, peak_properties = find_peaks(amplitude_uv, height=0)\n                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/scipy/signal/_peak_finding.py\", line 939, in find_peaks\n    x = _arg_x_as_expected(x)\n        ^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/scipy/signal/_peak_finding.py\", line 266, in _arg_x_as_expected\n    value = np.asarray(value, order='C', dtype=np.float64)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: could not convert string to float: np.str_('test_191')\n"
+    },
+    {
+      "module": "physiology",
+      "name": "analyze_ciliary_beat_frequency",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/physiology__analyze_ciliary_beat_frequency.json",
+      "elapsed": 0.008
+    },
+    {
+      "module": "physiology",
+      "name": "analyze_endolysosomal_calcium_dynamics",
+      "status": "blocked",
+      "reason": "TypeError: len() of unsized object",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/physiology.py\", line 782, in analyze_endolysosomal_calcium_dynamics\n    baseline_idx = int(len(luminescence_values) * 0.1)  # First 10% of data\n                       ^^^^^^^^^^^^^^^^^^^^^^^^\nTypeError: len() of unsized object\n"
+    },
+    {
+      "module": "physiology",
+      "name": "analyze_fatty_acid_composition_by_gc",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/physiology__analyze_fatty_acid_composition_by_gc.json",
+      "elapsed": 0.001
+    },
+    {
+      "module": "physiology",
+      "name": "analyze_hemodynamic_data",
+      "status": "blocked",
+      "reason": "TypeError: unsupported operand type(s) for /: 'str' and 'int'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/physiology.py\", line 1039, in analyze_hemodynamic_data\n    nyquist_freq = sampling_rate / 2\n                   ~~~~~~~~~~~~~~^~~\nTypeError: unsupported operand type(s) for /: 'str' and 'int'\n"
+    },
+    {
+      "module": "physiology",
+      "name": "analyze_protein_colocalization",
+      "status": "blocked",
+      "reason": "OSError: Could not find a backend to open `/tmp/smoke_ursl17cw/input_196.txt`` with iomode `r`.",
+      "trace": "^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/skimage/_shared/utils.py\", line 690, in wrapped\n    return func(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/skimage/io/manage_plugins.py\", line 254, in call_plugin\n    return func(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/skimage/io/_plugins/imageio_plugin.py\", line 11, in imread\n    out = np.asarray(imageio_imread(*args, **kwargs))\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/imageio/v3.py\", line 53, in imread\n    with imopen(uri, \"r\", **plugin_kwargs) as img_file:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/imageio/core/imopen.py\", line 278, in imopen\n    raise err_type(err_msg)\nOSError: Could not find a backend to open `/tmp/smoke_ursl17cw/input_196.txt`` with iomode `r`.\n"
+    },
+    {
+      "module": "physiology",
+      "name": "calculate_brain_adc_map",
+      "status": "blocked",
+      "reason": "ImageFileError: Cannot work out file type of \"/tmp/smoke_isd1m19a/input_197.txt\"",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/physiology.py\", line 650, in calculate_brain_adc_map\n    dwi_img = nib.load(dwi_file_path)\n              ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/nibabel/loadsave.py\", line 121, in load\n    raise ImageFileError(f'Cannot work out file type of \"{filename}\"')\nnibabel.filebasedimages.ImageFileError: Cannot work out file type of \"/tmp/smoke_isd1m19a/input_197.txt\"\n"
+    },
+    {
+      "module": "physiology",
+      "name": "perform_cosinor_analysis",
+      "status": "blocked",
+      "reason": "TypeError: the resolved dtypes are not compatible with add.reduce. Resolved (dtype('<U8'), dtype('<U8'), dtype('<U16'))",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/physiology.py\", line 545, in perform_cosinor_analysis\n    mesor_guess = np.mean(physiological_data)\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/numpy/_core/fromnumeric.py\", line 3862, in mean\n    return _methods._mean(a, axis=axis, dtype=dtype,\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/numpy/_core/_methods.py\", line 132, in _mean\n    ret = umr_sum(arr, axis, dtype, out, keepdims, where=where)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nTypeError: the resolved dtypes are not compatible with add.reduce. Resolved (dtype('<U8'), dtype('<U8'), dtype('<U16'))\n"
+    },
+    {
+      "module": "physiology",
+      "name": "quantify_amyloid_beta_plaques",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/physiology__quantify_amyloid_beta_plaques.json",
+      "elapsed": 0.002
+    },
+    {
+      "module": "physiology",
+      "name": "reconstruct_3d_face_from_mri",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/physiology__reconstruct_3d_face_from_mri.json",
+      "elapsed": 0.031
+    },
+    {
+      "module": "physiology",
+      "name": "simulate_thyroid_hormone_pharmacokinetics",
+      "status": "blocked",
+      "reason": "AttributeError: 'str' object has no attribute 'get'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/physiology.py\", line 1132, in simulate_thyroid_hormone_pharmacokinetics\n    transport_rates = parameters.get(\"transport_rates\", {})\n                      ^^^^^^^^^^^^^^\nAttributeError: 'str' object has no attribute 'get'\n"
+    },
+    {
+      "module": "protocols",
+      "name": "get_protocol_details",
+      "status": "blocked",
+      "reason": "ValueError: Protocols.io access token is not configured. Set PROTOCOLS_IO_ACCESS_TOKEN or BIOMNI_PROTOCOLS_IO_ACCESS_TOKEN env var, or configure BiomniConfig.protocols_io_access_token.",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/protocols.py\", line 150, in get_protocol_details\n    raise ValueError(\nValueError: Protocols.io access token is not configured. Set PROTOCOLS_IO_ACCESS_TOKEN or BIOMNI_PROTOCOLS_IO_ACCESS_TOKEN env var, or configure BiomniConfig.protocols_io_access_token.\n"
+    },
+    {
+      "module": "protocols",
+      "name": "list_local_protocols",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/protocols__list_local_protocols.json",
+      "elapsed": 0.001
+    },
+    {
+      "module": "protocols",
+      "name": "read_local_protocol",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/protocols__read_local_protocol.json",
+      "elapsed": 0
+    },
+    {
+      "module": "protocols",
+      "name": "search_protocols",
+      "status": "blocked",
+      "reason": "ValueError: Protocols.io access token is not configured. Set PROTOCOLS_IO_ACCESS_TOKEN or BIOMNI_PROTOCOLS_IO_ACCESS_TOKEN env var, or configure BiomniConfig.protocols_io_access_token.",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/protocols.py\", line 59, in search_protocols\n    raise ValueError(\nValueError: Protocols.io access token is not configured. Set PROTOCOLS_IO_ACCESS_TOKEN or BIOMNI_PROTOCOLS_IO_ACCESS_TOKEN env var, or configure BiomniConfig.protocols_io_access_token.\n"
+    },
+    {
+      "module": "support_tools",
+      "name": "download_synapse_data",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/support_tools__download_synapse_data.json",
+      "elapsed": 0
+    },
+    {
+      "module": "support_tools",
+      "name": "read_function_source_code",
+      "status": "blocked",
+      "reason": "AttributeError: 'int' object has no attribute 'split'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/support_tools.py\", line 157, in read_function_source_code\n    parts = function_name.split(\".\")\n            ^^^^^^^^^^^^^^^^^^^\nAttributeError: 'int' object has no attribute 'split'\n"
+    },
+    {
+      "module": "support_tools",
+      "name": "run_python_repl",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/support_tools__run_python_repl.json",
+      "elapsed": 0
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "analyze_bacterial_growth_rate",
+      "status": "blocked",
+      "reason": "TypeError: iteration over a 0-d array",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/synthetic_biology.py\", line 280, in analyze_bacterial_growth_rate\n    max(od_measurements) * 1.1,  # carrying capacity: slightly above max OD\n    ^^^^^^^^^^^^^^^^^^^^\nTypeError: iteration over a 0-d array\n"
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "analyze_barcode_sequencing_data",
+      "status": "blocked",
+      "reason": "ValueError: This FASTA file contains comments at the beginning of the file, which are not\nallowed by the 'fasta' parser.\n\nTo parse this file, you have three options:\n\n(1) Modify your FASTA file to remove such comments at the beginning of the\nfile.\n\n(2) Use SeqIO.parse with the 'fasta-pearson' format instead of ",
+      "trace": "erator(handle)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/Bio/SeqIO/FastaIO.py\", line 202, in __init__\n    raise ValueError(\nValueError: This FASTA file contains comments at the beginning of the file, which are not\nallowed by the 'fasta' parser.\n\nTo parse this file, you have three options:\n\n(1) Modify your FASTA file to remove such comments at the beginning of the\nfile.\n\n(2) Use SeqIO.parse with the 'fasta-pearson' format instead of 'fasta'. This\nformat is consistent with the FASTA format defined by William Pearson's FASTA\naligner software. This format allows for comments before the first sequence;\nlines starting with the ';' character anywhere in the file are also regarded\nas comment lines and are ignored.\n\n(3) Use the 'fasta-blast' format. This format regards any lines \"starting with\n'!', '#', or ';' as comment lines. The 'fasta-blast' format may be safer than\nthe 'fasta-pearson' format, as it explicitly indicates which lines are comments.\n\n"
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "analyze_bifurcation_diagram",
+      "status": "blocked",
+      "reason": "AttributeError: 'list' object has no attribute 'shape'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/synthetic_biology.py\", line 556, in analyze_bifurcation_diagram\n    if len(parameter_values) != time_series_data.shape[0]:\n                                ^^^^^^^^^^^^^^^^^^^^^^\nAttributeError: 'list' object has no attribute 'shape'\n"
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "create_biochemical_network_sbml_model",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'libsbml'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/synthetic_biology.py\", line 736, in create_biochemical_network_sbml_model\n    import libsbml\nModuleNotFoundError: No module named 'libsbml'\n"
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "engineer_bacterial_genome_for_therapeutic_delivery",
+      "status": "blocked",
+      "reason": "MissingPythonDependencyError: Please install ReportLab if you want to use Bio.Graphics. You can find ReportLab at http://www.reportlab.com/software/opensource/",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/synthetic_biology.py\", line 28, in engineer_bacterial_genome_for_therapeutic_delivery\n    from Bio.Graphics import GenomeDiagram\n  File \"/usr/local/lib/python3.12/site-packages/Bio/Graphics/__init__.py\", line 19, in <module>\n    raise MissingPythonDependencyError(\nBio.MissingPythonDependencyError: Please install ReportLab if you want to use Bio.Graphics. You can find ReportLab at http://www.reportlab.com/software/opensource/\n"
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "identify_fas_functional_domains",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/synthetic_biology__identify_fas_functional_domains.json",
+      "elapsed": 0.001
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "optimize_codons_for_heterologous_expression",
+      "status": "blocked",
+      "reason": "AttributeError: 'str' object has no attribute 'get'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/synthetic_biology.py\", line 920, in optimize_codons_for_heterologous_expression\n    frequency = host_codon_usage.get(codon, 0)\n                ^^^^^^^^^^^^^^^^^^^^\nAttributeError: 'str' object has no attribute 'get'\n"
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "simulate_gene_circuit_with_growth_feedback",
+      "status": "blocked",
+      "reason": "AttributeError: 'str' object has no attribute 'shape'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/synthetic_biology.py\", line 1022, in simulate_gene_circuit_with_growth_feedback\n    n_genes = circuit_topology.shape[0]\n              ^^^^^^^^^^^^^^^^^^^^^^\nAttributeError: 'str' object has no attribute 'shape'\n"
+    },
+    {
+      "module": "systems_biology",
+      "name": "compare_protein_structures",
+      "status": "runnable_synthetic",
+      "reason": "",
+      "output": "/out/systems_biology__compare_protein_structures.json",
+      "elapsed": 0.02
+    },
+    {
+      "module": "systems_biology",
+      "name": "model_protein_dimerization_network",
+      "status": "blocked",
+      "reason": "AttributeError: 'list' object has no attribute 'keys'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/systems_biology.py\", line 177, in model_protein_dimerization_network\n    all_monomers = list(monomer_concentrations.keys())\n                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAttributeError: 'list' object has no attribute 'keys'\n"
+    },
+    {
+      "module": "systems_biology",
+      "name": "perform_flux_balance_analysis",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'cobra'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/systems_biology.py\", line 59, in perform_flux_balance_analysis\n    import cobra\nModuleNotFoundError: No module named 'cobra'\n"
+    },
+    {
+      "module": "systems_biology",
+      "name": "query_chatnt",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'transformers'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/systems_biology.py\", line 19, in query_chatnt\n    from transformers import pipeline\nModuleNotFoundError: No module named 'transformers'\n"
+    },
+    {
+      "module": "systems_biology",
+      "name": "simulate_metabolic_network_perturbation",
+      "status": "blocked",
+      "reason": "ModuleNotFoundError: No module named 'cobra'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/systems_biology.py\", line 322, in simulate_metabolic_network_perturbation\n    import cobra\nModuleNotFoundError: No module named 'cobra'\n"
+    },
+    {
+      "module": "systems_biology",
+      "name": "simulate_protein_signaling_network",
+      "status": "blocked",
+      "reason": "AttributeError: 'str' object has no attribute 'keys'",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/systems_biology.py\", line 497, in simulate_protein_signaling_network\n    all_proteins = set(network_structure.keys())\n                       ^^^^^^^^^^^^^^^^^^^^^^\nAttributeError: 'str' object has no attribute 'keys'\n"
+    },
+    {
+      "module": "systems_biology",
+      "name": "simulate_renin_angiotensin_system_dynamics",
+      "status": "blocked",
+      "reason": "TypeError: list indices must be integers or slices, not str",
+      "trace": "Traceback (most recent call last):\n  File \"/work/smoke.py\", line 132, in main\n    value = fn(**kwargs)\n            ^^^^^^^^^^^^\n  File \"/opt/biomni/biomni/tool/systems_biology.py\", line 816, in simulate_renin_angiotensin_system_dynamics\n    initial_concentrations[\"renin\"],\n    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^\nTypeError: list indices must be integers or slices, not str\n"
+    }
+  ]
+}
