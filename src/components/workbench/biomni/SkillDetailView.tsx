@@ -27,9 +27,9 @@ import {
   type SkillPackageNode,
 } from "@/lib/biomni/skill-packages";
 
-/* 复刻 /skills/<id>：技能详情（头部 + 概览/文件页签 + 主文档 Markdown 卡片） */
+/* 复刻 /skills/<id>：技能详情（头部 + Overview/Files页签 + Primary markdown 卡片） */
 
-/** 包内文件树 —— 目录可折叠，文件可点选预览。 */
+/** 包内Files树 —— 目录可折叠，Files可点选预览。 */
 function PackageTree({
   nodes,
   depth = 0,
@@ -248,7 +248,7 @@ export function SkillDetailView({
                   )}
                 >
                   <Eye className="mr-1.5 h-4 w-4" />
-                  概览
+                  Overview
                 </button>
                 <button
                   type="button"
@@ -263,7 +263,7 @@ export function SkillDetailView({
                   )}
                 >
                   <FolderTree className="mr-1.5 h-4 w-4" />
-                  文件
+                  Files
                 </button>
               </div>
             </div>
@@ -274,9 +274,9 @@ export function SkillDetailView({
                 <div className="rounded-[28px] border border-black/10 bg-card shadow-[0_16px_40px_rgba(39,34,26,0.06)]">
                   <div className="border-b border-black/10 px-5 py-4">
                     <div>
-                      <p className="text-sm font-medium">主文档 Markdown</p>
+                      <p className="text-sm font-medium">Primary markdown</p>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        技能包加载的主指引。
+                        Main guidance loaded from the skill package.
                       </p>
                     </div>
                   </div>
@@ -287,7 +287,7 @@ export function SkillDetailView({
                       </div>
                     ) : (
                       <p className="text-sm text-muted-foreground">
-                        该技能的正文尚未采集（本次只抓到列表卡片信息）。把它的详情页抓一份给我即可补齐。
+                        No markdown preview is available for this skill yet.
                       </p>
                     )}
                   </div>
@@ -295,12 +295,12 @@ export function SkillDetailView({
               ) : pkg ? (
                 <div className="overflow-hidden rounded-[28px] border border-black/10 bg-card">
                   <div className="grid min-h-0 lg:grid-cols-[320px_minmax(0,1fr)]">
-                    {/* 包内文件树 */}
+                    {/* 包内Files树 */}
                     <div className="border-b border-black/10 px-4 py-4 lg:border-b-0 lg:border-r">
                       <div className="mb-3 flex items-center justify-between gap-3">
-                        <p className="text-xs font-medium text-muted-foreground">技能包文件</p>
+                        <p className="text-xs font-medium text-muted-foreground">Skill package files</p>
                         <span className="text-[11px] text-muted-foreground">
-                          {packageFileCount(pkg)} 个文件
+                          {packageFileCount(pkg)} 个Files
                         </span>
                       </div>
                       <div className="space-y-1">
@@ -319,7 +319,7 @@ export function SkillDetailView({
                       <div className="mb-3">
                         <p className="truncate font-mono text-sm">{picked?.name ?? "—"}</p>
                         <p className="mt-1 text-xs text-muted-foreground">
-                          预览所选包内文件的文本内容。
+                          Preview the text content of a file in the package.
                         </p>
                       </div>
                       <div className="max-h-[62vh] overflow-auto rounded-2xl border border-black/10 bg-background px-6 py-5">
@@ -330,12 +330,12 @@ export function SkillDetailView({
                         ) : (
                           <div className="py-10 text-center text-xs text-muted-foreground">
                             <p className="text-sm text-foreground">
-                              {picked ? picked.path : "未选择文件"}
+                              {picked ? picked.path : "No file selected"}
                             </p>
                             <p className="mt-2">
                               {picked
-                                ? "该文件的正文不在本次采集范围内，仅保留文件清单与体积信息。"
-                                : "从左侧选择文件后在此预览。"}
+                                ? "The body of this file is not included in the captured audit; only the file list and size are preserved."
+                                : "Select a file on the left to preview it."}
                             </p>
                           </div>
                         )}
@@ -348,10 +348,10 @@ export function SkillDetailView({
                   <div className="flex items-center gap-2 text-sm">
                     <FileText className="h-4 w-4 text-muted-foreground" />
                     <span className="font-mono">SKILL.md</span>
-                    <span className="text-xs text-muted-foreground">— 主文档 Markdown</span>
+                    <span className="text-xs text-muted-foreground">— Primary markdown</span>
                   </div>
                   <p className="mt-3 text-xs text-muted-foreground">
-                    该技能的包内文件清单未在采集中导出，接入后在此展示完整目录树。
+                    该技能的包内Files清单未在采集中导出，接入后在此展示完整目录树。
                   </p>
                 </div>
               )}
