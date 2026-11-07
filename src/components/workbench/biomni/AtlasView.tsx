@@ -46,13 +46,19 @@ function isPayload(value: Record<string, unknown>): boolean {
  * the right (tab strip, breadcrumb, captured app surface). The licensed-data dashboard
  * below stays available for app ids that are not part of the capture set.
  */
-let atlasQueryCache: Promise<Array<{ sql: string; data: unknown }>> | null = null;
+const appQueryCache = new Map<AppId, Promise<Array<{ sql: string; data: unknown }>>>();
 
-function loadAtlasQueryData() {
-  atlasQueryCache ??= fetch("/bioagent-apps/atlas/app-query-data.json", { cache: "force-cache" })
-    .then((response) => (response.ok ? response.json() : []))
-    .catch(() => []);
-  return atlasQueryCache;
+function loadAppQueryData(appId: AppId) {
+  let pending = appQueryCache.get(appId);
+  if (!pending) {
+    pending = fetch(`/bioagent-apps/${appId === "mjff" ? "mjff" : "atlas"}/app-query-data.json`, {
+      cache: "force-cache",
+    })
+      .then((response) => (response.ok ? response.json() : []))
+      .catch(() => []);
+    appQueryCache.set(appId, pending);
+  }
+  return pending;
 }
 
 function replyToApp(source: MessageEventSource | null, message: unknown) {
@@ -65,7 +71,7 @@ export function AtlasAppPage({ appId }: { appId: AppId }) {
   const [breadcrumb, setBreadcrumb] = useState(meta.breadcrumb);
 
   useEffect(() => {
-    if (appId === "mjff" || process.env.NODE_ENV !== "production") return;
+    if (process.env.NODE_ENV !== "production") return;
     const onMessage = (event: MessageEvent) => {
       const message = event.data as {
         type?: string;
@@ -99,10 +105,12 @@ export function AtlasAppPage({ appId }: { appId: AppId }) {
         return;
       }
       if (message.operation === "app.query") {
-        void loadAtlasQueryData().then((rows) => {
+        void loadAppQueryData(appId).then((rows) => {
           const sql = String(message.payload?.sql || "");
           const hit =
             rows.find((row) => row.sql === sql) ||
+            rows.find((row) => sql.includes("jsonb_build_object('targets'") && row.sql.includes("jsonb_build_object('targets'")) ||
+            rows.find((row) => sql.includes("target_profiles") && row.sql.includes("target_profiles")) ||
             rows.find((row) => sql.includes("dashboard_profile_parameter") && row.sql.includes("dashboard_profile_parameter")) ||
             rows.find((row) => sql.includes("exact_match") && row.sql.includes("exact_match"));
           replyToApp(event.source, {
@@ -128,14 +136,14 @@ export function AtlasAppPage({ appId }: { appId: AppId }) {
       </div>
       <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
         <AppPanelChrome tabTitle={meta.tabTitle} breadcrumb={breadcrumb}>
-          {appId === "mjff" ? (
-            <MjffSurface />
-          ) : process.env.NODE_ENV === "production" ? (
+          {process.env.NODE_ENV === "production" ? (
             <iframe
               title={meta.tabTitle}
-              src="/bioagent-apps/atlas/index.html"
+              src={`/bioagent-apps/${appId === "mjff" ? "mjff" : "atlas"}/index.html`}
               className="h-full w-full border-0 bg-white"
             />
+          ) : appId === "mjff" ? (
+            <MjffSurface />
           ) : (
             <AtlasSurface onBreadcrumb={setBreadcrumb} />
           )}
