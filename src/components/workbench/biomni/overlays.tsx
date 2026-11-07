@@ -9,7 +9,7 @@ import {
   ChevronRight,
   CornerDownLeft,
   FlaskConical,
-  GraduationCap,
+  Play,
   History,
   Mail,
   Link2,
@@ -789,10 +789,11 @@ export function HelpMenu({
   const [left, setLeft] = useState(anchor.left + anchor.width + 8);
   const [bottom, setBottom] = useState(8);
   const items: { label: string; icon: React.ReactNode; href?: string; external?: boolean; onClick?: () => void; disabled?: boolean }[] = [
+    { label: "支持", icon: <Mail className="h-4 w-4" />, onClick: openPylonChat },
     { label: "加入Slack", icon: <SlackGlyph className="h-4 w-4" />, disabled: true },
     { label: "报告错误", icon: <Bug className="h-4 w-4" />, onClick: () => onReport?.() },
     { label: "文档", icon: <BookOpen className="h-4 w-4" />, href: "/docs" },
-    { label: "观看教程", icon: <GraduationCap className="h-4 w-4" />, href: "/docs/quickstart" },
+    { label: "观看教程", icon: <Play className="h-4 w-4" />, href: "/docs/quickstart" },
     { label: "最新动态", icon: <Sparkles className="h-4 w-4" />, href: "/workbench/whats-new" },
   ];
 

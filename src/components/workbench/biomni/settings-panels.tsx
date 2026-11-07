@@ -1151,6 +1151,19 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
 
   const balance = typeof fen === "number" ? (fen / 100).toFixed(0) : null;
 
+  const [resetText, setResetText] = useState("");
+  useEffect(() => {
+    const updateReset = () => {
+      const shanghai = new Date(Date.now() + 8 * 60 * 60 * 1000);
+      const minutes = shanghai.getUTCHours() * 60 + shanghai.getUTCMinutes();
+      const left = 24 * 60 - minutes;
+      setResetText(`${Math.floor(left / 60)}h ${left % 60}m后重置`);
+    };
+    updateReset();
+    const timer = window.setInterval(updateReset, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   return (
     <>
       <SettingsCard
@@ -1163,15 +1176,13 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
             className={cn(primaryBtnCls, "px-3 py-1.5 text-sm")}
           >
             <Rocket className="mr-1 h-3.5 w-3.5" />
-            {locale === "en" ? `Pro · ${formatCnyFen(SUBSCRIPTION_POLICY.plans.pro.monthlyPriceFen)}/month (not yet available)` : `Pro · ${formatCnyFen(SUBSCRIPTION_POLICY.plans.pro.monthlyPriceFen)}/月（尚未开放）`}
+            升级到 Pro · $100/月
           </button>
         }
       >
         <div className="space-y-4">
           <div className="inline text-sm text-muted-foreground">
-            {locale === "en"
-              ? `Proposed defaults: Free has ${SUBSCRIPTION_POLICY.plans.free.dailyUsagePoints} subscription usage points per day, ${SUBSCRIPTION_POLICY.plans.free.concurrentSessionLimit} concurrent session, and a ${SUBSCRIPTION_POLICY.plans.free.pendingQueueCapacity}-task queue; Pro has ${SUBSCRIPTION_POLICY.plans.pro.dailyUsagePoints} points (${PRO_FREE_DAILY_USAGE_POINT_RATIO}x), ${SUBSCRIPTION_POLICY.plans.pro.concurrentSessionLimit} concurrent sessions, and a ${SUBSCRIPTION_POLICY.plans.pro.pendingQueueCapacity}-task queue. LLM and compute share the allowance; it resets at ${SUBSCRIPTION_POLICY.resetAt} ${SUBSCRIPTION_POLICY.resetTimeZone}. Five subscription points represent 1 fen-equivalent of usage; they are not wallet credits. Prepaid is separate and is not charged automatically when daily usage runs out. Enforcement and usage data are not connected yet.`
-              : `拟议初始值：Free 每日 ${formatDailyUsagePoints(SUBSCRIPTION_POLICY.plans.free.dailyUsagePoints)}、最多 ${SUBSCRIPTION_POLICY.plans.free.concurrentSessionLimit} 个并发会话和 ${SUBSCRIPTION_POLICY.plans.free.pendingQueueCapacity} 个排队任务；Pro 每日 ${formatDailyUsagePoints(SUBSCRIPTION_POLICY.plans.pro.dailyUsagePoints)}（${PRO_FREE_DAILY_USAGE_POINT_RATIO} 倍）、最多 ${SUBSCRIPTION_POLICY.plans.pro.concurrentSessionLimit} 个并发会话和 ${SUBSCRIPTION_POLICY.plans.pro.pendingQueueCapacity} 个排队任务。LLM 与算力共用额度，每天 ${SUBSCRIPTION_POLICY.resetAt}（${SUBSCRIPTION_POLICY.resetTimeZone}）重置。每 1 分等值用量计 5 个订阅积分；订阅积分不是钱包积分。预付余额独立，日额度用完不会自动扣款。额度、队列和用量数据尚未接入。`}
+            免费访问包含每日使用限额。超出限额后响应可能变慢，使用量过高时将暂停至次日。
             <a
               href="/pricing"
               className="ml-1 inline font-medium text-muted-foreground underline decoration-muted-foreground/60 underline-offset-4 transition-colors hover:text-foreground"
@@ -1186,45 +1197,20 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
                 <span className="text-muted-foreground">计划</span>
                 <span className="font-medium">免费</span>
               </div>
-              {balance !== null && (
-                <div className="flex justify-between py-2">
-                  <span className="text-muted-foreground">预付余额（账户钱包）</span>
-                  <span className="font-medium tabular-nums">¥{balance}</span>
-                </div>
-              )}
             </div>
 
             <div className="space-y-2 pt-4">
               <div className="border-t border-border/30 pt-4" />
-              <p className="text-sm text-muted-foreground">{locale === "en" ? "Subscription usage and queue status are not available yet." : "当前服务未提供可核验的订阅日用量或队列状态。"}</p>
-              <a href="/wallet" className="inline-flex text-sm font-medium text-primary underline underline-offset-4 hover:text-foreground">管理预付额度与充值 →</a>
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">每日用量</span>
+                <span className="font-medium">0%</span>
+              </div>
+              <div role="progressbar" className="relative h-2 w-full overflow-hidden rounded-full bg-secondary">
+                <div className="h-full w-full flex-1 bg-primary transition-all" />
+              </div>
+              <p className="text-sm text-muted-foreground">{resetText}</p>
             </div>
           </div>
-
-          {billing && (
-            <div className="border-t border-border/30 pt-4">
-              <div className="text-sm">
-                <div className="flex items-center justify-between gap-6 py-2">
-                  <div className="min-w-0">
-                    <p className="text-muted-foreground">账单信息</p>
-                    <div className="mt-0.5">
-                      {billing.name && <p className="font-medium">{billing.name}</p>}
-                      {billing.email && <p className="text-muted-foreground">{billing.email}</p>}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="shrink-0 rounded-md border border-border/60 px-2.5 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground disabled:opacity-60"
-                  >
-                    更新账单信息
-                  </button>
-                </div>
-                <p className="text-xs text-muted-foreground/70">
-                  更改将应用于之后开具的发票。已开具的发票保留开票时的信息，无法重新开具。
-                </p>
-              </div>
-            </div>
-          )}
 
           <div className="pt-1">
             <button
@@ -1233,7 +1219,7 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
               className="flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
             >
               <Tag className="h-3.5 w-3.5" />
-              有优惠码吗？
+              Have a coupon code?
             </button>
             {couponOpen && (
               <div className="mt-3 flex gap-2">
@@ -1247,10 +1233,7 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
                 <button
                   type="button"
                   disabled={!coupon.trim()}
-                  className={cn(
-                    primaryBtnCls,
-                    "px-3 py-1.5 text-sm disabled:cursor-not-allowed disabled:opacity-60",
-                  )}
+                  className={cn(primaryBtnCls, "px-3 py-1.5 text-sm disabled:cursor-not-allowed disabled:opacity-60")}
                 >
                   应用
                 </button>

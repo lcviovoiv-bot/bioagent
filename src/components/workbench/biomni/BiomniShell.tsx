@@ -81,7 +81,6 @@ const RAIL_HREF: Record<RailKey, string> = {
 };
 
 /** 侧栏折叠状态存本地，刷新 / 换页后保持用户上次的选择 */
-const SIDEBAR_COLLAPSED_KEY = "bioagent.sidebar.collapsed";
 /**
  * 模块内缓存：客户端路由切换会重建整个外壳，先读缓存让新实例首帧就是正确的宽度，
  * 不必等 effect 跑完再收一次。服务端渲染时它始终是 null，所以首屏仍是展开态。
@@ -145,31 +144,17 @@ export function BioAgentShell({
   /** 云盘区高度可手工拖拽，默认 260px，范围 120~640 */
   const drive = useDragHeight(260, 120, 640, "bioagent.sidebar.driveHeight");
 
-  // 恢复上次的折叠状态（放 effect 里读，避免服务端首屏和客户端不一致）
+  // The sidebar always starts expanded after a page load. A previous session's
+  // collapsed preference must not make the navigation disappear on its own.
+  // An explicit click / Ctrl+B still collapses it for the current app session.
   useEffect(() => {
-    if (sidebarCollapsedCache !== null) return;
-    try {
-      const stored = window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1";
-      sidebarCollapsedCache = stored;
-      if (stored) {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- A persisted UI preference can only be applied after hydration, otherwise the server HTML and the first client render disagree.
-        setSidebarCollapsed(true);
-      }
-    } catch {
-      /* 隐私模式下读不到 localStorage，按展开处理 */
-      sidebarCollapsedCache = false;
-    }
+    sidebarCollapsedCache = false;
   }, []);
 
   const toggleSidebar = useCallback(() => {
     setSidebarCollapsed((prev) => {
       const next = !prev;
       sidebarCollapsedCache = next;
-      try {
-        window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, next ? "1" : "0");
-      } catch {
-        /* 写不进去也不影响本次折叠 */
-      }
       return next;
     });
   }, []);
