@@ -183,7 +183,7 @@ export function SkillDetailView({
                     </span>
                     {skill.updated && (
                       <span className="rounded-md border border-black/10 bg-background px-2.5 py-1 text-xs text-muted-foreground">
-                        {"Last Updated " + new Date(skill.updated).toLocaleDateString("zh-CN")}
+                        {skill.updated.replace("Last updated", "Last Updated")}
                       </span>
                     )}
                   </div>
