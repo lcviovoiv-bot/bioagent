@@ -1,12 +1,12 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # List messages
 
 > List a task's messages in order, oldest first.
 
-Your messages have `role: "user"` and the agent's have `role: "assistant"`. Each agent reply is a single message whose `content[]` holds the whole reply: text, tool calls, and results. If Biomni's safeguards redirected or stopped the agent, the reply also includes a `system_notice` block saying so. A reply still in progress has `status: "running"` with the content so far.
+Your messages have `role: "user"` and the agent's have `role: "assistant"`. Each agent reply is a single message whose `content[]` holds the whole reply: text, tool calls, and results. If BioAgent's safeguards redirected or stopped the agent, the reply also includes a `system_notice` block saying so. A reply still in progress has `status: "running"` with the content so far.
 
 `limit` (default 200, max 500) bounds the underlying events read, not the messages returned, so expect fewer messages than `limit`. The first page is the most recent stretch of the conversation.
 

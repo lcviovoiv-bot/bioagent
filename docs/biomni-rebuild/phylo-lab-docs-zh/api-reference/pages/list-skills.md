@@ -1,12 +1,12 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # List skills
 
 > List the skills you can run in a task.
 
-A skill is a packaged workflow from the Biomni catalog, such as a grounded literature review or a genome-editing design routine. This returns both built-in skills and your own.
+A skill is a packaged workflow from the BioAgent catalog, such as a grounded literature review or a genome-editing design routine. This returns both built-in skills and your own.
 
 Pass an entry's `id` or `name` as `skill` on `POST /tasks/{id}/messages` to run it. `owner_type` is `system` for a built-in skill and `user` for one of your own.
 

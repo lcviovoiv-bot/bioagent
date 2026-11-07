@@ -1,14 +1,14 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Reviewing a gene list
 
 > Send a gene list for a first-pass review, then hand what it flags to a scientist to check
 
-This recipe sends a gene list to Biomni for a first-pass review and turns the
+This recipe sends a gene list to BioAgent for a first-pass review and turns the
 genes it flags into a checklist for a scientist. The checklist links back to
-the task, so the scientist can open it in Biomni and keep the conversation
+the task, so the scientist can open it in BioAgent and keep the conversation
 going.
 
 The example list is 15 hits from a genome-wide CRISPR knockout screen for
@@ -20,9 +20,9 @@ resistance, and whether it could be a screen artifact. It returns a verdict of
 
 ## Prerequisites
 
-* [An API key](https://docs.biomni.phylo.bio/api/authentication.md)
+* [An API key](https://bioagent.cloud/docs/api/authentication.md)
 * Python 3.10 or later with the `requests` package
-* `phylo_client.py` from [Building a Python client](https://docs.biomni.phylo.bio/api/recipes/wrapping-the-api-in-python.md),
+* `phylo_client.py` from [Building a Python client](https://bioagent.cloud/docs/api/recipes/wrapping-the-api-in-python.md),
   saved beside your script
 
 Install `requests`, then set your API key:
@@ -84,8 +84,8 @@ def write_checklist(path, task_url, flagged):
     lines = [
         "# Gene list review: genes to check",
         "",
-        f"Biomni's first-pass review: {task_url}",
-        "Reply in that task to ask Biomni follow-up questions about any gene.",
+        f"BioAgent's first-pass review: {task_url}",
+        "Reply in that task to ask BioAgent follow-up questions about any gene.",
         "",
     ]
     for entry in flagged:
@@ -95,9 +95,9 @@ def write_checklist(path, task_url, flagged):
 ```
 
 The link uses `https://biomni.phylo.bio`. If you're an Enterprise customer,
-set `WEB_BASE` to your Biomni URL.
+set `WEB_BASE` to your BioAgent URL.
 
-With Auto mode on, the task does not stop to wait for a person. Biomni answers
+With Auto mode on, the task does not stop to wait for a person. BioAgent answers
 its own clarification questions and approves its own plan, and marks both in
 the task.
 
@@ -139,8 +139,8 @@ Each checklist entry includes the agent's full reasoning and sources:
 ```markdown scientist_checklist.md theme={null}
 # Gene list review: genes to check
 
-Biomni's first-pass review: https://biomni.phylo.bio/projects/<project-id>/tasks/<task-id>
-Reply in that task to ask Biomni follow-up questions about any gene.
+BioAgent's first-pass review: https://biomni.phylo.bio/projects/<project-id>/tasks/<task-id>
+Reply in that task to ask BioAgent follow-up questions about any gene.
 
 - [ ] **SEPT2**: Not the current approved symbol: SEPT2 is a previous symbol of SEPTIN2 (HGNC:7729); ...
 ```
@@ -198,8 +198,8 @@ def write_checklist(path, task_url, flagged):
     lines = [
         "# Gene list review: genes to check",
         "",
-        f"Biomni's first-pass review: {task_url}",
-        "Reply in that task to ask Biomni follow-up questions about any gene.",
+        f"BioAgent's first-pass review: {task_url}",
+        "Reply in that task to ask BioAgent follow-up questions about any gene.",
         "",
     ]
     for entry in flagged:

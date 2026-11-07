@@ -1,5 +1,5 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Quickstart
@@ -8,10 +8,10 @@
 
 ## Prerequisites
 
-* [A Phylo account](https://biomni.phylo.bio) on a Pro or Team plan, with a
+* [A Phylo account](https://bioagent.cloud) on a Pro or Team plan, with a
   prepaid balance. API usage draws only on the prepaid balance, not on your
-  daily credit allowance. See [Plan and billing](https://docs.biomni.phylo.bio/api/authentication.md#plan-and-billing).
-* [An API key](https://docs.biomni.phylo.bio/api/authentication.md)
+  daily credit allowance. See [Plan and billing](https://bioagent.cloud/docs/api/authentication.md#plan-and-billing).
+* [An API key](https://bioagent.cloud/docs/api/authentication.md)
 
 The steps below assume your key is set as `PHYLO_API_KEY`:
 
@@ -29,7 +29,7 @@ curl https://api.phylo.bio/v1/projects \
 Note that `https://api.phylo.bio/v1` is the self-serve base URL. If you're an
 Enterprise customer, contact your Phylo representative for your API base URL.
 
-## Using a Biomni agent
+## Using a BioAgent agent
 
 **1. Create a project**
 
@@ -208,16 +208,16 @@ This returns your message and the agent's reply so far:
 
 ## Where to go next
 
-Congratulations, you just ran a Biomni agent! That loop is the foundation, and
+Congratulations, you just ran a BioAgent agent! That loop is the foundation, and
 there is a lot more the agent can do:
 
-* [Upload a file](https://docs.biomni.phylo.bio/api-reference/pages/upload-file.md) and attach it to a message
+* [Upload a file](https://bioagent.cloud/docs/api-reference/pages/upload-file.md) and attach it to a message
   with `file_ids`, so the agent works on your own data.
-* [Run a scientific review](https://docs.biomni.phylo.bio/api-reference/pages/review-task.md) to have a reviewer
+* [Run a scientific review](https://bioagent.cloud/docs/api-reference/pages/review-task.md) to have a reviewer
   agent check a finished task's analysis for scientific accuracy.
-* [Start a task](https://docs.biomni.phylo.bio/api-reference/pages/start-task.md) with `plan_mode`, and the
+* [Start a task](https://bioagent.cloud/docs/api-reference/pages/start-task.md) with `plan_mode`, and the
   agent writes a plan for you to approve before it starts work.
-* [Errors](https://docs.biomni.phylo.bio/api/errors.md) covers status codes, retries, and backoff.
+* [Errors](https://bioagent.cloud/docs/api/errors.md) covers status codes, retries, and backoff.
 
 
 This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

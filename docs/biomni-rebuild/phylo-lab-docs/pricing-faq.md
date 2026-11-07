@@ -1,10 +1,10 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Pricing FAQ
 
-> Frequently asked questions about Biomni Lab pricing, plans, and billing
+> Frequently asked questions about BioAgent pricing, plans, and billing
 
 ## What does Phylo cost?
 
@@ -14,7 +14,7 @@ Monthly and annual billing are both available for paid plans; annual plans are b
 
 ## What counts as "usage" and what does "10x daily usage" mean?
 
-Usage is based on the underlying LLM and compute resources consumed by your requests — not a simple message count. The actual usage per request varies highly depending on task complexity; a quick Q\&A uses far less than a multi-step data analysis. Pro users get 10x the daily usage allowance of Free users. You can check your current daily usage on the [Settings](https://biomni.phylo.bio/settings) page.
+Usage is based on the underlying LLM and compute resources consumed by your requests — not a simple message count. The actual usage per request varies highly depending on task complexity; a quick Q\&A uses far less than a multi-step data analysis. Pro users get 10x the daily usage allowance of Free users. You can check your current daily usage on the [Settings](https://bioagent.cloud/settings) page.
 
 Pro includes a standard daily usage allowance of 10x the Free plan's allowance.
 Once you reach that allowance, additional requests may be queued. The queue
@@ -43,7 +43,7 @@ We support 10,000+ universities across 200+ countries, plus select non-universit
 
 ### How do I know if the academic discount is applied to my account?
 
-Go to [Settings](https://biomni.phylo.bio/settings) and start the upgrade flow — the price shown will reflect the academic discount (\$50/month instead of \$100/month) if your email qualifies. No payment is charged until you explicitly confirm.
+Go to [Settings](https://bioagent.cloud/settings) and start the upgrade flow — the price shown will reflect the academic discount (\$50/month instead of \$100/month) if your email qualifies. No payment is charged until you explicitly confirm.
 
 ### My university or institution is not recognized. What should I do?
 
@@ -51,15 +51,15 @@ Our list covers 10,000+ universities worldwide and should be comprehensive for m
 
 ### How do I upgrade to Pro?
 
-Go to [Settings](https://biomni.phylo.bio/settings), click "Upgrade to Pro," and enter your payment details via Stripe. We accept all major credit cards. Your Pro plan activates immediately after payment.
+Go to [Settings](https://bioagent.cloud/settings), click "Upgrade to Pro," and enter your payment details via Stripe. We accept all major credit cards. Your Pro plan activates immediately after payment.
 
 ### How do I update my payment method?
 
-Go to your [Settings](https://biomni.phylo.bio/settings) page → Billing tab → Payment method item, then click the View button. From there, you can click Update to update your credit card.
+Go to your [Settings](https://bioagent.cloud/settings) page → Billing tab → Payment method item, then click the View button. From there, you can click Update to update your credit card.
 
 ### How do I cancel my Pro subscription?
 
-You can downgrade from [Settings](https://biomni.phylo.bio/settings) at any time. Your Pro access continues until the end of your current billing period, then you'll move to the Free plan. No penalties or cancellation fees.
+You can downgrade from [Settings](https://bioagent.cloud/settings) at any time. Your Pro access continues until the end of your current billing period, then you'll move to the Free plan. No penalties or cancellation fees.
 
 ### What happens when I hit my daily usage limit?
 
@@ -71,7 +71,7 @@ capacity becomes available. Queue limits may change over time.
 
 ### Can I get a refund if I cancel my Pro subscription?
 
-When you cancel, your Pro access continues until the end of the period you already paid for, and you will not be charged again. Mid-cycle cancellations are not automatically prorated. A full refund for the current billing period may be available if you request it within 3 days of payment on a monthly plan (14 days on an annual plan) and have made minimal use of Biomni Lab since the charge. See our [Refund Policy](https://docs.biomni.phylo.bio/support/refund-policy.md) for the full criteria and how to request a refund.
+When you cancel, your Pro access continues until the end of the period you already paid for, and you will not be charged again. Mid-cycle cancellations are not automatically prorated. A full refund for the current billing period may be available if you request it within 3 days of payment on a monthly plan (14 days on an annual plan) and have made minimal use of BioAgent since the charge. See our [Refund Policy](https://bioagent.cloud/docs/support/refund-policy.md) for the full criteria and how to request a refund.
 
 ### Is my payment information secure?
 
@@ -149,7 +149,7 @@ Your address and tax ID appear on the invoice PDF. The online invoice page shows
 
 ### How do I change my billing address or tax ID after upgrading?
 
-Go to [Settings](https://biomni.phylo.bio/settings) → Billing → **Billing details**, then click **Update billing details**. This opens the Stripe billing portal, where you can change the billing name, address and tax ID. No support request is needed.
+Go to [Settings](https://bioagent.cloud/settings) → Billing → **Billing details**, then click **Update billing details**. This opens the Stripe billing portal, where you can change the billing name, address and tax ID. No support request is needed.
 
 On a Team plan, only workspace admins and owners can view or change billing details. Other members do not see them at all — ask an admin on your workspace.
 

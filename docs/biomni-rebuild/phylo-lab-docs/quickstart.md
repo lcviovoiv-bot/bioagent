@@ -1,10 +1,10 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Quickstart
 
-> Create a task, add your data, and work with Biomni's results
+> Create a task, add your data, and work with BioAgent's results
 
 This guide takes you from a blank task to a result you can inspect and refine.
 
@@ -19,12 +19,12 @@ instructions, and auto attached Skills later under **Settings → Projects**.
 
 ## 2. Create a task
 
-Open the project and create a new task. A task is one conversation with Biomni.
+Open the project and create a new task. A task is one conversation with BioAgent.
 Keep a task focused on one analysis thread so its files, decisions, and follow-up
 requests remain easy to understand.
 
 If the model selector is available, **Standard** is the default for everyday
-work. See [Models & Compute](https://docs.biomni.phylo.bio/features/models-and-compute.md) before choosing Fast,
+work. See [Models & Compute](https://bioagent.cloud/docs/features/models-and-compute.md) before choosing Fast,
 Max, or a custom model.
 
 ## 3. Add files, resources, and Skills
@@ -65,7 +65,7 @@ Compare treatment and control in @counts.csv using the sample labels in
 summary that states every filtering decision.
 ```
 
-See [How to Prompt](https://docs.biomni.phylo.bio/how-to-prompt.md) for more patterns.
+See [How to Prompt](https://bioagent.cloud/docs/how-to-prompt.md) for more patterns.
 
 ## 5. Follow the work
 
@@ -87,7 +87,7 @@ sidebar to check its current status.
 
 Generated files appear as artifacts in the conversation and in **Results**.
 Open a supported file to preview it, or download it for local inspection. Keep
-the analysis in the same task when asking Biomni to revise an existing result:
+the analysis in the same task when asking BioAgent to revise an existing result:
 
 ```text theme={null}
 Regenerate the volcano plot with larger labels and annotate the ten genes with
@@ -98,26 +98,26 @@ the smallest adjusted p-values. Keep the underlying result table unchanged.
 
 * Open citations and confirm that they support the nearby claim.
 * Inspect generated tables, notebooks, plots, and reports.
-* Ask Biomni to state assumptions, exclusions, software versions, and parameters.
-* Run [Scientific Review](https://docs.biomni.phylo.bio/features/scientific-review.md) on a completed answer.
+* Ask BioAgent to state assumptions, exclusions, software versions, and parameters.
+* Run [Scientific Review](https://bioagent.cloud/docs/features/scientific-review.md) on a completed answer.
 * Independently validate results used for clinical, regulatory, or publication
   decisions.
 
 ## Next steps
 
-> [card] [Projects & Drive](https://docs.biomni.phylo.bio/features/projects-and-drive.md)
+> [card] [Projects & Drive](https://bioagent.cloud/docs/features/projects-and-drive.md)
 >
 > Organize tasks, files, and project settings.
 
-> [card] [Skills](https://docs.biomni.phylo.bio/features/skills-and-capabilities.md)
+> [card] [Skills](https://bioagent.cloud/docs/features/skills-and-capabilities.md)
 >
 > Attach a reusable scientific workflow.
 
-> [card] [Cloud Storage](https://docs.biomni.phylo.bio/features/cloud-storage.md)
+> [card] [Cloud Storage](https://bioagent.cloud/docs/features/cloud-storage.md)
 >
 > Import external files from a connected source or public link.
 
-> [card] [Get support](https://docs.biomni.phylo.bio/support/customer-support.md)
+> [card] [Get support](https://bioagent.cloud/docs/support/customer-support.md)
 >
 > Contact the team or open the in-product help menu.
 

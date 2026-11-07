@@ -1,5 +1,5 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Send a message
@@ -20,7 +20,7 @@ An unknown value returns `422`. The tier is fixed when the task is created, so i
 
 ### Skills
 
-`skill` runs a skill on your message. Pass an id or name from [List skills](https://docs.biomni.phylo.bio/api-reference/pages/list-skills.md); your `content` is the input. An unknown skill returns `404`. Ignored when you pass `task_id`.
+`skill` runs a skill on your message. Pass an id or name from [List skills](https://bioagent.cloud/docs/api-reference/pages/list-skills.md); your `content` is the input. An unknown skill returns `404`. Ignored when you pass `task_id`.
 
 ### Attached files
 

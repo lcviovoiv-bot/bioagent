@@ -1,5 +1,5 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Building a Python client
@@ -10,7 +10,7 @@ basic Python SDK for the Phylo API.
 
 ## Prerequisites
 
-* [An API key](https://docs.biomni.phylo.bio/api/authentication.md)
+* [An API key](https://bioagent.cloud/docs/api/authentication.md)
 * Python 3.10 or later with the `requests` package
 
 Install `requests`, then set your API key:

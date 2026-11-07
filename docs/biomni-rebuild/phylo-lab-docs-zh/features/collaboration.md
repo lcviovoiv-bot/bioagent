@@ -1,5 +1,5 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Collaboration
@@ -68,7 +68,7 @@ Admin access must be assigned to an individual member.
 > tasks/files or while compute and billing activity is unsettled.
 
 For project structure and settings, see
-[Projects & Drive](https://docs.biomni.phylo.bio/features/projects-and-drive.md).
+[Projects & Drive](https://bioagent.cloud/docs/features/projects-and-drive.md).
 
 
 This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

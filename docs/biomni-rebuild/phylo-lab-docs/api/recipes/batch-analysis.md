@@ -1,12 +1,12 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Running batch analyses in parallel
 
 > Run one analysis on many datasets in parallel, then grade each result in a second task
 
-[Running and grading an analysis](https://docs.biomni.phylo.bio/api/recipes/running-an-analysis.md) runs one
+[Running and grading an analysis](https://bioagent.cloud/docs/api/recipes/running-an-analysis.md) runs one
 analysis task and grades it. This recipe scales that pattern out: it starts the same analysis
 on five datasets at once, and grades each result in its own task as soon as the
 analysis finishes.
@@ -23,9 +23,9 @@ All six tasks in a project, created through the API and running in parallel: fiv
 
 ## Prerequisites
 
-* [An API key](https://docs.biomni.phylo.bio/api/authentication.md)
+* [An API key](https://bioagent.cloud/docs/api/authentication.md)
 * Python 3.10 or later with the `requests` package
-* `phylo_client.py` from [Building a Python client](https://docs.biomni.phylo.bio/api/recipes/wrapping-the-api-in-python.md),
+* `phylo_client.py` from [Building a Python client](https://bioagent.cloud/docs/api/recipes/wrapping-the-api-in-python.md),
   saved beside your script
 
 Install `requests`, then set your API key:
@@ -140,7 +140,7 @@ def main():
         print(f"{study:34} {ci:22} {result['cox_p']:>8.3g} {score['total_score']:>6}")
 ```
 
-At most 10 tasks can run at once (see [Rate limits](https://docs.biomni.phylo.bio/api/rate-limits.md)). Each
+At most 10 tasks can run at once (see [Rate limits](https://bioagent.cloud/docs/api/rate-limits.md)). Each
 study runs one task at a time, so this script never runs more than five tasks.
 If you add more datasets, lower `max_workers` or handle `429` responses.
 
@@ -168,7 +168,7 @@ All five analyses scored 100/100.
 | SKCM | 423 | 70 | 0.80 (0.54-1.20) | 0.285 | 100 |
 | STAD | 431 | 212 | 0.99 (0.73-1.36) | 0.972 | 100 |
 
-Every task stays in the project, so you can open any run in Biomni to read
+Every task stays in the project, so you can open any run in BioAgent to read
 the agent's work or ask follow-up questions.
 
 ![Agent summary of the BRCA TP53 survival analysis with result files listed in the Results panel](https://mintcdn.com/phylo/liKXOE1vbHNl7uvD/images/api-recipe-batch-result.png?fit=max\&auto=format\&n=liKXOE1vbHNl7uvD\&q=85\&s=c19e869ac740cbb9d23ba5b3bd80db6f)

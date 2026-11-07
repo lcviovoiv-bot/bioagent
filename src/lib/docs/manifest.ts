@@ -79,7 +79,7 @@ export const DOC_SECTIONS: DocSection[] = [
   },
   {
     id: "features",
-    title: { zh: "在 Biomni 中工作", en: "Work in Biomni" },
+    title: { zh: "在 BioAgent 中工作", en: "Work in BioAgent" },
     items: [
       { slug: "features/projects-and-drive", title: { zh: "项目与云盘", en: "Projects & Drive" } },
       { slug: "features/skills-and-capabilities", title: { zh: "技能", en: "Skills" } },

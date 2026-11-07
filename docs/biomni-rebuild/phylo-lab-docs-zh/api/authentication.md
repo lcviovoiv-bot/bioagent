@@ -1,5 +1,5 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Authentication
@@ -12,7 +12,7 @@ To use the API, your workspace must be on a Pro or Team plan.
 
 API usage draws only on your workspace's prepaid balance. It does not use your
 daily credit allowance. To add funds, open **Settings → Billing** in
-[Biomni Lab](https://biomni.phylo.bio). If the prepaid balance is empty, the API
+[BioAgent](https://bioagent.cloud). If the prepaid balance is empty, the API
 refuses requests that start work and returns a `400` error with the code
 `payment_required`.
 
@@ -21,7 +21,7 @@ refuses requests that start work and returns a `400` error with the code
 A key acts within the workspace it was created in, with your own permissions in
 that workspace.
 
-1. In [Biomni Lab](https://biomni.phylo.bio), open **Settings → API Keys**.
+1. In [BioAgent](https://bioagent.cloud), open **Settings → API Keys**.
 2. Click **Create key**, give it a name (e.g. `Batch analysis pipeline`), and
    optionally an expiration.
 
@@ -70,11 +70,11 @@ Keys can carry an expiration. An expired key stops working automatically.
 
 ## Next steps
 
-> [card] [Quickstart](https://docs.biomni.phylo.bio/api/quickstart.md)
+> [card] [Quickstart](https://bioagent.cloud/docs/api/quickstart.md)
 >
 > Key → project → task → results, end to end.
 
-> [card] [Errors](https://docs.biomni.phylo.bio/api/errors.md)
+> [card] [Errors](https://bioagent.cloud/docs/api/errors.md)
 >
 > Status codes, error handling, and retries.
 

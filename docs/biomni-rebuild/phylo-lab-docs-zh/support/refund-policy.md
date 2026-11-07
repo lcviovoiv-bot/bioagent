@@ -1,14 +1,14 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Refund Policy
 
-> When paid Biomni Lab plans qualify for a refund and how to request one
+> When paid BioAgent plans qualify for a refund and how to request one
 
 **Effective date:** September 30, 2026
 
-This policy applies to paid Biomni Lab self-serve plans purchased through Phylo (including Pro, Team, monthly, annual, and academic-discounted plans). Enterprise, pilot, SOW, invoice, PO, or custom-contract customers are governed by the terms in their signed agreement.
+This policy applies to paid BioAgent self-serve plans purchased through Phylo (including Pro, Team, monthly, annual, and academic-discounted plans). Enterprise, pilot, SOW, invoice, PO, or custom-contract customers are governed by the terms in their signed agreement.
 
 ## Cancellation
 
@@ -22,7 +22,7 @@ This policy applies to paid Biomni Lab self-serve plans purchased through Phylo 
 We may provide a full refund for the current billing period when **all** of the following are true:
 
 1. **Timely request.** The refund request was submitted within **3 days** of the payment for a monthly plan or within **14 days** for an annual plan. Eligibility is based on the time the request is received, even if Support reviews it after the applicable window has closed.
-2. **Minimal usage.** Since the charge, the account has had minimal use of Biomni Lab. Refund eligibility is determined at Phylo’s discretion based on agent runs, task and workflow execution, credit consumption, paid compute, HPC, and other metered platform resources.
+2. **Minimal usage.** Since the charge, the account has had minimal use of BioAgent. Refund eligibility is determined at Phylo’s discretion based on agent runs, task and workflow execution, credit consumption, paid compute, HPC, and other metered platform resources.
 3. **Good standing.** The account is not suspended, terminated, or under review for a Terms of Service, abuse, security, fraud, or payment violation.
 4. **First refund for the period.** The request is not a repeated refund request for the same subscription period or a pattern of subscribe-use-refund behavior.
 
@@ -40,7 +40,7 @@ If the issue is an academic discount or institution eligibility problem, please 
 
 ## Service Issues
 
-Because Biomni Lab usage can involve agentic workflows, model calls, credit consumption, compute, and long-running tasks, refunds for service issues are reviewed case by case.
+Because BioAgent usage can involve agentic workflows, model calls, credit consumption, compute, and long-running tasks, refunds for service issues are reviewed case by case.
 
 We may provide a refund, partial refund, or service credit when:
 
@@ -87,7 +87,7 @@ Approved refunds are returned to the original payment method. Processing times v
 
 ## Phylo’s Discretion
 
-Phylo may approve, deny, partially approve, or provide service credit for refund requests based on account history, usage, billing records, service availability, and the specific circumstances of the request. This policy is intended to be fair to customers while accounting for the real costs of agent runs, credits, compute, and other platform resources consumed through Biomni Lab.
+Phylo may approve, deny, partially approve, or provide service credit for refund requests based on account history, usage, billing records, service availability, and the specific circumstances of the request. This policy is intended to be fair to customers while accounting for the real costs of agent runs, credits, compute, and other platform resources consumed through BioAgent.
 
 
 This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

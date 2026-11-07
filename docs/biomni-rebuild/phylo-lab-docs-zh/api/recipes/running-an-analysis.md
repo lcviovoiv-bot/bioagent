@@ -1,5 +1,5 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Running and grading an analysis
@@ -7,8 +7,8 @@
 > Run an analysis task through the Phylo API, then grade its result in a second task
 
 The Phylo API lets you run an analysis programmatically and check its result
-automatically. This example runs an analysis based on BiomniBench-DA task
-`da-18-7`, then starts a second Biomni task to grade the result. Both tasks run
+automatically. This example runs an analysis based on BioAgentBench-DA task
+`da-18-7`, then starts a second BioAgent task to grade the result. Both tasks run
 on GPT 6 Astra (`model="custom:gpt-6-astra"`), the model we recommend for the
 highest-quality analyses.
 
@@ -20,14 +20,14 @@ To make sure every task uses the model you chose, this recipe sets `disable_fall
 > returns `403`, ask your Phylo representative to enable them, or set
 > `model="max"` to run on the Max tier instead.
 
-This recipe launches two Biomni tasks:
+This recipe launches two BioAgent tasks:
 
 1. The first task runs the analysis
 2. The second task grades the results of the first task
 
 ## Prerequisites
 
-* [An API key](https://docs.biomni.phylo.bio/api/authentication.md)
+* [An API key](https://bioagent.cloud/docs/api/authentication.md)
 * Python 3.10 or later with the `requests` package
 
 Install `requests`, then set your API key:
@@ -46,7 +46,7 @@ Phylo representative.
 **1. Set up a Python client**
 
 For the purposes of this recipe, we'll use the Python client recipe.
-Open [Building a Python client](https://docs.biomni.phylo.bio/api/recipes/wrapping-the-api-in-python.md),
+Open [Building a Python client](https://bioagent.cloud/docs/api/recipes/wrapping-the-api-in-python.md),
 save the client as `phylo_client.py`, and place it in the directory where
 you will run the analysis. The analysis script imports `PhyloClient` from
 that file.
@@ -70,7 +70,7 @@ ESR1 mutations and MAPK pathway alterations are mutually exclusive or
 co-occurring in post-hormonal therapy HR+/HER2- tumors.
 
 The project contains three cBioPortal-format files from the public
-BiomniBench-DA task da-18-7:
+BioAgentBench-DA task da-18-7:
 
 - data_clinical_sample.txt: Sample-level clinical annotations. Rows 1-4 are
   comment-prefixed metadata and the column header is on row 5.
@@ -97,7 +97,7 @@ project files and domain knowledge.
 """.strip()
 
 JUDGE_PROMPT = """
-Score the BiomniBench-DA task da-18-7 response in the project files trace.md
+Score the BioAgentBench-DA task da-18-7 response in the project files trace.md
 and answer.txt. Judge only the evidence in those two files. Do not redo the
 analysis, inspect another project's files, or use external sources.
 
@@ -219,7 +219,7 @@ def run_analysis_task(phylo, input_paths):
     # Call the Phylo API to create and start the analysis task.
     task = phylo.create_task(
         project_id=project_id,
-        title="BiomniBench-DA task da-18-7",
+        title="BioAgentBench-DA task da-18-7",
         initial_messages=[{"role": "user", "content": PROMPT}],
         model="custom:gpt-6-astra",
         disable_fallbacks=True,
@@ -260,7 +260,7 @@ def score_results_with_llm_judge(phylo, analysis_task_id, output_directory):
     # Call the Phylo API to create and start the judge task.
     judge_task = phylo.create_task(
         project_id=judge_project_id,
-        title=f"Score BiomniBench-DA task da-18-7 run {analysis_task_id}",
+        title=f"Score BioAgentBench-DA task da-18-7 run {analysis_task_id}",
         initial_messages=[{"role": "user", "content": JUDGE_PROMPT}],
         model="custom:gpt-6-astra",
         disable_fallbacks=True,
@@ -314,11 +314,11 @@ subdirectory.
 To adapt this to your analysis, you can either:
 
 1. Replace `PROMPT` and `JUDGE_PROMPT` with your analysis prompt and rubric.
-2. Use this as a base for a [batch analysis across many datasets](https://docs.biomni.phylo.bio/api/recipes/batch-analysis.md).
+2. Use this as a base for a [batch analysis across many datasets](https://bioagent.cloud/docs/api/recipes/batch-analysis.md).
 
 If you choose to launch multiple tasks at once, you may hit the limits
 for your account. These will be reflected as `429` errors from either the Phylo
-API or internal tools used by the Biomni agent, such as tasks spawned on the
+API or internal tools used by the BioAgent agent, such as tasks spawned on the
 HPC. If you encounter these errors, limit the number of tasks you start with
 the Phylo API.
 

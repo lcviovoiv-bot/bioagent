@@ -1,5 +1,5 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Get a task
@@ -18,7 +18,7 @@ A task settles at `completed`, `failed`, or `cancelled`. Read this endpoint agai
 
 When a task stops because your workspace's prepaid credits ran out, `status` is `failed` and `error` says why, with `code` `payment_required`. Send a new message after adding credits to continue the task.
 
-`reviews` holds the [scientific reviews](https://docs.biomni.phylo.bio/api-reference/pages/review-task.md) of this task, each with its `status`, the `message_id` of the message holding the findings, and `error_message` on a failure. A review appears once it has written its findings.
+`reviews` holds the [scientific reviews](https://bioagent.cloud/docs/api-reference/pages/review-task.md) of this task, each with its `status`, the `message_id` of the message holding the findings, and `error_message` on a failure. A review appears once it has written its findings.
 
 
 ## OpenAPI

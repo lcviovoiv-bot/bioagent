@@ -5,8 +5,8 @@ import { DOC_SECTIONS, type DocLang } from "@/lib/docs/manifest";
 import { cn } from "@/lib/utils";
 
 const COPY: Record<DocLang, { search: string; support: string; open: string; toc: string; docs: string; api: string; slack: string }> = {
-  zh: { search: "搜索...", support: "支持", open: "打开 Biomni Lab", toc: "本页内容", docs: "文档", api: "API", slack: "Slack 社区" },
-  en: { search: "Search...", support: "Support", open: "Open Biomni Lab", toc: "On this page", docs: "Documentation", api: "API", slack: "Slack Community" },
+  zh: { search: "搜索...", support: "支持", open: "打开 BioAgent", toc: "本页内容", docs: "文档", api: "API", slack: "Slack 社区" },
+  en: { search: "Search...", support: "Support", open: "Open BioAgent", toc: "On this page", docs: "Documentation", api: "API", slack: "Slack Community" },
 };
 
 export type TocItem = { id: string; text: string };
@@ -28,7 +28,7 @@ export function DocsShell({
     <div className="min-h-screen bg-[#f7f5ee] text-[#1b2115]">
       <header className="border-b border-[#e4e0d3] bg-[#f7f5ee]">
         <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center gap-6 px-6">
-          <Link href="/docs" aria-label="Biomni Documentation" className="inline-flex shrink-0 items-center">
+          <Link href="/docs" aria-label="BioAgent Documentation" className="inline-flex shrink-0 items-center">
             <BrandMark size={30} />
           </Link>
           <div className="mx-auto hidden w-full max-w-[560px] md:block">
@@ -42,7 +42,7 @@ export function DocsShell({
             </div>
           </div>
           <nav className="ml-auto flex items-center gap-5 text-sm text-[#55584a]">
-            <a href="https://biomni.stanford.edu" target="_blank" rel="noreferrer" className="hidden hover:text-[#1b2115] sm:inline">
+            <a href="https://bioagent.cloud" target="_blank" rel="noreferrer" className="hidden hover:text-[#1b2115] sm:inline">
               {copy.support}
             </a>
             <Link href="/workbench" className="inline-flex h-10 items-center gap-1.5 rounded-md bg-[#5b661d] px-4 text-sm font-medium text-white hover:bg-[#4c5618]">

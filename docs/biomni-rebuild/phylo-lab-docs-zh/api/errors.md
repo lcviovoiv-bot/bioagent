@@ -1,5 +1,5 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Errors
@@ -29,7 +29,7 @@ All errors return the same body:
 | `403` | `permission_error` | The key is valid but lacks permission. A key acts with your permissions, in its own workspace. |
 | `404` | `invalid_request_error` | The project, task, or file id does not exist in this workspace. |
 | `422` | `invalid_request_error` | The request body failed validation. `error.param` names the field. |
-| `429` | `rate_limit_error` | Too many requests (see [Rate limits](https://docs.biomni.phylo.bio/api/rate-limits.md)), or too many tasks running at once (`code` `too_many_running_tasks`). |
+| `429` | `rate_limit_error` | Too many requests (see [Rate limits](https://bioagent.cloud/docs/api/rate-limits.md)), or too many tasks running at once (`code` `too_many_running_tasks`). |
 | `5xx` | `api_error` | Server error. |
 
 
