@@ -427,7 +427,7 @@ export async function runZhisheng(input: {
   // through a plan so the sealed input IDs are bound and the worker stages the
   // bytes. Direct A1 chat has no input staging API, so it would search a sandbox
   // that mounts nothing and answer "file not found".
-  const driveWorkIntent = !input.clarification && modelDriven && a1InputBindingEnabled() && driveFileCount > 0 &&
+  const driveWorkIntent = !input.clarification && modelDriven && driveFileCount > 0 &&
     /检查|读取|分析|查看|总结|上传|inspect|read|analy[sz]e/i.test(q) &&
     /数据|文件|表格|列名|行数|csv|tsv|vcf|bed|gtf|fasta|fastq|file|data/i.test(q);
   // Token cost is only ever what the provider reported — no default 8, no
@@ -466,9 +466,6 @@ export async function runZhisheng(input: {
         cards.push({ kind: "run", runId: outcome.run.id, status: outcome.run.status });
       }
     }
-  } else if (driveWorkIntent) {
-    modelHandled = true;
-    decision = { ...decision, action: "propose", source: "heuristic" };
   } else if (modelDriven) {
     modelHandled = true;
     try {
@@ -490,7 +487,7 @@ export async function runZhisheng(input: {
         clarification?: ClarificationCard;
       };
       let scientific: ScientificTurn;
-      const a1Transport = strictA1Transport();
+      const a1Transport = driveWorkIntent ? "off" : strictA1Transport();
       if (a1Transport !== "off") {
         const worker = a1Transport === "loop" ? strictA1WorkerConfig(conv.id) : undefined;
         if (a1Transport === "loop" && !worker) throw new Error("a1_worker_configuration_unavailable");
@@ -588,19 +585,7 @@ export async function runZhisheng(input: {
     if (!mayPropose) throw new ProposalNotReadyError(decision);
     return createA1Proposal({ ...args, conversationId: conv.id, message: `研究任务 ${decision.family}：${q}`, params: { ...args.params, a1ResearchContext } });
   };
-  if (driveWorkIntent) {
-    const plan = await draftPlan({
-      userId: input.userId,
-      message: q,
-      projectId: project.id,
-      conversationId: conv.id,
-      pipelineId: "biogenius-v1",
-      sampleCount: 1,
-      params: { goal: q },
-    });
-    cards.push(await planCardWithRun(plan, defaultPlanSteps(getPipeline(plan.pipelineId))));
-    reply = "已根据云盘文件起草 A1 分析计划。请核对输入文件并确认；确认后才会预冻结并执行。";
-  } else if (modelHandled) {
+  if (modelHandled) {
     // The model response/card is authoritative for this dialogue turn.
   } else if (cards.some(card => card.kind === "plan")) {
     reply ||= "已生成 BioAgent A1 执行计划。";
