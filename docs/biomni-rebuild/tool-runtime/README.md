@@ -127,6 +127,24 @@ docs/biomni-rebuild/tool-runtime/evidence/core-image.json
 docs/biomni-rebuild/tool-runtime/evidence/core-build.log
 ```
 
+Actual CPU-only tools image built on GCP `biomni-a1` (2026-11-07):
+
+```text
+image     biogenius/biomni-tools:cpu-20261107
+image ID  sha256:76527c9f16eb8ec493ef1894f368196d533d1f168c41965fbf006c5d8726369e
+size      1,158,416,019 bytes
+smoke     22/23 module imports
+failed    bioimaging -> nnunet
+```
+
+Evidence:
+
+```text
+docs/biomni-rebuild/tool-runtime/evidence/cpu-image.json
+docs/biomni-rebuild/tool-runtime/evidence/cpu-tools-build.log
+docs/biomni-rebuild/tool-runtime/evidence/cpu-module-smoke.json
+```
+
 ## Execution receipts
 
 `receipt.py` records a real command, exit code, input/output hashes and timing.
