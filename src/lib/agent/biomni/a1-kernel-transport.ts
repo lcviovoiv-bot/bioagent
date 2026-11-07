@@ -1,4 +1,7 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { prisma } from "@/lib/db";
+import { blobPath } from "@/lib/files";
 import type { A1Event } from "./a1-loop";
 
 /**
@@ -89,6 +92,39 @@ export function kernelA1Config(env: NodeJS.ProcessEnv = process.env): KernelA1Tr
     token,
     timeoutMs,
   };
+}
+
+/**
+ * Copy the project's most recent small inputs into the upstream A1 kernel
+ * work_dir's biomni_data/data_lake. The upstream A1 source then discovers them
+ * with its normal data_lake prompt; no /inputs or artifact contract is used.
+ */
+export async function stageKernelProjectFiles(projectId: string): Promise<number> {
+  const config = kernelA1Config();
+  if (!config) return 0;
+  const files = await prisma.projectFile.findMany({
+    where: { projectId },
+    orderBy: { createdAt: "desc" },
+    take: 20,
+    select: { id: true, name: true, relPath: true, sha256: true, size: true, kind: true },
+  });
+  const selected = files
+    .filter((file) => file.kind !== "output" && file.kind !== "plot" && file.size > 0 && file.size <= 1024 * 1024)
+    .slice(0, 4);
+  for (const file of selected) {
+    const name = file.name.replace(/[^A-Za-z0-9._-]/g, "_");
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(name)) continue;
+    const bytes = await readFile(blobPath(file.relPath.split("/")));
+    const digest = createHash("sha256").update(bytes).digest("hex");
+    if (digest !== file.sha256) throw new Error("a1_kernel_input_digest_mismatch");
+    const response = await fetch(new URL("/v1/chat/a1/kernel/input", config.baseUrl), {
+      method: "POST",
+      headers: { authorization: `Bearer ${config.token}`, "content-type": "application/json" },
+      body: JSON.stringify({ name, sha256: digest, data: bytes.toString("base64") }),
+    });
+    if (!response.ok) throw new Error("a1_kernel_input_failed");
+  }
+  return selected.length;
 }
 
 function turnIdFor(conversationId: string): string {
