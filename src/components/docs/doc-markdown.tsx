@@ -99,7 +99,7 @@ function DocsCardGrid({ cards }: { cards: DocsCard[] }) {
 }
 
 export function DocMarkdown({ markdown }: { markdown: string }) {
-  const cardPattern = /^> \[card\][^\n]*(?:\n>.*)*/gm;
+  const cardPattern = /^> \[card\][^\n]*(?:\n(?:>.*)?)*/gm;
   const parts: ReactNode[] = [];
   let cursor = 0;
   for (const match of markdown.matchAll(cardPattern)) {
