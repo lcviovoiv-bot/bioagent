@@ -26,7 +26,11 @@ export const SUBSCRIPTION_POLICY = {
     },
     pro: {
       monthlyPriceFen: 10_000,
+      // Annual billing is ten monthly payments (two months free), matching the
+      // reference workspace Team pricing shape without enabling checkout.
+      annualPriceFen: 100_000,
       academicMonthlyPriceFen: 5_000,
+      academicAnnualPriceFen: 50_000,
       dailyUsageBudgetFenEquivalent: 100,
       dailyUsagePoints: 500,
       pendingQueueCapacity: 20,
@@ -50,6 +54,16 @@ export function formatCnyFen(fen: number): string {
 
 export function formatDailyUsagePoints(points: number): string {
   return `${points} 订阅用量积分`;
+}
+
+/** Annual price expressed as a per-month equivalent (reference shows $83.34/seat/mo). */
+export function annualMonthlyEquivalentFen(annualPriceFen: number): number {
+  return Math.round(annualPriceFen / 12);
+}
+
+/** Fraction of the annual list price that annual billing saves (two months). */
+export function annualSavingsRatio(monthlyPriceFen: number, annualPriceFen: number): number {
+  return 1 - annualPriceFen / (monthlyPriceFen * 12);
 }
 
 /**

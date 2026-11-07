@@ -1171,6 +1171,122 @@ function FileAction({
  * 点文件夹 → 顶部出现 🏠 › 文件夹名 面包屑，右列换成该目录内容；
  * 点面包屑的房子回到根目录。对应平台结果区"打开文件夹"后的页面。
  */
+/**
+ * 结果区「下载全部」菜单：打包 ZIP + 复制文件清单。
+ * 逐个文件下载在文件多时会被浏览器拦截，这里改为服务端打包。
+ */
+function DownloadAllMenu({ files }: { files: ResultFile[] }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const rootRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  async function downloadZip() {
+    if (files.length === 0) {
+      setError(t("panel.zipEmpty"));
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/files/archive", {
+        method: "POST",
+        headers: { ...authHeaders(), "content-type": "application/json" },
+        body: JSON.stringify({ paths: files.map((file) => file.relPath || file.name) }),
+      });
+      if (!response.ok) throw new Error(`archive_${response.status}`);
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "results.zip";
+      anchor.rel = "noopener";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      setOpen(false);
+    } catch {
+      setError(t("panel.zipFailed"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function copyList() {
+    try {
+      await navigator.clipboard.writeText(files.map((file) => file.relPath || file.name).join("\n"));
+      setOpen(false);
+    } catch {
+      setError(t("panel.zipFailed"));
+    }
+  }
+
+  return (
+    <div ref={rootRef} className="relative">
+      <button
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        title={t("panel.downloadZip")}
+        aria-label={t("panel.downloadZip")}
+        onClick={() => setOpen((value) => !value)}
+        className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+      >
+        <Download className="h-3.5 w-3.5" />
+      </button>
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 top-full z-30 mt-1 w-64 rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+        >
+          <button
+            type="button"
+            role="menuitem"
+            disabled={busy}
+            onClick={() => void downloadZip()}
+            className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent disabled:opacity-60"
+          >
+            <Download className="h-3.5 w-3.5" />
+            {busy ? t("panel.zipPreparing") : t("panel.downloadZipAll", { count: files.length })}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => void copyList()}
+            className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent"
+          >
+            <Copy className="h-3.5 w-3.5" />
+            {t("panel.copyFileList")}
+          </button>
+          {error && (
+            <p role="alert" className="px-2 py-1 text-xs text-destructive">
+              {error}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ResultsGrid({
   files,
   userId,
@@ -1452,7 +1568,7 @@ export function DockPanel({
   onRefresh: () => Promise<void>;
   onClose: () => void;
 }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const label = t(PANEL_LABEL[panelKey]);
   const first = index === 0;
   const drag = useDragHeight(220, 90, 720, `bioagent.dock.${panelKey}`);
@@ -1462,22 +1578,6 @@ export function DockPanel({
   const [sortOpen, setSortOpen] = useState(false);
   const [view, setView] = useState<"list" | "columns" | "grid">("columns");
   const [refreshing, setRefreshing] = useState(false);
-  const downloadAll = () => {
-    if (!userId) return;
-    for (const file of shown) {
-      const href = `/api/files/${encodeURIComponent(userId)}/${(file.relPath || file.name)
-        .split("/")
-        .map(encodeURIComponent)
-        .join("/")}`;
-      const anchor = document.createElement("a");
-      anchor.href = href;
-      anchor.download = file.name;
-      anchor.rel = "noopener";
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-    }
-  };
   const refresh = async () => {
     if (refreshing) return;
     setRefreshing(true);
@@ -1630,16 +1730,7 @@ export function DockPanel({
                       </div>
                     ) : null}
                   </div>
-                  <button
-                    type="button"
-                    disabled={!shown.length || !userId}
-                    title={t("common.downloadAll")}
-                    aria-label={t("common.downloadAll")}
-                    onClick={downloadAll}
-                    className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                  </button>
+                  <DownloadAllMenu files={shown} />
                 </>
               )}
               {panelKey === "compute" && (

@@ -17,6 +17,7 @@ import { authHeaders } from "@/lib/client-auth";
 import { useI18n } from "@/lib/i18n";
 import { LOCALES } from "@/lib/i18n/messages";
 import { PRO_FREE_DAILY_USAGE_POINT_RATIO, SUBSCRIPTION_POLICY, formatCnyFen, formatDailyUsagePoints } from "@/lib/billing/subscription-policy";
+import { PlanCards, type BillingCycle } from "@/components/workbench/biomni/plan-cards";
 import { SettingsCard, SettingsSwitch, Segmented } from "@/components/workbench/biomni/SettingsLayout";
 import { DEFAULT_RESEARCH_AREA, RESEARCH_AREAS, RESEARCH_AREA_LABELS } from "@/lib/settings/research-areas";
 import {
@@ -1275,8 +1276,9 @@ function UpgradeDialog({
   open: boolean;
   onOpenChange: (v: boolean) => void;
 }) {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const en = locale === "en";
+  const [cycle, setCycle] = useState<BillingCycle>("monthly");
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -1286,13 +1288,10 @@ function UpgradeDialog({
         </DialogHeader>
 
         <p className="text-sm text-muted-foreground">{en ? "Pro subscription purchase is not yet available. The values below are proposed defaults and are not enforced." : "Pro 订阅目前尚未开放购买。以下为拟议默认值，尚未执行。"}</p>
+        <PlanCards value={cycle} onChange={setCycle} idPrefix="upgrade-plan" />
+        <p className="text-xs text-muted-foreground">{t("settings.proNotOpen")}</p>
         <div className="rounded-lg border border-border/60 p-4">
-          <div className="flex items-baseline justify-between gap-4">
-            <span className="text-sm font-medium">{en ? "Monthly" : "月付"}</span>
-            <span className="text-xl font-semibold tabular-nums">{formatCnyFen(SUBSCRIPTION_POLICY.plans.pro.monthlyPriceFen)}<span className="ml-1 text-sm font-normal text-muted-foreground">{en ? "/month" : "/月"}</span></span>
-          </div>
-          <p className="mt-2 text-sm text-muted-foreground">{en ? `Academic price: ${formatCnyFen(SUBSCRIPTION_POLICY.plans.pro.academicMonthlyPriceFen)}/month for eligible researchers.` : `符合条件的学术用户：${formatCnyFen(SUBSCRIPTION_POLICY.plans.pro.academicMonthlyPriceFen)}/月。`}</p>
-          <p className="mt-2 text-sm text-muted-foreground">{en
+          <p className="text-sm text-muted-foreground">{en
             ? `Daily allowance ${SUBSCRIPTION_POLICY.plans.pro.dailyUsagePoints} subscription usage points (${PRO_FREE_DAILY_USAGE_POINT_RATIO}x Free); up to ${SUBSCRIPTION_POLICY.plans.pro.pendingQueueCapacity} queued tasks and ${SUBSCRIPTION_POLICY.plans.pro.concurrentSessionLimit} concurrent sessions. Five points equal one fen-equivalent of usage. Resets at ${SUBSCRIPTION_POLICY.resetAt} ${SUBSCRIPTION_POLICY.resetTimeZone}. These points are not wallet credits.`
             : `每日额度 ${formatDailyUsagePoints(SUBSCRIPTION_POLICY.plans.pro.dailyUsagePoints)}（Free 的 ${PRO_FREE_DAILY_USAGE_POINT_RATIO} 倍）；最多 ${SUBSCRIPTION_POLICY.plans.pro.pendingQueueCapacity} 个排队任务和 ${SUBSCRIPTION_POLICY.plans.pro.concurrentSessionLimit} 个并发会话。每 1 分等值用量计 5 个订阅积分。每天 ${SUBSCRIPTION_POLICY.resetAt}（${SUBSCRIPTION_POLICY.resetTimeZone}）重置；订阅积分不是钱包积分。`}</p>
         </div>
