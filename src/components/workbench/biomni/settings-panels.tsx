@@ -1206,7 +1206,7 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
                 <span className="font-medium">0%</span>
               </div>
               <div role="progressbar" className="relative h-2 w-full overflow-hidden rounded-full bg-secondary">
-                <div className="h-full w-full flex-1 bg-primary transition-all" />
+                <div className="h-full flex-1 bg-primary transition-all" style={{ width: "0%" }} />
               </div>
               <p className="text-sm text-muted-foreground">{resetText}</p>
             </div>
