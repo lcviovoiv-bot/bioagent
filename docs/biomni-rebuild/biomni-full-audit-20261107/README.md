@@ -1,13 +1,14 @@
 # biomni-full-audit-20261107
 
-Biomni 公开文档全站审查归档（相对基线 `biomni-docs-20261106`）。
+Biomni **文档 + 应用** 全站审查归档（相对 2026-11-06 基线）。
 
-- 生成时间: 2026-11-07 21:53:12 Asia/Shanghai (UTC+8)
-- 文档站: https://docs.biomni.phylo.bio/
-- 结论: sitemap **51** 页全部成功抓取；相对基线 **51 unchanged / 0 changed / 0 new / 0 removed / 0 failed**
-- 资源文件 sitemap/llms/llms-full/openapi 与基线 **字节级一致**
-- 营销刷新: `phylo-biomni/`（phylo.bio/biomni + biomni.phylo.bio 首页；后者为 SPA，完整见 html）
-- 应用内页: 不在本归档（见 biomni-app-20261106）
-- 营销站 blog 26/26: 另见 `/workspace/scrapes/phylo-site-20261107/`
+- 更新时间: 2026-11-07 23:05:55 Asia/Shanghai (UTC+8)
+- 文档站: https://docs.biomni.phylo.bio/ → **51/51 unchanged**
+- 应用站: https://biomni.phylo.bio/ → **109/109 ok**, fail=0, logged_in=True
+  - 原始 sha: unchanged 0 / changed 105 / new 4 / missing 0
+  - chrome 规范化: unchanged 9 / changed 96
+- 应用正文与对比: `app/`（见 `app/APP_DIFF.md`）
+- 营销站 blog 26/26: 另见 `/workspace/scrapes/phylo-site-20261107`（本 zip 不打包）
+- GitHub: PR #488 分支 `cursor/biomni-full-audit-20261107-40d6`（勿合 main，除非用户明确要求）
 
-详见 `REPORT.md` / `REPORT.json`。
+详见 **`REPORT.md`** / `REPORT.json`。

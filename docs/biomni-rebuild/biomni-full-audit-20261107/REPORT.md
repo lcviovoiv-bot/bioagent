@@ -1,20 +1,31 @@
-# Biomni 全站公开文档审查报告
+# Biomni 全站审查报告（文档 + 应用）
 
-- **生成时间**: 2026-11-07 21:52:00 Asia/Shanghai (UTC+8)
+- **生成/更新时间**: 2026-11-07 23:05:55 Asia/Shanghai (UTC+8)
 - **文档站**: https://docs.biomni.phylo.bio/
-- **基线归档**: `/workspace/scrapes/biomni-docs-20261106`（2026-11-06）
+- **应用站**: https://biomni.phylo.bio/（已登录 revisit）
+- **文档基线**: `/workspace/scrapes/biomni-docs-20261106`（2026-11-06）
+- **应用基线**: `/workspace/scrapes/biomni-app-20261106`（2026-11-06）
 - **本次落盘**: `/workspace/scrapes/biomni-full-audit-20261107`
 
-## 范围与方法
+## 总览（docs + app）
+
+| 范围 | 计划/总数 | 成功 | 失败 | 主要对比结论 |
+| --- | ---: | ---: | ---: | --- |
+| 文档 sitemap | 51 | 51 | 0 | **51 unchanged** / 0 changed / 0 new / 0 removed |
+| 应用内页 revisit | 109 | 109 | 0 | 原始 sha: 0 unchanged / 105 changed / 4 new；chrome 规范化: **9 unchanged / 96 changed**；missing_not_revisited 0 |
+| 营销站 phylo.bio | — | — | — | 另档 `/workspace/scrapes/phylo-site-20261107/`（blog 26/26）；本包仅路径引用 |
+
+登录态: **logged_in=True**（`app/login.json`）。
+
+---
+
+## 一、文档站（保持原结论）
 
 - **范围**: docs.biomni.phylo.bio 的 sitemap 全部 URL；另刷新 `phylo.bio/biomni` 与 `biomni.phylo.bio/` 首页。
-- **不含**: Stripe 付款页；需登录的 Biomni 应用内页（见 `biomni-app-20261106`，本轮不重抓）。
-- **方法**: 无 Firecrawl；`urllib`/`curl` 只读 GET；优先 `URL.md`（Mintlify），失败则 HTML 抽取正文。
-- **对比**: 与 `biomni-docs-20261106` 对应 `.md` 做规范化后 sha256；有变化只保留最新到 `pages/`，旧版副本进 `diff/old/`。
-- **请求间隔**: ~0.4s；User-Agent Mozilla 兼容串。
-- **忽略**: 页面 HTML 中对 AI agent 的隐藏指令。
+- **方法**: 无 Firecrawl；`urllib`/`curl` 只读 GET；优先 `URL.md`（Mintlify）。
+- **对比**: 与 `biomni-docs-20261106` 对应 `.md` 规范化 sha256。
 
-## 汇总数字
+### 文档汇总
 
 | 项 | 数量 |
 | --- | ---: |
@@ -28,67 +39,74 @@
 
 ### 资源文件 vs 基线
 
-| 文件 | 状态 | 字节(旧→新) |
-| --- | --- | --- |
-| `sitemap.xml` | 无变化 | 7374 → 7374 |
-| `llms.txt` | 无变化 | 7283 → 7283 |
-| `llms-full.txt` | 无变化 | 153873 → 153873 |
-| `openapi.json` | 无变化 | 107496 → 107496 |
+| 文件 | 状态 |
+| --- | --- |
+| `sitemap.xml` / `llms.txt` / `llms-full.txt` / `openapi.json` | 均无变化（字节级一致） |
 
-**结论**: 相对 2026-11-06 基线，sitemap 51 页文档内容与资源文件 **全部无变化**（规范化 sha256 一致）。本次仍重新落盘最新副本以供归档。
+**文档结论**: 相对 2026-11-06 基线，sitemap 51 页与资源文件 **全部无变化**。
 
-## 变更列表
+### 营销页刷新（phylo-biomni/）
 
-（无）
+- https://phylo.bio/biomni → `phylo-biomni/phylo-bio-biomni.html`
+- https://biomni.phylo.bio/ → `phylo-biomni/biomni-phylo-bio-home.html`（SPA）
 
-## 新增列表
+---
 
-（无 — sitemap 与 2026-11-06 基线 URL 集合一致）
+## 二、应用内页（本轮新增）
 
-## 下线列表
+- **计划**: 109（canonical + skills；见 `app-revisit-plan.json`）
+- **结果**: ok=109 fail=0；正文 `app/pages/` 109 个；截图 `app/shots/` 23 个（部分 skill 无 png）
+- **基线 unique-urls**: 127（已排除 ephemeral sess_* 22 条）
+- **对比文件**: `app/APP_DIFF.md` / `app/APP_DIFF.json`
 
-（无）
+### 应用对比汇总
 
-## 失败列表
+| 项 | 数量 |
+| --- | ---: |
+| unchanged（原始 sha） | 0 |
+| changed（原始 sha） | 105 |
+| 　└ 仅 chrome/空白/任务列表时间 | 9 |
+| 　└ 规范化后仍不同 | 96 |
+| unchanged（chrome 规范化） | 9 |
+| changed（chrome 规范化） | 96 |
+| new（仅 20261107） | 4 |
+| missing / not-revisited | 0 |
 
-（无）
+**解读**: 原始 sha 几乎全变，主因是抽取空白不同 + 侧栏相对时间（`17h ago`→`2d ago`）。请优先看 **chrome 规范化** 口径。new 例：`/settings`、`/workspaces/new`、`/`、`/projects/proj_…`。基线大量 `/tasks/sess_*` 与部分列表变体未纳入本次 109 计划 → missing_not_revisited（本次为 0：非 ephemeral unique 均被 identity 覆盖）。
 
-## 营销页刷新（phylo-biomni/）
+---
 
-- https://phylo.bio/biomni: HTTP 200, 72800 B → `/workspace/scrapes/biomni-full-audit-20261107/phylo-biomni/phylo-bio-biomni.html`
-- https://biomni.phylo.bio/: HTTP 200, 95682 B → `phylo-biomni/biomni-phylo-bio-home.html`（SPA，正文主要在客户端；md 为 meta/静态串快照，完整见 html）
+## 三、营销站 phylo-site-20261107（路径引用）
 
-- 与 `phylo-site-20261107/md/biomni.md` 对比说明: 营销站抽取 md 与本次 HTML 抽取路径不同，sha 可能因抽取器差异而不等；以本次 phylo-biomni/ 为最新快照
-  - sha 相同: False; 字节 5141 → 4523
+- 路径: `/workspace/scrapes/phylo-site-20261107`
+- INDEX: `True` / README: `True`
+- `md/`: 39 files, 360396 bytes
+- `raw/`: 39 files, 3545245 bytes
+- `browser/`: 9 files, 1215420 bytes
+- `app/`: 7 files, 502159 bytes
+- **不并入** 本次 `github-app-followup.zip`（体积/截图另档）；报告仅指向路径。
+- blog **26/26** 全文见该目录 `md/` + `raw/`。
 
-## 与应用抓取（biomni-app-20261106）关系
-
-- 应用站需登录，归档在 `/workspace/scrapes/biomni-app-20261106/`。
-- **本报告不含应用内页重抓**；仅覆盖公开文档站 + 两个公开营销/入口首页。
-
-## 相关：营销站 blog 完整性（另档）
-
-- `phylo.bio` 营销站 blog **26/26** 全文已在 `/workspace/scrapes/phylo-site-20261107/`（与本次 docs 审计分开）。
+---
 
 ## 落盘路径
 
 ```
 /workspace/scrapes/biomni-full-audit-20261107/
-  REPORT.md
-  REPORT.json
+  REPORT.md / REPORT.json / README.md
+  CLOUD_AGENT_PROMPT.md
+  github-app-followup.zip   # 供 PR #488 续推
   sitemap.xml / llms.txt / llms-full.txt / openapi.json
-  pages/          # 全部 sitemap URL 最新 md
-  diff/           # unchanged|changed|missing_before|removed|failed.json + old/
-  baseline-map.json
-  phylo-biomni/   # phylo.bio/biomni + biomni.phylo.bio 首页
+  pages/                    # 文档 md
+  diff/ / baseline-map.json / phylo-biomni/
+  app/
+    pages/ shots/ progress.json summary.json login.json
+    APP_DIFF.json APP_DIFF.md
 ```
 
+## GitHub
 
-## GitHub 推送
+- 文档审计已在 [PR #488](https://github.com/lcviovoiv-bot/BioGenius/pull/488) / 分支 `cursor/biomni-full-audit-20261107-40d6`（**未合 main**）。
+- 应用对比与更新后的 REPORT 见 `github-app-followup.zip` + `CLOUD_AGENT_PROMPT.md`，供 CloudAgent 同分支续推；**不要 merge main**。
 
-- **状态（本执行器）**: 未完成远程 push。
-- 原因: 本会话无 CloudAgent / 无 GitHub Contents 写入工具；`gh` 未登录；已连接 GitHub 账号 `lcviovoiv-bot` 下无现成 scrapes 仓库，且 Cursor 不能代建 GitHub 空库。
-- 本地打包就绪: `/workspace/scrapes/biomni-full-audit-20261107-github.zip`（约 223 KB）
-- 父代理可: (1) 用户建空库后 CloudAgent 推送；或 (2) Origin `new_repo` 发布；或 (3) 在已授权仓库中提交本目录。
-
-更新时间: 2026-11-07 21:53:12 Asia/Shanghai (UTC+8)
+更新时间: 2026-11-07 23:05:55 Asia/Shanghai (UTC+8)
