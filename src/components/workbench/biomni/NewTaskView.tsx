@@ -389,7 +389,7 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
             </section>
 
             {/* Explore capabilities */}
-            <div className="space-y-3 pt-2">
+            <div className="hidden">
               <div className="flex min-h-8 items-center gap-2">
                 <button
                   type="button"
