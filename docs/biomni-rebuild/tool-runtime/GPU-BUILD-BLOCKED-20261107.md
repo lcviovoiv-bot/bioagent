@@ -32,6 +32,13 @@ docker build --check ... Check complete, no warnings found.
 
 It is **not built** and **not GPU-validated**.
 
+## Tianhe MT is not a CUDA path
+
+`mt_test` is the MT-3000 DSP accelerator partition, not NVIDIA CUDA. The node has
+`/dev/mt0-3`, but no MT-3000 cross-compiler, runtime, headers or SDK. The project
+also has no NVIDIA partition name. Therefore Tianhe cannot validate torch/CUDA
+tools, and `BIOGENIUS_TIANHE_GPU_QUEUE=mt_test` must stay rejected.
+
 ## Required to continue
 
 1. Upgrade the GCP billing account to paid.
