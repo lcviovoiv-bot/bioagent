@@ -208,14 +208,14 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
 
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
         <div className="flex flex-1 flex-col overflow-y-auto px-6">
-          <div className="mx-auto w-full max-w-3xl space-y-4 pt-[5vh]">
+          <div className="mx-auto w-full max-w-6xl space-y-4 pt-[5vh]">
             {/* 问候 */}
             <div className="text-left">
               <div className="mb-2 flex items-center gap-3">
-                <BrandMark size={30} />
-                <h1 className="text-3xl font-bold">{greeting}</h1>
+                <BrandMark size={46} />
+                <h1 className="text-4xl font-bold">{greeting}</h1>
               </div>
-              <p className="mb-3 text-base text-muted-foreground">
+              <p className="mb-3 text-lg text-muted-foreground">
                 我是 BioAgent，您的虚拟研究协作者——专为推理、计算和迭代而设计。
               </p>
             </div>
@@ -276,7 +276,7 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
                     }
                   }}
                   className="w-full resize-none overflow-y-auto whitespace-pre-wrap break-words bg-transparent px-4 pb-2 pt-4 text-base leading-normal outline-none"
-                  style={{ minHeight: 96 }}
+                  style={{ minHeight: 220 }}
                 />
               </div>
 
