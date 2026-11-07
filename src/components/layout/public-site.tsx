@@ -2,14 +2,14 @@ import Link from "next/link";
 import { BrandLogo } from "@/components/brand/brand-mark";
 import { AuthNav } from "@/components/layout/auth-nav";
 import { PRODUCT_NAME_EN, PRODUCT_NAME_ZH } from "@/lib/brand";
-import { COMPANY_NAME, DISAMBIGUATION_BLOCK, ICP_BEIAN, ICP_BEIAN_URL } from "@/lib/geo/facts";
+import { COMPANY_NAME, ICP_BEIAN, ICP_BEIAN_URL } from "@/lib/geo/facts";
 
 const LINKS = [
   { href: "/docs", id: "docs", label: "文档" },
   { href: "/about", id: "about", label: "关于" },
   { href: "/pricing", id: "pricing", label: "定价" },
   { href: "/capabilities", id: "capabilities", label: "能力目录" },
-  { href: "/faq", id: "faq", label: "常见问题" },
+  { href: "https://bioagent.cloud/docs/faq", id: "faq", label: "常见问题" },
 ] as const;
 
 export type PublicPageId = "home" | (typeof LINKS)[number]["id"] | "privacy" | "terms";
@@ -79,7 +79,6 @@ export function PublicSite({
               服务条款
             </Link>
           </nav>
-          <p>{DISAMBIGUATION_BLOCK}</p>
           <p>© {COMPANY_NAME}</p>
           <p>
             <a

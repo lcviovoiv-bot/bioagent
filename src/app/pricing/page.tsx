@@ -150,17 +150,11 @@ export default async function PricingPage() {
         </Link>
       </section>
 
-      <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
-        {en
-          ? `Subscription usage points are a separate meter: 5 points record 1 fen-equivalent of combined LLM and compute usage. They are not wallet cash or wallet credits and do not change the existing wallet conversion.`
-          : `订阅用量积分是独立计量单位：5 积分记 1 分的 LLM 与算力用量等值，不是钱包现金或钱包积分，也不改变现有钱包积分兑换比例。`}
-      </p>
-
       <p className="mt-10 text-sm text-muted-foreground">
         {en ? "Questions about pricing? See " : "对定价有疑问？查看"}{" "}
-        <Link href="/faq" className="font-medium underline underline-offset-4 hover:text-foreground">
+        <a href="https://bioagent.cloud/docs/faq" className="font-medium underline underline-offset-4 hover:text-foreground">
           {en ? "pricing FAQ" : "定价常见问题"}
-        </Link>
+        </a>
         {en ? ", or contact " : "，或联系"}{" "}
         <a href="mailto:bioagent@mail.grokbot.com" className="font-medium underline underline-offset-4 hover:text-foreground">
           bioagent@mail.grokbot.com

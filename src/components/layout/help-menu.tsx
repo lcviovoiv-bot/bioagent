@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { BookOpen, GraduationCap, Hash, MessageCircleQuestion, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -8,7 +7,7 @@ import { cn } from "@/lib/utils";
 const ITEMS = [
   { href: "/docs", label: "文档", hint: "功能、API 与常见问题", icon: BookOpen },
   { href: "/docs/quickstart", label: "观看教程", hint: "五分钟走完一遍", icon: GraduationCap },
-  { href: "/faq", label: "常见问题", hint: "能力边界与计费", icon: MessageCircleQuestion },
+  { href: "https://bioagent.cloud/docs/faq", label: "常见问题", hint: "能力边界与计费", icon: MessageCircleQuestion, external: true },
   { href: "/capabilities", label: "能力目录", hint: "已上线的分析流程", icon: Hash },
 ] as const;
 
@@ -65,7 +64,7 @@ export function HelpMenu({ className, align = "end" }: { className?: string; ali
           {ITEMS.map((item) => {
             const Icon = item.icon;
             return (
-              <Link
+              <a
                 key={item.href}
                 href={item.href}
                 role="menuitem"
@@ -77,7 +76,7 @@ export function HelpMenu({ className, align = "end" }: { className?: string; ali
                   <span className="block text-[13px] font-medium text-foreground">{item.label}</span>
                   <span className="block truncate text-[11px] text-muted-foreground">{item.hint}</span>
                 </span>
-              </Link>
+              </a>
             );
           })}
         </div>

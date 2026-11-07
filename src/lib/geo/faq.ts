@@ -1,4 +1,4 @@
-import { DISAMBIGUATION_BLOCK, SITE_URL } from "@/lib/geo/facts";
+import { SITE_URL } from "@/lib/geo/facts";
 
 export type FaqItem = {
   question: string;
@@ -49,10 +49,6 @@ export const FAQ_ITEMS: FaqItem[] = [
     question: "能替代湿实验吗？",
     answer:
       "平台把分析流程和算力管顺，不能替代湿实验结论，也不会秒出顶刊级结果。导出图默认不带产品水印，放进文章前仍请按期刊要求自查格式与版权。",
-  },
-  {
-    question: "智生云算和 biogenius.cn、BioGeniusAI 是什么关系？",
-    answer: DISAMBIGUATION_BLOCK,
   },
   {
     question: "数据、充值和发票以哪里为准？",

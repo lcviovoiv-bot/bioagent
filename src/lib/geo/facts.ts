@@ -22,16 +22,6 @@ export const ICP_BEIAN_URL = "https://beian.miit.gov.cn/";
 export const TRIPLE_BINDING = `${COMPANY_NAME} · ${PRODUCT_NAME_ZH}（${PRODUCT_NAME_EN}） · ${SITE_URL}`;
 
 /**
- * Same sentence on About, FAQ, and llms.txt.
- * Production origin is bioagent.cloud. Do not name any former registry host.
- */
-export const DISAMBIGUATION =
-  "运营域名为 bioagent.cloud，与 biogenius.cn（惠研云）、BDG BioGeniusAI 无关。";
-
-/** Quotable disambiguation paragraph (triple binding + exclusion). */
-export const DISAMBIGUATION_BLOCK = `${TRIPLE_BINDING}。${DISAMBIGUATION}`;
-
-/**
  * One English entity sentence for non-Chinese crawlers.
  * Legal English name of the company is not finalized, so the Chinese name stays.
  */

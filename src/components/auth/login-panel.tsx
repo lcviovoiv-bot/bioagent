@@ -1,121 +1,149 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BrandLogo } from "@/components/brand/brand-mark";
-import { PRODUCT_NAME_ZH, TAGLINE_ZH } from "@/lib/brand";
 import { saveSession } from "@/lib/client-auth";
-import { SettingsButton } from "@/components/settings/settings-sheet";
 import { AuthShell } from "@/components/auth/auth-shell";
 
 /**
- * Native sign-in panel (WB2A): plain HTML elements + the workbench token
- * classes — no HeroUI imports, so `/login` and `/forgot-password` render
- * without the global HeroUI stylesheet. Behaviour is byte-compatible with the
- * previous HeroUI version: the same two mutually exclusive sign-in paths, the
- * same API calls and payloads, the same `embedded` contract used by the
- * homepage. Native field structure adds explicit `<label htmlFor>` /
- * `aria-describedby` wiring and `aria-live` errors for keyboard and screen
- * reader use.
+ * Biomni-style sign-in, adapted to BioAgent's phone-only flow.
  *
- * Two mutually exclusive sign-in paths, shared by `/login` and the homepage:
- *   - "password": phone + password only. The SMS row is never rendered and
- *     the code is never sent — password login does not use a second factor.
- *   - "sms": phone + SMS code only, no password. The code is the credential,
- *     so that row is always rendered.
- * Only the fields relevant to the selected method are rendered, so the user
- * never has to guess which input the server actually checks.
+ * Step 1: phone number -> "使用手机号继续" sends the SMS and moves to step 2.
+ * Step 2: six-digit code -> complete login.
+ * The secondary action goes to the account/password page; there is no Google
+ * OAuth path.
  */
-type LoginMode = "password" | "sms";
 
-const MODES: { id: LoginMode; label: string; hint: string }[] = [
-  { id: "sms", label: "手机号验证码登录", hint: "使用手机号和短信验证码登录" },
-];
+const FIELD =
+  "w-full rounded-md border border-[#d8d7ce] bg-white px-3.5 py-3 text-sm text-[#25251f] outline-none transition-colors placeholder:text-[#9a998f] focus-visible:ring-2 focus-visible:ring-[#b7a900]";
 
-const INPUT_CLASS =
-  "w-full rounded-md border border-[#d8d7ce] bg-white px-3 py-3 text-sm text-[#25251f] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary";
+const PRIMARY =
+  "pressable w-full rounded-md bg-[#c7b400] px-4 py-3 text-sm font-semibold text-[#1f1f18] transition-colors hover:bg-[#b6a400] disabled:cursor-not-allowed disabled:opacity-60";
 
-/**
- * The full sign-in form, free of router context so it renders under plain SSR
- * (tests) as well as inside the app. Navigation on success is the caller's
- * business: the standalone panel redirects to /workbench.
- */
+type ApiResponse = {
+  error?: string;
+  code?: string;
+  sandbox?: boolean;
+  user?: { id: string };
+  token?: string;
+};
+
+async function readJson(res: Response): Promise<ApiResponse> {
+  try {
+    return (await res.json()) as ApiResponse;
+  } catch {
+    return {};
+  }
+}
+
 export function NativeLoginForm({ embedded = false, onSignedIn }: { embedded?: boolean; onSignedIn?: () => void }) {
-  const [mode, setMode] = useState<LoginMode>("sms");
+  const router = useRouter();
+  const [step, setStep] = useState<"phone" | "code">("phone");
   const [phone, setPhone] = useState("");
-  const [password, setPassword] = useState("");
-  const [smsCode, setSmsCode] = useState("");
-  const [smsHint, setSmsHint] = useState("");
+  const [digits, setDigits] = useState<string[]>(["", "", "", "", "", ""]);
+  const [hint, setHint] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+  const inputs = useRef<Array<HTMLInputElement | null>>([]);
   const submitting = useRef(false);
-  const sendingSms = useRef(false);
-  const [smsBusy, setSmsBusy] = useState(false);
+  const sendingRef = useRef(false);
 
-  // The code is the credential in SMS mode, so that row is always shown there.
-  // Password mode never renders it.
-  const showSmsRow = mode === "sms";
+  const code = digits.join("");
 
-  /** Never crash the page on an empty/HTML/invalid response body (e.g. a 500). */
-  async function readJson(res: Response) {
-    try {
-      return (await res.json()) as {
-        error?: string;
-        code?: string;
-        sandbox?: boolean;
-        user?: { id: string };
-        token?: string;
-      };
-    } catch {
-      return {};
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = window.setInterval(() => setCooldown((value) => Math.max(0, value - 1)), 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldown]);
+
+  useEffect(() => {
+    if (step === "code") window.setTimeout(() => inputs.current[0]?.focus(), 30);
+  }, [step]);
+
+  async function requestCode() {
+    const normalized = phone.replace(/\s+/g, "");
+    if (!/^1\d{10}$/.test(normalized)) {
+      setError("请输入 11 位手机号");
+      return;
     }
-  }
-
-  /** Switching methods must clear stale errors/notices from the other form. */
-  function switchMode(next: LoginMode) {
-    if (next === mode) return;
-    setMode(next);
+    if (sendingRef.current || busy) return;
+    sendingRef.current = true;
+    setSending(true);
     setError("");
-    setSmsHint("");
-  }
-
-  async function sendSms() {
-    if (sendingSms.current || submitting.current) return;
-    sendingSms.current = true;
-    setSmsBusy(true);
-    setError("");
+    setHint("");
     try {
       const res = await fetch("/api/auth/sms", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone, purpose: "login" }),
+        body: JSON.stringify({ phone: normalized, purpose: "login" }),
       });
       const data = await readJson(res);
       if (!res.ok) {
         setError(data.error || `验证码发送失败（HTTP ${res.status}）`);
         return;
       }
-      // A sandbox deployment delivers nothing to the phone, so the code has to be
-      // shown here; otherwise it is already waiting in the user's messages.
-      if (data.code) {
-        setSmsCode(data.code);
-        setSmsHint(`当前未接通运营商短信，验证码为 ${data.code}`);
-        return;
-      }
-      setSmsHint("验证码已发送");
+      setPhone(normalized);
+      setStep("code");
+      setCooldown(60);
+      setDigits(["", "", "", "", "", ""]);
+      if (data.code) setHint(`当前为沙箱环境，验证码：${data.code}`);
+      else setHint("验证码已发送，请查收短信");
     } catch {
       setError("网络异常，验证码发送失败");
     } finally {
-      sendingSms.current = false;
-      setSmsBusy(false);
+      sendingRef.current = false;
+      setSending(false);
     }
   }
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (busy) return; // double click / double Enter must not double-submit
-    if (submitting.current) return;
+  function setDigit(index: number, value: string) {
+    const clean = value.replace(/\D/g, "");
+    if (!clean) {
+      setDigits((prev) => prev.map((item, i) => (i === index ? "" : item)));
+      return;
+    }
+    const chars = clean.split("");
+    setDigits((prev) => {
+      const next = [...prev];
+      for (let offset = 0; offset < chars.length && index + offset < 6; offset += 1) {
+        next[index + offset] = chars[offset];
+      }
+      return next;
+    });
+    const target = Math.min(5, index + chars.length);
+    window.setTimeout(() => inputs.current[target]?.focus(), 0);
+  }
+
+  function onCodeKeyDown(index: number, event: React.KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Backspace" && !digits[index] && index > 0) {
+      event.preventDefault();
+      inputs.current[index - 1]?.focus();
+      setDigits((prev) => prev.map((item, i) => (i === index - 1 ? "" : item)));
+    }
+    if (event.key === "ArrowLeft" && index > 0) inputs.current[index - 1]?.focus();
+    if (event.key === "ArrowRight" && index < 5) inputs.current[index + 1]?.focus();
+  }
+
+  function onPaste(event: React.ClipboardEvent<HTMLInputElement>) {
+    event.preventDefault();
+    const pasted = event.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+    if (!pasted) return;
+    const next = ["", "", "", "", "", ""];
+    pasted.split("").forEach((char, index) => { next[index] = char; });
+    setDigits(next);
+    window.setTimeout(() => inputs.current[Math.min(5, pasted.length)]?.focus(), 0);
+  }
+
+  async function verifyCode(event: React.FormEvent) {
+    event.preventDefault();
+    if (submitting.current || busy) return;
+    if (code.length !== 6) {
+      setError("请输入 6 位验证码");
+      return;
+    }
     submitting.current = true;
     setBusy(true);
     setError("");
@@ -123,11 +151,7 @@ export function NativeLoginForm({ embedded = false, onSignedIn }: { embedded?: b
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        // `mode` tells the server which credential to verify. Password mode
-        // sends no SMS code; SMS mode sends no password.
-        body: JSON.stringify(
-          mode === "password" ? { mode, phone, password } : { mode, phone, smsCode },
-        ),
+        body: JSON.stringify({ mode: "sms", phone, smsCode: code }),
       });
       const data = await readJson(res);
       if (!res.ok) {
@@ -140,6 +164,7 @@ export function NativeLoginForm({ embedded = false, onSignedIn }: { embedded?: b
       }
       saveSession(data.user.id, data.token);
       onSignedIn?.();
+      if (!embedded) router.replace("/workbench");
     } catch {
       setError("网络异常，登录失败");
     } finally {
@@ -148,154 +173,98 @@ export function NativeLoginForm({ embedded = false, onSignedIn }: { embedded?: b
     }
   }
 
-  const activeHint = MODES.find((m) => m.id === mode)?.hint ?? "";
-  const errorId = "login-panel-error";
-
-  const cards = (
-    <>
-      <section style={{ colorScheme: "light", "--primary": "hsl(161 93% 30%)", "--primary-foreground": "hsl(0 0% 100%)", "--link": "hsl(161 90% 26%)", "--link-hover": "hsl(161 92% 20%)", "--accent-hover": "hsl(152 44% 84%)", "--background": "#fffefa" } as React.CSSProperties} className="rounded-2xl border border-[#deddd5] bg-[#fffefa] shadow-[0_10px_40px_rgba(60,55,35,0.04)]">
-        <div className="flex flex-col gap-1 px-6 pt-7 sm:px-10 sm:pt-9">
-          {embedded ? <h2><BrandLogo size={32} wordmark={PRODUCT_NAME_ZH} wordmarkClassName="text-xl" /></h2> : <h1 className="text-xl font-semibold text-[#282820]">欢迎回来</h1>}
-          <p className="text-sm text-[#77766d]">{TAGLINE_ZH}</p>
-        </div>
-        <div className="px-6 pb-7 sm:px-10 sm:pb-9">
-          <div
-            role="radiogroup"
-            aria-label="登录方式"
-            className="mt-2 grid grid-cols-1 gap-1 rounded-lg bg-[#efeee8] p-1"
-          >
-            {MODES.map((m) => {
-              const active = m.id === mode;
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => switchMode(m.id)}
-                  className={
-                    active
-                      ? "pressable rounded-md bg-white px-3 py-1.5 text-sm font-medium text-[#282820] shadow-sm ring-1 ring-[#deddd5]"
-                      : "pressable rounded-md px-3 py-1.5 text-sm font-medium text-[#6a695f] transition-colors hover:text-[#282820]"
-                  }
-                >
-                  {m.label}
-                </button>
-              );
-            })}
-          </div>
-          <p className="mt-2 text-xs text-[#77766d]">{activeHint}</p>
-
-          <form onSubmit={onSubmit} className="mt-3 space-y-3">
-            <div className="space-y-1">
-              <label htmlFor="login-phone" className="text-sm font-medium text-[#282820]">
-                手机号
-              </label>
+  const card = (
+    <section className="w-full rounded-2xl border border-[#e2e0d7] bg-[#fffefa] px-7 py-8 shadow-[0_18px_60px_rgba(72,66,42,0.08)] sm:px-9 sm:py-10" style={{ colorScheme: "light" }}>
+      {step === "phone" ? (
+        <>
+          <h1 className="text-center text-xl font-semibold tracking-tight text-[#23231d]">登录 BioAgent</h1>
+          <p className="mt-1.5 text-center text-sm text-[#7c7a70]">使用手机号继续，验证码即登录凭证</p>
+          <form onSubmit={(event) => { event.preventDefault(); void requestCode(); }} className="mt-7 space-y-4">
+            <div className="space-y-1.5">
+              <label htmlFor="login-phone" className="text-sm font-medium text-[#3b3a32]">手机号</label>
               <input
                 id="login-phone"
                 aria-label="手机号"
-                placeholder="手机号"
-                className={INPUT_CLASS}
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                inputMode="tel"
                 autoComplete="tel"
-                aria-describedby={error ? errorId : undefined}
+                placeholder="您的手机号"
+                className={FIELD}
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
               />
             </div>
-
-            {mode === "password" && (
-              <div className="space-y-1">
-                <label htmlFor="login-password" className="text-sm font-medium text-[#282820]">
-                  密码
-                </label>
-                <input
-                  id="login-password"
-                  aria-label="密码"
-                  type="password"
-                  placeholder="密码"
-                  className={INPUT_CLASS}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  autoComplete="current-password"
-                  aria-describedby={error ? errorId : undefined}
-                />
-              </div>
-            )}
-
-            {/* SMS row exists only for 验证码登录. */}
-            {showSmsRow && (
-              <>
-                <div className="space-y-1">
-                  <label htmlFor="login-sms" className="text-sm font-medium text-[#282820]">
-                    短信验证码
-                  </label>
-                  <div className="flex gap-2">
-                    <input
-                      id="login-sms"
-                      aria-label="短信验证码"
-                      inputMode="numeric"
-                      placeholder="短信验证码"
-                      className={INPUT_CLASS}
-                      value={smsCode}
-                      onChange={(e) => setSmsCode(e.target.value)}
-                      autoComplete="one-time-code"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => void sendSms()}
-                      disabled={smsBusy || busy}
-                      className="pressable shrink-0 rounded-md border border-primary px-3 py-2 text-sm font-medium text-[var(--link)] transition-colors hover:bg-[var(--accent-hover)]"
-                    >
-                      获取验证码
-                    </button>
-                  </div>
-                </div>
-                {smsHint && <p className="text-xs text-[#77766d]">{smsHint}</p>}
-              </>
-            )}
-            {error && (
-              <p id={errorId} role="alert" aria-live="polite" className="text-sm text-rose-600">
-                {error}
-              </p>
-            )}
-            <button
-              type="submit"
-              disabled={busy}
-              className="pressable w-full rounded-md bg-[var(--link)] px-4 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-[var(--link-hover)] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              登录
+            {error ? <p role="alert" aria-live="polite" className="text-sm text-rose-600">{error}</p> : null}
+            <button type="submit" className={PRIMARY} disabled={sending || busy}>
+              {sending ? "正在发送…" : "使用手机号继续"}
             </button>
-            {mode === "password" && (
-              <Link
-                href="/forgot-password"
-                className="block text-center text-sm text-[var(--link)] hover:underline"
-              >
-                忘记密码？
-              </Link>
-            )}
           </form>
-        </div>
-      </section>
-
-      <p className="mt-5 text-center text-sm text-[#77766d]">还没有账号？ <Link href="/register" className="font-medium text-[var(--link)] hover:underline">免费注册</Link></p>
-    </>
+          <div className="my-5 flex items-center gap-3 text-xs text-[#9b998d]">
+            <span className="h-px flex-1 bg-[#e7e5dc]" />或<span className="h-px flex-1 bg-[#e7e5dc]" />
+          </div>
+          <Link
+            href="/login/password"
+            className="pressable flex w-full items-center justify-center gap-2 rounded-md border border-[#dedcd2] bg-white px-4 py-3 text-sm font-medium text-[#3b3a32] transition-colors hover:bg-[#f7f5ed]"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <rect x="4" y="10" width="16" height="11" rx="2" />
+              <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+            </svg>
+            使用账号密码登录
+          </Link>
+          <p className="mt-6 text-center text-sm text-[#77766d]">
+            还没有账户？ <Link href="/register" className="font-medium text-[#8f8100] hover:underline">注册</Link>
+          </p>
+        </>
+      ) : (
+        <>
+          <button
+            type="button"
+            onClick={() => { setStep("phone"); setError(""); setHint(""); }}
+            className="mb-4 inline-flex items-center gap-1 text-xs text-[#77766d] hover:text-[#23231d]"
+          >
+            <span aria-hidden="true">‹</span> 更改手机号
+          </button>
+          <h1 className="text-center text-xl font-semibold tracking-tight text-[#23231d]">输入验证码</h1>
+          <p className="mt-1.5 text-center text-sm text-[#7c7a70]">验证码已发送至 {phone}</p>
+          <form onSubmit={(event) => void verifyCode(event)} className="mt-7">
+            <div className="flex justify-center gap-2" onPaste={onPaste}>
+              {digits.map((digit, index) => (
+                <input
+                  key={index}
+                  ref={(node) => { inputs.current[index] = node; }}
+                  aria-label={`验证码第 ${index + 1} 位`}
+                  inputMode="numeric"
+                  autoComplete={index === 0 ? "one-time-code" : "off"}
+                  maxLength={1}
+                  value={digit}
+                  onChange={(event) => setDigit(index, event.target.value)}
+                  onKeyDown={(event) => onCodeKeyDown(index, event)}
+                  className="h-12 w-10 rounded-md border border-[#d8d7ce] bg-white text-center text-lg text-[#23231d] outline-none transition-colors focus:border-[#b7a900] focus:ring-2 focus:ring-[#e7df9a] sm:h-13 sm:w-11"
+                />
+              ))}
+            </div>
+            {hint ? <p role="status" className="mt-3 text-center text-xs text-[#77766d]">{hint}</p> : null}
+            {error ? <p role="alert" aria-live="polite" className="mt-3 text-center text-sm text-rose-600">{error}</p> : null}
+            <button type="submit" className={`${PRIMARY} mt-6`} disabled={busy || code.length !== 6}>
+              {busy ? "正在登录…" : "登录"}
+            </button>
+          </form>
+          <div className="mt-5 text-center text-xs text-[#77766d]">
+            没有收到验证码？
+            <button type="button" onClick={() => void requestCode()} disabled={cooldown > 0 || sending} className="ml-1 font-medium text-[#8f8100] hover:underline disabled:text-[#a5a397] disabled:no-underline">
+              {cooldown > 0 ? `${cooldown}s 后重新发送` : "重新发送"}
+            </button>
+          </div>
+        </>
+      )}
+    </section>
   );
 
-  if (embedded) {
-    return (
-      <div className="w-full">
-        <div className="mb-2 flex justify-end">
-          <SettingsButton className="text-sm" />
-        </div>
-        {cards}
-      </div>
-    );
-  }
-
-  return <AuthShell>{cards}</AuthShell>;
+  if (embedded) return card;
+  return <AuthShell>{card}</AuthShell>;
 }
 
-/** Standalone/homepage panel: the same native form, redirecting on success. */
+/** Standalone/homepage panel. */
 export function LoginPanel({ embedded = false }: { embedded?: boolean }) {
   const router = useRouter();
   return <NativeLoginForm embedded={embedded} onSignedIn={() => router.replace("/workbench")} />;

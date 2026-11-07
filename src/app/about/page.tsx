@@ -4,7 +4,6 @@ import { PRODUCT_NAME_EN } from "@/lib/brand";
 import { publicScale } from "@/lib/geo/scale";
 import {
   COMPANY_NAME,
-  DISAMBIGUATION_BLOCK,
   ENGLISH_ENTITY,
   publicPageMetadata,
   SITE_URL,
@@ -202,8 +201,6 @@ export default function AboutPage() {
         </Link>
       </p>
 
-      <h2 className="mt-10 text-xl font-semibold">同名说明</h2>
-      <p className="mt-3 leading-relaxed">{DISAMBIGUATION_BLOCK}</p>
 
       <h2 className="mt-10 text-xl font-semibold">媒体报道 / 第三方</h2>
       <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed">

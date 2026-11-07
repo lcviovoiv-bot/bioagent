@@ -45,7 +45,7 @@ export function faqJsonLd() {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    url: `${SITE_ORIGIN}/faq`,
+    url: `${SITE_ORIGIN}/docs/faq`,
     mainEntity: FAQ_ITEMS.map((item) => ({
       "@type": "Question",
       name: item.question,
