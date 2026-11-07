@@ -46,6 +46,16 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
+function tocFor(markdown: string): { id: string; text: string }[] {
+  return [...markdown.matchAll(/^##\s+(.+)$/gm)]
+    .map((match) => {
+      const text = match[1].replace(/[*_`]/g, "").trim();
+      const id = text.toLowerCase().replace(/[^\p{Letter}\p{Number}\s-]/gu, "").trim().replace(/\s+/g, "-");
+      return { id, text };
+    })
+    .filter((item) => item.text && item.id);
+}
+
 export default async function DocsPage({ params }: PageProps) {
   const { slug } = await params;
   const lang = await readUiLang();
@@ -101,9 +111,9 @@ export default async function DocsPage({ params }: PageProps) {
   const section = DOC_SECTIONS.find((entry) => entry.items.some((item) => item.slug === key));
 
   return (
-    <DocsShell lang={lang} activeSlug={key}>
+    <DocsShell lang={lang} activeSlug={key} toc={tocFor(page.markdown)}>
       {section ? (
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+        <p className="mb-2 text-[13px] font-medium text-[#7a6f2d]">
           {section.title[lang]}
         </p>
       ) : null}
