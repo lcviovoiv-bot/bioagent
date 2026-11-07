@@ -1,0 +1,33 @@
+# CPU-only tools image; GPU/ML-only packages are intentionally excluded.
+# Build from the repository root:
+#   docker build -f docs/biomni-rebuild/tool-runtime/Dockerfile.tools.cpu \
+#     -t biogenius/biomni-tools:cpu-20261107 .
+FROM python:3.12-slim-bookworm
+
+USER root
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates curl git build-essential procps samtools bcftools bwa \
+ && rm -rf /var/lib/apt/lists/*
+
+COPY docs/biomni-rebuild/tool-runtime/requirements /tmp/biomni-requirements
+ARG PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple
+ARG PIP_TRUSTED_HOST=mirrors.aliyun.com
+
+# CPU torch first, so DeepPurpose/TDC and other packages see a satisfied torch
+# requirement instead of pulling multi-GB CUDA wheels from the default index.
+RUN pip install --no-cache-dir --timeout 180 --retries 5 \
+      --index-url https://download.pytorch.org/whl/cpu torch
+
+RUN pip install --no-cache-dir --timeout 180 --retries 5 --index-url "$PIP_INDEX_URL" --trusted-host "$PIP_TRUSTED_HOST" \
+      -r /tmp/biomni-requirements/cpu.txt
+
+# fair-esm is small; torch is already CPU-only above.
+RUN pip install --no-cache-dir --timeout 180 --retries 5 --index-url "$PIP_INDEX_URL" --trusted-host "$PIP_TRUSTED_HOST" fair-esm
+
+COPY upstream/biomni /opt/biomni
+ENV PYTHONPATH=/opt/biomni
+WORKDIR /workspace
+
+RUN python -c "import numpy, pandas, scipy, matplotlib, Bio, requests, sklearn, skimage, torch; print('cpu tool imports ok', torch.__version__)"
+
+CMD ["python", "-c", "import os; print('biomni cpu tools; PYTHONPATH=' + os.environ.get('PYTHONPATH',''))"]
