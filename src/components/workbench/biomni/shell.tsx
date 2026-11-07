@@ -18,6 +18,7 @@ import {
   FolderOpen,
   House,
   LayoutGrid,
+  Mail,
   List,
   PanelLeft,
   Plus,
@@ -128,11 +129,7 @@ export function Rail({
           className="group flex w-full flex-col items-center gap-1 py-1 text-muted-foreground transition-colors hover:text-foreground focus:outline-none"
         >
           <div className="flex h-9 w-9 items-center justify-center rounded-full transition-colors group-hover:bg-muted">
-            <svg viewBox="0 0 24 24" fill="none" className="h-4.5 w-4.5" stroke="currentColor" strokeWidth="2">
-              <circle cx="12" cy="12" r="10" />
-              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" strokeLinecap="round" />
-              <path d="M12 17h.01" strokeLinecap="round" />
-            </svg>
+<Mail className="h-[18px] w-[18px]" strokeWidth={1.8} />
           </div>
           <span className="text-[10px] font-medium">{t("rail.help")}</span>
         </button>

@@ -62,7 +62,7 @@ const zh = {
   "rail.projects": "项目",
   "rail.skills": "技能",
   "rail.pipelines": "流水线",
-  "rail.help": "帮助",
+  "rail.help": "支持",
 
   /* ---------------- 侧栏 ---------------- */
   "sidebar.project": "Project",
@@ -369,7 +369,7 @@ const en: Record<MessageKey, string> = {
   "rail.projects": "Projects",
   "rail.skills": "Skills",
   "rail.pipelines": "Pipelines",
-  "rail.help": "Help",
+  "rail.help": "Support",
 
   "sidebar.project": "PROJECT",
   "sidebar.selectProject": "Select project",

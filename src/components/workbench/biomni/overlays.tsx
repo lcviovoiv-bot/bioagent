@@ -11,14 +11,15 @@ import {
   FlaskConical,
   GraduationCap,
   History,
+  Mail,
   Link2,
   Lock,
   LogOut,
-  MessageCircle,
   Plus,
   Search,
   Settings,
   Settings2,
+  Sparkles,
   Share2,
   X,
 } from "lucide-react";
@@ -764,6 +765,17 @@ function openPylonChat(): void {
   w.Pylon("show");
 }
 
+function SlackGlyph({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <rect x="10.2" y="2.5" width="3.2" height="8.2" rx="1.6" fill="#36C5F0" />
+      <rect x="13.3" y="10.3" width="8.2" height="3.2" rx="1.6" fill="#2EB67D" />
+      <rect x="10.6" y="13.3" width="3.2" height="8.2" rx="1.6" fill="#ECB22E" />
+      <rect x="2.5" y="10.5" width="8.2" height="3.2" rx="1.6" fill="#E01E5A" />
+    </svg>
+  );
+}
+
 export function HelpMenu({
   anchor,
   onClose,
@@ -773,29 +785,60 @@ export function HelpMenu({
   onClose: () => void;
   onReport?: () => void;
 }) {
-  const items: { label: string; icon: React.ReactNode; href?: string; external?: boolean; onClick?: () => void }[] = [
-    { label: "在线聊天", icon: <MessageCircle className="h-4 w-4" />, onClick: openPylonChat },
+  const [openUp, setOpenUp] = useState(false);
+  const [left, setLeft] = useState(anchor.left + anchor.width + 8);
+  const [bottom, setBottom] = useState(8);
+  const items: { label: string; icon: React.ReactNode; href?: string; external?: boolean; onClick?: () => void; disabled?: boolean }[] = [
+    { label: "加入Slack", icon: <SlackGlyph className="h-4 w-4" />, disabled: true },
     { label: "报告错误", icon: <Bug className="h-4 w-4" />, onClick: () => onReport?.() },
-    { label: "文档", icon: <BookOpen className="h-4 w-4" />, href: "/about" },
-    { label: "观看教程", icon: <GraduationCap className="h-4 w-4" />, href: "/about" },
-    { label: "最新动态", icon: <History className="h-4 w-4" />, href: "/workbench/whats-new" },
+    { label: "文档", icon: <BookOpen className="h-4 w-4" />, href: "/docs" },
+    { label: "观看教程", icon: <GraduationCap className="h-4 w-4" />, href: "/docs/quickstart" },
+    { label: "最新动态", icon: <Sparkles className="h-4 w-4" />, href: "/workbench/whats-new" },
   ];
+
+  useEffect(() => {
+    const place = () => {
+      const viewportHeight = window.innerHeight || 800;
+      const viewportWidth = window.innerWidth || 1200;
+      const menuHeight = 190;
+      setOpenUp(anchor.top + menuHeight > viewportHeight - 8);
+      setBottom(Math.max(8, viewportHeight - anchor.top + 8));
+      setLeft(Math.min(Math.max(8, anchor.left + anchor.width + 8), Math.max(8, viewportWidth - 218)));
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [anchor]);
 
   return (
     <div className="fixed inset-0 z-40" onClick={onClose}>
       <div
         role="menu"
         data-state="open"
+        aria-label="支持"
         onClick={(e) => e.stopPropagation()}
-        className="z-50 w-52 overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+        className="fixed z-50 w-[210px] overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
         style={{
-          position: "fixed",
-          top: Math.max(8, anchor.top - 8),
-          left: anchor.left + anchor.width + 8,
+          left,
+          ...(openUp
+            ? { bottom }
+            : { top: anchor.top + anchor.height + 8 }),
+          maxHeight: "calc(100vh - 16px)",
         }}
       >
         {items.map((it) =>
-          it.onClick ? (
+          it.disabled ? (
+            <div
+              key={it.label}
+              role="menuitem"
+              aria-disabled="true"
+              title="暂未开放"
+              className="flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-muted-foreground opacity-60"
+            >
+              <span className="flex h-4 w-4 items-center justify-center">{it.icon}</span>
+              {it.label}
+            </div>
+          ) : it.onClick ? (
             <button
               key={it.label}
               type="button"
@@ -806,7 +849,7 @@ export function HelpMenu({
               }}
               className="flex w-full cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-none transition-colors hover:bg-accent"
             >
-              <span className="text-muted-foreground">{it.icon}</span>
+              <span className="flex h-4 w-4 items-center justify-center text-muted-foreground">{it.icon}</span>
               {it.label}
             </button>
           ) : (
@@ -816,9 +859,10 @@ export function HelpMenu({
               role="menuitem"
               target={it.external ? "_blank" : undefined}
               rel={it.external ? "noreferrer" : undefined}
+              onClick={onClose}
               className="flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent"
             >
-              <span className="text-muted-foreground">{it.icon}</span>
+              <span className="flex h-4 w-4 items-center justify-center text-muted-foreground">{it.icon}</span>
               {it.label}
             </a>
           ),
