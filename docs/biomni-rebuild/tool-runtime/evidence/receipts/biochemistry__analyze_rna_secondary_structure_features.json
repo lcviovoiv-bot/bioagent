@@ -1,0 +1,4 @@
+{
+  "ok": true,
+  "value": "# RNA Secondary Structure Feature Analysis\n\nInput structure (length: 9): (((...)))\nInput sequence (length: 9): GGGAAACCC\n\n## Structural Features\n\nTotal base pairs: 3\nNumber of stems: 1\nLongest stem length: 3\nAverage stem length: 3.00\nPaired bases: 6 (66.7%)\nUnpaired bases: 3 (33.3%)\nNumber of loops: 1\nAverage loop size: 2.00\nLargest loop size: 2\n\n## Energy Calculations\n\nTotal estimated free energy: -6.30 kcal/mol\nZipper stem free energy: -6.30 kcal/mol\n\n## Stem Details\n\nStem 1: 3 base pairs\n  Positions: 0-8 to 2-6\n  Estimated stability: -6.30 kcal/mol\n"
+}

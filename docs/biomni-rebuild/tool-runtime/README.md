@@ -69,22 +69,23 @@ module import smoke          22/23
 
 ```text
 tools                         224
-blocked                       216
+blocked                       213
 environment_ready_not_executed  8
-runnable                        0
+runnable                        3
 validated                       0
 ```
 
 Reasons:
 
 ```text
-not_registered             198
+not_registered             195
 python_package_missing      57
 network_unverified          57
 module_import_failed        10
 gpu_unverified               7
 binary_missing               3
 unknown_local_import         2
+receipt_failed               1
 ```
 
 ## Build
@@ -163,7 +164,15 @@ Current receipt ledger:
 
 ```text
 data/biomni-tools/tool-execution-receipts.json
-total 0 / runnable 0 / validated 0
+total 4 / runnable 3 / validated 0
+```
+
+The three runnable receipts are synthetic-smoke calls, not scientific validation:
+
+```text
+biochemistry.analyze_rna_secondary_structure_features
+bioengineering.analyze_in_vitro_drug_release_kinetics
+genetics.analyze_crispr_genome_editing
 ```
 
 ## Per-tool lookup
