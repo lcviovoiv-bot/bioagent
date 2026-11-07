@@ -37,6 +37,10 @@ export function scientificDataPolicyEnabled(): boolean {
   return process.env.BIOGENIUS_A1_DATA_POLICY?.trim() === SCIENTIFIC_DATA_POLICY;
 }
 
+export function authorizedDataPlaneLoopback(): boolean {
+  return process.env.BIOGENIUS_A1_AUTHORIZED_DATA_PLANE?.trim() === "loopback";
+}
+
 function fail(code: string): never { throw new Error(code); }
 
 function inputUploadFailed(): never { throw new Error("scientific_input_upload_failed"); }
@@ -195,6 +199,41 @@ export async function collectScientificOutputs(input: ApprovedExecution, raw: un
   }
   if (seen.size !== expected.length) fail("a1_execution_outcome_unknown");
   return staged;
+}
+
+export async function executeLoopbackAuthorizedRun(
+  input: ApprovedExecution, wireExtras: ScientificWireExtras, base: string, token: string,
+  digest: (snapshot: { runId: string; inputHash: string; revision: number; budget: unknown; plan: unknown; wireExtras?: Record<string, unknown> }) => string,
+): Promise<ExecutionResult> {
+  if (!authorizedDataPlaneLoopback()) fail("authorized_dispatch_unavailable");
+  if (!wireExtras.stagedInputs.inputs.length) fail("authorized_inputs_unbound");
+  const requestDigest = scientificWireRequestDigest(input, wireExtras, digest);
+  const dispatchId = createHash("sha256").update(`loopback:${requestDigest}`).digest("hex");
+  const body = JSON.stringify({
+    runId: input.runId, inputHash: input.inputHash, revision: input.revision, budget: input.budget, plan: input.plan,
+    stagedInputs: wireExtras.stagedInputs, inputReceipts: wireExtras.inputReceipts,
+  });
+  const holder = { executionId: input.runId, instance: "a1-loopback", startNonce: requestDigest, epoch: 1 };
+  let response: Response;
+  try {
+    response = await fetch(new URL("/v2/authorized-runs/execute", base), {
+      method: "POST", redirect: "error", signal: input.signal,
+      headers: {
+        authorization: `Bearer ${token}`, "content-type": "application/json", "idempotency-key": `${input.runId}:${input.revision}`,
+        "x-biogenius-execution-ticket": `BAEG2.${dispatchId}`, "x-biogenius-dispatch-id": dispatchId,
+        "x-biogenius-execution-holder": JSON.stringify(holder), "x-biogenius-request-digest": requestDigest,
+      },
+      body,
+    });
+  } catch { fail("a1_execution_outcome_unknown"); }
+  if (response.status !== 200) { await response.body?.cancel().catch(() => undefined); fail("a1_execution_outcome_unknown"); }
+  const parsed = await readJsonLimited(response, 64 * 1024);
+  const text = parsed.text;
+  const artifacts = parsed.artifacts;
+  if (parsed.status !== "completed" || typeof text !== "string" || !text.includes("/inputs/") || !Array.isArray(artifacts)) {
+    fail("a1_execution_outcome_unknown");
+  }
+  return { text, artifacts: artifacts as ExecutionResult["artifacts"] };
 }
 
 export function scientificWireRequestDigest(input: ApprovedExecution, wireExtras: ScientificWireExtras, digest: (snapshot: {

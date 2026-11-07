@@ -172,6 +172,53 @@ test("frozen snapshot mismatch and undeclared output fail closed", async () => {
   await assert.rejects(scientific.collectScientificOutputs(noOutputPlan, [{ name: "extra.tsv" }], endpoint, "test-token"), /a1_execution_outcome_unknown/);
 });
 
+test("loopback authorized client accepts only a completed sandbox observation", async () => {
+  const previous = process.env.BIOGENIUS_A1_AUTHORIZED_DATA_PLANE;
+  process.env.BIOGENIUS_A1_AUTHORIZED_DATA_PLANE = "loopback";
+  const { createServer: createLocalServer } = await import("node:http");
+  const runId = randomUUID();
+  const input = {
+    runId, inputHash: "d".repeat(64), revision: 1, budget: { cpuSeconds: 2, memoryMb: 128, maxToolCalls: 1 },
+    plan: { planId: "plan", pipelineId: "pipe", params: { execution: "a1", inputFileIds: ["sample1"], outputFiles: [] } },
+    userId: "owner1", projectId: "project1", signal: new AbortController().signal, onEvent: async () => undefined,
+  };
+  const wire = {
+    stagedInputs: {
+      runId, revision: 1, inputHash: input.inputHash, ownerId: "owner1", projectId: "project1",
+      inputs: [{ runId, revision: 1, inputHash: input.inputHash, ownerId: "owner1", projectId: "project1", fileId: "sample1", name: "sample.txt", sha256: "e".repeat(64), sizeBytes: 4 }],
+    },
+    inputReceipts: [{ fileId: "sample1", receiptId: "123e4567-e89b-42d3-a456-426614174000", identityDigest: "e".repeat(64) }],
+  };
+  const digest = () => "a".repeat(64);
+  const start = (status: number, payload: unknown) => new Promise<{ close: () => Promise<void>; base: string }>((resolveListen) => {
+    const local = createLocalServer((_req, res) => {
+      res.writeHead(status, { "content-type": "application/json" });
+      res.end(JSON.stringify(payload));
+    });
+    local.listen(0, "127.0.0.1", () => resolveListen({
+      base: `http://127.0.0.1:${(local.address() as { port: number }).port}`,
+      close: () => new Promise<void>((done) => local.close(() => done())),
+    }));
+  });
+  try {
+    const accepted = await start(202, { status: "accepted" });
+    await assert.rejects(scientific.executeLoopbackAuthorizedRun(input, wire, accepted.base, "token", digest), /a1_execution_outcome_unknown/);
+    await accepted.close();
+    const stub = await start(200, { status: "completed", text: "done", artifacts: [] });
+    await assert.rejects(scientific.executeLoopbackAuthorizedRun(input, wire, stub.base, "token", digest), /a1_execution_outcome_unknown/);
+    await stub.close();
+    const observed = await start(200, { status: "completed", text: "BIOMNI_DATA_PLANE:{\"inputs\":[{\"path\":\"/inputs/f_sample1\"}]}", artifacts: [] });
+    const result = await scientific.executeLoopbackAuthorizedRun(input, wire, observed.base, "token", digest);
+    assert.match(result.text, /\/inputs\/f_sample1/);
+    await observed.close();
+    delete process.env.BIOGENIUS_A1_AUTHORIZED_DATA_PLANE;
+    await assert.rejects(scientific.executeLoopbackAuthorizedRun(input, wire, "http://127.0.0.1:9", "token", digest), /authorized_dispatch_unavailable/);
+  } finally {
+    if (previous === undefined) delete process.env.BIOGENIUS_A1_AUTHORIZED_DATA_PLANE;
+    else process.env.BIOGENIUS_A1_AUTHORIZED_DATA_PLANE = previous;
+  }
+});
+
 test("policy gate recognizes only the explicitly selected wire contract", () => {
   const saved = process.env.BIOGENIUS_A1_DATA_POLICY;
   delete process.env.BIOGENIUS_A1_DATA_POLICY;

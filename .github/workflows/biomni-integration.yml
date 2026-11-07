@@ -23,7 +23,10 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install Python test dependencies
-        run: python -m pip install --disable-pip-version-check -r services/biomni-worker/requirements-reviewed.txt -r services/biomni-worker/requirements-broker-oidc.txt
+        run: |
+          python -m pip install --disable-pip-version-check -r services/biomni-worker/requirements-reviewed.txt -r services/biomni-worker/requirements-broker-oidc.txt
+          sudo apt-get update -y
+          sudo apt-get install -y bubblewrap
       - name: Execution ticket TypeScript to Python interoperability
         run: python -B tests/check-execution-ticket-vector.py
       - name: Broker, custody, ledger and scientific contracts
@@ -51,6 +54,9 @@ jobs:
           result = subprocess.run([sys.executable, '-B', '-S',
               'services/biomni-worker/test_rpc.py'])
           if result.returncode: failures.append('test_rpc.py')
+          result = subprocess.run([sys.executable, '-B', '-S',
+              'services/biomni-worker/test_authorized_data_plane.py'])
+          if result.returncode: failures.append('test_authorized_data_plane.py')
           result = subprocess.run([sys.executable, '-B', 'tests/hpc-agent.test.py'])
           if result.returncode: failures.append('hpc-agent.test.py')
           print('Failed suites:', failures, flush=True)

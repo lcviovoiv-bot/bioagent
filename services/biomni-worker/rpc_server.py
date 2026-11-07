@@ -263,7 +263,7 @@ def _safe_int(value: Any, minimum: int, maximum: int) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and minimum <= value <= maximum
 
 
-def validate_request(body: Any, idempotency_key: str, config: Config) -> dict[str, Any]:
+def validate_request(body: Any, idempotency_key: str, config: Config, *, scientific: bool | None = None) -> dict[str, Any]:
     if not isinstance(body, dict):
         raise RpcError(400, "request_object_required")
     if body.get("referenceMounts"):
@@ -302,8 +302,9 @@ def validate_request(body: Any, idempotency_key: str, config: Config) -> dict[st
     params = plan.get("params")
     if params is not None and not isinstance(params, dict):
         raise RpcError(422, "approved_plan_invalid")
-    data_mode = (config.sandbox_policy in {A1_BROKER_POLICY, A1_DOCKER_POLICY}
-                 or (config.sandbox_policy == TOOL_SANDBOX_POLICY and config.a1_data_only)) and config.a1_data_enabled
+    data_mode = scientific if scientific is not None else (
+        (config.sandbox_policy in {A1_BROKER_POLICY, A1_DOCKER_POLICY}
+         or (config.sandbox_policy == TOOL_SANDBOX_POLICY and config.a1_data_only)) and config.a1_data_enabled)
     staged = body.get("stagedInputs")
     receipts = body.get("inputReceipts")
     if data_mode:
@@ -756,18 +757,96 @@ class RpcApplication:
         self._last_sweep_at = 0.0
         self._init_db()
 
+    def _loopback_data_plane(self) -> bool:
+        worker_dir = str(Path(__file__).resolve().parent)
+        if worker_dir not in sys.path:
+            sys.path.insert(0, worker_dir)
+        from a1_authorized_data_plane import loopback_ready, selection
+        chosen = selection()
+        if chosen == "invalid":
+            raise RpcError(503, "authorized_data_plane_invalid")
+        if chosen != "loopback":
+            return False
+        if not loopback_ready(self.config.a1_data_enabled, self.config.data_path):
+            raise RpcError(503, "scientific_data_store_unavailable")
+        return True
+
+    def _authorized_replay(self, idempotency_key: str, digest: str) -> tuple[int, dict[str, Any]] | None:
+        with closing(self._connect()) as db:
+            row = db.execute("SELECT * FROM rpc_run WHERE idempotency_key=?", (idempotency_key,)).fetchone()
+        if row is None:
+            return None
+        if row["request_digest"] != digest:
+            raise RpcError(409, "idempotency_payload_mismatch")
+        if row["status"] == "completed" and row["response_json"]:
+            return 200, _public_response(json.loads(row["response_json"]))
+        raise RpcError(409, "execution_in_progress")
+
+    def _store_authorized_result(self, idempotency_key: str, digest: str, result: dict[str, Any]) -> dict[str, Any]:
+        body = json.dumps(result, ensure_ascii=False, separators=(",", ":"))
+        now = time.time()
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT status, request_digest, response_json FROM rpc_run WHERE idempotency_key=?", (idempotency_key,)).fetchone()
+            if row is None:
+                db.execute(
+                    "INSERT INTO rpc_run (idempotency_key, request_digest, status, response_json, error_code, started_at, updated_at)"
+                    " VALUES (?, ?, 'completed', ?, NULL, ?, ?)",
+                    (idempotency_key, digest, body, now, now))
+            elif row["request_digest"] != digest:
+                db.execute("ROLLBACK")
+                raise RpcError(409, "idempotency_payload_mismatch")
+            elif row["status"] == "completed" and row["response_json"]:
+                body = row["response_json"]
+            else:
+                db.execute("ROLLBACK")
+                raise RpcError(409, "execution_in_progress")
+            db.execute("COMMIT")
+        return json.loads(body)
+
+    def _dispatch_loopback(self, clean: dict[str, Any], envelope: dict[str, Any], idempotency_key: str) -> tuple[int, dict[str, Any]]:
+        digest = envelope["requestDigest"]
+        replay = self._authorized_replay(idempotency_key, digest)
+        if replay is not None:
+            return replay
+        worker_dir = str(Path(__file__).resolve().parent)
+        if worker_dir not in sys.path:
+            sys.path.insert(0, worker_dir)
+        from a1_control_adapter import A1ControlError
+        from a1_control_main import decide_authorized_dispatch
+        try:
+            result = decide_authorized_dispatch({
+                "executionProtocol": "authorized-data-plane-v1",
+                "runId": clean["runId"], "revision": clean["revision"], "inputHash": clean["inputHash"],
+                "plan": clean["plan"], "stagedInputs": clean["stagedInputs"], "inputReceipts": clean["inputReceipts"],
+                "dataRoot": str(self.config.data_path),
+                "timeoutSeconds": min(30, int(clean["budget"]["cpuSeconds"])),
+            })
+        except A1ControlError as error:
+            status = 503 if error.code.endswith("unavailable") or error.code == "authorized_dispatch_unavailable" else 422
+            raise RpcError(status, error.code) from None
+        stored = self._store_authorized_result(idempotency_key, digest, result)
+        for key, value in {"runId": clean["runId"], "revision": clean["revision"], "requestDigest": digest, "dispatchId": envelope["dispatchId"]}.items():
+            stored.setdefault(key, value)
+        return 200, _public_response(stored)
+
     def authorized_execute(self, raw, headers, idempotency_key):
-        if self.authorized_gateway is None:
+        plane = self._loopback_data_plane()
+        if self.authorized_gateway is None and not plane:
             raise RpcError(503, 'authorized_dispatch_unavailable')
         module = _authorized_dispatch_module()
         try:
             payload = module.parse_json(raw)
             if type(payload) is not dict or set(payload) - {'runId','revision','inputHash','plan','budget','stagedInputs','inputReceipts'}:
                 raise RpcError(400, 'authorized_request_invalid')
-            clean = validate_request(payload, idempotency_key, self.config)
+            clean = validate_request(payload, idempotency_key, self.config, scientific=True if plane else None)
             if (clean['plan'].get('params') or {}).get('execution') != 'a1':
                 raise RpcError(422, 'authorized_execution_type_invalid')
             envelope = module.envelope_from_headers(headers, clean)
+            if plane:
+                # Local vault + bubblewrap. Do not forward this request to a
+                # non-loopback broker or to a guardian that cannot mount inputs.
+                return self._dispatch_loopback(clean, envelope, idempotency_key)
             # No v1 executor, local running-row claim, projection or Node bearer.
             result = self.authorized_gateway.execute(envelope, clean)
             for key, value in {'runId':clean['runId'],'revision':clean['revision'],'requestDigest':envelope['requestDigest'],'dispatchId':envelope['dispatchId']}.items():
@@ -1072,8 +1151,10 @@ class RpcApplication:
         return 200, _public_response(json.loads(response_body))
 
     def _scientific_store(self):
+        # Tool-sandbox data-only mode is main's explicit BIOGENIUS_A1_DATA_ONLY gate.
+        # The loopback plane is a separate default-off env and does not turn that on.
         data_only = self.config.sandbox_policy == TOOL_SANDBOX_POLICY and self.config.a1_data_only
-        if (self.config.sandbox_policy != A1_BROKER_POLICY and not data_only) or not self.config.a1_data_enabled:
+        if not self._loopback_data_plane() and ((self.config.sandbox_policy != A1_BROKER_POLICY and not data_only) or not self.config.a1_data_enabled):
             raise RpcError(404, "scientific_data_unavailable")
         try:
             worker_dir = str(Path(__file__).resolve().parent)
