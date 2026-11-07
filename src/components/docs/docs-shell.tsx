@@ -30,6 +30,7 @@ export function DocsShell({
         <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center gap-6 px-6">
           <Link href="/docs" aria-label="BioAgent Documentation" className="inline-flex shrink-0 items-center">
             <BrandMark size={30} />
+            <span className="ml-2 text-[18px] font-semibold tracking-tight">BioAgent</span>
           </Link>
           <div className="mx-auto hidden w-full max-w-[560px] md:block">
             <div className="flex h-10 items-center gap-2 rounded-xl border border-[#dedacd] bg-[#fbfaf6] px-3 text-sm text-[#7b786b]">
