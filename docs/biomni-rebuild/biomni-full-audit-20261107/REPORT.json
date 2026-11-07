@@ -1,14 +1,16 @@
 {
-  "generated_at": "2026-11-07 21:52:00 Asia/Shanghai (UTC+8)",
+  "generated_at": "2026-11-07 23:05:55 Asia/Shanghai (UTC+8)",
   "scope": {
     "docs": "https://docs.biomni.phylo.bio/",
+    "app": "https://biomni.phylo.bio/ (authenticated GUI revisit)",
     "marketing_refresh": [
       "https://phylo.bio/biomni",
       "https://biomni.phylo.bio/"
     ],
+    "phylo_site_archive": "/workspace/scrapes/phylo-site-20261107",
     "excluded": [
-      "Stripe live checkout",
-      "biomni app authenticated GUI re-crawl"
+      "Stripe live checkout (no open/pay)",
+      "ephemeral /tasks/sess_* (excluded from app diff)"
     ]
   },
   "baseline": "/workspace/scrapes/biomni-docs-20261106",
@@ -705,5 +707,99 @@
     "reason": "No CloudAgent in executor; no GitHub file-write API; gh not authenticated; no existing scrapes repo under connected account lcviovoiv-bot",
     "zip": "/workspace/scrapes/biomni-full-audit-20261107-github.zip",
     "connected_github_account": "lcviovoiv-bot"
+  },
+  "updated_at": "2026-11-07 23:05:55 Asia/Shanghai (UTC+8)",
+  "docs_counts": {
+    "sitemap_urls": 51,
+    "fetched_ok": 51,
+    "unchanged": 51,
+    "changed": 0,
+    "new": 0,
+    "removed": 0,
+    "failed": 0
+  },
+  "docs_baseline": "/workspace/scrapes/biomni-docs-20261106",
+  "app": {
+    "scrape_dir": "/workspace/scrapes/biomni-full-audit-20261107/app",
+    "baseline": "/workspace/scrapes/biomni-app-20261106",
+    "summary": {
+      "planned": 109,
+      "ok": 109,
+      "fail": 0,
+      "logged_in": true,
+      "login": {
+        "url": "https://biomni.phylo.bio/settings",
+        "title": "Biomni Lab",
+        "logged_in": true,
+        "chars": 1336
+      }
+    },
+    "diff_stats": {
+      "unchanged_raw": 0,
+      "changed_raw": 105,
+      "new": 4,
+      "missing_not_revisited": 0,
+      "unchanged_chrome_normalized": 9,
+      "changed_chrome_normalized": 96,
+      "changed_chrome_or_whitespace_only": 9,
+      "changed_content_after_norm": 96,
+      "baseline_unique_urls": 127,
+      "baseline_ephemeral_sess_excluded": 22,
+      "baseline_non_ephemeral_unique": 104
+    },
+    "diff_files": {
+      "json": "app/APP_DIFF.json",
+      "md": "app/APP_DIFF.md",
+      "progress": "app/progress.json",
+      "summary": "app/summary.json",
+      "login": "app/login.json"
+    },
+    "pages_count": 109,
+    "shots_count": 23,
+    "note": "Raw sha almost all changed (whitespace + relative timestamps). Prefer chrome-normalized stats. See APP_DIFF.md."
+  },
+  "overview": {
+    "docs": {
+      "sitemap_urls": 51,
+      "unchanged": 51,
+      "changed": 0,
+      "new": 0,
+      "removed": 0,
+      "failed": 0
+    },
+    "app": {
+      "planned": 109,
+      "ok": 109,
+      "fail": 0,
+      "logged_in": true,
+      "unchanged_chrome_normalized": 9,
+      "changed_chrome_normalized": 96,
+      "new": 4,
+      "missing_not_revisited": 0
+    },
+    "phylo_site_20261107": {
+      "path": "/workspace/scrapes/phylo-site-20261107",
+      "has_INDEX": true,
+      "has_README": true,
+      "sizes": {
+        "md": {
+          "files": 39,
+          "bytes": 360396
+        },
+        "raw": {
+          "files": 39,
+          "bytes": 3545245
+        },
+        "browser": {
+          "files": 9,
+          "bytes": 1215420
+        },
+        "app": {
+          "files": 7,
+          "bytes": 502159
+        }
+      },
+      "note": "营销站 blog/sitemap 另档；截图若过大不并入本次 github zip，仅在报告中指向路径"
+    }
   }
 }
