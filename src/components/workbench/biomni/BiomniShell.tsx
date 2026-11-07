@@ -33,6 +33,7 @@ import {
   ProjectMenu,
   ProjectPicker,
   RenameDialog,
+  ReportBugPanel,
   TaskMenu,
   rectOf,
   type AnchorRect,
@@ -139,6 +140,7 @@ export function BioAgentShell({
   const [menu, setMenu] = useState<{ task: SidebarTask; anchor: AnchorRect } | null>(null);
   const [renaming, setRenaming] = useState<SidebarTask | null>(null);
   const [helpAnchor, setHelpAnchor] = useState<AnchorRect | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
 
   const sidebar = useDragWidth(320, 220, 460);
   /** 云盘区高度可手工拖拽，默认 260px，范围 120~640 */
@@ -818,10 +820,12 @@ export function BioAgentShell({
           onReport={() => {
             setHelpAnchor(null);
             setCmdkOpen(false);
-            router.push("/workbench");
+            setReportOpen(true);
           }}
         />
       )}
+
+      {reportOpen && <ReportBugPanel open onClose={() => setReportOpen(false)} />}
 
       {menu && (
         <TaskMenu

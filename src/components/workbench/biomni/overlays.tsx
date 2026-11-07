@@ -776,6 +776,142 @@ function SlackGlyph({ className }: { className?: string }) {
   );
 }
 
+export function ReportBugPanel({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [description, setDescription] = useState("");
+  const [screenshot, setScreenshot] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [sent, setSent] = useState(false);
+  const fileRef = useRef<HTMLInputElement | null>(null);
+
+  if (!open) return null;
+
+  async function submit() {
+    if (!description.trim() || busy) {
+      setError("请描述你遇到的问题。");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({
+          category: "bug",
+          title: "报告错误",
+          contact: email.trim() || name.trim(),
+          content: [
+            "Name: " + (name.trim() || "(not provided)"),
+            "Email: " + (email.trim() || "(not provided)"),
+            "",
+            description.trim(),
+            ...(screenshot ? ["", "Screenshot: " + screenshot.name] : []),
+          ].join("\n"),
+        }),
+      });
+      if (!response.ok) {
+        const data = (await response.json().catch(() => ({}))) as { error?: string };
+        setError(data.error || "提交失败，请稍后重试");
+        return;
+      }
+      setSent(true);
+      window.setTimeout(onClose, 700);
+    } catch {
+      setError("网络异常，请稍后重试");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-[70] bg-black/10" onClick={onClose}>
+      <aside
+        role="dialog"
+        aria-modal="true"
+        aria-label="报告错误"
+        onClick={(event) => event.stopPropagation()}
+        className="fixed bottom-3 right-3 top-3 flex w-[520px] max-w-[calc(100vw-24px)] flex-col overflow-y-auto rounded-2xl border border-border bg-background p-8 shadow-2xl"
+      >
+        <h2 className="mb-7 text-[30px] font-bold tracking-tight text-foreground">报告错误</h2>
+
+        <label className="mb-5 block text-[16px] text-foreground">
+          <span className="mb-2 block">Name</span>
+          <input
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="Your Name"
+            className="h-12 w-full rounded-lg border border-border bg-background px-4 text-[15px] outline-none focus:border-foreground/40"
+          />
+        </label>
+
+        <label className="mb-5 block text-[16px] text-foreground">
+          <span className="mb-2 block">Email</span>
+          <input
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="your.email@example.org"
+            className="h-12 w-full rounded-lg border border-border bg-background px-4 text-[15px] outline-none focus:border-foreground/40"
+          />
+        </label>
+
+        <label className="mb-5 block text-[16px] text-foreground">
+          <span className="mb-2 block">Description (required)</span>
+          <textarea
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            placeholder="请描述你遇到的问题..."
+            className="h-40 w-full resize-none rounded-lg border border-border bg-background px-4 py-3 text-[15px] outline-none focus:border-foreground/40"
+          />
+        </label>
+
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(event) => setScreenshot(event.target.files?.[0] ?? null)}
+        />
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          className="mb-5 h-12 w-full rounded-lg border border-border bg-background px-4 text-[15px] text-foreground transition-colors hover:bg-muted"
+        >
+          {screenshot ? screenshot.name : "Add a screenshot"}
+        </button>
+
+        {error ? <p className="mb-3 text-sm text-destructive">{error}</p> : null}
+        {sent ? <p className="mb-3 text-sm text-emerald-700">已提交，感谢反馈。</p> : null}
+
+        <button
+          type="button"
+          disabled={busy || sent}
+          onClick={() => void submit()}
+          className="h-12 w-full rounded-lg bg-[#5b4bc4] px-4 text-[15px] font-medium text-white transition-colors hover:bg-[#4d3fb0] disabled:opacity-60"
+        >
+          {busy ? "正在提交…" : "提交错误报告"}
+        </button>
+        <button
+          type="button"
+          onClick={onClose}
+          className="mt-4 h-12 w-full rounded-lg border border-border bg-background px-4 text-[15px] text-foreground transition-colors hover:bg-muted"
+        >
+          Cancel
+        </button>
+      </aside>
+    </div>
+  );
+}
+
 export function HelpMenu({
   anchor,
   onClose,
