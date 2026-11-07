@@ -2,6 +2,7 @@ import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { cn } from "@/lib/utils";
+import { FlaskConical, FolderKanban, MessageSquare, FileText, Boxes } from "lucide-react";
 
 /**
  * Renders one docs page. Deliberately server-side: the Markdown never ships to
@@ -74,13 +75,22 @@ function parseCardBlock(block: string): DocsCard[] {
     .filter((card) => card.title);
 }
 
+function CardIcon({ title }: { title: string }) {
+  const className = "mb-5 h-6 w-6 text-[#7b8a45]";
+  if (/project/i.test(title)) return <FolderKanban className={className} strokeWidth={1.6} aria-hidden="true" />;
+  if (/task/i.test(title)) return <MessageSquare className={className} strokeWidth={1.6} aria-hidden="true" />;
+  if (/skill/i.test(title)) return <FlaskConical className={className} strokeWidth={1.6} aria-hidden="true" />;
+  if (/result/i.test(title)) return <FileText className={className} strokeWidth={1.6} aria-hidden="true" />;
+  return <Boxes className={className} strokeWidth={1.6} aria-hidden="true" />;
+}
+
 function DocsCardGrid({ cards }: { cards: DocsCard[] }) {
   return (
     <div className="my-6 grid gap-4 sm:grid-cols-2">
       {cards.map((card) => {
         const body = (
           <>
-            <span className="mb-5 flex h-6 w-6 items-center justify-center rounded border border-[#dfe7d1] text-[13px] text-[#6f7d3a]" aria-hidden="true">◇</span>
+            <CardIcon title={card.title} />
             <span className="block text-[16px] font-semibold text-[#1b2115]">{card.title}</span>
             {card.description ? <span className="mt-2 block text-[14px] leading-6 text-[#55584a]">{card.description}</span> : null}
           </>
