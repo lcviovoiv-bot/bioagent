@@ -7,6 +7,8 @@ import { PRODUCT_NAME_ZH } from "@/lib/brand";
 import { getDocPage } from "@/lib/docs/content";
 import { DOC_ORDER, DOC_SECTIONS, docNeighbours, findDoc } from "@/lib/docs/manifest";
 
+async function readUiLang(): Promise<"en"> { return "en"; }
+
 type PageProps = { params: Promise<{ slug?: string[] }> };
 
 const COPY = {
