@@ -71,6 +71,12 @@ jobs:
       - name: Biomni RPC protocol
         run: python -B -S services/biomni-worker/test_rpc.py
 
+      - name: Authorized loopback data plane
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y bubblewrap
+          python -B -S services/biomni-worker/test_authorized_data_plane.py
+
       - name: Tianhe R chat bridge (fake submitter)
         run: python -B -S services/biomni-worker/test_tianhe_r_bridge.py
 
