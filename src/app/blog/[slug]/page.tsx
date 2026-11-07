@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { BLOG_POSTS } from "@/lib/blog-posts";
+import { readFile } from "fs/promises";
+import { join } from "path";
 
 export const revalidate = 3600;
 
@@ -32,10 +34,18 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
 
   let article = "";
   try {
-    const response = await fetch(`https://phylo.bio/blog/${slug}`, { next: { revalidate: 3600 } });
-    if (response.ok) article = extractArticle(await response.text());
+    const archived = await readFile(join(process.cwd(), "docs", "biomni-rebuild", "blog-archive", `${slug}.html`), "utf8");
+    article = extractArticle(archived);
   } catch {
     article = "";
+  }
+  if (!article) {
+    try {
+      const response = await fetch(`https://phylo.bio/blog/${slug}`, { next: { revalidate: 3600 } });
+      if (response.ok) article = extractArticle(await response.text());
+    } catch {
+      article = "";
+    }
   }
 
   return (
