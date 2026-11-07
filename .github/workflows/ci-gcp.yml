@@ -14,16 +14,19 @@ on:
     branches: [main]
 
 concurrency:
-  group: ci-gcp-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Release gate: a main push must finish. Cancel only a superseded non-main run.
+  cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}"
 
 jobs:
   release-gate:
     name: release gate (biomni-a1)
-    runs-on: [self-hosted, linux, gcp-build]
+    runs-on: [self-hosted, Linux, X64, gcp-build]
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          clean: true
 
       - uses: actions/setup-node@v4
         with:
