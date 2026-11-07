@@ -153,6 +153,7 @@ class Config:
     a1_broker_enabled: bool = False
     a1_broker_client_config: Path | None = None
     a1_data_enabled: bool = False
+    a1_data_only: bool = False
     sandbox_rscript: Path | None = None
     sandbox_r_runtime_root: Path | None = None
     sandbox_proc_mode: str = "private"
@@ -188,6 +189,7 @@ class Config:
             a1_docker_enabled=os.environ.get("BIOAGENT_A1_DOCKER_ENABLED") == "1",
             a1_broker_client_config=Path(os.environ["BIOMNI_BROKER_CLIENT_CONFIG"]).absolute() if os.environ.get("BIOMNI_BROKER_CLIENT_CONFIG") else None,
             a1_data_enabled=os.environ.get("BIOGENIUS_A1_DATA_ENABLED") == "1",
+            a1_data_only=os.environ.get("BIOGENIUS_A1_DATA_ONLY") == "1",
             sandbox_rscript=Path(os.environ["BIOMNI_SANDBOX_RSCRIPT"]) if os.environ.get("BIOMNI_SANDBOX_RSCRIPT") else None,
             sandbox_r_runtime_root=Path(os.environ["BIOMNI_SANDBOX_R_RUNTIME_ROOT"]) if os.environ.get("BIOMNI_SANDBOX_R_RUNTIME_ROOT") else None,
             sandbox_proc_mode=os.environ.get("BIOMNI_TOOL_PROC_MODE", "private"),
@@ -300,7 +302,8 @@ def validate_request(body: Any, idempotency_key: str, config: Config) -> dict[st
     params = plan.get("params")
     if params is not None and not isinstance(params, dict):
         raise RpcError(422, "approved_plan_invalid")
-    data_mode = config.sandbox_policy in {A1_BROKER_POLICY, A1_DOCKER_POLICY} and config.a1_data_enabled
+    data_mode = (config.sandbox_policy in {A1_BROKER_POLICY, A1_DOCKER_POLICY}
+                 or (config.sandbox_policy == TOOL_SANDBOX_POLICY and config.a1_data_only)) and config.a1_data_enabled
     staged = body.get("stagedInputs")
     receipts = body.get("inputReceipts")
     if data_mode:
@@ -352,6 +355,13 @@ def tool_sandbox_config(config: Config):
 
 
 def preflight(config: Config) -> None:
+    if config.a1_data_only and (
+        config.sandbox_policy != TOOL_SANDBOX_POLICY
+        or not config.a1_data_enabled
+        or not config.data_path.is_absolute()
+        or config.data_path.is_symlink()
+    ):
+        raise RpcError(503, "scientific_data_store_unavailable")
     if config.sandbox_policy == A1_DOCKER_POLICY:
         # Only the paired selector below can supply a trusted backend.
         raise RpcError(503, "docker_backend_not_registered")
@@ -1062,7 +1072,8 @@ class RpcApplication:
         return 200, _public_response(json.loads(response_body))
 
     def _scientific_store(self):
-        if self.config.sandbox_policy != A1_BROKER_POLICY or not self.config.a1_data_enabled:
+        data_only = self.config.sandbox_policy == TOOL_SANDBOX_POLICY and self.config.a1_data_only
+        if (self.config.sandbox_policy != A1_BROKER_POLICY and not data_only) or not self.config.a1_data_enabled:
             raise RpcError(404, "scientific_data_unavailable")
         try:
             worker_dir = str(Path(__file__).resolve().parent)
