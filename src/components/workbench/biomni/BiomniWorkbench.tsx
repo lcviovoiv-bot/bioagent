@@ -896,6 +896,18 @@ function ComputePanelBody({
 /** 结果区里的一个文件（取自 /api/projects 的 files[]）。 */
 type ResultFile = import("@/lib/workbench/run-results").ResultFile;
 
+/** 结果区只展示项目内的相对路径；去掉 user/project 前缀和上传目录 in/。 */
+function displayProjectPath(relPath: string): string {
+  const parts = (relPath || "").replace(/\\/g, "/").split("/").filter(Boolean);
+  const local = parts.length > 2 ? parts.slice(2) : parts;
+  return local[0] === "in" ? local.slice(1).join("/") : local.join("/");
+}
+
+function projectFileHref(userId: string, relPath: string): string | undefined {
+  if (!userId || !relPath) return undefined;
+  return `/api/files/${encodeURIComponent(userId)}/${relPath.split("/").map(encodeURIComponent).join("/")}`;
+}
+
 /** 按 relPath 首段分组：首段之后还有内容的算"文件夹"，只有一段的算根目录文件。 */
 function splitFolders(files: ResultFile[]) {
   const root: ResultFile[] = [];
@@ -2303,15 +2315,20 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
       .then((data) => {
         if (seq !== filesSeq.current) return;
         if (data?.project?.userId) setUserId(String(data.project.userId));
+        const projectUserId = String(data?.project?.userId || "");
         setProjectFiles(
           (data.files || []).map(
-            (f: { id?: string; name: string; relPath?: string; createdAt?: string; size?: number }) => ({
-              id: f.id ?? "",
-              name: f.name,
-              relPath: f.relPath || f.name,
-              time: relativeTime(f.createdAt),
-              size: typeof f.size === "number" ? f.size : 0,
-            }),
+            (f: { id?: string; name: string; relPath?: string; createdAt?: string; size?: number }) => {
+              const sourcePath = f.relPath || f.name;
+              return {
+                id: f.id ?? "",
+                name: f.name,
+                relPath: displayProjectPath(sourcePath),
+                href: projectFileHref(projectUserId, sourcePath),
+                time: relativeTime(f.createdAt),
+                size: typeof f.size === "number" ? f.size : 0,
+              };
+            },
           ),
         );
         setFilesLoad({ status: "ready", error: null });
