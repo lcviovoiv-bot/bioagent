@@ -18,7 +18,15 @@ import type { PrismaClient } from "@prisma/client";
 import { assertOrganizationAuditReady } from "./audit-schema";
 
 /** 首批审计 action 白名单。 */
-export const ORGANIZATION_AUDIT_ACTIONS = ["organization.summary.read", "organization.members.read", "organization.members.change"] as const;
+export const ORGANIZATION_AUDIT_ACTIONS = [
+  "organization.summary.read",
+  "organization.members.read",
+  "organization.members.change",
+  "organization.invitations.read",
+  "organization.invitations.create",
+  "organization.invitations.revoke",
+  "organization.invitations.accept",
+] as const;
 export type OrganizationAuditAction = (typeof ORGANIZATION_AUDIT_ACTIONS)[number];
 
 /** 审计 outcome 严格枚举。 */
@@ -46,6 +54,8 @@ export type OrganizationAuditDetail = {
   beforeStatus?: "active" | "revoked";
   afterStatus?: "active" | "revoked";
   reason?: string;
+  invitationId?: string;
+  inviteRole?: "member" | "owner";
 };
 
 /** 受控 errorCode 白名单（拒绝任意 Error.message/stack 写入审计）。 */
@@ -99,6 +109,12 @@ function canonicalDetailObject(detail: OrganizationAuditDetail): Record<string, 
       afterRole: detail.afterRole ?? null, afterStatus: detail.afterStatus ?? null,
       reason: detail.reason ?? null,
     }),
+    // Invitation events append their own fields only when present, so the
+    // canonical hash of historical read/member events stays byte-identical.
+    ...(detail.invitationId === undefined ? {} : {
+      invitationId: detail.invitationId,
+      inviteRole: detail.inviteRole ?? null,
+    }),
   };
 }
 
@@ -116,6 +132,10 @@ export function sanitizeAuditDetail(input: Record<string, unknown>): Organizatio
     if (input.beforeStatus === "active" || input.beforeStatus === "revoked") out.beforeStatus = input.beforeStatus;
     if (input.afterStatus === "active" || input.afterStatus === "revoked") out.afterStatus = input.afterStatus;
     if (boundedId(input.reason, 500) && input.reason.trim().length >= 8) out.reason = input.reason.trim();
+  }
+  if (boundedId(input.invitationId, 128)) {
+    out.invitationId = input.invitationId;
+    if (input.inviteRole === "owner" || input.inviteRole === "member") out.inviteRole = input.inviteRole;
   }
   return out;
 }
@@ -220,6 +240,12 @@ export async function writeOrganizationAuditEvent(
       return { ok: false, reason: "organization_audit_invalid_input" };
     }
   }
+  if (input.action.startsWith("organization.invitations.") && input.action !== "organization.invitations.read" && input.outcome === "success") {
+    const detail = sanitizeAuditDetail(input.detail);
+    if (!detail.invitationId || !detail.inviteRole || input.actor.role === "unverified") {
+      return { ok: false, reason: "organization_audit_invalid_input" };
+    }
+  }
   try {
     await assertOrganizationAuditReady(db);
   } catch {
@@ -237,6 +263,7 @@ export async function writeOrganizationAuditEvent(
     beforeRole: input.detail.beforeRole, beforeStatus: input.detail.beforeStatus,
     afterRole: input.detail.afterRole, afterStatus: input.detail.afterStatus,
     reason: input.detail.reason,
+    invitationId: input.detail.invitationId, inviteRole: input.detail.inviteRole,
   });
   const safeInput: OrganizationAuditEventInput = { ...input, detail: safeDetail };
 

@@ -57,6 +57,26 @@ model OrganizationMember {
   @@index([userId, status])
 }
 
+/// Team invitations. The plaintext token is never stored: only its SHA-256 hash.
+/// A pending row is unique per (organizationId, inviteePhone) via the partial
+/// index in prisma/sql/20261107_organization_invitations.sql.
+model OrganizationInvitation {
+  id               String    @id @default(cuid())
+  organizationId   String
+  inviteePhone     String
+  role             String    @default("member")
+  status           String    @default("pending")
+  tokenHash        String    @unique
+  invitedByUserId  String
+  expiresAt        DateTime
+  acceptedByUserId String?
+  acceptedAt       DateTime?
+  createdAt        DateTime  @default(now())
+
+  @@index([organizationId, status, createdAt])
+  @@index([inviteePhone, status])
+}
+
 // Append-only tenant audit snapshots. Actor IDs are historical identities, not
 // AdminUser foreign keys. Retain records when a user or membership is revoked.
 // Apply the additive SQL migration for immutable-row triggers as well.
