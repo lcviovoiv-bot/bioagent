@@ -569,8 +569,19 @@ export async function runZhisheng(input: {
       } else {
         decision = { ...decision, action: cards.some(card => card.kind === "plan") ? "propose" : "explain" };
       }
-    } catch {
+    } catch (error) {
       if (input.signal?.aborted) throw new AgentModelHttpError("agent_model_request_aborted");
+      const code = error instanceof AgentModelHttpError
+        ? error.code
+        : error instanceof Error
+          ? error.name + (error.message ? ":" + error.message.slice(0, 120) : "")
+          : typeof error;
+      console.error("a1_turn_failed", {
+        code,
+        protocol: process.env.BIOGENIUS_AGENT_PROTOCOL,
+        transport: strictA1Transport(),
+        events: a1Events.length,
+      });
       // A configured-provider failure must not become a fixed workflow answer
       // or silently trigger a second model/provider or an invented draft.
       reply = decision.language === "zh"

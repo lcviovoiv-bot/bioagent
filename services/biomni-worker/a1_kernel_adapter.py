@@ -74,6 +74,10 @@ class ScriptExhaustedError(RuntimeError):
     """The fake model was asked for more responses than the script provides."""
 
 
+class KernelProtocolStop(Exception):
+    """Internal control-flow stop for cumulative A1 parse failures."""
+
+
 class KernelCancelledError(RuntimeError):
     """The turn was cancelled or timed out between kernel steps."""
 
@@ -446,6 +450,8 @@ def run_turn(
     executions: list[ExecutionRecord] = []
     current_round = [-1]
     answer = [""]
+    parse_errors = 0
+    stop_turn = False
 
     def check_cancel() -> None:
         if cancel_event is not None and cancel_event.is_set():
@@ -611,6 +617,7 @@ def run_turn(
                         # think-only turn and for a malformed response that
                         # receives its correction prompt.
                         if not think:
+                            parse_errors += 1
                             emit(
                                 {
                                     "type": "parse_error",
@@ -619,6 +626,19 @@ def run_turn(
                                     "raw": content,
                                 }
                             )
+                            # Upstream's own "two malformed responses" counter only
+                            # counts a marker that never appears in AIMessage, so a
+                            # model that alternates execute/empty can loop until the
+                            # hard round cap. Stop on a small cumulative budget.
+                            if parse_errors >= 3:
+                                answer[0] = (
+                                    "模型连续 3 次未按 A1 协议返回 <execute> 或 <solution>，"
+                                    "已停止以避免继续消耗额度。请重试，或切换到更稳定的模型。"
+                                )
+                                stop_turn = True
+                                break
+                if stop_turn:
+                    break
         finally:
             a1_module.run_with_timeout = original_run_with_timeout
     finally:
