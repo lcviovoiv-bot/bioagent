@@ -15,13 +15,13 @@ import { useI18n } from "@/lib/i18n";
 const SOURCES = [
   { id: "all", zh: "全部", en: "All", count: BIOAGENT_SKILLS.length },
   { id: "mine", zh: "我的", en: "Mine", count: 0 },
-  { id: "lab", zh: "智生云算", en: "BioAgent", count: BIOAGENT_SKILLS.length },
+  { id: "lab", zh: "智生云算", en: "BioAgent Lab", count: BIOAGENT_SKILLS.length },
   { id: "team", zh: "团队", en: "Team", count: 0 },
   { id: "community", zh: "社区", en: "Community", count: 0 },
 ];
 
 export function SkillsView() {
-  const { locale } = useI18n();
+  const locale = "en" as const;
   const menuRef = useRef<HTMLDetailsElement>(null);
   const summaryRef = useRef<HTMLElement>(null);
   const [q, setQ] = useState("");
@@ -99,7 +99,7 @@ export function SkillsView() {
                   <input
                     value={q}
                     onChange={(e) => setQ(e.target.value)}
-                    placeholder={locale === "en" ? "Search skill names, descriptions or categories…" : "搜索技能名称、描述或分类…"}
+                    placeholder={locale === "en" ? "Search all your skills..." : "搜索技能名称、描述或分类…"}
                     aria-label={locale === "en" ? "Search skills" : "搜索技能"}
                     className="w-full rounded-full border border-border bg-background py-2.5 pl-12 pr-4 text-sm outline-none transition-colors placeholder:text-muted-foreground"
                   />
@@ -108,7 +108,7 @@ export function SkillsView() {
                 {/* Source 行 */}
                 <div className="mb-8 flex flex-wrap items-center gap-3">
                   <span className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
-                    {locale === "en" ? "Source" : "来源"}
+                    {locale === "en" ? "SOURCE" : "来源"}
                   </span>
                   <div className="flex flex-wrap gap-2">
                     {SOURCES.map((s) => {
@@ -194,9 +194,9 @@ export function SkillsView() {
                         <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                           <span className="text-[11px] font-semibold">B</span>
                         </span>
-                        <span className="text-lg">{locale === "en" ? "From BioAgent" : "来自智生云算"}</span>
+                        <span className="text-lg">{locale === "en" ? "From BioAgent Lab" : "来自智生云算"}</span>
                         <span className="text-[11px] text-muted-foreground">
-                          {locale === "en" ? `${list.length} skills` : `${list.length} 个`}
+                          {locale === "en" ? `${list.length} on` : `${list.length} 个`}
                         </span>
                         <span className="h-px flex-1 bg-border" />
                       </div>
