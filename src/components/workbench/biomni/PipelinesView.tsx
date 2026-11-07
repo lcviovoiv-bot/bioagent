@@ -14,7 +14,7 @@ export type RelatedStatus = Record<string, { status: Status; runnable: boolean }
 
 const COPY = {
   zh: {
-    eyebrow: "工作流参考", title: "流水线", intro: "浏览 nf-core 参考流程，了解 BioAgent 中相关分析的实际能力。",
+    eyebrow: "流水线中心", title: "流水线", intro: "浏览 nf-core 参考流程，了解 BioAgent 中相关分析的实际能力。",
     pipelines: "流水线", modules: "模块", custom: "自定义流水线", customDesc: "通过引导式计划和验证选项，将分析或笔记本构建为可复现的流水线。",
     openTask: "构建自定义流水线", reference: "nf-core 参考流程", disclaimer: "此页介绍上游参考流程，并不表示 BioAgent 可以运行对应的 nf-core 流程。",
     related: "BioAgent 相关分析", relatedNote: "以下是相关的 BioAgent 目录项目，输入、输出和执行范围可能不同。",
