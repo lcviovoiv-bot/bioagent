@@ -31,6 +31,13 @@ const CHAT_OTHER_CAP = 20;
 const CHAT_DEG_CAP = 40;
 const CHAT_LIST_CAP = 80;
 const CHAT_SEARCH_CAP = 60;
+/**
+ * Newest rows always considered for the unfiltered listing. A fresh upload of
+ * a kind no type filter matches (VCF/BED/GTF/FASTA/H5AD/RDS/archive…) used to
+ * be missing from `list_uploaded_files`, so the model told the researcher their
+ * just-uploaded file did not exist.
+ */
+const CHAT_RECENT_CAP = 20;
 const BIND_CAP = 80;
 const MENTION_CAP = 200;
 const PICKER_CAP = 80;
@@ -170,6 +177,15 @@ export async function listProjectPdfs(projectId: string, hint?: string): Promise
   return dedupeByRelPath(rows);
 }
 
+/** Kinds the existing type filters already reach; the recent fallback skips them. */
+function listedByTypeFilters(file: { name: string; kind: string }): boolean {
+  const name = file.name.toLowerCase();
+  if (file.kind === "fastq") return true;
+  if (TABLE_SUFFIXES.some((suffix) => name.endsWith(suffix))) return true;
+  if (name.endsWith(".pdf") || name.endsWith(".docx") || name.endsWith(".pptx") || name.endsWith(".bam")) return true;
+  return /\.(fastq|fq)(\.gz)?$/.test(name);
+}
+
 export async function loadProjectFilesForChat(
   projectId: string,
   query?: string,
@@ -187,12 +203,19 @@ export async function loadProjectFilesForChat(
     });
     return { files: sortForDisplay(dedupeByRelPath(rows)), total };
   }
-  const [deg, tables, others] = await Promise.all([
+  const [deg, tables, others, recent] = await Promise.all([
     findDegTables(projectId, CHAT_DEG_CAP),
     findTableFiles(projectId, CHAT_TABLE_CAP),
     findOtherFiles(projectId, CHAT_OTHER_CAP),
+    prisma.projectFile.findMany({
+      where: { projectId },
+      orderBy: { createdAt: "desc" },
+      take: CHAT_RECENT_CAP,
+    }),
   ]);
-  const files = sortForDisplay(dedupeByRelPath([...deg, ...tables, ...others])).slice(0, CHAT_LIST_CAP);
+  const known = new Set([...deg, ...tables, ...others].map((file) => file.relPath));
+  const extras = recent.filter((file) => !known.has(file.relPath) && !listedByTypeFilters(file));
+  const files = sortForDisplay(dedupeByRelPath([...deg, ...tables, ...others, ...extras])).slice(0, CHAT_LIST_CAP);
   return { files, total };
 }
 

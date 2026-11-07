@@ -1,6 +1,18 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireLinkedUser } from "@/lib/control/session-user";
+import { finalizeTerminalJob } from "@/lib/hpc/jobs";
+
+/** Jobs that still have live or billable work; deleting them would orphan HPC/ledger state. */
+const ACTIVE_JOB_STATUSES = [
+  "queued",
+  "planning",
+  "orchestrating",
+  "running",
+  "confirming",
+  "staging_out",
+  "needs_review",
+];
 
 /** 项目重命名：只允许改自己的项目 */
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -34,6 +46,23 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
   const project = await prisma.project.findUnique({ where: { id } });
   if (!project || project.userId !== userId) {
     return NextResponse.json({ error: "not found" }, { status: 404 });
+  }
+
+  const jobs = await prisma.job.findMany({
+    where: { projectId: id },
+    include: { bill: true },
+  });
+  const active = jobs.find((job) => ACTIVE_JOB_STATUSES.includes(job.status));
+  if (active) {
+    return NextResponse.json(
+      { error: "project_has_active_job", jobId: active.id, status: active.status },
+      { status: 409 },
+    );
+  }
+  // Mirror conversation deletion: a terminal job can still hold a running
+  // TaskBill/wallet freeze. Settle it before the cascade removes the bill.
+  for (const job of jobs) {
+    if (job.bill?.status === "running") await finalizeTerminalJob(job);
   }
 
   await prisma.$transaction([

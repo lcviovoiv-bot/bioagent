@@ -387,10 +387,34 @@ export async function runZhisheng(input: {
     },
   });
 
+  // The A1 sandbox mounts nothing from the cloud drive: only approved inputs
+  // arrive, as read-only /inputs/<alias>. The agent therefore cannot enumerate
+  // the researcher's uploads from its filesystem, and 「检查我刚上传的数据」 used
+  // to end in 「数据没到」. Hand it the owner-scoped inventory so it answers from
+  // real uploads instead of concluding the upload failed.
+  const driveFiles = await prisma.projectFile.findMany({
+    where: { projectId: project.id },
+    orderBy: { createdAt: "desc" },
+    take: A1_DRIVE_INVENTORY_LIMIT,
+    // No relPath: the sandbox cannot use a blob path, and the goal text is
+    // persisted and shipped to the worker — keep it to what the agent needs.
+    select: { name: true, kind: true, size: true, createdAt: true },
+  });
+  const driveFileCount = await prisma.projectFile.count({ where: { projectId: project.id } });
   const a1ResearchContext = {
     family: decision.family, answers: modelDriven ? researchAnswers : researchAnswerContext(decideInput.answers ?? []),
     ...(modelDriven ? { researchGoal } : {}),
     files: { counts: facts.countsFiles, metadata: facts.metadataFiles, deTables: facts.deTables, tables: facts.otherTables, pdfs: facts.pdfs },
+    cloudDrive: {
+      fileCount: driveFileCount,
+      recentFiles: driveFiles.map((file) => ({
+        name: file.name,
+        kind: file.kind,
+        sizeBytes: String(file.size),
+        uploadedAt: file.createdAt.toISOString(),
+      })),
+      note: "云盘文件清单（仅元数据）。A1 沙箱不会自动挂载这些字节；只有绑定为输入后，才会以只读 /inputs/<alias> 出现在执行环境里。清单里有文件不等于执行环境能读到字节。",
+    },
     metadataGroupColumn: facts.metadataGroupColumn, metadataGroupCount: facts.metadataGroupCount,
   };
   const cards: ChatCard[] = [];
@@ -1671,6 +1695,12 @@ type AgentToolContext = DataToolContext & {
 
 /** How many tool round-trips a single turn may take before answering. */
 export const MAX_TOOL_ROUNDS = 12;
+
+/**
+ * Newest cloud-drive files handed to an A1 proposal as metadata. Bounded because
+ * `a1ProposalParams` refuses a goal longer than 10k characters.
+ */
+export const A1_DRIVE_INVENTORY_LIMIT = 20;
 
 /**
  * One chat completion for a turn, with a bounded read-only tool loop.
