@@ -32,7 +32,7 @@ export function DocsShell({
             <BrandMark size={30} />
             <span className="ml-2 text-[18px] font-semibold tracking-tight">BioAgent</span>
           </Link>
-          <div className="mx-auto hidden w-full max-w-[560px] md:block">
+          <div className="mx-auto hidden w-full max-w-[440px] md:block">
             <div className="flex h-10 items-center gap-2 rounded-xl border border-[#dedacd] bg-[#fbfaf6] px-3 text-sm text-[#7b786b]">
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 <circle cx="11" cy="11" r="7" />
