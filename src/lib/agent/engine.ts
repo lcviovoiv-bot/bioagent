@@ -488,7 +488,7 @@ export async function runZhisheng(input: {
         clarification?: ClarificationCard;
       };
       let scientific: ScientificTurn;
-      const a1Transport = driveWorkIntent ? "off" : strictA1Transport();
+      const a1Transport = strictA1Transport();
       if (a1Transport !== "off") {
         if (a1Transport === "kernel") await stageKernelProjectFiles(project.id);
         const worker = a1Transport === "loop" ? strictA1WorkerConfig(conv.id) : undefined;
