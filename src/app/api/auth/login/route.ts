@@ -19,22 +19,26 @@ export async function POST(req: Request) {
   // answers JSON (bad request) instead of an unhandled parse error.
   const body = (await req.json().catch(() => ({}))) as {
     phone?: string;
+    email?: string;
     password?: string;
     smsCode?: string;
     mode?: string;
   };
   const mode = parseMode(body.mode);
   const phone = normalizePhone(body.phone || "");
+  const email = (body.email || "").trim().toLowerCase();
 
-  let user = await prisma.user.findFirst({ where: { phone } });
+  let user = email
+    ? await prisma.user.findFirst({ where: { email } })
+    : await prisma.user.findFirst({ where: { phone } });
 
   if (mode === "password") {
     // Password sign-in remains for existing accounts only.
-    if (!user) return NextResponse.json({ error: "手机号或密码错误" }, { status: 401 });
+    if (!user) return NextResponse.json({ error: email ? "邮箱或密码错误" : "手机号或密码错误" }, { status: 401 });
     // Password sign-in is phone + password only. An SMS code is not a second
     // factor here; register, password reset, and SMS-mode login keep theirs.
     if (!verifyPassword(body.password || "", user.passwordHash)) {
-      return NextResponse.json({ error: "手机号或密码错误" }, { status: 401 });
+      return NextResponse.json({ error: email ? "邮箱或密码错误" : "手机号或密码错误" }, { status: 401 });
     }
   } else {
     if (!isValidPhone(phone)) return NextResponse.json({ error: "请填写大陆 11 位手机号" }, { status: 400 });

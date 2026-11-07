@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { LoginPanel } from "@/components/auth/login-panel";
+import { BiomniEmailLogin } from "@/components/auth/biomni-email-login";
 import { PRODUCT_NAME_EN, PRODUCT_NAME_ZH } from "@/lib/brand";
 import {
   META_DESCRIPTION,
@@ -31,5 +31,5 @@ export const metadata: Metadata = {
 };
 
 export default function HomePage() {
-  return <LoginPanel />;
+  return <BiomniEmailLogin />;
 }
