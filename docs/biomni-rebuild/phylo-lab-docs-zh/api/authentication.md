@@ -1,52 +1,59 @@
-# 认证
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
 
-> 创建 API key 并对 BioAgent API 请求进行认证
+# Authentication
 
-## 套餐与计费
+> Create an API key and authenticate your requests to the Phylo API
 
-要使用 API，您的工作区必须使用 Pro 或 Team 套餐。
+## Plan and billing
 
-API 用量仅从工作区的预付费余额中扣除，不会使用每日的 credit 额度。
-如需充值，请在 [BioAgent Lab](https://biomni.phylo.bio) 中打开 **Settings → Billing**。
-如果预付费余额为空，API 将拒绝启动工作的请求，并返回 `400` 错误，
-错误码为 `payment_required`。
+To use the API, your workspace must be on a Pro or Team plan.
 
-## 创建 API key
+API usage draws only on your workspace's prepaid balance. It does not use your
+daily credit allowance. To add funds, open **Settings → Billing** in
+[Biomni Lab](https://biomni.phylo.bio). If the prepaid balance is empty, the API
+refuses requests that start work and returns a `400` error with the code
+`payment_required`.
 
-每个 key 在其创建时所在的工作区内生效，拥有您在该工作区中的权限。
+## Create an API key
 
-1. 在 [BioAgent Lab](https://biomni.phylo.bio) 中，打开 **Settings → API Keys**。
-2. 点击 **Create key**，为其命名（例如 `Batch analysis pipeline`），
-   并可选择设置过期时间。
+A key acts within the workspace it was created in, with your own permissions in
+that workspace.
+
+1. In [Biomni Lab](https://biomni.phylo.bio), open **Settings → API Keys**.
+2. Click **Create key**, give it a name (e.g. `Batch analysis pipeline`), and
+   optionally an expiration.
 
 > [!WARNING]
 >
-> 请像对待密码一样妥善保管您的 API key。任何持有该 key 的人都可以
-> 在该工作区内以您的身份执行操作。
+> Treat your API key like a password. Anyone with it can act as you within that
+> workspace.
 
 ## Base URL
 
-自助服务平台使用以下地址：
+For the self-serve platform, use:
 
 ```
-https://bioagent.cloud/v1
+https://api.phylo.bio/v1
 ```
 
-如果您是 Enterprise 客户，请联系您的 BioAgent 代表获取 API base URL。
+If you're an Enterprise customer, contact your Phylo representative for your
+API base URL.
 
-## 对请求进行认证
+## Authenticate a request
 
-将 key 作为 **bearer token** 通过 `Authorization` header 发送：
+Send the key as a **bearer token** in the `Authorization` header:
 
 ```bash curl theme={null}
-curl https://bioagent.cloud/v1/projects \
+curl https://api.phylo.bio/v1/projects \
   -H "Authorization: Bearer $PHYLO_API_KEY"
 ```
 
 ```python Python theme={null}
 import os, requests
 
-BASE = "https://bioagent.cloud/v1"
+BASE = "https://api.phylo.bio/v1"
 headers = {"Authorization": f"Bearer {os.environ['PHYLO_API_KEY']}"}
 
 resp = requests.get(f"{BASE}/projects", headers=headers)
@@ -54,18 +61,22 @@ resp.raise_for_status()
 print(resp.json())
 ```
 
-## 吊销 key
+## Revoke a key
 
-在 **Settings → API Keys** 中点击 **Revoke** 可立即永久禁用某个 key。
+From **Settings → API Keys**, **Revoke** disables a key immediately and
+permanently.
 
-key 可以设置过期时间。过期的 key 将自动失效。
+Keys can carry an expiration. An expired key stops working automatically.
 
-## 后续步骤
+## Next steps
 
-> [card] [快速开始](/docs/api/quickstart)
+> [card] [Quickstart](https://docs.biomni.phylo.bio/api/quickstart.md)
 >
-> Key → project → task → results，端到端流程。
+> Key → project → task → results, end to end.
 
-> [card] [错误处理](/docs/api/errors)
+> [card] [Errors](https://docs.biomni.phylo.bio/api/errors.md)
 >
-> 状态码、错误处理与重试。
+> Status codes, error handling, and retries.
+
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

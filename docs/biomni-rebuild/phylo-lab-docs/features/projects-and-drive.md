@@ -1,5 +1,5 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: /docs/llms.txt
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Projects & Drive
@@ -22,7 +22,7 @@ team. Open the project selector in the sidebar and choose
 
 ## Tasks
 
-A task is one conversation with BioAgent. Within a project, each task has its own:
+A task is one conversation with Biomni. Within a project, each task has its own:
 
 * message and execution history;
 * generated results;
@@ -35,7 +35,7 @@ same task.
 
 ## Project files and Results
 
-Uploaded and imported files belong to a project. BioAgent can use project files in
+Uploaded and imported files belong to a project. Biomni can use project files in
 that project's tasks, and you can select an existing file from **+ Add** without
 uploading it again.
 
@@ -60,7 +60,7 @@ Drive is the project-level file browser. Use it to:
 * inspect project file activity.
 
 Cloud imports copy external files into project storage. See
-[Cloud Storage](/docs/features/cloud-storage) for supported import flows.
+[Cloud Storage](https://docs.biomni.phylo.bio/features/cloud-storage.md) for supported import flows.
 
 ## Project settings
 
@@ -68,7 +68,7 @@ Open **Settings → Projects** and select a project.
 
 ### Project context
 
-Describe durable facts BioAgent should know in every new task, such as the study,
+Describe durable facts Biomni should know in every new task, such as the study,
 organism, assay, cohort, or dataset conventions.
 
 ### Custom instructions
@@ -94,7 +94,7 @@ Team workspaces can share a project as Viewer, Editor, or Admin.
 Project tasks and files inherit that access. Only the person who currently has
 chat access can steer a task, and only the task creator can edit its notes.
 
-See [Collaboration](/docs/features/collaboration) for the complete role model.
+See [Collaboration](https://docs.biomni.phylo.bio/features/collaboration.md) for the complete role model.
 
 
 This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

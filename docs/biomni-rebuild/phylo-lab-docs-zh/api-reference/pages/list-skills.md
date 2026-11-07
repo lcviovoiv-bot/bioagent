@@ -1,10 +1,14 @@
-# 列出技能
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
 
-> 列出你可以在任务中运行的技能。
+# List skills
 
-技能是来自 BioAgent 目录的封装工作流，例如有据可依的文献综述或基因组编辑设计流程。此接口返回内置技能和你的自定义技能。
+> List the skills you can run in a task.
 
-在 `POST /tasks/{id}/messages` 中将条目的 `id` 或 `name` 作为 `skill` 传入即可运行。`owner_type` 为 `system` 表示内置技能，为 `user` 表示你的自定义技能。
+A skill is a packaged workflow from the Biomni catalog, such as a grounded literature review or a genome-editing design routine. This returns both built-in skills and your own.
+
+Pass an entry's `id` or `name` as `skill` on `POST /tasks/{id}/messages` to run it. `owner_type` is `system` for a built-in skill and `user` for one of your own.
 
 
 ## OpenAPI
@@ -16,10 +20,10 @@ info:
   description: Public API for Phylo, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://bioagent.cloud/v1
+  - url: https://api.phylo.bio/v1
     description: >-
       Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://bioagent.cloud/enterprise.
+      get their API base URL. Learn more at https://phylo.bio/enterprise.
 security: []
 paths:
   /experimental/skills:
@@ -152,3 +156,5 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

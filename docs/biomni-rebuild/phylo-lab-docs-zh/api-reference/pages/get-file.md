@@ -1,8 +1,12 @@
-# 获取文件
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
 
-> 获取一个已上传文件的元数据。
+# Get a file
 
-返回元数据，而非文件内容。使用 `GET /experimental/files/{id}/content` 下载文件。
+> Get metadata for one uploaded file.
+
+Returns metadata, not contents. Download the file with `GET /experimental/files/{id}/content`.
 
 
 ## OpenAPI
@@ -14,10 +18,10 @@ info:
   description: Public API for Phylo, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://bioagent.cloud/v1
+  - url: https://api.phylo.bio/v1
     description: >-
       Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://bioagent.cloud/enterprise.
+      get their API base URL. Learn more at https://phylo.bio/enterprise.
 security: []
 paths:
   /experimental/files/{file_id}:
@@ -121,3 +125,5 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

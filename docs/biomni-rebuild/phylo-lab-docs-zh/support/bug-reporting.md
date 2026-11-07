@@ -1,37 +1,47 @@
-# 报告 Bug
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
 
-> 提供 BioAgent 团队调查产品问题所需的详细信息
+# Report a Bug
 
-对于自助式 BioAgent Lab，最快的报告流程已内置于产品中：
+> Send the details the Biomni team needs to investigate a product issue
 
-1. 在侧边栏中选择 **Help**。
-2. 选择 **Report a Bug**。
-3. 描述问题并提交报告。
+For self-serve Biomni Lab, the fastest reporting flow is built into the product:
 
-如果 **Report a Bug** 选项不存在，请使用 **Live Chat** 或发送邮件给支持团队。
+1. Select **Help** in the sidebar.
+2. Choose **Report a Bug**.
+3. Describe the problem and submit the report.
 
-## 需要包含的信息
+If **Report a Bug** is not present, use **Live Chat** or email support.
 
-* 您试图执行的操作；
-* 实际发生了什么以及您期望的结果；
-* 可复现该问题的步骤；
-* 受影响的任务或项目；
-* 大致时间及您所在的时区；
-* 您使用的浏览器或客户端；以及
-* 有助于说明问题行为的截图或屏幕录制。
+## What to include
 
-如果是科学结果不正确，还请注明输入文件、有争议的结论或输出，以及您期望 BioAgent 使用的证据。
+* what you were trying to do;
+* what happened and what you expected instead;
+* steps that reproduce the issue;
+* the affected task or project;
+* the approximate time and your time zone;
+* the browser or client you were using; and
+* a screenshot or screen recording when it helps explain the behavior.
 
-## 保护敏感信息
+For an incorrect scientific result, also identify the input file, disputed
+claim or output, and the evidence you expected Biomni to use.
 
-请勿在报告中粘贴密码、API 密钥、访问令牌、私钥或其他凭证。除非您所在组织的已批准支持流程明确允许，否则请避免添加受监管或敏感的源数据。
+## Protect sensitive information
 
-## 其他支持渠道
+Do not paste passwords, API keys, access tokens, private keys, or credentials
+into a report. Avoid adding regulated or sensitive source data unless the
+approved support process for your organization explicitly permits it.
 
-> [card] [客户支持](/docs/support/customer-support)
+## Other support channels
+
+> [card] [Customer support](https://docs.biomni.phylo.bio/support/customer-support.md)
 >
-> 实时聊天、邮件及工作区专属支持。
+> Live Chat, email, and workspace-specific support.
 
-> [card] [BioAgent 社区](https://join.slack.com/t/biomnigroup/shared_invite/zt-478z7aarm-~JC0jFpGZZorug6FhcuZFA)
+> [card] [Biomni community](https://join.slack.com/t/biomnigroup/shared_invite/zt-478z7aarm-~JC0jFpGZZorug6FhcuZFA)
 >
-> 与其他研究人员讨论产品使用。
+> Discuss product usage with other researchers.
+
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

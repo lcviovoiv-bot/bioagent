@@ -1,24 +1,28 @@
-# 上传文件
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
 
-> 发起上传以使 agent 能在任务中使用该文件。
+# Upload a file
 
-文件直接上传到云存储。API 返回上传目标地址，不接收文件字节。响应中的 `upload_type` 决定上传流程，根据你声明的 `size_bytes` 自动选择。
+> Start an upload so the agent can use the file in a task.
+
+Uploads go directly to cloud storage. The API returns an upload target and never receives the bytes. The response's `upload_type` selects the flow and is chosen from the `size_bytes` you declare.
 
 ### `upload_type: "single"`
 
-1. `POST /experimental/files` 返回 `file_id`、`upload_url` 以及随字节一起发送的 `fields`。
-2. 将字节以 multipart form-data 形式 POST 到 `upload_url`，`fields` 中的每个键都作为表单字段包含在内。成功返回 `204 No Content`。
-3. 调用 `POST /experimental/files/{file_id}/finalize`，请求体为空。
+1. `POST /experimental/files` returns a `file_id`, an `upload_url`, and the `fields` to send with the bytes.
+2. POST the bytes to `upload_url` as multipart form-data, with every key in `fields` included as a form field. Success returns `204 No Content`.
+3. `POST /experimental/files/{file_id}/finalize` with an empty body.
 
 ### `upload_type: "multipart"`
 
-1. `POST /experimental/files` 返回 `file_id`、`upload_id`、`part_size_bytes` 和 `part_count`。
-2. 将文件分成 `part_count` 个大小为 `part_size_bytes` 的分片。最后一个分片为剩余部分。
-3. 调用 `POST /experimental/files/{file_id}/parts`，传入 `upload_id` 和所需分片编号，返回每个分片的 PUT URL。可以分批请求。
-4. 将每个分片 PUT 到其对应的 URL，并保留该分片编号的 `ETag` 响应头。
-5. 调用 `POST /experimental/files/{file_id}/finalize`，传入 `{ "upload_id": "…", "parts": [{ "part_number": 1, "etag": "…" }, … ] }`。
+1. `POST /experimental/files` returns a `file_id`, an `upload_id`, a `part_size_bytes`, and a `part_count`.
+2. Split the file into `part_count` chunks of `part_size_bytes`. The last chunk is the remainder.
+3. `POST /experimental/files/{file_id}/parts` with the `upload_id` and the part numbers you want, which returns a PUT URL per part. You can request them in batches.
+4. PUT each chunk to its URL and keep the `ETag` response header for that part number.
+5. `POST /experimental/files/{file_id}/finalize` with `{ "upload_id": "…", "parts": [{ "part_number": 1, "etag": "…" }, … ] }`.
 
-完成上传后，在 `POST /experimental/tasks/{id}/messages` 的 `file_ids` 中传入 `file_id` 将文件附加到任务。
+Once finalized, attach the `file_id` to a task with `file_ids` on `POST /experimental/tasks/{id}/messages`.
 
 
 ## OpenAPI
@@ -30,10 +34,10 @@ info:
   description: Public API for Phylo, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://bioagent.cloud/v1
+  - url: https://api.phylo.bio/v1
     description: >-
       Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://bioagent.cloud/enterprise.
+      get their API base URL. Learn more at https://phylo.bio/enterprise.
 security: []
 paths:
   /experimental/files:
@@ -222,3 +226,5 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

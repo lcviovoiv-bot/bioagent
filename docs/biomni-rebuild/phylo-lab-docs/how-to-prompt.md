@@ -1,13 +1,13 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: /docs/llms.txt
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # How to Prompt
 
-> Give BioAgent a clear scientific goal, the right inputs, and useful constraints
+> Give Biomni a clear scientific goal, the right inputs, and useful constraints
 
 You do not need to write a formal protocol before starting. A strong request
-makes the scientific goal and evidence boundary clear, then lets BioAgent plan the
+makes the scientific goal and evidence boundary clear, then lets Biomni plan the
 implementation.
 
 ## Start with the outcome
@@ -55,7 +55,7 @@ sheet, columns, groups, or identifiers matter.
 ## State constraints without over-specifying
 
 Specify a method when it is scientifically required. Otherwise, state the
-constraint and ask BioAgent to choose and justify the method.
+constraint and ask Biomni to choose and justify the method.
 
 ```text theme={null}
 Use a method appropriate for paired count data. Before running it, explain the
@@ -82,12 +82,12 @@ output files.
 ```
 
 For literature or database research, ask for linked sources next to the claims
-they support. For data analysis, ask BioAgent to separate observed results from
+they support. For data analysis, ask Biomni to separate observed results from
 interpretation.
 
 ## Use follow-up turns
 
-Keep related refinement in the same task so BioAgent can use the conversation and
+Keep related refinement in the same task so Biomni can use the conversation and
 generated files.
 
 ```text theme={null}
@@ -100,7 +100,7 @@ assumptions, and results for each analysis easier to review.
 
 ## When you are unsure
 
-Ask BioAgent to identify missing information before it acts:
+Ask Biomni to identify missing information before it acts:
 
 ```text theme={null}
 I want to test changes across three timepoints in this RNA-seq experiment. Read
@@ -109,7 +109,7 @@ model. Do not run the analysis yet.
 ```
 
 For high-impact conclusions, finish with an explicit verification request and
-run [Scientific Review](/docs/features/scientific-review).
+run [Scientific Review](https://docs.biomni.phylo.bio/features/scientific-review.md).
 
 
 This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

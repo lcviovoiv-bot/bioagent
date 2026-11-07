@@ -1,10 +1,10 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: /docs/llms.txt
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Rate limits
 
-> Request limits for each BioAgent API endpoint
+> Request limits for each Phylo API endpoint
 
 Limits are per API key, per minute.
 

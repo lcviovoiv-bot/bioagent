@@ -1,62 +1,80 @@
-# 简介
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
 
-> 一个让 AI 智能体分析数据、调用工具并产出可验证结果的研究工作台
+# Introduction
 
-BioAgent Lab 是面向生物医学与生命科学研究的 AI 研究工作台。你只需用自然语言描述研究目标，BioAgent 即可在同一任务中检查你的文件、检索科学文献、编写并运行代码、调用专业工具，并返回最终结果。
+> A research workspace where an AI agent can analyze data, run tools, and produce verifiable results
 
-## 你可以做什么
+Biomni Lab is an AI research workspace for biomedical and life-science work. You
+describe a goal in natural language; Biomni can inspect your files, search
+scientific sources, write and run code, use specialized tools, and return
+results in the same task.
 
-BioAgent 支持的工作包括：
+## What you can do
 
-* 文献与数据库检索，附带可追溯的来源链接；
-* 统计分析与可直接投稿的可视化图表；
-* 基因组学、转录组学、单细胞及多组学分析流程；
-* 蛋白质结构预测与分子设计；
-* 自定义 Python、R 及 Shell 分析脚本；
-* 大规模 CPU、高内存、GPU 或流水线计算任务。
+Biomni supports work such as:
 
-具体可用的资源、模型和集成功能取决于你的订阅方案与工作区配置。
+* literature and database research with linked sources;
+* statistical analysis and publication-ready visualization;
+* genomics, transcriptomics, single-cell, and multi-omics workflows;
+* protein structure prediction and molecular design;
+* custom Python, R, and shell-based analysis; and
+* larger CPU, high-memory, GPU, or pipeline workloads.
 
-## 工作的组织方式
+The exact resources, models, and integrations available depend on your plan and
+workspace configuration.
 
-> [card] [项目](/docs/features/projects-and-drive)
+## How work is organized
+
+> [card] [Projects](https://docs.biomni.phylo.bio/features/projects-and-drive.md)
 >
-> 围绕一个研究问题或数据集，将相关任务和文件组织在一起。
+> Group related tasks and files around a research question or dataset.
 
-> [card] 任务
+> [card] Tasks
 >
-> 在一个聚焦的对话中完成一条分析或研究线索。
+> Keep one analysis or research thread in a focused conversation.
 
-> [card] [技能](/docs/features/skills-and-capabilities)
+> [card] [Skills](https://docs.biomni.phylo.bio/features/skills-and-capabilities.md)
 >
-> 将可复用的领域特定分析流程附加到请求中。
+> Attach reusable, domain-specific workflows to a request.
 
-> [card] 结果
+> [card] Results
 >
-> 预览、下载并继续处理已生成的文件。
+> Preview, download, and continue working with generated files.
 
-每个账户默认包含一个 **Quick Tasks** 项目，用于处理临时性的一次性工作。当多组任务需要共享文件、上下文、指令或协作者时，可以创建额外的项目。
+Every account starts with a **Quick Tasks** project for one-off work. Create
+additional projects when tasks should share files, context, instructions, or
+collaborators.
 
-## 发送请求后的工作流程
+## What happens after you send a request
 
-BioAgent 会规划工作步骤，在需要计算时启动隔离的云端工作区，并在任务推进过程中实时展示工具调用情况。生成的产物会出现在对话窗口和结果面板中。长时间运行的计算任务可作为后台作业继续执行，并回报到同一任务。
+Biomni can plan the work, start an isolated cloud workspace when computation is
+needed, and show its tool activity as the task progresses. Generated artifacts
+appear in the conversation and Results panel. Long-running compute can continue
+as background work and report back to the same task.
 
-BioAgent 是助手，而非权威。请务必检查原始素材、参数、生成文件和重要结论。对于高风险工作，请使用[科学审查](/docs/features/scientific-review)功能并进行独立的专家审核。
+Biomni is an assistant, not an authority. Inspect source material, parameters,
+generated files, and important conclusions. For high-stakes work, use
+[Scientific Review](https://docs.biomni.phylo.bio/features/scientific-review.md) and independent expert review.
 
-## 从这里开始
+## Start here
 
-> [card] [快速入门](/docs/quickstart)
+> [card] [Quickstart](https://docs.biomni.phylo.bio/quickstart.md)
 >
-> 运行你的第一个任务并处理其输出结果。
+> Run a first task and work with its output.
 
-> [card] [提示词指南](/docs/how-to-prompt)
+> [card] [How to prompt](https://docs.biomni.phylo.bio/how-to-prompt.md)
 >
-> 为 BioAgent 提供所需的上下文和约束条件。
+> Give Biomni the context and constraints it needs.
 
-> [card] [技能](/docs/features/skills-and-capabilities)
+> [card] [Skills](https://docs.biomni.phylo.bio/features/skills-and-capabilities.md)
 >
-> 从可复用的科学分析流程开始。
+> Start from a reusable scientific workflow.
 
-> [card] [模型与计算](/docs/features/models-and-compute)
+> [card] [Models & Compute](https://docs.biomni.phylo.bio/features/models-and-compute.md)
 >
-> 选择模型配置并了解执行机制。
+> Choose a model profile and understand execution.
+
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

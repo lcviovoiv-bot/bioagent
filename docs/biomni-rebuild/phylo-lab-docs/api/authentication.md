@@ -1,10 +1,10 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: /docs/llms.txt
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Authentication
 
-> Create an API key and authenticate your requests to the BioAgent API
+> Create an API key and authenticate your requests to the Phylo API
 
 ## Plan and billing
 
@@ -12,7 +12,7 @@ To use the API, your workspace must be on a Pro or Team plan.
 
 API usage draws only on your workspace's prepaid balance. It does not use your
 daily credit allowance. To add funds, open **Settings → Billing** in
-[BioAgent Lab](https://biomni.phylo.bio). If the prepaid balance is empty, the API
+[Biomni Lab](https://biomni.phylo.bio). If the prepaid balance is empty, the API
 refuses requests that start work and returns a `400` error with the code
 `payment_required`.
 
@@ -21,7 +21,7 @@ refuses requests that start work and returns a `400` error with the code
 A key acts within the workspace it was created in, with your own permissions in
 that workspace.
 
-1. In [BioAgent Lab](https://biomni.phylo.bio), open **Settings → API Keys**.
+1. In [Biomni Lab](https://biomni.phylo.bio), open **Settings → API Keys**.
 2. Click **Create key**, give it a name (e.g. `Batch analysis pipeline`), and
    optionally an expiration.
 
@@ -35,10 +35,10 @@ that workspace.
 For the self-serve platform, use:
 
 ```
-https://bioagent.cloud/v1
+https://api.phylo.bio/v1
 ```
 
-If you're an Enterprise customer, contact your BioAgent representative for your
+If you're an Enterprise customer, contact your Phylo representative for your
 API base URL.
 
 ## Authenticate a request
@@ -46,14 +46,14 @@ API base URL.
 Send the key as a **bearer token** in the `Authorization` header:
 
 ```bash curl theme={null}
-curl https://bioagent.cloud/v1/projects \
+curl https://api.phylo.bio/v1/projects \
   -H "Authorization: Bearer $PHYLO_API_KEY"
 ```
 
 ```python Python theme={null}
 import os, requests
 
-BASE = "https://bioagent.cloud/v1"
+BASE = "https://api.phylo.bio/v1"
 headers = {"Authorization": f"Bearer {os.environ['PHYLO_API_KEY']}"}
 
 resp = requests.get(f"{BASE}/projects", headers=headers)
@@ -70,11 +70,11 @@ Keys can carry an expiration. An expired key stops working automatically.
 
 ## Next steps
 
-> [card] [Quickstart](/docs/api/quickstart)
+> [card] [Quickstart](https://docs.biomni.phylo.bio/api/quickstart.md)
 >
 > Key → project → task → results, end to end.
 
-> [card] [Errors](/docs/api/errors)
+> [card] [Errors](https://docs.biomni.phylo.bio/api/errors.md)
 >
 > Status codes, error handling, and retries.
 

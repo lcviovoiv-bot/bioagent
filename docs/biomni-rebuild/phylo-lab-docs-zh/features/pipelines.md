@@ -1,48 +1,74 @@
-# 流水线
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
 
-> 使用 Nextflow 准备、运行和审查科学工作流
+# Pipelines
 
-Pipelines 对样本运行一系列定义好的分析步骤。BioAgent 可以帮助准备输入和解读结果，而 **Nextflow** 在托管云计算上协调工作流。
+> Prepare, run, and review scientific workflows with Nextflow
 
-BioAgent 支持 [nf-core 社区](https://nf-co.re/)中选定的版本化 pipeline 和兼容的自定义 Nextflow 工作流。从主导航打开 **Pipelines** 浏览工作区中可用的已建立 pipeline。
-你也可以从 **Capabilities** 中的 pipeline 示例开始。
+Pipelines run a defined series of analysis steps across samples. Biomni can help
+prepare inputs and interpret results, while **Nextflow** coordinates the
+workflow on managed cloud compute.
 
-## 准备运行
+Phylo supports selected versioned pipelines from the [nf-core
+community](https://nf-co.re/) and compatible custom Nextflow workflows. Open
+**Pipelines** from the main navigation to browse established pipelines available
+in your workspace.
+You can also start from a pipeline example in **Capabilities**.
 
-在任务中，通过 **+ Add → Resources** 添加 pipeline，并用 `@` 引用你的输入文件。让 BioAgent 检查输入和配置。例如：
+## Prepare a run
 
-```text theme={null}
-为这些文件准备一次 nf-core/rnaseq 运行。先检查样本匹配和参数，
-启动前把配置给我看。
-```
-
-启动前，请确认：
-
-* pipeline 与你的分析匹配；
-* 样本和元数据正确；以及
-* 参考序列和参数适合你的研究。
-
-你也可以提供自定义工作流。包含其 `main.nf`、所需模块或配置文件以及输入数据。让 BioAgent 检查文件并解释工作流的预期输入和输出。
-
-## 监控与审查
-
-在任务中，你可以查看：
-
-* 总体和进程级别的进度；
-* 日志和错误详情；以及
-* 可用时查看报告和输出。
-
-如果运行失败，让 BioAgent 解释错误并建议下一步。你可能可以恢复已完成的工作，或需要修正输入后重新运行。
-
-将完成的输出与科学结果一起审查。运行详情和输出 lineage 可以帮助识别哪个进程生成了某个文件。将 pipeline 版本、输入、参考序列和参数与分析一起保留。
-
-要在不使用自己的测序文件的情况下探索运行生命周期，可以让 BioAgent 使用 `nf-core/rnaseq` 测试 profile：
+In a task, add a pipeline from **+ Add → Resources** and reference your input
+files with `@`. Ask Biomni to check the inputs and configuration. For example:
 
 ```text theme={null}
-用 test profile 运行 nf-core/rnaseq。启动前先给我看配置，
-运行后总结过程和输出。
+Prepare an nf-core/rnaseq run for these files. Check sample matching and
+parameters, then show me the configuration before starting.
 ```
 
-确认方法和参数适合你的研究问题。在有代表性的数据上验证新的或修改过的工作流。BioAgent 可以帮助准备和解读运行，但研究人员仍需对审查方法和结果负责。
+Before launch, review that:
 
-[Nextflow](https://www.nextflow.io/) 是由 [Seqera](https://seqera.io/) 及其贡献者社区开发的开源工作流系统。BioAgent 支持 Nextflow 和选定的 [nf-core](https://nf-co.re/) pipeline。BioAgent 和 BioAgent 是独立产品，与 Seqera 或 nf-core 没有关联、赞助或背书关系。
+* the pipeline matches your analysis;
+* samples and metadata are correct; and
+* references and parameters fit your study.
+
+You can also provide a custom workflow. Include its `main.nf`, required modules
+or config files, and input data. Ask Biomni to check the files and explain the
+workflow's expected inputs and outputs.
+
+## Monitor and review
+
+In the task, you can follow:
+
+* overall and process-level progress;
+* logs and error details; and
+* reports and outputs when available.
+
+If a run fails, ask Biomni to explain the error and suggest a next step. You may
+be able to resume completed work or need to correct the inputs and run again.
+
+Review completed outputs alongside the scientific results. Run details and
+output lineage can help identify which process produced a file. Keep the
+pipeline version, inputs, references, and parameters with your analysis.
+
+To explore the run lifecycle without your own sequencing files, ask Biomni to
+use the `nf-core/rnaseq` test profile:
+
+```text theme={null}
+Run nf-core/rnaseq with its test profile. Show me the configuration before
+launching, then summarize the run and outputs.
+```
+
+Check that the method and parameters fit your research question. Validate new
+or modified workflows on representative data. Biomni can help prepare and
+interpret a run, but researchers remain responsible for reviewing the method
+and results.
+
+[Nextflow](https://www.nextflow.io/) is an open-source workflow system developed
+by [Seqera](https://seqera.io/) and its contributor community. Biomni supports
+Nextflow and selected [nf-core](https://nf-co.re/) pipelines. Phylo and Biomni
+are independent products and are not affiliated with, sponsored by, or endorsed
+by Seqera or nf-core.
+
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

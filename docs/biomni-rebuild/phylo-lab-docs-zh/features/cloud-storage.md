@@ -1,33 +1,47 @@
-# 云存储
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
 
-> 从已连接的 Drive 或公开链接将文件导入项目
+# Cloud Storage
 
-云导入会将选定的外部文件复制到当前项目中。可用的来源取决于你的套餐和工作区。
+> Bring files into a project from connected drives or public links
 
-## 将文件导入项目
+Cloud imports copy selected external files into the current project. Available
+sources depend on your plan and workspace.
 
-在任务中：
+## Import files into a project
 
-1. 在输入框中选择 **+ Add**。
-2. 选择 **Import from cloud storage**。
-3. 连接一个提供商，粘贴一个受支持的公开链接，或选择一个可用的来源。
-4. 选择要导入的文件或文件夹。
-5. 等待导入完成后再让 BioAgent 使用这些文件。
+From a task:
 
-导入的文件会被复制到 BioAgent 管理的项目存储中。它们随后与其他项目文件行为一致：经过授权的项目成员可以根据其项目角色浏览、预览、下载和附加这些文件。
+1. Select **+ Add** in the composer.
+2. Choose **Import from cloud storage**.
+3. Connect a provider, paste a supported public link, or select an available
+   source.
+4. Choose the files or folders to import.
+5. Wait for the import to finish before asking Biomni to use the files.
 
-云导入支持提供商连接和选定的公开链接，包括 Google Drive、Dropbox 和 S3 来源。对话框中显示的具体选项可能因工作区而异。
+Imported files are copied into Biomni-managed project storage. They then behave
+like other project files: authorized project members can browse, preview,
+download, and attach them according to their project role.
+
+Cloud imports support provider connections and selected public links, including
+Google Drive, Dropbox, and S3 sources. The exact choices shown in the dialog can
+vary by workspace.
 
 > [!NOTE]
 >
-> 云导入是一份副本。之后更新源文件不会自动更新已导入的项目文件。
+> A cloud import is a copy. Updating the source file later does not automatically
+> update the imported project file.
 
-## 选择合适的方式
+## Choose the right option
 
-| 目的 | 使用 |
+| Goal | Use |
 | - | - |
-| 在项目中处理一份稳定的副本 | 云导入 |
-| 附加本地文件或文件夹 | 上传文件 / 上传文件夹 |
-| 将生成的输出与任务关联 | Results |
+| Work on a stable copy inside a project | Cloud import |
+| Attach a local file or folder | Upload files / Upload folder |
+| Keep generated output with the task | Results |
 
-关于项目文件组织，请参阅 [Projects & Drive](/docs/features/projects-and-drive)。
+For project file organization, see [Projects & Drive](https://docs.biomni.phylo.bio/features/projects-and-drive.md).
+
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

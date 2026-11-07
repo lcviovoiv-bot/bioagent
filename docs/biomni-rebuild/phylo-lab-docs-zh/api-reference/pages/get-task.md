@@ -1,20 +1,24 @@
-# 获取任务
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
 
-> 获取任务、其状态以及相关的科学审查。
+# Get a task
 
-任务最终状态为 `completed`、`failed` 或 `cancelled`。再次读取此端点可获取当前状态。
+> Get a task, its status, and any scientific reviews of it.
 
-| `status` | 含义 |
+A task settles at `completed`, `failed`, or `cancelled`. Read this endpoint again for its current status.
+
+| `status` | Meaning |
 | - | - |
-| `idle` | 尚未发送任何消息 |
-| `running` | agent 正在工作 |
-| `completed` | agent 已完成本轮工作且无后台任务在运行 |
-| `failed` | 最新的 agent 消息携带 `error`，或任务因工作空间预付额度用尽而停止 |
-| `cancelled` | 你已停止该任务 |
+| `idle` | No message has been sent yet |
+| `running` | The agent is working |
+| `completed` | The agent finished this turn and no background work is running |
+| `failed` | The latest agent message carries an `error`, or the task stopped because your workspace's prepaid credits ran out |
+| `cancelled` | You stopped the task |
 
-当任务因工作空间预付额度用尽而停止时，`status` 为 `failed`，`error` 说明原因，`code` 为 `payment_required`。充值后发送新消息即可继续任务。
+When a task stops because your workspace's prepaid credits ran out, `status` is `failed` and `error` says why, with `code` `payment_required`. Send a new message after adding credits to continue the task.
 
-`reviews` 包含此任务的[科学审查](/docs/api-reference/pages/review-task)，每条审查包含其 `status`、持有审查结果的消息的 `message_id`，以及失败时的 `error_message`。审查在写入结果后出现。
+`reviews` holds the [scientific reviews](https://docs.biomni.phylo.bio/api-reference/pages/review-task.md) of this task, each with its `status`, the `message_id` of the message holding the findings, and `error_message` on a failure. A review appears once it has written its findings.
 
 
 ## OpenAPI
@@ -26,10 +30,10 @@ info:
   description: Public API for Phylo, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://bioagent.cloud/v1
+  - url: https://api.phylo.bio/v1
     description: >-
       Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://bioagent.cloud/enterprise.
+      get their API base URL. Learn more at https://phylo.bio/enterprise.
 security: []
 paths:
   /experimental/tasks/{task_id}:
@@ -221,3 +225,5 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

@@ -1,5 +1,5 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: /docs/llms.txt
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Send a message
@@ -20,7 +20,7 @@ An unknown value returns `422`. The tier is fixed when the task is created, so i
 
 ### Skills
 
-`skill` runs a skill on your message. Pass an id or name from [List skills](/docs/api-reference/pages/list-skills); your `content` is the input. An unknown skill returns `404`. Ignored when you pass `task_id`.
+`skill` runs a skill on your message. Pass an id or name from [List skills](https://docs.biomni.phylo.bio/api-reference/pages/list-skills.md); your `content` is the input. An unknown skill returns `404`. Ignored when you pass `task_id`.
 
 ### Attached files
 
@@ -36,10 +36,10 @@ info:
   description: Public API for Phylo, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://bioagent.cloud/v1
+  - url: https://api.phylo.bio/v1
     description: >-
       Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://bioagent.cloud/enterprise.
+      get their API base URL. Learn more at https://phylo.bio/enterprise.
 security: []
 paths:
   /experimental/tasks/{task_id}/messages:

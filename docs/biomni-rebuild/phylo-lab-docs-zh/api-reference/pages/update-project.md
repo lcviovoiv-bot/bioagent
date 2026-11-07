@@ -1,8 +1,12 @@
-# 更新项目
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
 
-> 重命名项目或编辑其描述。
+# Update a project
 
-仅你发送的字段会被修改。发送空字符串（如 `"description": ""`）可清空字段。
+> Rename a project or edit its description.
+
+Only the fields you send change. Send an empty string, such as `"description": ""`, to clear a field.
 
 
 ## OpenAPI
@@ -14,10 +18,10 @@ info:
   description: Public API for Phylo, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://bioagent.cloud/v1
+  - url: https://api.phylo.bio/v1
     description: >-
       Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://bioagent.cloud/enterprise.
+      get their API base URL. Learn more at https://phylo.bio/enterprise.
 security: []
 paths:
   /projects/{project_id}:
@@ -129,3 +133,5 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

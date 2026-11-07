@@ -1,8 +1,12 @@
-# 删除任务
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
 
-> 删除任务及其消息。
+# Delete a task
 
-该任务将立即变得不可访问。agent 生成的文件属于项目所有，不会被删除。
+> Delete a task and its messages.
+
+The task becomes inaccessible immediately. Files the agent produced belong to the project and are not deleted.
 
 
 ## OpenAPI
@@ -14,10 +18,10 @@ info:
   description: Public API for Phylo, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://bioagent.cloud/v1
+  - url: https://api.phylo.bio/v1
     description: >-
       Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://bioagent.cloud/enterprise.
+      get their API base URL. Learn more at https://phylo.bio/enterprise.
 security: []
 paths:
   /experimental/tasks/{task_id}:
@@ -69,3 +73,5 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

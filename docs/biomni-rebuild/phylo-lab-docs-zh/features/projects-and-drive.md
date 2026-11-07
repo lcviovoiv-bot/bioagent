@@ -1,70 +1,100 @@
-# 项目与云盘
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
 
-> 组织相关任务、文件、结果和项目级指令
+# Projects & Drive
 
-Projects 将相关研究集中在一处。每个项目包含任务和项目级文件；它还可以为每个新任务提供上下文、指令和默认 Skills。
+> Organize related tasks, files, results, and project-wide instructions
 
-## Quick Tasks 和命名项目
+Projects keep related research in one place. Each project contains tasks and
+project-scoped files; it can also provide context, instructions, and default
+Skills to every new task.
 
-**Quick Tasks** 是用于临时工作的默认项目。它的行为与普通项目一致，包括任务间的文件共享，你可以像其他项目一样重命名它。
+## Quick Tasks and named projects
 
-当工作具有持久的研究问题、数据集或团队时，创建命名项目。在侧边栏中打开项目选择器并选择 **Create a new project**。
+**Quick Tasks** is the default project for one-off work. It behaves like a
+normal project, including file sharing between its tasks, and you can rename
+it like any other project.
 
-## 任务
+Create a named project when work has a durable research question, dataset, or
+team. Open the project selector in the sidebar and choose
+**Create a new project**.
 
-任务是与 BioAgent 的一次对话。在项目中，每个任务拥有自己的：
+## Tasks
 
-* 消息和执行历史；
-* 生成的结果；
-* 计划、计算活动和笔记；以及
-* 模型 profile。
+A task is one conversation with Biomni. Within a project, each task has its own:
 
-项目侧边栏显示其任务和当前活动。为不同目标或假设的分析使用不同任务；将后续细化保持在同一任务中。
+* message and execution history;
+* generated results;
+* plan, compute activity, and notes; and
+* model profile.
 
-## 项目文件和 Results
+The project sidebar shows its tasks and current activity. Use separate tasks for
+analyses with different goals or assumptions; keep follow-up refinement in the
+same task.
 
-上传和导入的文件归属于项目。BioAgent 可以在该项目的任务中使用项目文件，你可以从 **+ Add** 中选择已有文件而无需重新上传。
+## Project files and Results
 
-生成的任务输出显示在 **Results** 中，并与项目保持关联。根据文件类型，你可以预览、下载、重命名、移动或删除它。内部执行产物在普通文件视图中隐藏。
+Uploaded and imported files belong to a project. Biomni can use project files in
+that project's tasks, and you can select an existing file from **+ Add** without
+uploading it again.
+
+Generated task output appears in **Results** and remains associated with the
+project. Depending on the file type, you can preview, download, rename, move, or
+delete it. Internal execution artifacts are hidden from normal file views.
 
 > [!NOTE]
 >
-> 访问权限随项目而定。来自其他项目的文件必须经过复制、导入或通过可用的产品流程明确选择后，当前任务才能使用。
+> Access follows the project. A file from another project must be copied, imported,
+> or explicitly selected through an available product flow before the current
+> task can use it.
 
 ## Drive
 
-Drive 是项目级文件浏览器。使用它可以：
+Drive is the project-level file browser. Use it to:
 
-* 浏览文件夹、上传文件和生成的文件；
-* 上传文件或文件夹；
-* 预览和下载受支持的格式；
-* 在角色允许时重命名、移动或删除内容；以及
-* 查看项目文件活动。
+* browse folders, uploads, and generated files;
+* upload files or folders;
+* preview and download supported formats;
+* rename, move, or delete content when your role permits; and
+* inspect project file activity.
 
-云导入将外部文件复制到项目存储中。关于受支持的导入流程，请参阅 [Cloud Storage](/docs/features/cloud-storage)。
+Cloud imports copy external files into project storage. See
+[Cloud Storage](https://docs.biomni.phylo.bio/features/cloud-storage.md) for supported import flows.
 
-## 项目设置
+## Project settings
 
-打开 **Settings → Projects** 并选择一个项目。
+Open **Settings → Projects** and select a project.
 
-### 项目上下文
+### Project context
 
-描述 BioAgent 在每个新任务中应了解的持久信息，例如研究、物种、检测方法、队列或数据集约定。
+Describe durable facts Biomni should know in every new task, such as the study,
+organism, assay, cohort, or dataset conventions.
 
-### 自定义指令
+### Custom instructions
 
-设置项目特定的回复或工作流要求。这些指令比个人指令更具针对性，但不能覆盖安全控制。
+Set project-specific response or workflow requirements. These are more specific
+than personal instructions but cannot override safety controls.
 
-### 自动附加 Skills
+### Auto attached Skills
 
-选择应附加到每个新任务首条消息的 Skills。保持此列表简短，仅限于项目实际默认使用的工作流。
+Choose Skills that should be attached to the first message of every new task.
+Keep this list short and limited to workflows the project genuinely uses by
+default.
 
 > [!NOTE]
 >
-> 项目设置在任务创建时被捕获。编辑它们会影响新任务；现有任务保留其启动时的上下文、指令和 Skill 版本。
+> Project settings are captured when a task is created. Editing them affects new
+> tasks; existing tasks keep the context, instructions, and Skill versions they
+> started with.
 
-## 协作
+## Collaboration
 
-Team 工作区可以以 Viewer、Editor 或 Admin 身份共享项目。项目任务和文件继承该访问权限。只有当前拥有对话访问权的人才能操控任务，只有任务创建者才能编辑其笔记。
+Team workspaces can share a project as Viewer, Editor, or Admin.
+Project tasks and files inherit that access. Only the person who currently has
+chat access can steer a task, and only the task creator can edit its notes.
 
-关于完整的角色模型，请参阅 [Collaboration](/docs/features/collaboration)。
+See [Collaboration](https://docs.biomni.phylo.bio/features/collaboration.md) for the complete role model.
+
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

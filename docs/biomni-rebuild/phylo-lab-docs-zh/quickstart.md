@@ -1,99 +1,125 @@
-# 快速入门
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
 
-> 创建任务、添加数据，并处理 BioAgent 返回的结果
+# Quickstart
 
-本指南带你从一个空白任务走到一份可以检查和改进的结果。
+> Create a task, add your data, and work with Biomni's results
 
-## 1. 选择工作所属位置
+This guide takes you from a blank task to a result you can inspect and refine.
 
-一次性的问题用 **Quick Tasks**。如果是持续的实验或数据集，请创建项目，让项目下的任务共享文件和项目上下文。
+## 1. Choose where the work belongs
 
-创建项目时，打开侧边栏的项目选择器，选择**创建新项目**。给它一个清晰的名称；上下文、指令和自动附加的技能可以稍后在**设置 → 项目**中补充。
+Use **Quick Tasks** for a one-off question. For an ongoing experiment or dataset,
+create a project so its tasks can share files and project context.
 
-## 2. 创建任务
+To create a project, open the project selector in the sidebar and select
+**Create a new project**. Give it a clear name; you can add context,
+instructions, and auto attached Skills later under **Settings → Projects**.
 
-打开项目并创建新任务。一个任务就是与 BioAgent 的一段对话。让一个任务聚焦于一条分析线索，这样它的文件、决策和后续请求都更容易理解。
+## 2. Create a task
 
-如果模型选择器可用，**Standard** 是日常工作的默认选项。在选择 Fast、Max 或自定义模型之前，请先参阅[模型与计算](/docs/features/models-and-compute)。
+Open the project and create a new task. A task is one conversation with Biomni.
+Keep a task focused on one analysis thread so its files, decisions, and follow-up
+requests remain easy to understand.
 
-## 3. 添加文件、资源和技能
+If the model selector is available, **Standard** is the default for everyday
+work. See [Models & Compute](https://docs.biomni.phylo.bio/features/models-and-compute.md) before choosing Fast,
+Max, or a custom model.
 
-选择输入框旁边的 **+ 添加** 打开附件菜单：
+## 3. Add files, resources, and Skills
 
-* **上传文件**或**上传文件夹**添加本地数据。
-* **从已上传文件中选择**附加已有的项目文件。
-* **从云存储导入**在该功能启用时，将支持的外部文件复制到项目中。
-* **资源**打开数据库、科学工具和软件。你也可以直接输入 `@` 来搜索资源和文件。
-* **技能**打开可复用的分析流程。你也可以直接输入 `+` 来搜索技能。
-* **连接器**在你所在组织启用后，显示已连接的外部服务。
+Select **+ Add** beside the composer to open the current attachment menu:
 
-选中的文件、技能和资源会直接显示在消息中，方便你在发送前确认任务的上下文是否完备。
+* **Upload files** or **Upload folder** adds local data.
+* **Select from uploaded files** attaches an existing project file.
+* **Import from cloud storage** copies supported external files into the
+  project when that feature is enabled.
+* **Resources** opens databases, scientific tools, and software. You can also
+  type `@` to search resources and files.
+* **Skills** opens reusable workflows. You can also type `+` to search Skills.
+* **Connectors** exposes connected external services when your organization has
+  enabled them.
+
+Selected files, Skills, and resources appear directly in the message so you can
+confirm the task has the right context before sending.
 
 > [!TIP]
 >
-> 如果一个文件夹包含大量相关文件，直接上传整个文件夹或 ZIP 包比逐个附加更高效。单条消息最多可附加 100 个文件。
+> For a folder with many related files, upload the folder or a ZIP instead of
+> attaching files one by one. A single message can attach up to 100 files.
 
-## 4. 编写请求
+## 4. Write the request
 
-包含四要素：
+Include four things:
 
-1. **目标** —— 你需要得到的判断、分析或产物。
-2. **输入** —— 文件名、队列、物种、实验条件或数据来源。
-3. **约束** —— 必须使用的方法、参考基因组版本、阈值或排除规则。
-4. **输出** —— 你期望得到的文件、图表、表格或说明。
-
-```text theme={null}
-用 @metadata.csv 里的样本标签，比较 @counts.csv 中处理组与对照组。
-做差异表达分析，校正后 p 值阈值取 0.05。返回包含全部结果的 CSV、
-一张带标注的火山图，以及一段说明每一步过滤决策的方法学摘要。
-```
-
-更多写法见[提示词指南](/docs/how-to-prompt)。
-
-## 5. 跟踪工作进度
-
-消息发出后，任务界面会展示智能体的进展和工具调用情况。需要查看具体命令、工具输入或输出时，展开对应的过程记录。
-
-视工作内容不同，任务界面还可能显示：
-
-* 多步执行时的**计划**；
-* 任务过程中生成的**结果**；
-* 在后台继续运行的**计算**或 HPC 作业；
-* 与该任务关联的**笔记**。
-
-长时间运行的任务可以先搁置，去做其他工作。从项目侧边栏返回即可查看其当前状态。
-
-## 6. 检查结果
-
-生成的文件会作为产物出现在对话和**结果**面板中。支持的文件可以直接预览，也可以下载到本地检查。让 BioAgent 修改已有结果时，请在同一任务中继续：
+1. **Goal** — the decision, analysis, or artifact you need.
+2. **Inputs** — filenames, cohorts, organisms, conditions, or sources.
+3. **Constraints** — required method, reference build, thresholds, or exclusions.
+4. **Output** — the files, figures, tables, or explanation you expect.
 
 ```text theme={null}
-重新生成火山图，标签放大一些，并标注校正后 p 值最小的十个基因。
-底层结果表保持不变。
+Compare treatment and control in @counts.csv using the sample labels in
+@metadata.csv. Run differential expression with an adjusted p-value cutoff of
+0.05. Return a CSV of all results, a labeled volcano plot, and a short methods
+summary that states every filtering decision.
 ```
 
-## 7. 验证重要工作
+See [How to Prompt](https://docs.biomni.phylo.bio/how-to-prompt.md) for more patterns.
 
-* 打开引用文献，确认它确实支撑了旁边的论断。
-* 检查生成的表格、notebook、图表和报告。
-* 让 BioAgent 明确说明假设、排除项、软件版本和参数。
-* 对已完成的答案运行[科学审查](/docs/features/scientific-review)。
-* 用于临床、监管或论文发表的结论，请另行独立验证。
+## 5. Follow the work
 
-## 后续步骤
+After you send the message, the task shows the agent's progress and tool
+activity. Expand trace sections when you need to inspect commands, tool inputs,
+or outputs.
 
-> [card] [项目与云盘](/docs/features/projects-and-drive)
+Depending on the work, the task can also show:
+
+* a **Plan** for multi-step execution;
+* **Results** generated during the task;
+* **Compute** or HPC activity that continues in the background; and
+* **Notes** associated with the task.
+
+You can leave a long-running task and work elsewhere. Return from the project
+sidebar to check its current status.
+
+## 6. Inspect the result
+
+Generated files appear as artifacts in the conversation and in **Results**.
+Open a supported file to preview it, or download it for local inspection. Keep
+the analysis in the same task when asking Biomni to revise an existing result:
+
+```text theme={null}
+Regenerate the volcano plot with larger labels and annotate the ten genes with
+the smallest adjusted p-values. Keep the underlying result table unchanged.
+```
+
+## 7. Verify important work
+
+* Open citations and confirm that they support the nearby claim.
+* Inspect generated tables, notebooks, plots, and reports.
+* Ask Biomni to state assumptions, exclusions, software versions, and parameters.
+* Run [Scientific Review](https://docs.biomni.phylo.bio/features/scientific-review.md) on a completed answer.
+* Independently validate results used for clinical, regulatory, or publication
+  decisions.
+
+## Next steps
+
+> [card] [Projects & Drive](https://docs.biomni.phylo.bio/features/projects-and-drive.md)
 >
-> 管理任务、文件和项目设置。
+> Organize tasks, files, and project settings.
 
-> [card] [技能](/docs/features/skills-and-capabilities)
+> [card] [Skills](https://docs.biomni.phylo.bio/features/skills-and-capabilities.md)
 >
-> 附加可复用的科学分析流程。
+> Attach a reusable scientific workflow.
 
-> [card] [云存储](/docs/features/cloud-storage)
+> [card] [Cloud Storage](https://docs.biomni.phylo.bio/features/cloud-storage.md)
 >
-> 从已连接的来源或公开链接导入外部文件。
+> Import external files from a connected source or public link.
 
-> [card] [获取支持](/docs/support/customer-support)
+> [card] [Get support](https://docs.biomni.phylo.bio/support/customer-support.md)
 >
-> 联系团队或打开产品内的帮助菜单。
+> Contact the team or open the in-product help menu.
+
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

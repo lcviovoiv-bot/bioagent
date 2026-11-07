@@ -1,137 +1,171 @@
-# 技能与能力
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
 
-> 从经过验证的科学工作流开始
+# Skills
 
-BioAgent 将通用研究 agent 与可复用的 **Skills** 结合。当你希望 BioAgent 遵循经过测试的可复用工作流而非即兴发挥时，使用 Skill。
+> Start from a proven scientific workflow
 
-## 从这里开始
+Biomni combines a general research agent with reusable **Skills**. Use a Skill
+when you want Biomni to follow a tested, reusable workflow instead of
+improvising one.
 
-> [card] [使用 Skill](#use-a-skill-in-a-task)
+## Start here
+
+> [card] [Use a Skill](#use-a-skill-in-a-task)
 >
-> 找到一个工作流并将其附加到任务中。
+> Find a workflow and attach it to a task.
 
-> [card] [创建或改编 Skill](#create-your-own-skill)
+> [card] [Create or adapt a Skill](#create-your-own-skill)
 >
-> 复制 Skill、上传文件夹，或与 BioAgent 一起构建。
+> Copy a Skill, upload a folder, or build one with Biomni.
 
-> [card] [分享 Skill](#share-a-skill)
+> [card] [Share a Skill](#share-a-skill)
 >
-> 将你拥有的 Skill 分享给团队，或提交到 Community。
+> Share a Skill you own with your team, or submit it to Community.
 
-### Skill、Pipeline 还是 Resource？
+### Skill, Pipeline, or Resource?
 
-| 你想要… | 从这里开始 | 在哪里找到 |
+| You want to… | Start with | Where to find it |
 | - | - | - |
-| 遵循可适配你文件的可复用科学方法，例如 DESeq2 差异表达工作流 | **[Skill](/docs/features/skills-and-capabilities)** | 左侧导航中的 **Skills**，或输入框中的 **+ → Skills**（键入 `+`） |
-| 以相同方式每次运行已建立的版本化 Nextflow 工作流，例如 nf-core/rnaseq | **[Pipeline](/docs/features/pipelines)** | 左侧导航中的 **Pipelines**（当工作区中 pipelines 可用时） |
-| 指引 BioAgent 使用特定数据库、工具或软件包，例如 PubMed | **[Resource](/docs/features/resources)** | 输入框中的 **+ → Resources**（键入 `@`） |
-| 提供你自己的数据给 BioAgent | **Files** | **+ → Upload files** 或 **Select from uploaded files** |
+| Follow a reusable scientific method that adapts to your files, such as a DESeq2 differential-expression workflow | **[Skill](https://docs.biomni.phylo.bio/features/skills-and-capabilities.md)** | **Skills** in the left navigation, or **+ → Skills** in the composer (type `+`) |
+| Run an established, versioned Nextflow workflow the same way every time, such as nf-core/rnaseq | **[Pipeline](https://docs.biomni.phylo.bio/features/pipelines.md)** | **Pipelines** in the left navigation, when pipelines are available in your workspace |
+| Point Biomni at a specific database, tool, or package, such as PubMed | **[Resource](https://docs.biomni.phylo.bio/features/resources.md)** | **+ → Resources** in the composer (type `@`) |
+| Give Biomni your own data | **Files** | **+ → Upload files**, or **Select from uploaded files** |
 
-你可以组合使用。例如，将一个 Skill 和一个数据库 Resource 附加到同一请求中，连同你的文件一起。
+You can combine them. For example, attach a Skill and a database Resource to
+the same request, together with your files.
 
-## 在任务中使用 Skill
+## Use a Skill in a task
 
-当你知道想用哪个工作流时，附加一个 Skill。不确定哪个适合？先[浏览 Skill Hub](#browse-the-skill-hub)：按科学目标搜索并阅读 Skill 的 Overview 后再使用。
+Attach a Skill when you know which workflow you want. Not sure which one fits?
+[Browse the Skill Hub](#browse-the-skill-hub) first: search by scientific goal
+and read a Skill's Overview before you use it.
 
-1. 在输入框中选择 **+** 并选择 **Skills**，或直接在消息框中键入 `+`。
-2. 搜索或浏览目录。Skills 按领域分组，例如 Transcriptomics、Genomics & Genetics 和 Molecular Design。
-3. 选择一个 Skill。它会作为标签显示在你的消息上方，通常带有一个可编辑的起始提示。
-4. 描述你的数据和目标，添加或选择文件，然后发送。
+1. In the composer, select **+** and choose **Skills**, or type `+` directly in
+   the message box.
+2. Search or browse the catalog. Skills are grouped by area, such as
+   Transcriptomics, Genomics & Genetics, and Molecular Design.
+3. Select a Skill. It appears as a chip above your message, usually with a
+   starter prompt you can edit.
+4. Describe your data and goal, add or select your files, and send.
 
-![输入框的 + 菜单，包含 Upload files、Resources、Skills 和 Connectors 选项](https://mintcdn.com/phylo/zbyIb9gGnwwgtfmB/images/skills-composer-add-menu.png?fit=max\&auto=format\&n=zbyIb9gGnwwgtfmB\&q=85\&s=3a00c713efaa56025f9c96b376212dcd)
+![The composer's + menu with Upload files, Resources, Skills, and Connectors options](https://mintcdn.com/phylo/zbyIb9gGnwwgtfmB/images/skills-composer-add-menu.png?fit=max\&auto=format\&n=zbyIb9gGnwwgtfmB\&q=85\&s=3a00c713efaa56025f9c96b376212dcd)
 
-+ 菜单打开 Skills 面板。
+The + menu opens the Skills panel.
 
-![Skills 面板，包含搜索框、分类列表和 Skill 卡片](https://mintcdn.com/phylo/zbyIb9gGnwwgtfmB/images/skills-composer-panel.png?fit=max\&auto=format\&n=zbyIb9gGnwwgtfmB\&q=85\&s=2ed156e9edfe444c7eb0830f2ad96c28)
+![The Skills panel with a search box, category list, and skill cards](https://mintcdn.com/phylo/zbyIb9gGnwwgtfmB/images/skills-composer-panel.png?fit=max\&auto=format\&n=zbyIb9gGnwwgtfmB\&q=85\&s=2ed156e9edfe444c7eb0830f2ad96c28)
 
-按分类搜索或浏览 Skills。
+Search or browse Skills by category.
 
-![输入框中 adme-ml-modeling skill 作为标签附加在可编辑的起始提示上方](https://mintcdn.com/phylo/zbyIb9gGnwwgtfmB/images/skills-composer-chip.png?fit=max\&auto=format\&n=zbyIb9gGnwwgtfmB\&q=85\&s=a32134f4eeda4f5cca6ca3fae8b0647e)
+![The composer with the adme-ml-modeling skill attached as a chip above an editable starter prompt](https://mintcdn.com/phylo/zbyIb9gGnwwgtfmB/images/skills-composer-chip.png?fit=max\&auto=format\&n=zbyIb9gGnwwgtfmB\&q=85\&s=a32134f4eeda4f5cca6ca3fae8b0647e)
 
-选中的 Skill 以标签形式显示在消息上方，带有可编辑的起始提示。
+The selected Skill sits above your message as a chip, with an editable starter prompt.
 
-例如，附加一个差异表达 Skill 后：
+For example, with a differential-expression Skill attached:
 
 ```text theme={null}
-使用附加的 Skill，按 @metadata.csv 中的样本分组，比较 @counts.csv 里的
-处理组与对照组。运行任何步骤之前，先给我看实验设计、对比方式和过滤方案。
+Using the attached Skill, compare treated and control samples in @counts.csv
+using the sample groups in @metadata.csv. Show me the design, contrast, and
+filtering choices before running anything.
 ```
 
-BioAgent 在开始该轮工作时读取附加的 Skill，并遵循其工作流与你的请求一起执行。如果你要求先查看选择，请在批准工作前检查它们。要确认使用了哪个 Skill 和哪些步骤，在后续消息中询问 BioAgent 或将其计划与 Skill 的 Overview 进行比较。
+Biomni reads the attached Skill when it starts that turn and follows its
+workflow together with your request. If you asked to see choices first, check
+them before you approve the work. To confirm which Skill and steps were used,
+ask Biomni in a follow-up or compare its plan with the Skill's Overview.
 
-### 显式和隐式使用
+### Explicit and implicit use
 
-你可以指定 Skill，或让 BioAgent 自行选择：
+You can name a Skill, or let Biomni pick one:
 
-| 使用方式 | 示例请求 |
+| Use | Example request |
 | - | - |
-| **显式** — 你指定 Skill | "Use `cis-eqtl-analysis` with these files." |
-| **隐式** — BioAgent 选择 Skill | "I have genotype, expression, and covariate files. Help me run a cis-eQTL analysis." |
+| **Explicit** — you name the Skill | “Use `cis-eqtl-analysis` with these files.” |
+| **Implicit** — Biomni picks the Skill | “I have genotype, expression, and covariate files. Help me run a cis-eQTL analysis.” |
 
-从面板附加 Skill 的效果等同于指定它。对于隐式使用，BioAgent 会将你的请求与每个 Skill 的名称和描述进行匹配。描述通常决定匹配结果，因此请清楚地说明 Skill 的用途。
+Attaching a Skill from the panel works like naming it. For implicit use, Biomni
+matches your request against each Skill's name and description. The
+description usually decides the match, so say clearly what the Skill is for.
 
-![显式使用将选定的 Skill 作为输入框标签附加；隐式使用让 BioAgent 将请求与 Skill 描述匹配。](https://mintcdn.com/phylo/hnQ3ag3949XqypFV/images/skills-guide/fig-2-explicit-vs-implicit-use.png?fit=max\&auto=format\&n=hnQ3ag3949XqypFV\&q=85\&s=cd9d18b8ca75d145b434ec62b2d89a61)
+![Explicit use attaches a chosen Skill as a composer chip; implicit use lets Biomni match the request with Skill descriptions.](https://mintcdn.com/phylo/hnQ3ag3949XqypFV/images/skills-guide/fig-2-explicit-vs-implicit-use.png?fit=max\&auto=format\&n=hnQ3ag3949XqypFV\&q=85\&s=cd9d18b8ca75d145b434ec62b2d89a61)
 
-Skill 加入任务的两种方式。
+Two ways a Skill joins your task.
 
 > [!TIP]
 >
-> 仅附加当前任务需要的 Skills：多余的指令会消耗上下文，并可能将分析拉向相互矛盾的方向。你可以附加多个 Skills，你的提示可以限制 BioAgent 使用特定的 Skills 或要求它跳过某个可选步骤。
+> Attach only the Skills the current task needs: extra instructions use up context
+> and can pull the analysis in conflicting directions. You can attach several
+> Skills, and your prompt can limit Biomni to specific ones or ask it to skip an
+> optional step.
 
-## 浏览 Skill Hub
+## Browse the Skill Hub
 
-在左侧导航栏中选择 **Skills** 查看你可用的所有 Skill。按名称或关键词搜索，按分类筛选，或按来源筛选：
+Select **Skills** in the left rail to see every Skill available to you. Search
+by name or keyword, filter by category, or filter by source:
 
-* **Mine** — 你创建或复制的 Skills。
-* **BioAgent Lab** — 由 BioAgent 策展的 Skills。
-* **Team** — 在你的组织中共享的 Skills。
-* **Community** — 其他 BioAgent Lab 用户发布的 Skills。
-* **Shared with Me** — 有人直接分享给你的 Skills。当你有此类 Skills 时，在组织工作区中显示。
+* **Mine** — Skills you created or copied.
+* **Biomni Lab** — Skills curated by Phylo.
+* **Team** — Skills shared in your organization.
+* **Community** — Skills published by other Biomni Lab users.
+* **Shared with Me** — Skills someone shared with you directly. Shown in
+  organization workspaces when you have any.
 
-每张卡片说明 Skill 的用途和最后更新时间。**New skill**（右上角）可创建你自己的 Skill。
+Each card says what the Skill is for and when it was last updated. **New skill**
+(top right) starts your own.
 
-![Skill Hub，包含搜索框、来源筛选器和策展 Skill 卡片，如 bulk-omics-clustering 和 flow-cytometry-analysis](https://mintcdn.com/phylo/zbyIb9gGnwwgtfmB/images/skills-hub.png?fit=max\&auto=format\&n=zbyIb9gGnwwgtfmB\&q=85\&s=b261ce2211b82469edcb5b06200859ad)
+![The Skill Hub with a search box, source filters, and cards for curated skills such as bulk-omics-clustering and flow-cytometry-analysis](https://mintcdn.com/phylo/zbyIb9gGnwwgtfmB/images/skills-hub.png?fit=max\&auto=format\&n=zbyIb9gGnwwgtfmB\&q=85\&s=b261ce2211b82469edcb5b06200859ad)
 
-Skill Hub，筛选为 BioAgent Lab 策展的 Skills。
+The Skill Hub, filtered to Skills curated by Biomni Lab.
 
-![Skill Hub 来源 Mine、BioAgent Lab、Team 和 Community，带有 Overview、Files、Open in chat 和 Copy skill 操作。](https://mintcdn.com/phylo/hnQ3ag3949XqypFV/images/skills-guide/fig-3-skill-hub-sources-and-actions.png?fit=max\&auto=format\&n=hnQ3ag3949XqypFV\&q=85\&s=70afa5f4f9a98ae76951d9176bf1c110)
+![Skill Hub sources Mine, Biomni Lab, Team and Community, with Overview, Files, Open in chat and Copy skill actions.](https://mintcdn.com/phylo/hnQ3ag3949XqypFV/images/skills-guide/fig-3-skill-hub-sources-and-actions.png?fit=max\&auto=format\&n=hnQ3ag3949XqypFV\&q=85\&s=70afa5f4f9a98ae76951d9176bf1c110)
 
-Skills 的来源以及你可以对它们执行的操作。
+Where Skills come from, and what you can do with one.
 
-### 查看和复制 Skill
+### Inspect and copy a Skill
 
-选择任意卡片打开 Skill，查看 BioAgent 将遵循的确切内容：
+Select any card to open the Skill and see exactly what Biomni will follow:
 
-* **Overview** 显示主要 markdown，即 BioAgent 加载的指导内容。
-* **Files** 列出整个包：`SKILL.md`、参考文献、脚本和示例。
-* **More (⋯) → Open in chat** 启动一个附加了该 Skill 的任务。
-* **More (⋯) → Copy skill** 创建你自己的可编辑版本，适用于 BioAgent Lab、Team 或 Community Skill。这是将策展 Skill 适配到你实验室规范的最快方式。对你已拥有的 Skills 不显示此项。
+* **Overview** shows the primary markdown, the guidance Biomni loads.
+* **Files** lists the whole package: `SKILL.md`, references, scripts, and
+  examples.
+* **More (⋯) → Open in chat** starts a task with the Skill attached.
+* **More (⋯) → Copy skill** creates your own editable version of a Biomni Lab,
+  Team, or Community Skill. It is the quickest way to adapt a curated Skill to
+  your lab's conventions. It isn't shown for Skills you already own.
 
-![coexpression-network 的 Skill 详情页，包含 Overview 和 Files 标签页、包文件列表，以及显示 Open in chat 和 Copy skill 的菜单](https://mintcdn.com/phylo/zbyIb9gGnwwgtfmB/images/skills-detail.png?fit=max\&auto=format\&n=zbyIb9gGnwwgtfmB\&q=85\&s=b8205e4d0281f050e79db70cc2547916)
+![A skill detail page for coexpression-network with Overview and Files tabs, package files listed, and a menu showing Open in chat and Copy skill](https://mintcdn.com/phylo/zbyIb9gGnwwgtfmB/images/skills-detail.png?fit=max\&auto=format\&n=zbyIb9gGnwwgtfmB\&q=85\&s=b8205e4d0281f050e79db70cc2547916)
 
-Skill 详情页，Files 标签页和 More 菜单已打开。
+A Skill's detail page, with the Files tab and the More menu open.
 
-## 自动附加 Skills 到项目
+## Auto-attach Skills to a project
 
-项目管理员可以将 Skills 自动附加到项目中每个新任务的首条消息。当团队始终使用同一工作流时，这很有用。
+Project admins can attach Skills automatically to the first message of every new
+task in a project. This is useful when a team always works with the same
+workflow.
 
-1. 选择项目名称旁的齿轮并选择 **Project settings**，或打开 **Settings → Projects** 并选择该项目。
-2. 滚动到 **Auto attached skills** 并选择 **Add auto attached skill**。
-3. 选择 Skills。更改会自动保存。
+1. Select the gear next to the project name and choose **Project settings**, or
+   open **Settings → Projects** and select the project.
+2. Scroll to **Auto attached skills** and select **Add auto attached skill**.
+3. Choose the Skills. Changes save automatically.
 
-项目设置在任务创建时被捕获，因此更改仅适用于新任务，不适用于已有对话。成员仍可在任务中添加其他 Skills。
+Project settings are captured when a task is created, so changes apply to new
+tasks only, not existing conversations. Members can still add other Skills inside
+a task.
 
-![项目设置的 Auto attached skills 部分，带有 Add auto attached skill 按钮](https://mintcdn.com/phylo/zbyIb9gGnwwgtfmB/images/skills-project-auto-attach.png?fit=max\&auto=format\&n=zbyIb9gGnwwgtfmB\&q=85\&s=d3287f6dc1e107d01aa3a5c7a3e32fca)
+![The Auto attached skills section of project settings with an Add auto attached skill button](https://mintcdn.com/phylo/zbyIb9gGnwwgtfmB/images/skills-project-auto-attach.png?fit=max\&auto=format\&n=zbyIb9gGnwwgtfmB\&q=85\&s=d3287f6dc1e107d01aa3a5c7a3e32fca)
 
-项目设置中的自动附加 Skills。
+Auto attached skills in project settings.
 
-![项目管理员为新任务设置自动附加 Skills；现有任务保留其启动时的 Skills。](https://mintcdn.com/phylo/hnQ3ag3949XqypFV/images/skills-guide/fig-4-project-auto-attach.png?fit=max\&auto=format\&n=hnQ3ag3949XqypFV\&q=85\&s=546e7618e110b45da6dacc621ad9fd9c)
+![Project admins set auto-attached Skills for new tasks; existing tasks keep the Skills they started with.](https://mintcdn.com/phylo/hnQ3ag3949XqypFV/images/skills-guide/fig-4-project-auto-attach.png?fit=max\&auto=format\&n=hnQ3ag3949XqypFV\&q=85\&s=546e7618e110b45da6dacc621ad9fd9c)
 
-自动附加的 Skills 仅适用于新任务。
+Auto-attached Skills apply to new tasks only.
 
-## Skill 是什么
+## What a Skill is
 
-Skill 是 agent 的一组可泛化、灵活的指令：针对特定类型工作的打包工作流。Skills 的范围从单个狭窄步骤到完整的端到端分析不等。
+A Skill is a generalizable, flexible set of instructions for the agent: a
+packaged workflow for a specific type of work. Skills range in scope from a
+single narrow step to a full end-to-end analysis.
 
 ```text theme={null}
 cis-eqtl-analysis/
@@ -142,100 +176,138 @@ cis-eqtl-analysis/
 └─ templates/
 ```
 
-* **`SKILL.md` 是入口。** 它命名 Skill、说明何时使用，并告诉 agent 做什么。它是唯一必需的文件。
-* **辅助文件是可选的。** References 存放详细方法和文献，scripts 处理小型确定性步骤如验证或文件转换，examples 和 templates 展示预期输出。
-* **名称和描述决定何时使用。** BioAgent 查看每个 Skill 的名称和描述，当你的请求匹配时加载完整指令。描述承载了大部分信号，因此请仔细编写。
-* **你的 Skills 默认是私有的。** 你创建、上传或复制的 Skills 仅对你可见，直到你与团队分享或提交到 Community 发布。关于 BioAgent 如何处理你的数据，请参阅[隐私政策](https://bioagent.cloud/privacy)。
+* **`SKILL.md` is the entry point.** It names the Skill, says when to use it, and
+  tells the agent what to do. It is the only required file.
+* **Supporting files are optional.** References hold detailed methods and
+  literature, scripts handle small deterministic steps such as validation or
+  file conversion, and examples and templates show the expected output.
+* **The name and description decide when it is used.** Biomni sees each Skill's
+  name and description, then loads the full instructions when your request
+  matches. The description carries most of the signal, so write it carefully.
+* **Your Skills are private by default.** Skills you create, upload, or copy are
+  visible only to you until you share them with your team or submit them for
+  Community publication. See the [privacy policy](https://phylo.bio/privacy) for
+  how Phylo handles your data.
 
-![一个 Skill 文件夹，包含必需的 SKILL.md 和可选的 references、scripts、examples 和 templates；BioAgent 扫描描述，加载匹配的 Skill 并在需要时打开辅助文件。](https://mintcdn.com/phylo/hnQ3ag3949XqypFV/images/skills-guide/fig-1-anatomy-of-a-skill.png?fit=max\&auto=format\&n=hnQ3ag3949XqypFV\&q=85\&s=4cc1df316513a37d388e2e4905e44220)
+![A Skill folder with required SKILL.md and optional references, scripts, examples and templates; Biomni scans descriptions, loads the matching Skill and opens supporting files when needed.](https://mintcdn.com/phylo/hnQ3ag3949XqypFV/images/skills-guide/fig-1-anatomy-of-a-skill.png?fit=max\&auto=format\&n=hnQ3ag3949XqypFV\&q=85\&s=4cc1df316513a37d388e2e4905e44220)
 
-Skill 的内部结构以及 BioAgent 如何使用它。
+What's inside a Skill, and how Biomni uses it.
 
-## 创建你自己的 Skill
+## Create your own Skill
 
-在 Skill Hub 中，选择 **New skill**。你有三个起点：
+In the Skill Hub, select **New skill**. You have three starting points:
 
-* **Create with BioAgent Lab** 在与 agent 的对话中构建 Skill。最适合新工作流。
-* **Upload skill** 导入已有的 Skill 文件夹：`SKILL.md` 加上任何辅助文件。
-* **Copy skill**，在 BioAgent Lab、Team 或 Community Skill 的详情页上，为你提供一个可编辑的版本来改编。
+* **Create with Biomni Lab** builds the Skill in conversation with the agent.
+  Best for new workflows.
+* **Upload skill** brings in an existing Skill folder: `SKILL.md` plus any
+  supporting files.
+* **Copy skill**, on the detail page of a Biomni Lab, Team, or Community Skill,
+  gives you an editable version to adapt.
 
-![New skill 按钮打开，显示 Upload skill 和 Create with BioAgent Lab](https://mintcdn.com/phylo/zbyIb9gGnwwgtfmB/images/skills-new-skill-menu.png?fit=max\&auto=format\&n=zbyIb9gGnwwgtfmB\&q=85\&s=0e6fb6c1f68db5a3c2b00161ac2c5af3)
+![The New skill button open, showing Upload skill and Create with Biomni Lab](https://mintcdn.com/phylo/zbyIb9gGnwwgtfmB/images/skills-new-skill-menu.png?fit=max\&auto=format\&n=zbyIb9gGnwwgtfmB\&q=85\&s=0e6fb6c1f68db5a3c2b00161ac2c5af3)
 
-New skill 菜单。
+The New skill menu.
 
-### 分阶段构建，然后创建
+### Build it in stages, then create it
 
-在写入任何内容之前先确定计划。BioAgent 用以下四个提示来构建自己的 Skills：
+Settle the plan before anything is written. Phylo builds its own Skills with
+these four prompts to Biomni:
 
-1. **定义任务。** 让 BioAgent 描述科学任务、其用例和边界，以及它与相关 Skills 的区别。加上"Do not create the skill yet."
-2. **达成约定。** 让它提出所需输入、预期输出、假设、何时向你请求澄清以及何时停止。
-3. **选择方法。** 让它审查可用工具和文献，然后命名批准的方法、参数和任何许可限制。
-4. **创建，然后测试。** 只有现在才让它创建 Skill，然后[测试它](#test-before-you-rely-on-it)。在多次会话中而非一次长会话中迭代完善。
+1. **Define the task.** Ask Biomni to describe the scientific task, its use
+   cases and boundaries, and how it differs from related Skills. Add “Do not
+   create the skill yet.”
+2. **Agree on the contract.** Have it propose required inputs, expected outputs,
+   assumptions, when to ask you for clarification, and when to stop.
+3. **Choose the methods.** Ask it to review the available tools and literature,
+   then name the approved methods, parameters, and any licensing limits.
+4. **Create, then test.** Only now ask it to create the Skill, then
+   [test it](#test-before-you-rely-on-it). Refine over several sessions rather
+   than one long one.
 
-![通过 BioAgent 创建、上传或复制 Skill，然后定义任务、约定输入输出、选择方法、创建并测试。](https://mintcdn.com/phylo/hnQ3ag3949XqypFV/images/skills-guide/fig-5-ways-to-create-a-skill.png?fit=max\&auto=format\&n=hnQ3ag3949XqypFV\&q=85\&s=709fcc6c42294f264aff9dda5a7c099a)
+![Create with Biomni, upload or copy a Skill, then define the task, agree on inputs and outputs, choose methods, create and test.](https://mintcdn.com/phylo/hnQ3ag3949XqypFV/images/skills-guide/fig-5-ways-to-create-a-skill.png?fit=max\&auto=format\&n=hnQ3ag3949XqypFV\&q=85\&s=709fcc6c42294f264aff9dda5a7c099a)
 
-三种创建方式，然后四个构建阶段。
+Three ways to start, then four stages to build.
 
-### 科学 Skill 应该标准化什么
+### What a scientific Skill should standardize
 
-目标是减少即兴发挥，使关键选择可见。
+Aim to reduce improvisation and make consequential choices visible.
 
-| 方面 | 需要标准化的内容 |
+| Area | What to standardize |
 | - | - |
-| **范围** | 它支持的分析和所需的输入。 |
-| **方法** | 有效的方法和工具，以及科学家必须做出的选择。 |
-| **检查** | 运行前的检查以及坏数据的停止条件。 |
-| **报告** | 输出、参数、provenance 和局限性。 |
+| **Scope** | The analyses it supports and the inputs it requires. |
+| **Methods** | Valid methods and tools, and the choices a scientist must make. |
+| **Checks** | Checks before running, and stop conditions for bad data. |
+| **Reporting** | Outputs, parameters, provenance, and limitations. |
 
-## 在依赖之前先测试
+## Test before you rely on it
 
-![标准化范围、方法、检查和报告；测试路由、执行和科学正确性，可选的科学审查需额外消耗积分。](https://mintcdn.com/phylo/hnQ3ag3949XqypFV/images/skills-guide/fig-6-standardize-and-test.png?fit=max\&auto=format\&n=hnQ3ag3949XqypFV\&q=85\&s=f0691b4322e2fac2982a4152b8c850f7)
+![Standardize scope, methods, checks and reporting; test routing, execution and scientific correctness, with optional scientific review at extra credit cost.](https://mintcdn.com/phylo/hnQ3ag3949XqypFV/images/skills-guide/fig-6-standardize-and-test.png?fit=max\&auto=format\&n=hnQ3ag3949XqypFV\&q=85\&s=f0691b4322e2fac2982a4152b8c850f7)
 
-需要标准化什么以及如何测试。
+What to standardize, and how to test it.
 
-| 测试 | 检查内容 |
+| Test | What to check |
 | - | - |
-| **路由** | 显式和隐式请求能激活 Skill，包括模糊的请求。相邻请求（如 eQTL Skill 收到原始 reads）不会激活。 |
-| **执行** | 小型有效数据集能到达预期输出。无效输入（如样本 ID 不匹配或缺少协变量）使 Skill 停止而非即兴发挥。 |
-| **科学正确性** | 结果与批准的参考运行匹配，已知阳性信号和阴性对照表现如预期，重复运行在应该一致的地方一致。 |
+| **Routing** | Explicit and implicit requests activate the Skill, including vague ones. Adjacent requests, such as raw reads for an eQTL Skill, do not. |
+| **Execution** | A small valid dataset reaches the expected outputs. Invalid inputs, such as mismatched sample IDs or missing covariates, make the Skill stop instead of improvising. |
+| **Scientific correctness** | Results match an approved reference run, a known positive signal and a negative control behave as expected, and repeated runs agree where they should. |
 
-BioAgent 可以生成合成测试数据并帮助设计测试。对于重要工作，开启 **Auto scientific review**（**Settings → Personalization**），让第二个 agent 审计方法。它会消耗额外积分。参阅 [Scientific Review](/docs/features/scientific-review)。
+Biomni can generate synthetic test data and help design the tests. For
+substantial work, turn on **Auto scientific review** (**Settings →
+Personalization**) so a second agent audits the approach. It uses extra credits.
+See [Scientific Review](https://docs.biomni.phylo.bio/features/scientific-review.md).
 
-### 快速提示
+### Quick tips
 
-* 保持第一版本的范围尽量窄，只有在可靠运行后才扩展。
-* 编写描述时包含正向和负向边界：它是 BioAgent 决定 Skill 何时适用的主要信号。
-* 在 `SKILL.md` 中声明参数，在输出中报告它们，并将每次失败转化为新的测试用例。
-* 在每次分析中记录 Skill 版本，并在广泛使用修改后的 Skill 之前重新测试。
+* Keep the first version narrowly scoped, and widen it only once it works
+  reliably.
+* Write the description with positive and negative boundaries: it is the main
+  signal Biomni uses to decide when the Skill applies.
+* State parameters in `SKILL.md`, report them in outputs, and turn each failure
+  into a new test case.
+* Record the Skill version with each analysis, and retest before using a revised
+  Skill broadly.
 
-## 分享 Skill
+## Share a Skill
 
-你创建、上传或复制的 Skills 初始为私有。要分享你拥有的 Skill，在 Skill Hub 中打开它并选择 **More (⋯)**：
+Skills you create, upload, or copy start private. To share a Skill you own, open
+it in the Skill Hub and select **More (⋯)**:
 
-* **Share with team**（在团队工作区中）会立即将其提供给你的团队。在组织工作区中此项显示为 **Share with organization**，**Share with specific users** 也可用。
-* **Make private** 停止分享。
-* **Publish skill** 请求 BioAgent 审查以发布到 **Community**。Skill 在审查完成前显示 **Publish pending**，之后显示 **Published** 或 **Publish rejected**。**Cancel** 撤回待处理或被拒绝的请求。Community 发布在组织工作区中不可用。
-* 发布后，你的编辑保留在你自己的草稿中。**Republish** 提交它们进行新审查，**Unpublish** 从 Community 中移除该 Skill。
+* **Share with team** (in team workspaces) makes it available to your team
+  right away. In organization workspaces this reads **Share with
+  organization**, and **Share with specific users** is also available.
+* **Make private** stops sharing it.
+* **Publish skill** asks Phylo to review it for **Community**. The Skill shows
+  **Publish pending** until the review finishes, then **Published** or **Publish
+  rejected**. **Cancel** withdraws a pending or rejected request. Community
+  publishing isn't available in organization workspaces.
+* After it is published, your edits stay in your own draft. **Republish** submits
+  them for a new review, and **Unpublish** removes the Skill from Community.
 
-**Copy skill** 为你创建一份你拥有的独立副本。对原始版本的更改不会更新你的副本。
+**Copy skill** gives you a separate copy that you own. Changes to the original
+don't update your copy.
 
-## Skills 还是 pipelines？
+## Skills or pipelines?
 
-|  | Skill | Pipeline |
+| | Skill | Pipeline |
 | - | - | - |
-| **行为** | 引导式和探索性：agent 决定步骤 | 确定性和可重复：相同输入，相同输出 |
-| **使用时机** | 正确路径取决于上下文、工作是探索性的，或输入多样需要解读 | 步骤已建立、执行必须一致，或样本大规模并行运行 |
+| **Behavior** | Guided and exploratory: the agent decides the steps | Deterministic and repeatable: same input, same output |
+| **Use when** | The right path depends on context, the work is exploratory, or inputs vary and need interpretation | The steps are established, execution must be consistent, or samples run in parallel at scale |
 
-它们配合使用效果最佳：Skill 可以准备、启动和检查 [pipeline](/docs/features/pipelines) 运行。当 Skill 反复走同一路径时，将该路径固化为 pipeline 并让 Skill 调用它。
+They work best together: a Skill can prepare, launch, and check a
+[pipeline](https://docs.biomni.phylo.bio/features/pipelines.md) run. When a Skill keeps taking the same path,
+harden that path into a pipeline and have the Skill call it.
 
-![Skills 适配上下文，pipelines 大规模重复已建立的步骤，Skill 可以启动 pipeline 并检查其结果。](https://mintcdn.com/phylo/hnQ3ag3949XqypFV/images/skills-guide/fig-7-skills-or-pipelines.png?fit=max\&auto=format\&n=hnQ3ag3949XqypFV\&q=85\&s=67458da638221b80e4de83dfdc86fe67)
+![Skills adapt to context, pipelines repeat established steps at scale, and a Skill can launch a pipeline and check its results.](https://mintcdn.com/phylo/hnQ3ag3949XqypFV/images/skills-guide/fig-7-skills-or-pipelines.png?fit=max\&auto=format\&n=hnQ3ag3949XqypFV\&q=85\&s=67458da638221b80e4de83dfdc86fe67)
 
-Skills 适配；pipelines 重复。Skill 可以启动 pipeline 并检查其结果。
+Skills adapt; pipelines repeat. A Skill can launch a pipeline and check its results.
 
-> [card] [浏览 resources](/docs/features/resources)
+> [card] [Browse resources](https://docs.biomni.phylo.bio/features/resources.md)
 >
-> 可添加到请求中的数据库、工具和软件包。
+> Databases, tools, and packages to add to a request.
 
-> [card] [编写有效的请求](/docs/how-to-prompt)
+> [card] [Write a strong request](https://docs.biomni.phylo.bio/how-to-prompt.md)
 >
-> 添加工作流所需的上下文和约束。
+> Add the context and constraints a workflow needs.
+
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

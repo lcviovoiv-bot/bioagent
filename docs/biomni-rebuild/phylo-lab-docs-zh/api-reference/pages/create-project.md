@@ -1,8 +1,12 @@
-# 创建项目
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
 
-> 创建一个项目来分组管理相关的 task 和文件。
+# Create a project
 
-项目用于分组相关的 task，并保存它们读取和写入的文件。
+> Create a project to group related tasks and files.
+
+A project groups related tasks and holds the files they read and write.
 
 
 ## OpenAPI
@@ -14,10 +18,10 @@ info:
   description: Public API for Phylo, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://bioagent.cloud/v1
+  - url: https://api.phylo.bio/v1
     description: >-
       Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://bioagent.cloud/enterprise.
+      get their API base URL. Learn more at https://phylo.bio/enterprise.
 security: []
 paths:
   /projects:
@@ -136,3 +140,5 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

@@ -1,12 +1,12 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: /docs/llms.txt
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Report a Bug
 
-> Send the details the BioAgent team needs to investigate a product issue
+> Send the details the Biomni team needs to investigate a product issue
 
-For self-serve BioAgent Lab, the fastest reporting flow is built into the product:
+For self-serve Biomni Lab, the fastest reporting flow is built into the product:
 
 1. Select **Help** in the sidebar.
 2. Choose **Report a Bug**.
@@ -25,7 +25,7 @@ If **Report a Bug** is not present, use **Live Chat** or email support.
 * a screenshot or screen recording when it helps explain the behavior.
 
 For an incorrect scientific result, also identify the input file, disputed
-claim or output, and the evidence you expected BioAgent to use.
+claim or output, and the evidence you expected Biomni to use.
 
 ## Protect sensitive information
 
@@ -35,11 +35,11 @@ approved support process for your organization explicitly permits it.
 
 ## Other support channels
 
-> [card] [Customer support](/docs/support/customer-support)
+> [card] [Customer support](https://docs.biomni.phylo.bio/support/customer-support.md)
 >
 > Live Chat, email, and workspace-specific support.
 
-> [card] [BioAgent community](https://join.slack.com/t/biomnigroup/shared_invite/zt-478z7aarm-~JC0jFpGZZorug6FhcuZFA)
+> [card] [Biomni community](https://join.slack.com/t/biomnigroup/shared_invite/zt-478z7aarm-~JC0jFpGZZorug6FhcuZFA)
 >
 > Discuss product usage with other researchers.
 

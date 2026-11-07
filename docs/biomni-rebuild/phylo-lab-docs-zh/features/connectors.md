@@ -1,119 +1,126 @@
-# 连接器
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
 
-> 连接外部工具和服务，使 agent 能在你的任务中使用它们
+# MCP Connectors
 
-MCP connectors 让 BioAgent Lab 在任务中直接使用已批准的外部工具和服务。连接账户后，agent 可以代你调用该服务的工具：创建 issue、读取 pull request、更新项目等。
+> Connect external tools and services so the agent can use them in your tasks
 
-Model Context Protocol (MCP) 是一个连接 AI agent 与外部工具的开放标准。你的组织提供的任何兼容服务都可以连接到 BioAgent Lab。
+MCP connectors let Biomni Lab work with approved external tools and services directly inside a task. Once you connect an account, the agent can call that service's tools on your behalf: opening issues, reading pull requests, updating projects, and more.
 
-> [!NOTE]
->
-> Connector 按个人设置。连接一个账户仅允许 agent 查看该账户已能查看的内容——且仅在你启动的任务中工作时有效。
-
-## 可用的 connectors
-
-你的组织决定哪些 connectors 可用。打开 **Settings → Connectors** 查看工作区的当前目录。
-
-组织管理员还可以为兼容的 MCP 服务器添加 **自定义 connector**——参阅[面向组织管理员](#for-organization-admins)。
+Model Context Protocol (MCP) is an open standard for connecting AI agents to external tools. Any compatible service that your organization makes available can be connected to Biomni Lab.
 
 > [!NOTE]
 >
-> 如果在 **Settings → Connectors** 下没有看到任何 connector，可能需要组织管理员先启用一个。功能可用性和内置 connector 目录因工作区而异。
+> Connectors are set up per person. Connecting an account only lets the agent see what that account can already see—and only while it is working on a task you started.
 
-## 连接 connector
+## Available connectors
 
-1. 打开 **Settings → Connectors**。
-2. 在 **MCP Connectors** 下找到 connector 并点击 **Connect**。
-3. 使用以下方式之一完成登录。
+Your organization chooses which connectors are available. Open **Settings → Connectors** to see the current catalog for your workspace.
+
+Organization admins can also add **custom connectors** for compatible MCP servers—see [For organization admins](#for-organization-admins).
+
+> [!NOTE]
+>
+> If you don't see any connectors under **Settings → Connectors**, an organization admin may need to enable one first. Feature availability and the built-in connector catalog vary by workspace.
+
+## Connecting a connector
+
+1. Open **Settings → Connectors**.
+2. Find the connector under **MCP Connectors** and click **Connect**.
+3. Complete sign-in using one of the methods below.
 
 > [tab] OAuth
 >
-> 会弹出一个窗口跳转到服务的登录页面。授权访问后，弹出窗口会自动关闭。该行会更新为 **Connected** 徽章并显示你关联的账户。
+> A popup opens to the service's sign-in page. Approve access, and the popup closes automatically. The row updates to show a **Connected** badge and the account you linked.
 >
-> ![Settings Connectors 面板，显示 MCP Connectors 卡片，GitHub 处于 Connected 状态](https://mintcdn.com/phylo/qgDLbyvgnfIr4cVG/images/connectors-connect.png?fit=max\&auto=format\&n=qgDLbyvgnfIr4cVG\&q=85\&s=1ad2e60cc4d3d29d155b4285f3499d0b)
+> ![Settings Connectors panel showing the MCP Connectors card with GitHub in the Connected state](https://mintcdn.com/phylo/qgDLbyvgnfIr4cVG/images/connectors-connect.png?fit=max\&auto=format\&n=qgDLbyvgnfIr4cVG\&q=85\&s=1ad2e60cc4d3d29d155b4285f3499d0b)
 >
 > > [!NOTE]
 > >
-> > 如果点击 **Connect** 后没有反应，可能是浏览器拦截了弹出窗口。允许此站点的弹出窗口，然后重新尝试连接。
+> > If nothing happens when you click **Connect**, your browser may have blocked the popup. Allow popups for this site, then try connecting again.
 
 > [tab] Personal access token
 >
-> 某些自定义 connector 要求输入 token 而非弹出窗口。粘贴该服务的 personal access token 并点击 **Connect**。你的 token 会加密存储，仅用于代你调用该服务器的工具。
+> Some custom connectors ask for a token instead of a popup. Paste a personal access token for the service and click **Connect**. Your token is stored encrypted and used only to call that server's tools on your behalf.
 >
-> ![Connect 对话框，包含 Personal access token 输入框](https://mintcdn.com/phylo/qgDLbyvgnfIr4cVG/images/connectors-pat-dialog.png?fit=max\&auto=format\&n=qgDLbyvgnfIr4cVG\&q=85\&s=1ec340832dd1b3d7b3f9e45d5d95bc3e)
+> ![Connect dialog with a Personal access token field](https://mintcdn.com/phylo/qgDLbyvgnfIr4cVG/images/connectors-pat-dialog.png?fit=max\&auto=format\&n=qgDLbyvgnfIr4cVG\&q=85\&s=1ec340832dd1b3d7b3f9e45d5d95bc3e)
 
-## 在任务中使用 connector 工具
+## Using connector tools in a task
 
-连接后，只需描述你的需求——agent 会自动选择合适的工具。你不需要 `@` 提及任何东西。
+Once connected, just describe what you want—the agent picks the right tool automatically. You don't need to `@` mention anything.
 
 ```text theme={null}
-在 acme/genome-pipeline 中创建一个标题为「Add a QC step」的 GitHub issue，
-并总结最近三个未关闭的 issue。
+Open a GitHub issue in acme/genome-pipeline titled "Add a QC step"
+and summarize the three most recent open issues.
 ```
 
-agent 仅使用你已连接的 connector，且仅使用你保持启用的工具。
+The agent only uses connectors you've connected, and only the tools you've left enabled.
 
-## 选择 agent 可以使用的工具
+## Choosing which tools the agent can use
 
-每个已连接的服务器会暴露一组工具。在已连接的行上展开 **Tools** 可以查看它们，按 **Read-only** 和 **Write** 分组。每个工具都有开关——关闭某个工具可阻止 agent 使用它。
+Each connected server exposes a set of tools. Expand **Tools** on a connected row to see them, grouped into **Read-only** and **Write**. Every tool has a switch—toggle one off to stop the agent from using it.
 
-![展开的 Tools 面板，包含每个工具的开关和 Refresh 按钮](https://mintcdn.com/phylo/qgDLbyvgnfIr4cVG/images/connectors-tools.png?fit=max\&auto=format\&n=qgDLbyvgnfIr4cVG\&q=85\&s=f16f8dde68467cdd3047eff1557c9e40)
+![Expanded Tools panel with per-tool switches and a Refresh button](https://mintcdn.com/phylo/qgDLbyvgnfIr4cVG/images/connectors-tools.png?fit=max\&auto=format\&n=qgDLbyvgnfIr4cVG\&q=85\&s=f16f8dde68467cdd3047eff1557c9e40)
 
 > [!TIP]
 >
-> 希望 agent 只看不动？关闭 **Write** 工具，保留 **Read-only** 开启。在你的请求中也声明相同的限制。
+> Want the agent to look but not touch? Turn off the **Write** tools and leave **Read-only** on. State the same restriction in your request.
 
-点击 **Refresh** 可重新获取工具列表（当服务器有变更时）。
+Click **Refresh** to re-fetch the tool list if the server has changed.
 
-## 断开连接
+## Disconnecting
 
-在已连接的行上点击 **Disconnect** 可移除你的账户并阻止 agent 使用该服务器。你可以随时重新连接。
+Click **Disconnect** on a connected row to remove your account and stop the agent from using that server. You can reconnect anytime.
 
-## 面向组织管理员
+## For organization admins
 
-管理员和所有者控制整个组织可以使用哪些 connector。
+Admins and owners control which connectors the whole organization can use.
 
 > [!NOTE]
 >
-> 在 **Settings → Connectors** 下管理工作区 connector 目录。
+> Manage the workspace connector catalog under **Settings → Connectors**.
 
-### 启用 connector
+### Enabling a connector
 
-打开 connector 的开关即可向成员提供该 connector。他们将随后在 **Settings → Connectors** 下看到它，并可以连接自己的账户。关闭开关则再次隐藏它。
+Toggle a connector's switch on to make it available to your members. They'll then see it under **Settings → Connectors** and can connect their own accounts. Toggle it off to hide it again.
 
-![管理员 connector 列表，包含启用开关和 Add custom connector 按钮](https://mintcdn.com/phylo/qgDLbyvgnfIr4cVG/images/connectors-admin.png?fit=max\&auto=format\&n=qgDLbyvgnfIr4cVG\&q=85\&s=ef83a4d2498b6dd3e9c900821c2880ae)
+![Admin connector list with enable switches and an Add custom connector button](https://mintcdn.com/phylo/qgDLbyvgnfIr4cVG/images/connectors-admin.png?fit=max\&auto=format\&n=qgDLbyvgnfIr4cVG\&q=85\&s=ef83a4d2498b6dd3e9c900821c2880ae)
 
-### 添加自定义 connector
+### Adding a custom connector
 
-连接你的团队运行或订阅的任何 MCP 服务器：
+Connect any MCP server your team runs or subscribes to:
 
-1. 点击 **Add custom connector**。
-2. 填写详细信息：
-   * **Name** — connector 向成员显示的名称（例如 *My Company API*）
-   * **Server URL** — 服务器的 MCP endpoint（例如 `https://mcp.example.com/mcp`）
-   * **Authentication** — 成员的登录方式：
-     * **OAuth (dynamic registration)** — 成员通过服务器的 OAuth 流程登录
-     * **Personal access token** — 每位成员粘贴自己的 token
-   * **Description** *（可选）*
-3. 点击 **Add connector**。
+1. Click **Add custom connector**.
+2. Fill in the details:
+   * **Name** — how the connector appears to members (e.g. *My Company API*)
+   * **Server URL** — the server's MCP endpoint (e.g. `https://mcp.example.com/mcp`)
+   * **Authentication** — how members sign in:
+     * **OAuth (dynamic registration)** — members sign in through the server's OAuth flow
+     * **Personal access token** — each member pastes their own token
+   * **Description** *(optional)*
+3. Click **Add connector**.
 
-![添加自定义 MCP 服务器对话框，包含 Name、Server URL 和 Authentication 字段](https://mintcdn.com/phylo/qgDLbyvgnfIr4cVG/images/connectors-add-custom.png?fit=max\&auto=format\&n=qgDLbyvgnfIr4cVG\&q=85\&s=59d505662558c319dfbf419221c93262)
+![Add a custom MCP server dialog with Name, Server URL, and Authentication fields](https://mintcdn.com/phylo/qgDLbyvgnfIr4cVG/images/connectors-add-custom.png?fit=max\&auto=format\&n=qgDLbyvgnfIr4cVG\&q=85\&s=59d505662558c319dfbf419221c93262)
 
-该 connector 会出现在列表中并带有 **Custom** 徽章，成员即可连接。
+The connector appears in the list with a **Custom** badge, ready for members to connect.
 
-### 移除自定义 connector
+### Removing a custom connector
 
-在自定义 connector 上点击删除图标并确认。内置 connector 无法删除——只能禁用。
+Click the delete icon on a custom connector and confirm. Built-in connectors can't be deleted—only disabled.
 
 > [!WARNING]
 >
-> 删除自定义 connector 会为整个组织移除它，并断开每位成员与其的连接。此操作无法撤销。
+> Deleting a custom connector removes it for the whole organization and disconnects every member's connection to it. This can't be undone.
 
-## 安全与隐私
+## Security & privacy
 
-* **按人连接。** 连接是按用户进行的；agent 始终仅以你自己的权限行事。
-* **静态加密。** OAuth token 和 personal access token 均加密存储。
-* **仅在你的任务中使用。** agent 在你启动的任务中工作时代你调用 connector 工具。
-* **你始终保持控制。** 可以随时禁用单个工具或断开连接。管理员控制组织中有哪些 connector。
+* **Per-person connections.** Connecting is per user; the agent only ever acts with your own access.
+* **Encrypted at rest.** OAuth tokens and personal access tokens are stored encrypted.
+* **Used only during your tasks.** The agent calls connector tools on your behalf while working on a task you started.
+* **You stay in control.** Disable individual tools or disconnect at any time. Admins control which connectors exist for the organization.
 
-切勿将外部服务的凭证粘贴到任务消息或个人指令中。只能在 connector 的凭证流程中输入。
+Never paste an external-service credential into a task message or personal instruction. Enter it only in the connector's credential flow.
+
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

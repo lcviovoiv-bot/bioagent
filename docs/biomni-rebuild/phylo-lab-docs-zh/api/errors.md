@@ -1,8 +1,12 @@
-# 错误与错误码
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
 
-> BioAgent API 的状态码与错误响应
+# Errors
 
-所有错误返回相同的响应体结构：
+> Status codes and error responses for the Phylo API
+
+All errors return the same body:
 
 ```json theme={null}
 {
@@ -15,15 +19,18 @@
 }
 ```
 
-`code` 是稳定的、机器可读的标识；`message` 不保证稳定。在验证错误时，
-`error.param` 会标明出错的字段。
+`code` is stable and machine-readable; `message` is not. On validation errors,
+`error.param` names the offending field.
 
-| Status | `error.type` | 含义 |
+| Status | `error.type` | Meaning |
 | - | - | - |
-| `400` | `invalid_request_error` | 必填字段缺失或无效，或预付费余额不足（`code` 为 `payment_required`）。API 用量仅从工作区的预付费余额中扣除；Pro 或 Team 套餐的工作区管理员可在 **Settings → Billing** 中充值。 |
-| `401` | `authentication_error` | key 缺失、格式错误、已吊销或已过期。请检查 `Authorization` header 以及 key 在 **Settings → API Keys** 中的状态。 |
-| `403` | `permission_error` | key 有效但权限不足。key 以您的权限在其所属工作区内执行操作。 |
-| `404` | `invalid_request_error` | 该 project、task 或 file id 在此工作区中不存在。 |
-| `422` | `invalid_request_error` | 请求体验证失败。`error.param` 会标明出错的字段。 |
-| `429` | `rate_limit_error` | 请求过多（参见 [Rate limits](/docs/api/rate-limits)），或同时运行的任务过多（`code` 为 `too_many_running_tasks`）。 |
-| `5xx` | `api_error` | 服务器错误。 |
+| `400` | `invalid_request_error` | Required fields are missing or invalid, or no prepaid credits are available (`code` `payment_required`). API usage draws on your workspace's prepaid credits only; a workspace admin on a Pro or Team plan can add them in **Settings → Billing**. |
+| `401` | `authentication_error` | The key is missing, malformed, revoked, or expired. Check the `Authorization` header and the key's status in **Settings → API Keys**. |
+| `403` | `permission_error` | The key is valid but lacks permission. A key acts with your permissions, in its own workspace. |
+| `404` | `invalid_request_error` | The project, task, or file id does not exist in this workspace. |
+| `422` | `invalid_request_error` | The request body failed validation. `error.param` names the field. |
+| `429` | `rate_limit_error` | Too many requests (see [Rate limits](https://docs.biomni.phylo.bio/api/rate-limits.md)), or too many tasks running at once (`code` `too_many_running_tasks`). |
+| `5xx` | `api_error` | Server error. |
+
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

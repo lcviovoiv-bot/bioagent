@@ -1,5 +1,5 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: /docs/llms.txt
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Cloud Storage
@@ -18,9 +18,9 @@ From a task:
 3. Connect a provider, paste a supported public link, or select an available
    source.
 4. Choose the files or folders to import.
-5. Wait for the import to finish before asking BioAgent to use the files.
+5. Wait for the import to finish before asking Biomni to use the files.
 
-Imported files are copied into BioAgent-managed project storage. They then behave
+Imported files are copied into Biomni-managed project storage. They then behave
 like other project files: authorized project members can browse, preview,
 download, and attach them according to their project role.
 
@@ -41,7 +41,7 @@ vary by workspace.
 | Attach a local file or folder | Upload files / Upload folder |
 | Keep generated output with the task | Results |
 
-For project file organization, see [Projects & Drive](/docs/features/projects-and-drive).
+For project file organization, see [Projects & Drive](https://docs.biomni.phylo.bio/features/projects-and-drive.md).
 
 
 This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

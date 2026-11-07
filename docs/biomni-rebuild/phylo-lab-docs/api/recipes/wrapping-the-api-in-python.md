@@ -1,16 +1,16 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: /docs/llms.txt
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Building a Python client
 
 Until we have an official Python SDK, if you'd like to use a Python library
 rather than interacting directly with the API, you can use this recipe for a
-basic Python SDK for the BioAgent API.
+basic Python SDK for the Phylo API.
 
 ## Prerequisites
 
-* [An API key](/docs/api/authentication)
+* [An API key](https://docs.biomni.phylo.bio/api/authentication.md)
 * Python 3.10 or later with the `requests` package
 
 Install `requests`, then set your API key:
@@ -50,7 +50,7 @@ from pathlib import Path, PurePosixPath
 import requests
 
 
-PHYLO_BASE_URL = os.getenv("PHYLO_BASE_URL", "https://bioagent.cloud/v1")
+PHYLO_BASE_URL = os.getenv("PHYLO_BASE_URL", "https://api.phylo.bio/v1")
 REQUEST_TIMEOUT_SECONDS = 60
 POLL_INTERVAL_SECONDS = 15
 TASK_TIMEOUT_SECONDS = 24 * 60 * 60
@@ -263,7 +263,7 @@ To import it, place `phylo_client.py` beside your script:
 ```python theme={null}
 # some-directory/
 # ├── phylo_client.py
-# └── benchmark.py  # The file where you're importing phylo_client
+# └── analysis.py  # The file where you're importing phylo_client
 
 from phylo_client import PhyloClient
 

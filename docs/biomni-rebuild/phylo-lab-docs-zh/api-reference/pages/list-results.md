@@ -1,10 +1,14 @@
-# 列出任务结果
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
 
-> 列出 agent 在任务中生成的文件，每个文件附带下载链接。
+# List task results
 
-列出 agent 目前已写入的所有文件，包括任务仍在运行时写入的文件。`with_urls`（默认 `true`）为每个文件附加下载 URL。
+> List the files the agent produced under a task, each with a download link.
 
-未知的 `task_id` 返回 `404`，因此空的 `data` 数组表示任务未生成任何文件。
+Lists every file the agent has written so far, including files written while the task is still running. `with_urls` (default `true`) attaches a download URL to each file.
+
+An unknown `task_id` returns `404`, so an empty `data` array means the task produced no files.
 
 
 ## OpenAPI
@@ -16,10 +20,10 @@ info:
   description: Public API for Phylo, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://bioagent.cloud/v1
+  - url: https://api.phylo.bio/v1
     description: >-
       Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://bioagent.cloud/enterprise.
+      get their API base URL. Learn more at https://phylo.bio/enterprise.
 security: []
 paths:
   /experimental/tasks/{task_id}/results:
@@ -224,3 +228,5 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

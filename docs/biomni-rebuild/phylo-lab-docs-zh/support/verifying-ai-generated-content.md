@@ -1,44 +1,65 @@
-# 验证 AI 生成的内容
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.biomni.phylo.bio/llms.txt
+> Use this file to discover all available pages before exploring further.
 
-> 如何使用免费工具检查内容是否来自 BioAgent
+# Verifying AI-Generated Content
 
-BioAgent 是一个 AI 系统。其回复、报告、图表和代码均由 AI 模型生成。在启用了 EU AI Act 透明度控制的部署中，BioAgent 还会以机器可读的方式标记这些输出。本页说明这些标记以及任何人如何免费检查它们。
+> How to check whether content came from Biomni, using free tools
+
+Biomni is an AI system. Its responses, reports, figures, and code are generated
+by AI models. On deployments that enable EU AI Act transparency controls,
+Biomni also marks this output in machine-readable ways. This page explains
+those markers and how anyone can check for them, free of charge.
 
 > [!NOTE]
 >
-> 这些标记按部署逐个启用。如果您不确定您的工作区是否启用了这些标记，请询问您的管理员或[联系支持](/docs/support/customer-support)。
+> These markers are enabled per deployment. If you are unsure whether your
+> workspace has them, ask your administrator or
+> [contact support](https://docs.biomni.phylo.bio/support/customer-support.md).
 
-## BioAgent 标记的内容
+## What Biomni marks
 
-| 内容位置 | 标记 | 检查方法 |
+| Where the content is | Marker | How to check |
 | - | - | - |
-| 复制到 My Drive 或 Project Drive 的结果，以及 BioAgent 生成的图像 | 对象元数据 `ai-generated: true` 和 `generator: biomni`，以及已知情况下的 `task-id` 和 `model-id` | 从 BioAgent 下载文件时的响应头：`x-amz-meta-ai-generated`、`x-amz-meta-generator` |
-| 作为 ZIP 下载的结果 | 响应头 `X-AI-Generated: true` 和 `X-AI-Generator: biomni` | 下载时使用浏览器的网络检查器 |
-| 来自 BioAgent API 和 MCP 服务器的消息及结果列表 | `ai_disclosure` 对象：`{"is_ai_generated": true, "generator": "biomni", ...}` | 读取 JSON 响应中的字段。参见 [API 快速入门](/docs/api/quickstart)。 |
-| 共享的会话链接 | 回放载荷上的顶层 `ai_disclosure` 对象（不含任务或模型标识符） | 读取 JSON 响应中的字段 |
-| 生成的图像 | 由图像模型提供商嵌入的 C2PA 内容凭证，BioAgent 原样存储 | [Content Credentials Verify](https://contentcredentials.org/verify) 或 `c2patool <file>` |
-| Claude 模型编写的文本 | Anthropic 应用的不可感知水印 | Anthropic 已宣布检测工具，但尚未公开发布 |
+| Results copied to My Drive or a Project Drive, and images Biomni generates | Object metadata `ai-generated: true` and `generator: biomni`, plus `task-id` and `model-id` where known | The response headers when downloading the file from Biomni: `x-amz-meta-ai-generated`, `x-amz-meta-generator` |
+| Results downloaded as a ZIP | Response headers `X-AI-Generated: true` and `X-AI-Generator: biomni` | Your browser's network inspector while downloading |
+| Messages and result listings from the Biomni API and MCP server | An `ai_disclosure` object: `{"is_ai_generated": true, "generator": "biomni", ...}` | Read the field in the JSON response. See the [API quickstart](https://docs.biomni.phylo.bio/api/quickstart.md). |
+| Shared session links | A top-level `ai_disclosure` object on the replay payload (no task or model identifiers) | Read the field in the JSON response |
+| Generated images | C2PA Content Credentials embedded by the image model provider, which Biomni stores unchanged | [Content Credentials Verify](https://contentcredentials.org/verify) or `c2patool <file>` |
+| Text written by Claude models | An imperceptible watermark applied by Anthropic | Anthropic has announced a detection tool but has not released it publicly yet |
 
-## 检查下载内容
+## Checking a download
 
-这些标签是 HTTP 响应头，因此需要在从 BioAgent 下载时检查。对于文件下载链接，以下命令会获取文件（GET），打印响应头，并丢弃正文：
+The labels are HTTP response headers, so check them while downloading from
+Biomni. For a file download link, this fetches the file (GET), prints the
+headers, and discards the body:
 
 ```bash theme={null}
 # Replace the URL with a download link from Biomni.
 curl -s -D - -o /dev/null "<download-url>" | grep -i -E "x-amz-meta-ai-generated|x-ai-generated|x-amz-meta-generator"
 ```
 
-对于登录后下载的 ZIP 文件，请使用浏览器的网络检查器查看下载请求的响应头。
+For a ZIP downloaded while signed in, use your browser's network inspector and
+look at the download request's response headers.
 
-对于图像，请上传至 [contentcredentials.org/verify](https://contentcredentials.org/verify) 或运行开源工具 [`c2patool`](https://github.com/contentauth/c2pa-rs/tree/main/cli)：
+For an image, upload it to [contentcredentials.org/verify](https://contentcredentials.org/verify)
+or run the open-source [`c2patool`](https://github.com/contentauth/c2pa-rs/tree/main/cli):
 
 ```bash theme={null}
 c2patool figure.png
 ```
 
-## 局限性
+## Limits
 
-* 文件标签和下载头仅存在于 BioAgent 的响应中。它们不会写入文件内部，因此保存的副本即使是未修改的，也不会携带这些标记。
-* 嵌入内容中的标记（图像中的 C2PA、文本水印）会随内容一起传播，但重新保存、转换格式、截图或将文本复制到其他文档中可能会去除这些标记。
-* 文本水印可能无法在大量编辑、改写或翻译后保留。缺少标记并不能证明内容是由人类编写的。
-* 您自己上传的文件永远不会被标记。
+* File labels and download headers exist only on the response from Biomni.
+  They are not written into the file, so a saved copy, even an unchanged one,
+  does not carry them.
+* Marks embedded in the content (C2PA in images, text watermarks) travel with
+  it, but re-saving, converting, screenshotting, or copying text into another
+  document can remove them.
+* Text watermarks may not survive heavy editing, paraphrasing, or translation.
+  A missing marker does not prove that content was written by a person.
+* Files you upload yourself are never marked.
+
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
