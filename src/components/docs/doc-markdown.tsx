@@ -47,7 +47,7 @@ function Heading({
   } as const;
   const Tag = `h${level}` as const;
   return (
-    <Tag id={id} className={cn(base, styles[level])}>
+    <Tag id={id} className={cn(base, styles[level])} style={{ fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif" }}>
       {children}
     </Tag>
   );
