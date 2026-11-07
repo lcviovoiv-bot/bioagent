@@ -29,6 +29,34 @@ The only real failure is the legacy `nnunet.inference.predict` import.
 Full `Dockerfile.tools` did not complete because the torch 539 MB wheel stalled.
 No tool is marked runnable or validated.
 
+## 2026-11-07 addendum: real CPU image and 3 receipts
+
+```text
+image     biogenius/biomni-tools:cpu-20261107
+image ID  sha256:76527c9f16eb8ec493ef1894f368196d533d1f168c41965fbf006c5d8726369e
+modules   23, ok 22, failed 1 (bioimaging / nnunet)
+```
+
+Three synthetic smoke calls produced non-empty outputs:
+
+```text
+biochemistry.analyze_rna_secondary_structure_features
+bioengineering.analyze_in_vitro_drug_release_kinetics
+genetics.analyze_crispr_genome_editing
+```
+
+Ledger:
+
+```text
+total      4
+runnable   3
+validated  0
+blocked  213
+```
+
+The 4th call failed on the same `nnunet` import. These are `synthetic_smoke_only`,
+not scientific validation. E still applies to the remaining 213 blocked tools.
+
 ## Consequence
 
 224 remains fail-closed: missing package, binary, network, GPU, registration or legacy

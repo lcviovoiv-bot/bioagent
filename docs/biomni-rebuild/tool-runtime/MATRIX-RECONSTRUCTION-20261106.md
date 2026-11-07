@@ -15,9 +15,9 @@ importableTools               167
 binaryCompleteTools           221
 missingUniquePackages          28
 missingUniqueBinaries           4
-blocked                       216
+blocked                       213
 environmentReadyNotExecuted     8
-runnable                        0
+runnable                        3
 validated                       0
 ```
 
