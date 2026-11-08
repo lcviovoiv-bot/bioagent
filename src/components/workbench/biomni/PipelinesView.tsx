@@ -94,12 +94,12 @@ export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedS
 
   return (
     <main className="h-full min-h-0 overflow-y-auto bg-background text-foreground">
-      <div className="mx-auto w-full max-w-7xl px-4 py-7 sm:px-8 lg:py-10">
+      <div className="mx-auto w-full max-w-7xl px-4 py-7 sm:px-8 lg:pt-[60px] lg:pb-10">
         <header className="mb-10">
           <p className="text-xs font-medium tracking-widest text-muted-foreground">{t.eyebrow}</p>
           <h1 className="mt-1 font-serif text-4xl font-normal tracking-tight">{t.title}</h1>
         </header>
-        <div role="tablist" aria-label={t.title} className="mb-10 flex w-fit gap-1 rounded-lg bg-muted p-1">
+        <div role="tablist" aria-label={t.title} className="mb-12 flex w-fit gap-1 rounded-lg bg-muted p-1">
           {(["pipelines", "modules"] as const).map((item) => (
             <button key={item} type="button" role="tab" aria-selected={tab === item} onClick={() => setTab(item)}
               className={`rounded-md px-4 py-2 text-sm focus-visible:outline-2 focus-visible:outline-ring ${tab === item ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
@@ -177,7 +177,7 @@ export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedS
           </>
         ) : (
           <>
-            <section className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-dashed border-border bg-background p-6">
+            <section className="mb-6 flex min-h-[162px] flex-wrap items-center justify-between gap-4 rounded-2xl border border-dashed border-border bg-background p-7">
               <div><h2 className="font-semibold">{t.custom}</h2><p className="mt-1 text-sm text-muted-foreground">{t.customDesc}</p></div>
               <Link href="/workbench/new" className="rounded-lg bg-[#e9ef85] px-4 py-2 text-sm font-medium text-[#3c4418] hover:bg-[#dde66c]">{t.openTask}</Link>
             </section>
@@ -185,7 +185,7 @@ export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedS
               <h2 className="font-semibold">{t.skillHeading}</h2>
               <ul className="mt-3 grid gap-3 sm:grid-cols-3">{SKILLS.map((skill) => (
                 <li key={skill.id}>
-                  <Link href={`/workbench/skills/${skill.id}`} className="flex h-full flex-col rounded-xl border border-border bg-card p-4 hover:border-[#c9d3ae]">
+                  <Link href={`/workbench/skills/${skill.id}`} className="flex min-h-[150px] flex-col rounded-xl border border-border bg-card p-5 hover:border-[#c9d3ae]">
                     <span className="flex items-center gap-2">
                       <span className="font-medium text-foreground">{skill[locale]}</span>
                       {"badge" in skill && skill.badge ? <span className="ml-auto rounded bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">{skill.badge}</span> : null}
@@ -196,12 +196,12 @@ export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedS
                 </li>
               ))}</ul>
             </section>
-            <div className="grid gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
+            <div className="grid gap-5 lg:grid-cols-[380px_minmax(0,1fr)]">
               <nav aria-label={t.pipelines} className="space-y-2">
                 <div className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-1">
                   {PIPELINE_REFERENCES.map((pipeline) => (
                     <button key={pipeline.id} type="button" aria-pressed={selected === pipeline.id} onClick={() => setSelected(pipeline.id)}
-                      className={`w-full rounded-xl border px-4 py-3 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring ${selected === pipeline.id ? "border-[#e6e7c9] bg-[#fbfbe4] font-semibold text-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
+                      className={`w-full rounded-xl border px-4 py-4 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring ${selected === pipeline.id ? "border-[#e6e7c9] bg-[#fbfbe4] font-semibold text-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
                       {pipeline.id}
                     </button>
                   ))}
