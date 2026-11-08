@@ -32,7 +32,7 @@ export function CreateProjectView() {
       }
       const data = await res.json();
       const id = data?.project?.id || data?.id;
-      router.push(id ? `/workbench/projects/${id}` : "/workbench");
+      router.push(id ? `/projects/${id}` : "/workbench");
     } catch {
       setError("网络异常，请稍后重试。");
       setBusy(false);
