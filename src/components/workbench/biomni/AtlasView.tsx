@@ -8,8 +8,6 @@ import type { AtlasDimension } from "@/lib/atlas/evidence-contract";
 import type { AtlasPayload } from "@/lib/atlas/serve";
 import { AppChatColumn } from "./atlas/AppChatColumn";
 import { AppPanelChrome } from "./atlas/AppPanelChrome";
-import { AtlasSurface } from "./atlas/AtlasSurface";
-import { MjffSurface } from "./atlas/MjffSurface";
 import { APP_META, isAppId, type AppId } from "./atlas/app-meta";
 
 export type AtlasLoad =
@@ -70,8 +68,10 @@ export function AtlasAppPage({ appId }: { appId: AppId }) {
   const meta = APP_META[appId];
   const [breadcrumb, setBreadcrumb] = useState(meta.breadcrumb);
 
+  // The captured app bundles are the only faithful implementation of the app surface:
+  // keep the parent-side bridge active in every environment so the iframe can answer
+  // its app.query / app.getFileUrl handshake during local verification as well.
   useEffect(() => {
-    if (process.env.NODE_ENV !== "production") return;
     const onMessage = (event: MessageEvent) => {
       const message = event.data as {
         type?: string;
@@ -136,17 +136,11 @@ export function AtlasAppPage({ appId }: { appId: AppId }) {
       </div>
       <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
         <AppPanelChrome tabTitle={meta.tabTitle} breadcrumb={breadcrumb}>
-          {process.env.NODE_ENV === "production" ? (
-            <iframe
-              title={meta.tabTitle}
-              src={`/bioagent-apps/${appId === "mjff" ? "mjff" : "atlas"}/index.html`}
-              className="h-full w-full border-0 bg-white"
-            />
-          ) : appId === "mjff" ? (
-            <MjffSurface />
-          ) : (
-            <AtlasSurface onBreadcrumb={setBreadcrumb} />
-          )}
+          <iframe
+            title={meta.tabTitle}
+            src={`/bioagent-apps/${appId === "mjff" ? "mjff" : "atlas"}/index.html`}
+            className="h-full w-full border-0 bg-white"
+          />
         </AppPanelChrome>
       </div>
     </div>
