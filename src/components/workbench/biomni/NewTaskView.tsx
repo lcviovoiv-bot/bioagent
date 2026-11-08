@@ -32,6 +32,7 @@ const CAPABILITIES = [
   {
     id: "antibody-developability-humanization",
     tag: "MOLECULAR DESIGN",
+    beta: true,
     title: "Antibody developability & humanization",
     desc: "Liability, immunogenicity, and humanization assessment for antibody and nanobody sequences.",
     kind: "Skill",
@@ -41,6 +42,7 @@ const CAPABILITIES = [
   {
     id: "pooled-crispr-screens",
     tag: "TRANSCRIPTOMICS",
+    beta: true,
     title: "Pooled CRISPR screens",
     desc: "Perturb-seq / CROP-seq single-cell screen analysis.",
     kind: "Skill",
@@ -50,6 +52,7 @@ const CAPABILITIES = [
   {
     id: "signature-reversal-lincs",
     tag: "MULTI-OMICS",
+    beta: true,
     title: "Signature reversal (connectivity map)",
     desc: "Find perturbations that reverse a disease signature (LINCS L1000).",
     kind: "Skill",
@@ -253,14 +256,14 @@ export function NewTaskView({ nickname, appsCollapsed = false }: { nickname?: st
             <div className="relative overflow-visible rounded-2xl border border-border bg-background shadow-lg">
               {selectedSkill ? (
                 <div className="flex flex-wrap gap-1.5 px-4 pt-3">
-                  <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-100">
-                    <Sparkles className="h-3 w-3 shrink-0" />
+                  <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-[#d9dc9a] bg-[#f3f59a] px-2 py-0.5 text-[11px] text-[#3c4418]">
+                    <FlaskConical className="h-3 w-3 shrink-0" />
                     <span className="truncate" title={selectedSkill.id}>{selectedSkill.id}</span>
                     <button
                       type="button"
                       aria-label={`移除技能 ${selectedSkill.id}`}
                       onClick={() => setSelectedSkill(null)}
-                      className="ml-0.5 rounded-full p-0.5 hover:bg-amber-100 dark:hover:bg-amber-900/60"
+                      className="ml-0.5 rounded-full p-0.5 hover:bg-[#e9ee77]"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -468,6 +471,7 @@ export function NewTaskView({ nickname, appsCollapsed = false }: { nickname?: st
                           <span className="font-mono text-[9.5px] uppercase tracking-wider text-muted-foreground">
                             {c.tag}
                           </span>
+                          {c.beta ? <span className="rounded-full border border-[#d9ddb0] bg-[#f6f7df] px-1.5 py-px text-[9px] leading-none text-[#6c742c]">Beta</span> : null}
                         </div>
                         <span className="line-clamp-2 text-sm font-semibold leading-tight">
                           {c.title}

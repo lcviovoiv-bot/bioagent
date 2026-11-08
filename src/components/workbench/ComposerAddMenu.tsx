@@ -4,11 +4,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Check,
   ChevronRight,
+  AppWindow,
   Cloud,
   Database,
   ExternalLink,
   FilePlus2,
+  FileUp,
   FolderUp,
+  Globe2,
   Loader2,
   Paperclip,
   Plug,
@@ -16,6 +19,7 @@ import {
   Search,
   Sparkles,
   Upload,
+  Wand2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { authHeaders } from "@/lib/client-auth";
@@ -177,13 +181,10 @@ export function ComposerAddMenu({
         <div
           data-testid="composer-add-menu"
           className={cn(
-            "absolute left-0 z-50 w-64 overflow-visible rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-xl",
+            "absolute left-0 z-50 min-w-[240px] overflow-visible rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-xl",
             side === "up" ? "bottom-full mb-2" : "top-full mt-2",
           )}
         >
-          <p className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-            添加到消息
-          </p>
           <button
             type="button"
             disabled={uploading}
@@ -191,10 +192,10 @@ export function ComposerAddMenu({
               setOpen(false);
               fileInputRef.current?.click();
             }}
-            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent disabled:opacity-50"
+            className="flex w-full items-center gap-2 rounded-md bg-[#f5f6d8] px-2 py-1.5 text-left text-sm hover:bg-accent disabled:opacity-50"
           >
-            {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-            上传文件
+            {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileUp className="h-4 w-4" />}
+            Upload files
           </button>
           <button
             type="button"
@@ -206,7 +207,7 @@ export function ComposerAddMenu({
             className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent disabled:opacity-50"
           >
             <FolderUp className="h-4 w-4" />
-            上传文件夹
+            Upload folder
           </button>
           <button
             type="button"
@@ -219,7 +220,7 @@ export function ComposerAddMenu({
             className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
           >
             <FilePlus2 className="h-4 w-4" />
-            从已上传文件选择
+            Select from uploaded files
           </button>
           <button
             type="button"
@@ -227,7 +228,7 @@ export function ComposerAddMenu({
             className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
           >
             <Cloud className="h-4 w-4" />
-            从云盘导入
+            Import from cloud storage
           </button>
           <div className="my-1 h-px bg-border" />
           <button
@@ -235,9 +236,9 @@ export function ComposerAddMenu({
             onClick={() => go("/capabilities")}
             className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
           >
-            <Database className="h-4 w-4" />
-            <span className="flex-1">资源</span>
-            <span className="rounded border border-border px-1 py-0.5 font-mono text-[9px] text-muted-foreground">@</span>
+            <Globe2 className="h-4 w-4" />
+            <span className="flex-1">Resources</span>
+            <span className="flex items-center gap-1 text-[11px] tracking-normal text-muted-foreground">Type<kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px]">@</kbd></span>
           </button>
           <button
             type="button"
@@ -252,9 +253,9 @@ export function ComposerAddMenu({
             }}
             className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
           >
-            <Sparkles className="h-4 w-4" />
-            <span className="flex-1">技能</span>
-            <span className="rounded border border-border px-1 py-0.5 font-mono text-[9px] text-muted-foreground">+</span>
+            <Wand2 className="h-4 w-4" />
+            <span className="flex-1">Skills</span>
+            <span className="flex items-center gap-1 text-[11px] tracking-normal text-muted-foreground">Type<kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px]">+</kbd></span>
           </button>
           <div className="my-1 h-px bg-border" />
           <div
@@ -279,7 +280,7 @@ export function ComposerAddMenu({
               data-open={connectorsOpen}
             >
               <Plug className="h-4 w-4" />
-              <span className="flex-1">连接器</span>
+              <span className="flex-1">Connectors</span>
               <ChevronRight className="h-3 w-3 text-muted-foreground" />
             </button>
             {connectorsOpen ? (
@@ -332,8 +333,8 @@ export function ComposerAddMenu({
             onClick={() => go("/workbench/settings/integrations")}
             className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
           >
-            <ExternalLink className="h-4 w-4" />
-            外部集成
+            <AppWindow className="h-4 w-4" />
+            External integrations
           </button>
         </div>
       ) : null}
