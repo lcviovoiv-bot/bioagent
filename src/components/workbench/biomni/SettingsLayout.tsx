@@ -54,7 +54,7 @@ export function SettingsLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname() || "";
   const searchParams = useSearchParams();
   const { t } = useI18n();
-  const querySection = searchParams.get("section") || (pathname === "/settings" ? "profile" : "");
+  const querySection = searchParams.get("section") || (pathname === "/settings" ? "billing" : "");
   const isActive = (item: NavItem) => {
     if (item.section) {
       if (pathname === "/settings") return querySection === item.section;
@@ -67,9 +67,9 @@ export function SettingsLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="container mx-auto max-w-4xl px-4 py-12">
+      <div className="container mx-auto max-w-6xl px-4 py-12">
         <div className="mb-8">
-          <h1 className="text-2xl font-semibold">{t("settings.title")}</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">{t("settings.title")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t("settings.subtitle")}</p>
         </div>
 
