@@ -2699,7 +2699,9 @@ function ChatSession({ conversationId, taskTitle, topbarSkill }: { conversationI
               value={input}
               onChange={setInput}
               onSend={() => void send()}
-              disabled={sending || !input.trim()}
+              onStop={() => streamRef.current?.abort()}
+              sending={sending}
+              disabled={!sending && !input.trim()}
               autoMode={autoMode}
               onAutoModeChange={setAutoMode}
               model={modelTier === "max" ? t("composer.modelMax") : t("composer.modelStandard")}

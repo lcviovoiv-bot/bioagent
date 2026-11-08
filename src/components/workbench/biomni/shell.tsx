@@ -6,6 +6,7 @@ import {
   ArrowRightLeft,
   ArrowUpDown,
   ChevronDown,
+  Pause,
   ChevronRight,
   Clock,
   Columns2,
@@ -575,6 +576,8 @@ export function Composer({
   value,
   onChange,
   onSend,
+  onStop,
+  sending = false,
   disabled,
   autoMode,
   onAutoModeChange,
@@ -586,6 +589,8 @@ export function Composer({
   value: string;
   onChange: (v: string) => void;
   onSend: () => void;
+  onStop?: () => void;
+  sending?: boolean;
   disabled?: boolean;
   autoMode: boolean;
   onAutoModeChange: (v: boolean) => void;
@@ -742,12 +747,15 @@ export function Composer({
                     </button>
                     <button
                       type="button"
-                      aria-label={t("composer.send")}
-                      disabled={disabled}
-                      onClick={onSend}
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-primary text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
+                      aria-label={sending ? "Stop" : t("composer.send")}
+                      disabled={sending ? false : disabled}
+                      onClick={sending ? onStop : onSend}
+                      className={cn(
+                        "inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+                        sending ? "bg-[#f3f59a] text-[#3c4418] hover:bg-[#e9ee77]" : "bg-primary text-primary-foreground hover:bg-primary/90",
+                      )}
                     >
-                      <Send className="h-4 w-4 stroke-[3]" />
+                      {sending ? <Pause className="h-4 w-4 fill-current" /> : <Send className="h-4 w-4 stroke-[3]" />}
                     </button>
                   </div>
                 </div>
