@@ -2550,7 +2550,7 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
       }
       // The reply/cards/thinking are already durable; reload the authoritative
       // transcript so a refresh and the live view agree.
-      void loadMessages(target).finally(() => {
+      void Promise.all([loadMessages(target), loadFiles(), loadCompute()]).finally(() => {
         if (conversationRef.current !== target) return;
         setSending(false);
         setLiveThinking([]);
@@ -2574,7 +2574,7 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
         onAbort: () => finish(),
       },
     );
-  }, [conversationId, input, loadMessages, sending, t]);
+  }, [conversationId, input, loadCompute, loadFiles, loadMessages, sending, t]);
 
   /**
    * 提交澄清回答（真实 JSON 入口 POST /api/chat，`clarification` 专用路径）。
