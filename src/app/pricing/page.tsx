@@ -28,48 +28,95 @@ type Tier = {
 const TIERS: Tier[] = [
   {
     name: "免费",
-    price: formatCnyFen(SUBSCRIPTION_POLICY.plans.free.monthlyPriceFen),
-    tagline: "注册后开始使用智生云算。",
+    price: "$0",
+    period: "",
+    tagline: "注册后开始使用 BioAgent。",
     cta: "免费开始",
     ctaHref: "/register",
     features: [
       "无需信用卡",
-      `每日额度：${formatDailyUsagePoints(SUBSCRIPTION_POLICY.plans.free.dailyUsagePoints)}`,
-      `LLM 与算力共用每日预算；每天 ${SUBSCRIPTION_POLICY.resetAt}（${SUBSCRIPTION_POLICY.resetTimeZone}）重置`,
-      `最多 ${SUBSCRIPTION_POLICY.plans.free.concurrentSessionLimit} 个并发会话`,
-      `订阅积分不是钱包余额；额度耗尽后最多排队 ${SUBSCRIPTION_POLICY.plans.free.pendingQueueCapacity} 个任务，队列满时等到次日重置`,
+      "包含每日使用限额",
+      "LLM 与算力共用每日预算",
+      "超出限额后响应可能变慢，使用量过高时暂停至次日",
     ],
   },
   {
     name: "Pro",
-    price: formatCnyFen(SUBSCRIPTION_POLICY.plans.pro.monthlyPriceFen),
+    price: "$100",
     period: "/月",
-    tagline: "以每日额度支持更高强度的研究工作。",
+    tagline: "面向高强度研究工作的个人计划。",
     cta: "立即开始",
     ctaHref: "/register?plan=pro",
     primary: true,
     features: [
-      `学术价格：${formatCnyFen(SUBSCRIPTION_POLICY.plans.pro.academicMonthlyPriceFen)}/月（符合条件者）`,
-      `每日额度：${formatDailyUsagePoints(SUBSCRIPTION_POLICY.plans.pro.dailyUsagePoints)}，为 Free 的 ${PRO_FREE_DAILY_USAGE_POINT_RATIO} 倍`,
-      `LLM 与算力共用每日预算；每天 ${SUBSCRIPTION_POLICY.resetAt}（${SUBSCRIPTION_POLICY.resetTimeZone}）重置`,
-      `最多 ${SUBSCRIPTION_POLICY.plans.pro.concurrentSessionLimit} 个并发会话`,
-      `订阅积分不是钱包余额；额度耗尽后最多排队 ${SUBSCRIPTION_POLICY.plans.pro.pendingQueueCapacity} 个任务，队列满时等到次日重置`,
+      "学术价格：$50/月（符合条件者）",
+      "每日额度为 Free 的 10 倍",
+      "更高的并发与后台任务能力",
+      "独立研究工作区",
+      "API 访问（预付费余额）",
     ],
   },
   {
-    name: "企业",
-    price: "定制",
-    tagline: "部署与集成需求按实际情况评估。",
-    cta: "联系我们的团队",
+    name: "团队",
+    price: "$100",
+    period: "/席位/月",
+    tagline: "为实验室和研发团队提供集中管理。",
+    cta: "联系销售",
     ctaHref: "/about",
-    features: ["联系我们评估部署和集成需求。"],
+    features: [
+      "年付：$83.34/席位/月，$1,000/席位/年（省 2 个月）",
+      "学术席位：$50/席位/月",
+      "集中管理、管理员控制、团队协作",
+      "共享项目、云盘与权限",
+    ],
   },
 ];
 
 const TIERS_EN: Tier[] = [
-  { ...TIERS[0], name: "Free", tagline: "Explore BioAgent with the free plan.", cta: "Get started", features: ["No credit card required", `Daily allowance: ${SUBSCRIPTION_POLICY.plans.free.dailyUsagePoints} subscription usage points`, "Subscription usage points are not wallet credits", `LLM and compute share the daily allowance; resets at ${SUBSCRIPTION_POLICY.resetAt} ${SUBSCRIPTION_POLICY.resetTimeZone}`, `Up to ${SUBSCRIPTION_POLICY.plans.free.concurrentSessionLimit} concurrent sessions`, `Up to ${SUBSCRIPTION_POLICY.plans.free.pendingQueueCapacity} pending tasks; if full, wait for the next daily reset`] },
-  { ...TIERS[1], period: "/month", tagline: "A larger daily allowance for research.", features: [`Academic price: ${formatCnyFen(SUBSCRIPTION_POLICY.plans.pro.academicMonthlyPriceFen)}/month for eligible researchers`, `Daily allowance: ${SUBSCRIPTION_POLICY.plans.pro.dailyUsagePoints} subscription usage points, ${PRO_FREE_DAILY_USAGE_POINT_RATIO} times Free`, "Subscription usage points are not wallet credits", `LLM and compute share the daily allowance; resets at ${SUBSCRIPTION_POLICY.resetAt} ${SUBSCRIPTION_POLICY.resetTimeZone}`, `Up to ${SUBSCRIPTION_POLICY.plans.pro.concurrentSessionLimit} concurrent sessions`, `Up to ${SUBSCRIPTION_POLICY.plans.pro.pendingQueueCapacity} pending tasks; if full, wait for the next daily reset`] },
-  { ...TIERS[2], name: "Enterprise", price: "Custom", tagline: "Custom deployment and integration needs are evaluated with your organization.", cta: "Contact our team", features: ["Contact us to discuss deployment and integration requirements"] },
+  {
+    name: "Free",
+    price: "$0",
+    period: "",
+    tagline: "Start using BioAgent at no cost.",
+    cta: "Get started",
+    ctaHref: "/register",
+    features: [
+      "No credit card required",
+      "Includes a daily usage allowance",
+      "LLM and compute share the daily allowance",
+      "Responses may slow down after the limit; heavy usage pauses until the next day",
+    ],
+  },
+  {
+    name: "Pro",
+    price: "$100",
+    period: "/month",
+    tagline: "For individual researchers running intensive work.",
+    cta: "Get started",
+    ctaHref: "/register?plan=pro",
+    primary: true,
+    features: [
+      "Academic price: $50/month for eligible researchers",
+      "10x the Free plan's daily allowance",
+      "Higher concurrency and background work",
+      "A dedicated research workspace",
+      "API access with prepaid balance",
+    ],
+  },
+  {
+    name: "Team",
+    price: "$100",
+    period: "/seat/month",
+    tagline: "Centralized management for labs and R&D teams.",
+    cta: "Contact sales",
+    ctaHref: "/about",
+    features: [
+      "Annual: $83.34/seat/month, $1,000/seat/year (2 months free)",
+      "Academic seat: $50/seat/month",
+      "Centralized administration and team collaboration",
+      "Shared projects, drive and permissions",
+    ],
+  },
 ];
 
 export default async function PricingPage() {
@@ -80,11 +127,11 @@ export default async function PricingPage() {
       <h1 className="text-3xl font-semibold tracking-tight">{en ? "Pricing" : "定价"}</h1>
       <p className="mt-4 leading-relaxed text-muted-foreground">
         {en
-          ? `Free registration is available. Pro subscription and subscription usage points are not yet active. These values are proposed defaults; prepaid balance is separate and can be added from Billing.`
-          : `Free 可注册使用；Pro 订阅和订阅用量积分尚未启用。以下为拟议默认值，目前不会执行额度或排队限制。预付余额独立管理，可在账单页充值。`}
+          ? `Simple plans for individual researchers and teams. Upgrade, cancel, or change plans at any time.`
+          : `面向个人研究者和团队的简单计划。可随时升级、取消或更改计划。`}
       </p>
 
-      <div className="mt-10 grid gap-6 md:grid-cols-2">
+      <div className="mt-10 grid gap-6 md:grid-cols-3">
         {tiers.map((tier, index) => (
           <section
             key={tier.name}
