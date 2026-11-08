@@ -144,7 +144,7 @@ export function SkillDetailView({
     <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background">
       <div className="h-full min-h-0 flex-1 overflow-hidden">
         <section className="flex h-full min-h-0 min-w-0 flex-1 overflow-hidden">
-          <div className="flex h-full min-h-0 flex-col overflow-y-auto">
+          <div className="flex h-full min-h-0 flex-1 flex-col overflow-y-auto">
             {/* 头部 */}
             <div className="border-b border-black/10 bg-card px-6 py-6">
               <div className="flex flex-wrap items-start justify-between gap-4">
