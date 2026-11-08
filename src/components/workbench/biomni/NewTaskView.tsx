@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowUpRight,
@@ -121,6 +121,25 @@ const CAPABILITIES = [
       "Run nf-core/sarek on my uploaded sequencing data for variant calling. Build and validate the samplesheet, asking me whether this is germline or tumor/normal and for missing patient/sample labels, genome reference, or variant caller. Show me the configured pipeline plan and expected outputs for approval before running it, then summarize the variant calls and QC.",
   },
 ];
+
+function highlightMatch(text: string, query: string) {
+  const needle = query.trim();
+  if (!needle) return text;
+  const lowerText = text.toLowerCase();
+  const lowerNeedle = needle.toLowerCase();
+  const parts: ReactNode[] = [];
+  let cursor = 0;
+  let index = lowerText.indexOf(lowerNeedle);
+  let key = 0;
+  while (index !== -1) {
+    if (index > cursor) parts.push(<span key={key++}>{text.slice(cursor, index)}</span>);
+    parts.push(<mark key={key++} className="rounded-[2px] bg-yellow-200/80 text-inherit">{text.slice(index, index + needle.length)}</mark>);
+    cursor = index + needle.length;
+    index = lowerText.indexOf(lowerNeedle, cursor);
+  }
+  if (cursor < text.length) parts.push(<span key={key++}>{text.slice(cursor)}</span>);
+  return parts;
+}
 
 export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities = true }: { nickname?: string; appsCollapsed?: boolean; showCapabilities?: boolean }) {
   const router = useRouter();
@@ -506,7 +525,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                           {c.beta ? <span className="rounded-full border border-[#d9ddb0] bg-[#f6f7df] px-1.5 py-px text-[9px] leading-none text-[#6c742c]">Beta</span> : null}
                         </div>
                         <span className="line-clamp-2 text-sm font-semibold leading-tight">
-                          {c.title}
+                          {highlightMatch(c.title, query)}
                         </span>
                         <p className="line-clamp-2 text-xs leading-snug text-muted-foreground">
                           {c.desc}
