@@ -278,7 +278,26 @@ export function FilesView() {
               </div>
             )}
             <div className="p-4">
-              <div className="relative w-full overflow-auto">
+              {view === "grid" ? (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                  {rows.map((file) => (
+                    <button
+                      key={file.id}
+                      type="button"
+                      onClick={() => setSelected(file.id)}
+                      onDoubleClick={() => setPreview(file)}
+                      className={cn("flex min-h-[138px] flex-col items-start gap-3 rounded-xl border border-border bg-background p-4 text-left transition-colors hover:bg-muted/30", selected === file.id && "border-primary/40 bg-primary/5")}
+                    >
+                      <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                        {isSheet(file.name) ? <FileSpreadsheet className="h-5 w-5" /> : <FileText className="h-5 w-5" />}
+                      </span>
+                      <span className="line-clamp-2 w-full break-all text-sm font-medium">{file.name}</span>
+                      <span className="mt-auto w-full text-xs text-muted-foreground">{formatSize(file.size)} · {relativeDay(file.createdAt)}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              <div className={cn("relative w-full overflow-auto", view === "grid" && "hidden")}>
                 <table className="w-full caption-bottom text-sm">
                   <thead>
                     <tr className="border-b border-border/30 transition-colors hover:bg-transparent">
