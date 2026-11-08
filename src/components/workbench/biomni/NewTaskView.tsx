@@ -273,8 +273,8 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
             {/* 问候 */}
             <div className="text-left">
               <div className="mb-2 flex items-center gap-3">
-                <BrandMark size={46} />
-                <h1 className="text-4xl font-bold">{greeting}</h1>
+                <BrandMark size={50} />
+                <h1 className="text-[40px] font-bold leading-tight">{greeting}</h1>
               </div>
               <p className="mb-3 text-lg text-muted-foreground">
                 我是 BioAgent，您的虚拟研究协作者——专为推理、计算和迭代而设计。
