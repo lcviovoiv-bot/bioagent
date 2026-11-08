@@ -2780,7 +2780,7 @@ function ChatSession({ conversationId, taskTitle, topbarSkill }: { conversationI
         ) : null}
 
         {(!detectedApp || appPanelClosed) && openPanels.length > 0 && (
-          <div className="hidden w-[439px] min-w-[250px] shrink-0 flex-col overflow-y-auto border-l border-border bg-background lg:flex">
+          <div className="hidden w-[488px] min-w-[250px] shrink-0 flex-col overflow-y-auto border-l border-border bg-background lg:flex">
             {openPanels.map((p, i) => (
               <DockPanel
                 key={p.key}
