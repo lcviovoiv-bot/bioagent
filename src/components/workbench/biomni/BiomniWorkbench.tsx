@@ -1937,6 +1937,7 @@ export function DockPanel({
                   state="empty"
                   title={t(empty.titleKey)}
                   hint={t(empty.hintKey)}
+                  image={panelKey === "todo" ? "/todo-empty.png" : undefined}
                 />
               )
             ) : resultsState.status === "loading" && files.length === 0 ? (
