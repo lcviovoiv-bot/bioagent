@@ -53,6 +53,8 @@ export function FilesView() {
   const [sortDesc, setSortDesc] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
+  const [typeFilter, setTypeFilter] = useState<"all" | "table" | "image" | "other">("all");
+  const [typeOpen, setTypeOpen] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const openedDeepLink = useRef(false);
@@ -125,13 +127,20 @@ export function FilesView() {
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = files.filter((f) => !q || f.name.toLowerCase().includes(q));
+    const list = files.filter((f) => {
+      if (!(!q || f.name.toLowerCase().includes(q))) return false;
+      const lower = f.name.toLowerCase();
+      if (typeFilter === "table") return /\.(csv|tsv|txt|xlsx?)$/.test(lower);
+      if (typeFilter === "image") return /\.(png|jpe?g|webp|gif|svg)$/.test(lower);
+      if (typeFilter === "other") return !/\.(csv|tsv|txt|xlsx?|png|jpe?g|webp|gif|svg)$/.test(lower);
+      return true;
+    });
     return [...list].sort((a, b) => {
       const at = new Date(a.createdAt || 0).getTime();
       const bt = new Date(b.createdAt || 0).getTime();
       return sortDesc ? bt - at : at - bt;
     });
-  }, [files, query, sortDesc]);
+  }, [files, query, sortDesc, typeFilter]);
 
   const previewUrl =
     preview && userId && preview.relPath
@@ -182,13 +191,28 @@ export function FilesView() {
                 className="flex h-10 w-80 rounded-md border border-muted bg-background py-2 pl-9 pr-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
               />
             </div>
-            <button
-              type="button"
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-            >
-              Type
-              <ChevronDown className="ml-1 h-3 w-3" />
-            </button>
+            <div className="relative">
+              <button
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={typeOpen}
+                onClick={() => setTypeOpen((open) => !open)}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              >
+                {typeFilter === "all" ? "Type" : typeFilter === "table" ? "Tables" : typeFilter === "image" ? "Images" : "Other"}
+                <ChevronDown className="ml-1 h-3 w-3" />
+              </button>
+              {typeOpen ? (
+                <div role="menu" className="absolute left-0 top-full z-20 mt-1 w-44 rounded-lg border border-border bg-popover p-1 shadow-xl">
+                  {([["all", "All types"], ["table", "Tables"], ["image", "Images"], ["other", "Other"]] as const).map(([value, label]) => (
+                    <button key={value} type="button" role="menuitemradio" aria-checked={typeFilter === value} onClick={() => { setTypeFilter(value); setTypeOpen(false); }} className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">
+                      {label}
+                      {typeFilter === value ? <span aria-hidden="true">✓</span> : null}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
           </div>
 
           <div className="flex items-center gap-2">
@@ -239,7 +263,7 @@ export function FilesView() {
               className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-60"
             >
               <Upload className="mr-2 h-4 w-4" />
-              {uploading ? "Uploading..." : "上传"}
+              {uploading ? "Uploading..." : "Upload"}
               <ChevronDown className="ml-1 h-3 w-3 opacity-70" />
             </button>
           </div>
@@ -305,7 +329,7 @@ export function FilesView() {
                           onClick={() => setSelected(f.id)}
                           onDoubleClick={() => setPreview(f)}
                           className={cn(
-                            "group h-7 cursor-pointer border-b border-border/30 transition-all",
+                            "group h-14 cursor-pointer border-b border-border/30 transition-all",
                             isSel ? "bg-primary/10 hover:bg-primary/15" : "hover:bg-primary/10",
                           )}
                         >
