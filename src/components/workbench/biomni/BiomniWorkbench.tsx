@@ -981,7 +981,7 @@ function ComputePanelBody({
             );})}
           </ul>
         ) : (
-          <PanelStateView state="empty" title={emptyTab.title} hint={emptyTab.hint} />
+          <PanelStateView state="empty" title={emptyTab.title} hint={emptyTab.hint} image={panelKey === "compute" ? "/molecule.png" : undefined} />
         )}
       </div>
     </div>
@@ -1128,6 +1128,7 @@ function NotesPanelBody({ conversationId }: { conversationId: string }) {
     <div className="flex min-h-0 flex-1 flex-col">
       {text.trim() ? null : (
         <div data-panel-state="empty" className="px-3 pb-1 pt-3 text-center">
+          <img src="/wet_lab.png" alt="No notes" className="mx-auto mb-3 h-24 w-24 object-contain opacity-50" />
           <p className="text-sm text-foreground">{t("panel.emptyNotes")}</p>
           <p className="mt-0.5 text-xs text-muted-foreground/70">{t("panel.emptyNotesHint")}</p>
         </div>
@@ -1949,6 +1950,7 @@ export function DockPanel({
                 state="empty"
                 title={files.length === 0 ? t(empty.titleKey) : t("panel.noMatchFiles")}
                 hint={files.length === 0 ? t(empty.hintKey) : undefined}
+                image={files.length === 0 ? "/lines.png" : undefined}
               />
             ) : view === "columns" ? (
               <ResultsColumns
