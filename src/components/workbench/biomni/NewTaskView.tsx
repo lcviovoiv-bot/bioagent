@@ -118,13 +118,13 @@ const CAPABILITIES = [
   },
 ];
 
-export function NewTaskView({ nickname }: { nickname?: string }) {
+export function NewTaskView({ nickname, appsCollapsed = false }: { nickname?: string; appsCollapsed?: boolean }) {
   const router = useRouter();
   const [value, setValue] = useState("");
   const [autoMode, setAutoMode] = useState(true);
   const [sending, setSending] = useState(false);
   const [query, setQuery] = useState("");
-  const [appRowOpen, setAppRowOpen] = useState(true);
+  const [appRowOpen, setAppRowOpen] = useState(!appsCollapsed);
   const [capOpen, setCapOpen] = useState(true);
   const [capSeed, setCapSeed] = useState(0);
   const [nick, setNick] = useState(nickname || "");
