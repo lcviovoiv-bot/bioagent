@@ -233,7 +233,7 @@ export function BioAgentShell({
 
   /** 抓取页里项目名：已选项目用项目名，未选项目时是英文默认名「Quick Tasks」 */
   const projectLabel =
-    variant === "picker" ? t("sidebar.selectProject") : (project?.name ?? t("sidebar.quickTask"));
+    variant === "picker" ? t("sidebar.selectProject") : (project?.name === "默认项目" ? "Quick Tasks" : (project?.name ?? t("sidebar.quickTask")));
 
   // 「等待输入」只留真在等用户的会话；答完的进「已完成」（默认折叠）。
   const awaitingTasks = tasks.filter((task) => !task.done);

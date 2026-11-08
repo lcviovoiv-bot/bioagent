@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowUpRight,
+  Check,
   ChevronDown,
   CircleHelp,
   FlaskConical,
@@ -135,6 +136,8 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
   /** 附件清单（「+」菜单与文件选择器由 ComposerAddMenu 提供） */
   const [attachedFiles, setAttachedFiles] = useState<string[]>([]);
   const [selectedSkill, setSelectedSkill] = useState<{ id: string; name: string } | null>(null);
+  const [model, setModel] = useState<"standard" | "max">("standard");
+  const [modelOpen, setModelOpen] = useState(false);
 
   useEffect(() => {
     if (nickname) return;
@@ -203,6 +206,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
         body: JSON.stringify({
           query: q,
           ...(selectedSkill ? { skills: [selectedSkill.id] } : {}),
+          model,
         }),
       });
       const data = await res.json();
@@ -350,13 +354,35 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                 </div>
 
                 <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-                  <button
-                    type="button"
-                    className="flex h-7 items-center gap-1 rounded-md px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                  >
-                    <span className="truncate">Standard</span>
-                    <ChevronDown className="h-3.5 w-3.5 shrink-0" />
-                  </button>
+                  <div className="relative">
+                    <button
+                      type="button"
+                      aria-haspopup="menu"
+                      aria-expanded={modelOpen}
+                      onClick={() => setModelOpen((open) => !open)}
+                      className="flex h-7 items-center gap-1 rounded-md px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    >
+                      <span className="truncate">{model === "max" ? "Max" : "Standard"}</span>
+                      <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+                    </button>
+                    {modelOpen ? (
+                      <div role="menu" className="absolute bottom-full right-0 z-50 mb-2 w-56 rounded-xl border border-border bg-popover p-1.5 shadow-xl">
+                        {(["standard", "max"] as const).map((tier) => (
+                          <button
+                            key={tier}
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={model === tier}
+                            onClick={() => { setModel(tier); setModelOpen(false); }}
+                            className="flex w-full items-center justify-between rounded-md px-2 py-2 text-left text-sm hover:bg-accent"
+                          >
+                            <span>{tier === "max" ? "Max" : "Standard"}</span>
+                            {model === tier ? <Check className="h-4 w-4" /> : null}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
                   <button
                     type="button"
                     aria-label="发送"
