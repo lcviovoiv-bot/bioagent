@@ -60,7 +60,7 @@ export function FilesView() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const openedDeepLink = useRef(false);
 
-  const pane = useDragWidth(520, 320, 900);
+  const pane = useDragWidth(735, 380, 1100);
 
   const load = useCallback(async () => {
     try {
