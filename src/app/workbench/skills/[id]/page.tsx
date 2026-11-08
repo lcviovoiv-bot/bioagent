@@ -26,7 +26,7 @@ export default async function SkillDetailPage({ params }: { params: Promise<{ id
   if (!skill) notFound();
   const adapted = adaptSkillBranding(skill.detailId ? getSkillMarkdown(skill.detailId) : "");
   return (
-    <BioAgentShell activeRail="skills" compactSidebarOnMobile>
+    <BioAgentShell activeRail="skills" hideSidebar>
       <SkillDetailView
         skill={skill}
         markdown={adapted.markdown}
