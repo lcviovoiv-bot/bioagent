@@ -71,7 +71,7 @@ export function CreateTeamView() {
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
-          <h1 className="font-serif text-3xl font-semibold tracking-tight">{t("team.createTitle")}</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">{t("team.createTitle")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t("team.createSubtitle")}</p>
         </div>
 
