@@ -26,19 +26,12 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
           <circle cx="260" cy="690" r="4" /><circle cx="160" cy="650" r="4" /><circle cx="285" cy="675" r="4" /><circle cx="30" cy="730" r="4" />
           <circle cx="1220" cy="700" r="4" /><circle cx="1260" cy="660" r="4" /><circle cx="1450" cy="805" r="4" /><circle cx="135" cy="85" r="4" />
         </g>
-        <g fill="none" stroke="#9a9580" strokeWidth="1" opacity=".35">
-          <path d="M300 80 q40 -45 90 -20 q-5 50 -50 65 q-35 10 -40 -45Z" />
-          <path d="M330 70 q25 15 40 35" />
-          <path d="M1120 820 q55 -50 110 -15 q-10 55 -65 65 q-40 5 -45 -50Z" />
-          <path d="M1155 815 q30 15 45 35" />
-        </g>
       </svg>
       <div className="absolute right-4 top-4 z-10 sm:right-6"><SettingsButton className="text-sm" /></div>
       <div className="mx-auto flex w-full max-w-[488px] flex-1 flex-col justify-center px-5 py-12 sm:px-6">
         <Link href="/" aria-label="BioAgent 首页" className="mb-7 inline-flex self-center"><BrandLogo size={38} wordmarkClassName="text-[29px]" /></Link>
         {children}
         <footer className="mt-7 text-center text-xs leading-6 text-muted-foreground">
-          <Link href="/docs" className="hover:underline">文档中心</Link><span className="mx-2">·</span><Link href="/about" className="hover:underline">关于我们</Link><span className="mx-2">·</span><Link href="/pricing" className="hover:underline">计费说明</Link><br />
           <Link href="/terms" className="hover:underline">服务条款</Link> 和 <Link href="/privacy" className="hover:underline">隐私政策</Link>
           <span className="mx-2">·</span><a href="mailto:bioagent@mail.grokbot.com" className="hover:underline">联系我们</a>
           <p className="mt-2">{COMPANY_NAME}</p>
