@@ -16,6 +16,11 @@
 | 5 | 技能正文层（79 份完整指令） | 仓库只有目录与能力映射，没有"技能里装了什么" | [`06_SKILL_PROMPTS.md`](06_SKILL_PROMPTS.md) |
 | 6 | 文档事实表（限额/计费/模型） | 51 篇文档此前只做"变没变"，没有事实抽取 | [`07_DOCS_FACTS.md`](07_DOCS_FACTS.md) |
 | 7 | 开源底座源码地图 | 第 81–95 轮做的是行为还原，没有目录/规模全局图 | [`08_SOURCE_MAP.md`](08_SOURCE_MAP.md) |
+| 8 | 应用 IA（109 页壳层） | 此前只用过 settings/workspaces/files 少数页 | [`09_APP_IA.md`](09_APP_IA.md) |
+| 9 | 技能依赖索引 | 无"技能依赖什么包/数据源"的清单 | [`10_SKILL_DEPENDENCIES.md`](10_SKILL_DEPENDENCIES.md) |
+| 10 | 源码函数地图（608 函数） | 只有行为结论，没有函数级分布 | [`11_SOURCE_FUNCTIONS.md`](11_SOURCE_FUNCTIONS.md) |
+| 11 | 上游对照（0.0.8） | 此前未与上游 HEAD diff | [`12_UPSTREAM_DIFF.md`](12_UPSTREAM_DIFF.md) |
+| 12 | 边界声明 | 明确"还能挖什么、为什么挖不动" | [`13_BOUNDARY.md`](13_BOUNDARY.md) |
 
 ## 结论摘要
 
@@ -27,6 +32,10 @@
 6. **技能是"方法包"而不是提示词**：79 份完整正文中 68 份引用 `scripts/…`、64 份引用 `references/…`，中位数 16.3 KB；40 份写明"不该用什么"。
 7. **文档里的硬约束**：单文件 10 GB、并发 10 个 task、写类 60 rpm、读 600 rpm；Pro 日额度是 Free 的 10 倍。
 8. **开源底座 0.0.8**：77 个 py、49,158 行、`a1.py` 3,002 行是主循环；商业层（项目/云盘/计费/API/marketplace）不在 OSS 里。
+9. **应用 IA 是"壳 + 任务轨道 + 画布"**：109 页共享同一外壳；96 页显示"未发布任何结果"，发布路径从未被使用。
+10. **技能依赖两条栈**：pandas/scanpy/AnnData（Python）与 DESeq2/edgeR/limma（R）并存；RDKit + ChEMBL 各 14 条，化学线已成第二大簇。
+11. **608 个函数重心在工具层**：`pharmacology.py` 64、`database.py` 50、`tool/` 24 个模块有函数；主循环只占 59+13。
+12. **上游无漂移**：与 GitHub HEAD 逐文件比对 231/231 一致（0.0.8）；此前的 8 个"差异"是本地长路径提取出的 0 字节文件，已修复。
 
 ## 文件
 
@@ -42,12 +51,20 @@ biomni-deep-audit-20261108/
   06_SKILL_PROMPTS.md
   07_DOCS_FACTS.md
   08_SOURCE_MAP.md
+  09_APP_IA.md
+  10_SKILL_DEPENDENCIES.md
+  11_SOURCE_FUNCTIONS.md
+  12_UPSTREAM_DIFF.md
+  13_BOUNDARY.md
   data/
     skills-101.csv
     skill-pages.csv
     skill-prompt-structure.csv
     docs-facts.json
     source-map.csv
+    app-ia.csv
+    skill-dependencies.csv
+    source-functions.csv
     flags-35.csv
     pricing.csv
   scripts/

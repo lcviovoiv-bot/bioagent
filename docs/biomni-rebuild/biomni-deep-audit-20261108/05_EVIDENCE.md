@@ -27,6 +27,9 @@
 | `docs-facts.json` | 51 | 每页的 rate/size/price/limit 命中行 |
 | `skill-name-to-page.json` | 79 | 技能名 → 详情页 ID 的匹配 |
 | `source-map.csv` | 77 | 每个 py 的行数/类/函数/导入 |
+| `app-ia.csv` | 109 | 应用页 route/字符数 |
+| `skill-dependencies.csv` | 79 | 技能 → 包/脚本/参考文件 |
+| `source-functions.csv` | 608 | module/class/func 全量 |
 | `flags-35.csv` | 35 | 开关名 + 分组 |
 | `pricing.csv` | 7 | 计划、价格、周期、来源 |
 | `bundle-flags.json` | 35 | 开关 + 上下文片段（本地） |
