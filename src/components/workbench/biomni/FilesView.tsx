@@ -29,6 +29,7 @@ import { uploadFiles } from "@/lib/uploads/client";
 
 type DriveFile = {
   id: string;
+  kind?: string;
   name: string;
   relPath?: string;
   mime?: string;
@@ -56,6 +57,9 @@ export function FilesView() {
   const [typeFilter, setTypeFilter] = useState<"all" | "table" | "image" | "other">("all");
   const [typeOpen, setTypeOpen] = useState(false);
   const [menuFile, setMenuFile] = useState<string | null>(null);
+  const [folderOpen, setFolderOpen] = useState(false);
+  const [folderName, setFolderName] = useState("");
+  const [folderError, setFolderError] = useState("");
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const openedDeepLink = useRef(false);
@@ -252,6 +256,7 @@ export function FilesView() {
             <div className="mx-1 h-6 w-px bg-border" />
             <button
               type="button"
+              onClick={() => { setFolderName(""); setFolderError(""); setFolderOpen(true); }}
               className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground"
             >
               <Plus className="mr-1 h-4 w-4" />
@@ -356,7 +361,7 @@ export function FilesView() {
                           <td className="w-10 px-4 py-1 align-middle">
                             <div className="flex items-center gap-2">
                               <span className="flex-shrink-0 text-foreground">
-                                {isSheet(f.name) ? (
+                                {f.kind === "folder" ? <Folder className="h-5 w-5" /> : isSheet(f.name) ? (
                                   <FileSpreadsheet className="h-5 w-5" />
                                 ) : (
                                   <FileText className="h-5 w-5" />
@@ -394,7 +399,7 @@ export function FilesView() {
                             </button>
                             {menuFile === f.id ? (
                               <div role="menu" className="absolute right-2 top-8 z-30 w-40 rounded-lg border border-border bg-popover p-1 shadow-xl" onClick={(event) => event.stopPropagation()}>
-                                <button type="button" role="menuitem" onClick={() => { setPreview(f); setMenuFile(null); }} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">Preview</button>
+                                {f.kind !== "folder" ? <button type="button" role="menuitem" onClick={() => { setPreview(f); setMenuFile(null); }} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">Preview</button> : null}
                                 <a role="menuitem" href={"/api/files/" + encodeURIComponent(userId) + "/" + (f.relPath || f.name).split("/").map(encodeURIComponent).join("/")} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">Download</a>
                                 <button type="button" role="menuitem" onClick={async () => { await fetch("/api/files/" + encodeURIComponent(f.id), { method: "DELETE", headers: authHeaders() }); setMenuFile(null); await load(); }} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm text-destructive hover:bg-accent">Delete</button>
                               </div>
@@ -462,6 +467,42 @@ export function FilesView() {
           )}
         </div>
       </div>
+
+      {folderOpen ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-4" onClick={() => setFolderOpen(false)}>
+          <form
+            className="w-full max-w-sm rounded-xl border border-border bg-background p-5 shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+            onSubmit={async (event) => {
+              event.preventDefault();
+              if (!folderName.trim()) return;
+              const response = await fetch("/api/files/folder", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", ...authHeaders() },
+                body: JSON.stringify({ name: folderName.trim() }),
+              });
+              if (!response.ok) {
+                const data = (await response.json().catch(() => ({}))) as { error?: string };
+                setFolderError(data.error || "Unable to create folder");
+                return;
+              }
+              setFolderOpen(false);
+              setFolderName("");
+              setFolderError("");
+              await load();
+            }}
+          >
+            <h2 className="text-lg font-semibold">New folder</h2>
+            <label htmlFor="new-folder-name" className="mt-4 block text-sm font-medium">Folder name</label>
+            <input id="new-folder-name" autoFocus value={folderName} onChange={(event) => setFolderName(event.target.value)} placeholder="Untitled folder" className="mt-2 h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
+            {folderError ? <p className="mt-2 text-sm text-destructive">{folderError}</p> : null}
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" onClick={() => setFolderOpen(false)} className="h-9 rounded-md border border-border px-3 text-sm">Cancel</button>
+              <button type="submit" disabled={!folderName.trim()} className="h-9 rounded-md bg-[#e9ef85] px-3 text-sm font-medium text-[#3c4418] disabled:opacity-50">Create</button>
+            </div>
+          </form>
+        </div>
+      ) : null}
     </div>
   );
 }
