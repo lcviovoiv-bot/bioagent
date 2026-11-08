@@ -14,7 +14,7 @@ export default async function FilesPage({
 }) {
   const { view } = await searchParams;
   return (
-    <BioAgentShell activeRail="projects" hideSidebar={view !== "published"}>
+    <BioAgentShell activeRail="projects">
       <FilesView />
     </BioAgentShell>
   );
