@@ -75,12 +75,13 @@ export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedS
   const current = PIPELINE_REFERENCES.find((pipeline) => pipeline.id === selected) ?? PIPELINE_REFERENCES[0];
   const details = pipelineIO[current.id];
   const version = VERSIONS[current.id] ?? "";
-  const launchHref = "/workbench/new?" + new URLSearchParams({
+  const launchHref = "/new?" + new URLSearchParams({
     prompt: `Help me run ${current.id} (nf-core/${current.id}, revision ${version}) on my data. Use the curated pipeline guide, ask me for the required inputs and analysis goals, and confirm the configuration before submitting the run.`,
     pipelineUrl: `nf-core/${current.id}`,
     pipelineName: current.id,
     pipelineRevision: version,
   }).toString();
+  const customHref = "/new?prompt=" + encodeURIComponent("Help me build a custom Nextflow pipeline using pipeline-from-analysis. Ask me about my analysis or notebook, input data, desired outputs, and validation level, then guide me through the plan for approval.");
   const related = current.related.filter((id) => relatedStatus[id] && RELATED_COPY[id]);
   const allModules = (MODULE_REFERENCES as { name: string; kind?: string; url: string; tags?: string[]; description?: string }[][]).flat();
   const query = moduleQuery.trim().toLowerCase();
@@ -179,7 +180,7 @@ export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedS
           <>
             <section className="mb-6 flex min-h-[162px] flex-wrap items-center justify-between gap-4 rounded-2xl border border-dashed border-border bg-background p-7">
               <div><h2 className="font-semibold">{t.custom}</h2><p className="mt-1 text-sm text-muted-foreground">{t.customDesc}</p></div>
-              <Link href="/workbench/new" className="rounded-lg bg-[#e9ef85] px-4 py-2 text-sm font-medium text-[#3c4418] hover:bg-[#dde66c]">{t.openTask}</Link>
+              <Link href={customHref} className="rounded-lg bg-[#e9ef85] px-4 py-2 text-sm font-medium text-[#3c4418] hover:bg-[#dde66c]">{t.openTask}</Link>
             </section>
             <section className="mb-6 rounded-xl border border-border bg-card p-5">
               <h2 className="font-semibold">{t.skillHeading}</h2>
