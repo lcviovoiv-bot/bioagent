@@ -7,11 +7,18 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function TaskPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function TaskPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ skill?: string }>;
+}) {
   const { id } = await params;
+  const { skill } = await searchParams;
   return (
     <BioAgentShell activeRail="projects" compactSidebarOnMobile>
-      <ChatView conversationId={decodeURIComponent(id)} taskTitle="" />
+      <ChatView conversationId={decodeURIComponent(id)} taskTitle="" topbarSkill={skill} />
     </BioAgentShell>
   );
 }

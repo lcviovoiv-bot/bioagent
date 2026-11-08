@@ -209,7 +209,7 @@ export function NewTaskView({ nickname, appsCollapsed = false }: { nickname?: st
       if (data?.conversationId) {
         setAttachedFiles([]);
         setSelectedSkill(null);
-        router.push(`/workbench/t/${encodeURIComponent(data.conversationId)}`);
+        router.push(`/workbench/t/${encodeURIComponent(data.conversationId)}${selectedSkill ? `?skill=${encodeURIComponent(selectedSkill.id)}` : ""}`);
         return;
       }
       setAttachedFiles([]);

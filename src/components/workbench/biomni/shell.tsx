@@ -456,6 +456,7 @@ export const TRANSFER_DISABLED_HINT = "只有共享项目中的会话可以移�
 export function ChatTopbar({
   projectName,
   taskTitle,
+  skill,
   runtimeLabel,
   onShare,
   onLayout,
@@ -463,6 +464,7 @@ export function ChatTopbar({
 }: {
   projectName: string;
   taskTitle: string;
+  skill?: string;
   runtimeLabel?: string;
   onShare?: () => void;
   onLayout?: (anchor: AnchorBox) => void;
@@ -486,6 +488,12 @@ export function ChatTopbar({
         <span className="min-w-0 max-w-[clamp(8rem,40vw,36rem)] shrink truncate font-medium">
           {taskTitle}
         </span>
+        {skill ? (
+          <span className="ml-1 inline-flex max-w-[16rem] shrink-0 items-center gap-1 rounded-full border border-[#d9dc9a] bg-[#f3f59a] px-2 py-0.5 text-[11px] font-medium text-[#3c4418]">
+            <Sparkles className="h-3 w-3 shrink-0" />
+            <span className="truncate">{skill}</span>
+          </span>
+        ) : null}
 
         <div className="ml-1 flex shrink-0 items-center gap-1.5">
           <button

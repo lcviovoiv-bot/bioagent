@@ -2225,15 +2225,17 @@ function ClarificationCardForm({
 export function ChatView({
   conversationId,
   taskTitle,
+  topbarSkill,
 }: {
   conversationId: string;
   taskTitle: string;
+  topbarSkill?: string;
 }) {
   // Conversation-local drafts, requests and errors must not survive a switch.
-  return <ChatSession key={conversationId} conversationId={conversationId} taskTitle={taskTitle} />;
+  return <ChatSession key={conversationId} conversationId={conversationId} taskTitle={taskTitle} topbarSkill={topbarSkill} />;
 }
 
-function ChatSession({ conversationId, taskTitle }: { conversationId: string; taskTitle: string }) {
+function ChatSession({ conversationId, taskTitle, topbarSkill }: { conversationId: string; taskTitle: string; topbarSkill?: string }) {
   const router = useRouter();
   const { t } = useI18n();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -2632,6 +2634,7 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
       <ChatTopbar
         projectName={t("sidebar.quickTask")}
         taskTitle={title || t("chat.task")}
+        skill={topbarSkill}
         runtimeLabel={runtimeLabel}
         onShare={() => setShareOpen(true)}
         onLayout={setLayoutAnchor}
