@@ -222,6 +222,101 @@ class SubprocessPythonExecutor:
             }
 
 
+class PersistentPythonExecutor:
+    """Biomni-faithful Python REPL + cwd commands for R/Bash.
+
+    Upstream A1 hands every <execute> block to the same interpreter, so state
+    (imports, dataframes, helper functions) must survive between blocks, exactly
+    like Biomni's run_python_repl. R and Bash blocks still run as one-shot
+    subprocesses in the kernel work dir, which is what upstream does.
+    """
+
+    def __init__(self, cwd: str | None = None):
+        self.cwd = str(cwd) if cwd else None
+        self.namespace: dict[str, Any] = {}
+
+    def _command(self, code: str, runtime: str):
+        if runtime == "bash":
+            return ["bash", "-lc", code]
+        if runtime == "r":
+            return ["Rscript", "-e", code]
+        return None
+
+    def execute(self, code: str, runtime: str = "python", timeout_seconds: int = 600) -> Mapping[str, Any]:
+        if runtime != "python":
+            command = self._command(code, runtime)
+            if command is None:
+                return {
+                    "ok": False,
+                    "runtime": runtime,
+                    "stdout": "",
+                    "stderr": "persistent_executor_runtime_unsupported",
+                    "exitCode": None,
+                    "timedOut": False,
+                    "errorCode": "runtime_unsupported",
+                }
+            try:
+                completed = subprocess.run(
+                    command,
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    timeout=timeout_seconds,
+                    cwd=self.cwd,
+                    check=False,
+                )
+                return {
+                    "ok": completed.returncode == 0,
+                    "runtime": runtime,
+                    "stdout": completed.stdout,
+                    "stderr": completed.stderr,
+                    "exitCode": completed.returncode,
+                    "timedOut": False,
+                }
+            except subprocess.TimeoutExpired:
+                return {
+                    "ok": False,
+                    "runtime": runtime,
+                    "stdout": "",
+                    "stderr": f"timeout after {timeout_seconds}s",
+                    "exitCode": None,
+                    "timedOut": True,
+                    "errorCode": "request_timeout",
+                }
+        out, err = io.StringIO(), io.StringIO()
+        old = os.getcwd()
+        try:
+            if self.cwd:
+                os.chdir(self.cwd)
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                exec(code, self.namespace)
+            return {
+                "ok": True,
+                "runtime": runtime,
+                "stdout": out.getvalue(),
+                "stderr": err.getvalue(),
+                "exitCode": 0,
+                "timedOut": False,
+            }
+        except Exception as error:
+            stderr = err.getvalue()
+            if not stderr.endswith("\n"):
+                stderr += "\n"
+            stderr += type(error).__name__ + ": " + str(error)
+            return {
+                "ok": False,
+                "runtime": runtime,
+                "stdout": out.getvalue(),
+                "stderr": stderr,
+                "exitCode": 1,
+                "timedOut": False,
+                "errorCode": "python_error",
+            }
+        finally:
+            os.chdir(old)
+
+
 class HttpChatSandboxExecutor:
     """Client for the existing POST /v1/chat/a1/exec worker route.
 
