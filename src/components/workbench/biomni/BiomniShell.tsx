@@ -16,6 +16,7 @@ import {
 import { authHeaders } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
 import { uploadFiles } from "@/lib/uploads/client";
+import { UploadProgressPanel } from "@/components/workbench/UploadProgressPanel";
 import {
   DriveFileRow,
   HResizer,
@@ -698,6 +699,8 @@ export function BioAgentShell({
       <div className={cn("flex h-screen min-w-0 flex-1 flex-col overflow-hidden bg-background", compactSidebarOnMobile && "pt-14 md:pt-0")}>
         {children}
       </div>
+
+      <UploadProgressPanel />
 
       <CommandPalette
         open={cmdkOpen}

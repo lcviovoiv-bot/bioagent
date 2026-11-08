@@ -10,6 +10,7 @@
 
 import { authHeaders } from "@/lib/client-auth";
 import { chooseUploadStrategy, type UploadMethod } from "@/lib/uploads/strategy";
+import { emitUploadProgress } from "@/lib/uploads/progress-events";
 
 /** 并发分片数。串行上传大文件太慢，过高又容易把本机带宽打满。 */
 const CONCURRENCY = 3;
@@ -173,14 +174,23 @@ export async function uploadFiles(
     try {
       const strategy = chooseUploadStrategy(file.size);
       opts.onFile?.(file, strategy.method);
+      emitUploadProgress({ name: file.name, phase: "start", percent: 0 });
       if (strategy.method === "direct") {
         opts.onProgress?.(1, 1);
+        emitUploadProgress({ name: file.name, phase: "progress", percent: 100 });
         result.uploaded.push(await uploadDirectFile(file));
       } else {
-        result.uploaded.push(await uploadMultipartFile(file, strategy.method, opts.onProgress ?? (() => {})));
+        const progress = (done: number, total: number) => {
+          opts.onProgress?.(done, total);
+          emitUploadProgress({ name: file.name, phase: "progress", percent: total > 0 ? (done / total) * 100 : 0 });
+        };
+        result.uploaded.push(await uploadMultipartFile(file, strategy.method, progress));
       }
+      emitUploadProgress({ name: file.name, phase: "done", percent: 100 });
     } catch (e) {
-      result.failed.push({ name: file.name, error: e instanceof Error ? e.message : String(e) });
+      const message = e instanceof Error ? e.message : String(e);
+      emitUploadProgress({ name: file.name, phase: "error", percent: 100, error: message });
+      result.failed.push({ name: file.name, error: message });
     }
   }
   return result;
