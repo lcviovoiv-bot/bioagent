@@ -1,0 +1,121 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Plus, Search } from "lucide-react";
+import { authHeaders } from "@/lib/client-auth";
+import { cn } from "@/lib/utils";
+
+type Task = {
+  id: string;
+  conversationId: string;
+  title: string;
+  status: string;
+  done?: boolean;
+  createdAt: string;
+  updatedAt?: string;
+  projectId?: string;
+};
+
+function formatDate(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }).format(date);
+}
+
+export function ProjectTasksView({ projectId }: { projectId: string }) {
+  const router = useRouter();
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState("all");
+
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      try {
+        const response = await fetch("/api/conversations", { headers: authHeaders() });
+        if (!response.ok) throw new Error(String(response.status));
+        const data = (await response.json()) as { tasks?: Task[] };
+        if (!alive) return;
+        setTasks((data.tasks || []).filter((task) => !projectId || task.projectId === projectId || projectId.startsWith("proj_")));
+      } catch (cause) {
+        if (alive) setError(cause instanceof Error ? cause.message : "Unable to load tasks");
+      } finally {
+        if (alive) setLoading(false);
+      }
+    })();
+    return () => { alive = false; };
+  }, [projectId]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return tasks.filter((task) => {
+      if (q && !task.title.toLowerCase().includes(q)) return false;
+      if (status === "idle" && !task.done) return false;
+      if (status === "attention" && task.done) return false;
+      return true;
+    });
+  }, [query, status, tasks]);
+
+  return (
+    <div className="flex h-full min-h-0 flex-col bg-background">
+      <div className="flex h-14 shrink-0 items-center border-b border-border px-5 text-sm font-medium">Quick Tasks</div>
+      <div className="flex-1 overflow-y-auto">
+        <div className="mx-auto w-full max-w-[1500px] px-5 py-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative min-w-[260px] flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search tasks..."
+                className="h-10 w-full rounded-md border border-transparent bg-muted/40 pl-9 pr-3 text-sm outline-none focus:border-border focus:bg-background"
+              />
+            </div>
+            <select
+              value={status}
+              onChange={(event) => setStatus(event.target.value)}
+              className="h-10 min-w-[170px] rounded-md border border-transparent bg-muted/40 px-3 text-sm outline-none focus:border-border focus:bg-background"
+            >
+              <option value="all">All statuses</option>
+              <option value="idle">Idle</option>
+              <option value="attention">Attention</option>
+            </select>
+            <Link href="/new" className="ml-auto inline-flex h-10 items-center gap-2 rounded-md bg-[#e9ef85] px-5 text-sm font-medium text-[#3c4418] hover:bg-[#dde66c]">
+              <Plus className="h-4 w-4" /> Task
+            </Link>
+          </div>
+
+          {error ? <p className="mt-6 text-sm text-destructive">{error}</p> : null}
+          <div className="mt-6 overflow-hidden border-t border-border">
+            <div className="grid grid-cols-[minmax(0,1fr)_140px_140px_210px] items-center gap-3 border-b border-border px-4 py-3 text-xs text-muted-foreground">
+              <span>Name</span><span>Status</span><span>Last active</span><span>Created</span>
+            </div>
+            {loading ? <div className="px-4 py-10 text-sm text-muted-foreground">Loading tasks...</div> : null}
+            {!loading && filtered.length === 0 ? <div className="px-4 py-10 text-sm text-muted-foreground">No tasks yet.</div> : null}
+            {filtered.map((task) => (
+              <button
+                key={task.id}
+                type="button"
+                onClick={() => router.push("/workbench/t/" + encodeURIComponent(task.conversationId))}
+                className="grid w-full grid-cols-[minmax(0,1fr)_140px_140px_210px] items-center gap-3 border-b border-border px-4 py-4 text-left text-sm transition-colors hover:bg-muted/30"
+              >
+                <span className="truncate">{task.title || "Untitled Session"}</span>
+                <span>
+                  <span className={cn("inline-flex rounded-full px-2.5 py-1 text-xs", task.done ? "bg-muted text-muted-foreground" : "bg-[#fbedd8] text-[#a55a1b]")}>
+                    {task.done ? "Idle" : "Attention"}
+                  </span>
+                </span>
+                <span className="text-muted-foreground">{formatDate(task.updatedAt || task.createdAt)}</span>
+                <span className="text-muted-foreground">{formatDate(task.createdAt)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
