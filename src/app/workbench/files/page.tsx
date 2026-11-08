@@ -7,9 +7,14 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function FilesPage() {
+export default async function FilesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ view?: string }>;
+}) {
+  const { view } = await searchParams;
   return (
-    <BioAgentShell activeRail="projects" hideSidebar>
+    <BioAgentShell activeRail="projects" hideSidebar={view !== "published"}>
       <FilesView />
     </BioAgentShell>
   );
