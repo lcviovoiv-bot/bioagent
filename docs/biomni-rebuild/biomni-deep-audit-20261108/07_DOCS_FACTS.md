@@ -40,6 +40,16 @@
 2. **价格**在 `pricing-faq` 与 `app/pages/settings.txt`、`workspaces_new.txt` 三处一致（$100 / $50），但**年付 $83.34 只在应用里出现**，文档只说"支持年付"。
 3. **模型档**在文档、应用首页（"自动 / Standard"）、bundle 的 `SHOW_MODEL_SELECTOR` 三处呼应。
 
+## 营销页的定位表述（`phylo-biomni/phylo-bio-biomni.md`）
+
+- **自我定位**："the first Integrated Biology Environment (IBE)"——不是"AI 助手"，而是"研究工作区"（文献、实验设计、数据分析、结果解释、下一步计划）
+- **目标用户**：bench scientist、计算生物学家、生物信息工程师、转化研究者、生命科学 R&D 团队
+- **与开源 Biomni 的关系**：同一研究血统；开源是"可自托管/定制"的社区代码，Lab 是"托管环境 + 协作 + 弹性基础设施 + 持续更新能力"
+- **可复现性承诺**：引用原始文献；保留工具、代码、方法、执行细节，供第三方复核与重跑
+- **企业版**：专属基础设施、定制 agent、高级安全、优先支持，可接企业内部数据与工具
+
+这四条与文档页、API 字段（`Message.ai_disclosure`、`Task.reviews`）能对上；"IBE"是产品叙事里最值得注意的新词。
+
 ## 文档没写的（缺口）
 
 - **文件/结果保留期**：未找到明确的"结果保留 N 天"表述；`faq` 只讲上传上限与用量
