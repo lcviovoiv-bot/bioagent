@@ -14,8 +14,10 @@ import {
   Brain,
   Check,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
   Code2,
+  CornerDownLeft,
   Columns2,
   Copy,
   Download,
@@ -26,6 +28,7 @@ import {
   House,
   Info,
   LayoutGrid,
+  Lightbulb,
   List,
   Paperclip,
   RefreshCw,
@@ -2244,6 +2247,7 @@ function ChatSession({ conversationId, taskTitle, topbarSkill }: { conversationI
   const { t } = useI18n();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
+  const lastAssistantMessageId = [...messages].reverse().find((message) => message.role === "assistant")?.id;
   const [sending, setSending] = useState(false);
   /** Visible reasoning from the in-flight SSE turn, folded into the answer when done. */
   const [liveThinking, setLiveThinking] = useState<ThinkingStep[]>([]);
@@ -2700,6 +2704,8 @@ function ChatSession({ conversationId, taskTitle, topbarSkill }: { conversationI
                     onToggleExecutor={toggleExecutor}
                     onFork={forkFrom}
                     onReview={setReviewMessageId}
+                    isLastAssistant={m.id === lastAssistantMessageId}
+                    onFollowUp={(question) => setInput(question)}
                   />
                 ))
               )}
@@ -2836,6 +2842,40 @@ function ChatSession({ conversationId, taskTitle, topbarSkill }: { conversationI
  * 单条消息 —— 严格对齐存档两种气泡
  * ---------------------------------------------------------------- */
 
+function FollowUpQuestions({ answer, onPick }: { answer: string; onPick?: (question: string) => void }) {
+  const [questions, setQuestions] = useState<string[]>([]);
+  const [open, setOpen] = useState(true);
+  useEffect(() => {
+    let alive = true;
+    const controller = new AbortController();
+    void fetch("/api/followups", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify({ answer }),
+      signal: controller.signal,
+    })
+      .then((response) => (response.ok ? response.json() : { questions: [] }))
+      .then((data: { questions?: string[] }) => { if (alive && Array.isArray(data.questions)) setQuestions(data.questions); })
+      .catch(() => undefined);
+    return () => { alive = false; controller.abort(); };
+  }, [answer]);
+  if (!questions.length) return null;
+  return (
+    <div className="mt-4 border-t border-border/50 pt-4">
+      <button type="button" onClick={() => setOpen((value) => !value)} className="flex w-full items-center justify-between gap-3 rounded-md px-1 py-1 text-left text-muted-foreground transition-colors hover:text-foreground">
+        <span className="flex items-center gap-2 text-sm font-medium"><Lightbulb className="h-4 w-4" />后续问题</span>
+        <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} />
+      </button>
+      {open ? <div className="mt-2 max-h-64 space-y-1 overflow-y-auto pr-2">{questions.map((question) => (
+        <button key={question} type="button" onClick={() => onPick?.(question)} className="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
+          <CornerDownLeft className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span className="min-w-0 break-words">{question}</span>
+        </button>
+      ))}</div> : null}
+    </div>
+  );
+}
+
 function MessageRow({
   message,
   clarificationSubmitting = false,
@@ -2845,6 +2885,8 @@ function MessageRow({
   onToggleExecutor,
   onFork,
   onReview,
+  isLastAssistant = false,
+  onFollowUp,
 }: {
   message: ChatMessage;
   clarificationSubmitting?: boolean;
@@ -2855,6 +2897,8 @@ function MessageRow({
   onToggleExecutor?: (messageId: string) => void;
   onFork?: (messageId: string) => void;
   onReview?: (messageId: string) => void;
+  isLastAssistant?: boolean;
+  onFollowUp?: (question: string) => void;
 }) {
   const { t } = useI18n();
   const isUser = message.role === "user";
@@ -2932,6 +2976,7 @@ function MessageRow({
             />
           )}
 
+          {isLastAssistant && !isUser ? <FollowUpQuestions answer={message.content} onPick={onFollowUp} /> : null}
           <div className="mt-2 flex flex-wrap items-center justify-end gap-1">
             <div className="flex flex-wrap items-center justify-end gap-1">
               <button
