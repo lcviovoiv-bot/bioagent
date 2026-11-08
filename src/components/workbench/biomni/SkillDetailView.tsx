@@ -122,6 +122,7 @@ export function SkillDetailView({
 }) {
   const [tab, setTab] = useState<"overview" | "files">("overview");
   const [enabled, setEnabled] = useSkillEnabled(skill.id, skill.enabled);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const pkg = SKILL_PACKAGES[skill.id];
   const allFiles = pkg ? flattenPackage(pkg).filter((n) => n.kind === "file") : [];
