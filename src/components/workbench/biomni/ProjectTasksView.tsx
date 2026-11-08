@@ -77,11 +77,11 @@ export function ProjectTasksView({ projectId }: { projectId: string }) {
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-background">
-      <div className="flex h-14 shrink-0 items-center border-b border-border px-5 text-sm font-medium">Quick Tasks</div>
+      <div className="flex h-20 shrink-0 items-center border-b border-border px-5 text-sm font-medium">Quick Tasks</div>
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-[1500px] px-5 py-4">
           <div className="flex flex-wrap items-center gap-3">
-            <div className="relative min-w-[260px] flex-1">
+            <div className="relative min-w-[260px] max-w-[466px] flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <input
                 value={query}
