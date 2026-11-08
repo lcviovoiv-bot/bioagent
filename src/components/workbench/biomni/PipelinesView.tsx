@@ -178,24 +178,26 @@ export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedS
           </>
         ) : (
           <>
-            <section className="mb-6 flex min-h-[162px] flex-wrap items-center justify-between gap-4 rounded-2xl border border-dashed border-border bg-background p-7">
-              <div><h2 className="font-semibold">{t.custom}</h2><p className="mt-1 text-sm text-muted-foreground">{t.customDesc}</p></div>
-              <Link href={customHref} className="rounded-lg bg-[#e9ef85] px-4 py-2 text-sm font-medium text-[#3c4418] hover:bg-[#dde66c]">{t.openTask}</Link>
-            </section>
-            <section className="mb-6 rounded-xl border border-border bg-card p-5">
-              <h2 className="font-semibold">{t.skillHeading}</h2>
-              <ul className="mt-3 grid gap-3 sm:grid-cols-3">{SKILLS.map((skill) => (
-                <li key={skill.id}>
-                  <Link href={`/workbench/skills/${skill.id}`} className="flex min-h-[150px] flex-col rounded-xl border border-border bg-card p-5 hover:border-[#c9d3ae]">
-                    <span className="flex items-center gap-2">
-                      <span className="font-medium text-foreground">{skill[locale]}</span>
-                      {"badge" in skill && skill.badge ? <span className="ml-auto rounded bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">{skill.badge}</span> : null}
-                    </span>
-                    <span className="mt-2 text-xs leading-5 text-muted-foreground">{locale === "zh" ? skill.descZh : skill.descEn}</span>
-                    <span className="mt-4 text-xs text-[var(--link)]">打开技能 →</span>
-                  </Link>
-                </li>
-              ))}</ul>
+            <section className="mb-6 rounded-2xl border border-dashed border-border bg-background p-7">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div><h2 className="font-semibold">{t.custom}</h2><p className="mt-1 text-sm text-muted-foreground">{t.customDesc}</p></div>
+                <Link href={customHref} className="rounded-lg bg-[#e9ef85] px-4 py-2 text-sm font-medium text-[#3c4418] hover:bg-[#dde66c]">{t.openTask}</Link>
+              </div>
+              <div className="mt-6 border-t border-border/70 pt-6">
+                <h2 className="font-semibold">{t.skillHeading}</h2>
+                <ul className="mt-3 grid gap-3 sm:grid-cols-3">{SKILLS.map((skill) => (
+                  <li key={skill.id}>
+                    <Link href={`/workbench/skills/${skill.id}`} className="flex min-h-[150px] flex-col rounded-xl border border-border bg-card p-5 hover:border-[#c9d3ae]">
+                      <span className="flex items-center gap-2">
+                        <span className="font-medium text-foreground">{skill[locale]}</span>
+                        {"badge" in skill && skill.badge ? <span className="ml-auto rounded bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">{skill.badge}</span> : null}
+                      </span>
+                      <span className="mt-2 text-xs leading-5 text-muted-foreground">{locale === "zh" ? skill.descZh : skill.descEn}</span>
+                      <span className="mt-4 text-xs text-[var(--link)]">打开技能 →</span>
+                    </Link>
+                  </li>
+                ))}</ul>
+              </div>
             </section>
             <div className="grid gap-5 lg:grid-cols-[380px_minmax(0,1fr)]">
               <nav aria-label={t.pipelines} className="space-y-2">
