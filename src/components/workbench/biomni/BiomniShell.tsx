@@ -695,7 +695,7 @@ export function BioAgentShell({
                     {t("sidebar.uploads")}
                   </button>                  <button
                     type="button"
-                    onClick={() => setDriveTab("results")}
+                    onClick={() => { setDriveTab("results"); router.push("/files?view=published"); }}
                     className={cn(
                       "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 text-xs transition-colors",
                       driveTab === "results"
