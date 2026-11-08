@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ChevronDown,
   ChevronUp,
   EllipsisVertical,
   FileSpreadsheet,
+  Folder,
   FileText,
   GripVertical,
   LayoutGrid,
@@ -15,6 +16,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Sparkles,
   Upload,
   X,
 } from "lucide-react";
@@ -37,6 +39,9 @@ type DriveFile = {
 
 export function FilesView() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const publishedView = searchParams.get("view") === "published";
+  const requestedPreview = searchParams.get("previewFile");
   const [files, setFiles] = useState<DriveFile[]>([]);
   const [userId, setUserId] = useState("");
   const [query, setQuery] = useState("");
@@ -50,6 +55,7 @@ export function FilesView() {
   const [uploadError, setUploadError] = useState("");
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const openedDeepLink = useRef(false);
 
   const pane = useDragWidth(520, 320, 900);
 
@@ -81,6 +87,15 @@ export function FilesView() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (!requestedPreview || openedDeepLink.current || !files.length) return;
+    const match = files.find((file) => file.name === requestedPreview || file.relPath?.endsWith("/" + requestedPreview));
+    if (match) {
+      openedDeepLink.current = true;
+      setPreview(match);
+    }
+  }, [files, requestedPreview]);
 
   const handleFiles = useCallback(
     async (list: FileList | File[]) => {
@@ -126,6 +141,10 @@ export function FilesView() {
           .join("/")}`
       : "";
 
+  if (publishedView) {
+    return <PublishedResultsView loading={loading} />;
+  }
+
   return (
     <div className="flex h-full flex-col overflow-hidden">
       <div className="flex h-full flex-1 flex-col">
@@ -146,7 +165,7 @@ export function FilesView() {
               onClick={() => router.push("/workbench/new")}
               className="flex-shrink-0 text-sm font-medium transition-colors hover:text-[var(--primary-text)]"
             >
-              快速任务
+              Quick Tasks
             </button>
           </div>
         </div>
@@ -527,5 +546,66 @@ function EyeIcon() {
       <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
       <circle cx="12" cy="12" r="3" />
     </svg>
+  );
+}
+
+
+/* Published results: captured /files?view=published. Zero results by default;
+   the list is populated only by explicit published-result entries. */
+function PublishedResultsView({ loading }: { loading: boolean }) {
+  const [tab, setTab] = useState<"drive" | "timeline">("drive");
+  const [query, setQuery] = useState("");
+  return (
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background">
+      <div className="border-b border-border px-5 py-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <span className="mt-1 inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#f3f59a] text-[#3c4418]">
+              <Sparkles className="h-4 w-4" />
+            </span>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-lg font-semibold">Published results</h1>
+                <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">0</span>
+              </div>
+              <p className="mt-0.5 text-sm text-muted-foreground">Versioned results shared across every task in this project.</p>
+            </div>
+          </div>
+          <button type="button" aria-label="Refresh published results" className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
+            <RefreshCw className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+      <div className="border-b border-border px-5 py-3">
+        <div className="inline-flex rounded-lg bg-muted p-1">
+          {(["drive", "timeline"] as const).map((item) => (
+            <button key={item} type="button" onClick={() => setTab(item)} className={cn("rounded-md px-4 py-1.5 text-sm capitalize transition-colors", tab === item ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground")}>{item}</button>
+          ))}
+        </div>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+          <h2 className="text-sm font-medium">Published results</h2>
+          <div className="relative w-full max-w-[360px]">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search published results" className="h-9 w-full rounded-md border border-border bg-background pl-9 pr-3 text-sm outline-none focus:ring-1 focus:ring-ring" />
+          </div>
+        </div>
+        <div className="grid grid-cols-[minmax(0,1fr)_120px_180px_80px] gap-3 border-y border-border px-5 py-2 text-xs text-muted-foreground">
+          <span>Name ↑</span><span>Size</span><span>Last modified</span><span className="text-right">Actions</span>
+        </div>
+        <div className="flex flex-1 items-center justify-center px-6 py-16">
+          {loading ? <span className="text-sm text-muted-foreground">Loading published results...</span> : (
+            <div className="max-w-[430px] text-center">
+              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+                <Folder className="h-6 w-6" />
+              </div>
+              <p className="text-sm font-medium">No published results yet</p>
+              <p className="mt-1 text-sm text-muted-foreground">Select Session Results from a task and publish them to this project.</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
