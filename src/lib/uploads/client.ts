@@ -127,13 +127,13 @@ async function uploadMultipartFile(
     return Array.isArray(data.missing) ? data.missing : [];
   }
 
-  async function complete(): Promise<{ ok: boolean; error: string }> {
+  async function complete(): Promise<{ ok: boolean; error: string; id?: string }> {
     const fin = await fetch(`/api/uploads/${uploadId}/complete`, {
       method: "POST",
       headers: authHeaders(),
     });
-    const finData = (await fin.json().catch(() => ({}))) as { error?: string };
-    return { ok: fin.ok, error: finData.error || "合并分片失败" };
+    const finData = (await fin.json().catch(() => ({}))) as { error?: string; file?: { id?: string } };
+    return { ok: fin.ok, error: finData.error || "合并分片失败", id: finData.file?.id };
   }
 
   let result = await complete();
@@ -150,7 +150,7 @@ async function uploadMultipartFile(
     result = await complete();
   }
   if (!result.ok) throw new Error(result.error);
-  return { name: file.name, method };
+  return { id: result.id, name: file.name, method };
 }
 
 export type UploadFilesOptions = {
