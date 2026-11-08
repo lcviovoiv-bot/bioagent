@@ -269,7 +269,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
 
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
         <div className="flex flex-1 flex-col overflow-y-auto px-6">
-          <div className="mx-auto w-full max-w-6xl space-y-4 pt-[5vh]">
+          <div className="mx-auto w-full max-w-6xl space-y-6 pt-[11vh]">
             {/* 问候 */}
             <div className="text-left">
               <div className="mb-2 flex items-center gap-3">
@@ -337,7 +337,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                     }
                   }}
                   className="w-full resize-none overflow-y-auto whitespace-pre-wrap break-words bg-transparent px-4 pb-2 pt-4 text-base leading-normal outline-none"
-                  style={{ minHeight: 220 }}
+                  style={{ minHeight: 270 }}
                 />
               </div>
 
@@ -484,7 +484,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                   />
                   EXPLORE BIOAGENT CAPABILITIES
                 </button>
-                <div className="relative ml-auto w-full max-w-[180px]">
+                <div className={cn("relative ml-auto w-full max-w-[180px]", !capOpen && "hidden")}>
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
                   <input
                     value={query}
@@ -498,7 +498,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                   type="button"
                   aria-label="随机"
                   onClick={() => setCapSeed((n) => n + 1)}
-                  className="flex h-7 w-7 flex-none items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  className={cn("flex h-7 w-7 flex-none items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground", !capOpen && "hidden")}
                 >
                   <Shuffle className="h-3.5 w-3.5" />
                 </button>
