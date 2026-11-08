@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
@@ -106,10 +106,53 @@ export function SettingsLayout({ children }: { children: ReactNode }) {
             ))}
           </nav>
 
-          <div className="min-w-0 flex-1 space-y-6">{children}</div>
+          <div className="min-w-0 flex-1 space-y-6">
+            {children}
+            <BuildInfoFooter />
+          </div>
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * 版本 / 构建号页脚。
+ *
+ * 以前 VERSION 与 .next/BUILD_ID 只存在于源码与部署目录里，用户和运维都无法在
+ * 站内确认当前线上到底跑的是哪个构建。
+ */
+function BuildInfoFooter() {
+  const [info, setInfo] = useState<{ version: string; buildId: string } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      try {
+        const res = await fetch("/api/about", { cache: "no-store" });
+        if (!res.ok) return;
+        const body = (await res.json()) as { version?: string; buildId?: string };
+        if (alive) {
+          setInfo({ version: body.version || "unknown", buildId: body.buildId || "unknown" });
+        }
+      } catch {
+        /* 版本信息取不到就不显示，不影响设置页 */
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (!info) return null;
+  return (
+    <p
+      className="pt-4 text-xs text-muted-foreground"
+      data-testid="settings-build-info"
+      title={`构建 ${info.buildId}`}
+    >
+      版本 <span className="font-mono">{info.version}</span>
+      <span className="px-1.5">·</span>
+      构建 <span className="font-mono">{info.buildId}</span>
+    </p>
   );
 }
 

@@ -40,6 +40,7 @@ import {
   type AnchorRect,
 } from "@/components/workbench/biomni/overlays";
 import { useI18n } from "@/lib/i18n";
+import { cleanDisplayName } from "@/lib/display-name";
 
 /* ---------------------------------------------------------------- *
  * 侧栏数据（任务 / 云盘）—— 所有页面共用，放这里只拉一次
@@ -54,6 +55,8 @@ export type SidebarTask = {
   pipelineId: string;
   projectId?: string;
   createdAt: string;
+  /** 本轮已答完且没有仍在执行的任务：归到「已完成」，不再占「等待输入」。 */
+  done?: boolean;
 };
 
 export type ListedFile = {
@@ -128,6 +131,8 @@ export function BioAgentShell({
   });
   const [project, setProject] = useState<{ id: string; name: string } | null>(null);
   const [tasksCollapsed, setTasksCollapsed] = useState(false);
+  /** 已完成的历史任务默认折叠：答完的任务不该继续占据「等待输入」。 */
+  const [doneCollapsed, setDoneCollapsed] = useState(true);
   const [driveCollapsed, setDriveCollapsed] = useState(false);
   const [driveTab, setDriveTab] = useState<"uploads" | "results">("uploads");
   const [uploading, setUploading] = useState(false);
@@ -179,12 +184,20 @@ export function BioAgentShell({
         const me = await meRes.json();
         const nick: string = me?.user?.nickname ?? "";
         const mail: string = me?.user?.email ?? "";
-        setProfile({ name: nick || mail.split("@")[0] || "CL", email: mail });
-        setInitials(nick ? nick.trim().slice(0, 2).toUpperCase() : "CL");
+        setProfile({ name: cleanDisplayName(nick) || mail.split("@")[0] || "CL", email: mail });
+        setInitials(cleanDisplayName(nick).slice(0, 2).toUpperCase() || "CL");
       }
       if (projectsRes.ok) {
         const data = await projectsRes.json();
-        setFiles(data.files || []);
+        // 云盘列表去重：同一份内容被重复上传/登记时只保留最新一条。
+        const seen = new Set<string>();
+        const unique = (Array.isArray(data.files) ? (data.files as ListedFile[]) : []).filter((file) => {
+          const key = `${file.name}:${file.size ?? 0}`;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+        setFiles(unique);
         if (data?.project?.id) {
           setProject({ id: data.project.id, name: data.project.name });
         }
@@ -221,6 +234,77 @@ export function BioAgentShell({
   /** 抓取页里项目名：已选项目用项目名，未选项目时是英文默认名「Quick Tasks」 */
   const projectLabel =
     variant === "picker" ? t("sidebar.selectProject") : (project?.name ?? t("sidebar.quickTask"));
+
+  // 「等待输入」只留真在等用户的会话；答完的进「已完成」（默认折叠）。
+  const awaitingTasks = tasks.filter((task) => !task.done);
+  const doneTasks = tasks.filter((task) => task.done);
+
+  const renderTask = (task: SidebarTask) => {
+    const active = task.conversationId === activeConversationId;
+    return (
+      <div
+        key={task.id}
+        role="button"
+        tabIndex={0}
+        data-testid="project-sidebar-task"
+        data-session-id={task.conversationId}
+        data-active={active ? "true" : "false"}
+        data-done={task.done ? "true" : "false"}
+        onClick={() =>
+          router.push(`/workbench/t/${encodeURIComponent(task.conversationId)}`)
+        }
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            router.push(`/workbench/t/${encodeURIComponent(task.conversationId)}`);
+          }
+        }}
+        className={cn(
+          "group ml-2 flex cursor-pointer items-center gap-2 rounded-md border-l-2 px-3 py-1.5 transition-colors duration-500",
+          active
+            ? "border-l-primary bg-accent text-foreground"
+            : "border-transparent hover:bg-accent/50",
+        )}
+      >
+        <span
+          role="img"
+          aria-label={task.done ? "Completed" : "Awaiting your input"}
+          title={task.done ? "Completed" : "Awaiting your input"}
+          className="inline-flex h-2.5 w-2.5 flex-shrink-0 items-center justify-center"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            stroke="currentColor"
+            strokeWidth="0"
+            className={cn(
+              "h-2.5 w-2.5",
+              task.done ? "text-muted-foreground/70" : "text-[hsl(var(--chart-5))]",
+            )}
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="10" />
+          </svg>
+        </span>
+        <span className="flex min-w-0 flex-1 items-center gap-1.5 text-sm">
+          <span className="min-w-0 flex-1 truncate">{task.title}</span>
+        </span>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setMenu({ task: task, anchor: rectOf(e.currentTarget) });
+          }}
+          className="rounded p-0.5 opacity-0 transition-opacity hover:bg-accent group-hover:opacity-100"
+          aria-label={t("sidebar.taskMenu")}
+        >
+          <Ellipsis className="h-3.5 w-3.5 text-muted-foreground" />
+        </button>
+        <span className="flex-shrink-0 text-xs text-muted-foreground">
+          {formatRelative(task.createdAt)}
+        </span>
+      </div>
+    );
+  };
 
   // Ctrl+K / ⌘K 打开命令面板；Ctrl+B / ⌘B 收起或展开侧栏
   useEffect(() => {
@@ -503,85 +587,52 @@ export function BioAgentShell({
                       {t("sidebar.awaitingInput")}
                     </span>
                     <span className="text-xs font-normal text-muted-foreground/70">
-                      {tasks.length}
+                      {awaitingTasks.length}
                     </span>
                   </div>
                 </div>
 
                 <div className="space-y-0.5">
-                  {tasks.length === 0 && (
+                  {awaitingTasks.length === 0 && (
                     <p className="px-3 py-2 text-xs text-muted-foreground">
                       {t("sidebar.noTasks")}
                     </p>
                   )}
-                  {tasks.map((task) => {
-                    const active = task.conversationId === activeConversationId;
-                    return (
-                      <div
-                        key={task.id}
-                        role="button"
-                        tabIndex={0}
-                        data-testid="project-sidebar-task"
-                        data-session-id={task.conversationId}
-                        data-active={active ? "true" : "false"}
-                        onClick={() =>
-                          router.push(`/workbench/t/${encodeURIComponent(task.conversationId)}`)
-                        }
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            router.push(`/workbench/t/${encodeURIComponent(task.conversationId)}`);
-                          }
-                        }}
-                        className={cn(
-                          "group ml-2 flex cursor-pointer items-center gap-2 rounded-md border-l-2 px-3 py-1.5 transition-colors duration-500",
-                          active
-                            ? "border-l-primary bg-accent text-foreground"
-                            : "border-transparent hover:bg-accent/50",
-                        )}
-                      >
-                        <span
-                          role="img"
-                          aria-label={task.status === "done" ? "Completed" : "Awaiting your input"}
-                          title={task.status === "done" ? "Completed" : "Awaiting your input"}
-                          className="inline-flex h-2.5 w-2.5 flex-shrink-0 items-center justify-center"
-                        >
-                          <svg
-                            viewBox="0 0 24 24"
-                            fill="currentColor"
-                            stroke="currentColor"
-                            strokeWidth="0"
-                            className={cn(
-                              "h-2.5 w-2.5",
-                              task.status === "done"
-                                ? "text-muted-foreground/70"
-                                : "text-[hsl(var(--chart-5))]",
-                            )}
-                            aria-hidden="true"
-                          >
-                            <circle cx="12" cy="12" r="10" />
-                          </svg>
-                        </span>
-                        <span className="flex min-w-0 flex-1 items-center gap-1.5 text-sm">
-                          <span className="min-w-0 flex-1 truncate">{task.title}</span>
-                        </span>
+                  {awaitingTasks.map((task) => renderTask(task))}
+                </div>
+
+                {doneTasks.length > 0 && (
+                  <>
+                    <div className="mb-1 mt-2 border-t border-border/60 pt-1" data-testid="project-sidebar-done-section">
+                      <div className="group/header flex w-full items-center gap-1.5 px-3 py-1.5 text-sm text-muted-foreground">
                         <button
                           type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setMenu({ task: task, anchor: rectOf(e.currentTarget) });
-                          }}
-                          className="rounded p-0.5 opacity-0 transition-opacity hover:bg-accent group-hover:opacity-100"
-                          aria-label={t("sidebar.taskMenu")}
+                          onClick={() => setDoneCollapsed((v) => !v)}
+                          aria-expanded={!doneCollapsed}
+                          aria-controls="sidebar-done-tasks"
+                          className="flex items-center"
                         >
-                          <Ellipsis className="h-3.5 w-3.5 text-muted-foreground" />
+                          <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", doneCollapsed && "-rotate-90")} />
                         </button>
-                        <span className="flex-shrink-0 text-xs text-muted-foreground">
-                          {formatRelative(task.createdAt)}
+                        <button
+                          type="button"
+                          onClick={() => setDoneCollapsed((v) => !v)}
+                          className="flex-1 cursor-pointer text-left font-semibold"
+                        >
+                          已完成
+                        </button>
+                        <span className="text-xs font-normal text-muted-foreground/70">
+                          {doneTasks.length}
                         </span>
                       </div>
-                    );
-                  })}
-                </div>
+                    </div>
+                    {!doneCollapsed && (
+                      <div id="sidebar-done-tasks" className="space-y-0.5">
+                        {doneTasks.map((task) => renderTask(task))}
+                      </div>
+                    )}
+                  </>
+                )}
               </div>
             </div>
           )}

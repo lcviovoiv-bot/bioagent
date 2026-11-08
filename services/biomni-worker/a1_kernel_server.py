@@ -24,17 +24,21 @@ from __future__ import annotations
 
 import argparse
 import hmac
+import base64
+import hashlib
+import re
 import json
 import os
 import sys
 import threading
+import traceback
 import uuid
 from collections import OrderedDict
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Callable, Mapping, Protocol
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 import a1_kernel_adapter as kernel
 import a1_kernel_contract as contract
@@ -237,6 +241,7 @@ class ProviderKernelRunner:
             executor=self.executor_factory(),
             llm=self.llm,
             upstream_root=self.upstream_root,
+            work_dir=os.environ.get("BIOGENIUS_A1_KERNEL_WORK_DIR") or None,
             enabled=True,
             timeout_seconds=timeout_seconds,
             history=history,
@@ -334,8 +339,43 @@ class ScriptedKernelRunner:
         )
 
 
+_MAX_FILE_BYTES = 64 * 1024 * 1024
+
+
 def _json_bytes(payload: Mapping[str, Any]) -> bytes:
     return json.dumps(dict(payload), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+
+
+def _work_root() -> Path:
+    return Path(os.environ.get("BIOGENIUS_A1_KERNEL_WORK_DIR") or "/var/lib/biomni-kernel")
+
+
+def _resolve_work_file(relative: str) -> Path | None:
+    """Resolve a work-dir relative path for download, refusing escapes.
+
+    The kernel work dir is shared by every turn, so a caller-supplied path is
+    untrusted: only regular files inside the resolved root, reached without a
+    symlink component, are readable.
+    """
+    if not relative or len(relative) > 1024 or relative.startswith("/") or "\x00" in relative:
+        return None
+    try:
+        root = _work_root().resolve(strict=True)
+    except OSError:
+        return None
+    candidate = (root / relative).resolve(strict=False)
+    try:
+        candidate.relative_to(root)
+    except ValueError:
+        return None
+    if candidate == root or not candidate.is_file() or candidate.is_symlink():
+        return None
+    try:
+        if candidate.stat().st_size > _MAX_FILE_BYTES:
+            return None
+    except OSError:
+        return None
+    return candidate
 
 
 def make_handler(config: KernelServerConfig, store: TurnStore, runtime: TurnRuntime, runner: TurnRunner):
@@ -365,6 +405,19 @@ def make_handler(config: KernelServerConfig, store: TurnStore, runtime: TurnRunt
                 self.wfile.write(body)
             except (BrokenPipeError, ConnectionResetError, OSError):
                 self.close_connection = True
+
+        def _send_bytes(self, data: bytes, content_type: str) -> None:
+            self.send_response(200)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Connection", "close")
+            self.end_headers()
+            self.close_connection = True
+            try:
+                self.wfile.write(data)
+            except (BrokenPipeError, ConnectionResetError, OSError):
+                pass
 
         def _read_json(self) -> dict[str, Any]:
             length = self.headers.get("Content-Length", "0")
@@ -413,6 +466,41 @@ def make_handler(config: KernelServerConfig, store: TurnStore, runtime: TurnRunt
             if path == "/healthz":
                 self._send(200, {"status": "ok", "kernel": "upstream", "mode": config.mode})
                 return
+            if path == "/v1/chat/a1/kernel/files":
+                if not self._auth():
+                    self._send(401, {"code": "unauthorized"})
+                    return
+                files = []
+                if _work_root().is_dir():
+                    for item in sorted(_work_root().rglob("*")):
+                        if item.is_file() and not item.is_symlink():
+                            stat = item.stat()
+                            files.append({
+                                "path": str(item.relative_to(_work_root())),
+                                "size": stat.st_size,
+                                # Milliseconds since epoch: the web side diffs a
+                                # before/after snapshot to find this turn's outputs.
+                                "mtimeMs": int(stat.st_mtime_ns // 1_000_000),
+                            })
+                self._send(200, {"files": files})
+                return
+            if path == "/v1/chat/a1/kernel/file":
+                if not self._auth():
+                    self.close_connection = True
+                    self._send(401, {"code": "unauthorized"})
+                    return
+                relative = (parse_qs(urlsplit(self.path).query).get("path") or [""])[0]
+                target = _resolve_work_file(relative)
+                if target is None:
+                    self._send(404, {"code": "kernel_file_not_found"})
+                    return
+                try:
+                    data = target.read_bytes()
+                except OSError:
+                    self._send(404, {"code": "kernel_file_not_found"})
+                    return
+                self._send_bytes(data, "application/octet-stream")
+                return
             prefix = "/v1/chat/a1/kernel/turn/"
             if path.startswith(prefix):
                 if not self._auth():
@@ -428,6 +516,34 @@ def make_handler(config: KernelServerConfig, store: TurnStore, runtime: TurnRunt
             self._send(404, {"code": "not_found"})
 
         def do_POST(self) -> None:
+            if urlsplit(self.path).path == "/v1/chat/a1/kernel/input":
+                if not self._auth():
+                    self.close_connection = True
+                    self._send(401, {"code": "unauthorized"})
+                    return
+                try:
+                    body = self._read_json()
+                    name = body.get("name")
+                    encoded = body.get("data")
+                    expected = body.get("sha256")
+                    if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", name):
+                        raise ValueError("name")
+                    if not isinstance(encoded, str) or not isinstance(expected, str):
+                        raise ValueError("data")
+                    data = base64.b64decode(encoded.encode("ascii"), validate=True)
+                    if len(data) > 64 * 1024 * 1024 or hashlib.sha256(data).hexdigest() != expected:
+                        raise ValueError("sha")
+                    root = Path(os.environ.get("BIOGENIUS_A1_KERNEL_WORK_DIR") or "/var/lib/biomni-kernel")
+                    target = root / "biomni_data" / "data_lake" / name
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    temp = target.with_name("." + name + ".tmp")
+                    temp.write_bytes(data)
+                    temp.replace(target)
+                    self._send(200, {"name": name, "size": len(data), "sha256": expected})
+                except Exception:
+                    self.close_connection = True
+                    self._send(422, {"code": "a1_kernel_input_invalid"})
+                return
             if urlsplit(self.path).path != "/v1/chat/a1/kernel/turn":
                 self.close_connection = True
                 self._send(404, {"code": "not_found"})
@@ -501,6 +617,7 @@ def make_handler(config: KernelServerConfig, store: TurnStore, runtime: TurnRunt
                 store.update(record)
                 self._safe_sse("error", error)
             except Exception:
+                traceback.print_exc()
                 error = {
                     "code": "a1_kernel_turn_failed",
                     "message": "The upstream kernel turn failed.",
@@ -587,7 +704,9 @@ def _executor_from_env(env: Mapping[str, str]) -> kernel.SandboxExecutor:
         session_id = env.get("BIOGENIUS_A1_KERNEL_SESSION_ID", "kernel-http")
         return kernel.HttpChatSandboxExecutor(url, token, session_id)
     if kind == "subprocess":
-        return kernel.SubprocessPythonExecutor()
+        return kernel.SubprocessPythonExecutor(cwd=env.get("BIOGENIUS_A1_KERNEL_WORK_DIR") or None)
+    if kind == "persistent":
+        return kernel.PersistentPythonExecutor(cwd=env.get("BIOGENIUS_A1_KERNEL_WORK_DIR") or None)
     raise KernelServerDisabled("a1_kernel_executor_invalid")
 
 
@@ -611,7 +730,7 @@ def main(argv: list[str] | None = None) -> int:
             kind = env.get("BIOGENIUS_A1_KERNEL_EXECUTOR", "subprocess")
             if kind == "http":
                 executor_factory = HttpExecutorFactory(env)
-            elif kind == "subprocess":
+            elif kind in {"subprocess", "persistent"}:
                 shared = _executor_from_env(env)
                 executor_factory = lambda: shared
             else:

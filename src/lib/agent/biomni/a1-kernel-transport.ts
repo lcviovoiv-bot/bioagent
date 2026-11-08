@@ -95,26 +95,52 @@ export function kernelA1Config(env: NodeJS.ProcessEnv = process.env): KernelA1Tr
 }
 
 /**
- * Copy the project's most recent small inputs into the upstream A1 kernel
- * work_dir's biomni_data/data_lake. The upstream A1 source then discovers them
- * with its normal data_lake prompt; no /inputs or artifact contract is used.
+ * Copy this turn's inputs into the upstream A1 kernel work_dir's
+ * biomni_data/data_lake. The upstream A1 source then discovers them with its
+ * normal data_lake prompt; no /inputs or artifact contract is used.
+ *
+ * Staging used to take the project's four newest inputs, which meant a parallel
+ * conversation's upload silently became this turn's data (and a stale demo file
+ * could outrank the real upload). A file named in the user's message always wins;
+ * the fallback is the newest uploads from the last few hours only.
  */
-export async function stageKernelProjectFiles(projectId: string): Promise<number> {
+export async function stageKernelProjectFiles(
+  projectId: string,
+  options?: { query?: string; since?: Date },
+): Promise<string[]> {
   const config = kernelA1Config();
-  if (!config) return 0;
+  if (!config) return [];
   const files = await prisma.projectFile.findMany({
     where: { projectId },
     orderBy: { createdAt: "desc" },
-    take: 20,
-    select: { id: true, name: true, relPath: true, sha256: true, size: true, kind: true },
+    take: 40,
+    select: { id: true, name: true, relPath: true, sha256: true, size: true, kind: true, createdAt: true },
   });
-  const selected = files
-    .filter((file) => file.kind !== "output" && file.kind !== "plot" && file.size > 0 && file.size <= 1024 * 1024)
-    .slice(0, 4);
+  const usable = files.filter(
+    (file) => file.kind !== "output" && file.kind !== "plot" && file.size > 0 && file.size <= 1024 * 1024,
+  );
+  const query = (options?.query || "").toLowerCase();
+  const mentioned = query
+    ? usable.filter((file) => {
+        const base = file.name.toLowerCase();
+        return base.length > 2 && query.includes(base);
+      })
+    : [];
+  const sinceMs = options?.since ? options.since.getTime() : 0;
+  const recent = usable.filter((file) => file.createdAt.getTime() >= sinceMs);
+  const pool = mentioned.length ? mentioned : (recent.length ? recent : usable);
+  const selected = pool.slice(0, mentioned.length ? 3 : 2);
+
+  const staged: string[] = [];
   for (const file of selected) {
     const name = file.name.replace(/[^A-Za-z0-9._-]/g, "_");
     if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(name)) continue;
-    const bytes = await readFile(blobPath(file.relPath.split("/")));
+    let bytes: Buffer;
+    try {
+      bytes = await readFile(blobPath(file.relPath.split("/")));
+    } catch {
+      continue;
+    }
     const digest = createHash("sha256").update(bytes).digest("hex");
     if (digest !== file.sha256) throw new Error("a1_kernel_input_digest_mismatch");
     const response = await fetch(new URL("/v1/chat/a1/kernel/input", config.baseUrl), {
@@ -123,8 +149,72 @@ export async function stageKernelProjectFiles(projectId: string): Promise<number
       body: JSON.stringify({ name, sha256: digest, data: bytes.toString("base64") }),
     });
     if (!response.ok) throw new Error("a1_kernel_input_failed");
+    staged.push(name);
   }
-  return selected.length;
+  return staged;
+}
+
+/** Delimiter that actually occurs most in the first line (never a guess). */
+export function detectDelimiter(line: string): "," | "\t" | ";" | "|" | null {
+  const candidates: Array<["," | "\t" | ";" | "|", string]> = [
+    [",", ","],
+    ["\t", "\t"],
+    [";", ";"],
+    ["|", "|"],
+  ];
+  let best: { delimiter: "," | "\t" | ";" | "|"; count: number } | null = null;
+  for (const [delimiter, token] of candidates) {
+    const count = line.split(token).length - 1;
+    if (count > 0 && (!best || count > best.count)) best = { delimiter, count };
+  }
+  return best ? best.delimiter : null;
+}
+
+const DELIMITER_LABEL: Record<string, string> = { ",": "逗号分隔", "\t": "制表符分隔", ";": "分号分隔", "|": "竖线分隔" };
+
+/**
+ * Deterministic facts about the files just staged into the kernel.
+ *
+ * The model used to run `pd.read_csv(path)`, see one column, and then guess the
+ * separator in its answer ("制表符分隔") even when the file was comma-separated.
+ * The bytes are already on our side, so measure the real delimiter/header here
+ * and hand the model a fact block instead of letting it infer one.
+ */
+export async function describeKernelInputs(projectId: string, names: string[]): Promise<string> {
+  if (!names.length) return "";
+  const rows = await prisma.projectFile.findMany({
+    where: { projectId, name: { in: names } },
+    orderBy: { createdAt: "desc" },
+    select: { name: true, relPath: true, size: true },
+  });
+  const seen = new Set<string>();
+  const lines: string[] = [];
+  for (const row of rows) {
+    if (seen.has(row.name)) continue;
+    seen.add(row.name);
+    const size = Number(row.size);
+    if (!/\.(csv|tsv|txt)$/i.test(row.name) || size <= 0 || size > 1024 * 1024) continue;
+    let text: string;
+    try {
+      text = (await readFile(blobPath(row.relPath.split("/")))).toString("utf8");
+    } catch {
+      continue;
+    }
+    const all = text.split(/\r?\n/).filter((line) => line.length > 0);
+    if (!all.length) continue;
+    const delimiter = detectDelimiter(all[0]);
+    if (!delimiter) continue;
+    const columns = all[0].split(delimiter).map((cell) => cell.replace(/^"|"$/g, "").trim()).filter(Boolean);
+    if (columns.length < 2) continue;
+    const dataRows = Math.max(0, all.length - 1);
+    lines.push(`- ${row.name}：${DELIMITER_LABEL[delimiter]}，列名 ${columns.join("、")}，数据 ${dataRows} 行`);
+  }
+  if (!lines.length) return "";
+  return [
+    "【服务器实测的输入文件事实（列名与行数以此为准，不要猜测）】",
+    ...lines.map((line) => line.replace("：", "：平台存储副本为")),
+    "说明文件格式时：列名、行数按上述事实；不要断言用户原始文件的分隔符（平台上传时会规范化存储副本）；不要输出服务器内部路径或目录名。",
+  ].join("\n");
 }
 
 function turnIdFor(conversationId: string): string {

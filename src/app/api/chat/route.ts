@@ -61,6 +61,27 @@ function messageThinking(payload: string | null): unknown[] {
   return [];
 }
 
+/** Result files collected for this turn (kernel outputs), never absolute paths. */
+function messageArtifacts(payload: string | null): unknown[] {
+  try {
+    const parsed: unknown = JSON.parse(payload || "{}");
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      const artifacts = (parsed as { artifacts?: unknown }).artifacts;
+      if (Array.isArray(artifacts)) {
+        return artifacts.filter((entry) => {
+          if (!entry || typeof entry !== "object") return false;
+          const href = (entry as { href?: unknown }).href;
+          const name = (entry as { name?: unknown }).name;
+          return typeof href === "string" && href.startsWith("/api/files/") && typeof name === "string";
+        });
+      }
+    }
+  } catch {
+    /* fall through */
+  }
+  return [];
+}
+
 export async function GET(req: Request) {
   const userId = await requireLinkedUser(req);
   if (userId instanceof NextResponse) return userId;
@@ -96,6 +117,7 @@ export async function GET(req: Request) {
       cards: messageCards(m.payload),
       thinking: messageThinking(m.payload),
       a1Events: messageA1Events(m.payload),
+      artifacts: messageArtifacts(m.payload),
       createdAt: m.createdAt.toISOString(),
       ...(state ? { clarificationState: state } : {}),
     };

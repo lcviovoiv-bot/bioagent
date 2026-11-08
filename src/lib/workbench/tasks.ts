@@ -25,7 +25,16 @@ export type WorkbenchTask = {
   pipelineId: string;
   projectId: string;
   createdAt: string;
+  /**
+   * True once the turn finished and nothing is still executing, i.e. the row is
+   * history rather than something waiting for the user. The sidebar used to put
+   * every thread under 「等待输入」 forever, so answered tasks piled up there.
+   */
+  done: boolean;
 };
+
+/** Plan states that are still running (or waiting on an approval) for the user. */
+const ACTIVE_PLAN_STATUSES = new Set(["draft", "confirmed", "running", "pending", "awaiting_approval", "queued"]);
 
 const TITLE_MAX = 28;
 
@@ -61,6 +70,7 @@ export async function listWorkbenchTasks(userId: string, take = 50): Promise<Wor
   // title; last activity time keeps the ordering meaningful across sessions.
   const firstByConv = new Map<string, string>();
   const lastByConv = new Map<string, Date>();
+  const lastRoleByConv = new Map<string, string>();
   if (convIds.length) {
     const messages = await prisma.message.findMany({
       where: { conversationId: { in: convIds } },
@@ -71,6 +81,7 @@ export async function listWorkbenchTasks(userId: string, take = 50): Promise<Wor
     for (const m of messages) {
       if (m.role === "user" && !firstByConv.has(m.conversationId)) firstByConv.set(m.conversationId, m.content);
       lastByConv.set(m.conversationId, m.createdAt);
+      lastRoleByConv.set(m.conversationId, m.role);
     }
   }
 
@@ -92,6 +103,8 @@ export async function listWorkbenchTasks(userId: string, take = 50): Promise<Wor
   const tasks: WorkbenchTask[] = conversations.map((c) => {
     const plan = planByConv.get(c.id);
     const at = lastByConv.get(c.id) || c.createdAt;
+    const answered = lastRoleByConv.get(c.id) === "assistant";
+    const stillRunning = Boolean(plan && ACTIVE_PLAN_STATUSES.has(plan.status));
     return {
       id: c.id,
       conversationId: c.id,
@@ -101,6 +114,7 @@ export async function listWorkbenchTasks(userId: string, take = 50): Promise<Wor
       pipelineId: plan?.pipelineId || "",
       projectId: c.projectId ?? "",
       createdAt: at.toISOString(),
+      done: answered && !stillRunning,
     };
   });
 
@@ -121,6 +135,7 @@ export async function listWorkbenchTasks(userId: string, take = 50): Promise<Wor
       pipelineId: p.pipelineId,
       projectId: p.projectId ?? "",
       createdAt: p.createdAt.toISOString(),
+      done: !ACTIVE_PLAN_STATUSES.has(p.status),
     });
   }
 

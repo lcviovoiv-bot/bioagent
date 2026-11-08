@@ -27,6 +27,7 @@ import {
   Info,
   LayoutGrid,
   List,
+  Paperclip,
   RefreshCw,
   Search,
   Send,
@@ -45,6 +46,7 @@ import {
   normalizeA1Events,
   planTraceSummary,
 } from "@/lib/agent/biomni/a1-event-groups";
+import { redactKernelPaths } from "@/lib/agent/biomni/kernel-paths";
 import {
   parseClarificationCard,
   validateClarificationSubmission,
@@ -161,6 +163,95 @@ export const mdComponents: Components = {
   td: ({ children }) => <td className="border border-border px-2 py-1">{children}</td>,
 };
 
+/** One result file the kernel produced for this turn, served by /api/files. */
+export type MessageArtifact = {
+  fileId?: string;
+  name: string;
+  href: string;
+  mime?: string;
+  size?: number;
+  kind?: string;
+};
+
+const IMAGE_ARTIFACT_RE = /\.(png|jpe?g|svg|webp|gif)$/i;
+
+function isImageArtifact(artifact: MessageArtifact): boolean {
+  return (artifact.mime || "").startsWith("image/") || IMAGE_ARTIFACT_RE.test(artifact.name);
+}
+
+function artifactSizeLabel(size?: number): string {
+  if (!size || size <= 0) return "";
+  if (size < 1024) return `${size} B`;
+  if (size < 1024 * 1024) return `${Math.round(size / 1024)} KB`;
+  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/**
+ * 本轮结果文件：图直接内联预览（结果栏之外的第二处可见性），其他文件给出可点击
+ * 的 /api/files 链接。服务端只写相对 relPath，绝不把内核绝对路径带到这里。
+ */
+function MessageArtifacts({ artifacts }: { artifacts: MessageArtifact[] }) {
+  if (!artifacts.length) return null;
+  const images = artifacts.filter(isImageArtifact);
+  const others = artifacts.filter((artifact) => !isImageArtifact(artifact));
+  return (
+    <div className="mt-3 space-y-2" data-testid="message-artifacts">
+      <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">结果文件</div>
+      {images.length ? (
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {images.map((artifact) => (
+            <a
+              key={artifact.href}
+              href={artifact.href}
+              target="_blank"
+              rel="noreferrer"
+              className="group overflow-hidden rounded-lg border border-border bg-card transition-colors hover:border-primary/50"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`${artifact.href}?inline=1`}
+                alt={artifact.name}
+                className="max-h-80 w-full object-contain bg-white"
+                loading="lazy"
+              />
+              <div className="flex items-center justify-between gap-2 border-t border-border/60 px-2 py-1.5 text-[11px]">
+                <span className="min-w-0 flex-1 truncate text-foreground/80" title={artifact.name}>
+                  {artifact.name}
+                </span>
+                <span className="shrink-0 tabular-nums text-muted-foreground">
+                  {artifactSizeLabel(artifact.size)}
+                </span>
+              </div>
+            </a>
+          ))}
+        </div>
+      ) : null}
+      {others.length ? (
+        <ul className="space-y-1">
+          {others.map((artifact) => (
+            <li key={artifact.href}>
+              <a
+                href={artifact.href}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-2 rounded-md border border-border/70 px-2 py-1.5 text-xs transition-colors hover:bg-accent"
+              >
+                <Paperclip className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 flex-1 truncate text-foreground" title={artifact.name}>
+                  {artifact.name}
+                </span>
+                <span className="shrink-0 tabular-nums text-muted-foreground">
+                  {artifactSizeLabel(artifact.size)}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
 type ChatMessage = {
   id: string;
   role: string;
@@ -171,6 +262,8 @@ type ChatMessage = {
   thinking?: ThinkingStep[];
   /** Strict A1 protocol events persisted with the assistant turn. */
   a1Events?: A1StreamEvent[];
+  /** Result files this turn produced (already copied into the workspace). */
+  artifacts?: MessageArtifact[];
 };
 
 /** Biomni-style visible thinking log: open while the turn is running, folded
@@ -251,6 +344,8 @@ function A1EventLog({
         <ol className="space-y-2">
           {groups.map((group, i) => {
             const isThinking = group.kind === "thinking";
+            // 轨迹里可能引用内核绝对路径；展示时统一改写为结果文件名（复制仍取原文）。
+            const displayText = redactKernelPaths(group.text);
             const label = isThinking ? a1EventLabel("thinking") : group.label;
             const Icon = isThinking ? Brain
               : group.label === "执行代码" ? Code2
@@ -280,10 +375,10 @@ function A1EventLog({
                 {isThinking ? (
                   <details open={live} className="group mt-0.5">
                     <summary className="cursor-pointer select-none list-none text-xs text-muted-foreground [&::-webkit-details-marker]:hidden group-open:hidden">
-                      <span className="line-clamp-1 block whitespace-pre-wrap break-words">{group.text}</span>
+                      <span className="line-clamp-1 block whitespace-pre-wrap break-words">{displayText}</span>
                     </summary>
                     <div className="whitespace-pre-wrap break-words text-xs leading-relaxed text-foreground/90">
-                      {group.text}
+                      {displayText}
                     </div>
                   </details>
                 ) : group.label === "执行代码" ? (
@@ -313,7 +408,7 @@ function A1EventLog({
                       </button>
                     </div>
                     <pre className="m-0 max-h-64 overflow-auto whitespace-pre bg-transparent p-2 font-mono text-[11px] leading-relaxed text-foreground">
-                      {group.text}
+                      {displayText}
                     </pre>
                   </div>
                 ) : group.label === "观测结果" ? (
@@ -322,16 +417,16 @@ function A1EventLog({
                       输出
                     </summary>
                     <pre className="m-0 max-h-48 overflow-auto whitespace-pre-wrap break-words border-t border-border/60 p-2 font-mono text-[11px] leading-relaxed text-foreground/90">
-                      {group.text}
+                      {displayText}
                     </pre>
                   </details>
                 ) : group.label === "最终答案" ? (
                   <div className="mt-1 rounded-md border border-primary/30 bg-primary/5 p-2 text-xs leading-relaxed text-foreground">
-                    {group.text}
+                    {displayText}
                   </div>
                 ) : (
                   <div className="mt-1 rounded-md border border-destructive/40 bg-destructive/5 p-2 text-xs leading-relaxed text-destructive">
-                    {group.text}
+                    {displayText}
                   </div>
                 )}
               </li>
@@ -896,11 +991,19 @@ function ComputePanelBody({
 /** 结果区里的一个文件（取自 /api/projects 的 files[]）。 */
 type ResultFile = import("@/lib/workbench/run-results").ResultFile;
 
-/** 结果区只展示项目内的相对路径；去掉 user/project 前缀和上传目录 in/。 */
-function displayProjectPath(relPath: string): string {
+/**
+ * 结果区只展示项目内的相对路径：去掉 user/project 前缀、上传目录 in/，以及任务产物
+ * 的 out/<conversationId>/ 前缀（会话 id 对用户没有意义）。
+ */
+function displayProjectPath(relPath: string, conversationId?: string): string {
   const parts = (relPath || "").replace(/\\/g, "/").split("/").filter(Boolean);
   const local = parts.length > 2 ? parts.slice(2) : parts;
-  return local[0] === "in" ? local.slice(1).join("/") : local.join("/");
+  if (local[0] === "in") return local.slice(1).join("/");
+  if (local[0] === "out" && local.length > 2) {
+    const scoped = conversationId && local[1] === conversationId;
+    return local.slice(scoped ? 2 : 1).join("/");
+  }
+  return local.join("/");
 }
 
 function projectFileHref(userId: string, relPath: string): string | undefined {
@@ -2263,11 +2366,12 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
         // 只接收当前代际的最新读取；同会话乱序和 A→B→A 都不能回填旧快照。
         if (conversationRef.current !== id || seq !== messageLoadSeq.current) return;
         setMessages(
-          (data.messages || []).map((m: { id: string; role: string; content: string; cards?: unknown; clarificationState?: ClarificationState; thinking?: unknown; a1Events?: unknown }) => ({
+          (data.messages || []).map((m: { id: string; role: string; content: string; cards?: unknown; clarificationState?: ClarificationState; thinking?: unknown; a1Events?: unknown; artifacts?: unknown }) => ({
             id: m.id,
             role: m.role,
             content: m.content,
             cards: Array.isArray(m.cards) ? m.cards : undefined,
+            artifacts: Array.isArray(m.artifacts) ? (m.artifacts as MessageArtifact[]) : undefined,
             clarificationState: m.clarificationState,
             thinking: Array.isArray(m.thinking) ? (m.thinking as ThinkingStep[]) : undefined,
             a1Events: normalizeA1Events(m.a1Events),
@@ -2301,7 +2405,11 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
     const seq = ++filesSeq.current;
     setFilesLoad({ status: "loading", error: null });
     let request: Promise<Response>;
-    try { request = fetch("/api/projects", { headers: authHeaders() }); } catch {
+    try {
+      // 结果栏只属于当前任务：按会话过滤，历史 job/airway 文件不再混进来。
+      const scoped = conversationId ? `?conversationId=${encodeURIComponent(conversationId)}` : "";
+      request = fetch(`/api/projects${scoped}`, { headers: authHeaders() });
+    } catch {
       setFilesLoad({ status: "error", error: "fetch" });
       return Promise.resolve();
     }
@@ -2323,7 +2431,7 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
               return {
                 id: f.id ?? "",
                 name: f.name,
-                relPath: displayProjectPath(sourcePath),
+                relPath: displayProjectPath(sourcePath, conversationId),
                 href: projectFileHref(projectUserId, sourcePath),
                 time: relativeTime(f.createdAt),
                 size: typeof f.size === "number" ? f.size : 0,
@@ -2340,7 +2448,7 @@ function ChatSession({ conversationId, taskTitle }: { conversationId: string; ta
           error: e instanceof Error && e.message ? e.message : "network",
         });
       });
-  }, []);
+  }, [conversationId]);
 
   /** 计算区只读本用户的作业列表；失败时保留旧列表并给出重试。 */
   const loadCompute = useCallback(() => {
@@ -2757,6 +2865,8 @@ function MessageRow({
               </ReactMarkdown>
             </div>
           </div>
+
+          {message.artifacts?.length ? <MessageArtifacts artifacts={message.artifacts} /> : null}
 
           {message.thinking?.length ? <ThinkingLog steps={message.thinking} /> : null}
 

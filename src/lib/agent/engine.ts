@@ -1,7 +1,14 @@
 import { resolveContextCompactionConfig, describeContextCompactionPolicy, type CompactionAudit } from "./context-compaction";
 import { runScientificDialogue, type DialogueThinking } from "@/lib/agent/scientific-dialogue";
 import { runStrictA1Turn, strictA1Transport, strictA1WorkerConfig } from "@/lib/agent/biomni/a1-turn";
-import { stageKernelProjectFiles } from "@/lib/agent/biomni/a1-kernel-transport";
+import { describeKernelInputs, stageKernelProjectFiles } from "@/lib/agent/biomni/a1-kernel-transport";
+import {
+  artifactHref,
+  collectKernelTurnArtifacts,
+  snapshotKernelWorkdir,
+  type KernelArtifact,
+} from "@/lib/agent/biomni/kernel-artifacts";
+import { redactKernelPaths } from "@/lib/agent/biomni/kernel-paths";
 import type { A1Event } from "@/lib/agent/biomni/a1-loop";
 import { resolveLlmConfig } from "@/lib/agent/llm-client";
 import { dialogueModelSnapshot } from "@/lib/agent/dialogue-model-snapshot";
@@ -104,6 +111,19 @@ import { listInspectionFiles, listProjectPdfs, loadProjectFilesForChat } from "@
 import { isWorkbenchMode, type WorkbenchMode } from "@/lib/workbench/mode";
 import { AGENT_SELF_INTRO } from "@/lib/brand";
 import { taskTitleFromQuery } from "@/lib/workbench/tasks";
+
+/**
+ * Display-only redaction for persisted A1 events: observation/solution text
+ * quotes kernel paths, which must not reach the browser. Executed code keeps its
+ * bytes (it is the reproducible trace); the trace view redacts it on render.
+ */
+function redactA1EventPaths(event: A1Event): A1Event {
+  if (event.type === "execute") return event;
+  if (event.type === "thinking" || event.type === "observation" || event.type === "solution" || event.type === "parse_error") {
+    return { ...event, text: redactKernelPaths(event.text) };
+  }
+  return event;
+}
 
 export type ChatCard =
   | {
@@ -423,6 +443,8 @@ export async function runZhisheng(input: {
   let reply = "";
   const thinkingSteps: DialogueThinking[] = [];
   const a1Events: A1Event[] = [];
+  /** Files the kernel produced this turn, collected into the project workspace. */
+  let kernelArtifacts: KernelArtifact[] = [];
   const q = input.query.trim();
   // A request that explicitly asks to inspect/analyse a drive upload must go
   // through a plan so the sealed input IDs are bound and the worker stages the
@@ -490,11 +512,30 @@ export async function runZhisheng(input: {
       let scientific: ScientificTurn;
       const a1Transport = strictA1Transport();
       if (a1Transport !== "off") {
-        if (a1Transport === "kernel") await stageKernelProjectFiles(project.id);
+        // Kernel turns execute in the kernel's own work dir: stage this turn's
+        // inputs, record the work dir before the turn, and collect what the turn
+        // produced afterwards so results reach the workspace, /api/files and the
+        // results dock instead of living only on the kernel host.
+        let stagedInputs: string[] = [];
+        let kernelSnapshot: Awaited<ReturnType<typeof snapshotKernelWorkdir>> = null;
+        let kernelQuery = q;
+        if (a1Transport === "kernel") {
+          const since = new Date(conv.createdAt.getTime() - 30 * 60 * 1000);
+          stagedInputs = await stageKernelProjectFiles(project.id, { query: q, since }).catch(() => []);
+          const facts = await describeKernelInputs(project.id, stagedInputs).catch(() => "");
+          // The kernel used to answer "画火山图" with a prose description and no
+          // file, so nothing could be delivered. Ask for a real artifact and keep
+          // server paths out of the answer.
+          const guidance =
+            "【交付要求】需要图/表/文件时，必须在执行环境里真正生成文件并保存到当前工作目录（图片用 matplotlib 保存 PNG，≥150 dpi），不要只在文字中描述图形。" +
+            "回答中只写结果文件名，不要写服务器内部路径或目录。";
+          kernelQuery = facts ? `${q}\n\n${facts}\n\n${guidance}` : `${q}\n\n${guidance}`;
+          kernelSnapshot = await snapshotKernelWorkdir().catch(() => null);
+        }
         const worker = a1Transport === "loop" ? strictA1WorkerConfig(conv.id) : undefined;
         if (a1Transport === "loop" && !worker) throw new Error("a1_worker_configuration_unavailable");
         const strictTurn = await runStrictA1Turn({
-          query: q,
+          query: kernelQuery,
           conversationId: conv.id,
           history,
           context: {
@@ -516,9 +557,20 @@ export async function runZhisheng(input: {
         });
         // Live SSE already received raw token deltas. Persist the compact
         // per-round transcript instead of thousands of one-token events.
-        a1Events.splice(0, a1Events.length, ...strictTurn.events);
+        // Kernel absolute paths are replaced with the result file's name: the
+        // researcher should never be shown the server's filesystem layout.
+        a1Events.splice(0, a1Events.length, ...strictTurn.events.map(redactA1EventPaths));
+        if (a1Transport === "kernel" && kernelSnapshot) {
+          kernelArtifacts = await collectKernelTurnArtifacts({
+            userId: input.userId,
+            projectId: project.id,
+            conversationId: conv.id,
+            before: kernelSnapshot,
+            inputNames: stagedInputs,
+          }).catch(() => []);
+        }
         scientific = {
-          reply: strictTurn.reply,
+          reply: redactKernelPaths(strictTurn.reply),
           totalTokens: strictTurn.totalTokens,
           thinking: strictTurn.thinking,
         };
@@ -1107,6 +1159,21 @@ export async function runZhisheng(input: {
         // role/content, so it never becomes model context on the next turn.
         ...(thinkingSteps.length ? { thinking: thinkingSteps } : {}),
         ...(a1Events.length ? { a1Events } : {}),
+        // This turn's kernel results, already copied into the project workspace.
+        // Each entry carries the /api/files path the chat and dock link to.
+        ...(kernelArtifacts.length
+          ? {
+              artifacts: kernelArtifacts.map((artifact) => ({
+                fileId: artifact.fileId,
+                name: artifact.name,
+                relPath: artifact.relPath,
+                mime: artifact.mime,
+                size: artifact.size,
+                kind: artifact.kind,
+                href: artifactHref(artifact.relPath),
+              })),
+            }
+          : {}),
         ...(clarificationCard
           ? {
               clarification: {
@@ -1180,6 +1247,19 @@ export async function runZhisheng(input: {
     ...(clarificationState ? { clarificationState } : {}),
     ...(thinkingSteps.length ? { thinking: thinkingSteps } : {}),
     ...(a1Events.length ? { a1Events } : {}),
+    ...(kernelArtifacts.length
+      ? {
+          artifacts: kernelArtifacts.map((artifact) => ({
+            fileId: artifact.fileId,
+            name: artifact.name,
+            relPath: artifact.relPath,
+            mime: artifact.mime,
+            size: artifact.size,
+            kind: artifact.kind,
+            href: artifactHref(artifact.relPath),
+          })),
+        }
+      : {}),
   };
 }
 

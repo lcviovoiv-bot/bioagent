@@ -18,6 +18,7 @@ import {
 import { BrandMark } from "@/components/brand/brand-mark";
 import { ComposerAddMenu } from "@/components/workbench/ComposerAddMenu";
 import { authHeaders } from "@/lib/client-auth";
+import { cleanDisplayName } from "@/lib/display-name";
 import { cn } from "@/lib/utils";
 
 /* 复刻 /new：落地页 —— 问候 + 大输入卡 + BioAgent 应用 + Explore capabilities */
@@ -123,7 +124,8 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
     };
   }, [nickname]);
 
-  const name = (nick || "").trim() || "C";
+  // 显示名清洗：去掉多余空白与 CJK 字间空格（"测 试" → "测试"）。
+  const name = cleanDisplayName(nick) || "C";
   const greeting = `你好，${name}`;
 
   useEffect(() => {

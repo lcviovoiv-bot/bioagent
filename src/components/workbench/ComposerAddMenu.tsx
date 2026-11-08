@@ -380,8 +380,30 @@ export function ComposerAddMenu({
               files.map((f) => {
                 const checked = picked.has(f.id);
                 return (
-                  <label
+                  <div
                     key={f.id}
+                    role="checkbox"
+                    aria-checked={checked}
+                    tabIndex={0}
+                    data-testid="composer-picker-row"
+                    onClick={() =>
+                      setPicked((prev) => {
+                        const next = new Set(prev);
+                        if (next.has(f.id)) next.delete(f.id);
+                        else next.add(f.id);
+                        return next;
+                      })
+                    }
+                    onKeyDown={(event) => {
+                      if (event.key !== "Enter" && event.key !== " ") return;
+                      event.preventDefault();
+                      setPicked((prev) => {
+                        const next = new Set(prev);
+                        if (next.has(f.id)) next.delete(f.id);
+                        else next.add(f.id);
+                        return next;
+                      });
+                    }}
                     className={cn(
                       "flex cursor-pointer items-center gap-2 rounded-md border px-2 py-2 text-xs transition-colors",
                       checked
@@ -392,14 +414,19 @@ export function ComposerAddMenu({
                     <input
                       type="checkbox"
                       checked={checked}
-                      onChange={() =>
+                      aria-label={f.name}
+                      // 行本身负责切换；复选框只反映状态，避免 label/input 两次触发
+                      // 相互抵消后"看上去勾了相邻文件"。
+                      onClick={(event) => event.stopPropagation()}
+                      onChange={(event) => {
+                        const nextChecked = event.target.checked;
                         setPicked((prev) => {
                           const next = new Set(prev);
-                          if (next.has(f.id)) next.delete(f.id);
-                          else next.add(f.id);
+                          if (nextChecked) next.add(f.id);
+                          else next.delete(f.id);
                           return next;
-                        })
-                      }
+                        });
+                      }}
                       className="h-3.5 w-3.5 accent-sky-600"
                     />
                     <Paperclip className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
@@ -413,7 +440,7 @@ export function ComposerAddMenu({
                       </span>
                     </span>
                     {checked ? <Check className="h-3.5 w-3.5 shrink-0 text-sky-600" /> : null}
-                  </label>
+                  </div>
                 );
               })
             )}
