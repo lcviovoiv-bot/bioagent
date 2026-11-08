@@ -2769,7 +2769,7 @@ function ChatSession({ conversationId, taskTitle, topbarSkill }: { conversationI
         </div>
 
         {detectedApp && !appPanelClosed ? (
-          <div className="hidden min-w-0 shrink-0 lg:flex" style={{ width: "61.5%" }}>
+          <div className="hidden min-w-0 shrink-0 lg:flex" style={{ width: "58.4%" }}>
             <AppFrame
               appId={detectedApp}
               tabTitle={APP_META[detectedApp].tabTitle}
