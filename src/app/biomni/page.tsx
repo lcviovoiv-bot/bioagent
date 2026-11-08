@@ -11,6 +11,7 @@ const FAQ = [
   ["How can BioAgent support AI in drug discovery?", "BioAgent supports AI in drug discovery across early discovery, target validation, lead research, preclinical analysis, and clinical evidence generation."],
   ["How does BioAgent support AI in genomics?", "BioAgent brings AI into genomics workflows such as human genetics research, variant annotation, causal gene prioritization, RNA-seq analysis, single-cell analysis, and spatial transcriptomics."],
   ["Can BioAgent help with bioinformatics and multi-omics analysis?", "Yes. BioAgent provides AI for bioinformatics workflows spanning genomics, transcriptomics, proteomics, single-cell data, spatial biology, and other biomedical data modalities."],
+  ["Where can I learn more about BioAgent or start using it?", "You can start using BioAgent, explore real-world use cases, read the latest BioAgent news and research, or visit the BioAgent documentation. Organizations interested in a managed deployment can explore BioAgent for Enterprise."],
   ["Where can I learn more about BioAgent or start using it?", "Start using BioAgent, explore real-world use cases, read the latest news and research, or visit the BioAgent documentation."],
 ];
 
