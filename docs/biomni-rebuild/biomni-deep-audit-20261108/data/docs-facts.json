@@ -1,0 +1,959 @@
+[
+ {
+  "path": "faq.md",
+  "title": "FAQ",
+  "h2": 9,
+  "table_rows": 0,
+  "code_fences": 0,
+  "facts": [
+   {
+    "kind": "limit",
+    "text": "> [accordion] What is the maximum file size I can upload?"
+   },
+   {
+    "kind": "limit",
+    "text": "> The maximum file size is 10 GB per file. Contact support if you need to process larger files."
+   },
+   {
+    "kind": "limit",
+    "text": "## Compute & Limits"
+   },
+   {
+    "kind": "limit",
+    "text": "> Pro users get higher resource limits across the board. See the [Pricing FAQ](https://docs.biomni.phylo.bio/pricing-faq.md) for details."
+   },
+   {
+    "kind": "limit",
+    "text": "> [accordion] Are there limits on how many analyses I can run?"
+   },
+   {
+    "kind": "limit",
+    "text": "> Yes. Usage is tracked based on the underlying LLM and compute resources consumed — not a simple message count. Each plan has a daily usage allowance that resets every day, and Pro users get 10x the daily allowance of Free users. You can a"
+   },
+   {
+    "kind": "limit",
+    "text": "> [accordion] What happens if I hit a limit?"
+   },
+   {
+    "kind": "limit",
+    "text": "> * **Daily usage limit**: Your tasks are queued until your usage resets the next day. See the [Pricing FAQ](https://docs.biomni.phylo.bio/pricing-faq.md) for more details."
+   },
+   {
+    "kind": "limit",
+    "text": "> * **File size limit**: Upload will fail with an error message. Try compressing the file or contact support."
+   },
+   {
+    "kind": "limit",
+    "text": "> * **Storage limit**: You'll need to delete files before uploading more. Download important results first."
+   },
+   {
+    "kind": "model",
+    "text": "> * **Custom instructions** — how the agent should respond in this project, for example always showing the code it ran"
+   },
+   {
+    "kind": "limit",
+    "text": "> * File exceeds size limit"
+   }
+  ]
+ },
+ {
+  "path": "how-to-prompt.md",
+  "title": "How to Prompt",
+  "h2": 7,
+  "table_rows": 0,
+  "code_fences": 14,
+  "facts": [
+   {
+    "kind": "limit",
+    "text": "* resource or runtime limits;"
+   }
+  ]
+ },
+ {
+  "path": "introduction.md",
+  "title": "Introduction",
+  "h2": 4,
+  "table_rows": 0,
+  "code_fences": 0,
+  "facts": []
+ },
+ {
+  "path": "pricing-faq.md",
+  "title": "Pricing FAQ",
+  "h2": 5,
+  "table_rows": 0,
+  "code_fences": 0,
+  "facts": [
+   {
+    "kind": "price",
+    "text": "Phylo offers an Individual Free plan at no cost, an Individual Pro plan at \\$100/month, and a Team plan at \\$100/month per standard seat. Researchers at eligible academic or research institutions receive 50% off eligible paid plans, paying "
+   },
+   {
+    "kind": "limit",
+    "text": "provides generous extra capacity but is not an unlimited-usage guarantee. If"
+   },
+   {
+    "kind": "limit",
+    "text": "the daily limit or queue capacity is reached, new requests may be refused until"
+   },
+   {
+    "kind": "limit",
+    "text": "usage resets or capacity becomes available. Queue limits may change over time."
+   },
+   {
+    "kind": "price",
+    "text": "The Individual Free plan has no monthly subscription fee and includes a lower daily usage allowance. The Individual Pro plan costs \\$100/month, or \\$50/month with the academic discount, and includes a higher daily usage allowance and higher"
+   },
+   {
+    "kind": "price",
+    "text": "The 50% academic discount is automatically applied based on your email address. If you sign up with a university or recognized research institute email, you'll be charged \\$50/month instead of \\$100/month for Pro. No coupon code or manual a"
+   },
+   {
+    "kind": "price",
+    "text": "Go to [Settings](https://biomni.phylo.bio/settings) and start the upgrade flow — the price shown will reflect the academic discount (\\$50/month instead of \\$100/month) if your email qualifies. No payment is charged until you explicitly conf"
+   },
+   {
+    "kind": "limit",
+    "text": "### What happens when I hit my daily usage limit?"
+   },
+   {
+    "kind": "limit",
+    "text": "provides generous extra capacity but is not unlimited. If the daily limit or"
+   },
+   {
+    "kind": "limit",
+    "text": "capacity becomes available. Queue limits may change over time."
+   },
+   {
+    "kind": "price",
+    "text": "The Team plan is billed per workspace and gives each member Pro-level access in that shared workspace. Pricing is \\$100/month per standard seat and \\$50/month per academic seat."
+   },
+   {
+    "kind": "limit",
+    "text": "### Do team members get their own usage limits?"
+   },
+   {
+    "kind": "limit",
+    "text": "Yes. Usage limits are enforced per user, not pooled across the workspace. Team members currently get the same daily allowance as Individual Pro users."
+   },
+   {
+    "kind": "price",
+    "text": "Academic pricing is determined per member based on that member’s email address. This means one team can have a mix of standard seats at \\$100/month and academic seats at \\$50/month at the same time."
+   },
+   {
+    "kind": "price",
+    "text": "* Standard seats cost **\\$100/seat/month**"
+   },
+   {
+    "kind": "price",
+    "text": "* **5 seats for the new month** = `5 × $100 = $500`"
+   },
+   {
+    "kind": "price",
+    "text": "* **1 prorated seat from day 10 to the end of the cycle** = about `21/30 × $100 = $70`"
+   },
+   {
+    "kind": "price",
+    "text": "* **1 additional prorated seat from day 25 to the end of the cycle** = about `6/30 × $100 = $20`"
+   },
+   {
+    "kind": "price",
+    "text": "**Total: about \\$590**"
+   }
+  ]
+ },
+ {
+  "path": "quickstart.md",
+  "title": "Quickstart",
+  "h2": 8,
+  "table_rows": 0,
+  "code_fences": 4,
+  "facts": [
+   {
+    "kind": "model",
+    "text": "If the model selector is available, **Standard** is the default for everyday"
+   },
+   {
+    "kind": "model",
+    "text": "work. See [Models & Compute](https://docs.biomni.phylo.bio/features/models-and-compute.md) before choosing Fast,"
+   },
+   {
+    "kind": "model",
+    "text": "Max, or a custom model."
+   },
+   {
+    "kind": "limit",
+    "text": "> attaching files one by one. A single message can attach up to 100 files."
+   }
+  ]
+ },
+ {
+  "path": "api\\authentication.md",
+  "title": "Authentication",
+  "h2": 6,
+  "table_rows": 0,
+  "code_fences": 6,
+  "facts": [
+   {
+    "kind": "limit",
+    "text": "Keys can carry an expiration. An expired key stops working automatically."
+   }
+  ]
+ },
+ {
+  "path": "api\\errors.md",
+  "title": "Errors",
+  "h2": 0,
+  "table_rows": 9,
+  "code_fences": 2,
+  "facts": [
+   {
+    "kind": "limit",
+    "text": "| `401` | `authentication_error` | The key is missing, malformed, revoked, or expired. Check the `Authorization` header and the key's status in **Settings → API Keys**. |"
+   },
+   {
+    "kind": "rate",
+    "text": "| `429` | `rate_limit_error` | Too many requests (see [Rate limits](https://docs.biomni.phylo.bio/api/rate-limits.md)), or too many tasks running at once (`code` `too_many_running_tasks`). |"
+   }
+  ]
+ },
+ {
+  "path": "api\\quickstart.md",
+  "title": "Quickstart",
+  "h2": 3,
+  "table_rows": 2,
+  "code_fences": 24,
+  "facts": []
+ },
+ {
+  "path": "api\\rate-limits.md",
+  "title": "Rate limits",
+  "h2": 0,
+  "table_rows": 14,
+  "code_fences": 0,
+  "facts": [
+   {
+    "kind": "rate",
+    "text": "# Rate limits"
+   },
+   {
+    "kind": "limit",
+    "text": "> Request limits for each Phylo API endpoint"
+   },
+   {
+    "kind": "limit",
+    "text": "Limits are per API key, per minute."
+   },
+   {
+    "kind": "rate",
+    "text": "| Endpoints | Requests per minute |"
+   },
+   {
+    "kind": "rate",
+    "text": "At most 10 tasks can run at once."
+   },
+   {
+    "kind": "limit",
+    "text": "| `phylo-ratelimit-requests-limit` | Requests allowed per minute |"
+   },
+   {
+    "kind": "limit",
+    "text": "| `phylo-ratelimit-requests-remaining` | Requests left this minute |"
+   },
+   {
+    "kind": "limit",
+    "text": "| `phylo-ratelimit-requests-reset` | When the count resets (RFC 3339, UTC) |"
+   },
+   {
+    "kind": "limit",
+    "text": "Over the limit, the API returns `429` with `error.type` `rate_limit_error` and a `retry-after` header in seconds."
+   }
+  ]
+ },
+ {
+  "path": "api\\recipes\\batch-analysis.md",
+  "title": "Running batch analyses in parallel",
+  "h2": 6,
+  "table_rows": 7,
+  "code_fences": 12,
+  "facts": [
+   {
+    "kind": "rate",
+    "text": "# At most 10 tasks run at once; each study runs one task at a time."
+   },
+   {
+    "kind": "rate",
+    "text": "At most 10 tasks can run at once (see [Rate limits](https://docs.biomni.phylo.bio/api/rate-limits.md)). Each"
+   },
+   {
+    "kind": "limit",
+    "text": "from concurrent.futures import ThreadPoolExecutor"
+   },
+   {
+    "kind": "limit",
+    "text": "limitations."
+   },
+   {
+    "kind": "limit",
+    "text": "5. Interpretation (15): conclusion follows from the numbers, limitations noted."
+   },
+   {
+    "kind": "rate",
+    "text": "# At most 10 tasks run at once; each study runs one task at a time."
+   }
+  ]
+ },
+ {
+  "path": "api\\recipes\\gene-list-review.md",
+  "title": "Reviewing a gene list",
+  "h2": 6,
+  "table_rows": 7,
+  "code_fences": 12,
+  "facts": []
+ },
+ {
+  "path": "api\\recipes\\running-an-analysis.md",
+  "title": "Running and grading an analysis",
+  "h2": 3,
+  "table_rows": 0,
+  "code_fences": 6,
+  "facts": [
+   {
+    "kind": "model",
+    "text": "> `model=\"max\"` to run on the Max tier instead."
+   },
+   {
+    "kind": "limit",
+    "text": "interpretation, and limitations."
+   },
+   {
+    "kind": "limit",
+    "text": "timeout_seconds = 60"
+   },
+   {
+    "kind": "limit",
+    "text": "response = requests.get(archive_url, timeout=timeout_seconds)"
+   },
+   {
+    "kind": "size",
+    "text": "uploads three input files totaling about 4.8 MB. The first task runs the"
+   },
+   {
+    "kind": "limit",
+    "text": "If you choose to launch multiple tasks at once, you may hit the limits"
+   },
+   {
+    "kind": "limit",
+    "text": "HPC. If you encounter these errors, limit the number of tasks you start with"
+   }
+  ]
+ },
+ {
+  "path": "api\\recipes\\wrapping-the-api-in-python.md",
+  "title": "Building a Python client",
+  "h2": 3,
+  "table_rows": 0,
+  "code_fences": 8,
+  "facts": [
+   {
+    "kind": "limit",
+    "text": "REQUEST_TIMEOUT_SECONDS = 60"
+   },
+   {
+    "kind": "limit",
+    "text": "TASK_TIMEOUT_SECONDS = 24 * 60 * 60"
+   },
+   {
+    "kind": "limit",
+    "text": "MESSAGE_PAGE_LIMIT = 500"
+   },
+   {
+    "kind": "limit",
+    "text": "timeout=REQUEST_TIMEOUT_SECONDS,"
+   },
+   {
+    "kind": "limit",
+    "text": "timeout=REQUEST_TIMEOUT_SECONDS,"
+   },
+   {
+    "kind": "limit",
+    "text": "timeout_seconds=TASK_TIMEOUT_SECONDS,"
+   },
+   {
+    "kind": "limit",
+    "text": "deadline = time.monotonic() + timeout_seconds"
+   },
+   {
+    "kind": "limit",
+    "text": "raise TimeoutError(f\"Task did not finish within {timeout_seconds} seconds\")"
+   },
+   {
+    "kind": "limit",
+    "text": "page_limit=MESSAGE_PAGE_LIMIT,"
+   },
+   {
+    "kind": "limit",
+    "text": "params = {\"limit\": page_limit}"
+   },
+   {
+    "kind": "limit",
+    "text": "timeout=REQUEST_TIMEOUT_SECONDS,"
+   }
+  ]
+ },
+ {
+  "path": "api-reference\\pages\\cancel-reply.md",
+  "title": "Cancel a reply",
+  "h2": 1,
+  "table_rows": 0,
+  "code_fences": 2,
+  "facts": []
+ },
+ {
+  "path": "api-reference\\pages\\cancel-task.md",
+  "title": "Cancel a task",
+  "h2": 1,
+  "table_rows": 0,
+  "code_fences": 2,
+  "facts": []
+ },
+ {
+  "path": "api-reference\\pages\\create-project.md",
+  "title": "Create a project",
+  "h2": 1,
+  "table_rows": 0,
+  "code_fences": 2,
+  "facts": []
+ },
+ {
+  "path": "api-reference\\pages\\delete-project.md",
+  "title": "Delete a project",
+  "h2": 1,
+  "table_rows": 0,
+  "code_fences": 2,
+  "facts": []
+ },
+ {
+  "path": "api-reference\\pages\\delete-task.md",
+  "title": "Delete a task",
+  "h2": 1,
+  "table_rows": 0,
+  "code_fences": 2,
+  "facts": []
+ },
+ {
+  "path": "api-reference\\pages\\download-file.md",
+  "title": "Download a file",
+  "h2": 1,
+  "table_rows": 0,
+  "code_fences": 2,
+  "facts": [
+   {
+    "kind": "limit",
+    "text": "Returns `302 Found` with a `Location` header pointing at a download link that expires in about 5 minutes. Use a client that follows redirects, such as `curl -L`."
+   }
+  ]
+ },
+ {
+  "path": "api-reference\\pages\\download-result.md",
+  "title": "Download a result",
+  "h2": 1,
+  "table_rows": 0,
+  "code_fences": 2,
+  "facts": [
+   {
+    "kind": "limit",
+    "text": "Returns a new `download_url` for one result file. The URLs returned by `GET /tasks/{task_id}/results` are short-lived; call this when one has expired."
+   },
+   {
+    "kind": "limit",
+    "text": "https://<bucket>.s3.us-west-2.amazonaws.com/orgs/<org>/users/<user>/results/projects/proj_6b3606df1c/sessions/sess_4c1a28c0e48b/BRCA1_ClinVar_variant_summary.md?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Expires=3600&X-Amz-Signature=..."
+   }
+  ]
+ },
+ {
+  "path": "api-reference\\pages\\finalize-upload.md",
+  "title": "Finalize an upload",
+  "h2": 1,
+  "table_rows": 0,
+  "code_fences": 2,
+  "facts": []
+ },
+ {
+  "path": "api-reference\\pages\\get-file.md",
+  "title": "Get a file",
+  "h2": 1,
+  "table_rows": 0,
+  "code_fences": 2,
+  "facts": []
+ },
+ {
+  "path": "api-reference\\pages\\get-message.md",
+  "title": "Get a message",
+  "h2": 1,
+  "table_rows": 0,
+  "code_fences": 2,
+  "facts": []
+ },
+ {
+  "path": "api-reference\\pages\\get-part-urls.md",
+  "title": "Get multipart part URLs",
+  "h2": 1,
+  "table_rows": 0,
+  "code_fences": 2,
+  "facts": []
+ },
+ {
+  "path": "api-reference\\pages\\get-project.md",
+  "title": "Get a project",
+  "h2": 1,
+  "table_rows": 0,
+  "code_fences": 2,
+  "facts": []
+ },
+ {
+  "path": "api-reference\\pages\\get-task.md",
+  "title": "Get a task",
+  "h2": 1,
+  "table_rows": 7,
+  "code_fences": 2,
+  "facts": []
+ },
+ {
+  "path": "api-reference\\pages\\list-files.md",
+  "title": "List files",
+  "h2": 1,
+  "table_rows": 0,
+  "code_fences": 2,
+  "facts": [
+   {
+    "kind": "limit",
+    "text": "- name: limit"
+   },
+   {
+    "kind": "limit",
+    "text": "maximum: 100"
+   },
+   {
+    "kind": "limit",
+    "text": "description: Maximum objects to return."
+   },
+   {
+    "kind": "limit",
+    "text": "title: Limit"
+   },
+   {
+    "kind": "limit",
+    "text": "description: Maximum objects to return."
+   }
+  ]
+ },
+ {
+  "path": "api-reference\\pages\\list-messages.md",
+  "title": "List messages",
+  "h2": 1,
+  "table_rows": 0,
+  "code_fences": 2,
+  "facts": [
+   {
+    "kind": "limit",
+    "text": "`limit` (default 200, max 500) bounds the underlying events read, not the messages returned, so expect fewer messages than `limit`. The first page is the most recent stretch of the conversation."
+   },
+   {
+    "kind": "limit",
+    "text": "- name: limit"
+   },
+   {
+    "kind": "limit",
+    "text": "maximum: 500"
+   },
+   {
+    "kind": "limit",
+    "text": "title: Limit"
+   }
+  ]
+ },
+ {
+  "path": "api-reference\\pages\\list-projects.md",
+  "title": "List projects",
+  "h2": 1,
+  "table_rows": 0,
+  "code_fences": 2,
+  "facts": [
+   {
+    "kind": "limit",
+    "text": "- name: limit"
+   },
+   {
+    "kind": "limit",
+    "text": "maximum: 100"
+   },
+   {
+    "kind": "limit",
+    "text": "description: Maximum objects to return."
+   },
+   {
+    "kind": "limit",
+    "text": "title: Limit"
+   },
+   {
+    "kind": "limit",
+    "text": "description: Maximum objects to return."
+   }
+  ]
+ },
+ {
+  "path": "api-reference\\pages\\list-results.md",
+  "title": "List task results",
+  "h2": 1,
+  "table_rows": 0,
+  "code_fences": 2,
+  "facts": [
+   {
+    "kind": "limit",
+    "text": "- name: limit"
+   },
+   {
+    "kind": "limit",
+    "text": "maximum: 100"
+   },
+   {
+    "kind": "limit",
+    "text": "description: Maximum objects to return."
+   },
+   {
+    "kind": "limit",
+    "text": "title: Limit"
+   },
+   {
+    "kind": "limit",
+    "text": "description: Maximum objects to return."
+   },
+   {
+    "kind": "limit",
+    "text": "https://<bucket>.s3.us-west-2.amazonaws.com/orgs/<org>/users/<user>/results/projects/proj_6b3606df1c/sessions/sess_4c1a28c0e48b/BRCA1_ClinVar_variant_summary.md?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Expires=3600&X-Amz-Signature=..."
+   }
+  ]
+ },
+ {
+  "path": "api-reference\\pages\\list-skills.md",
+  "title": "List skills",
+  "h2": 1,
+  "table_rows": 0,
+  "code_fences": 2,
+  "facts": [
+   {
+    "kind": "limit",
+    "text": "- name: limit"
+   },
+   {
+    "kind": "limit",
+    "text": "maximum: 100"
+   },
+   {
+    "kind": "limit",
+    "text": "description: Maximum objects to return."
+   },
+   {
+    "kind": "limit",
+    "text": "title: Limit"
+   },
+   {
+    "kind": "limit",
+    "text": "description: Maximum objects to return."
+   }
+  ]
+ },
+ {
+  "path": "api-reference\\pages\\list-tasks.md",
+  "title": "List tasks",
+  "h2": 1,
+  "table_rows": 0,
+  "code_fences": 2,
+  "facts": [
+   {
+    "kind": "limit",
+    "text": "- name: limit"
+   },
+   {
+    "kind": "limit",
+    "text": "maximum: 100"
+   },
+   {
+    "kind": "limit",
+    "text": "description: Maximum objects to return."
+   },
+   {
+    "kind": "limit",
+    "text": "title: Limit"
+   },
+   {
+    "kind": "limit",
+    "text": "description: Maximum objects to return."
+   }
+  ]
+ },
+ {
+  "path": "api-reference\\pages\\review-task.md",
+  "title": "Run a scientific review",
+  "h2": 1,
+  "table_rows": 0,
+  "code_fences": 2,
+  "facts": [
+   {
+    "kind": "limit",
+    "text": "A reviewer agent re-reads a completed task's analysis and checks it for scientific accuracy, correct use of the data, unsupported claims, and stated limitations. A task that is `idle` or still `running` has nothing to review."
+   }
+  ]
+ },
+ {
+  "path": "api-reference\\pages\\send-message.md",
+  "title": "Send a message",
+  "h2": 1,
+  "table_rows": 0,
+  "code_fences": 2,
+  "facts": []
+ },
+ {
+  "path": "api-reference\\pages\\start-task.md",
+  "title": "Start a task",
+  "h2": 1,
+  "table_rows": 0,
+  "code_fences": 2,
+  "facts": []
+ },
+ {
+  "path": "api-reference\\pages\\update-project.md",
+  "title": "Update a project",
+  "h2": 1,
+  "table_rows": 0,
+  "code_fences": 2,
+  "facts": []
+ },
+ {
+  "path": "api-reference\\pages\\upload-file.md",
+  "title": "Upload a file",
+  "h2": 1,
+  "table_rows": 0,
+  "code_fences": 2,
+  "facts": [
+   {
+    "kind": "limit",
+    "text": "expires_at: '2026-08-12T22:20:08.147475Z'"
+   },
+   {
+    "kind": "limit",
+    "text": "expires_at: '2026-08-13T22:06:07.384079Z'"
+   },
+   {
+    "kind": "limit",
+    "text": "expires_at:"
+   },
+   {
+    "kind": "limit",
+    "text": "title: Expires At"
+   }
+  ]
+ },
+ {
+  "path": "features\\cloud-storage.md",
+  "title": "Cloud Storage",
+  "h2": 2,
+  "table_rows": 5,
+  "code_fences": 0,
+  "facts": []
+ },
+ {
+  "path": "features\\collaboration.md",
+  "title": "Collaboration",
+  "h2": 3,
+  "table_rows": 5,
+  "code_fences": 0,
+  "facts": []
+ },
+ {
+  "path": "features\\connectors.md",
+  "title": "MCP Connectors",
+  "h2": 7,
+  "table_rows": 0,
+  "code_fences": 2,
+  "facts": [
+   {
+    "kind": "model",
+    "text": "The connector appears in the list with a **Custom** badge, ready for members to connect."
+   }
+  ]
+ },
+ {
+  "path": "features\\memory.md",
+  "title": "Personalization & Memory",
+  "h2": 4,
+  "table_rows": 0,
+  "code_fences": 2,
+  "facts": [
+   {
+    "kind": "model",
+    "text": "Open **Settings → Personalization** and add entries under **Custom"
+   }
+  ]
+ },
+ {
+  "path": "features\\models-and-compute.md",
+  "title": "Models & Compute",
+  "h2": 3,
+  "table_rows": 5,
+  "code_fences": 0,
+  "facts": [
+   {
+    "kind": "model",
+    "text": "| **Standard** | Everyday research and analysis | Lowest quota use |"
+   },
+   {
+    "kind": "model",
+    "text": "| **Fast** | Lower-latency work on a lighter model | Intermediate quota use |"
+   },
+   {
+    "kind": "model",
+    "text": "| **Max** | The most demanding reasoning and multimodal work | Highest quota use |"
+   },
+   {
+    "kind": "model",
+    "text": "Some workspaces also expose a **Custom** submenu with direct model choices."
+   },
+   {
+    "kind": "model",
+    "text": "> Start with Standard. Move to Fast when latency matters more than depth, or Max"
+   },
+   {
+    "kind": "limit",
+    "text": "more than a short question even when each begins with one message. Plan limits"
+   },
+   {
+    "kind": "limit",
+    "text": "and concurrent-task capacity are shown in Biomni Lab and vary by plan."
+   }
+  ]
+ },
+ {
+  "path": "features\\pipelines.md",
+  "title": "Pipelines",
+  "h2": 2,
+  "table_rows": 0,
+  "code_fences": 4,
+  "facts": []
+ },
+ {
+  "path": "features\\projects-and-drive.md",
+  "title": "Projects & Drive",
+  "h2": 6,
+  "table_rows": 0,
+  "code_fences": 0,
+  "facts": [
+   {
+    "kind": "model",
+    "text": "### Custom instructions"
+   },
+   {
+    "kind": "limit",
+    "text": "Keep this list short and limited to workflows the project genuinely uses by"
+   }
+  ]
+ },
+ {
+  "path": "features\\resources.md",
+  "title": "Resources",
+  "h2": 5,
+  "table_rows": 6,
+  "code_fences": 4,
+  "facts": [
+   {
+    "kind": "limit",
+    "text": "Build an evidence table with population, endpoint, effect size, and limitations."
+   },
+   {
+    "kind": "limit",
+    "text": "Availability, versions, GPU types, and resource limits can change by plan and"
+   }
+  ]
+ },
+ {
+  "path": "features\\scientific-review.md",
+  "title": "Scientific Review",
+  "h2": 4,
+  "table_rows": 0,
+  "code_fences": 6,
+  "facts": [
+   {
+    "kind": "limit",
+    "text": "data, missing limitations, and places where the evidence does not support the"
+   }
+  ]
+ },
+ {
+  "path": "features\\skills-and-capabilities.md",
+  "title": "Skills",
+  "h2": 9,
+  "table_rows": 25,
+  "code_fences": 4,
+  "facts": [
+   {
+    "kind": "limit",
+    "text": "> Skills, and your prompt can limit Biomni to specific ones or ask it to skip an"
+   },
+   {
+    "kind": "limit",
+    "text": "then name the approved methods, parameters, and any licensing limits."
+   },
+   {
+    "kind": "limit",
+    "text": "| **Reporting** | Outputs, parameters, provenance, and limitations. |"
+   }
+  ]
+ },
+ {
+  "path": "support\\bug-reporting.md",
+  "title": "Report a Bug",
+  "h2": 3,
+  "table_rows": 0,
+  "code_fences": 0,
+  "facts": []
+ },
+ {
+  "path": "support\\customer-support.md",
+  "title": "Customer Support",
+  "h2": 4,
+  "table_rows": 0,
+  "code_fences": 0,
+  "facts": []
+ },
+ {
+  "path": "support\\refund-policy.md",
+  "title": "Refund Policy",
+  "h2": 8,
+  "table_rows": 0,
+  "code_fences": 0,
+  "facts": [
+   {
+    "kind": "rate",
+    "text": "* Normal queueing, rate limits, or usage limits disclosed in the product;"
+   },
+   {
+    "kind": "model",
+    "text": "## Enterprise, Invoice, PO, and Custom Agreements"
+   }
+  ]
+ },
+ {
+  "path": "support\\verifying-ai-generated-content.md",
+  "title": "Verifying AI-Generated Content",
+  "h2": 3,
+  "table_rows": 8,
+  "code_fences": 4,
+  "facts": [
+   {
+    "kind": "limit",
+    "text": "## Limits"
+   }
+  ]
+ }
+]
