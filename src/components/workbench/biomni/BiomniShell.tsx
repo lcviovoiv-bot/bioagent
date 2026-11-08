@@ -99,6 +99,7 @@ export function BioAgentShell({
   variant = "project",
   onOpenFile,
   compactSidebarOnMobile = false,
+  hideSidebar = false,
 }: {
   activeRail: RailKey;
   children: ReactNode;
@@ -109,6 +110,7 @@ export function BioAgentShell({
   variant?: "project" | "picker";
   onOpenFile?: (name: string) => void;
   compactSidebarOnMobile?: boolean;
+  hideSidebar?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -370,6 +372,7 @@ export function BioAgentShell({
         className={cn(
           "relative overflow-hidden transition-all duration-300 ease-in-out",
           // 手机端有独立抽屉的页面：抽屉关闭时整块隐藏，打开时浮在内容上方。
+          hideSidebar && "hidden",
           compactSidebarOnMobile && !mobileSidebarOpen ? "hidden md:block" : "block",
           compactSidebarOnMobile && mobileSidebarOpen
             ? "absolute left-[60px] top-0 z-40 md:relative md:left-auto"

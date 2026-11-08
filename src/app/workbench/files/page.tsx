@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function FilesPage() {
   return (
-    <BioAgentShell activeRail="projects">
+    <BioAgentShell activeRail="projects" hideSidebar>
       <FilesView />
     </BioAgentShell>
   );
