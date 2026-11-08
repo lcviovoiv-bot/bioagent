@@ -864,3 +864,11 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     detailId: "ee05eb5df2ca51cf172af24e65f59022",
   },
 ];
+
+export function getBioAgentSkillMeta(id: string): BioAgentSkillMeta | undefined {
+  return BIOAGENT_SKILLS.find((s) => s.id === id);
+}
+
+export const SKILL_CATEGORIES: string[] = Array.from(
+  new Set(BIOAGENT_SKILLS.map((s) => s.category).filter(Boolean)),
+).sort();

@@ -11,8 +11,11 @@ import {
   FilePlus2,
   FileUp,
   FolderUp,
+  Github,
   Globe2,
   Loader2,
+  Lock,
+  Boxes,
   Paperclip,
   Plug,
   Plus,
@@ -276,7 +279,7 @@ export function ComposerAddMenu({
                 }
                 if (e.key === "ArrowLeft") setConnectorsOpen(false);
               }}
-              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent data-[open=true]:bg-accent"
+              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent data-[open=true]:bg-[#f5f6d8]"
               data-open={connectorsOpen}
             >
               <Plug className="h-4 w-4" />
@@ -286,45 +289,42 @@ export function ComposerAddMenu({
             {connectorsOpen ? (
               <div
                 role="menu"
-                aria-label="连接器"
+                aria-label="Connectors"
                 data-testid="composer-connectors-menu"
-                className="absolute left-full top-0 z-50 ml-1 w-56 overflow-hidden rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-xl"
+                className="absolute left-full top-0 z-50 ml-1 min-w-[280px] overflow-hidden rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-xl"
               >
                 <button
                   type="button"
                   role="menuitem"
                   onClick={() => go("/workbench/settings/connectors")}
-                  className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
+                  className="flex w-full items-center gap-2 rounded-md bg-[#f5f6d8] px-2 py-1.5 text-left text-sm hover:bg-accent"
                 >
                   <Plug className="h-4 w-4" />
-                  管理连接器
+                  Manage connectors
                 </button>
                 <div className="my-1 h-px bg-border" />
-                <p className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                  MCP 服务器
-                </p>
                 {[
-                  { name: "GitHub", desc: "仓库、议题与拉取请求" },
-                  { name: "Linear", desc: "议题、项目与周期" },
-                ].map((s) => (
-                  <button
-                    key={s.name}
-                    type="button"
-                    role="menuitem"
-                    disabled
-                    title="连接器尚未在 BioAgent 启用"
-                    onClick={() => go("/workbench/settings/connectors")}
-                    className="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left text-sm opacity-60 disabled:cursor-not-allowed"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block">{s.name}</span>
-                      <span className="block text-[10px] text-muted-foreground">{s.desc}</span>
-                    </span>
-                    <span className="mt-0.5 shrink-0 rounded-full border border-border px-1.5 py-0.5 text-[9px] text-muted-foreground">
-                      未启用
-                    </span>
-                  </button>
-                ))}
+                  { name: "GitHub", icon: Github },
+                  { name: "Linear", icon: Boxes },
+                ].map((server) => {
+                  const Icon = server.icon;
+                  return (
+                    <div
+                      key={server.name}
+                      role="menuitem"
+                      aria-disabled="true"
+                      title="Not enabled — enable it in Settings → Connectors"
+                      className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-muted-foreground"
+                    >
+                      <Icon className="h-4 w-4" />
+                      <span className="flex-1">{server.name}</span>
+                      <span className="flex items-center gap-1 text-[10px]">
+                        <Lock className="h-3 w-3" />
+                        Not enabled
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
             ) : null}
           </div>
