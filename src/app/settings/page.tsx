@@ -22,7 +22,7 @@ export default async function SettingsPage({
 }: {
   searchParams: Promise<{ section?: string }>;
 }) {
-  const { section = "profile" } = await searchParams;
+  const { section = "billing" } = await searchParams;
   const panel =
     section === "personalization" ? <PersonalizationPanel /> :
     section === "team" ? <OrganizationTeamPanel /> :
