@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  ArrowLeft,
   ChevronDown,
   ChevronUp,
   EllipsisVertical,
@@ -60,6 +61,7 @@ export function FilesView() {
   const [folderOpen, setFolderOpen] = useState(false);
   const [folderName, setFolderName] = useState("");
   const [folderError, setFolderError] = useState("");
+  const [currentFolder, setCurrentFolder] = useState<DriveFile | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const openedDeepLink = useRef(false);
@@ -133,6 +135,8 @@ export function FilesView() {
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = files.filter((f) => {
+      if (currentFolder && !(f.relPath || "").startsWith(currentFolder.relPath + "/")) return false;
+      if (!currentFolder && f.kind !== "folder" && (f.relPath || "").includes("/folders/")) return false;
       if (!(!q || f.name.toLowerCase().includes(q))) return false;
       const lower = f.name.toLowerCase();
       if (typeFilter === "table") return /\.(csv|tsv|txt|xlsx?)$/.test(lower);
@@ -145,7 +149,7 @@ export function FilesView() {
       const bt = new Date(b.createdAt || 0).getTime();
       return sortDesc ? bt - at : at - bt;
     });
-  }, [files, query, sortDesc, typeFilter]);
+  }, [currentFolder, files, query, sortDesc, typeFilter]);
 
   const previewUrl =
     preview && userId && preview.relPath
@@ -181,6 +185,12 @@ export function FilesView() {
             >
               Quick Tasks
             </button>
+            {currentFolder ? (
+              <button type="button" onClick={() => setCurrentFolder(null)} className="ml-2 inline-flex min-w-0 items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span className="truncate">{currentFolder.name}</span>
+              </button>
+            ) : null}
           </div>
         </div>
 
@@ -289,8 +299,8 @@ export function FilesView() {
                     <button
                       key={file.id}
                       type="button"
-                      onClick={() => setSelected(file.id)}
-                      onDoubleClick={() => setPreview(file)}
+                      onClick={() => { setSelected(file.id); if (file.kind === "folder") setCurrentFolder(file); }}
+                      onDoubleClick={() => { if (file.kind !== "folder") setPreview(file); }}
                       className={cn("flex min-h-[138px] flex-col items-start gap-3 rounded-xl border border-border bg-background p-4 text-left transition-colors hover:bg-muted/30", selected === file.id && "border-primary/40 bg-primary/5")}
                     >
                       <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
@@ -351,8 +361,8 @@ export function FilesView() {
                       return (
                         <tr
                           key={f.id}
-                          onClick={() => setSelected(f.id)}
-                          onDoubleClick={() => setPreview(f)}
+                          onClick={() => { setSelected(f.id); if (f.kind === "folder") setCurrentFolder(f); }}
+                          onDoubleClick={() => { if (f.kind !== "folder") setPreview(f); }}
                           className={cn(
                             "group h-14 cursor-pointer border-b border-border/30 transition-all",
                             isSel ? "bg-primary/10 hover:bg-primary/15" : "hover:bg-primary/10",
@@ -479,7 +489,7 @@ export function FilesView() {
               const response = await fetch("/api/files/folder", {
                 method: "POST",
                 headers: { "Content-Type": "application/json", ...authHeaders() },
-                body: JSON.stringify({ name: folderName.trim() }),
+                body: JSON.stringify({ name: folderName.trim(), parent: currentFolder?.relPath }),
               });
               if (!response.ok) {
                 const data = (await response.json().catch(() => ({}))) as { error?: string };
