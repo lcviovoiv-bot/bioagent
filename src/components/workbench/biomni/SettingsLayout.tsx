@@ -74,7 +74,7 @@ export function SettingsLayout({ children }: { children: ReactNode }) {
         </div>
 
         <div className="flex gap-8">
-          <nav className="w-48 shrink-0">
+          <nav className="w-64 shrink-0">
             {GROUPS.map((g, gi) => (
               <div key={g.titleKey} className={gi > 0 ? "mt-4" : undefined}>
                 <h2 className="px-3 pb-1.5 font-sans text-xs font-semibold text-muted-foreground">
