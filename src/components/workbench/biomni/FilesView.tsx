@@ -159,7 +159,7 @@ export function FilesView() {
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="搜索文件..."
+                placeholder="Search files..."
                 className="flex h-10 w-80 rounded-md border border-muted bg-background py-2 pl-9 pr-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
               />
             </div>
@@ -167,7 +167,7 @@ export function FilesView() {
               type="button"
               className="inline-flex h-10 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
-              类型
+              Type
               <ChevronDown className="ml-1 h-3 w-3" />
             </button>
           </div>
@@ -211,7 +211,7 @@ export function FilesView() {
               className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground"
             >
               <Plus className="mr-1 h-4 w-4" />
-              新建文件夹
+              New folder
             </button>
             <button
               type="button"
@@ -220,7 +220,7 @@ export function FilesView() {
               className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-60"
             >
               <Upload className="mr-2 h-4 w-4" />
-              {uploading ? "上传中…" : "上传"}
+              {uploading ? "Uploading..." : "上传"}
               <ChevronDown className="ml-1 h-3 w-3 opacity-70" />
             </button>
           </div>
@@ -244,7 +244,7 @@ export function FilesView() {
                           onClick={() => setSortDesc((v) => !v)}
                           className="flex items-center gap-1 hover:bg-muted"
                         >
-                          名称
+                          Name
                           {sortDesc ? (
                             <ChevronDown className="h-3 w-3" />
                           ) : (
@@ -253,13 +253,13 @@ export function FilesView() {
                         </button>
                       </th>
                       <th className="h-12 w-32 px-4 text-left align-middle font-medium text-muted-foreground">
-                        <div className="flex items-center gap-1">大小</div>
+                        <div className="flex items-center gap-1">Size</div>
                       </th>
                       <th className="h-12 w-40 px-4 text-left align-middle font-medium text-muted-foreground">
-                        <div className="flex items-center gap-1">最后修改</div>
+                        <div className="flex items-center gap-1">Last modified</div>
                       </th>
                       <th className="h-12 w-24 px-4 text-left align-middle font-medium text-muted-foreground">
-                        操作
+                        Actions
                       </th>
                     </tr>
                   </thead>
@@ -267,14 +267,14 @@ export function FilesView() {
                     {loading && (
                       <tr>
                         <td colSpan={4} className="px-4 py-8 text-center text-sm text-muted-foreground">
-                          正在加载文件…
+                          Loading files...
                         </td>
                       </tr>
                     )}
                     {!loading && rows.length === 0 && (
                       <tr>
                         <td colSpan={4} className="px-4 py-8 text-center text-sm text-muted-foreground">
-                          还没有文件。上传数据集后会出现在这里。
+                          No files yet. Upload a dataset to see it here.
                         </td>
                       </tr>
                     )}
@@ -322,7 +322,7 @@ export function FilesView() {
                           <td className="px-4 py-1 align-middle">
                             <button
                               type="button"
-                              aria-label="文件操作"
+                              aria-label="文件Actions"
                               onClick={(e) => e.stopPropagation()}
                               className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                             >
@@ -343,8 +343,8 @@ export function FilesView() {
               <div
                 onPointerDown={pane.onPointerDown}
                 role="separator"
-                aria-label="调整预览大小"
-                title="调整预览大小"
+                aria-label="调整预览Size"
+                title="调整预览Size"
                 className="group relative w-2 shrink-0 cursor-col-resize overflow-visible border-l border-border hover:bg-primary/50"
               >
                 <div className="absolute inset-y-0 left-0 flex w-4 items-center justify-center">
@@ -368,7 +368,7 @@ export function FilesView() {
                       className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md border border-input bg-background px-3 py-1.5 text-sm font-medium transition-colors hover:bg-accent"
                     >
                       <Maximize2 className="mr-2 h-4 w-4" />
-                      全屏
+                      Full Screen
                     </button>
                     <button
                       type="button"
@@ -395,7 +395,7 @@ export function FilesView() {
   );
 }
 
-/* 表格预览：CSV/TSV 前端解析，其它类型给出下载入口 */
+/* 表格预览：CSV/TSV 前端解析，其它Type给出下载入口 */
 
 function TablePreview({ url, name }: { url: string; name: string }) {
   const [rows, setRows] = useState<string[][] | null>(null);
@@ -441,7 +441,7 @@ function TablePreview({ url, name }: { url: string; name: string }) {
             href={url}
             className="inline-flex items-center gap-2 rounded-md border border-input px-3 py-1.5 text-sm hover:bg-accent"
           >
-            下载文件
+            Download file
           </a>
         )}
       </div>
@@ -453,7 +453,7 @@ function TablePreview({ url, name }: { url: string; name: string }) {
       <div className="flex h-full items-center justify-center p-8">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <RefreshCw className="h-4 w-4 animate-spin text-primary" />
-          正在加载表格预览…
+          Loading table preview...
         </div>
       </div>
     );
