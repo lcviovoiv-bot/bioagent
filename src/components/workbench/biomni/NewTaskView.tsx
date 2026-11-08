@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowUpRight,
   Check,
@@ -124,12 +124,13 @@ const CAPABILITIES = [
 
 export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities = true }: { nickname?: string; appsCollapsed?: boolean; showCapabilities?: boolean }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [value, setValue] = useState("");
   const [autoMode, setAutoMode] = useState(true);
   const [sending, setSending] = useState(false);
   const [query, setQuery] = useState("");
-  const [appRowOpen, setAppRowOpen] = useState(!appsCollapsed);
-  const [capOpen, setCapOpen] = useState(true);
+  const [appRowOpen, setAppRowOpen] = useState(false);
+  const [capOpen, setCapOpen] = useState(false);
   const [capSeed, setCapSeed] = useState(0);
   const [nick, setNick] = useState(nickname || "");
   const areaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -138,6 +139,11 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
   const [selectedSkill, setSelectedSkill] = useState<{ id: string; name: string } | null>(null);
   const [model, setModel] = useState<"standard" | "max">("standard");
   const [modelOpen, setModelOpen] = useState(false);
+
+  useEffect(() => {
+    const prompt = searchParams.get("prompt");
+    if (prompt) setValue(prompt);
+  }, [searchParams]);
 
   useEffect(() => {
     if (nickname) return;
