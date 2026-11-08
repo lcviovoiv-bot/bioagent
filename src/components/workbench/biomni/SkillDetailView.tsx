@@ -146,10 +146,10 @@ export function SkillDetailView({
         <section className="flex h-full min-h-0 min-w-0 flex-1 overflow-hidden">
           <div className="flex h-full min-h-0 flex-1 flex-col overflow-y-auto">
             {/* 头部 */}
-            <div className="border-b border-black/10 bg-card px-6 py-6">
+            <div className="border-b border-black/10 bg-card px-6 py-10">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <div className="mb-3">
+                  <div className="mb-6">
                     <div className="flex flex-wrap items-center gap-2">
                       <Link
                         href="/workbench/skills"
@@ -170,13 +170,13 @@ export function SkillDetailView({
                   <h2 className="font-serif text-5xl leading-tight tracking-tight">{skillDisplayName(skill.id, skill.name)}</h2>
                   {brandingNotice && <p className="mt-3 text-sm text-muted-foreground">{brandingNotice}</p>}
 
-                  <div className="mt-4 max-w-6xl">
+                  <div className="mt-6 max-w-6xl">
                     <p className="mb-4 break-words text-xl leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
                       {skill.description}
                     </p>
                   </div>
 
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <div className="mt-5 flex flex-wrap items-center gap-2">
                     <span
                       className="rounded-md border border-black/10 bg-background px-2.5 py-1 text-xs text-muted-foreground"
                     >
@@ -189,7 +189,7 @@ export function SkillDetailView({
                     )}
                   </div>
 
-                  <p className="mt-3 text-xs text-muted-foreground">
+                  <p className="mt-4 text-xs text-muted-foreground">
                     复制该技能可创建你自己的可编辑副本。
                   </p>
                 </div>
