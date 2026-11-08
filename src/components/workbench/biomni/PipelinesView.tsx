@@ -95,11 +95,11 @@ export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedS
   return (
     <main className="h-full min-h-0 overflow-y-auto bg-background text-foreground">
       <div className="mx-auto w-full max-w-7xl px-4 py-7 sm:px-8 lg:py-10">
-        <header className="mb-7">
+        <header className="mb-10">
           <p className="text-xs font-medium tracking-widest text-muted-foreground">{t.eyebrow}</p>
           <h1 className="mt-1 font-serif text-4xl font-normal tracking-tight">{t.title}</h1>
         </header>
-        <div role="tablist" aria-label={t.title} className="mb-6 flex w-fit gap-1 rounded-lg bg-muted p-1">
+        <div role="tablist" aria-label={t.title} className="mb-10 flex w-fit gap-1 rounded-lg bg-muted p-1">
           {(["pipelines", "modules"] as const).map((item) => (
             <button key={item} type="button" role="tab" aria-selected={tab === item} onClick={() => setTab(item)}
               className={`rounded-md px-4 py-2 text-sm focus-visible:outline-2 focus-visible:outline-ring ${tab === item ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
@@ -202,7 +202,7 @@ export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedS
                   {PIPELINE_REFERENCES.map((pipeline) => (
                     <button key={pipeline.id} type="button" aria-pressed={selected === pipeline.id} onClick={() => setSelected(pipeline.id)}
                       className={`w-full rounded-xl border px-4 py-3 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring ${selected === pipeline.id ? "border-[#e6e7c9] bg-[#fbfbe4] font-semibold text-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
-                      {pipeline.title}
+                      {pipeline.id}
                     </button>
                   ))}
                 </div>
@@ -210,7 +210,7 @@ export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedS
               <section className="min-w-0 rounded-2xl border border-border bg-card p-5 sm:p-7">
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0">
-                    <h2 className="text-xl font-semibold">{current.title}</h2>
+                    <h2 className="text-xl font-semibold">{current.id}</h2>
                     <p className="mt-2 text-sm text-muted-foreground">{current[locale]}</p>
                     <p className="mt-2 text-xs text-muted-foreground">版本：{version}</p>
                   </div>
