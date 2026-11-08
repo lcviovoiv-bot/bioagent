@@ -166,7 +166,10 @@ export function SkillDetailView({
                     </span>
                   </div>
 
-                  <h2 className="mt-3 text-3xl leading-tight">{skillDisplayName(skill.id, skill.name)}</h2>
+                  <div className="mt-3 flex items-center gap-2">
+                    <h2 className="text-3xl leading-tight">{skillDisplayName(skill.id, skill.name)}</h2>
+                    {skill.beta ? <span className="rounded-full border border-[#d9ddb0] bg-[#f6f7df] px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[#6c742c]">Beta</span> : null}
+                  </div>
                   {brandingNotice && <p className="mt-3 text-sm text-muted-foreground">{brandingNotice}</p>}
 
                   <div className="mt-4 max-w-4xl">
