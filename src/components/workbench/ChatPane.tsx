@@ -345,6 +345,10 @@ export function ChatPane({
   onFilesChanged?: () => void | Promise<void>;
 }) {
   const router = useRouter();
+  const notifyFilesChanged = useCallback(async () => {
+    await onFilesChanged?.();
+    window.dispatchEvent(new Event("bioagent:files-changed"));
+  }, [onFilesChanged]);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [attachedFiles, setAttachedFiles] = useState<string[]>([]);
@@ -436,7 +440,7 @@ export function ChatPane({
     const toastId = toast.loading(`正在上传 ${dropped.length} 个文件…`);
     try {
       const result = await uploadFiles(dropped);
-      await onFilesChanged?.();
+      await notifyFilesChanged?.();
       if (result.uploaded.length) {
         const methods = [...new Set(result.uploaded.map((f) => METHOD_LABEL[f.method]))].join(" / ");
         toast.success(`已上传 ${result.uploaded.length} 个文件 · ${methods}`, { id: toastId });
@@ -1112,7 +1116,7 @@ export function ChatPane({
           side="up"
           onAttachFiles={addAttachedFiles}
           onAttachSkill={(skill) => setSelectedSkill(skill)}
-          onFilesChanged={onFilesChanged}
+          onFilesChanged={notifyFilesChanged}
           onNavigate={(href) => router.push(href)}
         />
         <Input

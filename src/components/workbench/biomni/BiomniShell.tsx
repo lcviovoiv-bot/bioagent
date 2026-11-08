@@ -199,6 +199,12 @@ export function BioAgentShell({
     void load();
   }, [load]);
 
+  useEffect(() => {
+    const refresh = () => void load();
+    window.addEventListener("bioagent:files-changed", refresh);
+    return () => window.removeEventListener("bioagent:files-changed", refresh);
+  }, [load]);
+
   // 换页后侧栏数据可能变了（新任务/新文件），轻量刷新一次
   useEffect(() => {
     void load();
