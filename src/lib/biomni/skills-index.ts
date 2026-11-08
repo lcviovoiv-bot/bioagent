@@ -42,6 +42,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     id: "antibody-developability-humanization",
     name: "antibody-developability-humanization",
     category: "Molecular Design",
+    beta: true,
     description: "Use to assess or humanize existing mAb, IgG, Fv, scFv, VHH, or nanobody sequences. Covers sequence liabilities and developability, MHC-II/HLA-DR immunogenicity, CDR grafting onto human germlines, framework back-mutations, and humanness scoring.",
     updated: "Last updated 2026年11月7日",
     enabled: true,

@@ -170,7 +170,7 @@ export function SkillDetailView({
                   <h2 className="font-serif text-5xl leading-tight tracking-tight">{skillDisplayName(skill.id, skill.name)}</h2>
                   {brandingNotice && <p className="mt-3 text-sm text-muted-foreground">{brandingNotice}</p>}
 
-                  <div className="mt-4 max-w-4xl">
+                  <div className="mt-4 max-w-6xl">
                     <p className="mb-4 break-words text-xl leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
                       {skill.description}
                     </p>
