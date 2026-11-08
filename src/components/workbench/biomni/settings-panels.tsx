@@ -1139,7 +1139,7 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
         const data = await res.json();
         if (!alive) return;
         setFen(data?.wallet?.availableFen);
-        const name = data?.profile?.name ?? data?.user?.name ?? data?.user?.nickname ?? data?.user?.contactName ?? data?.user?.orgName;
+        const name = data?.profile?.name ?? data?.user?.name ?? data?.user?.orgName ?? data?.user?.contactName ?? data?.user?.nickname;
         const email = data?.profile?.email ?? data?.user?.email ?? data?.user?.phone;
         if (name || email) setBilling({ name: name ?? "", email: email ?? "" });
       } catch {
