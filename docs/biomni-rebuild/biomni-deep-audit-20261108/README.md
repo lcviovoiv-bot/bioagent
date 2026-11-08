@@ -1,0 +1,56 @@
+# Biomni 深挖增量包（2026-11-08）
+
+> 本包只放**仓库里还没有的增量结论**。先做了覆盖盘点，再只补缺口；与既有轮次重复的内容不重写，只给指针。
+> 覆盖盘点见 [`00_COVERAGE_LEDGER.md`](00_COVERAGE_LEDGER.md)。
+
+## 这是什么
+
+对 `docs/biomni-rebuild/` 现有 3,472 个文件、约 100 轮历史深挖做去重后，针对四个真实缺口做的新增分析：
+
+| # | 主题 | 为什么是新的 | 产物 |
+|---|---|---|---|
+| 1 | 技能目录 91 → 101 的增量 | 旧目录是 2026-10-22 的 91 条；此后新增 10 条，仓库无 diff | [`01_SKILLS_DELTA_91_TO_101.md`](01_SKILLS_DELTA_91_TO_101.md) |
+| 2 | 构建期开关层（35 个 `NEXT_PUBLIC_*`） | 既有 26 个是服务端 `/v2/flags`，与前端构建期开关是两个体系 | [`02_FLAGS_BUILD_VS_SERVER.md`](02_FLAGS_BUILD_VS_SERVER.md) |
+| 3 | 定价变更（Team $120 → $100） | 2026-10-27 报告写 $120/seat，11-07 文档与应用均为 $100 | [`03_PRICING_DELTA.md`](03_PRICING_DELTA.md) |
+| 4 | APP_DIFF 纠偏 + 点击巡览 | #489 的"96 changed"未被质疑；#490 只有原始抓取没有分析 | [`04_APP_DIFF_AND_TOUR.md`](04_APP_DIFF_AND_TOUR.md) |
+
+## 结论摘要
+
+1. **技能库正在向小分子/药物化学扩张**：91 → 101 全部为新增（0 删除、0 改类目），10 条新技能全部落在 med-chem / 分子设计：`med-chem-filters`、`r-group-decomposition`、`matched-molecular-pairs`、`free-wilson-analysis`、`positional-analog-scanning`、`library-design-enumeration`、`molecule-clustering`、`small-molecule-featurization`、`synthesizability-and-building-block-scoring`、`biomol-structure-prep`。其中 7 条已能抓到完整 skill 指令（9–23 KB），3 条只有占位页。
+2. **前端开关自成一层**：35 个 `NEXT_PUBLIC_*` 控制 Apps、Auto Mode、Cron、MCP、年度计费、EU AI Act、企业开通等；与服务端 26 个 flag 不是同一套。企业租户域名 `abbvie.phylo.bio`、`bms.phylo.bio` 首次在 bundle 中出现。
+3. **定价已下调**：Team 由 $120/seat/mo 降为 $100/seat/mo；年付 $83.34/seat/mo（$1,000/seat/yr）；学术 $50。Pro 仍 $100/mo。
+4. **APP_DIFF 的 96 changed 不可用**：105 条变更只有 13 个不同基线哈希，79 条共用同一个 1,092 字符空壳页；`/` 是根路径重定向造成的伪新增（与 files 页 sha256 相同）。
+5. **点击巡览的 15 次 blocked 全在主流程上**（新建任务 ×13、添加文件 ×2），说明"新建任务 → 提交"这段仍未被任何一轮覆盖。
+
+## 文件
+
+```
+biomni-deep-audit-20261108/
+  README.md
+  00_COVERAGE_LEDGER.md
+  01_SKILLS_DELTA_91_TO_101.md
+  02_FLAGS_BUILD_VS_SERVER.md
+  03_PRICING_DELTA.md
+  04_APP_DIFF_AND_TOUR.md
+  05_EVIDENCE.md
+  data/
+    skills-101.csv
+    skill-pages.csv
+    flags-35.csv
+    pricing.csv
+  scripts/
+    parse_skills.py
+    scan_bundles.py
+
+  附录（2026-11-08 PR 级深挖，本包的前置材料）
+  SUMMARY.md / PR-488.md / PR-489.md / PR-490.md / SOURCE.md
+  data/docs-inventory.csv / app-inventory.csv / pr-files.csv / bundle-*.json
+```
+
+附录五篇是对 PR #488–#490 的逐 PR 分析：API 契约、应用抓取、点击巡览、前端 bundle 与上游源码。本包的 00–05 只保留其中**未被仓库既有轮次覆盖**的增量，附录保留完整取证过程。
+
+## 边界
+
+- 不做活体调用：无登录态、无 API key；所有结论来自已合并进仓库的抓取与公开静态资源
+- 不重复既有轮次已闭环的面（HPC / 模块目录 / ToolUniverse / Deck / Memory / Start 流程等）
+- 不写凭据、不贴预签名 URL、不做写操作
