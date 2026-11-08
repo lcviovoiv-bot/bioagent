@@ -97,7 +97,7 @@ export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedS
       <div className="mx-auto w-full max-w-7xl px-4 py-7 sm:px-8 lg:py-10">
         <header className="mb-7">
           <p className="text-xs font-medium tracking-widest text-muted-foreground">{t.eyebrow}</p>
-          <h1 className="mt-1 text-2xl font-semibold">{t.title}</h1>
+          <h1 className="mt-1 font-serif text-4xl font-normal tracking-tight">{t.title}</h1>
         </header>
         <div role="tablist" aria-label={t.title} className="mb-6 flex w-fit gap-1 rounded-lg bg-muted p-1">
           {(["pipelines", "modules"] as const).map((item) => (
@@ -177,9 +177,9 @@ export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedS
           </>
         ) : (
           <>
-            <section className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card p-5">
+            <section className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-dashed border-border bg-background p-6">
               <div><h2 className="font-semibold">{t.custom}</h2><p className="mt-1 text-sm text-muted-foreground">{t.customDesc}</p></div>
-              <Link href="/workbench/new" className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90">{t.openTask}</Link>
+              <Link href="/workbench/new" className="rounded-lg bg-[#e9ef85] px-4 py-2 text-sm font-medium text-[#3c4418] hover:bg-[#dde66c]">{t.openTask}</Link>
             </section>
             <section className="mb-6 rounded-xl border border-border bg-card p-5">
               <h2 className="font-semibold">{t.skillHeading}</h2>
@@ -197,17 +197,17 @@ export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedS
               ))}</ul>
             </section>
             <div className="grid gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
-              <nav aria-label={t.pipelines} className="rounded-xl border border-border bg-card p-2">
+              <nav aria-label={t.pipelines} className="space-y-2">
                 <div className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-1">
                   {PIPELINE_REFERENCES.map((pipeline) => (
                     <button key={pipeline.id} type="button" aria-pressed={selected === pipeline.id} onClick={() => setSelected(pipeline.id)}
-                      className={`rounded-lg px-3 py-2 text-left text-sm focus-visible:outline-2 focus-visible:outline-ring ${selected === pipeline.id ? "bg-[#fbfbe4] font-semibold text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
+                      className={`w-full rounded-xl border px-4 py-3 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring ${selected === pipeline.id ? "border-[#e6e7c9] bg-[#fbfbe4] font-semibold text-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
                       {pipeline.title}
                     </button>
                   ))}
                 </div>
               </nav>
-              <section className="min-w-0 rounded-xl border border-border bg-card p-5 sm:p-7">
+              <section className="min-w-0 rounded-2xl border border-border bg-card p-5 sm:p-7">
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0">
                     <h2 className="text-xl font-semibold">{current.title}</h2>
@@ -216,7 +216,7 @@ export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedS
                   </div>
                   <Link
                     href={launchHref}
-                    className="shrink-0 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
+                    className="shrink-0 rounded-lg bg-[#e9ef85] px-4 py-2 text-sm font-medium text-[#3c4418] hover:bg-[#dde66c]"
                   >
                     {t.launch}
                   </Link>
