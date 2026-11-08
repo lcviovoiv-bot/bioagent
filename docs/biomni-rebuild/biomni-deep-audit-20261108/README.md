@@ -13,6 +13,9 @@
 | 2 | 构建期开关层（35 个 `NEXT_PUBLIC_*`） | 既有 26 个是服务端 `/v2/flags`，与前端构建期开关是两个体系 | [`02_FLAGS_BUILD_VS_SERVER.md`](02_FLAGS_BUILD_VS_SERVER.md) |
 | 3 | 定价变更（Team $120 → $100） | 2026-10-27 报告写 $120/seat，11-07 文档与应用均为 $100 | [`03_PRICING_DELTA.md`](03_PRICING_DELTA.md) |
 | 4 | APP_DIFF 纠偏 + 点击巡览 | #489 的"96 changed"未被质疑；#490 只有原始抓取没有分析 | [`04_APP_DIFF_AND_TOUR.md`](04_APP_DIFF_AND_TOUR.md) |
+| 5 | 技能正文层（79 份完整指令） | 仓库只有目录与能力映射，没有"技能里装了什么" | [`06_SKILL_PROMPTS.md`](06_SKILL_PROMPTS.md) |
+| 6 | 文档事实表（限额/计费/模型） | 51 篇文档此前只做"变没变"，没有事实抽取 | [`07_DOCS_FACTS.md`](07_DOCS_FACTS.md) |
+| 7 | 开源底座源码地图 | 第 81–95 轮做的是行为还原，没有目录/规模全局图 | [`08_SOURCE_MAP.md`](08_SOURCE_MAP.md) |
 
 ## 结论摘要
 
@@ -21,6 +24,9 @@
 3. **定价已下调**：Team 由 $120/seat/mo 降为 $100/seat/mo；年付 $83.34/seat/mo（$1,000/seat/yr）；学术 $50。Pro 仍 $100/mo。
 4. **APP_DIFF 的 96 changed 不可用**：105 条变更只有 13 个不同基线哈希，79 条共用同一个 1,092 字符空壳页；`/` 是根路径重定向造成的伪新增（与 files 页 sha256 相同）。
 5. **点击巡览的 15 次 blocked 全在主流程上**（新建任务 ×13、添加文件 ×2），说明"新建任务 → 提交"这段仍未被任何一轮覆盖。
+6. **技能是"方法包"而不是提示词**：79 份完整正文中 68 份引用 `scripts/…`、64 份引用 `references/…`，中位数 16.3 KB；40 份写明"不该用什么"。
+7. **文档里的硬约束**：单文件 10 GB、并发 10 个 task、写类 60 rpm、读 600 rpm；Pro 日额度是 Free 的 10 倍。
+8. **开源底座 0.0.8**：77 个 py、49,158 行、`a1.py` 3,002 行是主循环；商业层（项目/云盘/计费/API/marketplace）不在 OSS 里。
 
 ## 文件
 
@@ -33,9 +39,15 @@ biomni-deep-audit-20261108/
   03_PRICING_DELTA.md
   04_APP_DIFF_AND_TOUR.md
   05_EVIDENCE.md
+  06_SKILL_PROMPTS.md
+  07_DOCS_FACTS.md
+  08_SOURCE_MAP.md
   data/
     skills-101.csv
     skill-pages.csv
+    skill-prompt-structure.csv
+    docs-facts.json
+    source-map.csv
     flags-35.csv
     pricing.csv
   scripts/

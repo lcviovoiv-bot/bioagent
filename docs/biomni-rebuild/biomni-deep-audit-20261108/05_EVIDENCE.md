@@ -23,7 +23,10 @@
 |---|---:|---|
 | `skills-101.csv` | 101 | name / cat / beta / desc / state |
 | `skill-pages.csv` | 98 | skill_id、页面字符数、首行 |
+| `skill-prompt-structure.csv` | 98 | 正文结构：scripts/references/When to Use/Don't use |
+| `docs-facts.json` | 51 | 每页的 rate/size/price/limit 命中行 |
 | `skill-name-to-page.json` | 79 | 技能名 → 详情页 ID 的匹配 |
+| `source-map.csv` | 77 | 每个 py 的行数/类/函数/导入 |
 | `flags-35.csv` | 35 | 开关名 + 分组 |
 | `pricing.csv` | 7 | 计划、价格、周期、来源 |
 | `bundle-flags.json` | 35 | 开关 + 上下文片段（本地） |
@@ -42,6 +45,9 @@ APP_DIFF        105 changed，基线去重后仅 13 个哈希
 构建期开关      35 个 NEXT_PUBLIC_*
 服务端 flag     26 个（既有轮次）
 API             17 路径 / 24 操作 / 38 schema（既有镜像）
+技能正文        98 页 / 79 完整 / 中位 16.3 KB / 68 带 scripts
+文档事实        51 页 / 29 页命中限额、价格或模型
+源码            77 py / 49,158 行 / 25 类 / 608 函数
 ```
 
 ## 5. 复现命令
