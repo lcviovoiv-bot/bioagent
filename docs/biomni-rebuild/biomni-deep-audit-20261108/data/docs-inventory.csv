@@ -1,0 +1,52 @@
+﻿"path","h1","bytes"
+"api\authentication.md","Authentication","2365"
+"api\errors.md","Errors","1818"
+"api\quickstart.md","Quickstart","6993"
+"api\rate-limits.md","Rate limits","1661"
+"api\recipes\batch-analysis.md","Running batch analyses in parallel","13306"
+"api\recipes\gene-list-review.md","Reviewing a gene list","9639"
+"api\recipes\running-an-analysis.md","Running and grading an analysis","12787"
+"api\recipes\wrapping-the-api-in-python.md","Building a Python client","9363"
+"api-reference\pages\cancel-reply.md","Cancel a reply","3902"
+"api-reference\pages\cancel-task.md","Cancel a task","3095"
+"api-reference\pages\create-project.md","Create a project","4451"
+"api-reference\pages\delete-project.md","Delete a project","2197"
+"api-reference\pages\delete-task.md","Delete a task","2200"
+"api-reference\pages\download-file.md","Download a file","1834"
+"api-reference\pages\download-result.md","Download a result","3016"
+"api-reference\pages\finalize-upload.md","Finalize an upload","3725"
+"api-reference\pages\get-file.md","Get a file","3441"
+"api-reference\pages\get-message.md","Get a message","10042"
+"api-reference\pages\get-part-urls.md","Get multipart part URLs","4467"
+"api-reference\pages\get-project.md","Get a project","2789"
+"api-reference\pages\get-task.md","Get a task","7265"
+"api-reference\pages\list-files.md","List files","5640"
+"api-reference\pages\list-messages.md","List messages","10446"
+"api-reference\pages\list-projects.md","List projects","4629"
+"api-reference\pages\list-results.md","List task results","6940"
+"api-reference\pages\list-skills.md","List skills","4769"
+"api-reference\pages\list-tasks.md","List tasks","6832"
+"api-reference\pages\review-task.md","Run a scientific review","3090"
+"api-reference\pages\send-message.md","Send a message","8297"
+"api-reference\pages\start-task.md","Start a task","8737"
+"api-reference\pages\update-project.md","Update a project","4047"
+"api-reference\pages\upload-file.md","Upload a file","8255"
+"faq.md","FAQ","10749"
+"features\cloud-storage.md","Cloud Storage","1750"
+"features\collaboration.md","Collaboration","3281"
+"features\connectors.md","MCP Connectors","6665"
+"features\memory.md","Personalization & Memory","2248"
+"features\models-and-compute.md","Models & Compute","2766"
+"features\pipelines.md","Pipelines","3023"
+"features\projects-and-drive.md","Projects & Drive","3627"
+"features\resources.md","Resources","4510"
+"features\scientific-review.md","Scientific Review","2412"
+"features\skills-and-capabilities.md","Skills","16975"
+"how-to-prompt.md","How to Prompt","3991"
+"introduction.md","Introduction","3052"
+"pricing-faq.md","Pricing FAQ","12250"
+"quickstart.md","Quickstart","5093"
+"support\bug-reporting.md","Report a Bug","1752"
+"support\customer-support.md","Customer Support","1751"
+"support\refund-policy.md","Refund Policy","5920"
+"support\verifying-ai-generated-content.md","Verifying AI-Generated Content","3640"

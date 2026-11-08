@@ -1,0 +1,107 @@
+{
+ "NEXT_PUBLIC_VERCEL_ENV": [
+  "nvironment:e.environment||tz.env.SENTRY_ENVIRONMENT||function(e){let t=e?tP.env.NEXT_PUBLIC_VERCEL_ENV:tP.env.VERCEL_ENV;return t?`vercel-${t}`:void 0}(!0)||\"production\",defaultIntegrations:function(e"
+ ],
+ "NEXT_PUBLIC_ENVIRONMENT": [
+  ",a=new Map([[\"dev\",\"development\"],[\"\",\"production\"]]);function s(){return i.env.NEXT_PUBLIC_ENVIRONMENT||i.env.ENVIRONMENT||\"\"}function l(){var e;return(null!=(e=i.env.ENTERPRISE_DEPLOYMENT)?e:i.env.F"
+ ],
+ "NEXT_PUBLIC_SHOW_MODEL_SELECTOR": [
+  "?e:i.env.FEATURE_ENTERPRISE_DEPLOYMENT)===\"true\"}function E(){var e;let n=i.env.NEXT_PUBLIC_SHOW_MODEL_SELECTOR||i.env.FEATURE_SHOW_MODEL_SELECTOR,t=s(),E=i.env.NEXT_PUBLIC_ENABLE_DEV_RAW_TOKEN_USAGE|"
+ ],
+ "NEXT_PUBLIC_ENABLE_DEV_RAW_TOKEN_USAGE": [
+  "EXT_PUBLIC_SHOW_MODEL_SELECTOR||i.env.FEATURE_SHOW_MODEL_SELECTOR,t=s(),E=i.env.NEXT_PUBLIC_ENABLE_DEV_RAW_TOKEN_USAGE||i.env.FEATURE_ENABLE_DEV_RAW_TOKEN_USAGE,_=o.test(t)&&\"true\"===E,p=function(e){l"
+ ],
+ "NEXT_PUBLIC_ENTERPRISE_SIGNAL_SOURCE": [
+  "ERPRISE_SIGNAL_SOURCE must be 'documentdb' or 'clickhouse'\");return null}(i.env.NEXT_PUBLIC_ENTERPRISE_SIGNAL_SOURCE||i.env.ENTERPRISE_SIGNAL_SOURCE),d=l(),c=\"true\"===(i.env.NEXT_PUBLIC_EU_AI_ACT_CONT"
+ ],
+ "NEXT_PUBLIC_EU_AI_ACT_CONTROLS": [
+  "TERPRISE_SIGNAL_SOURCE||i.env.ENTERPRISE_SIGNAL_SOURCE),d=l(),c=\"true\"===(i.env.NEXT_PUBLIC_EU_AI_ACT_CONTROLS||i.env.FEATURE_EU_AI_ACT_CONTROLS),u=new Set([\"dev\",\"staging\",\"local\"]).has(t)||/^dev-\\d+"
+ ],
+ "NEXT_PUBLIC_METICULOUS_RECORDING_TOKEN": [
+  "\"local\"]).has(t)||/^dev-\\d+$/.test(t),N=i.env.METICULOUS_RECORDING_TOKEN||i.env.NEXT_PUBLIC_METICULOUS_RECORDING_TOKEN||\"\",m=u&&!d;N&&!m&&console.error(\"[config] METICULOUS_RECORDING_TOKEN is set on a"
+ ],
+ "NEXT_PUBLIC_SESSION_DETAIL_SOURCE": [
+  "L_SOURCE must be 'mongo' or 'clickhouse'\");return n?\"mongo\":\"clickhouse\"}(i.env.NEXT_PUBLIC_SESSION_DETAIL_SOURCE||i.env.SESSION_DETAIL_SOURCE,d);return{apiUrl:i.env.NEXT_PUBLIC_API_URL||i.env.API_URL"
+ ],
+ "NEXT_PUBLIC_API_URL": [
+  "UBLIC_SESSION_DETAIL_SOURCE||i.env.SESSION_DETAIL_SOURCE,d);return{apiUrl:i.env.NEXT_PUBLIC_API_URL||i.env.API_URL||\"http://localhost:8000\",environment:t,meticulousRecordingToken:m?N:\"\",sentry:functio"
+ ],
+ "NEXT_PUBLIC_SENTRY_DSN": [
+  "cordingToken:m?N:\"\",sentry:function(){let e=s(),n=l(),t=i.env.SENTRY_DSN||i.env.NEXT_PUBLIC_SENTRY_DSN||\"\",r=function(e,n,t){let r=a.get(n);return t||void 0===r||!function(e){let n;try{n=new URL(e)}ca"
+ ],
+ "NEXT_PUBLIC_ENTERPRISE_UPLOAD_NOTICE_MODE": [
+  "werCase();return\"always\"===n||\"on-upload\"===n||\"never\"===n?n:\"on-upload\"}(i.env.NEXT_PUBLIC_ENTERPRISE_UPLOAD_NOTICE_MODE||i.env.ENTERPRISE_UPLOAD_NOTICE_MODE),enterpriseUploadNotice:i.env.NEXT_PUBLIC"
+ ],
+ "NEXT_PUBLIC_ENTERPRISE_UPLOAD_NOTICE": [
+  "_NOTICE_MODE||i.env.ENTERPRISE_UPLOAD_NOTICE_MODE),enterpriseUploadNotice:i.env.NEXT_PUBLIC_ENTERPRISE_UPLOAD_NOTICE||i.env.ENTERPRISE_UPLOAD_NOTICE||\"\",enterpriseUploadNoticeProminent:\"true\"===i.env."
+ ],
+ "NEXT_PUBLIC_ENTERPRISE_ONBOARDING_NOTICE": [
+  "?void 0:e.trim())||\"Data usage policy\",enterpriseOnboardingNotice:(0,r.G)(i.env.NEXT_PUBLIC_ENTERPRISE_ONBOARDING_NOTICE||i.env.ENTERPRISE_ONBOARDING_NOTICE),enterpriseSignalSource:p,sessionDetailSour"
+ ],
+ "NEXT_PUBLIC_DOCS_URL": [
+  "ed' or 'admin_invite'\")}(i.env.ENTERPRISE_MEMBER_MANAGEMENT_MODE),docsUrl:i.env.NEXT_PUBLIC_DOCS_URL||i.env.DOCS_URL||\"https://docs.biomni.phylo.bio\",pylonAppId:i.env.NEXT_PUBLIC_PYLON_APP_ID||i.env.P"
+ ],
+ "NEXT_PUBLIC_PYLON_APP_ID": [
+  "BLIC_DOCS_URL||i.env.DOCS_URL||\"https://docs.biomni.phylo.bio\",pylonAppId:i.env.NEXT_PUBLIC_PYLON_APP_ID||i.env.PYLON_APP_ID||\"\",maintenance:{mode:\"true\"===(i.env.NEXT_PUBLIC_MAINTENANCE_MODE||i.env.M"
+ ],
+ "NEXT_PUBLIC_MAINTENANCE_MODE": [
+  "T_PUBLIC_PYLON_APP_ID||i.env.PYLON_APP_ID||\"\",maintenance:{mode:\"true\"===(i.env.NEXT_PUBLIC_MAINTENANCE_MODE||i.env.MAINTENANCE_MODE),message:i.env.NEXT_PUBLIC_MAINTENANCE_MESSAGE||i.env.MAINTENANCE_M"
+ ],
+ "NEXT_PUBLIC_MAINTENANCE_MESSAGE": [
+  "e\"===(i.env.NEXT_PUBLIC_MAINTENANCE_MODE||i.env.MAINTENANCE_MODE),message:i.env.NEXT_PUBLIC_MAINTENANCE_MESSAGE||i.env.MAINTENANCE_MESSAGE||\"We're performing scheduled maintenance to improve your expe"
+ ],
+ "NEXT_PUBLIC_MAINTENANCE_END_TIME": [
+  "'re performing scheduled maintenance to improve your experience.\",endTime:i.env.NEXT_PUBLIC_MAINTENANCE_END_TIME||i.env.MAINTENANCE_END_TIME||\"\"},features:{enableProductAnalytics:\"true\"===(i.env.NEXT_"
+ ],
+ "NEXT_PUBLIC_ENABLE_PRODUCT_ANALYTICS": [
+  ".env.MAINTENANCE_END_TIME||\"\"},features:{enableProductAnalytics:\"true\"===(i.env.NEXT_PUBLIC_ENABLE_PRODUCT_ANALYTICS||i.env.FEATURE_ENABLE_PRODUCT_ANALYTICS),enableApps:\"true\"===(i.env.NEXT_PUBLIC_ENA"
+ ],
+ "NEXT_PUBLIC_ENABLE_APPS": [
+  "T_ANALYTICS||i.env.FEATURE_ENABLE_PRODUCT_ANALYTICS),enableApps:\"true\"===(i.env.NEXT_PUBLIC_ENABLE_APPS||i.env.FEATURE_ENABLE_APPS),enableEnterpriseExternalIntegrations:\"true\"===(i.env.NEXT_PUBLIC_ENA"
+ ],
+ "NEXT_PUBLIC_ENABLE_ENTERPRISE_EXTERNAL_INTEGRATIONS": [
+  "i.env.FEATURE_ENABLE_APPS),enableEnterpriseExternalIntegrations:\"true\"===(i.env.NEXT_PUBLIC_ENABLE_ENTERPRISE_EXTERNAL_INTEGRATIONS||i.env.FEATURE_ENABLE_ENTERPRISE_EXTERNAL_INTEGRATIONS),enableCloudS"
+ ],
+ "NEXT_PUBLIC_ENABLE_CLOUD_STORAGE": [
+  "URE_ENABLE_ENTERPRISE_EXTERNAL_INTEGRATIONS),enableCloudStorage:\"true\"===(i.env.NEXT_PUBLIC_ENABLE_CLOUD_STORAGE||i.env.FEATURE_ENABLE_CLOUD_STORAGE),enableMcpConnectors:\"true\"===(i.env.NEXT_PUBLIC_EN"
+ ],
+ "NEXT_PUBLIC_ENABLE_MCP_CONNECTORS": [
+  "TORAGE||i.env.FEATURE_ENABLE_CLOUD_STORAGE),enableMcpConnectors:\"true\"===(i.env.NEXT_PUBLIC_ENABLE_MCP_CONNECTORS||i.env.FEATURE_ENABLE_MCP_CONNECTORS),enableCustomModelProfiles:\"false\"!==(i.env.NEXT_"
+ ],
+ "NEXT_PUBLIC_ENABLE_CUSTOM_MODEL_PROFILES": [
+  "i.env.FEATURE_ENABLE_MCP_CONNECTORS),enableCustomModelProfiles:\"false\"!==(i.env.NEXT_PUBLIC_ENABLE_CUSTOM_MODEL_PROFILES||i.env.FEATURE_ENABLE_CUSTOM_MODEL_PROFILES),enableCronJobs:\"true\"===(i.env.NEX"
+ ],
+ "NEXT_PUBLIC_ENABLE_CRON_JOBS": [
+  "LES||i.env.FEATURE_ENABLE_CUSTOM_MODEL_PROFILES),enableCronJobs:\"true\"===(i.env.NEXT_PUBLIC_ENABLE_CRON_JOBS||i.env.FEATURE_ENABLE_CRON_JOBS),enableCustomerBucketsUi:\"true\"===(i.env.NEXT_PUBLIC_ENABLE"
+ ],
+ "NEXT_PUBLIC_ENABLE_CUSTOMER_BUCKETS_UI": [
+  "N_JOBS||i.env.FEATURE_ENABLE_CRON_JOBS),enableCustomerBucketsUi:\"true\"===(i.env.NEXT_PUBLIC_ENABLE_CUSTOMER_BUCKETS_UI||i.env.FEATURE_ENABLE_CUSTOMER_BUCKETS_UI),enableCustomerBucketUploads:\"true\"===("
+ ],
+ "NEXT_PUBLIC_ENABLE_CUSTOMER_BUCKET_UPLOADS": [
+  "FEATURE_ENABLE_CUSTOMER_BUCKETS_UI),enableCustomerBucketUploads:\"true\"===(i.env.NEXT_PUBLIC_ENABLE_CUSTOMER_BUCKET_UPLOADS||i.env.FEATURE_ENABLE_CUSTOMER_BUCKET_UPLOADS),enableDevRawTokenUsage:_,enabl"
+ ],
+ "NEXT_PUBLIC_ENABLE_ORG_SWITCHER": [
+  "OMER_BUCKET_UPLOADS),enableDevRawTokenUsage:_,enableOrgSwitcher:\"true\"===(i.env.NEXT_PUBLIC_ENABLE_ORG_SWITCHER||i.env.FEATURE_ENABLE_ORG_SWITCHER),enableAutoMode:\"true\"===(i.env.NEXT_PUBLIC_ENABLE_AU"
+ ],
+ "NEXT_PUBLIC_ENABLE_AUTO_MODE": [
+  "ORG_SWITCHER||i.env.FEATURE_ENABLE_ORG_SWITCHER),enableAutoMode:\"true\"===(i.env.NEXT_PUBLIC_ENABLE_AUTO_MODE||i.env.FEATURE_ENABLE_AUTO_MODE),enableDrawMolecule:\"true\"===(i.env.NEXT_PUBLIC_ENABLE_DRAW"
+ ],
+ "NEXT_PUBLIC_ENABLE_DRAW_MOLECULE": [
+  "E_AUTO_MODE||i.env.FEATURE_ENABLE_AUTO_MODE),enableDrawMolecule:\"true\"===(i.env.NEXT_PUBLIC_ENABLE_DRAW_MOLECULE||i.env.FEATURE_ENABLE_DRAW_MOLECULE),enableGeneralSubagents:\"true\"===(i.env.NEXT_PUBLIC"
+ ],
+ "NEXT_PUBLIC_ENABLE_GENERAL_SUBAGENTS": [
+  "ULE||i.env.FEATURE_ENABLE_DRAW_MOLECULE),enableGeneralSubagents:\"true\"===(i.env.NEXT_PUBLIC_ENABLE_GENERAL_SUBAGENTS||i.env.FEATURE_ENABLE_GENERAL_SUBAGENTS),enableAiDisclaimer:\"true\"===(i.env.NEXT_PU"
+ ],
+ "NEXT_PUBLIC_ENABLE_AI_DISCLAIMER": [
+  "NTS||i.env.FEATURE_ENABLE_GENERAL_SUBAGENTS),enableAiDisclaimer:\"true\"===(i.env.NEXT_PUBLIC_ENABLE_AI_DISCLAIMER||i.env.FEATURE_ENABLE_AI_DISCLAIMER)||c,enableEuAiActControls:c,enableAnnualBilling:\"tr"
+ ],
+ "NEXT_PUBLIC_ENABLE_ANNUAL_BILLING": [
+  "E_AI_DISCLAIMER)||c,enableEuAiActControls:c,enableAnnualBilling:\"true\"===(i.env.NEXT_PUBLIC_ENABLE_ANNUAL_BILLING||i.env.FEATURE_ENABLE_ANNUAL_BILLING),showModelSelector:void 0===n?null:\"true\"===n,sho"
+ ],
+ "NEXT_PUBLIC_SHOW_SUBAGENT_TRACE": [
+  ",showModelSelector:void 0===n?null:\"true\"===n,showSubagentTrace:\"true\"===(i.env.NEXT_PUBLIC_SHOW_SUBAGENT_TRACE||i.env.FEATURE_SHOW_SUBAGENT_TRACE),useHpcPipelines:\"true\"===(i.env.NEXT_PUBLIC_USE_HPC_"
+ ],
+ "NEXT_PUBLIC_USE_HPC_PIPELINES": [
+  "AGENT_TRACE||i.env.FEATURE_SHOW_SUBAGENT_TRACE),useHpcPipelines:\"true\"===(i.env.NEXT_PUBLIC_USE_HPC_PIPELINES||i.env.FEATURE_USE_HPC_PIPELINES)}}}}},e=>{var n=n=>e(e.s=n);e.O(0,[4004,7104,1406],()=>(n"
+ ]
+}
