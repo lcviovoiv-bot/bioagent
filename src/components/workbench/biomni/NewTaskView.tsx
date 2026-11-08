@@ -121,7 +121,7 @@ const CAPABILITIES = [
   },
 ];
 
-export function NewTaskView({ nickname, appsCollapsed = false }: { nickname?: string; appsCollapsed?: boolean }) {
+export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities = true }: { nickname?: string; appsCollapsed?: boolean; showCapabilities?: boolean }) {
   const router = useRouter();
   const [value, setValue] = useState("");
   const [autoMode, setAutoMode] = useState(true);
@@ -421,7 +421,7 @@ export function NewTaskView({ nickname, appsCollapsed = false }: { nickname?: st
             </section>
 
             {/* Explore capabilities */}
-            <div className="space-y-3 pt-2">
+            {showCapabilities ? <div className="space-y-3 pt-2">
               <div className="flex min-h-8 items-center gap-2">
                 <button
                   type="button"
@@ -505,7 +505,7 @@ export function NewTaskView({ nickname, appsCollapsed = false }: { nickname?: st
                   </div>
                 </>
               )}
-            </div>
+            </div> : null}
           </div>
         </div>
       </div>

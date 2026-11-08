@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Check,
   Cloud,
@@ -1120,6 +1121,7 @@ export function PrivacyPanel() {
  * ---------------------------------------------------------------- */
 
 export function BillingPanel({ walletFen }: { walletFen?: number }) {
+  const router = useRouter();
   const [fen, setFen] = useState<number | undefined>(walletFen);
   const { locale } = useI18n();
   const [upgradeOpen, setUpgradeOpen] = useState(false);
@@ -1210,6 +1212,30 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
               </div>
               <p className="text-sm text-muted-foreground">{resetText}</p>
             </div>
+          </div>
+
+          {/* Billing details — 照抓取页 settings__billing：姓名/邮箱 + 更新按钮 + 发票说明 */}
+          <div className="text-sm">
+            <div className="flex items-center justify-between gap-6 py-2">
+              <div className="min-w-0">
+                <p className="text-muted-foreground">Billing details</p>
+                <div className="mt-0.5">
+                  <p className="font-medium">{billing?.name || "—"}</p>
+                  <p className="text-muted-foreground">{billing?.email || "—"}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => router.push("/settings?section=profile")}
+                className="shrink-0 rounded-md border border-border/60 px-2.5 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground disabled:opacity-60"
+              >
+                Update billing details
+              </button>
+            </div>
+            <p className="text-xs text-muted-foreground/70">
+              Changes apply to invoices issued from now on. Invoices already issued keep the details
+              they were created with and cannot be reissued.
+            </p>
           </div>
 
           <div className="pt-1">

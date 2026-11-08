@@ -14,11 +14,14 @@ export function AppPanelChrome({
   tabTitle,
   breadcrumb,
   closeHref = "/workbench",
+  onClose,
   children,
 }: {
   tabTitle: string;
   breadcrumb: string;
   closeHref?: string;
+  /** When provided the close affordances collapse the panel instead of navigating away. */
+  onClose?: () => void;
   children: ReactNode;
 }) {
   return (
@@ -31,22 +34,44 @@ export function AppPanelChrome({
           <span className="max-w-[164px] truncate text-[12.5px] font-medium text-[#2A2622]">
             {tabTitle}
           </span>
-          <a
-            href={closeHref}
-            aria-label={`关闭 ${tabTitle}`}
-            className="ml-1 rounded p-0.5 text-[#6B6558] transition-colors hover:bg-[#E8E5D8] hover:text-[#2A2622]"
-          >
-            <X className="h-3.5 w-3.5" />
-          </a>
+          {onClose ? (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={`关闭 ${tabTitle}`}
+              className="ml-1 rounded p-0.5 text-[#6B6558] transition-colors hover:bg-[#E8E5D8] hover:text-[#2A2622]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          ) : (
+            <a
+              href={closeHref}
+              aria-label={`关闭 ${tabTitle}`}
+              className="ml-1 rounded p-0.5 text-[#6B6558] transition-colors hover:bg-[#E8E5D8] hover:text-[#2A2622]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </a>
+          )}
           <span className="absolute inset-x-0 bottom-0 h-[2px] bg-primary" />
         </div>
-        <a
-          href={closeHref}
-          aria-label="关闭应用"
-          className="ml-auto mr-3 self-center rounded p-1 text-[#6B6558] transition-colors hover:bg-[#E8E5D8] hover:text-[#2A2622]"
-        >
-          <X className="h-4 w-4" />
-        </a>
+        {onClose ? (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="关闭应用"
+            className="ml-auto mr-3 self-center rounded p-1 text-[#6B6558] transition-colors hover:bg-[#E8E5D8] hover:text-[#2A2622]"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        ) : (
+          <a
+            href={closeHref}
+            aria-label="关闭应用"
+            className="ml-auto mr-3 self-center rounded p-1 text-[#6B6558] transition-colors hover:bg-[#E8E5D8] hover:text-[#2A2622]"
+          >
+            <X className="h-4 w-4" />
+          </a>
+        )}
       </div>
       <div className="flex h-[38px] shrink-0 items-center gap-1 border-b border-[#DCDAD1] bg-[#F5F4F0] px-3 text-[12.5px] text-[#59544A]">
         <button type="button" aria-label="后退" disabled className="rounded p-1 opacity-40">

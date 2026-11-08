@@ -54,3 +54,22 @@ export const APP_META: Record<AppId, AppMeta> = {
 export function isAppId(value: string): value is AppId {
   return (APP_IDS as string[]).includes(value);
 }
+
+/**
+ * Detect which captured app a task session is showing. The captured sessions carry
+ * the app welcome message in the conversation, so the latest message wins; the
+ * conversation title is only a fallback.
+ */
+export function detectAppId(...texts: (string | null | undefined)[]): AppId | null {
+  for (let index = texts.length - 1; index >= 0; index -= 1) {
+    const text = texts[index];
+    if (!text) continue;
+    if (/MJFF|Targets to Therapies|T2T Parkinson|mjff-target-prioritization/i.test(text)) {
+      return "mjff";
+    }
+    if (/Target Atlas|target-atlas/i.test(text)) {
+      return "target-atlas";
+    }
+  }
+  return null;
+}

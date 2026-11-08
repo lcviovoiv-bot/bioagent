@@ -78,6 +78,8 @@ import { FilePreview } from "@/components/workbench/biomni/FilePreview";
 import { ScienceReviewDialog } from "@/components/workbench/biomni/ScienceReviewDialog";
 import { PanelStateView, panelViewState } from "@/components/workbench/biomni/PanelState";
 import { useI18n } from "@/lib/i18n";
+import { AppFrame } from "@/components/workbench/biomni/atlas/AppFrame";
+import { APP_META, detectAppId } from "@/components/workbench/biomni/atlas/app-meta";
 import type { MessageKey } from "@/lib/i18n/messages";
 
 /* ---------------------------------------------------------------- *
@@ -2254,6 +2256,27 @@ function ChatSession({ conversationId, taskTitle, topbarSkill }: { conversationI
   const [tipIndex, setTipIndex] = useState(0);
   const [fetchedTitle, setFetchedTitle] = useState("");
   const title = taskTitle || fetchedTitle;
+
+  /**
+   * Captured task sessions that launched an app render it in a collapsible right
+   * panel (site-click-tour 011–013). The app is inferred from the conversation
+   * content; no app mention means no panel.
+   */
+  const detectedApp = useMemo(
+    () =>
+      detectAppId(
+        ...[...messages].reverse().map((message) =>
+          `${message.content}\n${message.cards ? JSON.stringify(message.cards) : ""}`,
+        ),
+        title,
+        taskTitle,
+      ),
+    [messages, title, taskTitle],
+  );
+  const [appPanelClosed, setAppPanelClosed] = useState(false);
+  useEffect(() => {
+    setAppPanelClosed(false);
+  }, [detectedApp]);
   /** 右侧「结果」区的文件列表 —— 与侧栏云盘同源（/api/projects） */
   const [projectFiles, setProjectFiles] = useState<ResultFile[]>([]);
   /** 下载链接要用 /api/files/{userId}/{relPath}，用户 id 从 project 一并取回 */
@@ -2745,7 +2768,18 @@ function ChatSession({ conversationId, taskTitle, topbarSkill }: { conversationI
           ) : null}
         </div>
 
-        {openPanels.length > 0 && (
+        {detectedApp && !appPanelClosed ? (
+          <div className="hidden min-w-0 shrink-0 lg:flex" style={{ width: "61.5%" }}>
+            <AppFrame
+              appId={detectedApp}
+              tabTitle={APP_META[detectedApp].tabTitle}
+              initialBreadcrumb="index"
+              onClose={() => setAppPanelClosed(true)}
+            />
+          </div>
+        ) : null}
+
+        {(!detectedApp || appPanelClosed) && openPanels.length > 0 && (
           <div className="hidden w-[439px] min-w-[250px] shrink-0 flex-col overflow-y-auto border-l border-border bg-background lg:flex">
             {openPanels.map((p, i) => (
               <DockPanel
