@@ -30,6 +30,33 @@ const APPS = [
 
 const CAPABILITIES = [
   {
+    id: "antibody-developability-humanization",
+    tag: "MOLECULAR DESIGN",
+    title: "Antibody developability & humanization",
+    desc: "Liability, immunogenicity, and humanization assessment for antibody and nanobody sequences.",
+    kind: "Skill",
+    skillId: "antibody-developability-humanization",
+    prompt: "Assess developability and humanization for my antibody or nanobody sequences, including sequence liabilities, immunogenicity, CDR grafting and humanization scoring.",
+  },
+  {
+    id: "pooled-crispr-screens",
+    tag: "TRANSCRIPTOMICS",
+    title: "Pooled CRISPR screens",
+    desc: "Perturb-seq / CROP-seq single-cell screen analysis.",
+    kind: "Skill",
+    skillId: "pooled-crispr-screens",
+    prompt: "Analyze a pooled CRISPR screen with single-cell RNA-seq readout (Perturb-seq or CROP-seq), link guides to transcriptional phenotypes and summarize the results.",
+  },
+  {
+    id: "signature-reversal-lincs",
+    tag: "MULTI-OMICS",
+    title: "Signature reversal (connectivity map)",
+    desc: "Find perturbations that reverse a disease signature (LINCS L1000).",
+    kind: "Skill",
+    skillId: "signature-reversal-lincs",
+    prompt: "Find perturbations that reverse my disease expression signature using LINCS L1000 connectivity mapping, with reproducibility and control checks.",
+  },
+  {
     id: "survival-and-clinical-outcomes",
     tag: "MULTI-OMICS",
     title: "Survival & clinical outcomes",
@@ -391,7 +418,7 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
             </section>
 
             {/* Explore capabilities */}
-            <div className="hidden">
+            <div className="space-y-3 pt-2">
               <div className="flex min-h-8 items-center gap-2">
                 <button
                   type="button"
