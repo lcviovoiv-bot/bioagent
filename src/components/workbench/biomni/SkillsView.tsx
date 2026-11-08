@@ -215,9 +215,12 @@ export function SkillsView() {
                                   {skillDisplayName(s.id, s.name)}
                                 </h3>
                               </Link>
-                              <p className="mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-                                {locale === "en" ? s.category : categoryZh(s.category)}
-                              </p>
+                              <div className="mt-1 flex items-center gap-2">
+                                <p className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                                  {locale === "en" ? s.category : categoryZh(s.category)}
+                                </p>
+                                {s.beta ? <span className="rounded-full border border-[#d9ddb0] bg-[#f6f7df] px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-[#6c742c]">Beta</span> : null}
+                              </div>
                             </div>
                             <div className="flex shrink-0 flex-col items-end gap-1.5" />
                           </div>
