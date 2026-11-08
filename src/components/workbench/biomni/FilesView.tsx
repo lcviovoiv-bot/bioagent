@@ -119,6 +119,16 @@ export function FilesView() {
         const result = await uploadFiles(candidates);
         if (result.uploaded.length) {
           setUploadError("");
+          if (currentFolder) {
+            for (const uploaded of result.uploaded) {
+              if (!uploaded.id) continue;
+              await fetch(`/api/files/${encodeURIComponent(uploaded.id)}/move`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", ...authHeaders() },
+                body: JSON.stringify({ folderId: currentFolder.id }),
+              });
+            }
+          }
           await load();
         }
         if (result.failed.length) {

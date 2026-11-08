@@ -17,7 +17,7 @@ export async function POST(req: Request) {
     }
     const project = await prisma.project.findFirst({ where: { userId }, orderBy: { createdAt: "asc" }, select: { id: true } });
     if (!project) return NextResponse.json({ error: "project_not_found" }, { status: 404 });
-    const parent = typeof body?.parent === "string" && body.parent.startsWith("user-" + userId + "/") ? body.parent : "user-" + userId + "/" + project.id + "/folders";
+    const parent = typeof body?.parent === "string" && body.parent.startsWith(userId + "/") ? body.parent : userId + "/" + project.id + "/folders";
     const existing = await prisma.projectFile.findFirst({ where: { projectId: project.id, kind: "folder", name, relPath: { startsWith: parent } }, select: { id: true } });
     if (existing) return NextResponse.json({ error: "folder_exists" }, { status: 409 });
     const folder = await prisma.projectFile.create({

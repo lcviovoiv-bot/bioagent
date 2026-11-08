@@ -23,6 +23,7 @@ const COMPLETE_MAX_ROUNDS = 3;
 export type UploadProgress = (done: number, total: number) => void;
 
 export type UploadedFile = {
+  id?: string;
   name: string;
   method: UploadMethod;
   /** 直传返回的服务端体检摘要（表格类文件才有）。 */
@@ -48,7 +49,7 @@ async function uploadDirectFile(file: File): Promise<UploadedFile> {
   const res = await fetch("/api/files", { method: "POST", headers: authHeaders(), body: fd });
   const data = (await res.json().catch(() => ({}))) as DirectUploadResponse & { error?: string };
   if (!res.ok) throw new Error(data.error || "直传失败");
-  return { name: file.name, method: "direct", profileSummary: data.profile?.summary };
+  return { id: data.file?.id, name: file.name, method: "direct", profileSummary: data.profile?.summary };
 }
 
 async function uploadMultipartFile(
