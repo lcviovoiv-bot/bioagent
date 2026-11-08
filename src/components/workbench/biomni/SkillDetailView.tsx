@@ -162,7 +162,7 @@ export function SkillDetailView({
 
                   {skill.beta ? (
                     <div className="mb-3">
-                      <span className="inline-flex items-center rounded-md bg-[#f6f7df] px-3 py-1 text-xs font-semibold text-[#6c742c]">Beta</span>
+                      <span title="This skill has not yet been fully reviewed or tested. Its behavior and outputs may change." className="inline-flex items-center rounded-md bg-[#f6f7df] px-3 py-1 text-xs font-semibold text-[#6c742c]">Beta</span>
                     </div>
                   ) : null}
 
