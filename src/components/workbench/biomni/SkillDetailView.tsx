@@ -218,13 +218,23 @@ export function SkillDetailView({
                       "启用"
                     )}
                   </button>
-                  <button
-                    type="button"
-                    aria-label="技能操作"
-                    className="inline-flex h-9 w-9 items-center justify-center text-foreground transition-colors hover:text-muted-foreground"
-                  >
-                    <Ellipsis className="h-5 w-5" />
-                  </button>
+                  <div className="relative">
+                    <button
+                      type="button"
+                      aria-label="技能操作"
+                      aria-expanded={menuOpen}
+                      onClick={() => setMenuOpen((open) => !open)}
+                      className="inline-flex h-9 w-9 items-center justify-center text-foreground transition-colors hover:text-muted-foreground"
+                    >
+                      <Ellipsis className="h-5 w-5" />
+                    </button>
+                    {menuOpen ? (
+                      <div role="menu" className="absolute right-0 top-full z-30 mt-1 w-44 rounded-lg border border-border bg-popover p-1 shadow-xl">
+                        <button type="button" role="menuitem" onClick={() => { void navigator.clipboard?.writeText(window.location.href); setMenuOpen(false); }} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">Copy skill</button>
+                        <button type="button" role="menuitem" onClick={() => { setEnabled((value) => !value); setMenuOpen(false); }} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">{enabled ? "Disable skill" : "Enable skill"}</button>
+                      </div>
+                    ) : null}
+                  </div>
                 </div>
               </div>
             </div>
