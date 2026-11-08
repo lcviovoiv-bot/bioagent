@@ -160,20 +160,17 @@ export function SkillDetailView({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center rounded-full border border-border px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                      {skill.category ? skill.category.replaceAll("_", " ") : "General"}
-                    </span>
-                  </div>
+                  {skill.beta ? (
+                    <div className="mb-3">
+                      <span className="inline-flex items-center rounded-md bg-[#f6f7df] px-3 py-1 text-xs font-semibold text-[#6c742c]">Beta</span>
+                    </div>
+                  ) : null}
 
-                  <div className="mt-3 flex items-center gap-2">
-                    <h2 className="text-3xl leading-tight">{skillDisplayName(skill.id, skill.name)}</h2>
-                    {skill.beta ? <span className="rounded-full border border-[#d9ddb0] bg-[#f6f7df] px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[#6c742c]">Beta</span> : null}
-                  </div>
+                  <h2 className="font-serif text-5xl leading-tight tracking-tight">{skillDisplayName(skill.id, skill.name)}</h2>
                   {brandingNotice && <p className="mt-3 text-sm text-muted-foreground">{brandingNotice}</p>}
 
                   <div className="mt-4 max-w-4xl">
-                    <p className="mb-3 break-words leading-relaxed text-foreground [overflow-wrap:anywhere]">
+                    <p className="mb-4 break-words text-xl leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
                       {skill.description}
                     </p>
                   </div>
@@ -182,7 +179,7 @@ export function SkillDetailView({
                     <span
                       className="rounded-md border border-black/10 bg-background px-2.5 py-1 text-xs text-muted-foreground"
                     >
-                      {skill.category ? categoryZh(skill.category) : "通用"}
+                      {skill.category ? skill.category.replaceAll("_", " ") : "General"}
                     </span>
                     {skill.updated && (
                       <span className="rounded-md border border-black/10 bg-background px-2.5 py-1 text-xs text-muted-foreground">
