@@ -2297,7 +2297,7 @@ function ChatSession({ conversationId, taskTitle, topbarSkill }: { conversationI
   const [layoutAnchor, setLayoutAnchor] = useState<AnchorBox | null>(null);
   // 默认四个分区全开（与 Biomni 的右侧面板默认一致）：用户不需要先去找「布局」才能看到计算与笔记。
   const [panels, setPanels] = useState<Record<LayoutPanelKey, boolean>>({
-    todo: true,
+    todo: false,
     results: true,
     compute: true,
     notes: true,
