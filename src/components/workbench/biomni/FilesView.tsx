@@ -55,6 +55,7 @@ export function FilesView() {
   const [uploadError, setUploadError] = useState("");
   const [typeFilter, setTypeFilter] = useState<"all" | "table" | "image" | "other">("all");
   const [typeOpen, setTypeOpen] = useState(false);
+  const [menuFile, setMenuFile] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const openedDeepLink = useRef(false);
@@ -362,15 +363,23 @@ export function FilesView() {
                           <td className="whitespace-nowrap px-4 py-1 align-middle text-muted-foreground">
                             {relativeDay(f.createdAt)}
                           </td>
-                          <td className="px-4 py-1 align-middle">
+                          <td className="relative px-4 py-1 align-middle">
                             <button
                               type="button"
-                              aria-label="文件Actions"
-                              onClick={(e) => e.stopPropagation()}
+                              aria-label="文件操作"
+                              aria-expanded={menuFile === f.id}
+                              onClick={(e) => { e.stopPropagation(); setMenuFile((current) => current === f.id ? null : f.id); }}
                               className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                             >
                               <EllipsisVertical className="h-4 w-4" />
                             </button>
+                            {menuFile === f.id ? (
+                              <div role="menu" className="absolute right-2 top-8 z-30 w-40 rounded-lg border border-border bg-popover p-1 shadow-xl" onClick={(event) => event.stopPropagation()}>
+                                <button type="button" role="menuitem" onClick={() => { setPreview(f); setMenuFile(null); }} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">Preview</button>
+                                <a role="menuitem" href={"/api/files/" + encodeURIComponent(userId) + "/" + (f.relPath || f.name).split("/").map(encodeURIComponent).join("/")} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">Download</a>
+                                <button type="button" role="menuitem" onClick={async () => { await fetch("/api/files/" + encodeURIComponent(f.id), { method: "DELETE", headers: authHeaders() }); setMenuFile(null); await load(); }} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm text-destructive hover:bg-accent">Delete</button>
+                              </div>
+                            ) : null}
                           </td>
                         </tr>
                       );
