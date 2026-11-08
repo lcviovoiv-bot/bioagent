@@ -189,7 +189,7 @@ export function FilesView() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search files..."
-                className="flex h-10 w-80 rounded-md border border-muted bg-background py-2 pl-9 pr-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex h-10 w-full min-w-[240px] max-w-[500px] rounded-md border border-muted bg-background py-2 pl-9 pr-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
               />
             </div>
             <div className="relative">
