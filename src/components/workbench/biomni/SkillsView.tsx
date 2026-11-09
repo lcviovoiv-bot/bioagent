@@ -112,7 +112,7 @@ export function SkillsView() {
                 </div>
 
                 {/* 搜索 */}
-                <div className="relative mb-5">
+                <div className="relative mb-[64px]">
                   <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
                   <input
                     value={q}
@@ -124,7 +124,7 @@ export function SkillsView() {
                 </div>
 
                 {/* Source 行 */}
-                <div className="mb-8 flex flex-wrap items-center gap-3">
+                <div className="mb-[83px] flex flex-wrap items-center gap-3">
                   <span className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
                     {locale === "en" ? "SOURCE" : "来源"}
                   </span>
@@ -208,7 +208,7 @@ export function SkillsView() {
                 ) : (
                   <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr))]">
                     <div className="contents">
-                      <div className="col-span-full mt-5 flex items-center gap-3 first:mt-0.5">
+                      <div className="col-span-full mb-[30px] mt-5 flex items-center gap-3 first:mt-0.5">
                         <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                           <span className="text-[11px] font-semibold">B</span>
                         </span>
