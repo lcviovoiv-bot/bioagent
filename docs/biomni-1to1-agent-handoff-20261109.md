@@ -95,7 +95,7 @@
 
 ### 3.2 需要安全审查的路径
 
-改动以下任意路径的 PR，必须勾选模板里的安全清单，并在 PR 中请求刘畅审查（GitHub handle 未知时在 PR 正文 @ 维护者说明），**不得自批合并**：
+改动以下任意路径的 PR，必须逐项勾选模板里的安全清单，不适用的项写明"不适用"。2026-11-10 起不再要求独立审查人（用户决定，见 `SECURITY.md`）；真实 KMS / broker 接入生产仍须用户书面批准：
 
 `src/lib/agent/runtime/`、`services/biomni-worker/`、`prisma/`、`deploy/broker/`、`.github/workflows/`、`SECURITY.md`、`CODEOWNERS`。
 
