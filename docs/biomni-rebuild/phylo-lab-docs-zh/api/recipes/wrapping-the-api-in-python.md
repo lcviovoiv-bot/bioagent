@@ -1,46 +1,40 @@
-> 本页中文译文暂未完成，以下为英文原文。
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+# 构建 Python 客户端
 
-# Building a Python client
+在官方 Python SDK 推出之前，如果你想用 Python 库而不是直接与 API 交互，可以使用本配方获得 Phylo API 的基础 Python SDK。
 
-Until we have an official Python SDK, if you'd like to use a Python library
-rather than interacting directly with the API, you can use this recipe for a
-basic Python SDK for the Phylo API.
+## 前置条件
 
-## Prerequisites
+* [一个 API 密钥](https://bioagent.cloud/docs/api/authentication.md)
+* Python 3.10 或更高版本，并安装 `requests` 包
 
-* [An API key](https://bioagent.cloud/docs/api/authentication.md)
-* Python 3.10 or later with the `requests` package
-
-Install `requests`, then set your API key:
+安装 `requests`，然后设置 API 密钥：
 
 ```bash theme={null}
 python -m pip install requests
 export PHYLO_API_KEY="<your-api-key>"
 ```
 
-To use another API base URL, set the `PHYLO_BASE_URL` environment variable.
+要使用其他 API 基础 URL，请设置 `PHYLO_BASE_URL` 环境变量。
 
-## Functions in this recipe
+## 本配方中的函数
 
-* `create_project()`: Creates a project.
-* `list_projects()`: Lists projects in the API key's workspace.
-* `create_task()`: Creates a task in `max` and Auto mode by default, with
-  optional initial messages.
-* `upload_file()`: Uploads files.
-* `send_message()`: Sends a message and optional file attachments to a task.
-* `get_task()`: Gets the current task status and metadata.
-* `wait_for_task()`: Polls until a task completes, fails, or is cancelled.
-* `get_all_messages()`: Fetches every message in a task, including the agent's
-  tool calls and results.
-* `download_results()`: Downloads every result file from a completed task.
+* `create_project()`：创建一个项目。
+* `list_projects()`：列出 API 密钥所属工作区中的项目。
+* `create_task()`：默认以 `max` 档位与 Auto 模式创建任务，可选传入初始消息。
+* `upload_file()`：上传文件。
+* `send_message()`：向任务发送消息，并可附带文件。
+* `get_task()`：获取任务当前状态与元数据。
+* `wait_for_task()`：轮询直到任务完成、失败或被取消。
+* `get_all_messages()`：获取任务中的全部消息，包括智能体的工具调用与结果。
+* `download_results()`：下载已完成任务的所有结果文件。
 
-## Create the client
+## 创建客户端
 
-Copy this file and save it as `phylo_client.py`:
+复制此文件并保存为 `phylo_client.py`：
 
 ```python phylo_client.py theme={null}
 import json
@@ -254,13 +248,13 @@ if __name__ == "__main__":
     print(json.dumps(PhyloClient().list_projects(), indent=2))
 ```
 
-Run it to verify your API key by listing your projects:
+运行它，通过列出你的项目来验证 API 密钥：
 
 ```bash theme={null}
 python phylo_client.py
 ```
 
-To import it, place `phylo_client.py` beside your script:
+要导入它，请把 `phylo_client.py` 放在脚本旁边：
 
 ```python theme={null}
 # some-directory/
@@ -274,5 +268,4 @@ project = phylo.create_project(title="My API project")
 print(project["id"])
 ```
 
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

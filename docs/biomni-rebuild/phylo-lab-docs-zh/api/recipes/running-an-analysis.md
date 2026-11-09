@@ -1,61 +1,47 @@
-> 本页中文译文暂未完成，以下为英文原文。
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+# 运行并评分一次分析
 
-# Running and grading an analysis
+> 通过 Phylo API 运行一次分析任务，再在第二个任务中为其结果评分
 
-> Run an analysis task through the Phylo API, then grade its result in a second task
+Phylo API 让你可以用程序运行分析，并自动检查其结果。本示例运行一个基于 BioAgentBench-DA 任务 `da-18-7` 的分析，然后启动第二个 BioAgent 任务来为结果评分。两个任务都运行在 GPT 6 Astra（`model="custom:gpt-6-astra"`）上，这是我们为最高质量分析推荐的模型。
 
-The Phylo API lets you run an analysis programmatically and check its result
-automatically. This example runs an analysis based on BioAgentBench-DA task
-`da-18-7`, then starts a second BioAgent task to grade the result. Both tasks run
-on GPT 6 Astra (`model="custom:gpt-6-astra"`), the model we recommend for the
-highest-quality analyses.
-
-To make sure every task uses the model you chose, this recipe sets `disable_fallbacks`.
+为确保每个任务都使用你选择的模型，本配方设置了 `disable_fallbacks`。
 
 > [!NOTE]
 >
-> `custom:` models must be enabled for your workspace. If creating a task
-> returns `403`, ask your Phylo representative to enable them, or set
-> `model="max"` to run on the Max tier instead.
+> `custom:` 模型必须为你的工作区启用。如果创建任务返回 `403`，请让 Phylo 代表启用它们，或改用 `model="max"` 在 Max 档位上运行。
 
-This recipe launches two BioAgent tasks:
+本配方会启动两个 BioAgent 任务：
 
-1. The first task runs the analysis
-2. The second task grades the results of the first task
+1. 第一个任务运行分析
+2. 第二个任务为第一个任务的结果评分
 
-## Prerequisites
+## 前置条件
 
-* [An API key](https://bioagent.cloud/docs/api/authentication.md)
-* Python 3.10 or later with the `requests` package
+* [一个 API 密钥](https://bioagent.cloud/docs/api/authentication.md)
+* Python 3.10 或更高版本，并安装 `requests` 包
 
-Install `requests`, then set your API key:
+安装 `requests`，然后设置 API 密钥：
 
 ```bash theme={null}
 python -m pip install requests
 export PHYLO_API_KEY="<your-api-key>"
 ```
 
-The script uses `https://api.phylo.bio/v1`. If you're an Enterprise customer,
-set `PHYLO_BASE_URL` environment variable to the API base URL shared by your
-Phylo representative.
+脚本使用 `https://api.phylo.bio/v1`。如果你是企业客户，请把 `PHYLO_BASE_URL` 环境变量设置为 Phylo 代表提供给你的 API 基础 URL。
 
-## Run the analysis
+## 运行分析
 
-**1. Set up a Python client**
+**1. 设置 Python 客户端**
 
-For the purposes of this recipe, we'll use the Python client recipe.
-Open [Building a Python client](https://bioagent.cloud/docs/api/recipes/wrapping-the-api-in-python.md),
-save the client as `phylo_client.py`, and place it in the directory where
-you will run the analysis. The analysis script imports `PhyloClient` from
-that file.
+本配方沿用 Python 客户端配方。打开[构建 Python 客户端](https://bioagent.cloud/docs/api/recipes/wrapping-the-api-in-python.md)，把客户端保存为 `phylo_client.py`，并放在你运行分析时所在的目录。分析脚本会从该文件导入 `PhyloClient`。
 
-**2. Create the analysis script**
+**2. 创建分析脚本**
 
-Save this script – which includes prompts for the analysis and grading – as `analysis.py` beside `phylo_client.py`:
+把这个脚本（包含分析与评分提示词）保存为 `analysis.py`，与 `phylo_client.py` 放在同一目录：
 
 ```python analysis.py theme={null}
 import json
@@ -296,33 +282,23 @@ if __name__ == "__main__":
     main()
 ```
 
-**3. Run the script**
+**3. 运行脚本**
 
-Run the analysis from the directory containing both Python files:
+在同时包含这两个 Python 文件的目录中运行分析：
+
+脚本会下载公开的 cBioPortal 研究归档，然后暂存并上传三个输入文件，总计约 4.8 MB。第一个任务运行分析，第二个任务为其结果评分。分析输出保存在 `analysis-results/<task-id>/` 下，完整智能体轨迹保存为 `messages.json`；评分输出保存在其 `judge/` 子目录下。
+
+## 为你的分析改编本配方
+
+要把它改编为你的分析，你可以：
+
+1. 把 `PROMPT` 与 `JUDGE_PROMPT` 换成你的分析提示词与评分标准。
+2. 以此为起点，做[跨多个数据集的批量分析](https://bioagent.cloud/docs/api/recipes/batch-analysis.md)。
+
+如果选择同时启动多个任务，可能会触达账户限制。这些限制会以 `429` 错误的形式从 Phylo API 或 BioAgent 智能体使用的内部工具（例如在 HPC 上派生的任务）返回。如果遇到这些错误，请限制通过 Phylo API 启动的任务数量。
 
 ```bash theme={null}
 python analysis.py
 ```
 
-The script downloads the public cBioPortal study archive, then stages and
-uploads three input files totaling about 4.8 MB. The first task runs the
-analysis, and the second task grades its results. Analysis output is saved
-under `analysis-results/<task-id>/`, along with the full
-agent trace as `messages.json`; judge output is saved in its `judge/`
-subdirectory.
-
-## Adapting this for your analysis
-
-To adapt this to your analysis, you can either:
-
-1. Replace `PROMPT` and `JUDGE_PROMPT` with your analysis prompt and rubric.
-2. Use this as a base for a [batch analysis across many datasets](https://bioagent.cloud/docs/api/recipes/batch-analysis.md).
-
-If you choose to launch multiple tasks at once, you may hit the limits
-for your account. These will be reflected as `429` errors from either the Phylo
-API or internal tools used by the BioAgent agent, such as tasks spawned on the
-HPC. If you encounter these errors, limit the number of tasks you start with
-the Phylo API.
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。
