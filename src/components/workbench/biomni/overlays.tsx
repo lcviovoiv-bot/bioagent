@@ -31,7 +31,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { authHeaders } from "@/lib/client-auth";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, T } from "@/lib/i18n";
 import type { ListedFile, SidebarTask } from "@/components/workbench/biomni/BiomniShell";
 
 export type AnchorRect = { top: number; left: number; width: number; height: number };
@@ -65,6 +65,7 @@ export function CommandPalette({
   files: ListedFile[];
 }) {
   const router = useRouter();
+  const { tx } = useI18n();
   const [kind, setKind] = useState<SearchKind>("all");
   const [onlyProject, setOnlyProject] = useState(false);
   const [q, setQ] = useState("");
@@ -89,7 +90,7 @@ export function CommandPalette({
         out.push({
           id: `t-${t.id}`,
           title: t.title,
-          sub: "快速任务",
+          sub: tx("快速任务"),
           time: rel(t.createdAt),
           href: `/workbench/t/${encodeURIComponent(t.conversationId)}`,
         });
@@ -101,7 +102,7 @@ export function CommandPalette({
         out.push({
           id: `f-${f.id ?? f.name}`,
           title: f.name,
-          sub: "文件",
+          sub: tx("文件"),
           time: rel(f.createdAt),
           href: "/workbench/files",
         });
@@ -111,11 +112,11 @@ export function CommandPalette({
       const projects = ["快速任务"];
       for (const p of projects) {
         if (kw && !p.toLowerCase().includes(kw)) continue;
-        out.push({ id: `p-${p}`, title: p, sub: "项目", time: "", href: "/workbench" });
+        out.push({ id: `p-${p}`, title: p, sub: tx("项目"), time: "", href: "/workbench" });
       }
     }
     return out;
-  }, [kind, q, tasks, files]);
+  }, [kind, q, tasks, files, tx]);
 
   useEffect(() => {
     setCursor((c) => Math.min(c, Math.max(hits.length - 1, 0)));
@@ -143,10 +144,10 @@ export function CommandPalette({
             <div role="tablist" className="flex gap-1">
               {(
                 [
-                  ["all", "全部"],
-                  ["tasks", "任务"],
-                  ["files", "文件"],
-                  ["projects", "项目"],
+                  ["all", tx("全部")],
+                  ["tasks", tx("任务")],
+                  ["files", tx("文件")],
+                  ["projects", tx("项目")],
                 ] as [SearchKind, string][]
               ).map(([k, label]) => (
                 <button
@@ -173,8 +174,7 @@ export function CommandPalette({
                 onChange={(e) => setOnlyProject(e.target.checked)}
                 className="peer h-4 w-4 shrink-0 rounded-sm border border-primary accent-[var(--primary-text)]"
               />
-              仅此项目
-            </label>
+              <T>{"仅此项目"}</T></label>
           </div>
 
           <div className="relative">
@@ -202,7 +202,7 @@ export function CommandPalette({
                     go(hits[cursor].href);
                   }
                 }}
-                placeholder="查找过去的任务、消息或文件"
+                placeholder={tx("查找过去的任务、消息或文件")}
                 className="flex h-11 w-full rounded-md bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground"
               />
               <kbd className="pointer-events-none absolute right-3 top-1/2 flex h-4 -translate-y-1/2 items-center rounded border px-1.5 font-sans text-[10px] text-muted-foreground">
@@ -217,10 +217,10 @@ export function CommandPalette({
               aria-label="建议"
               className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-1 text-foreground"
             >
-              <div className="px-2 py-1.5 text-[11px] font-medium text-muted-foreground">最近</div>
+              <div className="px-2 py-1.5 text-[11px] font-medium text-muted-foreground"><T>{"最近"}</T></div>
               <div role="group">
                 {hits.length === 0 && (
-                  <p className="px-2 py-6 text-center text-sm text-muted-foreground">没有匹配结果</p>
+                  <p className="px-2 py-6 text-center text-sm text-muted-foreground"><T>{"没有匹配结果"}</T></p>
                 )}
                 {hits.map((h, i) => (
                   <div
@@ -250,15 +250,12 @@ export function CommandPalette({
 
             <div className="flex items-center gap-3 border-t px-3 py-2 text-[11px] text-muted-foreground">
               <span className="flex items-center gap-1">
-                <Kbd>↑↓</Kbd> 移动
-              </span>
+                <Kbd>↑↓</Kbd> <T>{"移动"}</T></span>
               <span className="flex items-center gap-1">
-                <Kbd>↵</Kbd> 打开
-              </span>
+                <Kbd>↵</Kbd> <T>{"打开"}</T></span>
               <span className="ml-auto flex items-center gap-1">
-                <Kbd>Ctrl+K</Kbd> 打开/关闭
-              </span>
-              <span>{hits.length} 个结果</span>
+                <Kbd>Ctrl+K</Kbd> <T>{"打开/关闭"}</T></span>
+              <span>{hits.length} <T>{"个结果"}</T></span>
             </div>
           </div>
         </div>
@@ -302,7 +299,7 @@ export function ProjectPicker({
             >
               <span className="block max-w-[240px] truncate">
                 {current}
-                <span className="ml-1 text-muted-foreground">(默认)</span>
+                <span className="ml-1 text-muted-foreground"><T>{"(默认)"}</T></span>
               </span>
             </div>
           </div>
@@ -316,7 +313,7 @@ export function ProjectPicker({
               className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent"
             >
               <History className="h-4 w-4 text-muted-foreground" />
-              <span className="truncate">所有最近任务</span>
+              <span className="truncate"><T>{"所有最近任务"}</T></span>
             </div>
           </div>
           <div className="border-t border-border p-1">
@@ -329,7 +326,7 @@ export function ProjectPicker({
               className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent"
             >
               <Plus className="h-4 w-4 text-muted-foreground" />
-              <span className="truncate">创建新项目</span>
+              <span className="truncate"><T>{"创建新项目"}</T></span>
             </div>
           </div>
         </div>
@@ -554,18 +551,16 @@ export function ShareDialog({
         <div className="flex min-w-0 flex-col space-y-1.5 text-left">
           <h2 className="flex items-center gap-2 text-lg font-semibold leading-none tracking-tight">
             <Share2 className="h-5 w-5" />
-            分享会话
-          </h2>
+            <T>{"分享会话"}</T></h2>
           <p className="break-words text-sm text-muted-foreground">{title}</p>
         </div>
 
         <div className="min-w-0 space-y-4 py-4">
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              创建公开链接，让任何人无需登录即可查看此会话的回放。您可以随时撤销访问权限。
-            </p>
+              <T>{"创建公开链接，让任何人无需登录即可查看此会话的回放。您可以随时撤销访问权限。"}</T></p>
             <div className="space-y-2">
-              <span className="text-sm font-medium">访问权限</span>
+              <span className="text-sm font-medium"><T>{"访问权限"}</T></span>
               <div className="space-y-1.5">
                 <label className="flex cursor-pointer items-center gap-2 text-sm">
                   <input
@@ -599,13 +594,11 @@ export function ShareDialog({
                   className="mt-0.5 h-4 w-4 rounded border-border"
                 />
                 <div className="space-y-1">
-                  <div className="text-sm font-medium">包含BioAgent生成的文件</div>
+                  <div className="text-sm font-medium"><T>{"包含BioAgent生成的文件"}</T></div>
                   <p className="text-xs leading-5 text-muted-foreground">
-                    分享此会话中BioAgent生成的结果文件，以便查看者可以从回放中预览和下载。
-                  </p>
+                    <T>{"分享此会话中BioAgent生成的结果文件，以便查看者可以从回放中预览和下载。"}</T></p>
                   <p className="text-xs leading-5 text-muted-foreground">
-                    这仅适用于会话回放中BioAgent生成的文件。
-                  </p>
+                    <T>{"这仅适用于会话回放中BioAgent生成的文件。"}</T></p>
                 </div>
               </div>
             </label>
@@ -640,8 +633,7 @@ export function ShareDialog({
                     {copied ? "已复制" : "复制链接"}
                   </button>
                   <button type="button" className="text-muted-foreground hover:text-foreground" onClick={() => void revoke()}>
-                    撤销
-                  </button>
+                    <T>{"撤销"}</T></button>
                 </div>
               </div>
             )}
@@ -697,7 +689,7 @@ export function RenameDialog({
         onSubmit={submit}
         className="fixed left-1/2 top-1/2 z-50 w-full max-w-sm -translate-x-1/2 -translate-y-1/2 space-y-4 rounded-lg border bg-background p-6 shadow-lg"
       >
-        <h2 className="text-lg font-semibold tracking-tight">重命名任务</h2>
+        <h2 className="text-lg font-semibold tracking-tight"><T>{"重命名任务"}</T></h2>
         <input
           autoFocus
           value={value}
@@ -710,15 +702,13 @@ export function RenameDialog({
             onClick={onClose}
             className="inline-flex items-center gap-2 rounded-md border border-input px-3 py-2 text-sm hover:bg-accent"
           >
-            取消
-          </button>
+            <T>{"取消"}</T></button>
           <button
             type="submit"
             disabled={busy || !value.trim()}
             className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
           >
-            保存
-          </button>
+            <T>{"保存"}</T></button>
         </div>
       </form>
     </div>
@@ -847,7 +837,7 @@ export function ReportBugPanel({
         onClick={(event) => event.stopPropagation()}
         className="fixed bottom-3 right-3 top-3 flex w-[520px] max-w-[calc(100vw-24px)] flex-col overflow-y-auto rounded-2xl border border-border bg-background p-8 shadow-2xl"
       >
-        <h2 className="mb-7 text-[30px] font-bold tracking-tight text-foreground">报告错误</h2>
+        <h2 className="mb-7 text-[30px] font-bold tracking-tight text-foreground"><T>{"报告错误"}</T></h2>
 
         <label className="mb-5 block text-[16px] text-foreground">
           <span className="mb-2 block">Name</span>
@@ -896,7 +886,7 @@ export function ReportBugPanel({
         </button>
 
         {error ? <p className="mb-3 text-sm text-destructive">{error}</p> : null}
-        {sent ? <p className="mb-3 text-sm text-emerald-700">已提交，感谢反馈。</p> : null}
+        {sent ? <p className="mb-3 text-sm text-emerald-700"><T>{"已提交，感谢反馈。"}</T></p> : null}
 
         <button
           type="button"
@@ -1291,10 +1281,9 @@ export function ModelPicker({
         >
           <Settings2 className="h-4 w-4 shrink-0 text-muted-foreground" />
           <span className="flex items-center gap-1.5 text-sm font-medium leading-5">
-            自定义
-            <Lock className="h-4 w-4 shrink-0 text-primary" />
+            <T>{"自定义"}</T><Lock className="h-4 w-4 shrink-0 text-primary" />
           </span>
-          <span className="ml-auto shrink-0 text-xs leading-4 text-muted-foreground">6 个模型</span>
+          <span className="ml-auto shrink-0 text-xs leading-4 text-muted-foreground"><T>{"6 个模型"}</T></span>
           <ChevronRight className="ml-auto h-4 w-4 shrink-0" />
         </div>
 
@@ -1305,7 +1294,7 @@ export function ModelPicker({
           className="flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent"
         >
           <FlaskConical className="h-4 w-4 shrink-0 text-muted-foreground" />
-          <span className="text-sm">用量</span>
+          <span className="text-sm"><T>{"用量"}</T></span>
         </div>
       </div>
     </div>

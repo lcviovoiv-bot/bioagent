@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LOCALE_COOKIE, MESSAGES, type Locale, type MessageKey } from "@/lib/i18n/messages";
+import { TEXT_EN } from "@/lib/i18n/text-en";
 
 export { LOCALE_COOKIE };
 
@@ -11,6 +12,8 @@ type I18nValue = {
   setLocale: (next: Locale) => void;
   /** 取词条；`vars` 里的值会替换文案中的 `{key}` 占位 */
   t: (key: MessageKey, vars?: Record<string, string | number>) => string;
+  /** 按中文字面量翻译：keyed 词条优先，其次 TEXT_EN 字面量表，最后回落原文 */
+  tx: (zh: string) => string;
   /** 相对时间：中文「3 天前」，英文「3d ago」（与平台同款紧凑写法） */
   formatRelative: (iso?: string) => string;
 };
@@ -70,6 +73,15 @@ export function LocaleProvider({
     [locale],
   );
 
+  const tx = useCallback(
+    (zh: string) => {
+      if (locale !== "en") return zh;
+      const keyed = (MESSAGES.en as unknown as Record<string, string>)[zh];
+      return keyed ?? TEXT_EN[zh] ?? zh;
+    },
+    [locale],
+  );
+
   const formatRelative = useCallback(
     (iso?: string) => {
       if (!iso) return "";
@@ -93,11 +105,20 @@ export function LocaleProvider({
   );
 
   const value = useMemo(
-    () => ({ locale, setLocale, t, formatRelative }),
-    [locale, setLocale, t, formatRelative],
+    () => ({ locale, setLocale, t, tx, formatRelative }),
+    [locale, setLocale, t, tx, formatRelative],
   );
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+}
+
+/**
+ * 把带中文字面量的 JSX 文案包一层：<T>保存</T>。
+ * 纯客户组件，不改变 DOM 语义；切换语言时随 context 立即重渲染。
+ */
+export function T({ children }: { children: string }) {
+  const { tx } = useI18n();
+  return <>{tx(children)}</>;
 }
 
 export function useI18n(): I18nValue {
@@ -114,6 +135,7 @@ export function useI18n(): I18nValue {
           vars[name] === undefined ? match : String(vars[name]),
         );
       },
+      tx: (zh) => (MESSAGES.zh as unknown as Record<string, string>)[zh] ?? zh,
       formatRelative: () => "",
     };
   }

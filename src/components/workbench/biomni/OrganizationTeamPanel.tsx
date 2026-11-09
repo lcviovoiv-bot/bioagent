@@ -8,6 +8,7 @@ import { OrganizationMembersPanel } from "@/components/admin/organization-member
 import { authHeaders } from "@/lib/client-auth";
 import { SettingsCard } from "./SettingsLayout";
 import { outlineBtnCls, primaryBtnCls } from "./settings-ui";
+import { T } from "@/lib/i18n";
 
 type Organization = { id: string; name: string; role: "org-admin" | "member" };
 type Listing = { organizations: Organization[]; total: number };
@@ -100,18 +101,16 @@ export function OrganizationTeamPanel() {
       <div className="space-y-4">
         <Link href="/workbench/settings/team/new" className={primaryBtnCls}>
           <Plus className="h-4 w-4" />
-          创建团队
-          <ArrowRight className="h-4 w-4" />
+          <T>{"创建团队"}</T><ArrowRight className="h-4 w-4" />
         </Link>
 
         {!data ? (
-          !error && <p role="status" className="text-sm text-muted-foreground">加载组织中…</p>
+          !error && <p role="status" className="text-sm text-muted-foreground"><T>{"加载组织中…"}</T></p>
         ) : data.organizations.length === 0 ? (
-          <p className="text-sm text-muted-foreground">当前没有可访问的组织。</p>
+          <p className="text-sm text-muted-foreground"><T>{"当前没有可访问的组织。"}</T></p>
         ) : (
           <>
-            <label className="block text-sm">当前组织
-              <select aria-label="当前组织" value={selectedId} onChange={(event) => setSelectedId(event.target.value)} className="mt-2 block w-full rounded border bg-background p-2">
+            <label className="block text-sm"><T>{"当前组织"}</T><select aria-label="当前组织" value={selectedId} onChange={(event) => setSelectedId(event.target.value)} className="mt-2 block w-full rounded border bg-background p-2">
                 {data.organizations.map((org) => <option key={org.id} value={org.id}>{org.name} · {org.role === "org-admin" ? "组织管理员" : "成员"}</option>)}
               </select>
             </label>
@@ -119,20 +118,20 @@ export function OrganizationTeamPanel() {
               <p role="status" className="text-xs text-muted-foreground">{activeSummaryError}</p>
             ) : activeSummary ? (
               <p role="status" className="text-xs text-muted-foreground">
-                组织标识 {activeSummary.slug} · 服务端角色 {activeSummary.role === "org-admin" ? "组织管理员" : "成员"}
+                <T>{"组织标识"}</T>{activeSummary.slug} <T>{"· 服务端角色"}</T>{activeSummary.role === "org-admin" ? "组织管理员" : "成员"}
               </p>
             ) : null}
             <div className="flex flex-wrap items-center gap-3 text-sm">
-              <button type="button" onClick={() => refresh()} className={outlineBtnCls}>刷新组织</button>
-              <button type="button" disabled={skip === 0} onClick={() => refresh(Math.max(0, skip - 25))} className={outlineBtnCls + (skip === 0 ? " cursor-not-allowed opacity-60" : "")}>上一页组织</button>
-              <span className="text-muted-foreground">共 {data.total} 个组织</span>
-              <button type="button" disabled={skip + 25 >= data.total} onClick={() => refresh(skip + 25)} className={outlineBtnCls + (skip + 25 >= data.total ? " cursor-not-allowed opacity-60" : "")}>下一页组织</button>
+              <button type="button" onClick={() => refresh()} className={outlineBtnCls}><T>{"刷新组织"}</T></button>
+              <button type="button" disabled={skip === 0} onClick={() => refresh(Math.max(0, skip - 25))} className={outlineBtnCls + (skip === 0 ? " cursor-not-allowed opacity-60" : "")}><T>{"上一页组织"}</T></button>
+              <span className="text-muted-foreground"><T>{"共"}</T>{data.total} <T>{"个组织"}</T></span>
+              <button type="button" disabled={skip + 25 >= data.total} onClick={() => refresh(skip + 25)} className={outlineBtnCls + (skip + 25 >= data.total ? " cursor-not-allowed opacity-60" : "")}><T>{"下一页组织"}</T></button>
             </div>
           </>
         )}
       </div>
     </SettingsCard>
     {selected?.role === "org-admin" && <OrganizationMembersPanel organizationId={selected.id} />}
-    {selected?.role === "member" && <p role="status" className="text-sm text-muted-foreground">你是此组织的成员。成员权限管理仅向组织管理员开放。</p>}
+    {selected?.role === "member" && <p role="status" className="text-sm text-muted-foreground"><T>{"你是此组织的成员。成员权限管理仅向组织管理员开放。"}</T></p>}
   </div>;
 }

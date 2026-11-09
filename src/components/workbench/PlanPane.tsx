@@ -18,6 +18,7 @@ import {
   usesStepOrchestration,
   type WorkflowStage,
 } from "@/lib/workflow/stages";
+import { T } from "@/lib/i18n";
 
 type Plan = {
   id: string;
@@ -196,16 +197,14 @@ export function PlanPane({
     <section className="flex min-h-0 flex-col border-r border-border bg-muted/40 text-foreground">
       <div className="border-b border-border px-3 py-2">
         <Typography type="body-xs" color="muted" className="uppercase tracking-wider">
-          项目文件 / 分析计划
-        </Typography>
+          <T>{"项目文件 / 分析计划"}</T></Typography>
       </div>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3 text-sm">
         <FileUploader files={files} onChanged={refresh} />
 
         {!plan ? (
           <Typography.Paragraph size="sm" color="muted">
-            选择流程或与智生对话生成计划。未确认不会扣积分。
-          </Typography.Paragraph>
+            <T>{"选择流程或与智生对话生成计划。未确认不会扣积分。"}</T></Typography.Paragraph>
         ) : (
           <div className="rounded-xl border border-border bg-card p-3">
             <Typography.Heading level={4} weight="medium">
@@ -236,22 +235,20 @@ export function PlanPane({
             {summary ? <PlanSummaryList summary={summary} /> : null}
             <div className="mt-2 grid grid-cols-2 gap-2">
               <Typography type="body-xs" color="muted">
-                核数 {plan.cpus}
+                <T>{"核数"}</T>{plan.cpus}
               </Typography>
               <Typography type="body-xs" color="muted">
-                内存 {plan.memMb} MB
+                <T>{"内存"}</T>{plan.memMb} MB
               </Typography>
               <Typography type="body-xs" color="muted">
-                预计时长 {Math.round(plan.timeSec / 60)} 分钟
-              </Typography>
+                <T>{"预计时长"}</T>{Math.round(plan.timeSec / 60)} <T>{"分钟"}</T></Typography>
               <Typography type="body-xs" color="muted">
-                样本 {plan.sampleCount}
+                <T>{"样本"}</T>{plan.sampleCount}
               </Typography>
             </div>
             <Typography type="body-xs" className="mt-2 text-amber-800">
               {readyToApprove ? CONFIRM_COPY.lockedHint : CONFIRM_COPY.draftHint}{" "}
-              批准即预冻结积分，完成后多退少补。未勾选演示数据时，不会自动用小鼠数据。
-            </Typography>
+              <T>{"批准即预冻结积分，完成后多退少补。未勾选演示数据时，不会自动用小鼠数据。"}</T></Typography>
             <label className="mt-2 flex items-start gap-2 text-xs text-muted-foreground">
               <input
                 type="checkbox"
@@ -273,13 +270,12 @@ export function PlanPane({
                 </Typography>
                 {files.length ? (
                   <label className="block text-xs text-muted-foreground">
-                    改用本项目文件
-                    <select
+                    <T>{"改用本项目文件"}</T><select
                       className="mt-1 w-full rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground"
                       value={rebindFileId}
                       onChange={(e) => setRebindFileId(e.target.value)}
                     >
-                      <option value="">不更换（使用修复后的绑定，或勾选演示数据）</option>
+                      <option value=""><T>{"不更换（使用修复后的绑定，或勾选演示数据）"}</T></option>
                       {files.map((file) => (
                         <option key={file.id} value={file.id}>
                           {file.name}
@@ -299,8 +295,7 @@ export function PlanPane({
                 }}
                 className="mt-3 w-full rounded-lg border border-amber-500 bg-amber-50 py-2 text-sm font-medium text-amber-950 dark:bg-amber-950/40 dark:text-amber-100"
               >
-                修订并再确认
-              </button>
+                <T>{"修订并再确认"}</T></button>
             )}
             <button
               type="button"

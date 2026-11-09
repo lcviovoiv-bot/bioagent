@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { CheckCircle2, Users } from "lucide-react";
 import { authHeaders } from "@/lib/client-auth";
+import { T } from "@/lib/i18n";
 
 type Lookup = {
   organization: { id: string; name: string };
@@ -119,20 +120,20 @@ export function JoinTeamView() {
       <div className="w-full max-w-md rounded-xl border bg-card p-6 text-card-foreground shadow-sm">
         <div className="flex items-center gap-2 text-muted-foreground">
           <Users className="h-4 w-4" />
-          <span className="text-sm">团队邀请</span>
+          <span className="text-sm"><T>{"团队邀请"}</T></span>
         </div>
 
-        {viewStatus === "loading" && <p role="status" className="mt-4 text-sm text-muted-foreground">正在读取邀请…</p>}
+        {viewStatus === "loading" && <p role="status" className="mt-4 text-sm text-muted-foreground"><T>{"正在读取邀请…"}</T></p>}
 
         {viewStatus === "ready" && lookup && (
           <div className="mt-4 space-y-4">
             <div>
-              <h1 className="text-xl font-semibold">加入「{lookup.organization.name}」</h1>
+              <h1 className="text-xl font-semibold"><T>{"加入「"}</T>{lookup.organization.name}」</h1>
               <p className="mt-1 text-sm text-muted-foreground">
-                受邀角色：{roleLabel(lookup.role)} · 邀请有效期至 {new Date(lookup.expiresAt).toLocaleString("zh-CN")}
+                <T>{"受邀角色："}</T>{roleLabel(lookup.role)} <T>{"· 邀请有效期至"}</T>{new Date(lookup.expiresAt).toLocaleString("zh-CN")}
               </p>
             </div>
-            <p className="text-xs text-muted-foreground">接受后你会获得该团队的协作与共享权限，可随时由管理员调整或撤销。</p>
+            <p className="text-xs text-muted-foreground"><T>{"接受后你会获得该团队的协作与共享权限，可随时由管理员调整或撤销。"}</T></p>
             {message && <p role="alert" className="text-sm text-destructive">{message}</p>}
             <div className="flex items-center gap-2">
               <button
@@ -143,7 +144,7 @@ export function JoinTeamView() {
               >
                 {busy ? "加入中…" : "接受邀请"}
               </button>
-              <Link href="/workbench/settings/team" className="rounded-md border px-4 py-2 text-sm">稍后再说</Link>
+              <Link href="/workbench/settings/team" className="rounded-md border px-4 py-2 text-sm"><T>{"稍后再说"}</T></Link>
             </div>
           </div>
         )}
@@ -152,21 +153,21 @@ export function JoinTeamView() {
           <div className="mt-4 space-y-4">
             <div className="flex items-center gap-2">
               <CheckCircle2 className="h-5 w-5 text-primary" />
-              <h1 className="text-xl font-semibold">已加入{lookup ? `「${lookup.organization.name}」` : "团队"}</h1>
+              <h1 className="text-xl font-semibold"><T>{"已加入"}</T>{lookup ? `「${lookup.organization.name}」` : "团队"}</h1>
             </div>
-            <p className="text-sm text-muted-foreground">你现在可以在团队设置中查看成员与共享资源。</p>
-            <Link href="/workbench/settings/team" className="inline-flex rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">进入团队设置</Link>
+            <p className="text-sm text-muted-foreground"><T>{"你现在可以在团队设置中查看成员与共享资源。"}</T></p>
+            <Link href="/workbench/settings/team" className="inline-flex rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"><T>{"进入团队设置"}</T></Link>
           </div>
         )}
 
         {viewStatus === "blocked" && (
           <div className="mt-4 space-y-3">
-            <h1 className="text-lg font-semibold">无法接受邀请</h1>
+            <h1 className="text-lg font-semibold"><T>{"无法接受邀请"}</T></h1>
             <p role="alert" className="text-sm text-muted-foreground">{viewMessage}</p>
             {needsLogin && (
-              <Link href="/login" className="inline-flex rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">去登录</Link>
+              <Link href="/login" className="inline-flex rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"><T>{"去登录"}</T></Link>
             )}
-            <p className="text-xs text-muted-foreground">登录后请从原消息中重新打开邀请链接。</p>
+            <p className="text-xs text-muted-foreground"><T>{"登录后请从原消息中重新打开邀请链接。"}</T></p>
           </div>
         )}
       </div>

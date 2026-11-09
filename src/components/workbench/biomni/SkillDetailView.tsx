@@ -26,6 +26,7 @@ import {
   packageFileCount,
   type SkillPackageNode,
 } from "@/lib/biomni/skill-packages";
+import { T } from "@/lib/i18n";
 
 /* 复刻 /skills/<id>：技能详情（头部 + Overview/Files页签 + Primary markdown 卡片） */
 
@@ -156,8 +157,7 @@ export function SkillDetailView({
                         className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-2 py-1 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                       >
                         <ArrowLeft className="h-4 w-4" />
-                        返回中心
-                      </Link>
+                        <T>{"返回中心"}</T></Link>
                     </div>
                   </div>
 
@@ -190,8 +190,7 @@ export function SkillDetailView({
                   </div>
 
                   <p className="mt-4 text-xs text-muted-foreground">
-                    复制该技能可创建你自己的可编辑副本。
-                  </p>
+                    <T>{"复制该技能可创建你自己的可编辑副本。"}</T></p>
                 </div>
 
                 <div className="flex items-center gap-3 self-start">
@@ -212,8 +211,7 @@ export function SkillDetailView({
                         <Check className="h-3.5 w-3.5 text-primary group-hover/ctl:hidden" />
                         <span className="group-hover/ctl:hidden">Enabled</span>
                         <span className="hidden text-muted-foreground group-hover/ctl:inline">
-                          停用
-                        </span>
+                          <T>{"停用"}</T></span>
                       </>
                     ) : (
                       "启用"
@@ -311,8 +309,7 @@ export function SkillDetailView({
                       <div className="mb-3 flex items-center justify-between gap-3">
                         <p className="text-xs font-medium text-muted-foreground">Skill package files</p>
                         <span className="text-[11px] text-muted-foreground">
-                          {packageFileCount(pkg)} 个Files
-                        </span>
+                          {packageFileCount(pkg)} <T>{"个Files"}</T></span>
                       </div>
                       <div className="space-y-1">
                         <PackageTree
@@ -362,8 +359,7 @@ export function SkillDetailView({
                     <span className="text-xs text-muted-foreground">— Primary markdown</span>
                   </div>
                   <p className="mt-3 text-xs text-muted-foreground">
-                    该技能的包内Files清单未在采集中导出，接入后在此展示完整目录树。
-                  </p>
+                    <T>{"该技能的包内Files清单未在采集中导出，接入后在此展示完整目录树。"}</T></p>
                 </div>
               )}
             </div>
