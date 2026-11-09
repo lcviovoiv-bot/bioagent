@@ -1,14 +1,12 @@
-> 本页中文译文暂未完成，以下为英文原文。
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+# 错误
 
-# Errors
+> Phylo API 的状态码与错误响应
 
-> Status codes and error responses for the Phylo API
-
-All errors return the same body:
+所有错误都返回相同的响应体：
 
 ```json theme={null}
 {
@@ -21,18 +19,15 @@ All errors return the same body:
 }
 ```
 
-`code` is stable and machine-readable; `message` is not. On validation errors,
-`error.param` names the offending field.
+`code` 是稳定的、机器可读的；`message` 则不是。校验错误时，`error.param` 会指出有问题的字段。
 
-| Status | `error.type` | Meaning |
+| 状态码 | `error.type` | 含义 |
 | - | - | - |
-| `400` | `invalid_request_error` | Required fields are missing or invalid, or no prepaid credits are available (`code` `payment_required`). API usage draws on your workspace's prepaid credits only; a workspace admin on a Pro or Team plan can add them in **Settings → Billing**. |
-| `401` | `authentication_error` | The key is missing, malformed, revoked, or expired. Check the `Authorization` header and the key's status in **Settings → API Keys**. |
-| `403` | `permission_error` | The key is valid but lacks permission. A key acts with your permissions, in its own workspace. |
-| `404` | `invalid_request_error` | The project, task, or file id does not exist in this workspace. |
-| `422` | `invalid_request_error` | The request body failed validation. `error.param` names the field. |
-| `429` | `rate_limit_error` | Too many requests (see [Rate limits](https://bioagent.cloud/docs/api/rate-limits.md)), or too many tasks running at once (`code` `too_many_running_tasks`). |
-| `5xx` | `api_error` | Server error. |
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+| `400` | `invalid_request_error` | 缺少必填字段或字段无效，或没有可用的预付额度（`code` 为 `payment_required`）。API 用量只消耗工作区的预付额度；Pro 或 Team 套餐的工作区管理员可以在 **设置 → 计费** 中充值。 |
+| `401` | `authentication_error` | 密钥缺失、格式错误、已吊销或已过期。请检查 `Authorization` 头以及 **设置 → API 密钥** 中的密钥状态。 |
+| `403` | `permission_error` | 密钥有效但缺少权限。密钥在其所属工作区内以你的权限行事。 |
+| `404` | `invalid_request_error` | 该项目、任务或文件 id 在此工作区中不存在。 |
+| `422` | `invalid_request_error` | 请求体未通过校验。`error.param` 会指出字段。 |
+| `429` | `rate_limit_error` | 请求过多（见[速率限制](https://bioagent.cloud/docs/api/rate-limits.md)），或同时运行的任务过多（`code` 为 `too_many_running_tasks`）。 |
+| `5xx` | `api_error` | 服务器错误。 |
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。
