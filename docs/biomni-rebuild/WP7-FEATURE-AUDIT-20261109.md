@@ -13,7 +13,7 @@
 | 子项 | 开关 | 现有代码 | 状态 | 缺口 | 第一步 PR |
 |---|---|---|---|---|---|
 | WP7-a 自定义模型档 / 模型选择器 | `ENABLE_CUSTOM_MODEL_PROFILES`、`SHOW_MODEL_SELECTOR` | **本轮新增**：`ModelProfile` 模型 + `src/lib/agent/biomni/model-profile.ts`（按能力矩阵校验）+ `/api/settings/model-profiles` | `partial`（档位存储/校验/默认切换） | 没有选择器 UI；`ChatView` 未按档位路由模型 | 下一步：选择器 UI + 把选中的档传进 agent 路由 |
-| WP7-b 公开 API v1 | `API_URL` | **本轮新增**：`ApiKey` 模型 + `src/lib/api-keys/*`（生成/哈希/常量时间比较/限流）+ `GET /api/v1/experimental/tasks` + 密钥管理 API | `partial`（14/24 操作） | 其余 23 个操作、并发上限、`payment_required` 错误契约未做；`status` 目前恒为 `completed`（会话表无运行状态） | 按 openapi 逐条补端点；先补 tasks 的创建/取消/消息 |
+| WP7-b 公开 API v1 | `API_URL` | **本轮新增**：`ApiKey` 模型 + `src/lib/api-keys/*`（生成/哈希/常量时间比较/限流）+ `GET /api/v1/experimental/tasks` + 密钥管理 API | `partial`（19/24 操作） | 其余 23 个操作、并发上限、`payment_required` 错误契约未做；`status` 目前恒为 `completed`（会话表无运行状态） | 按 openapi 逐条补端点；先补 tasks 的创建/取消/消息 |
 | WP7-c MCP 连接器 | `MCP_CONNECTORS` | 设置层已有：`src/lib/settings/connectors.ts`（`CustomConnector` = 远程 HTTP MCP，`MCP_SERVERS` 内置目录、启用状态入库）；**本轮新增** `src/lib/agent/biomni/mcp-security.ts`（统一 URL 策略 + stdio 白名单解析）并被设置层复用 | `implemented`（设置 + 安全策略） | 内核未调用上游 `A1.add_mcp` 加载 MCP 工具（远程 HTTP MCP 上游不支持，stdio 按策略默认禁用） | 内核加载方案需用户决策（见 §3.9） |
 | WP7-d 子代理 / 子代理 trace | `GENERAL_SUBAGENTS`、`SHOW_SUBAGENT_TRACE` | 设置开关已有；**本轮新增** `SubagentTask` 模型、`src/lib/agent/subagent.ts` 契约、`/api/agent-runs/[id]/subagents` 与 `/api/subagents/[id]`（含嵌套 trace 读取） | `partial`（契约 + 存储 + 读取） | 执行器未接（不会真的跑子代理）；没有嵌套 trace 的 UI | 下一步：执行器 + 嵌套 trace 渲染 |
 | WP7-e Auto Mode | `AUTO_MODE` | **本轮接线完成**：`src/lib/runtime/auto-mode.ts`（`resolveAutoStart`）、两个 chat 路由、`ChatTurnBody.autoStart`、Composer 开关按 `capabilities.autoMode` 显隐 | `implemented`（UI → 请求 → 引擎 `autoStart`） | 引擎侧 `autoStart` 行为沿用既有实现；未做新的执行策略 | 已完成 |
@@ -278,3 +278,18 @@ BioAgent 没有独立的"上传文件"表：项目输入数据在 `Dataset`（�
 - 测试：`tests/public-skills.test.ts` 2 用例；维护门禁本身已有 `tests/maintenance-gate.test.ts`。
 
 公开 API 至此 14/24 操作（读 9 + 写 5）。
+### 3.22 公开 API projects 端点（WP7-b 第八步）
+
+`openapi.json` 共 24 个操作：19 个 `/experimental/*` + 5 个 `/projects`。此前只做了 experimental 的 14 个，本轮补上全部 5 个 projects 端点：
+
+- `GET /api/v1/projects`：`ProjectList`，最新优先，`limit` 1–100（默认 20），`before_id`/`after_id` 游标。
+- `POST /api/v1/projects`：`CreateProjectRequest`（title 1–128、description ≤1024、未知字段拒绝）。
+- `GET /api/v1/projects/{project_id}`：`Project`。
+- `PUT /api/v1/projects/{project_id}`：`UpdateProjectRequest`（两字段都可选、至少一个；description 传 null 即清空）。
+- `DELETE /api/v1/projects/{project_id}`：`ProjectDeleted`；**project 下仍有 plan 或 job 时返回 409 `project_not_empty`**（这些子表不是级联删除，避免静默孤儿数据），Dataset 随 project 级联删除。
+- 数据层：`Project` 新增 `description TEXT NOT NULL DEFAULT ''`（加性迁移，与 `ADDITIVE_SQLITE_SQL` 逐字节一致、LF）；`updated_at` 契约允许 null，Project 没有该列，所以如实返回 null。
+- 作用域：`API_KEY_SCOPES` 增加 `projects:read`/`projects:write`（新 key 四个作用域；旧 key 对 projects 端点 403）。
+- 写操作全部过维护门禁（503 `maintenance_mode`）。
+- 测试 `tests/public-projects.test.ts` 5 用例（视图、列表游标、创建校验、更新校验、limit 边界）。
+
+公开 API 至此 **19/24** 操作；剩余 5 个是 files 上传 intent/分片/finalize/content（需要对象存储签名 URL）与 tasks review（需要真实评审执行）。

@@ -447,6 +447,9 @@ model Project {
   userId    String
   user      User     @relation(fields: [userId], references: [id])
   name      String
+  /// Free-text description (public API Project.description). Empty on legacy rows.
+  /// Added additively via prisma/sql/20261009_analysis_plan_species.sql.
+  description String   @default("")
   /// Empty until inferred or set. Values match Tianhe ref/<species>/<build>.
   species     String   @default("")
   genomeBuild String   @default("")
