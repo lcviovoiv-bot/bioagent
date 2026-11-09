@@ -6,7 +6,7 @@ import type { ClarificationError } from "@/lib/agent/clarification-contract";
 import { loadConversationView } from "@/lib/agent/chat-message-view";
 import { parseWorkbenchMode } from "@/lib/workbench/mode";
 import { CLARIFICATION_DISABLED_CODE, CLARIFICATION_DISABLED_MESSAGE, clarificationDisabled } from "@/lib/agent/a1/clarification-mode";
-import { maintenanceActive, maintenanceDeniedBody } from "@/lib/runtime/maintenance-gate";
+import { maintenanceBlocked } from "@/lib/runtime/maintenance-http";
 
 /** Shared error envelope for JSON errors: `code/message/retryable`. */
 function clarificationErrorBody(e: ClarificationHttpError): ClarificationError {
@@ -30,9 +30,8 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  if (maintenanceActive()) {
-    return NextResponse.json(maintenanceDeniedBody(), { status: 503 });
-  }
+  const blocked = maintenanceBlocked("chat");
+  if (blocked) return blocked;
   const userId = await requireLinkedUser(req);
   if (userId instanceof NextResponse) return userId;
   let body: {
