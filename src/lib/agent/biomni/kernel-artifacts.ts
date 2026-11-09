@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
+import { lstat, mkdir, writeFile } from "node:fs/promises";
 import { dirname, extname } from "node:path";
 
 import { prisma } from "@/lib/db";
@@ -162,9 +162,30 @@ function rank(entry: KernelFileEntry): number {
   return IMAGE_EXTENSIONS.has(extname(entry.path).toLowerCase()) ? 0 : 1;
 }
 
+/** True when the registered blob exists with exactly the bytes we just fetched. */
+async function blobMatches(relPath: string, bytes: Buffer): Promise<boolean> {
+  try {
+    const info = await lstat(blobPath(relPath.split("/")));
+    return info.isFile() && Number(info.size) === bytes.byteLength;
+  } catch {
+    return false;
+  }
+}
+
+async function writeArtifactBlob(relPath: string, bytes: Buffer): Promise<void> {
+  const full = blobPath(relPath.split("/"));
+  await mkdir(dirname(full), { recursive: true });
+  await writeFile(full, bytes);
+}
+
 /**
  * Register one downloaded result. Re-running the same task rewrites the same
  * relPath instead of piling up duplicate rows for the dock.
+ *
+ * A row whose blob disappeared (deploy moved the data dir, manual cleanup,
+ * partial restore) is repaired from the kernel bytes instead of being skipped
+ * just because metadata matched: otherwise preview/download keep 404ing for a
+ * file the dock still lists.
  */
 async function registerArtifact(input: {
   userId: string;
@@ -182,10 +203,12 @@ async function registerArtifact(input: {
 
   const existing = await prisma.projectFile.findFirst({ where: { projectId: input.projectId, relPath } });
   if (existing) {
-    if (existing.sha256 !== sha256 || existing.size !== size) {
-      const full = blobPath(relPath.split("/"));
-      await mkdir(dirname(full), { recursive: true });
-      await writeFile(full, input.bytes);
+    const metadataChanged = existing.sha256 !== sha256 || existing.size !== size;
+    // Repair the bytes when metadata changed OR the blob is gone.
+    if (metadataChanged || !(await blobMatches(relPath, input.bytes))) {
+      await writeArtifactBlob(relPath, input.bytes);
+    }
+    if (metadataChanged) {
       await prisma.projectFile.update({
         where: { id: existing.id },
         data: { size, sha256, mime, kind, name: input.name },
@@ -194,9 +217,7 @@ async function registerArtifact(input: {
     return { fileId: existing.id, name: input.name, relPath, mime, size: input.bytes.byteLength, kind };
   }
 
-  const full = blobPath(relPath.split("/"));
-  await mkdir(dirname(full), { recursive: true });
-  await writeFile(full, input.bytes);
+  await writeArtifactBlob(relPath, input.bytes);
   const row = await prisma.projectFile.create({
     data: {
       projectId: input.projectId,

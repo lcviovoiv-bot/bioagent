@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Download, FileText, Maximize2, Minimize2, Pencil, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
+import { apiFilesHref } from "@/lib/workbench/run-results";
 
 /** 结果区可预览的文件形状（与 ResultsColumns / ResultsList 一致） */
 export type PreviewFile = { id: string; name: string; relPath: string; time?: string; href?: string };
@@ -80,13 +81,10 @@ export function FilePreview({
     [ext, isTabular, text],
   );
 
+  // href is already canonical for result rows; the fallback builds the same
+  // canonical relPath URL instead of prepending a second userId.
   const fileUrl = useMemo(
-    () =>
-      file.href
-        ? file.href
-        : userId
-          ? `/api/files/${encodeURIComponent(userId)}/${path.split("/").map(encodeURIComponent).join("/")}`
-          : "",
+    () => file.href || apiFilesHref(userId, path) || "",
     [file.href, userId, path],
   );
 
@@ -166,7 +164,7 @@ export function FilePreview({
           {fullscreen ? "Exit full screen" : "Full Screen"}
         </button>
         <a
-          href={fileUrl ? `${fileUrl}?inline=1` : undefined}
+          href={fileUrl || undefined}
           download={file.name}
           className={cn(btn, !fileUrl && "pointer-events-none opacity-40")}
         >

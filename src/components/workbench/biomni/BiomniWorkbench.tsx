@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { runArtifactsToResultFiles } from "@/lib/workbench/run-results";
+import { apiFilesHref, runArtifactsToResultFiles } from "@/lib/workbench/run-results";
 import ReactMarkdown from "react-markdown";
 import type { Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -1012,8 +1012,9 @@ function displayProjectPath(relPath: string, conversationId?: string): string {
 }
 
 function projectFileHref(userId: string, relPath: string): string | undefined {
-  if (!userId || !relPath) return undefined;
-  return `/api/files/${encodeURIComponent(userId)}/${relPath.split("/").map(encodeURIComponent).join("/")}`;
+  // relPath already starts with <userId>/<projectId>; adding another userId
+  // produced /api/files/<user>/<user>/... which the download route cannot match.
+  return apiFilesHref(userId, relPath);
 }
 
 /** 按 relPath 首段分组：首段之后还有内容的算"文件夹"，只有一段的算根目录文件。 */
@@ -1260,14 +1261,9 @@ function FileAction({
   const cls =
     "inline-flex h-5 w-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground";
   if (kind === "download") {
-    const href = file.href
-      ? file.href
-      : userId
-        ? `/api/files/${encodeURIComponent(userId)}/${(file.relPath || file.name)
-            .split("/")
-            .map(encodeURIComponent)
-            .join("/")}`
-        : "";
+    // Prefer the server-provided href; for a project file the canonical URL is
+    // built from relPath alone (it already carries the user prefix).
+    const href = file.href || apiFilesHref(userId, file.relPath || file.name) || "";
     return (
       <a
         href={href || undefined}
@@ -2284,7 +2280,7 @@ function ChatSession({ conversationId, taskTitle, topbarSkill }: { conversationI
   }, [detectedApp]);
   /** 右侧「结果」区的文件列表 —— 与侧栏云盘同源（/api/projects） */
   const [projectFiles, setProjectFiles] = useState<ResultFile[]>([]);
-  /** 下载链接要用 /api/files/{userId}/{relPath}，用户 id 从 project 一并取回 */
+  /** 下载链接按 relPath 直接拼（relPath 首段就是 userId，不能再加一次） */
   const [userId, setUserId] = useState("");
   /** 右栏四区的载入状态：数据未回来前显示 capture 的 loading 态。 */
   const [messagesLoad, setMessagesLoad] = useState<PanelLoadState>(() =>

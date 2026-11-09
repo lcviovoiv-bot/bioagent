@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 import { authHeaders } from "@/lib/client-auth";
 import { useDragWidth } from "@/components/workbench/biomni/shell";
 import { uploadFiles } from "@/lib/uploads/client";
+import { apiFilesHref } from "@/lib/workbench/run-results";
 
 /* 复刻 /files（云盘）：顶栏 + 过滤条 + 表格 + 可拖拽的预览面板 */
 
@@ -161,13 +162,9 @@ export function FilesView() {
     });
   }, [currentFolder, files, query, sortDesc, typeFilter]);
 
-  const previewUrl =
-    preview && userId && preview.relPath
-      ? `/api/files/${encodeURIComponent(userId)}/${preview.relPath
-          .split("/")
-          .map(encodeURIComponent)
-          .join("/")}`
-      : "";
+  // ProjectFile.relPath already starts with userId; the canonical URL is built
+  // from it directly (never user + relPath, which 404s on the download route).
+  const previewUrl = preview ? apiFilesHref(userId, preview.relPath || preview.name) || "" : "";
 
   if (publishedView) {
     return <PublishedResultsView loading={loading} />;
@@ -420,7 +417,7 @@ export function FilesView() {
                             {menuFile === f.id ? (
                               <div role="menu" className="absolute right-2 top-8 z-30 w-40 rounded-lg border border-border bg-popover p-1 shadow-xl" onClick={(event) => event.stopPropagation()}>
                                 {f.kind !== "folder" ? <button type="button" role="menuitem" onClick={() => { setPreview(f); setMenuFile(null); }} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">Preview</button> : null}
-                                <a role="menuitem" href={"/api/files/" + encodeURIComponent(userId) + "/" + (f.relPath || f.name).split("/").map(encodeURIComponent).join("/")} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">Download</a>
+                                <a role="menuitem" href={apiFilesHref(userId, f.relPath || f.name)} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">Download</a>
                                 <button type="button" role="menuitem" onClick={async () => { await fetch("/api/files/" + encodeURIComponent(f.id), { method: "DELETE", headers: authHeaders() }); setMenuFile(null); await load(); }} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm text-destructive hover:bg-accent">Delete</button>
                               </div>
                             ) : null}

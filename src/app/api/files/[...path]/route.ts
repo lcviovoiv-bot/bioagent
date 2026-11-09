@@ -21,7 +21,14 @@ function figureMediaType(name: string): string {
 export async function GET(req: Request, ctx: { params: Promise<{ path: string[] }> }) {
   const userId = await requireLinkedUser(req);
   if (userId instanceof NextResponse) return userId;
-  const { path } = await ctx.params;
+  const { path: rawPath } = await ctx.params;
+  // Older clients built /api/files/{userId}/{relPath} even though the stored
+  // relPath already starts with <userId>/. Strip that duplicated leading
+  // segment so already-cached URLs keep working; the ownership check below
+  // still runs against the registered relPath.
+  const path = Array.isArray(rawPath) && rawPath[0] === userId && rawPath[1] === userId
+    ? rawPath.slice(1)
+    : rawPath;
   if (!Array.isArray(path) || path.length < 2 || path.some((segment) =>
     typeof segment !== "string" || !segment || segment === "." || segment === ".." || /[\/\\:\u0000-\u001f\u007f]/.test(segment)
   )) {
