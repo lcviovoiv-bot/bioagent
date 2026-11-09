@@ -602,6 +602,7 @@ export async function runZhisheng(input: {
           const staging = await stageKernelProjectFiles(project.id, {
             query: q,
             attachmentIds: input.attachmentIds,
+            conversationId: conv.id,
           }).catch(() => ({ staged: [], skipped: [], maxBytes: kernelInputMaxBytes() }));
           stagedInputs = staging.staged;
           skippedInputs = staging.skipped;
@@ -620,7 +621,7 @@ export async function runZhisheng(input: {
             ? KERNEL_DELIVERY_REQUIREMENT
             : "";
           kernelQuery = [q, facts, guidance].filter(Boolean).join("\n\n");
-          kernelSnapshot = await snapshotKernelWorkdir().catch(() => null);
+          kernelSnapshot = await snapshotKernelWorkdir(conv.id).catch(() => null);
         }
         const worker = a1Transport === "loop" ? strictA1WorkerConfig(conv.id) : undefined;
         if (a1Transport === "loop" && !worker) throw new Error("a1_worker_configuration_unavailable");
@@ -640,6 +641,7 @@ export async function runZhisheng(input: {
           worker,
           config: modelConfig,
           signal: input.signal,
+          kernelInputFiles: stagedInputs,
           onEvent: (event) => {
             a1Events.push(event);
             input.onA1Event?.(event);

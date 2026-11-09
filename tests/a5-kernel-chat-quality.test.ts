@@ -415,6 +415,7 @@ describe("Q1 staging selects exactly this message's attachments", () => {
     const staged = await transport.stageKernelProjectFiles(PROJECT, {
       query: "请分析 demo_deg 里的差异基因",
       attachmentIds: [metaId],
+      conversationId,
     });
     assert.deepEqual(staged.staged, ["airway_metadata.csv"]);
     assert.deepEqual(staged.skipped, []);
@@ -424,14 +425,14 @@ describe("Q1 staging selects exactly this message's attachments", () => {
 
   it("falls back to a filename match that ignores the extension", async () => {
     resetKernel();
-    const staged = await transport.stageKernelProjectFiles(PROJECT, { query: "airway_metadata" });
+    const staged = await transport.stageKernelProjectFiles(PROJECT, { query: "airway_metadata", conversationId });
     assert.deepEqual(staged.staged, ["airway_metadata.csv"]);
     assert.deepEqual(kernel.inputs, ["airway_metadata.csv"]);
   });
 
   it("never falls back to the project's newest uploads", async () => {
     resetKernel();
-    const staged = await transport.stageKernelProjectFiles(PROJECT, { query: "cloud_disk_probe" });
+    const staged = await transport.stageKernelProjectFiles(PROJECT, { query: "cloud_disk_probe", conversationId });
     assert.deepEqual(staged.staged, []);
     assert.deepEqual(staged.skipped, []);
     assert.deepEqual(kernel.inputs, []);
@@ -439,7 +440,7 @@ describe("Q1 staging selects exactly this message's attachments", () => {
 
   it("reports an oversized attachment instead of silently skipping it", async () => {
     resetKernel();
-    const staged = await transport.stageKernelProjectFiles(PROJECT, { attachmentIds: [rawId] });
+    const staged = await transport.stageKernelProjectFiles(PROJECT, { attachmentIds: [rawId], conversationId });
     assert.deepEqual(staged.staged, []);
     assert.deepEqual(kernel.inputs, []);
     assert.equal(staged.maxBytes, INPUT_LIMIT);

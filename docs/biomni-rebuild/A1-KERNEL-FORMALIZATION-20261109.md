@@ -15,7 +15,7 @@
 | 2 | `A1.configure(self_critic=..., test_time_scale_round=...)` | ✅ `_build_agent` 构造后显式调用 `configure()`（`a1_kernel_adapter.py:564-567`） |
 | 3 | `commercial_mode` 下保持上游 `_filter_know_how_for_commercial_mode` | ✅ 只传 `commercial_mode=True`，过滤由上游 `a1.py:224-225, 884-904` 自己完成，未复制逻辑 |
 | 4 | 会话导出 `save_conversation_history` | ✅ 调用点已补（`a1_kernel_adapter.py:612-637, 878-881`），env 开关、失败不影响回合 |
-| 5 | `add_tool`/`add_mcp`/`add_data`/`add_software` + `list_*`/`remove_*` | ⚠️ `add_mcp` 已由 WP7-c step 2 接线（operator stdio + allowlist，见 §13）；`add_tool`/`add_data`/`add_software` + `list_*`/`remove_*` 仍未接线 |
+| 5 | `add_tool`/`add_mcp`/`add_data`/`add_software` + `list_*`/`remove_*` | ✅ 2026-11-10（B4）：`add_data`/`add_software`/`add_tool` + `list_custom_*`/`remove_custom_*` 已由 `kernel_extensions.py` 校验后直接调用上游方法（§14）；`add_mcp` 由 WP7-c step 2 接线（§13）。A5-b 另用 `agent.add_data()` 注册本轮输入文件（§15） |
 | 6 | `go_stream` 作为唯一事件源 | ⚠️ 未采用：现实现直接驱动 `agent.app.stream`（原因与证据见 §3 G8、§11） |
 | 7 | 正式 systemd unit / 健康检查 / 日志轮转 / 重启策略 / 监控 | ✅ `deploy/a1-kernel/` 草案（未安装、未部署、未重启任何服务） |
 
@@ -91,7 +91,7 @@
 | G4 | `configure(self_critic, test_time_scale_round)` | 从未带参调用；self-critic 完全不可达 | 构造后显式 `configure()`（adapter:564-567） | ✅ |
 | G5 | `commercial_mode` 下 know-how 过滤 | 过滤逻辑只在上游；基线无显式触发路径 | 由 G2 触发，上游自己过滤（a1.py:224-225），未复制 | ✅ |
 | G6 | 会话导出 `save_conversation_history` | 无调用点 | `_export_conversation`（adapter:612-637）+ 完成回合调用（878-881）+ 结果字段 | ✅ |
-| G7 | `add_tool/add_mcp/add_data/add_software` + `list_*/remove_*` | 未接线 | `add_mcp` 已由 WP7-c step 2 接线（`mcp_config.py` 闸门 + 上游 `add_mcp`，见 §13）；其余仍未接线，见 §11 | ⚠️ |
+| G7 | `add_tool/add_mcp/add_data/add_software` + `list_*/remove_*` | 未接线 | `add_mcp` 已由 WP7-c step 2 接线（`mcp_config.py` 闸门 + 上游 `add_mcp`，见 §13）；`add_tool`/`add_data`/`add_software` + `list_*`/`remove_*` 由 B4 接线（`kernel_extensions.py` + `_apply_extensions_to_agent`，见 §14）；A5-b 用 `add_data` 注册每轮输入（§15） | ✅ |
 | G8 | `go_stream` 是唯一事件源 | 现实现绕过它，直接消费 `app.stream(stream_mode="values")` | 保留现状并记录原因（见下） | ⚠️ |
 | G9 | 正式 systemd unit | 只有原型 unit（on-failure/2s/未 enable） | `deploy/a1-kernel/a1-kernel.service` 草案 | ✅（草案） |
 | G10 | 健康检查 | 只有手工 `curl /healthz` + 部署脚本 30 次轮询 | `healthcheck-a1-kernel.sh` + oneshot unit + 每分钟 timer | ✅（草案） |
@@ -170,6 +170,19 @@
 | `services/biomni-worker/test_a1_kernel_server.py` | 新增 3 例 env 透传/非法值/默认超时回退 | 测试 |
 | `deploy/a1-kernel/*` | unit、env 模板、健康检查脚本、timer、logrotate、README（全部草案） | 是（部署面） |
 | `docs/biomni-rebuild/A1-KERNEL-FORMALIZATION-20261109.md` | 本文 | 否 |
+
+2026-11-10（B4 + A5-b，同一分支 `cursor/b4-kernel-ext-20261110`）：
+
+| 文件 | 改动 | 安全审查 |
+|---|---|---|
+| `services/biomni-worker/kernel_extensions.py` | 新增：operator-only 扩展文档校验（data/software/tool allowlist） | **是** |
+| `services/biomni-worker/a1_kernel_adapter.py` | `_apply_extensions_to_agent`、`_register_turn_inputs`、Q5 `_solution_text`、结果字段 | **是** |
+| `services/biomni-worker/a1_kernel_server.py` | 每对话工作目录、分块 `/input`、`/files`/`/file` 对话作用域、`input_max_bytes`、启动日志 | **是** |
+| `services/biomni-worker/a1_kernel_contract.py` | 回合请求新增 `inputFiles` 校验 | **是** |
+| `services/biomni-worker/test_kernel_extensions.py`、`test_a1_kernel_isolation.py`、`test_a1_kernel_server.py` | 新增/更新测试 | 测试 |
+| `services/biomni-worker/a1_kernel_extensions.example.json`、`a1_kernel_tool_schema.example.json` | operator 配置示例 + 录制的 structured-output 响应 | 示例 |
+| `src/lib/agent/biomni/a1-kernel-transport.ts`、`a1-turn.ts`、`kernel-artifacts.ts`、`src/lib/agent/engine.ts` | 分块输入、`inputFiles`、对话作用域快照/收集（最小接线） | 否（调用的 Python 路由属安全路径，已在上方列出） |
+| `tests/a1-kernel-transport.test.ts` | 分块上传 + 回合 body `inputFiles` 测试 | 测试 |
 
 未改：`src/lib/agent/biomni/a1-kernel-transport.ts`、`a1-turn.ts`。原因是这些配置项都是**服务端（Python 内核）**属性，TS 侧每回合的 `timeoutSeconds` 已经透传；在 TS 里加一层同名配置只会产生第二个真相源。
 
@@ -289,7 +302,7 @@
 
 ## 11. 剩余缺口与下一步
 
-1. **扩展接口未接线**（G7）：`add_tool` / `add_data` / `add_software` + `list_*`/`remove_*`。建议顺序：先做 `add_data`/`add_software`（低风险、只影响 prompt 资源），再做 `add_tool`（依赖 `function_to_api_schema` 再调一次模型，有费用）。`add_mcp` 已由 WP7-c step 2 以 operator-only + allowlist 方式接线（见 §13）；多租户下仍不允许用户自定义 command，只允许平台预审的 stdio 或远程 HTTP MCP（`divergent-security`）。
+1. ~~**扩展接口未接线**（G7）：`add_tool` / `add_data` / `add_software` + `list_*`/`remove_*`。~~ **2026-11-10 已由 B4 接线**（§14）：operator-only JSON + 工具 dotted-ref 精确白名单，直接调用上游方法。`add_mcp` 已由 WP7-c step 2 以 operator-only + allowlist 方式接线（见 §13）；多租户下仍不允许用户自定义 command，只允许平台预审的 stdio 或远程 HTTP MCP（`divergent-security`）。
 2. **provider 故障切换**（G14）：等 U2 选型（#496 明示不要自行决定）。
 3. **持久化**（G15）：`TurnStore` 内存态与单进程；要支持多副本/重启续看需要 DB。
 4. **温度/生成参数**（G16）：provider 模型固定 `temperature=0.0`（有意为了确定性）；若要暴露 `BIOMNI_TEMPERATURE`，必须在 WP2 模型策略里一起定。
@@ -415,3 +428,108 @@
 | `py -B -m py_compile mcp_config.py a1_kernel_adapter.py a1_kernel_server.py test_mcp_config.py` | exit 0 |
 | 真实 MCP server 端到端（起子进程 + list_tools） | **not-run**：本机无 `mcp`/`nest_asyncio`/PyYAML 依赖，且会起本地进程；按要求不引入真实模型/付费调用 |
 
+
+---
+
+## 14. WP3 B4：扩展接口接线（add_tool / add_data / add_software + list_* / remove_*，2026-11-10）
+
+分支 `cursor/b4-kernel-ext-20261110`（基线 `origin/main` `d40ff4de`）。本节记录 B4 的实现与验证；全部为**本地**结果，未部署。
+
+### 14.1 结论
+
+- `add_tool` / `add_data` / `add_software` 与对应的 `list_custom_*` / `remove_custom_*` 已接线，**直接调用上游 `A1` 方法**（未在 Python/TS 里重写 registry、schema 生成、prompt 内容或持久化逻辑）。
+- 唯一输入来源是 operator 进程环境 + root-only JSON 文档；HTTP/SSE 请求体、数据库、TS 客户端都没有任何字段能进入这三个方法（`a1_kernel_contract.validate_turn_request` 不读取它们，`run_turn` 也没有对应参数）。
+- 未设置配置 = 功能关闭；配置任何一处不合法 = **整份文档拒绝**（`enabled=false` + 稳定错误码），回合继续运行、只是没有扩展。工具额外要求 dotted-ref 精确白名单，空白名单 = 拒绝。`add_software` 只写 prompt 文本，不执行任何命令。
+
+### 14.2 上游方法对照
+
+| 上游方法 | 上游位置 | 内核行为 |
+|---|---|---|
+| `A1.add_data(data)` | `a1.py:684` | 调用一次，参数是校验后的 `{path: description}`；上游自己写 `_custom_data` 与模块级 `data_lake_dict` 并 `configure()` |
+| `A1.add_software(software)` | `a1.py:785` | 调用一次，参数是校验后的 `{name: description}`；上游只写 `_custom_software` 与 `library_content_dict`（prompt 文本），**没有命令/代码语义** |
+| `A1.add_tool(api)` | `a1.py:233` | 对每个白名单 ref 解析出 callable 后调用；`inspect.getsource` + `function_to_api_schema`（一次 LLM structured-output 调用）+ registry 注册都由上游完成 |
+| `A1.list_custom_tools/data/software` | `a1.py:611/745/844` | 每次应用后调用，结果写入回合 `extensions.verified`，用于确认 registry 实际内容 |
+| `A1.remove_custom_tool/data/software` | `a1.py:622/756/855` | operator 从配置里删条目后，下一回合先调用 remove_* 撤销，再 add 当前条目；只撤销本内核记录过的条目 |
+
+### 14.3 配置与校验（`services/biomni-worker/kernel_extensions.py`）
+
+环境变量（都是 operator 配置，不进 git、不进 DB、不经 UI/API）：
+
+| 变量 | 作用 |
+|---|---|
+| `BIOGENIUS_A1_KERNEL_EXTENSIONS` | JSON 文档路径；未设置 = 扩展关闭 |
+| `BIOGENIUS_A1_KERNEL_EXTENSION_TOOL_ALLOWLIST` | JSON 字符串数组，允许被 import 的**精确** `module:function`；`tools` 非空时必填 |
+
+校验清单（任一失败整份拒绝，错误码稳定且不回显 description）：文件存在/大小 ≤256 KiB/UTF-8 JSON/根为对象/只允许 `data`、`software`、`tools` 三个键/至少一个非空段；`data` 条数 ≤32、path 与 description 无控制字符、basename 合法且不冲突（上游按 basename 建 key，冲突会静默覆盖）；`software` 名称 `[A-Za-z0-9][A-Za-z0-9._+-]{0,63}`、description ≤2000 字符；`tools` ≤8、ref 形如 `pkg.module:function`、不重复、逐条必须在白名单里。示例：`services/biomni-worker/a1_kernel_extensions.example.json`。
+
+### 14.4 调用顺序与进程级状态
+
+`_apply_extensions_to_agent(agent, plan)`（`a1_kernel_adapter.py`）在 `_build_agent` 之后、进入图之前：
+
+1. `remove_custom_data`/`remove_custom_software`/`remove_custom_tool` 撤销 operator 已删除的旧条目；
+2. `add_data` → `add_software` → `add_tool`（每个工具一次）；
+3. `list_custom_*` 核对 registry，写入 `extensions.verified`；不一致记 `kernel_extensions_verify_mismatch:*`。
+
+为什么需要进程级记录：上游 `add_data`/`add_software` 改的是从 `biomni/env_desc.py` import 的**模块级字典**（`a1.py:102-112, 716-717, 814-815`），条目会活过每回合新建的 agent；`_APPLIED_EXTENSIONS`（加锁）只跟踪本内核自己加过的条目，避免误删别处加的条目。
+
+已知限制（**Not claimed**）：
+
+- `add_tool` 注册的 callable 只存在于内核进程（`_custom_functions` / `builtins._biomni_custom_functions` / upstream REPL namespace）；`<execute>` 代码实际由外部 worker 沙箱执行（`HttpChatSandboxExecutor`），内核不会把 callable 传过去。因此目前 `add_tool` 影响的是 prompt/registry 可见性，模型在 `<execute>` 里调用自定义工具会得到 NameError。要让自定义工具真正可执行，需要 worker 侧支持（独立工作项）。
+- `add_tool` 每次会增加一次 structured-output 模型调用（上游行为），有 token 费用；未在本地真跑模型（见 14.5）。
+- 每回合重新 import/注册（与 MCP 相同架构），未做进程内缓存。
+
+### 14.5 验证（真实输出）
+
+| 命令 | 结果 |
+|---|---|
+| `py -3 -B -S services/biomni-worker/test_kernel_extensions.py` | `Ran 40 tests … OK (skipped=1)`：39 通过 + 1 个需要上游 runtime 的 optional 真上游用例跳过 |
+| `py -3 -B -m py_compile kernel_extensions.py a1_kernel_adapter.py a1_kernel_server.py a1_kernel_contract.py test_kernel_extensions.py` | exit 0 |
+| 上游 `A1.add_tool` 真跑（structured-output 录制响应） | **not-run（本地）**：本机无 langgraph/langchain-core/pandas/python-dotenv；`RealUpstreamExtensionTest` 在缺少这些依赖时 `skip`，录制响应见 `a1_kernel_tool_schema.example.json` |
+
+### 14.6 安全审查要点（`services/biomni-worker/` 是 SECURITY.md 路径）
+
+- 信任域：JSON 文档与 allowlist 的信任级 = systemd unit 信任级（root-only 文件）。`tools` 里的模块会被内核**进程内 import**，导入期代码以 `a1-kernel.service` 身份执行，没有 bwrap 沙箱；因此白名单里的模块必须平台预审。这是 `divergent-security`：上游没有 allowlist，我们额外加。
+- 没有任何用户可达路径：`POST /v1/chat/a1/kernel/turn` 的契约只读 `query/history/conversationId/turnId/timeoutSeconds/inputFiles`（`inputFiles` 只用于数据湖文件，见 §15），其余字段被忽略；`run_turn` 无扩展参数。`test_kernel_extensions.ExtensionTurnBoundaryTest` 断言这两点。
+- `add_software` 特别说明：它**只**把 name+description 放进系统提示词（上游 `library_content_dict`），没有 shell/命令/代码执行语义；名称与描述都做了字符集/长度/控制字符校验，空格、换行、NUL 被拒绝，避免向 prompt 结构注入。
+- 错误码只带 index / 已校验的 basename / 已知 server 名，不回显 description 或 operator 路径；启动日志只输出 `extensions` 的 names/refs/counts（不含 description）。
+- **#532 的白名单证明**（A3 于 2026-11-10 由 PR #544 取消，问题本身仍需证据）：`test_mcp_config.McpWhitelistA3Test` 4 例证明——allowlist 为空时 0 个 stdio server 被加载；文档里任一 `command[0]` 不在精确白名单时整份拒绝、`server_names`/`commands` 为空、`add_mcp` 不被调用；启用文档的 commands 是白名单子集；内核只把 operator YAML 路径交给 `add_mcp`，`command`/`args`/`env` 不经过 HTTP；回合请求没有任何字段或 `run_turn` 参数能进入 MCP 文档（`mcp`/`command`/`args` 均被忽略）。
+
+---
+
+## 15. A5-b：每对话数据隔离、分块输入与 Q5 答案截取（2026-11-10）
+
+分支 `cursor/b4-kernel-ext-20261110`，与 §14 同一 PR。依据 `docs/biomni-1to1-next-phase-20261109.md` §3 A5（Q2、Q5），**未做** A5 第 0 步的 ssh 只读核查（由 Lead 处理），未部署。
+
+### 15.1 Q2：每对话独立工作目录 + 每轮只保留本轮输入
+
+- 路径：`<BIOGENIUS_A1_KERNEL_WORK_DIR>/conversations/<conversationId>/`；上游 `A1` 自己再拼 `/biomni_data`（`a1.py:202`），data lake 即 `<conv>/biomni_data/data_lake`。conversationId 必须是 `[A-Za-z0-9][A-Za-z0-9_-]{0,119}`，无法含 `/`、`..`、NUL。
+- 输入落盘：`POST /v1/chat/a1/kernel/input` 现在必须带 `conversationId`（旧的不带 id 的写法 422 `kernel_conversation_id_invalid`，**故意不保留共享目录回退**），写入该对话的 data lake；写入 `.<name>.upload` 临时文件，整文件 sha256 匹配后才原子 rename，回合永远看不到半截文件。
+- 每轮开始前：`prepare_conversation_workdir(conversationId, inputFiles)` 删除该对话 data lake 里不在本轮 `inputFiles` 中的文件（含未完成的 `.upload`），因此上一轮/别的对话的输入不会出现在本轮的 prompt 里。
+- 回合请求新增 `inputFiles`（≤16 个 basename，`a1_kernel_contract.validate_input_files`）；服务端把它交给 runner → `adapter.run_turn(input_files=…)` → `_register_turn_inputs` 用上游 `A1.add_data` 注册本轮文件（A5-b 与 B4 共用实现，未在 TS 重写）。
+- 读回隔离：`GET /v1/chat/a1/kernel/files?conversationId=` 只列该对话子树；`GET /v1/chat/a1/kernel/file?path=…&conversationId=` 拒绝跨对话路径（404）。TS 侧 `kernel-artifacts.ts` 的 snapshot/collect 都带 conversationId，并额外过滤 `conversations/<其他对话>/` 路径（旧共享布局路径仍兼容一次升级）。
+- 分块上传：JSON body 上限 1 MB，TS 以 512 KiB 分块（`KERNEL_INPUT_CHUNK_BYTES`）顺序发送 `offset/complete`；服务端校验 offset 连续、单文件 ≤ `BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES`（默认 64 MiB，只能下调不能上调，非法值启动失败 `a1_kernel_input_max_bytes_invalid`）。
+- TS 侧最小接线：`stageKernelProjectFiles(..., {conversationId})`、`runKernelA1Turn` body 的 `inputFiles`、`a1-turn.ts` 的 `kernelInputFiles`、`engine.ts` 传入 `conv.id` 与 `stagedInputs`。A5-a（附件选择、事实块、交付要求）不在本 PR 范围内，本 PR 没有改选择规则与事实块。
+
+### 15.2 Q5：答案只取最后一个位于 `</think>` 之后的 `<solution>`
+
+`adapter._solution_text` 改为：先找最后一个 `</think>`，只考虑其后的 `<solution>` 起点；从后往前取第一个有 `</solution>` 配对的块。**只改展示/返回的答案字符串**，上游图、终止规则、`parse_error` 判定与 SSE 事件不变。登记为 `divergent-ux`：
+
+- 上游原写法：`a1.py:1433`、`2777`、`2910` 均取**第一个** `<solution>...</solution>`；模型在正文里先提到 `<solution>` 字面量时，会把那段散文一起截进答案（用户实测现象）。
+- 我们的偏离：只影响内核适配层返回给 BioAgent 的 `answer`/`reply`；上游 `A1` 源码未改（`upstream/` 只读）。
+- manifest 登记：`scripts/biomni-parity-manifest.mjs` 属 A4 独占文件，本 PR 未改；本节的 `divergent-ux` 标记与上游行号作为登记依据，待 A4 在生成脚本里落账。
+
+### 15.3 验证（真实输出）
+
+| 命令 | 结果 |
+|---|---|
+| `py -3 -B -S services/biomni-worker/test_a1_kernel_isolation.py` | `Ran 27 tests … OK`（跨对话不可见、旧输入不残留、分块/offset/digest、cap、Q5 双标签） |
+| `py -3 -B -S services/biomni-worker/test_kernel_extensions.py` | `Ran 40 tests … OK (skipped=1)` |
+| `py -3 -B -S services/biomni-worker/test_a1_kernel_server.py` | `Ran 10 tests … FAILED (failures=1)`：唯一失败是既有 `KernelServerTurnTest` 需要本机没有的 pandas/langgraph，与本次改动无关（基线同样 1 failure） |
+| `py -3 -B -S services/biomni-worker/test_rpc.py` | `Ran 24 tests … OK` |
+| `py -3 -B -S services/biomni-worker/test_mcp_config.py` | `Ran 29 tests … OK (skipped=2)`（#532 白名单证明移到本文件，见 §14.6） |
+| `py -3 -B -m unittest discover -s tests -p "test_biomni_migration.py" -v` | `Ran 10 tests … OK` |
+| `py -3 -B -S services/biomni-worker/test_authorized_data_plane.py` | `Ran 4 tests … FAILED (errors=4)`：本机 Windows 无 bwrap，该套件按 ci-linux 只在 Linux+bubblewrap 下执行（基线同样 4 errors） |
+| `npx tsc --noEmit` | exit 0 |
+| `npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/a1-kernel-transport.test.ts` | `tests 10 / pass 10 / fail 0`（含新增分块上传 2 例） |
+
+**Not claimed**：未运行真实内核服务、provider 模型、live-smoke、proto-e2e；未部署任何 unit；未做 A5 第 0 步的 ssh 只读核查；未清理 `biomni-a1` 上旧的共享 data_lake（等待 O10 用户决定）；A5-a 的附件选择/事实块/交付要求规则不在本 PR。
