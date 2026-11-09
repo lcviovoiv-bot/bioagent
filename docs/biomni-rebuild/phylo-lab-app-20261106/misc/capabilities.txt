@@ -1,0 +1,694 @@
+项目
+技能
+流水线
+帮助
+CL
+PROJECT
+Quick Tasks
+搜索
+Ctrl+K
+任务
+新建任务
+等待输入
+7
+Loss-of-Function Constraint Analysis
+17h ago
+Sarek Variant Calling Pipeline Setup
+17h ago
+WES Variant Calling and Analysis Report
+17h ago
+Sarek Variant Calling Pipeline Setup
+17h ago
+Gene Constraint Analysis Report
+17h ago
+Analyze gene expression data
+2w ago
+Explore a GEO dataset
+2w ago
+Target Atlas (beta)
+11h ago
+MJFF T2T Parkinson's Atlas
+11h ago
+MJFF T2T Parkinson's Atlas
+18h ago
+Data Analysis Complete Pipeline
+1d ago
+Data Analysis Complete Pipeline (1)
+3d ago
+Data Analysis Complete Pipeline (2)
+3d ago
+Target Atlas (beta)
+1w ago
+MJFF T2T Parkinson's Atlas
+1w ago
+MJFF T2T Parkinson's Atlas
+1w ago
+MJFF T2T Parkinson's Atlas
+1w ago
+REA private pkg dump (1)
+2w ago
+Greeting Response Task
+2w ago
+Greeting Response Request
+2w ago
+REA private pkg dump
+2w ago
+What can Biomni help me with?
+2w ago
+云盘
+User uploads
+Published results
+New
+No published results yet. Drag results here to publish them.
+项目
+Quick Tasks
+你好，C
+
+我是 Biomni，您的虚拟研究协作者——专为推理、计算和迭代而设计。
+
+今天我能帮您处理什么生物医学任务？
+自动
+Standard
+我在自动扩展的机器上运行您的分析。
+BIOMNI APPS
+MJFF T2T Parkinson's Atlas
+Target Atlas (beta)
+EXPLORE BIOMNI CAPABILITIES
+DRUG DISCOVERY
+PK/PD & pharmacometrics
+
+Population PK, exposure-response modeling, and dose selection.
+
+Start
+Skill
+GENERAL
+Wet-lab characterization (Adaptyv)
+
+Order and read out protein binding / expression assays via Adaptyv Bio.
+
+Start
+GENOMICS & GENETICS
+Polygenic risk scores
+
+Compute PRS from PGS Catalog weights with population comparison.
+
+Start
+Skill
+Browse all capabilities
+→
+Browse all capabilities
+All
+Genomics & Genetics
+Transcriptomics
+Epigenomics
+Proteomics & Metabolomics
+Multi-omics
+Functional enrichment
+Drug Discovery
+Molecular Design
+Experimental Design
+Literature
+General
+LITERATURE
+Preclinical-Literature-Review
+
+Review preclinical literature and extract structured in-vitro / in-vivo findings.
+
+Start
+Skill
+LITERATURE
+Clinical-trial landscape
+
+Map the trial landscape for a disease by mechanism, phase, and sponsor.
+
+Start
+Skill
+GENERAL
+Omics dataset retrieval
+
+Find, catalog, and relevance-audit public omics datasets across repositories.
+
+Start
+Skill
+DRUG DISCOVERY
+Target–disease evidence
+
+Query Open Targets for target–disease associations and supporting evidence.
+
+Start
+Skill
+DRUG DISCOVERY
+Target prioritization (scRNA-seq)
+
+End-to-end disease analysis with genetic evidence to prioritize targets.
+
+Start
+Skill
+GENOMICS & GENETICS
+GWAS → function (TWAS)
+
+Identify causal genes and targets from GWAS via TWAS.
+
+Start
+Skill
+GENOMICS & GENETICS
+Fine-mapping
+
+Prioritize likely-causal variants at GWAS loci.
+
+Start
+Skill
+GENOMICS & GENETICS
+Mendelian randomization
+
+Test causal trait relationships from GWAS summary statistics.
+
+Start
+Skill
+GENOMICS & GENETICS
+Polygenic risk scores
+
+Compute PRS from PGS Catalog weights with population comparison.
+
+Start
+Skill
+GENOMICS & GENETICS
+Variant annotation
+
+Annotate VCF variants for function, clinical significance, pathogenicity.
+
+Start
+Skill
+TRANSCRIPTOMICS
+RNA-seq differential expression
+
+Differential expression from bulk RNA-seq counts (DESeq2).
+
+Start
+Skill
+TRANSCRIPTOMICS
+Gene co-expression networks
+
+Identify modules and hub genes from RNA-seq.
+
+Start
+Skill
+FUNCTIONAL ENRICHMENT
+Functional enrichment
+
+GSEA / ORA enrichment from differential-expression results.
+
+Start
+Skill
+TRANSCRIPTOMICS
+scRNA-seq core analysis
+
+Raw data → clustering → cell-type annotation (Scanpy / Seurat).
+
+Start
+Skill
+TRANSCRIPTOMICS
+Trajectory & pseudotime
+
+Differentiation trajectories, pseudotime, and RNA velocity.
+
+Start
+Skill
+TRANSCRIPTOMICS
+Cell–cell communication
+
+Ligand–receptor interaction networks from scRNA-seq.
+
+Start
+Skill
+TRANSCRIPTOMICS
+Gene regulatory networks
+
+TF regulatory networks and cell-level TF activity (SCENIC).
+
+Start
+Skill
+TRANSCRIPTOMICS
+Pooled CRISPR screens
+
+Perturb-seq / CROP-seq single-cell screen analysis.
+
+Start
+Skill
+TRANSCRIPTOMICS
+Spatial transcriptomics
+
+10x Visium QC → spatial domains → neighborhood enrichment.
+
+Start
+Skill
+EPIGENOMICS
+ChIP-Atlas peak enrichment
+
+Peak enrichment across 433k+ public ChIP-seq experiments.
+
+Start
+Skill
+EPIGENOMICS
+ChIP-Atlas differential analysis
+
+Differential peaks / methylation between conditions.
+
+Start
+Skill
+EPIGENOMICS
+ChIP-Atlas target genes
+
+Pre-computed target genes for any transcription factor.
+
+Start
+Skill
+MULTI-OMICS
+Upstream-regulator analysis
+
+Integrate TF binding with RNA-seq DE to find drivers.
+
+Start
+Skill
+PROTEOMICS & METABOLOMICS
+Proteomics differential expression
+
+Differential protein expression on mass-spec data (limma / DEqMS).
+
+Start
+Skill
+MULTI-OMICS
+Multi-omics integration
+
+Integrate 2+ omics layers into latent factors (MOFA+).
+
+Start
+Skill
+MULTI-OMICS
+Bulk multi-omics clustering
+
+Cluster samples / features across transcriptomics, proteomics, metabolomics.
+
+Start
+Skill
+MULTI-OMICS
+Microbiome analysis
+
+Community analysis of microbiome data.
+
+Start
+Skill
+MULTI-OMICS
+Disease progression (longitudinal)
+
+Reconstruct progression trajectories from longitudinal patient omics.
+
+Start
+Skill
+EXPERIMENTAL DESIGN
+Experimental design & statistics
+
+Power analysis, sample size, batch design, multiple-testing correction.
+
+Start
+Skill
+MOLECULAR DESIGN
+sgRNA / CRISPR design
+
+Design guides for knockout, CRISPRa, or CRISPRi.
+
+Start
+Skill
+MOLECULAR DESIGN
+Primer / PCR design
+
+Primers for PCR, qPCR, TaqMan, and sequencing.
+
+Start
+Skill
+MOLECULAR DESIGN
+Protein structure prediction
+
+Predict 3D structure (AlphaFold / Boltz / Chai / ESMFold).
+
+Start
+Skill
+MOLECULAR DESIGN
+Binder & antibody design
+
+De-novo binder / antibody design (RFdiffusion / RFantibody).
+
+Start
+Skill
+DRUG DISCOVERY
+Binding-affinity ML model
+
+Build and validate ML models for binding affinity (DeepPurpose).
+
+Start
+Skill
+DRUG DISCOVERY
+ADMET & docking
+
+Predict ADMET properties and dock small molecules (AutoDock Vina).
+
+Start
+Skill
+MULTI-OMICS
+Biomarker-panel design
+
+Minimal biomarker panels via LASSO with cross-validation.
+
+Start
+Skill
+MULTI-OMICS
+Survival & clinical outcomes
+
+Kaplan–Meier, Cox regression, and risk stratification.
+
+Start
+Skill
+GENERAL
+Create your own skill
+
+Package and share reusable skills and workflows for your team.
+
+Start
+Skill
+DRUG DISCOVERY
+Direction-of-effect concordance
+
+Per-gene activate-vs-inhibit consensus across genetics, screens, drug MoA, and KO phenotype.
+
+Start
+Skill
+GENOMICS & GENETICS
+Genetic constraint gating
+
+Flag loss-of-function-intolerant genes from gnomAD constraint (LOEUF / pLI).
+
+Start
+Skill
+GENOMICS & GENETICS
+Clinical-variant & allelic series
+
+Build allelic series from ClinVar and add CIViC evidence levels and therapies.
+
+Start
+Skill
+GENOMICS & GENETICS
+Cancer cohort genomics
+
+Mutation and CNA frequencies per gene across TCGA / MSK cohorts (cBioPortal).
+
+Start
+Skill
+DRUG DISCOVERY
+Cell-surface antigen discovery
+
+Nominate ADC / CAR-T surface targets from scRNA expression, Surfaceome, and essentiality.
+
+Start
+Skill
+TRANSCRIPTOMICS
+Virtual cell perturbation prediction
+
+Predict single-cell perturbation responses with foundation models (scGPT).
+
+Start
+Skill
+TRANSCRIPTOMICS
+Consensus disease signature
+
+Build a consensus disease up/down signature across multiple transcriptome studies.
+
+Start
+Skill
+MULTI-OMICS
+Signature reversal (connectivity map)
+
+Find perturbations that reverse a disease signature (LINCS L1000).
+
+Start
+Skill
+TRANSCRIPTOMICS
+Single-cell Census query
+
+Query CZ CELLxGENE Census for expression and case/control pseudobulk DE.
+
+Start
+Skill
+DRUG DISCOVERY
+Drug bioactivity & potency profile
+
+Pull IC50 / Ki / Kd for a drug vs. target and off-targets (ChEMBL).
+
+Start
+Skill
+MOLECULAR DESIGN
+Ligand binding-mode analysis
+
+Map binding-pocket residue contacts from the best co-crystal structure (RCSB PDB).
+
+Start
+Skill
+TRANSCRIPTOMICS
+Cell-therapy product QC scorecard
+
+Single-cell QC of cell-therapy products.
+
+Start
+Skill
+LITERATURE
+Literature-Review
+
+Search and synthesize the published literature on any target, disease, or topic.
+
+Start
+Skill
+LITERATURE
+Target-anchored trial pull
+
+Pull ClinicalTrials.gov records per target — phase, status, sponsor, NCT.
+
+Start
+Skill
+LITERATURE
+Methods landscape review
+
+Benchmark-bound comparison of methods, tools, and pipelines for a task
+
+Start
+Skill
+GENERAL
+Branded deliverables & figures
+
+Generate branded PDF / DOCX / PPTX reports and publication figures from results.
+
+Start
+GENERAL
+Wet-lab characterization (Adaptyv)
+
+Order and read out protein binding / expression assays via Adaptyv Bio.
+
+Start
+DRUG DISCOVERY
+Tissue expression specificity & safety
+
+Target expression across tissues (GTEx / HPA) for specificity and on-target safety.
+
+Start
+Skill
+DRUG DISCOVERY
+Target tractability & druggability
+
+Assess druggability - pocket detection and Open Targets tractability buckets.
+
+Start
+Skill
+DRUG DISCOVERY
+Knowledge-graph target reasoning
+
+Multi-hop evidence over biomedical knowledge graphs (PrimeKG / TxGNN) to rank targets.
+
+Start
+Skill
+DRUG DISCOVERY
+Drug repurposing & indication expansion
+
+Reposition assets using repurposing hubs and LINCS signatures.
+
+Start
+Skill
+DRUG DISCOVERY
+Pharmacovigilance & AE signal detection
+
+Adverse-event signal detection from FAERS / OpenFDA.
+
+Start
+Skill
+GENOMICS & GENETICS
+Variant calling from sequencing
+
+Call variants from FASTQ / BAM (GATK / DeepVariant) to VCF.
+
+Start
+Skill
+GENOMICS & GENETICS
+Immune repertoire (TCR/BCR)
+
+AIRR-seq clonality and diversity for immune repertoires.
+
+Start
+Skill
+TRANSCRIPTOMICS
+RNA-seq from raw FASTQ
+
+Alignment and quantification from raw reads (STAR / Kallisto) to counts.
+
+Start
+Skill
+EPIGENOMICS
+scATAC-seq / multiome / CITE-seq
+
+Chromatin accessibility and multimodal single-cell analysis.
+
+Start
+Skill
+DRUG DISCOVERY
+Large-scale virtual screening
+
+Dock and score compound libraries at scale; hit triage and SAR.
+
+Start
+Skill
+MOLECULAR DESIGN
+Generative molecule design & retrosynthesis
+
+De-novo molecule generation, scoring, and synthesizability / retrosynthesis.
+
+Start
+Skill
+MOLECULAR DESIGN
+Antibody developability & humanization
+
+Liability, immunogenicity, and humanization assessment for antibodies.
+
+Start
+Skill
+MOLECULAR DESIGN
+Cell-therapy / CAR design
+
+CAR construct design and cell-therapy screen readout analysis.
+
+Start
+Skill
+DRUG DISCOVERY
+PK/PD & pharmacometrics
+
+Population PK, exposure-response modeling, and dose selection.
+
+Start
+Skill
+MULTI-OMICS
+Flow cytometry analysis
+
+Automated gating and clustering of cytometry data.
+
+Start
+Skill
+DRUG DISCOVERY
+Off-target & safety pharmacology
+
+Secondary pharmacology, hERG, and selectivity liability prediction.
+
+Start
+Skill
+MULTI-OMICS
+Real-world evidence (RWE)
+
+Outcomes analysis across real-world EHR / claims cohorts.
+
+Start
+Skill
+EXPERIMENTAL DESIGN
+Clinical trial design & simulation
+
+Adaptive and enrichment trial designs with simulation.
+
+Start
+Skill
+LITERATURE
+Evidence synthesis & meta-analysis
+
+Pooled effect estimates and systematic evidence synthesis.
+
+Start
+Skill
+MOLECULAR DESIGN
+Targeted protein degradation design
+
+Design PROTACs and molecular glues for targeted protein degradation.
+
+Start
+Skill
+TRANSCRIPTOMICS
+Immune-cell deconvolution
+
+Estimate cell-type composition from bulk expression (CIBERSORT-style).
+
+Start
+Skill
+EXPERIMENTAL DESIGN
+Microplate layout design
+
+Design optimized microplate layouts with randomization, edge effect mitigation, and covariate balancing.
+
+Start
+Skill
+TRANSCRIPTOMICS
+Bulk RNA-seq pipeline
+
+Run nf-core/rnaseq for quality control, alignment, and gene quantification from FASTQ files.
+
+Start
+Pipeline
+TRANSCRIPTOMICS
+Single-cell RNA-seq pipeline
+
+Run nf-core/scrnaseq to process single-cell FASTQ files into quality-controlled count matrices.
+
+Start
+Pipeline
+GENOMICS & GENETICS
+Variant calling pipeline
+
+Run nf-core/sarek on sequencing data for germline or tumor/normal variant calling.
+
+Start
+Pipeline
+GENERAL
+SOON
+Citation hard-gate (anti-hallucination)
+
+In development
+
+GENERAL
+SOON
+Digital pathology & imaging
+
+In development
+
+DRUG DISCOVERY
+SOON
+Target essentiality & dependency
+
+In development
+
+DRUG DISCOVERY
+SOON
+Synthetic-lethal paralogs
+
+In development
+
+Showing 84 of 84

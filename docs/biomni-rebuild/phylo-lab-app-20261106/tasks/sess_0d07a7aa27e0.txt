@@ -1,0 +1,180 @@
+项目
+技能
+流水线
+帮助
+CL
+PROJECT
+Quick Tasks
+搜索
+Ctrl+K
+任务
+新建任务
+等待输入
+7
+Loss-of-Function Constraint Analysis
+17h ago
+Sarek Variant Calling Pipeline Setup
+17h ago
+WES Variant Calling and Analysis Report
+17h ago
+Sarek Variant Calling Pipeline Setup
+17h ago
+Gene Constraint Analysis Report
+17h ago
+Analyze gene expression data
+2w ago
+Explore a GEO dataset
+2w ago
+Target Atlas (beta)
+11h ago
+MJFF T2T Parkinson's Atlas
+11h ago
+MJFF T2T Parkinson's Atlas
+17h ago
+Data Analysis Complete Pipeline
+1d ago
+Data Analysis Complete Pipeline (1)
+3d ago
+Data Analysis Complete Pipeline (2)
+3d ago
+Target Atlas (beta)
+1w ago
+MJFF T2T Parkinson's Atlas
+1w ago
+MJFF T2T Parkinson's Atlas
+1w ago
+MJFF T2T Parkinson's Atlas
+1w ago
+REA private pkg dump (1)
+2w ago
+Greeting Response Task
+2w ago
+Greeting Response Request
+2w ago
+REA private pkg dump
+2w ago
+What can Biomni help me with?
+2w ago
+云盘
+User uploads
+Published results
+New
+No published results yet. Drag results here to publish them.
+Quick Tasks
+/
+WES Variant Calling and Analysis Report
+variant-calling-from-sequencing
+分享
+Transfer
+布局
+32s
+
+Call germline variants from a whole-exome sequencing dataset using GATK and DeepVariant, and produce an annotated VCF. Generate a PDF report with an intro, methods, results, conclusions and figures from all of the analyses you perform.
+
+Understood — I'll run the germline WES pipeline (GATK HaplotypeCaller + DeepVariant dual-calling, concordance, target-aware QC) and deliver a PDF report with an annotated VCF. First let me check what input data you've provided (FASTQs, BAM, reference build, capture BED) so the plan matches what's actually available.
+
+Planning WES germline variant-calling pipeline
+0ms
+List uploaded files and existing results
+498ms
+
+No WES data is present — only an unrelated airway RNA-seq count matrix. Let me check what tools and reference resources exist in the environment before asking you about data sources.
+
+Check installed bioinformatics tools
+95ms
+Look for local reference genome resources
+0ms
+Inspect /opt contents and conda envs
+101ms
+
+The environment has bwa, samtools, bedtools, and GATK 4.6.2, but no reference genome, no bcftools/mosdepth/snpEff (installable), and — critically — no WES data uploaded (only an unrelated airway RNA-seq count matrix). Before I can write a decision-complete plan, I need your input on data source and scope.
+
+Before I proceed, I'd like to clarify a few things:
+
+1. Data source
+
+No WES data (FASTQ or BAM) is uploaded in this session. Where should the sequencing data come from?
+
+Public GIAB HG002 exome
+
+Download the NIST Genome in a Bottle HG002 (Ashkenazim son) exome dataset. Real public data, and it unlocks optional truth-set accuracy benchmarking against the GIAB truth VCF.
+
+I'll upload my own
+
+You provide paired-end FASTQs (and ideally the capture-kit BED) in a follow-up message before execution starts.
+
+I'll upload a BAM
+
+You provide an aligned BAM instead of raw reads; I skip alignment and go straight to dual-calling.
+
+Other
+2. Build
+
+Which reference genome build should the pipeline use? (All resources — reference, dbSNP, annotation, truth set — must match; a mismatch silently corrupts results.)
+
+GRCh38 (recommended)
+
+Current standard; best support from GATK, DeepVariant models, snpEff, and GIAB truth sets. Use chr-prefixed UCSC-style contig names.
+
+GRCh37/hg19
+
+Use if your downstream annotation or prior data is hg19-based.
+
+You decide
+
+I'll pick GRCh38 and record it as an explicit assumption.
+
+Other
+3. Scope
+
+Dual-calling a full exome (GATK + DeepVariant) on this 8-CPU sandbox takes roughly 8-14 h total including downloads. How should I scope the run?
+
+Pilot chr20, then full exome
+
+Validate the full pipeline on chr20 first (~1-2 h), then run the complete exome. Checkpoints between stages; safest use of the 24 h sandbox limit.
+
+Full exome directly
+
+Run everything on the whole exome in one pass. Faster if it works, but a late failure costs the most time.
+
+Chr20 pilot only
+
+Deliver a validated single-chromosome result set and report; fastest turnaround, clearly labeled as a pilot.
+
+Other
+4. Benchmarking
+
+If HG002 (or another GIAB sample) is used, should I also benchmark accuracy against the GIAB truth set with hap.py? (This is the only step that measures correctness — caller agreement alone does not.)
+
+Yes, include hap.py
+
+Adds precision/recall/F1 per caller — the only step that measures correctness, not just agreement. Adds ~1-2 h and a conda install of hap.py.
+
+No, concordance only
+
+Caller-vs-caller Jaccard concordance and QC only; report states the concordance-is-not-accuracy caveat.
+
+You decide
+
+I'll include it if HG002 data is used, since the truth set is available and it materially strengthens the report.
+
+Other
+Submit
+Use the  Review button to have a second AI verify the agent's work
+问我任何问题...
+自动
+Standard
+待办
+
+暂无待办列表
+
+多步骤任务会显示待办项
+
+结果
+
+暂无结果
+
+文件将显示在此处
+
+计算
+笔记
