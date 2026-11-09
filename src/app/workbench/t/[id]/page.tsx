@@ -41,7 +41,6 @@ export default async function TaskPage({
     <BioAgentShell
       activeRail="projects"
       compactSidebarOnMobile
-      initialSidebarWidth={320}
       capturedTasks={capturedSession ? CAPTURED_TASKS : undefined}
       capturedFiles={capturedSession ? CAPTURED_FILES : undefined}
       capturedProjectName={capturedSession ? "Quick Tasks" : undefined}

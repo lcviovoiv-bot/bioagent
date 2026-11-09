@@ -2904,7 +2904,7 @@ function ChatSession({
               ref={scrollRef}
               className="min-h-0 flex-1 overflow-y-auto [&::-webkit-scrollbar]:w-4 [&::-webkit-scrollbar-track]:bg-transparent"
             >
-            <div className="space-y-4 px-4 p-4 pt-6 lg:px-6">
+            <div className="mx-auto w-full max-w-[760px] space-y-4 px-4 p-4 pt-6 lg:px-6">
               {messages.length === 0 && !sending ? (
                 <div className="flex flex-col items-center justify-center py-24 text-center text-muted-foreground">
                   <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/20">
@@ -2947,6 +2947,7 @@ function ChatSession({
             </div>
             </div>
 
+            <div className="mx-auto w-full max-w-[760px]">
             <Composer
               value={input}
               onChange={setInput}
@@ -2961,6 +2962,7 @@ function ChatSession({
               tip={t(TIPS[tipIndex])}
               onFilesChanged={loadFiles}
             />
+            </div>
             </div>
 
             {/* BioAgent 执行器：只在用户点开某轮计划/轨迹卡时出现。桌面等宽并排，
