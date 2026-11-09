@@ -73,10 +73,39 @@ The UI task brief mentioned 5 follow-up questions; the authoritative capture
 **4**. The fixture ships the 4 real captured questions rather than inventing a
 fifth.
 
-## Verification
+## Build and verification (2026-11-09)
 
-- `npx tsc --noEmit`
-- `npx next build --webpack` (BUILD_ID recorded by the Lead build)
-- Manual route: /workbench/t/captured-airway-20261109 renders the captured
-  transcript, approved plan, final summary, 7 done TODOs and the 40/2/PDF result
-  groups with no network fetch to the live agent APIs.
+Branch `feat/biomni-a1-strict-20261105`, worktree `E:/BioGenius-a1-strict-20261105`.
+
+| Step | Result |
+| --- | --- |
+| `npx tsc --noEmit` (no guard) | exit 0, no errors |
+| `npx next build --webpack` (no `ignoreBuildErrors`) | exit 0 |
+| **BUILD_ID** | **`Grs6GM5H0qsjn51kENqwI`** |
+| Local route (production `next start`, 1680x1050) | `/workbench/t/captured-airway-20261109` renders; 0 console errors |
+
+Commits:
+
+- `bed447f6` feat(captured): replay real 2026-11-09 Biomni airway session (this fixture, registry, route, docs)
+- `d91577b4` fix(ts): clear pre-existing typecheck blockers (BigInt, setEnabled, GitHub icon) - minimal fixes authorised by the Lead
+- `afdf1d4e` feat(task5): render captured Biomni analysis session 1:1 (ui-diff components, task-5)
+
+DOM assertions on the clean build (all true): task title `Bulk RNA-seq Analysis Plan`,
+skill chip `bulk-rnaseq-counts-to-de-deseq2`, captured user prompt, both
+attachments, plan card `data-plan-approval="approved"` with the captured plan
+title/body, final `823 significant genes` summary, `2 sources`, 4 follow-ups,
+capability footer, TODO steps 1 and 7, `execution_trace` and `airway_rnaseq`
+result folders and root `report_airway_rnaseq.pdf`; no preview/download error.
+
+Evidence (committed next to this file in `evidence/`):
+
+| File | Bytes | SHA-256 |
+| --- | ---: | --- |
+| captured-route-top-1680.png | 150482 | b32016efb2085383722b7aca93eff3a037bbecb41d1400d103c128d212730756 |
+| captured-route-viewport-1680.png | 154403 | 53064d9e58dacab60b95ba3c10cee6a03281ea2e25a05bf06ae582138687b624 |
+| metrics-captured-route.json | 1179 | 33035d26824cb55a22bfd5ad313a79172eb092279cc0b64db714a30391377c57 |
+
+Residual visual note (owned by task-5, not this fixture): the existing per-message
+action row (review/like/copy/new-task) also renders under intermediate assistant
+messages; the capture shows it only under the final answer. No data or route
+change is needed for that.
