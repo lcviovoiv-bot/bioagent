@@ -2,7 +2,7 @@ import { prisma } from "@/lib/db";
 import { apiError, apiJson, authenticateApiKey } from "@/lib/api-keys/auth";
 import { hasScope } from "@/lib/api-keys/key";
 import { publicApiLimiter } from "@/lib/api-keys/limit";
-import { messageList, messageView } from "@/lib/api-keys/public-view";
+import { messageList, messageView, sendMessageResult, taskCancelledFromContext, taskView, validateSendMessageInput } from "@/lib/api-keys/public-view";
 
 export const dynamic = "force-dynamic";
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -57,4 +57,34 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const hasMore = rows.length > limit;
   const page = hasMore ? rows.slice(0, limit) : rows;
   return apiJson(messageList(page.map((row) => messageView(row, id)), hasMore));
+}
+/**
+ * WP7-b: `POST /experimental/tasks/{task_id}/messages` (SendMessageRequest).
+ *
+ * Appends one user message to the owned conversation. No model turn is started
+ * here: the reply pipeline stays behind the product's own chat route.
+ */
+export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const { id } = await ctx.params;
+  if (!ID.test(id)) return apiError("invalid_task_id", 400);
+  const identity = await authenticateApiKey(req);
+  if (identity instanceof Response) return identity;
+  if (!hasScope(identity.scopes, "tasks:write")) return apiError("insufficient_scope", 403);
+  if (!publicApiLimiter(identity.keyId).allowed) return apiError("rate_limited", 429);
+
+  const task = await prisma.conversation.findFirst({
+    where: { id, userId: identity.userId },
+    select: { id: true, title: true, createdAt: true, projectId: true, context: true },
+  });
+  if (!task) return apiError("task_not_found", 404);
+  if (taskCancelledFromContext(task.context)) return apiError("task_cancelled", 409);
+
+  const body: unknown = await req.json().catch(() => null);
+  const parsed = validateSendMessageInput(body);
+  if (!parsed.ok) return apiError(parsed.error, 400);
+
+  const message = await prisma.message.create({
+    data: { conversationId: id, role: "user", content: parsed.content },
+  });
+  return apiJson(sendMessageResult(taskView(task), messageView(message, id)), 201);
 }

@@ -63,7 +63,7 @@ export async function GET(req: Request) {
     where: { projectId, userId: identity.userId, ...cursorWhere },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: limit + 1,
-    select: { id: true, title: true, createdAt: true, projectId: true },
+    select: { id: true, title: true, createdAt: true, projectId: true, context: true },
   });
   const hasMore = rows.length > limit;
   const page = hasMore ? rows.slice(0, limit) : rows;
@@ -101,7 +101,7 @@ export async function POST(req: Request) {
 
   const conversation = await prisma.conversation.create({
     data: { userId: identity.userId, projectId: project.id, title: parsed.value.title || null },
-    select: { id: true, title: true, createdAt: true, projectId: true },
+    select: { id: true, title: true, createdAt: true, projectId: true, context: true },
   });
   if (parsed.value.initialMessages.length) {
     await prisma.message.createMany({

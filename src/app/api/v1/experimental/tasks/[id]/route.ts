@@ -18,7 +18,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
 
   const conversation = await prisma.conversation.findFirst({
     where: { id, userId: identity.userId },
-    select: { id: true, title: true, createdAt: true, projectId: true },
+    select: { id: true, title: true, createdAt: true, projectId: true, context: true },
   });
   if (!conversation) return apiError("task_not_found", 404);
   return apiJson(taskView(conversation));
