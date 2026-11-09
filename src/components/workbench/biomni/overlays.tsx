@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   BookOpen,
   Bug,
   Check,
+  CheckCircle2,
   ChevronRight,
   CornerDownLeft,
   FlaskConical,
@@ -1305,3 +1306,87 @@ export function ModelPicker({
     </div>
   );
 }
+
+
+/* ------------------------------------------------------------------ *
+ * Captured-session presentational pieces
+ *
+ * Data-driven cards for the 1:1 Biomni task page (analysis-complete capture).
+ * Copy/status/title all come from the fixture; only layout and tokens live
+ * here so both a live plan card and a captured plan card share one surface.
+ * ------------------------------------------------------------------ */
+
+export function PlanApprovalCard({
+  title,
+  status = "approved",
+  statusLabel,
+  approvedReply,
+  children,
+}: {
+  title: string;
+  status?: "approved" | "pending" | "rejected";
+  statusLabel?: string;
+  approvedReply?: string;
+  children?: ReactNode;
+}) {
+  const label = statusLabel ?? (status === "approved" ? "Approved" : status === "pending" ? "Pending" : "Rejected");
+  return (
+    <div className="mt-3 overflow-hidden rounded-lg border border-border bg-card" data-plan-approval={status}>
+      <div className="flex items-start justify-between gap-3 border-b border-border/60 px-3 py-2.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded border border-border bg-muted/50 text-muted-foreground">
+            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 truncate text-sm font-medium text-foreground" title={title}>
+            {title}
+          </span>
+        </div>
+        <span
+          className={cn(
+            "inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium",
+            status === "approved"
+              ? "border-primary/50 bg-primary/20 text-foreground"
+              : status === "rejected"
+                ? "border-destructive/40 bg-destructive/10 text-destructive"
+                : "border-border bg-muted/50 text-muted-foreground",
+          )}
+          data-plan-status={status}
+        >
+          {status === "approved" ? <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" /> : null}
+          {label}
+        </span>
+      </div>
+      {children ? <div className="px-3 py-2.5 text-sm [&_h2]:mt-4 [&_h2:first-child]:mt-0">{children}</div> : null}
+      {approvedReply ? (
+        <div className="border-t border-border/60 px-3 py-2 text-xs leading-relaxed text-muted-foreground" data-plan-approved-reply="true">
+          {approvedReply}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function SourceBadge({ count, label }: { count: number; label?: string }) {
+  if (!count) return null;
+  return (
+    <span
+      className="inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-xs text-muted-foreground"
+      data-sources={count}
+      title={label}
+    >
+      <Link2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+      {label ?? count + " sources"}
+    </span>
+  );
+}
+
+export function CapabilityNote({ text }: { text: string }) {
+  if (!text) return null;
+  return (
+    <p className="mt-4 flex items-start gap-2 border-t border-border/50 pt-3 text-xs leading-relaxed text-muted-foreground">
+      <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <span className="min-w-0 break-words">{text}</span>
+    </p>
+  );
+}
+

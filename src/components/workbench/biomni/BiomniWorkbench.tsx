@@ -69,10 +69,13 @@ import {
 } from "@/components/workbench/biomni/shell";
 import { relativeTime } from "@/components/workbench/biomni/BiomniShell";
 import {
+  CapabilityNote,
   LAYOUT_PANELS,
   LayoutMenu,
   ModelPicker,
+  PlanApprovalCard,
   ShareDialog,
+  SourceBadge,
   type LayoutPanelKey,
   type ModelTier,
 } from "@/components/workbench/biomni/overlays";
@@ -269,7 +272,149 @@ type ChatMessage = {
   a1Events?: A1StreamEvent[];
   /** Result files this turn produced (already copied into the workspace). */
   artifacts?: MessageArtifact[];
+  /** Uploaded inputs the user attached to this turn (captured sessions). */
+  attachments?: CapturedSessionAttachment[];
 };
+
+/* ------------------------------------------------------------------ *
+ * Captured Biomni session contract (data-driven, no synthetic bytes).
+ *
+ * A replay route (owns src/lib/biomni/captured-sessions/**) mounts
+ * <ChatView capturedSession={fixture} />. Everything the task page shows —
+ * skill chip, plan-approval card, attachments, trace toggles, sources,
+ * follow-ups, capability footer, right-dock TODO steps and result groups —
+ * comes from this fixture, so the exact captured session renders 1:1 while
+ * the live backend keeps using /api/chat + /api/projects unchanged.
+ * ------------------------------------------------------------------ */
+
+export type CapturedSessionAttachment = { name: string; sizeBytes?: number };
+
+export type CapturedPlanStepState = "done" | "running" | "pending";
+
+export type CapturedPlanStep = { label: string; state?: CapturedPlanStepState };
+
+export type CapturedSessionCard =
+  | {
+      kind: "plan-approval";
+      title: string;
+      status: "approved" | "pending" | "rejected";
+      statusLabel?: string;
+      bodyMarkdown: string;
+      approvedReply?: string;
+      steps?: CapturedPlanStep[];
+    }
+  | { kind: "traces"; seconds?: number }
+  | { kind: "sources"; count: number; label?: string }
+  | { kind: "followups"; questions: string[] }
+  | { kind: "capability-footer"; text: string }
+  | { kind: string; [key: string]: unknown };
+
+export type CapturedSessionMessage = {
+  id: string;
+  role: "user" | "assistant" | "run_event" | string;
+  content: string;
+  attachments?: CapturedSessionAttachment[];
+  cards?: CapturedSessionCard[];
+  thinking?: { round: number; text: string }[];
+  a1Events?: unknown[];
+  createdAt?: string;
+};
+
+export type CapturedSessionTodo = {
+  id?: string;
+  label: string;
+  state: CapturedPlanStepState;
+};
+
+export type CapturedSessionResultFile = {
+  name: string;
+  relPath: string;
+  sizeBytes?: number;
+  group?: string;
+  mime?: string;
+  kind?: string;
+  createdAt?: string;
+  /** false/omitted = captured metadata only; never render a fake download. */
+  available?: boolean;
+};
+
+export type CapturedBiomniSession = {
+  conversationId: string;
+  title: string;
+  skill?: string;
+  runtimeLabel?: string;
+  messages: CapturedSessionMessage[];
+  todo?: CapturedSessionTodo[];
+  /** Dock panels that start collapsed (capture: 计算/笔记 are 40px headers). */
+  collapsed?: LayoutPanelKey[];
+  results?: {
+    groups?: { label: string; count: number }[];
+    files: CapturedSessionResultFile[];
+  };
+};
+
+/** A captured result row is metadata-only until a real byte source exists. */
+export const CAPTURED_FILE_PREFIX = "captured:";
+
+export function isCapturedResultFile(file: ResultFile): boolean {
+  return String(file.id || "").startsWith(CAPTURED_FILE_PREFIX) || String(file.relPath || "").startsWith(CAPTURED_FILE_PREFIX);
+}
+
+function capturedCardsOf(message: ChatMessage): CapturedSessionCard[] {
+  return Array.isArray(message.cards) ? (message.cards as CapturedSessionCard[]).filter(
+    (card): card is CapturedSessionCard => Boolean(card) && typeof card === "object" && typeof (card as { kind?: unknown }).kind === "string",
+  ) : [];
+}
+
+function capturedCardOf<K extends CapturedSessionCard["kind"]>(
+  message: ChatMessage,
+  kind: K,
+): Extract<CapturedSessionCard, { kind: K }> | null {
+  const hit = capturedCardsOf(message).find((card) => card.kind === kind);
+  return (hit as Extract<CapturedSessionCard, { kind: K }> | undefined) ?? null;
+}
+
+function capturedMessagesToChat(messages: CapturedSessionMessage[]): ChatMessage[] {
+  return messages.map((message) => ({
+    id: message.id,
+    role: message.role,
+    content: message.content,
+    cards: message.cards,
+    thinking: Array.isArray(message.thinking) ? (message.thinking as ThinkingStep[]) : undefined,
+    a1Events: normalizeA1Events(message.a1Events),
+    attachments: message.attachments,
+  }));
+}
+
+function capturedResultsToResultFiles(files: CapturedSessionResultFile[]): ResultFile[] {
+  return files.map((file) => ({
+    // Metadata-only rows keep a marker id so every action surface can refuse
+    // to fake a download/delete while still showing the captured name.
+    id: file.available ? file.relPath : CAPTURED_FILE_PREFIX + file.relPath,
+    name: file.name,
+    // Dock grouping is folder-based: honour the captured group label; rows
+    // without one (e.g. the root PDF report) stay at the root.
+    relPath: file.group ? file.group + "/" + file.name : file.name,
+    time: relativeTime(file.createdAt),
+    size: typeof file.sizeBytes === "number" ? file.sizeBytes : undefined,
+  }));
+}
+
+/** Right-dock TODO steps: fixture first, else the captured plan card's steps. */
+function capturedTodoItems(session: CapturedBiomniSession | undefined, messages: ChatMessage[]): CapturedSessionTodo[] {
+  if (session?.todo?.length) return session.todo;
+  for (const message of messages) {
+    const plan = capturedCardOf(message, "plan-approval");
+    if (plan?.steps?.length) {
+      return plan.steps.map((step, index) => ({
+        id: `todo-` + index,
+        label: step.label,
+        state: step.state ?? "pending",
+      }));
+    }
+  }
+  return [];
+}
 
 /** Biomni-style visible thinking log: open while the turn is running, folded
  *  once the answer is in the transcript. */
@@ -986,7 +1131,7 @@ function ComputePanelBody({
             );})}
           </ul>
         ) : (
-          <PanelStateView state="empty" title={emptyTab.title} hint={emptyTab.hint} image={panelKey === "compute" ? "/molecule.png" : undefined} />
+          <PanelStateView state="empty" title={emptyTab.title} hint={emptyTab.hint} image="/molecule.png" />
         )}
       </div>
     </div>
@@ -1211,8 +1356,8 @@ function ResultsList({
             <FileText className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />
             <button
               type="button"
-              onClick={() => onPreview(f)}
-              title={t("common.preview", { name: f.name })}
+              onClick={() => { if (!isCapturedResultFile(f)) onPreview(f); }}
+              title={isCapturedResultFile(f) ? "Captured metadata only" : t("common.preview", { name: f.name })}
               className="min-w-0 flex-1 truncate text-left transition-colors hover:text-primary"
             >
               {f.name}
@@ -1260,6 +1405,8 @@ function FileAction({
 }) {
   const cls =
     "inline-flex h-5 w-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground";
+  // Captured metadata-only rows have no byte source: never fake download/delete.
+  if (isCapturedResultFile(file)) return null;
   if (kind === "download") {
     // Prefer the server-provided href; for a project file the canonical URL is
     // built from relPath alone (it already carries the user prefix).
@@ -1656,7 +1803,10 @@ export function DockPanel({
   empty,
   conversationId,
   todoState,
+  todoItems = [],
   resultsState,
+  defaultCollapsed = false,
+  equalSplit = false,
   computeState,
   jobs,
   onRetryTodo,
@@ -1674,7 +1824,13 @@ export function DockPanel({
   empty: { titleKey: MessageKey; hintKey: MessageKey };
   conversationId: string;
   todoState: PanelLoadState;
+  /** Captured TODO steps (fixture) render in place of the empty state. */
+  todoItems?: CapturedSessionTodo[];
   resultsState: PanelLoadState;
+  /** Start minimized to a single header row (captured 计算/笔记 state). */
+  defaultCollapsed?: boolean;
+  /** Captured dock splits 待办/结果 into equal halves (no fixed result height). */
+  equalSplit?: boolean;
   computeState: PanelLoadState;
   jobs: ComputeJob[];
   onRetryTodo: () => void;
@@ -1705,7 +1861,7 @@ export function DockPanel({
     }
   };
   /** 标题栏下箭头：最小化到只剩标题条 */
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(Boolean(defaultCollapsed));
   const isResults = panelKey === "results";
 
   // 计算标题旁的「?」说明浮层与「通知」静音开关
@@ -1747,7 +1903,7 @@ export function DockPanel({
           "flex min-h-0 flex-col overflow-hidden",
           collapsed
             ? "shrink-0"
-            : first
+            : equalSplit || first
               ? "flex-1"
               : "shrink",
           !collapsed && "min-h-[110px]",
@@ -1755,7 +1911,7 @@ export function DockPanel({
         style={
           collapsed
             ? { height: 40 }
-            : first
+            : equalSplit || first
               ? undefined
               : { height: Math.max(drag.height, 110) }
         }
@@ -1847,7 +2003,7 @@ export function DockPanel({
                       </div>
                     ) : null}
                   </div>
-                  <DownloadAllMenu files={shown} />
+                  <DownloadAllMenu files={shown.filter((file) => !isCapturedResultFile(file))} />
                 </>
               )}
               {panelKey === "compute" && (
@@ -1928,6 +2084,40 @@ export function DockPanel({
                   retryLabel={t("panel.retry")}
                   onRetry={onRetryTodo}
                 />
+              ) : todoItems.length > 0 ? (
+                <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2" data-panel-todo-list="true">
+                  <ul className="space-y-0.5 text-sm">
+                    {todoItems.map((item, i) => (
+                      <li key={item.id ?? "todo-" + i} className="flex items-start gap-2 rounded-md px-2 py-1.5">
+                        <span
+                          className={cn(
+                            "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border",
+                            item.state === "done"
+                              ? "border-primary bg-primary text-primary-foreground"
+                              : item.state === "running"
+                                ? "border-primary/60"
+                                : "border-border",
+                          )}
+                          data-todo-state={item.state}
+                        >
+                          {item.state === "done" ? (
+                            <Check className="h-3 w-3" strokeWidth={3} />
+                          ) : item.state === "running" ? (
+                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
+                          ) : null}
+                        </span>
+                        <span
+                          className={cn(
+                            "min-w-0 flex-1 break-words",
+                            item.state === "done" ? "text-muted-foreground" : "text-foreground",
+                          )}
+                        >
+                          {item.label}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ) : (
                 <PanelStateView
                   state="empty"
@@ -2230,19 +2420,42 @@ export function ChatView({
   conversationId,
   taskTitle,
   topbarSkill,
+  capturedSession,
 }: {
   conversationId: string;
   taskTitle: string;
   topbarSkill?: string;
+  /** Replay a captured Biomni session without touching the live APIs. */
+  capturedSession?: CapturedBiomniSession;
 }) {
   // Conversation-local drafts, requests and errors must not survive a switch.
-  return <ChatSession key={conversationId} conversationId={conversationId} taskTitle={taskTitle} topbarSkill={topbarSkill} />;
+  return (
+    <ChatSession
+      key={conversationId}
+      conversationId={conversationId}
+      taskTitle={taskTitle}
+      topbarSkill={topbarSkill}
+      capturedSession={capturedSession}
+    />
+  );
 }
 
-function ChatSession({ conversationId, taskTitle, topbarSkill }: { conversationId: string; taskTitle: string; topbarSkill?: string }) {
+function ChatSession({
+  conversationId,
+  taskTitle,
+  topbarSkill,
+  capturedSession,
+}: {
+  conversationId: string;
+  taskTitle: string;
+  topbarSkill?: string;
+  capturedSession?: CapturedBiomniSession;
+}) {
   const router = useRouter();
   const { t } = useI18n();
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const captured = capturedSession;
+  const capturedFiles = useMemo(() => (captured?.results?.files ? capturedResultsToResultFiles(captured.results.files) : []), [captured]);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => (captured ? capturedMessagesToChat(captured.messages) : []));
   const [input, setInput] = useState("");
   const lastAssistantMessageId = [...messages].reverse().find((message) => message.role === "assistant")?.id;
   const [sending, setSending] = useState(false);
@@ -2278,17 +2491,21 @@ function ChatSession({ conversationId, taskTitle, topbarSkill }: { conversationI
   useEffect(() => {
     setAppPanelClosed(false);
   }, [detectedApp]);
-  /** 右侧「结果」区的文件列表 —— 与侧栏云盘同源（/api/projects） */
-  const [projectFiles, setProjectFiles] = useState<ResultFile[]>([]);
+  /** 右侧「结果」区的文件列表 —— 与侧栏云盘同源（/api/projects）；捕获会话用 fixture。 */
+  const [projectFiles, setProjectFiles] = useState<ResultFile[]>(() => capturedFiles);
   /** 下载链接按 relPath 直接拼（relPath 首段就是 userId，不能再加一次） */
   const [userId, setUserId] = useState("");
   /** 右栏四区的载入状态：数据未回来前显示 capture 的 loading 态。 */
   const [messagesLoad, setMessagesLoad] = useState<PanelLoadState>(() =>
-    conversationId ? { status: "loading", error: null } : { status: "ready", error: null },
+    captured || !conversationId ? { status: "ready", error: null } : { status: "loading", error: null },
   );
-  const [filesLoad, setFilesLoad] = useState<PanelLoadState>({ status: "loading", error: null });
+  const [filesLoad, setFilesLoad] = useState<PanelLoadState>(() =>
+    captured ? { status: "ready", error: null } : { status: "loading", error: null },
+  );
   const [computeJobs, setComputeJobs] = useState<ComputeJob[]>([]);
-  const [computeLoad, setComputeLoad] = useState<PanelLoadState>({ status: "loading", error: null });
+  const [computeLoad, setComputeLoad] = useState<PanelLoadState>(() =>
+    captured ? { status: "ready", error: null } : { status: "loading", error: null },
+  );
   const filesSeq = useRef(0);
   const computeSeq = useRef(0);
 
@@ -2343,7 +2560,7 @@ function ChatSession({ conversationId, taskTitle, topbarSkill }: { conversationI
 
   // 顶栏标题：优先用调用方给的，否则从任务列表里按 conversationId 找
   useEffect(() => {
-    if (taskTitle) return;
+    if (captured || taskTitle) return;
     let alive = true;
     void (async () => {
       try {
@@ -2361,9 +2578,10 @@ function ChatSession({ conversationId, taskTitle, topbarSkill }: { conversationI
     return () => {
       alive = false;
     };
-  }, [conversationId, taskTitle]);
+  }, [captured, conversationId, taskTitle]);
 
   const loadMessages = useCallback((id: string) => {
+    if (captured) return Promise.resolve();
     if (!id || conversationRef.current !== id) return Promise.resolve();
     const seq = ++messageLoadSeq.current;
     setMessagesLoad({ status: "loading", error: null });
@@ -2418,18 +2636,19 @@ function ChatSession({ conversationId, taskTitle, topbarSkill }: { conversationI
     conversationRef.current = conversationId;
     // 使任何在途澄清提交失效：旧会话的结果/错误都不允许回填到新会话。
     clarificationSeq.current += 1;
-    const timer = window.setTimeout(() => void loadMessages(conversationId), 0);
+    const timer = captured ? null : window.setTimeout(() => void loadMessages(conversationId), 0);
     return () => {
-      window.clearTimeout(timer);
+      if (timer !== null) window.clearTimeout(timer);
       streamRef.current?.abort();
       streamRef.current = null;
       conversationRef.current = "";
       messageLoadSeq.current += 1;
       clarificationSeq.current += 1;
     };
-  }, [conversationId, loadMessages]);
+  }, [captured, conversationId, loadMessages]);
 
   const loadFiles = useCallback(() => {
+    if (captured) return Promise.resolve();
     const seq = ++filesSeq.current;
     setFilesLoad({ status: "loading", error: null });
     let request: Promise<Response>;
@@ -2476,10 +2695,11 @@ function ChatSession({ conversationId, taskTitle, topbarSkill }: { conversationI
           error: e instanceof Error && e.message ? e.message : "network",
         });
       });
-  }, [conversationId]);
+  }, [captured, conversationId]);
 
   /** 计算区只读本用户的作业列表；失败时保留旧列表并给出重试。 */
   const loadCompute = useCallback(() => {
+    if (captured) return Promise.resolve();
     const seq = ++computeSeq.current;
     setComputeLoad({ status: "loading", error: null });
     let request: Promise<Response>;
@@ -2504,12 +2724,12 @@ function ChatSession({ conversationId, taskTitle, topbarSkill }: { conversationI
           error: e instanceof Error && e.message ? e.message : "network",
         });
       });
-  }, []);
+  }, [captured]);
 
   /** 结果区删除单个文件：走 DELETE /api/files/{id}，随后刷新列表。 */
   const deleteFile = useCallback(
     async (f: ResultFile) => {
-      if (!f.id) return;
+      if (captured || !f.id) return;
       try {
         const res = await fetch(`/api/files/${encodeURIComponent(f.id)}`, {
           method: "DELETE",
@@ -2520,7 +2740,7 @@ function ChatSession({ conversationId, taskTitle, topbarSkill }: { conversationI
         /* 删除失败保持原样，列表不清空 */
       }
     },
-    [loadFiles],
+    [captured, loadFiles],
   );
 
   useEffect(() => {
@@ -2654,14 +2874,18 @@ function ChatSession({ conversationId, taskTitle, topbarSkill }: { conversationI
     const s = elapsed % 60;
     return m > 0 ? `${m}m ${s}s` : `${s}s`;
   }, [elapsed, sending]);
+  /** Captured sessions carry their own chip + runtime readout (6m 44s). */
+  const displaySkill = captured?.skill ?? topbarSkill;
+  const displayRuntime = captured?.runtimeLabel ?? runtimeLabel;
+  const todoItems = useMemo(() => capturedTodoItems(captured, messages), [captured, messages]);
 
   return (
     <>
       <ChatTopbar
         projectName={t("sidebar.quickTask")}
         taskTitle={title || t("chat.task")}
-        skill={topbarSkill}
-        runtimeLabel={runtimeLabel}
+        skill={displaySkill}
+        runtimeLabel={displayRuntime}
         onShare={() => setShareOpen(true)}
         onLayout={setLayoutAnchor}
       />
@@ -2794,6 +3018,9 @@ function ChatSession({ conversationId, taskTitle, topbarSkill }: { conversationI
                 empty={PANEL_EMPTY[p.key]}
                 conversationId={conversationId}
                 todoState={messagesLoad}
+                todoItems={todoItems}
+                defaultCollapsed={captured ? (captured.collapsed ?? ["compute", "notes"]).includes(p.key) : false}
+                equalSplit={Boolean(captured) && (p.key === "todo" || p.key === "results")}
                 resultsState={filesLoad}
                 computeState={computeLoad}
                 jobs={computeJobs}
@@ -2839,10 +3066,24 @@ function ChatSession({ conversationId, taskTitle, topbarSkill }: { conversationI
  * 单条消息 —— 严格对齐存档两种气泡
  * ---------------------------------------------------------------- */
 
-function FollowUpQuestions({ answer, onPick }: { answer: string; onPick?: (question: string) => void }) {
-  const [questions, setQuestions] = useState<string[]>([]);
+function FollowUpQuestions({
+  answer,
+  questions: fixtureQuestions,
+  onPick,
+}: {
+  answer: string;
+  /** Captured session supplies the exact questions; live turns fetch them. */
+  questions?: string[];
+  onPick?: (question: string) => void;
+}) {
+  const fixtureKey = fixtureQuestions?.join("\u0000") ?? "";
+  const [questions, setQuestions] = useState<string[]>(() => (fixtureQuestions?.length ? fixtureQuestions : []));
   const [open, setOpen] = useState(true);
   useEffect(() => {
+    if (fixtureKey) {
+      setQuestions(fixtureKey.split("\u0000"));
+      return;
+    }
     let alive = true;
     const controller = new AbortController();
     void fetch("/api/followups", {
@@ -2855,7 +3096,7 @@ function FollowUpQuestions({ answer, onPick }: { answer: string; onPick?: (quest
       .then((data: { questions?: string[] }) => { if (alive && Array.isArray(data.questions)) setQuestions(data.questions); })
       .catch(() => undefined);
     return () => { alive = false; controller.abort(); };
-  }, [answer]);
+  }, [answer, fixtureKey]);
   if (!questions.length) return null;
   return (
     <div className="mt-4 border-t border-border/50 pt-4">
@@ -2905,6 +3146,12 @@ function MessageRow({
     clarificationCard && ["pending", "processing"].includes(clarificationUiStatus(message.clarificationState))
       ? clarificationError
       : null;
+  const [capturedTracesOpen, setCapturedTracesOpen] = useState(false);
+  const planCard = isUser ? null : capturedCardOf(message, "plan-approval");
+  const tracesCard = capturedCardOf(message, "traces");
+  const sourcesCard = isUser ? null : capturedCardOf(message, "sources");
+  const followUpCard = isUser ? null : capturedCardOf(message, "followups");
+  const capabilityCard = isUser ? null : capturedCardOf(message, "capability-footer");
 
   if (isUser) {
     return (
@@ -2918,6 +3165,36 @@ function MessageRow({
                 </p>
               </div>
             </div>
+            {message.attachments?.length ? (
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground" data-user-attachments="true">
+                {message.attachments.map((attachment) => (
+                  <span key={attachment.name} className="inline-flex min-w-0 items-center gap-1">
+                    <Paperclip className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{attachment.name}</span>
+                  </span>
+                ))}
+              </div>
+            ) : null}
+            {tracesCard ? (
+              <div className="mt-1" data-captured-user-traces="true">
+                <button
+                  type="button"
+                  onClick={() => setCapturedTracesOpen((value) => !value)}
+                  aria-expanded={capturedTracesOpen}
+                  className="inline-flex items-center gap-1 rounded text-[11px] text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  {typeof tracesCard.seconds === "number" ? (
+                    <>
+                      {"Thought for " + tracesCard.seconds + "s"}
+                      <span className="mx-0.5 h-3 w-px bg-border/60" aria-hidden="true" />
+                    </>
+                  ) : null}
+                  {capturedTracesOpen ? "Hide traces" : "Show traces"}
+                  <ChevronRight className={cn("h-3 w-3 transition-transform", capturedTracesOpen && "rotate-90")} aria-hidden="true" />
+                </button>
+                {capturedTracesOpen && message.thinking?.length ? <ThinkingLog steps={message.thinking} /> : null}
+              </div>
+            ) : null}
           </div>
         </div>
         <div className="mt-1 flex items-center justify-end gap-1 opacity-0 transition-opacity group-hover:opacity-100">
@@ -2948,6 +3225,21 @@ function MessageRow({
             </div>
           </div>
 
+          {planCard ? (
+            <PlanApprovalCard
+              title={planCard.title}
+              status={planCard.status}
+              statusLabel={planCard.statusLabel}
+              approvedReply={planCard.approvedReply}
+            >
+              {planCard.bodyMarkdown ? (
+                <ReactMarkdown components={mdComponents} remarkPlugins={[remarkGfm]}>
+                  {planCard.bodyMarkdown}
+                </ReactMarkdown>
+              ) : null}
+            </PlanApprovalCard>
+          ) : null}
+
           {message.artifacts?.length ? <MessageArtifacts artifacts={message.artifacts} /> : null}
 
           {message.thinking?.length ? <ThinkingLog steps={message.thinking} /> : null}
@@ -2958,6 +3250,27 @@ function MessageRow({
               open={executorOpen}
               onToggle={() => onToggleExecutor?.(message.id)}
             />
+          ) : tracesCard ? (
+            <div className="mt-2">
+              <button
+                type="button"
+                onClick={() => setCapturedTracesOpen((value) => !value)}
+                aria-expanded={capturedTracesOpen}
+                className="inline-flex items-center gap-1.5 rounded border border-border/70 bg-card px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-muted/40"
+                data-captured-traces="true"
+              >
+                <Code2 className="h-3 w-3" aria-hidden="true" />
+                {typeof tracesCard.seconds === "number" ? (
+                  <>
+                    {"Thought for " + tracesCard.seconds + "s"}
+                    <span className="mx-1 h-3 w-px bg-border/60" aria-hidden="true" />
+                  </>
+                ) : null}
+                {capturedTracesOpen ? "Hide traces" : "Show traces"}
+                <ChevronRight className={cn("h-3 w-3 transition-transform", capturedTracesOpen && "rotate-90")} aria-hidden="true" />
+              </button>
+              {capturedTracesOpen && message.thinking?.length ? <ThinkingLog steps={message.thinking} /> : null}
+            </div>
           ) : null}
 
           {/* 单列默认布局下保留内联轨迹：思考/执行/观测仍然可读。 */}
@@ -2973,8 +3286,18 @@ function MessageRow({
             />
           )}
 
-          {isLastAssistant && !isUser ? <FollowUpQuestions answer={message.content} onPick={onFollowUp} /> : null}
+          {followUpCard?.questions?.length ? (
+            <FollowUpQuestions answer={message.content} questions={followUpCard.questions} onPick={onFollowUp} />
+          ) : isLastAssistant && !isUser ? (
+            <FollowUpQuestions answer={message.content} onPick={onFollowUp} />
+          ) : null}
+          {capabilityCard?.text ? <CapabilityNote text={capabilityCard.text} /> : null}
           <div className="mt-2 flex flex-wrap items-center justify-end gap-1">
+            {sourcesCard ? (
+              <div className="mr-auto">
+                <SourceBadge count={sourcesCard.count} label={sourcesCard.label} />
+              </div>
+            ) : null}
             <div className="flex flex-wrap items-center justify-end gap-1">
               <button
                 type="button"
