@@ -910,7 +910,7 @@ export function BioAgentShell({
         />
       )}
 
-      {sidebarCollapsed && !hideSidebar ? (
+      {(sidebarCollapsed || tasksCollapsed) && !hideSidebar ? (
         <button
           type="button"
           aria-label="通知"
