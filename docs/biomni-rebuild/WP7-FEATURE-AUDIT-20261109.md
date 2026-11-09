@@ -293,3 +293,16 @@ BioAgent 没有独立的"上传文件"表：项目输入数据在 `Dataset`（�
 - 测试 `tests/public-projects.test.ts` 5 用例（视图、列表游标、创建校验、更新校验、limit 边界）。
 
 公开 API 至此 **19/24** 操作；剩余 5 个是 files 上传 intent/分片/finalize/content（需要对象存储签名 URL）与 tasks review（需要真实评审执行）。
+
+### 3.23 三档模型 tier 选择器接线（WP7-a 第二步）
+
+§3.15 结尾登记的两项"未做"（选择器 UI、按档位路由）本轮补齐。要点：这是**部署级 tier 枚举 → 模型名映射**，与 §3.15 的 `ModelProfile`（用户自存、落库、设置页管理）是两层，不互相替代、不改 `ModelProfile` 表。
+
+- **纯逻辑** `src/lib/agent/biomni/model-tier.ts`：`MODEL_TIERS = ["standard","fast","max"]`（与公开 API `CreateTaskRequest.model` 同一枚举）；`normalizeModelTier()`（缺省/非法 → `standard`，宽容侧用）；`validateModelTier()`（缺省 → `standard`，其它非法值返回错误，HTTP 侧用）；`resolveTierModel(tier, env)` 每档读 `BIOAGENT_MODEL_STANDARD` / `BIOAGENT_MODEL_FAST` / `BIOAGENT_MODEL_MAX`，未配置（含空串/纯空白）时回落**引擎现有默认模型**并标记 `source:"default"`。默认模型优先级镜像 `resolveLlmConfig()`（BIOMNI_* → LLM_* → DEEPSEEK_* → `config/biomni-llm-profile.json`），测试与真实 resolver 逐项对拍防漂移。
+- **UI**：`overlays.tsx` 的 `ModelPicker` 从两档（standard/max）改为三档，保留抓取菜单的勾选态、分隔线、自定义（锁定）与用量行；`standard`/`max` label 复用既有词条 `composer.modelStandard`/`composer.modelMax`，`fast` 用上游英文短名 "Fast"；`data-model-tier` 供选择器测试/审计定位。`BiomniWorkbench.tsx` 的 `modelTier` 状态（默认 `standard`）同时用于输入卡按钮文案与请求体。
+- **请求体**：`src/lib/agent/stream-client.ts` 的 `ChatTurnBody` 增加 `modelTier?: ModelTier`；`streamZhisheng` 调用与澄清提交都带上当前档位。
+- **服务端**：`/api/chat` 与 `/api/chat/stream` 都严格校验 `modelTier`——缺省等价 `standard`，非法值 400（`invalid modelTier`），不会静默降级；校验后的 tier 透传给 `runZhisheng` / `runClarificationTurn`。
+- **引擎**：`engine.ts` 只在唯一模型选择点（`resolveLlmConfig()` 之后）生效——仅当该档有 env 覆盖时替换 `config.model`，provider / endpoint / credential / 超时与输出上限全部沿用原配置；未配置任何 tier env 时配置原样返回，因此 `standard` 与接线前行为完全一致。`dialogueModelSnapshot()` 在覆盖之后生成，持久化的审计快照记录的是 tier 实际选中的模型名。
+- **测试**：`tests/model-tier.test.ts` 11 用例（三档枚举/默认值、严格与宽容校验、per-tier env 覆盖、缺省回落、空值与 trim、非法 tier 归一、`defaultEngineModel` 与 `resolveLlmConfig` 对拍、snapshot 取到 tier 模型、只读 env 不被修改）。
+
+未做 / 边界：选择器沿用现有显示条件（输入卡模型按钮原本常显；`src/lib/runtime/capabilities.ts` 不在本轮写作用域，若需按 capabilities 隐藏需单开一步加开关）；新档位文案与 hint 未进 `src/lib/i18n/messages.ts`（写作用域外，`fast` 用英文短名规避）；`/api/settings/model-profiles` 的自定义档仍未接入聊天路由（本轮做的是部署级 tier，不是用户档选择）；不做真实模型调用/E2E。`src/lib/api-keys/task-input.ts` 里同名的 `MODEL_TIERS` 暂未与 `model-tier.ts` 合并成单一常量（该文件不在写作用域），下一步可去重。
