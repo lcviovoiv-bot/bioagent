@@ -5,6 +5,7 @@ import { findReplayableTurn } from "@/lib/agent/chat-turn-replay";
 import type { ClarificationError } from "@/lib/agent/clarification-contract";
 import { loadConversationView } from "@/lib/agent/chat-message-view";
 import { parseWorkbenchMode } from "@/lib/workbench/mode";
+import { CLARIFICATION_DISABLED_CODE, CLARIFICATION_DISABLED_MESSAGE, clarificationDisabled } from "@/lib/agent/a1/clarification-mode";
 
 /** Shared error envelope for JSON errors: `code/message/retryable`. */
 function clarificationErrorBody(e: ClarificationHttpError): ClarificationError {
@@ -75,6 +76,15 @@ export async function POST(req: Request) {
   if (body.clarification !== undefined) {
     if (!body.conversationId) {
       return NextResponse.json({ error: "conversationId required for clarification" }, { status: 400 });
+    }
+    // WP2-5: the Biomni gate has no clarification step. Refuse the submission
+    // with an explicit code before touching the dialogue/ledger path; saved
+    // cards in history stay readable.
+    if (clarificationDisabled()) {
+      return NextResponse.json(
+        { code: CLARIFICATION_DISABLED_CODE, message: CLARIFICATION_DISABLED_MESSAGE, retryable: false },
+        { status: 409 },
+      );
     }
     try {
       const result = await runClarificationTurn({

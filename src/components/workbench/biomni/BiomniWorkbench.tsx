@@ -89,6 +89,7 @@ import { useI18n, T } from "@/lib/i18n";
 import { AppFrame } from "@/components/workbench/biomni/atlas/AppFrame";
 import { APP_META, detectAppId } from "@/components/workbench/biomni/atlas/app-meta";
 import type { MessageKey } from "@/lib/i18n/messages";
+import { CLARIFICATION_DISABLED_CODE, CLARIFICATION_DISABLED_MESSAGE } from "@/lib/agent/a1/clarification-mode";
 
 /* ---------------------------------------------------------------- *
  * Markdown 映射 —— 逐个元素对齐存档里的 class
@@ -932,6 +933,7 @@ export function clarificationErrorMessage(body: unknown): string {
         clarification_conflict: "该澄清卡已提交或回答与已保存内容冲突。",
         clarification_processing: "该澄清回答正在处理中，请稍后重试。",
         clarification_failed: "澄清回答处理失败，可重试。",
+        [CLARIFICATION_DISABLED_CODE]: CLARIFICATION_DISABLED_MESSAGE,
       };
       if (fallback[record.code]) return fallback[record.code];
     }
@@ -2404,6 +2406,11 @@ type ClarificationCardViewProps = {
   state?: ClarificationState;
   disabled?: boolean;
   error?: string | null;
+  /**
+   * History-only surface (Biomni gate): render the saved card/answers but never
+   * a control that could submit a new clarification.
+   */
+  readOnly?: boolean;
   onSubmit: (submission: ClarificationSubmission) => void;
 };
 
@@ -2418,6 +2425,7 @@ function ClarificationCardForm({
   state,
   disabled = false,
   error,
+  readOnly = false,
   onSubmit,
 }: ClarificationCardViewProps) {
   const matchingState = state?.cardId === card.id ? state : undefined;
@@ -2429,7 +2437,7 @@ function ClarificationCardForm({
   const [submissionId] = useState(() => newClarificationSubmissionId());
   const [draft, setDraft] = useState<ClarificationAnswer[]>(() => clarificationDraftOf(card, matchingState));
 
-  const interactive = status === "pending" || status === "none";
+  const interactive = !readOnly && (status === "pending" || status === "none");
   const displayedAnswers = interactive ? draft : clarificationDraftOf(card, matchingState);
   const controlsDisabled = disabled || !interactive;
   const complete = clarificationAnswersComplete(card, draft);
@@ -2493,6 +2501,12 @@ function ClarificationCardForm({
             </div>
           ))}
         </div>
+      ) : readOnly ? (
+        // WP2-5: historical card shown as a read-only record; the Biomni gate
+        // has no questionnaire, so there is no control to submit.
+        <div className="rounded-md bg-muted/50 px-2.5 py-1.5 text-xs text-muted-foreground" data-clarification-readonly="true">
+          <T>{"历史澄清卡为只读记录；当前 Biomni 执行模式不再接受新的澄清提交。"}</T>
+        </div>
       ) : (
         <div className="space-y-3">
           {card.questions.map((question) => (
@@ -2535,12 +2549,18 @@ export function ChatView({
   taskTitle,
   topbarSkill,
   capturedSession,
+  biomniGate = false,
 }: {
   conversationId: string;
   taskTitle: string;
   topbarSkill?: string;
   /** Replay a captured Biomni session without touching the live APIs. */
   capturedSession?: CapturedBiomniSession;
+  /**
+   * WP2-5: the conversation runs under the Biomni gate, so new clarification
+   * cards are read-only history and no submit path exists.
+   */
+  biomniGate?: boolean;
 }) {
   // Conversation-local drafts, requests and errors must not survive a switch.
   return (
@@ -2550,6 +2570,7 @@ export function ChatView({
       taskTitle={taskTitle}
       topbarSkill={topbarSkill}
       capturedSession={capturedSession}
+      biomniGate={biomniGate}
     />
   );
 }
@@ -2559,11 +2580,13 @@ function ChatSession({
   taskTitle,
   topbarSkill,
   capturedSession,
+  biomniGate = false,
 }: {
   conversationId: string;
   taskTitle: string;
   topbarSkill?: string;
   capturedSession?: CapturedBiomniSession;
+  biomniGate?: boolean;
 }) {
   const router = useRouter();
   const { t } = useI18n();
@@ -2959,6 +2982,13 @@ function ChatSession({
    */
   const submitClarification = useCallback(
     async (submission: ClarificationSubmission) => {
+      // WP2-5 defence in depth: the server refuses this under the Biomni gate
+      // and the UI renders no controls, but an in-flight/old client must not
+      // even send the request.
+      if (biomniGate) {
+        setClarificationError(CLARIFICATION_DISABLED_MESSAGE);
+        return;
+      }
       const id = conversationRef.current;
       const seq = clarificationSeq.current + 1;
       clarificationSeq.current = seq;
@@ -2991,7 +3021,7 @@ function ChatSession({
         if (seq === clarificationSeq.current) setClarificationSubmitting(false);
       }
     },
-    [loadMessages],
+    [biomniGate, loadMessages],
   );
 
   const runtimeLabel = useMemo(() => {
@@ -3046,6 +3076,7 @@ function ChatSession({
                     message={m}
                     clarificationSubmitting={clarificationSubmitting}
                     clarificationError={clarificationError}
+                    clarificationReadOnly={biomniGate}
                     onClarificationSubmit={(submission) => void submitClarification(submission)}
                     executorOpen={executorTurnId === m.id}
                     onToggleExecutor={toggleExecutor}
@@ -3255,6 +3286,7 @@ function MessageRow({
   message,
   clarificationSubmitting = false,
   clarificationError = null,
+  clarificationReadOnly = false,
   onClarificationSubmit,
   executorOpen = false,
   onToggleExecutor,
@@ -3266,6 +3298,8 @@ function MessageRow({
   message: ChatMessage;
   clarificationSubmitting?: boolean;
   clarificationError?: string | null;
+  /** WP2-5: Biomni gate — saved clarifications are history, not an entry. */
+  clarificationReadOnly?: boolean;
   onClarificationSubmit?: (submission: ClarificationSubmission) => void;
   /** The executor split is open for this turn (only one turn at a time). */
   executorOpen?: boolean;
@@ -3402,11 +3436,12 @@ function MessageRow({
 
           {traceBlock}
 
-          {clarificationCard && (
+          {clarificationCard && (!clarificationReadOnly || Boolean(message.clarificationState)) && (
             <ClarificationCardView
               card={clarificationCard}
               state={message.clarificationState}
               disabled={clarificationSubmitting}
+              readOnly={clarificationReadOnly}
               error={showClarificationError}
               onSubmit={(submission) => onClarificationSubmit?.(submission)}
             />
