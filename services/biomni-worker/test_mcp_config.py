@@ -13,6 +13,7 @@ import the upstream biomni runtime either.
 """
 from __future__ import annotations
 
+import inspect
 import json
 import sys
 import tempfile
@@ -22,6 +23,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import a1_kernel_adapter as adapter
+import a1_kernel_contract as contract
 import mcp_config
 
 try:  # pragma: no cover - environment dependent
@@ -314,6 +316,82 @@ class McpAgentApplicationTest(GateFixture):
         )
         self.assertIsNone(result.mcp)
         self.assertIn("mcp", result.to_dict())
+
+
+class McpWhitelistA3Test(GateFixture):
+    """#532 review question moved out of the cancelled A3 (2026-11-10).
+
+    Proves the kernel spawns stdio MCP servers only from an exact server-side
+    command allowlist, and loads nothing when the allowlist is empty. The
+    command/args/env values exist only in the root-only YAML + env; no turn
+    request field can reach them (last test).
+    """
+
+    class FakeAgent:
+        def __init__(self):
+            self.tool_registry = object()
+            self.calls = []
+
+        def add_mcp(self, config_path=None):
+            self.calls.append(config_path)
+
+    def test_empty_allowlist_loads_no_stdio_server(self):
+        path = self.write_config(self.valid_payload())
+        plan = mcp_config.load_plan(self.env(config_path=path, allowlist="[]"), yaml_safe_load=_json_loader)
+        self.assertFalse(plan.enabled)
+        self.assertEqual(plan.errors, ("mcp_allowlist_empty",))
+        self.assertEqual(plan.server_names, ())
+        self.assertEqual(plan.commands, ())
+        agent = self.FakeAgent()
+        state = adapter._apply_mcp_to_agent(agent, plan)
+        self.assertFalse(state["enabled"])
+        self.assertEqual(agent.calls, [])
+
+    def test_disallowed_executable_prevents_every_server_from_spawning(self):
+        payload = self.valid_payload()
+        payload["mcp_servers"]["local_pubmed"]["command"] = ["docker", "run", "img"]
+        path = self.write_config(payload)
+        plan = mcp_config.load_plan(
+            self.env(config_path=path, allowlist=json.dumps(["python"])), yaml_safe_load=_json_loader
+        )
+        self.assertFalse(plan.enabled)
+        self.assertIn("mcp_server_command_not_allowed:local_pubmed", plan.errors)
+        self.assertEqual(plan.server_names, ())
+        self.assertEqual(plan.commands, ())
+        agent = self.FakeAgent()
+        adapter._apply_mcp_to_agent(agent, plan)
+        self.assertEqual(agent.calls, [])
+
+    def test_enabled_plan_commands_are_a_subset_of_the_allowlist(self):
+        allowlist = ["python", "/opt/biogenius/a1-kernel/venv/bin/python"]
+        path = self.write_config(self.valid_payload())
+        plan = mcp_config.load_plan(
+            self.env(config_path=path, allowlist=json.dumps(allowlist)), yaml_safe_load=_json_loader
+        )
+        self.assertTrue(plan.enabled, plan.errors)
+        self.assertTrue(set(plan.commands) <= set(allowlist))
+        agent = self.FakeAgent()
+        state = adapter._apply_mcp_to_agent(agent, plan)
+        self.assertTrue(state["loaded"])
+        # The kernel only passes the operator file path to upstream add_mcp:
+        # command/args/env never cross the HTTP boundary.
+        self.assertEqual(agent.calls, [plan.config_path])
+
+    def test_no_turn_request_field_can_reach_the_mcp_document(self):
+        request = contract.validate_turn_request(
+            {
+                "query": "x",
+                "mcp": {"servers": {}},
+                "mcp_servers": {"x": {"command": ["docker"]}},
+                "command": ["python"],
+                "args": [],
+            }
+        )
+        for key in ("mcp", "mcp_servers", "command", "args"):
+            self.assertNotIn(key, request)
+        parameters = inspect.signature(adapter.run_turn).parameters
+        for forbidden in ("mcp", "mcp_config", "command", "args"):
+            self.assertNotIn(forbidden, parameters)
 
 
 @unittest.skipUnless(YAML_AVAILABLE, "PyYAML is not installed in this interpreter")

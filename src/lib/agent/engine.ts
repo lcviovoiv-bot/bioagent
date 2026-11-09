@@ -572,7 +572,7 @@ export async function runZhisheng(input: {
         let kernelQuery = q;
         if (a1Transport === "kernel") {
           const since = new Date(conv.createdAt.getTime() - 30 * 60 * 1000);
-          stagedInputs = await stageKernelProjectFiles(project.id, { query: q, since }).catch(() => []);
+          stagedInputs = await stageKernelProjectFiles(project.id, { query: q, since, conversationId: conv.id }).catch(() => []);
           const facts = await describeKernelInputs(project.id, stagedInputs).catch(() => "");
           // The kernel used to answer "画火山图" with a prose description and no
           // file, so nothing could be delivered. Ask for a real artifact and keep
@@ -581,7 +581,7 @@ export async function runZhisheng(input: {
             "【交付要求】需要图/表/文件时，必须在执行环境里真正生成文件并保存到当前工作目录（图片用 matplotlib 保存 PNG，≥150 dpi），不要只在文字中描述图形。" +
             "回答中只写结果文件名，不要写服务器内部路径或目录。";
           kernelQuery = facts ? `${q}\n\n${facts}\n\n${guidance}` : `${q}\n\n${guidance}`;
-          kernelSnapshot = await snapshotKernelWorkdir().catch(() => null);
+          kernelSnapshot = await snapshotKernelWorkdir(conv.id).catch(() => null);
         }
         const worker = a1Transport === "loop" ? strictA1WorkerConfig(conv.id) : undefined;
         if (a1Transport === "loop" && !worker) throw new Error("a1_worker_configuration_unavailable");
@@ -601,6 +601,7 @@ export async function runZhisheng(input: {
           worker,
           config: modelConfig,
           signal: input.signal,
+          kernelInputFiles: stagedInputs,
           onEvent: (event) => {
             a1Events.push(event);
             input.onA1Event?.(event);

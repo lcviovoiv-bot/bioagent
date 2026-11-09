@@ -30,6 +30,12 @@ export type KernelA1TurnInput = {
   history: { role: "user" | "assistant"; content: string }[];
   /** Optional caller-owned id for DELETE/GET correlation (tests, live smoke). */
   turnId?: string;
+  /**
+   * A5-b: names of the input files staged for this turn. The kernel prunes the
+   * conversation data lake to exactly this set before the turn, so a previous
+   * turn's upload can never be seen by this one.
+   */
+  inputFiles?: string[];
   onEvent?: (event: A1Event) => void;
   signal?: AbortSignal;
   /** Client-side deadline; defaults to the transport config (15 minutes). */
@@ -62,6 +68,11 @@ export class KernelA1Error extends Error {
 }
 
 const KERNEL_VALUES = new Set(["upstream", "1", "true", "biomni-a1-upstream"]);
+
+/** A5-b: chunk size kept well under the kernel's 1 MiB JSON body cap. */
+export const KERNEL_INPUT_CHUNK_BYTES = 512 * 1024;
+/** A5-b: server-side per-file cap; the kernel enforces the same ceiling. */
+export const KERNEL_INPUT_MAX_BYTES = 64 * 1024 * 1024;
 
 /** Default is off; only an explicit env value selects the kernel. */
 export function kernelA1Enabled(env: NodeJS.ProcessEnv = process.env): boolean {
@@ -99,6 +110,11 @@ export function kernelA1Config(env: NodeJS.ProcessEnv = process.env): KernelA1Tr
  * biomni_data/data_lake. The upstream A1 source then discovers them with its
  * normal data_lake prompt; no /inputs or artifact contract is used.
  *
+ * A5-b: files are staged into the conversation's own subtree
+ * (`conversations/<conversationId>/...`), so two conversations never share a
+ * data lake; the turn request then names exactly these files and the kernel
+ * prunes everything else before it builds the prompt.
+ *
  * Staging used to take the project's four newest inputs, which meant a parallel
  * conversation's upload silently became this turn's data (and a stale demo file
  * could outrank the real upload). A file named in the user's message always wins;
@@ -106,10 +122,12 @@ export function kernelA1Config(env: NodeJS.ProcessEnv = process.env): KernelA1Tr
  */
 export async function stageKernelProjectFiles(
   projectId: string,
-  options?: { query?: string; since?: Date },
+  options?: { query?: string; since?: Date; conversationId?: string; fetchImpl?: typeof fetch },
 ): Promise<string[]> {
   const config = kernelA1Config();
   if (!config) return [];
+  const conversationId = options?.conversationId;
+  if (!conversationId) throw new Error("a1_kernel_input_conversation_missing");
   const files = await prisma.projectFile.findMany({
     where: { projectId },
     orderBy: { createdAt: "desc" },
@@ -143,15 +161,48 @@ export async function stageKernelProjectFiles(
     }
     const digest = createHash("sha256").update(bytes).digest("hex");
     if (digest !== file.sha256) throw new Error("a1_kernel_input_digest_mismatch");
-    const response = await fetch(new URL("/v1/chat/a1/kernel/input", config.baseUrl), {
-      method: "POST",
-      headers: { authorization: `Bearer ${config.token}`, "content-type": "application/json" },
-      body: JSON.stringify({ name, sha256: digest, data: bytes.toString("base64") }),
-    });
-    if (!response.ok) throw new Error("a1_kernel_input_failed");
+    await uploadKernelInputBytes(config, conversationId, name, bytes, { fetchImpl: options?.fetchImpl });
     staged.push(name);
   }
   return staged;
+}
+
+/**
+ * A5-b: upload one staged input in chunks (the kernel publishes the final file
+ * only after the whole-file sha256 matches, so a turn never sees a partial
+ * upload). Exported for a direct unit test; production goes through
+ * `stageKernelProjectFiles`.
+ */
+export async function uploadKernelInputBytes(
+  config: KernelA1TransportConfig,
+  conversationId: string,
+  name: string,
+  bytes: Buffer,
+  options?: { fetchImpl?: typeof fetch; chunkBytes?: number },
+): Promise<void> {
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(name)) throw new Error("a1_kernel_input_name_invalid");
+  if (bytes.byteLength <= 0) throw new Error("a1_kernel_input_empty");
+  if (bytes.byteLength > KERNEL_INPUT_MAX_BYTES) throw new Error("a1_kernel_input_too_large");
+  const fetchImpl = options?.fetchImpl ?? fetch;
+  const chunkBytes = Math.max(1, Math.floor(options?.chunkBytes ?? KERNEL_INPUT_CHUNK_BYTES));
+  const sha256 = createHash("sha256").update(bytes).digest("hex");
+  for (let offset = 0; offset < bytes.byteLength; offset += chunkBytes) {
+    const end = Math.min(offset + chunkBytes, bytes.byteLength);
+    const chunk = bytes.subarray(offset, end);
+    const response = await fetchImpl(new URL("/v1/chat/a1/kernel/input", config.baseUrl), {
+      method: "POST",
+      headers: { authorization: `Bearer ${config.token}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        conversationId,
+        name,
+        sha256,
+        data: chunk.toString("base64"),
+        offset,
+        complete: end === bytes.byteLength,
+      }),
+    });
+    if (!response.ok) throw new Error("a1_kernel_input_failed");
+  }
 }
 
 /** Delimiter that actually occurs most in the first line (never a guess). */
@@ -364,6 +415,7 @@ export async function runKernelA1Turn(input: KernelA1TurnInput): Promise<KernelA
         history: input.history,
         turnId,
         timeoutSeconds,
+        inputFiles: input.inputFiles ?? [],
       }),
       signal: controller.signal,
     });

@@ -22,6 +22,12 @@ MAX_QUERY_CHARS = 100_000
 MAX_HISTORY_ITEMS = 200
 MAX_HISTORY_CONTENT_CHARS = 100_000
 MAX_HISTORY_TOTAL_CHARS = 1_000_000
+# A5-b: the turn names the input files staged for it. The kernel prunes the
+# conversation data lake to exactly this set before the turn and registers the
+# files with upstream add_data. Bounded so one request cannot list/keep an
+# unbounded data lake.
+MAX_INPUT_FILES = 16
+_INPUT_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}\Z")
 _TURN_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,119}\Z")
 _STATUSES = {"running", "completed", "cancelled", "timeout", "failed"}
 
@@ -104,6 +110,27 @@ def validate_history(value: Any) -> list[dict[str, str]]:
     return history
 
 
+def validate_input_files(value: Any) -> list[str]:
+    """The current turn's staged file names (A5-b per-conversation data lake).
+
+    An absent value means "no inputs for this turn"; the kernel then keeps an
+    empty data lake for the conversation. Names are data-lake basenames only:
+    no paths, no traversal, bounded count.
+    """
+    if value is None:
+        return []
+    if not isinstance(value, list) or len(value) > MAX_INPUT_FILES:
+        raise KernelRequestError("kernel_input_files_invalid")
+    names: list[str] = []
+    for item in value:
+        if not isinstance(item, str) or not _INPUT_NAME.fullmatch(item):
+            raise KernelRequestError("kernel_input_files_invalid")
+        if item in names:
+            raise KernelRequestError("kernel_input_files_invalid")
+        names.append(item)
+    return names
+
+
 def validate_turn_request(payload: Any, *, default_timeout_seconds: int = 600) -> dict[str, Any]:
     """Validate the POST body and return a normalized turn request.
 
@@ -127,6 +154,7 @@ def validate_turn_request(payload: Any, *, default_timeout_seconds: int = 600) -
         "turnId": turn_id,
         "history": validate_history(payload.get("history")),
         "timeoutSeconds": timeout_seconds,
+        "inputFiles": validate_input_files(payload.get("inputFiles")),
     }
 
 
