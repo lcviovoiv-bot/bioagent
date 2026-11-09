@@ -45,6 +45,7 @@ export default async function TaskPage({
       capturedFiles={capturedSession ? CAPTURED_FILES : undefined}
       capturedProjectName={capturedSession ? "Quick Tasks" : undefined}
       capturedDoneCollapsed={capturedSession ? false : undefined}
+      capturedFlatTasks={Boolean(capturedSession)}
     >
       <ChatView
         conversationId={conversationId}

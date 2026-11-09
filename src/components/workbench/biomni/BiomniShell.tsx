@@ -108,6 +108,7 @@ export function BioAgentShell({
   capturedProjectName,
   capturedDoneCollapsed,
   initialSidebarWidth = 470,
+  capturedFlatTasks = false,
 }: {
   activeRail: RailKey;
   children: ReactNode;
@@ -125,6 +126,7 @@ export function BioAgentShell({
   capturedProjectName?: string;
   capturedDoneCollapsed?: boolean;
   initialSidebarWidth?: number;
+  capturedFlatTasks?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -255,8 +257,9 @@ export function BioAgentShell({
     variant === "picker" ? t("sidebar.selectProject") : (project?.name === "默认项目" ? "Quick Tasks" : (project?.name ?? t("sidebar.quickTask")));
 
   // 「等待输入」只留真在等用户的会话；答完的进「已完成」（默认折叠）。
-  const awaitingTasks = tasks.filter((task) => !task.done);
-  const doneTasks = tasks.filter((task) => task.done);
+  const awaitingTasks = capturedFlatTasks ? tasks : tasks.filter((task) => !task.done);
+  const doneTasks = capturedFlatTasks ? [] : tasks.filter((task) => task.done);
+  const awaitingCount = tasks.filter((task) => !task.done).length;
 
   const renderTask = (task: SidebarTask) => {
     const active = task.conversationId === activeConversationId;
@@ -605,7 +608,7 @@ export function BioAgentShell({
                       {t("sidebar.awaitingInput")}
                     </span>
                     <span className="text-xs font-normal text-muted-foreground/70">
-                      {awaitingTasks.length}
+                      {awaitingCount}
                     </span>
                   </div>
                 </div>
