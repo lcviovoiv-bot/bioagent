@@ -19,7 +19,7 @@
 | WP7-e Auto Mode | `AUTO_MODE` | **本轮接线完成**：`src/lib/runtime/auto-mode.ts`（`resolveAutoStart`）、两个 chat 路由、`ChatTurnBody.autoStart`、Composer 开关按 `capabilities.autoMode` 显隐 | `implemented`（UI → 请求 → 引擎 `autoStart`） | 引擎侧 `autoStart` 行为沿用既有实现；未做新的执行策略 | 已完成 |
 | WP7-f 定时任务 | `CRON_JOBS` | 无（`cron` 仅出现在 `module-references.json` 与 `ingest-pubmed.ts` 的无关字符串） | `none` | 无调度器、无任务表、无预算、无连续失败停用 | 先加任务表 + 调度器 + 每任务预算（prisma 迁移，安全审查） |
 | WP7-g 分子绘制 | `DRAW_MOLECULE` | **本轮新增** `src/lib/runtime/molecule-input.ts` + Composer 的 SMILES 入口（`shell.tsx`，按 `drawMolecule` 开关显示） | `implemented`（输入 + 提示词块；无图形编辑器） | 没有结构式渲染/编辑（Ketcher 等第三方编辑器未引入） | 已完成第一步；若需要画布编辑，再评估 Ketcher（Apache-2.0）许可与包体积后懒加载引入 |
-| WP7-h AI 标识与合规 | `AI_DISCLAIMER`、`EU_AI_ACT_CONTROLS` | 只有文案层：`src/app/terms/page.tsx`、`PipelinesView.tsx`、`AtlasSurface.tsx` 的 disclaimer 文本；`ai_disclosure` 0 命中 | `none` | `Message` 表没有 `ai_disclosure` 字段，界面没有逐条标识 | prisma 迁移（新增、可回滚）+ 消息字段 + UI 徽标；安全审查 |
+| WP7-h AI 标识与合规 | `AI_DISCLAIMER`、`EU_AI_ACT_CONTROLS` | **本轮完成**：`Message.aiDisclosure`（加性迁移）、`src/lib/agent/ai-disclosure.ts`、assistant 写入标记、消息徽标 | `implemented`（逐条 AI 标识） | EU AI Act 其余控件（不同语言/地区提示、导出声明）未做 | 已完成第一步 |
 | WP7-i 维护公告 | `MAINTENANCE_MODE/MESSAGE/END_TIME` | `src/lib/runtime/maintenance.ts`、`maintenance-view.ts`、`maintenance-banner.tsx`（挂在根 layout）、`maintenance-gate.ts`（写操作 gate）、`src/app/api/health/route.ts` | `implemented`（配置 + 端点 + 横幅 + 写操作 gate） | 无 | 已完成 |
 | WP7-j 企业功能 | `ORG_SWITCHER`、`ENTERPRISE_*`、`CUSTOMER_BUCKETS*` | 组织模型/API 已有；**本轮新增** active organization 契约（cookie + `/api/organizations/active` + 团队面板选择即生效） | `implemented`（切换器 + 当前组织状态） | "当前组织"尚未用于跨功能数据过滤（项目/任务/账单仍按用户）；企业上传提示与客户存储桶未做 | 下一步：把 active org 接入各数据查询的 where 条件 |
 | WP7-k 其他能力开关 | `ENABLE_APPS`、`ENABLE_CLOUD_STORAGE`、`USE_HPC_PIPELINES`、`SESSION_DETAIL_SOURCE`、`DOCS_URL` | `src/lib/runtime/capabilities.ts`（注册表）+ 5 个入口已接线（见 §3.4） | `implemented`（可配置且被执行） | 无（写操作 gate 属 WP7-i 维护模式的下一步） | 已完成 |
@@ -159,3 +159,13 @@
 - 测试：`tests/active-organization.test.ts` 6 用例。
 
 未做：跨功能数据过滤（项目、任务、账单仍按用户而不是当前组织），企业上传提示、客户自带存储桶（`CUSTOMER_BUCKETS*`）。
+### 3.11 逐条 AI 标识（WP7-h）
+
+- 数据层：`Message` 增 `aiDisclosure String @default("")`（加性列，空 = 无标识，历史行天然为 ''），通过既有 `ensure-sqlite-additive.sh` 流程上线；`prisma/sql/20261009_analysis_plan_species.sql` 与 `src/lib/sqlite-additive.ts` 的字符串**逐字节一致**（`.gitattributes` 已钉 LF；本地 CRLF 会让该断言失败，已修正）。
+- 写入：assistant 消息落库时写 `ai-generated`（`engine.ts` 的 message.create）。
+- 读取：`chat-message-view.ts` 的 `shapeMessage` 归一化后带出 `aiDisclosure`（非法/自由文本归一为无标识）。
+- 展示：`MessageRow` 在 assistant 消息上显示 "AI 生成" 徽标（`data-ai-disclosure="true"`；`text-en.ts` 映射为 AI-generated）。
+- 纯逻辑：`src/lib/agent/ai-disclosure.ts`（`normalizeAiDisclosure` / `shouldShowAiDisclosure` / `aiDisclosureLabel`），`tests/ai-disclosure.test.ts` 5 用例。
+- 安全审查：涉及 `prisma/` 加性迁移，按仓库规矩需独立安全审查。
+
+未做：EU AI Act 的其余控件（按地区/语言的额外提示、导出物声明）。迁移的本地验证：`keeps the SQL file identical` 与 `adds species…`、`adds the column through Prisma…` 全过；依赖 bash/长超时的 3 个用例在 Windows 本机本来就失败（main 上同样失败，属环境问题，CI 为准）。

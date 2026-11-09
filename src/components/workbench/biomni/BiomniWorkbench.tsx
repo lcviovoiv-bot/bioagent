@@ -35,6 +35,7 @@ import {
   Search,
   Send,
   ShieldCheck,
+  Sparkles,
   ThumbsDown,
   ThumbsUp,
   Trash2,
@@ -48,6 +49,7 @@ import {
   planTraceSummary,
 } from "@/lib/agent/biomni/a1-event-groups";
 import { pickTraceEvents, type SessionDetailSource } from "@/lib/agent/biomni/trace-source";
+import { aiDisclosureLabel, shouldShowAiDisclosure } from "@/lib/agent/ai-disclosure";
 import {
   parseClarificationCard,
   validateClarificationSubmission,
@@ -277,6 +279,8 @@ type ChatMessage = {
   attachments?: CapturedSessionAttachment[];
   /** task-8 unified trace events (tool/plan/answer/...); [] for old rows. */
   traceEvents?: unknown[];
+  /** WP7-h: "ai-generated" on model-written turns. */
+  aiDisclosure?: string;
 };
 
 /* ------------------------------------------------------------------ *
@@ -2605,7 +2609,7 @@ function ChatSession({
         // 只接收当前代际的最新读取；同会话乱序和 A→B→A 都不能回填旧快照。
         if (conversationRef.current !== id || seq !== messageLoadSeq.current) return;
         setMessages(
-          (data.messages || []).map((m: { id: string; role: string; content: string; cards?: unknown; clarificationState?: ClarificationState; thinking?: unknown; a1Events?: unknown; traceEvents?: unknown; artifacts?: unknown }) => ({
+          (data.messages || []).map((m: { id: string; role: string; content: string; cards?: unknown; clarificationState?: ClarificationState; thinking?: unknown; a1Events?: unknown; traceEvents?: unknown; artifacts?: unknown; aiDisclosure?: unknown }) => ({
             id: m.id,
             role: m.role,
             content: m.content,
@@ -2616,6 +2620,7 @@ function ChatSession({
             a1Events: normalizeA1Events(m.a1Events),
             // task-8: unified trace (always an array for new rows; old rows omit it)
             traceEvents: Array.isArray(m.traceEvents) ? m.traceEvents : undefined,
+            aiDisclosure: typeof m.aiDisclosure === "string" ? m.aiDisclosure : undefined,
           })),
         );
         setMessagesLoad({ status: "ready", error: null });
@@ -3289,6 +3294,13 @@ function MessageRow({
                 </ReactMarkdown>
               ) : null}
             </PlanApprovalCard>
+          ) : null}
+
+          {shouldShowAiDisclosure(message.role, message.aiDisclosure) ? (
+            <p className="mt-2 inline-flex items-center gap-1 rounded border border-border bg-muted/40 px-1.5 py-0.5 text-[10px] text-muted-foreground" data-ai-disclosure="true">
+              <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <T>{aiDisclosureLabel(message.aiDisclosure, "zh")}</T>
+            </p>
           ) : null}
 
           {message.artifacts?.length ? <MessageArtifacts artifacts={message.artifacts} /> : null}
