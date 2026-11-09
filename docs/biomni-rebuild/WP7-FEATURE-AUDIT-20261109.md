@@ -21,7 +21,7 @@
 | WP7-g 分子绘制 | `DRAW_MOLECULE` | **本轮新增** `src/lib/runtime/molecule-input.ts` + Composer 的 SMILES 入口（`shell.tsx`，按 `drawMolecule` 开关显示） | `implemented`（输入 + 提示词块；无图形编辑器） | 没有结构式渲染/编辑（Ketcher 等第三方编辑器未引入） | 已完成第一步；若需要画布编辑，再评估 Ketcher（Apache-2.0）许可与包体积后懒加载引入 |
 | WP7-h AI 标识与合规 | `AI_DISCLAIMER`、`EU_AI_ACT_CONTROLS` | 只有文案层：`src/app/terms/page.tsx`、`PipelinesView.tsx`、`AtlasSurface.tsx` 的 disclaimer 文本；`ai_disclosure` 0 命中 | `none` | `Message` 表没有 `ai_disclosure` 字段，界面没有逐条标识 | prisma 迁移（新增、可回滚）+ 消息字段 + UI 徽标；安全审查 |
 | WP7-i 维护公告 | `MAINTENANCE_MODE/MESSAGE/END_TIME` | `src/lib/runtime/maintenance.ts`、`maintenance-view.ts`、`maintenance-banner.tsx`（挂在根 layout）、`maintenance-gate.ts`（写操作 gate）、`src/app/api/health/route.ts` | `implemented`（配置 + 端点 + 横幅 + 写操作 gate） | 无 | 已完成 |
-| WP7-j 企业功能 | `ORG_SWITCHER`、`ENTERPRISE_*`、`CUSTOMER_BUCKETS*` | 组织模型与 API 已存在：`src/app/api/organizations/route.ts`、`invitations/*`；`OrgSwitcher` 0 命中 | `ui-only` | 没有组织切换器 UI；没有企业上传提示；没有客户自带存储桶 | 先做组织切换器（读现有 organizations API），企业上传提示随后 |
+| WP7-j 企业功能 | `ORG_SWITCHER`、`ENTERPRISE_*`、`CUSTOMER_BUCKETS*` | 组织模型/API 已有；**本轮新增** active organization 契约（cookie + `/api/organizations/active` + 团队面板选择即生效） | `implemented`（切换器 + 当前组织状态） | "当前组织"尚未用于跨功能数据过滤（项目/任务/账单仍按用户）；企业上传提示与客户存储桶未做 | 下一步：把 active org 接入各数据查询的 where 条件 |
 | WP7-k 其他能力开关 | `ENABLE_APPS`、`ENABLE_CLOUD_STORAGE`、`USE_HPC_PIPELINES`、`SESSION_DETAIL_SOURCE`、`DOCS_URL` | `src/lib/runtime/capabilities.ts`（注册表）+ 5 个入口已接线（见 §3.4） | `implemented`（可配置且被执行） | 无（写操作 gate 属 WP7-i 维护模式的下一步） | 已完成 |
 | WP7-l 观测 | `PRODUCT_ANALYTICS`、`DEV_RAW_TOKEN_USAGE`、`SENTRY_DSN`、`PYLON_APP_ID`、`METICULOUS_RECORDING_TOKEN` | **本轮新增** `src/lib/runtime/analytics.ts`（内部事件总线）+ 5 个写 gate 的拒绝事件 | `implemented`（内部总线） | 第三方 provider（Sentry/Pylon/Meticulous）与 raw token 用量页面未接 | 已完成内部总线；下一步接错误上报 sink 与内部 token 用量视图 |
 
@@ -148,3 +148,14 @@
 - 测试：`tests/mcp-security.test.ts` 8 用例。
 
 需要用户决策的一半：**内核是否加载 MCP 工具**。上游 `A1.add_mcp(config_path)` 只支持本地 YAML + stdio 子进程，与本策略（禁 stdio）冲突；远程 HTTP MCP 上游没有入口。可选：①保持设置层可用、内核不加载；②由内核侧实现 HTTP MCP 客户端（自研，偏离上游）；③只放行预审 stdio（运维白名单）。在决策前不实现，避免引入 RCE 面。
+### 3.10 组织切换器与"当前组织"状态（WP7-j 第一步）
+
+组织列表与团队管理之前就有（`/api/organizations` + `OrganizationTeamPanel`），但选中的组织只影响面板自身，全站没有"当前组织"的概念。
+
+- `src/lib/organizations/active-organization.ts`：cookie 契约（`bioagent_active_organization`，httpOnly、SameSite=Lax、30 天、生产 secure）、`normalizeOrganizationId()`（只接受 `[A-Za-z0-9_-]{1,64}`）、`chooseActiveOrganization()`（cookie 必须是**真实成员**才生效，否则回落到第一个组织；无组织返回 null）。
+- `GET /api/organizations/active`：返回 `{ activeOrganizationId, organizations }`，每次重读成员关系，过期 cookie 不授予任何权限。
+- `POST /api/organizations/active`：同源校验 + 成员校验（`Organization` 与 `OrganizationMember` 双 active，角色 owner/member）后写入 httpOnly cookie；非成员一律 403。
+- `OrganizationTeamPanel`：切换组织时同时 POST active，并显示"已设为当前团队/失败"状态。
+- 测试：`tests/active-organization.test.ts` 6 用例。
+
+未做：跨功能数据过滤（项目、任务、账单仍按用户而不是当前组织），企业上传提示、客户自带存储桶（`CUSTOMER_BUCKETS*`）。

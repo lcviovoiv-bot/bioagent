@@ -25,7 +25,26 @@ export function OrganizationTeamPanel() {
   const [skip, setSkip] = useState(0);
   const [revision, setRevision] = useState(0);
   const [selectedId, setSelectedId] = useState("");
+  const [activeStatus, setActiveStatus] = useState("");
   const selected = data?.organizations.find((org) => org.id === selectedId);
+
+  // WP7-j: selecting an organization also makes it the active one. The server
+  // verifies membership and stores the id in an httpOnly cookie.
+  async function makeActive(nextId: string) {
+    if (!nextId) return;
+    setActiveStatus("正在设为当前团队…");
+    try {
+      const response = await fetch("/api/organizations/active", {
+        method: "POST",
+        headers: { ...authHeaders(), "content-type": "application/json" },
+        body: JSON.stringify({ organizationId: nextId }),
+      });
+      if (!response.ok) throw new Error(String(response.status));
+      setActiveStatus("已设为当前团队");
+    } catch {
+      setActiveStatus("设为当前团队失败，请重试");
+    }
+  }
 
   function refresh(nextSkip = skip) {
     setData(null);
@@ -110,10 +129,11 @@ export function OrganizationTeamPanel() {
           <p className="text-sm text-muted-foreground"><T>{"当前没有可访问的组织。"}</T></p>
         ) : (
           <>
-            <label className="block text-sm"><T>{"当前组织"}</T><select aria-label="当前组织" value={selectedId} onChange={(event) => setSelectedId(event.target.value)} className="mt-2 block w-full rounded border bg-background p-2">
+            <label className="block text-sm"><T>{"当前组织"}</T><select aria-label="当前组织" value={selectedId} onChange={(event) => { setSelectedId(event.target.value); void makeActive(event.target.value); }} className="mt-2 block w-full rounded border bg-background p-2">
                 {data.organizations.map((org) => <option key={org.id} value={org.id}>{org.name} · {org.role === "org-admin" ? "组织管理员" : "成员"}</option>)}
               </select>
             </label>
+            {activeStatus ? <p role="status" className="text-xs text-muted-foreground">{activeStatus}</p> : null}
             {activeSummaryError ? (
               <p role="status" className="text-xs text-muted-foreground">{activeSummaryError}</p>
             ) : activeSummary ? (
