@@ -1,0 +1,60 @@
+import { prisma } from "@/lib/db";
+import { apiError, apiJson, authenticateApiKey } from "@/lib/api-keys/auth";
+import { hasScope } from "@/lib/api-keys/key";
+import { publicApiLimiter } from "@/lib/api-keys/limit";
+import { messageList, messageView } from "@/lib/api-keys/public-view";
+
+export const dynamic = "force-dynamic";
+const ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+function parseLimit(raw: string | null): number | null {
+  if (raw === null) return 20;
+  if (!/^\d{1,3}$/.test(raw)) return null;
+  const value = Number(raw);
+  return value >= 1 && value <= 100 ? value : null;
+}
+
+/** WP7-b: `GET /experimental/tasks/{task_id}/messages`, oldest first. */
+export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const { id } = await ctx.params;
+  if (!ID.test(id)) return apiError("invalid_task_id", 400);
+  const identity = await authenticateApiKey(req);
+  if (identity instanceof Response) return identity;
+  if (!hasScope(identity.scopes, "tasks:read")) return apiError("insufficient_scope", 403);
+  if (!publicApiLimiter(identity.keyId).allowed) return apiError("rate_limited", 429);
+
+  const task = await prisma.conversation.findFirst({
+    where: { id, userId: identity.userId },
+    select: { id: true },
+  });
+  if (!task) return apiError("task_not_found", 404);
+
+  const url = new URL(req.url);
+  const limit = parseLimit(url.searchParams.get("limit"));
+  if (limit === null) return apiError("invalid_limit", 400);
+  const beforeId = url.searchParams.get("before_id");
+  const afterId = url.searchParams.get("after_id");
+  const cursorId = beforeId ?? afterId;
+  if (cursorId !== null && !ID.test(cursorId)) return apiError("invalid_cursor", 400);
+
+  let cursorWhere = {};
+  if (cursorId) {
+    const cursor = await prisma.message.findFirst({
+      where: { id: cursorId, conversationId: id },
+      select: { createdAt: true, id: true },
+    });
+    if (!cursor) return apiError("cursor_not_found", 404);
+    cursorWhere = beforeId
+      ? { OR: [{ createdAt: { lt: cursor.createdAt } }, { AND: [{ createdAt: cursor.createdAt }, { id: { lt: cursor.id } }] }] }
+      : { OR: [{ createdAt: { gt: cursor.createdAt } }, { AND: [{ createdAt: cursor.createdAt }, { id: { gt: cursor.id } }] }] };
+  }
+
+  const rows = await prisma.message.findMany({
+    where: { conversationId: id, ...cursorWhere },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    take: limit + 1,
+  });
+  const hasMore = rows.length > limit;
+  const page = hasMore ? rows.slice(0, limit) : rows;
+  return apiJson(messageList(page.map((row) => messageView(row, id)), hasMore));
+}

@@ -1,0 +1,25 @@
+import { prisma } from "@/lib/db";
+import { apiError, apiJson, authenticateApiKey } from "@/lib/api-keys/auth";
+import { hasScope } from "@/lib/api-keys/key";
+import { publicApiLimiter } from "@/lib/api-keys/limit";
+import { taskView } from "@/lib/api-keys/public-view";
+
+export const dynamic = "force-dynamic";
+const ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** WP7-b: `GET /experimental/tasks/{task_id}`. */
+export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const { id } = await ctx.params;
+  if (!ID.test(id)) return apiError("invalid_task_id", 400);
+  const identity = await authenticateApiKey(req);
+  if (identity instanceof Response) return identity;
+  if (!hasScope(identity.scopes, "tasks:read")) return apiError("insufficient_scope", 403);
+  if (!publicApiLimiter(identity.keyId).allowed) return apiError("rate_limited", 429);
+
+  const conversation = await prisma.conversation.findFirst({
+    where: { id, userId: identity.userId },
+    select: { id: true, title: true, createdAt: true, projectId: true },
+  });
+  if (!conversation) return apiError("task_not_found", 404);
+  return apiJson(taskView(conversation));
+}

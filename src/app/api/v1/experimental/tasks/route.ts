@@ -1,11 +1,10 @@
 import { prisma } from "@/lib/db";
 import { apiError, apiJson, authenticateApiKey } from "@/lib/api-keys/auth";
 import { hasScope } from "@/lib/api-keys/key";
-import { createRateLimiter } from "@/lib/api-keys/rate-limit";
+import { publicApiLimiter } from "@/lib/api-keys/limit";
 
 export const dynamic = "force-dynamic";
 
-const limiter = createRateLimiter({ limit: 120, windowMs: 60_000 });
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 function parseLimit(raw: string | null): number | null {
@@ -28,7 +27,7 @@ export async function GET(req: Request) {
   if (identity instanceof Response) return identity;
   if (!hasScope(identity.scopes, "tasks:read")) return apiError("insufficient_scope", 403);
 
-  const decision = limiter(identity.keyId);
+  const decision = publicApiLimiter(identity.keyId);
   if (!decision.allowed) return apiError("rate_limited", 429);
 
   const url = new URL(req.url);
