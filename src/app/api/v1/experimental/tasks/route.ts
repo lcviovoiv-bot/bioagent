@@ -1,10 +1,11 @@
 import { prisma } from "@/lib/db";
-import { apiError, apiJson, authenticateApiKey } from "@/lib/api-keys/auth";
+import { apiError, apiJson, apiMaintenanceBlocked, apiRateLimited, authenticateApiKey } from "@/lib/api-keys/auth";
+import { runningTaskCapacity, RUNNING_TASK_STATUSES } from "@/lib/api-keys/concurrency";
+import { publicApiCreditsState } from "@/lib/api-keys/credits";
 import { hasScope } from "@/lib/api-keys/key";
 import { publicApiLimiter } from "@/lib/api-keys/limit";
 import { taskView } from "@/lib/api-keys/public-view";
 import { validateCreateTaskInput } from "@/lib/api-keys/task-input";
-import { maintenanceBlocked } from "@/lib/runtime/maintenance-http";
 
 export const dynamic = "force-dynamic";
 
@@ -29,9 +30,8 @@ export async function GET(req: Request) {
   const identity = await authenticateApiKey(req);
   if (identity instanceof Response) return identity;
   if (!hasScope(identity.scopes, "tasks:read")) return apiError("insufficient_scope", 403);
-
-  const decision = publicApiLimiter(identity.keyId);
-  if (!decision.allowed) return apiError("rate_limited", 429);
+  const limited = apiRateLimited(publicApiLimiter(identity.keyId, "read"));
+  if (limited) return limited;
 
   const url = new URL(req.url);
   const projectId = url.searchParams.get("project_id") ?? "";
@@ -87,10 +87,27 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const identity = await authenticateApiKey(req);
   if (identity instanceof Response) return identity;
-  const blocked = maintenanceBlocked("POST /api/v1/experimental/tasks");
+  const blocked = apiMaintenanceBlocked("POST /api/v1/experimental/tasks");
   if (blocked) return blocked;
   if (!hasScope(identity.scopes, "tasks:write")) return apiError("insufficient_scope", 403);
-  if (!publicApiLimiter(identity.keyId).allowed) return apiError("rate_limited", 429);
+  const limited = apiRateLimited(publicApiLimiter(identity.keyId, "write"));
+  if (limited) return limited;
+
+  const credits = await publicApiCreditsState(identity.userId, prisma);
+  if (!credits.ok) {
+    return apiError(credits.code, 400, {
+      message: "API usage requires prepaid credits. Add credits in Settings → Billing.",
+    });
+  }
+  // The captured docs cap the deployment at 10 concurrently running tasks and
+  // document `429 too_many_running_tasks`. Admitting new task work is the right
+  // point to enforce it.
+  const capacity = await runningTaskCapacity(() =>
+    prisma.agentRun.count({ where: { status: { in: [...RUNNING_TASK_STATUSES] } } }),
+  );
+  if (!capacity.allowed) {
+    return apiError(capacity.code, 429, { headers: { "retry-after": "60" } });
+  }
 
   const body: unknown = await req.json().catch(() => null);
   const parsed = validateCreateTaskInput(body);

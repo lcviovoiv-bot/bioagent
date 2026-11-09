@@ -1,13 +1,23 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { maintenanceBlocked } from "@/lib/runtime/maintenance-http";
 import { API_KEY_MARKER, API_KEY_PREFIX_LENGTH, hashApiKey, parseBearerKey, safeHashEquals } from "./key";
+import { publicErrorBody } from "./errors";
+import { retryAfterSeconds, type RateLimitDecision } from "./limit";
 
 export type ApiKeyIdentity = { keyId: string; userId: string; scopes: string; prefix: string };
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
 
+function errorResponse(code: string, status: number, options: { message?: string; headers?: Record<string, string> } = {}) {
+  return NextResponse.json(publicErrorBody(code, status, { message: options.message }), {
+    status,
+    headers: { ...NO_STORE, ...options.headers },
+  });
+}
+
 function unauthorized(message: string) {
-  return NextResponse.json({ error: "invalid_api_key", message }, { status: 401, headers: NO_STORE });
+  return errorResponse("invalid_api_key", 401, { message });
 }
 
 /**
@@ -35,10 +45,35 @@ export async function authenticateApiKey(req: Request): Promise<ApiKeyIdentity |
   return { keyId: match.id, userId: match.userId, scopes: match.scopes, prefix: match.prefix };
 }
 
-export function apiError(code: string, status: number) {
-  return NextResponse.json({ error: code }, { status, headers: NO_STORE });
+/**
+ * Contract-shaped error response: `{type:"error", error:{type, code, message}}`
+ * (see `src/lib/api-keys/errors.ts` and the captured `pages/api/errors.md`).
+ */
+export function apiError(code: string, status: number, options: { message?: string; headers?: Record<string, string> } = {}) {
+  return errorResponse(code, status, options);
 }
 
-export function apiJson(body: unknown, status = 200) {
-  return NextResponse.json(body, { status, headers: NO_STORE });
+/**
+ * Rate-limit refusal. The captured docs require `429 rate_limit_error` plus a
+ * `retry-after` header, so the decision's window is forwarded in seconds.
+ */
+export function apiRateLimited(decision: RateLimitDecision, now = Date.now()) {
+  return errorResponse("rate_limited", 429, {
+    headers: { "retry-after": String(retryAfterSeconds(decision, now)) },
+  });
+}
+
+/**
+ * Maintenance-mode refusal for the public API. The product helper records the
+ * analytics event; this wrapper re-shapes the response into the API envelope so
+ * every /api/v1 error has the same body.
+ */
+export function apiMaintenanceBlocked(route: string) {
+  const blocked = maintenanceBlocked(route);
+  if (!blocked) return null;
+  return errorResponse("maintenance_mode", 503, { message: "The service is in maintenance mode." });
+}
+
+export function apiJson(body: unknown, status = 200, headers: Record<string, string> = {}) {
+  return NextResponse.json(body, { status, headers: { ...NO_STORE, ...headers } });
 }
