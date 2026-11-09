@@ -269,7 +269,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
 
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
         <div className="flex flex-1 flex-col overflow-y-auto px-6">
-          <div className="mx-auto w-full max-w-6xl space-y-6 pt-[11vh]">
+          <div className="mx-auto w-full max-w-6xl space-y-6 pt-[13vh]">
             {/* 问候 */}
             <div className="text-left">
               <div className="mb-2 flex items-center gap-3">
@@ -337,7 +337,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                     }
                   }}
                   className="w-full resize-none overflow-y-auto whitespace-pre-wrap break-words bg-transparent px-4 pb-2 pt-4 text-base leading-normal outline-none"
-                  style={{ minHeight: 270 }}
+                  style={{ minHeight: 300 }}
                 />
               </div>
 
