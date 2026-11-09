@@ -7,6 +7,8 @@ import { loadConversationView } from "@/lib/agent/chat-message-view";
 import { parseWorkbenchMode } from "@/lib/workbench/mode";
 import { CLARIFICATION_DISABLED_CODE, CLARIFICATION_DISABLED_MESSAGE, clarificationDisabled } from "@/lib/agent/a1/clarification-mode";
 import { maintenanceBlocked } from "@/lib/runtime/maintenance-http";
+import { envAutoStartDefault, resolveAutoStart } from "@/lib/runtime/auto-mode";
+import { readCapabilities } from "@/lib/runtime/capabilities";
 
 /** Shared error envelope for JSON errors: `code/message/retryable`. */
 function clarificationErrorBody(e: ClarificationHttpError): ClarificationError {
@@ -41,6 +43,7 @@ export async function POST(req: Request) {
     planId?: string;
     skills?: unknown;
     clarification?: unknown;
+    autoStart?: unknown;
   };
   // Malformed JSON is a client error, not a server crash: answer with the same
   // envelope the SSE route uses instead of letting SyntaxError become a 500.
@@ -49,6 +52,7 @@ export async function POST(req: Request) {
   } catch {
     return NextResponse.json({ error: "invalid json" }, { status: 400 });
   }
+  const autoStart = resolveAutoStart(body.autoStart, readCapabilities().autoMode, envAutoStartDefault());
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return NextResponse.json({ error: "invalid body" }, { status: 400 });
   }
@@ -96,7 +100,7 @@ export async function POST(req: Request) {
         submission: body.clarification,
         mode,
         billingRequest: req,
-        autoStart: process.env.BIOGENIUS_CHAT_AUTO_START !== "0",
+        autoStart,
         signal: req.signal,
       });
       return NextResponse.json(result);
@@ -136,7 +140,7 @@ export async function POST(req: Request) {
     planId: body.planId,
     skills,
     billingRequest: req,
-    autoStart: process.env.BIOGENIUS_CHAT_AUTO_START !== "0",
+    autoStart,
     signal: req.signal,
   });
   return NextResponse.json(result);

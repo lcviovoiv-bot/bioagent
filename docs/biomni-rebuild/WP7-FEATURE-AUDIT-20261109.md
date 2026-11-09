@@ -16,7 +16,7 @@
 | WP7-b 公开 API v1 | `API_URL` | 无：`src/app/api/` 下没有 `v1`；`api/v1` 仅出现在 `db-protocol.ts` 的外部数据库 base URL | `none` | 17 路径/24 操作、bearer API key（哈希存储、可吊销）、限流 60/120/300/600 rpm、并发 10、余额不足 `400 payment_required` | 先只做 `GET /api/v1/experimental/tasks` 一条 + API key 模型（prisma 迁移，安全审查），用 openapi 生成契约测试 |
 | WP7-c MCP 连接器 | `MCP_CONNECTORS` | `src/lib/agent/biomni/mcp-pipeline.ts`：`ToolCandidate:30`、`AllowList:40`、`ReviewState:47`、`ToolRegistration:57`（白名单 + 审核状态） | `ui-only` | 未接上游 `A1.add_mcp`；没有设置页；没有凭据加密存储 | 设置页增删条目 + 服务端只允许**预审 stdio 白名单或远程 HTTP MCP**；见 §2 安全说明 |
 | WP7-d 子代理 / 子代理 trace | `GENERAL_SUBAGENTS`、`SHOW_SUBAGENT_TRACE` | 仅设置项：`src/components/workbench/biomni/settings-panels.tsx:360,513-517`（本地 state） | `ui-only` | 没有子代理执行、没有嵌套 trace、没有计费归属 | 依赖 WP2；先定义子代理任务契约 + 嵌套 TraceTimeline 数据结构 |
-| WP7-e Auto Mode | `AUTO_MODE` | 无（`AUTO_MODE` 在 `src/` 0 命中） | `none` | 无自动执行路径 | WP2 的 `biomni` 门本身就是"无审批"，Auto Mode 可作为该门的子开关（跳过剩余确认） |
+| WP7-e Auto Mode | `AUTO_MODE` | **本轮接线完成**：`src/lib/runtime/auto-mode.ts`（`resolveAutoStart`）、两个 chat 路由、`ChatTurnBody.autoStart`、Composer 开关按 `capabilities.autoMode` 显隐 | `implemented`（UI → 请求 → 引擎 `autoStart`） | 引擎侧 `autoStart` 行为沿用既有实现；未做新的执行策略 | 已完成 |
 | WP7-f 定时任务 | `CRON_JOBS` | 无（`cron` 仅出现在 `module-references.json` 与 `ingest-pubmed.ts` 的无关字符串） | `none` | 无调度器、无任务表、无预算、无连续失败停用 | 先加任务表 + 调度器 + 每任务预算（prisma 迁移，安全审查） |
 | WP7-g 分子绘制 | `DRAW_MOLECULE` | **本轮新增** `src/lib/runtime/molecule-input.ts` + Composer 的 SMILES 入口（`shell.tsx`，按 `drawMolecule` 开关显示） | `implemented`（输入 + 提示词块；无图形编辑器） | 没有结构式渲染/编辑（Ketcher 等第三方编辑器未引入） | 已完成第一步；若需要画布编辑，再评估 Ketcher（Apache-2.0）许可与包体积后懒加载引入 |
 | WP7-h AI 标识与合规 | `AI_DISCLAIMER`、`EU_AI_ACT_CONTROLS` | 只有文案层：`src/app/terms/page.tsx`、`PipelinesView.tsx`、`AtlasSurface.tsx` 的 disclaimer 文本；`ai_disclosure` 0 命中 | `none` | `Message` 表没有 `ai_disclosure` 字段，界面没有逐条标识 | prisma 迁移（新增、可回滚）+ 消息字段 + UI 徽标；安全审查 |
@@ -118,3 +118,18 @@
 - 测试：`tests/molecule-input.test.ts` 6 用例（合法、空、超长、非法字符、块格式、非法输入抛错）；`tests/runtime-capabilities.test.ts` 增加开关默认关/打开的用例。
 
 未做：结构式渲染与画布编辑（需要第三方编辑器）；没有像素参照（Biomni 的该功能抓取证据只有开关名）。
+### 3.8 Auto Mode 接线（WP7-e）
+
+之前 `autoMode` 只是 Composer 的本地 state：开关能点，但从不发给服务端（`grep autoMode src/` 只有 UI 五处）。引擎其实早就支持 `autoStart`（`runZhisheng` 的入参，chat 路由用 `BIOGENIUS_CHAT_AUTO_START !== "0"` 作默认），只是 UI 没接。
+
+本轮把链路补齐：
+
+| 层 | 改动 |
+|---|---|
+| capabilities | 新增 `autoMode`（`AUTO_MODE` / `NEXT_PUBLIC_ENABLE_AUTO_MODE`，**默认 true** 与现有开关默认一致）；关闭时 UI 不显示开关、服务端忽略客户端值 |
+| 客户端 | `ChatTurnBody` 增加 `autoStart?: boolean`；Composer 请求体带 `autoStart: autoMode`；开关可用性由任务页经 `ChatView → ChatSession → Composer` 传入 |
+| 服务端 | 两个 chat 路由解析 `body.autoStart` 并用 `resolveAutoStart(requested, capability, envDefault)` 决定，替换原来的纯环境变量判断 |
+| 纯逻辑 | `src/lib/runtime/auto-mode.ts`：`envAutoStartDefault()`、`resolveAutoStart()`（capability 关闭时忽略客户端值，防旧客户端越权开启） |
+| 测试 | `tests/auto-mode.test.ts` 4 用例；`runtime-capabilities` 增加开关用例 |
+
+注意：没有改变引擎的执行语义，只是让开关真正生效；`biomni` 门本身已经是"无审批直接执行"，Auto Mode 在非 biomni 路径上的作用是决定计划是否自动启动。

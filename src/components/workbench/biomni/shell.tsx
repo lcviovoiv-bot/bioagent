@@ -588,6 +588,7 @@ export function Composer({
   tip,
   onFilesChanged,
   drawMolecule = false,
+  autoModeAvailable = true,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -604,6 +605,8 @@ export function Composer({
   onFilesChanged?: () => void;
   /** WP7-g: 分子绘制入口（SMILES），由服务端 capabilities 传入。 */
   drawMolecule?: boolean;
+  /** WP7-e: hide the Auto Mode switch when the capability is off. */
+  autoModeAvailable?: boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement | null>(null);
   const { t } = useI18n();
@@ -775,6 +778,8 @@ export function Composer({
                         {uploadError}
                       </span>
                     )}
+                    {autoModeAvailable ? (
+                      <>
                     <button
                       type="button"
                       role="switch"
@@ -804,6 +809,8 @@ export function Composer({
                         <path d="M12 17h.01" strokeLinecap="round" />
                       </svg>
                     </span>
+                      </>
+                    ) : null}
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
                     <button

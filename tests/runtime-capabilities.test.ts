@@ -10,6 +10,7 @@ test("defaults match today's behaviour", () => {
     sessionDetailSource: "a1",
     docsUrl: "/docs",
     drawMolecule: false,
+    autoMode: true,
   });
 });
 
@@ -25,6 +26,12 @@ test("molecular drawing is off unless explicitly enabled", () => {
   assert.equal(readCapabilities({}).drawMolecule, false);
   assert.equal(readCapabilities({ DRAW_MOLECULE: "true" }).drawMolecule, true);
   assert.equal(readCapabilities({ NEXT_PUBLIC_ENABLE_DRAW_MOLECULE: "1" }).drawMolecule, true);
+});
+
+test("auto mode follows the flag, defaulting on like today's toggle", () => {
+  assert.equal(readCapabilities({}).autoMode, true);
+  assert.equal(readCapabilities({ AUTO_MODE: "false" }).autoMode, false);
+  assert.equal(readCapabilities({ NEXT_PUBLIC_ENABLE_AUTO_MODE: "0" }).autoMode, false);
 });
 
 test("session detail source only accepts the known enum", () => {
