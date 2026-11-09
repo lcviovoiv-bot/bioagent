@@ -162,10 +162,14 @@ export class CDP {
 
   /**
    * 导航并等待 load 事件。返回 true 表示 load 事件等待超时（已继续）。
+   *
+   * Page.navigate 的 CDP 命令超时不能固定 30s：Next.js dev server 首次访问一个
+   * 路由要现场编译（慢磁盘上常见 1-3 分钟），响应头迟迟不回，30s 的命令超时会把
+   * 一次正常的慢编译误判成抓取失败。这里让它至少和 load 等待时间一样长。
    */
   async navigate(url, loadTimeoutMs = 45000) {
     const loaded = this.once("Page.loadEventFired", loadTimeoutMs);
-    await this.send("Page.navigate", { url });
+    await this.send("Page.navigate", { url }, Math.max(loadTimeoutMs, DEFAULT_TIMEOUT));
     const event = await loaded;
     return event === null;
   }

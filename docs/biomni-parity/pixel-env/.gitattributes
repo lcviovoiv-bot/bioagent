@@ -1,0 +1,4 @@
+# entrypoint.sh 是容器 ENTRYPOINT（shebang `#!/usr/bin/env bash`）。Windows 上
+# core.autocrlf=true 会把它 checkout 成 CRLF，Docker COPY 后容器里报
+# `env: 'bash\r': No such file or directory`，镜像不可用。钉死 LF。
+entrypoint.sh text eol=lf
