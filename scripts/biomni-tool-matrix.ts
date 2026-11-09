@@ -19,6 +19,7 @@
  * Static source presence and test references are not execution evidence.
  * Native runtime executability remains unknown; routed tools only draft plans.
  */
+import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ALL_BIOAGENT_TOOLS } from "@/lib/agent/biomni/registry";
@@ -60,12 +61,111 @@ type MatrixTool = {
   inInventory: boolean;
   executionStatus: string | null;
   paramParity: ParamParity | null;
+  oracleReceipt: OracleReceiptSummary | null;
+};
+
+type OracleReceiptSummary = {
+  status: string;
+  parityModes: string[];
+  cases: number;
+  testFiles: string[];
+  stale: boolean;
+};
+
+type OracleReceipt = {
+  tool: string;
+  module: string;
+  function: string;
+  testFiles: string[];
+  caseIds: string[];
+  cases: number;
+  parityModes: string[];
+  status: string;
+  runnable: boolean;
+  validated: boolean;
+  upstreamModuleSha256: string | null;
+  /** Computed at load time: recorded hashes no longer match the working tree. */
+  stale?: boolean;
+};
+
+type OracleReceiptFile = {
+  schemaVersion: number;
+  generatedBy: string;
+  environment?: { image?: string; upstreamCommit?: string; python?: string; recordedAt?: string };
+  sourceHashes: { offlineToolsSha256: string; upstreamModules: Record<string, string> };
+  summary: Record<string, number>;
+  receipts: OracleReceipt[];
 };
 
 const REPO = join(__dirname, "..");
 const INVENTORY_PATH = join(REPO, "data", "biomni-tools", "inventory.json");
 const OUTPUT_PATH = join(REPO, "data", "biomni-tools", "tool-matrix.json");
+const ORACLE_RECEIPTS_PATH = join(REPO, "data", "biomni-tools", "tool-oracle-receipts.json");
+const OFFLINE_TOOLS_PATH = join(REPO, "services", "biomni-worker", "offline_tools.py");
+const UPSTREAM_TOOL_DIR = join(REPO, "upstream", "biomni", "biomni", "tool");
 const TESTS_DIR = join(REPO, "tests");
+
+function sha256File(path: string): string | null {
+  try {
+    return createHash("sha256").update(readFileSync(path)).digest("hex");
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A-batch oracle execution evidence (B2-2): `record_oracle_receipts.py` runs the
+ * upstream-vs-BioAgent parity cases and records source hashes. A receipt only
+ * counts when both hashes still match the working tree, so an edited mirror or
+ * a moved upstream snapshot silently drops `validated` instead of lying.
+ */
+function loadOracleReceipts(): Map<string, OracleReceipt> {
+  const receipts = new Map<string, OracleReceipt>();
+  let raw: OracleReceiptFile;
+  try {
+    raw = JSON.parse(readFileSync(ORACLE_RECEIPTS_PATH, "utf8")) as OracleReceiptFile;
+  } catch {
+    return receipts;
+  }
+  const offlineHash = sha256File(OFFLINE_TOOLS_PATH);
+  const moduleHashes = new Map<string, string | null>();
+  for (const receipt of raw.receipts ?? []) {
+    if (!moduleHashes.has(receipt.module)) {
+      moduleHashes.set(receipt.module, sha256File(join(UPSTREAM_TOOL_DIR, `${receipt.module}.py`)));
+    }
+    const currentModuleHash = moduleHashes.get(receipt.module) ?? null;
+    const upstreamMatches =
+      Boolean(receipt.upstreamModuleSha256) &&
+      receipt.upstreamModuleSha256 === currentModuleHash &&
+      receipt.upstreamModuleSha256 === raw.sourceHashes?.upstreamModules?.[receipt.module];
+    const mirrorMatches = raw.sourceHashes?.offlineToolsSha256 === offlineHash;
+    const stale = !upstreamMatches || !mirrorMatches;
+    receipts.set(receipt.tool, {
+      ...receipt,
+      runnable: receipt.runnable && receipt.status === "pass",
+      validated: receipt.validated && receipt.status === "pass" && !stale,
+      stale,
+    });
+  }
+  return receipts;
+}
+
+function oracleEvidenceFor(
+  module: string,
+  name: string,
+  receipts: Map<string, OracleReceipt>,
+): OracleReceiptSummary | null {
+  const receipt = receipts.get(`${module}.${name}`);
+  if (!receipt) return null;
+  return {
+    status: receipt.status,
+    parityModes: receipt.parityModes,
+    cases: receipt.cases,
+    testFiles: receipt.testFiles,
+    stale: receipt.stale === true,
+  };
+}
+
 
 function loadInventoryTools(): { tools: InventoryTool[]; versionHash: string } {
   const raw = JSON.parse(readFileSync(INVENTORY_PATH, "utf8")) as {
@@ -155,6 +255,7 @@ function buildMatrix(): { summary: Record<string, unknown>; tools: MatrixTool[] 
       inInventory: true,
       executionStatus: tool.executionStatus ?? null,
       paramParity: parity,
+      oracleReceipt: null,
     });
   }
 
@@ -182,7 +283,21 @@ function buildMatrix(): { summary: Record<string, unknown>; tools: MatrixTool[] 
       inInventory: false,
       executionStatus: null,
       paramParity: null,
+      oracleReceipt: null,
     });
+  }
+
+  // 3) A-batch oracle execution evidence (B2-2). A receipt only lifts
+  //    `runnable`/`validated` while its recorded source hashes still match.
+  const oracleReceipts = loadOracleReceipts();
+  for (const row of matrix) {
+    const evidence = oracleEvidenceFor(row.module, row.name, oracleReceipts);
+    if (!evidence) continue;
+    row.oracleReceipt = evidence;
+    if (evidence.status === "pass" && !evidence.stale) {
+      row.runnable = true;
+      row.validated = evidence.parityModes.every((mode) => mode === "exact" || mode === "raises");
+    }
   }
 
   matrix.sort((a, b) => a.module.localeCompare(b.module) || a.name.localeCompare(b.name));
@@ -203,6 +318,8 @@ function buildMatrix(): { summary: Record<string, unknown>; tools: MatrixTool[] 
     planDraftable: matrix.filter((t) => t.planDraftable).length,
     testReferenced: matrix.filter((t) => t.testReferenced).length,
     validated: matrix.filter((t) => t.validated).length,
+    oracleReceipts: matrix.filter((t) => t.oracleReceipt !== null).length,
+    oracleReceiptsStale: matrix.filter((t) => t.oracleReceipt?.stale === true).length,
     blocked: matrix.filter((t) => t.blocked).length,
     paramParityDiffs: matrix.filter((t) => t.paramParity !== null).length,
     paramParityByCategory: matrix.reduce<Record<string, number>>((acc, t) => {
@@ -218,19 +335,22 @@ function buildMatrix(): { summary: Record<string, unknown>; tools: MatrixTool[] 
 function main(): void {
   const { summary, tools } = buildMatrix();
   const artifact = {
-    schemaVersion: 2,
+    schemaVersion: 3,
     definitions: {
       discoverable: "exposed by biomniToolSchemas() to model tool discovery",
       nativeCallable: "static native registry entry; not evidence of successful execution",
       planDraftable: "routed registry entry has a pipeline; this does not prove execution",
       runnable: "true requires execution evidence; null means unverified native runtime; false means no direct runtime route",
-      validated: "requires recorded execution assertions; test text references alone never validate a tool",
+      validated:
+        "requires recorded execution assertions; test text references alone never validate a tool. Lifted by data/biomni-tools/tool-oracle-receipts.json only while the recorded upstream-module and offline_tools.py SHA-256 values still match the tree",
+      oracleReceipt:
+        "A-batch oracle parity evidence (upstream function vs services/biomni-worker/offline_tools.py) recorded by services/biomni-worker/record_oracle_receipts.py",
       testReferenced: "literal text match in a test file; may include comments, error tests or mocks",
       paramParity: "static names and requiredness only; types/defaults/behavior still require review",
     },
     generatedBy: "scripts/biomni-tool-matrix.ts",
     method:
-      "joins the AST inventory (224 upstream schemas), the TypeScript registry (native/routed), and test coverage; static parity diff of TS params vs upstream Python schema. No tool is executed.",
+      "joins the AST inventory (224 upstream schemas), the TypeScript registry (native/routed), test coverage, A-batch oracle receipts (data/biomni-tools/tool-oracle-receipts.json), and a static parity diff of TS params vs upstream Python schema. The registry/inventory join itself executes no tool; runnable/validated come only from recorded oracle receipts whose source hashes still match.",
     summary,
     tools,
   };
