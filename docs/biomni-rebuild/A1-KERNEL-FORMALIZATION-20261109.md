@@ -492,6 +492,7 @@
 - 没有任何用户可达路径：`POST /v1/chat/a1/kernel/turn` 的契约只读 `query/history/conversationId/turnId/timeoutSeconds/inputFiles`（`inputFiles` 只用于数据湖文件，见 §15），其余字段被忽略；`run_turn` 无扩展参数。`test_kernel_extensions.ExtensionTurnBoundaryTest` 断言这两点。
 - `add_software` 特别说明：它**只**把 name+description 放进系统提示词（上游 `library_content_dict`），没有 shell/命令/代码执行语义；名称与描述都做了字符集/长度/控制字符校验，空格、换行、NUL 被拒绝，避免向 prompt 结构注入。
 - 错误码只带 index / 已校验的 basename / 已知 server 名，不回显 description 或 operator 路径；启动日志只输出 `extensions` 的 names/refs/counts（不含 description）。
+- **#532 的白名单证明**（A3 于 2026-11-10 由 PR #544 取消，问题本身仍需证据）：`test_mcp_config.McpWhitelistA3Test` 4 例证明——allowlist 为空时 0 个 stdio server 被加载；文档里任一 `command[0]` 不在精确白名单时整份拒绝、`server_names`/`commands` 为空、`add_mcp` 不被调用；启用文档的 commands 是白名单子集；内核只把 operator YAML 路径交给 `add_mcp`，`command`/`args`/`env` 不经过 HTTP；回合请求没有任何字段或 `run_turn` 参数能进入 MCP 文档（`mcp`/`command`/`args` 均被忽略）。
 
 ---
 
@@ -525,7 +526,7 @@
 | `py -3 -B -S services/biomni-worker/test_kernel_extensions.py` | `Ran 40 tests … OK (skipped=1)` |
 | `py -3 -B -S services/biomni-worker/test_a1_kernel_server.py` | `Ran 10 tests … FAILED (failures=1)`：唯一失败是既有 `KernelServerTurnTest` 需要本机没有的 pandas/langgraph，与本次改动无关（基线同样 1 failure） |
 | `py -3 -B -S services/biomni-worker/test_rpc.py` | `Ran 24 tests … OK` |
-| `py -3 -B -S services/biomni-worker/test_mcp_config.py` | `Ran 25 tests … OK (skipped=2)` |
+| `py -3 -B -S services/biomni-worker/test_mcp_config.py` | `Ran 29 tests … OK (skipped=2)`（#532 白名单证明移到本文件，见 §14.6） |
 | `py -3 -B -m unittest discover -s tests -p "test_biomni_migration.py" -v` | `Ran 10 tests … OK` |
 | `py -3 -B -S services/biomni-worker/test_authorized_data_plane.py` | `Ran 4 tests … FAILED (errors=4)`：本机 Windows 无 bwrap，该套件按 ci-linux 只在 Linux+bubblewrap 下执行（基线同样 4 errors） |
 | `npx tsc --noEmit` | exit 0 |
