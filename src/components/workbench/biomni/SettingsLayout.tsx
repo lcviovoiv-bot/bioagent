@@ -67,7 +67,7 @@ export function SettingsLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="container mx-auto max-w-6xl px-4 py-12">
+      <div className="w-full max-w-[1320px] px-2.5 py-12">
         <div className="mb-8">
           <h1 className="text-3xl font-semibold tracking-tight">{t("settings.title")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t("settings.subtitle")}</p>
