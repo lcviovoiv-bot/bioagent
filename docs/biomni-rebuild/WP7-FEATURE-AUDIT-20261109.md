@@ -17,7 +17,7 @@
 | WP7-c MCP 连接器 | `MCP_CONNECTORS` | 设置层已有：`src/lib/settings/connectors.ts`（`CustomConnector` = 远程 HTTP MCP，`MCP_SERVERS` 内置目录、启用状态入库）；**本轮新增** `src/lib/agent/biomni/mcp-security.ts`（统一 URL 策略 + stdio 白名单解析）并被设置层复用 | `implemented`（设置 + 安全策略） | 内核未调用上游 `A1.add_mcp` 加载 MCP 工具（远程 HTTP MCP 上游不支持，stdio 按策略默认禁用） | 内核加载方案需用户决策（见 §3.9） |
 | WP7-d 子代理 / 子代理 trace | `GENERAL_SUBAGENTS`、`SHOW_SUBAGENT_TRACE` | 仅设置项：`src/components/workbench/biomni/settings-panels.tsx:360,513-517`（本地 state） | `ui-only` | 没有子代理执行、没有嵌套 trace、没有计费归属 | 依赖 WP2；先定义子代理任务契约 + 嵌套 TraceTimeline 数据结构 |
 | WP7-e Auto Mode | `AUTO_MODE` | **本轮接线完成**：`src/lib/runtime/auto-mode.ts`（`resolveAutoStart`）、两个 chat 路由、`ChatTurnBody.autoStart`、Composer 开关按 `capabilities.autoMode` 显隐 | `implemented`（UI → 请求 → 引擎 `autoStart`） | 引擎侧 `autoStart` 行为沿用既有实现；未做新的执行策略 | 已完成 |
-| WP7-f 定时任务 | `CRON_JOBS` | 无（`cron` 仅出现在 `module-references.json` 与 `ingest-pubmed.ts` 的无关字符串） | `none` | 无调度器、无任务表、无预算、无连续失败停用 | 先加任务表 + 调度器 + 每任务预算（prisma 迁移，安全审查） |
+| WP7-f 定时任务 | `CRON_JOBS` | **本轮新增**：`ScheduledTask` 模型 + 评审 SQL、`src/lib/workflow/scheduled-task.ts`（校验/下次到期/失败停用）、`/api/scheduled-tasks` CRUD | `partial`（定义与守卫就绪） | 执行器未接：没有"到点触发一次 agent 运行"的脚本/timer，也没有 UI | 下一步：systemd timer + `scripts/run-scheduled-tasks.ts`（按 budget 与失败策略调度） |
 | WP7-g 分子绘制 | `DRAW_MOLECULE` | **本轮新增** `src/lib/runtime/molecule-input.ts` + Composer 的 SMILES 入口（`shell.tsx`，按 `drawMolecule` 开关显示） | `implemented`（输入 + 提示词块；无图形编辑器） | 没有结构式渲染/编辑（Ketcher 等第三方编辑器未引入） | 已完成第一步；若需要画布编辑，再评估 Ketcher（Apache-2.0）许可与包体积后懒加载引入 |
 | WP7-h AI 标识与合规 | `AI_DISCLAIMER`、`EU_AI_ACT_CONTROLS` | **本轮完成**：`Message.aiDisclosure`（加性迁移）、`src/lib/agent/ai-disclosure.ts`、assistant 写入标记、消息徽标 | `implemented`（逐条 AI 标识） | EU AI Act 其余控件（不同语言/地区提示、导出声明）未做 | 已完成第一步 |
 | WP7-i 维护公告 | `MAINTENANCE_MODE/MESSAGE/END_TIME` | `src/lib/runtime/maintenance.ts`、`maintenance-view.ts`、`maintenance-banner.tsx`（挂在根 layout）、`maintenance-gate.ts`（写操作 gate）、`src/app/api/health/route.ts` | `implemented`（配置 + 端点 + 横幅 + 写操作 gate） | 无 | 已完成 |
@@ -169,3 +169,16 @@
 - 安全审查：涉及 `prisma/` 加性迁移，按仓库规矩需独立安全审查。
 
 未做：EU AI Act 的其余控件（按地区/语言的额外提示、导出物声明）。迁移的本地验证：`keeps the SQL file identical` 与 `adds species…`、`adds the column through Prisma…` 全过；依赖 bash/长超时的 3 个用例在 Windows 本机本来就失败（main 上同样失败，属环境问题，CI 为准）。
+### 3.12 定时任务的定义与守卫（WP7-f 第一步）
+
+不做"内存里的假调度"，先把能落库、能校验、能被调度器复用的那层做完：
+
+- 数据层：`ScheduledTask`（userId、conversationId、title、prompt、intervalMinutes、status、nextRunAt、lastRunAt、failureCount、budgetFen、createdAt、updatedAt；`@@index([status, nextRunAt])`、`@@index([userId])`）。新增表，生产由 `prisma db push` 创建（无数据丢失），另有评审用 `prisma/sql/20261109_scheduled_task.sql`（`CREATE TABLE IF NOT EXISTS` + 两个索引，可重复执行）。
+- 纯逻辑 `src/lib/workflow/scheduled-task.ts`：
+  - `validateScheduleInput()`：prompt 1–4000 字符且无控制字符；间隔 5 分钟–31 天（默认 1 天）；预算 0–¥500（0 = 用账户默认）；conversationId 只接受安全 id。
+  - `nextRunAt()` / `isDue()`：到期 = `status=active` 且 `nextRunAt <= now`。
+  - `afterRun()`：连续失败 5 次转 `disabled`，成功清零——避免坏 prompt 每个间隔烧一次预算。
+- API：`GET/POST /api/scheduled-tasks`、`PATCH/DELETE /api/scheduled-tasks/[id]`（同源校验、只看自己的行、resume 时把下次到期重排）。
+- 测试 `tests/scheduled-task.test.ts` 9 用例，其中一条把评审 SQL 应用到临时 SQLite：建表、默认值、两个索引、重复执行都验证。
+
+未做：真正的执行器（systemd timer + `scripts/run-scheduled-tasks.ts`）与界面。执行器要用现有 agent 运行入口并受 budget 约束，属于下一步；在此之前到点的任务不会自动跑。
