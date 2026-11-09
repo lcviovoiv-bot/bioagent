@@ -15,7 +15,7 @@
 | WP7-a 自定义模型档 / 模型选择器 | `ENABLE_CUSTOM_MODEL_PROFILES`、`SHOW_MODEL_SELECTOR` | **本轮新增**：`ModelProfile` 模型 + `src/lib/agent/biomni/model-profile.ts`（按能力矩阵校验）+ `/api/settings/model-profiles` | `implemented`（档位存储/校验/默认切换 + standard/fast/max 选择器接线，PR #534/#535） | 没有选择器 UI；`ChatView` 未按档位路由模型 | 下一步：选择器 UI + 把选中的档传进 agent 路由 |
 | WP7-b 公开 API v1 | `API_URL` | **本轮新增**：`ApiKey` 模型 + `src/lib/api-keys/*`（生成/哈希/常量时间比较/限流）+ `GET /api/v1/experimental/tasks` + 密钥管理 API | `partial`（19/24 操作） | 其余 23 个操作、并发上限、`payment_required` 错误契约未做；`status` 目前恒为 `completed`（会话表无运行状态） | 按 openapi 逐条补端点；先补 tasks 的创建/取消/消息 |
 | WP7-c MCP 连接器 | `MCP_CONNECTORS` | 设置层已有：`src/lib/settings/connectors.ts`（`CustomConnector` = 远程 HTTP MCP，`MCP_SERVERS` 内置目录、启用状态入库）；**本轮新增** `src/lib/agent/biomni/mcp-security.ts`（统一 URL 策略 + stdio 白名单解析）并被设置层复用 | `implemented`（设置 + 安全策略 + 内核 add_mcp 加载，PR #532） | 内核未调用上游 `A1.add_mcp` 加载 MCP 工具（远程 HTTP MCP 上游不支持，stdio 按策略默认禁用） | 内核加载方案需用户决策（见 §3.9） |
-| WP7-d 子代理 / 子代理 trace | `GENERAL_SUBAGENTS`、`SHOW_SUBAGENT_TRACE` | 设置开关已有；**本轮新增** `SubagentTask` 模型、`src/lib/agent/subagent.ts` 契约、`/api/agent-runs/[id]/subagents` 与 `/api/subagents/[id]`（含嵌套 trace 读取） | `implemented`（契约 + 存储 + 读取 + 执行器；turn runner 默认 fail-closed，PR #533） | 执行器未接（不会真的跑子代理）；没有嵌套 trace 的 UI | 下一步：执行器 + 嵌套 trace 渲染 |
+| WP7-d 子代理 / 子代理 trace | `GENERAL_SUBAGENTS`、`SHOW_SUBAGENT_TRACE` | 设置开关已有；**本轮新增** `SubagentTask` 模型、`src/lib/agent/subagent.ts` 契约、`/api/agent-runs/[id]/subagents` 与 `/api/subagents/[id]`（含嵌套 trace 读取） | `implemented`（契约 + 存储 + 读取 + 执行器 + 真实 runner；runner 由 env 开启，见 `### g`） | 真实 runner 需 operator 开 `BIOGENIUS_SUBAGENT_RUNNER=default`（默认 fail-closed）；没有嵌套 trace 的 UI | 下一步：嵌套 trace 渲染 |
 | WP7-e Auto Mode | `AUTO_MODE` | **本轮接线完成**：`src/lib/runtime/auto-mode.ts`（`resolveAutoStart`）、两个 chat 路由、`ChatTurnBody.autoStart`、Composer 开关按 `capabilities.autoMode` 显隐 | `implemented`（UI → 请求 → 引擎 `autoStart`） | 引擎侧 `autoStart` 行为沿用既有实现；未做新的执行策略 | 已完成 |
 | WP7-f 定时任务 | `CRON_JOBS` | **本轮新增**：`ScheduledTask` 模型 + 评审 SQL、`src/lib/workflow/scheduled-task.ts`（校验/下次到期/失败停用）、`/api/scheduled-tasks` CRUD | `implemented`（定义 + CRUD + 执行器/timer/租约；默认 dry-run，PR #536） | 执行器未接：没有"到点触发一次 agent 运行"的脚本/timer，也没有 UI | 下一步：systemd timer + `scripts/run-scheduled-tasks.ts`（按 budget 与失败策略调度） |
 | WP7-g 分子绘制 | `DRAW_MOLECULE` | **本轮新增** `src/lib/runtime/molecule-input.ts` + Composer 的 SMILES 入口（`shell.tsx`，按 `drawMolecule` 开关显示） | `implemented`（输入 + 提示词块；无图形编辑器） | 没有结构式渲染/编辑（Ketcher 等第三方编辑器未引入） | 已完成第一步；若需要画布编辑，再评估 Ketcher（Apache-2.0）许可与包体积后懒加载引入 |
@@ -403,7 +403,7 @@ BioAgent 没有独立的"上传文件"表：项目输入数据在 `Dataset`（�
 - `PATCH /api/subagents/[id]`：session user + 同源 + 子任务/父 run 双 owner 过滤，返回 `{task, trace}`。
 - 调研结论：复用聊天引擎会引入未计费的模型成本并污染用户会话；worker 入队需要已审批 plan/funding，AgentRun 无 parentRunId → 新造计费/入队路径。因此执行器默认 **fail-closed**：未注入已评审 runner 时 PATCH 返回 503 `runner_unavailable`，子任务保持 queued，零模型/网络调用。
 - 测试：`tests/subagent-executor.test.ts` 18 用例全过；`tests/subagent.test.ts` 10/10 无回归。
-- 未做：真实 turn runner 接线（需 owner/安全评审选择执行路径与成本归属）、trace 前端渲染、开关到执行器的运行时联动。
+- 未做（已由 `### g` 补上真实 runner；以下为当日状态）：真实 turn runner 接线（需 owner/安全评审选择执行路径与成本归属）、trace 前端渲染、开关到执行器的运行时联动。
 
 ### a 模型 tier 选择器（PR #534 代码 + #535 文档）
 
@@ -423,3 +423,23 @@ BioAgent 没有独立的"上传文件"表：项目输入数据在 `Dataset`（�
 - 消费方结论：AgentRun 消费方存在（`scripts/agent-run-worker.ts` → `worker.ts::workOneAgentRun`），但真实契约要求 approved revision + 资金快照；存储的 prompt 无法满足，会 fail-closed。因此事件 payload 记 `consumer:"scheduled-chat-turn-pending"` 作为交接点，生产保持 dry-run。
 - 测试：`tests/scheduled-task-executor.test.ts` 21 例 + 既有 9 例；端到端脚本在临时 SQLite 上 dry-run 与 ENABLED=1 各验证一次（queued AgentRun、账本零写入、租约释放）。
 - 未做：scheduled-chat-turn 消费方（读取事件→draft/lock/approve 或 runner 直接驱动 chat 引擎）、定时任务 UI、部署/timer 未启用。
+
+### g 子代理真实 runner：真实模型调用 + 既有 token 计费（本次 PR）
+
+`### d` 的执行器当时默认 fail-closed，没有真实运行。本次把「真实子运行 + 花费」接上，且**不新造计费语义**。
+
+- **计费通道（复用，不新建）**：
+  - 模型调用走 `src/lib/agent/llm-client.ts` 的 `chatCompletion()`（与对话同一个 provider/endpoint/凭据 profile）；模型名走 `src/lib/agent/biomni/model-tier.ts` 的 `resolveTierModel()`，tier 缺省 `standard`。
+  - 记账走 `engine.ts:1230-1235` 的既有 chat 通道：`SubagentTask.conversationId → Conversation.jobId → TaskBill(status=running) → addTokenFen(billId, tokenFen)`。成本 = `tokenFenFromUsage(totalTokens)`（`src/lib/agent/llm.ts:20`：1 fen / 200 tokens，最少 1）。**没有新钱包/账本表，也没有 AgentRun 资金冻结**。
+  - 记账目标在模型调用**之前**解析；父会话没有 running bill（没有 chat job 或账单已关）时直接 `billing_unavailable`，不产生未记账花费。
+- **有界单轮**：system = 角色（researcher/reviewer/planner）+ 父运行 id + 父任务上下文摘要（父 run 的 plan `pipelineId/status/params`，≤600 字符）；user = `SubagentTask.prompt`（截到契约上限 4000）。`max_tokens = budgetFen × 200 − prompt UTF-8 字节数`（UTF-8 字节是 BPE token 的保守上界），再受 operator 上限 `BIOGENIUS_SUBAGENT_MAX_OUTPUT_TOKENS`（默认 1024，夹在 16–4096）约束；不足以放下 prompt + 16 个输出 token 时在调用前返回 `budget_too_small`。
+- **预算守卫**：`budgetFen` 来自执行器（0 已在执行器侧按父 run 剩余预算解析成实际值）；实际 `tokenFen > budgetFen` 时，已发生的用量**照样记账**，然后返回 `budget_exceeded`（不当作成功）；成功只返回 `text`。
+- **结构化失败码**（写入 `SubagentTask.errorCode`，经执行器/嵌套 trace 落库）：`budget_exhausted`、`budget_too_small`、`llm_config_<code>`（如 `missing_api_key`）、`llm_request_<code>`（如 `request_timeout`/`provider_rejected`）、`billing_unavailable`、`billing_record_failed`、`budget_exceeded`、`empty_result`。网络/超时/配置异常全部被 runner 捕获，不会抛到路由。
+- **启用方式（operator 控制）**：`BIOGENIUS_SUBAGENT_RUNNER=default` 才安装真实 runner；未设置或其它值 → 执行器保持 fail-closed（PATCH 返回 503 `runner_unavailable`，子任务保持 `queued`）。相关 env：
+  - `BIOGENIUS_SUBAGENT_RUNNER=default`（唯一开关，缺省关闭）
+  - `BIOGENIUS_SUBAGENT_MODEL_TIER=standard|fast|max`（缺省 standard；非法值回退 standard）
+  - `BIOGENIUS_SUBAGENT_MAX_OUTPUT_TOKENS`（缺省 1024，范围 16–4096）
+  - 生产示例（`.env`，不改 deploy/）：`BIOGENIUS_SUBAGENT_RUNNER=default`、`BIOGENIUS_SUBAGENT_MODEL_TIER=standard`、`BIOGENIUS_SUBAGENT_MAX_OUTPUT_TOKENS=1024`；LLM 凭据沿用现有 `BIOMNI_*` / `LLM_*` / `DEEPSEEK_*` profile。
+- **触发面**：仍只有 `PATCH /api/subagents/[id]`（session user + 同源 + 子任务/父 run 双 owner 过滤），没有新增匿名入口；预算上限 `MAX_BUDGET_FEN=¥500` 与父 run 剩余预算由执行器继续校验。runner 解析在 `runSubagentTask()` 内完成（显式注入 → `configureSubagentRunner()` → env 开关），PATCH 路由本身无需改动。
+- **测试**：`tests/subagent-runner-default.test.ts` 15 用例（成功+记账、max_tokens 受预算/上限夹紧、tier/回退、超预算记账后报错、网络/超时结构化失败、配置缺失、预算 0、预算过小、无账单、记账失败、空答案仍记账、prompt 截断、env 开关、无凭据 fail-closed）；全部注入 fake LLM/billing，不发起真实网络调用、不产生费用。
+- **风险/未做**：①「UTF-8 字节 ≥ token 数」是保守上界假设，若未来换非字节级 tokenizer 需复核；②记账依赖父会话存在 running `TaskBill`，没有 chat job 的子任务会 `billing_unavailable`（设计上拒绝未记账花费）；③没有流式输出与工具调用（有界单轮）；④嵌套 trace 前端渲染仍未做；⑤启用完全由 operator env 控制，默认关闭。

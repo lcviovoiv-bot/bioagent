@@ -440,25 +440,54 @@ test("a failing trace store does not fail the run", async () => {
 
 test("without a configured runner the task stays queued (fail closed)", async () => {
   configureSubagentRunner(null);
-  const { repo, state } = fakeRepo(taskRow());
-  let called = 0;
-  const result = await runSubagentTask({
-    taskId: "task-1",
-    userId: "user-1",
-    repo,
-    runner: undefined,
-    now: () => NOW,
-  });
-  // `runner: undefined` falls back to the configured runner, which is null here.
-  assert.equal(result.ok, false);
-  if (result.ok) return;
-  assert.equal(result.error, "runner_unavailable");
-  assert.equal(result.httpStatus, 503);
-  assert.equal(state.row.status, "queued");
-  assert.deepEqual(state.transitions, []);
-  assert.equal(called, 0);
-  // The exported factory is a real default for the API route, not a test stub.
-  assert.equal(typeof prismaSubagentRepository, "function");
+  const previousEnv = process.env.BIOGENIUS_SUBAGENT_RUNNER;
+  delete process.env.BIOGENIUS_SUBAGENT_RUNNER;
+  try {
+    const { repo, state } = fakeRepo(taskRow());
+    let called = 0;
+    const result = await runSubagentTask({
+      taskId: "task-1",
+      userId: "user-1",
+      repo,
+      runner: undefined,
+      now: () => NOW,
+    });
+    // `runner: undefined` falls back to the configured runner (null) and then the
+    // env gate (unset), so nothing may run.
+    assert.equal(result.ok, false);
+    if (result.ok) return;
+    assert.equal(result.error, "runner_unavailable");
+    assert.equal(result.httpStatus, 503);
+    assert.equal(state.row.status, "queued");
+    assert.deepEqual(state.transitions, []);
+    assert.equal(called, 0);
+    // The exported factory is a real default for the API route, not a test stub.
+    assert.equal(typeof prismaSubagentRepository, "function");
+  } finally {
+    if (previousEnv === undefined) delete process.env.BIOGENIUS_SUBAGENT_RUNNER;
+    else process.env.BIOGENIUS_SUBAGENT_RUNNER = previousEnv;
+  }
+});
+
+test("BIOGENIUS_SUBAGENT_RUNNER=default selects the env-gated real runner", async () => {
+  configureSubagentRunner(null);
+  const previousEnv = process.env.BIOGENIUS_SUBAGENT_RUNNER;
+  process.env.BIOGENIUS_SUBAGENT_RUNNER = "default";
+  try {
+    const { repo } = fakeRepo(taskRow());
+    const result = await runSubagentTask({ taskId: "task-1", userId: "user-1", repo, now: () => NOW });
+    // The real runner is terminal: without credentials it fails on LLM config,
+    // otherwise it fails closed on the missing conversation bill. Either way the
+    // executor records a structured error and never opens a network call here.
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.equal(result.task.status, "error");
+    assert.match(result.task.errorCode, /^(llm_config_|billing_)/);
+  } finally {
+    if (previousEnv === undefined) delete process.env.BIOGENIUS_SUBAGENT_RUNNER;
+    else process.env.BIOGENIUS_SUBAGENT_RUNNER = previousEnv;
+    configureSubagentRunner(null);
+  }
 });
 
 test("a configured runner is used when the call does not inject one", async () => {
