@@ -62,12 +62,13 @@ class KernelAgentOptionsTest(unittest.TestCase):
 
     def test_defaults_are_explicit_not_upstream_default_config(self):
         options = adapter.KernelAgentOptions.from_env({})
-        # Upstream default_config.use_tool_retriever is True; the kernel pins False
-        # so ToolRetriever() is never constructed implicitly.
-        self.assertFalse(options.use_tool_retriever)
+        # 2026-11-09 alignment: use_tool_retriever follows upstream default True.
+        self.assertTrue(options.use_tool_retriever)
         self.assertFalse(options.commercial_mode)
         self.assertFalse(options.self_critic)
         self.assertEqual(options.test_time_scale_round, 0)
+        # Upstream would download the data lake; the kernel keeps it offline.
+        self.assertFalse(options.download_data_lake)
         self.assertIsNone(options.conversation_export_dir)
 
     def test_env_parsing(self):
@@ -77,6 +78,7 @@ class KernelAgentOptionsTest(unittest.TestCase):
                 "BIOGENIUS_A1_KERNEL_COMMERCIAL_MODE": "1",
                 "BIOGENIUS_A1_KERNEL_SELF_CRITIC": "yes",
                 "BIOGENIUS_A1_KERNEL_TEST_TIME_SCALE_ROUND": "2",
+                "BIOGENIUS_A1_KERNEL_DATA_LAKE_DOWNLOAD": "yes",
                 "BIOGENIUS_A1_KERNEL_CONVERSATION_EXPORT_DIR": " /var/lib/biomni-kernel/exports ",
             }
         )
@@ -149,7 +151,7 @@ class KernelAgentOptionsTest(unittest.TestCase):
 
         adapter._build_agent(FakeModule, object(), "work-dir", 600)
         self.assertIn("use_tool_retriever", created)
-        self.assertFalse(created["use_tool_retriever"])
+        self.assertTrue(created["use_tool_retriever"])
         self.assertIn("commercial_mode", created)
         self.assertFalse(created["commercial_mode"])
 
@@ -428,3 +430,19 @@ class A1KernelAdapterTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class KernelTemperatureTest(unittest.TestCase):
+    """Temperature follows upstream biomni/config.py unless the env overrides it."""
+
+    def test_default_matches_upstream(self):
+        self.assertEqual(adapter.kernel_temperature({}), 0.7)
+
+    def test_kernel_and_upstream_env_names(self):
+        self.assertEqual(adapter.kernel_temperature({"BIOMNI_A1_KERNEL_TEMPERATURE": "0.2"}), 0.2)
+        self.assertEqual(adapter.kernel_temperature({"BIOMNI_TEMPERATURE": "1.1"}), 1.1)
+
+    def test_invalid_temperature_fails_closed(self):
+        with self.assertRaises(ValueError):
+            adapter.kernel_temperature({"BIOMNI_TEMPERATURE": "hot"})
+        with self.assertRaises(ValueError):
+            adapter.kernel_temperature({"BIOMNI_TEMPERATURE": "3.0"})

@@ -310,3 +310,30 @@
 | 真实 weasyprint/pandoc 是否在 worker venv 内 | venv 未固定（WP4），本机无依赖 |
 | `commercial_mode=true` 的真实数据/许可差异 | 需要上游 `env_desc_cm` 运行时与许可清单，本机未装依赖；只能引用代码判据 |
 | 上游 provider 真实费用/延迟 | 未真跑（避免费用），无数据 |
+---
+
+## 12. 2026-11-09：按 Biomni 默认值对齐（本次改动）
+
+上游 `biomni/config.py` 的 `BiomniConfig` 默认值就是 Biomni 的"出厂设置"。本次把 BioAgent 内核里与上游不同的项逐条对齐，并明确保留两处不可直接照搬的偏离。
+
+| 上游默认（`biomni/config.py:14-52`） | 对齐前 | 对齐后 | 说明 |
+|---|---|---|---|
+| `use_tool_retriever = True` | `False`（内核钉死） | **`True`** | 与上游一致；`ToolRetriever()` 在构造 `A1` 时加载 embedding 模型，若宿主缺少 embedding provider/模型，构造会失败（fail-closed），此时用 `BIOGENIUS_A1_KERNEL_USE_TOOL_RETRIEVER=false` 回退 |
+| `temperature = 0.7` | 硬编码 `0.0` | **`0.7`**（新增 `kernel_temperature()`） | 可用 `BIOMNI_A1_KERNEL_TEMPERATURE` 或上游名 `BIOMNI_TEMPERATURE` 覆盖，范围 0–2，非法值 fail-closed |
+| `timeout_seconds = 600` | 600 | 600 | 新增上游名 `BIOMNI_TIMEOUT_SECONDS` 作为回退 |
+| `commercial_mode = False` | `False` | `False` | 已一致；`True` 时上游自己切 `env_desc_cm` 并过滤 know-how |
+| `self_critic = False`（`configure()`） | `False` | `False` | 已一致 |
+| `test_time_scale_round = 0`（`configure()`） | `0` | `0` | 已一致 |
+| `llm = "claude-sonnet-4-5"` | `deepseek-chat` | `deepseek-chat` | **保留偏离**：生产凭据是 DeepSeek；换模型属于 U2 决策。上游名 `BIOMNI_LLM` 已被 `provider_model_from_env` 识别 |
+| `path = "./data"` | `/var/lib/biomni-kernel`（沙箱工作目录） | 不变 | **保留偏离**：内核在独立沙箱工作目录执行，这是部署结构差异 |
+| `expected_data_lake_files = None` | `[]`（跳过数据湖） | 默认仍 `[]`；新增 `BIOGENIUS_A1_KERNEL_DATA_LAKE_DOWNLOAD=true` 还原上游行为 | **保留偏离**：上游 `None` 会在构造时从 S3 检查并下载整个数据湖（数十 GB），生产内核不能默认这么做 |
+
+新增环境变量：
+
+| 变量 | 默认 | 作用 |
+|---|---|---|
+| `BIOGENIUS_A1_KERNEL_USE_TOOL_RETRIEVER` | `true` | 对应 `A1(use_tool_retriever=...)` |
+| `BIOGENIUS_A1_KERNEL_TEMPERATURE` | `0.7` | 模型温度（也接受 `BIOMNI_TEMPERATURE`） |
+| `BIOGENIUS_A1_KERNEL_DATA_LAKE_DOWNLOAD` | `false` | `true` 时构造参数传 `None`（上游行为） |
+
+启动日志里的 `agentOptions` 现在会带 `downloadDataLake` 字段，便于核对生效配置。

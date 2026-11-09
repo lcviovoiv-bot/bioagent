@@ -78,7 +78,7 @@ class KernelServerConfig:
         token = source.get("BIOMNI_A1_KERNEL_TOKEN") or source.get("BIOMNI_CHAT_A1_TOKEN") or ""
         if len(token) < 32:
             raise KernelServerDisabled("a1_kernel_token_missing")
-        default_timeout = source.get("BIOMNI_A1_KERNEL_TIMEOUT_SECONDS", "600")
+        default_timeout = source.get("BIOMNI_A1_KERNEL_TIMEOUT_SECONDS") or source.get("BIOMNI_TIMEOUT_SECONDS") or "600"
         try:
             timeout_seconds = int(default_timeout)
         except ValueError:
@@ -282,7 +282,7 @@ def provider_model_from_env(env: Mapping[str, str]) -> Any:
         model=model,
         api_key=api_key,
         base_url=base_url,
-        temperature=0.0,
+        temperature=kernel.kernel_temperature(env),
         max_tokens=int(env.get("BIOMNI_A1_KERNEL_MAX_TOKENS", "8192")),
         timeout=float(env.get("BIOMNI_A1_KERNEL_LLM_TIMEOUT_SECONDS", "540")),
         max_retries=1,

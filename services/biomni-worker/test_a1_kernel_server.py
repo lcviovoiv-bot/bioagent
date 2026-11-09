@@ -189,7 +189,7 @@ class KernelContractTest(unittest.TestCase):
         self.assertTrue(config.enabled)
         self.assertEqual(config.token, TOKEN)
         # Kernel-side defaults are explicit; see KernelAgentOptions.
-        self.assertFalse(config.agent_options.use_tool_retriever)
+        self.assertTrue(config.agent_options.use_tool_retriever)
         self.assertFalse(config.agent_options.commercial_mode)
         self.assertFalse(config.agent_options.self_critic)
         self.assertEqual(config.agent_options.test_time_scale_round, 0)

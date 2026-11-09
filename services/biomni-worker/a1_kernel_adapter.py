@@ -142,6 +142,30 @@ class KernelTurnResult:
         }
 
 
+# Upstream biomni/config.py: BiomniConfig.temperature default.
+DEFAULT_TEMPERATURE = 0.7
+
+
+def kernel_temperature(env: "Mapping[str, str] | None" = None) -> float:
+    """Model temperature, following upstream biomni/config.py (0.7).
+
+    The kernel env name wins; ``BIOMNI_TEMPERATURE`` is accepted as well so an
+    upstream ``.env`` keeps working. Out-of-range or non-numeric values fail
+    closed instead of silently falling back.
+    """
+    source = env if env is not None else os.environ
+    raw = (source.get("BIOMNI_A1_KERNEL_TEMPERATURE") or source.get("BIOMNI_TEMPERATURE") or "").strip()
+    if not raw:
+        return DEFAULT_TEMPERATURE
+    try:
+        value = float(raw)
+    except ValueError as error:
+        raise ValueError("a1_kernel_temperature_invalid") from error
+    if not 0.0 <= value <= 2.0:
+        raise ValueError("a1_kernel_temperature_invalid")
+    return value
+
+
 def _parse_bool(value: str, code: str) -> bool:
     normalized = value.strip().lower()
     if normalized in {"1", "true", "yes", "on"}:
@@ -163,10 +187,11 @@ class KernelAgentOptions:
     each field because one of them intentionally differs from upstream.
     """
 
-    # a1.py __init__ arg. Upstream default_config.use_tool_retriever is True, but
-    # the kernel keeps it off: ToolRetriever() loads an embedding model and is not
-    # part of the proven kernel path. Enable explicitly after a measured rollout.
-    use_tool_retriever: bool = False
+    # a1.py __init__ arg. Aligned with upstream default_config.use_tool_retriever
+    # = True on 2026-11-09. ToolRetriever() loads an embedding model while the
+    # agent is constructed; set BIOGENIUS_A1_KERNEL_USE_TOOL_RETRIEVER=false to
+    # go back to the previous kernel behaviour.
+    use_tool_retriever: bool = True
     # a1.py __init__ arg. Upstream default_config.commercial_mode is False. When
     # True upstream itself calls _filter_know_how_for_commercial_mode() in
     # __init__ and imports env_desc_cm; the adapter never re-implements that.
@@ -175,6 +200,11 @@ class KernelAgentOptions:
     self_critic: bool = False
     # a1.py configure() arg. Upstream configure default 0.
     test_time_scale_round: int = 0
+    # a1.py __init__ arg. Upstream passes None, which makes the constructor check
+    # and download the whole data lake from S3 (tens of GB) before the first
+    # turn. The kernel pins [] so startup stays offline and fast; set
+    # BIOGENIUS_A1_KERNEL_DATA_LAKE_DOWNLOAD=true for upstream behaviour.
+    download_data_lake: bool = False
     # Kernel-only extension: when set, save_conversation_history() runs after a
     # successful turn. Upstream save_conversation_history() writes PDF only.
     conversation_export_dir: str | None = None
@@ -182,10 +212,11 @@ class KernelAgentOptions:
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> "KernelAgentOptions":
         source = env if env is not None else os.environ
-        use_tool_retriever = False
+        use_tool_retriever = True
         commercial_mode = False
         self_critic = False
         test_time_scale_round = 0
+        download_data_lake = False
         raw_retriever = source.get("BIOGENIUS_A1_KERNEL_USE_TOOL_RETRIEVER")
         if raw_retriever is not None:
             use_tool_retriever = _parse_bool(raw_retriever, "a1_kernel_use_tool_retriever_invalid")
@@ -202,12 +233,16 @@ class KernelAgentOptions:
             test_time_scale_round = int(raw_rounds.strip())
             if test_time_scale_round > 10:
                 raise ValueError("a1_kernel_test_time_scale_round_invalid")
+        raw_download = source.get("BIOGENIUS_A1_KERNEL_DATA_LAKE_DOWNLOAD")
+        if raw_download is not None:
+            download_data_lake = _parse_bool(raw_download, "a1_kernel_data_lake_download_invalid")
         export_dir = (source.get("BIOGENIUS_A1_KERNEL_CONVERSATION_EXPORT_DIR") or "").strip() or None
         return cls(
             use_tool_retriever=use_tool_retriever,
             commercial_mode=commercial_mode,
             self_critic=self_critic,
             test_time_scale_round=test_time_scale_round,
+            download_data_lake=download_data_lake,
             conversation_export_dir=export_dir,
         )
 
@@ -217,6 +252,7 @@ class KernelAgentOptions:
             "commercialMode": self.commercial_mode,
             "selfCritic": self.self_critic,
             "testTimeScaleRound": self.test_time_scale_round,
+            "downloadDataLake": self.download_data_lake,
             "conversationExportDir": self.conversation_export_dir,
         }
 
@@ -556,7 +592,7 @@ def _build_agent(
                 use_tool_retriever=options.use_tool_retriever,
                 timeout_seconds=timeout_seconds,
                 commercial_mode=options.commercial_mode,
-                expected_data_lake_files=[],
+                expected_data_lake_files=None if options.download_data_lake else [],
             )
             # self_critic / test_time_scale_round are configure() arguments, not
             # constructor arguments (upstream A1.__init__ calls configure() with
