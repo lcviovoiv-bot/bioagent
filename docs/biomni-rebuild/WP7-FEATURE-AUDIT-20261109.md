@@ -12,12 +12,12 @@
 
 | 子项 | 开关 | 现有代码 | 状态 | 缺口 | 第一步 PR |
 |---|---|---|---|---|---|
-| WP7-a 自定义模型档 / 模型选择器 | `ENABLE_CUSTOM_MODEL_PROFILES`、`SHOW_MODEL_SELECTOR` | **本轮新增**：`ModelProfile` 模型 + `src/lib/agent/biomni/model-profile.ts`（按能力矩阵校验）+ `/api/settings/model-profiles` | `partial`（档位存储/校验/默认切换） | 没有选择器 UI；`ChatView` 未按档位路由模型 | 下一步：选择器 UI + 把选中的档传进 agent 路由 |
+| WP7-a 自定义模型档 / 模型选择器 | `ENABLE_CUSTOM_MODEL_PROFILES`、`SHOW_MODEL_SELECTOR` | **本轮新增**：`ModelProfile` 模型 + `src/lib/agent/biomni/model-profile.ts`（按能力矩阵校验）+ `/api/settings/model-profiles` | `implemented`（档位存储/校验/默认切换 + standard/fast/max 选择器接线，PR #534/#535） | 没有选择器 UI；`ChatView` 未按档位路由模型 | 下一步：选择器 UI + 把选中的档传进 agent 路由 |
 | WP7-b 公开 API v1 | `API_URL` | **本轮新增**：`ApiKey` 模型 + `src/lib/api-keys/*`（生成/哈希/常量时间比较/限流）+ `GET /api/v1/experimental/tasks` + 密钥管理 API | `partial`（19/24 操作） | 其余 23 个操作、并发上限、`payment_required` 错误契约未做；`status` 目前恒为 `completed`（会话表无运行状态） | 按 openapi 逐条补端点；先补 tasks 的创建/取消/消息 |
-| WP7-c MCP 连接器 | `MCP_CONNECTORS` | 设置层已有：`src/lib/settings/connectors.ts`（`CustomConnector` = 远程 HTTP MCP，`MCP_SERVERS` 内置目录、启用状态入库）；**本轮新增** `src/lib/agent/biomni/mcp-security.ts`（统一 URL 策略 + stdio 白名单解析）并被设置层复用 | `implemented`（设置 + 安全策略） | 内核未调用上游 `A1.add_mcp` 加载 MCP 工具（远程 HTTP MCP 上游不支持，stdio 按策略默认禁用） | 内核加载方案需用户决策（见 §3.9） |
-| WP7-d 子代理 / 子代理 trace | `GENERAL_SUBAGENTS`、`SHOW_SUBAGENT_TRACE` | 设置开关已有；**本轮新增** `SubagentTask` 模型、`src/lib/agent/subagent.ts` 契约、`/api/agent-runs/[id]/subagents` 与 `/api/subagents/[id]`（含嵌套 trace 读取） | `partial`（契约 + 存储 + 读取） | 执行器未接（不会真的跑子代理）；没有嵌套 trace 的 UI | 下一步：执行器 + 嵌套 trace 渲染 |
+| WP7-c MCP 连接器 | `MCP_CONNECTORS` | 设置层已有：`src/lib/settings/connectors.ts`（`CustomConnector` = 远程 HTTP MCP，`MCP_SERVERS` 内置目录、启用状态入库）；**本轮新增** `src/lib/agent/biomni/mcp-security.ts`（统一 URL 策略 + stdio 白名单解析）并被设置层复用 | `implemented`（设置 + 安全策略 + 内核 add_mcp 加载，PR #532） | 内核未调用上游 `A1.add_mcp` 加载 MCP 工具（远程 HTTP MCP 上游不支持，stdio 按策略默认禁用） | 内核加载方案需用户决策（见 §3.9） |
+| WP7-d 子代理 / 子代理 trace | `GENERAL_SUBAGENTS`、`SHOW_SUBAGENT_TRACE` | 设置开关已有；**本轮新增** `SubagentTask` 模型、`src/lib/agent/subagent.ts` 契约、`/api/agent-runs/[id]/subagents` 与 `/api/subagents/[id]`（含嵌套 trace 读取） | `implemented`（契约 + 存储 + 读取 + 执行器；turn runner 默认 fail-closed，PR #533） | 执行器未接（不会真的跑子代理）；没有嵌套 trace 的 UI | 下一步：执行器 + 嵌套 trace 渲染 |
 | WP7-e Auto Mode | `AUTO_MODE` | **本轮接线完成**：`src/lib/runtime/auto-mode.ts`（`resolveAutoStart`）、两个 chat 路由、`ChatTurnBody.autoStart`、Composer 开关按 `capabilities.autoMode` 显隐 | `implemented`（UI → 请求 → 引擎 `autoStart`） | 引擎侧 `autoStart` 行为沿用既有实现；未做新的执行策略 | 已完成 |
-| WP7-f 定时任务 | `CRON_JOBS` | **本轮新增**：`ScheduledTask` 模型 + 评审 SQL、`src/lib/workflow/scheduled-task.ts`（校验/下次到期/失败停用）、`/api/scheduled-tasks` CRUD | `partial`（定义与守卫就绪） | 执行器未接：没有"到点触发一次 agent 运行"的脚本/timer，也没有 UI | 下一步：systemd timer + `scripts/run-scheduled-tasks.ts`（按 budget 与失败策略调度） |
+| WP7-f 定时任务 | `CRON_JOBS` | **本轮新增**：`ScheduledTask` 模型 + 评审 SQL、`src/lib/workflow/scheduled-task.ts`（校验/下次到期/失败停用）、`/api/scheduled-tasks` CRUD | `implemented`（定义 + CRUD + 执行器/timer/租约；默认 dry-run，PR #536） | 执行器未接：没有"到点触发一次 agent 运行"的脚本/timer，也没有 UI | 下一步：systemd timer + `scripts/run-scheduled-tasks.ts`（按 budget 与失败策略调度） |
 | WP7-g 分子绘制 | `DRAW_MOLECULE` | **本轮新增** `src/lib/runtime/molecule-input.ts` + Composer 的 SMILES 入口（`shell.tsx`，按 `drawMolecule` 开关显示） | `implemented`（输入 + 提示词块；无图形编辑器） | 没有结构式渲染/编辑（Ketcher 等第三方编辑器未引入） | 已完成第一步；若需要画布编辑，再评估 Ketcher（Apache-2.0）许可与包体积后懒加载引入 |
 | WP7-h AI 标识与合规 | `AI_DISCLAIMER`、`EU_AI_ACT_CONTROLS` | **本轮完成**：`Message.aiDisclosure`（加性迁移）、`src/lib/agent/ai-disclosure.ts`、assistant 写入标记、消息徽标 | `implemented`（逐条 AI 标识） | EU AI Act 其余控件（不同语言/地区提示、导出声明）未做 | 已完成第一步 |
 | WP7-i 维护公告 | `MAINTENANCE_MODE/MESSAGE/END_TIME` | `src/lib/runtime/maintenance.ts`、`maintenance-view.ts`、`maintenance-banner.tsx`（挂在根 layout）、`maintenance-gate.ts`（写操作 gate）、`src/app/api/health/route.ts` | `implemented`（配置 + 端点 + 横幅 + 写操作 gate） | 无 | 已完成 |
@@ -384,3 +384,42 @@ BioAgent 没有独立的"上传文件"表：项目输入数据在 `Dataset`（�
 - 没有 UI（CRUD 已在 `/api/scheduled-tasks`，任务列表/开关界面未做）。
 - 没有 scheduled-turn 消费方（见 4.4）；生产保持 dry-run。
 - 未在真实生产机启用 timer（未部署、未重启任何服务）。
+## 27. 四项 owner 决策的执行结果（2026-11-10，PR #532 / #533 / #534+#535 / #536）
+
+四个待决策项已按 owner 指令落地，各自独立 PR、测试通过并合并到 `main`。
+
+### c MCP 内核加载（PR #532，按上游 `A1.add_mcp` 配置）
+
+- `services/biomni-worker/mcp_config.py`：`BIOGENIUS_A1_MCP_CONFIG`（上游同构 YAML，`mcp_servers` 映射、`command` 为 list）+ `MCP_STDIO_ALLOWLIST`（JSON 数组）双闸门；文件/结构/白名单任一不合法 → 拒绝整份文档；未设置即不加载。
+- `a1_kernel_adapter.py`：A1 构造后校验通过才调用上游 `agent.add_mcp(config_path=...)`；失败只记录到回合结果 `mcp` 字段，不影响回合。
+- `deploy/a1-kernel/`：env 示例 + `mcp_servers.example.yaml`（默认全 disabled，需 operator 显式 allowlist+enable）。
+- **RCE 面已文档化**：operator-only 配置、等同上游 stdio、运行身份等同 `a1-kernel.service`；PR 标注 Security review required。
+- 测试：`py -B -S services/biomni-worker/test_mcp_config.py` → 25 tests（23 通过 + 2 个真实 PyYAML 用例在无 PyYAML 环境 skip）；既有 kernel 回归 8/8、7/7 通过。
+- 已知限制：每回合新建 A1 会重新 spawn MCP server 做 `list_tools`（无 discovery 超时），以 MAX_SERVERS=8 约束，后续可缓存/加超时。
+
+### d 子代理执行器（PR #533）
+
+- `src/lib/agent/subagent-executor.ts`：queued→running CAS、注入式 `SubagentRunner`、父 run 剩余预算校验、逐步 `appendSubagentTrace`、done/error 终态、Prisma repository 懒加载（单测不连 DB）。
+- `PATCH /api/subagents/[id]`：session user + 同源 + 子任务/父 run 双 owner 过滤，返回 `{task, trace}`。
+- 调研结论：复用聊天引擎会引入未计费的模型成本并污染用户会话；worker 入队需要已审批 plan/funding，AgentRun 无 parentRunId → 新造计费/入队路径。因此执行器默认 **fail-closed**：未注入已评审 runner 时 PATCH 返回 503 `runner_unavailable`，子任务保持 queued，零模型/网络调用。
+- 测试：`tests/subagent-executor.test.ts` 18 用例全过；`tests/subagent.test.ts` 10/10 无回归。
+- 未做：真实 turn runner 接线（需 owner/安全评审选择执行路径与成本归属）、trace 前端渲染、开关到执行器的运行时联动。
+
+### a 模型 tier 选择器（PR #534 代码 + #535 文档）
+
+- `src/lib/agent/biomni/model-tier.ts`：`MODEL_TIERS=["standard","fast","max"]`、`normalizeModelTier`（缺省/非法→standard）、`validateModelTier`（HTTP 严格校验）、`resolveTierModel`（`BIOAGENT_MODEL_STANDARD/FAST/MAX`，未配置回落引擎默认模型）、`defaultEngineModel`（镜像 `resolveLlmConfig` 优先级）。
+- `/api/chat`、`/api/chat/stream`：缺省=standard，非法 400；校验后透传引擎。
+- `engine.ts`：唯一模型选择点按 tier 替换 `config.model`（provider/endpoint/凭据/超时/输出上限不变），`dialogueModelSnapshot` 记录实际模型。
+- UI：ModelPicker 三档（standard/Fast/Max），SSE 与澄清请求体都带 `modelTier`。
+- 测试：`tests/model-tier.test.ts` 11 用例 + model-route/model-profile 共 43/43。
+- 未做：`ModelProfile`（自定义 provider 档）与聊天路由的合并、capabilities 门控、新档位文案进 i18n。
+
+### f 定时任务执行器（PR #536）
+
+- `scheduled-task.leaseToken/leaseUntil`（加性迁移，解析器扩展为也接受可空 TEXT/DATETIME，仍拒绝非 ADD COLUMN）；`prisma/sql` 与 `ADDITIVE_SQLITE_SQL` 逐字节一致（LF）。
+- `scheduled-task-runner.ts`：单条条件 UPDATE 原子 claim（active + due + 租约过期才抢），count===1 才执行；事务内建 Conversation + user Message + `AgentRun(queued, engineVersion=scheduled-task-v1, idempotencyKey=<task>:<occurrence>, budgetJson={"maxCostFen":n})`；完成后更新 lastRunAt/nextRunAt、afterRun 失败策略、只释放自己的租约；不冻结/不扣费/不写钱包。
+- `scripts/run-scheduled-tasks.ts`：一次 tick；`BIOGENIUS_SCHEDULER_ENABLED !== "1"` 时 dry-run 零写库；批次/租期 env 可配。
+- `deploy/tencent-cloud/`：systemd `.service`（oneshot、硬化选项）+ `.timer`（60s）+ env 示例（默认 ENABLED=0）。
+- 消费方结论：AgentRun 消费方存在（`scripts/agent-run-worker.ts` → `worker.ts::workOneAgentRun`），但真实契约要求 approved revision + 资金快照；存储的 prompt 无法满足，会 fail-closed。因此事件 payload 记 `consumer:"scheduled-chat-turn-pending"` 作为交接点，生产保持 dry-run。
+- 测试：`tests/scheduled-task-executor.test.ts` 21 例 + 既有 9 例；端到端脚本在临时 SQLite 上 dry-run 与 ENABLED=1 各验证一次（queued AgentRun、账本零写入、租约释放）。
+- 未做：scheduled-chat-turn 消费方（读取事件→draft/lock/approve 或 runner 直接驱动 chat 引擎）、定时任务 UI、部署/timer 未启用。
