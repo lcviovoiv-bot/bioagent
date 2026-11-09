@@ -1,9 +1,9 @@
 import { prisma } from "@/lib/db";
-import { apiError, apiJson, authenticateApiKey } from "@/lib/api-keys/auth";
+import { apiError, apiJson, apiMaintenanceBlocked, apiRateLimited, authenticateApiKey } from "@/lib/api-keys/auth";
+import { publicApiCreditsState } from "@/lib/api-keys/credits";
 import { hasScope } from "@/lib/api-keys/key";
 import { publicApiLimiter } from "@/lib/api-keys/limit";
 import { messageList, messageView, sendMessageResult, taskCancelledFromContext, taskView, validateSendMessageInput } from "@/lib/api-keys/public-view";
-import { maintenanceBlocked } from "@/lib/runtime/maintenance-http";
 
 export const dynamic = "force-dynamic";
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -22,7 +22,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const identity = await authenticateApiKey(req);
   if (identity instanceof Response) return identity;
   if (!hasScope(identity.scopes, "tasks:read")) return apiError("insufficient_scope", 403);
-  if (!publicApiLimiter(identity.keyId).allowed) return apiError("rate_limited", 429);
+  const limited = apiRateLimited(publicApiLimiter(identity.keyId, "read"));
+  if (limited) return limited;
 
   const task = await prisma.conversation.findFirst({
     where: { id, userId: identity.userId },
@@ -70,10 +71,18 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   if (!ID.test(id)) return apiError("invalid_task_id", 400);
   const identity = await authenticateApiKey(req);
   if (identity instanceof Response) return identity;
-  const blocked = maintenanceBlocked("POST /api/v1/experimental/tasks/{task_id}/messages");
+  const blocked = apiMaintenanceBlocked("POST /api/v1/experimental/tasks/{task_id}/messages");
   if (blocked) return blocked;
   if (!hasScope(identity.scopes, "tasks:write")) return apiError("insufficient_scope", 403);
-  if (!publicApiLimiter(identity.keyId).allowed) return apiError("rate_limited", 429);
+  const limited = apiRateLimited(publicApiLimiter(identity.keyId, "write"));
+  if (limited) return limited;
+
+  const credits = await publicApiCreditsState(identity.userId, prisma);
+  if (!credits.ok) {
+    return apiError(credits.code, 400, {
+      message: "API usage requires prepaid credits. Add credits in Settings → Billing.",
+    });
+  }
 
   const task = await prisma.conversation.findFirst({
     where: { id, userId: identity.userId },

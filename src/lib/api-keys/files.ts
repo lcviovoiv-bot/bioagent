@@ -66,6 +66,33 @@ export function fileView(object: {
   };
 }
 
+/**
+ * A public-API upload lands in `ProjectFile` (that is what the agent consumes),
+ * so the same `File` shape is projected from it. Unlike a registered
+ * DatasetObject it carries a real MIME type and never a task binding.
+ */
+export function projectFileView(file: {
+  id: string;
+  name: string;
+  mime: string;
+  size: bigint | number;
+  createdAt: Date;
+  project: { id: string };
+}): PublicFile {
+  return {
+    id: file.id,
+    type: "file",
+    created_at: file.createdAt.toISOString(),
+    filename: file.name,
+    size_bytes: safeSize(file.size),
+    purpose: "input",
+    mime_type: file.mime || null,
+    task_id: null,
+    project_id: file.project.id,
+    platform: "api",
+  };
+}
+
 export function fileList(rows: PublicFile[], hasMore: boolean): PublicFileList {
   return {
     type: "list",

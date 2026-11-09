@@ -1,9 +1,8 @@
 import { prisma } from "@/lib/db";
-import { apiError, apiJson, authenticateApiKey } from "@/lib/api-keys/auth";
+import { apiError, apiJson, apiMaintenanceBlocked, apiRateLimited, authenticateApiKey } from "@/lib/api-keys/auth";
 import { hasScope } from "@/lib/api-keys/key";
 import { publicApiLimiter } from "@/lib/api-keys/limit";
 import { parseProjectsLimit, projectList, projectView, validateCreateProjectInput } from "@/lib/api-keys/projects";
-import { maintenanceBlocked } from "@/lib/runtime/maintenance-http";
 
 export const dynamic = "force-dynamic";
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -13,7 +12,8 @@ export async function GET(req: Request) {
   const identity = await authenticateApiKey(req);
   if (identity instanceof Response) return identity;
   if (!hasScope(identity.scopes, "projects:read")) return apiError("insufficient_scope", 403);
-  if (!publicApiLimiter(identity.keyId).allowed) return apiError("rate_limited", 429);
+  const limited = apiRateLimited(publicApiLimiter(identity.keyId, "read"));
+  if (limited) return limited;
 
   const url = new URL(req.url);
   const limit = parseProjectsLimit(url.searchParams.get("limit"));
@@ -48,12 +48,13 @@ export async function GET(req: Request) {
 
 /** WP7-b: `POST /projects` (CreateProjectRequest). */
 export async function POST(req: Request) {
-  const blocked = maintenanceBlocked("POST /api/v1/projects");
+  const blocked = apiMaintenanceBlocked("POST /api/v1/projects");
   if (blocked) return blocked;
   const identity = await authenticateApiKey(req);
   if (identity instanceof Response) return identity;
   if (!hasScope(identity.scopes, "projects:write")) return apiError("insufficient_scope", 403);
-  if (!publicApiLimiter(identity.keyId).allowed) return apiError("rate_limited", 429);
+  const limited = apiRateLimited(publicApiLimiter(identity.keyId, "write"));
+  if (limited) return limited;
 
   const body: unknown = await req.json().catch(() => null);
   const parsed = validateCreateProjectInput(body);
