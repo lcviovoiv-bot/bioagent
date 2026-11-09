@@ -1,0 +1,78 @@
+"use client";
+
+import { Composer } from "@/components/workbench/biomni/shell";
+import type { ModelTier } from "@/components/workbench/biomni/overlays";
+import { useI18n } from "@/lib/i18n";
+import type { MessageKey } from "@/lib/i18n/messages";
+
+const TIPS: MessageKey[] = ["chat.tip1", "chat.tip2", "chat.tip3"];
+
+type ComposerProps = Parameters<typeof Composer>[0];
+
+/**
+ * Composer region of the task page: the composer frame and its derived labels.
+ * Chat state stays in the shell, exactly as it was inline.
+ */
+export function TaskComposer({
+  modelTier,
+  tipIndex,
+  value,
+  onChange,
+  onSend,
+  onStop,
+  sending,
+  disabled,
+  autoMode,
+  onAutoModeChange,
+  onModelChange,
+  onFilesChanged,
+  onFilesUploaded,
+  drawMolecule,
+  autoModeAvailable,
+}: Pick<
+  ComposerProps,
+  | "value"
+  | "onChange"
+  | "onSend"
+  | "onStop"
+  | "sending"
+  | "disabled"
+  | "autoMode"
+  | "onAutoModeChange"
+  | "onModelChange"
+  | "onFilesChanged"
+  | "onFilesUploaded"
+  | "drawMolecule"
+  | "autoModeAvailable"
+> & { modelTier: ModelTier; tipIndex: number }) {
+  const { t } = useI18n();
+  return (
+    <div className="mx-auto w-full max-w-[740px] lg:-translate-x-[10px]">
+    <Composer
+      value={value}
+      onChange={onChange}
+      onSend={() => void onSend?.()}
+      onStop={onStop}
+      sending={sending}
+      disabled={disabled}
+      autoMode={autoMode}
+      onAutoModeChange={onAutoModeChange}
+      model={
+        modelTier === "max"
+          ? t("composer.modelMax")
+          : modelTier === "fast"
+            ? "Fast"
+            : t("composer.modelStandard")
+      }
+      onModelChange={onModelChange}
+      tip={t(TIPS[tipIndex])}
+      onFilesChanged={onFilesChanged}
+      onFilesUploaded={onFilesUploaded}
+      drawMolecule={drawMolecule}
+      autoModeAvailable={autoModeAvailable}
+    />
+    </div>
+  );
+}
+
+export { TIPS };

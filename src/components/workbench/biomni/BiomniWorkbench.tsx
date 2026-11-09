@@ -10,7 +10,7 @@ import { streamZhisheng, type A1StreamEvent, type ThinkingStep } from "@/lib/age
 import { normalizeA1Events } from "@/lib/agent/biomni/a1-event-groups";
 import { type SessionDetailSource } from "@/lib/agent/biomni/trace-source";
 import { type ClarificationState, type ClarificationSubmission } from "@/lib/agent/clarification-contract";
-import { ChatTopbar, Composer } from "@/components/workbench/biomni/shell";
+import { ChatTopbar } from "@/components/workbench/biomni/shell";
 import { relativeTime } from "@/components/workbench/biomni/BiomniShell";
 import {
   LAYOUT_PANELS,
@@ -26,7 +26,6 @@ import { FilePreview } from "@/components/workbench/biomni/FilePreview";
 import { ScienceReviewDialog } from "@/components/workbench/biomni/ScienceReviewDialog";
 import { useI18n } from "@/lib/i18n";
 import { detectAppId } from "@/components/workbench/biomni/atlas/app-meta";
-import type { MessageKey } from "@/lib/i18n/messages";
 import { CLARIFICATION_DISABLED_MESSAGE } from "@/lib/agent/a1/clarification-mode";
 import {
   MessageRow,
@@ -46,6 +45,7 @@ import {
   projectFileHref,
 } from "./task/TaskDock";
 import type { ComputeJob, PanelLoadState } from "./task/TaskDock";
+import { TIPS, TaskComposer } from "./task/TaskComposer";
 
 export * from "./task/ChatColumn";
 
@@ -53,7 +53,7 @@ export * from "./task/TaskTrace";
 
 export * from "./task/TaskDock";
 
-const TIPS: MessageKey[] = ["chat.tip1", "chat.tip2", "chat.tip3"];
+export * from "./task/TaskComposer";
 
 export function ChatView({
   conversationId,
@@ -678,8 +678,7 @@ function ChatSession({
             </div>
             </div>
 
-            <div className="mx-auto w-full max-w-[740px] lg:-translate-x-[10px]">
-            <Composer
+            <TaskComposer
               value={input}
               onChange={setInput}
               onSend={() => void send()}
@@ -688,21 +687,14 @@ function ChatSession({
               disabled={!sending && !input.trim()}
               autoMode={autoMode}
               onAutoModeChange={setAutoMode}
-              model={
-                modelTier === "max"
-                  ? t("composer.modelMax")
-                  : modelTier === "fast"
-                    ? "Fast"
-                    : t("composer.modelStandard")
-              }
+              modelTier={modelTier}
               onModelChange={setModelAnchor}
-              tip={t(TIPS[tipIndex])}
+              tipIndex={tipIndex}
               onFilesChanged={loadFiles}
               onFilesUploaded={handleFilesUploaded}
               drawMolecule={drawMolecule}
               autoModeAvailable={autoModeAvailable}
             />
-            </div>
             </div>
 
             {/* BioAgent 执行器：只在用户点开某轮计划/轨迹卡时出现。桌面等宽并排，
