@@ -322,6 +322,16 @@ const SEEDS: Seed[] = [
     keywords: ["model", "模型", "授权", "llm"],
   },
   {
+    id: "token-usage",
+    label: "原始用量（内部）",
+    description: "DEV_RAW_TOKEN_USAGE 内部调试视图：模型账本用量快照与 tokenFen，默认关闭。",
+    href: "/admin/token-usage",
+    group: "models",
+    icon: "analytics",
+    source: "platform",
+    keywords: ["token", "用量", "usage", "raw", "DEV_RAW_TOKEN_USAGE"],
+  },
+  {
     id: "model-routing",
     label: "模型路由",
     description: "版本化路由与开关配置；写入不自动切换运行时。",
