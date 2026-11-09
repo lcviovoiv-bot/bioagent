@@ -23,8 +23,8 @@ renders the English original with an explicit `blog-translation-notice`
 | Item | Count |
 | --- | ---: |
 | Posts with zh title + summary | 26 / 26 |
-| Posts with zh body translation file | 24 / 26 |
-| Posts showing the explicit English-original notice in zh | 2 / 26 |
+| Posts with zh body translation file | 26 / 26 |
+| Posts showing the explicit English-original notice in zh | 0 / 26 |
 
 Translated bodies: batch 1 `biomni-everywhere`, `bayer-partnership`,
 `zs-partnership`, `academic-lab-program`, `ono-partnership`, `chugai-partnership`;
@@ -36,8 +36,11 @@ batch 3 `boltz-partnership`, `bionemo`; batch 4 `biomni-tuso`; batch 5 `pipeline
 and `vision` (the two archive captures are byte-identical, so they share one body); batch 8
 `ai-agents-build-ai-biology-models`, `scaling-agentic-clinical`; batch 9
 `agent-managed-sandboxes-for-scientific-workloads`, `target-atlas-mjff`; batch 10
-`ginkgo-...` (long slug), `how-the-biomni-agent-uses-high-performance-computing-for-biology`.
-Remaining 2 bodies are still served in English with the explicit notice.
+`ginkgo-...` (long slug), `how-the-biomni-agent-uses-high-performance-computing-for-biology`;
+batch 11 `evaluating-ai-agents-in-biology`,
+`turning-uk-biobank-500000-person-cohort-into-therapeutic-hypotheses-with-an-ai-agent'.
+**All 26 posts now serve a Chinese body**, so the English-original notice no longer
+appears on any zh blog detail page.
 Each file keeps the English archive's `<article>` structure, image `src`s and
 link `href`s; only the prose is Chinese. Brand names, person names, product
 names and URLs stay in Latin script, which is expected.
