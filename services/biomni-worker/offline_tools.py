@@ -6208,3 +6208,198 @@ BATCH7_MIRRORS: tuple[dict[str, Any], ...] = (
 )
 
 OFFLINE_TOOLS = OFFLINE_TOOLS + BATCH7_MIRRORS
+
+
+# --------------------------------------------------------------------------- #
+# C batch (44 tools): fail-closed entry points, B2-5
+# --------------------------------------------------------------------------- #
+# These 10 C-batch tools had no mirror entry. Each stub reproduces exactly what
+# the pinned upstream function does in the A1 runtime (no data lake, no GPU, no
+# external binaries, no extra Python packages):
+#   * 7 raise the same exception type/message as upstream (missing binary or
+#     module),
+#   * 3 return the same deterministic "tool unavailable" log text (CNVkit/DDInter/
+#     DiffDock check), frozen-clock reproducible.
+# No stub fabricates a count, structure or interaction table.
+def analyze_copy_number_purity_ploidy_and_focal_events(
+    tumor_bam,
+    reference_genome,
+    normal_bam=None,
+    output_dir="cn_analysis_results",
+    targets_bed=None,
+    antitargets_bed=None,
+    gene_bed=None,
+    focal_genes=None,
+    log2_amp_threshold=1.0,
+    log2_del_threshold=-1.0,
+):
+    """Exact fail-closed: CNVkit binary absent; upstream returns this log and stops."""
+    from datetime import datetime
+
+    genes = ", ".join(focal_genes or ["MYC", "ERBB2", "CDKN2A"])
+    return (
+        f"CNVKIT COPY NUMBER ANALYSIS WORKFLOW - {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
+        + "=" * 80
+        + "\n"
+        + f"Tumor BAM: {tumor_bam}\n"
+        + f"Reference genome: {reference_genome}\n"
+        + f"Output directory: {output_dir}\n\n"
+        + f"Focal genes for analysis: {genes}\n"
+        + "STEP 1: CNV Segmentation with CNVkit\n"
+        + "- CNVkit not detected in current PATH, biomni_e1, or bio_env_py310 environment\n"
+        + "- Install manually (e.g., pip install cnvkit==0.9.11) or run setup.sh\n"
+        + "- Workflow will exit without CNVkit"
+    )
+
+
+def detect_and_annotate_somatic_mutations(*args, **kwargs):
+    """Exact fail-closed: GATK Mutect2 binary absent from the A1 runtime."""
+    raise FileNotFoundError("[Errno 2] No such file or directory: 'gatk'")
+
+
+def detect_and_characterize_structural_variations(*args, **kwargs):
+    """Exact fail-closed: samtools/LUMPY binaries absent from the A1 runtime."""
+    raise FileNotFoundError("[Errno 2] No such file or directory: 'samtools'")
+
+
+def generate_transcriptformer_embeddings(*args, **kwargs):
+    """Exact fail-closed: the pinned genomics module needs `esm` at import time."""
+    raise ModuleNotFoundError("No module named 'esm'")
+
+
+def analyze_atac_seq_differential_accessibility(*args, **kwargs):
+    """Exact fail-closed: MACS2 binary absent from the A1 runtime."""
+    raise FileNotFoundError("[Errno 2] No such file or directory: 'macs2'")
+
+
+def segment_cells_with_deep_learning(*args, **kwargs):
+    """Exact fail-closed: matplotlib/cellpose absent from the A1 runtime."""
+    raise ModuleNotFoundError("No module named 'matplotlib'")
+
+
+def docking_autodock_vina(*args, **kwargs):
+    """Exact fail-closed: the PyTDC `tdc` package is absent from the A1 runtime."""
+    raise ModuleNotFoundError("No module named 'tdc'")
+
+
+def query_drug_interactions(drug_names, interaction_types=None, severity_levels=None, data_lake_path=None):
+    """Exact fail-closed: DDInter data lake absent; upstream returns this log."""
+    from datetime import datetime
+
+    log = "DDInter Drug-Drug Interaction Query\n"
+    log += "========================================\n"
+    log += f"Date: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n\n"
+    log += "Query Parameters:\n"
+    log += f"- Target drugs: {', '.join(drug_names)}\n"
+    log += f"- Severity filter: {severity_levels if severity_levels else 'All levels'}\n"
+    log += f"- Interaction types: {interaction_types if interaction_types else 'All types'}\n\n"
+    log += "Error during interaction query: No DDInter CSV files found in data lake\n"
+    return log
+
+
+def run_autosite(*args, **kwargs):
+    """Exact fail-closed: AutoSite/prepare_receptor binaries absent from the A1 runtime."""
+    raise FileNotFoundError("[Errno 2] No such file or directory: 'prepare_receptor'")
+
+
+def run_diffdock_with_smiles(pdb_path, smiles_string, local_output_dir, gpu_device=0, use_gpu=True):
+    """Exact fail-closed: missing PDB short-circuits before the absent Docker/GPU stack."""
+    import os
+
+    if not pdb_path or not os.path.exists(pdb_path):
+        return f"File error: The PDB file '{pdb_path}' does not exist."
+    raise FileNotFoundError("[Errno 2] No such file or directory: 'docker'")
+
+
+C_BATCH_FAIL_CLOSED_MIRRORS = (
+    {
+        "name": "analyze_copy_number_purity_ploidy_and_focal_events",
+        "upstream_module": "biomni.tool.cancer_biology",
+        "dependency": "cnvkit (external binary)",
+        "upstream_behaviour": "returns the CNVKIT workflow log without CNVkit and exits",
+        "matrix_coverage": "fail-closed",
+        "expected_return": "text",
+    },
+    {
+        "name": "detect_and_annotate_somatic_mutations",
+        "upstream_module": "biomni.tool.cancer_biology",
+        "dependency": "gatk (external binary)",
+        "upstream_behaviour": "raises FileNotFoundError [Errno 2] No such file or directory: 'gatk'",
+        "matrix_coverage": "fail-closed",
+        "expected_error_type": "FileNotFoundError",
+        "expected_error_message": "[Errno 2] No such file or directory: 'gatk'",
+    },
+    {
+        "name": "detect_and_characterize_structural_variations",
+        "upstream_module": "biomni.tool.cancer_biology",
+        "dependency": "samtools/lumpyexpress/bcftools (external binaries)",
+        "upstream_behaviour": "raises FileNotFoundError [Errno 2] No such file or directory: 'samtools'",
+        "matrix_coverage": "fail-closed",
+        "expected_error_type": "FileNotFoundError",
+        "expected_error_message": "[Errno 2] No such file or directory: 'samtools'",
+    },
+    {
+        "name": "generate_transcriptformer_embeddings",
+        "upstream_module": "biomni.tool.genomics",
+        "dependency": "esm (biomni.tool.genomics module import)",
+        "upstream_behaviour": "module import raises ModuleNotFoundError: No module named 'esm'",
+        "matrix_coverage": "fail-closed",
+        "expected_error_type": "ModuleNotFoundError",
+        "expected_error_message": "No module named 'esm'",
+    },
+    {
+        "name": "analyze_atac_seq_differential_accessibility",
+        "upstream_module": "biomni.tool.immunology",
+        "dependency": "macs2 (external binary)",
+        "upstream_behaviour": "raises FileNotFoundError [Errno 2] No such file or directory: 'macs2'",
+        "matrix_coverage": "fail-closed",
+        "expected_error_type": "FileNotFoundError",
+        "expected_error_message": "[Errno 2] No such file or directory: 'macs2'",
+    },
+    {
+        "name": "segment_cells_with_deep_learning",
+        "upstream_module": "biomni.tool.microbiology",
+        "dependency": "matplotlib/cellpose (model weights)",
+        "upstream_behaviour": "raises ModuleNotFoundError: No module named 'matplotlib'",
+        "matrix_coverage": "fail-closed",
+        "expected_error_type": "ModuleNotFoundError",
+        "expected_error_message": "No module named 'matplotlib'",
+    },
+    {
+        "name": "docking_autodock_vina",
+        "upstream_module": "biomni.tool.pharmacology",
+        "dependency": "tdc (PyTDC) and the vina binary",
+        "upstream_behaviour": "raises ModuleNotFoundError: No module named 'tdc'",
+        "matrix_coverage": "fail-closed",
+        "expected_error_type": "ModuleNotFoundError",
+        "expected_error_message": "No module named 'tdc'",
+    },
+    {
+        "name": "query_drug_interactions",
+        "upstream_module": "biomni.tool.pharmacology",
+        "dependency": "DDInter data lake (ddinter_*.csv)",
+        "upstream_behaviour": "returns the query log with 'No DDInter CSV files found in data lake'",
+        "matrix_coverage": "fail-closed",
+        "expected_return": "text",
+    },
+    {
+        "name": "run_autosite",
+        "upstream_module": "biomni.tool.pharmacology",
+        "dependency": "prepare_receptor/autosite (external binaries)",
+        "upstream_behaviour": "raises FileNotFoundError [Errno 2] No such file or directory: 'prepare_receptor'",
+        "matrix_coverage": "fail-closed",
+        "expected_error_type": "FileNotFoundError",
+        "expected_error_message": "[Errno 2] No such file or directory: 'prepare_receptor'",
+    },
+    {
+        "name": "run_diffdock_with_smiles",
+        "upstream_module": "biomni.tool.pharmacology",
+        "dependency": "Docker + DiffDock container + GPU",
+        "upstream_behaviour": "returns 'File error: The PDB file ... does not exist.' before the Docker call",
+        "matrix_coverage": "fail-closed",
+        "expected_return": "text",
+    },
+)
+
+FAIL_CLOSED_TOOLS = FAIL_CLOSED_TOOLS + C_BATCH_FAIL_CLOSED_MIRRORS
+

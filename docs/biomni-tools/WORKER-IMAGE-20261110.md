@@ -105,6 +105,9 @@ A 批 oracle（`services/biomni-worker/test_oracle_*.py`）的依赖来自"上�
       - name: Pin-check the worker tools image definition
         run: python -B -S services/biomni-worker/test_worker_image_pins.py
 
+      - name: C-batch fail-closed contract (stdlib only)
+        run: python -B -S services/biomni-worker/test_biomni_c_batch_fail_closed.py
+
       - name: A-batch oracle parity (pinned worker tools image)
         env:
           B2_WORKER_IMAGE: biogenius/biomni-tools:20261110-400c1f36-oracle
@@ -174,3 +177,24 @@ docker run --rm -e B2_WORKER_IMAGE=biogenius/biomni-tools:20261110-400c1f36-orac
   -v "${PWD}:/repo" -w /repo --entrypoint python `
   biogenius/biomni-tools:20261110-400c1f36-oracle -B services/biomni-worker/record_oracle_receipts.py
 ```
+
+## 10. B2-5：C 批 44 个 fail-closed 契约（已落地）
+
+`services/biomni-worker/test_biomni_c_batch_fail_closed.py`（纯标准库，`python -B -S` 可跑）：
+
+- 断言 C 批恰好 **44** 个工具，且每个都有 fail-closed 入口或被文档标记为 registry-only
+  （`a1_proposal.propose_official_biomni_research`、`data_lake.describe_biomni_data_lake_file`）；
+- 断言每个 C 批可调用入口都登记在 `FAIL_CLOSED_TOOLS` 且 `matrix_coverage="fail-closed"`
+  （永远不会被矩阵算成 runnable）；
+- 本次补齐了此前缺失的 **10 个** C 批入口（`offline_tools.py` 末尾 `C_BATCH_FAIL_CLOSED_MIRRORS`）：
+  - 7 个抛与上游完全相同的异常：GATK/Samtools/MACS2/AutoSite 缺二进制、
+    `tdc`/`matplotlib`/`esm` 缺包；
+  - 3 个返回与上游相同的"工具不可用"确定性日志文本：CNVkit 未安装、DDInter 数据湖缺失、
+    DiffDock 的 PDB 不存在；
+- 断言文档里写的依赖在运行时确实缺失（`importlib.util.find_spec` / `shutil.which`）；
+- 断言没有任何 C 批入口返回编造的科学结果（除上述 3 条固定错误文本外只能抛错）。
+
+A 批里"依赖缺失、只能 fail-closed"的 13 个工具由
+`services/biomni-worker/test_oracle_dependency_fail_closed.py` 覆盖：两侧抛同样的
+`ModuleNotFoundError`（cv2/skimage/matplotlib/nibabel/rdkit）。回执里这类工具
+`executed=false`、`executionEvidence="fail_closed_error"` → **runnable 但绝不 validated**。

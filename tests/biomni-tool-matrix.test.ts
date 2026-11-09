@@ -52,6 +52,8 @@ type Matrix = {
       cases: number;
       testFiles: string[];
       stale: boolean;
+      executed: boolean;
+      validated: boolean;
     } | null;
   }[];
 };
@@ -164,12 +166,21 @@ describe("biomni / tool coverage matrix", () => {
       assert.ok(tool.oracleReceipt, `${tool.module}.${tool.name} validated without a receipt`);
       assert.equal(tool.oracleReceipt!.status, "pass", `${tool.module}.${tool.name}`);
       assert.equal(tool.oracleReceipt!.stale, false, `${tool.module}.${tool.name} stale receipt`);
+      assert.equal(tool.oracleReceipt!.executed, true, `${tool.module}.${tool.name} fail-closed only`);
       assert.equal(tool.oracleReceipt!.cases > 0, true, `${tool.module}.${tool.name} empty receipt`);
       assert.ok(
-        tool.oracleReceipt!.parityModes.every((mode) => mode === "exact" || mode === "raises"),
-        `${tool.module}.${tool.name} validated with a loose parity mode: ${tool.oracleReceipt!.parityModes.join(",")}`,
+        tool.oracleReceipt!.parityModes.includes("exact") &&
+          tool.oracleReceipt!.parityModes.every((mode) => mode === "exact" || mode === "raises"),
+        `${tool.module}.${tool.name} validated without an executed exact case: ${tool.oracleReceipt!.parityModes.join(",")}`,
       );
       assert.equal(tool.runnable, true, `${tool.module}.${tool.name} validated but not runnable`);
+    }
+    // Same-error fail-closed pairs are runnable evidence only: they must never be
+    // reported as validated, even though the parity case itself passed.
+    for (const tool of matrix.tools) {
+      if (tool.oracleReceipt && tool.oracleReceipt.executed === false) {
+        assert.equal(tool.validated, false, `${tool.module}.${tool.name} fail-closed but validated`);
+      }
     }
     // Summary must stay consistent with the per-tool flags (no hand-written counts).
     assert.equal(matrix.summary.validated, matrix.tools.filter((t) => t.validated).length);
