@@ -337,7 +337,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                     }
                   }}
                   className="w-full resize-none overflow-y-auto whitespace-pre-wrap break-words bg-transparent px-4 pb-2 pt-4 text-base leading-normal outline-none"
-                  style={{ minHeight: 300 }}
+                  style={{ minHeight: 280 }}
                 />
               </div>
 
