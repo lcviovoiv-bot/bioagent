@@ -77,6 +77,10 @@ def build_receipts(test_files: list[Path]) -> dict:
             outcome = oracle.run_case(case)
             tool = outcome["tool"]
             modules[case["module"]] = oracle.upstream_module_sha256(case["module"])
+            # `executed` is True only when BOTH paths really ran the tool and returned
+            # a value. A same-error fail-closed pair (e.g. "No module named 'cv2'")
+            # proves error parity, not that the tool works, so it must never validate.
+            executed = bool(outcome["upstream"]["ok"] and outcome["mirror"]["ok"])
             record = {
                 "case": outcome["id"],
                 "tool": tool,
@@ -84,6 +88,7 @@ def build_receipts(test_files: list[Path]) -> dict:
                 "function": outcome["function"],
                 "parity": outcome["parity"],
                 "status": outcome["status"],
+                "executed": executed,
                 "detail": outcome["detail"][:5],
                 "testFile": f"services/biomni-worker/{path.name}",
                 "upstreamModuleSha256": outcome.get("upstreamModuleSha256"),
@@ -97,12 +102,14 @@ def build_receipts(test_files: list[Path]) -> dict:
                     "function": outcome["function"],
                     "parity": [],
                     "statuses": [],
+                    "executed": [],
                     "caseIds": [],
                     "testFiles": [],
                 },
             )
             entry["parity"].append(outcome["parity"])
             entry["statuses"].append(outcome["status"])
+            entry["executed"].append(executed)
             entry["caseIds"].append(outcome["id"])
             if record["testFile"] not in entry["testFiles"]:
                 entry["testFiles"].append(record["testFile"])
@@ -119,7 +126,19 @@ def build_receipts(test_files: list[Path]) -> dict:
         else:
             status = "skipped"
         parity_modes = sorted(set(entry["parity"]))
-        validated = status == "pass" and bool(parity_modes) and set(parity_modes) <= validated_parities
+        # A tool is validated only when at least one real (non-raising) exact-parity
+        # comparison executed and every executed exact comparison passed. A mixed
+        # suite (exact result + documented error-path case) still validates; a
+        # raises-only or structural/subset suite never does.
+        exact_flags = [
+            flag for flag, mode in zip(entry["executed"], entry["parity"]) if mode == "exact"
+        ]
+        executed_exact = bool(exact_flags) and all(exact_flags)
+        validated = (
+            status == "pass"
+            and executed_exact
+            and set(parity_modes) <= validated_parities
+        )
         receipts.append(
             {
                 "tool": tool,
@@ -131,6 +150,8 @@ def build_receipts(test_files: list[Path]) -> dict:
                 "parityModes": parity_modes,
                 "status": status,
                 "runnable": status == "pass",
+                "executed": executed_exact,
+                "executionEvidence": "executed_result" if executed_exact else "fail_closed_error",
                 "validated": validated,
                 "upstreamModuleSha256": modules.get(entry["module"]),
             }

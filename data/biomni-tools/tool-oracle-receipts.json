@@ -7,28 +7,30 @@
     "platform": "Linux-7.0.12-linuxkit-x86_64-with-glibc2.36",
     "image": "biogenius/biomni-tools:20261110-400c1f36-oracle",
     "upstreamCommit": "400c1f366b96a35ca253e13c9b06c5076af41d65",
-    "recordedAt": "2026-11-09T17:59:31+00:00"
+    "recordedAt": "2026-11-09T18:14:42+00:00"
   },
   "sourceHashes": {
-    "offlineToolsSha256": "83a3717d1f30b417eed91d900a868a9e0677764037e725fde6182e8a30872097",
+    "offlineToolsSha256": "7097eafd2e95fb037517d68bf8f3942af0d254083cf0fcae147ea5927b555a44",
     "upstreamModules": {
       "biochemistry": "9b8ea7ea1f712553025bdaf16f981d8bec62df6004efd0954ed90f33a394e018",
       "bioengineering": "809899ddf7ac1d2b9c7ac1df2955d93818f64ea9609609e78376992234d9d65f",
-      "glycoengineering": "ed3726d318f239e98183a359f18bcd341f4159ef2e400322c6141f77dcd2aff2",
-      "immunology": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4",
-      "microbiology": "97ee7972ad15a54aa5f5960797069bfb698e4127269bf091c513ce0cc8a814c3",
-      "molecular_biology": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4",
       "pharmacology": "2fcbb502dbcb62f03fb0e70877836abe48645c8439cf89af7131b6c684fe6993",
+      "microbiology": "97ee7972ad15a54aa5f5960797069bfb698e4127269bf091c513ce0cc8a814c3",
+      "immunology": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4",
+      "pathology": "311595e67205a2f7d6e9a5b49c3eca7c33f028c5d6205b91170d3c0e5b2131c8",
+      "cell_biology": "45f8edb43c079cab4727211ae6cecbf603577b4d886cd05295fabdd561a763af",
       "physiology": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55",
+      "glycoengineering": "ed3726d318f239e98183a359f18bcd341f4159ef2e400322c6141f77dcd2aff2",
+      "molecular_biology": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4",
       "protocols": "8c00f1e538262a26e474aad2fbbb92766bbd81b34c693075708ccd8404fe01a0",
       "support_tools": "4410194c730283431280ed1db05d662358f869e5ac02ed287c65597ad2d39618",
       "synthetic_biology": "f21d456a16a0c4c69e1158ad06f5516f4ab990035e91b7eedd0aa38ed5ff5782"
     }
   },
   "summary": {
-    "cases": 53,
-    "tools": 41,
-    "runnable": 41,
+    "cases": 67,
+    "tools": 55,
+    "runnable": 55,
     "validated": 38,
     "skipped": 0,
     "failed": 0
@@ -50,6 +52,8 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
       "upstreamModuleSha256": "9b8ea7ea1f712553025bdaf16f981d8bec62df6004efd0954ed90f33a394e018"
     },
@@ -69,6 +73,8 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
       "upstreamModuleSha256": "9b8ea7ea1f712553025bdaf16f981d8bec62df6004efd0954ed90f33a394e018"
     },
@@ -89,8 +95,73 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
       "upstreamModuleSha256": "809899ddf7ac1d2b9c7ac1df2955d93818f64ea9609609e78376992234d9d65f"
+    },
+    {
+      "tool": "cell_biology.analyze_mitochondrial_morphology_and_potential",
+      "module": "cell_biology",
+      "function": "analyze_mitochondrial_morphology_and_potential",
+      "testFiles": [
+        "services/biomni-worker/test_oracle_dependency_fail_closed.py"
+      ],
+      "caseIds": [
+        "dependency-cell-biology-mitochondria-cv2"
+      ],
+      "cases": 1,
+      "parityModes": [
+        "raises"
+      ],
+      "status": "pass",
+      "runnable": true,
+      "executed": false,
+      "executionEvidence": "fail_closed_error",
+      "validated": false,
+      "upstreamModuleSha256": "45f8edb43c079cab4727211ae6cecbf603577b4d886cd05295fabdd561a763af"
+    },
+    {
+      "tool": "cell_biology.quantify_and_cluster_cell_motility",
+      "module": "cell_biology",
+      "function": "quantify_and_cluster_cell_motility",
+      "testFiles": [
+        "services/biomni-worker/test_oracle_dependency_fail_closed.py"
+      ],
+      "caseIds": [
+        "dependency-cell-biology-motility-cv2"
+      ],
+      "cases": 1,
+      "parityModes": [
+        "raises"
+      ],
+      "status": "pass",
+      "runnable": true,
+      "executed": false,
+      "executionEvidence": "fail_closed_error",
+      "validated": false,
+      "upstreamModuleSha256": "45f8edb43c079cab4727211ae6cecbf603577b4d886cd05295fabdd561a763af"
+    },
+    {
+      "tool": "cell_biology.quantify_cell_cycle_phases_from_microscopy",
+      "module": "cell_biology",
+      "function": "quantify_cell_cycle_phases_from_microscopy",
+      "testFiles": [
+        "services/biomni-worker/test_oracle_dependency_fail_closed.py"
+      ],
+      "caseIds": [
+        "dependency-cell-biology-cellcycle-skimage"
+      ],
+      "cases": 1,
+      "parityModes": [
+        "raises"
+      ],
+      "status": "pass",
+      "runnable": true,
+      "executed": false,
+      "executionEvidence": "fail_closed_error",
+      "validated": false,
+      "upstreamModuleSha256": "45f8edb43c079cab4727211ae6cecbf603577b4d886cd05295fabdd561a763af"
     },
     {
       "tool": "glycoengineering.find_n_glycosylation_motifs",
@@ -109,6 +180,8 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
       "upstreamModuleSha256": "ed3726d318f239e98183a359f18bcd341f4159ef2e400322c6141f77dcd2aff2"
     },
@@ -128,6 +201,8 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
       "upstreamModuleSha256": "ed3726d318f239e98183a359f18bcd341f4159ef2e400322c6141f77dcd2aff2"
     },
@@ -149,6 +224,8 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
       "upstreamModuleSha256": "ed3726d318f239e98183a359f18bcd341f4159ef2e400322c6141f77dcd2aff2"
     },
@@ -168,6 +245,29 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": false,
+      "executionEvidence": "fail_closed_error",
+      "validated": false,
+      "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4"
+    },
+    {
+      "tool": "immunology.track_immune_cells_under_flow",
+      "module": "immunology",
+      "function": "track_immune_cells_under_flow",
+      "testFiles": [
+        "services/biomni-worker/test_oracle_dependency_fail_closed.py"
+      ],
+      "caseIds": [
+        "dependency-immunology-track-cv2"
+      ],
+      "cases": 1,
+      "parityModes": [
+        "raises"
+      ],
+      "status": "pass",
+      "runnable": true,
+      "executed": false,
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4"
     },
@@ -187,7 +287,30 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
+      "upstreamModuleSha256": "97ee7972ad15a54aa5f5960797069bfb698e4127269bf091c513ce0cc8a814c3"
+    },
+    {
+      "tool": "microbiology.count_bacterial_colonies",
+      "module": "microbiology",
+      "function": "count_bacterial_colonies",
+      "testFiles": [
+        "services/biomni-worker/test_oracle_dependency_fail_closed.py"
+      ],
+      "caseIds": [
+        "dependency-microbiology-colonies-cv2"
+      ],
+      "cases": 1,
+      "parityModes": [
+        "raises"
+      ],
+      "status": "pass",
+      "runnable": true,
+      "executed": false,
+      "executionEvidence": "fail_closed_error",
+      "validated": false,
       "upstreamModuleSha256": "97ee7972ad15a54aa5f5960797069bfb698e4127269bf091c513ce0cc8a814c3"
     },
     {
@@ -206,6 +329,29 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": false,
+      "executionEvidence": "fail_closed_error",
+      "validated": false,
+      "upstreamModuleSha256": "97ee7972ad15a54aa5f5960797069bfb698e4127269bf091c513ce0cc8a814c3"
+    },
+    {
+      "tool": "microbiology.optimize_anaerobic_digestion_process",
+      "module": "microbiology",
+      "function": "optimize_anaerobic_digestion_process",
+      "testFiles": [
+        "services/biomni-worker/test_oracle_dependency_fail_closed.py"
+      ],
+      "caseIds": [
+        "dependency-microbiology-anaerobic-matplotlib"
+      ],
+      "cases": 1,
+      "parityModes": [
+        "raises"
+      ],
+      "status": "pass",
+      "runnable": true,
+      "executed": false,
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "upstreamModuleSha256": "97ee7972ad15a54aa5f5960797069bfb698e4127269bf091c513ce0cc8a814c3"
     },
@@ -225,6 +371,8 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
       "upstreamModuleSha256": "97ee7972ad15a54aa5f5960797069bfb698e4127269bf091c513ce0cc8a814c3"
     },
@@ -244,6 +392,8 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
       "upstreamModuleSha256": "97ee7972ad15a54aa5f5960797069bfb698e4127269bf091c513ce0cc8a814c3"
     },
@@ -263,6 +413,8 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
       "upstreamModuleSha256": "97ee7972ad15a54aa5f5960797069bfb698e4127269bf091c513ce0cc8a814c3"
     },
@@ -282,6 +434,8 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
       "upstreamModuleSha256": "97ee7972ad15a54aa5f5960797069bfb698e4127269bf091c513ce0cc8a814c3"
     },
@@ -301,6 +455,8 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
       "upstreamModuleSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
     },
@@ -321,6 +477,8 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
       "upstreamModuleSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
     },
@@ -340,6 +498,8 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
       "upstreamModuleSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
     },
@@ -359,6 +519,8 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
       "upstreamModuleSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
     },
@@ -378,6 +540,8 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
       "upstreamModuleSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
     },
@@ -398,6 +562,8 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
       "upstreamModuleSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
     },
@@ -417,6 +583,8 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": false,
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "upstreamModuleSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
     },
@@ -436,6 +604,8 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
       "upstreamModuleSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
     },
@@ -455,6 +625,8 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
       "upstreamModuleSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
     },
@@ -474,6 +646,8 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
       "upstreamModuleSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
     },
@@ -495,6 +669,8 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
       "upstreamModuleSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
     },
@@ -514,6 +690,8 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
       "upstreamModuleSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
     },
@@ -533,6 +711,8 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
       "upstreamModuleSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
     },
@@ -553,8 +733,115 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
       "upstreamModuleSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
+    },
+    {
+      "tool": "pathology.analyze_aortic_diameter_and_geometry",
+      "module": "pathology",
+      "function": "analyze_aortic_diameter_and_geometry",
+      "testFiles": [
+        "services/biomni-worker/test_oracle_dependency_fail_closed.py"
+      ],
+      "caseIds": [
+        "dependency-pathology-aortic-cv2"
+      ],
+      "cases": 1,
+      "parityModes": [
+        "raises"
+      ],
+      "status": "pass",
+      "runnable": true,
+      "executed": false,
+      "executionEvidence": "fail_closed_error",
+      "validated": false,
+      "upstreamModuleSha256": "311595e67205a2f7d6e9a5b49c3eca7c33f028c5d6205b91170d3c0e5b2131c8"
+    },
+    {
+      "tool": "pathology.analyze_atp_luminescence_assay",
+      "module": "pathology",
+      "function": "analyze_atp_luminescence_assay",
+      "testFiles": [
+        "services/biomni-worker/test_oracle_pathology.py"
+      ],
+      "caseIds": [
+        "pathology-atp-luminescence-missing-input"
+      ],
+      "cases": 1,
+      "parityModes": [
+        "exact"
+      ],
+      "status": "pass",
+      "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
+      "validated": true,
+      "upstreamModuleSha256": "311595e67205a2f7d6e9a5b49c3eca7c33f028c5d6205b91170d3c0e5b2131c8"
+    },
+    {
+      "tool": "pathology.analyze_intracellular_calcium_with_rhod2",
+      "module": "pathology",
+      "function": "analyze_intracellular_calcium_with_rhod2",
+      "testFiles": [
+        "services/biomni-worker/test_oracle_dependency_fail_closed.py"
+      ],
+      "caseIds": [
+        "dependency-pathology-rhod2-cv2"
+      ],
+      "cases": 1,
+      "parityModes": [
+        "raises"
+      ],
+      "status": "pass",
+      "runnable": true,
+      "executed": false,
+      "executionEvidence": "fail_closed_error",
+      "validated": false,
+      "upstreamModuleSha256": "311595e67205a2f7d6e9a5b49c3eca7c33f028c5d6205b91170d3c0e5b2131c8"
+    },
+    {
+      "tool": "pathology.analyze_thrombus_histology",
+      "module": "pathology",
+      "function": "analyze_thrombus_histology",
+      "testFiles": [
+        "services/biomni-worker/test_oracle_dependency_fail_closed.py"
+      ],
+      "caseIds": [
+        "dependency-pathology-thrombus-cv2"
+      ],
+      "cases": 1,
+      "parityModes": [
+        "raises"
+      ],
+      "status": "pass",
+      "runnable": true,
+      "executed": false,
+      "executionEvidence": "fail_closed_error",
+      "validated": false,
+      "upstreamModuleSha256": "311595e67205a2f7d6e9a5b49c3eca7c33f028c5d6205b91170d3c0e5b2131c8"
+    },
+    {
+      "tool": "pathology.quantify_corneal_nerve_fibers",
+      "module": "pathology",
+      "function": "quantify_corneal_nerve_fibers",
+      "testFiles": [
+        "services/biomni-worker/test_oracle_dependency_fail_closed.py"
+      ],
+      "caseIds": [
+        "dependency-pathology-corneal-skimage"
+      ],
+      "cases": 1,
+      "parityModes": [
+        "raises"
+      ],
+      "status": "pass",
+      "runnable": true,
+      "executed": false,
+      "executionEvidence": "fail_closed_error",
+      "validated": false,
+      "upstreamModuleSha256": "311595e67205a2f7d6e9a5b49c3eca7c33f028c5d6205b91170d3c0e5b2131c8"
     },
     {
       "tool": "pharmacology.analyze_accelerated_stability_of_pharmaceutical_formulations",
@@ -572,7 +859,30 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
+      "upstreamModuleSha256": "2fcbb502dbcb62f03fb0e70877836abe48645c8439cf89af7131b6c684fe6993"
+    },
+    {
+      "tool": "pharmacology.calculate_physicochemical_properties",
+      "module": "pharmacology",
+      "function": "calculate_physicochemical_properties",
+      "testFiles": [
+        "services/biomni-worker/test_oracle_dependency_fail_closed.py"
+      ],
+      "caseIds": [
+        "dependency-pharmacology-physicochemical-rdkit"
+      ],
+      "cases": 1,
+      "parityModes": [
+        "raises"
+      ],
+      "status": "pass",
+      "runnable": true,
+      "executed": false,
+      "executionEvidence": "fail_closed_error",
+      "validated": false,
       "upstreamModuleSha256": "2fcbb502dbcb62f03fb0e70877836abe48645c8439cf89af7131b6c684fe6993"
     },
     {
@@ -591,6 +901,8 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
       "upstreamModuleSha256": "2fcbb502dbcb62f03fb0e70877836abe48645c8439cf89af7131b6c684fe6993"
     },
@@ -610,6 +922,8 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
       "upstreamModuleSha256": "2fcbb502dbcb62f03fb0e70877836abe48645c8439cf89af7131b6c684fe6993"
     },
@@ -629,6 +943,8 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
       "upstreamModuleSha256": "2fcbb502dbcb62f03fb0e70877836abe48645c8439cf89af7131b6c684fe6993"
     },
@@ -648,7 +964,30 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
+      "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55"
+    },
+    {
+      "tool": "physiology.analyze_ciliary_beat_frequency",
+      "module": "physiology",
+      "function": "analyze_ciliary_beat_frequency",
+      "testFiles": [
+        "services/biomni-worker/test_oracle_dependency_fail_closed.py"
+      ],
+      "caseIds": [
+        "dependency-physiology-ciliary-cv2"
+      ],
+      "cases": 1,
+      "parityModes": [
+        "raises"
+      ],
+      "status": "pass",
+      "runnable": true,
+      "executed": false,
+      "executionEvidence": "fail_closed_error",
+      "validated": false,
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55"
     },
     {
@@ -667,7 +1006,30 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
+      "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55"
+    },
+    {
+      "tool": "physiology.calculate_brain_adc_map",
+      "module": "physiology",
+      "function": "calculate_brain_adc_map",
+      "testFiles": [
+        "services/biomni-worker/test_oracle_dependency_fail_closed.py"
+      ],
+      "caseIds": [
+        "dependency-physiology-adc-nibabel"
+      ],
+      "cases": 1,
+      "parityModes": [
+        "raises"
+      ],
+      "status": "pass",
+      "runnable": true,
+      "executed": false,
+      "executionEvidence": "fail_closed_error",
+      "validated": false,
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55"
     },
     {
@@ -686,6 +1048,8 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55"
     },
@@ -705,6 +1069,8 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55"
     },
@@ -725,6 +1091,8 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
       "upstreamModuleSha256": "8c00f1e538262a26e474aad2fbbb92766bbd81b34c693075708ccd8404fe01a0"
     },
@@ -746,6 +1114,8 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
       "upstreamModuleSha256": "8c00f1e538262a26e474aad2fbbb92766bbd81b34c693075708ccd8404fe01a0"
     },
@@ -765,6 +1135,8 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
       "upstreamModuleSha256": "4410194c730283431280ed1db05d662358f869e5ac02ed287c65597ad2d39618"
     },
@@ -786,6 +1158,8 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
       "upstreamModuleSha256": "4410194c730283431280ed1db05d662358f869e5ac02ed287c65597ad2d39618"
     },
@@ -805,7 +1179,9 @@
       ],
       "status": "pass",
       "runnable": true,
-      "validated": true,
+      "executed": false,
+      "executionEvidence": "fail_closed_error",
+      "validated": false,
       "upstreamModuleSha256": "f21d456a16a0c4c69e1158ad06f5516f4ab990035e91b7eedd0aa38ed5ff5782"
     },
     {
@@ -824,6 +1200,8 @@
       ],
       "status": "pass",
       "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
       "validated": true,
       "upstreamModuleSha256": "f21d456a16a0c4c69e1158ad06f5516f4ab990035e91b7eedd0aa38ed5ff5782"
     }
@@ -836,6 +1214,7 @@
       "function": "analyze_circular_dichroism_spectra",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_biochemistry.py",
       "upstreamModuleSha256": "9b8ea7ea1f712553025bdaf16f981d8bec62df6004efd0954ed90f33a394e018"
@@ -847,6 +1226,7 @@
       "function": "analyze_rna_secondary_structure_features",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_biochemistry.py",
       "upstreamModuleSha256": "9b8ea7ea1f712553025bdaf16f981d8bec62df6004efd0954ed90f33a394e018"
@@ -858,6 +1238,7 @@
       "function": "perform_crispr_cas9_genome_editing",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_bioengineering.py",
       "upstreamModuleSha256": "809899ddf7ac1d2b9c7ac1df2955d93818f64ea9609609e78376992234d9d65f"
@@ -869,9 +1250,166 @@
       "function": "perform_crispr_cas9_genome_editing",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_bioengineering.py",
       "upstreamModuleSha256": "809899ddf7ac1d2b9c7ac1df2955d93818f64ea9609609e78376992234d9d65f"
+    },
+    {
+      "case": "dependency-pharmacology-physicochemical-rdkit",
+      "tool": "pharmacology.calculate_physicochemical_properties",
+      "module": "pharmacology",
+      "function": "calculate_physicochemical_properties",
+      "parity": "raises",
+      "status": "pass",
+      "executed": false,
+      "detail": [],
+      "testFile": "services/biomni-worker/test_oracle_dependency_fail_closed.py",
+      "upstreamModuleSha256": "2fcbb502dbcb62f03fb0e70877836abe48645c8439cf89af7131b6c684fe6993"
+    },
+    {
+      "case": "dependency-microbiology-colonies-cv2",
+      "tool": "microbiology.count_bacterial_colonies",
+      "module": "microbiology",
+      "function": "count_bacterial_colonies",
+      "parity": "raises",
+      "status": "pass",
+      "executed": false,
+      "detail": [],
+      "testFile": "services/biomni-worker/test_oracle_dependency_fail_closed.py",
+      "upstreamModuleSha256": "97ee7972ad15a54aa5f5960797069bfb698e4127269bf091c513ce0cc8a814c3"
+    },
+    {
+      "case": "dependency-immunology-track-cv2",
+      "tool": "immunology.track_immune_cells_under_flow",
+      "module": "immunology",
+      "function": "track_immune_cells_under_flow",
+      "parity": "raises",
+      "status": "pass",
+      "executed": false,
+      "detail": [],
+      "testFile": "services/biomni-worker/test_oracle_dependency_fail_closed.py",
+      "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4"
+    },
+    {
+      "case": "dependency-pathology-aortic-cv2",
+      "tool": "pathology.analyze_aortic_diameter_and_geometry",
+      "module": "pathology",
+      "function": "analyze_aortic_diameter_and_geometry",
+      "parity": "raises",
+      "status": "pass",
+      "executed": false,
+      "detail": [],
+      "testFile": "services/biomni-worker/test_oracle_dependency_fail_closed.py",
+      "upstreamModuleSha256": "311595e67205a2f7d6e9a5b49c3eca7c33f028c5d6205b91170d3c0e5b2131c8"
+    },
+    {
+      "case": "dependency-pathology-thrombus-cv2",
+      "tool": "pathology.analyze_thrombus_histology",
+      "module": "pathology",
+      "function": "analyze_thrombus_histology",
+      "parity": "raises",
+      "status": "pass",
+      "executed": false,
+      "detail": [],
+      "testFile": "services/biomni-worker/test_oracle_dependency_fail_closed.py",
+      "upstreamModuleSha256": "311595e67205a2f7d6e9a5b49c3eca7c33f028c5d6205b91170d3c0e5b2131c8"
+    },
+    {
+      "case": "dependency-pathology-corneal-skimage",
+      "tool": "pathology.quantify_corneal_nerve_fibers",
+      "module": "pathology",
+      "function": "quantify_corneal_nerve_fibers",
+      "parity": "raises",
+      "status": "pass",
+      "executed": false,
+      "detail": [],
+      "testFile": "services/biomni-worker/test_oracle_dependency_fail_closed.py",
+      "upstreamModuleSha256": "311595e67205a2f7d6e9a5b49c3eca7c33f028c5d6205b91170d3c0e5b2131c8"
+    },
+    {
+      "case": "dependency-pathology-rhod2-cv2",
+      "tool": "pathology.analyze_intracellular_calcium_with_rhod2",
+      "module": "pathology",
+      "function": "analyze_intracellular_calcium_with_rhod2",
+      "parity": "raises",
+      "status": "pass",
+      "executed": false,
+      "detail": [],
+      "testFile": "services/biomni-worker/test_oracle_dependency_fail_closed.py",
+      "upstreamModuleSha256": "311595e67205a2f7d6e9a5b49c3eca7c33f028c5d6205b91170d3c0e5b2131c8"
+    },
+    {
+      "case": "dependency-cell-biology-mitochondria-cv2",
+      "tool": "cell_biology.analyze_mitochondrial_morphology_and_potential",
+      "module": "cell_biology",
+      "function": "analyze_mitochondrial_morphology_and_potential",
+      "parity": "raises",
+      "status": "pass",
+      "executed": false,
+      "detail": [],
+      "testFile": "services/biomni-worker/test_oracle_dependency_fail_closed.py",
+      "upstreamModuleSha256": "45f8edb43c079cab4727211ae6cecbf603577b4d886cd05295fabdd561a763af"
+    },
+    {
+      "case": "dependency-cell-biology-motility-cv2",
+      "tool": "cell_biology.quantify_and_cluster_cell_motility",
+      "module": "cell_biology",
+      "function": "quantify_and_cluster_cell_motility",
+      "parity": "raises",
+      "status": "pass",
+      "executed": false,
+      "detail": [],
+      "testFile": "services/biomni-worker/test_oracle_dependency_fail_closed.py",
+      "upstreamModuleSha256": "45f8edb43c079cab4727211ae6cecbf603577b4d886cd05295fabdd561a763af"
+    },
+    {
+      "case": "dependency-cell-biology-cellcycle-skimage",
+      "tool": "cell_biology.quantify_cell_cycle_phases_from_microscopy",
+      "module": "cell_biology",
+      "function": "quantify_cell_cycle_phases_from_microscopy",
+      "parity": "raises",
+      "status": "pass",
+      "executed": false,
+      "detail": [],
+      "testFile": "services/biomni-worker/test_oracle_dependency_fail_closed.py",
+      "upstreamModuleSha256": "45f8edb43c079cab4727211ae6cecbf603577b4d886cd05295fabdd561a763af"
+    },
+    {
+      "case": "dependency-physiology-adc-nibabel",
+      "tool": "physiology.calculate_brain_adc_map",
+      "module": "physiology",
+      "function": "calculate_brain_adc_map",
+      "parity": "raises",
+      "status": "pass",
+      "executed": false,
+      "detail": [],
+      "testFile": "services/biomni-worker/test_oracle_dependency_fail_closed.py",
+      "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55"
+    },
+    {
+      "case": "dependency-physiology-ciliary-cv2",
+      "tool": "physiology.analyze_ciliary_beat_frequency",
+      "module": "physiology",
+      "function": "analyze_ciliary_beat_frequency",
+      "parity": "raises",
+      "status": "pass",
+      "executed": false,
+      "detail": [],
+      "testFile": "services/biomni-worker/test_oracle_dependency_fail_closed.py",
+      "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55"
+    },
+    {
+      "case": "dependency-microbiology-anaerobic-matplotlib",
+      "tool": "microbiology.optimize_anaerobic_digestion_process",
+      "module": "microbiology",
+      "function": "optimize_anaerobic_digestion_process",
+      "parity": "raises",
+      "status": "pass",
+      "executed": false,
+      "detail": [],
+      "testFile": "services/biomni-worker/test_oracle_dependency_fail_closed.py",
+      "upstreamModuleSha256": "97ee7972ad15a54aa5f5960797069bfb698e4127269bf091c513ce0cc8a814c3"
     },
     {
       "case": "glycoengineering-n-sequons-default",
@@ -880,6 +1418,7 @@
       "function": "find_n_glycosylation_motifs",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_glycoengineering.py",
       "upstreamModuleSha256": "ed3726d318f239e98183a359f18bcd341f4159ef2e400322c6141f77dcd2aff2"
@@ -891,6 +1430,7 @@
       "function": "find_n_glycosylation_motifs",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_glycoengineering.py",
       "upstreamModuleSha256": "ed3726d318f239e98183a359f18bcd341f4159ef2e400322c6141f77dcd2aff2"
@@ -902,6 +1442,7 @@
       "function": "predict_o_glycosylation_hotspots",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_glycoengineering.py",
       "upstreamModuleSha256": "ed3726d318f239e98183a359f18bcd341f4159ef2e400322c6141f77dcd2aff2"
@@ -913,6 +1454,7 @@
       "function": "predict_o_glycosylation_hotspots",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_glycoengineering.py",
       "upstreamModuleSha256": "ed3726d318f239e98183a359f18bcd341f4159ef2e400322c6141f77dcd2aff2"
@@ -924,6 +1466,7 @@
       "function": "predict_o_glycosylation_hotspots",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_glycoengineering.py",
       "upstreamModuleSha256": "ed3726d318f239e98183a359f18bcd341f4159ef2e400322c6141f77dcd2aff2"
@@ -935,6 +1478,7 @@
       "function": "list_glycoengineering_resources",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_glycoengineering.py",
       "upstreamModuleSha256": "ed3726d318f239e98183a359f18bcd341f4159ef2e400322c6141f77dcd2aff2"
@@ -946,6 +1490,7 @@
       "function": "isolate_purify_immune_cells",
       "parity": "structural",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_immunology.py",
       "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4"
@@ -957,6 +1502,7 @@
       "function": "analyze_arsenic_speciation_hplc_icpms",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_microbiology.py",
       "upstreamModuleSha256": "97ee7972ad15a54aa5f5960797069bfb698e4127269bf091c513ce0cc8a814c3"
@@ -968,6 +1514,7 @@
       "function": "quantify_biofilm_biomass_crystal_violet",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_microbiology.py",
       "upstreamModuleSha256": "97ee7972ad15a54aa5f5960797069bfb698e4127269bf091c513ce0cc8a814c3"
@@ -979,6 +1526,7 @@
       "function": "simulate_generalized_lotka_volterra_dynamics",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_microbiology.py",
       "upstreamModuleSha256": "97ee7972ad15a54aa5f5960797069bfb698e4127269bf091c513ce0cc8a814c3"
@@ -990,6 +1538,7 @@
       "function": "simulate_microbial_population_dynamics",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_microbiology.py",
       "upstreamModuleSha256": "97ee7972ad15a54aa5f5960797069bfb698e4127269bf091c513ce0cc8a814c3"
@@ -1001,6 +1550,7 @@
       "function": "predict_rna_secondary_structure",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_microbiology.py",
       "upstreamModuleSha256": "97ee7972ad15a54aa5f5960797069bfb698e4127269bf091c513ce0cc8a814c3"
@@ -1012,6 +1562,7 @@
       "function": "enumerate_bacterial_cfu_by_serial_dilution",
       "parity": "structural",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_microbiology.py",
       "upstreamModuleSha256": "97ee7972ad15a54aa5f5960797069bfb698e4127269bf091c513ce0cc8a814c3"
@@ -1023,6 +1574,7 @@
       "function": "align_sequences",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
@@ -1034,6 +1586,7 @@
       "function": "annotate_open_reading_frames",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
@@ -1045,6 +1598,7 @@
       "function": "annotate_open_reading_frames",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
@@ -1056,6 +1610,7 @@
       "function": "design_golden_gate_oligos",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
@@ -1067,6 +1622,7 @@
       "function": "design_primer",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
@@ -1078,6 +1634,7 @@
       "function": "design_verification_primers",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
@@ -1089,6 +1646,7 @@
       "function": "digest_sequence",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
@@ -1100,6 +1658,7 @@
       "function": "digest_sequence",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
@@ -1111,6 +1670,7 @@
       "function": "find_restriction_sites",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
@@ -1122,6 +1682,7 @@
       "function": "find_restriction_enzymes",
       "parity": "subset",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
@@ -1133,6 +1694,7 @@
       "function": "find_sequence_mutations",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
@@ -1144,6 +1706,7 @@
       "function": "get_bacterial_transformation_protocol",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
@@ -1155,6 +1718,7 @@
       "function": "get_oligo_annealing_protocol",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
@@ -1166,6 +1730,7 @@
       "function": "get_golden_gate_assembly_protocol",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
@@ -1177,6 +1742,7 @@
       "function": "get_golden_gate_assembly_protocol",
       "parity": "raises",
       "status": "pass",
+      "executed": false,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
@@ -1188,6 +1754,7 @@
       "function": "golden_gate_assembly",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
@@ -1199,6 +1766,7 @@
       "function": "pcr_simple",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
@@ -1210,9 +1778,22 @@
       "function": "pcr_simple",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
+    },
+    {
+      "case": "pathology-atp-luminescence-missing-input",
+      "tool": "pathology.analyze_atp_luminescence_assay",
+      "module": "pathology",
+      "function": "analyze_atp_luminescence_assay",
+      "parity": "exact",
+      "status": "pass",
+      "executed": true,
+      "detail": [],
+      "testFile": "services/biomni-worker/test_oracle_pathology.py",
+      "upstreamModuleSha256": "311595e67205a2f7d6e9a5b49c3eca7c33f028c5d6205b91170d3c0e5b2131c8"
     },
     {
       "case": "pharmacology-accelerated-stability",
@@ -1221,6 +1802,7 @@
       "function": "analyze_accelerated_stability_of_pharmaceutical_formulations",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_pharmacology.py",
       "upstreamModuleSha256": "2fcbb502dbcb62f03fb0e70877836abe48645c8439cf89af7131b6c684fe6993"
@@ -1232,6 +1814,7 @@
       "function": "estimate_alpha_particle_radiotherapy_dosimetry",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_pharmacology.py",
       "upstreamModuleSha256": "2fcbb502dbcb62f03fb0e70877836abe48645c8439cf89af7131b6c684fe6993"
@@ -1243,6 +1826,7 @@
       "function": "run_3d_chondrogenic_aggregate_assay",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_pharmacology.py",
       "upstreamModuleSha256": "2fcbb502dbcb62f03fb0e70877836abe48645c8439cf89af7131b6c684fe6993"
@@ -1254,6 +1838,7 @@
       "function": "grade_adverse_events_using_vcog_ctcae",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_pharmacology.py",
       "upstreamModuleSha256": "2fcbb502dbcb62f03fb0e70877836abe48645c8439cf89af7131b6c684fe6993"
@@ -1265,6 +1850,7 @@
       "function": "analyze_abr_waveform_p1_metrics",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_physiology.py",
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55"
@@ -1276,6 +1862,7 @@
       "function": "simulate_thyroid_hormone_pharmacokinetics",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_physiology.py",
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55"
@@ -1287,6 +1874,7 @@
       "function": "perform_cosinor_analysis",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_physiology.py",
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55"
@@ -1298,6 +1886,7 @@
       "function": "analyze_fatty_acid_composition_by_gc",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_physiology.py",
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55"
@@ -1309,6 +1898,7 @@
       "function": "list_local_protocols",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_protocols.py",
       "upstreamModuleSha256": "8c00f1e538262a26e474aad2fbbb92766bbd81b34c693075708ccd8404fe01a0"
@@ -1320,6 +1910,7 @@
       "function": "list_local_protocols",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_protocols.py",
       "upstreamModuleSha256": "8c00f1e538262a26e474aad2fbbb92766bbd81b34c693075708ccd8404fe01a0"
@@ -1331,6 +1922,7 @@
       "function": "read_local_protocol",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_protocols.py",
       "upstreamModuleSha256": "8c00f1e538262a26e474aad2fbbb92766bbd81b34c693075708ccd8404fe01a0"
@@ -1342,6 +1934,7 @@
       "function": "read_local_protocol",
       "parity": "raises",
       "status": "pass",
+      "executed": false,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_protocols.py",
       "upstreamModuleSha256": "8c00f1e538262a26e474aad2fbbb92766bbd81b34c693075708ccd8404fe01a0"
@@ -1353,6 +1946,7 @@
       "function": "run_python_repl",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_support_tools.py",
       "upstreamModuleSha256": "4410194c730283431280ed1db05d662358f869e5ac02ed287c65597ad2d39618"
@@ -1364,6 +1958,7 @@
       "function": "run_python_repl",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_support_tools.py",
       "upstreamModuleSha256": "4410194c730283431280ed1db05d662358f869e5ac02ed287c65597ad2d39618"
@@ -1375,6 +1970,7 @@
       "function": "run_python_repl",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_support_tools.py",
       "upstreamModuleSha256": "4410194c730283431280ed1db05d662358f869e5ac02ed287c65597ad2d39618"
@@ -1386,6 +1982,7 @@
       "function": "read_function_source_code",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_support_tools.py",
       "upstreamModuleSha256": "4410194c730283431280ed1db05d662358f869e5ac02ed287c65597ad2d39618"
@@ -1397,6 +1994,7 @@
       "function": "optimize_codons_for_heterologous_expression",
       "parity": "exact",
       "status": "pass",
+      "executed": true,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_synthetic_biology.py",
       "upstreamModuleSha256": "f21d456a16a0c4c69e1158ad06f5516f4ab990035e91b7eedd0aa38ed5ff5782"
@@ -1408,6 +2006,7 @@
       "function": "create_biochemical_network_sbml_model",
       "parity": "raises",
       "status": "pass",
+      "executed": false,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_synthetic_biology.py",
       "upstreamModuleSha256": "f21d456a16a0c4c69e1158ad06f5516f4ab990035e91b7eedd0aa38ed5ff5782"

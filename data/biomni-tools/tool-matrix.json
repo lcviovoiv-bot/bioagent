@@ -21,13 +21,13 @@
     "unregistered": 0,
     "native": 20,
     "routed": 209,
-    "runnable": 41,
+    "runnable": 55,
     "runnableUnknown": 18,
     "nativeCallable": 20,
     "planDraftable": 209,
     "testReferenced": 7,
     "validated": 38,
-    "oracleReceipts": 41,
+    "oracleReceipts": 55,
     "oracleReceiptsStale": 0,
     "blocked": 209,
     "paramParityDiffs": 17,
@@ -92,7 +92,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_biochemistry.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -219,7 +221,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_biochemistry.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -367,7 +371,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_bioengineering.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -859,7 +865,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -874,7 +880,19 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_dependency_fail_closed.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      }
     },
     {
       "module": "cell_biology",
@@ -905,7 +923,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -920,7 +938,19 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_dependency_fail_closed.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      }
     },
     {
       "module": "cell_biology",
@@ -928,7 +958,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -943,7 +973,19 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_dependency_fail_closed.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      }
     },
     {
       "module": "data_lake",
@@ -2801,7 +2843,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_glycoengineering.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -2834,7 +2878,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_glycoengineering.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -2867,7 +2913,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_glycoengineering.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -3084,7 +3132,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_immunology.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": false,
+        "validated": false
       }
     },
     {
@@ -3093,7 +3143,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -3108,7 +3158,19 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_dependency_fail_closed.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      }
     },
     {
       "module": "lab_automation",
@@ -3407,7 +3469,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_microbiology.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -3439,7 +3503,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -3454,7 +3518,19 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_dependency_fail_closed.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      }
     },
     {
       "module": "microbiology",
@@ -3486,7 +3562,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_microbiology.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": false,
+        "validated": false
       }
     },
     {
@@ -3518,7 +3596,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -3533,7 +3611,19 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_dependency_fail_closed.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      }
     },
     {
       "module": "microbiology",
@@ -3567,7 +3657,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_microbiology.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -3600,7 +3692,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_microbiology.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -3679,7 +3773,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_microbiology.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -3712,7 +3808,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_microbiology.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -3746,7 +3844,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_molecular_biology.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -3780,7 +3880,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_molecular_biology.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -3838,7 +3940,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_molecular_biology.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -3909,7 +4013,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_molecular_biology.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -3943,7 +4049,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_molecular_biology.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -3977,7 +4085,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_molecular_biology.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -4011,7 +4121,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_molecular_biology.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": false,
+        "validated": false
       }
     },
     {
@@ -4044,7 +4156,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_molecular_biology.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -4075,7 +4189,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_molecular_biology.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -4109,7 +4225,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_molecular_biology.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -4168,7 +4286,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_molecular_biology.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -4201,7 +4321,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_molecular_biology.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -4259,7 +4381,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_molecular_biology.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -4292,7 +4416,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_molecular_biology.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -4301,7 +4427,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -4316,7 +4442,19 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_dependency_fail_closed.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      }
     },
     {
       "module": "pathology",
@@ -4324,8 +4462,8 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
-      "validated": false,
+      "runnable": true,
+      "validated": true,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
@@ -4339,7 +4477,19 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "exact"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_pathology.py"
+        ],
+        "stale": false,
+        "executed": true,
+        "validated": true
+      }
     },
     {
       "module": "pathology",
@@ -4370,7 +4520,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -4385,7 +4535,19 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_dependency_fail_closed.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      }
     },
     {
       "module": "pathology",
@@ -4393,7 +4555,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -4408,7 +4570,19 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_dependency_fail_closed.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      }
     },
     {
       "module": "pathology",
@@ -4416,7 +4590,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -4431,7 +4605,19 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_dependency_fail_closed.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      }
     },
     {
       "module": "pathology",
@@ -4486,7 +4672,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_pharmacology.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -4633,7 +4821,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -4648,7 +4836,19 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_dependency_fail_closed.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      }
     },
     {
       "module": "pharmacology",
@@ -4749,7 +4949,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_pharmacology.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -4851,7 +5053,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_pharmacology.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -5022,7 +5226,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_pharmacology.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -5101,7 +5307,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_physiology.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -5110,7 +5318,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -5125,7 +5333,19 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_dependency_fail_closed.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      }
     },
     {
       "module": "physiology",
@@ -5180,7 +5400,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_physiology.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -5235,7 +5457,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -5250,7 +5472,19 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_dependency_fail_closed.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      }
     },
     {
       "module": "physiology",
@@ -5282,7 +5516,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_physiology.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -5361,7 +5597,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_physiology.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -5417,7 +5655,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_protocols.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -5451,7 +5691,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_protocols.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -5553,7 +5795,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_support_tools.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -5586,7 +5830,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_support_tools.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {
@@ -5665,7 +5911,7 @@
       "kind": "routed",
       "discoverable": false,
       "runnable": true,
-      "validated": true,
+      "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
@@ -5688,7 +5934,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_synthetic_biology.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": false,
+        "validated": false
       }
     },
     {
@@ -5767,7 +6015,9 @@
         "testFiles": [
           "services/biomni-worker/test_oracle_synthetic_biology.py"
         ],
-        "stale": false
+        "stale": false,
+        "executed": true,
+        "validated": true
       }
     },
     {

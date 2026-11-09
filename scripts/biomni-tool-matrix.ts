@@ -70,6 +70,8 @@ type OracleReceiptSummary = {
   cases: number;
   testFiles: string[];
   stale: boolean;
+  executed: boolean;
+  validated: boolean;
 };
 
 type OracleReceipt = {
@@ -83,6 +85,8 @@ type OracleReceipt = {
   status: string;
   runnable: boolean;
   validated: boolean;
+  executed?: boolean;
+  executionEvidence?: string;
   upstreamModuleSha256: string | null;
   /** Computed at load time: recorded hashes no longer match the working tree. */
   stale?: boolean;
@@ -163,6 +167,8 @@ function oracleEvidenceFor(
     cases: receipt.cases,
     testFiles: receipt.testFiles,
     stale: receipt.stale === true,
+    executed: receipt.executed === true,
+    validated: receipt.validated === true,
   };
 }
 
@@ -296,7 +302,9 @@ function buildMatrix(): { summary: Record<string, unknown>; tools: MatrixTool[] 
     row.oracleReceipt = evidence;
     if (evidence.status === "pass" && !evidence.stale) {
       row.runnable = true;
-      row.validated = evidence.parityModes.every((mode) => mode === "exact" || mode === "raises");
+      // `validated` is decided by the receipt recorder (real executed exact
+      // comparison); the matrix must not re-derive it from loose parity modes.
+      row.validated = evidence.validated;
     }
   }
 
