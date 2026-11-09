@@ -71,14 +71,14 @@ export function SkillsView() {
         <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-background">
           <div className="relative h-full w-full overflow-hidden">
             <div className="h-full w-full overflow-y-auto">
-              <div className="mx-auto w-full max-w-[1732px] px-5 py-6 sm:px-8 lg:px-10 lg:py-8 lg:-translate-x-[5px]">
+              <div className="mx-auto w-full max-w-[1732px] px-5 py-6 sm:px-8 lg:px-10 lg:pt-[43px] lg:pb-8 lg:-translate-x-[5px]">
                 {/* 抬头 */}
-                <div className="mb-6 flex items-center gap-4">
+                <div className="mb-[53px] flex items-center gap-4">
                   <div className="flex min-w-0 flex-col">
                     <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
                       {locale === "en" ? "Skill Hub" : "技能中心"}
                     </span>
-                    <h1 className="truncate text-2xl font-normal leading-tight">{locale === "en" ? "Skills" : "技能"}</h1>
+                    <h1 className="truncate text-[30px] font-normal leading-tight">{locale === "en" ? "Skills" : "技能"}</h1>
                   </div>
                   <div className="flex-1" />
                   <details
