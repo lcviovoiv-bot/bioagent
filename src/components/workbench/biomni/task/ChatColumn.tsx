@@ -48,7 +48,7 @@ import {
   type LayoutPanelKey,
 } from "@/components/workbench/biomni/overlays";
 import { useI18n, T } from "@/lib/i18n";
-import { normalizeTraceMessage } from "../BiomniWorkbench";
+import { normalizeTraceMessage } from "./TaskTrace";
 
 /** 结果区里的一个文件（取自 /api/projects 的 files[]）。 */
 export type ResultFile = import("@/lib/workbench/run-results").ResultFile;
