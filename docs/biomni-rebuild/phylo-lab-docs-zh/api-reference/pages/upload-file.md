@@ -1,31 +1,28 @@
-> 本页中文译文暂未完成，以下为英文原文。
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+# 上传文件
 
-# Upload a file
+> 开始上传，使智能体可以在任务中使用该文件。
 
-> Start an upload so the agent can use the file in a task.
-
-Uploads go directly to cloud storage. The API returns an upload target and never receives the bytes. The response's `upload_type` selects the flow and is chosen from the `size_bytes` you declare.
+上传直接写入云存储。API 返回上传目标，从不接收字节。响应的 `upload_type` 选择流程，并依据你声明的 `size_bytes` 决定。
 
 ### `upload_type: "single"`
 
-1. `POST /experimental/files` returns a `file_id`, an `upload_url`, and the `fields` to send with the bytes.
-2. POST the bytes to `upload_url` as multipart form-data, with every key in `fields` included as a form field. Success returns `204 No Content`.
-3. `POST /experimental/files/{file_id}/finalize` with an empty body.
+1. `POST /experimental/files` 返回 `file_id`、`upload_url`，以及随字节一起发送的 `fields`。
+2. 把字节以 multipart form-data POST 到 `upload_url`，并把 `fields` 中的每个键都作为表单字段。成功返回 `204 No Content`。
+3. 用空请求体调用 `POST /experimental/files/{file_id}/finalize`。
 
 ### `upload_type: "multipart"`
 
-1. `POST /experimental/files` returns a `file_id`, an `upload_id`, a `part_size_bytes`, and a `part_count`.
-2. Split the file into `part_count` chunks of `part_size_bytes`. The last chunk is the remainder.
-3. `POST /experimental/files/{file_id}/parts` with the `upload_id` and the part numbers you want, which returns a PUT URL per part. You can request them in batches.
-4. PUT each chunk to its URL and keep the `ETag` response header for that part number.
-5. `POST /experimental/files/{file_id}/finalize` with `{ "upload_id": "…", "parts": [{ "part_number": 1, "etag": "…" }, … ] }`.
+1. `POST /experimental/files` 返回 `file_id`、`upload_id`、`part_size_bytes` 与 `part_count`。
+2. 把文件拆成 `part_count` 个大小为 `part_size_bytes` 的分片，最后一片是余数。
+3. 用 `upload_id` 与想要的分片编号调用 `POST /experimental/files/{file_id}/parts`，它会为每个分片返回 PUT URL。你可以分批请求。
+4. 把每个分片 PUT 到它的 URL，并保留该分片编号对应的 `ETag` 响应头。
+5. 调用 `POST /experimental/files/{file_id}/finalize`，请求体为 `{ "upload_id": "…", "parts": [{ "part_number": 1, "etag": "…" }, … ] }`。
 
-Once finalized, attach the `file_id` to a task with `file_ids` on `POST /experimental/tasks/{id}/messages`.
-
+完成后，在 `POST /experimental/tasks/{id}/messages` 中用 `file_ids` 把 `file_id` 附加到任务。
 
 ## OpenAPI
 
@@ -229,4 +226,4 @@ components:
 
 ````
 
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

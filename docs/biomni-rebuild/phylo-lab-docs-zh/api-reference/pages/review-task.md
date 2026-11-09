@@ -1,19 +1,16 @@
-> 本页中文译文暂未完成，以下为英文原文。
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+# 运行科学复核
 
-# Run a scientific review
+> 检查已完成任务的分析在科学上是否准确。
 
-> Check a completed task's analysis for scientific accuracy.
+复核智能体会重新阅读已完成任务的分析，检查科学准确性、数据使用是否正确、是否有缺乏支持的断言，以及是否说明了局限性。`idle` 或仍在 `running` 的任务没有可复核内容。
 
-A reviewer agent re-reads a completed task's analysis and checks it for scientific accuracy, correct use of the data, unsupported claims, and stated limitations. A task that is `idle` or still `running` has nothing to review.
+复核在后台运行。此调用立即返回 `status: "running"`，不返回复核本身。完成后，`GET /tasks/{task_id}` 的 `reviews` 会出现新条目。用该条目确切的 `message_id` 通过 `GET /tasks/{task_id}/messages/{message_id}` 读取发现。
 
-The review runs in the background. This call returns immediately with `status: "running"` and does not return the review itself. When it finishes, a new entry appears in `reviews` on `GET /tasks/{task_id}`. Read the findings with `GET /tasks/{task_id}/messages/{message_id}` using that entry's exact `message_id`.
-
-Calling this while a review is running returns the running state. Calling it after a review finishes starts a new one that replaces the previous result.
-
+复核运行期间调用会返回运行中状态。上一次复核完成后调用会启动新的复核并替换之前的结果。
 
 ## OpenAPI
 
@@ -89,4 +86,4 @@ components:
 
 ````
 
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

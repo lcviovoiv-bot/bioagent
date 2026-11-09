@@ -1,17 +1,14 @@
-> 本页中文译文暂未完成，以下为英文原文。
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+# 列出技能
 
-# List skills
+> 列出你可以在任务中运行的技能。
 
-> List the skills you can run in a task.
+技能是 BioAgent 目录中的打包工作流，例如有依据的文献综述或基因组编辑设计流程。此接口同时返回内置技能与你自己拥有的技能。
 
-A skill is a packaged workflow from the BioAgent catalog, such as a grounded literature review or a genome-editing design routine. This returns both built-in skills and your own.
-
-Pass an entry's `id` or `name` as `skill` on `POST /tasks/{id}/messages` to run it. `owner_type` is `system` for a built-in skill and `user` for one of your own.
-
+把某项的 `id` 或 `name` 作为 `skill` 传给 `POST /tasks/{id}/messages` 即可运行它。`owner_type` 为 `system` 表示内置技能，`user` 表示你自己的技能。
 
 ## OpenAPI
 
@@ -159,4 +156,4 @@ components:
 
 ````
 
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

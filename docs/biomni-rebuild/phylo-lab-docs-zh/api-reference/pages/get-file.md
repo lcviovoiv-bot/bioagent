@@ -1,15 +1,12 @@
-> 本页中文译文暂未完成，以下为英文原文。
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+# 获取文件
 
-# Get a file
+> 获取一个已上传文件的元数据。
 
-> Get metadata for one uploaded file.
-
-Returns metadata, not contents. Download the file with `GET /experimental/files/{id}/content`.
-
+返回元数据，而不是内容。用 `GET /experimental/files/{id}/content` 下载文件。
 
 ## OpenAPI
 
@@ -128,4 +125,4 @@ components:
 
 ````
 
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。
