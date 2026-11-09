@@ -188,7 +188,7 @@ export function SkillsView() {
                     {locale === "en" ? "No matching skills." : "没有匹配的技能。"}
                   </div>
                 ) : (
-                  <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))]">
+                  <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr))]">
                     <div className="contents">
                       <div className="col-span-full mt-5 flex items-center gap-3 first:mt-0.5">
                         <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-muted text-muted-foreground">
