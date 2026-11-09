@@ -4,6 +4,7 @@ import { hasScope } from "@/lib/api-keys/key";
 import { publicApiLimiter } from "@/lib/api-keys/limit";
 import { taskView } from "@/lib/api-keys/public-view";
 import { validateCreateTaskInput } from "@/lib/api-keys/task-input";
+import { maintenanceBlocked } from "@/lib/runtime/maintenance-http";
 
 export const dynamic = "force-dynamic";
 
@@ -86,6 +87,8 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const identity = await authenticateApiKey(req);
   if (identity instanceof Response) return identity;
+  const blocked = maintenanceBlocked("POST /api/v1/experimental/tasks");
+  if (blocked) return blocked;
   if (!hasScope(identity.scopes, "tasks:write")) return apiError("insufficient_scope", 403);
   if (!publicApiLimiter(identity.keyId).allowed) return apiError("rate_limited", 429);
 

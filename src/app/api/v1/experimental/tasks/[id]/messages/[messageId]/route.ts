@@ -3,6 +3,7 @@ import { apiError, apiJson, authenticateApiKey } from "@/lib/api-keys/auth";
 import { hasScope } from "@/lib/api-keys/key";
 import { publicApiLimiter } from "@/lib/api-keys/limit";
 import { messageView } from "@/lib/api-keys/public-view";
+import { maintenanceBlocked } from "@/lib/runtime/maintenance-http";
 
 export const dynamic = "force-dynamic";
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -47,6 +48,8 @@ export async function POST(
   if (!ID.test(messageId)) return apiError("invalid_message_id", 400);
   const identity = await authenticateApiKey(req);
   if (identity instanceof Response) return identity;
+  const blocked = maintenanceBlocked("POST /api/v1/experimental/tasks/{task_id}/messages/{message_id}/cancel");
+  if (blocked) return blocked;
   if (!hasScope(identity.scopes, "tasks:write")) return apiError("insufficient_scope", 403);
   if (!publicApiLimiter(identity.keyId).allowed) return apiError("rate_limited", 429);
 
