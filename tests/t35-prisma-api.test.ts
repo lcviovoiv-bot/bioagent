@@ -6,7 +6,10 @@ import { createRequire } from 'node:module';
 import { run, temporaryPrisma, assertOwner } from './helpers/t35-prisma-harness';
 import { key, namespace, selectCredential, writeOperation } from './helpers/t35-prisma-test-writer';
 
-const python = process.env.T35_PYTHON || 'C:\\Users\\LC\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe';
+// Portable default: the interpreter name differs per platform. A developer-local
+// absolute path here made the suite fail on every Linux host (and it is not a
+// path that exists on CI). Override with T35_PYTHON when needed.
+const python = process.env.T35_PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
 const childMode = process.argv.includes('--t35-owned-child');
 if (!childMode) {
   test('owned subprocess: real Prisma migration, handler gaps and fenced candidate', { timeout: 240000 }, async () => {
