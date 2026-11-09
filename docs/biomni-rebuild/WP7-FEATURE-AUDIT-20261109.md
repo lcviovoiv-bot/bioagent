@@ -13,7 +13,7 @@
 | 子项 | 开关 | 现有代码 | 状态 | 缺口 | 第一步 PR |
 |---|---|---|---|---|---|
 | WP7-a 自定义模型档 / 模型选择器 | `ENABLE_CUSTOM_MODEL_PROFILES`、`SHOW_MODEL_SELECTOR` | **本轮新增**：`ModelProfile` 模型 + `src/lib/agent/biomni/model-profile.ts`（按能力矩阵校验）+ `/api/settings/model-profiles` | `partial`（档位存储/校验/默认切换） | 没有选择器 UI；`ChatView` 未按档位路由模型 | 下一步：选择器 UI + 把选中的档传进 agent 路由 |
-| WP7-b 公开 API v1 | `API_URL` | **本轮新增**：`ApiKey` 模型 + `src/lib/api-keys/*`（生成/哈希/常量时间比较/限流）+ `GET /api/v1/experimental/tasks` + 密钥管理 API | `partial`（8/24 操作） | 其余 23 个操作、并发上限、`payment_required` 错误契约未做；`status` 目前恒为 `completed`（会话表无运行状态） | 按 openapi 逐条补端点；先补 tasks 的创建/取消/消息 |
+| WP7-b 公开 API v1 | `API_URL` | **本轮新增**：`ApiKey` 模型 + `src/lib/api-keys/*`（生成/哈希/常量时间比较/限流）+ `GET /api/v1/experimental/tasks` + 密钥管理 API | `partial`（11/24 操作） | 其余 23 个操作、并发上限、`payment_required` 错误契约未做；`status` 目前恒为 `completed`（会话表无运行状态） | 按 openapi 逐条补端点；先补 tasks 的创建/取消/消息 |
 | WP7-c MCP 连接器 | `MCP_CONNECTORS` | 设置层已有：`src/lib/settings/connectors.ts`（`CustomConnector` = 远程 HTTP MCP，`MCP_SERVERS` 内置目录、启用状态入库）；**本轮新增** `src/lib/agent/biomni/mcp-security.ts`（统一 URL 策略 + stdio 白名单解析）并被设置层复用 | `implemented`（设置 + 安全策略） | 内核未调用上游 `A1.add_mcp` 加载 MCP 工具（远程 HTTP MCP 上游不支持，stdio 按策略默认禁用） | 内核加载方案需用户决策（见 §3.9） |
 | WP7-d 子代理 / 子代理 trace | `GENERAL_SUBAGENTS`、`SHOW_SUBAGENT_TRACE` | 设置开关已有；**本轮新增** `SubagentTask` 模型、`src/lib/agent/subagent.ts` 契约、`/api/agent-runs/[id]/subagents` 与 `/api/subagents/[id]`（含嵌套 trace 读取） | `partial`（契约 + 存储 + 读取） | 执行器未接（不会真的跑子代理）；没有嵌套 trace 的 UI | 下一步：执行器 + 嵌套 trace 渲染 |
 | WP7-e Auto Mode | `AUTO_MODE` | **本轮接线完成**：`src/lib/runtime/auto-mode.ts`（`resolveAutoStart`）、两个 chat 路由、`ChatTurnBody.autoStart`、Composer 开关按 `capabilities.autoMode` 显隐 | `implemented`（UI → 请求 → 引擎 `autoStart`） | 引擎侧 `autoStart` 行为沿用既有实现；未做新的执行策略 | 已完成 |
@@ -251,3 +251,12 @@
 - 测试：`tests/public-view.test.ts` 新增取消上下文、发送消息输入、SendMessageResult 共 3 组用例。
 
 公开 API 至此 8/24 操作（读 4 + 写 4）。
+### 3.19 公开 API 结果文件与消息级取消（WP7-b 第五步）
+
+- `GET /api/v1/experimental/tasks/{task_id}/results`：把 assistant payload 里的 `artifacts` 投影成 `ResultList`（`ResultFile` 契约）；`result_id` 用 `<messageId>:<index>` 稳定派生，`limit` 1–100（默认 20），按消息从新到旧。
+- `GET /api/v1/experimental/tasks/{task_id}/results/{result_id}/download`：`ResultDownload`；返回产品自身的 `/api/files/...` href。**公网 API 还不签发签名 URL**，该链接仍需要 web 会话，文档与 PR 里都写明了这一点，不假装可用。
+- `POST /api/v1/experimental/tasks/{task_id}/messages/{message_id}/cancel`：`MessageStatusAck`；消息没有独立运行记录，取消记在 payload 的 `cancelled:true`，重复取消幂等。
+- AI 标识（WP7-h）延续到结果文件：带 `aiDisclosure` 的消息，其 `ResultFile.ai_disclosure` 也带 `is_ai_generated`/`generator`/`task_id`。
+- 测试 `tests/public-results.test.ts` 5 用例（result id 往返、artifact 投影、AI 标识、坏 payload、列表游标）。
+
+公开 API 至此 11/24 操作（读 6 + 写 5）。
