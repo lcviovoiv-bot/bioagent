@@ -306,3 +306,81 @@ BioAgent 没有独立的"上传文件"表：项目输入数据在 `Dataset`（�
 - **测试**：`tests/model-tier.test.ts` 11 用例（三档枚举/默认值、严格与宽容校验、per-tier env 覆盖、缺省回落、空值与 trim、非法 tier 归一、`defaultEngineModel` 与 `resolveLlmConfig` 对拍、snapshot 取到 tier 模型、只读 env 不被修改）。
 
 未做 / 边界：选择器沿用现有显示条件（输入卡模型按钮原本常显；`src/lib/runtime/capabilities.ts` 不在本轮写作用域，若需按 capabilities 隐藏需单开一步加开关）；新档位文案与 hint 未进 `src/lib/i18n/messages.ts`（写作用域外，`fast` 用英文短名规避）；`/api/settings/model-profiles` 的自定义档仍未接入聊天路由（本轮做的是部署级 tier，不是用户档选择）；不做真实模型调用/E2E。`src/lib/api-keys/task-input.ts` 里同名的 `MODEL_TIERS` 暂未与 `model-tier.ts` 合并成单一常量（该文件不在写作用域），下一步可去重。
+
+## 4. WP7-f 执行器上线（租约 + runner + timer + 预算映射，2026-11-09 第二批）
+
+第一批（PR #520，`61863f8d2`）只落了 `ScheduledTask` 定义、校验与 CRUD；本节记录第二步：真正"到点触发一次运"的执行器。默认仍是 **dry-run**，`BIOGENIUS_SCHEDULER_ENABLED=1` 才执行。
+
+### 4.1 数据层：可空租约列（加性迁移）
+
+- `prisma/schema.prisma`：`ScheduledTask` 新增 `leaseToken String?`、`leaseUntil DateTime?`。
+- `prisma/sql/20261009_analysis_plan_species.sql` 与 `src/lib/sqlite-additive.ts:ADDITIVE_SQLITE_SQL` 逐字节一致地新增两条 **可空** 列 DDL（LF，`.gitattributes` 已钉）：
+  - `ALTER TABLE "ScheduledTask" ADD COLUMN "leaseToken" TEXT;`
+  - `ALTER TABLE "ScheduledTask" ADD COLUMN "leaseUntil" DATETIME;`
+- 为什么是可空、且没有 `NOT NULL DEFAULT ''`：`ADD COLUMN` 的常量默认值形式只适用于非空文本列；租约本来就是"未租用 = NULL"。旧库行因此读作 NULL，claim 谓词把 NULL 当"未租用"。
+- 为什么 DATETIME 兼容：实测 Prisma SQLite 把 `DateTime` 存成 **integer 毫秒**（`typeof(leaseUntil)='integer'`，见 `tests/scheduled-task-executor.test.ts`），`DATETIME` 亲和性不影响 Prisma 读写；旧库补列后真实 Prisma 写入/读回、claim 过滤都已用真实 SQLite 文件验证。
+- 解析器从"只接受 `TEXT NOT NULL DEFAULT ''`"扩展为"`TEXT NOT NULL DEFAULT ''` 或裸 `TEXT`/`DATETIME`（可空）"，仍拒绝任何非 ADD COLUMN 语句；`deploy/tencent-cloud/ensure-sqlite-additive.sh` 的白名单同步扩展。
+- `prisma/sql/20261109_scheduled_task.sql`（SQL-only 建表产物）也补了同名列，保证新库/纯 SQL 路径一致；`prisma generate` 本轮只跑了一次（共享 `node_modules`，已告知 Lead）。
+
+### 4.2 纯函数（`src/lib/workflow/scheduled-task.ts` 追加，可单测）
+
+| 函数 | 语义 |
+|---|---|
+| `canClaim(task, now)` | `status=active` ∧ `nextRunAt<=now` ∧（`leaseUntil` 为 NULL 或已过期）；有活租约永远不抢 |
+| `isLeaseExpired(leaseUntil, now)` | NULL → true；恰好等于 now 仍算活租约 |
+| `leaseDeadline(now, ms)` | 默认 60s，非法/过大收敛到 60s / 15min |
+| `selectDueCandidates(tasks, now, limit)` | 只选可 claim 的到期任务，`nextRunAt` 最旧优先，默认 20、上限 100 |
+| `scheduledRunIdempotencyKey(taskId, nextRunAt)` | `scheduled-task:<taskId>:<ISO>`，同一 occurrence 只入队一次 |
+| `scheduledRunInputHash(task, nextRunAt)` | sha256(taskId,userId,prompt,occurrence)，prompt 变了就是新输入 |
+| `budgetJsonFromFen(fen)` | `{"maxCostFen":fen}`；非法/超上限回落 0（账号默认），不猜其他限额 |
+| `afterRun`（第一批已有） | 连续第 5 次失败转 `disabled`，成功清零 |
+
+### 4.3 多实例执行器（`src/lib/workflow/scheduled-task-runner.ts` + `scripts/run-scheduled-tasks.ts`）
+
+- 一次 tick：`findDueScheduledTasks`（只读）→ 对每个任务 `claimScheduledTask`（**单条条件 UPDATE**：`where id+status=active+nextRunAt<=now+OR(leaseUntil=NULL, leaseUntil<now)`，`count===1` 才执行）→ `enqueueScheduledTurn` → `finishScheduledTask`（推进 `lastRunAt/nextRunAt`、套 `afterRun`、释放租约）。
+- 释放只清自己的 token（`where leaseToken=ours`）；进程崩溃时租约到期后可被下一实例接管，不会永久卡死。
+- 批次默认 ≤20；`BIOGENIUS_SCHEDULER_BATCH_SIZE`（1..100）、`BIOGENIUS_SCHEDULER_LEASE_MS`（1min..15min）可调。
+- `BIOGENIUS_SCHEDULER_ENABLED !== "1"` → dry-run：只读取并打印 `would-run task=...`，**零写库**（测试断言 task/lease/AgentRun/Conversation 均未变）。
+- 失败隔离：单任务失败只走 `afterRun` + 释放租约，不影响同 tick 其他任务；失败也推进 `nextRunAt`，避免热循环。
+
+### 4.4 入队契约与消费方结论（重要，未做项）
+
+调研结论：仓库里 **存在** AgentRun 消费方 —— `scripts/agent-run-worker.ts` → `services/biomni-worker/worker.ts::workOneAgentRun`（另有 `chat-autostart` 只在对话内同步批准）。但该消费方的真实契约要求 `approvedPlanRevisionId` + `AgentPlanRevision(status=approved)` + 锁定 `AnalysisPlan` + 资金/策略快照；一条"存下来的 prompt"无法凭空满足，缺 revision 时 worker 会 `failPreStart("approved_revision_missing")`（fail closed，不扣费）。
+
+因此本轮按"无 scheduled chat turn 消费方"的 fallback 实现，并如实标注：
+
+- `enqueueScheduledTurn` 在一个事务里创建：`Conversation`（复用任务已绑定的会话/项目，否则用用户最近项目，再否则建一个空的"定时任务"项目——因为 `AgentRun.projectId` 是 NOT NULL）→ 一条 `role=user` 的 `Message`（`content=prompt`，payload 记录 taskId/occurrence/budgetFen）→ `AgentRun(status=queued, engineVersion="scheduled-task-v1", planId=null, approvedPlanRevisionId=null, idempotencyKey/inputHash/budgetJson 如上)` → `AgentRunEvent(type="scheduled_task_enqueued", payload.consumer="scheduled-chat-turn-pending")` 作为交接点。
+- 该 run 目前**没有**能把 prompt 变成 plan 的消费者；现有 worker 会把它当普通 queued run 领取并在 pre-start 以 `approved_revision_missing` 失败（不扣费、不执行）。所以生产上保持 `BIOGENIUS_SCHEDULER_ENABLED=0`（dry-run）直到接入方落地；接入需要二者之一：
+  1. 新增 scheduled-turn 消费方：读取 `agentRunEvent="scheduled_task_enqueued"` → 走 chat engine 草拟/锁定/批准计划（会触发真实模型费用，需要预算授权）；或
+  2. runner 直接调用 chat 引擎（同一请求内 draft/lock/approve）——本任务明确"不要直接驱动扣费"，故未做。
+- 入队本身不冻结、不扣费、不写钱包账本；`budgetFen` 只作为 run 的 `budgetJson.maxCostFen` 交给后续消费方。
+
+### 4.5 部署产物（`deploy/tencent-cloud/`）
+
+- `biogenius-scheduled-tasks.service`：`Type=oneshot`、`User=__APP_USER__`、`EnvironmentFile=__APP_ROOT__/biogenius.env`、`ExecStart=/usr/bin/npx tsx scripts/run-scheduled-tasks.ts`、`TimeoutStartSec=120`，带 `NoNewPrivileges/PrivateTmp/ProtectSystem=full/ProtectHome=read-only/ReadWritePaths=__APP_ROOT__`。
+- `biogenius-scheduled-tasks.timer`：`OnBootSec=90`、`OnUnitActiveSec=60`、`AccuracySec=5s`、`Persistent=false`（停机后不补跑，避免一个 tick 涌入多个错过周期）。
+- `biogenius-scheduled-tasks.env.example`：三个开关的默认值与含义（默认 `ENABLED=0` 即 dry-run）。
+- 安装（生产需人工确认，脚本未自动 enable）：
+  ```bash
+  sed "s#__APP_DIR__#/opt/biogenius/app#g; s#__APP_USER__#biogenius#g; s#__APP_ROOT__#/opt/biogenius#g" \
+    deploy/tencent-cloud/biogenius-scheduled-tasks.service > /etc/systemd/system/biogenius-scheduled-tasks.service
+  cp deploy/tencent-cloud/biogenius-scheduled-tasks.timer /etc/systemd/system/
+  systemctl daemon-reload && systemctl enable --now biogenius-scheduled-tasks.timer
+  journalctl -u biogenius-scheduled-tasks -f   # 先看 dry-run 输出
+  ```
+
+### 4.6 测试
+
+`tests/scheduled-task-executor.test.ts`（21 例；真实 SQLite + 真实 Prisma，不 mock 数据库）：
+
+- 加性迁移：旧表去列 → SQL 补 nullable `leaseToken/leaseUntil` → Prisma 真实写入/读回 DateTime、raw `typeof='integer'`；SQL 文件与常量逐字节一致；非加性 DDL 被拒；shell 脚本在 Git Bash 可用时验证（本机 Windows 无 Git Bash 时 skip，Linux CI 会真跑）。
+- 纯函数：claim 条件/过期、批次排序与上限、budget 映射、idempotencyKey/inputHash 确定性、租约收敛。
+- dry-run 零写库；并发 claim 只成一个；活租约不被抢；过期可重抢。
+- 入队：Conversation+Message+queued AgentRun、预算映射、事件交接、复用会话/项目、同 occurrence 幂等；两次 tick 只一次入队；两个并发 tick 只产生一个 run。
+- 失败策略：连续 5 次失败 → `disabled` 且不再被调度；成功清零；会话绑定丢失时 fail closed 且计数。
+
+### 4.7 未做 / 后续
+
+- 没有 UI（CRUD 已在 `/api/scheduled-tasks`，任务列表/开关界面未做）。
+- 没有 scheduled-turn 消费方（见 4.4）；生产保持 dry-run。
+- 未在真实生产机启用 timer（未部署、未重启任何服务）。

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Add AnalysisPlan.species (and the sibling genome columns) on an existing
-# SQLite file. Idempotent. Never drops tables, never rebuilds them, and never
-# runs `prisma db push --accept-data-loss`.
+# Add AnalysisPlan.species (and the sibling genome columns / Project.description /
+# ScheduledTask lease columns) on an existing SQLite file. Idempotent. Never
+# drops tables, never rebuilds them, and never runs
+# `prisma db push --accept-data-loss`.
 #
 #   bash deploy/tencent-cloud/ensure-sqlite-additive.sh /opt/biogenius/app/prisma/dev.db
 #   APP_DIR=/opt/biogenius/app DATABASE_URL='file:./dev.db' \
@@ -72,7 +73,11 @@ apply_sql() {
       "ALTER TABLE "*)
         [ -n "${pending_table}" ] && [ -n "${pending_column}" ] || die "ALTER without a -- column Table.column marker: ${line}"
         case "${line}" in
+          # Non-null text column with a constant default (legacy rows read '').
           "ALTER TABLE \"${pending_table}\" ADD COLUMN \"${pending_column}\" TEXT NOT NULL DEFAULT '';") ;;
+          # Nullable column (WP7-f ScheduledTask lease); legacy rows stay NULL.
+          "ALTER TABLE \"${pending_table}\" ADD COLUMN \"${pending_column}\" TEXT;") ;;
+          "ALTER TABLE \"${pending_table}\" ADD COLUMN \"${pending_column}\" DATETIME;") ;;
           *) die "refusing non-additive SQL: ${line}" ;;
         esac
         table="${pending_table}"

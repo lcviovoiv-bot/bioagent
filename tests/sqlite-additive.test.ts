@@ -26,6 +26,13 @@ const bash =
       ].find(existsSync) ?? "bash"
     : "bash");
 
+/**
+ * A Windows runner without Git Bash only has the WSL stub (which fails with
+ * REGDB_E_CLASSNOTREG). The reviewed shell script is exercised on Linux CI;
+ * the node:sqlite cases below still cover the same SQL locally.
+ */
+const bashAvailable = process.platform !== "win32" || existsSync(bash);
+
 after(() => {
   rmSync(root, { recursive: true, force: true });
 });
@@ -118,7 +125,11 @@ describe("AnalysisPlan.species additive sqlite", () => {
     db.close();
   });
 
-  it("resolves a relative sqlite URL the way Prisma does", () => {
+  it("resolves a relative sqlite URL the way Prisma does", (t) => {
+    if (!bashAvailable) {
+      t.skip("bash not usable in this environment (Git Bash missing)");
+      return;
+    }
     const resolved = execFileSync(bash, [bashPath(script), "--resolve"], {
       env: { ...process.env, APP_DIR: "/opt/biogenius/app", DATABASE_URL: "file:./dev.db?connection_limit=1" },
       encoding: "utf8",
@@ -132,7 +143,11 @@ describe("AnalysisPlan.species additive sqlite", () => {
     assert.equal(absolute, "/tmp/biogenius.db");
   });
 
-  it("applies the shell script idempotently and preserves rows", () => {
+  it("applies the shell script idempotently and preserves rows", (t) => {
+    if (!bashAvailable) {
+      t.skip("bash not usable in this environment (Git Bash missing)");
+      return;
+    }
     const { path, db } = openLegacyDb("shell.db");
     db.close();
     const first = execFileSync(bash, [bashPath(script), bashPath(path)], { encoding: "utf8" });
@@ -198,7 +213,11 @@ describe("AnalysisPlan.species additive sqlite", () => {
     }
   });
 
-  it("refuses a SQL file that is not additive", () => {
+  it("refuses a SQL file that is not additive", (t) => {
+    if (!bashAvailable) {
+      t.skip("bash not usable in this environment (Git Bash missing)");
+      return;
+    }
     const bad = join(root, "drop.sql");
     writeFileSync(bad, 'DROP TABLE "AnalysisPlan";\n');
     const { path, db } = openLegacyDb("reject.db");
