@@ -1,0 +1,53 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readCapabilities } from "../src/lib/runtime/capabilities";
+
+test("defaults match today's behaviour", () => {
+  assert.deepEqual(readCapabilities({}), {
+    apps: true,
+    cloudStorage: true,
+    hpcPipelines: true,
+    sessionDetailSource: "a1",
+    docsUrl: "/docs",
+  });
+});
+
+test("boolean flags accept the usual spellings and fall back on junk", () => {
+  assert.equal(readCapabilities({ ENABLE_APPS: "false" }).apps, false);
+  assert.equal(readCapabilities({ ENABLE_CLOUD_STORAGE: "0" }).cloudStorage, false);
+  assert.equal(readCapabilities({ USE_HPC_PIPELINES: "no" }).hpcPipelines, false);
+  // Unknown spelling keeps the default instead of silently disabling a feature.
+  assert.equal(readCapabilities({ ENABLE_APPS: "maybe" }).apps, true);
+});
+
+test("session detail source only accepts the known enum", () => {
+  assert.equal(readCapabilities({ SESSION_DETAIL_SOURCE: "TRACE" }).sessionDetailSource, "trace");
+  assert.equal(readCapabilities({ SESSION_DETAIL_SOURCE: "legacy" }).sessionDetailSource, "a1");
+  assert.equal(readCapabilities({ SESSION_DETAIL_SOURCE: "  " }).sessionDetailSource, "a1");
+});
+
+test("docs url accepts a site path or an http(s) url only", () => {
+  assert.equal(readCapabilities({ DOCS_URL: "/handbook" }).docsUrl, "/handbook");
+  assert.equal(readCapabilities({ DOCS_URL: "https://docs.example.com/bio" }).docsUrl, "https://docs.example.com/bio");
+  assert.equal(readCapabilities({ DOCS_URL: "javascript:alert(1)" }).docsUrl, "/docs");
+  assert.equal(readCapabilities({ DOCS_URL: "docs" }).docsUrl, "/docs");
+});
+
+test("Biomni NEXT_PUBLIC names work as a fallback and lose to the plain names", () => {
+  assert.deepEqual(readCapabilities({ NEXT_PUBLIC_ENABLE_APPS: "false" }).apps, false);
+  const mixed = readCapabilities({
+    NEXT_PUBLIC_USE_HPC_PIPELINES: "false",
+    USE_HPC_PIPELINES: "true",
+  });
+  assert.equal(mixed.hpcPipelines, true);
+});
+
+test("a malformed environment never throws", () => {
+  assert.doesNotThrow(() =>
+    readCapabilities({
+      ENABLE_APPS: "\u0000",
+      SESSION_DETAIL_SOURCE: "?",
+      DOCS_URL: "::::",
+    }),
+  );
+});
