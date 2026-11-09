@@ -174,7 +174,8 @@ sudo SKIP_GIT=1 SKIP_NPM=1 BUILD_MODE=skip /opt/biogenius/deploy.sh # 产物已�
 
 补列只用加列，不用 `prisma db push --accept-data-loss`。SQLite 对「常量默认值的 `ADD COLUMN`」不会重写已有行；旧行的 `species` 是空字符串，物种仍留在 `paramsJson`。同一次补上的还有 `AnalysisPlan.genomeBuild`、`Project.species`、`Project.genomeBuild`（当前客户端会把这四列一起读出来）。语句在 `prisma/sql/20261009_analysis_plan_species.sql`。
 
-`deploy.sh` 在 `prisma db push` 之前跑 `ensure-sqlite-additive.sh`。`db push` 如果自己退出（它认为要删数据），脚本会停，不再自动加上 `--accept-data-loss`。
+> **自定义迁移库（当前生产）**：生产库里有一批由评审 SQL 建立、不在 Prisma schema 中的运行表（`A1*`、`Runtime*FinancialClose*` 等，A1 运行时/收尾用）。`prisma db push` 会把它们当成多余表并要求 `--accept-data-loss` 删除，因此生产用 `BIOGENIUS_SKIP_DB_PUSH=1` 跳过 db push：加列仍由 `ensure-sqlite-additive.sh` 完成，新表由 `prisma/sql/*.sql` 评审产物创建。不要用 `--accept-data-loss` 让 db push 删掉这些表。
+>`deploy.sh` 在 `prisma db push` 之前跑 `ensure-sqlite-additive.sh`。`db push` 如果自己退出（它认为要删数据），脚本会停，不再自动加上 `--accept-data-loss`。
 
 ### 异地构建（build-and-ship）
 

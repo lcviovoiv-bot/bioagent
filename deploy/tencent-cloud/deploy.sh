@@ -130,12 +130,20 @@ if [ ! -f "${CANON_DB}" ] && [ ! -f "${RESOLVED_DB}" ]; then
   warn "未找到 SQLite 文件，跳过可加列（新库由后面的 prisma db push 创建）"
 fi
 
-log "prisma db push（同步表结构；会丢数据的变更直接中止，不用 --accept-data-loss）"
-if output="$(sudo -u "${APP_USER}" npm --prefix "${APP_DIR}" exec -- prisma db push --skip-generate 2>&1)"; then
-  echo "${output}" | tail -3
+if [ "${BIOGENIUS_SKIP_DB_PUSH:-0}" = "1" ]; then
+  # Custom-migration mode. Several runtime tables (A1*/Runtime* owner/close
+  # bookkeeping) are created by reviewed SQL, not Prisma models, so
+  # `prisma db push` would want to DROP them. This mode applies the reviewed
+  # additive columns above, then the reviewed CREATE TABLE artifacts.
+  warn "BIOGENIUS_SKIP_DB_PUSH=1：跳过 prisma db push（自定义迁移模式：ensure-sqlite-additive + 评审 SQL 建表）"
 else
-  echo "${output}" | tail -40
-  die "prisma db push 未完成。没有使用 --accept-data-loss。备份在 ${APP_ROOT}/backups/。AnalysisPlan.species 只通过 ensure-sqlite-additive.sh 加列。看上方 diff，确认不会丢行后再处理。"
+  log "prisma db push（同步表结构；会丢数据的变更直接中止，不用 --accept-data-loss）"
+  if output="$(sudo -u "${APP_USER}" npm --prefix "${APP_DIR}" exec -- prisma db push --skip-generate 2>&1)"; then
+    echo "${output}" | tail -3
+  else
+    echo "${output}" | tail -40
+    die "prisma db push 未完成。没有使用 --accept-data-loss。备份在 ${APP_ROOT}/backups/。AnalysisPlan.species 只通过 ensure-sqlite-additive.sh 加列。看上方 diff，确认不会丢行后再处理。若库里存在评审 SQL 建的表（A1*/Runtime*），改用 BIOGENIUS_SKIP_DB_PUSH=1 的自定义迁移模式。"
+  fi
 fi
 
 # ---------- 4. 构建 ----------
