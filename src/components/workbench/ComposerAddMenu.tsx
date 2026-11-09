@@ -11,7 +11,7 @@ import {
   FilePlus2,
   FileUp,
   FolderUp,
-  Github,
+  GitBranch,
   Globe2,
   Loader2,
   Lock,
@@ -304,7 +304,7 @@ export function ComposerAddMenu({
                 </button>
                 <div className="my-1 h-px bg-border" />
                 {[
-                  { name: "GitHub", icon: Github },
+                  { name: "GitHub", icon: GitBranch },
                   { name: "Linear", icon: Boxes },
                 ].map((server) => {
                   const Icon = server.icon;

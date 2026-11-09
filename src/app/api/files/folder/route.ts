@@ -27,7 +27,7 @@ export async function POST(req: Request) {
         name,
         relPath: parent + "/" + crypto.randomUUID(),
         mime: "inode/directory",
-        size: 0n,
+        size: BigInt(0),
         uploadMethod: "folder",
       },
       select: { id: true, name: true, kind: true, relPath: true, createdAt: true },
