@@ -1,13 +1,12 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-# Get a message
+# 获取消息
 
-> Look up a single message by id.
+> 按 id 查询单条消息。
 
-Works for a message you sent, an agent reply, or the `message_id` returned by a completed scientific review. A reply in progress has `status: "running"`; read it again for the content written since.
-
+适用于你发送的消息、智能体回复，或已完成科学复核返回的 `message_id`。进行中的回复 `status: "running"`；再次读取可获得此后写入的内容。
 
 ## OpenAPI
 
@@ -297,4 +296,4 @@ components:
 
 ````
 
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

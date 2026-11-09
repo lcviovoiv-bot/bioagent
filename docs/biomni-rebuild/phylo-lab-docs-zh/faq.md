@@ -1,235 +1,233 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-# FAQ
+# 常见问题
 
-> Frequently asked questions about BioAgent
+> 关于 BioAgent 的常见问题
 
-Find answers to common questions about using BioAgent.
+查找关于使用 BioAgent 的常见问题的答案。
 
-## General
+## 通用
 
-> [accordion] What is BioAgent?
+> [accordion] BioAgent 是什么？
 >
-> BioAgent is an AI-powered research assistant designed for biomedical and life sciences research. It combines large language models with specialized bioinformatics tools, databases, and computational resources to help you analyze data and accelerate your research.
+> BioAgent 是面向生物医学与生命科学研究的 AI 研究助手。它把大型语言模型与专业的生物信息学工具、数据库和算力资源结合起来，帮助你分析数据并加速研究。
 
-> [accordion] Do I need bioinformatics experience to use BioAgent?
+> [accordion] 使用 BioAgent 需要生物信息学经验吗？
 >
-> No. BioAgent is designed to be accessible to researchers at all skill levels. You can describe what you want to accomplish in plain language, and BioAgent will handle the technical details. However, having domain knowledge about your research area helps you ask better questions and interpret results.
+> 不需要。BioAgent 面向各种技能水平的研究者。你可以用自然语言描述想完成的事情，BioAgent 会处理技术细节。不过，具备研究领域的专业知识有助于你提出更好的问题并解释结果。
 
-> [accordion] What types of research does BioAgent support?
+> [accordion] BioAgent 支持哪些类型的研究？
 >
-> BioAgent specializes in biomedical and life sciences research, including:
+> BioAgent 专注于生物医学与生命科学研究，包括：
 >
-> * Genomics and transcriptomics
-> * Proteomics and structural biology
-> * Single-cell analysis
-> * Pathway and network analysis
-> * Biostatistics and machine learning
-> * Literature and database searches
+> * 基因组学与转录组学
+> * 蛋白质组学与结构生物学
+> * 单细胞分析
+> * 通路与网络分析
+> * 生物统计与机器学习
+> * 文献与数据库检索
 
-## Trust & Accuracy
+## 信任与准确性
 
-> [accordion] Is my data secure?
+> [accordion] 我的数据安全吗？
 >
-> Yes. We do not share your data with other users. See our privacy policy for details.
+> 安全。我们不会把你的数据分享给其他用户。详情请参阅隐私政策。
 
-> [accordion] Can I trust BioAgent's results? How do you prevent AI hallucinations?
+> [accordion] 我可以信任 BioAgent 的结果吗？你们如何防止 AI 幻觉？
 >
-> BioAgent is built with multiple safeguards to ensure accurate, reliable results:
+> BioAgent 内置多重保护措施来确保结果准确可靠：
 >
-> **Citations & References**
+> **引用与参考**
 >
-> * All database queries link directly to source records (UniProt, NCBI, PDB, etc.)
-> * Literature references include DOIs and links to published papers
-> * Tool parameters and methods are documented with official references
+> * 所有数据库查询都直接链接到来源记录（UniProt、NCBI、PDB 等）
+> * 文献引用包含 DOI 与已发表论文的链接
+> * 工具参数与方法都有官方参考文档
 >
-> **Review Mode**
+> **复核模式**
 >
-> * Click the **Review** button at the top of any session to verify results
-> * See all claims with their supporting evidence
-> * Check data sources and identify assumptions
+> * 点击任意会话顶部的 **复核** 按钮来核验结果
+> * 查看所有断言及其支持证据
+> * 检查数据来源并识别假设
 >
-> **Hallucination Guardrails**
+> **幻觉防护**
 >
-> * Claims are cross-referenced against authoritative databases
-> * Uncertain results are flagged with confidence indicators
-> * Input/output data is validated against expected formats
-> * All steps are logged for reproducibility
+> * 断言会与权威数据库交叉核对
+> * 不确定的结果会标注置信度
+> * 输入/输出数据会按预期格式校验
+> * 所有步骤都会记录以便复现
 >
-> While these measures significantly reduce errors, we recommend verifying critical findings through independent sources—especially for clinical applications or publication-ready research.
+> 这些措施能显著减少错误，但我们仍建议通过独立来源核验关键发现——尤其是临床用途或准备发表的研究。
 
-> [accordion] How do I verify BioAgent's results?
+> [accordion] 如何核验 BioAgent 的结果？
 >
-> Use the **Review** button at the top of any session to enter review mode. This shows:
+> 使用任意会话顶部的 **复核** 按钮进入复核模式。它会显示：
 >
-> * All claims and statements with supporting evidence
-> * Direct links to database records and literature
-> * Data sources used in the analysis
-> * Any assumptions or caveats
+> * 所有断言与陈述及其支持证据
+> * 数据库记录与文献的直接链接
+> * 分析中使用的数据来源
+> * 任何假设或注意事项
 >
-> You can also ask BioAgent to explain its reasoning or provide additional citations for any claim.
+> 你也可以让 BioAgent 解释其推理，或为任何断言提供更多引用。
 
-## Files & Data
+## 文件与数据
 
-> [accordion] What file formats does BioAgent support?
+> [accordion] BioAgent 支持哪些文件格式？
 >
-> BioAgent supports common bioinformatics formats including:
+> BioAgent 支持常见的生物信息学格式，包括：
 >
-> * **Sequences**: FASTA, FASTQ, FASTQ.GZ
-> * **Alignments**: SAM, BAM, CRAM
-> * **Variants**: VCF, BCF, GVCF
-> * **Tabular**: CSV, TSV, XLSX, TXT
-> * **Annotations**: GFF, GTF, BED
-> * **Images**: PNG, JPG, SVG, PDF
+> * **序列**：FASTA、FASTQ、FASTQ.GZ
+> * **比对**：SAM、BAM、CRAM
+> * **变异**：VCF、BCF、GVCF
+> * **表格**：CSV、TSV、XLSX、TXT
+> * **注释**：GFF、GTF、BED
+> * **图像**：PNG、JPG、SVG、PDF
 
-> [accordion] What is the maximum file size I can upload?
+> [accordion] 我可以上传的最大文件是多少？
 >
-> The maximum file size is 10 GB per file. Contact support if you need to process larger files.
+> 单文件最大 10 GB。如果需要处理更大的文件，请联系支持。
 
-> [accordion] How long are my files stored?
+> [accordion] 我的文件会保存多久？
 >
-> Files are stored for the duration of your account and can be downloaded or deleted at any time.
+> 文件会在你的账户存续期间保存，你可以随时下载或删除。
 
-> [accordion] Can I upload compressed files?
+> [accordion] 可以上传压缩文件吗？
 >
-> Yes. BioAgent supports gzip-compressed files (.gz) for sequences and other large files. This is recommended for FASTQ files to save upload time and storage space.
+> 可以。BioAgent 支持用于序列和其他大文件的 gzip 压缩文件（.gz）。对于 FASTQ 文件，推荐这样做，可节省上传时间与存储空间。
 
-## Analysis & Tools
+## 分析与工具
 
-> [accordion] What bioinformatics tools are available?
+> [accordion] 有哪些可用的生物信息学工具？
 >
-> BioAgent has access to many popular tools including:
+> BioAgent 可以使用许多常用工具，包括：
 >
-> * **Alignment**: Bowtie2, BWA, STAR, HISAT2
-> * **Variant calling**: GATK, BCFtools, FreeBayes
-> * **RNA-seq**: DESeq2, edgeR, featureCounts
-> * **Single-cell**: Seurat, Scanpy
-> * **Structure**: AlphaFold
-> * **Visualization**: ggplot2, matplotlib, seaborn
+> * **比对**：Bowtie2、BWA、STAR、HISAT2
+> * **变异检测**：GATK、BCFtools、FreeBayes
+> * **RNA-seq**：DESeq2、edgeR、featureCounts
+> * **单细胞**：Seurat、Scanpy
+> * **结构**：AlphaFold
+> * **可视化**：ggplot2、matplotlib、seaborn
 >
-> See the [Resources](https://bioagent.cloud/docs/features/resources.md) page for a complete list.
+> 完整列表见[资源](https://bioagent.cloud/docs/features/resources.md)页面。
 
-> [accordion] How long do analyses take?
+> [accordion] 分析需要多长时间？
 >
-> Analysis time varies depending on:
+> 分析时间取决于：
 >
-> * Data size and complexity
-> * Tools being used
-> * Current system load
+> * 数据规模与复杂度
+> * 使用的工具
+> * 当前系统负载
 >
-> Simple queries complete in seconds. Alignment of a typical RNA-seq sample takes 10-30 minutes. Large genome analyses may take several hours. BioAgent shows progress updates during long-running tasks.
+> 简单查询几秒即可完成。典型 RNA-seq 样本的比对需要 10-30 分钟。大规模基因组分析可能需要数小时。长时间任务期间，BioAgent 会显示进度更新。
 
-> [accordion] Can I run custom scripts?
+> [accordion] 可以运行自定义脚本吗？
 >
-> BioAgent can write and execute Python and R code for your analyses. If you have specific requirements, you can ask BioAgent to implement custom analysis pipelines. However, you cannot upload and run arbitrary executable files for security reasons.
+> BioAgent 可以编写并执行 Python 与 R 代码来完成分析。如果你有特定要求，可以让 BioAgent 实现自定义分析流程。但出于安全原因，你无法上传并运行任意可执行文件。
 
-## Compute & Limits
+## 算力与限额
 
-> [accordion] What are the compute resources available?
+> [accordion] 可用的算力资源有哪些？
 >
-> Each analysis session has access to:
+> 每个分析会话可以使用：
 >
-> * **CPU**: Multi-core processing for parallel computations
-> * **Memory**: Sufficient RAM for most bioinformatics workflows
-> * **GPU**: Available for specific tools (marked with HPC badge) like AlphaFold and deep learning models
-> * **Storage**: Temporary workspace for intermediate files during analysis
+> * **CPU**：多核处理，用于并行计算
+> * **内存**：足以支撑大多数生物信息学工作流
+> * **GPU**：用于特定工具（标注 HPC 徽标），例如 AlphaFold 与深度学习模型
+> * **存储**：分析期间用于中间文件的临时工作区
 >
-> Pro users get higher resource limits across the board. See the [Pricing FAQ](https://bioagent.cloud/docs/pricing-faq.md) for details.
+> Pro 用户整体拥有更高的资源上限。详情见[计费常见问题](https://bioagent.cloud/docs/pricing-faq.md)。
 
-> [accordion] Are there limits on how many analyses I can run?
+> [accordion] 运行分析的数量有限制吗？
 >
-> Yes. Usage is tracked based on the underlying LLM and compute resources consumed — not a simple message count. Each plan has a daily usage allowance that resets every day, and Pro users get 10x the daily allowance of Free users. You can also run multiple sessions concurrently (Free: up to 5, Pro: up to 10). You can check your current usage on the [Settings](https://bioagent.cloud/settings) page.
+> 有。用量按底层 LLM 与算力资源实际消耗计算，而不是简单的消息条数。每个套餐都有每日用量额度，每天重置；Pro 用户的每日额度是 Free 用户的 10 倍。你还可以同时运行多个会话（Free：最多 5 个，Pro：最多 10 个）。可以在[设置](https://bioagent.cloud/settings)页面查看当前用量。
 
-> [accordion] What happens if I hit a limit?
+> [accordion] 达到限额会发生什么？
 >
-> * **Daily usage limit**: Your tasks are queued until your usage resets the next day. See the [Pricing FAQ](https://bioagent.cloud/docs/pricing-faq.md) for more details.
-> * **File size limit**: Upload will fail with an error message. Try compressing the file or contact support.
-> * **Storage limit**: You'll need to delete files before uploading more. Download important results first.
+> * **每日用量限额**：任务会排队，直到次日用量重置。更多细节见[计费常见问题](https://bioagent.cloud/docs/pricing-faq.md)。
+> * **文件大小限额**：上传会失败并显示错误信息。可以尝试压缩文件或联系支持。
+> * **存储限额**：需要先删除文件才能继续上传。请先下载重要结果。
 
-## Projects & Organization
+## 项目与组织
 
-> [accordion] What's the difference between a Quick Task and a Project?
+> [accordion] Quick Task 和项目有什么区别？
 >
-> * **Quick Task**: A standalone analysis session for one-off questions or explorations. Good for trying things out.
-> * **Project**: An organized workspace for related analyses. Projects help you keep files, tasks, and results organized for ongoing research.
+> * **Quick Task**：用于一次性问题或探索的独立分析会话，适合尝试新想法。
+> * **项目**：用于相关分析的组织化工作区，帮助你把文件、任务与结果按持续研究组织起来。
 
-> [accordion] Can I give a project its own context, instructions, or skills?
+> [accordion] 项目可以有自己的上下文、指令或技能吗？
 >
-> Yes. Go to [Settings](https://bioagent.cloud/settings) → Projects and pick a project. You can set:
+> 可以。打开[设置](https://bioagent.cloud/settings) → 项目并选择一个项目。你可以设置：
 >
-> * **Project context** — what the agent should know before starting any task here, such as the organism, assay, or dataset you work with
-> * **Custom instructions** — how the agent should respond in this project, for example always showing the code it ran
-> * **Auto attached skills** — skills added to the first message of every new task in the project
+> * **项目上下文** —— 智能体在此开始任何任务前应知道的内容，例如你使用的物种、检测方法或数据集
+> * **自定义指令** —— 智能体在此项目中应如何回答，例如始终展示它运行的代码
+> * **自动附加技能** —— 附加到项目中每个新任务首条消息的技能
 >
-> These apply to tasks created from then on. Anyone can still attach other skills task by task.
+> 这些设置从设置之后开始对新建任务生效。任何人仍可以逐个任务附加其他技能。
 
-> [accordion] How many skills should I attach to a project?
+> [accordion] 一个项目应该附加多少个技能？
 >
-> As few as you genuinely need every time. Every auto attached skill is read at the start of every task in the project, even when that task does not use it — taking up context and increasing the odds the agent follows the wrong instruction. Attach the rest task by task instead.
+> 只附加你确实每次都需要的最少数量。每个自动附加的技能都会在项目中每个任务开始时被读取，即使该任务用不到它——这会占用上下文，并增加智能体遵循错误指令的概率。其余技能请在具体任务中附加。
 
-> [accordion] Can I collaborate with my team?
+> [accordion] 可以与团队协作吗？
 >
-> Yes. You can invite team members to your organization and share projects with them. Team members can view and contribute to shared projects while keeping personal work private.
+> 可以。你可以邀请团队成员加入组织，并与他们共享项目。团队成员可以查看并参与共享项目，同时保持个人工作私有。
 
-> [accordion] Can I export my results?
+> [accordion] 可以导出结果吗？
 >
-> Yes. All results can be downloaded including:
+> 可以。所有结果都可以下载，包括：
 >
-> * Generated files (BAM, VCF, CSV, etc.)
-> * Figures and visualizations
-> * Analysis reports
-> * Chat transcripts
+> * 生成的文件（BAM、VCF、CSV 等）
+> * 图表与可视化
+> * 分析报告
+> * 对话记录
 
-## Account & Billing
+## 账户与计费
 
-For detailed pricing, plan comparisons, academic discounts, and billing questions, see the **[Pricing FAQ](https://bioagent.cloud/docs/pricing-faq.md)**.
+详细的定价、套餐对比、学术折扣与计费问题，请参阅 **[计费常见问题](https://bioagent.cloud/docs/pricing-faq.md)**。
 
-> [accordion] How do I delete my account?
+> [accordion] 如何删除账户？
 >
-> Contact [support@phylo.bio](mailto:support@phylo.bio) to manage your account. Your data will be retained for 30 days after cancellation.
+> 联系 [support@phylo.bio](mailto:support@phylo.bio) 管理你的账户。注销后数据会保留 30 天。
 
-## Troubleshooting
+## 故障排查
 
-> [accordion] My analysis is taking too long. What should I do?
+> [accordion] 分析耗时太久，我该怎么办？
 >
-> * Check that your input files are in the correct format
-> * For large files, ensure they're compressed (.gz)
-> * Consider breaking the analysis into smaller batches
-> * Contact support if an analysis seems stuck
+> * 检查输入文件格式是否正确
+> * 大文件请确保已压缩（.gz）
+> * 考虑把分析拆分为更小的批次
+> * 如果分析看起来卡住了，请联系支持
 
-> [accordion] BioAgent doesn't understand my request. How can I improve it?
+> [accordion] BioAgent 不理解我的请求，如何改进？
 >
-> * Be more specific about what you want to accomplish
-> * Mention your input files using @ references
-> * Specify the tools or methods you want to use
-> * Break complex requests into smaller steps
-> * See [How to Prompt](https://bioagent.cloud/docs/how-to-prompt.md) for detailed tips
+> * 更具体地说明你想完成的事情
+> * 用 @ 引用提及输入文件
+> * 指定你想使用的工具或方法
+> * 把复杂请求拆成更小的步骤
+> * 详细技巧见[如何描述任务](https://bioagent.cloud/docs/how-to-prompt.md)
 
-> [accordion] I got an error. What should I do?
+> [accordion] 遇到错误该怎么办？
 >
-> * Check the error message for specific issues (wrong file format, missing data, etc.)
-> * Try rephrasing your request with more details
-> * If the error persists, report it using the bug icon in the top-right corner
-> * Check the [Bug Reporting](https://bioagent.cloud/docs/support/bug-reporting.md) page for more information
+> * 检查错误信息中的具体问题（文件格式错误、缺少数据等）
+> * 尝试用更多细节重新表述请求
+> * 如果错误持续存在，请使用右上角的 bug 图标报告
+> * 更多信息见[报告问题](https://bioagent.cloud/docs/support/bug-reporting.md)页面
 
-> [accordion] My file upload failed. What went wrong?
+> [accordion] 文件上传失败，出了什么问题？
 >
-> Common causes:
+> 常见原因：
 >
-> * File exceeds size limit
-> * Unsupported file format
-> * Network interruption
-> * File is corrupted
+> * 文件超过大小限制
+> * 不支持的文件格式
+> * 网络中断
+> * 文件损坏
 >
-> Try compressing large files, checking the format, and ensuring a stable connection.
+> 尝试压缩大文件、检查格式，并确保网络连接稳定。
 
-## Still Have Questions?
+## 还有其他问题？
 
-* **[Join our Slack](https://bioagent.cloud)** - Chat with the community and BioAgent team
-* **[Contact Support](https://bioagent.cloud/docs/support/customer-support.md)** - Get help from our support team
-* **[Report a Bug](https://bioagent.cloud/docs/support/bug-reporting.md)** - Let us know if something isn't working
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+* **[加入我们的 Slack](https://bioagent.cloud)** - 与社区和 BioAgent 团队交流
+* **[联系支持](https://bioagent.cloud/docs/support/customer-support.md)** - 获取支持团队的帮助
+* **[报告问题](https://bioagent.cloud/docs/support/bug-reporting.md)** - 告诉我们哪里出了问题
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

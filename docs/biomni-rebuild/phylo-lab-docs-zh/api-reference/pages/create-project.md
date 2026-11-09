@@ -1,13 +1,12 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-# Create a project
+# 创建项目
 
-> Create a project to group related tasks and files.
+> 创建一个项目，把相关任务与文件归在一起。
 
-A project groups related tasks and holds the files they read and write.
-
+项目把相关任务归在一起，并保存它们读写过的文件。
 
 ## OpenAPI
 
@@ -141,4 +140,4 @@ components:
 
 ````
 
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

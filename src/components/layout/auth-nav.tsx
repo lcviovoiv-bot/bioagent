@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { T } from "@/lib/i18n";
 import { TOKEN_KEY, USER_KEY } from "@/lib/client-auth";
 
 /**
@@ -37,7 +38,7 @@ export function AuthNav({ home = false }: { home?: boolean }) {
         href="/workbench"
         className="rounded-lg bg-primary px-3 py-1.5 font-medium text-primary-foreground hover:bg-[var(--accent-hover)]"
       >
-        进入工作台
+        <T>{"进入工作台"}</T>
       </Link>
     );
   }
@@ -48,13 +49,13 @@ export function AuthNav({ home = false }: { home?: boolean }) {
         href={home ? "#signin" : "/login"}
         className="text-muted-foreground hover:text-foreground"
       >
-        登录
+        <T>{"登录"}</T>
       </Link>
       <Link
         href="/register"
         className="rounded-lg bg-primary px-3 py-1.5 font-medium text-primary-foreground hover:bg-[var(--accent-hover)]"
       >
-        注册试用
+        <T>{"注册试用"}</T>
       </Link>
     </>
   );

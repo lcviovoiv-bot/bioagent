@@ -1,29 +1,40 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { PublicSite } from "@/components/layout/public-site";
 import { PRODUCT_NAME_EN } from "@/lib/brand";
 import { publicPageMetadata } from "@/lib/geo/facts";
 import { groupPublicSkus, loadStage1RealSkus } from "@/lib/geo/public-skus";
+import { localizeSku } from "@/lib/capabilities/sku-en";
+import { T } from "@/lib/i18n";
+import { readLocale } from "@/lib/i18n/server";
 
-export const metadata = publicPageMetadata({
-  title: "能力目录",
-  description:
-    `智生云算（${PRODUCT_NAME_EN}）已接通、能出真实结果的生信分析。确认计划后才预冻结积分，并把作业调度到国家超算长沙（天河）执行，按核时结算，帮课题组省时、省力、省经费。未接通的类型不在本页。`,
-  path: "/capabilities",
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const en = (await readLocale()) === "en";
+  return publicPageMetadata({
+    title: en ? "Capability catalog" : "能力目录",
+    description: en
+      ? `Bioinformatics analyses on BioAgent (${PRODUCT_NAME_EN}) that are wired up and produce real results. Credits are pre-frozen only after plan confirmation, jobs run at the National Supercomputing Center in Changsha (Tianhe) and settle by core-hours — saving labs time, effort and money. Unwired analyses are not listed.`
+      : `智生云算（${PRODUCT_NAME_EN}）已接通、能出真实结果的生信分析。确认计划后才预冻结积分，并把作业调度到国家超算长沙（天河）执行，按核时结算，帮课题组省时、省力、省经费。未接通的类型不在本页。`,
+    path: "/capabilities",
+  });
+}
 
-export default function CapabilitiesPage() {
-  const groups = groupPublicSkus(loadStage1RealSkus());
+export default async function CapabilitiesPage() {
+  const en = (await readLocale()) === "en";
+  const groups = groupPublicSkus(loadStage1RealSkus()).map((group) => ({
+    ...group,
+    items: group.items.map((sku) => localizeSku(sku, en)),
+  }));
 
   return (
     <PublicSite current="capabilities">
-      <h1 className="text-3xl font-semibold tracking-tight">能力目录</h1>
+      <h1 className="text-3xl font-semibold tracking-tight"><T>{"能力目录"}</T></h1>
       <p className="mt-4 leading-relaxed text-muted-foreground">
-        这些分析挂在同一条一键式全流程上：对话给出计划，你确认后才预冻结积分，并把作业调度到国家超算长沙（天河）执行，结束后按核时或用量结算，用来省时、省力、省经费。本页只列出已经接通、能出真实结果的能力。具体哪些通路当前可提交，以本页和工作台目录为准，平台仍在持续接通真实算力与参考基因组。
-      </p>
+        <T>{"这些分析挂在同一条一键式全流程上：对话给出计划，你确认后才预冻结积分，并把作业调度到国家超算长沙（天河）执行，结束后按核时或用量结算，用来省时、省力、省经费。本页只列出已经接通、能出真实结果的能力。具体哪些通路当前可提交，以本页和工作台目录为准，平台仍在持续接通真实算力与参考基因组。"}</T></p>
       <div className="mt-10 space-y-12">
         {groups.map((group) => (
           <section key={group.place}>
-            <h2 className="text-xl font-semibold">{group.place}</h2>
+            <h2 className="text-xl font-semibold"><T>{group.place}</T></h2>
             <ul className="mt-4 space-y-6">
               {group.items.map((sku) => (
                 <li key={sku.id} id={sku.id} className="scroll-mt-6 border-b border-border pb-6">
@@ -40,9 +51,9 @@ export default function CapabilitiesPage() {
                   <p className="mt-2 leading-relaxed text-muted-foreground">{sku.summary}</p>
                   {(sku.live || sku.capped) && (
                     <p className="mt-2 text-sm text-foreground">
-                      {sku.live ? "已上线" : ""}
+                      {sku.live ? <T>{"已上线"}</T> : ""}
                       {sku.live && sku.capped ? " · " : ""}
-                      {sku.capped ? "有输入规模上限" : ""}
+                      {sku.capped ? <T>{"有输入规模上限"}</T> : ""}
                     </p>
                   )}
                 </li>

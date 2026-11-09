@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { Check } from "lucide-react";
 import { PublicSite } from "@/components/layout/public-site";
 import { PRODUCT_NAME_EN } from "@/lib/brand";
@@ -7,11 +8,16 @@ import { cn } from "@/lib/utils";
 import { readLocale } from "@/lib/i18n/server";
 import { PRO_FREE_DAILY_USAGE_POINT_RATIO, SUBSCRIPTION_POLICY, formatCnyFen, formatDailyUsagePoints } from "@/lib/billing/subscription-policy";
 
-export const metadata = publicPageMetadata({
-  title: "定价",
-  description: `智生云算（${PRODUCT_NAME_EN}）Free 可注册使用，Pro 订阅与每日用量积分尚未开放；预付额度可在账单页充值。`,
-  path: "/pricing",
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const en = (await readLocale()) === "en";
+  return publicPageMetadata({
+    title: en ? "Pricing" : "定价",
+    description: en
+      ? `BioAgent (${PRODUCT_NAME_EN}): Free plans can be created now; Pro subscriptions and daily usage points are not open yet; prepaid balance can be topped up on the billing page.`
+      : `智生云算（${PRODUCT_NAME_EN}）Free 可注册使用，Pro 订阅与每日用量积分尚未开放；预付额度可在账单页充值。`,
+    path: "/pricing",
+  });
+}
 
 type Tier = {
   name: string;

@@ -1,13 +1,12 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-# Delete a task
+# 删除任务
 
-> Delete a task and its messages.
+> 删除任务及其消息。
 
-The task becomes inaccessible immediately. Files the agent produced belong to the project and are not deleted.
-
+任务会立即无法访问。智能体生成的文件属于项目，不会被删除。
 
 ## OpenAPI
 
@@ -74,4 +73,4 @@ components:
 
 ````
 
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

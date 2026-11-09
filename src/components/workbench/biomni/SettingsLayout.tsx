@@ -14,7 +14,7 @@ import {
   Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, T } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/i18n/messages";
 
 /* 复刻 /settings：左侧分组导航（三个分组，顺序与官网一致） */
@@ -149,9 +149,9 @@ function BuildInfoFooter() {
       data-testid="settings-build-info"
       title={`构建 ${info.buildId}`}
     >
-      版本 <span className="font-mono">{info.version}</span>
+      <T>{"版本"}</T><span className="font-mono">{info.version}</span>
       <span className="px-1.5">·</span>
-      构建 <span className="font-mono">{info.buildId}</span>
+      <T>{"构建"}</T><span className="font-mono">{info.buildId}</span>
     </p>
   );
 }

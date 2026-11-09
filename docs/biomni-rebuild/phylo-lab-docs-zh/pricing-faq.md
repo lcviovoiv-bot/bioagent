@@ -1,165 +1,152 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-# Pricing FAQ
+# 计费常见问题
 
-> Frequently asked questions about BioAgent pricing, plans, and billing
+> 关于 BioAgent 定价、套餐与计费的常见问题
 
-## What does Phylo cost?
+## Phylo 的价格是多少？
 
-Phylo offers an Individual Free plan at no cost, an Individual Pro plan at \$100/month, and a Team plan at \$100/month per standard seat. Researchers at eligible academic or research institutions receive 50% off eligible paid plans, paying \$50/month for Individual Pro or \$50/month per academic Team seat.
+Phylo 提供免费的 Individual Free 套餐、每月 \$100 的 Individual Pro 套餐，以及每位标准席位每月 \$100 的 Team 套餐。符合条件的学术或研究机构研究者可享受符合条件付费套餐的 5 折优惠：Individual Pro 每月 \$50，学术 Team 席位每月 \$50。
 
-Monthly and annual billing are both available for paid plans; annual plans are billed once per year.
+付费套餐支持月付与年付；年付套餐每年计费一次。
 
-## What counts as "usage" and what does "10x daily usage" mean?
+## 什么算作「用量」？「10 倍每日用量」是什么意思？
 
-Usage is based on the underlying LLM and compute resources consumed by your requests — not a simple message count. The actual usage per request varies highly depending on task complexity; a quick Q\&A uses far less than a multi-step data analysis. Pro users get 10x the daily usage allowance of Free users. You can check your current daily usage on the [Settings](https://bioagent.cloud/settings) page.
+用量按你的请求所消耗的底层 LLM 与算力资源计算，而不是简单的消息条数。每个请求的实际用量会随任务复杂度大幅变化；一次快速问答的用量远低于多步骤数据分析。Pro 用户的每日用量额度是 Free 用户的 10 倍。可以在[设置](https://bioagent.cloud/settings)页面查看当前每日用量。
 
-Pro includes a standard daily usage allowance of 10x the Free plan's allowance.
-Once you reach that allowance, additional requests may be queued. The queue
-provides generous extra capacity but is not an unlimited-usage guarantee. If
-the daily limit or queue capacity is reached, new requests may be refused until
-usage resets or capacity becomes available. Queue limits may change over time.
+Pro 包含标准每日用量额度，为 Free 套餐额度的 10 倍。达到该额度后，额外请求可能会排队。该队列提供较充裕的额外容量，但并非无限用量的保证。如果达到每日上限或队列容量上限，新请求可能会被拒绝，直到用量重置或出现可用容量。队列上限可能随时间变化。
 
-To get more done each day, use a mix of models. Open-weight models generally
-consume less usage than frontier models, so they are a good choice for most
-queries. Reserve frontier models for tasks that open-weight models cannot
-complete.
+要在每天完成更多工作，可以混合使用不同模型。开放权重模型通常比前沿模型消耗更少用量，因此适合大多数查询。请把前沿模型留给开放权重模型无法完成的任务。
 
-## Individual Free & Pro Plan
+## Individual Free 与 Pro 套餐
 
-### What’s the difference between Individual Free and Pro?
+### Individual Free 与 Pro 有什么区别？
 
-The Individual Free plan has no monthly subscription fee and includes a lower daily usage allowance. The Individual Pro plan costs \$100/month, or \$50/month with the academic discount, and includes a higher daily usage allowance and higher concurrent task limits.
+Individual Free 套餐没有月度订阅费，每日用量额度较低。Individual Pro 套餐每月 \$100（学术折扣后每月 \$50），提供更高的每日用量额度与更高的并发任务上限。
 
-### How does the academic discount work?
+### 学术折扣如何生效？
 
-The 50% academic discount is automatically applied based on your email address. If you sign up with a university or recognized research institute email, you'll be charged \$50/month instead of \$100/month for Pro. No coupon code or manual application needed.
+5 折学术折扣会根据你的邮箱地址自动应用。如果你使用大学或认可研究机构的邮箱注册，Pro 会按每月 \$50 而不是 \$100 计费。无需优惠码或手动申请。
 
-### Which institutions qualify for the academic discount?
+### 哪些机构符合学术折扣条件？
 
-We support 10,000+ universities across 200+ countries, plus select non-university research institutes. Eligibility is determined automatically against our supported institution list, which covers common academic domains like `.edu`, `.ac.uk`, `.edu.au`, and many more.
+我们覆盖 200 多个国家的 10,000 多所大学，以及部分非大学研究机构。是否符合条件会根据受支持的机构列表自动判定，覆盖 `.edu`、`.ac.uk`、`.edu.au` 等常见学术域名以及更多域名。
 
-### How do I know if the academic discount is applied to my account?
+### 如何确认学术折扣已应用到我的账户？
 
-Go to [Settings](https://bioagent.cloud/settings) and start the upgrade flow — the price shown will reflect the academic discount (\$50/month instead of \$100/month) if your email qualifies. No payment is charged until you explicitly confirm.
+前往[设置](https://bioagent.cloud/settings)并开始升级流程——如果你的邮箱符合条件，显示的价格会体现学术折扣（每月 \$50 而不是 \$100）。在你明确确认之前不会扣款。
 
-### My university or institution is not recognized. What should I do?
+### 我的大学或机构未被识别，该怎么办？
 
-Our list covers 10,000+ universities worldwide and should be comprehensive for most researchers. If your institution is not covered, please reach out to us at [billing@phylo.bio](mailto:billing@phylo.bio) and we will try to add new universities and institutions based on availability.
+我们的列表覆盖全球 10,000 多所大学，对大多数研究者应该是全面的。如果你的机构未被覆盖，请通过 [billing@phylo.bio](mailto:billing@phylo.bio) 联系我们，我们会视情况尝试添加新的大学与机构。
 
-### How do I upgrade to Pro?
+### 如何升级到 Pro？
 
-Go to [Settings](https://bioagent.cloud/settings), click "Upgrade to Pro," and enter your payment details via Stripe. We accept all major credit cards. Your Pro plan activates immediately after payment.
+前往[设置](https://bioagent.cloud/settings)，点击「升级到 Pro」，并通过 Stripe 输入支付信息。我们接受所有主要信用卡。付款后 Pro 套餐立即生效。
 
-### How do I update my payment method?
+### 如何更新支付方式？
 
-Go to your [Settings](https://bioagent.cloud/settings) page → Billing tab → Payment method item, then click the View button. From there, you can click Update to update your credit card.
+前往[设置](https://bioagent.cloud/settings)页面 → 计费页签 → 支付方式项，然后点击查看按钮。在那里点击更新即可更换信用卡。
 
-### How do I cancel my Pro subscription?
+### 如何取消 Pro 订阅？
 
-You can downgrade from [Settings](https://bioagent.cloud/settings) at any time. Your Pro access continues until the end of your current billing period, then you'll move to the Free plan. No penalties or cancellation fees.
+你可以随时从[设置](https://bioagent.cloud/settings)降级。Pro 访问权限会持续到当前计费周期结束，之后转为 Free 套餐。没有罚金或取消费用。
 
-### What happens when I hit my daily usage limit?
+### 达到每日用量上限会发生什么？
 
-Pro includes 10x the Free plan's daily usage. Once that allowance is used,
-additional tasks may be queued and run as capacity becomes available. The queue
-provides generous extra capacity but is not unlimited. If the daily limit or
-queue capacity is reached, new requests may be refused until usage resets or
-capacity becomes available. Queue limits may change over time.
+Pro 的每日用量是 Free 套餐的 10 倍。该额度用完后，额外任务可能会排队，并在出现容量时运行。队列提供较充裕的额外容量，但并非无限。如果达到每日上限或队列容量上限，新请求可能会被拒绝，直到用量重置或出现可用容量。队列上限可能随时间变化。
 
-### Can I get a refund if I cancel my Pro subscription?
+### 取消 Pro 订阅后可以退款吗？
 
-When you cancel, your Pro access continues until the end of the period you already paid for, and you will not be charged again. Mid-cycle cancellations are not automatically prorated. A full refund for the current billing period may be available if you request it within 3 days of payment on a monthly plan (14 days on an annual plan) and have made minimal use of BioAgent since the charge. See our [Refund Policy](https://bioagent.cloud/docs/support/refund-policy.md) for the full criteria and how to request a refund.
+取消后，Pro 访问权限会持续到你已付费周期的结束，且不会再扣费。周期中途取消不会自动按比例退款。如果你在月付套餐付款后 3 天内（年付套餐为 14 天内）提出申请，且自扣费以来对 BioAgent 的使用很少，可能可以就当前计费周期获得全额退款。完整条件与申请方式见[退款政策](https://bioagent.cloud/docs/support/refund-policy.md)。
 
-### Is my payment information secure?
+### 我的支付信息安全吗？
 
-Yes. Phylo does not store your card number. All payment processing is handled by Stripe, and your card details never touch our servers.
+安全。Phylo 不存储你的卡号。所有支付处理由 Stripe 完成，你的卡片信息不会经过我们的服务器。
 
-## Team Plan
+## Team 套餐
 
-### What does the Team plan include?
+### Team 套餐包含什么？
 
-The Team plan is billed per workspace and gives each member Pro-level access in that shared workspace. Pricing is \$100/month per standard seat and \$50/month per academic seat.
+Team 套餐按工作区计费，并让每位成员在该共享工作区中获得 Pro 级访问权限。价格为每位标准席位每月 \$100，每位学术席位每月 \$50。
 
-### Do team members get their own usage limits?
+### 团队成员有各自的用量限额吗？
 
-Yes. Usage limits are enforced per user, not pooled across the workspace. Team members currently get the same daily allowance as Individual Pro users.
+有。用量限额按用户执行，不在工作区内共享。团队成员目前拥有与 Individual Pro 用户相同的每日额度。
 
-### How does academic pricing work?
+### 学术定价如何工作？
 
-Academic pricing is determined per member based on that member’s email address. This means one team can have a mix of standard seats at \$100/month and academic seats at \$50/month at the same time.
+学术定价按每位成员的邮箱地址判定。这意味着同一个团队可以同时拥有每月 \$100 的标准席位与每月 \$50 的学术席位。
 
-### When am I charged for seats?
+### 席位何时计费？
 
-Team billing follows a recurring cycle anchored to the date the team subscription starts. Teams can be billed **monthly** or **annually**. At each renewal you are charged for the current number of seats for the upcoming period — the next month on monthly billing, or the next year on annual billing.
+Team 计费遵循以团队订阅开始日期为锚点的循环周期。团队可以**按月**或**按年**计费。每次续费时，你会按即将到来的周期（月付为下个月，年付为下一年）的当前席位数计费。
 
-When you add a member during the billing cycle, that seat is prorated for the remainder of the cycle. When that prorated charge is collected depends on your plan:
+当你在计费周期内添加成员时，该席位会按周期剩余时间按比例计费。这笔按比例费用何时收取取决于你的套餐：
 
-* **Monthly teams:** the prorated amount is added to your next monthly invoice.
-* **Annual teams:** the prorated amount is billed at the time the member joins, as a separate charge covering the rest of your annual term — rather than waiting until your annual renewal.
+* **月付团队：** 按比例金额会加入你的下一张月度发票。
+* **年付团队：** 按比例金额会在成员加入时作为单独费用收取，覆盖年度条款的剩余时间——而不是等到年度续费。
 
-### When does adding a member increase my bill?
+### 添加成员何时会增加账单？
 
-Adding a member increases billing when that member actually joins the workspace, not when you send the invitation. On monthly billing the prorated charge appears on your next invoice; on annual billing it is charged at the time the member joins. If you have already removed someone earlier in the same billing cycle and are simply filling that slot back to the same peak seat count, there is usually no additional seat-change charge.
+添加成员会在该成员真正加入工作区时增加计费，而不是在你发送邀请时。月付时，按比例费用会出现在下一张发票上；年付时，会在成员加入时收取。如果你在同一计费周期内更早移除了某人，只是把席位恢复到同一峰值数量，通常不会产生额外的席位变更费用。
 
-### What happens when I remove a member?
+### 移除成员会发生什么？
 
-Removing a member revokes their access immediately. It does not create a prorated refund or credit for the current billing cycle — your team keeps that seat for the rest of the period you already paid for, and the lower seat count is reflected at your next renewal. On annual billing this means a removed seat is not credited for the remainder of the year, and the reduced seat count takes effect at your annual renewal.
+移除成员会立即撤销其访问权限。它不会为当前计费周期产生按比例退款或抵扣——团队会在已付费周期的剩余时间内保留该席位，较低的席位数会体现在下一次续费中。年付时，这意味着被移除的席位在剩余年度内不会获得抵扣，减少后的席位数会在年度续费时生效。
 
-### If I swap one member for another in the same cycle, do I pay extra?
+### 如果在同一周期内用一位成员替换另一位，需要额外付费吗？
 
-Usually no. Our billing uses a high-watermark model for mid-cycle seat changes, on both monthly and annual plans. If your team already reached a given seat count earlier in the cycle, removing one member and adding another back to that same count generally does not create an extra charge. Additional prorated charges only happen when the team exceeds its previous peak seat count in that billing cycle. On annual plans this free-swap window covers your entire annual term, not just a single month.
+通常不需要。我们的计费对周期中的席位变更采用高水位模型，月付与年付都是如此。如果团队在本周期内已经达到过某个席位数，移除一位成员后再添加另一位回到同一数量，通常不会产生额外费用。只有团队在该计费周期内超过此前的峰值席位时，才会产生额外的按比例费用。年付套餐中，这一免费替换窗口覆盖整个年度条款，而不只是单个月份。
 
-### Can you show me an example invoice for team seat changes?
+### 能否给出团队席位变更的示例发票？
 
-Yes. Here is an example using our current Team pricing and billing behavior for standard seats:
+可以。下面是使用当前 Team 定价与标准席位计费行为的示例：
 
-* A team starts its billing cycle with **3 standard seats**
-* Standard seats cost **\$100/seat/month**
-* On day 10 of the cycle, the team adds **1 member**, bringing the team to **4 seats**
-* On day 15, the team removes **1 member**, bringing the team back to **3 seats**
-* On day 20, the team adds **1 member**, bringing the team back to **4 seats**
-* On day 25, the team adds **1 more member**, bringing the team to **5 seats**
+* 团队以 **3 个标准席位** 开始计费周期
+* 标准席位价格为 **每席位每月 \$100**
+* 周期第 10 天，团队添加 **1 位成员**，席位变为 **4 个**
+* 第 15 天，团队移除 **1 位成员**，席位回到 **3 个**
+* 第 20 天，团队添加 **1 位成员**，席位回到 **4 个**
+* 第 25 天，团队再添加 **1 位成员**，席位变为 **5 个**
 
-On the next invoice, the team would be charged for:
+在下一张发票中，团队会被收取：
 
-* **5 seats for the new month** = `5 × $100 = $500`
-* **1 prorated seat from day 10 to the end of the cycle** = about `21/30 × $100 = $70`
-* **1 additional prorated seat from day 25 to the end of the cycle** = about `6/30 × $100 = $20`
+* **新月份的 5 个席位** = `5 × $100 = $500`
+* **第 10 天到周期结束的 1 个按比例席位** = 约 `21/30 × $100 = $70`
+* **第 25 天到周期结束的 1 个额外按比例席位** = 约 `6/30 × $100 = $20`
 
-**Total: about \$590**
+**合计：约 \$590**
 
-In practical terms, if someone leaves your team and you later replace them during the same billing cycle, you generally will not be charged again just for returning to the same seat count. You would only see an additional prorated charge if your team grows beyond the highest number of seats you already reached in that cycle.
+通俗地说，如果有人离开团队、之后你在同一计费周期内补上，通常不会仅仅因为回到相同席位数而再次收费。只有团队超过本周期已到达的最高席位数时，才会出现额外的按比例费用。
 
-**On annual billing, the same high-watermark logic applies — only the timing changes.** Your seats are billed up front for the year, and any seat addition above your previous peak is billed at the time the member joins (a prorated charge covering the rest of your annual term), rather than waiting for your annual renewal. Removing and re-adding members below your peak remains free for the entire year.
+**年付时，同样的高水位逻辑也适用——只是计费时点不同。** 席位在年初一次性计费，任何超过此前峰值的席位添加都会在成员加入时收取（覆盖年度剩余时间的按比例费用），而不是等到年度续费。在峰值以下移除并重新添加成员在整个年度内始终免费。
 
-## Invoices & Billing Details
+## 发票与账单明细
 
-### Can invoices be made out to my university or company?
+### 发票可以开给我所在的大学或公司吗？
 
-Yes. When you upgrade, you are asked for the billing name and address that should appear on your invoices — this can be your institution or employer rather than you personally. This is what invoices render as "Bill to."
+可以。升级时，系统会要求你填写应出现在发票上的账单名称与地址——可以是你的机构或雇主，而不是你个人。发票上的「Bill to」即为此信息。
 
-### Can I add a VAT or tax ID to my invoices?
+### 可以在发票上添加增值税号或税号吗？
 
-Yes, outside the US. During checkout you can choose to purchase as a business and enter your VAT number or local equivalent, and it will appear on your invoices. Stripe only offers the business tax ID field for countries that have one, so it is not shown for US billing addresses.
+可以，美国以外地区可以。结账时你可以选择以企业身份购买，并输入增值税号或当地等效号码，它会出现在发票上。Stripe 只为有企业税号字段的国家提供该字段，因此美国账单地址不会显示。
 
-Your address and tax ID appear on the invoice PDF. The online invoice page shows only the billing name, so download the PDF if you are checking the full details.
+你的地址与税号会出现在发票 PDF 上。在线发票页面只显示账单名称，因此如需查看完整信息，请下载 PDF。
 
-### How do I change my billing address or tax ID after upgrading?
+### 升级后如何更改账单地址或税号？
 
-Go to [Settings](https://bioagent.cloud/settings) → Billing → **Billing details**, then click **Update billing details**. This opens the Stripe billing portal, where you can change the billing name, address and tax ID. No support request is needed.
+前往[设置](https://bioagent.cloud/settings) → 计费 → **账单明细**，然后点击 **更新账单明细**。这会打开 Stripe 账单门户，你可以在那里更改账单名称、地址与税号。无需联系支持。
 
-On a Team plan, only workspace admins and owners can view or change billing details. Other members do not see them at all — ask an admin on your workspace.
+在 Team 套餐中，只有工作区管理员与所有者可以查看或更改账单明细。其他成员完全看不到——请联系工作区管理员。
 
-### Can you correct an invoice I have already received?
+### 已经收到的发票可以更正吗？
 
-No. Changes apply to invoices issued from that point on — Stripe copies your details onto an invoice when it is issued, so an invoice that already exists keeps what it was issued with and cannot be reissued. Set your billing name, address and tax ID before your next invoice is due.
+不能。更改只对之后签发的发票生效——Stripe 在签发发票时复制你的信息，因此已存在的发票会保留签发时的内容，无法重新签发。请在下一张发票到期前设置好账单名称、地址与税号。
 
-### Can I change the email address invoices are sent to?
+### 可以更改接收发票的邮箱地址吗？
 
-Yes. The same **Update billing details** button lets you change the billing email, which is useful for sending invoices to accounts payable rather than to whoever signed up. This is separate from the email you log in with, and changing your login email will not overwrite it.
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+可以。同一个 **更新账单明细** 按钮可以更改账单邮箱，适合把发票发送给应付账款部门，而不是注册人。它与你的登录邮箱相互独立，更改登录邮箱不会覆盖它。
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

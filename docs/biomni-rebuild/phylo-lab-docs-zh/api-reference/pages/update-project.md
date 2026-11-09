@@ -1,13 +1,12 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-# Update a project
+# 更新项目
 
-> Rename a project or edit its description.
+> 重命名项目或编辑其描述。
 
-Only the fields you send change. Send an empty string, such as `"description": ""`, to clear a field.
-
+只有你发送的字段会改变。发送空字符串（例如 `"description": ""`）可清空字段。
 
 ## OpenAPI
 
@@ -134,4 +133,4 @@ components:
 
 ````
 
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

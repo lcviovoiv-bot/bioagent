@@ -21,6 +21,7 @@ import { ComposerAddMenu } from "@/components/workbench/ComposerAddMenu";
 import { authHeaders } from "@/lib/client-auth";
 import { cleanDisplayName } from "@/lib/display-name";
 import { cn } from "@/lib/utils";
+import { T, useI18n } from "@/lib/i18n";
 
 /* 复刻 /new：落地页 —— 问候 + 大输入卡 + BioAgent 应用 + Explore capabilities */
 
@@ -171,6 +172,7 @@ function highlightMatch(text: string, query: string) {
 export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities = true }: { nickname?: string; appsCollapsed?: boolean; showCapabilities?: boolean }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { locale } = useI18n();
   const [value, setValue] = useState("");
   const [autoMode, setAutoMode] = useState(true);
   const [sending, setSending] = useState(false);
@@ -211,7 +213,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
 
   // 显示名清洗：去掉多余空白与 CJK 字间空格（"测 试" → "测试"）。
   const name = cleanDisplayName(nick) || "C";
-  const greeting = `你好，${name}`;
+  const greeting = locale === "en" ? `Hello, ${name}` : `你好，${name}`;
 
   useEffect(() => {
     const el = areaRef.current;
@@ -300,7 +302,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
     <div className="flex h-full flex-col bg-[hsl(48_24%_96%)]">
       {/* 面包屑占位（实测 opacity-0，视觉上不出现） */}
       <div className="pointer-events-none flex flex-shrink-0 items-center gap-2 px-4 pb-4 pt-5 opacity-0">
-        <span className="text-xl font-normal">快速任务</span>
+        <span className="text-xl font-normal"><T>{"快速任务"}</T></span>
       </div>
 
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
@@ -313,8 +315,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                 <h1 className="text-[30px] font-bold leading-tight">{greeting}</h1>
               </div>
               <p className="mb-3 text-sm text-muted-foreground">
-                我是 BioAgent，您的虚拟研究协作者——专为推理、计算和迭代而设计。
-              </p>
+                <T>{"我是 BioAgent，您的虚拟研究协作者——专为推理、计算和迭代而设计。"}</T></p>
             </div>
 
             {/* 输入卡 */}
@@ -359,8 +360,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
               <div className="relative w-full">
                 {!value && (
                   <div className="pointer-events-none absolute left-4 top-4 text-base text-muted-foreground">
-                    今天我能帮您处理什么生物医学任务？
-                  </div>
+                    <T>{"今天我能帮您处理什么生物医学任务？"}</T></div>
                 )}
                 <textarea
                   ref={areaRef}
@@ -404,7 +404,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                         )}
                       />
                     </button>
-                    <span className="text-sm text-muted-foreground">自动</span>
+                    <span className="text-sm text-muted-foreground"><T>{"自动"}</T></span>
                     <span
                       title="自动回答澄清问题并批准计划审核。"
                       className="inline-flex h-4 w-4 cursor-pointer items-center justify-center text-muted-foreground/70 hover:text-muted-foreground"
@@ -459,12 +459,9 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
 
             <div className="-mt-2.5 flex justify-end">
               <button type="button" className="text-xs text-muted-foreground">
-                我在
-                <span className="text-foreground underline decoration-dotted underline-offset-4">
-                  自动扩展的机器
-                </span>
-                上运行您的分析。
-              </button>
+                <T>{"我在"}</T><span className="text-foreground underline decoration-dotted underline-offset-4">
+                  <T>{"自动扩展的机器"}</T></span>
+                <T>{"上运行您的分析。"}</T></button>
             </div>
 
             {/* BioAgent 应用 */}

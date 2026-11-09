@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { authHeaders } from "@/lib/client-auth";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, T } from "@/lib/i18n";
 import { LOCALES } from "@/lib/i18n/messages";
 import { PRO_FREE_DAILY_USAGE_POINT_RATIO, SUBSCRIPTION_POLICY, formatCnyFen, formatDailyUsagePoints } from "@/lib/billing/subscription-policy";
 import { PlanCards, type BillingCycle } from "@/components/workbench/biomni/plan-cards";
@@ -180,7 +180,7 @@ export function ProfilePanel() {
   return (
     <SettingsCard title="个人资料" description="更新您的个人信息和研究详情。">
       {loading ? (
-        <p role="status" className="text-sm text-muted-foreground">加载个人资料…</p>
+        <p role="status" className="text-sm text-muted-foreground"><T>{"加载个人资料…"}</T></p>
       ) : (
         <div className="space-y-5">
           <div className="flex items-center gap-4">
@@ -202,8 +202,8 @@ export function ProfilePanel() {
               <input type="file" accept="image/*" className="hidden" />
             </div>
             <div className="space-y-1">
-              <p className="text-sm font-medium">个人头像</p>
-              <p className="text-xs text-muted-foreground">头像上传尚未接入，当前显示姓名首字。</p>
+              <p className="text-sm font-medium"><T>{"个人头像"}</T></p>
+              <p className="text-xs text-muted-foreground"><T>{"头像上传尚未接入，当前显示姓名首字。"}</T></p>
             </div>
           </div>
 
@@ -219,7 +219,7 @@ export function ProfilePanel() {
           <div className="space-y-3 border-y border-border/30 py-4">
             <div className="flex items-end justify-between gap-4">
               <div className="min-w-0 flex-1 space-y-1">
-                <label className={labelCls} htmlFor="settings-email">账户邮箱</label>
+                <label className={labelCls} htmlFor="settings-email"><T>{"账户邮箱"}</T></label>
                 {emailEditing ? (
                   <input
                     id="settings-email"
@@ -265,7 +265,7 @@ export function ProfilePanel() {
           </Field>
 
           <div className="space-y-2">
-            <label className={labelCls}>研究链接</label>
+            <label className={labelCls}><T>{"研究链接"}</T></label>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <label className="text-xs font-normal text-muted-foreground">Google Scholar</label>
@@ -277,7 +277,7 @@ export function ProfilePanel() {
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-normal text-muted-foreground">实验室或个人网站</label>
+                <label className="text-xs font-normal text-muted-foreground"><T>{"实验室或个人网站"}</T></label>
                 <input
                   value={website}
                   onChange={(e) => setWebsite(e.target.value)}
@@ -299,8 +299,8 @@ export function ProfilePanel() {
           </Field>
 
           <div className="space-y-3">
-            <label className={labelCls}>研究领域</label>
-            <p className="text-xs text-muted-foreground">展示为中文标签，保存时使用与参考产品一致的英文键。</p>
+            <label className={labelCls}><T>{"研究领域"}</T></label>
+            <p className="text-xs text-muted-foreground"><T>{"展示为中文标签，保存时使用与参考产品一致的英文键。"}</T></p>
             <div className="flex flex-wrap gap-2">
               {RESEARCH_AREAS.map((area) => {
                 const on = areas.includes(area);
@@ -617,7 +617,7 @@ export function ConnectorsPanel() {
         icon={<Cloud className="h-5 w-5" />}
       >
         {loading ? (
-          <p role="status" className="text-sm text-muted-foreground">加载连接器…</p>
+          <p role="status" className="text-sm text-muted-foreground"><T>{"加载连接器…"}</T></p>
         ) : (
           <div className="space-y-3">
             {(view?.cloudStores ?? []).map((store) => (
@@ -645,7 +645,7 @@ export function ConnectorsPanel() {
         description="Enable the MCP servers your organization can use, then connect your account so the agent can use their tools on your behalf during a session."
       >
         {loading ? (
-          <p role="status" className="text-sm text-muted-foreground">加载连接器…</p>
+          <p role="status" className="text-sm text-muted-foreground"><T>{"加载连接器…"}</T></p>
         ) : (
           <div className="space-y-4">
             {(view?.mcpServers ?? []).map((server) => (
@@ -685,7 +685,7 @@ export function ConnectorsPanel() {
 
             {(view?.customConnectors ?? []).length > 0 && (
               <div className="space-y-3 border-t border-border/30 pt-3">
-                <p className="text-sm font-medium">自定义连接器</p>
+                <p className="text-sm font-medium"><T>{"自定义连接器"}</T></p>
                 {view?.customConnectors.map((connector) => (
                   <div key={connector.key} className="rounded-md border p-3">
                     <div className="flex items-start justify-between gap-4">
@@ -784,7 +784,7 @@ function CustomConnectorDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>添加自定义连接器</DialogTitle>
+          <DialogTitle><T>{"添加自定义连接器"}</T></DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
           <Field label="名称" htmlFor="connector-name">
@@ -813,7 +813,7 @@ function CustomConnectorDialog({
               className={inputCls}
             >
               <option value="oauth">OAuth</option>
-              <option value="token">访问令牌</option>
+              <option value="token"><T>{"访问令牌"}</T></option>
             </select>
           </Field>
           <Field label="说明" htmlFor="connector-description">
@@ -828,8 +828,7 @@ function CustomConnectorDialog({
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <div className="flex justify-end gap-2 pt-1">
             <button type="button" onClick={() => onOpenChange(false)} className={outlineBtnCls}>
-              取消
-            </button>
+              <T>{"取消"}</T></button>
             <button
               type="button"
               onClick={() => void create()}
@@ -981,7 +980,7 @@ export function IntegrationsPanel() {
       icon={<Database className="h-5 w-5" />}
     >
       {loading ? (
-        <p role="status" className="text-sm text-muted-foreground">加载外部集成…</p>
+        <p role="status" className="text-sm text-muted-foreground"><T>{"加载外部集成…"}</T></p>
       ) : (
         <div className="space-y-6">
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
@@ -991,7 +990,7 @@ export function IntegrationsPanel() {
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm font-medium">{integration.name}</p>
                   {integration.configured && integration.keyHint ? (
-                    <span className="text-xs text-muted-foreground">尾号 {integration.keyHint}</span>
+                    <span className="text-xs text-muted-foreground"><T>{"尾号"}</T>{integration.keyHint}</span>
                   ) : null}
                 </div>
                 <p className="text-sm text-muted-foreground">{integration.description}</p>
@@ -1022,8 +1021,7 @@ export function IntegrationsPanel() {
                   onClick={() => void save(integration)}
                   className="inline-flex h-[38px] items-center justify-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  保存
-                </button>
+                  <T>{"保存"}</T></button>
                 {integration.configured && (
                   <button
                     type="button"
@@ -1108,8 +1106,8 @@ export function PrivacyPanel() {
           onChange={(value) => void update(value)}
           bordered={false}
         />
-        {loading && <p role="status" className="text-xs text-muted-foreground">加载隐私设置…</p>}
-        {saving && <p role="status" className="text-xs text-muted-foreground">保存中…</p>}
+        {loading && <p role="status" className="text-xs text-muted-foreground"><T>{"加载隐私设置…"}</T></p>}
+        {saving && <p role="status" className="text-xs text-muted-foreground"><T>{"保存中…"}</T></p>}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       </div>
     </SettingsCard>
@@ -1178,33 +1176,30 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
             className={cn(primaryBtnCls, "px-3 py-1.5 text-sm")}
           >
             <Rocket className="mr-1 h-3.5 w-3.5" />
-            升级到 Pro · $100/月
-          </button>
+            <T>{"升级到 Pro · $100/月"}</T></button>
         }
       >
         <div className="space-y-4">
           <div className="inline text-sm text-muted-foreground">
-            免费访问包含每日使用限额。超出限额后响应可能变慢，使用量过高时将暂停至次日。
-            <a
+            <T>{"免费访问包含每日使用限额。超出限额后响应可能变慢，使用量过高时将暂停至次日。"}</T><a
               href="/pricing"
               className="ml-1 inline font-medium text-muted-foreground underline decoration-muted-foreground/60 underline-offset-4 transition-colors hover:text-foreground"
             >
-              查看价格。
-            </a>
+              <T>{"查看价格。"}</T></a>
           </div>
 
           <div className="space-y-4">
             <div className="text-sm">
               <div className="flex justify-between py-2">
-                <span className="text-muted-foreground">计划</span>
-                <span className="font-medium">免费</span>
+                <span className="text-muted-foreground"><T>{"计划"}</T></span>
+                <span className="font-medium"><T>{"免费"}</T></span>
               </div>
             </div>
 
             <div className="space-y-2 pt-4">
               <div className="border-t border-border/30 pt-4" />
               <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">每日用量</span>
+                <span className="text-muted-foreground"><T>{"每日用量"}</T></span>
                 <span className="font-medium">0%</span>
               </div>
               <div role="progressbar" className="relative h-2 w-full overflow-hidden rounded-full bg-secondary">
@@ -1261,8 +1256,7 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
                   disabled={!coupon.trim()}
                   className={cn(primaryBtnCls, "px-3 py-1.5 text-sm disabled:cursor-not-allowed disabled:opacity-60")}
                 >
-                  应用
-                </button>
+                  <T>{"应用"}</T></button>
               </div>
             )}
           </div>

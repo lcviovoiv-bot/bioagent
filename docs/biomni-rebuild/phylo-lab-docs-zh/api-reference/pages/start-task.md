@@ -1,17 +1,16 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-# Start a task
+# 启动任务
 
-> Create an idle task inside a project, or start it immediately with initial messages.
+> 在项目中创建空闲任务，或用初始消息立即启动。
 
-The task shares the project's files and starts in `idle`. It stays idle until you send the first message with `POST /tasks/{id}/messages`, which moves it to `running`. Read its status with `GET /tasks/{id}` and stop it with `POST /tasks/{id}/cancel`.
+任务共享项目文件，并以 `idle` 开始。它会保持空闲，直到你用 `POST /tasks/{id}/messages` 发送第一条消息，使其变为 `running`。用 `GET /tasks/{id}` 读取状态，用 `POST /tasks/{id}/cancel` 停止。
 
-`model` picks the tier the agent runs on. It is fixed when the task is created and cannot be changed afterwards, so start a new task to work on a different tier. Omit it to take the default.
+`model` 选择智能体运行的档位。它在任务创建时固定，之后无法更改，因此要换档位请新建任务。省略则使用默认值。
 
-Pass `initial_messages` to skip that second call: the messages are delivered to the task in the order you list them and the agent starts on the last one, reading the ones before it as the conversation so far. The task comes back as `running`.
-
+传入 `initial_messages` 可跳过第二次调用：消息会按你列出的顺序投递给任务，智能体从最后一条开始工作，并把之前的消息读作此前的对话。任务会以 `running` 状态返回。
 
 ## OpenAPI
 
@@ -281,4 +280,4 @@ components:
 
 ````
 
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

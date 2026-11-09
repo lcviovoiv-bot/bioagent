@@ -40,7 +40,7 @@ import {
   rectOf,
   type AnchorRect,
 } from "@/components/workbench/biomni/overlays";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, T } from "@/lib/i18n";
 import { cleanDisplayName } from "@/lib/display-name";
 
 /* ---------------------------------------------------------------- *
@@ -641,8 +641,7 @@ export function BioAgentShell({
                           onClick={() => setDoneCollapsed((v) => !v)}
                           className="flex-1 cursor-pointer text-left font-semibold"
                         >
-                          已完成
-                        </button>
+                          <T>{"已完成"}</T></button>
                         <span className="text-xs font-normal text-muted-foreground/70">
                           {doneTasks.length}
                         </span>

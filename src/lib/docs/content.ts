@@ -23,6 +23,16 @@ const LANG_DIR: Record<DocLang, string> = {
   zh: "phylo-lab-docs-zh",
 };
 
+/** Explicit marker written into a zh body that is still the English original. */
+export const ZH_TRANSLATION_PENDING_MARKER = "本页中文译文暂未完成，以下为英文原文。";
+
+const CJK_RE = /[\u4e00-\u9fff]/;
+
+/** True when a zh body carries real Chinese copy (the marker is not copy). */
+function hasRealChineseTranslation(markdown: string): boolean {
+  return CJK_RE.test(markdown.split(ZH_TRANSLATION_PENDING_MARKER).join(""));
+}
+
 function readBody(slug: string, lang: DocLang): string | null {
   const file = path.join(CONTENT_ROOT, LANG_DIR[lang], `${slug}.md`);
   try {
@@ -59,8 +69,12 @@ export function normalizeMarkdown(raw: string): string {
     out.push(line);
   }
 
+  // Drop the explicit "translation pending" marker: the page shell renders the
+  // notice itself, so the marker must not be duplicated inside the article.
+  const visible = out.filter((line) => !line.includes(ZH_TRANSLATION_PENDING_MARKER));
+
   // Collapse 3+ blank lines.
-  return out.join("\n").replace(/\n{3,}/g, "\n\n").trimStart();
+  return visible.join("\n").replace(/\n{3,}/g, "\n\n").trimStart();
 }
 
 export type DocPage = {
@@ -77,7 +91,10 @@ export const getDocPage = cache((slug: string, lang: DocLang): DocPage | null =>
 
   const requested = readBody(slug, lang);
   if (requested) {
-    return { item, lang, markdown: normalizeMarkdown(requested), fallback: false };
+    // A zh body that is still the English original (or carries the explicit
+    // pending marker) is an honest fallback, not a translation.
+    const pending = lang === "zh" && !hasRealChineseTranslation(requested);
+    return { item, lang, markdown: normalizeMarkdown(requested), fallback: pending };
   }
 
   const english = readBody(slug, "en");

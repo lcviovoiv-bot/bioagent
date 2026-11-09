@@ -1,15 +1,14 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-# List task results
+# 列出任务结果
 
-> List the files the agent produced under a task, each with a download link.
+> 列出智能体在任务下生成的文件，每个都带下载链接。
 
-Lists every file the agent has written so far, including files written while the task is still running. `with_urls` (default `true`) attaches a download URL to each file.
+列出智能体目前写出的所有文件，包括任务仍在运行时写入的文件。`with_urls`（默认 `true`）会为每个文件附加下载 URL。
 
-An unknown `task_id` returns `404`, so an empty `data` array means the task produced no files.
-
+未知的 `task_id` 返回 `404`，因此空的 `data` 数组表示该任务没有产出文件。
 
 ## OpenAPI
 
@@ -229,4 +228,4 @@ components:
 
 ````
 
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。
