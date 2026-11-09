@@ -12,7 +12,7 @@
 
 | 子项 | 开关 | 现有代码 | 状态 | 缺口 | 第一步 PR |
 |---|---|---|---|---|---|
-| WP7-a 自定义模型档 / 模型选择器 | `ENABLE_CUSTOM_MODEL_PROFILES`、`SHOW_MODEL_SELECTOR` | `src/lib/agent/biomni/model-route.ts`：`BIOMNI_PROVIDER_CAPABILITIES:72`、`detectSource:160`、`checkCapabilities:214` | `ui-only` | 没有"按组织保存的模型档"数据模型，没有选择器 UI；`MODEL_PROFILE` 在 `src/` 0 命中 | 先加模型档模型（组织级）+ 只读校验用 `checkCapabilities`，再做选择器 |
+| WP7-a 自定义模型档 / 模型选择器 | `ENABLE_CUSTOM_MODEL_PROFILES`、`SHOW_MODEL_SELECTOR` | **本轮新增**：`ModelProfile` 模型 + `src/lib/agent/biomni/model-profile.ts`（按能力矩阵校验）+ `/api/settings/model-profiles` | `partial`（档位存储/校验/默认切换） | 没有选择器 UI；`ChatView` 未按档位路由模型 | 下一步：选择器 UI + 把选中的档传进 agent 路由 |
 | WP7-b 公开 API v1 | `API_URL` | **本轮新增**：`ApiKey` 模型 + `src/lib/api-keys/*`（生成/哈希/常量时间比较/限流）+ `GET /api/v1/experimental/tasks` + 密钥管理 API | `partial`（1/24 操作） | 其余 23 个操作、并发上限、`payment_required` 错误契约未做；`status` 目前恒为 `completed`（会话表无运行状态） | 按 openapi 逐条补端点；先补 tasks 的创建/取消/消息 |
 | WP7-c MCP 连接器 | `MCP_CONNECTORS` | 设置层已有：`src/lib/settings/connectors.ts`（`CustomConnector` = 远程 HTTP MCP，`MCP_SERVERS` 内置目录、启用状态入库）；**本轮新增** `src/lib/agent/biomni/mcp-security.ts`（统一 URL 策略 + stdio 白名单解析）并被设置层复用 | `implemented`（设置 + 安全策略） | 内核未调用上游 `A1.add_mcp` 加载 MCP 工具（远程 HTTP MCP 上游不支持，stdio 按策略默认禁用） | 内核加载方案需用户决策（见 §3.9） |
 | WP7-d 子代理 / 子代理 trace | `GENERAL_SUBAGENTS`、`SHOW_SUBAGENT_TRACE` | 设置开关已有；**本轮新增** `SubagentTask` 模型、`src/lib/agent/subagent.ts` 契约、`/api/agent-runs/[id]/subagents` 与 `/api/subagents/[id]`（含嵌套 trace 读取） | `partial`（契约 + 存储 + 读取） | 执行器未接（不会真的跑子代理）；没有嵌套 trace 的 UI | 下一步：执行器 + 嵌套 trace 渲染 |
@@ -207,3 +207,17 @@
 - 测试 `tests/api-key.test.ts` 7 用例，含把评审 SQL 应用到临时 SQLite（默认值/唯一索引/幂等）。
 
 未做：其余 23 个 openapi 操作；并发上限（10）与 `payment_required` 错误体；`status` 恒为 `completed` 是因为 `Conversation` 没有运行状态（真实执行状态在 `AgentRun`）。
+### 3.15 自定义模型档（WP7-a 第一步）
+
+`model-route.ts` 早就有 provider 能力矩阵，但没有"存下来的档位"。本轮把可校验的一层做完：
+
+- **数据层**：新表 `ModelProfile`（userId、name、source、model、baseUrl、temperature、maxTokens、isDefault；`@@unique([userId, name])`、`@@index([userId])`）。新表由 `db push` 创建，另附评审 SQL `prisma/sql/20261109_model_profile.sql`（`CREATE TABLE IF NOT EXISTS`，可重复执行）。
+- **校验** `src/lib/agent/biomni/model-profile.ts`
+  - `source` 必须是上游八种之一；`name`/`model` 有长度与控制字符约束；
+  - `baseUrl` 复用"已存储 URL"策略：https 任意、http 仅 loopback、**拒绝内嵌凭据**；`Custom` 必须给 baseUrl；
+  - `maxTokens` 只在 provider 能力矩阵支持时才允许非零（例如 Ollama 直接拒绝）——不乐观放行；
+  - `resolveModelProfile()`：请求 id → 默认档 → 第一个，保证确定性。
+- **API**：`GET/POST /api/settings/model-profiles`、`PATCH/DELETE /api/settings/model-profiles/[id]`（同源、owner、每用户最多 10 个；创建首个自动设默认；设置默认时清旧默认；删除默认档时晋升最旧的剩余档）。
+- **测试** `tests/model-profile.test.ts` 8 用例，含评审 SQL 应用到临时 SQLite（默认值/唯一约束/幂等）。
+
+未做：**选择器 UI**（设置页里还没有这个面板）与**按档位路由**（`ChatView` 仍用现有模型选择）。两者是下一步，需要前端改动。
