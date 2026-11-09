@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { DocMarkdown } from "@/components/docs/doc-markdown";
 import { CopyPageButton } from "@/components/docs/copy-page-button";
 import { DocsShell } from "@/components/docs/docs-shell";
-import { PRODUCT_NAME_ZH } from "@/lib/brand";
+import { PRODUCT_NAME_EN, PRODUCT_NAME_ZH } from "@/lib/brand";
 import { getDocPage } from "@/lib/docs/content";
 import { DOC_ORDER, DOC_SECTIONS, docNeighbours, findDoc } from "@/lib/docs/manifest";
 import { readLocale } from "@/lib/i18n/server";
@@ -40,9 +40,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const lang = await readLocale();
   const key = resolveSlug(slug);
   const item = key ? findDoc(key) : undefined;
-  if (!item) return { title: { absolute: `文档 · ${PRODUCT_NAME_ZH}` } };
+  const docsLabel = lang === "en" ? "Docs" : "文档";
+  const brandName = lang === "en" ? PRODUCT_NAME_EN : PRODUCT_NAME_ZH;
+  if (!item) return { title: { absolute: `${docsLabel} · ${brandName}` } };
   return {
-    title: { absolute: `${item.title[lang]} · 文档 · ${PRODUCT_NAME_ZH}` },
+    title: { absolute: `${item.title[lang]} · ${docsLabel} · ${brandName}` },
     description: item.summary?.[lang],
   };
 }
