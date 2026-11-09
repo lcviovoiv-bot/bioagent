@@ -1,5 +1,7 @@
 # BioAgent × Biomni 1:1 复刻执行方案（2026-11-09）
 
+> **以 [`biomni-1to1-agent-handoff-20261109.md`](biomni-1to1-agent-handoff-20261109.md)（PR #496）为准。** 两份文件冲突时按交接手册执行。本文件有两处已知错误：§1.1 说 CI 秒失败是 runner 配置问题，实际原因是 GitHub 付款或支出上限；阶段 5 说 bundle 在 `public/biomni-apps/`，实际路径是 `public/bioagent-apps/`，并且已经通过 iframe 加数据桥接入。
+
 基线：main `0c206564`（2026-11-09 15:13 北京时间）。本文件取代 `docs/biomni-1to1-master-plan.md` 的“执行顺序”一节，保留其完成定义（L1–L5）。
 
 ## 0. 先说清楚“Biomni”指什么

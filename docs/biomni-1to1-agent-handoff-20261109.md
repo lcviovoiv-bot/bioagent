@@ -1,6 +1,6 @@
 # BioAgent × Biomni 1:1 复刻：Agent 交接执行手册（2026-11-09）
 
-基线：`main` @ `0c206564`。本文件交给接手的 agent 直接执行。它取代 PR #493 的 `docs/biomni-1to1-execution-plan-20261109.md` 中与本文冲突的部分（见 §1.3），保留 `docs/biomni-1to1-master-plan.md` 的 L1–L5 分层定义。
+基线：`main` @ `0c206564`。本文件交给接手的 agent 直接执行。`docs/biomni-1to1-execution-plan-20261109.md`（PR #493）与本文一并保留作为背景，凡是与本文冲突的地方都以本文为准（见 §1.3）；本文保留 `docs/biomni-1to1-master-plan.md` 的 L1–L5 分层定义。
 
 **开工前必读，按顺序：**
 
