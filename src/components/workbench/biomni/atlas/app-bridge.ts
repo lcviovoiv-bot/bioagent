@@ -5,9 +5,10 @@ import type { AppId } from "./app-meta";
  *
  * Target Atlas and MJFF are shipped as the upstream bundles under
  * public/bioagent-apps/<app>/; the bundle asks the parent for its SQL results.
- * The archived query snapshots are matched by SQL / target symbol so a profile
- * can only be served the snapshot recorded for that target (never another
- * target's data). Uncaptured states fall back to the bundle's own error state.
+ * The archived query snapshots are matched by exact SQL (after whitespace/case
+ * normalization): a dashboard query for one disease, or a profile query for one
+ * target, can only be served the snapshot recorded for that exact query — never
+ * another state's payload. Uncaptured queries keep the bundle's own error state.
  */
 
 export type AppQuerySnapshot = { sql: string; data: unknown };
@@ -27,40 +28,38 @@ export function loadAppSnapshot(appId: AppId): Promise<AppQuerySnapshot[]> {
   return pending;
 }
 
-const TARGET_SYMBOL = /(?:upper\(\s*'([^']+)'\s*\)|=\s*'([A-Z][A-Z0-9-]{1,20})')/g;
-
-/** Symbols referenced by a profile query (e.g. upper('PSEN1') or = 'TMEM175'). */
-export function profileSymbols(sql: string): string[] {
-  const symbols = new Set<string>();
-  for (const match of sql.matchAll(TARGET_SYMBOL)) {
-    const symbol = (match[1] || match[2] || "").trim();
-    if (/^[A-Z][A-Z0-9-]{1,20}$/.test(symbol)) symbols.add(symbol);
-  }
-  return [...symbols];
+/**
+ * Whitespace and case are the only differences the bundle introduces between
+ * builds (it re-indents its SQL constants), so the comparison normalizes those
+ * two dimensions and nothing else. String literals — disease slugs, gene
+ * symbols — stay significant: that is what keeps two different queries apart.
+ */
+export function normalizeAppSql(sql: string): string {
+  return sql.replace(/\s+/g, " ").trim().toLowerCase();
 }
 
 /**
- * Match a bundle query to its captured snapshot. Dashboard queries match by shape;
- * profile queries additionally require the same target symbol in the snapshot SQL.
+ * Match a bundle query to the snapshot captured for that exact query. There is
+ * deliberately no shape/symbol fallback: the previous `sql.includes(...)`
+ * heuristics served the single captured dashboard (or any snapshot containing
+ * the profile symbol) to every dashboard/profile state, i.e. fabricated data.
+ * A miss returns undefined so the bridge can report "query snapshot not captured".
  */
 export function matchAppSnapshot(rows: AppQuerySnapshot[], sql: string): AppQuerySnapshot | undefined {
-  const exact = rows.find((row) => row.sql === sql);
-  if (exact) return exact;
+  const wanted = normalizeAppSql(sql);
+  if (!wanted) return undefined;
+  return rows.find((row) => normalizeAppSql(row.sql) === wanted);
+}
 
-  const isDashboard = sql.includes("jsonb_build_object('targets'");
-  const isProfile = /target_profiles/.test(sql);
-  if (isDashboard) {
-    return rows.find((row) => row.sql.includes("jsonb_build_object('targets'"));
-  }
-  if (isProfile) {
-    const symbols = profileSymbols(sql);
-    return rows.find((row) => {
-      if (!/target_profiles/.test(row.sql)) return false;
-      if (symbols.length === 0) return false;
-      return symbols.some((symbol) => row.sql.toUpperCase().includes(symbol.toUpperCase()));
-    });
-  }
-  return undefined;
+/** Error text the bundle already knows how to render (unchanged from upstream). */
+export const UNCAPTURED_QUERY_ERROR = "query snapshot not captured";
+
+export type AppQueryAnswer = { ok: true; data: unknown } | { ok: false; error: string };
+
+/** Answer one app.query: a captured query gets its snapshot, anything else an explicit error. */
+export function answerAppQuery(rows: AppQuerySnapshot[], sql: string): AppQueryAnswer {
+  const hit = matchAppSnapshot(rows, sql);
+  return hit ? { ok: true, data: hit.data } : { ok: false, error: UNCAPTURED_QUERY_ERROR };
 }
 
 function reply(source: MessageEventSource | null, message: unknown) {
@@ -139,13 +138,11 @@ function ensureBridgeListener(appId: AppId): Set<AppBridgeHooks> {
     }
     if (message.operation === "app.query") {
       void loadAppSnapshot(appId).then((rows) => {
-        const hit = matchAppSnapshot(rows, String(message.payload?.sql || ""));
+        const answer = answerAppQuery(rows, String(message.payload?.sql || ""));
         reply(event.source, {
           type: "phylo-app-response",
           requestId: message.requestId,
-          ok: Boolean(hit),
-          data: hit?.data,
-          error: hit ? undefined : "query snapshot not captured",
+          ...answer,
         });
       });
     }
