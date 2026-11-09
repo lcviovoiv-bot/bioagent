@@ -2,6 +2,8 @@ import { prisma } from "@/lib/db";
 import { apiError, apiJson, authenticateApiKey } from "@/lib/api-keys/auth";
 import { hasScope } from "@/lib/api-keys/key";
 import { publicApiLimiter } from "@/lib/api-keys/limit";
+import { taskView } from "@/lib/api-keys/public-view";
+import { validateCreateTaskInput } from "@/lib/api-keys/task-input";
 
 export const dynamic = "force-dynamic";
 
@@ -65,17 +67,7 @@ export async function GET(req: Request) {
   });
   const hasMore = rows.length > limit;
   const page = hasMore ? rows.slice(0, limit) : rows;
-  const data = page.map((row) => ({
-    id: row.id,
-    type: "task" as const,
-    created_at: row.createdAt.toISOString(),
-    // Conversation rows do not track a run status; the API reports "completed"
-    // rather than inventing one. Executions live in AgentRun.
-    status: "completed" as const,
-    project_id: row.projectId ?? projectId,
-    title: row.title ?? "",
-    platform: "api" as const,
-  }));
+  const data = page.map((row) => taskView(row));
   return apiJson({
     type: "list",
     data,
@@ -83,4 +75,42 @@ export async function GET(req: Request) {
     first_id: data[0]?.id ?? null,
     last_id: data[data.length - 1]?.id ?? null,
   });
+}
+/**
+ * WP7-b: `POST /experimental/tasks` (CreateTaskRequest).
+ *
+ * Creates one conversation in the caller's project; `initial_messages` are
+ * seeded as plain user messages. Model tier and flags are validated but not yet
+ * routed — deployment model selection is unchanged.
+ */
+export async function POST(req: Request) {
+  const identity = await authenticateApiKey(req);
+  if (identity instanceof Response) return identity;
+  if (!hasScope(identity.scopes, "tasks:write")) return apiError("insufficient_scope", 403);
+  if (!publicApiLimiter(identity.keyId).allowed) return apiError("rate_limited", 429);
+
+  const body: unknown = await req.json().catch(() => null);
+  const parsed = validateCreateTaskInput(body);
+  if (!parsed.ok) return apiError(parsed.error, 400);
+
+  const project = await prisma.project.findFirst({
+    where: { id: parsed.value.projectId, userId: identity.userId },
+    select: { id: true },
+  });
+  if (!project) return apiError("project_not_found", 404);
+
+  const conversation = await prisma.conversation.create({
+    data: { userId: identity.userId, projectId: project.id, title: parsed.value.title || null },
+    select: { id: true, title: true, createdAt: true, projectId: true },
+  });
+  if (parsed.value.initialMessages.length) {
+    await prisma.message.createMany({
+      data: parsed.value.initialMessages.map((content) => ({
+        conversationId: conversation.id,
+        role: "user",
+        content,
+      })),
+    });
+  }
+  return apiJson(taskView(conversation), 201);
 }

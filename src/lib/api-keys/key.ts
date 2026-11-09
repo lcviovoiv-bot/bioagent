@@ -9,7 +9,7 @@
  *   is stored, together with a short `prefix` used for lookup and display;
  * - keys are compared with a constant-time comparison, never with `===` on the
  *   raw secret;
- * - the key set is small and closed: `tools:read` style scopes must be in the
+ * - the key set is small and closed: `tasks:*` scopes must be in the
  *   allowlist above, unknown scopes are rejected.
  *
  * Pure helpers only; DB access lives in the auth module.
@@ -21,7 +21,7 @@ export const API_KEY_MARKER = "bra_";
 export const API_KEY_RANDOM_BYTES = 24;
 export const API_KEY_PREFIX_LENGTH = 8;
 export const MAX_ACTIVE_KEYS = 5;
-export const API_KEY_SCOPES = ["tasks:read"] as const;
+export const API_KEY_SCOPES = ["tasks:read", "tasks:write"] as const;
 export type ApiKeyScope = (typeof API_KEY_SCOPES)[number];
 
 export type GeneratedApiKey = { plaintext: string; prefix: string; keyHash: string };

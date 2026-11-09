@@ -23,3 +23,23 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   if (!conversation) return apiError("task_not_found", 404);
   return apiJson(taskView(conversation));
 }
+/**
+ * WP7-b: `DELETE /experimental/tasks/{task_id}` (TaskDeleted).
+ *
+ * Deletes the owned conversation; messages follow the schema's cascade. A task
+ * that belongs to someone else answers 404, never 403, so existence is not
+ * disclosed.
+ */
+export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const { id } = await ctx.params;
+  if (!ID.test(id)) return apiError("invalid_task_id", 400);
+  const identity = await authenticateApiKey(req);
+  if (identity instanceof Response) return identity;
+  if (!hasScope(identity.scopes, "tasks:write")) return apiError("insufficient_scope", 403);
+  if (!publicApiLimiter(identity.keyId).allowed) return apiError("rate_limited", 429);
+
+  const task = await prisma.conversation.findFirst({ where: { id, userId: identity.userId }, select: { id: true } });
+  if (!task) return apiError("task_not_found", 404);
+  await prisma.conversation.delete({ where: { id } });
+  return apiJson({ type: "task_deleted", id });
+}
