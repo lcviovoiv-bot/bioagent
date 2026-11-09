@@ -3286,12 +3286,7 @@ function MessageRow({
             />
           )}
 
-          {followUpCard?.questions?.length ? (
-            <FollowUpQuestions answer={message.content} questions={followUpCard.questions} onPick={onFollowUp} />
-          ) : isLastAssistant && !isUser ? (
-            <FollowUpQuestions answer={message.content} onPick={onFollowUp} />
-          ) : null}
-          {capabilityCard?.text ? <CapabilityNote text={capabilityCard.text} /> : null}
+          {isLastAssistant ? (
           <div className="mt-2 flex flex-wrap items-center justify-end gap-1">
             {sourcesCard ? (
               <div className="mr-auto">
@@ -3345,6 +3340,14 @@ function MessageRow({
               </button>
             </div>
           </div>
+          ) : null}
+          {followUpCard?.questions?.length ? (
+            <FollowUpQuestions answer={message.content} questions={followUpCard.questions} onPick={onFollowUp} />
+          ) : isLastAssistant && !isUser ? (
+            <FollowUpQuestions answer={message.content} onPick={onFollowUp} />
+          ) : null}
+          {capabilityCard?.text ? <CapabilityNote text={capabilityCard.text} /> : null}
+
         </div>
       </div>
     </div>
