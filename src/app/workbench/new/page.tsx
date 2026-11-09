@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function NewTaskPage() {
   return (
-    <BioAgentShell activeRail="projects">
+    <BioAgentShell activeRail="projects" initialSidebarWidth={280}>
       <NewTaskView />
     </BioAgentShell>
   );

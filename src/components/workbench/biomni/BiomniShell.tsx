@@ -107,6 +107,7 @@ export function BioAgentShell({
   capturedFiles,
   capturedProjectName,
   capturedDoneCollapsed,
+  initialSidebarWidth = 470,
 }: {
   activeRail: RailKey;
   children: ReactNode;
@@ -123,6 +124,7 @@ export function BioAgentShell({
   capturedFiles?: ListedFile[];
   capturedProjectName?: string;
   capturedDoneCollapsed?: boolean;
+  initialSidebarWidth?: number;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -161,7 +163,7 @@ export function BioAgentShell({
   const [helpAnchor, setHelpAnchor] = useState<AnchorRect | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
 
-  const sidebar = useDragWidth(470, 220, 480);
+  const sidebar = useDragWidth(initialSidebarWidth, 220, 480);
   /** 云盘区高度可手工拖拽，默认 260px，范围 120~640 */
   const drive = useDragHeight(260, 120, 640, "bioagent.sidebar.driveHeight");
 
