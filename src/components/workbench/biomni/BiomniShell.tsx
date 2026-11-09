@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Bell,
   ChevronDown,
@@ -131,6 +131,9 @@ export function BioAgentShell({
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  /** /files?previewFile=xxx 正在展示的文件：云盘栏同步高亮，避免左右两边各说各话 */
+  const activePreviewFile = searchParams.get("previewFile");
   const { t, formatRelative } = useI18n();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   /** 桌面侧栏是否收起：收起后只留 44px 窄条，点里面的按钮再展开 */
@@ -677,10 +680,12 @@ export function BioAgentShell({
             onToggle={() => setDriveCollapsed((v) => !v)}
             right={
               <>
-                <IconButton title={t("sidebar.search")}>
-                  <Search className="h-3.5 w-3.5" />
-                </IconButton>
-                {variant === "project" && (
+                {driveTab === "uploads" ? (
+                  <IconButton title={t("sidebar.search")}>
+                    <Search className="h-3.5 w-3.5" />
+                  </IconButton>
+                ) : null}
+                {variant === "project" && driveTab === "uploads" && (
                   <button
                     type="button"
                     title={t("common.upload")}
@@ -692,7 +697,7 @@ export function BioAgentShell({
                     <span>{uploading ? "上传中…" : t("common.upload")}</span>
                   </button>
                 )}
-                <IconButton title={t("sidebar.viewAll")} onClick={() => router.push("/workbench")}>
+                <IconButton title={t("sidebar.viewAll")} onClick={() => router.push("/files")}>
                   <LayoutGrid className="h-3.5 w-3.5" />
                 </IconButton>
               </>
@@ -705,7 +710,7 @@ export function BioAgentShell({
                 <div className="flex shrink-0 items-center gap-1 overflow-x-auto px-2 pt-1.5">
                   <button
                     type="button"
-                    onClick={() => setDriveTab("uploads")}
+                    onClick={() => { setDriveTab("uploads"); router.push("/files"); }}
                     className={cn(
                       "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 text-xs transition-colors",
                       driveTab === "uploads"
@@ -740,11 +745,13 @@ export function BioAgentShell({
                   </div>
                 )}
                 <div className="mx-2 space-y-0.5">
-                  {files.length === 0 ? (
+                  {driveTab === "results" ? (
                     <p className="px-3 py-2 text-xs text-muted-foreground">
-                      {driveTab === "results"
-                        ? t("sidebar.noPublishedResults")
-                        : t("sidebar.noFiles")}
+                      No published results yet. Drag results here to publish them.
+                    </p>
+                  ) : files.length === 0 ? (
+                    <p className="px-3 py-2 text-xs text-muted-foreground">
+                      {t("sidebar.noFiles")}
                     </p>
                   ) : (
                     files.map((f) => (
@@ -752,7 +759,21 @@ export function BioAgentShell({
                         key={f.id ?? f.name}
                         name={f.name}
                         time={formatRelative(f.createdAt)}
-                        onPreview={() => onOpenFile?.(f.name)}
+                        active={activePreviewFile === f.name}
+                        onPreview={() => {
+                          // 云盘栏的小眼睛：有外部处理器时交给它，否则按 Biomni 的深链方式
+                          // 客户端导航到文件详情页（右栏预览由 ?previewFile= 驱动）。
+                          if (onOpenFile) {
+                            onOpenFile(f.name);
+                            return;
+                          }
+                          const params = new URLSearchParams();
+                          params.set("drive", "project-drive");
+                          if (project?.id && project.id !== "captured") params.set("projectId", project.id);
+                          params.set("path", "");
+                          params.set("previewFile", f.name);
+                          router.push(`/files?${params.toString()}`);
+                        }}
                       />
                     ))
                   )}
