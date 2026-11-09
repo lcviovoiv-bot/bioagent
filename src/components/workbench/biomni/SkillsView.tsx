@@ -93,7 +93,7 @@ export function SkillsView() {
                   >
                     <summary
                       ref={summaryRef}
-                      className="flex cursor-pointer list-none items-center justify-center gap-2 whitespace-nowrap rounded-md border border-[#d9ddb0] bg-[#eef4a3] px-4 py-2 text-sm font-medium text-[#2c3310] transition-colors hover:bg-[#e5ee8a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden"
+                      className="flex cursor-pointer list-none items-center justify-center gap-2 whitespace-nowrap rounded-md border border-[#d9ddb0] bg-[#eef4a3] px-8 py-2.5 text-base font-medium text-[#2c3310] transition-colors hover:bg-[#e5ee8a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden"
                     >
                       <Plus className="h-4 w-4" aria-hidden="true" />
                       {locale === "en" ? "New skill" : "新建技能"}
