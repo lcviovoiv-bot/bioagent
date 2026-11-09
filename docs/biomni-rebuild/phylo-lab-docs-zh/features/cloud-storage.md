@@ -1,49 +1,38 @@
-> 本页中文译文暂未完成，以下为英文原文。
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+# 云存储
 
-# Cloud Storage
+> 从已连接的云盘或公开链接把文件带入项目
 
-> Bring files into a project from connected drives or public links
+云导入会把选中的外部文件复制到当前项目。可用的来源取决于你的套餐与工作区。
 
-Cloud imports copy selected external files into the current project. Available
-sources depend on your plan and workspace.
+## 把文件导入项目
 
-## Import files into a project
+在任务中：
 
-From a task:
+1. 在输入框中点击 **+ 添加**。
+2. 选择 **从云存储导入**。
+3. 连接一个提供方、粘贴受支持的公开链接，或选择一个可用来源。
+4. 选择要导入的文件或文件夹。
+5. 等导入完成之后，再让 BioAgent 使用这些文件。
 
-1. Select **+ Add** in the composer.
-2. Choose **Import from cloud storage**.
-3. Connect a provider, paste a supported public link, or select an available
-   source.
-4. Choose the files or folders to import.
-5. Wait for the import to finish before asking BioAgent to use the files.
+导入的文件会被复制到 BioAgent 管理的项目存储中。此后它们与其他项目文件一样：有权限的项目成员可以根据自己的项目角色浏览、预览、下载与附加。
 
-Imported files are copied into BioAgent-managed project storage. They then behave
-like other project files: authorized project members can browse, preview,
-download, and attach them according to their project role.
-
-Cloud imports support provider connections and selected public links, including
-Google Drive, Dropbox, and S3 sources. The exact choices shown in the dialog can
-vary by workspace.
+云导入支持提供方连接与选定的公开链接，包括 Google Drive、Dropbox 与 S3 来源。对话框中显示的具体选项可能随工作区不同而变化。
 
 > [!NOTE]
 >
-> A cloud import is a copy. Updating the source file later does not automatically
-> update the imported project file.
+> 云导入是复制。之后更新源文件不会自动更新已导入的项目文件。
 
-## Choose the right option
+## 选择合适的选项
 
-| Goal | Use |
+| 目标 | 使用 |
 | - | - |
-| Work on a stable copy inside a project | Cloud import |
-| Attach a local file or folder | Upload files / Upload folder |
-| Keep generated output with the task | Results |
+| 在项目内基于稳定副本工作 | 云导入 |
+| 附加本地文件或文件夹 | 上传文件 / 上传文件夹 |
+| 让生成的输出与任务保留在一起 | 结果 |
 
-For project file organization, see [Projects & Drive](https://bioagent.cloud/docs/features/projects-and-drive.md).
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+项目文件的组织方式见[项目与云盘](https://bioagent.cloud/docs/features/projects-and-drive.md)。
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

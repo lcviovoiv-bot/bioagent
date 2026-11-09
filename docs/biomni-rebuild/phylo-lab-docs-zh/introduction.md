@@ -1,82 +1,67 @@
-> 本页中文译文暂未完成，以下为英文原文。
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
+# 产品介绍
 
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+> 一个研究工作台：AI 智能体可以在这里分析数据、运行工具，并产出可核验的结果
 
-# Introduction
+BioAgent 是面向生物医学与生命科学工作的 AI 研究工作台。你用自然语言描述目标；
+BioAgent 可以检查你的文件、检索科学来源、编写并运行代码、使用专用工具，并在同一个任务中返回结果。
 
-> A research workspace where an AI agent can analyze data, run tools, and produce verifiable results
+## 你可以做什么
 
-BioAgent is an AI research workspace for biomedical and life-science work. You
-describe a goal in natural language; BioAgent can inspect your files, search
-scientific sources, write and run code, use specialized tools, and return
-results in the same task.
+BioAgent 支持：
 
-## What you can do
+* 带来源链接的文献与数据库研究；
+* 统计分析与可直接发表的图表；
+* 基因组学、转录组学、单细胞与多组学流程；
+* 蛋白质结构预测与分子设计；
+* 使用 Python、R 与 shell 的自定义分析；以及
+* 更大的 CPU、高内存、GPU 或流水线负载。
 
-BioAgent supports work such as:
+可用资源、模型与集成取决于你的套餐与工作区配置。
 
-* literature and database research with linked sources;
-* statistical analysis and publication-ready visualization;
-* genomics, transcriptomics, single-cell, and multi-omics workflows;
-* protein structure prediction and molecular design;
-* custom Python, R, and shell-based analysis; and
-* larger CPU, high-memory, GPU, or pipeline workloads.
+## 工作如何组织
 
-The exact resources, models, and integrations available depend on your plan and
-workspace configuration.
-
-## How work is organized
-
-> [card] [Projects](https://bioagent.cloud/docs/features/projects-and-drive.md)
+> [card] [项目](https://bioagent.cloud/docs/features/projects-and-drive.md)
 >
-> Group related tasks and files around a research question or dataset.
+> 围绕一个研究问题或数据集，把相关任务与文件归在一起。
 
-> [card] Tasks
+> [card] 任务
 >
-> Keep one analysis or research thread in a focused conversation.
+> 把一次分析或一条研究线索放在一个聚焦的对话里。
 
-> [card] [Skills](https://bioagent.cloud/docs/features/skills-and-capabilities.md)
+> [card] [技能](https://bioagent.cloud/docs/features/skills-and-capabilities.md)
 >
-> Attach reusable, domain-specific workflows to a request.
+> 为请求附加可复用的、面向具体领域的工作流。
 
-> [card] Results
+> [card] 结果
 >
-> Preview, download, and continue working with generated files.
+> 预览、下载生成的产物，并继续基于它们工作。
 
-Every account starts with a **Quick Tasks** project for one-off work. Create
-additional projects when tasks should share files, context, instructions, or
-collaborators.
+每个账户都从一个 **Quick Tasks** 项目开始，用于一次性工作。当你希望多个任务共享文件、上下文、指令或协作者时，再创建额外项目。
 
-## What happens after you send a request
+## 发送请求之后会发生什么
 
-BioAgent can plan the work, start an isolated cloud workspace when computation is
-needed, and show its tool activity as the task progresses. Generated artifacts
-appear in the conversation and Results panel. Long-running compute can continue
-as background work and report back to the same task.
+BioAgent 可以规划工作，在需要计算时启动隔离的云端工作区，并在任务推进过程中展示工具活动。生成的产物会出现在对话与「结果」面板中。长时间计算可以作为后台工作继续运行，并把结果回报到同一个任务。
 
-BioAgent is an assistant, not an authority. Inspect source material, parameters,
-generated files, and important conclusions. For high-stakes work, use
-[Scientific Review](https://bioagent.cloud/docs/features/scientific-review.md) and independent expert review.
+BioAgent 是助手，而不是权威。请核查原始材料、参数、生成文件与重要结论。对于高风险工作，请使用[科学复核](https://bioagent.cloud/docs/features/scientific-review.md)并配合独立的专家复核。
 
-## Start here
+## 从这里开始
 
-> [card] [Quickstart](https://bioagent.cloud/docs/quickstart.md)
+> [card] [快速开始](https://bioagent.cloud/docs/quickstart.md)
 >
-> Run a first task and work with its output.
+> 跑通第一个任务，并处理它的产出。
 
-> [card] [How to prompt](https://bioagent.cloud/docs/how-to-prompt.md)
+> [card] [如何描述任务](https://bioagent.cloud/docs/how-to-prompt.md)
 >
-> Give BioAgent the context and constraints it needs.
+> 给 BioAgent 提供它所需的上下文与约束。
 
-> [card] [Skills](https://bioagent.cloud/docs/features/skills-and-capabilities.md)
+> [card] [技能](https://bioagent.cloud/docs/features/skills-and-capabilities.md)
 >
-> Start from a reusable scientific workflow.
+> 从可复用的科学工作流开始。
 
-> [card] [Models & Compute](https://bioagent.cloud/docs/features/models-and-compute.md)
+> [card] [模型与算力](https://bioagent.cloud/docs/features/models-and-compute.md)
 >
-> Choose a model profile and understand execution.
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+> 选择模型档位并了解执行方式。
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

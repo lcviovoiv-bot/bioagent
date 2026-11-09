@@ -1,117 +1,97 @@
-> 本页中文译文暂未完成，以下为英文原文。
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
+# 如何描述任务
 
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+> 给 BioAgent 一个清晰的科学目标、正确的输入与有用的约束
 
-# How to Prompt
+开始之前你不需要写一份正式方案。一个好的请求会把科学目标与证据边界说清楚，然后让 BioAgent 自行规划实现方式。
 
-> Give BioAgent a clear scientific goal, the right inputs, and useful constraints
+## 从结果出发
 
-You do not need to write a formal protocol before starting. A strong request
-makes the scientific goal and evidence boundary clear, then lets BioAgent plan the
-implementation.
+说明你需要了解、决定或交付什么。
 
-## Start with the outcome
-
-Say what you need to learn, decide, or deliver.
-
-> [tab] Too broad
+> [tab] 过于宽泛
 >
 > ```text theme={null}
-> Analyze my data.
+> 分析我的数据。
 > ```
 
-> [tab] Actionable
+> [tab] 可执行
 >
 > ```text theme={null}
-> Identify genes that differ between treatment and control in @counts.csv,
-> then create a ranked result table and a publication-ready volcano plot.
+> 找出 @counts.csv 中处理组与对照组之间不同的基因，
+> 然后生成一张排序结果表和一张可直接发表的火山图。
 > ```
 
-## Include the experimental context
+## 补充实验背景
 
-Add details that change the interpretation or method:
+补充那些会改变解释或方法的细节：
 
-* organism, reference build, assay, and tissue or cell type;
-* cohort definitions, controls, replicates, and batch structure;
-* units, column meanings, and missing-value conventions;
-* primary endpoint or research question; and
-* whether the work is exploratory, confirmatory, or intended for publication.
-
-```text theme={null}
-These are paired tumor and adjacent-normal RNA-seq samples from 12 patients.
-Patient ID is the blocking variable in @metadata.csv. Use GRCh38 annotations and
-report both effect size and adjusted p-value.
-```
-
-## Attach or mention the evidence
-
-Use **+ Add** for files, folders, cloud imports, Skills, resources, and
-connectors. Type `@` to search files and scientific resources, or `+` to search
-Skills.
-
-Do not rely on a filename alone when its structure is ambiguous. Explain which
-sheet, columns, groups, or identifiers matter.
-
-## State constraints without over-specifying
-
-Specify a method when it is scientifically required. Otherwise, state the
-constraint and ask BioAgent to choose and justify the method.
+* 物种、参考版本、检测方法，以及组织或细胞类型；
+* 队列定义、对照、重复与批次结构；
+* 单位、各列的含义与缺失值约定；
+* 主要终点或研究问题；以及
+* 这项工作是探索性、验证性，还是准备用于发表。
 
 ```text theme={null}
-Use a method appropriate for paired count data. Before running it, explain the
-design formula, filtering rule, and multiple-testing correction you chose.
+这些是来自 12 位患者的配对肿瘤与癌旁正常 RNA-seq 样本。患者 ID 是
+@metadata.csv 中的区组变量。请使用 GRCh38 注释，并同时报告效应量与校正后 p 值。
 ```
 
-Useful constraints include:
+## 附加或提及证据
 
-* required or prohibited methods;
-* quality thresholds and inclusion criteria;
-* resource or runtime limits;
-* databases or date ranges to search;
-* output format, dimensions, and naming; and
-* citation or reproducibility requirements.
+使用 **+ 添加** 添加文件、文件夹、云端导入、技能、资源与连接器。输入 `@` 可搜索文件与科学资源，输入 `+` 可搜索技能。
 
-## Ask for inspectable outputs
+当文件名的结构不明确时，不要只依赖文件名。请说明哪个工作表、哪些列、分组或标识符重要。
 
-Request the artifacts needed to audit or continue the work:
+## 说明约束，但不要过度指定
+
+只有当科学上必须指定方法时才指定；否则说明约束，并让 BioAgent 选择方法并给出理由。
 
 ```text theme={null}
-Return the full result table as CSV, the analysis notebook, SVG and PNG versions
-of each figure, and a short README describing inputs, software, parameters, and
-output files.
+请使用适合配对计数数据的方法。运行前，请先说明你选择的设计公式、过滤规则与多重检验校正方式。
 ```
 
-For literature or database research, ask for linked sources next to the claims
-they support. For data analysis, ask BioAgent to separate observed results from
-interpretation.
+有用的约束包括：
 
-## Use follow-up turns
+* 必须使用或禁止使用的方法；
+* 质量阈值与纳入标准；
+* 资源或运行时长限制；
+* 要检索的数据库或日期范围；
+* 输出格式、尺寸与命名；以及
+* 引用或可复现性要求。
 
-Keep related refinement in the same task so BioAgent can use the conversation and
-generated files.
+## 要求可检查的产出
+
+要求提供审计或继续工作所需的产物：
 
 ```text theme={null}
-The plot is correct, but label only the ten genes with the smallest adjusted
-p-values and increase the axis-label size. Do not rerun the statistical model.
+请把完整结果表以 CSV 返回，并附上分析 notebook、每张图的 SVG 与 PNG 版本，
+以及一份简短 README，说明输入、软件、参数与输出文件。
 ```
 
-If the goal changes substantially, start a new task. This keeps the evidence,
-assumptions, and results for each analysis easier to review.
+对于文献或数据库研究，要求把来源链接放在它们支持的结论旁边。对于数据分析，要求 BioAgent 把观察到的结果与解释分开。
 
-## When you are unsure
+## 使用后续轮次
 
-Ask BioAgent to identify missing information before it acts:
+把相关的改进保留在同一个任务中，这样 BioAgent 可以利用对话与已生成的文件。
 
 ```text theme={null}
-I want to test changes across three timepoints in this RNA-seq experiment. Read
-@metadata.csv and tell me what design details you still need before choosing a
-model. Do not run the analysis yet.
+图是对的，但只标注校正后 p 值最小的十个基因，并把坐标轴标签调大。
+不要重新运行统计模型。
 ```
 
-For high-impact conclusions, finish with an explicit verification request and
-run [Scientific Review](https://bioagent.cloud/docs/features/scientific-review.md).
+如果目标发生实质性变化，请新建任务。这样每次分析的证据、假设与结果都更容易复核。
 
+## 不确定时
 
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+在行动之前，让 BioAgent 先指出缺失的信息：
+
+```text theme={null}
+我想在这个 RNA-seq 实验中检验三个时间点之间的变化。请阅读 @metadata.csv，
+并告诉我选择模型之前还需要哪些设计细节。先不要运行分析。
+```
+
+对于高影响结论，最后提出明确的核验请求，并运行[科学复核](https://bioagent.cloud/docs/features/scientific-review.md)。
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。
