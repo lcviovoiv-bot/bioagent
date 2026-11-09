@@ -1,51 +1,35 @@
-> 本页中文译文暂未完成，以下为英文原文。
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+# 复核基因列表
 
-# Reviewing a gene list
+> 把基因列表提交做首轮复核，再把被标记的基因交给科学家核查
 
-> Send a gene list for a first-pass review, then hand what it flags to a scientist to check
+本配方把一份基因列表交给 BioAgent 做首轮复核，并把被标记的基因整理成供科学家使用的清单。清单会链接回该任务，科学家可以在 BioAgent 中打开它并继续对话。
 
-This recipe sends a gene list to BioAgent for a first-pass review and turns the
-genes it flags into a checklist for a scientist. The checklist links back to
-the task, so the scientist can open it in BioAgent and keep the conversation
-going.
+示例列表是 A375 黑色素瘤细胞中针对维莫非尼（vemurafenib）耐药性的全基因组 CRISPR 敲除筛选得到的 15 个命中基因。对每个基因，智能体会检查：符号是否为当前名称、是否在黑色素瘤细胞系中表达、是否有已发表证据把其缺失与 MAPK 抑制剂耐药联系起来，以及它是否可能是筛选伪影。它为每个基因返回 `plausible` 或 `flag` 的结论，并附理由与来源。
 
-The example list is 15 hits from a genome-wide CRISPR knockout screen for
-vemurafenib resistance in A375 melanoma cells. For each gene, the agent checks
-whether its symbol is current, whether it is expressed in melanoma lines,
-whether there is published evidence linking its loss to MAPK-inhibitor
-resistance, and whether it could be a screen artifact. It returns a verdict of
-`plausible` or `flag` for each gene, with reasons and sources.
+## 前置条件
 
-## Prerequisites
+* [一个 API 密钥](https://bioagent.cloud/docs/api/authentication.md)
+* Python 3.10 或更高版本，并安装 `requests` 包
+* 来自[构建 Python 客户端](https://bioagent.cloud/docs/api/recipes/wrapping-the-api-in-python.md) 的 `phylo_client.py`，保存在脚本旁边
 
-* [An API key](https://bioagent.cloud/docs/api/authentication.md)
-* Python 3.10 or later with the `requests` package
-* `phylo_client.py` from [Building a Python client](https://bioagent.cloud/docs/api/recipes/wrapping-the-api-in-python.md),
-  saved beside your script
-
-Install `requests`, then set your API key:
+安装 `requests`，然后设置 API 密钥：
 
 ```bash theme={null}
 python -m pip install requests
 export PHYLO_API_KEY="<your-api-key>"
 ```
 
-The script uses `https://api.phylo.bio/v1`. If you're an Enterprise customer,
-set the `PHYLO_BASE_URL` environment variable to the API base URL shared by your
-Phylo representative.
+脚本使用 `https://api.phylo.bio/v1`。如果你是企业客户，请把 `PHYLO_BASE_URL` 环境变量设置为 Phylo 代表提供给你的 API 基础 URL。
 
-By default, the script creates a project called "API demo". To use an existing
-project instead, set `PHYLO_PROJECT_ID` to its ID.
+默认情况下，脚本会创建一个名为 “API demo” 的项目。若要改用已有项目，请把 `PHYLO_PROJECT_ID` 设置为其 ID。
 
-## How it works
+## 工作方式
 
-`main()` creates the review task with `auto_mode=True`, waits for it to
-finish, and downloads `review.json`. It then writes every flagged gene, with
-the agent's reasons and sources, to `scientist_checklist.md`.
+`main()` 以 `auto_mode=True` 创建复核任务，等待其完成并下载 `review.json`。随后它把每个被标记的基因，连同智能体给出的理由与来源，写入 `scientist_checklist.md`。
 
 ```python theme={null}
 def main():
@@ -78,8 +62,7 @@ def main():
     print(f"Task: {task_url}")
 ```
 
-`write_checklist()` turns the flagged genes into a Markdown checklist with a
-link to the task:
+`write_checklist()` 把被标记的基因转换为一个 Markdown 清单，并附上任务链接：
 
 ```python theme={null}
 def write_checklist(path, task_url, flagged):
@@ -96,47 +79,41 @@ def write_checklist(path, task_url, flagged):
     path.write_text("\n".join(lines) + "\n")
 ```
 
-The link uses `https://biomni.phylo.bio`. If you're an Enterprise customer,
-set `WEB_BASE` to your BioAgent URL.
+链接使用 `https://biomni.phylo.bio`。如果你是企业客户，请把 `WEB_BASE` 设置为你的 BioAgent URL。
 
-With Auto mode on, the task does not stop to wait for a person. BioAgent answers
-its own clarification questions and approves its own plan, and marks both in
-the task.
+开启 Auto 模式后，任务不会停下来等人。BioAgent 会自行回答自己的澄清问题并批准自己的计划，并在任务中标注这两点。
 
-![Gene list review task showing an auto-answered clarification and an auto-approved first-pass review plan](https://mintcdn.com/phylo/liKXOE1vbHNl7uvD/images/api-recipe-gene-review-auto-mode.png?fit=max\&auto=format\&n=liKXOE1vbHNl7uvD\&q=85\&s=361defb4c1ec1a746d6007e9d74ed399)
+![基因列表复核任务，显示自动回答的澄清与自动批准的首轮复核计划](https://mintcdn.com/phylo/liKXOE1vbHNl7uvD/images/api-recipe-gene-review-auto-mode.png?fit=max\&auto=format\&n=liKXOE1vbHNl7uvD\&q=85\&s=361defb4c1ec1a746d6007e9d74ed399)
 
-Auto mode in the review task: the clarification question was answered automatically and the plan was approved automatically.
-
-## Run the script
-
-Save the [full script](#full-script) as `gene_list_review.py` beside
-`phylo_client.py`, then run:
+复核任务中的 Auto 模式：澄清问题被自动回答，计划被自动批准。
 
 ```bash theme={null}
 python gene_list_review.py
 ```
 
-The script prints how many genes were flagged, and the paths to the checklist
-and the task. Results are saved under `gene-review/<task-id>/`.
+## 运行脚本
 
-## Example results
+把[完整脚本](#完整脚本)保存为 `gene_list_review.py`，与 `phylo_client.py` 放在同一目录，然后运行：
 
-The review found 10 genes plausible (NF1, MED12, NF2, CUL3, TADA2B, TADA1, CIC,
-KEAP1, PTEN, DUSP4) and flagged 5:
+脚本会打印被标记基因的数量，以及清单与任务的路径。结果保存在 `gene-review/<task-id>/` 下。
 
-| Gene | Why it was flagged |
+## 示例结果
+
+复核认为 10 个基因可信（NF1、MED12、NF2、CUL3、TADA2B、TADA1、CIC、KEAP1、PTEN、DUSP4），并标记了 5 个：
+
+| 基因 | 被标记的原因 |
 | - | - |
-| SEPT2 | Outdated symbol: the guide library must map it to SEPTIN2. |
-| MARCH5 | Outdated symbol, and no established direction of effect on resistance. |
-| OR4F5 | Not expressed in A375 or other melanoma lines; guides may also hit related olfactory receptors. |
-| TTN | Only trace expression in A375, and below 1 TPM in every melanoma line measured. |
-| LINC00473 | Noncoding RNA: there is no protein-coding frame to knock out. |
+| SEPT2 | 符号已过时：guide 库必须把它映射到 SEPTIN2。 |
+| MARCH5 | 符号已过时，且对耐药性的影响方向尚无定论。 |
+| OR4F5 | 在 A375 或其他黑色素瘤细胞系中不表达；guide 还可能命中相关的嗅觉受体。 |
+| TTN | 在 A375 中仅痕量表达，且在测过的所有黑色素瘤细胞系中低于 1 TPM。 |
+| LINC00473 | 非编码 RNA：没有可敲除的蛋白编码读框。 |
 
-![Summary of the gene list review with 10 plausible genes and 5 flagged genes](https://mintcdn.com/phylo/liKXOE1vbHNl7uvD/images/api-recipe-gene-review-summary.png?fit=max\&auto=format\&n=liKXOE1vbHNl7uvD\&q=85\&s=493a99cd59a184f0fef32829098c5430)
+![基因列表复核总结，10 个基因可信，5 个被标记](https://mintcdn.com/phylo/liKXOE1vbHNl7uvD/images/api-recipe-gene-review-summary.png?fit=max\&auto=format\&n=liKXOE1vbHNl7uvD\&q=85\&s=493a99cd59a184f0fef32829098c5430)
 
-The finished review: 10 genes plausible and 5 flagged, saved as review\.json.
+完成的复核：10 个基因可信、5 个被标记，保存为 review.json。
 
-Each checklist entry includes the agent's full reasoning and sources:
+每项清单条目都包含智能体的完整推理与来源：
 
 ```markdown scientist_checklist.md theme={null}
 # Gene list review: genes to check
@@ -147,14 +124,12 @@ Reply in that task to ask BioAgent follow-up questions about any gene.
 - [ ] **SEPT2**: Not the current approved symbol: SEPT2 is a previous symbol of SEPTIN2 (HGNC:7729); ...
 ```
 
-## Adapting this for your gene list
+## 为你的基因列表改编本配方
 
-* Replace `GENES` with your list, and edit `REVIEW_PROMPT` to describe your
-  screen and the checks you want.
-* Keep a fixed verdict field, like `plausible` or `flag`, so your code can
-  route results without reading the agent's prose.
+* 把 `GENES` 换为你的列表，并修改 `REVIEW_PROMPT` 以描述你的筛选与想做的检查。
+* 保留固定的结论字段，例如 `plausible` 或 `flag`，这样你的代码无需阅读智能体的自然语言即可路由结果。
 
-## Full script
+## 完整脚本
 
 ```python gene_list_review.py theme={null}
 """Gene list review: send a gene list for a first-pass review, then hand what
@@ -244,5 +219,4 @@ if __name__ == "__main__":
     main()
 ```
 
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。
