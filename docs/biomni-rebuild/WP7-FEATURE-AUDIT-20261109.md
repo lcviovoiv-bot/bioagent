@@ -13,7 +13,7 @@
 | 子项 | 开关 | 现有代码 | 状态 | 缺口 | 第一步 PR |
 |---|---|---|---|---|---|
 | WP7-a 自定义模型档 / 模型选择器 | `ENABLE_CUSTOM_MODEL_PROFILES`、`SHOW_MODEL_SELECTOR` | `src/lib/agent/biomni/model-route.ts`：`BIOMNI_PROVIDER_CAPABILITIES:72`、`detectSource:160`、`checkCapabilities:214` | `ui-only` | 没有"按组织保存的模型档"数据模型，没有选择器 UI；`MODEL_PROFILE` 在 `src/` 0 命中 | 先加模型档模型（组织级）+ 只读校验用 `checkCapabilities`，再做选择器 |
-| WP7-b 公开 API v1 | `API_URL` | 无：`src/app/api/` 下没有 `v1`；`api/v1` 仅出现在 `db-protocol.ts` 的外部数据库 base URL | `none` | 17 路径/24 操作、bearer API key（哈希存储、可吊销）、限流 60/120/300/600 rpm、并发 10、余额不足 `400 payment_required` | 先只做 `GET /api/v1/experimental/tasks` 一条 + API key 模型（prisma 迁移，安全审查），用 openapi 生成契约测试 |
+| WP7-b 公开 API v1 | `API_URL` | **本轮新增**：`ApiKey` 模型 + `src/lib/api-keys/*`（生成/哈希/常量时间比较/限流）+ `GET /api/v1/experimental/tasks` + 密钥管理 API | `partial`（1/24 操作） | 其余 23 个操作、并发上限、`payment_required` 错误契约未做；`status` 目前恒为 `completed`（会话表无运行状态） | 按 openapi 逐条补端点；先补 tasks 的创建/取消/消息 |
 | WP7-c MCP 连接器 | `MCP_CONNECTORS` | 设置层已有：`src/lib/settings/connectors.ts`（`CustomConnector` = 远程 HTTP MCP，`MCP_SERVERS` 内置目录、启用状态入库）；**本轮新增** `src/lib/agent/biomni/mcp-security.ts`（统一 URL 策略 + stdio 白名单解析）并被设置层复用 | `implemented`（设置 + 安全策略） | 内核未调用上游 `A1.add_mcp` 加载 MCP 工具（远程 HTTP MCP 上游不支持，stdio 按策略默认禁用） | 内核加载方案需用户决策（见 §3.9） |
 | WP7-d 子代理 / 子代理 trace | `GENERAL_SUBAGENTS`、`SHOW_SUBAGENT_TRACE` | 设置开关已有；**本轮新增** `SubagentTask` 模型、`src/lib/agent/subagent.ts` 契约、`/api/agent-runs/[id]/subagents` 与 `/api/subagents/[id]`（含嵌套 trace 读取） | `partial`（契约 + 存储 + 读取） | 执行器未接（不会真的跑子代理）；没有嵌套 trace 的 UI | 下一步：执行器 + 嵌套 trace 渲染 |
 | WP7-e Auto Mode | `AUTO_MODE` | **本轮接线完成**：`src/lib/runtime/auto-mode.ts`（`resolveAutoStart`）、两个 chat 路由、`ChatTurnBody.autoStart`、Composer 开关按 `capabilities.autoMode` 显隐 | `implemented`（UI → 请求 → 引擎 `autoStart`） | 引擎侧 `autoStart` 行为沿用既有实现；未做新的执行策略 | 已完成 |
@@ -196,3 +196,14 @@
 - 测试 `tests/subagent.test.ts` 10 用例，含把评审 SQL 应用到临时 SQLite（建表/默认值/索引/幂等）。
 
 未做：**执行器**（没有东西真的运行子代理；新任务停在 `queued`）与子代理 trace 的前端渲染。两者都需要接现有 agent 运行入口与预算结算，属下一步。
+### 3.14 公开 API v1：密钥与第一个端点（WP7-b 第一步）
+
+- **数据层**：新表 `ApiKey`（userId、name、prefix、keyHash、scopes、lastUsedAt、revokedAt；`keyHash` 唯一索引 + `(userId, createdAt)` + `prefix` 索引）。只存 **SHA-256 哈希**，明文只在创建时返回一次；另附评审 SQL `prisma/sql/20261109_api_key.sql`（可重复执行）。
+- **密钥逻辑** `src/lib/api-keys/key.ts`：`bra_` + 32 字符 base64url；`hashApiKey()`；`parseBearerKey()`（严格 `Bearer` + 标记 + 字符集）；`safeHashEquals()` 常量时间比较；作用域白名单只有 `tasks:read`；每用户最多 5 个活跃 key。
+- **认证** `src/lib/api-keys/auth.ts`：按非机密 prefix 查候选 → 常量时间比较哈希；已吊销的 key 与未知 key 一样回 401（不泄露 prefix 是否存在）；`lastUsedAt` 尽力更新、失败不影响请求。
+- **限流** `src/lib/api-keys/rate-limit.ts`：进程内固定窗口（默认 120 次/分钟），单机实现，多实例需换共享存储。
+- **端点** `GET /api/v1/experimental/tasks`：对齐 openapi 契约（`project_id` 必填、`limit` 1–100 默认 20、`before_id`/`after_id` 游标）；响应 `{type:"list", data:[{id,type:"task",created_at,status,project_id,title,platform}], has_more, first_id, last_id}`；错误码 `invalid_api_key`(401) / `insufficient_scope`(403) / `rate_limited`(429) / `invalid_project_id`(400) / `project_not_found`(404)。
+- **密钥管理**：`GET/POST /api/settings/api-keys`、`DELETE /api/settings/api-keys/[id]`（同源校验、owner 过滤、吊销幂等）。
+- 测试 `tests/api-key.test.ts` 7 用例，含把评审 SQL 应用到临时 SQLite（默认值/唯一索引/幂等）。
+
+未做：其余 23 个 openapi 操作；并发上限（10）与 `payment_required` 错误体；`status` 恒为 `completed` 是因为 `Conversation` 没有运行状态（真实执行状态在 `AgentRun`）。

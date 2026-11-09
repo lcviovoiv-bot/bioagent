@@ -182,6 +182,7 @@ model User {
   integrations     IntegrationCredential[]
   scheduledTasks   ScheduledTask[]
   subagentTasks    SubagentTask[]
+  apiKeys          ApiKey[]
 
   @@index([phone])
 }
@@ -1296,4 +1297,26 @@ model SubagentTask {
 
   @@index([parentRunId, seq])
   @@index([userId, createdAt])
+}
+
+/// WP7-b: public API bearer key. Only the SHA-256 hash is stored; `prefix` is the
+/// non-secret lookup handle so the plaintext never needs to be kept.
+model ApiKey {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  /// First characters after the "bra_" marker, shown in the UI.
+  prefix     String
+  /// SHA-256 hex of the full plaintext key.
+  keyHash    String
+  /// Space-separated scopes; the public API v1 only issues read-only tasks scope.
+  scopes     String    @default("tasks:read")
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@unique([keyHash])
+  @@index([userId, createdAt])
+  @@index([prefix])
 }
