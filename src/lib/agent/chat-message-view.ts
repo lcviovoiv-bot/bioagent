@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { listClarificationRecords, toClarificationState } from "@/lib/agent/clarification-state";
 import type { ClarificationState } from "@/lib/agent/clarification-contract";
 import { traceEventsFromPayload, type TraceEvent } from "@/lib/agent/chat-trace";
+import { normalizeAiDisclosure } from "@/lib/agent/ai-disclosure";
 import { projectConversationRunEvents } from "@/lib/agent/run-event-projection";
 import { mergeRunEvents } from "@/lib/agent/run-event-format";
 import type { ProjectedRunEvent } from "@/lib/agent/run-event-format";
@@ -26,6 +27,8 @@ export type ShapedMessage = {
   artifacts: unknown[];
   createdAt: string;
   clarificationState?: ClarificationState;
+  /** WP7-h: marker on assistant turns ("" / absent for legacy rows). */
+  aiDisclosure?: string;
 };
 
 function payloadObject(payload: string | null): Record<string, unknown> {
@@ -78,7 +81,7 @@ export function messageTraceEvents(payload: string | null): TraceEvent[] {
 
 /** Shape one persisted Message row into the conversation read model. */
 export function shapeMessage(
-  message: { id: string; role: string; content: string; payload: string; createdAt: Date },
+  message: { id: string; role: string; content: string; payload: string; createdAt: Date; aiDisclosure?: string | null },
   state?: ClarificationState,
 ): ShapedMessage {
   return {
@@ -92,6 +95,7 @@ export function shapeMessage(
     artifacts: messageArtifacts(message.payload),
     createdAt: message.createdAt.toISOString(),
     ...(state ? { clarificationState: state } : {}),
+    ...(normalizeAiDisclosure(message.aiDisclosure) ? { aiDisclosure: normalizeAiDisclosure(message.aiDisclosure) } : {}),
   };
 }
 

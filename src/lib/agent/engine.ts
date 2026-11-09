@@ -16,6 +16,7 @@ import {
   type KernelArtifact,
 } from "@/lib/agent/biomni/kernel-artifacts";
 import { redactKernelPaths } from "@/lib/agent/biomni/kernel-paths";
+import { AI_DISCLOSURE_AI_GENERATED } from "@/lib/agent/ai-disclosure";
 import type { A1Event } from "@/lib/agent/biomni/a1-loop";
 import { resolveLlmConfig } from "@/lib/agent/llm-client";
 import { dialogueModelSnapshot } from "@/lib/agent/dialogue-model-snapshot";
@@ -1231,6 +1232,8 @@ export async function runZhisheng(input: {
       conversationId: conv.id,
       role: "assistant",
       content: reply,
+      // WP7-h: every model-written turn carries the disclosure marker.
+      aiDisclosure: AI_DISCLOSURE_AI_GENERATED,
       payload: JSON.stringify({
         cards,
         traceVersion: TRACE_VERSION,

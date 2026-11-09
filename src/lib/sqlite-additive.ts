@@ -28,6 +28,9 @@ ALTER TABLE "Project" ADD COLUMN "species" TEXT NOT NULL DEFAULT '';
 
 -- column Project.genomeBuild
 ALTER TABLE "Project" ADD COLUMN "genomeBuild" TEXT NOT NULL DEFAULT '';
+
+-- column Message.aiDisclosure
+ALTER TABLE "Message" ADD COLUMN "aiDisclosure" TEXT NOT NULL DEFAULT '';
 `;
 
 const ALTER_LINE =

@@ -536,6 +536,9 @@ model Message {
   role           String
   content        String
   payload        String       @default("{}")
+  /// WP7-h AI disclosure marker. Empty means "no disclosure" (legacy rows).
+  /// Added additively via prisma/sql/20261009_analysis_plan_species.sql.
+  aiDisclosure   String       @default("")
   createdAt      DateTime     @default(now())
 }
 
