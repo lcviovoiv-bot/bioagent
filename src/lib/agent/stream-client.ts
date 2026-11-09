@@ -84,6 +84,8 @@ export type ChatTurnBody = {
   /** Skill slugs attached in the composer; server resolves the bodies. */
   skills?: string[];
   clarification?: ClarificationSubmission;
+  /** WP7-e: Auto Mode for this turn; omitted means "server default". */
+  autoStart?: boolean;
 };
 
 /** Retryability per contract: only `processing` and `failed` may be retried. */

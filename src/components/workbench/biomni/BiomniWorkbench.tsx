@@ -608,6 +608,7 @@ function BiomniExecutorPanel({
   onClose,
   sessionDetailSource = "trace",
   drawMolecule = false,
+  autoModeAvailable = true,
 }: {
   liveEvents: A1StreamEvent[];
   persisted?: ChatMessage;
@@ -616,6 +617,8 @@ function BiomniExecutorPanel({
   sessionDetailSource?: SessionDetailSource;
   /** WP7-g: molecular drawing entry (from runtime capabilities). */
   drawMolecule?: boolean;
+  /** WP7-e: whether the Auto Mode toggle is available at all. */
+  autoModeAvailable?: boolean;
 }) {
   const events = liveEvents.length ? liveEvents : persisted?.a1Events ?? [];
   const live = liveEvents.length > 0;
@@ -2384,6 +2387,7 @@ export function ChatView({
   biomniGate = false,
   sessionDetailSource = "trace",
   drawMolecule = false,
+  autoModeAvailable = true,
 }: {
   conversationId: string;
   taskTitle: string;
@@ -2398,6 +2402,8 @@ export function ChatView({
   sessionDetailSource?: SessionDetailSource;
   /** WP7-g: molecular drawing entry (from runtime capabilities). */
   drawMolecule?: boolean;
+  /** WP7-e: whether the Auto Mode toggle is available at all. */
+  autoModeAvailable?: boolean;
 }) {
   // Conversation-local drafts, requests and errors must not survive a switch.
   return (
@@ -2410,6 +2416,7 @@ export function ChatView({
       biomniGate={biomniGate}
       sessionDetailSource={sessionDetailSource}
       drawMolecule={drawMolecule}
+      autoModeAvailable={autoModeAvailable}
     />
   );
 }
@@ -2422,6 +2429,7 @@ function ChatSession({
   biomniGate = false,
   sessionDetailSource = "trace",
   drawMolecule = false,
+  autoModeAvailable = true,
 }: {
   conversationId: string;
   taskTitle: string;
@@ -2431,6 +2439,8 @@ function ChatSession({
   sessionDetailSource?: SessionDetailSource;
   /** WP7-g: molecular drawing entry (from runtime capabilities). */
   drawMolecule?: boolean;
+  /** WP7-e: whether the Auto Mode toggle is available at all. */
+  autoModeAvailable?: boolean;
 }) {
   const router = useRouter();
   const { t } = useI18n();
@@ -2447,7 +2457,7 @@ function ChatSession({
   /** task-8: extra trace frames from the SSE (tool/plan/answer/citations/...). */
   const [liveTraceEvents, setLiveTraceEvents] = useState<unknown[]>([]);
   const streamRef = useRef<{ abort: () => void } | null>(null);
-  const [autoMode, setAutoMode] = useState(true);
+  const [autoMode, setAutoMode] = useState(autoModeAvailable);
   const [elapsed, setElapsed] = useState(0);
   const [shareOpen, setShareOpen] = useState(false);
   const [tipIndex, setTipIndex] = useState(0);
@@ -2795,7 +2805,7 @@ function ChatSession({
     };
 
     streamRef.current = streamZhisheng(
-      { query, conversationId: target },
+      { query, conversationId: target, autoStart: autoMode },
       {
         onThinking: (step: ThinkingStep) => {
           if (conversationRef.current !== target) return;
@@ -2815,7 +2825,7 @@ function ChatSession({
         onAbort: () => finish(),
       } as unknown as Parameters<typeof streamZhisheng>[1],
     );
-  }, [conversationId, input, loadCompute, loadFiles, loadMessages, sending, t]);
+  }, [autoMode, conversationId, input, loadCompute, loadFiles, loadMessages, sending, t]);
 
   /**
    * 提交澄清回答（真实 JSON 入口 POST /api/chat，`clarification` 专用路径）。
@@ -2973,6 +2983,7 @@ function ChatSession({
               tip={t(TIPS[tipIndex])}
               onFilesChanged={loadFiles}
               drawMolecule={drawMolecule}
+              autoModeAvailable={autoModeAvailable}
             />
             </div>
             </div>

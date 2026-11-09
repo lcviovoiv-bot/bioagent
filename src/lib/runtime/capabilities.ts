@@ -29,6 +29,8 @@ export type RuntimeCapabilities = {
   docsUrl: string;
   /** Molecular drawing entry in the composer (WP7-g). */
   drawMolecule: boolean;
+  /** Auto Mode toggle / auto-start (WP7-e). */
+  autoMode: boolean;
 };
 
 const DEFAULTS: RuntimeCapabilities = {
@@ -38,6 +40,7 @@ const DEFAULTS: RuntimeCapabilities = {
   sessionDetailSource: "a1",
   docsUrl: "/docs",
   drawMolecule: false,
+  autoMode: true,
 };
 
 const TRUTHY = new Set(["1", "true", "yes", "on"]);
@@ -80,5 +83,6 @@ export function readCapabilities(env: NodeJS.ProcessEnv = process.env): RuntimeC
     sessionDetailSource,
     docsUrl: docsUrl(env),
     drawMolecule: booleanFlag(env, ["DRAW_MOLECULE", "NEXT_PUBLIC_ENABLE_DRAW_MOLECULE"], DEFAULTS.drawMolecule),
+    autoMode: booleanFlag(env, ["AUTO_MODE", "NEXT_PUBLIC_ENABLE_AUTO_MODE"], DEFAULTS.autoMode),
   };
 }

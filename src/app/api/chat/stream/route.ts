@@ -12,6 +12,8 @@ import { replayTurnFrames, sendTurnFrames } from "@/lib/agent/chat-turn-frames";
 import { sseResponse } from "@/lib/agent/sse-response";
 import { CLARIFICATION_DISABLED_CODE, CLARIFICATION_DISABLED_MESSAGE, clarificationDisabled } from "@/lib/agent/a1/clarification-mode";
 import { maintenanceBlocked } from "@/lib/runtime/maintenance-http";
+import { envAutoStartDefault, resolveAutoStart } from "@/lib/runtime/auto-mode";
+import { readCapabilities } from "@/lib/runtime/capabilities";
 
 /**
  * SSE progress stream (BioMaster "thinking process" parity).
@@ -52,12 +54,14 @@ export async function POST(req: Request) {
     planId?: string;
     skills?: unknown;
     clarification?: unknown;
+    autoStart?: unknown;
   };
   try {
     body = (await req.json()) as typeof body;
   } catch {
     return jsonError("invalid json", 400);
   }
+  const autoStart = resolveAutoStart(body.autoStart, readCapabilities().autoMode, envAutoStartDefault());
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return jsonError("invalid body", 400);
   }
@@ -174,7 +178,7 @@ export async function POST(req: Request) {
             submission: body.clarification,
             mode,
             billingRequest: req,
-            autoStart: process.env.BIOGENIUS_CHAT_AUTO_START !== "0",
+            autoStart,
             signal,
             onProgress: (event) => send("stage", event),
             onThinking: (step) => send("thinking", step),
@@ -189,7 +193,7 @@ export async function POST(req: Request) {
             planId: body.planId,
             skills,
             billingRequest: req,
-            autoStart: process.env.BIOGENIUS_CHAT_AUTO_START !== "0",
+            autoStart,
             signal,
             onProgress: (event) => send("stage", event),
             onThinking: (step) => send("thinking", step),
