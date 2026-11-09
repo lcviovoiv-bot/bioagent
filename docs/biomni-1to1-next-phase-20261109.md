@@ -18,6 +18,8 @@
 
 功能代码推进很快，但**没有一项经过 `main` 上的 CI 验证**，其中 11 个 PR 改了安全审查路径却没有任何审查记录。所以 §3 的 A 阶段（让已有成果可信）必须先于任何新功能。
 
+2026-11-10 用户实测发现内核对话质量差：选错文件、编造数据、寒暄也出图、答案漏出标签；并且内核 data_lake 可能跨用户共享。已列为 A5，其中数据隔离部分优先级最高。
+
 ### 1.2 CI：#496 之后 `main` 上没有一次运行跑完
 
 | 事实 | 证据 |
@@ -78,6 +80,7 @@
 A1 CI 吞吐 ──► A2 验证 HEAD ──┬──► B1 页面像素（WP5）
 A3 补安全审查（与 A1 并行）     ├──► B2 工具（WP4）
 A4 修 manifest（与 A1 并行）    ├──► B3 公开 API 剩余 6 个
+A5 内核对话质量（立即开工；A5-b 与 B4 同一负责人）
                                ├──► B4 内核扩展（WP3）
                                ├──► B5 会话流程收尾（WP2）
                                ├──► B6 WP7 剩余项
@@ -94,7 +97,8 @@ A4 修 manifest（与 A1 并行）    ├──► B3 公开 API 剩余 6 个
    - `src/components/workbench/biomni/BiomniWorkbench.tsx`（及拆分后的五个文件）——归 B1；
    - `prisma/schema.prisma`——谁改谁在 PR 标题加 `[schema]`，同一时间只允许一个；
    - `scripts/biomni-parity-manifest.mjs`——归 A4，A4 合并后各任务只追加不重写；
-   - `src/lib/agent/runtime/billing.ts`、`biomni-cost-guard.ts`——归 B5。
+   - `src/lib/agent/runtime/billing.ts`、`biomni-cost-guard.ts`——归 B5；
+   - `src/lib/agent/biomni/a1-kernel-transport.ts`、`engine.ts` 第 565–630 行的内核分支——归 A5；`services/biomni-worker/a1_kernel_server.py`、`a1_kernel_adapter.py`——归 A5-b / B4 的同一负责人。
 5. 每个 PR 仍按手册 §3.1 与 §8 执行。Evidence 必须是 `main` 或 PR 分支上 **completed + success** 的 run ID；queued、cancelled 不算。
 
 ---
@@ -184,6 +188,59 @@ foreach ($n in 499,503,507,519,520,521,522,523,531,532,536) {
 | 新增域 | — | 新增域不允许出现 `full` 的规则 | 保留这条规则不变 |
 
 **验收：** `npm run parity:manifest` 连跑两次输出一致；新的 `MANIFEST-<日期>.json` 和 `-COMPARISON.md` 合入；对比文档第 7 节删除已过时的条目；`api.public` 为 18 partial / 6 missing。
+
+### A5 修复内核对话质量（2026-11-10 用户实测发现）
+
+**现象（用户在 BioAgent 中的一次对话）：**
+
+- 说"你好"，也触发了完整分析和画图；
+- 上传了 `airway_metadata`、`airway_rawcounts`，模型却反复分析旧的 `demo_deg.csv`、`cloud_disk_probe.csv`；
+- 第一轮编造了数据内容（GeneA…、`probe1 = 42`），后来自己承认是猜测；
+- 回答开头漏出"标签给出最终结果，并包含思考过程。`<solution>`"；
+- 最后分析的 `airway_rawcounts` 是一个"每行都是 1…8"的矩阵，不是用户上传的真实数据。
+
+**根因（按代码核实，`origin/main` 74907831）：**
+
+| # | 根因 | 位置 |
+|---|---|---|
+| Q1 | 选文件逻辑：按文件名匹配要求消息里带扩展名（"airway_metadata" 匹配不到 `airway_metadata.csv`）；匹配不到就按时间取最新 2 个；大于 1 MiB 的文件被静默跳过，真实计数矩阵（约 3–4 MB）从未进入内核；本次消息的附件和"选哪个文件"没有关联 | `src/lib/agent/biomni/a1-kernel-transport.ts` `stageKernelProjectFiles`（第 107–155 行），`describeKernelInputs` 同样有 1 MiB 限制 |
+| Q2 | 内核的 data_lake 是全局单一目录，所有用户、项目、对话的输入都写进去且从不清理；上游 A1 会把该目录的文件全部列进提示词，所以旧文件每轮都出现。**可能跨用户可见，属于数据隔离问题** | `services/biomni-worker/a1_kernel_server.py` 第 549–550 行 |
+| Q3 | 每条消息都被追加"输入文件事实"和"【交付要求】必须生成文件"，寒暄和追问也会触发分析、重新出图 | `src/lib/agent/engine.ts` 第 573–583 行 |
+| Q4 | 事实块只有列名和行数，没有内容，模型在执行代码前就描述了数值 | `describeKernelInputs` |
+| Q5 | 提取答案的正则从第一个 `<solution>` 截到第一个 `</solution>`，模型先在正文里提到标签名时，这句话会被截进答案。上游 `a1.py` 第 1433、2777、2910 行写法相同 | `services/biomni-worker/a1_kernel_adapter.py` 第 66、679、899 行 |
+| Q6 | 回答正文里的结果文件清单由模型自己写，平台实际收集到的文件另外列出，两者不核对 | `src/lib/agent/biomni/kernel-artifacts.ts` 与回答渲染 |
+
+**步骤：**
+
+0. **只读核实（agent 可做，不得修改）：** `ssh` 到 `biomni-a1`，只列出 `BIOGENIUS_A1_KERNEL_WORK_DIR`（默认 `/var/lib/biomni-kernel`）下 `biomni_data/data_lake/` 的文件名、大小、修改时间，不读取文件内容，不输出环境变量文件。确认：
+   - 那个 1…8 矩阵是哪个文件；
+   - 目录里是否有其他用户或测试的数据。
+
+   结论写进 PR 正文。如确认存在跨用户数据，**先停下报告用户**，由用户决定是否立即清理。
+1. **A5-a，Q1、Q3、Q4、Q6，不涉及安全路径，一个 PR：**
+   - 聊天发送时由前端带上本条消息的附件 ID；`stageKernelProjectFiles` 优先且只使用这些 ID。没有附件时，再按文件名匹配，匹配时忽略扩展名（`airway_metadata` 能命中 `airway_metadata.csv`）。
+   - 超过大小上限的文件不再静默跳过：在事实块中写明"文件过大，未载入执行环境"，回答里必须告诉用户。上限改为可配置（`BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES`），默认值由 A5-b 的流式上传决定；在 A5-b 合并前保持 1 MiB，但必须明确提示。
+   - 只有本轮有附件、或用户明确要求图、表、文件时，才追加"交付要求"；寒暄、追问、"你确定吗"之类不追加。判断用简单规则加测试，不调用模型。
+   - 事实块附上每个文件的前 5 行原文（截断到每行 200 字符），并加一句"执行代码读取之前，不得描述文件中的数值"。
+   - 回答末尾的结果文件清单改由平台按 `collectKernelTurnArtifacts` 的实际结果生成；模型正文中提到、但实际不存在的文件名，标注"未生成"。
+2. **A5-b，Q2、Q5，涉及 `services/biomni-worker/`，属于安全路径：**
+   - 每个对话一个独立工作目录：`<WORK_DIR>/conversations/<conversationId>/`。每轮开始前，data_lake 只保留本轮输入；对话之间、用户之间互不可见。
+   - 改用上游正规的 `agent.add_data()` 注册本轮文件，与 B4 合并实施，由同一个 agent 负责。
+   - 输入上传改为分块或流式，服务端单文件上限保持 64 MiB。
+   - Q5 只改展示层：从**最后一个**位于 `</think>` 之后的 `<solution>` 开始截取；上游的协议和图的终止条件不动。在 manifest 中登记为 `divergent-ux`，备注上游原写法。
+   - 测试：跨对话隔离（对话 A 的输入在对话 B 中不可见）、旧输入不残留、`<solution>` 被提及两次时只取真正的答案。
+   - **例外说明：** 这是安全修复，不受 §2 规则 1 限制，也不必等 A3 完成；但本 PR 本身必须有刘畅的 review 记录才能合并。
+3. **回归用例：** 把用户这次对话改写成录制响应的端到端测试，不产生真实费用。依次发送：
+   - "你好"：不出图；
+   - "查看我新上传的数据"并附 `airway_metadata.csv`：只分析该文件；
+   - "airway_rawcounts"（大于上限时）：明确提示未载入；
+   - "你确定吗"：不重新出图。
+
+**验收：**
+
+- A5-a、A5-b 均合并，上述回归用例全部通过；
+- `biomni-a1` 上的旧共享 data_lake 由用户决定清理方式，并留下记录；
+- 用户用同样的对话复测，结果截图附在 PR 中。
 
 ---
 
@@ -354,6 +411,7 @@ node scripts/pixel-diff/compare.mjs --baseline <参照截图目录> --current "$
 | O7 | 是否引入 Ketcher | B6-8 |
 | O8 | 批准部署 `deploy/a1-kernel/` 正式服务、批准 staging 灰度 | B4 第 4 步、B5 |
 | O9 | Atlas / MJFF 数据与 bundle 的使用授权 | B7 第 5 步 |
+| O10 | A5 第 0 步核实后，决定 `biomni-a1` 上旧共享 data_lake 的处理方式（清空、归档或保留），以及是否需要通知相关用户 | A5 验收 |
 
 agent 遇到这些事项时停下来问用户，不得自行决定。
 
