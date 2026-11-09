@@ -23,7 +23,7 @@ function SourceChips({ source }: { source: MjffSource }) {
     return (
       <>
         <span className="tdp-chip tdp-chip-t2t">T2T</span>
-        <span className="tdp-chip tdp-chip-biomni">BioAgent</span>
+        <span className="tdp-chip tdp-chip-bioagent">BioAgent</span>
       </>
     );
   }

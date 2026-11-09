@@ -4,9 +4,9 @@ import { PRODUCT_NAME_ZH } from "@/lib/brand";
 import { DOC_SECTIONS, type DocLang } from "@/lib/docs/manifest";
 import { cn } from "@/lib/utils";
 
-const COPY: Record<DocLang, { search: string; support: string; open: string; toc: string; docs: string; api: string; slack: string }> = {
-  zh: { search: "搜索...", support: "支持", open: "打开 BioAgent", toc: "本页内容", docs: "文档", api: "API", slack: "Slack 社区" },
-  en: { search: "Search...", support: "Support", open: "Open BioAgent", toc: "On this page", docs: "Documentation", api: "API", slack: "Slack Community" },
+const COPY: Record<DocLang, { search: string; support: string; open: string; toc: string; docs: string; api: string }> = {
+  zh: { search: "搜索...", support: "支持", open: "打开 BioAgent", toc: "本页内容", docs: "文档", api: "API" },
+  en: { search: "Search...", support: "Support", open: "Open BioAgent", toc: "On this page", docs: "Documentation", api: "API" },
 };
 
 export type TocItem = { id: string; text: string };
@@ -74,10 +74,6 @@ export function DocsShell({
                 <span className="flex h-5 w-5 items-center justify-center rounded border border-[#dedacd] font-mono text-[10px]">{"</>"}</span>
                 {copy.api}
               </Link>
-              <a href="https://join.slack.com/t/biomnigroup/shared_invite/zt-3avks4913-dotMBt8D_apQnJ3mG~ak6Q" target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-[#55584a] hover:bg-[#ece9dc]">
-                <span className="flex h-5 w-5 items-center justify-center text-[#7b786b]">#</span>
-                {copy.slack}
-              </a>
             </div>
 
             {DOC_SECTIONS.map((section) => (
