@@ -120,16 +120,31 @@ import { AGENT_SELF_INTRO } from "@/lib/brand";
 import { taskTitleFromQuery } from "@/lib/workbench/tasks";
 
 /**
+ * Kernel paths are a server-layout detail, but the captured Biomni sessions
+ * show the A1 text exactly as the model produced it, so redaction is opt-in:
+ * set `A1_REDACT_KERNEL_PATHS=1` to rewrite `/var/lib/...` paths again. When
+ * the switch is off (default) the stored trace, the SSE frames and the reply
+ * carry the upstream text verbatim.
+ */
+const REDACT_A1_KERNEL_PATHS = process.env.A1_REDACT_KERNEL_PATHS === "1";
+
+/**
  * Display-only redaction for persisted A1 events: observation/solution text
  * quotes kernel paths, which must not reach the browser. Executed code keeps its
  * bytes (it is the reproducible trace); the trace view redacts it on render.
  */
 function redactA1EventPaths(event: A1Event): A1Event {
+  if (!REDACT_A1_KERNEL_PATHS) return event;
   if (event.type === "execute") return event;
   if (event.type === "thinking" || event.type === "observation" || event.type === "solution" || event.type === "parse_error") {
     return { ...event, text: redactKernelPaths(event.text) };
   }
   return event;
+}
+
+/** Same switch for the assistant reply text. */
+function redactA1Reply(reply: string): string {
+  return REDACT_A1_KERNEL_PATHS ? redactKernelPaths(reply) : reply;
 }
 
 export type ChatCard =
@@ -594,7 +609,7 @@ export async function runZhisheng(input: {
           }).catch(() => []);
         }
         scientific = {
-          reply: redactKernelPaths(strictTurn.reply),
+          reply: redactA1Reply(strictTurn.reply),
           totalTokens: strictTurn.totalTokens,
           thinking: strictTurn.thinking,
         };
