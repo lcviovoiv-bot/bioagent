@@ -188,6 +188,53 @@ class KernelContractTest(unittest.TestCase):
         )
         self.assertTrue(config.enabled)
         self.assertEqual(config.token, TOKEN)
+        # Kernel-side defaults are explicit; see KernelAgentOptions.
+        self.assertTrue(config.agent_options.use_tool_retriever)
+        self.assertFalse(config.agent_options.commercial_mode)
+        self.assertFalse(config.agent_options.self_critic)
+        self.assertEqual(config.agent_options.test_time_scale_round, 0)
+
+    def test_server_config_parses_upstream_passthrough_from_env(self):
+        config = server.KernelServerConfig.from_env(
+            {
+                adapter.FLAG_ENV: "upstream",
+                "BIOMNI_CHAT_A1_TOKEN": TOKEN,
+                "BIOMNI_A1_KERNEL_TIMEOUT_SECONDS": "900",
+                "BIOGENIUS_A1_KERNEL_USE_TOOL_RETRIEVER": "true",
+                "BIOGENIUS_A1_KERNEL_COMMERCIAL_MODE": "true",
+                "BIOGENIUS_A1_KERNEL_SELF_CRITIC": "true",
+                "BIOGENIUS_A1_KERNEL_TEST_TIME_SCALE_ROUND": "2",
+                "BIOGENIUS_A1_KERNEL_CONVERSATION_EXPORT_DIR": "/var/lib/biomni-kernel/exports",
+            }
+        )
+        self.assertEqual(config.default_timeout_seconds, 900)
+        self.assertTrue(config.agent_options.use_tool_retriever)
+        self.assertTrue(config.agent_options.commercial_mode)
+        self.assertTrue(config.agent_options.self_critic)
+        self.assertEqual(config.agent_options.test_time_scale_round, 2)
+        self.assertEqual(config.agent_options.conversation_export_dir, "/var/lib/biomni-kernel/exports")
+
+    def test_server_config_rejects_invalid_passthrough(self):
+        with self.assertRaises(server.KernelServerDisabled) as caught:
+            server.KernelServerConfig.from_env(
+                {
+                    adapter.FLAG_ENV: "upstream",
+                    "BIOMNI_CHAT_A1_TOKEN": TOKEN,
+                    "BIOGENIUS_A1_KERNEL_COMMERCIAL_MODE": "sometimes",
+                }
+            )
+        self.assertEqual(str(caught.exception), "a1_kernel_commercial_mode_invalid")
+
+    def test_turn_request_falls_back_to_server_default_timeout(self):
+        request = contract.validate_turn_request({"query": "hello"}, default_timeout_seconds=840)
+        self.assertEqual(request["timeoutSeconds"], 840)
+        # A client-supplied value still wins.
+        request = contract.validate_turn_request(
+            {"query": "hello", "timeoutSeconds": 30}, default_timeout_seconds=840
+        )
+        self.assertEqual(request["timeoutSeconds"], 30)
+        with self.assertRaises(contract.KernelRequestError):
+            contract.validate_turn_request({"query": "hello"}, default_timeout_seconds=0)
 
 
 @unittest.skipUnless(UPSTREAM_A1_PRESENT, "pinned upstream/biomni source is not present")

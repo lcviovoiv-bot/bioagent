@@ -104,8 +104,13 @@ def validate_history(value: Any) -> list[dict[str, str]]:
     return history
 
 
-def validate_turn_request(payload: Any) -> dict[str, Any]:
-    """Validate the POST body and return a normalized turn request."""
+def validate_turn_request(payload: Any, *, default_timeout_seconds: int = 600) -> dict[str, Any]:
+    """Validate the POST body and return a normalized turn request.
+
+    ``default_timeout_seconds`` comes from the server env (see
+    BIOGENIUS_A1_KERNEL_TIMEOUT_SECONDS); a client-supplied ``timeoutSeconds``
+    still wins and is range-checked.
+    """
     if not isinstance(payload, Mapping):
         raise KernelRequestError("kernel_body_invalid")
     query = payload.get("query")
@@ -113,7 +118,7 @@ def validate_turn_request(payload: Any) -> dict[str, Any]:
         raise KernelRequestError("kernel_query_invalid")
     conversation_id = _valid_identifier(payload.get("conversationId"), "kernel_conversation_id_invalid", default="kernel")
     turn_id = _valid_identifier(payload.get("turnId"), "kernel_turn_id_invalid", default="")
-    timeout_seconds = payload.get("timeoutSeconds", 600)
+    timeout_seconds = payload.get("timeoutSeconds", default_timeout_seconds)
     if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, int) or not 1 <= timeout_seconds <= 3600:
         raise KernelRequestError("kernel_timeout_invalid")
     return {

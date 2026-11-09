@@ -68,6 +68,7 @@ class KernelServerConfig:
     upstream_root: str | None = None
     enabled: bool = True
     mode: str = "biomni-a1-kernel"
+    agent_options: kernel.KernelAgentOptions = field(default_factory=kernel.KernelAgentOptions)
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> "KernelServerConfig":
@@ -77,13 +78,17 @@ class KernelServerConfig:
         token = source.get("BIOMNI_A1_KERNEL_TOKEN") or source.get("BIOMNI_CHAT_A1_TOKEN") or ""
         if len(token) < 32:
             raise KernelServerDisabled("a1_kernel_token_missing")
-        default_timeout = source.get("BIOMNI_A1_KERNEL_TIMEOUT_SECONDS", "600")
+        default_timeout = source.get("BIOMNI_A1_KERNEL_TIMEOUT_SECONDS") or source.get("BIOMNI_TIMEOUT_SECONDS") or "600"
         try:
             timeout_seconds = int(default_timeout)
         except ValueError:
             raise KernelServerDisabled("a1_kernel_timeout_invalid") from None
         if not 1 <= timeout_seconds <= 3600:
             raise KernelServerDisabled("a1_kernel_timeout_invalid")
+        try:
+            agent_options = kernel.KernelAgentOptions.from_env(source)
+        except ValueError as error:
+            raise KernelServerDisabled(str(error)) from None
         return cls(
             token=token,
             host=source.get("BIOMNI_A1_KERNEL_HOST", "127.0.0.1"),
@@ -93,6 +98,7 @@ class KernelServerConfig:
             default_timeout_seconds=timeout_seconds,
             upstream_root=source.get("BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT") or None,
             enabled=True,
+            agent_options=agent_options,
         )
 
 
@@ -222,10 +228,12 @@ class ProviderKernelRunner:
         executor_factory: Callable[[], kernel.SandboxExecutor],
         *,
         upstream_root: str | None = None,
+        options: kernel.KernelAgentOptions | None = None,
     ):
         self.llm = llm
         self.executor_factory = executor_factory
         self.upstream_root = upstream_root
+        self.options = options or kernel.KernelAgentOptions()
 
     def __call__(
         self,
@@ -247,6 +255,7 @@ class ProviderKernelRunner:
             history=history,
             on_event=on_event,
             cancel_event=cancel_event,
+            options=self.options,
         )
 
 
@@ -273,7 +282,7 @@ def provider_model_from_env(env: Mapping[str, str]) -> Any:
         model=model,
         api_key=api_key,
         base_url=base_url,
-        temperature=0.0,
+        temperature=kernel.kernel_temperature(env),
         max_tokens=int(env.get("BIOMNI_A1_KERNEL_MAX_TOKENS", "8192")),
         timeout=float(env.get("BIOMNI_A1_KERNEL_LLM_TIMEOUT_SECONDS", "540")),
         max_retries=1,
@@ -310,12 +319,14 @@ class ScriptedKernelRunner:
         executor: kernel.SandboxExecutor,
         *,
         upstream_root: str | None = None,
+        options: kernel.KernelAgentOptions | None = None,
     ):
         if not responses or not all(isinstance(item, str) for item in responses):
             raise ValueError("a1_kernel_responses_invalid")
         self.responses = list(responses)
         self.executor = executor
         self.upstream_root = upstream_root
+        self.options = options or kernel.KernelAgentOptions()
 
     def __call__(
         self,
@@ -336,6 +347,7 @@ class ScriptedKernelRunner:
             history=history,
             on_event=on_event,
             cancel_event=cancel_event,
+            options=self.options,
         )
 
 
@@ -557,7 +569,10 @@ def make_handler(config: KernelServerConfig, store: TurnStore, runtime: TurnRunt
                 self._send(404, {"code": "not_found"})
                 return
             try:
-                request = contract.validate_turn_request(self._read_json())
+                request = contract.validate_turn_request(
+                    self._read_json(),
+                    default_timeout_seconds=config.default_timeout_seconds,
+                )
             except contract.KernelRequestError as error:
                 self._send(422, {"code": error.code})
                 return
@@ -739,6 +754,7 @@ def main(argv: list[str] | None = None) -> int:
                 provider_model_from_env(env),
                 executor_factory,
                 upstream_root=config.upstream_root,
+                options=config.agent_options,
             )
             mode = "biomni-a1-kernel-provider"
         else:
@@ -746,6 +762,7 @@ def main(argv: list[str] | None = None) -> int:
                 _responses_from_env(env),
                 _executor_from_env(env),
                 upstream_root=config.upstream_root,
+                options=config.agent_options,
             )
             mode = "biomni-a1-kernel"
         config.mode = mode
@@ -753,7 +770,17 @@ def main(argv: list[str] | None = None) -> int:
     except KernelServerDisabled as error:
         print(json.dumps({"error": str(error)}), file=sys.stderr)
         return 2
-    print(json.dumps({"status": "listening", "host": config.host, "port": config.port, "mode": mode}))
+    print(
+        json.dumps(
+            {
+                "status": "listening",
+                "host": config.host,
+                "port": config.port,
+                "mode": mode,
+                "agentOptions": config.agent_options.to_dict(),
+            }
+        )
+    )
     sys.stdout.flush()
     try:
         server.serve_forever(poll_interval=0.1)

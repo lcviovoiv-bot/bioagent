@@ -1,0 +1,20 @@
+# DRAFT — runs the A1 kernel healthcheck every minute. Liveness is HTTP-based
+# (no model call, no tokens spent): /healthz + authenticated 404 + auth 401.
+#
+# A failed oneshot leaves the *healthcheck* unit failed (visible in
+# `systemctl --failed` and journald); the main a1-kernel.service is never
+# restarted by this timer. External monitoring should poll
+# `systemctl is-failed a1-kernel-healthcheck.service` or scrape the journal for
+# `a1-kernel-healthcheck`.
+[Unit]
+Description=Run the BioAgent A1 kernel healthcheck every minute
+Documentation=https://github.com/lcviovoiv-bot/BioGenius
+
+[Timer]
+OnCalendar=*:0/1
+AccuracySec=10s
+RandomizedDelaySec=5
+Unit=a1-kernel-healthcheck.service
+
+[Install]
+WantedBy=timers.target
