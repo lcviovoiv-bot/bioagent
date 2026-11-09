@@ -49,6 +49,13 @@ state and action/follow-up rows were cross-checked against
   - `results.files`: 43 real captured rows (40 `airway_rnaseq`, 2
     `execution_trace`, 1 root `report_airway_rnaseq.pdf`) with captured names,
     MIME types, sizes and timestamps.
+  - `thinking` + `a1Events` on the pre-plan (37 events: 14 tool_call, 14
+    tool_result, 9 thinking, 1 plan) and final (130 events: 50 tool_call, 50
+    tool_result, 28 thinking, 1 plan_approved, 1 citation_sources) turns, so the
+    same generic trace renderer as normal conversations can expand real steps.
+- `src/lib/biomni/captured-sessions/sidebar.ts` - captured sidebar fixture
+  (7 tasks, 1 awaiting input, 2 user uploads) mounted through `BioAgentShell`
+  `capturedTasks/capturedFiles/capturedProjectName/capturedFlatTasks`.
 - `src/lib/biomni/captured-sessions/index.ts` - `getCapturedSession(id)` registry.
 - `src/app/workbench/t/[id]/page.tsx` - resolves the captured id and passes
   `capturedSession` to `ChatView`; live ids keep the unchanged backend path.
@@ -73,7 +80,7 @@ The UI task brief mentioned 5 follow-up questions; the authoritative capture
 **4**. The fixture ships the 4 real captured questions rather than inventing a
 fifth.
 
-## Build and verification (2026-11-09)
+## Build and verification (2026-11-09, final)
 
 Branch `feat/biomni-a1-strict-20261105`, worktree `E:/BioGenius-a1-strict-20261105`.
 
@@ -81,31 +88,42 @@ Branch `feat/biomni-a1-strict-20261105`, worktree `E:/BioGenius-a1-strict-202611
 | --- | --- |
 | `npx tsc --noEmit` (no guard) | exit 0, no errors |
 | `npx next build --webpack` (no `ignoreBuildErrors`) | exit 0 |
-| **BUILD_ID** | **`Grs6GM5H0qsjn51kENqwI`** |
-| Local route (production `next start`, 1680x1050) | `/workbench/t/captured-airway-20261109` renders; 0 console errors |
+| **BUILD_ID** | **`gAh1syBwQ0UZcH6xw6OIF`** |
+| Local routes (production `next start`, 1680x1050) | captured route + both seeded normal conversations render, 0 console errors |
 
-Commits:
+Commits on the branch:
 
-- `bed447f6` feat(captured): replay real 2026-11-09 Biomni airway session (this fixture, registry, route, docs)
-- `d91577b4` fix(ts): clear pre-existing typecheck blockers (BigInt, setEnabled, GitHub icon) - minimal fixes authorised by the Lead
-- `afdf1d4e` feat(task5): render captured Biomni analysis session 1:1 (ui-diff components, task-5)
+- `bed447f6` feat(captured): replay real 2026-11-09 Biomni airway session (fixture, registry, route, docs)
+- `d91577b4` fix(ts): clear pre-existing typecheck blockers (BigInt, setEnabled, GitHub icon)
+- `afdf1d4e` feat(task5): render captured Biomni analysis session 1:1 (ui-diff)
+- `4872529f` feat(captured): real trace events and captured sidebar for replay route
+- `5df657e9` feat(task9): generic Biomni thought/tool/plan trace renderer (ui-diff)
+- `66ca6db8` merge: persist normalized conversation trace (task-8 `7d2cf75d`)
+- `ddbbc734` fix(task9): single plan card and legacy-row trace fallback (ui-diff)
 
-DOM assertions on the clean build (all true): task title `Bulk RNA-seq Analysis Plan`,
-skill chip `bulk-rnaseq-counts-to-de-deseq2`, captured user prompt, both
-attachments, plan card `data-plan-approval="approved"` with the captured plan
-title/body, final `823 significant genes` summary, `2 sources`, 4 follow-ups,
-capability footer, TODO steps 1 and 7, `execution_trace` and `airway_rnaseq`
-result folders and root `report_airway_rnaseq.pdf`; no preview/download error.
+See [PARITY-VERIFICATION.md](./PARITY-VERIFICATION.md) for the task-10
+captured-vs-normal parity run (37/130 captured traces, 130-step normal traces,
+single approved plan card, sidebar, results, gaps).
 
 Evidence (committed next to this file in `evidence/`):
 
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
-| captured-route-top-1680.png | 150482 | b32016efb2085383722b7aca93eff3a037bbecb41d1400d103c128d212730756 |
-| captured-route-viewport-1680.png | 154403 | 53064d9e58dacab60b95ba3c10cee6a03281ea2e25a05bf06ae582138687b624 |
-| metrics-captured-route.json | 1179 | 33035d26824cb55a22bfd5ad313a79172eb092279cc0b64db714a30391377c57 |
+| captured-top-1680.png | 163136 | 4e09827614c6fc2c48540e2c89de57a198674d674c4e940fb03f9390122cf727 |
+| captured-traces-1680.png | 153546 | 500a81d3448da4ded83bc488aedaf9868833d9b66c6158463041cb67c1f787fc |
+| normal_traceevents-top-1680.png | 177411 | f8634023e3251735e49abb4a847e5ed100b86778d4991907d0dd8788b0f05270 |
+| normal_traceevents-traces-1680.png | 176092 | 259de0b494cfb37bcbe9594d26ce08580243be05a80ebd9ca25c02716dd42eb7 |
+| normal_legacy-top-1680.png | 177807 | a3b5d9e80fd1f330c00bd34cf60db37398bfcfbefeaf3c957f6dd82fe2a12127 |
+| normal_legacy-traces-1680.png | 175992 | 4f0754a4660c534d8027181a4a58ef63abba87a7ce622e214129707cc233180d |
+| task10-parity-metrics.json | 3853 | 218f530d5e19fdd76f406d33ea668b63473274169562f1dcf81b982ab2ecd5fc |
+| ui-diff-captured-plan-card.png | 161613 | 3d6f5dc0b2d668362c42c0e0f2b199305525483015caaffd69bb601eb3825feb |
+| ui-diff-captured-preplan-traces.png | 145767 | f6a7eca1c858a9362c3bea20c363722ce6362fbf8f28580aadf7d9dc48790e03 |
+| ui-diff-captured-final-traces.png | 142455 | de0c908c586b8416e0060fc32097d0d1819d0b5bad764ad3687ffe67d86006b4 |
+| ui-diff-normal-traceevents.png | 145002 | 802fafe1398ed5e5c2913c8153ef0e623b47190877e561c74f0eff77b98f3c61 |
+| ui-diff-normal-legacy.png | 144864 | 001a8e79f20c951f579260c5fc1557e0a9f02c73919755ea67ff7309e664fcbd |
 
-Residual visual note (owned by task-5, not this fixture): the existing per-message
-action row (review/like/copy/new-task) also renders under intermediate assistant
-messages; the capture shows it only under the final answer. No data or route
-change is needed for that.
+Residual visual notes: the existing per-message action row also renders under
+intermediate assistant messages (capture shows it only under the final answer);
+the captured user prompt keeps its own "Show traces" toggle which expands to
+"no persisted trace steps" (the turn's real 37-step trace lives on the assistant
+pre-plan message). Both are cosmetic and tracked in PARITY-VERIFICATION.md.
