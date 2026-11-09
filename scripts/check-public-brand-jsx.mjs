@@ -28,6 +28,9 @@ function renderJsxText(text) {
 }
 
 function allowed(exemptions, path, context, text, match) {
+  // `biomniGate={a1GateMode() === "biomni"}` passes a runtime gate enum, not
+  // product copy, so the protocol value is exempt wherever the prop is set.
+  if (context === "attribute:biomnigate" && text === "biomni" && match === "biomni") return true;
   return exemptions.some((entry) => entry.path === path && entry.context === context && entry.text === text && entry.match === match);
 }
 
