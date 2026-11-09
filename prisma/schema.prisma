@@ -180,8 +180,34 @@ model User {
   customConnectors CustomConnector[]
   connectorStates  ConnectorState[]
   integrations     IntegrationCredential[]
+  scheduledTasks   ScheduledTask[]
 
   @@index([phone])
+}
+
+/// WP7-f: one recurring agent task. Execution is done by the scheduler script;
+/// this model only stores the definition, the next due time and the guard rails.
+model ScheduledTask {
+  id              String    @id @default(cuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversationId  String?
+  title           String    @default("")
+  prompt          String
+  /// Minutes between runs. Clamped by validateScheduleInput (5 min .. 31 days).
+  intervalMinutes Int       @default(1440)
+  /// active | paused | disabled. Reaching MAX_FAILURES sets disabled.
+  status          String    @default("active")
+  nextRunAt       DateTime
+  lastRunAt       DateTime?
+  failureCount    Int       @default(0)
+  /// Per-run budget in fen. 0 means "use the account default".
+  budgetFen       Int       @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([status, nextRunAt])
+  @@index([userId])
 }
 
 /// One-time SMS code for register/login. Only the hash is stored.
