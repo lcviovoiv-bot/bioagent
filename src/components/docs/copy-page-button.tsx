@@ -2,7 +2,11 @@
 
 import { useState } from "react";
 
-export function CopyPageButton({ markdown }: { markdown: string }) {
+export function CopyPageButton({ markdown, lang = "en" }: { markdown: string; lang?: "zh" | "en" }) {
+  const labels =
+    lang === "zh"
+      ? { copy: "复制本页", copied: "已复制" }
+      : { copy: "Copy page", copied: "Copied" };
   const [copied, setCopied] = useState(false);
   async function copy() {
     try {
@@ -23,7 +27,7 @@ export function CopyPageButton({ markdown }: { markdown: string }) {
         <rect x="8" y="8" width="12" height="12" rx="2" />
         <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
       </svg>
-      {copied ? "Copied" : "Copy page"}
+      {copied ? labels.copied : labels.copy}
     </button>
   );
 }

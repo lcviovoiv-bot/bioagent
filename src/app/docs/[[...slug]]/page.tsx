@@ -7,8 +7,7 @@ import { DocsShell } from "@/components/docs/docs-shell";
 import { PRODUCT_NAME_ZH } from "@/lib/brand";
 import { getDocPage } from "@/lib/docs/content";
 import { DOC_ORDER, DOC_SECTIONS, docNeighbours, findDoc } from "@/lib/docs/manifest";
-
-async function readUiLang(): Promise<"en"> { return "en"; }
+import { readUiLang } from "@/lib/i18n/language.server";
 
 type PageProps = { params: Promise<{ slug?: string[] }> };
 
@@ -38,7 +37,7 @@ function resolveSlug(slug?: string[]): string | null {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const lang = "en" as const;
+  const lang = await readUiLang();
   const key = resolveSlug(slug);
   const item = key ? findDoc(key) : undefined;
   if (!item) return { title: { absolute: `文档 · ${PRODUCT_NAME_ZH}` } };
@@ -120,7 +119,18 @@ export default async function DocsPage({ params }: PageProps) {
         </p>
       ) : null}
 
-      <CopyPageButton markdown={page.markdown} />
+      {page.fallback ? (
+        <p
+          data-testid="docs-translation-notice"
+          className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] text-amber-800"
+        >
+          {lang === "zh"
+            ? "本页暂无中文译文，以下为英文原文。"
+            : "No Chinese translation is available for this page; showing the English original."}
+        </p>
+      ) : null}
+
+      <CopyPageButton markdown={page.markdown} lang={lang} />
       <DocMarkdown markdown={page.markdown} />
 
       <nav className="mt-12 flex flex-col gap-2 border-t border-border pt-5 sm:flex-row sm:justify-between">
