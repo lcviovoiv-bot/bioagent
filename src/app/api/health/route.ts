@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { readCapabilities } from "@/lib/runtime/capabilities";
 import { readEnterpriseNotices } from "@/lib/runtime/enterprise-notices";
+import { readEuAiActControls } from "@/lib/runtime/eu-ai-act";
 import { readMaintenanceConfig } from "@/lib/runtime/maintenance";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +21,7 @@ export async function GET() {
       maintenance: readMaintenanceConfig(),
       capabilities: readCapabilities(),
       enterprise: readEnterpriseNotices(),
+      euAiAct: readEuAiActControls(),
     },
     { headers: { "cache-control": "no-store" } },
   );

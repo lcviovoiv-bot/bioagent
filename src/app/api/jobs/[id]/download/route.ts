@@ -9,6 +9,9 @@ import { jobWorkDir } from "@/lib/files";
 import { createGatewayClient } from "@/lib/hpc/gateway";
 import { assertHisProvisioned } from "@/lib/hpc/his";
 import { deliveryProcessStream } from "@/lib/hpc/delivery-stream";
+import { readEuAiActControls } from "@/lib/runtime/eu-ai-act";
+import { attachAiExportDeclaration } from "@/lib/runtime/eu-ai-act-export";
+import { aiDeclarationHeaders } from "@/lib/runtime/eu-ai-act-view";
 import { dirname, join } from "path";
 
 type ReferencedArtifact = { path: string; sha256: string; ref: string };
@@ -123,6 +126,12 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "artifact staging failed" }, { status: 502 });
   }
+  // B6-7: when the deployment enables EU AI Act transparency controls, the
+  // delivery package carries a bilingual AI declaration. Written before the tar
+  // so the file is part of the same verified package; `access()` below still
+  // reports a missing out/ directory exactly as before.
+  const euAiAct = readEuAiActControls();
+  await attachAiExportDeclaration(join(dir, "out"), euAiAct.enabled);
   try {
     await access(`${dir}/out`);
     const tar = spawn("tar", ["-czf", "-", "-C", dir, "out"], {
@@ -134,6 +143,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
         "Content-Type": "application/gzip",
         "Content-Disposition": `attachment; filename="${id}-delivery.tgz"`,
         "Cache-Control": "no-store",
+        ...aiDeclarationHeaders(euAiAct.enabled),
       },
     });
   } catch (e) {
