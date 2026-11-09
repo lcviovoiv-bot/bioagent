@@ -1,0 +1,80 @@
+/**
+ * Runtime capability switches.
+ *
+ * #496 WP7-k lists five Biomni build flags (`ENABLE_APPS`,
+ * `ENABLE_CLOUD_STORAGE`, `USE_HPC_PIPELINES`, `SESSION_DETAIL_SOURCE`,
+ * `DOCS_URL`) whose features BioAgent already implements but cannot configure.
+ * This registry reads them at request time, keeps the current behaviour as the
+ * default, and validates values instead of trusting them:
+ *
+ * - an unknown boolean spelling leaves the capability at its default;
+ * - `SESSION_DETAIL_SOURCE` only accepts a known enum, anything else falls back;
+ * - `DOCS_URL` must be a site-relative path or an http(s) URL.
+ *
+ * The plain name wins; the `NEXT_PUBLIC_*` spelling Biomni uses is a fallback.
+ */
+
+export type SessionDetailSource = "a1" | "trace";
+
+export type RuntimeCapabilities = {
+  /** Target Atlas / MJFF embedded apps (WP6). */
+  apps: boolean;
+  /** Uploads, cloud drive and published results. */
+  cloudStorage: boolean;
+  /** Tianhe / HPC pipeline execution instead of in-process analysis. */
+  hpcPipelines: boolean;
+  /** Which event stream the task page treats as the session detail. */
+  sessionDetailSource: SessionDetailSource;
+  /** Public docs entry point. */
+  docsUrl: string;
+};
+
+const DEFAULTS: RuntimeCapabilities = {
+  apps: true,
+  cloudStorage: true,
+  hpcPipelines: true,
+  sessionDetailSource: "a1",
+  docsUrl: "/docs",
+};
+
+const TRUTHY = new Set(["1", "true", "yes", "on"]);
+const FALSY = new Set(["0", "false", "no", "off"]);
+const SESSION_SOURCES: readonly SessionDetailSource[] = ["a1", "trace"];
+
+function firstValue(env: NodeJS.ProcessEnv, names: readonly string[]): string {
+  for (const name of names) {
+    const value = env[name];
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  return "";
+}
+
+/** Returns the override only for a recognised boolean spelling. */
+function booleanFlag(env: NodeJS.ProcessEnv, names: readonly string[], fallback: boolean): boolean {
+  const raw = firstValue(env, names).toLowerCase();
+  if (TRUTHY.has(raw)) return true;
+  if (FALSY.has(raw)) return false;
+  return fallback;
+}
+
+function docsUrl(env: NodeJS.ProcessEnv): string {
+  const raw = firstValue(env, ["DOCS_URL", "NEXT_PUBLIC_DOCS_URL"]);
+  if (!raw) return DEFAULTS.docsUrl;
+  if (raw.startsWith("/")) return raw;
+  if (/^https?:\/\//i.test(raw)) return raw;
+  return DEFAULTS.docsUrl;
+}
+
+export function readCapabilities(env: NodeJS.ProcessEnv = process.env): RuntimeCapabilities {
+  const sessionRaw = firstValue(env, ["SESSION_DETAIL_SOURCE", "NEXT_PUBLIC_SESSION_DETAIL_SOURCE"]).toLowerCase();
+  const sessionDetailSource = (SESSION_SOURCES as readonly string[]).includes(sessionRaw)
+    ? (sessionRaw as SessionDetailSource)
+    : DEFAULTS.sessionDetailSource;
+  return {
+    apps: booleanFlag(env, ["ENABLE_APPS", "NEXT_PUBLIC_ENABLE_APPS"], DEFAULTS.apps),
+    cloudStorage: booleanFlag(env, ["ENABLE_CLOUD_STORAGE", "NEXT_PUBLIC_ENABLE_CLOUD_STORAGE"], DEFAULTS.cloudStorage),
+    hpcPipelines: booleanFlag(env, ["USE_HPC_PIPELINES", "NEXT_PUBLIC_USE_HPC_PIPELINES"], DEFAULTS.hpcPipelines),
+    sessionDetailSource,
+    docsUrl: docsUrl(env),
+  };
+}

@@ -1,0 +1,65 @@
+# WP7 证据审计与首批落地（2026-11-09）
+
+对应 #496 §5 WP7（D2：Biomni 独有功能全部纳入）。本文件只记录**能指到文件/行/数据的东西**：没有证据的一律写 `none`，不把"入口存在"当成"功能已实现"。
+
+## 0. 口径
+
+- 开关清单以 `docs/biomni-rebuild/biomni-deep-audit-20261108/data/flags-35.csv`（35 行）为准，分组：billing 1 / capability 16 / compliance 2 / enterprise 6 / observability 5 / ops 5。
+- 公开 API 以 `docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json` 为准：**17 条路径 / 24 个操作**（`/experimental/tasks*`、`/experimental/files*`、`/experimental/skills*`、`/projects*`）。
+- 状态：`implemented`（代码可运行且被调用）、`ui-only`（只有入口/开关，无行为）、`none`（没有代码）。
+
+## 1. 十二个子项
+
+| 子项 | 开关 | 现有代码 | 状态 | 缺口 | 第一步 PR |
+|---|---|---|---|---|---|
+| WP7-a 自定义模型档 / 模型选择器 | `ENABLE_CUSTOM_MODEL_PROFILES`、`SHOW_MODEL_SELECTOR` | `src/lib/agent/biomni/model-route.ts`：`BIOMNI_PROVIDER_CAPABILITIES:72`、`detectSource:160`、`checkCapabilities:214` | `ui-only` | 没有"按组织保存的模型档"数据模型，没有选择器 UI；`MODEL_PROFILE` 在 `src/` 0 命中 | 先加模型档模型（组织级）+ 只读校验用 `checkCapabilities`，再做选择器 |
+| WP7-b 公开 API v1 | `API_URL` | 无：`src/app/api/` 下没有 `v1`；`api/v1` 仅出现在 `db-protocol.ts` 的外部数据库 base URL | `none` | 17 路径/24 操作、bearer API key（哈希存储、可吊销）、限流 60/120/300/600 rpm、并发 10、余额不足 `400 payment_required` | 先只做 `GET /api/v1/experimental/tasks` 一条 + API key 模型（prisma 迁移，安全审查），用 openapi 生成契约测试 |
+| WP7-c MCP 连接器 | `MCP_CONNECTORS` | `src/lib/agent/biomni/mcp-pipeline.ts`：`ToolCandidate:30`、`AllowList:40`、`ReviewState:47`、`ToolRegistration:57`（白名单 + 审核状态） | `ui-only` | 未接上游 `A1.add_mcp`；没有设置页；没有凭据加密存储 | 设置页增删条目 + 服务端只允许**预审 stdio 白名单或远程 HTTP MCP**；见 §2 安全说明 |
+| WP7-d 子代理 / 子代理 trace | `GENERAL_SUBAGENTS`、`SHOW_SUBAGENT_TRACE` | 仅设置项：`src/components/workbench/biomni/settings-panels.tsx:360,513-517`（本地 state） | `ui-only` | 没有子代理执行、没有嵌套 trace、没有计费归属 | 依赖 WP2；先定义子代理任务契约 + 嵌套 TraceTimeline 数据结构 |
+| WP7-e Auto Mode | `AUTO_MODE` | 无（`AUTO_MODE` 在 `src/` 0 命中） | `none` | 无自动执行路径 | WP2 的 `biomni` 门本身就是"无审批"，Auto Mode 可作为该门的子开关（跳过剩余确认） |
+| WP7-f 定时任务 | `CRON_JOBS` | 无（`cron` 仅出现在 `module-references.json` 与 `ingest-pubmed.ts` 的无关字符串） | `none` | 无调度器、无任务表、无预算、无连续失败停用 | 先加任务表 + 调度器 + 每任务预算（prisma 迁移，安全审查） |
+| WP7-g 分子绘制 | `DRAW_MOLECULE` | 无（`ketcher` 0 命中） | `none` | 无编辑器依赖 | 先评估 Ketcher（Apache-2.0）许可与包体积，再引入为独立懒加载组件 |
+| WP7-h AI 标识与合规 | `AI_DISCLAIMER`、`EU_AI_ACT_CONTROLS` | 只有文案层：`src/app/terms/page.tsx`、`PipelinesView.tsx`、`AtlasSurface.tsx` 的 disclaimer 文本；`ai_disclosure` 0 命中 | `none` | `Message` 表没有 `ai_disclosure` 字段，界面没有逐条标识 | prisma 迁移（新增、可回滚）+ 消息字段 + UI 徽标；安全审查 |
+| WP7-i 维护公告 | `MAINTENANCE_MODE/MESSAGE/END_TIME` | **本轮已实现**：`src/lib/runtime/maintenance.ts`、`src/app/api/health/route.ts` | `implemented`（配置 + 健康端点） | 还没有消费它的 UI 横幅（下一步：页面级 server 读取 + banner，需先定动态渲染策略） | 已完成第一步；第二步做 banner + 写操作 gate |
+| WP7-j 企业功能 | `ORG_SWITCHER`、`ENTERPRISE_*`、`CUSTOMER_BUCKETS*` | 组织模型与 API 已存在：`src/app/api/organizations/route.ts`、`invitations/*`；`OrgSwitcher` 0 命中 | `ui-only` | 没有组织切换器 UI；没有企业上传提示；没有客户自带存储桶 | 先做组织切换器（读现有 organizations API），企业上传提示随后 |
+| WP7-k 其他能力开关 | `ENABLE_APPS`、`ENABLE_CLOUD_STORAGE`、`USE_HPC_PIPELINES`、`SESSION_DETAIL_SOURCE`、`DOCS_URL` | 能力本体都有：Apps iframe（`AtlasView.tsx`）、上传/云盘（`src/app/api/uploads/init/route.ts` 等 4 条、`src/app/api/files/route.ts` 等 7 条）、HPC/天河、文档站（`src/app/docs`）；**本轮新增** `src/lib/runtime/capabilities.ts` | `implemented`（开关已可配置） | 5 个入口还没改成读 registry（能力可查询，但还没有消费方去关闭渲染） | 已完成注册表 + `/api/health` 暴露；下一步逐个把入口改成读 `readCapabilities()` |
+| WP7-l 观测 | `PRODUCT_ANALYTICS`、`DEV_RAW_TOKEN_USAGE`、`SENTRY_DSN`、`PYLON_APP_ID`、`METICULOUS_RECORDING_TOKEN` | 无（`sentry` 0 命中；`analytics` 11 个文件均为业务统计，不是事件埋点） | `none` | 无事件总线、无错误上报、无 token 用量调试页 | 先内部事件总线（只写库/日志），再接 provider |
+
+## 2. WP7-c 的安全偏离（必须登记）
+
+上游 `A1.add_mcp(config_path)` 读取 YAML 并用 `StdioServerParameters` 在**本机起子进程**。在多租户下让用户指定任意本地命令 = 远程代码执行，所以 BioAgent 不允许自由 stdio：
+
+- 只允许平台预审过的 stdio server（命令与参数来自服务端白名单，不来自用户输入）；
+- 或只允许远程 HTTP MCP（凭据加密存储、按组织隔离）。
+
+这条与上游不同，必须在 manifest 与 PR 里登记为 `divergent-security`，而不是当作 parity 缺口。
+
+## 3. 本轮已实现
+
+### 3.1 WP7-i 运行时维护配置
+
+| 文件 | 内容 |
+|---|---|
+| `src/lib/runtime/maintenance.ts` | `readMaintenanceConfig(env)`：每次调用重新读取（不做构建期内联），支持 `MAINTENANCE_*` 与 Biomni 的 `NEXT_PUBLIC_MAINTENANCE_*` 两个名字；只有显式真值才开启；`endTime` 必须能 `Date.parse` 才回显；**任何畸形输入都不抛异常** |
+| `src/app/api/health/route.ts` | `GET /api/health` 返回 `status` + `maintenance`，`cache-control: no-store`，`dynamic = "force-dynamic"` |
+| `tests/maintenance-config.test.ts` | 6 个用例：默认关、真值白名单、message 去空白、endTime 校验、畸形输入不抛、`NEXT_PUBLIC_*` 回退且普通名优先 |
+
+和 Biomni 的差异：Biomni 把这三个值编译进构建产物（改一次要重建）；BioAgent 改成运行期读取，运维改 env + 重启即可——这正是 #496 WP7-i 的要求（"做成运行时配置，不要像 Biomni 那样写死在构建里"）。
+
+### 3.2 WP7-k 运行时能力注册表
+
+`src/lib/runtime/capabilities.ts` 的 `readCapabilities(env)` 返回 `{ apps, cloudStorage, hpcPipelines, sessionDetailSource, docsUrl }`：
+
+- 默认值 = 现状（全部开启、`sessionDetailSource: "a1"`、`docsUrl: "/docs"`），引入它不改变任何行为；
+- 布尔值只认 `1/true/yes/on` 与 `0/false/no/off`，未知拼写保持默认（不会因笔误关掉功能）；
+- `SESSION_DETAIL_SOURCE` 只接受 `a1` / `trace`；
+- `DOCS_URL` 只接受站内路径或 `http(s)` URL，`javascript:` 之类直接回落默认；
+- 同样的 `NEXT_PUBLIC_*` 名字作为回退，普通名优先；
+- `GET /api/health` 现在同时返回 `maintenance` 与 `capabilities`；`tests/runtime-capabilities.test.ts` 覆盖 6 组情形。
+
+消费方（Apps iframe、云盘入口、HPC 提交、任务详情来源、文档链接）还没切换到 registry —— 那是下一个 PR，需要各自补测试。
+
+## 4. 未覆盖 / source-insufficient
+
+- 这 35 个开关的**界面抓取证据**大多只有开关名（见 `docs/biomni-parity/FLAGS-35-MAP.md`，replicate 29 / n/a 1 / n/a-infra 5，其中 20 个 replicate 项没有实现）。没有截图的功能只能做到"入口与行为对齐"，PR 的 Not claimed 必须写明"无像素参照"。
+- U1（付费账号）未决，写操作/运行中状态仍无参照；U2（模型策略）未决，影响 WP7-a 的档位设计。
