@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
 /* 复刻 /new：落地页 —— 问候 + 大输入卡 + BioAgent 应用 + Explore capabilities */
 
 const APPS = [
-  { id: "mjff", label: "MJFF T2T Parkinson's Atlas" },
+  { id: "mjff", label: "MJFF T2T Parkinson’s Atlas" },
   { id: "target-atlas", label: "Target Atlas (beta)" },
 ];
 
@@ -120,7 +120,34 @@ const CAPABILITIES = [
     prompt:
       "Run nf-core/sarek on my uploaded sequencing data for variant calling. Build and validate the samplesheet, asking me whether this is germline or tumor/normal and for missing patient/sample labels, genome reference, or variant caller. Show me the configured pipeline plan and expected outputs for approval before running it, then summarize the variant calls and QC.",
   },
+  {
+    id: "variant-calling-from-sequencing",
+    tag: "GENOMICS & GENETICS",
+    title: "Variant calling from sequencing",
+    desc: "Call variants from FASTQ / BAM (GATK / DeepVariant) to VCF.",
+    kind: "Skill",
+    skillId: "variant-calling-from-sequencing",
+    prompt:
+      "Call variants from my sequencing data (FASTQ or BAM) using GATK and DeepVariant, and produce an annotated VCF. Generate a PDF report with an intro, methods, results, conclusions and figures from all of the analyses you perform.",
+  },
+  {
+    id: "experimental-design-statistics",
+    tag: "EXPERIMENTAL DESIGN",
+    title: "Experimental design & statistics",
+    desc: "Power analysis, sample size, batch design, multiple-testing correction.",
+    kind: "Skill",
+    skillId: "experimental-design-statistics",
+    prompt:
+      "Design my experiment and the statistical analysis: power analysis, sample size, batch design and multiple-testing correction. Generate a PDF report with an intro, methods, results, conclusions and figures from all of the analyses you perform.",
+  },
 ];
+
+/** 2026-11-09 target state: these three cards are the /new default；其余卡片（含三张必留卡片）保留在数据里，可通过搜索/随机到达。 */
+const DEFAULT_CAPABILITY_IDS = [
+  "tissue-expression-specificity-safety",
+  "variant-calling-from-sequencing",
+  "experimental-design-statistics",
+] as const;
 
 function highlightMatch(text: string, query: string) {
   const needle = query.trim();
@@ -148,8 +175,8 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
   const [autoMode, setAutoMode] = useState(true);
   const [sending, setSending] = useState(false);
   const [query, setQuery] = useState("");
-  const [appRowOpen, setAppRowOpen] = useState(false);
-  const [capOpen, setCapOpen] = useState(false);
+  const [appRowOpen, setAppRowOpen] = useState(!appsCollapsed);
+  const [capOpen, setCapOpen] = useState(showCapabilities);
   const [capSeed, setCapSeed] = useState(0);
   const [nick, setNick] = useState(nickname || "");
   const areaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -249,8 +276,12 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
     }
   }, [attachedFiles, router, selectedSkill, sending, value]);
 
-  const filtered = CAPABILITIES.filter((c) => {
-    if (!query.trim()) return true;
+  const searching = Boolean(query.trim());
+  const defaultCapabilities = DEFAULT_CAPABILITY_IDS.map((id) =>
+    CAPABILITIES.find((c) => c.id === id),
+  ).filter((c): c is (typeof CAPABILITIES)[number] => Boolean(c));
+  const filtered = (searching ? CAPABILITIES : defaultCapabilities).filter((c) => {
+    if (!searching) return true;
     const q = query.trim().toLowerCase();
     return (
       c.title.toLowerCase().includes(q) ||
@@ -258,10 +289,15 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
       c.tag.toLowerCase().includes(q)
     );
   });
-  const rotated = (capSeed === 0 ? filtered : [...filtered].sort(() => Math.random() - 0.5)).slice(0, 3);
+  // 随机时从完整目录抽取，保证三张必留卡片仍然可达；默认/搜索保持目标三张。
+  const rotated = (
+    capSeed === 0 || searching
+      ? filtered
+      : [...CAPABILITIES].sort(() => Math.random() - 0.5)
+  ).slice(0, 3);
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col bg-[hsl(48_24%_96%)]">
       {/* 面包屑占位（实测 opacity-0，视觉上不出现） */}
       <div className="pointer-events-none flex flex-shrink-0 items-center gap-2 px-4 pb-4 pt-5 opacity-0">
         <span className="text-xl font-normal">快速任务</span>
@@ -269,20 +305,20 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
 
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
         <div className="flex flex-1 flex-col overflow-y-auto px-6">
-          <div className="mx-auto w-full max-w-6xl space-y-6 pt-[9vh]">
+          <div className="mx-auto w-full max-w-[770px] space-y-6 pt-16">
             {/* 问候 */}
-            <div className="mb-9 text-left">
+            <div className="mb-8 text-left">
               <div className="mb-2 flex items-center gap-3">
-                <BrandMark size={50} />
-                <h1 className="text-[40px] font-bold leading-tight">{greeting}</h1>
+                <BrandMark size={38} />
+                <h1 className="text-[30px] font-bold leading-tight">{greeting}</h1>
               </div>
-              <p className="mb-3 text-lg text-muted-foreground">
+              <p className="mb-3 text-sm text-muted-foreground">
                 我是 BioAgent，您的虚拟研究协作者——专为推理、计算和迭代而设计。
               </p>
             </div>
 
             {/* 输入卡 */}
-            <div className="relative overflow-visible rounded-2xl border border-border bg-background shadow-lg">
+            <div className="relative overflow-visible rounded-2xl border border-border/60 bg-[hsl(48_24%_96%)] shadow-lg">
               {selectedSkill ? (
                 <div className="flex flex-wrap gap-1.5 px-4 pt-3">
                   <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-[#d9dc9a] bg-[#f3f59a] px-2 py-0.5 text-[11px] text-[#3c4418]">
@@ -337,7 +373,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                     }
                   }}
                   className="w-full resize-none overflow-y-auto whitespace-pre-wrap break-words bg-transparent px-4 pb-2 pt-4 text-base leading-normal outline-none"
-                  style={{ minHeight: 280 }}
+                  style={{ minHeight: 169 }}
                 />
               </div>
 
@@ -421,7 +457,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
               </div>
             </div>
 
-            <div className="flex justify-end">
+            <div className="-mt-2.5 flex justify-end">
               <button type="button" className="text-xs text-muted-foreground">
                 我在
                 <span className="text-foreground underline decoration-dotted underline-offset-4">
@@ -432,7 +468,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
             </div>
 
             {/* BioAgent 应用 */}
-            <section className="space-y-2.5">
+            <section className="-mt-2 space-y-2.5">
               <div className="flex min-h-8 items-center gap-2">
                 <button
                   type="button"
@@ -455,7 +491,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                       type="button"
                       aria-label={a.label}
                       onClick={() => router.push(`/workbench/apps/${a.id}`)}
-                      className="flex items-center gap-2.5 rounded-lg border border-border/50 bg-background px-3 py-2.5 text-left transition-colors hover:bg-muted/50"
+                      className="flex items-center gap-2.5 rounded-lg border border-border/50 bg-[hsl(48_24%_96%)] px-3 py-2.5 text-left transition-colors hover:bg-muted/50"
                     >
                       <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-md bg-muted">
                         <LayoutDashboard className="h-[15px] w-[15px] text-muted-foreground" />
@@ -472,7 +508,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
             </section>
 
             {/* Explore capabilities */}
-            {showCapabilities ? <div className="space-y-3 pt-2">
+            {showCapabilities ? <div className="space-y-3">
               <div className="flex min-h-8 items-center gap-2">
                 <button
                   type="button"
@@ -516,7 +552,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                           setSelectedSkill(c.skillId ? { id: c.skillId, name: c.title } : null);
                           requestAnimationFrame(() => areaRef.current?.focus());
                         }}
-                        className="group flex min-h-[112px] flex-col gap-1.5 rounded-lg border border-border/50 bg-background p-3.5 text-left transition-colors hover:bg-muted/50"
+                        className="group flex min-h-[118px] flex-col gap-1.5 rounded-lg border border-border/50 bg-[hsl(48_24%_96%)] p-3.5 text-left transition-colors hover:bg-muted/50"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-mono text-[9.5px] uppercase tracking-wider text-muted-foreground">
