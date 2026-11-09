@@ -9,6 +9,7 @@ import type { AtlasPayload } from "@/lib/atlas/serve";
 import { AppChatColumn } from "./atlas/AppChatColumn";
 import { AppPanelChrome } from "./atlas/AppPanelChrome";
 import { APP_META, isAppId, type AppId } from "./atlas/app-meta";
+import { appBundleHref, useAppBridge } from "./atlas/use-app-bridge";
 
 export type AtlasLoad =
   | { status: "available"; payload: AtlasPayload }
@@ -44,88 +45,12 @@ function isPayload(value: Record<string, unknown>): boolean {
  * the right (tab strip, breadcrumb, captured app surface). The licensed-data dashboard
  * below stays available for app ids that are not part of the capture set.
  */
-const appQueryCache = new Map<AppId, Promise<Array<{ sql: string; data: unknown }>>>();
-
-function loadAppQueryData(appId: AppId) {
-  let pending = appQueryCache.get(appId);
-  if (!pending) {
-    pending = fetch(`/bioagent-apps/${appId === "mjff" ? "mjff" : "atlas"}/app-query-data.json`, {
-      cache: "force-cache",
-    })
-      .then((response) => (response.ok ? response.json() : []))
-      .catch(() => []);
-    appQueryCache.set(appId, pending);
-  }
-  return pending;
-}
-
-function replyToApp(source: MessageEventSource | null, message: unknown) {
-  if (!source || typeof (source as Window).postMessage !== "function") return;
-  (source as Window).postMessage(message, "*");
-}
-
 export function AtlasAppPage({ appId }: { appId: AppId }) {
   const meta = APP_META[appId];
-  const [breadcrumb, setBreadcrumb] = useState(meta.breadcrumb);
-
   // The captured app bundles are the only faithful implementation of the app surface:
   // keep the parent-side bridge active in every environment so the iframe can answer
   // its app.query / app.getFileUrl handshake during local verification as well.
-  useEffect(() => {
-    const onMessage = (event: MessageEvent) => {
-      const message = event.data as {
-        type?: string;
-        requestId?: string;
-        operation?: string;
-        payload?: { sql?: string; path?: string };
-        protocolVersion?: number;
-        frameSessionId?: string;
-      } | null;
-      if (!message || typeof message !== "object") return;
-      if (message.type === "phylo-app-command" && message.operation === "app.setViewState") {
-        replyToApp(event.source, {
-          type: "phylo-app-command-result",
-          protocolVersion: message.protocolVersion ?? 1,
-          frameSessionId: message.frameSessionId,
-          requestId: message.requestId,
-          ok: true,
-        });
-        return;
-      }
-      if (message.type !== "phylo-app-request") return;
-      if (message.operation === "app.getFileUrl") {
-        const name = String(message.payload?.path || "").split("/").pop() || "";
-        replyToApp(event.source, {
-          type: "phylo-app-response",
-          requestId: message.requestId,
-          ok: Boolean(name),
-          data: name ? `/bioagent-apps/atlas/fonts/${encodeURIComponent(name)}` : undefined,
-          error: name ? undefined : "missing path",
-        });
-        return;
-      }
-      if (message.operation === "app.query") {
-        void loadAppQueryData(appId).then((rows) => {
-          const sql = String(message.payload?.sql || "");
-          const hit =
-            rows.find((row) => row.sql === sql) ||
-            rows.find((row) => sql.includes("jsonb_build_object('targets'") && row.sql.includes("jsonb_build_object('targets'")) ||
-            rows.find((row) => sql.includes("target_profiles") && row.sql.includes("target_profiles")) ||
-            rows.find((row) => sql.includes("dashboard_profile_parameter") && row.sql.includes("dashboard_profile_parameter")) ||
-            rows.find((row) => sql.includes("exact_match") && row.sql.includes("exact_match"));
-          replyToApp(event.source, {
-            type: "phylo-app-response",
-            requestId: message.requestId,
-            ok: Boolean(hit),
-            data: hit?.data,
-            error: hit ? undefined : "query snapshot not captured",
-          });
-        });
-      }
-    };
-    window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
-  }, [appId]);
+  useAppBridge(appId);
 
   return (
     <div className="flex h-full min-h-0 w-full overflow-hidden bg-background">
@@ -135,10 +60,10 @@ export function AtlasAppPage({ appId }: { appId: AppId }) {
         <AppChatColumn welcome={meta.welcome} bullets={meta.bullets} hint={meta.hint} />
       </div>
       <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
-        <AppPanelChrome tabTitle={meta.tabTitle} breadcrumb={breadcrumb}>
+        <AppPanelChrome tabTitle={meta.tabTitle} breadcrumb={meta.breadcrumb}>
           <iframe
             title={meta.tabTitle}
-            src={`/bioagent-apps/${appId === "mjff" ? "mjff" : "atlas"}/index.html`}
+            src={appBundleHref(appId)}
             className="h-full w-full border-0 bg-white"
           />
         </AppPanelChrome>
