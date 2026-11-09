@@ -27,6 +27,8 @@ export type RuntimeCapabilities = {
   sessionDetailSource: SessionDetailSource;
   /** Public docs entry point. */
   docsUrl: string;
+  /** Molecular drawing entry in the composer (WP7-g). */
+  drawMolecule: boolean;
 };
 
 const DEFAULTS: RuntimeCapabilities = {
@@ -35,6 +37,7 @@ const DEFAULTS: RuntimeCapabilities = {
   hpcPipelines: true,
   sessionDetailSource: "a1",
   docsUrl: "/docs",
+  drawMolecule: false,
 };
 
 const TRUTHY = new Set(["1", "true", "yes", "on"]);
@@ -76,5 +79,6 @@ export function readCapabilities(env: NodeJS.ProcessEnv = process.env): RuntimeC
     hpcPipelines: booleanFlag(env, ["USE_HPC_PIPELINES", "NEXT_PUBLIC_USE_HPC_PIPELINES"], DEFAULTS.hpcPipelines),
     sessionDetailSource,
     docsUrl: docsUrl(env),
+    drawMolecule: booleanFlag(env, ["DRAW_MOLECULE", "NEXT_PUBLIC_ENABLE_DRAW_MOLECULE"], DEFAULTS.drawMolecule),
   };
 }

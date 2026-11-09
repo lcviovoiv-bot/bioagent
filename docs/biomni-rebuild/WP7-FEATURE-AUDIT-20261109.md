@@ -18,7 +18,7 @@
 | WP7-d 子代理 / 子代理 trace | `GENERAL_SUBAGENTS`、`SHOW_SUBAGENT_TRACE` | 仅设置项：`src/components/workbench/biomni/settings-panels.tsx:360,513-517`（本地 state） | `ui-only` | 没有子代理执行、没有嵌套 trace、没有计费归属 | 依赖 WP2；先定义子代理任务契约 + 嵌套 TraceTimeline 数据结构 |
 | WP7-e Auto Mode | `AUTO_MODE` | 无（`AUTO_MODE` 在 `src/` 0 命中） | `none` | 无自动执行路径 | WP2 的 `biomni` 门本身就是"无审批"，Auto Mode 可作为该门的子开关（跳过剩余确认） |
 | WP7-f 定时任务 | `CRON_JOBS` | 无（`cron` 仅出现在 `module-references.json` 与 `ingest-pubmed.ts` 的无关字符串） | `none` | 无调度器、无任务表、无预算、无连续失败停用 | 先加任务表 + 调度器 + 每任务预算（prisma 迁移，安全审查） |
-| WP7-g 分子绘制 | `DRAW_MOLECULE` | 无（`ketcher` 0 命中） | `none` | 无编辑器依赖 | 先评估 Ketcher（Apache-2.0）许可与包体积，再引入为独立懒加载组件 |
+| WP7-g 分子绘制 | `DRAW_MOLECULE` | **本轮新增** `src/lib/runtime/molecule-input.ts` + Composer 的 SMILES 入口（`shell.tsx`，按 `drawMolecule` 开关显示） | `implemented`（输入 + 提示词块；无图形编辑器） | 没有结构式渲染/编辑（Ketcher 等第三方编辑器未引入） | 已完成第一步；若需要画布编辑，再评估 Ketcher（Apache-2.0）许可与包体积后懒加载引入 |
 | WP7-h AI 标识与合规 | `AI_DISCLAIMER`、`EU_AI_ACT_CONTROLS` | 只有文案层：`src/app/terms/page.tsx`、`PipelinesView.tsx`、`AtlasSurface.tsx` 的 disclaimer 文本；`ai_disclosure` 0 命中 | `none` | `Message` 表没有 `ai_disclosure` 字段，界面没有逐条标识 | prisma 迁移（新增、可回滚）+ 消息字段 + UI 徽标；安全审查 |
 | WP7-i 维护公告 | `MAINTENANCE_MODE/MESSAGE/END_TIME` | `src/lib/runtime/maintenance.ts`、`maintenance-view.ts`、`maintenance-banner.tsx`（挂在根 layout）、`maintenance-gate.ts`（写操作 gate）、`src/app/api/health/route.ts` | `implemented`（配置 + 端点 + 横幅 + 写操作 gate） | 无 | 已完成 |
 | WP7-j 企业功能 | `ORG_SWITCHER`、`ENTERPRISE_*`、`CUSTOMER_BUCKETS*` | 组织模型与 API 已存在：`src/app/api/organizations/route.ts`、`invitations/*`；`OrgSwitcher` 0 命中 | `ui-only` | 没有组织切换器 UI；没有企业上传提示；没有客户自带存储桶 | 先做组织切换器（读现有 organizations API），企业上传提示随后 |
@@ -108,3 +108,13 @@
 - `maintenance-http.ts` 的 `maintenanceBlocked(route)` 在拒绝写操作时记录 `maintenance.write_blocked`（带 route），5 个写入口共用，所以事件总线有真实消费方。
 
 换 sink（Sentry / Pylon / 日志管道）时只改 `recordAnalyticsEvent`，调用点不动。
+### 3.7 分子绘制入口（WP7-g 第一步）
+
+不引入第三方化学编辑器，先把"可安全上线"的那一半做完：
+
+- `src/lib/runtime/molecule-input.ts`：`sanitizeSmiles()`（trim、≤256 字符、只允许 SMILES 常用 ASCII 字符集；**拒绝而不是改写**非法输入）、`moleculePromptBlock()`（生成 `Molecule (SMILES):\n<smiles>\nPlease analyze this molecule.`）。
+- Composer（`src/components/workbench/biomni/shell.tsx`）新增 `drawMolecule` 开关：关闭时按钮不渲染；打开后点烧瓶图标插入面板，输入 SMILES → 校验 → 生成提示词块追加到输入框，非法输入在面板内提示，不发送。
+- capabilities 新增 `drawMolecule`（`DRAW_MOLECULE` / `NEXT_PUBLIC_ENABLE_DRAW_MOLECULE`，默认 **false**），两个任务页把它传给 `ChatView`。
+- 测试：`tests/molecule-input.test.ts` 6 用例（合法、空、超长、非法字符、块格式、非法输入抛错）；`tests/runtime-capabilities.test.ts` 增加开关默认关/打开的用例。
+
+未做：结构式渲染与画布编辑（需要第三方编辑器）；没有像素参照（Biomni 的该功能抓取证据只有开关名）。

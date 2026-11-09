@@ -41,6 +41,7 @@ export default async function TaskPage({
         capturedSession={capturedSession}
         biomniGate={a1GateMode() === "biomni"}
         sessionDetailSource={readCapabilities().sessionDetailSource}
+        drawMolecule={readCapabilities().drawMolecule}
       />
     </BioAgentShell>
   );

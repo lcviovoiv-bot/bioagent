@@ -607,12 +607,15 @@ function BiomniExecutorPanel({
   sending,
   onClose,
   sessionDetailSource = "trace",
+  drawMolecule = false,
 }: {
   liveEvents: A1StreamEvent[];
   persisted?: ChatMessage;
   sending: boolean;
   onClose: () => void;
   sessionDetailSource?: SessionDetailSource;
+  /** WP7-g: molecular drawing entry (from runtime capabilities). */
+  drawMolecule?: boolean;
 }) {
   const events = liveEvents.length ? liveEvents : persisted?.a1Events ?? [];
   const live = liveEvents.length > 0;
@@ -2380,6 +2383,7 @@ export function ChatView({
   capturedSession,
   biomniGate = false,
   sessionDetailSource = "trace",
+  drawMolecule = false,
 }: {
   conversationId: string;
   taskTitle: string;
@@ -2392,6 +2396,8 @@ export function ChatView({
    */
   biomniGate?: boolean;
   sessionDetailSource?: SessionDetailSource;
+  /** WP7-g: molecular drawing entry (from runtime capabilities). */
+  drawMolecule?: boolean;
 }) {
   // Conversation-local drafts, requests and errors must not survive a switch.
   return (
@@ -2403,6 +2409,7 @@ export function ChatView({
       capturedSession={capturedSession}
       biomniGate={biomniGate}
       sessionDetailSource={sessionDetailSource}
+      drawMolecule={drawMolecule}
     />
   );
 }
@@ -2414,6 +2421,7 @@ function ChatSession({
   capturedSession,
   biomniGate = false,
   sessionDetailSource = "trace",
+  drawMolecule = false,
 }: {
   conversationId: string;
   taskTitle: string;
@@ -2421,6 +2429,8 @@ function ChatSession({
   capturedSession?: CapturedBiomniSession;
   biomniGate?: boolean;
   sessionDetailSource?: SessionDetailSource;
+  /** WP7-g: molecular drawing entry (from runtime capabilities). */
+  drawMolecule?: boolean;
 }) {
   const router = useRouter();
   const { t } = useI18n();
@@ -2962,6 +2972,7 @@ function ChatSession({
               onModelChange={setModelAnchor}
               tip={t(TIPS[tipIndex])}
               onFilesChanged={loadFiles}
+              drawMolecule={drawMolecule}
             />
             </div>
             </div>

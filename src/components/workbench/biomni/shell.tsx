@@ -16,6 +16,7 @@ import {
   FileJson,
   FileSpreadsheet,
   FileText,
+  FlaskConical,
   FolderOpen,
   House,
   LayoutGrid,
@@ -39,6 +40,7 @@ import Link from "next/link";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { useI18n, T } from "@/lib/i18n";
 import { uploadFiles } from "@/lib/uploads/client";
+import { MAX_SMILES_LENGTH, moleculePromptBlock, sanitizeSmiles } from "@/lib/runtime/molecule-input";
 
 /* ------------------------------------------------------------------ *
  * 纵向图标栏 · w-[60px]
@@ -585,6 +587,7 @@ export function Composer({
   onModelChange,
   tip,
   onFilesChanged,
+  drawMolecule = false,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -599,12 +602,17 @@ export function Composer({
   tip: string;
   /** 上传文件后回调（用于刷新云盘/侧栏文件列表） */
   onFilesChanged?: () => void;
+  /** WP7-g: 分子绘制入口（SMILES），由服务端 capabilities 传入。 */
+  drawMolecule?: boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement | null>(null);
   const { t } = useI18n();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
+  const [moleculeOpen, setMoleculeOpen] = useState(false);
+  const [moleculeValue, setMoleculeValue] = useState("");
+  const [moleculeError, setMoleculeError] = useState("");
 
   const handleFiles = useCallback(
     async (list: FileList | File[]) => {
@@ -661,6 +669,56 @@ export function Composer({
           <div className="rounded-lg border border-border bg-card text-card-foreground shadow-lg">
             <div className="p-2">
               <div className="flex flex-col gap-0">
+                {moleculeOpen ? (
+                  <div className="mb-2 rounded-md border border-border bg-muted/40 p-2" data-molecule-input="true">
+                    <div className="mb-1 text-[11px] font-medium text-foreground/80">分子 SMILES</div>
+                    <textarea
+                      value={moleculeValue}
+                      onChange={(event) => {
+                        setMoleculeValue(event.target.value);
+                        setMoleculeError("");
+                      }}
+                      rows={2}
+                      maxLength={MAX_SMILES_LENGTH}
+                      aria-label="SMILES"
+                      placeholder="例如 CCO 或 c1ccccc1"
+                      className="w-full resize-none rounded border border-border bg-background px-2 py-1 font-mono text-xs outline-none focus:ring-1 focus:ring-ring"
+                    />
+                    {moleculeError ? <p className="mt-1 text-[11px] text-destructive">{moleculeError}</p> : null}
+                    <div className="mt-1 flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMoleculeOpen(false);
+                          setMoleculeError("");
+                        }}
+                        className="rounded px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground"
+                      >
+                        取消
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const parsed = sanitizeSmiles(moleculeValue);
+                          if (!parsed.ok) {
+                            setMoleculeError(
+                              parsed.error === "empty" ? "请输入 SMILES" : parsed.error === "too_long" ? "SMILES 过长" : "SMILES 含非法字符",
+                            );
+                            return;
+                          }
+                          const block = moleculePromptBlock(parsed.smiles);
+                          onChange(value.trim() ? `${value.replace(/\s+$/, "")}\n\n${block}` : block);
+                          setMoleculeOpen(false);
+                          setMoleculeValue("");
+                          setMoleculeError("");
+                        }}
+                        className="rounded bg-primary px-2 py-1 text-[11px] font-medium text-primary-foreground hover:bg-primary/90"
+                      >
+                        插入
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
                 <div className="relative w-full">
                   {!value && (
                     <div className="pointer-events-none absolute left-4 top-2 text-base text-muted-foreground">
@@ -695,6 +753,20 @@ export function Composer({
                     >
                       <Plus className="h-4 w-4" />
                     </button>
+                    {drawMolecule ? (
+                      <button
+                        type="button"
+                        aria-label="Draw molecule"
+                        title="分子 SMILES"
+                        onClick={() => {
+                          setMoleculeOpen((open) => !open);
+                          setMoleculeError("");
+                        }}
+                        className="inline-flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                      >
+                        <FlaskConical className="h-4 w-4" />
+                      </button>
+                    ) : null}
                     {uploading && (
                       <span className="text-xs text-muted-foreground"><T>{"上传中…"}</T></span>
                     )}
