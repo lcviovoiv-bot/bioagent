@@ -269,9 +269,9 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
 
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
         <div className="flex flex-1 flex-col overflow-y-auto px-6">
-          <div className="mx-auto w-full max-w-6xl space-y-6 pt-[13vh]">
+          <div className="mx-auto w-full max-w-6xl space-y-6 pt-[9vh]">
             {/* 问候 */}
-            <div className="text-left">
+            <div className="mb-9 text-left">
               <div className="mb-2 flex items-center gap-3">
                 <BrandMark size={50} />
                 <h1 className="text-[40px] font-bold leading-tight">{greeting}</h1>
