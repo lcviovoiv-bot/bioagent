@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
+  CalendarClock,
   CreditCard,
   Database,
   FolderKanban,
@@ -38,6 +39,12 @@ const GROUPS: { titleKey: MessageKey; items: NavItem[] }[] = [
       { href: "/workbench/projects", labelKey: "settings.projects", icon: FolderKanban },
       { href: "/settings?section=team", labelKey: "settings.team", icon: Users, section: "team" },
       { href: "/settings?section=billing", labelKey: "settings.usage", icon: CreditCard, section: "billing" },
+      {
+        href: "/settings?section=scheduled",
+        labelKey: "settings.scheduledTasks",
+        icon: CalendarClock,
+        section: "scheduled",
+      },
     ],
   },
   {

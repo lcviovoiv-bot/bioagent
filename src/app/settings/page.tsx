@@ -10,6 +10,8 @@ import {
   ProfilePanel,
 } from "@/components/workbench/biomni/settings-panels";
 import { OrganizationTeamPanel } from "@/components/workbench/biomni/OrganizationTeamPanel";
+import { ScheduledTasksPanel } from "@/components/settings/scheduled-tasks-panel";
+import { readCapabilities } from "@/lib/runtime/capabilities";
 
 export const metadata: Metadata = {
   title: { absolute: "设置 · BioAgent Lab" },
@@ -24,6 +26,7 @@ export default async function SettingsPage({
 }) {
   const { section = "billing" } = await searchParams;
   const panel =
+    section === "scheduled" ? <ScheduledTasksPanel enabled={readCapabilities().cronJobs} /> :
     section === "personalization" ? <PersonalizationPanel /> :
     section === "team" ? <OrganizationTeamPanel /> :
     section === "connectors" ? <ConnectorsPanel /> :
