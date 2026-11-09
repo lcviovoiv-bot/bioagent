@@ -416,6 +416,9 @@ BioAgent 没有独立的"上传文件"表：项目输入数据在 `Dataset`（�
 
 ### f 定时任务执行器（PR #536）
 
+> 注：本节是第二批评审时的记录；其中的 `queued` 载体、`consumer:"scheduled-chat-turn-pending"` 交接点与“未做消费方”结论已被 **§5（第三批）** 取代：载体改为 `waiting_for_approval`，消费方已接入（`BIOGENIUS_SCHEDULER_CONSUMER=engine`）。
+
+
 - `scheduled-task.leaseToken/leaseUntil`（加性迁移，解析器扩展为也接受可空 TEXT/DATETIME，仍拒绝非 ADD COLUMN）；`prisma/sql` 与 `ADDITIVE_SQLITE_SQL` 逐字节一致（LF）。
 - `scheduled-task-runner.ts`：单条条件 UPDATE 原子 claim（active + due + 租约过期才抢），count===1 才执行；事务内建 Conversation + user Message + `AgentRun(queued, engineVersion=scheduled-task-v1, idempotencyKey=<task>:<occurrence>, budgetJson={"maxCostFen":n})`；完成后更新 lastRunAt/nextRunAt、afterRun 失败策略、只释放自己的租约；不冻结/不扣费/不写钱包。
 - `scripts/run-scheduled-tasks.ts`：一次 tick；`BIOGENIUS_SCHEDULER_ENABLED !== "1"` 时 dry-run 零写库；批次/租期 env 可配。
@@ -443,3 +446,44 @@ BioAgent 没有独立的"上传文件"表：项目输入数据在 `Dataset`（�
 - **触发面**：仍只有 `PATCH /api/subagents/[id]`（session user + 同源 + 子任务/父 run 双 owner 过滤），没有新增匿名入口；预算上限 `MAX_BUDGET_FEN=¥500` 与父 run 剩余预算由执行器继续校验。runner 解析在 `runSubagentTask()` 内完成（显式注入 → `configureSubagentRunner()` → env 开关），PATCH 路由本身无需改动。
 - **测试**：`tests/subagent-runner-default.test.ts` 15 用例（成功+记账、max_tokens 受预算/上限夹紧、tier/回退、超预算记账后报错、网络/超时结构化失败、配置缺失、预算 0、预算过小、无账单、记账失败、空答案仍记账、prompt 截断、env 开关、无凭据 fail-closed）；全部注入 fake LLM/billing，不发起真实网络调用、不产生费用。
 - **风险/未做**：①「UTF-8 字节 ≥ token 数」是保守上界假设，若未来换非字节级 tokenizer 需复核；②记账依赖父会话存在 running `TaskBill`，没有 chat job 的子任务会 `billing_unavailable`（设计上拒绝未记账花费）；③没有流式输出与工具调用（有界单轮）；④嵌套 trace 前端渲染仍未做；⑤启用完全由 operator env 控制，默认关闭。
+
+## 5. WP7-f 真实消费方接入（scheduled-chat-turn，2026-11-09 第三批）
+
+本节取代上文 §4.4 与「未做：scheduled-chat-turn 消费方」的结论：第二批评审后，事件交接点现在有真实消费者。仍未部署、仍未在生产启用。
+
+### 5.1 消费方契约（`src/lib/workflow/scheduled-chat-turn.ts`）
+
+- 载体 run 生命周期：`waiting_for_approval`（待消费；`scripts/agent-run-worker.ts` 不领取该状态）→ `running`（消费方 CAS 抢占，带 `workerLeaseToken`/`workerLeaseUntil`）→ `completed`（回合真实跑完）或 `failed`（回合失败/预算拒绝/结果未知）。第二批评审时插入的是 `queued` 载体，本批改为 `waiting_for_approval`，避免普通 worker 抢先把它按 `approved_revision_missing` 失败。
+- 证据是 append-only 事件（`AgentRunEvent`，现有契约）：
+  - `scheduled_task_enqueued`（第二步写入，payload.consumer 由 `scheduled-chat-turn-pending` 改为 **`scheduled-chat-turn-engine`**）；
+  - `scheduled_task_turn_started`（抢占成功后、调引擎前写，崩溃恢复用）；
+  - `scheduled_task_consumed`（成功；payload 含 `engineRunId`、`conversationId`、`budgetFen`、`budgetCapFen`、`durationMs`、`replyChars`）；
+  - `scheduled_task_turn_failed`（失败；payload 含 `code`、`message`(≤200 字)、`budgetFen`、`budgetCapFen`、`durationMs`）。
+- 幂等：候选只取 `engineVersion="scheduled-task-v1" && planId=null` 且状态为 `waiting_for_approval` 或租约过期的 `running`；已存在 consumed/failed 事件的载体直接跳过；抢占用单条 `updateMany(status=waiting_for_approval → running)`，`count===1` 才执行。并发两个消费实例只会有一个跑。
+- 崩溃恢复：有 `turn_started` 事件但租约过期的载体**不重跑**（避免二次扣费），记 `scheduled_turn_outcome_unknown` 失败并 `afterRun` 计数，交运维从事件链核对。
+- 失败计数归消费方：成功 `afterRun(current,false)` 清零；失败/未知 `afterRun(current,true)` 计数，第 5 次把任务置 `disabled`。执行器的入队成功不再清零失败计数（入队≠回合成功），见 `finishScheduledTask(..., resetFailureCount)`。
+
+### 5.2 引擎入口与计费通道调研结论
+
+- 真实回合走 **`runZhisheng`**（`src/lib/agent/engine.ts`）——与 `POST /api/chat` 完全同一入口，不新造调度/计费语义：`query`、`userId`、`conversationId`（用载体 run 上第二步创建的会话）、`billingRequest`（计费权威所在）、`autoStart=true`（Biomni 式起草即开始）。
+- `/api/chat` 的会话/项目规则由引擎自己保证：`conversationId` 属于该用户时复用，取会话 `projectId`；无项目时 `ensureProject(userId)`；载体 run 已经带 `conversationId`+`projectId`，所以不需要在这里另建项目/会话。
+- 计费通道（未改动）：`autoStart` → `startChatPlan` → `confirmA1ChatPlan` → `POST /api/agent-runs`（建 run + revision，预算 `maxCostFen=runtimeCostCeiling(plan)`）→ `POST /api/agent-runs/[id]/plans/[revision]/approve` → `fundApprovedRuntime`（frozen 门=钱包冻结；biomni 门=usage 账单）→ worker 执行 → 终态按 usage/冻结账本结算。会话级 token 记账 `addTokenFen` 只在 `Conversation.jobId` 绑定运行中账单时累加，同样走既有实现。
+- 调度进程没有浏览器会话：消费方用**现有登录机制** `createUserSession(userId)` 铸一个短时会话（durable `Session` 行 + 签名 token，与登录/登出同一套），作为该回合的 `billingRequest`，回合结束立即 `revokeUserSessionToken` 撤销。它不是新凭证类型、不能跨回合复用，失败也会在 finally 撤销。
+- **门控差异（重要）**：biomni 门下 A1 运行以 usage 账单入账、不调用 Go `/v1/wallet/freeze`，所以该请求足够完成 funding；frozen 门下 `freezeForPlanConfirm` 仍要 Go 会话 cookie（`/v1/wallet/freeze`），调度进程没有该 cookie → 会在 funding 处 401 失败（不扣费、不会半冻）。因此真实联动要求 `BIOGENIUS_A1_GATE=biomni`；frozen 模式保持既有的“无服务级 funding 通道”限制，本 PR 不新造。
+- 预算映射（`scheduledTurnBudgetCap` / `withScheduledTurnBudgetCap`）：task `budgetFen`（0=账号默认）映射到既有回合级上限 `BIOGENIUS_A1_TURN_COST_LIMIT_FEN`（`src/lib/agent/runtime/biomni-cost-guard.ts`），取值 `min(部署上限, budgetFen)`，**只会收紧不会放宽**；仅在该消费进程的单次回合期间设置并恢复（调度进程一次性、串行执行、不服务 HTTP）。超限由既有 funding guard 抛 `a1_turn_cost_limit_exceeded`/`payment_required`，引擎把它写进回复；消费方检测到“已起草计划但没有 run”且回复含预算文案时记 `scheduled_budget_exceeded` 失败（预算拒绝=失败并计数）。
+- 注意：真实回合会产生真实模型费用（这是“真实联动”的目的）；测试全部注入 fake runner，从不调用默认 runner。
+
+### 5.3 启用步骤（仍未部署）
+
+1. `biogenius.env` 保持 `BIOGENIUS_SCHEDULER_ENABLED=0` 先看 dry-run；
+2. 设置 `BIOGENIUS_A1_GATE=biomni`（真实 funding 需要；WP2 默认值翻转另议）；
+3. 设置 `BIOGENIUS_SCHEDULER_CONSUMER=engine`（缺省=`pending`，保持第二批评审的交接点行为不变）；
+4. 用 `BIOGENIUS_SCHEDULER_CONSUMER_BATCH=1`（1..5）先单条观察 `scheduled_task_turn_started/consumed` 事件与任务卡；
+5. 再 `BIOGENIUS_SCHEDULER_ENABLED=1` 打开 timer；回滚 = 把 `CONSUMER` 退回 `pending` 或 `ENABLED=0`（载体 run 仍是 `waiting_for_approval`，不会被普通 worker 领走）。
+6. 若需保留第二批评审的旧载体（`status=queued`）：消费方不处理它们，普通 worker 仍会以 `approved_revision_missing` 失败；生产从未部署过第二批评审，无存量。
+
+### 5.4 失败处理与测试
+
+- 失败路径：候选任务缺失/会话缺失 → 跳过（不改状态，等运维）；`turn_started` 后失败 → `failed` + 事件 + 任务计数；`turn_started` 后崩溃 → `scheduled_turn_outcome_unknown`（不重跑）；预算拒绝 → `scheduled_budget_exceeded`；引擎其它错误 → `scheduled_turn_failed`（message 截断 200 字）。
+- 测试 `tests/scheduled-chat-turn.test.ts`（12 例，真实 SQLite，全部 fake runner）：预算映射上界/只收紧、env 只在回合内生效并恢复、只认本 engineVersion、dry-run 零写库、成功消费与事件链、成功清零失败计数、重复消费幂等、并发消费只跑一次、预算拒绝写失败、连续 5 次引擎失败禁用、崩溃未知结果不重跑、任务被删时跳过。`tests/scheduled-task-executor.test.ts` 同步更新载体状态与失败计数语义（32 例）。
+- 未做/风险：frozen 门无服务级 funding 通道（需 owner 决定是否新增 service token 计费通道）；消费方默认单条串行，长回合可能跨多个 timer tick，靠 15min 租约与 `outcome_unknown` 兜底；`createUserSession` 每回合铸/撤会话会在 `Session` 表留已撤销行（与登录/登出同量级，运维可清理）；定时任务 UI 仍无；未部署、未启用 timer。

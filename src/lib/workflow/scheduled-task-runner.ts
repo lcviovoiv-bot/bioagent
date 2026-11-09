@@ -23,9 +23,10 @@ import {
  *  1. find due tasks (`status=active`, `nextRunAt <= now`) that are not leased
  *     or whose lease expired;
  *  2. claim exactly one with a single conditional UPDATE (`count === 1`);
- *  3. enqueue the occurrence as a queued AgentRun bound to a conversation and
- *     a user message — this is the runtime contract the rest of the system
- *     already understands (it never drives billing directly);
+ *  3. enqueue the occurrence as a carrier `AgentRun` (status
+ *     `waiting_for_approval`, engineVersion `scheduled-task-v1`) bound to a
+ *     conversation and a user message; the scheduled-chat-turn consumer (or,
+ *     without it, the documented dry-run handoff) owns turning it into a turn;
  *  4. advance `lastRunAt`/`nextRunAt`, apply the `afterRun` failure policy
  *     (five consecutive failures disable the task) and release the lease.
  *
@@ -118,7 +119,8 @@ function schedulerProjectName(task: ScheduledTaskRow): string {
  * Enqueue one occurrence.
  *
  * Contract: a `Conversation` owned by the user, one user `Message` carrying the
- * prompt, and a `queued` `AgentRun` whose `idempotencyKey` is derived from the
+ * prompt, and a carrier `AgentRun` (`waiting_for_approval`,
+ * engineVersion `scheduled-task-v1`) whose `idempotencyKey` is derived from the
  * task id and the exact scheduled occurrence. `budgetJson` is mapped from
  * `budgetFen`; no wallet freeze, charge or ledger write happens here.
  *
@@ -203,7 +205,12 @@ export async function enqueueScheduledTurn(input: {
         userId: task.userId,
         projectId,
         conversationId,
-        status: "queued",
+        // The scheduled-chat-turn consumer owns this carrier run. It uses
+        // `waiting_for_approval` (not `queued`) so scripts/agent-run-worker.ts
+        // cannot claim it and fail it as an approved-revision-less run before
+        // the consumer picks it up. The consumer transitions it to `running`
+        // and then `completed`/`failed`.
+        status: "waiting_for_approval",
         engineVersion: SCHEDULED_RUN_ENGINE_VERSION,
         idempotencyKey,
         inputHash,
@@ -222,9 +229,9 @@ export async function enqueueScheduledTurn(input: {
           scheduledFor: scheduledFor.toISOString(),
           intervalMinutes: task.intervalMinutes,
           budgetFen: task.budgetFen,
-          // A scheduled CHAT turn has no plan yet, so no in-repo consumer can
-          // execute it today. See the audit doc; the event is the handoff.
-          consumer: "scheduled-chat-turn-pending",
+          // Handoff point for src/lib/workflow/scheduled-chat-turn.ts
+          // (BIOGENIUS_SCHEDULER_CONSUMER=engine).
+          consumer: "scheduled-chat-turn-engine",
         }),
       },
     });
@@ -235,6 +242,11 @@ export async function enqueueScheduledTurn(input: {
 /**
  * Close one claimed occurrence: advance the schedule, apply the failure policy
  * and release the lease in one UPDATE that only succeeds for our own token.
+ *
+ * `resetFailureCount` is false for the enqueue step: a successful enqueue only
+ * means the occurrence was handed to the consumer, not that the turn succeeded,
+ * so the turn-level failure streak must be preserved until
+ * `scheduled-chat-turn.ts` records the real outcome.
  */
 export async function finishScheduledTask(input: {
   task: ScheduledTaskRow;
@@ -242,10 +254,15 @@ export async function finishScheduledTask(input: {
   failed: boolean;
   now: Date;
   intervalMinutes?: number;
+  resetFailureCount?: boolean;
 }): Promise<{ nextRunAt: Date; failureCount: number; status: string }> {
   const interval = input.intervalMinutes ?? input.task.intervalMinutes;
   const next = nextRunAt(input.now, interval);
-  const bookkeeping = afterRun(input.task.failureCount, input.failed);
+  const bookkeeping = input.failed
+    ? afterRun(input.task.failureCount, true)
+    : input.resetFailureCount
+      ? afterRun(input.task.failureCount, false)
+      : { failureCount: Math.max(0, input.task.failureCount), status: input.task.status as "active" | "disabled" };
   await prisma.scheduledTask.updateMany({
     where: { id: input.task.id, leaseToken: input.leaseToken },
     data: {

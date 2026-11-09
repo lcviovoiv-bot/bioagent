@@ -300,7 +300,7 @@ describe("WP7-f dry run and claim", () => {
 });
 
 describe("WP7-f enqueue and tick", () => {
-  it("enqueues conversation + user message + queued AgentRun with the mapped budget", async () => {
+  it("enqueues conversation + user message + carrier AgentRun with the mapped budget", async () => {
     const userId = await seedUser();
     const task = await seedTask(userId);
     const now = new Date();
@@ -311,7 +311,9 @@ describe("WP7-f enqueue and tick", () => {
 
     const run = await prisma.agentRun.findUniqueOrThrow({ where: { id: executed.runId } });
     assert.equal(run.userId, userId);
-    assert.equal(run.status, "queued");
+    // The scheduled-chat-turn consumer owns this carrier; `waiting_for_approval`
+    // keeps scripts/agent-run-worker.ts from failing it before consumption.
+    assert.equal(run.status, "waiting_for_approval");
     assert.equal(run.engineVersion, scheduled.SCHEDULED_RUN_ENGINE_VERSION);
     assert.equal(run.planId, null);
     assert.equal(run.approvedPlanRevisionId, null);
@@ -434,13 +436,15 @@ describe("WP7-f failure policy", () => {
     assert.equal(await prisma.agentRun.count(), 0);
   });
 
-  it("resets the failure count on a successful tick", async () => {
+  it("keeps the turn-level failure streak until the consumer reports the outcome", async () => {
     const userId = await seedUser();
     const task = await seedTask(userId, { failureCount: 3 });
     const summary = await runner.runScheduledTasks({ enabled: true, now: new Date() });
     assert.equal(summary.executed.length, 1);
     const row = await prisma.scheduledTask.findUniqueOrThrow({ where: { id: task.id } });
-    assert.equal(row.failureCount, 0);
+    // A successful enqueue is not a successful turn: scheduled-chat-turn.ts owns
+    // the success reset once the real chat turn runs.
+    assert.equal(row.failureCount, 3);
     assert.equal(row.status, "active");
   });
 
