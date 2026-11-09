@@ -23,7 +23,7 @@
 | WP7-i 维护公告 | `MAINTENANCE_MODE/MESSAGE/END_TIME` | `src/lib/runtime/maintenance.ts`、`maintenance-view.ts`、`maintenance-banner.tsx`（挂在根 layout）、`maintenance-gate.ts`（写操作 gate）、`src/app/api/health/route.ts` | `implemented`（配置 + 端点 + 横幅 + 写操作 gate） | 无 | 已完成 |
 | WP7-j 企业功能 | `ORG_SWITCHER`、`ENTERPRISE_*`、`CUSTOMER_BUCKETS*` | 组织模型与 API 已存在：`src/app/api/organizations/route.ts`、`invitations/*`；`OrgSwitcher` 0 命中 | `ui-only` | 没有组织切换器 UI；没有企业上传提示；没有客户自带存储桶 | 先做组织切换器（读现有 organizations API），企业上传提示随后 |
 | WP7-k 其他能力开关 | `ENABLE_APPS`、`ENABLE_CLOUD_STORAGE`、`USE_HPC_PIPELINES`、`SESSION_DETAIL_SOURCE`、`DOCS_URL` | `src/lib/runtime/capabilities.ts`（注册表）+ 5 个入口已接线（见 §3.4） | `implemented`（可配置且被执行） | 无（写操作 gate 属 WP7-i 维护模式的下一步） | 已完成 |
-| WP7-l 观测 | `PRODUCT_ANALYTICS`、`DEV_RAW_TOKEN_USAGE`、`SENTRY_DSN`、`PYLON_APP_ID`、`METICULOUS_RECORDING_TOKEN` | 无（`sentry` 0 命中；`analytics` 11 个文件均为业务统计，不是事件埋点） | `none` | 无事件总线、无错误上报、无 token 用量调试页 | 先内部事件总线（只写库/日志），再接 provider |
+| WP7-l 观测 | `PRODUCT_ANALYTICS`、`DEV_RAW_TOKEN_USAGE`、`SENTRY_DSN`、`PYLON_APP_ID`、`METICULOUS_RECORDING_TOKEN` | **本轮新增** `src/lib/runtime/analytics.ts`（内部事件总线）+ 5 个写 gate 的拒绝事件 | `implemented`（内部总线） | 第三方 provider（Sentry/Pylon/Meticulous）与 raw token 用量页面未接 | 已完成内部总线；下一步接错误上报 sink 与内部 token 用量视图 |
 
 ## 2. WP7-c 的安全偏离（必须登记）
 
@@ -98,3 +98,13 @@
 | 计划批准/提交 | `src/app/api/plans/[id]/confirm/route.ts` 的 `POST` |
 
 判断顺序：维护 gate 在最前（站点级），随后才是 capability gate（功能级）。`maintenanceActive()` 与 `maintenanceDeniedBody()` 在 `src/lib/runtime/maintenance-gate.ts`，纯函数、6 个用例覆盖（默认开写、真值拼写、非真值、`NEXT_PUBLIC_*` 回退、payload 形状、畸形环境不抛）。
+### 3.6 内部事件总线（WP7-l 第一步）
+
+`src/lib/runtime/analytics.ts`：
+
+- `readAnalyticsConfig(env)`：`PRODUCT_ANALYTICS` / `NEXT_PUBLIC_ENABLE_PRODUCT_ANALYTICS` 主开关，`DEV_RAW_TOKEN_USAGE` / `NEXT_PUBLIC_ENABLE_DEV_RAW_TOKEN_USAGE` 控制内部原始 token 用量视图；默认**关闭**，所以引入它不改变任何行为。
+- `sanitizeAnalyticsProps()`：只保留标量；丢弃令牌/密钥/密码/授权/Cookie 类键（**丢弃而不是脱敏**）；字符串截断到 200 字符；最多 20 个属性。
+- `recordAnalyticsEvent()`：开关打开时向 stdout 写一行 `{"kind":"analytics","name":…,"at":…,"props":…}`，永不抛异常；名字必须是简单标识符。
+- `maintenance-http.ts` 的 `maintenanceBlocked(route)` 在拒绝写操作时记录 `maintenance.write_blocked`（带 route），5 个写入口共用，所以事件总线有真实消费方。
+
+换 sink（Sentry / Pylon / 日志管道）时只改 `recordAnalyticsEvent`，调用点不动。

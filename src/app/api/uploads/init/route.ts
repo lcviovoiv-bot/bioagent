@@ -4,12 +4,11 @@ import { initUploadSession, UploadError } from "@/lib/uploads/session";
 import { readBoundedRequest } from "@/lib/uploads/bounded-request";
 import { METHOD_LABEL } from "@/lib/uploads/strategy";
 import { capabilityAllowed, capabilityDeniedBody } from "@/lib/runtime/capability-gate";
-import { maintenanceActive, maintenanceDeniedBody } from "@/lib/runtime/maintenance-gate";
+import { maintenanceBlocked } from "@/lib/runtime/maintenance-http";
 
 export async function POST(req: Request) {
-  if (maintenanceActive()) {
-    return NextResponse.json(maintenanceDeniedBody(), { status: 503 });
-  }
+  const blocked = maintenanceBlocked("uploads.init");
+  if (blocked) return blocked;
   const userId = await requireUserId(req);
   if (!userId) return unauthorized();
   if (!capabilityAllowed("cloudStorage")) {
