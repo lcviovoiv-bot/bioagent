@@ -48,6 +48,7 @@ export async function fundApprovedRuntime(input: {
       userId: input.userId,
       conversationId: input.conversationId ?? null,
       estimateFen: estimateFrozenFen(budget),
+      request: input.request,
     });
   }
   // Biomni has no pre-freeze: the run is funded as usage (daily quota only) and

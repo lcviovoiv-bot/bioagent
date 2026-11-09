@@ -152,7 +152,30 @@ describe("biomni funding admission", () => {
     const conversationId = await seedConversation(f.userId, f.projectId);
     const decision = await guard.assertBiomniRunFundingAllowed({ userId: f.userId, conversationId, estimateFen: 500 });
     assert.equal(decision.walletAvailableFen, guard.DEFAULT_MIN_WALLET_BALANCE_FEN);
+    assert.equal(decision.walletFloorChecked, true);
     assert.equal(decision.sessionSpentFen, 0);
+  });
+
+  it("skips the balance floor when the authoritative control ledger is not readable", async () => {
+    const f = await seedUser({ availableFen: 0 });
+    const conversationId = await seedConversation(f.userId, f.projectId);
+    const previous = process.env.BIOGENIUS_CONTROL_PROXY;
+    process.env.BIOGENIUS_CONTROL_PROXY = "1";
+    const oldFetch = globalThis.fetch;
+    let calls = 0;
+    globalThis.fetch = async () => { calls += 1; throw new Error("unexpected network"); };
+    try {
+      // Test mode + control proxy = the control authority; the Prisma wallet is
+      // a projection, and a request without a session cannot read the real one.
+      const decision = await guard.assertBiomniRunFundingAllowed({ userId: f.userId, conversationId, estimateFen: 500 });
+      assert.equal(decision.walletFloorChecked, false);
+      assert.equal(decision.walletAvailableFen, null);
+      assert.equal(calls, 0, "no guessed balance and no speculative network read");
+    } finally {
+      globalThis.fetch = oldFetch;
+      if (previous === undefined) delete process.env.BIOGENIUS_CONTROL_PROXY;
+      else process.env.BIOGENIUS_CONTROL_PROXY = previous;
+    }
   });
 
   it("refuses a single turn above the per-turn ceiling with an explicit code", async () => {

@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { a1GateMode } from "@/lib/agent/a1/gate-mode";
 import { walletAuthority } from "@/lib/control/wallet-authority";
 import { readSessionWallet } from "@/lib/control/billing";
+import { sessionTokenFromRequest } from "@/lib/control/proxy";
 
 /**
  * Biomni-gate cost protection (WP2-2).
@@ -95,7 +96,9 @@ export type BiomniFundingDecision = {
   limits: BiomniCostLimits;
   estimateFen: number;
   sessionSpentFen: number;
-  walletAvailableFen: number;
+  walletAvailableFen: number | null;
+  /** False when the authoritative ledger could not be read (check skipped). */
+  walletFloorChecked: boolean;
 };
 
 type CostGuardDb = {
@@ -139,6 +142,33 @@ export async function conversationUsageSpentFen(input: {
 }
 
 /**
+ * The wallet balance the balance floor must use.
+ *
+ * With the fixture/local authority the Prisma wallet IS the ledger. With the
+ * control authority it is only a projection that the Go ledger is not obliged
+ * to keep current, so the check reads the authenticated session wallet instead;
+ * when the request carries no session (or the read fails) the floor is skipped
+ * rather than guessed — the authoritative freeze/settlement path still runs.
+ */
+async function authoritativeAvailableFen(input: {
+  userId: string;
+  request?: Request;
+  db: CostGuardDb;
+}): Promise<number | null> {
+  if (walletAuthority() === "control") {
+    if (!input.request) return null;
+    if (!sessionTokenFromRequest(input.request)) return null;
+    try {
+      return (await readSessionWallet(input.request)).availableFen;
+    } catch {
+      return null;
+    }
+  }
+  const wallet = await input.db.userWallet.findUnique({ where: { userId: input.userId } });
+  return wallet?.availableFen ?? 0;
+}
+
+/**
  * Admission gate for one biomni-gated runtime turn.
  *
  * Throws `PaymentRequiredError`/`CostLimitError` before any financial write is
@@ -149,6 +179,7 @@ export async function assertBiomniRunFundingAllowed(input: {
   userId: string;
   conversationId?: string | null;
   estimateFen: number;
+  request?: Request;
   env?: NodeJS.ProcessEnv;
   db?: CostGuardDb;
 }): Promise<BiomniFundingDecision> {
@@ -163,9 +194,8 @@ export async function assertBiomniRunFundingAllowed(input: {
     );
   }
 
-  const wallet = await db.userWallet.findUnique({ where: { userId: input.userId } });
-  const walletAvailableFen = wallet?.availableFen ?? 0;
-  if (walletAvailableFen < limits.minWalletBalanceFen) {
+  const walletAvailableFen = await authoritativeAvailableFen({ userId: input.userId, request: input.request, db });
+  if (walletAvailableFen !== null && walletAvailableFen < limits.minWalletBalanceFen) {
     throw new PaymentRequiredError(limits.minWalletBalanceFen, walletAvailableFen);
   }
 
@@ -177,7 +207,7 @@ export async function assertBiomniRunFundingAllowed(input: {
     );
   }
 
-  return { limits, estimateFen, sessionSpentFen, walletAvailableFen };
+  return { limits, estimateFen, sessionSpentFen, walletAvailableFen, walletFloorChecked: walletAvailableFen !== null };
 }
 
 /** True when one settled turn exceeded the per-turn ceiling (settlement observability). */
@@ -204,7 +234,7 @@ export async function assertHpcWalletPrecheck(input: {
   if (needFen === 0) return;
   let availableFen: number;
   if (walletAuthority() === "control") {
-    if (!input.request) return;
+    if (!input.request || !sessionTokenFromRequest(input.request)) return;
     try {
       availableFen = (await readSessionWallet(input.request)).availableFen;
     } catch {
