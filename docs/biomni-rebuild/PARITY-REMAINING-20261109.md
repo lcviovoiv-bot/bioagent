@@ -14,6 +14,8 @@
 - /files：恢复项目侧栏；Published results 恢复侧栏
 - 任务页：待办面板默认显示，并补抓取页手电筒空态插图
 - 项目页：默认侧栏宽度改为 470px，任务表顶栏/搜索框/纵向间距按抓取页调整
+- 真实会话回放：/workbench/t/captured-airway-20261109（真实 prompt/plan/823 gene summary/todo 7/43 result metadata，licensed data 未提交）
+- 模型可用性：根因为 DeepSeek 402 余额耗尽；已充值，/api/chat 实测 model source + reply OK
 - /new：按 2026-11-09 目标图重建 770px 主列、APPS/CAPABILITIES 默认展开、2 张应用卡、3 张默认能力卡、Browse all
 - 根路径 / 改为与 /login 相同的 SMS 登录面板
 - 结果 dock 预览/下载：修复 relPath 重复 userId 的 URL，预览 inline 与下载 attachment 均 200，真实 PNG 字节一致
@@ -33,6 +35,8 @@
 8. 巡游抓取中侧栏宽度本身有变化，无法用一个固定宽度覆盖全部状态。
 9. 任务页待办插图透明度/尺寸与抓取页仍有像素差。
 10. /new 列与目标图仍有约 40px 横向偏移；两个能力卡标题换行差异。
+11. 真实会话回放的 PDF/表格 available:false（无真实字节，不提供假下载）。
+12. 消息操作行在中间 assistant 消息下也出现，抓取页只应在最终回答下出现。
 
 ## 禁止事项
 
