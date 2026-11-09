@@ -8,6 +8,7 @@ import {
   MCP_SERVERS,
 } from "./catalog";
 import { SettingsHttpError } from "./http";
+import { checkMcpServerUrl } from "@/lib/agent/biomni/mcp-security";
 
 export type ConnectorStateView = {
   key: string;
@@ -65,20 +66,11 @@ function cleanName(value: unknown): string {
 }
 
 function cleanServerUrl(value: unknown): string {
-  if (typeof value !== "string") throw new SettingsHttpError(400, "invalid_connector");
-  const raw = value.trim();
-  if (!raw || raw.length > 500 || CONTROL.test(raw)) throw new SettingsHttpError(400, "invalid_connector");
-  let url: URL;
-  try {
-    url = new URL(raw);
-  } catch {
-    throw new SettingsHttpError(400, "invalid_connector");
-  }
-  const local = url.hostname === "localhost" || url.hostname === "127.0.0.1" || url.hostname === "::1";
-  if (url.protocol !== "https:" && !(url.protocol === "http:" && local)) {
-    throw new SettingsHttpError(400, "invalid_connector");
-  }
-  return url.toString();
+  // The MCP policy lives in one place so settings and the agent cannot drift:
+  // https anywhere, http only on loopback, and no credentials inside the URL.
+  const check = checkMcpServerUrl(value);
+  if (!check.ok) throw new SettingsHttpError(400, "invalid_connector");
+  return check.url;
 }
 
 function cleanDescription(value: unknown): string {

@@ -14,7 +14,7 @@
 |---|---|---|---|---|---|
 | WP7-a 自定义模型档 / 模型选择器 | `ENABLE_CUSTOM_MODEL_PROFILES`、`SHOW_MODEL_SELECTOR` | `src/lib/agent/biomni/model-route.ts`：`BIOMNI_PROVIDER_CAPABILITIES:72`、`detectSource:160`、`checkCapabilities:214` | `ui-only` | 没有"按组织保存的模型档"数据模型，没有选择器 UI；`MODEL_PROFILE` 在 `src/` 0 命中 | 先加模型档模型（组织级）+ 只读校验用 `checkCapabilities`，再做选择器 |
 | WP7-b 公开 API v1 | `API_URL` | 无：`src/app/api/` 下没有 `v1`；`api/v1` 仅出现在 `db-protocol.ts` 的外部数据库 base URL | `none` | 17 路径/24 操作、bearer API key（哈希存储、可吊销）、限流 60/120/300/600 rpm、并发 10、余额不足 `400 payment_required` | 先只做 `GET /api/v1/experimental/tasks` 一条 + API key 模型（prisma 迁移，安全审查），用 openapi 生成契约测试 |
-| WP7-c MCP 连接器 | `MCP_CONNECTORS` | `src/lib/agent/biomni/mcp-pipeline.ts`：`ToolCandidate:30`、`AllowList:40`、`ReviewState:47`、`ToolRegistration:57`（白名单 + 审核状态） | `ui-only` | 未接上游 `A1.add_mcp`；没有设置页；没有凭据加密存储 | 设置页增删条目 + 服务端只允许**预审 stdio 白名单或远程 HTTP MCP**；见 §2 安全说明 |
+| WP7-c MCP 连接器 | `MCP_CONNECTORS` | 设置层已有：`src/lib/settings/connectors.ts`（`CustomConnector` = 远程 HTTP MCP，`MCP_SERVERS` 内置目录、启用状态入库）；**本轮新增** `src/lib/agent/biomni/mcp-security.ts`（统一 URL 策略 + stdio 白名单解析）并被设置层复用 | `implemented`（设置 + 安全策略） | 内核未调用上游 `A1.add_mcp` 加载 MCP 工具（远程 HTTP MCP 上游不支持，stdio 按策略默认禁用） | 内核加载方案需用户决策（见 §3.9） |
 | WP7-d 子代理 / 子代理 trace | `GENERAL_SUBAGENTS`、`SHOW_SUBAGENT_TRACE` | 仅设置项：`src/components/workbench/biomni/settings-panels.tsx:360,513-517`（本地 state） | `ui-only` | 没有子代理执行、没有嵌套 trace、没有计费归属 | 依赖 WP2；先定义子代理任务契约 + 嵌套 TraceTimeline 数据结构 |
 | WP7-e Auto Mode | `AUTO_MODE` | **本轮接线完成**：`src/lib/runtime/auto-mode.ts`（`resolveAutoStart`）、两个 chat 路由、`ChatTurnBody.autoStart`、Composer 开关按 `capabilities.autoMode` 显隐 | `implemented`（UI → 请求 → 引擎 `autoStart`） | 引擎侧 `autoStart` 行为沿用既有实现；未做新的执行策略 | 已完成 |
 | WP7-f 定时任务 | `CRON_JOBS` | 无（`cron` 仅出现在 `module-references.json` 与 `ingest-pubmed.ts` 的无关字符串） | `none` | 无调度器、无任务表、无预算、无连续失败停用 | 先加任务表 + 调度器 + 每任务预算（prisma 迁移，安全审查） |
@@ -133,3 +133,18 @@
 | 测试 | `tests/auto-mode.test.ts` 4 用例；`runtime-capabilities` 增加开关用例 |
 
 注意：没有改变引擎的执行语义，只是让开关真正生效；`biomni` 门本身已经是"无审批直接执行"，Auto Mode 在非 biomni 路径上的作用是决定计划是否自动启动。
+### 3.9 MCP 连接器的安全策略（WP7-c）
+
+设置层其实已经支持**远程 HTTP MCP**：`prisma.CustomConnector`（name、serverUrl、authMode oauth/token、description）+ 内置 `MCP_SERVERS` 目录 + 每用户启用状态；`createCustomConnector` 在 `src/lib/settings/connectors.ts`。
+
+本轮把散落的 URL 规则收成一个安全模块，并明确登记与上游的偏离：
+
+- `src/lib/agent/biomni/mcp-security.ts`
+  - `checkMcpServerUrl()`：只接受 `https`（任意主机）与 `http`（仅 loopback）；**拒绝 URL 内嵌凭据**（`user:pass@`），避免密钥进入数据库列；长度 ≤500、拒绝控制字符。
+  - `parseStdioAllowlist()`：`MCP_STDIO_ALLOWLIST` 是运维侧 JSON 数组（≤20 条、命令名白名单），未配置即 **stdio 全部禁用**；JSON 损坏一律回落空列表（不放大权限）。
+  - `MCP_SECURITY_POLICY`：`transports: ["http"]`、`stdio: "allowlist-only"`、`credentials: "rejected-in-url"`、`note: divergent-security`。
+  - 该模块**不启动任何进程**，只做判定。
+- `settings/connectors.ts` 的 `cleanServerUrl` 改为复用 `checkMcpServerUrl`，设置与 agent 不再各写一份规则（行为收紧：带凭据的 URL 现在会被拒绝）。
+- 测试：`tests/mcp-security.test.ts` 8 用例。
+
+需要用户决策的一半：**内核是否加载 MCP 工具**。上游 `A1.add_mcp(config_path)` 只支持本地 YAML + stdio 子进程，与本策略（禁 stdio）冲突；远程 HTTP MCP 上游没有入口。可选：①保持设置层可用、内核不加载；②由内核侧实现 HTTP MCP 客户端（自研，偏离上游）；③只放行预审 stdio（运维白名单）。在决策前不实现，避免引入 RCE 面。
