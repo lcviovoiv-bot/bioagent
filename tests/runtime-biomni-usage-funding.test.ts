@@ -238,7 +238,9 @@ test("ordinary jobs keep the original freeze path under the biomni gate", async 
 test("frozen mode still refuses runtime control funding before HTTP", async () => {
   const f = await seed();
   const oldProxy = process.env.BIOGENIUS_CONTROL_PROXY;
+  const oldGate = process.env.BIOGENIUS_A1_GATE;
   process.env.BIOGENIUS_CONTROL_PROXY = "1";
+  process.env.BIOGENIUS_A1_GATE = "frozen";
   const oldFetch = globalThis.fetch;
   let calls = 0;
   globalThis.fetch = async () => { calls += 1; throw new Error("unexpected network"); };
@@ -252,6 +254,8 @@ test("frozen mode still refuses runtime control funding before HTTP", async () =
   } finally {
     if (oldProxy === undefined) delete process.env.BIOGENIUS_CONTROL_PROXY;
     else process.env.BIOGENIUS_CONTROL_PROXY = oldProxy;
+    if (oldGate === undefined) delete process.env.BIOGENIUS_A1_GATE;
+    else process.env.BIOGENIUS_A1_GATE = oldGate;
     globalThis.fetch = oldFetch;
   }
 });

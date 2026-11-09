@@ -1,9 +1,16 @@
-import { after, before, describe, it } from "node:test";
+import { after, before, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdir, rm, unlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { PrismaClient } from "@prisma/client";
+
+// The default A1 gate is biomni since decision D1. These tests exercise the
+// frozen clarification lifecycle, so each test starts on the explicit rollback
+// switch; tests that need the biomni gate wrap themselves in withBiomniGate().
+beforeEach(() => {
+  process.env.BIOGENIUS_A1_GATE = "frozen";
+});
 
 /**
  * The two HTTP entries (JSON + SSE) against a throwaway SQLite file.
@@ -846,6 +853,10 @@ describe("biomni gate refuses new clarification submissions", () => {
 
   it("frozen gate keeps its clarification lifecycle (no biomni refusal code)", async () => {
     const prisma = new PrismaClient();
+    const previous = process.env.BIOGENIUS_A1_GATE;
+    // The default gate is biomni since D1; the frozen lifecycle needs the
+    // explicit rollback switch.
+    process.env.BIOGENIUS_A1_GATE = "frozen";
     try {
       const conversationId = await newConversation(prisma);
       const before = await counts(prisma);
@@ -854,6 +865,8 @@ describe("biomni gate refuses new clarification submissions", () => {
       assert.notEqual(body.code, "clarification_disabled_in_biomni_mode");
       assert.deepEqual(await counts(prisma), before, "a rejected clarification never drafts/charges");
     } finally {
+      if (previous === undefined) delete process.env.BIOGENIUS_A1_GATE;
+      else process.env.BIOGENIUS_A1_GATE = previous;
       await prisma.$disconnect();
     }
   });
