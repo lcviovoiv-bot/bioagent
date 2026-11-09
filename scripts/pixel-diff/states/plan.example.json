@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "name": "biomni-parity-smoke",
+  "baseUrl": "https://biomni.phylo.bio",
+  "viewports": [
+    { "name": "desktop-1680x1050", "width": 1680, "height": 1050, "mobile": false },
+    { "name": "mobile-390x844", "width": 390, "height": 844, "mobile": false }
+  ],
+  "states": [
+    {
+      "name": "home",
+      "path": "/",
+      "waitMs": 2500,
+      "actions": [],
+      "maskSelectors": []
+    },
+    {
+      "name": "workbench",
+      "path": "/workbench",
+      "waitMs": 3000,
+      "actions": [],
+      "maskSelectors": []
+    },
+    {
+      "name": "projects",
+      "path": "/projects",
+      "waitMs": 2500,
+      "actions": [],
+      "maskSelectors": []
+    },
+    {
+      "name": "skills",
+      "path": "/skills",
+      "waitMs": 2500,
+      "actions": [],
+      "maskSelectors": []
+    },
+    {
+      "name": "pipelines",
+      "path": "/pipelines",
+      "waitMs": 2500,
+      "actions": [],
+      "maskSelectors": []
+    },
+    {
+      "name": "settings",
+      "path": "/settings",
+      "waitMs": 2500,
+      "actions": [],
+      "maskSelectors": []
+    }
+  ]
+}
