@@ -10,6 +10,7 @@ import { reconcileModelLedgerUsage } from "@/lib/agent/runtime/a1-model-close";
 import { parseWorkflowMeta } from "@/lib/workflow/stages";
 import { walletAuthorityLabel } from "@/lib/control/wallet-authority";
 import { a1GateMode } from "@/lib/agent/a1/gate-mode";
+import { assertBiomniRunFundingAllowed } from "@/lib/agent/runtime/biomni-cost-guard";
 import { InsufficientBalanceError } from "@/lib/billing/wallet";
 import { appendRunEvent } from "@/lib/agent/runtime/store";
 import { closeGrantSql, prepareJobRuntimeClose } from "@/lib/agent/runtime/runtime-billing-close-guard";
@@ -29,7 +30,7 @@ export function runtimeCostCeiling(plan: Pick<ApprovedPlan, "pipelineId" | "samp
 
 /** A real Job/TaskBill bridge; no worker may run before the original ledger freezes. */
 export async function fundApprovedRuntime(input: {
-  runId: string; userId: string; plan: ApprovedPlan; request: Request;
+  runId: string; userId: string; plan: ApprovedPlan; request: Request; conversationId?: string | null;
 }) {
   const jobId = `ar_${input.runId}`;
   const params = JSON.parse(input.plan.paramsJson) as Record<string, unknown>;
@@ -38,6 +39,17 @@ export async function fundApprovedRuntime(input: {
   const price = pipelinePriceFen(input.plan.pipelineId, input.plan.sampleCount, input.plan.timeSec);
   const budget = { pipelinePriceFen: price, cpus: input.plan.cpus, timeSec: input.plan.timeSec, tokenEstimateFen: runtimeTokenEstimate(input.plan.paramsJson) };
   const runtimeFundingInputHash = createHash("sha256").update(JSON.stringify({ pipelineId: input.plan.pipelineId, sampleCount: input.plan.sampleCount, memMb: input.plan.memMb, ...budget })).digest("hex");
+  // Biomni gate: no wallet pre-freeze means nothing would stop a runaway turn
+  // from spending silently. Enforce the per-turn / per-session ceilings and the
+  // wallet floor BEFORE the first financial write, so a refused turn leaves no
+  // Job, TaskBill or freeze behind. Frozen authority is unchanged.
+  if (a1GateMode() === "biomni") {
+    await assertBiomniRunFundingAllowed({
+      userId: input.userId,
+      conversationId: input.conversationId ?? null,
+      estimateFen: estimateFrozenFen(budget),
+    });
+  }
   // Biomni has no pre-freeze: the run is funded as usage (daily quota only) and
   // settled from metered usage. The frozen gate keeps the existing wallet
   // authority, including the control adapter refusal.
