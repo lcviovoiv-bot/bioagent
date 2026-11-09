@@ -1,0 +1,6935 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "scripts/dump-biomni-registry-params.ts",
+  "source": "src/lib/agent/biomni/registry.ts ALL_BIOAGENT_TOOLS()",
+  "method": "static registry snapshot only; name/type/required flags as declared in TypeScript. No tool is executed.",
+  "count": 229,
+  "tools": [
+    {
+      "module": "a1_proposal",
+      "name": "propose_official_biomni_research",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "goal",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tool_names",
+          "type": "string[]",
+          "required": false
+        },
+        {
+          "name": "output_files",
+          "type": "string[]",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "biochemistry",
+      "name": "analyze_circular_dichroism_spectra",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "sample_name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "sample_type",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "wavelength_data",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "cd_signal_data",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "temperature_data",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "thermal_cd_data",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "biochemistry",
+      "name": "analyze_enzyme_kinetics_assay",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "enzyme_name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "substrate_concentrations",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "enzyme_concentration",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "modulators",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "time_points",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "biochemistry",
+      "name": "analyze_itc_binding_thermodynamics",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "itc_data_path",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "itc_data",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "temperature",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "protein_concentration",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "ligand_concentration",
+          "type": "number",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "biochemistry",
+      "name": "analyze_protease_kinetics",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "time_points",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "fluorescence_data",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "substrate_concentrations",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "enzyme_concentration",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "output_prefix",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "biochemistry",
+      "name": "analyze_protein_conservation",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "protein_sequences",
+          "type": "string[]",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "biochemistry",
+      "name": "analyze_rna_secondary_structure_features",
+      "kind": "routed",
+      "pipelineId": "structure-query-v1",
+      "needs": [
+        "gpu",
+        "large-data",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "dot_bracket_structure",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "sequence",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "bioengineering",
+      "name": "analyze_calcium_imaging_data",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "image_stack_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "bioengineering",
+      "name": "analyze_cell_migration_metrics",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "image_sequence_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "pixel_size_um",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "time_interval_min",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "min_track_length",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "bioengineering",
+      "name": "analyze_in_vitro_drug_release_kinetics",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "time_points",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "concentration_data",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "drug_name",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "total_drug_loaded",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "bioengineering",
+      "name": "analyze_myofiber_morphology",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "image_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "nuclei_channel",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "myofiber_channel",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "threshold_method",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "bioengineering",
+      "name": "decode_behavior_from_neural_trajectories",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "neural_data",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "behavioral_data",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "n_components",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "bioengineering",
+      "name": "perform_crispr_cas9_genome_editing",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "guide_rna_sequences",
+          "type": "string[]",
+          "required": true
+        },
+        {
+          "name": "target_genomic_loci",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "cell_tissue_type",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "module": "bioengineering",
+      "name": "simulate_whole_cell_ode_model",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "initial_conditions",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "parameters",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "ode_function",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "time_span",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "time_points",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "method",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "bioimaging",
+      "name": "batch_register_images",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "fixed_image_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "moving_images_dir",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "transform_type",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "metric",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "optimizer",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "preprocess",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "create_visualizations",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "learning_rate",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "number_of_iterations",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "gradient_convergence_tolerance",
+          "type": "number",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "bioimaging",
+      "name": "calculate_similarity_metrics",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "image1_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "image2_path",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "module": "bioimaging",
+      "name": "create_registration_visualization",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "fixed_image_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "moving_image_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "registered_image_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "prefix",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "bioimaging",
+      "name": "create_segmentation_visualization",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "original_mri",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "segmentation",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "bioimaging",
+      "name": "prepare_input_for_nnunet",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "input_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "case_name",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "bioimaging",
+      "name": "quick_affine_registration",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "fixed_image_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "moving_image_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "metric",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "optimizer",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "preprocess",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "create_visualizations",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "learning_rate",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "number_of_iterations",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "gradient_convergence_tolerance",
+          "type": "number",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "bioimaging",
+      "name": "quick_deformable_registration",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "fixed_image_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "moving_image_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "metric",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "optimizer",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "preprocess",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "create_visualizations",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "learning_rate",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "number_of_iterations",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "gradient_convergence_tolerance",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "number_of_control_points",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "bioimaging",
+      "name": "quick_rigid_registration",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "fixed_image_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "moving_image_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "metric",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "optimizer",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "preprocess",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "create_visualizations",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "learning_rate",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "number_of_iterations",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "gradient_convergence_tolerance",
+          "type": "number",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "bioimaging",
+      "name": "segment_with_nn_unet",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "image_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "model_type",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "folds",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "use_tta",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "num_threads",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "mixed_precision",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "verbose",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "auto_prepare_input",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "results_folder",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "bioimaging",
+      "name": "split_modalities",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "input_file",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "case_name",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "biophysics",
+      "name": "analyze_cell_morphology_and_cytoskeleton",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "image_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "threshold_method",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "biophysics",
+      "name": "analyze_tissue_deformation_flow",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "image_sequence",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "pixel_scale",
+          "type": "number",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "biophysics",
+      "name": "predict_protein_disorder_regions",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "protein_sequence",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "threshold",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "output_file",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "cancer_biology",
+      "name": "analyze_cell_senescence_and_apoptosis",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "fcs_file_path",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "module": "cancer_biology",
+      "name": "analyze_copy_number_purity_ploidy_and_focal_events",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "tumor_bam",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "reference_genome",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "normal_bam",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "targets_bed",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "antitargets_bed",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "gene_bed",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "focal_genes",
+          "type": "string[]",
+          "required": false
+        },
+        {
+          "name": "log2_amp_threshold",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "log2_del_threshold",
+          "type": "number",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "cancer_biology",
+      "name": "analyze_ddr_network_in_cancer",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "expression_data_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "mutation_data_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "cancer_biology",
+      "name": "detect_and_annotate_somatic_mutations",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "tumor_bam",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "normal_bam",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "reference_genome",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_prefix",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "snpeff_database",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "cancer_biology",
+      "name": "detect_and_characterize_structural_variations",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "bam_file_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "reference_genome_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "cosmic_db_path",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "clinvar_db_path",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "cancer_biology",
+      "name": "perform_gene_expression_nmf_analysis",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "expression_data_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "n_components",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "normalize",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "random_state",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "cell_biology",
+      "name": "analyze_flow_cytometry_immunophenotyping",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "fcs_file_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "gating_strategy",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "compensation_matrix",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "cell_biology",
+      "name": "analyze_mitochondrial_morphology_and_potential",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "morphology_image_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "potential_image_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "cell_biology",
+      "name": "perform_facs_cell_sorting",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "cell_suspension_data",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "fluorescence_parameter",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "threshold_min",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "threshold_max",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "output_file",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "cell_biology",
+      "name": "quantify_and_cluster_cell_motility",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "image_sequence_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "num_clusters",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "cell_biology",
+      "name": "quantify_cell_cycle_phases_from_microscopy",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "image_paths",
+          "type": "string[]",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "data_lake",
+      "name": "describe_biomni_data_lake_file",
+      "kind": "native",
+      "pipelineId": null,
+      "needs": [],
+      "params": [
+        {
+          "name": "file_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "preview",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "max_chars",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "data_lake",
+      "name": "list_biomni_data_lake",
+      "kind": "native",
+      "pipelineId": null,
+      "needs": [],
+      "params": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "data_lake",
+      "name": "search_biomni_data_lake",
+      "kind": "native",
+      "pipelineId": null,
+      "needs": [],
+      "params": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "blast_sequence",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "sequence",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "database",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "program",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "get_genes_near_ccre",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "accession",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "assembly",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "chromosome",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "k",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_alphafold",
+      "kind": "native",
+      "pipelineId": null,
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "protein_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_cbioportal",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "prompt",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "endpoint",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "verbose",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_chembl",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "prompt",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "endpoint",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "chembl_id",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "smiles",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "molecule_name",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "max_results",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "verbose",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_clinicaltrials",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "prompt",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "endpoint",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "max_results",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "verbose",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_clinvar",
+      "kind": "native",
+      "pipelineId": null,
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "gene_symbol",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_dailymed",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "prompt",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "endpoint",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "format",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "verbose",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_dbsnp",
+      "kind": "native",
+      "pipelineId": null,
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "rsid",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_emdb",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "prompt",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "endpoint",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "verbose",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_encode",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "prompt",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "endpoint",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "max_results",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "verbose",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_ensembl",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "prompt",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "endpoint",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "verbose",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_geo",
+      "kind": "native",
+      "pipelineId": null,
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "gse_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_gnomad",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "prompt",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "gene_symbol",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "verbose",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_gtopdb",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "prompt",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "endpoint",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "verbose",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_gwas_catalog",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "prompt",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "endpoint",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "max_results",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_interpro",
+      "kind": "native",
+      "pipelineId": null,
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "protein_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_iucn",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "token",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "prompt",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "endpoint",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "verbose",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_jaspar",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "prompt",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "endpoint",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "verbose",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_kegg",
+      "kind": "native",
+      "pipelineId": null,
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "database",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_monarch",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "prompt",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "endpoint",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "max_results",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "verbose",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_mpd",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "prompt",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "endpoint",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "verbose",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_openfda",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "prompt",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "endpoint",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "max_results",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "verbose",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "search_params",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "sort_params",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "count_params",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "skip_results",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_opentarget",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "prompt",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "variables",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "verbose",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_paleobiology",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "prompt",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "endpoint",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "verbose",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_pdb",
+      "kind": "native",
+      "pipelineId": null,
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "pdb_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_pdb_identifiers",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "identifiers",
+          "type": "string[]",
+          "required": true
+        },
+        {
+          "name": "return_type",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "download",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "attributes",
+          "type": "string[]",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_pride",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "prompt",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "endpoint",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "max_results",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_pubchem",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "prompt",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "endpoint",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "max_results",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "verbose",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_quickgo",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "prompt",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "endpoint",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "max_results",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "verbose",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_reactome",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "prompt",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "endpoint",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "download",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "verbose",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_regulomedb",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "prompt",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "endpoint",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "verbose",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_remap",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "prompt",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "endpoint",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "verbose",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_stringdb",
+      "kind": "native",
+      "pipelineId": null,
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "protein_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "species",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_synapse",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "prompt",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "query_term",
+          "type": "string[]",
+          "required": false
+        },
+        {
+          "name": "return_fields",
+          "type": "string[]",
+          "required": false
+        },
+        {
+          "name": "max_results",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "query_type",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "verbose",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_ucsc",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "prompt",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "endpoint",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "verbose",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_unichem",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "prompt",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "endpoint",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "verbose",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_uniprot",
+      "kind": "native",
+      "pipelineId": null,
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "protein_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "query_worms",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "prompt",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "endpoint",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "verbose",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "database",
+      "name": "region_to_ccre_screen",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "coord_chrom",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "coord_start",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "coord_end",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "assembly",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "genetics",
+      "name": "analyze_cas9_mutation_outcomes",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "reference_sequences",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "edited_sequences",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "cell_line_info",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "output_prefix",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "genetics",
+      "name": "analyze_crispr_genome_editing",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "original_sequence",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "edited_sequence",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "guide_rna",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "repair_template",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "genetics",
+      "name": "analyze_protein_phylogeny",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "fasta_sequences",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "alignment_method",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "tree_method",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "genetics",
+      "name": "bayesian_finemapping_with_deep_vi",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "gwas_summary_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "ld_matrix",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "n_iterations",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "learning_rate",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "hidden_dim",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "credible_threshold",
+          "type": "number",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "genetics",
+      "name": "fit_genomic_prediction_model",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "genotypes",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "phenotypes",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "fixed_effects",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "model_type",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "output_file",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "genetics",
+      "name": "identify_transcription_factor_binding_sites",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "sequence",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tf_name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "threshold",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "output_file",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "genetics",
+      "name": "liftover_coordinates",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "chromosome",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "position",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "input_format",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_format",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "data_path",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "module": "genetics",
+      "name": "perform_pcr_and_gel_electrophoresis",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "genomic_dna",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "forward_primer",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "reverse_primer",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "target_region",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "annealing_temp",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "extension_time",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "cycles",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "gel_percentage",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "output_prefix",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "genetics",
+      "name": "simulate_demographic_history",
+      "kind": "routed",
+      "pipelineId": "hic-v1",
+      "needs": [
+        "large-data",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "num_samples",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "sequence_length",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "recombination_rate",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "mutation_rate",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "demographic_model",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "demographic_params",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "coalescent_model",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "beta_coalescent_param",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "random_seed",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "output_file",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "genomics",
+      "name": "analyze_chromatin_interactions",
+      "kind": "routed",
+      "pipelineId": "hic-v1",
+      "needs": [
+        "large-data",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "hic_file_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "regulatory_elements_bed",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "module": "genomics",
+      "name": "analyze_comparative_genomics_and_haplotypes",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "large-data",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "sample_fasta_files",
+          "type": "string[]",
+          "required": true
+        },
+        {
+          "name": "reference_genome_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "genomics",
+      "name": "analyze_genomic_region_overlap",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "large-data",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "region_sets",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_prefix",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "genomics",
+      "name": "annotate_celltype_scRNA",
+      "kind": "routed",
+      "pipelineId": "scrna-seq-v1",
+      "needs": [
+        "large-data",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "adata_filename",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "cluster_key",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "module": "genomics",
+      "name": "annotate_celltype_with_panhumanpy",
+      "kind": "routed",
+      "pipelineId": "scrna-seq-v1",
+      "needs": [
+        "large-data",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "adata_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "feature_names_col",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "refine",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "umap",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "genomics",
+      "name": "create_harmony_embeddings_scRNA",
+      "kind": "routed",
+      "pipelineId": "scrna-seq-v1",
+      "needs": [
+        "gpu",
+        "large-data",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "adata_filename",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "batch_key",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "data_dir",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "module": "genomics",
+      "name": "create_scvi_embeddings_scRNA",
+      "kind": "routed",
+      "pipelineId": "scrna-seq-v1",
+      "needs": [
+        "gpu",
+        "large-data",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "adata_filename",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "batch_key",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "label_key",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "module": "genomics",
+      "name": "find_enriched_motifs_with_homer",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "large-data",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "peak_file",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "genome",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "background_file",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "motif_length",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "num_motifs",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "threads",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "genomics",
+      "name": "gene_set_enrichment_analysis",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "large-data",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "genes",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "top_k",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "database",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "background_list",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "plot",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "genomics",
+      "name": "generate_embeddings_with_state",
+      "kind": "routed",
+      "pipelineId": "structure-query-v1",
+      "needs": [
+        "gpu",
+        "large-data",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "adata_filename",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "data_dir",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "model_folder",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_filename",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "checkpoint",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "embed_key",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "protein_embeddings",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "batch_size",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "genomics",
+      "name": "generate_gene_embeddings_with_ESM_models",
+      "kind": "routed",
+      "pipelineId": "structure-query-v1",
+      "needs": [
+        "gpu",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "sequence",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "module": "genomics",
+      "name": "generate_transcriptformer_embeddings",
+      "kind": "routed",
+      "pipelineId": "structure-query-v1",
+      "needs": [
+        "gpu",
+        "large-data",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "adata_filename",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "data_dir",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_filename",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "model_type",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "checkpoint_path",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "batch_size",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "precision",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "clip_counts",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "embedding_layer_index",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "num_gpus",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "n_data_workers",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "gene_col_name",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "pretrained_embedding",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "filter_to_vocabs",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "use_raw",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "emb_type",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "remove_duplicate_genes",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "oom_dataloader",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "genomics",
+      "name": "get_gene_set_enrichment_analysis_supported_database_list",
+      "kind": "routed",
+      "pipelineId": "enrichment-v1",
+      "needs": [
+        "network",
+        "python"
+      ],
+      "params": []
+    },
+    {
+      "module": "genomics",
+      "name": "get_rna_seq_archs4",
+      "kind": "native",
+      "pipelineId": null,
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "gene_name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "K",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "genomics",
+      "name": "get_uce_embeddings_scRNA",
+      "kind": "routed",
+      "pipelineId": "scrna-seq-v1",
+      "needs": [
+        "gpu",
+        "large-data",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "adata_filename",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "data_dir",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "DATA_ROOT",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "custom_args",
+          "type": "string[]",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "genomics",
+      "name": "interspecies_gene_conversion",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "large-data",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "gene_list",
+          "type": "string[]",
+          "required": true
+        },
+        {
+          "name": "source_species",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "target_species",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "module": "genomics",
+      "name": "map_to_ima_interpret_scRNA",
+      "kind": "routed",
+      "pipelineId": "scrna-seq-v1",
+      "needs": [
+        "large-data",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "adata_filename",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "data_dir",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "custom_args",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "genomics",
+      "name": "perform_chipseq_peak_calling_with_macs2",
+      "kind": "routed",
+      "pipelineId": "chipseq-v1",
+      "needs": [
+        "large-data",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "sample_files",
+          "type": "string[]",
+          "required": true
+        },
+        {
+          "name": "control_files",
+          "type": "string[]",
+          "required": false
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "genomics",
+      "name": "unsupervised_celltype_transfer_between_scRNA_datasets",
+      "kind": "routed",
+      "pipelineId": "scrna-seq-v1",
+      "needs": [
+        "large-data",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "path_to_annotated_h5ad",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "path_to_not_annotated_h5ad",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "ref_labels_key",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "query_batch_key",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "ref_batch_key",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "CELLTYPIST",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "KNN_BBKNN",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "KNN_HARMONY",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "KNN_SCANORAMA",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "KNN_SCVI",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "ONCLASS",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "Random_Forest",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "SCANVI_POPV",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "Support_Vector",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "XGboost",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "n_jobs",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "output_folder",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "n_samples_per_label",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "glycoengineering",
+      "name": "find_n_glycosylation_motifs",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "sequence",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "allow_overlap",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "glycoengineering",
+      "name": "list_glycoengineering_resources",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": []
+    },
+    {
+      "module": "glycoengineering",
+      "name": "predict_o_glycosylation_hotspots",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "sequence",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "window",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "min_st_fraction",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "disallow_proline_next",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_atac_seq_differential_accessibility",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "treatment_bam",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "control_bam",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "genome_size",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "q_value",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "name_prefix",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_bacterial_growth_curve",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "time_points",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "od_values",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "strain_name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_cfse_cell_proliferation",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "fcs_file_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "cfse_channel",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "lymphocyte_gate",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_cns_lesion_histology",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "image_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "stain_type",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_cytokine_production_in_cd4_tcells",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "fcs_files_dict",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_ebv_antibody_titers",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "raw_od_data",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "standard_curve_data",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "sample_metadata",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_immunohistochemistry_image",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "image_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "protein_name",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "immunology",
+      "name": "estimate_cell_cycle_phase_durations",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "flow_cytometry_data",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "initial_estimates",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "module": "immunology",
+      "name": "isolate_purify_immune_cells",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "tissue_type",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "target_cell_type",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "enzyme_type",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "macs_antibody",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "digestion_time_min",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "immunology",
+      "name": "track_immune_cells_under_flow",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "image_sequence_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "pixel_size_um",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "time_interval_sec",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "flow_direction",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "lab_automation",
+      "name": "get_pylabrobot_documentation_liquid",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": []
+    },
+    {
+      "module": "lab_automation",
+      "name": "get_pylabrobot_documentation_material",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": []
+    },
+    {
+      "module": "lab_automation",
+      "name": "test_pylabrobot_script",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "script_input",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "enable_tracking",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "timeout_seconds",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "save_test_report",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "test_report_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "literature",
+      "name": "advanced_web_search_claude",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "max_searches",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "max_retries",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "literature",
+      "name": "extract_pdf_content",
+      "kind": "native",
+      "pipelineId": null,
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "url",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "max_chars",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "literature",
+      "name": "extract_url_content",
+      "kind": "native",
+      "pipelineId": null,
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "url",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "module": "literature",
+      "name": "fetch_supplementary_info_from_doi",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "doi",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "literature",
+      "name": "query_arxiv",
+      "kind": "native",
+      "pipelineId": null,
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "max_papers",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "literature",
+      "name": "query_pubmed",
+      "kind": "native",
+      "pipelineId": null,
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "max_papers",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "literature",
+      "name": "query_scholar",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "module": "literature",
+      "name": "search_google",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "num_results",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "language",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "microbiology",
+      "name": "analyze_arsenic_speciation_hplc_icpms",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "sample_data",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "sample_name",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "calibration_data",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "microbiology",
+      "name": "annotate_bacterial_genome",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "genome_file_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "genus",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "species",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "strain",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "prefix",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "microbiology",
+      "name": "count_bacterial_colonies",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "image_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "dilution_factor",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "plate_area_cm2",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "microbiology",
+      "name": "enumerate_bacterial_cfu_by_serial_dilution",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "initial_sample_volume_ml",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "estimated_concentration",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "dilution_factor",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "num_dilutions",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "spots_per_dilution",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "output_file",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "microbiology",
+      "name": "model_bacterial_growth_dynamics",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "initial_population",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "growth_rate",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "clearance_rate",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "niche_size",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "simulation_time",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "time_step",
+          "type": "number",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "microbiology",
+      "name": "optimize_anaerobic_digestion_process",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "waste_characteristics",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "operational_parameters",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "target_output",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "optimization_method",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "microbiology",
+      "name": "predict_rna_secondary_structure",
+      "kind": "routed",
+      "pipelineId": "structure-query-v1",
+      "needs": [
+        "gpu",
+        "large-data",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "rna_sequence",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_prefix",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "microbiology",
+      "name": "quantify_biofilm_biomass_crystal_violet",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "od_values",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "sample_names",
+          "type": "string[]",
+          "required": false
+        },
+        {
+          "name": "control_index",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "save_path",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "microbiology",
+      "name": "segment_and_analyze_microbial_cells",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "image_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "min_cell_size",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "microbiology",
+      "name": "segment_cells_with_deep_learning",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "image_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "model_type",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "diameter",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "save_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "microbiology",
+      "name": "simulate_generalized_lotka_volterra_dynamics",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "initial_abundances",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "growth_rates",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "interaction_matrix",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "time_points",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_file",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "microbiology",
+      "name": "simulate_microbial_population_dynamics",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "initial_populations",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "growth_rates",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "clearance_rates",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "carrying_capacities",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "max_time",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "num_simulations",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "time_points",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "molecular_biology",
+      "name": "align_sequences",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "large-data",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "long_seq",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "short_seqs",
+          "type": "string[]",
+          "required": true
+        }
+      ]
+    },
+    {
+      "module": "molecular_biology",
+      "name": "annotate_open_reading_frames",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "large-data",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "sequence",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "min_length",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "search_reverse",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "filter_subsets",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "molecular_biology",
+      "name": "annotate_plasmid",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "large-data",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "sequence",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "is_circular",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "molecular_biology",
+      "name": "design_golden_gate_oligos",
+      "kind": "routed",
+      "pipelineId": "molbio-clone-v1",
+      "needs": [
+        "large-data",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "backbone_sequence",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "insert_sequence",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "enzyme_name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "is_circular",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "molecular_biology",
+      "name": "design_knockout_sgrna",
+      "kind": "routed",
+      "pipelineId": "molbio-clone-v1",
+      "needs": [
+        "large-data",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "gene_name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "species",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "data_lake_path",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "molecular_biology",
+      "name": "design_primer",
+      "kind": "routed",
+      "pipelineId": "molbio-clone-v1",
+      "needs": [
+        "large-data",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "sequence",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "start_pos",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "primer_length",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "min_gc",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "max_gc",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "min_tm",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "max_tm",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "search_window",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "molecular_biology",
+      "name": "design_verification_primers",
+      "kind": "routed",
+      "pipelineId": "molbio-clone-v1",
+      "needs": [
+        "large-data",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "plasmid_sequence",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "target_region",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "existing_primers",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "is_circular",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "coverage_length",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "primer_length",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "min_gc",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "max_gc",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "min_tm",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "max_tm",
+          "type": "number",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "molecular_biology",
+      "name": "digest_sequence",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "large-data",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "dna_sequence",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "enzyme_names",
+          "type": "string[]",
+          "required": true
+        },
+        {
+          "name": "is_circular",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "molecular_biology",
+      "name": "find_restriction_enzymes",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "large-data",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "sequence",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "is_circular",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "molecular_biology",
+      "name": "find_restriction_sites",
+      "kind": "routed",
+      "pipelineId": "molbio-clone-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "dna_sequence",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "enzymes",
+          "type": "string[]",
+          "required": true
+        },
+        {
+          "name": "is_circular",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "molecular_biology",
+      "name": "find_sequence_mutations",
+      "kind": "native",
+      "pipelineId": null,
+      "needs": [],
+      "params": [
+        {
+          "name": "query_sequence",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "reference_sequence",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "query_start",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "molecular_biology",
+      "name": "get_bacterial_transformation_protocol",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "large-data",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "antibiotic",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "is_repetitive",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "molecular_biology",
+      "name": "get_gene_coding_sequence",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "large-data",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "gene_name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "organism",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "email",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "molecular_biology",
+      "name": "get_golden_gate_assembly_protocol",
+      "kind": "routed",
+      "pipelineId": "molbio-clone-v1",
+      "needs": [
+        "large-data",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "enzyme_name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "vector_length",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "num_inserts",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "vector_amount_ng",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "insert_lengths",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "is_library_prep",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "molecular_biology",
+      "name": "get_oligo_annealing_protocol",
+      "kind": "native",
+      "pipelineId": null,
+      "needs": [],
+      "params": []
+    },
+    {
+      "module": "molecular_biology",
+      "name": "get_plasmid_sequence",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "large-data",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "identifier",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "is_addgene",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "molecular_biology",
+      "name": "golden_gate_assembly",
+      "kind": "routed",
+      "pipelineId": "molbio-clone-v1",
+      "needs": [
+        "large-data",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "backbone_sequence",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "enzyme_name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "fragments",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "is_circular",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "molecular_biology",
+      "name": "pcr_simple",
+      "kind": "routed",
+      "pipelineId": "molbio-clone-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "sequence",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "forward_primer",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "reverse_primer",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "circular",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "pathology",
+      "name": "analyze_aortic_diameter_and_geometry",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "image_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "pathology",
+      "name": "analyze_atp_luminescence_assay",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "data_file",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "standard_curve_file",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "normalization_method",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "normalization_data",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "pathology",
+      "name": "analyze_bone_microct_morphometry",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "input_file_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "threshold_value",
+          "type": "number",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "pathology",
+      "name": "analyze_intracellular_calcium_with_rhod2",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "background_image_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "control_image_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "sample_image_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "pathology",
+      "name": "analyze_thrombus_histology",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "image_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "pathology",
+      "name": "quantify_corneal_nerve_fibers",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "image_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "marker_type",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "threshold_method",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "pathology",
+      "name": "segment_and_quantify_cells_in_multiplexed_images",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "image_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "markers_list",
+          "type": "string[]",
+          "required": true
+        },
+        {
+          "name": "nuclear_channel_index",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_accelerated_stability_of_pharmaceutical_formulations",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "formulations",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "storage_conditions",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "time_points",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_fda_safety_signals",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "drug_list",
+          "type": "string[]",
+          "required": true
+        },
+        {
+          "name": "comparison_period",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "signal_threshold",
+          "type": "number",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_interaction_mechanisms",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "drug_pair",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "detailed_analysis",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "data_lake_path",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_pixel_distribution",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "image_path",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_radiolabeled_antibody_biodistribution",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "time_points",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tissue_data",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_western_blot",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "blot_image_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "target_bands",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "loading_control_band",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "antibody_info",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_xenograft_tumor_growth_inhibition",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "data_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "time_column",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "volume_column",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "group_column",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "subject_column",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "pharmacology",
+      "name": "calculate_physicochemical_properties",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "smiles_string",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "module": "pharmacology",
+      "name": "check_drug_combination_safety",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "drug_list",
+          "type": "string[]",
+          "required": true
+        },
+        {
+          "name": "include_mechanisms",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "include_management",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "data_lake_path",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "pharmacology",
+      "name": "check_fda_drug_recalls",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "drug_name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "classification",
+          "type": "string[]",
+          "required": false
+        },
+        {
+          "name": "date_range",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "pharmacology",
+      "name": "docking_autodock_vina",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "smiles_list",
+          "type": "string[]",
+          "required": true
+        },
+        {
+          "name": "receptor_pdb_file",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "box_center",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "box_size",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "ncpu",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "pharmacology",
+      "name": "estimate_alpha_particle_radiotherapy_dosimetry",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "biodistribution_data",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "radiation_parameters",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_file",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "pharmacology",
+      "name": "find_alternative_drugs_ddinter",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "target_drug",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "contraindicated_drugs",
+          "type": "string[]",
+          "required": true
+        },
+        {
+          "name": "therapeutic_class",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "data_lake_path",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "pharmacology",
+      "name": "find_roi_from_image",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "image_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "lower_threshold",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "upper_threshold",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "number_of_bands",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "debug",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "pharmacology",
+      "name": "get_fda_drug_label_info",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "drug_name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "sections",
+          "type": "string[]",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "pharmacology",
+      "name": "grade_adverse_events_using_vcog_ctcae",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "clinical_data_file",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "module": "pharmacology",
+      "name": "perform_mwas_cyp2c19_metabolizer_status",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "methylation_data_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "metabolizer_status_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "covariates_path",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "pvalue_threshold",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "output_file",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "pharmacology",
+      "name": "predict_admet_properties",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "smiles_list",
+          "type": "string[]",
+          "required": true
+        },
+        {
+          "name": "ADMET_model_type",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "pharmacology",
+      "name": "predict_binding_affinity_protein_1d_sequence",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "smiles_list",
+          "type": "string[]",
+          "required": true
+        },
+        {
+          "name": "amino_acid_sequence",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "affinity_model_type",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "pharmacology",
+      "name": "query_drug_interactions",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "drug_names",
+          "type": "string[]",
+          "required": true
+        },
+        {
+          "name": "interaction_types",
+          "type": "string[]",
+          "required": false
+        },
+        {
+          "name": "severity_levels",
+          "type": "string[]",
+          "required": false
+        },
+        {
+          "name": "data_lake_path",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "pharmacology",
+      "name": "query_fda_adverse_events",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "drug_name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "date_range",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "severity_filter",
+          "type": "string[]",
+          "required": false
+        },
+        {
+          "name": "outcome_filter",
+          "type": "string[]",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "pharmacology",
+      "name": "retrieve_topk_repurposing_drugs_from_disease_txgnn",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "disease_name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "data_lake_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "k",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "pharmacology",
+      "name": "run_3d_chondrogenic_aggregate_assay",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "chondrocyte_cells",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "test_compounds",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "culture_duration_days",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "measurement_intervals",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "pharmacology",
+      "name": "run_autosite",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "pdb_file",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "spacing",
+          "type": "number",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "pharmacology",
+      "name": "run_diffdock_with_smiles",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "pdb_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "smiles_string",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "local_output_dir",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "gpu_device",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "use_gpu",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "physiology",
+      "name": "analyze_abr_waveform_p1_metrics",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "time_ms",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "amplitude_uv",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "module": "physiology",
+      "name": "analyze_ciliary_beat_frequency",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "video_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "roi_count",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "min_freq",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "max_freq",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "physiology",
+      "name": "analyze_endolysosomal_calcium_dynamics",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "time_points",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "luminescence_values",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "treatment_time",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "cell_type",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "treatment_name",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "output_file",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "physiology",
+      "name": "analyze_fatty_acid_composition_by_gc",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "gc_data_file",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tissue_type",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "sample_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_directory",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "physiology",
+      "name": "analyze_hemodynamic_data",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "pressure_data",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "sampling_rate",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "output_file",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "physiology",
+      "name": "analyze_protein_colocalization",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "channel1_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "channel2_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "threshold_method",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "physiology",
+      "name": "calculate_brain_adc_map",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "dwi_file_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "b_values",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_path",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "mask_file_path",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "physiology",
+      "name": "perform_cosinor_analysis",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "time_data",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "physiological_data",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "period",
+          "type": "number",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "physiology",
+      "name": "quantify_amyloid_beta_plaques",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "image_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "threshold_method",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "min_plaque_size",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "manual_threshold",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "physiology",
+      "name": "reconstruct_3d_face_from_mri",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "mri_file_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "subject_id",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "threshold_value",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "physiology",
+      "name": "simulate_thyroid_hormone_pharmacokinetics",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "parameters",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "initial_conditions",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "time_span",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "time_points",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "protocols",
+      "name": "get_protocol_details",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "protocol_id",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "timeout",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "protocols",
+      "name": "list_local_protocols",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "source",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "protocols",
+      "name": "read_local_protocol",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "filename",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "protocols",
+      "name": "search_protocols",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "network"
+      ],
+      "params": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "module": "source_catalog",
+      "name": "list_official_biomni_tools",
+      "kind": "native",
+      "pipelineId": null,
+      "needs": [],
+      "params": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "support_tools",
+      "name": "download_synapse_data",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "entity_ids",
+          "type": "string[]",
+          "required": true
+        },
+        {
+          "name": "download_location",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "follow_link",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "recursive",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "timeout",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "entity_type",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "support_tools",
+      "name": "read_function_source_code",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "function_name",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "module": "support_tools",
+      "name": "run_python_repl",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "command",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "analyze_bacterial_growth_rate",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "time_points",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "od_measurements",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "strain_name",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "analyze_barcode_sequencing_data",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "input_file",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "barcode_pattern",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "flanking_seq_5prime",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "flanking_seq_3prime",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "min_count",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "analyze_bifurcation_diagram",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "time_series_data",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "parameter_values",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "system_name",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "output_dir",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "create_biochemical_network_sbml_model",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "reaction_network",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "kinetic_parameters",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "output_file",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "engineer_bacterial_genome_for_therapeutic_delivery",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "bacterial_genome_file",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "genetic_parts",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "identify_fas_functional_domains",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "sequence",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "sequence_type",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "output_file",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "optimize_codons_for_heterologous_expression",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "target_sequence",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "host_codon_usage",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "simulate_gene_circuit_with_growth_feedback",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "circuit_topology",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "kinetic_params",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "growth_params",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "simulation_time",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "time_points",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "systems_biology",
+      "name": "compare_protein_structures",
+      "kind": "routed",
+      "pipelineId": "structure-query-v1",
+      "needs": [
+        "gpu",
+        "large-data",
+        "python"
+      ],
+      "params": [
+        {
+          "name": "pdb_file1",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "pdb_file2",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "chain_id1",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "chain_id2",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "output_prefix",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "systems_biology",
+      "name": "model_protein_dimerization_network",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "monomer_concentrations",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "dimerization_affinities",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "network_topology",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "module": "systems_biology",
+      "name": "perform_flux_balance_analysis",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "model_file",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "constraints",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "objective_reaction",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "output_file",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "systems_biology",
+      "name": "query_chatnt",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "question",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "sequence",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "device",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "systems_biology",
+      "name": "simulate_metabolic_network_perturbation",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "model_file",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "initial_concentrations",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "perturbation_params",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "simulation_time",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "time_points",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "systems_biology",
+      "name": "simulate_protein_signaling_network",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "network_structure",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "reaction_params",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "species_params",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "simulation_time",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "time_points",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "module": "systems_biology",
+      "name": "simulate_renin_angiotensin_system_dynamics",
+      "kind": "routed",
+      "pipelineId": "biogenius-v1",
+      "needs": [
+        "python"
+      ],
+      "params": [
+        {
+          "name": "initial_concentrations",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "rate_constants",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "feedback_params",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "simulation_time",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "time_points",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    }
+  ]
+}
