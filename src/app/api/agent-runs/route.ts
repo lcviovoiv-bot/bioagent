@@ -13,6 +13,7 @@ import { runtimeCostCeiling } from "@/lib/agent/runtime/billing";
 import { freezeRuntimeSubmission, reviewRuntimePlan } from "@/lib/agent/runtime/preflight";
 import { readReviewedSequence } from "@/lib/agent/runtime/reviewed-input";
 import { approveRunAndQueue, type RunBudget } from "@/lib/agent/runtime/approval-dispatch";
+import { maintenanceActive, maintenanceDeniedBody } from "@/lib/runtime/maintenance-gate";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +36,9 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  if (maintenanceActive()) {
+    return NextResponse.json(maintenanceDeniedBody(), { status: 503 });
+  }
   const userId = await requireLinkedUser(req);
   if (userId instanceof Response) return userId;
   let body: { projectId?: unknown; planId?: unknown; conversationId?: unknown; idempotencyKey?: unknown };

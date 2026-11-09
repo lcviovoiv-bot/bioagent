@@ -20,7 +20,7 @@
 | WP7-f 定时任务 | `CRON_JOBS` | 无（`cron` 仅出现在 `module-references.json` 与 `ingest-pubmed.ts` 的无关字符串） | `none` | 无调度器、无任务表、无预算、无连续失败停用 | 先加任务表 + 调度器 + 每任务预算（prisma 迁移，安全审查） |
 | WP7-g 分子绘制 | `DRAW_MOLECULE` | 无（`ketcher` 0 命中） | `none` | 无编辑器依赖 | 先评估 Ketcher（Apache-2.0）许可与包体积，再引入为独立懒加载组件 |
 | WP7-h AI 标识与合规 | `AI_DISCLAIMER`、`EU_AI_ACT_CONTROLS` | 只有文案层：`src/app/terms/page.tsx`、`PipelinesView.tsx`、`AtlasSurface.tsx` 的 disclaimer 文本；`ai_disclosure` 0 命中 | `none` | `Message` 表没有 `ai_disclosure` 字段，界面没有逐条标识 | prisma 迁移（新增、可回滚）+ 消息字段 + UI 徽标；安全审查 |
-| WP7-i 维护公告 | `MAINTENANCE_MODE/MESSAGE/END_TIME` | `src/lib/runtime/maintenance.ts`、`src/lib/runtime/maintenance-view.ts`、`src/components/runtime/maintenance-banner.tsx`（挂在根 layout）、`src/app/api/health/route.ts` | `implemented`（配置 + 端点 + 横幅） | 横幅只提示，**还没拦写操作**（上传/提交/聊天写接口未按 `maintenance.enabled` 拒绝） | 下一步：写操作 gate（路由层返回 503 `maintenance_mode`） |
+| WP7-i 维护公告 | `MAINTENANCE_MODE/MESSAGE/END_TIME` | `src/lib/runtime/maintenance.ts`、`maintenance-view.ts`、`maintenance-banner.tsx`（挂在根 layout）、`maintenance-gate.ts`（写操作 gate）、`src/app/api/health/route.ts` | `implemented`（配置 + 端点 + 横幅 + 写操作 gate） | 无 | 已完成 |
 | WP7-j 企业功能 | `ORG_SWITCHER`、`ENTERPRISE_*`、`CUSTOMER_BUCKETS*` | 组织模型与 API 已存在：`src/app/api/organizations/route.ts`、`invitations/*`；`OrgSwitcher` 0 命中 | `ui-only` | 没有组织切换器 UI；没有企业上传提示；没有客户自带存储桶 | 先做组织切换器（读现有 organizations API），企业上传提示随后 |
 | WP7-k 其他能力开关 | `ENABLE_APPS`、`ENABLE_CLOUD_STORAGE`、`USE_HPC_PIPELINES`、`SESSION_DETAIL_SOURCE`、`DOCS_URL` | `src/lib/runtime/capabilities.ts`（注册表）+ 5 个入口已接线（见 §3.4） | `implemented`（可配置且被执行） | 无（写操作 gate 属 WP7-i 维护模式的下一步） | 已完成 |
 | WP7-l 观测 | `PRODUCT_ANALYTICS`、`DEV_RAW_TOKEN_USAGE`、`SENTRY_DSN`、`PYLON_APP_ID`、`METICULOUS_RECORDING_TOKEN` | 无（`sentry` 0 命中；`analytics` 11 个文件均为业务统计，不是事件埋点） | `none` | 无事件总线、无错误上报、无 token 用量调试页 | 先内部事件总线（只写库/日志），再接 provider |
@@ -85,3 +85,16 @@
 | 文档链接 | `src/app/docs/[[...slug]]/page.tsx` → `DocsShell docsBase` → `docsHref()` | 链接指向 `DOCS_URL`（站内路径或 http(s)），非法值已由注册表回落 `/docs` | `tests/runtime-consumers.test.ts` 的 `docsHref` 用例 |
 
 新增纯函数：`src/lib/runtime/capability-gate.ts`（`capabilityAllowed` / `capabilityDeniedBody`）、`src/lib/runtime/docs-href.ts`（`docsHref`）、`src/lib/agent/biomni/trace-source.ts`（`pickTraceEvents`）。它们不依赖 Next runtime，测试直接调用。
+### 3.5 维护模式的写操作 gate（本轮完成）
+
+开关打开时**只拒绝写，不拒绝读**（浏览历史、文档、账单仍可用）。统一返回 `503 {"error":"maintenance_mode"}`：
+
+| 写入口 | 位置 |
+|---|---|
+| 聊天（JSON） | `src/app/api/chat/route.ts` 的 `POST` |
+| 聊天（SSE） | `src/app/api/chat/stream/route.ts` 的 `POST` |
+| 代理运行 | `src/app/api/agent-runs/route.ts` 的 `POST` |
+| 上传初始化 | `src/app/api/uploads/init/route.ts` 的 `POST` |
+| 计划批准/提交 | `src/app/api/plans/[id]/confirm/route.ts` 的 `POST` |
+
+判断顺序：维护 gate 在最前（站点级），随后才是 capability gate（功能级）。`maintenanceActive()` 与 `maintenanceDeniedBody()` 在 `src/lib/runtime/maintenance-gate.ts`，纯函数、6 个用例覆盖（默认开写、真值拼写、非真值、`NEXT_PUBLIC_*` 回退、payload 形状、畸形环境不抛）。
