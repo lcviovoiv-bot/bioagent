@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { readCapabilities } from "@/lib/runtime/capabilities";
+import { readEnterpriseNotices } from "@/lib/runtime/enterprise-notices";
 import { readMaintenanceConfig } from "@/lib/runtime/maintenance";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +19,7 @@ export async function GET() {
       status: "ok",
       maintenance: readMaintenanceConfig(),
       capabilities: readCapabilities(),
+      enterprise: readEnterpriseNotices(),
     },
     { headers: { "cache-control": "no-store" } },
   );
