@@ -2332,7 +2332,7 @@ function ClarificationCardForm({
         // WP2-5: historical card shown as a read-only record; the Biomni gate
         // has no questionnaire, so there is no control to submit.
         <div className="rounded-md bg-muted/50 px-2.5 py-1.5 text-xs text-muted-foreground" data-clarification-readonly="true">
-          <T>{"历史澄清卡为只读记录；当前 Biomni 执行模式不再接受新的澄清提交。"}</T>
+          <T>{"历史澄清卡为只读记录；当前 BioAgent 执行模式不再接受新的澄清提交。"}</T>
         </div>
       ) : (
         <div className="space-y-3">
