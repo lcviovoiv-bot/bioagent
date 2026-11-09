@@ -724,7 +724,7 @@ function PlanTraceCard({
     <button
       type="button"
       aria-expanded={open}
-      aria-controls={open ? "biomni-executor" : undefined}
+      aria-controls={open ? "bioagent-executor" : undefined}
       onClick={onToggle}
       className={cn(
         "mt-2 flex w-full items-start gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors",
@@ -788,7 +788,7 @@ function BiomniExecutorPanel({
   const live = liveEvents.length > 0;
   const active = live || sending;
   return (
-    <div id="biomni-executor" className="flex h-full min-h-0 flex-col bg-background">
+    <div id="bioagent-executor" className="flex h-full min-h-0 flex-col bg-background">
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-2.5">
         <div className="flex min-w-0 items-center gap-2">
           <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded border border-border bg-muted/50 text-muted-foreground">

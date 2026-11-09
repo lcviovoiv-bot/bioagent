@@ -143,8 +143,8 @@ describe("A1 executor layout contract", () => {
     assert.match(source, /executorMessage && "lg:grid/);
     // The card is a real button and reports its split state.
     assert.match(source, /aria-expanded=\{open\}/);
-    assert.match(source, /aria-controls=\{open \? "biomni-executor" : undefined\}/);
-    assert.match(source, /id="biomni-executor"/);
+    assert.match(source, /aria-controls=\{open \? "bioagent-executor" : undefined\}/);
+    assert.match(source, /id="bioagent-executor"/);
     // Close control returns to the single column.
     assert.match(source, /aria-label="关闭执行器"/);
     assert.match(source, /onClose=\{\(\) => setExecutorTurnId\(null\)\}/);

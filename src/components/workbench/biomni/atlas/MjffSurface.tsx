@@ -161,9 +161,9 @@ export function MjffSurface() {
                   <span>1</span>
                 </div>
                 <div className="legend-bar">
-                  <span className="legend-source biomni">BioAgent</span>
+                  <span className="legend-source bioagent">BioAgent</span>
                   <span>0</span>
-                  <div className="legend-gradient biomni" />
+                  <div className="legend-gradient bioagent" />
                   <span>1</span>
                 </div>
               </div>

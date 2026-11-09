@@ -152,7 +152,7 @@ export function sourceLabel(source: Exclude<MjffSource, "both">): string {
 }
 
 export function sourceClass(source: Exclude<MjffSource, "both">): string {
-  return source === "t2t" ? "tdp-chip-t2t" : "tdp-chip-biomni";
+  return source === "t2t" ? "tdp-chip-t2t" : "tdp-chip-bioagent";
 }
 
 export function valueFor(gene: string, column: string): MjffDetailValue | null {

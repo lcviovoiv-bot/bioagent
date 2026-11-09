@@ -268,7 +268,7 @@ export function AtlasSurface({ onBreadcrumb }: { onBreadcrumb?: (value: string) 
                 </span>{" "}
                 <span className="dashboard-disclaimer-line">
                   Errors may remain. Help us improve by reporting issues to{" "}
-                  <a href="#report-issue">support@phylo.bio</a>.
+                  <a href="mailto:support@bioagent.cloud">support@bioagent.cloud</a>.
                 </span>
               </p>
               <div className="subtitle" />
