@@ -71,7 +71,7 @@ export function SkillsView() {
         <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-background">
           <div className="relative h-full w-full overflow-hidden">
             <div className="h-full w-full overflow-y-auto">
-              <div className="mx-auto w-full max-w-[1802px] px-5 py-6 sm:px-8 lg:px-10 lg:pt-[43px] lg:pb-8 lg:translate-x-[14px]">
+              <div className="mx-auto w-full max-w-[1813px] px-5 py-6 sm:px-8 lg:px-10 lg:pt-[43px] lg:pb-8 lg:translate-x-[24px]">
                 {/* 抬头 */}
                 <div className="mb-[53px] flex items-center gap-4">
                   <div className="flex min-w-0 flex-col">
