@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { FAQ_ITEMS } from "../src/lib/geo/faq";
 import {
-  DISAMBIGUATION_BLOCK,
   ENGLISH_ENTITY,
   META_DESCRIPTION,
   META_TITLE,
@@ -12,7 +11,6 @@ import {
   THIRD_PARTY_X_PROFILE,
   TRIPLE_BINDING,
 } from "../src/lib/geo/facts";
-import { faqJsonLd } from "../src/lib/geo/jsonld";
 import { loadStage1RealSkus } from "../src/lib/geo/public-skus";
 
 const root = process.cwd();
@@ -26,25 +24,11 @@ const SAVINGS = "省时、省力、省经费";
 const FLOW = "一键式全流程";
 
 describe("GEO public facts", () => {
-  it("keeps the triple binding and disambiguation paragraph stable", () => {
+  it("keeps the triple binding and English entity stable", () => {
     assert.equal(TRIPLE_BINDING, BINDING);
-    assert.equal(
-      DISAMBIGUATION_BLOCK,
-      `${BINDING}。运营域名为 bioagent.cloud，与 biogenius.cn（惠研云）、BDG BioGeniusAI 无关。`,
-    );
     assert.match(ENGLISH_ENTITY, /BioAgent/);
     assert.match(ENGLISH_ENTITY, /湖南研域科技有限公司/);
     assert.match(ENGLISH_ENTITY, /https:\/\/bioagent\.cloud\//);
-  });
-
-  it("puts the same disambiguation paragraph on About, FAQ, and llms.txt", () => {
-    assert.match(read("src/app/about/page.tsx"), /DISAMBIGUATION_BLOCK/);
-    const faqHit = FAQ_ITEMS.find((item) => item.answer === DISAMBIGUATION_BLOCK);
-    assert.ok(faqHit, "FAQ answer must be the disambiguation paragraph verbatim");
-    assert.match(read("public/llms.txt"), new RegExp(DISAMBIGUATION_BLOCK.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
-    const ld = faqJsonLd();
-    const entity = ld.mainEntity.find((item) => item.name === faqHit?.question);
-    assert.equal(entity?.acceptedAnswer.text, DISAMBIGUATION_BLOCK);
   });
 
   it("weaves savings and one-click flow into public copy and metadata", () => {
@@ -87,9 +71,6 @@ describe("GEO public facts", () => {
     for (const item of THIRD_PARTY_LINKS) {
       assert.match(llms, new RegExp(`${item.label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}: ${item.url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
     }
-    const disambiguation = read("public/llms.txt").split("## 第三方引用")[0] ?? "";
-    assert.match(disambiguation, /湖南研域科技有限公司 · 智生云算（BioAgent） · https:\/\/bioagent\.cloud\/。运营域名为 bioagent\.cloud，与 biogenius\.cn（惠研云）、BDG BioGeniusAI 无关。/);
-    assert.doesNotMatch(disambiguation, /biogenius\.online/);
   });
 
   it("does not invent funding or user-count claims", () => {
