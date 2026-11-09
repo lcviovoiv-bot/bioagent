@@ -15,7 +15,7 @@
 | 2 | `A1.configure(self_critic=..., test_time_scale_round=...)` | ✅ `_build_agent` 构造后显式调用 `configure()`（`a1_kernel_adapter.py:564-567`） |
 | 3 | `commercial_mode` 下保持上游 `_filter_know_how_for_commercial_mode` | ✅ 只传 `commercial_mode=True`，过滤由上游 `a1.py:224-225, 884-904` 自己完成，未复制逻辑 |
 | 4 | 会话导出 `save_conversation_history` | ✅ 调用点已补（`a1_kernel_adapter.py:612-637, 878-881`），env 开关、失败不影响回合 |
-| 5 | `add_tool`/`add_mcp`/`add_data`/`add_software` + `list_*`/`remove_*` | ⛔ 未接线；`add_mcp` 是 WP7-c 依赖且属 RCE 风险点，见 §11 |
+| 5 | `add_tool`/`add_mcp`/`add_data`/`add_software` + `list_*`/`remove_*` | ⚠️ `add_mcp` 已由 WP7-c step 2 接线（operator stdio + allowlist，见 §13）；`add_tool`/`add_data`/`add_software` + `list_*`/`remove_*` 仍未接线 |
 | 6 | `go_stream` 作为唯一事件源 | ⚠️ 未采用：现实现直接驱动 `agent.app.stream`（原因与证据见 §3 G8、§11） |
 | 7 | 正式 systemd unit / 健康检查 / 日志轮转 / 重启策略 / 监控 | ✅ `deploy/a1-kernel/` 草案（未安装、未部署、未重启任何服务） |
 
@@ -91,7 +91,7 @@
 | G4 | `configure(self_critic, test_time_scale_round)` | 从未带参调用；self-critic 完全不可达 | 构造后显式 `configure()`（adapter:564-567） | ✅ |
 | G5 | `commercial_mode` 下 know-how 过滤 | 过滤逻辑只在上游；基线无显式触发路径 | 由 G2 触发，上游自己过滤（a1.py:224-225），未复制 | ✅ |
 | G6 | 会话导出 `save_conversation_history` | 无调用点 | `_export_conversation`（adapter:612-637）+ 完成回合调用（878-881）+ 结果字段 | ✅ |
-| G7 | `add_tool/add_mcp/add_data/add_software` + `list_*/remove_*` | 未接线 | 未做；`add_mcp` 属 WP7-c 且是 RCE 风险，见 §11 | ⛔ |
+| G7 | `add_tool/add_mcp/add_data/add_software` + `list_*/remove_*` | 未接线 | `add_mcp` 已由 WP7-c step 2 接线（`mcp_config.py` 闸门 + 上游 `add_mcp`，见 §13）；其余仍未接线，见 §11 | ⚠️ |
 | G8 | `go_stream` 是唯一事件源 | 现实现绕过它，直接消费 `app.stream(stream_mode="values")` | 保留现状并记录原因（见下） | ⚠️ |
 | G9 | 正式 systemd unit | 只有原型 unit（on-failure/2s/未 enable） | `deploy/a1-kernel/a1-kernel.service` 草案 | ✅（草案） |
 | G10 | 健康检查 | 只有手工 `curl /healthz` + 部署脚本 30 次轮询 | `healthcheck-a1-kernel.sh` + oneshot unit + 每分钟 timer | ✅（草案） |
@@ -289,7 +289,7 @@
 
 ## 11. 剩余缺口与下一步
 
-1. **扩展接口未接线**（G7）：`add_tool` / `add_mcp` / `add_data` / `add_software` + `list_*`/`remove_*`。建议顺序：先做 `add_data`/`add_software`（低风险、只影响 prompt 资源），再做 `add_tool`（依赖 `function_to_api_schema` 再调一次模型，有费用），最后 `add_mcp`（WP7-c；`add_mcp(config_path)` 读 YAML 并用 `StdioServerParameters` 起本地子进程 = 远程代码执行面，多租户下只能允许平台预审的 stdio 或远程 HTTP MCP，必须登记 `divergent-security`）。
+1. **扩展接口未接线**（G7）：`add_tool` / `add_data` / `add_software` + `list_*`/`remove_*`。建议顺序：先做 `add_data`/`add_software`（低风险、只影响 prompt 资源），再做 `add_tool`（依赖 `function_to_api_schema` 再调一次模型，有费用）。`add_mcp` 已由 WP7-c step 2 以 operator-only + allowlist 方式接线（见 §13）；多租户下仍不允许用户自定义 command，只允许平台预审的 stdio 或远程 HTTP MCP（`divergent-security`）。
 2. **provider 故障切换**（G14）：等 U2 选型（#496 明示不要自行决定）。
 3. **持久化**（G15）：`TurnStore` 内存态与单进程；要支持多副本/重启续看需要 DB。
 4. **温度/生成参数**（G16）：provider 模型固定 `temperature=0.0`（有意为了确定性）；若要暴露 `BIOMNI_TEMPERATURE`，必须在 WP2 模型策略里一起定。
@@ -337,3 +337,81 @@
 | `BIOGENIUS_A1_KERNEL_DATA_LAKE_DOWNLOAD` | `false` | `true` 时构造参数传 `None`（上游行为） |
 
 启动日志里的 `agentOptions` 现在会带 `downloadDataLake` 字段，便于核对生效配置。
+
+---
+
+## 13. WP7-c step 2：MCP stdio 内核加载（2026-11-09）
+
+本节记录“按上游 `A1.add_mcp` 配置方式加载 operator MCP 工具”的实现、我们额外加的闸门，以及 RCE 责任边界。代码：`services/biomni-worker/mcp_config.py`、`a1_kernel_adapter.py` 的 `_apply_mcp_to_agent`/`run_turn`、`a1_kernel_server.py` 启动日志、`deploy/a1-kernel/a1-kernel.env.example`、`deploy/a1-kernel/mcp_servers.example.yaml`、`services/biomni-worker/test_mcp_config.py`。
+
+### 13.1 结论
+
+- **默认关闭**：`BIOGENIUS_A1_MCP_CONFIG` 未设置时完全不加载，行为与此前一致。
+- **只透传、不重写**：校验通过后调用上游 `agent.add_mcp(config_path=...)`（`upstream/biomni/biomni/agent/a1.py:358-595`）；YAML 解析、stdio 子进程、工具发现与注册全部是上游代码。
+- **fail-closed**：文件/结构/白名单任一不合法 → 拒绝**整个**文档（`enabled=false` + 明确 `errors`），回合继续运行、只是没有 MCP 工具；`add_mcp` 抛错同样只记录，不影响回合。
+- **operator-only**：命令只来自 root-only 环境变量 + root-only YAML，没有任何用户输入能进入 `command`/`args`/`env`（`mcp_config.py` 的 docstring 是不变量声明）。
+
+### 13.2 与上游一致的部分（逐条对照）
+
+| 上游行为 | 位置 | 内核行为 |
+|---|---|---|
+| 读取 `config_path` 指向的 YAML | `a1.py:458-465` | 同一个文件；我们只先做只读校验，再把同一路径交给 `add_mcp` |
+| 顶层键是 `mcp_servers` **映射**，每项 `command` 是 **list**（`[cmd, *args]`） | `a1.py:467-483`；示例 `upstream/biomni/tutorials/examples/add_mcp_server/mcp_config.yaml` | 完全按这个形状校验；任务卡里写的“servers 列表 + command/args 分开”与真实上游不符，**以上游代码为准**（否则 `add_mcp` 读不到任何 server） |
+| `enabled: false` 的服务跳过 | `a1.py:474-475` | 与上游一致；但见 13.3：我们仍会校验它的 command |
+| `env` 中 `${VAR}` 从进程环境展开 | `a1.py:487-495` | 与上游一致（不做改写）；安全含义见 13.4 |
+| 服务端 `tools` 手工定义，缺省则用 stdio 自动发现（`list_tools`） | `a1.py:503-518, 390-421` | 与上游一致 |
+| 用 `mcp.client.stdio.StdioServerParameters` + `stdio_client` 起子进程 | `a1.py:386, 429-445` | 与上游一致 |
+| 把工具注册进 `tool_registry` / `module2api` / `_custom_tools` 后调用 `configure()` | `a1.py:578-595` | 与上游一致；因此需要 `tool_registry`（见 13.3） |
+
+依赖：`add_mcp` 在函数内 import `yaml`、`mcp`、`nest_asyncio`（`a1.py:383-386`），但上游 `pyproject.toml` 并未声明它们。版本按上游 `biomni_env/fixed_env.yml` 固定为 `pyyaml=6.0.2`、`mcp==1.12.3`、`nest-asyncio==1.6.0`，已补进 `services/biomni-worker/requirements-a1-kernel-prototype.txt`（此前该文件缺这三项）。缺 `pyyaml` 时校验层直接以 `mcp_yaml_module_missing` 拒绝加载，不会退化。
+
+### 13.3 我们额外加的 fail-closed 闸门（上游没有）
+
+环境变量（都是 operator 配置，只读一次/回合）：
+
+| 变量 | 作用 |
+|---|---|
+| `BIOGENIUS_A1_MCP_CONFIG` | 上游同构 YAML 的路径；未设置 = MCP 关闭 |
+| `MCP_STDIO_ALLOWLIST` | JSON 字符串数组，列出允许被 spawn 的**精确** `command[0]`（如 `["/opt/biogenius/a1-kernel/venv/bin/python"]`）；设置 `BIOGENIUS_A1_MCP_CONFIG` 时必填 |
+
+校验清单（`mcp_config.load_plan`，任一条失败都拒绝整个文档）：
+
+1. 文件存在、可读、≤ 256 KiB；
+2. PyYAML 可导入（缺失 → `mcp_yaml_module_missing`）；
+3. YAML 可解析（`mcp_config_yaml_invalid`）；
+4. 根节点是 mapping，且 `mcp_servers` 非空映射、数量 ≤ 8（`mcp_servers_missing`/`mcp_servers_too_many`/`mcp_config_root_invalid`）；
+5. server 名匹配 `[A-Za-z0-9][A-Za-z0-9_-]{0,63}`；
+6. `command` 是非空 `list[str]`（≤64 项、无 NUL），`env` 是 `str→str`，`tools` 是 list，`enabled` 是严格 bool；
+7. `MCP_STDIO_ALLOWLIST` 是 JSON 数组（缺失/坏 JSON/空数组/非字符串元素 → `mcp_allowlist_missing`/`mcp_allowlist_invalid`/`mcp_allowlist_empty`）；
+8. **每个声明服务的 `command[0]` 都必须在白名单里——包括 `enabled: false` 的条目**（否则以后把 `enabled` 改 true 就能绕过白名单）；
+9. 至少有一个 `enabled: true` 的服务（`mcp_server_none_enabled`），避免“配置了但什么都没加载”的静默状态。
+
+错误码是稳定字符串（如 `mcp_server_command_not_allowed:<name>`），**只带 server 名，不回显 command/env 值**（防止把路径或 token 写进日志/接口）。任何一条错误 → `enabled=false, errors=(...)`，不会部分加载。
+
+运行时接线：
+
+- `run_turn` 在 `_build_agent` 之后、进入图之前调用 `_apply_mcp_to_agent(agent, mcp_config.load_plan())`；
+- 如果 `use_tool_retriever=false`（`tool_registry` 不存在，上游 `add_mcp` 会在 `a1.py:579` 崩），记录 `mcp_tool_registry_unavailable`，不调用 `add_mcp`、不抛异常；
+- `add_mcp` 抛异常 → 记录 `error`，回合照常继续；
+- 回合结果新增 `mcp` 字段：`enabled/configPath/errors/servers/commands/loaded/error`（`conversationExport` 同级）；
+- 服务启动日志新增 `mcp` 对象（同 `agentOptions`），operator/监控可以确认“配置被拒还是已加载、为什么”。
+
+### 13.4 RCE 面与责任边界（安全审查重点）
+
+- **信任域不同**：`<execute>` 里的代码进 bwrap/cgroup/no-network 的 worker 沙箱；MCP server 是 kernel 进程 `stdio_client` 直接 spawn 的子进程，**没有**那层沙箱，运行身份等同 `a1-kernel.service` 的 `User`。因此 MCP 配置的信任级 = systemd unit 的信任级。
+- **operator-only，不是用户可控**：`a1-kernel.env`（`/etc/biomni-worker/*.env`，root:root 0600）与 YAML 文件（root:root 0600）都不进 git、不进 DB、不经 UI/API；`/api/chat`、`/api/chat/stream`、`/v1/chat/a1/kernel/turn` 的请求体里没有任何 MCP 字段。任何人若能改这两个文件，已经能改 systemd unit，因此**没有引入新的用户可达 RCE 面**；新增的是“把运维配置错误限制在 fail-closed 范围内”的校验。
+- **allowlist 是第二道控制，不是“安全证明”**：命令一旦在白名单内就假定已人工审查过；白名单里的 `python` 仍可执行任意代码，所以审查对象是“配置里的 server 是什么”，不是命令名本身。建议只放绝对路径、只放平台预审过的 server。
+- **`${VAR}` 会读取 kernel 进程环境**（可能含 `DEEPSEEK_API_KEY` 等）：只给需要凭据的 server 传对应变量；不要把整个环境塞给不受信任的 server。
+- **每回合都会重新 `add_mcp`**：当前架构每回合新建 `A1`，所以每回合都会重新 spawn 每个 server 做工具发现（成本/延迟/挂起风险；上游没有 discovery 超时，阻塞会占用该回合线程，回合 deadline 不会强制中断它）。后续可缓存 agent 或加超时；当前受 `MAX_SERVERS=8` 约束。
+- **`divergent-security` 登记**：允许 operator 预审的 stdio server；不允许用户/项目自定义 command；额外加文档校验 + allowlist。这是与上游的有意偏离，必须在 manifest/PR 中标注 `divergent-security`（#496 WP7-c）。
+
+### 13.5 验证（真实输出）
+
+| 命令 | 结果 |
+|---|---|
+| `py -B -S services/biomni-worker/test_mcp_config.py` | `Ran 25 tests` / `OK (skipped=2)`：23 通过 + 2 个真实 PyYAML 用例因本机无 PyYAML 跳过（有 PyYAML 的 CI/worker 会执行它们） |
+| `py -B -S -m unittest test_a1_kernel_adapter.KernelAgentOptionsTest`（回归） | `Ran 8 tests` / `OK` |
+| `py -B -S -m unittest test_a1_kernel_server.KernelContractTest test_a1_kernel_server.KernelServerBoundaryTest`（回归） | `Ran 7 tests` / `OK` |
+| `py -B -m py_compile mcp_config.py a1_kernel_adapter.py a1_kernel_server.py test_mcp_config.py` | exit 0 |
+| 真实 MCP server 端到端（起子进程 + list_tools） | **not-run**：本机无 `mcp`/`nest_asyncio`/PyYAML 依赖，且会起本地进程；按要求不引入真实模型/付费调用 |
+

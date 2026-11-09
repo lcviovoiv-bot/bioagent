@@ -42,6 +42,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 import a1_kernel_adapter as kernel
 import a1_kernel_contract as contract
+import mcp_config
 
 _MAX_BODY = 1_000_000
 
@@ -778,6 +779,9 @@ def main(argv: list[str] | None = None) -> int:
                 "port": config.port,
                 "mode": mode,
                 "agentOptions": config.agent_options.to_dict(),
+                # Operator-only MCP gate: enabled=false with errors means the
+                # document was rejected and turns run without MCP tools.
+                "mcp": mcp_config.load_plan().to_dict(),
             }
         )
     )

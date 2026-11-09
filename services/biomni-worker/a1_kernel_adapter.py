@@ -48,6 +48,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Mapping, Protocol, Sequence
 
+import mcp_config
+
 FLAG_ENV = "BIOGENIUS_A1_KERNEL"
 FLAG_VALUES = {"1", "true", "upstream", "biomni-a1-upstream"}
 
@@ -125,6 +127,7 @@ class KernelTurnResult:
     plan_approval: dict[str, Any] = field(default_factory=lambda: {"planCreated": False, "approvalCreated": False})
     agent_options: dict[str, Any] = field(default_factory=dict)
     conversation_export: dict[str, Any] | None = None
+    mcp: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -139,6 +142,7 @@ class KernelTurnResult:
             "planApproval": self.plan_approval,
             "agentOptions": self.agent_options,
             "conversationExport": self.conversation_export,
+            "mcp": self.mcp,
         }
 
 
@@ -607,6 +611,36 @@ def _build_agent(
         a1_module.get_llm = original_get_llm
 
 
+def _apply_mcp_to_agent(agent: Any, plan: "mcp_config.McpLoadPlan") -> dict[str, Any] | None:
+    """Load operator MCP servers through the upstream ``A1.add_mcp``.
+
+    Returns the MCP state recorded on the turn, or ``None`` when MCP is simply
+    off (``BIOGENIUS_A1_MCP_CONFIG`` unset). A rejected document or a failing
+    upstream ``add_mcp`` never raises: MCP is fail-closed, the turn is not.
+    """
+    if not plan.enabled and plan.config_path is None and not plan.errors:
+        return None
+    state = plan.to_dict()
+    if not plan.enabled:
+        return state
+    # Upstream add_mcp() registers discovered tools on self.tool_registry (a1.py
+    # 579), which only exists when use_tool_retriever=True. Record the reason
+    # instead of crashing the turn when the operator disabled the retriever.
+    if not hasattr(agent, "tool_registry"):
+        state["loaded"] = False
+        state["error"] = "mcp_tool_registry_unavailable"
+        return state
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            agent.add_mcp(config_path=plan.config_path)
+    except Exception as error:  # noqa: BLE001 - MCP failure must not fail a turn
+        state["loaded"] = False
+        state["error"] = f"{type(error).__name__}: {error}"
+        return state
+    state["loaded"] = True
+    return state
+
+
 def _runtime_for(func: Any) -> str:
     name = getattr(func, "__name__", "")
     if name == "run_r_code":
@@ -739,8 +773,12 @@ def run_turn(
     sys.stdout = io.StringIO()
     final_state: Any = None
     conversation_export: dict[str, Any] | None = None
+    mcp_state: dict[str, Any] | None = None
     try:
         agent = _build_agent(a1_module, llm, work, timeout_seconds, options)
+        # Operator-only MCP stdio servers (WP7-c). Validation happens before any
+        # process can be spawned; a rejected document only disables MCP here.
+        mcp_state = _apply_mcp_to_agent(agent, mcp_config.load_plan())
 
         def sandbox_run_with_timeout(func: Any, args: Any = None, kwargs: Any = None, timeout: int = 600) -> str:
             check_cancel()
@@ -948,6 +986,7 @@ def run_turn(
         llm_trace=list(getattr(llm, "calls", [])),
         agent_options=options.to_dict(),
         conversation_export=conversation_export,
+        mcp=mcp_state,
     )
 
 
