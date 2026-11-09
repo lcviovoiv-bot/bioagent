@@ -423,20 +423,33 @@ export function DriveFileRow({
   name,
   time,
   onPreview,
+  active = false,
 }: {
   name: string;
   time: string;
   onPreview?: () => void;
+  /** 当前正在 /files 预览的文件：高亮该行，让云盘栏和右侧文件详情保持同步 */
+  active?: boolean;
 }) {
   const { t } = useI18n();
   return (
-    <div className="group ml-2 flex cursor-grab items-center gap-2 rounded-md px-3 py-1.5 hover:bg-accent/50">
+    <div
+      className={cn(
+        "group ml-2 flex cursor-grab items-center gap-2 rounded-md px-3 py-1.5 hover:bg-accent/50",
+        active && "bg-accent/60",
+      )}
+      data-active={active ? "true" : undefined}
+    >
       {fileIconFor(name)}
       <span className="min-w-0 flex-1 truncate text-sm">{name}</span>
       <button
         type="button"
         onClick={onPreview}
-        className="invisible shrink-0 rounded p-0.5 hover:bg-accent group-hover:visible"
+        title={t("common.preview", { name })}
+        className={cn(
+          "shrink-0 rounded p-0.5 hover:bg-accent group-hover:visible",
+          active ? "visible" : "invisible",
+        )}
         aria-label={t("common.preview", { name })}
       >
         <Eye className="h-3.5 w-3.5 text-muted-foreground" />

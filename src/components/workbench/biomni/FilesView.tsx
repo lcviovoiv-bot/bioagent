@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   ChevronDown,
@@ -42,6 +42,7 @@ type DriveFile = {
 
 export function FilesView() {
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const publishedView = searchParams.get("view") === "published";
   const requestedPreview = searchParams.get("previewFile");
@@ -63,11 +64,49 @@ export function FilesView() {
   const [folderName, setFolderName] = useState("");
   const [folderError, setFolderError] = useState("");
   const [currentFolder, setCurrentFolder] = useState<DriveFile | null>(null);
+  const [previewMiss, setPreviewMiss] = useState("");
+  /** 预览面板里 CSV/TSV 的“首行作表头”开关，与 Biomni 预览一致，默认开启 */
+  const [headerRow, setHeaderRow] = useState(true);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const openedDeepLink = useRef(false);
 
-  const pane = useDragWidth(735, 380, 1100);
+  const pane = useDragWidth(500, 300, 1100);
+
+  /**
+   * 预览状态与 URL 双向同步：Biomni 的云盘预览是 `?previewFile=<name>` 深链，
+   * 点小眼睛/菜单预览/双击文件都要把地址栏改成可分享的文件详情 URL。
+   */
+  const syncPreviewParam = useCallback(
+    (name: string | null) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (name) {
+        if (!params.has("drive")) params.set("drive", "project-drive");
+        params.set("previewFile", name);
+      } else {
+        params.delete("previewFile");
+      }
+      const qs = params.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    },
+    [pathname, router, searchParams],
+  );
+
+  const openPreview = useCallback(
+    (file: DriveFile) => {
+      setPreviewMiss("");
+      setHeaderRow(true);
+      setPreview(file);
+      syncPreviewParam(file.name);
+    },
+    [syncPreviewParam],
+  );
+
+  const closePreview = useCallback(() => {
+    setPreview(null);
+    setFullScreen(false);
+    setPreviewMiss("");
+    syncPreviewParam(null);
+  }, [syncPreviewParam]);
 
   const load = useCallback(async () => {
     try {
@@ -98,12 +137,20 @@ export function FilesView() {
     void load();
   }, [load]);
 
+  // URL → 预览状态：Biomni 的预览是深链驱动，`previewFile` 变化（含从云盘栏
+  // 反复点不同的眼睛）都要重新打开对应文件；关闭预览会把参数清掉。
   useEffect(() => {
-    if (!requestedPreview || openedDeepLink.current || !files.length) return;
+    if (!requestedPreview) {
+      setPreview((current) => (current ? null : current));
+      return;
+    }
+    if (!files.length) return;
     const match = files.find((file) => file.name === requestedPreview || file.relPath?.endsWith("/" + requestedPreview));
     if (match) {
-      openedDeepLink.current = true;
+      setPreviewMiss("");
       setPreview(match);
+    } else {
+      setPreviewMiss(`未找到文件「${requestedPreview}」，可能已被删除或不在当前云盘。`);
     }
   }, [files, requestedPreview]);
 
@@ -299,6 +346,18 @@ export function FilesView() {
                 {uploadError}
               </div>
             )}
+            {previewMiss && !preview ? (
+              <div className="mx-4 mt-3 flex items-center justify-between gap-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                <span className="min-w-0">{previewMiss}</span>
+                <button
+                  type="button"
+                  onClick={() => { setPreviewMiss(""); syncPreviewParam(null); }}
+                  className="shrink-0 rounded px-2 py-1 text-xs font-medium hover:bg-amber-100"
+                >
+                  关闭
+                </button>
+              </div>
+            ) : null}
             <div className="p-4">
               {view === "grid" ? (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
@@ -306,8 +365,8 @@ export function FilesView() {
                     <button
                       key={file.id}
                       type="button"
-                      onClick={() => { setSelected(file.id); if (file.kind === "folder") setCurrentFolder(file); }}
-                      onDoubleClick={() => { if (file.kind !== "folder") setPreview(file); }}
+                      onClick={() => { setSelected(file.id); if (file.kind === "folder") setCurrentFolder(file); else openPreview(file); }}
+                      onDoubleClick={() => { if (file.kind !== "folder") openPreview(file); }}
                       className={cn("flex min-h-[138px] flex-col items-start gap-3 rounded-xl border border-border bg-background p-4 text-left transition-colors hover:bg-muted/30", selected === file.id && "border-primary/40 bg-primary/5")}
                     >
                       <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
@@ -368,8 +427,8 @@ export function FilesView() {
                       return (
                         <tr
                           key={f.id}
-                          onClick={() => { setSelected(f.id); if (f.kind === "folder") setCurrentFolder(f); }}
-                          onDoubleClick={() => { if (f.kind !== "folder") setPreview(f); }}
+                          onClick={() => { setSelected(f.id); if (f.kind === "folder") setCurrentFolder(f); else openPreview(f); }}
+                          onDoubleClick={() => { if (f.kind !== "folder") openPreview(f); }}
                           className={cn(
                             "group h-14 cursor-pointer border-b border-border/30 transition-all",
                             isSel ? "bg-primary/10 hover:bg-primary/15" : "hover:bg-primary/10",
@@ -390,7 +449,7 @@ export function FilesView() {
                                 title="预览文件"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  setPreview(f);
+                                  openPreview(f);
                                 }}
                                 className="invisible rounded p-0.5 hover:bg-accent group-hover:visible"
                               >
@@ -416,7 +475,7 @@ export function FilesView() {
                             </button>
                             {menuFile === f.id ? (
                               <div role="menu" className="absolute right-2 top-8 z-30 w-40 rounded-lg border border-border bg-popover p-1 shadow-xl" onClick={(event) => event.stopPropagation()}>
-                                {f.kind !== "folder" ? <button type="button" role="menuitem" onClick={() => { setPreview(f); setMenuFile(null); }} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">Preview</button> : null}
+                                {f.kind !== "folder" ? <button type="button" role="menuitem" onClick={() => { openPreview(f); setMenuFile(null); }} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">Preview</button> : null}
                                 <a role="menuitem" href={apiFilesHref(userId, f.relPath || f.name)} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">Download</a>
                                 <button type="button" role="menuitem" onClick={async () => { await fetch("/api/files/" + encodeURIComponent(f.id), { method: "DELETE", headers: authHeaders() }); setMenuFile(null); await load(); }} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm text-destructive hover:bg-accent">Delete</button>
                               </div>
@@ -437,6 +496,9 @@ export function FilesView() {
                 onPointerDown={pane.onPointerDown}
                 role="separator"
                 aria-label="调整预览Size"
+                aria-valuemin={300}
+                aria-valuemax={1100}
+                aria-valuenow={pane.width}
                 title="调整预览Size"
                 className="group relative w-2 shrink-0 cursor-col-resize overflow-visible border-l border-border hover:bg-primary/50"
               >
@@ -455,6 +517,31 @@ export function FilesView() {
                     </span>
                   </div>
                   <div className="ml-3 flex flex-shrink-0 items-center gap-2">
+                    {isSheet(preview.name) ? (
+                      <button
+                        type="button"
+                        onClick={() => setHeaderRow((v) => !v)}
+                        aria-pressed={headerRow}
+                        title="把第一行作为表头"
+                        className={cn(
+                          "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors",
+                          headerRow
+                            ? "border-primary/40 bg-primary/10 text-foreground"
+                            : "border-input bg-background text-muted-foreground hover:bg-accent",
+                        )}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            "inline-flex h-3 w-3 items-center justify-center rounded-sm border text-[9px] leading-none",
+                            headerRow ? "border-primary bg-primary text-primary-foreground" : "border-input",
+                          )}
+                        >
+                          {headerRow ? "✓" : ""}
+                        </span>
+                        First row as header
+                      </button>
+                    ) : null}
                     <button
                       type="button"
                       onClick={() => setFullScreen((v) => !v)}
@@ -466,10 +553,7 @@ export function FilesView() {
                     <button
                       type="button"
                       title="关闭预览"
-                      onClick={() => {
-                        setPreview(null);
-                        setFullScreen(false);
-                      }}
+                      onClick={closePreview}
                       className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                     >
                       <X className="h-4 w-4" />
@@ -477,7 +561,13 @@ export function FilesView() {
                   </div>
                 </div>
                 <div className="mx-4 mb-4 min-h-0 flex-1 overflow-hidden rounded-lg border bg-muted/30">
-                  <TablePreview url={previewUrl} name={preview.name} />
+                  {isImage(preview.name) ? (
+                    <ImagePreview url={previewUrl} name={preview.name} />
+                  ) : isSheet(preview.name) ? (
+                    <TablePreview url={previewUrl} name={preview.name} headerRow={headerRow} />
+                  ) : (
+                    <PreviewFallback message="该文件类型暂不支持在线预览。" url={previewUrl} />
+                  )}
                 </div>
               </aside>
             </div>
@@ -524,9 +614,75 @@ export function FilesView() {
   );
 }
 
-/* 表格预览：CSV/TSV 前端解析，其它Type给出下载入口 */
+/* 文件预览：表格前端解析、图片 blob 预览，其它类型给出下载入口 */
 
-function TablePreview({ url, name }: { url: string; name: string }) {
+function PreviewFallback({ message, url }: { message: string; url: string }) {
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+      <p className="text-sm text-muted-foreground">{message}</p>
+      {url ? (
+        <a
+          href={url}
+          className="inline-flex items-center gap-2 rounded-md border border-input px-3 py-1.5 text-sm hover:bg-accent"
+        >
+          Download file
+        </a>
+      ) : null}
+    </div>
+  );
+}
+
+/* 图片预览：/api/files 需要鉴权头，<img> 带不了，所以先 fetch 成 blob 再展示 */
+function ImagePreview({ url, name }: { url: string; name: string }) {
+  const [src, setSrc] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!url) {
+      setError("该文件缺少存储路径，无法预览。");
+      return;
+    }
+    let alive = true;
+    let objectUrl = "";
+    setSrc("");
+    setError("");
+    void (async () => {
+      try {
+        const res = await fetch(url, { headers: authHeaders() });
+        if (!res.ok) throw new Error(String(res.status));
+        const blob = await res.blob();
+        objectUrl = URL.createObjectURL(blob);
+        if (alive) setSrc(objectUrl);
+      } catch {
+        if (alive) setError("图片预览加载失败（可能是不受支持的格式或文件过大）。");
+      }
+    })();
+    return () => {
+      alive = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [url]);
+
+  if (error) return <PreviewFallback message={error} url={url} />;
+  if (!src) {
+    return (
+      <div className="flex h-full items-center justify-center p-8">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <RefreshCw className="h-4 w-4 animate-spin text-primary" />
+          Loading preview...
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="flex h-full items-center justify-center overflow-auto bg-muted/20 p-3">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt={name} className="max-h-full max-w-full object-contain" />
+    </div>
+  );
+}
+
+function TablePreview({ url, name, headerRow }: { url: string; name: string; headerRow: boolean }) {
   const [rows, setRows] = useState<string[][] | null>(null);
   const [error, setError] = useState("");
   const boxRef = useRef<HTMLDivElement | null>(null);
@@ -562,19 +718,7 @@ function TablePreview({ url, name }: { url: string; name: string }) {
   }, [url, name]);
 
   if (error) {
-    return (
-      <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-        <p className="text-sm text-muted-foreground">{error}</p>
-        {url && (
-          <a
-            href={url}
-            className="inline-flex items-center gap-2 rounded-md border border-input px-3 py-1.5 text-sm hover:bg-accent"
-          >
-            Download file
-          </a>
-        )}
-      </div>
-    );
+    return <PreviewFallback message={error} url={url} />;
   }
 
   if (!rows) {
@@ -588,23 +732,27 @@ function TablePreview({ url, name }: { url: string; name: string }) {
     );
   }
 
+  const body = headerRow ? rows.slice(1) : rows;
+
   return (
     <div ref={boxRef} className="h-full overflow-auto bg-background p-2">
       <table className="w-full border-collapse text-xs">
-        <thead>
-          <tr>
-            {rows[0]?.map((h, i) => (
-              <th
-                key={i}
-                className="sticky top-0 whitespace-nowrap border-b bg-muted/60 px-2 py-1 text-left font-medium"
-              >
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
+        {headerRow ? (
+          <thead>
+            <tr>
+              {rows[0]?.map((h, i) => (
+                <th
+                  key={i}
+                  className="sticky top-0 whitespace-nowrap border-b bg-muted/60 px-2 py-1 text-left font-medium"
+                >
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+        ) : null}
         <tbody>
-          {rows.slice(1).map((r, ri) => (
+          {body.map((r, ri) => (
             <tr key={ri} className="even:bg-muted/20">
               {r.map((c, ci) => (
                 <td key={ci} className="whitespace-nowrap border-b border-border/30 px-2 py-1">
@@ -622,6 +770,10 @@ function TablePreview({ url, name }: { url: string; name: string }) {
 function isSheet(name: string) {
   const l = name.toLowerCase();
   return l.endsWith(".csv") || l.endsWith(".tsv") || l.endsWith(".xlsx") || l.endsWith(".xls");
+}
+
+function isImage(name: string) {
+  return /\.(png|jpe?g|webp|gif|svg)$/i.test(name);
 }
 
 function formatSize(size?: number) {
@@ -694,27 +846,48 @@ function PublishedResultsView({ loading }: { loading: boolean }) {
         </div>
       </div>
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-          <h2 className="text-sm font-medium">Published results</h2>
-          <div className="relative w-full max-w-[360px]">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search published results" className="h-9 w-full rounded-md border border-border bg-background pl-9 pr-3 text-sm outline-none focus:ring-1 focus:ring-ring" />
-          </div>
-        </div>
-        <div className="grid grid-cols-[minmax(0,1fr)_120px_180px_80px] gap-3 border-y border-border px-5 py-2 text-xs text-muted-foreground">
-          <span>Name ↑</span><span>Size</span><span>Last modified</span><span className="text-right">Actions</span>
-        </div>
-        <div className="flex flex-1 items-center justify-center px-6 py-16">
-          {loading ? <span className="text-sm text-muted-foreground">Loading published results...</span> : (
-            <div className="max-w-[430px] text-center">
-              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-                <Folder className="h-6 w-6" />
-              </div>
-              <p className="text-sm font-medium">No published results yet</p>
-              <p className="mt-1 text-sm text-muted-foreground">Select Session Results from a task and publish them to this project.</p>
+        {tab === "timeline" ? (
+          <div className="flex min-h-0 flex-1 flex-col">
+            <div className="px-5 py-4">
+              <h2 className="text-sm font-medium">Publication timeline</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Recent changes to this project drive</p>
             </div>
-          )}
-        </div>
+            <div className="flex flex-1 items-center justify-center px-6 py-16">
+              {loading ? <span className="text-sm text-muted-foreground">Loading publication history...</span> : (
+                <div className="max-w-[430px] text-center">
+                  <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+                    <RefreshCw className="h-6 w-6" />
+                  </div>
+                  <p className="text-sm font-medium">No publication history yet</p>
+                </div>
+              )}
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+              <h2 className="text-sm font-medium">Published results</h2>
+              <div className="relative w-full max-w-[360px]">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search published results" className="h-9 w-full rounded-md border border-border bg-background pl-9 pr-3 text-sm outline-none focus:ring-1 focus:ring-ring" />
+              </div>
+            </div>
+            <div className="grid grid-cols-[minmax(0,1fr)_120px_180px_80px] gap-3 border-y border-border px-5 py-2 text-xs text-muted-foreground">
+              <span>Name ↑</span><span>Size</span><span>Last modified</span><span className="text-right">Actions</span>
+            </div>
+            <div className="flex flex-1 items-center justify-center px-6 py-16">
+              {loading ? <span className="text-sm text-muted-foreground">Loading published results...</span> : (
+                <div className="max-w-[430px] text-center">
+                  <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+                    <Folder className="h-6 w-6" />
+                  </div>
+                  <p className="text-sm font-medium">No published results yet</p>
+                  <p className="mt-1 text-sm text-muted-foreground">Select Session Results from a task and publish them to this project.</p>
+                </div>
+              )}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
