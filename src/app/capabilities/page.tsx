@@ -4,6 +4,7 @@ import { PublicSite } from "@/components/layout/public-site";
 import { PRODUCT_NAME_EN } from "@/lib/brand";
 import { publicPageMetadata } from "@/lib/geo/facts";
 import { groupPublicSkus, loadStage1RealSkus } from "@/lib/geo/public-skus";
+import { localizeSku } from "@/lib/capabilities/sku-en";
 import { T } from "@/lib/i18n";
 import { readLocale } from "@/lib/i18n/server";
 
@@ -18,8 +19,12 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-export default function CapabilitiesPage() {
-  const groups = groupPublicSkus(loadStage1RealSkus());
+export default async function CapabilitiesPage() {
+  const en = (await readLocale()) === "en";
+  const groups = groupPublicSkus(loadStage1RealSkus()).map((group) => ({
+    ...group,
+    items: group.items.map((sku) => localizeSku(sku, en)),
+  }));
 
   return (
     <PublicSite current="capabilities">

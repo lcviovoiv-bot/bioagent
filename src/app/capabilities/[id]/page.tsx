@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { PublicSite } from "@/components/layout/public-site";
 import { loadStage1RealSkus } from "@/lib/geo/public-skus";
+import { localizeSku, SKU_NAME_EN } from "@/lib/capabilities/sku-en";
 import { T } from "@/lib/i18n";
 import { readLocale } from "@/lib/i18n/server";
 
@@ -11,15 +12,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const sku = loadStage1RealSkus().find((s) => s.id === id);
   const en = (await readLocale()) === "en";
+  const name = sku ? ((en ? SKU_NAME_EN[sku.id] : sku.name) ?? sku.name) : "";
   return {
-    title: sku ? `${sku.name} · ${en ? "Capability catalog" : "能力目录"}` : en ? "Capability not found" : "未找到该能力",
+    title: sku ? `${name} · ${en ? "Capability catalog" : "能力目录"}` : en ? "Capability not found" : "未找到该能力",
     robots: { index: true, follow: true },
   };
 }
 
 export default async function CapabilityDetailPage({ params }: Props) {
   const { id } = await params;
-  const sku = loadStage1RealSkus().find((s) => s.id === id);
+  const en = (await readLocale()) === "en";
+  const found = loadStage1RealSkus().find((s) => s.id === id);
+  const sku = found ? localizeSku(found, en) : undefined;
 
   if (!sku) {
     return (
@@ -44,9 +48,9 @@ export default async function CapabilityDetailPage({ params }: Props) {
       <p className="mt-2 font-mono text-xs text-muted-foreground">{sku.id}</p>
       <p className="mt-4 leading-relaxed text-muted-foreground">{sku.summary}</p>
       <p className="mt-4 text-sm text-foreground">
-        <T>{"运行位置："}</T>{sku.place}
-        {sku.live ? <T>{" · 已上线"}</T> : ""}
-        {sku.capped ? <T>{" · 有输入规模上限"}</T> : ""}
+        <T>{"运行位置："}</T><T>{sku.place}</T>
+        {sku.live ? <>{" · "}<T>{"已上线"}</T></> : ""}
+        {sku.capped ? <>{" · "}<T>{"有输入规模上限"}</T></> : ""}
       </p>
       <Link
         href="/workbench"
