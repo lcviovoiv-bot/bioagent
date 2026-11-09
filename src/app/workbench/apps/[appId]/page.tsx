@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { BioAgentShell } from "@/components/workbench/biomni/BiomniShell";
+import { readCapabilities } from "@/lib/runtime/capabilities";
 import { AtlasView } from "@/components/workbench/biomni/AtlasView";
 import { ChatTopbar } from "@/components/workbench/biomni/shell";
 import "@/components/workbench/biomni/atlas/atlas-app.css";
@@ -17,6 +19,7 @@ export const metadata: Metadata = {
  */
 export default async function AtlasPage({ params }: { params: Promise<{ appId: string }> }) {
   const { appId } = await params;
+  if (!readCapabilities().apps) notFound();
   return (
     <BioAgentShell activeRail="projects">
       <div className="flex h-full min-h-0 flex-col">

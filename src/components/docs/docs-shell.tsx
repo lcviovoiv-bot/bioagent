@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { PRODUCT_NAME_ZH } from "@/lib/brand";
 import { DOC_SECTIONS, type DocLang } from "@/lib/docs/manifest";
+import { docsHref } from "@/lib/runtime/docs-href";
 import { cn } from "@/lib/utils";
 
 const COPY: Record<DocLang, { search: string; support: string; open: string; toc: string; docs: string; api: string }> = {
@@ -13,22 +14,26 @@ export type TocItem = { id: string; text: string };
 
 export function DocsShell({
   lang,
+  docsBase,
   activeSlug,
   toc = [],
   children,
 }: {
   lang: DocLang;
+  /** Base path of the docs entry point, from runtime capabilities. */
+  docsBase?: string;
   activeSlug?: string;
   toc?: TocItem[];
   children: React.ReactNode;
 }) {
   const copy = COPY[lang];
+  const base = docsBase || "/docs";
 
   return (
     <div className="min-h-screen bg-[#f7f5ee] text-[#1b2115]" data-ui-lang={lang}>
       <header className="border-b border-[#e4e0d3] bg-[#f7f5ee]">
         <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center gap-6 px-6">
-          <Link href="/docs" aria-label="BioAgent Documentation" className="inline-flex shrink-0 items-center">
+          <Link href={docsHref(base)} aria-label="BioAgent Documentation" className="inline-flex shrink-0 items-center">
             <BrandMark size={30} />
             <span className="ml-2 text-[18px] font-semibold tracking-tight">BioAgent</span>
           </Link>
@@ -63,14 +68,14 @@ export function DocsShell({
         <aside className="hidden lg:block">
           <nav aria-label="Documentation" className="sticky top-10 max-h-[calc(100vh-80px)] overflow-y-auto pb-12">
             <div className="mb-7 space-y-2">
-              <Link href="/docs" className="flex items-center gap-3 rounded-lg bg-[#ece9dc] px-3 py-2 text-sm font-semibold text-[#3e4720]">
+              <Link href={docsHref(base)} className="flex items-center gap-3 rounded-lg bg-[#ece9dc] px-3 py-2 text-sm font-semibold text-[#3e4720]">
                 <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
                   <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z" />
                   <path d="M4 5.5V21.5" />
                 </svg>
                 {copy.docs}
               </Link>
-              <Link href="/docs/api/quickstart" className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-[#55584a] hover:bg-[#ece9dc]">
+              <Link href={docsHref(base, "api/quickstart")} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-[#55584a] hover:bg-[#ece9dc]">
                 <span className="flex h-5 w-5 items-center justify-center rounded border border-[#dedacd] font-mono text-[10px]">{"</>"}</span>
                 {copy.api}
               </Link>
@@ -85,7 +90,7 @@ export function DocsShell({
                     return (
                       <li key={item.slug}>
                         <Link
-                          href={`/docs/${item.slug}`}
+                          href={docsHref(base, item.slug)}
                           aria-current={active ? "page" : undefined}
                           className={cn(
                             "block rounded-lg px-3 py-1.5 text-[14px] leading-5 transition-colors",
@@ -115,7 +120,7 @@ export function DocsShell({
                   <ul>
                     {section.items.map((item) => (
                       <li key={item.slug}>
-                        <Link href={`/docs/${item.slug}`} className="block py-1 text-sm text-[#7a6f2d]">
+                        <Link href={docsHref(base, item.slug)} className="block py-1 text-sm text-[#7a6f2d]">
                           {item.title[lang]}
                         </Link>
                       </li>
