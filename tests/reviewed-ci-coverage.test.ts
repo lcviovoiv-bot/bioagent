@@ -72,6 +72,26 @@ test("缺少 X64 runner 标签时结构校验失败", () => {
   } finally { rmSync(cwd, { recursive: true, force: true }); }
 });
 
+test("self-hosted Linux 回退标签满足 runner 契约", () => {
+  const cwd = fixture("    - run: node --test tests/a.test.ts\n");
+  try {
+    const path = join(cwd, workflows[0]);
+    writeFileSync(path, (header + "    - run: node --test tests/a.test.ts\n").replace("self-hosted, Windows, X64", "self-hosted, Linux, X64, gcp-build"));
+    const report = coverageReport({ cwd, workflows, reviewedTests: tests.slice(0, 1) });
+    assert.equal(report.missing.some((x) => x.reason.includes("runs-on")), false);
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+
+test("GitHub-hosted runner 标签不满足 runner 契约", () => {
+  const cwd = fixture("    - run: node --test tests/a.test.ts\n");
+  try {
+    const path = join(cwd, workflows[0]);
+    writeFileSync(path, (header + "    - run: node --test tests/a.test.ts\n").replace("self-hosted, Windows, X64", "ubuntu-latest"));
+    const report = coverageReport({ cwd, workflows, reviewedTests: tests.slice(0, 1) });
+    assert.equal(report.missing.some((x) => x.reason.includes("self-hosted")), true);
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+
 test("解析器只抽取可执行 run 命令并识别 TSX 与 unittest discover", () => {
   const parsed = parseWorkflow(header + "    - run: node --test tests/a.test.tsx\n    - run: python -m unittest discover -s tests -p test_fixture.py\n    - if: false\n      run: node --test tests/disabled.test.ts\n");
   assert.deepEqual([...parsed.executed].sort(), ["tests/a.test.tsx", "tests/test_fixture.py"]);

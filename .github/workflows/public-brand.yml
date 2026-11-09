@@ -6,11 +6,18 @@ on:
   push:
     branches: [main]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   public-brand:
-    runs-on: [self-hosted, Windows, X64]
+    runs-on: [self-hosted, Linux, X64, gcp-build]
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          clean: true
       - uses: actions/setup-node@v4
         with:
           node-version: 22.23.4
