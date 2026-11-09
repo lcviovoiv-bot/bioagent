@@ -3,18 +3,20 @@ import assert from "node:assert/strict";
 import { a1GateMode, unsandboxedExecutionAllowed, UNSANDBOXED_ENV } from "../src/lib/agent/a1/gate-mode";
 
 /**
- * The rebuild is staged: the old frozen gate stays the default and the Biomni
- * gate only opens when a deployment asks for it by name. Unsandboxed execution
- * needs two independent acknowledgements, so a stray `=1` cannot hand a
- * production host to model-generated Python.
+ * Decision D1 (2026-11-09) made the Biomni flow the only path: no approval,
+ * no clarification, no wallet pre-freeze. The Biomni gate is the default and
+ * `BIOGENIUS_A1_GATE=frozen` remains as the explicit rollback switch.
+ * Unsandboxed execution needs two independent acknowledgements, so a stray
+ * `=1` cannot hand a production host to model-generated Python.
  */
 describe("A1 gate mode", () => {
-  it("defaults to the frozen gate", () => {
-    assert.equal(a1GateMode({}), "frozen");
-    assert.equal(a1GateMode({ BIOGENIUS_A1_GATE: "anything" }), "frozen");
+  it("defaults to the Biomni gate", () => {
+    assert.equal(a1GateMode({}), "biomni");
+    assert.equal(a1GateMode({ BIOGENIUS_A1_GATE: "anything" }), "biomni");
   });
 
-  it("opens the Biomni gate only on the exact value", () => {
+  it("keeps frozen as an explicit rollback switch", () => {
+    assert.equal(a1GateMode({ BIOGENIUS_A1_GATE: "frozen" }), "frozen");
     assert.equal(a1GateMode({ BIOGENIUS_A1_GATE: "biomni" }), "biomni");
   });
 

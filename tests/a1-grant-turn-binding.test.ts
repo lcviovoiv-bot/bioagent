@@ -104,7 +104,7 @@ async function seed(options: {
 const withGate = async (gate: "biomni" | null, fn: () => Promise<void>) => {
   const previous = process.env.BIOGENIUS_A1_GATE;
   if (gate === "biomni") process.env.BIOGENIUS_A1_GATE = "biomni";
-  else delete process.env.BIOGENIUS_A1_GATE;
+  else process.env.BIOGENIUS_A1_GATE = "frozen";
   try { await fn(); } finally {
     if (previous === undefined) delete process.env.BIOGENIUS_A1_GATE;
     else process.env.BIOGENIUS_A1_GATE = previous;

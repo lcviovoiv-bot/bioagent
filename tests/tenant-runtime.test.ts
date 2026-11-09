@@ -11,7 +11,7 @@ import {
 } from "../src/lib/agent/a1/tenant-runtime";
 
 const BIOMNI = { BIOGENIUS_A1_GATE: "biomni" } satisfies NodeJS.ProcessEnv;
-const FROZEN = {} satisfies NodeJS.ProcessEnv;
+const FROZEN = { BIOGENIUS_A1_GATE: "frozen" } satisfies NodeJS.ProcessEnv;
 
 const INPUT = {
   organizationId: "org_acme-01",
