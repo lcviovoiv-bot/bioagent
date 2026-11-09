@@ -13,7 +13,7 @@
 | 子项 | 开关 | 现有代码 | 状态 | 缺口 | 第一步 PR |
 |---|---|---|---|---|---|
 | WP7-a 自定义模型档 / 模型选择器 | `ENABLE_CUSTOM_MODEL_PROFILES`、`SHOW_MODEL_SELECTOR` | **本轮新增**：`ModelProfile` 模型 + `src/lib/agent/biomni/model-profile.ts`（按能力矩阵校验）+ `/api/settings/model-profiles` | `partial`（档位存储/校验/默认切换） | 没有选择器 UI；`ChatView` 未按档位路由模型 | 下一步：选择器 UI + 把选中的档传进 agent 路由 |
-| WP7-b 公开 API v1 | `API_URL` | **本轮新增**：`ApiKey` 模型 + `src/lib/api-keys/*`（生成/哈希/常量时间比较/限流）+ `GET /api/v1/experimental/tasks` + 密钥管理 API | `partial`（4/24 操作） | 其余 23 个操作、并发上限、`payment_required` 错误契约未做；`status` 目前恒为 `completed`（会话表无运行状态） | 按 openapi 逐条补端点；先补 tasks 的创建/取消/消息 |
+| WP7-b 公开 API v1 | `API_URL` | **本轮新增**：`ApiKey` 模型 + `src/lib/api-keys/*`（生成/哈希/常量时间比较/限流）+ `GET /api/v1/experimental/tasks` + 密钥管理 API | `partial`（6/24 操作） | 其余 23 个操作、并发上限、`payment_required` 错误契约未做；`status` 目前恒为 `completed`（会话表无运行状态） | 按 openapi 逐条补端点；先补 tasks 的创建/取消/消息 |
 | WP7-c MCP 连接器 | `MCP_CONNECTORS` | 设置层已有：`src/lib/settings/connectors.ts`（`CustomConnector` = 远程 HTTP MCP，`MCP_SERVERS` 内置目录、启用状态入库）；**本轮新增** `src/lib/agent/biomni/mcp-security.ts`（统一 URL 策略 + stdio 白名单解析）并被设置层复用 | `implemented`（设置 + 安全策略） | 内核未调用上游 `A1.add_mcp` 加载 MCP 工具（远程 HTTP MCP 上游不支持，stdio 按策略默认禁用） | 内核加载方案需用户决策（见 §3.9） |
 | WP7-d 子代理 / 子代理 trace | `GENERAL_SUBAGENTS`、`SHOW_SUBAGENT_TRACE` | 设置开关已有；**本轮新增** `SubagentTask` 模型、`src/lib/agent/subagent.ts` 契约、`/api/agent-runs/[id]/subagents` 与 `/api/subagents/[id]`（含嵌套 trace 读取） | `partial`（契约 + 存储 + 读取） | 执行器未接（不会真的跑子代理）；没有嵌套 trace 的 UI | 下一步：执行器 + 嵌套 trace 渲染 |
 | WP7-e Auto Mode | `AUTO_MODE` | **本轮接线完成**：`src/lib/runtime/auto-mode.ts`（`resolveAutoStart`）、两个 chat 路由、`ChatTurnBody.autoStart`、Composer 开关按 `capabilities.autoMode` 显隐 | `implemented`（UI → 请求 → 引擎 `autoStart`） | 引擎侧 `autoStart` 行为沿用既有实现；未做新的执行策略 | 已完成 |
@@ -233,3 +233,12 @@
 - 测试 `tests/public-view.test.ts` 5 用例。
 
 至此公开 API 读侧 4/24 操作；写操作（创建/取消任务）仍需 `tasks:write` 作用域，属下一步。
+### 3.17 公开 API 写操作（WP7-b 第三步）
+
+- 作用域：`API_KEY_SCOPES` 增加 `tasks:write`（新 key 默认同时具备 `tasks:read tasks:write`；旧 key 仍只有读权限，写端点会 403）。
+- `POST /api/v1/experimental/tasks`：按 `CreateTaskRequest` 契约创建会话（`project_id` 必填、`title` ≤200 字符、`initial_messages` ≤20 条且只接受 user 消息、`model` 只接受 standard/fast/max、三个布尔开关；未知字段一律拒绝）。初始消息落库为普通 user 消息。
+- `DELETE /api/v1/experimental/tasks/{task_id}`：删除本人会话（消息级联删除），返回 `{type:"task_deleted", id}`；别人的任务回 404 而不是 403，不泄露存在性。
+- 列表端点改为复用 `taskView`，与详情一致地报告 `status:"idle"`（此前列表错误地报 `completed`）。
+- 校验逻辑独立成 `src/lib/api-keys/task-input.ts`，测试 `tests/task-input.test.ts` 5 用例。
+
+公开 API 至此 6/24 操作（读 4 + 写 2）。
