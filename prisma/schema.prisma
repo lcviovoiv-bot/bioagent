@@ -183,6 +183,7 @@ model User {
   scheduledTasks   ScheduledTask[]
   subagentTasks    SubagentTask[]
   apiKeys          ApiKey[]
+  modelProfiles    ModelProfile[]
 
   @@index([phone])
 }
@@ -1319,4 +1320,26 @@ model ApiKey {
   @@unique([keyHash])
   @@index([userId, createdAt])
   @@index([prefix])
+}
+
+/// WP7-a: a workspace model profile. `source` must be one of the eight upstream
+/// sources; validation lives in src/lib/agent/biomni/model-profile.ts.
+model ModelProfile {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  source      String
+  model       String
+  /// Custom/private endpoint; empty for fixed providers. Never carries credentials.
+  baseUrl     String   @default("")
+  temperature Float?
+  /// Per-call output cap; 0 means "provider default".
+  maxTokens   Int      @default(0)
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([userId, name])
+  @@index([userId])
 }
