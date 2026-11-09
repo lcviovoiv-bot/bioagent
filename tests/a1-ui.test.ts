@@ -115,7 +115,7 @@ describe("A1 executor layout contract", () => {
     );
     assert.match(source, /function BiomniExecutorPanel/);
     assert.match(source, /lg:grid-cols-2/);
-    assert.match(source, /A1 思考与执行/);
+    assert.match(source, /BioAgent 执行器/);
     // Live events feed the active turn; the turn picked from its plan card is
     // replayed from its persisted a1Events.
     assert.match(source, /liveEvents=\{liveA1Events\}/);
@@ -129,8 +129,9 @@ describe("A1 executor layout contract", () => {
       "utf8",
     );
     // The executor column exists to show the trace: a folded summary leaves it blank.
-    assert.match(source, /<A1EventLog events=\{events\} live=\{live\} defaultOpen \/>/);
-    assert.match(source, /defaultOpen\?: boolean/);
+    assert.match(source, /<TraceTimeline/);
+    assert.match(source, /events=\{normalizeTraceMessage\(\{/);
+    assert.doesNotMatch(source, /A1EventLog/);
   });
 
   it("keeps the executor split opt-in behind the plan/trace card", () => {
@@ -149,7 +150,8 @@ describe("A1 executor layout contract", () => {
     assert.match(source, /aria-label="关闭执行器"/);
     assert.match(source, /onClose=\{\(\) => setExecutorTurnId\(null\)\}/);
     // Inline trace only while the split is closed (no duplicate trace).
-    assert.match(source, /\{!executorOpen && message\.a1Events\?\.length \? <A1EventLog/);
+    assert.match(source, /\{executorOpen \?/);
+    assert.match(source, /<TraceTimeline events=\{traceEvents\} \/>/);
   });
 
   it("keeps the composer toolbar on one line at 390px", () => {
