@@ -13,7 +13,7 @@
 | 子项 | 开关 | 现有代码 | 状态 | 缺口 | 第一步 PR |
 |---|---|---|---|---|---|
 | WP7-a 自定义模型档 / 模型选择器 | `ENABLE_CUSTOM_MODEL_PROFILES`、`SHOW_MODEL_SELECTOR` | **本轮新增**：`ModelProfile` 模型 + `src/lib/agent/biomni/model-profile.ts`（按能力矩阵校验）+ `/api/settings/model-profiles` | `partial`（档位存储/校验/默认切换） | 没有选择器 UI；`ChatView` 未按档位路由模型 | 下一步：选择器 UI + 把选中的档传进 agent 路由 |
-| WP7-b 公开 API v1 | `API_URL` | **本轮新增**：`ApiKey` 模型 + `src/lib/api-keys/*`（生成/哈希/常量时间比较/限流）+ `GET /api/v1/experimental/tasks` + 密钥管理 API | `partial`（11/24 操作） | 其余 23 个操作、并发上限、`payment_required` 错误契约未做；`status` 目前恒为 `completed`（会话表无运行状态） | 按 openapi 逐条补端点；先补 tasks 的创建/取消/消息 |
+| WP7-b 公开 API v1 | `API_URL` | **本轮新增**：`ApiKey` 模型 + `src/lib/api-keys/*`（生成/哈希/常量时间比较/限流）+ `GET /api/v1/experimental/tasks` + 密钥管理 API | `partial`（13/24 操作） | 其余 23 个操作、并发上限、`payment_required` 错误契约未做；`status` 目前恒为 `completed`（会话表无运行状态） | 按 openapi 逐条补端点；先补 tasks 的创建/取消/消息 |
 | WP7-c MCP 连接器 | `MCP_CONNECTORS` | 设置层已有：`src/lib/settings/connectors.ts`（`CustomConnector` = 远程 HTTP MCP，`MCP_SERVERS` 内置目录、启用状态入库）；**本轮新增** `src/lib/agent/biomni/mcp-security.ts`（统一 URL 策略 + stdio 白名单解析）并被设置层复用 | `implemented`（设置 + 安全策略） | 内核未调用上游 `A1.add_mcp` 加载 MCP 工具（远程 HTTP MCP 上游不支持，stdio 按策略默认禁用） | 内核加载方案需用户决策（见 §3.9） |
 | WP7-d 子代理 / 子代理 trace | `GENERAL_SUBAGENTS`、`SHOW_SUBAGENT_TRACE` | 设置开关已有；**本轮新增** `SubagentTask` 模型、`src/lib/agent/subagent.ts` 契约、`/api/agent-runs/[id]/subagents` 与 `/api/subagents/[id]`（含嵌套 trace 读取） | `partial`（契约 + 存储 + 读取） | 执行器未接（不会真的跑子代理）；没有嵌套 trace 的 UI | 下一步：执行器 + 嵌套 trace 渲染 |
 | WP7-e Auto Mode | `AUTO_MODE` | **本轮接线完成**：`src/lib/runtime/auto-mode.ts`（`resolveAutoStart`）、两个 chat 路由、`ChatTurnBody.autoStart`、Composer 开关按 `capabilities.autoMode` 显隐 | `implemented`（UI → 请求 → 引擎 `autoStart`） | 引擎侧 `autoStart` 行为沿用既有实现；未做新的执行策略 | 已完成 |
@@ -260,3 +260,14 @@
 - 测试 `tests/public-results.test.ts` 5 用例（result id 往返、artifact 投影、AI 标识、坏 payload、列表游标）。
 
 公开 API 至此 11/24 操作（读 6 + 写 5）。
+### 3.20 公开 API 文件列表与详情（WP7-b 第六步）
+
+BioAgent 没有独立的"上传文件"表：项目输入数据在 `Dataset`（按 project 归属）和 `DatasetObject`（name/uri/kind/sizeBytes）里。公开 API 的 `File` 就投影自 `DatasetObject`：
+
+- `id` = DatasetObject.id；`filename` = name；`size_bytes` = sizeBytes（BigInt → 安全 number）；`purpose` = `input`（输出是 result files）；`project_id` = 所属 Dataset.projectId；`task_id` = null。
+- `GET /api/v1/experimental/files?project_id=`：`FileList`，最新优先，`limit` 1–100（默认 20），`before_id`/`after_id` 游标。
+- `GET /api/v1/experimental/files/{file_id}`：单个 `File`，仅限本人 Dataset。
+- 刻意不做的：`POST /files`（上传 intent）与 `/files/{id}/content`（下载）——两者需要真正的对象存储签名 URL，本部署不签发，所以**不提供假端点**；PR 与文档都写明原因。
+- 测试 `tests/public-files.test.ts` 4 用例（BigInt 钳制、投影、游标、limit 边界）。
+
+公开 API 至此 13/24 操作（读 8 + 写 5）。
