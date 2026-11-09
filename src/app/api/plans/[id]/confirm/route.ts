@@ -13,6 +13,7 @@ import { safeJobId } from "@/lib/control/handlers";
 import { isConversationPlan } from "@/lib/agent/runtime/a1-proposal";
 import { assertHpcWalletPrecheck, PaymentRequiredError } from "@/lib/agent/runtime/biomni-cost-guard";
 import { capabilityAllowed, capabilityDeniedBody } from "@/lib/runtime/capability-gate";
+import { maintenanceActive, maintenanceDeniedBody } from "@/lib/runtime/maintenance-gate";
 
 const LOCK_REQUIRED = "请先在对话中锁定计划。锁定不会提交天河；批准后才会预冻结并进入逐步编排。";
 
@@ -29,6 +30,9 @@ const DEMO_UNSUITABLE_MESSAGE = "本流程演示数据不适用，请上传真�
 // adapter=confirm with an empty external id, which never reaches Tianhe adapters.
 
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  if (maintenanceActive()) {
+    return NextResponse.json(maintenanceDeniedBody(), { status: 503 });
+  }
   const { id } = await ctx.params;
   if (!safeJobId(id)) return NextResponse.json({ error: "invalid id" }, { status: 400 });
   const userId = await requirePlanUser(req);

@@ -11,6 +11,7 @@ import { parseWorkbenchMode } from "@/lib/workbench/mode";
 import { replayTurnFrames, sendTurnFrames } from "@/lib/agent/chat-turn-frames";
 import { sseResponse } from "@/lib/agent/sse-response";
 import { CLARIFICATION_DISABLED_CODE, CLARIFICATION_DISABLED_MESSAGE, clarificationDisabled } from "@/lib/agent/a1/clarification-mode";
+import { maintenanceActive, maintenanceDeniedBody } from "@/lib/runtime/maintenance-gate";
 
 /**
  * SSE progress stream (BioMaster "thinking process" parity).
@@ -39,6 +40,9 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
+  if (maintenanceActive()) {
+    return NextResponse.json(maintenanceDeniedBody(), { status: 503 });
+  }
   const userId = await requireLinkedUser(req);
   if (userId instanceof NextResponse) return userId;
 
