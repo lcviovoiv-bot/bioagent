@@ -12,10 +12,13 @@ from __future__ import annotations
 
 import http.client
 import json
+import os
 import sys
+import tempfile
 import threading
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 UPSTREAM = ROOT / "upstream" / "biomni"
@@ -70,7 +73,7 @@ def read_sse(response) -> list[tuple[str, dict]]:
 
 
 class ServerFixture:
-    def __init__(self, runner, *, enabled: bool = True):
+    def __init__(self, runner, *, enabled: bool = True, input_max_bytes: int | None = None):
         self.config = server.KernelServerConfig(
             token=TOKEN,
             host="127.0.0.1",
@@ -79,6 +82,7 @@ class ServerFixture:
             max_active=4,
             default_timeout_seconds=30,
             enabled=enabled,
+            **({} if input_max_bytes is None else {"input_max_bytes": input_max_bytes}),
         )
         self.store = server.TurnStore(self.config.max_turns)
         self.runtime = server.TurnRuntime(self.config.max_active)
@@ -86,8 +90,17 @@ class ServerFixture:
         self.thread = None
         self.port = 0
         self.runner = runner
+        self._tmp = tempfile.TemporaryDirectory()
+        self.work_root = Path(self._tmp.name)
+        self._env_patch = None
 
     def __enter__(self):
+        # A5-b: each fixture gets its own WORK_DIR so conversation subtrees never
+        # touch a real kernel host path.
+        self._env_patch = mock.patch.dict(
+            os.environ, {"BIOGENIUS_A1_KERNEL_WORK_DIR": str(self.work_root)}
+        )
+        self._env_patch.start()
         self.httpd = server.ThreadingHTTPServer(
             ("127.0.0.1", 0),
             server.make_handler(self.config, self.store, self.runtime, self.runner),
@@ -102,6 +115,8 @@ class ServerFixture:
         self.httpd.shutdown()
         self.httpd.server_close()
         self.thread.join(timeout=5)
+        self._env_patch.stop()
+        self._tmp.cleanup()
 
     def request(self, method: str, path: str, body=None, token: str | None = TOKEN, timeout: float = 10.0):
         connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=timeout)
@@ -240,7 +255,7 @@ class KernelContractTest(unittest.TestCase):
 @unittest.skipUnless(UPSTREAM_A1_PRESENT, "pinned upstream/biomni source is not present")
 class KernelServerTurnTest(unittest.TestCase):
     def _real_runner(self, worker: FakeWorker):
-        def runner(query, *, history, on_event, cancel_event, timeout_seconds):
+        def runner(query, *, history, on_event, cancel_event, timeout_seconds, conversation_id, input_files, work_dir):
             return adapter.run_turn(
                 query,
                 [
@@ -249,11 +264,13 @@ class KernelServerTurnTest(unittest.TestCase):
                 ],
                 executor=worker,
                 upstream_root=UPSTREAM,
+                work_dir=work_dir,
                 enabled=True,
                 timeout_seconds=timeout_seconds,
                 history=history,
                 on_event=on_event,
                 cancel_event=cancel_event,
+                input_files=input_files,
             )
 
         return runner
@@ -312,7 +329,7 @@ class KernelServerTurnTest(unittest.TestCase):
     def test_cancel_endpoint_stops_the_stream_and_marks_cancelled(self):
         started = threading.Event()
 
-        def runner(query, *, history, on_event, cancel_event, timeout_seconds):
+        def runner(query, *, history, on_event, cancel_event, timeout_seconds, conversation_id, input_files, work_dir):
             on_event({"type": "think", "round": 0, "text": "waiting"})
             on_event({"type": "execute", "round": 0, "code": "sleep(30)"})
             started.set()
@@ -349,7 +366,7 @@ class KernelServerTurnTest(unittest.TestCase):
             self.assertEqual(record["error"]["code"], "turn_cancelled")
 
     def test_timeout_marks_turn_timeout(self):
-        def runner(query, *, history, on_event, cancel_event, timeout_seconds):
+        def runner(query, *, history, on_event, cancel_event, timeout_seconds, conversation_id, input_files, work_dir):
             on_event({"type": "think", "round": 0, "text": "slow"})
             cancel_event.wait(5)
             raise adapter.KernelCancelledError("cancelled")

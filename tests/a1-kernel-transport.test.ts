@@ -1,11 +1,13 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { runStrictA1Turn, strictA1Transport } from "../src/lib/agent/biomni/a1-turn";
 import {
   KernelA1Error,
   kernelA1Config,
   kernelA1Enabled,
+  uploadKernelInputBytes,
 } from "../src/lib/agent/biomni/a1-kernel-transport";
 import type { A1Event, A1ExecOutcome } from "../src/lib/agent/biomni/a1-loop";
 
@@ -208,6 +210,7 @@ describe("runStrictA1Turn kernel path", () => {
             { role: "assistant", content: "earlier answer" },
           ],
           context: { projectId: "p1" },
+          kernelInputFiles: ["airway_metadata.csv"],
           executor: worker.executor,
           complete: async () => {
             throw new Error("the TypeScript loop model must not run in kernel mode");
@@ -232,6 +235,7 @@ describe("runStrictA1Turn kernel path", () => {
       assert.ok(post);
       assert.equal(post.headers.authorization, "Bearer " + "k".repeat(32));
       assert.equal(post.body.conversationId, "conv_kernel");
+      assert.deepEqual(post.body.inputFiles, ["airway_metadata.csv"]);
       assert.equal(post.body.query, "What is 6 * 7?");
       assert.equal(post.body.history.length, 2);
       assert.equal(post.body.timeoutSeconds, 900);
@@ -384,5 +388,51 @@ describe("runStrictA1Turn kernel path", () => {
     } finally {
       await fake.close();
     }
+  });
+});
+
+describe("A5-b kernel input staging", () => {
+  it("uploads chunked input with sequential offsets and the full-file digest", async () => {
+    const fake = await startFakeKernel((_req, res) => {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ complete: true }));
+    });
+    try {
+      const config = { baseUrl: fake.url, token: "k".repeat(32), timeoutMs: 5_000 };
+      const bytes = Buffer.alloc(1024 * 1024 + 7, 7);
+      await uploadKernelInputBytes(config, "conv_chunk", "big.csv", bytes, { chunkBytes: 512 * 1024 });
+
+      const inputs = fake.records.filter(
+        (record) => record.method === "POST" && record.url.startsWith("/v1/chat/a1/kernel/input"),
+      );
+      assert.equal(inputs.length, 3);
+      assert.equal(inputs[0].body.conversationId, "conv_chunk");
+      assert.equal(inputs[0].body.name, "big.csv");
+      assert.equal(inputs[0].body.offset, 0);
+      assert.equal(inputs[0].body.complete, false);
+      assert.equal(inputs[1].body.offset, 512 * 1024);
+      assert.equal(inputs[1].body.complete, false);
+      assert.equal(inputs[2].body.offset, 1024 * 1024);
+      assert.equal(inputs[2].body.complete, true);
+      const digest = createHash("sha256").update(bytes).digest("hex");
+      assert.equal(inputs[0].body.sha256, digest);
+      assert.equal(inputs[2].body.sha256, digest);
+      const reassembled = Buffer.concat(inputs.map((record) => Buffer.from(record.body.data, "base64")));
+      assert.equal(reassembled.equals(bytes), true);
+    } finally {
+      await fake.close();
+    }
+  });
+
+  it("refuses a non-kernel-conversation id and files above the 64 MiB cap before uploading", async () => {
+    const config = { baseUrl: "http://127.0.0.1:1", token: "k".repeat(32), timeoutMs: 1_000 };
+    await assert.rejects(
+      () => uploadKernelInputBytes(config, "conv_chunk", "../escape.csv", Buffer.from("x")),
+      /a1_kernel_input_name_invalid/,
+    );
+    await assert.rejects(
+      () => uploadKernelInputBytes(config, "conv_chunk", "big.csv", Buffer.alloc(64 * 1024 * 1024 + 1)),
+      /a1_kernel_input_too_large/,
+    );
   });
 });

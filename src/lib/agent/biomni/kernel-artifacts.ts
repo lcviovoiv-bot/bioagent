@@ -78,8 +78,9 @@ export function kernelArtifactsEnabled(): boolean {
 }
 
 /** Work-dir inventory `{path: {size, mtimeMs}}`; null when the kernel is unreachable. */
-export async function snapshotKernelWorkdir(): Promise<KernelArtifactSnapshot | null> {
-  const response = await kernelFetch("/v1/chat/a1/kernel/files");
+export async function snapshotKernelWorkdir(conversationId?: string): Promise<KernelArtifactSnapshot | null> {
+  const query = conversationId ? `?conversationId=${encodeURIComponent(conversationId)}` : "";
+  const response = await kernelFetch("/v1/chat/a1/kernel/files" + query);
   if (!response || !response.ok) return null;
   let payload: unknown;
   try {
@@ -104,8 +105,11 @@ export async function snapshotKernelWorkdir(): Promise<KernelArtifactSnapshot | 
   return snapshot;
 }
 
-async function downloadKernelFile(path: string): Promise<Buffer | null> {
-  const response = await kernelFetch(`/v1/chat/a1/kernel/file?path=${encodeURIComponent(path)}`);
+async function downloadKernelFile(path: string, conversationId?: string): Promise<Buffer | null> {
+  const query =
+    `?path=${encodeURIComponent(path)}` +
+    (conversationId ? `&conversationId=${encodeURIComponent(conversationId)}` : "");
+  const response = await kernelFetch(`/v1/chat/a1/kernel/file${query}`);
   if (!response || !response.ok) return null;
   const declared = Number(response.headers.get("content-length") || 0);
   if (declared > MAX_ARTIFACT_BYTES) return null;
@@ -115,6 +119,16 @@ async function downloadKernelFile(path: string): Promise<Buffer | null> {
   } catch {
     return null;
   }
+}
+
+/**
+ * A5-b: a conversation only collects its own subtree. Paths from the legacy
+ * shared layout (no `conversations/` prefix) are still accepted so an in-flight
+ * upgrade does not lose already-produced results.
+ */
+function conversationScoped(path: string, conversationId: string): boolean {
+  if (!path.startsWith("conversations/")) return true;
+  return path.startsWith(`conversations/${conversationId}/`);
 }
 
 function mimeFor(name: string): string {
@@ -250,11 +264,12 @@ export async function collectKernelTurnArtifacts(input: {
   inputNames?: string[];
 }): Promise<KernelArtifact[]> {
   if (!input.before || !kernelArtifactsEnabled()) return [];
-  const after = await snapshotKernelWorkdir();
+  const after = await snapshotKernelWorkdir(input.conversationId);
   if (!after) return [];
   const skip = new Set((input.inputNames || []).filter(Boolean));
   const entries: KernelFileEntry[] = [];
   for (const [path, meta] of after) {
+    if (!conversationScoped(path, input.conversationId)) continue;
     const base = path.split("/").filter(Boolean).pop() || "";
     if (skip.has(base) || skip.has(path)) continue;
     const entry = { path, size: meta.size, mtimeMs: meta.mtimeMs };
@@ -263,7 +278,7 @@ export async function collectKernelTurnArtifacts(input: {
   entries.sort((a, b) => rank(a) - rank(b) || b.mtimeMs - a.mtimeMs);
   const collected: KernelArtifact[] = [];
   for (const entry of entries.slice(0, MAX_ARTIFACTS_PER_TURN)) {
-    const bytes = await downloadKernelFile(entry.path);
+    const bytes = await downloadKernelFile(entry.path, input.conversationId);
     if (!bytes) continue;
     try {
       collected.push(await registerArtifact({
