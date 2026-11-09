@@ -481,7 +481,7 @@ export function BioAgentShell({
           // 手机端有独立抽屉的页面：抽屉关闭时整块隐藏，打开时浮在内容上方。
           hideSidebar ? "hidden" : compactSidebarOnMobile && !mobileSidebarOpen ? "hidden md:block" : "block",
           compactSidebarOnMobile && mobileSidebarOpen
-            ? "absolute left-[60px] top-0 z-40 md:relative md:left-auto"
+            ? "absolute left-[100px] top-0 z-40 md:relative md:left-auto"
             : undefined,
         )}
         style={{

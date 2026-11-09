@@ -75,7 +75,7 @@ export function Rail({
 }) {
   const { t } = useI18n();
   return (
-    <div className="relative z-10 flex h-screen w-[60px] flex-col items-center border-r bg-sidebar py-3">
+    <div className="relative z-10 flex h-screen w-[100px] flex-col items-center border-r bg-sidebar py-3">
       <div className="mb-6 mt-2 flex flex-col items-center">
         <Link href="/workbench" className="cursor-pointer transition-opacity hover:opacity-80" aria-label="BioAgent">
           {logoSrc ? (
