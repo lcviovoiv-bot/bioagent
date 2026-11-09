@@ -15,7 +15,7 @@
 | WP7-a 自定义模型档 / 模型选择器 | `ENABLE_CUSTOM_MODEL_PROFILES`、`SHOW_MODEL_SELECTOR` | `src/lib/agent/biomni/model-route.ts`：`BIOMNI_PROVIDER_CAPABILITIES:72`、`detectSource:160`、`checkCapabilities:214` | `ui-only` | 没有"按组织保存的模型档"数据模型，没有选择器 UI；`MODEL_PROFILE` 在 `src/` 0 命中 | 先加模型档模型（组织级）+ 只读校验用 `checkCapabilities`，再做选择器 |
 | WP7-b 公开 API v1 | `API_URL` | 无：`src/app/api/` 下没有 `v1`；`api/v1` 仅出现在 `db-protocol.ts` 的外部数据库 base URL | `none` | 17 路径/24 操作、bearer API key（哈希存储、可吊销）、限流 60/120/300/600 rpm、并发 10、余额不足 `400 payment_required` | 先只做 `GET /api/v1/experimental/tasks` 一条 + API key 模型（prisma 迁移，安全审查），用 openapi 生成契约测试 |
 | WP7-c MCP 连接器 | `MCP_CONNECTORS` | 设置层已有：`src/lib/settings/connectors.ts`（`CustomConnector` = 远程 HTTP MCP，`MCP_SERVERS` 内置目录、启用状态入库）；**本轮新增** `src/lib/agent/biomni/mcp-security.ts`（统一 URL 策略 + stdio 白名单解析）并被设置层复用 | `implemented`（设置 + 安全策略） | 内核未调用上游 `A1.add_mcp` 加载 MCP 工具（远程 HTTP MCP 上游不支持，stdio 按策略默认禁用） | 内核加载方案需用户决策（见 §3.9） |
-| WP7-d 子代理 / 子代理 trace | `GENERAL_SUBAGENTS`、`SHOW_SUBAGENT_TRACE` | 仅设置项：`src/components/workbench/biomni/settings-panels.tsx:360,513-517`（本地 state） | `ui-only` | 没有子代理执行、没有嵌套 trace、没有计费归属 | 依赖 WP2；先定义子代理任务契约 + 嵌套 TraceTimeline 数据结构 |
+| WP7-d 子代理 / 子代理 trace | `GENERAL_SUBAGENTS`、`SHOW_SUBAGENT_TRACE` | 设置开关已有；**本轮新增** `SubagentTask` 模型、`src/lib/agent/subagent.ts` 契约、`/api/agent-runs/[id]/subagents` 与 `/api/subagents/[id]`（含嵌套 trace 读取） | `partial`（契约 + 存储 + 读取） | 执行器未接（不会真的跑子代理）；没有嵌套 trace 的 UI | 下一步：执行器 + 嵌套 trace 渲染 |
 | WP7-e Auto Mode | `AUTO_MODE` | **本轮接线完成**：`src/lib/runtime/auto-mode.ts`（`resolveAutoStart`）、两个 chat 路由、`ChatTurnBody.autoStart`、Composer 开关按 `capabilities.autoMode` 显隐 | `implemented`（UI → 请求 → 引擎 `autoStart`） | 引擎侧 `autoStart` 行为沿用既有实现；未做新的执行策略 | 已完成 |
 | WP7-f 定时任务 | `CRON_JOBS` | **本轮新增**：`ScheduledTask` 模型 + 评审 SQL、`src/lib/workflow/scheduled-task.ts`（校验/下次到期/失败停用）、`/api/scheduled-tasks` CRUD | `partial`（定义与守卫就绪） | 执行器未接：没有"到点触发一次 agent 运行"的脚本/timer，也没有 UI | 下一步：systemd timer + `scripts/run-scheduled-tasks.ts`（按 budget 与失败策略调度） |
 | WP7-g 分子绘制 | `DRAW_MOLECULE` | **本轮新增** `src/lib/runtime/molecule-input.ts` + Composer 的 SMILES 入口（`shell.tsx`，按 `drawMolecule` 开关显示） | `implemented`（输入 + 提示词块；无图形编辑器） | 没有结构式渲染/编辑（Ketcher 等第三方编辑器未引入） | 已完成第一步；若需要画布编辑，再评估 Ketcher（Apache-2.0）许可与包体积后懒加载引入 |
@@ -182,3 +182,17 @@
 - 测试 `tests/scheduled-task.test.ts` 9 用例，其中一条把评审 SQL 应用到临时 SQLite：建表、默认值、两个索引、重复执行都验证。
 
 未做：真正的执行器（systemd timer + `scripts/run-scheduled-tasks.ts`）与界面。执行器要用现有 agent 运行入口并受 budget 约束，属于下一步；在此之前到点的任务不会自动跑。
+### 3.13 子代理契约与嵌套 trace 存储（WP7-d 第一步）
+
+设置页早就有"通用子代理"开关（本地 state），但没有执行契约。本轮把可校验、可存储、可读取的一层做完：
+
+- 数据层：新表 `SubagentTask`（userId、parentRunId、conversationId、seq、name、role、prompt、status、resultText、errorCode、traceJson、budgetFen、depth、时间戳；`@@index([parentRunId, seq])`、`@@index([userId, createdAt])`）。新表由 `db push` 创建，另附评审 SQL `prisma/sql/20261109_subagent_task.sql`（可重复执行）。
+- 契约 `src/lib/agent/subagent.ts`：
+  - 角色白名单 `researcher / reviewer / planner`；
+  - 每个父 run 最多 8 个子任务；**只允许一层**（depth 必须为 1，禁止子代理再委派）；
+  - 预算：0 = 继承，上限 ¥500，且不能超过父 run 剩余预算（调用方传 `remainingFen` 时校验）；
+  - 嵌套 trace：`appendSubagentTrace()` 校验 kind/text/at 并裁到 200 步，`parseSubagentTrace()` 对坏 JSON/异物一律回空；状态迁移表显式（queued→running→done/error/cancelled，error/cancelled 可重回 queued）。
+- API：`GET/POST /api/agent-runs/[id]/subagents`（校验父 run 归属、子任务上限、同源）、`GET /api/subagents/[id]`（单条 + 嵌套 trace）。
+- 测试 `tests/subagent.test.ts` 10 用例，含把评审 SQL 应用到临时 SQLite（建表/默认值/索引/幂等）。
+
+未做：**执行器**（没有东西真的运行子代理；新任务停在 `queued`）与子代理 trace 的前端渲染。两者都需要接现有 agent 运行入口与预算结算，属下一步。

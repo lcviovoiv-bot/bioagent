@@ -181,6 +181,7 @@ model User {
   connectorStates  ConnectorState[]
   integrations     IntegrationCredential[]
   scheduledTasks   ScheduledTask[]
+  subagentTasks    SubagentTask[]
 
   @@index([phone])
 }
@@ -1266,4 +1267,33 @@ model ShareLink {
 
   @@index([conversationId])
   @@index([userId])
+}
+
+/// WP7-d: one delegated child task. Execution is a separate, reviewed step; the
+/// row only records the request, the budget share and the nested trace.
+model SubagentTask {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parentRunId    String
+  conversationId String?
+  seq            Int       @default(0)
+  name           String
+  role           String    @default("researcher")
+  prompt         String
+  /// queued | running | done | error | cancelled
+  status         String    @default("queued")
+  resultText     String    @default("")
+  errorCode      String    @default("")
+  /// Nested trace rows; validated by src/lib/agent/subagent.ts.
+  traceJson      String    @default("[]")
+  budgetFen      Int       @default(0)
+  /// Direct children only; the contract forbids deeper nesting.
+  depth          Int       @default(1)
+  createdAt      DateTime  @default(now())
+  startedAt      DateTime?
+  finishedAt     DateTime?
+
+  @@index([parentRunId, seq])
+  @@index([userId, createdAt])
 }
