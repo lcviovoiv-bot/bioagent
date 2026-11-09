@@ -172,24 +172,33 @@ export async function recordNotification(
 
 export async function listNotifications(
   userId: string,
-  query: { cursor?: string | null; take?: number },
+  query: { cursor?: string | null; take?: number; activeOrganizationId?: string | null },
 ): Promise<{ items: DeliveryRow[]; nextCursor: string | null }> {
   const take = Math.max(1, Math.min(NOTIFICATION_LIST_MAX_TAKE, Math.floor(query.take ?? 20)));
   // Organization-scoped rows stay visible only while the recipient is an
   // active member of that organization (revoked membership hides the row).
   // The visibility filter lives INSIDE the query so cursor pagination cannot
   // starve on rows a revocation just hid.
+  //
+  // B6-3: when the caller resolved an active organization (validated by DB
+  // membership in the route, never trusted from the raw cookie), organization
+  // rows are narrowed to that one org. Personal rows (`organizationId: null`)
+  // stay visible. A selection the user is not an active member of is ignored,
+  // so a forged/stale cookie can never widen or leak another org's rows.
   const orgIds = await prisma.organizationMember.findMany({
     where: { userId, status: "active" },
     select: { organizationId: true },
   });
+  const memberOrgIds = orgIds.map((row) => row.organizationId);
+  const selected = typeof query.activeOrganizationId === "string" ? query.activeOrganizationId : null;
+  const visibleOrgIds = selected && memberOrgIds.includes(selected) ? [selected] : memberOrgIds;
   const rows = await prisma.notificationDelivery.findMany({
     where: {
       recipientUserId: userId,
       channel: NOTIFICATION_CHANNEL,
       status: NOTIFICATION_STATUS,
       ...(query.cursor ? { id: { lt: query.cursor } } : {}),
-      OR: [{ organizationId: null }, ...(orgIds.length ? [{ organizationId: { in: orgIds.map((row) => row.organizationId) } }] : [])],
+      OR: [{ organizationId: null }, ...(visibleOrgIds.length ? [{ organizationId: { in: visibleOrgIds } }] : [])],
     },
     orderBy: [{ id: "desc" }],
     take: take + 1,
