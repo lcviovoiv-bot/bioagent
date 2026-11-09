@@ -10,6 +10,7 @@ import { redactChatError } from "@/lib/agent/public-chat-error";
 import { parseWorkbenchMode } from "@/lib/workbench/mode";
 import { replayTurnFrames, sendTurnFrames } from "@/lib/agent/chat-turn-frames";
 import { sseResponse } from "@/lib/agent/sse-response";
+import { CLARIFICATION_DISABLED_CODE, CLARIFICATION_DISABLED_MESSAGE, clarificationDisabled } from "@/lib/agent/a1/clarification-mode";
 
 /**
  * SSE progress stream (BioMaster "thinking process" parity).
@@ -83,6 +84,14 @@ export async function POST(req: Request) {
 
   if (isClarification) {
     if (!body.conversationId) return jsonError("conversationId required for clarification", 400);
+    // WP2-5: same refusal as the JSON route, with the shared contract envelope
+    // so a client can render the Chinese message and see the explicit code.
+    if (clarificationDisabled()) {
+      return NextResponse.json(
+        { code: CLARIFICATION_DISABLED_CODE, message: CLARIFICATION_DISABLED_MESSAGE, retryable: false },
+        { status: 409 },
+      );
+    }
     const preflight = await preflightClarificationSubmission({
       userId,
       conversationId: body.conversationId,

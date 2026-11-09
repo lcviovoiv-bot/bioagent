@@ -11,6 +11,7 @@ import { WorkflowGateError } from "@/lib/workflow/stages";
 import { requirePlanUser } from "@/lib/control/session-user";
 import { safeJobId } from "@/lib/control/handlers";
 import { isConversationPlan } from "@/lib/agent/runtime/a1-proposal";
+import { assertHpcWalletPrecheck, PaymentRequiredError } from "@/lib/agent/runtime/biomni-cost-guard";
 
 const LOCK_REQUIRED = "请先在对话中锁定计划。锁定不会提交天河；批准后才会预冻结并进入逐步编排。";
 
@@ -69,6 +70,20 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     return confirmA1ChatPlan(req, existing, body);
   }
   const healed = await healAnalysisPlan(existing);
+  // WP2-2: HPC submit keeps its frozen authority, but under the biomni gate a
+  // balance pre-check fails fast (402, `payment_required`) before the scheduler
+  // or the freeze is touched. The Go/Prisma freeze below stays authoritative.
+  try {
+    await assertHpcWalletPrecheck({ userId, estimateFen: existing.estimateFen, request: req });
+  } catch (e) {
+    if (e instanceof PaymentRequiredError) {
+      return NextResponse.json(
+        { error: e.message, code: e.code, needFen: e.needFen, availableFen: e.availableFen },
+        { status: 402 },
+      );
+    }
+    throw e;
+  }
   try {
     const job = await confirmAndSubmit(id, userId, {
       useDemoData: body.useDemoData === true,
