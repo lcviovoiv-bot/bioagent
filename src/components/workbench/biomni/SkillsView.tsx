@@ -20,6 +20,18 @@ const SOURCES = [
   { id: "community", zh: "社区", en: "Community", count: 0 },
 ];
 
+const FEATURED_ORDER = [
+  "clinical-trial-design-simulation",
+  "clinicaltrials-landscape",
+  "literature-deep-review",
+  "adme-ml-modeling",
+  "antibody-developability-humanization",
+  "binder-antibody-design",
+  "biomol-structure-prep",
+  "bulk-omics-clustering",
+  "bulk-rnaseq-counts-to-de-deseq2",
+];
+
 export function SkillsView() {
   const locale = "en" as const;
   const menuRef = useRef<HTMLDetailsElement>(null);
@@ -44,6 +56,12 @@ export function SkillsView() {
         s.category.toLowerCase().includes(k) ||
         categoryZh(s.category).includes(k)
       );
+    }).sort((a, b) => {
+      const rank = (id: string) => {
+        const i = FEATURED_ORDER.indexOf(id);
+        return i === -1 ? FEATURED_ORDER.length : i;
+      };
+      return rank(a.id) - rank(b.id);
     });
   }, [category, q, source]);
 

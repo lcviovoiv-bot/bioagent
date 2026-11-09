@@ -379,7 +379,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     name: "literature-deep-review",
     category: "Literature",
     description: "Use for audit-ready biomedical reviews that require exact quotations, stable sentence or figure locators, claim-evidence tables, contradiction checks, or verifiable figure evidence. Retrieves full text, independently verifies anchors and reuse permissions, and delivers Markdown, machine-readable evidence, and a verified PDF; not for ordinary narrative overviews.",
-    updated: "Last updated 2026年11月7日",
+    updated: "Last updated 2026年11月8日",
     enabled: true,
   },
   {
