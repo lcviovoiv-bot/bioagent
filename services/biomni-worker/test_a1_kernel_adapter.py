@@ -57,6 +57,143 @@ class ConstantExecutor:
         }
 
 
+class KernelAgentOptionsTest(unittest.TestCase):
+    """Config passthrough contract; these need neither upstream nor its deps."""
+
+    def test_defaults_are_explicit_not_upstream_default_config(self):
+        options = adapter.KernelAgentOptions.from_env({})
+        # Upstream default_config.use_tool_retriever is True; the kernel pins False
+        # so ToolRetriever() is never constructed implicitly.
+        self.assertFalse(options.use_tool_retriever)
+        self.assertFalse(options.commercial_mode)
+        self.assertFalse(options.self_critic)
+        self.assertEqual(options.test_time_scale_round, 0)
+        self.assertIsNone(options.conversation_export_dir)
+
+    def test_env_parsing(self):
+        options = adapter.KernelAgentOptions.from_env(
+            {
+                "BIOGENIUS_A1_KERNEL_USE_TOOL_RETRIEVER": "true",
+                "BIOGENIUS_A1_KERNEL_COMMERCIAL_MODE": "1",
+                "BIOGENIUS_A1_KERNEL_SELF_CRITIC": "yes",
+                "BIOGENIUS_A1_KERNEL_TEST_TIME_SCALE_ROUND": "2",
+                "BIOGENIUS_A1_KERNEL_CONVERSATION_EXPORT_DIR": " /var/lib/biomni-kernel/exports ",
+            }
+        )
+        self.assertTrue(options.use_tool_retriever)
+        self.assertTrue(options.commercial_mode)
+        self.assertTrue(options.self_critic)
+        self.assertEqual(options.test_time_scale_round, 2)
+        self.assertEqual(options.conversation_export_dir, "/var/lib/biomni-kernel/exports")
+
+    def test_env_rejects_invalid_values(self):
+        invalid = [
+            ({"BIOGENIUS_A1_KERNEL_USE_TOOL_RETRIEVER": "maybe"}, "a1_kernel_use_tool_retriever_invalid"),
+            ({"BIOGENIUS_A1_KERNEL_COMMERCIAL_MODE": "2"}, "a1_kernel_commercial_mode_invalid"),
+            ({"BIOGENIUS_A1_KERNEL_SELF_CRITIC": "on-ish"}, "a1_kernel_self_critic_invalid"),
+            ({"BIOGENIUS_A1_KERNEL_TEST_TIME_SCALE_ROUND": "-1"}, "a1_kernel_test_time_scale_round_invalid"),
+            ({"BIOGENIUS_A1_KERNEL_TEST_TIME_SCALE_ROUND": "11"}, "a1_kernel_test_time_scale_round_invalid"),
+            ({"BIOGENIUS_A1_KERNEL_TEST_TIME_SCALE_ROUND": "2.5"}, "a1_kernel_test_time_scale_round_invalid"),
+        ]
+        for env, code in invalid:
+            with self.assertRaises(ValueError) as caught:
+                adapter.KernelAgentOptions.from_env(env)
+            self.assertEqual(str(caught.exception), code, env)
+
+    def test_build_agent_forwards_to_upstream_constructor_and_configure(self):
+        created: dict = {}
+
+        class FakeA1:
+            def __init__(self, **kwargs):
+                created.update(kwargs)
+                self.configured: list[dict] = []
+                self.know_how_loader = None
+
+            def configure(self, **kwargs):
+                self.configured.append(kwargs)
+
+        class FakeModule:
+            A1 = FakeA1
+            get_llm = staticmethod(lambda *args, **kwargs: object())
+
+        options = adapter.KernelAgentOptions(
+            use_tool_retriever=True,
+            commercial_mode=True,
+            self_critic=True,
+            test_time_scale_round=2,
+        )
+        agent = adapter._build_agent(FakeModule, object(), "work-dir", 120, options)
+
+        self.assertTrue(created["use_tool_retriever"])
+        self.assertTrue(created["commercial_mode"])
+        self.assertEqual(created["timeout_seconds"], 120)
+        self.assertEqual(created["path"], "work-dir")
+        self.assertEqual(created["expected_data_lake_files"], [])
+        # configure() is the upstream path for self_critic / test_time_scale_round.
+        self.assertEqual(agent.configured, [{"self_critic": True, "test_time_scale_round": 2}])
+
+    def test_build_agent_defaults_are_passed_explicitly(self):
+        created: dict = {}
+
+        class FakeA1:
+            def __init__(self, **kwargs):
+                created.update(kwargs)
+                self.configured: list[dict] = []
+
+            def configure(self, **kwargs):
+                self.configured.append(kwargs)
+
+        class FakeModule:
+            A1 = FakeA1
+            get_llm = staticmethod(lambda *args, **kwargs: object())
+
+        adapter._build_agent(FakeModule, object(), "work-dir", 600)
+        self.assertIn("use_tool_retriever", created)
+        self.assertFalse(created["use_tool_retriever"])
+        self.assertIn("commercial_mode", created)
+        self.assertFalse(created["commercial_mode"])
+
+    def test_conversation_export_calls_upstream_save_conversation_history(self):
+        class FakeAgent:
+            def __init__(self):
+                self.calls = []
+
+            def save_conversation_history(self, filepath, include_images=True, save_pdf=True):
+                self.calls.append({"filepath": filepath, "include_images": include_images, "save_pdf": save_pdf})
+                Path(filepath + ".pdf").write_bytes(b"%PDF-1.4")
+
+        agent = FakeAgent()
+        with tempfile.TemporaryDirectory() as export_dir:
+            result = adapter._export_conversation(agent, export_dir)
+            self.assertEqual(len(agent.calls), 1)
+            self.assertTrue(agent.calls[0]["filepath"].startswith(os.path.join(export_dir, "a1-")))
+            self.assertTrue(agent.calls[0]["include_images"])
+            self.assertTrue(agent.calls[0]["save_pdf"])
+            self.assertTrue(result["ok"])
+            self.assertTrue(result["path"].endswith(".pdf"))
+            self.assertTrue(Path(result["path"]).is_file())
+
+    def test_conversation_export_failure_never_raises(self):
+        class FailingAgent:
+            def save_conversation_history(self, *args, **kwargs):
+                raise RuntimeError("no pdf backend")
+
+        with tempfile.TemporaryDirectory() as export_dir:
+            result = adapter._export_conversation(FailingAgent(), export_dir)
+        self.assertFalse(result["ok"])
+        self.assertIn("no pdf backend", result["error"])
+
+    def test_conversation_export_reports_missing_pdf(self):
+        class NoOpAgent:
+            def save_conversation_history(self, *args, **kwargs):
+                return None
+
+        with tempfile.TemporaryDirectory() as export_dir:
+            result = adapter._export_conversation(NoOpAgent(), export_dir)
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["error"], "pdf_not_written")
+
+
 @unittest.skipUnless(UPSTREAM_A1_PRESENT, "pinned upstream/biomni source is not present")
 class A1KernelAdapterTest(unittest.TestCase):
     def run_turn(self, responses, executor=None, **kwargs):

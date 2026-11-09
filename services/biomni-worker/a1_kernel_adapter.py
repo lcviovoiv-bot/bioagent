@@ -43,6 +43,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Mapping, Protocol, Sequence
@@ -122,6 +123,8 @@ class KernelTurnResult:
     system_prompt_chars: int
     llm_trace: list[dict[str, Any]]
     plan_approval: dict[str, Any] = field(default_factory=lambda: {"planCreated": False, "approvalCreated": False})
+    agent_options: dict[str, Any] = field(default_factory=dict)
+    conversation_export: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -134,6 +137,87 @@ class KernelTurnResult:
             "systemPromptChars": self.system_prompt_chars,
             "llmTrace": self.llm_trace,
             "planApproval": self.plan_approval,
+            "agentOptions": self.agent_options,
+            "conversationExport": self.conversation_export,
+        }
+
+
+def _parse_bool(value: str, code: str) -> bool:
+    normalized = value.strip().lower()
+    if normalized in {"1", "true", "yes", "on"}:
+        return True
+    if normalized in {"0", "false", "no", "off"}:
+        return False
+    raise ValueError(code)
+
+
+@dataclass(frozen=True)
+class KernelAgentOptions:
+    """Explicit upstream ``A1`` constructor/configure passthrough.
+
+    Upstream resolves ``None`` constructor arguments from ``biomni.config.default_config``
+    (which in turn reads ``BIOMNI_*`` env vars). The kernel service must be
+    deterministic across hosts, so it always passes every value explicitly and
+    its own env names win. ``biomni/config.py`` remains the documented source of
+    the upstream defaults; the kernel-side defaults below are recorded next to
+    each field because one of them intentionally differs from upstream.
+    """
+
+    # a1.py __init__ arg. Upstream default_config.use_tool_retriever is True, but
+    # the kernel keeps it off: ToolRetriever() loads an embedding model and is not
+    # part of the proven kernel path. Enable explicitly after a measured rollout.
+    use_tool_retriever: bool = False
+    # a1.py __init__ arg. Upstream default_config.commercial_mode is False. When
+    # True upstream itself calls _filter_know_how_for_commercial_mode() in
+    # __init__ and imports env_desc_cm; the adapter never re-implements that.
+    commercial_mode: bool = False
+    # a1.py configure() arg (not a constructor arg). Upstream configure default 0.
+    self_critic: bool = False
+    # a1.py configure() arg. Upstream configure default 0.
+    test_time_scale_round: int = 0
+    # Kernel-only extension: when set, save_conversation_history() runs after a
+    # successful turn. Upstream save_conversation_history() writes PDF only.
+    conversation_export_dir: str | None = None
+
+    @classmethod
+    def from_env(cls, env: Mapping[str, str] | None = None) -> "KernelAgentOptions":
+        source = env if env is not None else os.environ
+        use_tool_retriever = False
+        commercial_mode = False
+        self_critic = False
+        test_time_scale_round = 0
+        raw_retriever = source.get("BIOGENIUS_A1_KERNEL_USE_TOOL_RETRIEVER")
+        if raw_retriever is not None:
+            use_tool_retriever = _parse_bool(raw_retriever, "a1_kernel_use_tool_retriever_invalid")
+        raw_commercial = source.get("BIOGENIUS_A1_KERNEL_COMMERCIAL_MODE")
+        if raw_commercial is not None:
+            commercial_mode = _parse_bool(raw_commercial, "a1_kernel_commercial_mode_invalid")
+        raw_self_critic = source.get("BIOGENIUS_A1_KERNEL_SELF_CRITIC")
+        if raw_self_critic is not None:
+            self_critic = _parse_bool(raw_self_critic, "a1_kernel_self_critic_invalid")
+        raw_rounds = source.get("BIOGENIUS_A1_KERNEL_TEST_TIME_SCALE_ROUND")
+        if raw_rounds is not None:
+            if not re.fullmatch(r"\d{1,2}", raw_rounds.strip()):
+                raise ValueError("a1_kernel_test_time_scale_round_invalid")
+            test_time_scale_round = int(raw_rounds.strip())
+            if test_time_scale_round > 10:
+                raise ValueError("a1_kernel_test_time_scale_round_invalid")
+        export_dir = (source.get("BIOGENIUS_A1_KERNEL_CONVERSATION_EXPORT_DIR") or "").strip() or None
+        return cls(
+            use_tool_retriever=use_tool_retriever,
+            commercial_mode=commercial_mode,
+            self_critic=self_critic,
+            test_time_scale_round=test_time_scale_round,
+            conversation_export_dir=export_dir,
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "useToolRetriever": self.use_tool_retriever,
+            "commercialMode": self.commercial_mode,
+            "selfCritic": self.self_critic,
+            "testTimeScaleRound": self.test_time_scale_round,
+            "conversationExportDir": self.conversation_export_dir,
         }
 
 
@@ -454,18 +538,34 @@ def _load_upstream_module(upstream_root: str | Path | None) -> Any:
     return a1_module
 
 
-def _build_agent(a1_module: Any, llm: Any, work_dir: str, timeout_seconds: int) -> Any:
+def _build_agent(
+    a1_module: Any,
+    llm: Any,
+    work_dir: str,
+    timeout_seconds: int,
+    options: KernelAgentOptions | None = None,
+) -> Any:
+    options = options or KernelAgentOptions()
     original_get_llm = a1_module.get_llm
     a1_module.get_llm = lambda *args, **kwargs: llm
     try:
         with _utf8_default_open(), contextlib.redirect_stdout(io.StringIO()):
-            return a1_module.A1(
+            agent = a1_module.A1(
                 path=work_dir,
                 llm="scripted-a1-kernel",
-                use_tool_retriever=False,
+                use_tool_retriever=options.use_tool_retriever,
                 timeout_seconds=timeout_seconds,
+                commercial_mode=options.commercial_mode,
                 expected_data_lake_files=[],
             )
+            # self_critic / test_time_scale_round are configure() arguments, not
+            # constructor arguments (upstream A1.__init__ calls configure() with
+            # its defaults). Calling it again is the documented upstream path.
+            agent.configure(
+                self_critic=options.self_critic,
+                test_time_scale_round=options.test_time_scale_round,
+            )
+            return agent
     finally:
         a1_module.get_llm = original_get_llm
 
@@ -509,6 +609,34 @@ def _solution_text(raw: str) -> str:
     return match.group(1).strip() if match else ""
 
 
+def _export_conversation(
+    agent: Any,
+    export_dir: str,
+    *,
+    include_images: bool = True,
+) -> dict[str, Any]:
+    """Call upstream ``A1.save_conversation_history`` once (best effort).
+
+    The upstream method only writes a PDF and swallows conversion errors by
+    printing a warning, so success is decided by the file existing afterwards.
+    Any exception is recorded instead of failing the turn.
+    """
+    stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+    base = os.path.join(export_dir, f"a1-{stamp}-{uuid.uuid4().hex[:8]}")
+    pdf_path = base + ".pdf"
+    try:
+        os.makedirs(export_dir, exist_ok=True)
+        with contextlib.redirect_stdout(io.StringIO()):
+            agent.save_conversation_history(base, include_images=include_images, save_pdf=True)
+    except Exception as error:  # noqa: BLE001 - export must never fail a turn
+        return {"path": pdf_path, "ok": False, "error": f"{type(error).__name__}: {error}"}
+    if os.path.isfile(pdf_path):
+        return {"path": pdf_path, "ok": True, "bytes": os.path.getsize(pdf_path)}
+    # Upstream's PDF converter (weasyprint/markdown2pdf/pandoc) is absent, or the
+    # SIGALRM guard refused to run outside the main thread; it only warned.
+    return {"path": pdf_path, "ok": False, "error": "pdf_not_written"}
+
+
 def run_turn(
     query: str,
     responses: Sequence[str] = (),
@@ -523,8 +651,12 @@ def run_turn(
     history: Sequence[Mapping[str, Any]] | None = None,
     on_event: Callable[[dict[str, Any]], None] | None = None,
     cancel_event: threading.Event | None = None,
+    options: KernelAgentOptions | None = None,
 ) -> KernelTurnResult:
     """Run one real upstream A1 turn with a scripted model.
+
+    ``options`` is forwarded to the upstream ``A1`` constructor and to
+    ``A1.configure()``; nothing is re-implemented here.
 
     Raises KernelDisabledError unless the feature flag is explicitly on
     (enabled=True or BIOGENIUS_A1_KERNEL set to an enabled value).
@@ -535,6 +667,7 @@ def run_turn(
         raise KernelDisabledError(
             f"upstream A1 kernel is disabled; set {FLAG_ENV}=upstream (this prototype is not wired into production)"
         )
+    options = options or KernelAgentOptions()
     if cancel_event is not None and cancel_event.is_set():
         raise KernelCancelledError("cancelled")
 
@@ -567,8 +700,10 @@ def run_turn(
 
     original_stdout = sys.stdout
     sys.stdout = io.StringIO()
+    final_state: Any = None
+    conversation_export: dict[str, Any] | None = None
     try:
-        agent = _build_agent(a1_module, llm, work, timeout_seconds)
+        agent = _build_agent(a1_module, llm, work, timeout_seconds, options)
 
         def sandbox_run_with_timeout(func: Any, args: Any = None, kwargs: Any = None, timeout: int = 600) -> str:
             check_cancel()
@@ -636,6 +771,7 @@ def run_turn(
         try:
             agent.critic_count = 0
             agent.user_task = query
+            agent.log = []
             history_messages: list[Any] = []
             for item in history or []:
                 if not isinstance(item, Mapping):
@@ -657,6 +793,7 @@ def run_turn(
             # only messages appended by the graph after that are events.
             seen = len(history_messages) + 1
             for state in agent.app.stream(inputs, stream_mode="values", config=config):
+                final_state = state
                 check_cancel()
                 messages = state.get("messages", [])
                 new_messages = messages[seen:]
@@ -736,6 +873,12 @@ def run_turn(
                     break
         finally:
             a1_module.run_with_timeout = original_run_with_timeout
+        # Conversation export is the upstream A1.save_conversation_history() call
+        # point. It runs only for a completed turn (not after cancel/timeout,
+        # which raise out of the block above) and can never fail the turn.
+        if options.conversation_export_dir:
+            agent._conversation_state = final_state
+            conversation_export = _export_conversation(agent, options.conversation_export_dir)
     finally:
         sys.stdout = original_stdout
         if temp_dir is not None:
@@ -766,6 +909,8 @@ def run_turn(
         upstream_module=str(Path(a1_module.__file__).resolve()),
         system_prompt_chars=len(getattr(agent, "system_prompt", "")),
         llm_trace=list(getattr(llm, "calls", [])),
+        agent_options=options.to_dict(),
+        conversation_export=conversation_export,
     )
 
 
@@ -813,6 +958,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--session-id", default="kernel-demo")
     parser.add_argument("--timeout-seconds", type=int, default=600)
     parser.add_argument("--max-rounds", type=int, default=50)
+    parser.add_argument("--use-tool-retriever", action="store_true", default=None, help="A1(use_tool_retriever=True)")
+    parser.add_argument("--commercial-mode", action="store_true", default=None, help="A1(commercial_mode=True): licensed datasets + know-how filter")
+    parser.add_argument("--self-critic", action="store_true", default=None, help="A1.configure(self_critic=True)")
+    parser.add_argument("--test-time-scale-round", type=int, default=None, help="A1.configure(test_time_scale_round=N)")
+    parser.add_argument("--export-conversation-dir", default=None, help="call save_conversation_history() into this directory")
     parser.add_argument("--enable-upstream-kernel", action="store_true", help=f"same as {FLAG_ENV}=upstream")
     args = parser.parse_args(argv)
 
@@ -830,6 +980,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
 
     try:
+        env_options = KernelAgentOptions.from_env()
+        options = KernelAgentOptions(
+            use_tool_retriever=True if args.use_tool_retriever else env_options.use_tool_retriever,
+            commercial_mode=True if args.commercial_mode else env_options.commercial_mode,
+            self_critic=True if args.self_critic else env_options.self_critic,
+            test_time_scale_round=(
+                args.test_time_scale_round
+                if args.test_time_scale_round is not None
+                else env_options.test_time_scale_round
+            ),
+            conversation_export_dir=args.export_conversation_dir or env_options.conversation_export_dir,
+        )
         result = run_turn(
             args.query,
             _read_responses(args),
@@ -838,6 +1000,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             enabled=True,
             timeout_seconds=args.timeout_seconds,
             max_rounds=args.max_rounds,
+            options=options,
         )
     except KernelUnavailableError as error:
         print(json.dumps({"error": "a1_upstream_kernel_unavailable", "detail": str(error)}), file=sys.stderr)
@@ -845,6 +1008,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     except ScriptExhaustedError as error:
         print(json.dumps({"error": "a1_script_exhausted", "detail": str(error)}), file=sys.stderr)
         return 4
+    except ValueError as error:
+        print(json.dumps({"error": str(error)}), file=sys.stderr)
+        return 2
 
     print(json.dumps(result.to_dict(), ensure_ascii=False, indent=2))
     return 0
