@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Bell,
   ChevronDown,
   Ellipsis,
   LayoutGrid,
@@ -908,6 +909,18 @@ export function BioAgentShell({
           }}
         />
       )}
+
+      {sidebarCollapsed && !hideSidebar ? (
+        <button
+          type="button"
+          aria-label="通知"
+          title="通知"
+          className="fixed right-12 top-9 z-30 inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        >
+          <Bell className="h-[18px] w-[18px]" />
+          <span className="absolute right-2.5 top-2 h-1.5 w-1.5 rounded-full bg-[#b7c94a]" />
+        </button>
+      ) : null}
 
       {reportOpen && <ReportBugPanel open onClose={() => setReportOpen(false)} />}
 
