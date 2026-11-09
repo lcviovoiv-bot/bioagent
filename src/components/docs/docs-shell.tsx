@@ -25,7 +25,7 @@ export function DocsShell({
   const copy = COPY[lang];
 
   return (
-    <div className="min-h-screen bg-[#f7f5ee] text-[#1b2115]">
+    <div className="min-h-screen bg-[#f7f5ee] text-[#1b2115]" data-ui-lang={lang}>
       <header className="border-b border-[#e4e0d3] bg-[#f7f5ee]">
         <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center gap-6 px-6">
           <Link href="/docs" aria-label="BioAgent Documentation" className="inline-flex shrink-0 items-center">

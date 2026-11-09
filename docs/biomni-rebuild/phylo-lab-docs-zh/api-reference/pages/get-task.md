@@ -1,25 +1,24 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-# Get a task
+# 获取任务
 
-> Get a task, its status, and any scientific reviews of it.
+> 获取任务、其状态以及它的科学复核。
 
-A task settles at `completed`, `failed`, or `cancelled`. Read this endpoint again for its current status.
+任务的终态是 `completed`、`failed` 或 `cancelled`。再次读取此端点可获得当前状态。
 
-| `status` | Meaning |
+| `status` | 含义 |
 | - | - |
-| `idle` | No message has been sent yet |
-| `running` | The agent is working |
-| `completed` | The agent finished this turn and no background work is running |
-| `failed` | The latest agent message carries an `error`, or the task stopped because your workspace's prepaid credits ran out |
-| `cancelled` | You stopped the task |
+| `idle` | 尚未发送任何消息 |
+| `running` | 智能体正在工作 |
+| `completed` | 智能体完成了这一轮，且没有后台工作正在运行 |
+| `failed` | 最新的智能体消息带有 `error`，或任务因工作区预付额度耗尽而停止 |
+| `cancelled` | 你停止了任务 |
 
-When a task stops because your workspace's prepaid credits ran out, `status` is `failed` and `error` says why, with `code` `payment_required`. Send a new message after adding credits to continue the task.
+当任务因工作区预付额度耗尽而停止时，`status` 为 `failed`，`error` 说明原因，`code` 为 `payment_required`。充值后发送新消息即可继续任务。
 
-`reviews` holds the [scientific reviews](https://bioagent.cloud/docs/api-reference/pages/review-task.md) of this task, each with its `status`, the `message_id` of the message holding the findings, and `error_message` on a failure. A review appears once it has written its findings.
-
+`reviews` 保存该任务的[科学复核](https://bioagent.cloud/docs/api-reference/pages/review-task.md)，每项包含 `status`、保存发现的 `message_id`，失败时的 `error_message`。复核在写出发现后出现。
 
 ## OpenAPI
 
@@ -226,4 +225,4 @@ components:
 
 ````
 
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

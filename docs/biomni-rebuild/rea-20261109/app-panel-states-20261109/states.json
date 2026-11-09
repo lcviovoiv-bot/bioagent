@@ -1,0 +1,104 @@
+{
+ "generatedAt": "2026-11-09T17:20:00+08:00",
+ "viewport": {
+  "width": 1440,
+  "height": 900
+ },
+ "screenshotsCommitted": false,
+ "note": "PNG captures stay in the worktree; only the manifest/metrics are committed (licensed app data rule).",
+ "states": [
+  {
+   "id": "atlas-dashboard",
+   "surface": "app-route",
+   "screenshot": "ui__atlas__dashboard.png",
+   "breadcrumb": "Target Atlas | Alzheimer's Disease",
+   "result": "pass"
+  },
+  {
+   "id": "atlas-target-summary",
+   "surface": "app-route",
+   "screenshot": "ui__atlas__target-summary.png",
+   "breadcrumb": "Target Atlas | Alzheimer's Disease",
+   "result": "pass",
+   "note": "dashboard + TARGET SUMMARY panel (click heatmap cell)"
+  },
+  {
+   "id": "atlas-target-profile",
+   "surface": "app-route",
+   "screenshot": "ui__atlas__target-profile.png",
+   "breadcrumb": "APP | Target Atlas",
+   "result": "pass"
+  },
+  {
+   "id": "atlas-2x2",
+   "surface": "app-route",
+   "screenshot": "ui__atlas__2x2.png",
+   "breadcrumb": "Target Atlas | Alzheimer's Disease",
+   "result": "pass"
+  },
+  {
+   "id": "atlas-column-weights",
+   "surface": "app-route",
+   "screenshot": "ui__atlas__column-weights.png",
+   "breadcrumb": "Target Atlas | Alzheimer's Disease",
+   "result": "pass"
+  },
+  {
+   "id": "mjff-dashboard",
+   "surface": "app-route",
+   "screenshot": "ui__mjff__dashboard.png",
+   "breadcrumb": "Parkinson's Disease Therapeutic Target Prioritization | Michael J. Fox Foundation",
+   "result": "pass"
+  },
+  {
+   "id": "mjff-target",
+   "surface": "app-route",
+   "screenshot": "ui__mjff__target.png",
+   "breadcrumb": "TMEM175 | MJFF Target Prioritization",
+   "result": "pass"
+  },
+  {
+   "id": "task-loading",
+   "surface": "task-panel",
+   "screenshot": "ui__task__loading.png",
+   "breadcrumb": "index",
+   "result": "pass",
+   "note": "tab + index + spinner + Loading app..."
+  },
+  {
+   "id": "task-loaded",
+   "surface": "task-panel",
+   "screenshot": "ui__task__loaded.png",
+   "breadcrumb": "Target Atlas | Alzheimer's Disease",
+   "result": "pass"
+  },
+  {
+   "id": "task-target",
+   "surface": "task-panel",
+   "screenshot": "ui__task__target.png",
+   "breadcrumb": "APP | Target Atlas",
+   "result": "pass"
+  },
+  {
+   "id": "task-mjff",
+   "surface": "task-panel",
+   "screenshot": "ui__task__mjff.png",
+   "breadcrumb": "Parkinson's Disease Therapeutic Target Prioritization | Michael J. Fox Foundation",
+   "result": "pass"
+  },
+  {
+   "id": "task-collapsed",
+   "surface": "task-panel",
+   "screenshot": "ui__task__collapsed.png",
+   "result": "pass",
+   "note": "panel unmounts"
+  },
+  {
+   "id": "task-no-app",
+   "surface": "task-panel",
+   "screenshot": "ui__task__no-app.png",
+   "result": "pass",
+   "note": "no iframe/app panel"
+  }
+ ]
+}

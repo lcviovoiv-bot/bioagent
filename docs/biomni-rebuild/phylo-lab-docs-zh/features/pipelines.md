@@ -1,74 +1,52 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-# Pipelines
+# 流水线
 
-> Prepare, run, and review scientific workflows with Nextflow
+> 使用 Nextflow 准备、运行并复核科学工作流
 
-Pipelines run a defined series of analysis steps across samples. BioAgent can help
-prepare inputs and interpret results, while **Nextflow** coordinates the
-workflow on managed cloud compute.
+流水线会在多个样本上执行一系列定义好的分析步骤。BioAgent 可以协助准备输入并解释结果，而 **Nextflow** 负责在托管的云端算力上编排工作流。
 
-Phylo supports selected versioned pipelines from the [nf-core
-community](https://nf-co.re/) and compatible custom Nextflow workflows. Open
-**Pipelines** from the main navigation to browse established pipelines available
-in your workspace.
-You can also start from a pipeline example in **Capabilities**.
+Phylo 支持来自 [nf-core 社区](https://nf-co.re/) 的选定版本化流水线以及兼容的自定义 Nextflow 工作流。在主导航中打开 **流水线**，即可浏览当前工作区中可用的成熟流水线。你也可以从 **能力** 中的流水线示例开始。
 
-## Prepare a run
+## 准备一次运行
 
-In a task, add a pipeline from **+ Add → Resources** and reference your input
-files with `@`. Ask BioAgent to check the inputs and configuration. For example:
+在任务中，从 **+ 添加 → 资源** 添加流水线，并用 `@` 引用输入文件。让 BioAgent 检查输入与配置，例如：
 
 ```text theme={null}
-Prepare an nf-core/rnaseq run for these files. Check sample matching and
-parameters, then show me the configuration before starting.
+为这些文件准备一次 nf-core/rnaseq 运行。检查样本匹配与参数，
+然后在开始之前把配置展示给我。
 ```
 
-Before launch, review that:
+启动之前，请复核：
 
-* the pipeline matches your analysis;
-* samples and metadata are correct; and
-* references and parameters fit your study.
+* 该流水线与你的分析匹配；
+* 样本与元数据正确；以及
+* 参考版本与参数适合你的研究。
 
-You can also provide a custom workflow. Include its `main.nf`, required modules
-or config files, and input data. Ask BioAgent to check the files and explain the
-workflow's expected inputs and outputs.
+你也可以提供自定义工作流。请包含它的 `main.nf`、所需模块或配置文件，以及输入数据。让 BioAgent 检查这些文件，并说明该工作流预期的输入与输出。
 
-## Monitor and review
+## 监控与复核
 
-In the task, you can follow:
+在任务中，你可以跟踪：
 
-* overall and process-level progress;
-* logs and error details; and
-* reports and outputs when available.
+* 整体与各进程级别的进度；
+* 日志与错误详情；以及
+* 可用的报告与输出。
 
-If a run fails, ask BioAgent to explain the error and suggest a next step. You may
-be able to resume completed work or need to correct the inputs and run again.
+如果运行失败，请让 BioAgent 解释错误并建议下一步。你可能可以继续已完成的工作，也可能需要修正输入后重新运行。
 
-Review completed outputs alongside the scientific results. Run details and
-output lineage can help identify which process produced a file. Keep the
-pipeline version, inputs, references, and parameters with your analysis.
+请把完成的输出与科学结果一起复核。运行详情与输出来源（lineage）有助于判断某个文件由哪个进程产生。请把流水线版本、输入、参考版本与参数与你的分析记录放在一起。
 
-To explore the run lifecycle without your own sequencing files, ask BioAgent to
-use the `nf-core/rnaseq` test profile:
+如果想在没有自己的测序文件的情况下了解运行生命周期，可以让 BioAgent 使用 `nf-core/rnaseq` 的测试配置：
 
 ```text theme={null}
-Run nf-core/rnaseq with its test profile. Show me the configuration before
-launching, then summarize the run and outputs.
+用测试配置运行 nf-core/rnaseq。启动前展示配置，
+然后总结这次运行与输出。
 ```
 
-Check that the method and parameters fit your research question. Validate new
-or modified workflows on representative data. BioAgent can help prepare and
-interpret a run, but researchers remain responsible for reviewing the method
-and results.
+请确认方法与参数适合你的研究问题。新的或修改过的工作流应在有代表性的数据上验证。BioAgent 可以协助准备与解释一次运行，但研究者仍需对方法与结果负责。
 
-[Nextflow](https://www.nextflow.io/) is an open-source workflow system developed
-by [Seqera](https://seqera.io/) and its contributor community. BioAgent supports
-Nextflow and selected [nf-core](https://nf-co.re/) pipelines. Phylo and BioAgent
-are independent products and are not affiliated with, sponsored by, or endorsed
-by Seqera or nf-core.
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+[Nextflow](https://www.nextflow.io/) 是由 [Seqera](https://seqera.io/) 及其贡献者社区开发的开源工作流系统。BioAgent 支持 Nextflow 以及选定的 [nf-core](https://nf-co.re/) 流水线。Phylo 与 BioAgent 是独立产品，与 Seqera 或 nf-core 无隶属、赞助或背书关系。
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

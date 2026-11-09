@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Download, FileText, Maximize2, Minimize2, Pencil, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, T } from "@/lib/i18n";
 import { apiFilesHref } from "@/lib/workbench/run-results";
 
 /** 结果区可预览的文件形状（与 ResultsColumns / ResultsList 一致） */
@@ -151,8 +151,7 @@ export function FilePreview({
             aria-pressed={headerRow}
             className={cn(btn, headerRow && "bg-primary/10 text-primary")}
           >
-            首行作表头
-          </button>
+            <T>{"首行作表头"}</T></button>
         ) : null}
         <button
           type="button"

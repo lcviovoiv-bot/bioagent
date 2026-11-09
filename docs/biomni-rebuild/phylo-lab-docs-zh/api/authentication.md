@@ -1,49 +1,41 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-# Authentication
+# 认证
 
-> Create an API key and authenticate your requests to the Phylo API
+> 创建 API 密钥，并为发往 Phylo API 的请求完成认证
 
-## Plan and billing
+## 套餐与计费
 
-To use the API, your workspace must be on a Pro or Team plan.
+要使用 API，你的工作区必须处于 Pro 或 Team 套餐。
 
-API usage draws only on your workspace's prepaid balance. It does not use your
-daily credit allowance. To add funds, open **Settings → Billing** in
-[BioAgent](https://bioagent.cloud). If the prepaid balance is empty, the API
-refuses requests that start work and returns a `400` error with the code
-`payment_required`.
+API 用量只消耗工作区的预付余额，不使用每日额度。要充值，请在 [BioAgent](https://bioagent.cloud) 中打开 **设置 → 计费**。如果预付余额为空，API 会拒绝会开始工作的请求，并返回 `400` 错误，`code` 为 `payment_required`。
 
-## Create an API key
+## 创建 API 密钥
 
-A key acts within the workspace it was created in, with your own permissions in
-that workspace.
+密钥在创建它的工作区内生效，并拥有你在该工作区中的权限。
 
-1. In [BioAgent](https://bioagent.cloud), open **Settings → API Keys**.
-2. Click **Create key**, give it a name (e.g. `Batch analysis pipeline`), and
-   optionally an expiration.
+1. 在 [BioAgent](https://bioagent.cloud) 中打开 **设置 → API 密钥**。
+2. 点击 **创建密钥**，给它取一个名称（例如 `Batch analysis pipeline`），并可选设置过期时间。
 
 > [!WARNING]
 >
-> Treat your API key like a password. Anyone with it can act as you within that
-> workspace.
+> 请像对待密码一样对待 API 密钥。任何持有它的人都可以在该工作区内以你的身份行事。
 
-## Base URL
+## 基础 URL
 
-For the self-serve platform, use:
+对于自助平台，请使用：
 
 ```
 https://api.phylo.bio/v1
 ```
 
-If you're an Enterprise customer, contact your Phylo representative for your
-API base URL.
+如果你是企业客户，请联系你的 Phylo 代表获取 API 基础 URL。
 
-## Authenticate a request
+## 认证请求
 
-Send the key as a **bearer token** in the `Authorization` header:
+在 `Authorization` 头中以 **bearer token** 的形式发送密钥：
 
 ```bash curl theme={null}
 curl https://api.phylo.bio/v1/projects \
@@ -61,22 +53,19 @@ resp.raise_for_status()
 print(resp.json())
 ```
 
-## Revoke a key
+## 吊销密钥
 
-From **Settings → API Keys**, **Revoke** disables a key immediately and
-permanently.
+在 **设置 → API 密钥** 中，**吊销** 会立即且永久地禁用密钥。
 
-Keys can carry an expiration. An expired key stops working automatically.
+密钥可以设置过期时间。过期的密钥会自动停止工作。
 
-## Next steps
+## 下一步
 
-> [card] [Quickstart](https://bioagent.cloud/docs/api/quickstart.md)
+> [card] [快速开始](https://bioagent.cloud/docs/api/quickstart.md)
 >
-> Key → project → task → results, end to end.
+> 从密钥到项目、任务、结果，端到端走一遍。
 
-> [card] [Errors](https://bioagent.cloud/docs/api/errors.md)
+> [card] [错误](https://bioagent.cloud/docs/api/errors.md)
 >
-> Status codes, error handling, and retries.
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+> 状态码、错误处理与重试。
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

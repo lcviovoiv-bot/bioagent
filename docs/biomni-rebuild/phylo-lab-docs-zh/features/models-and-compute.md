@@ -1,65 +1,49 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-# Models & Compute
+# 模型与算力
 
-> Choose a model profile and understand how BioAgent runs computational work
+> 选择模型档位，并了解 BioAgent 如何运行计算工作
 
-BioAgent separates the model that plans and reasons from the compute that runs
-code, scientific tools, and larger pipelines.
+BioAgent 把负责规划与推理的模型，和运行代码、科学工具与更大流水线的算力分开。
 
-## Model profiles
+## 模型档位
 
-When the model selector is available, choose a profile from the composer:
+当模型选择器可用时，在输入框中选择一个档位：
 
-| Profile | Best for | Usage |
+| 档位 | 适合 | 用量 |
 | - | - | - |
-| **Standard** | Everyday research and analysis | Lowest quota use |
-| **Fast** | Lower-latency work on a lighter model | Intermediate quota use |
-| **Max** | The most demanding reasoning and multimodal work | Highest quota use |
+| **Standard** | 日常研究与分析 | 配额消耗最低 |
+| **Fast** | 更轻量模型上的低延迟工作 | 配额消耗中等 |
+| **Max** | 最繁重的推理与多模态工作 | 配额消耗最高 |
 
-The profiles and models available to you can vary by plan and workspace.
-Some workspaces also expose a **Custom** submenu with direct model choices.
+可用档位与模型会随套餐与工作区而变化。部分工作区还会显示一个 **Custom** 子菜单，提供直接的模型选择。
 
-You can change the profile for an existing task when the agent is idle. A busy
-task keeps its current profile until that run finishes.
+当智能体空闲时，可以更改已有任务的档位。忙碌的任务会保持当前档位，直到该次运行结束。
 
 > [!TIP]
 >
-> Start with Standard. Move to Fast when latency matters more than depth, or Max
-> when the task needs stronger reasoning, image/PDF input, or a difficult review.
+> 从 Standard 开始。当延迟比深度更重要时改用 Fast；当任务需要更强推理、图像/PDF 输入或困难复核时改用 Max。
 
-## Computational work
+## 计算工作
 
-BioAgent runs code in an isolated cloud workspace. It can use Python, R, and shell
-tools, create files, and execute notebook cells. For larger workloads it can
-start additional CPU, high-memory, or GPU machines and submit supported HPC
-tools and pipelines.
+BioAgent 在隔离的云端工作区中运行代码。它可以使用 Python、R 与 shell 工具、创建文件并执行 notebook 单元格。对于更大的负载，它可以启动额外的 CPU、高内存或 GPU 机器，并提交受支持的 HPC 工具与流水线。
 
-Examples include:
+例如：
 
-* parallel processing across samples;
-* high-memory assembly and genomics workflows;
-* GPU-backed structure prediction and design; and
-* versioned nf-core pipelines for common sequencing analyses.
+* 跨样本并行处理；
+* 高内存组装与基因组学流程；
+* GPU 支持的结构预测与设计；以及
+* 用于常见测序分析的版本化 nf-core 流水线。
 
-Tasks started through BioAgent MCP can use the same supported HPC tools as tasks
-started on web or desktop. This includes RFDiffusion, RFAntibody, and
-RFD4-Proteina where they are enabled for your deployment. Tool availability,
-account permissions, and biosecurity screening apply to every task.
+通过 BioAgent MCP 启动的任务，可以使用与网页或桌面端任务相同的受支持 HPC 工具。这包括在你部署中启用的 RFDiffusion、RFAntibody 与 RFD4-Proteina。工具可用性、账户权限与生物安全筛查适用于每一个任务。
 
-You do not need to select a machine manually for ordinary work. Describe the
-dataset and constraints; BioAgent chooses an execution approach and reports
-long-running background activity in the task.
+普通工作不需要手动选择机器。描述数据集与约束即可；BioAgent 会选择执行方式，并在任务中报告长时间运行的后台活动。
 
-## Usage and concurrency
+## 用量与并发
 
-Model calls and compute both contribute to usage. A complex task can consume
-more than a short question even when each begins with one message. Plan limits
-and concurrent-task capacity are shown in BioAgent and vary by plan.
+模型调用与算力都会计入用量。一个复杂任务即使同样从一条消息开始，也可能比一个简短问题消耗更多。套餐限额与并发任务容量会在 BioAgent 中显示，并随套餐而变化。
 
-See the [Pricing FAQ](https://bioagent.cloud/docs/pricing-faq.md) for self-serve plan and billing details.
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+自助套餐与计费细节见[计费常见问题](https://bioagent.cloud/docs/pricing-faq.md)。
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

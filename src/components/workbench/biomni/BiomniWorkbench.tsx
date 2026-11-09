@@ -85,7 +85,7 @@ import type { AnchorBox } from "@/components/workbench/biomni/shell";
 import { FilePreview } from "@/components/workbench/biomni/FilePreview";
 import { ScienceReviewDialog } from "@/components/workbench/biomni/ScienceReviewDialog";
 import { PanelStateView, panelViewState } from "@/components/workbench/biomni/PanelState";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, T } from "@/lib/i18n";
 import { AppFrame } from "@/components/workbench/biomni/atlas/AppFrame";
 import { APP_META, detectAppId } from "@/components/workbench/biomni/atlas/app-meta";
 import type { MessageKey } from "@/lib/i18n/messages";
@@ -206,7 +206,7 @@ function MessageArtifacts({ artifacts }: { artifacts: MessageArtifact[] }) {
   const others = artifacts.filter((artifact) => !isImageArtifact(artifact));
   return (
     <div className="mt-3 space-y-2" data-testid="message-artifacts">
-      <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">结果文件</div>
+      <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground"><T>{"结果文件"}</T></div>
       {images.length ? (
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {images.map((artifact) => (
@@ -601,9 +601,9 @@ function A1EventLog({
             live ? "animate-pulse bg-primary" : "bg-muted-foreground/40",
           )}
         />
-        <span className="font-medium text-foreground/80">A1 思考与执行</span>
-        <span className="tabular-nums">· {groups.length} 段</span>
-        <span className="tabular-nums">· {rounds} 轮</span>
+        <span className="font-medium text-foreground/80"><T>{"A1 思考与执行"}</T></span>
+        <span className="tabular-nums">· {groups.length} <T>{"段"}</T></span>
+        <span className="tabular-nums">· {rounds} <T>{"轮"}</T></span>
       </summary>
       <div className="relative mt-2 border-t border-border/60 pt-2">
         <span aria-hidden="true" className="absolute bottom-2 left-[7px] top-3 w-px bg-border/70" />
@@ -635,8 +635,7 @@ function A1EventLog({
                     {label}
                   </span>
                   <span className="rounded border border-border/70 bg-muted/50 px-1 py-0.5 text-[10px] tabular-nums text-muted-foreground">
-                    第 {group.round + 1} 轮
-                  </span>
+                    <T>{"第"}</T>{group.round + 1} <T>{"轮"}</T></span>
                 </div>
                 {isThinking ? (
                   <details open={live} className="group mt-0.5">
@@ -680,8 +679,7 @@ function A1EventLog({
                 ) : group.label === "观测结果" ? (
                   <details open={live} className="mt-1 rounded-md border border-border/70 bg-muted/40">
                     <summary className="cursor-pointer select-none px-2 py-1 text-[11px] text-muted-foreground">
-                      输出
-                    </summary>
+                      <T>{"输出"}</T></summary>
                     <pre className="m-0 max-h-48 overflow-auto whitespace-pre-wrap break-words border-t border-border/60 p-2 font-mono text-[11px] leading-relaxed text-foreground/90">
                       {displayText}
                     </pre>
@@ -745,8 +743,7 @@ function PlanTraceCard({
         <span className="flex flex-wrap items-center gap-1.5">
           <span className="text-[11px] font-medium text-foreground/80">Planning</span>
           <span className="rounded border border-border/70 bg-muted/50 px-1 py-0.5 text-[10px] tabular-nums text-muted-foreground">
-            {summary.rounds} 轮 / {summary.steps} 步
-          </span>
+            {summary.rounds} <T>{"轮 /"}</T>{summary.steps} <T>{"步"}</T></span>
         </span>
         {summary.thinking ? (
           <span className="mt-1 line-clamp-2 block whitespace-pre-wrap break-words text-xs leading-relaxed text-muted-foreground">
@@ -797,7 +794,7 @@ function BiomniExecutorPanel({
           <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded border border-border bg-muted/50 text-muted-foreground">
             <Code2 className="h-3 w-3" aria-hidden="true" />
           </span>
-          <span className="truncate text-sm font-medium text-foreground">BioAgent 执行器</span>
+          <span className="truncate text-sm font-medium text-foreground"><T>{"BioAgent 执行器"}</T></span>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
@@ -835,8 +832,8 @@ function BiomniExecutorPanel({
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-1 px-4 text-center text-muted-foreground">
             <Brain className="h-6 w-6 opacity-60" aria-hidden="true" />
-            <p className="text-sm">暂无 A1 执行轨迹</p>
-            <p className="text-xs">开启 BioAgent A1 对话后，思考、代码与观测会显示在这里。</p>
+            <p className="text-sm"><T>{"暂无 A1 执行轨迹"}</T></p>
+            <p className="text-xs"><T>{"开启 BioAgent A1 对话后，思考、代码与观测会显示在这里。"}</T></p>
           </div>
         )}
       </div>
@@ -1139,9 +1136,9 @@ function ComputePanelBody({
       </div>
       {tab === "jobs" ? (
         <div className="flex flex-shrink-0 items-center gap-3 border-b border-border/50 px-3 py-1.5 text-[11px] text-muted-foreground">
-          <span>作业限制</span>
-          <span>GPU 作业: 0/1</span>
-          <span>CPU 作业: 0/3</span>
+          <span><T>{"作业限制"}</T></span>
+          <span><T>{"GPU 作业: 0/1"}</T></span>
+          <span><T>{"CPU 作业: 0/3"}</T></span>
         </div>
       ) : null}
       <div className="flex min-h-0 flex-1 flex-col">
@@ -1217,16 +1214,14 @@ function ComputePanelBody({
                     }}
                     className="shrink-0 rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground hover:bg-accent"
                   >
-                    轨迹
-                  </button>
+                    <T>{"轨迹"}</T></button>
                   {!canStop && ["completed", "failed", "cancelled", "settled"].includes(job.status) ? (
                     <a
                       href={`/api/jobs/${encodeURIComponent(job.id)}/download`}
                       onClick={(event) => event.stopPropagation()}
                       className="shrink-0 rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground hover:bg-accent"
                     >
-                      下载
-                    </a>
+                      <T>{"下载"}</T></a>
                   ) : null}
                   {canStop ? (
                     <button
@@ -1237,8 +1232,7 @@ function ComputePanelBody({
                       }}
                       className="shrink-0 rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground hover:bg-accent"
                     >
-                      停止
-                    </button>
+                      <T>{"停止"}</T></button>
                   ) : null}
                 </div>
                 {openJob === job.id ? (
@@ -2473,24 +2467,21 @@ function ClarificationCardForm({
         {status === "submitted" && (
           <span className="inline-flex flex-shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
             <ShieldCheck className="h-3 w-3" />
-            已提交
-          </span>
+            <T>{"已提交"}</T></span>
         )}
       </div>
 
       {status === "processing" && (
         <div className="mb-2 flex flex-wrap items-center gap-2 rounded-md bg-muted/50 px-2.5 py-1.5 text-xs text-muted-foreground">
           <span className="h-1.5 w-1.5 flex-shrink-0 animate-pulse rounded-full bg-primary" />
-          回答已接收，正在处理…
-          {retry?.ok && (
-            <button type="button" disabled={disabled} onClick={() => onSubmit(retry.submission)} className="rounded border border-border px-2 py-1 disabled:opacity-40">重试处理</button>
+          <T>{"回答已接收，正在处理…"}</T>{retry?.ok && (
+            <button type="button" disabled={disabled} onClick={() => onSubmit(retry.submission)} className="rounded border border-border px-2 py-1 disabled:opacity-40"><T>{"重试处理"}</T></button>
           )}
         </div>
       )}
       {status === "superseded" && (
         <div className="mb-2 rounded-md bg-muted/50 px-2.5 py-1.5 text-xs text-muted-foreground">
-          该澄清卡已过期或已被新主题替代，不可再提交。
-        </div>
+          <T>{"该澄清卡已过期或已被新主题替代，不可再提交。"}</T></div>
       )}
 
       {status === "submitted" && summary.length > 0 ? (
@@ -2523,10 +2514,9 @@ function ClarificationCardForm({
                 className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Send className="h-3.5 w-3.5 stroke-[3]" />
-                提交
-              </button>
+                <T>{"提交"}</T></button>
               {!complete && (
-                <span className="text-xs text-muted-foreground">请先回答所有带 * 的必答题</span>
+                <span className="text-xs text-muted-foreground"><T>{"请先回答所有带 * 的必答题"}</T></span>
               )}
             </div>
           )}
@@ -3248,7 +3238,7 @@ function FollowUpQuestions({
   return (
     <div className="mt-4 border-t border-border/50 pt-4">
       <button type="button" onClick={() => setOpen((value) => !value)} className="flex w-full items-center justify-between gap-3 rounded-md px-1 py-1 text-left text-muted-foreground transition-colors hover:text-foreground">
-        <span className="flex items-center gap-2 text-sm font-medium"><Lightbulb className="h-4 w-4" />后续问题</span>
+        <span className="flex items-center gap-2 text-sm font-medium"><Lightbulb className="h-4 w-4" /><T>{"后续问题"}</T></span>
         <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} />
       </button>
       {open ? <div className="mt-2 max-h-64 space-y-1 overflow-y-auto pr-2">{questions.map((question) => (

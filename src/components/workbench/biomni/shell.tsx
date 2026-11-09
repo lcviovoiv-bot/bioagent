@@ -37,7 +37,7 @@ import {
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { BrandMark } from "@/components/brand/brand-mark";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, T } from "@/lib/i18n";
 import { uploadFiles } from "@/lib/uploads/client";
 
 /* ------------------------------------------------------------------ *
@@ -696,7 +696,7 @@ export function Composer({
                       <Plus className="h-4 w-4" />
                     </button>
                     {uploading && (
-                      <span className="text-xs text-muted-foreground">上传中…</span>
+                      <span className="text-xs text-muted-foreground"><T>{"上传中…"}</T></span>
                     )}
                     {uploadError && (
                       <span className="truncate text-xs text-rose-600" title={uploadError}>

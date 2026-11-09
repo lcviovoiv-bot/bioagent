@@ -7,6 +7,7 @@ import {
   type StepCheckRecord,
   type WorkflowStage,
 } from "@/lib/workflow/stages";
+import { T } from "@/lib/i18n";
 
 const STAGE_ORDER = [...WORKFLOW_STAGES];
 
@@ -67,8 +68,7 @@ export function WorkflowPipeline({
               </Typography>
               {locked && !compact && (
                 <Typography type="body-xs" color="muted">
-                  （待开始）
-                </Typography>
+                  <T>{"（待开始）"}</T></Typography>
               )}
             </li>
           );
@@ -76,8 +76,7 @@ export function WorkflowPipeline({
         {isRevise && (
           <li className="rounded-md bg-amber-100 px-2 py-1 dark:bg-amber-950">
             <Typography type="body-xs" className="text-amber-900 dark:text-amber-100">
-              校验未通过 — 请修订计划并重新确认预冻结
-            </Typography>
+              <T>{"校验未通过 — 请修订计划并重新确认预冻结"}</T></Typography>
           </li>
         )}
         {current === "completed" && (
@@ -92,26 +91,25 @@ export function WorkflowPipeline({
       {showSteps && (
         <div className="rounded-md border border-border bg-muted/20 p-2">
           <Typography type="body-xs" weight="medium" className="mb-1">
-            逐步进度
-          </Typography>
+            <T>{"逐步进度"}</T></Typography>
           <ul className="space-y-1">
             {steps!.map((s) => (
               <li key={s.step} className="flex flex-wrap items-center gap-2">
                 <Typography type="body-xs" weight="medium">
-                  步骤 {s.step}
+                  <T>{"步骤"}</T>{s.step}
                 </Typography>
                 <Typography type="body-xs" color="muted">
-                  执行 {phaseMark(s.execute)}
+                  <T>{"执行"}</T>{phaseMark(s.execute)}
                 </Typography>
                 <Typography type="body-xs" color="muted">
-                  排查 {phaseMark(s.debug)}
+                  <T>{"排查"}</T>{phaseMark(s.debug)}
                 </Typography>
                 <Typography
                   type="body-xs"
                   color="muted"
                   className={s.check === "failed" ? "text-rose-600" : undefined}
                 >
-                  校验 {phaseMark(s.check)}
+                  <T>{"校验"}</T>{phaseMark(s.check)}
                 </Typography>
                 {s.checkAnalysis ? (
                   <Typography type="body-xs" className="truncate text-amber-800">
@@ -130,8 +128,7 @@ export function WorkflowPipeline({
           onClick={onRevise}
           className="w-full rounded-md border border-amber-400 bg-amber-50 px-2 py-1.5 text-xs font-medium text-amber-950 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-100"
         >
-          修订并再确认
-        </button>
+          <T>{"修订并再确认"}</T></button>
       )}
     </div>
   );

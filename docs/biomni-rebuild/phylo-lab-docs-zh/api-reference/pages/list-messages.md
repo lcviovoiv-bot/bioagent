@@ -1,15 +1,14 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-# List messages
+# 列出消息
 
-> List a task's messages in order, oldest first.
+> 按顺序列出任务的消息，最早的在前。
 
-Your messages have `role: "user"` and the agent's have `role: "assistant"`. Each agent reply is a single message whose `content[]` holds the whole reply: text, tool calls, and results. If BioAgent's safeguards redirected or stopped the agent, the reply also includes a `system_notice` block saying so. A reply still in progress has `status: "running"` with the content so far.
+你的消息 `role: "user"`，智能体的为 `role: "assistant"`。每条智能体回复是一条消息，其 `content[]` 保存完整回复：文本、工具调用与结果。如果 BioAgent 的安全机制重定向或停止了智能体，回复中还会包含说明该情况的 `system_notice` 块。仍在进行的回复 `status: "running"`，并带有目前的内容。
 
-`limit` (default 200, max 500) bounds the underlying events read, not the messages returned, so expect fewer messages than `limit`. The first page is the most recent stretch of the conversation.
-
+`limit`（默认 200，最大 500）限制读取的底层事件数，而不是返回的消息数，因此返回的消息可能少于 `limit`。第一页是对话最近的一段。
 
 ## OpenAPI
 
@@ -323,4 +322,4 @@ components:
 
 ````
 
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

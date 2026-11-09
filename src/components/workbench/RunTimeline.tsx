@@ -2,6 +2,7 @@
 
 import { useRunEvents, type UseRunEventsResult } from "@/lib/agent/use-run-events";
 import { RUN_EVENT_TERMINAL, type RunTimelineEvent } from "@/lib/agent/run-event-client";
+import { T } from "@/lib/i18n";
 
 /**
  * WB5A — the run event timeline (server-owned terminal semantics, bounded
@@ -37,7 +38,7 @@ export function RunTimeline({ runId, source }: { runId: string; source?: UseRunE
   return (
     <section aria-label="运行事件时间线" className="rounded-xl border border-border bg-card shadow-sm">
       <header className="flex items-center justify-between gap-2 px-4 py-3">
-        <h3 className="text-sm font-medium text-foreground">事件时间线</h3>
+        <h3 className="text-sm font-medium text-foreground"><T>{"事件时间线"}</T></h3>
         <p
           role="status"
           aria-live="polite"
@@ -48,7 +49,7 @@ export function RunTimeline({ runId, source }: { runId: string; source?: UseRunE
       </header>
       <ol className="max-h-96 space-y-1 overflow-y-auto px-4 pb-4">
         {events.length === 0 && !error && (
-          <li className="text-xs text-muted-foreground">暂无事件</li>
+          <li className="text-xs text-muted-foreground"><T>{"暂无事件"}</T></li>
         )}
         {events.map((event) => {
           const terminal = RUN_EVENT_TERMINAL.has(event.type);
@@ -75,8 +76,7 @@ export function RunTimeline({ runId, source }: { runId: string; source?: UseRunE
       </ol>
       {terminalEvent && (
         <footer className="border-t border-border px-4 py-2 text-xs text-muted-foreground">
-          终态：{terminalEvent.type}（事件 #{terminalEvent.seq}，服务端判定）
-        </footer>
+          <T>{"终态："}</T>{terminalEvent.type}<T>{"（事件 #"}</T>{terminalEvent.seq}<T>{"，服务端判定）"}</T></footer>
       )}
     </section>
   );
@@ -116,7 +116,7 @@ function ResourceDecisions({ payload }: { payload: unknown }) {
         </div>
       ))}
       {(!entries || entries.length === 0 || decisions.length !== entries.length) && (
-        <span>资源决策数据无效或不完整</span>
+        <span><T>{"资源决策数据无效或不完整"}</T></span>
       )}
     </div>
   );

@@ -1,63 +1,51 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-# Personalization & Memory
+# 个性化与记忆
 
-> Set persistent preferences and project-specific instructions
+> 设置持久偏好与项目专属指令
 
-BioAgent uses conversation context, personal instructions, and project settings at
-different scopes. Choose the narrowest scope that fits the instruction.
+BioAgent 会在不同范围使用对话上下文、个人指令与项目设置。请选择最窄的合适范围。
 
-## Conversation context
+## 对话上下文
 
-Within a task, BioAgent can use earlier messages, attached files, and generated
-results. Keep follow-up refinements in the same task:
+在任务内，BioAgent 可以使用较早的消息、附加文件与生成的结果。把后续改进保留在同一个任务中：
 
 ```text theme={null}
-Use the same filtered cohort, but stratify the result by treatment arm.
+使用相同的过滤队列，但按治疗组对结果分层。
 ```
 
-Start a new task when the goal or evidence boundary changes substantially.
+当目标或证据边界发生实质性变化时，请新建任务。
 
-## Personal instructions
+## 个人指令
 
-Open **Settings → Personalization** and add entries under **Custom
-Instructions**. Add durable preferences such as:
+打开 **设置 → 个性化**，在 **自定义指令** 下添加条目。可以添加持久偏好，例如：
 
-* preferred programming language;
-* desired figure or report format;
-* terminology and units to use; or
-* response conventions you want across tasks.
+* 偏好的编程语言；
+* 期望的图表或报告格式；
+* 要使用的术语与单位；或
+* 希望在所有任务中遵循的回答约定。
 
-Personal instructions are stored for your user in the active workspace and are
-included when BioAgent starts work. You can edit or remove them at any time.
+个人指令按用户存储在当前工作区，并在 BioAgent 开始工作时纳入。你可以随时编辑或删除它们。
 
 > [!TIP]
 >
-> Write preferences as direct instructions: “Use R for statistical analysis” is
-> clearer than “I sometimes prefer R.”
+> 把偏好写成直接的指令：“使用 R 做统计分析”比“我有时偏好 R”更清晰。
 
-## Project settings
+## 项目设置
 
-Use **Settings → Projects** for context or instructions that apply only to one
-project. Project settings include:
+使用 **设置 → 项目** 设置只对一个项目生效的上下文或指令。项目设置包括：
 
-* project context;
-* ordered custom instructions; and
-* auto attached Skills for the first message of new tasks.
+* 项目上下文；
+* 有序的自定义指令；以及
+* 新任务首条消息自动附加的技能。
 
-Project instructions are more specific than personal instructions. Changes are
-captured by new tasks and do not rewrite existing conversations.
+项目指令比个人指令更具体。更改会被新任务采用，不会改写已有的对话。
 
-## What not to store
+## 不要存储的内容
 
-Do not put passwords, API keys, access tokens, private keys, or other credentials
-in personal or project instructions. Use approved connection and secret-management
-flows instead.
+不要在个人或项目指令中放置密码、API 密钥、访问令牌、私钥或其他凭据。请使用经过批准的连接与密钥管理流程。
 
-For project-level configuration, see
-[Projects & Drive](https://bioagent.cloud/docs/features/projects-and-drive.md).
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+项目级配置见[项目与云盘](https://bioagent.cloud/docs/features/projects-and-drive.md)。
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

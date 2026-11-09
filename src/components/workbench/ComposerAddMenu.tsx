@@ -39,6 +39,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { T } from "@/lib/i18n";
 
 type Props = {
   onAttachFiles: (names: string[]) => void;
@@ -363,20 +364,17 @@ export function ComposerAddMenu({
       <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>从已上传文件选择</DialogTitle>
+            <DialogTitle><T>{"从已上传文件选择"}</T></DialogTitle>
             <DialogDescription>
-              选中后会把这些文件作为本轮分析的参考文件；文件仍保留在云盘。
-            </DialogDescription>
+              <T>{"选中后会把这些文件作为本轮分析的参考文件；文件仍保留在云盘。"}</T></DialogDescription>
           </DialogHeader>
           <div className="max-h-[360px] space-y-1 overflow-y-auto rounded-lg border border-border p-2">
             {loading ? (
               <div className="flex items-center justify-center gap-2 py-8 text-xs text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" /> 正在读取文件…
-              </div>
+                <Loader2 className="h-4 w-4 animate-spin" /> <T>{"正在读取文件…"}</T></div>
             ) : files.length === 0 ? (
               <p className="px-2 py-8 text-center text-xs text-muted-foreground">
-                暂无已上传文件，请先使用「上传文件」。
-              </p>
+                <T>{"暂无已上传文件，请先使用「上传文件」。"}</T></p>
             ) : (
               files.map((f) => {
                 const checked = picked.has(f.id);
@@ -448,8 +446,7 @@ export function ComposerAddMenu({
           </div>
           <DialogFooter>
             <Button variant="outline" type="button" onClick={() => setPickerOpen(false)}>
-              取消
-            </Button>
+              <T>{"取消"}</T></Button>
             <Button
               type="button"
               disabled={picked.size === 0}
@@ -458,7 +455,7 @@ export function ComposerAddMenu({
                 setPickerOpen(false);
               }}
             >
-              添加 {picked.size > 0 ? `(${picked.size})` : ""}
+              <T>{"添加"}</T>{picked.size > 0 ? `(${picked.size})` : ""}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -467,10 +464,9 @@ export function ComposerAddMenu({
       <Dialog open={skillOpen} onOpenChange={setSkillOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>附加技能</DialogTitle>
+            <DialogTitle><T>{"附加技能"}</T></DialogTitle>
             <DialogDescription>
-              选中后技能会作为 chip 加入本轮对话，服务端会读取该技能的 SKILL.md。
-            </DialogDescription>
+              <T>{"选中后技能会作为 chip 加入本轮对话，服务端会读取该技能的 SKILL.md。"}</T></DialogDescription>
           </DialogHeader>
           <div className="relative">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -510,8 +506,7 @@ export function ComposerAddMenu({
           </div>
           <DialogFooter>
             <Button variant="outline" type="button" onClick={() => setSkillOpen(false)}>
-              取消
-            </Button>
+              <T>{"取消"}</T></Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

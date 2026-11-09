@@ -1,31 +1,30 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-# Send a message
+# 发送消息
 
-> Send a message to the agent and get its reply.
+> 向智能体发送消息并获取其回复。
 
-Sends to an existing task. Create one with `POST /tasks` first. If the agent is still working, the response holds the reply so far; the rest arrives on `GET /tasks/{task_id}/messages/{id}`.
+发送到已有任务。先用 `POST /tasks` 创建任务。如果智能体仍在工作，响应只包含目前的回复；其余部分通过 `GET /tasks/{task_id}/messages/{id}` 获取。
 
-### Model tier
+### 模型档位
 
-`model` sets the tier for a new task:
+`model` 为新任务设置档位：
 
-* `standard`: the default balance of speed and capability
-* `fast`: lower latency on a lighter model
-* `max`: the highest-capability model
+* `standard`：速度与能力的默认平衡
+* `fast`：更轻量模型上的更低延迟
+* `max`：能力最强的模型
 
-An unknown value returns `422`. The tier is fixed when the task is created, so it is ignored when you pass `task_id`. `POST /tasks` does not accept a tier.
+未知值返回 `422`。档位在创建任务时固定，因此传入 `task_id` 时会被忽略。`POST /tasks` 不接受档位。
 
-### Skills
+### 技能
 
-`skill` runs a skill on your message. Pass an id or name from [List skills](https://bioagent.cloud/docs/api-reference/pages/list-skills.md); your `content` is the input. An unknown skill returns `404`. Ignored when you pass `task_id`.
+`skill` 在你的消息上运行一个技能。传入[列出技能](https://bioagent.cloud/docs/api-reference/pages/list-skills.md)中的 id 或 name；你的 `content` 作为输入。未知技能返回 `404`。传入 `task_id` 时忽略。
 
-### Attached files
+### 附加文件
 
-`file_ids` must reference files already finalized in the task's project. A file that cannot be read is skipped: the message still sends, without that attachment.
-
+`file_ids` 必须引用已在任务项目中完成上传的文件。无法读取的文件会被跳过：消息仍会发送，只是不带该附件。
 
 ## OpenAPI
 
@@ -224,4 +223,4 @@ components:
 
 ````
 
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

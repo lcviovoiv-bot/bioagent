@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/dialog";
 import { getPipeline } from "@/lib/pipelines/catalog";
 import { DEFAULT_WORKBENCH_MODE } from "@/lib/workbench/mode";
+import { T } from "@/lib/i18n";
 
 export type Me = {
   user: { id: string; nickname: string; orgName: string };
@@ -124,8 +125,7 @@ function OrphanPlanPane({
           {safePipelineName(task.pipelineId)} · {planStatusLabel(task.status)} · {taskTimeLabel(task.createdAt)}
         </p>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-          该分析计划由「新建分析」直接创建，没有关联的聊天记录。
-        </p>
+          <T>{"该分析计划由「新建分析」直接创建，没有关联的聊天记录。"}</T></p>
         {resumable ? (
           <>
             <button
@@ -137,11 +137,10 @@ function OrphanPlanPane({
               {attaching ? "正在创建会话…" : "继续这个分析"}
             </button>
             <p className="mt-2 text-xs text-muted-foreground">
-              将创建一个新的分析会话并挂载该计划，可直接批准或继续追问。
-            </p>
+              <T>{"将创建一个新的分析会话并挂载该计划，可直接批准或继续追问。"}</T></p>
           </>
         ) : (
-          <p className="mt-3 text-xs text-muted-foreground">可在右侧「计划 / 作业」面板查看该任务详情。</p>
+          <p className="mt-3 text-xs text-muted-foreground"><T>{"可在右侧「计划 / 作业」面板查看该任务详情。"}</T></p>
         )}
       </div>
     </div>
@@ -826,7 +825,7 @@ export function Workbench() {
       <div className="flex h-screen flex-col items-center justify-center gap-3">
         <BrandMark size={40} />
         <Typography type="body-sm" color="muted">
-          加载{PRODUCT_NAME_ZH}…
+          <T>{"加载"}</T>{PRODUCT_NAME_ZH}…
         </Typography>
       </div>
     );
@@ -863,7 +862,7 @@ export function Workbench() {
         {/* Account / wallet / ops entries now live in the bottom-left profile
             card, so the header only hosts the headless sheets. */}
         <div className="flex items-center gap-2">
-          <Link href="/workbench/research" className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-sidebar-accent">科研运行</Link>
+          <Link href="/workbench/research" className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-sidebar-accent"><T>{"科研运行"}</T></Link>
           <SettingsButton open={settingsOpen} onOpenChange={setSettingsOpen} hideTrigger />
           <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} />
         </div>
@@ -915,8 +914,7 @@ export function Workbench() {
                 className="pressable flex w-full items-center justify-center gap-1.5 rounded-lg bg-primary py-2 text-xs font-medium text-primary-foreground hover:bg-[var(--accent-hover)]"
               >
                 <Icon.plus />
-                新建分析
-              </button>
+                <T>{"新建分析"}</T></button>
             </div>
 
             <div className="px-3 py-3">
@@ -937,8 +935,7 @@ export function Workbench() {
               <CollapsibleSidebarGroup label="分析项目" count={filteredTasks.length} defaultOpen>
                 {filteredTasks.length === 0 ? (
                   <p className="px-2 text-xs text-muted-foreground">
-                    暂无项目。与智生对话或点「新建分析」。
-                  </p>
+                    <T>{"暂无项目。与智生对话或点「新建分析」。"}</T></p>
                 ) : (
                   <>
                     {/* Batch toolbar (WorkBuddy-style 批量操作). */}
@@ -950,10 +947,9 @@ export function Workbench() {
                             onClick={() => setSelectedIds(new Set(filteredTasks.map((t) => t.id)))}
                             className="text-[11px] text-muted-foreground transition-colors hover:text-sidebar-foreground"
                           >
-                            全选
-                          </button>
+                            <T>{"全选"}</T></button>
                           <span className="text-[11px] tabular-nums text-muted-foreground">
-                            已选 {selectedIds.size}
+                            <T>{"已选"}</T>{selectedIds.size}
                           </span>
                           <span className="flex-1" />
                           <button
@@ -962,15 +958,13 @@ export function Workbench() {
                             onClick={() => confirmDeleteTasks([...selectedIds])}
                             className="text-[11px] text-destructive transition-colors hover:text-destructive/80 disabled:cursor-not-allowed disabled:opacity-40"
                           >
-                            删除
-                          </button>
+                            <T>{"删除"}</T></button>
                           <button
                             type="button"
                             onClick={exitBatchMode}
                             className="text-[11px] text-muted-foreground transition-colors hover:text-sidebar-foreground"
                           >
-                            取消
-                          </button>
+                            <T>{"取消"}</T></button>
                         </>
                       ) : (
                         <button
@@ -978,8 +972,7 @@ export function Workbench() {
                           onClick={() => setBatchMode(true)}
                           className="text-[11px] text-muted-foreground transition-colors hover:text-sidebar-foreground"
                         >
-                          批量操作
-                        </button>
+                          <T>{"批量操作"}</T></button>
                       )}
                     </div>
                     <ul className="space-y-0.5">
@@ -1075,16 +1068,14 @@ export function Workbench() {
                                       className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-sidebar-foreground transition-colors hover:bg-sidebar-accent disabled:cursor-not-allowed disabled:opacity-40"
                                     >
                                       <Icon.pencil />
-                                      重命名
-                                    </button>
+                                      <T>{"重命名"}</T></button>
                                     <button
                                       type="button"
                                       onClick={() => confirmDeleteTasks([t.id])}
                                       className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-destructive transition-colors hover:bg-destructive/10"
                                     >
                                       <Icon.trash />
-                                      删除任务
-                                    </button>
+                                      <T>{"删除任务"}</T></button>
                                   </div>
                                 ) : null}
                               </>
@@ -1098,9 +1089,9 @@ export function Workbench() {
               </CollapsibleSidebarGroup>
 
               <div>
-                <SidebarGroupLabel>数据集</SidebarGroupLabel>
+                <SidebarGroupLabel><T>{"数据集"}</T></SidebarGroupLabel>
                 {filteredFiles.length === 0 ? (
-                  <p className="px-2 text-xs text-muted-foreground">尚未上传文件。</p>
+                  <p className="px-2 text-xs text-muted-foreground"><T>{"尚未上传文件。"}</T></p>
                 ) : (
                   <ul className="space-y-0.5">
                     {filteredFiles.slice(0, 12).map((f) => (
@@ -1232,8 +1223,7 @@ export function Workbench() {
               {rightTab === "files" && (
                 <section className="flex min-h-0 flex-col bg-background text-foreground">
                   <div className="border-b border-border px-3 py-2 text-xs uppercase tracking-wider text-muted-foreground">
-                    文件
-                  </div>
+                    <T>{"文件"}</T></div>
                   <div className="min-h-0 flex-1 overflow-y-auto p-3">
                     <FileUploader files={files} onChanged={loadSidebar} />
                   </div>
@@ -1261,11 +1251,11 @@ export function Workbench() {
       >
         <DialogContent showCloseButton={false} className="max-w-xs gap-3">
           <DialogHeader>
-            <DialogTitle>删除分析任务</DialogTitle>
+            <DialogTitle><T>{"删除分析任务"}</T></DialogTitle>
             <DialogDescription>{deleteConfirm?.message}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" size="sm" />}>取消</DialogClose>
+            <DialogClose render={<Button variant="outline" size="sm" />}><T>{"取消"}</T></DialogClose>
             <Button
               variant="destructive"
               size="sm"
@@ -1275,8 +1265,7 @@ export function Workbench() {
                 void deleteTasks(ids);
               }}
             >
-              删除
-            </Button>
+              <T>{"删除"}</T></Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

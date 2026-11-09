@@ -1,40 +1,36 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-# Quickstart
+# 快速开始
 
-> From an API key to running an agent task and downloading its results
+> 从 API 密钥到运行智能体任务并下载结果
 
-## Prerequisites
+## 前置条件
 
-* [A Phylo account](https://bioagent.cloud) on a Pro or Team plan, with a
-  prepaid balance. API usage draws only on the prepaid balance, not on your
-  daily credit allowance. See [Plan and billing](https://bioagent.cloud/docs/api/authentication.md#plan-and-billing).
-* [An API key](https://bioagent.cloud/docs/api/authentication.md)
+* 一个处于 Pro 或 Team 套餐、且有预付余额的 [Phylo 账户](https://bioagent.cloud)。API 用量只消耗预付余额，不消耗每日额度。见[套餐与计费](https://bioagent.cloud/docs/api/authentication.md#plan-and-billing)。
+* [一个 API 密钥](https://bioagent.cloud/docs/api/authentication.md)
 
-The steps below assume your key is set as `PHYLO_API_KEY`:
+下面的步骤假设你的密钥已设置为 `PHYLO_API_KEY`：
 
 ```bash theme={null}
 export PHYLO_API_KEY="<your-api-key>"
 ```
 
-To test your API key, try listing projects:
+要测试 API 密钥，可以尝试列出项目：
 
 ```bash theme={null}
 curl https://api.phylo.bio/v1/projects \
   -H "Authorization: Bearer $PHYLO_API_KEY"
 ```
 
-Note that `https://api.phylo.bio/v1` is the self-serve base URL. If you're an
-Enterprise customer, contact your Phylo representative for your API base URL.
+注意 `https://api.phylo.bio/v1` 是自助平台的基础 URL。如果你是企业客户，请联系 Phylo 代表获取 API 基础 URL。
 
-## Using a BioAgent agent
+## 使用 BioAgent 智能体
 
-**1. Create a project**
+**1. 创建项目**
 
-To get started, let's create a project. Projects group related tasks and
-files:
+开始之前，我们先创建一个项目。项目用于把相关任务与文件归在一起：
 
 ```bash theme={null}
 PROJECT_ID=$(curl -s -X POST https://api.phylo.bio/v1/projects \
@@ -43,7 +39,7 @@ PROJECT_ID=$(curl -s -X POST https://api.phylo.bio/v1/projects \
   -d '{"title": "BRCA1 variant workup"}' | jq -r '.id')
 ```
 
-This returns something like:
+返回内容类似：
 
 ```json theme={null}
 {
@@ -56,10 +52,9 @@ This returns something like:
 }
 ```
 
-**2. Start a task**
+**2. 启动任务**
 
-Now that we have a project, let's start a task. A task is one conversation
-with the agent:
+现在有了项目，我们来启动一个任务。任务是与智能体的一次对话：
 
 ```bash theme={null}
 TASK_ID=$(curl -s -X POST https://api.phylo.bio/v1/experimental/tasks \
@@ -75,7 +70,7 @@ TASK_ID=$(curl -s -X POST https://api.phylo.bio/v1/experimental/tasks \
   }' | jq -r '.id')
 ```
 
-This returns something like:
+返回内容类似：
 
 ```json theme={null}
 {
@@ -89,17 +84,16 @@ This returns something like:
 }
 ```
 
-**3. Check the status**
+**3. 检查状态**
 
-Now that the agent is working, let's check on it. `status` moves from
-`running` to `completed`, `failed`, or `cancelled`:
+智能体开始工作后，我们来检查它。`status` 会从 `running` 变为 `completed`、`failed` 或 `cancelled`：
 
 ```bash theme={null}
 curl -s https://api.phylo.bio/v1/experimental/tasks/$TASK_ID \
   -H "Authorization: Bearer $PHYLO_API_KEY" | jq -r '.status'
 ```
 
-The full record returns something like:
+完整记录返回内容类似：
 
 ```json theme={null}
 {
@@ -114,13 +108,11 @@ The full record returns something like:
 }
 ```
 
-Agent tasks can run for hours, so design for long-running work rather than
-blocking a single request on the result.
+智能体任务可能运行数小时，因此请为长时间工作做设计，而不是让单个请求阻塞等待结果。
 
-**4. Download the results**
+**4. 下载结果**
 
-Now that the task is done, let's collect its output. Save the files the
-agent wrote:
+任务完成后，我们来收集输出。保存智能体写出的文件：
 
 ```bash theme={null}
 curl -s "https://api.phylo.bio/v1/experimental/tasks/$TASK_ID/results?with_urls=true" \
@@ -129,7 +121,7 @@ curl -s "https://api.phylo.bio/v1/experimental/tasks/$TASK_ID/results?with_urls=
   | xargs -L1 curl -s
 ```
 
-The results list returns something like:
+结果列表返回内容类似：
 
 ```json theme={null}
 {
@@ -152,12 +144,11 @@ The results list returns something like:
 }
 ```
 
-`download_url` is presigned and short-lived, so fetch it soon after listing.
+`download_url` 是预签名且短时有效的，因此列出后请尽快获取。
 
-**5. Send a message**
+**5. 发送消息**
 
-Now that we have results, let's keep the conversation going. Ask a
-follow-up in the same task:
+现在有了结果，我们继续对话。在同一个任务中提出后续问题：
 
 ```bash theme={null}
 curl -s -X POST https://api.phylo.bio/v1/experimental/tasks/$TASK_ID/messages \
@@ -166,7 +157,7 @@ curl -s -X POST https://api.phylo.bio/v1/experimental/tasks/$TASK_ID/messages \
   -d '{"content": "Which of those three variants has the strongest PARP inhibitor evidence?"}'
 ```
 
-This returns your message and the agent's reply so far:
+这会返回你的消息以及智能体到目前为止的回答：
 
 ```json theme={null}
 {
@@ -206,18 +197,12 @@ This returns your message and the agent's reply so far:
 }
 ```
 
-## Where to go next
+## 接下来做什么
 
-Congratulations, you just ran a BioAgent agent! That loop is the foundation, and
-there is a lot more the agent can do:
+恭喜，你刚刚运行了一个 BioAgent 智能体！这个循环是基础，智能体还能做更多事情：
 
-* [Upload a file](https://bioagent.cloud/docs/api-reference/pages/upload-file.md) and attach it to a message
-  with `file_ids`, so the agent works on your own data.
-* [Run a scientific review](https://bioagent.cloud/docs/api-reference/pages/review-task.md) to have a reviewer
-  agent check a finished task's analysis for scientific accuracy.
-* [Start a task](https://bioagent.cloud/docs/api-reference/pages/start-task.md) with `plan_mode`, and the
-  agent writes a plan for you to approve before it starts work.
-* [Errors](https://bioagent.cloud/docs/api/errors.md) covers status codes, retries, and backoff.
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+* [上传文件](https://bioagent.cloud/docs/api-reference/pages/upload-file.md)，并用 `file_ids` 把它附加到消息上，让智能体处理你自己的数据。
+* [运行科学复核](https://bioagent.cloud/docs/api-reference/pages/review-task.md)，让复核智能体检查已完成任务的分析在科学上是否准确。
+* 用 `plan_mode` [启动任务](https://bioagent.cloud/docs/api-reference/pages/start-task.md)，智能体会先写出计划供你批准，然后才开始工作。
+* [错误](https://bioagent.cloud/docs/api/errors.md)页面介绍状态码、重试与退避。
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

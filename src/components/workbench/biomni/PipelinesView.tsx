@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, T } from "@/lib/i18n";
 import { PIPELINE_REFERENCES, RELATED_COPY } from "@/lib/biomni/pipeline-hub";
 import MODULE_REFERENCES from "@/lib/biomni/module-references.json";
 import { pipelineIO } from "@/lib/biomni/pipeline-io";
@@ -193,7 +193,7 @@ export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedS
                         {"badge" in skill && skill.badge ? <span className="ml-auto rounded bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">{skill.badge}</span> : null}
                       </span>
                       <span className="mt-2 text-xs leading-5 text-muted-foreground">{locale === "zh" ? skill.descZh : skill.descEn}</span>
-                      <span className="mt-4 text-xs text-[var(--link)]">打开技能 →</span>
+                      <span className="mt-4 text-xs text-[var(--link)]"><T>{"打开技能 →"}</T></span>
                     </Link>
                   </li>
                 ))}</ul>
@@ -215,7 +215,7 @@ export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedS
                   <div className="min-w-0">
                     <h2 className="text-xl font-semibold">{current.id}</h2>
                     <p className="mt-2 text-sm text-muted-foreground">{current[locale]}</p>
-                    <p className="mt-2 text-xs text-muted-foreground">版本：{version}</p>
+                    <p className="mt-2 text-xs text-muted-foreground"><T>{"版本："}</T>{version}</p>
                   </div>
                   <Link
                     href={launchHref}

@@ -1,74 +1,51 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-# Collaboration
+# 协作
 
-> Share projects with members of your Team workspace
+> 与团队工作区成员共享项目
 
-Team workspaces can share a project with selected active members or with the
-whole workspace. Personal workspaces remain private.
+团队工作区可以把项目共享给选中的活跃成员，或共享给整个工作区。个人工作区保持私有。
 
-Project sharing includes the project's tasks, files, results, notes, Drive
-content, and other project-owned resources. Access is checked against current
-workspace membership.
+项目共享包括项目的任务、文件、结果、笔记、云盘内容以及其他项目自有资源。访问权限会按当前工作区成员身份进行校验。
 
 > [!NOTE]
 >
-> Chat access handoff is available to everyone and is labeled **Beta** in the app.
+> 聊天访问权移交对所有人可用，并在应用中标记为 **Beta**。
 
-## Access levels
+## 访问级别
 
-| Role | What it allows |
+| 角色 | 允许的操作 |
 | - | - |
-| **Viewer** | Read tasks, files, notes, and results |
-| **Editor** | Create tasks, continue chats handed to them, upload files, and change project content |
-| **Admin** | Manage access and project settings, and delete the project when deletion requirements are met |
+| **Viewer** | 读取任务、文件、笔记与结果 |
+| **Editor** | 创建任务、继续移交给自己的对话、上传文件并更改项目内容 |
+| **Admin** | 管理访问权与项目设置，并在满足删除条件时删除项目 |
 
-Every task has one person with chat access who can send messages and control it.
-That person can hand off chat access to an active project Editor or Admin after
-the current response finishes when the task belongs to a shared project. The
-**Transfer** button is in the task header next to Share; for unshared projects it is
-disabled and explains that only sessions in shared projects can be transferred.
-The previous participant immediately becomes read-only. Project Admins can
-reassign chat access if the current participant is no longer available.
-Session notes and creator attribution remain with the original task creator.
+每个任务都有一个拥有聊天访问权的人，可以发送消息并控制任务。当任务属于共享项目时，此人可以在当前回答完成后，把聊天访问权移交给项目中的活跃 Editor 或 Admin。**Transfer** 按钮位于任务头部 Share 旁边；对未共享的项目该按钮禁用，并说明只有共享项目中的会话可以移交。上一位参与者会立即变为只读。如果当前参与者不再可用，项目 Admin 可以重新分配聊天访问权。会话笔记与创建者归属保留在原始任务创建者名下。
 
-## Share a project
+## 共享项目
 
-If you are a project Admin:
+如果你是项目 Admin：
 
-1. Select **Share** next to the project name in the project sidebar.
-2. Add a workspace member and choose Viewer, Editor, or Admin.
-3. Save the changes.
+1. 在项目侧栏的项目名旁选择 **Share**。
+2. 添加工作区成员并选择 Viewer、Editor 或 Admin。
+3. 保存更改。
 
-You can also grant the entire workspace Viewer or Editor access. Workspace
-admins can turn this off with **Allow members to share projects with the entire
-workspace** in **Settings → Permissions**.
-Admin access must be assigned to an individual member.
+你也可以授予整个工作区 Viewer 或 Editor 访问权。工作区管理员可以在 **设置 → 权限** 中通过 **允许成员与整个工作区共享项目** 关闭该能力。Admin 访问权必须分配给具体成员。
 
-## Working in a shared project
+## 在共享项目中工作
 
-* Tasks display their creator and the participant with chat access.
-* The current participant can use **Transfer** to let one Editor or Admin
-  continue the conversation. Multiple members cannot send messages at the same
-  time.
-* Project files and results inherit the project's access level.
-* Viewers can open and download accessible files but cannot start compute or
-  change project content.
-* Editors can create their own tasks and add files, but cannot change sharing or
-  project-wide instructions.
-* Project context, custom instructions, and auto attached Skills are visible to
-  members; only Admins can edit them.
+* 任务会显示创建者与拥有聊天访问权的参与者。
+* 当前参与者可以使用 **Transfer** 让某个 Editor 或 Admin 继续对话。多个成员不能同时发送消息。
+* 项目文件与结果继承项目的访问级别。
+* Viewer 可以打开并下载可访问的文件，但不能启动计算或更改项目内容。
+* Editor 可以创建自己的任务并添加文件，但不能更改共享设置或项目级指令。
+* 项目上下文、自定义指令与自动附加的技能对成员可见；只有 Admin 可以编辑。
 
 > [!WARNING]
 >
-> Removing a member's project access stops future access but does not delete work
-> they created. Project deletion is blocked while other members still own project
-> tasks/files or while compute and billing activity is unsettled.
+> 移除成员的项目访问权会停止其后续访问，但不会删除其创建的工作。只要其他成员仍拥有项目任务/文件，或计算与计费活动尚未结清，项目删除就会被阻止。
 
-For project structure and settings, see
-[Projects & Drive](https://bioagent.cloud/docs/features/projects-and-drive.md).
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+项目结构与设置见[项目与云盘](https://bioagent.cloud/docs/features/projects-and-drive.md)。
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。
