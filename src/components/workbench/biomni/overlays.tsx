@@ -27,6 +27,7 @@ import {
 import { cn } from "@/lib/utils";
 import { authHeaders } from "@/lib/client-auth";
 import { useI18n, T } from "@/lib/i18n";
+import { MODEL_TIERS as TIER_KEYS, type ModelTier } from "@/lib/agent/biomni/model-tier";
 import type { ListedFile, SidebarTask } from "@/components/workbench/biomni/BiomniShell";
 
 export type AnchorRect = { top: number; left: number; width: number; height: number };
@@ -1201,14 +1202,23 @@ export function LayoutMenu({
  * 模型选择 —— 输入卡右下「标准」
  * 抓到的菜单：标准（每日任务/最低额度）、Max（最强模型/最高额度）、
  * 分隔线、自定义（锁定，六模型，可直接进设置）、用量。
+ * WP7-a：菜单对齐上游三档 standard/fast/max（CreateTaskRequest.model 的
+ * 同一枚举）；档位只是请求体里的 `modelTier`，实际模型由服务端按部署 env
+ * 解析，前端不再自带两档假设。
  * ------------------------------------------------------------------ */
 
-export type ModelTier = "standard" | "max";
+export type { ModelTier };
 
-export const MODEL_TIERS: { key: ModelTier; label: string; hint: string }[] = [
-  { key: "standard", label: "标准", hint: "日常任务，消耗额度最低" },
-  { key: "max", label: "Max", hint: "最强模型，额度最高" },
-];
+/**
+ * 输入卡右下菜单的档位文案。label 走 i18n 词条（standard/max 已有词条），
+ * Fast 沿用上游英文短名；hint 与既有菜单一致保留中文（本轮写作用域不含
+ * `src/lib/i18n/messages.ts`，新 hint 尚未进词条表）。
+ */
+const MODEL_TIER_HINTS: Readonly<Record<ModelTier, string>> = {
+  standard: "日常任务，消耗额度最低",
+  fast: "低延迟轻量模型，响应更快",
+  max: "最强模型，额度最高",
+};
 
 export function ModelPicker({
   anchor,
@@ -1223,6 +1233,9 @@ export function ModelPicker({
   onClose: () => void;
   onOpenSettings?: () => void;
 }) {
+  const { t } = useI18n();
+  const label = (tier: ModelTier): string =>
+    tier === "standard" ? t("composer.modelStandard") : tier === "max" ? t("composer.modelMax") : "Fast";
   return (
     <div className="fixed inset-0 z-40" onClick={onClose}>
       <div
@@ -1232,21 +1245,22 @@ export function ModelPicker({
         className="z-50 w-64 overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
         style={{
           position: "fixed",
-          top: Math.max(8, anchor.top - 12 - 132),
+          top: Math.max(8, anchor.top - 12 - 180),
           left: anchor.left - 100,
         }}
       >
         <div role="group">
-          {MODEL_TIERS.map((t) => {
-            const checked = t.key === value;
+          {TIER_KEYS.map((key) => {
+            const checked = key === value;
             return (
               <div
-                key={t.key}
+                key={key}
                 role="menuitemradio"
                 aria-checked={checked}
                 data-state={checked ? "checked" : "unchecked"}
+                data-model-tier={key}
                 onClick={() => {
-                  onChange(t.key);
+                  onChange(key);
                   onClose();
                 }}
                 className="relative flex cursor-pointer select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none transition-colors hover:bg-accent"
@@ -1255,8 +1269,10 @@ export function ModelPicker({
                   {checked && <Check className="h-4 w-4" />}
                 </span>
                 <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="text-sm font-medium leading-5">{t.label}</span>
-                  <span className="text-xs leading-4 text-muted-foreground">{t.hint}</span>
+                  <span className="text-sm font-medium leading-5">{label(key)}</span>
+                  <span className="text-xs leading-4 text-muted-foreground">
+                    <T>{MODEL_TIER_HINTS[key]}</T>
+                  </span>
                 </span>
               </div>
             );
