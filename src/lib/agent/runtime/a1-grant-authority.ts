@@ -59,10 +59,14 @@ export async function assertRuntimeGrantFunded(tx: GrantSql, runId: string): Pro
     if(!decision||decision.kind!=="local_freeze"||decision.billId!==row.billId||decision.amountFen!==amount)throw Error("runtime_financial_binding_required");
     return;
   }
-  // Biomni parity: upstream Biomni has no wallet and no pre-freeze, so a
+  // Biomni parity (WP2-3): upstream Biomni has no wallet and no pre-freeze, so a
   // biomni-gated run is funded as metered usage with no freeze decision. The
-  // gate is the usage-funded bill mirror plus the exact job/run binding, the
-  // same gate assertRuntimeFunded applies before the worker starts.
+  // authority below binds to THIS TURN — the exact AgentRun row, its
+  // billingJobId and that job's zero-frozen usage bill — never to an approved
+  // plan snapshot or a plan id. The gate is the usage-funded bill mirror plus
+  // the exact job/run binding, the same gate assertRuntimeFunded applies before
+  // the worker starts. No KMS rule is relaxed: grants/tickets still carry their
+  // signed dispatch identity through the unchanged ticket/KMS paths below.
   if(a1GateMode()!=="biomni")throw Error("runtime_financial_binding_required");
   const usage=await tx.query<{userId:string;projectId:string;jobId:string;billId:string;frozenFen:number|bigint;workflowMetaJson:string}>(
     `SELECT r.userId,r.projectId,j.id AS jobId,b.id AS billId,b.frozenFen,j.workflowMetaJson
