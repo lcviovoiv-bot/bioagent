@@ -10,12 +10,12 @@
  *
  * Safety properties (why this file exists instead of calling the chat engine):
  *
- * - The turn runner is **injected** (`SubagentRunner`) and has no default paid
- *   implementation. Wiring `runZhisheng` or the worker here would either append
- *   fake chat turns or create a new funded `AgentRun` that the existing worker
- *   would reject pre-start; both are new spend paths, so the factory default is
- *   fail-closed (`runner_unavailable`, task stays `queued`). The deployment is
- *   expected to inject a reviewed runner via `configureSubagentRunner`.
+ * - The turn runner is **injected** (`SubagentRunner`). The real single-turn
+ *   runner lives in `subagent-runner-default.ts` and is opt-in through
+ *   `BIOGENIUS_SUBAGENT_RUNNER=default`; it reuses `chatCompletion()` and the
+ *   chat token-fen bill (no new billing path). Without that env flag the factory
+ *   default stays fail-closed (`runner_unavailable`, task stays `queued`), so a
+ *   deployment never spends by accident.
  * - Every state change is a compare-and-set on `(id, userId, from)`, so two
  *   concurrent triggers cannot both run the same child.
  * - The parent run must belong to the same user; a foreign parent id reads as
@@ -231,11 +231,29 @@ export function resolveSubagentBudget(
 }
 
 /**
+ * Resolve the deployment runner from `BIOGENIUS_SUBAGENT_RUNNER` on demand.
+ *
+ * Kept lazy so unit tests and the fail-closed path never load the LLM/billing
+ * modules. Import failure (or any resolver error) is treated as "no runner", which
+ * keeps the executor fail-closed rather than crashing the route.
+ */
+async function environmentRunner(): Promise<SubagentRunner | null> {
+  try {
+    const { subagentRunnerFromEnv } = await import("./subagent-runner-default");
+    return subagentRunnerFromEnv();
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Run one queued child task.
  *
- * `runner` is optional so the API can call the deployment-configured runner; tests
- * pass a fake. When neither is available this returns `runner_unavailable` BEFORE
- * any state change, so the task stays `queued` and is not poisoned into `error`.
+ * `runner` is optional. Resolution order: explicit injection (tests) →
+ * `configureSubagentRunner()` → the env-gated real runner
+ * (`BIOGENIUS_SUBAGENT_RUNNER=default`). When none is available this returns
+ * `runner_unavailable` BEFORE any state change, so the task stays `queued` and is
+ * not poisoned into `error`.
  */
 export async function runSubagentTask(input: {
   taskId: string;
@@ -245,7 +263,7 @@ export async function runSubagentTask(input: {
   now?: () => Date;
 }): Promise<RunSubagentTaskResult> {
   const now = input.now ?? (() => new Date());
-  const runner = input.runner ?? configuredRunner;
+  const runner = input.runner ?? configuredRunner ?? (await environmentRunner());
 
   let task = await input.repo.findOwnedTask(input.taskId, input.userId);
   if (!task) return fail(null, "not_found");
