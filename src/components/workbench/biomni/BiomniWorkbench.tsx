@@ -464,7 +464,9 @@ export function normalizeTraceMessage(message: ChatMessage): TraceEvent[] {
     }
     out.push(event);
   };
-  const sources = Array.isArray(message.traceEvents)
+  // Backend returns traceEvents: [] for old rows; only prefer it when it has
+  // rows, otherwise fall back to the legacy a1Events + thinking timeline.
+  const sources = Array.isArray(message.traceEvents) && message.traceEvents.length
     ? message.traceEvents
     : Array.isArray(message.a1Events)
       ? (message.a1Events as unknown[])
@@ -3299,7 +3301,6 @@ function MessageRow({
   const capabilityCard = isUser ? null : capturedCardOf(message, "capability-footer");
   const traceEvents = useMemo(() => normalizeTraceMessage(message), [message]);
   const traceSeconds = tracesCard && typeof tracesCard.seconds === "number" ? tracesCard.seconds : undefined;
-  const planEvent = traceEvents.find((event): event is Extract<TraceEvent, { kind: "plan" }> => event.kind === "plan") ?? null;
   const sourcesFromTrace = traceEvents.reduce((max, event) => (event.kind === "sources" ? Math.max(max, event.count) : max), 0);
   const sourceCount = sourcesCard?.count ?? sourcesFromTrace;
   const hasTrace = traceEvents.length > 0 || Boolean(tracesCard);
@@ -3402,18 +3403,6 @@ function MessageRow({
               {planCard.bodyMarkdown ? (
                 <ReactMarkdown components={mdComponents} remarkPlugins={[remarkGfm]}>
                   {planCard.bodyMarkdown}
-                </ReactMarkdown>
-              ) : null}
-            </PlanApprovalCard>
-          ) : planEvent ? (
-            <PlanApprovalCard
-              title={planEvent.title}
-              status={planEvent.status === "draft" ? "pending" : planEvent.status}
-              statusLabel={planEvent.statusLabel}
-            >
-              {planEvent.bodyMarkdown ? (
-                <ReactMarkdown components={mdComponents} remarkPlugins={[remarkGfm]}>
-                  {planEvent.bodyMarkdown}
                 </ReactMarkdown>
               ) : null}
             </PlanApprovalCard>
