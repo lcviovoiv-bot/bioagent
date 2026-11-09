@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ALL_BIOAGENT_TOOLS } from "../src/lib/agent/biomni/registry";
+import { ALL_BIOAGENT_TOOLS, PARAM_PARITY_SIMPLIFICATIONS } from "../src/lib/agent/biomni/registry";
 
 type Matrix = {
   summary: {
@@ -133,7 +133,7 @@ describe("biomni / tool coverage matrix", () => {
   });
 
   it("classifies every parameter-parity diff into a known category", () => {
-    const known = new Set(["needs_review"]);
+    const known = new Set(["needs_review", "intentional-simplification"]);
     for (const t of matrix.tools) {
       if (t.paramParity) {
         assert.ok(known.has(t.paramParity.category), `${t.module}.${t.name} category`);
@@ -141,6 +141,25 @@ describe("biomni / tool coverage matrix", () => {
           t.paramParity.pythonOnly.length + t.paramParity.tsOnly.length + t.paramParity.requiredMismatch.length;
         assert.ok(hasDiff > 0, `${t.module}.${t.name} non-empty diff`);
       }
+    }
+  });
+
+  it("documents every intentional parameter simplification with a reason", () => {
+    const documented = new Set(Object.keys(PARAM_PARITY_SIMPLIFICATIONS));
+    const diffs = matrix.tools.filter((t) => t.paramParity !== null);
+    assert.equal(diffs.length, 17, `expected the 17 documented parameter diffs, got ${diffs.length}`);
+    for (const t of diffs) {
+      const key = `${t.module}.${t.name}`;
+      assert.equal(t.paramParity!.category, "intentional-simplification", `${key} category`);
+      assert.ok(documented.has(key), `${key} missing from PARAM_PARITY_SIMPLIFICATIONS`);
+      assert.ok((t.paramParity!.reason ?? "").length > 20, `${key} reason too short`);
+    }
+    // The map must not contain stale entries for tools that no longer differ.
+    for (const key of documented) {
+      assert.ok(
+        matrix.tools.some((t) => `${t.module}.${t.name}` === key && t.paramParity !== null),
+        `${key} is documented but no longer has a parameter diff`,
+      );
     }
   });
 

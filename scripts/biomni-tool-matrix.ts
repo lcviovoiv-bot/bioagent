@@ -22,7 +22,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { ALL_BIOAGENT_TOOLS } from "@/lib/agent/biomni/registry";
+import { ALL_BIOAGENT_TOOLS, PARAM_PARITY_SIMPLIFICATIONS } from "@/lib/agent/biomni/registry";
 
 type InventoryParam = { name: string; type?: string | null; hasDefault?: boolean };
 type InventoryTool = {
@@ -36,10 +36,12 @@ type InventoryTool = {
 };
 
 type ParamParity = {
-  category: "needs_review";
+  category: "needs_review" | "intentional-simplification";
   pythonOnly: string[];
   tsOnly: string[];
   requiredMismatch: { name: string; ts: boolean; python: boolean }[];
+  /** Present for documented intentional simplifications (B2-6). */
+  reason?: string;
 };
 
 type MatrixTool = {
@@ -218,7 +220,11 @@ function paramParityFor(
 
   if (!pythonOnly.length && !tsOnly.length && !requiredMismatch.length) return null;
 
-  return { category: "needs_review", pythonOnly, tsOnly, requiredMismatch };
+  // B2-6: documented intentional simplifications are not unexplained gaps.
+  const reason = PARAM_PARITY_SIMPLIFICATIONS[`${tool.module}.${tool.name}`];
+  return reason
+    ? { category: "intentional-simplification", pythonOnly, tsOnly, requiredMismatch, reason }
+    : { category: "needs_review", pythonOnly, tsOnly, requiredMismatch };
 }
 
 function buildMatrix(): { summary: Record<string, unknown>; tools: MatrixTool[] } {
