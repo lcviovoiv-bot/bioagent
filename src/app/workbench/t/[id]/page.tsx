@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { BioAgentShell } from "@/components/workbench/biomni/BiomniShell";
 import { ChatView } from "@/components/workbench/biomni/BiomniWorkbench";
+import { getCapturedSession } from "@/lib/biomni/captured-sessions";
 
 export const metadata: Metadata = {
   title: { absolute: "任务" },
@@ -16,9 +17,19 @@ export default async function TaskPage({
 }) {
   const { id } = await params;
   const { skill } = await searchParams;
+  const conversationId = decodeURIComponent(id);
+  // Read-only replay of a real captured Biomni session: the fixture carries the
+  // captured prompt, plan, summary, todos and result metadata, so ChatView never
+  // calls the live /api/chat or /api/projects surfaces for this id.
+  const capturedSession = getCapturedSession(conversationId);
   return (
     <BioAgentShell activeRail="projects" compactSidebarOnMobile>
-      <ChatView conversationId={decodeURIComponent(id)} taskTitle="" topbarSkill={skill} />
+      <ChatView
+        conversationId={conversationId}
+        taskTitle={capturedSession?.title ?? ""}
+        topbarSkill={capturedSession?.skill ?? skill}
+        capturedSession={capturedSession}
+      />
     </BioAgentShell>
   );
 }
