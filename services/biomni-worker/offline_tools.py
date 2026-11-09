@@ -5859,8 +5859,14 @@ def grade_adverse_events_using_vcog_ctcae(clinical_data_file):
     for row in rows:
         by_symptom.setdefault(row.get("symptom", ""), []).append(row["vcog_grade"])
     log += "\nSymptom severity summary:\n"
-    for symptom, values in by_symptom.items():
-        log += f"- {symptom}: max grade = {max(values)}, avg grade = {_mean(values):.2f}, count = {len(values)}\n"
+    # Upstream uses pandas groupby (alphabetical) and prints numpy float grades/counts
+    # ("1.0"); format the same way so the parity oracle can compare byte for byte.
+    for symptom in sorted(by_symptom):
+        values = by_symptom[symptom]
+        log += (
+            f"- {symptom}: max grade = {float(max(values))}, "
+            f"avg grade = {_mean(values):.2f}, count = {float(len(values))}\n"
+        )
 
     by_subject = {}
     for row in rows:
