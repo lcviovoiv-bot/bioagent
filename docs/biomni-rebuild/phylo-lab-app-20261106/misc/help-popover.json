@@ -1,0 +1,134 @@
+{
+  "url": "https://biomni.phylo.bio/pipelines?tab=modules",
+  "text": "项目\n技能\n流水线\n帮助\nCL\nPROJECT\nQuick Tasks\n搜索\nCtrl+K\n任务\n新建任务\n等待输入\n7\nLoss-of-Function Constraint Analysis\n17h ago\nSarek Variant Calling Pipeline Setup\n17h ago\nWES Variant Calling and Analysis Report\n17h ago\nSarek Variant Calling Pipeline Setup\n17h ago\nGene Constraint Analysis Report\n17h ago\nAnalyze gene expression data\n2w ago\nExplore a GEO dataset\n2w ago\nTarget Atlas (beta)\n11h ago\nMJFF T2T Parkinson's Atlas\n11h ago\nMJFF T2T Parkinson's Atlas\n18h ago\nData Analysis Complete Pipeline\n1d ago\nData Analysis Complete Pipeline (1)\n3d ago\nData Analysis Complete Pipeline (2)\n3d ago\nTarget Atlas (beta)\n1w ago\nMJFF T2T Parkinson's Atlas\n1w ago\nMJFF T2T Parkinson's Atlas\n1w ago\nMJFF T2T Parkinson's Atlas\n1w ago\nREA private pkg dump (1)\n2w ago\nGreeting Response Task\n2w ago\nGreeting Response Request\n2w ago\nREA private pkg dump\n2w ago\nWhat can Biomni help me with?\n2w ago\n云盘\nUser uploads\nPublished results\nNew\nNo published results yet. Drag results here to publish them.\n流水线中心\n流水线\n流水线\n模块\n组件如何组合\n\n模块封装单个工具或分析步骤。子工作流将多个模块连接成更大的工作流。将这些组件组合成一个流水线，为自己的分析步骤添加本地模块，并在 HPC 运行前选择验证级别。\n\n所有组件\n模块\n子工作流\naardvark/compare模块\nvariant calling\nbenchmarking\nvcf\ncomparison\nconsensus\naardvark/merge模块\nvariant calling\nvcf\ncomparison\nconsensus\nmerging\nabacas模块\ngenome\nassembly\ncontiguate\nabra2模块\nalignment\nrealignment\nindels\nbam\ndna\nrna\nsplice-junctions\nassembly\nabricate/run模块\nbacteria\nassembly\nantimicrobial resistance\nabricate/summary模块\nbacteria\nassembly\nantimicrobial reistance\nabritamr/run模块\nbacteria\nfasta\nantibiotic resistance\nabyss/abysspe模块\ngenome\nassembly\ngenome assembler\nshort reads\nde novo assembler\nadapterremoval模块\ntrimming\nadapters\nmerging\nfastq\nadapterremovalfixprefix模块\nadapterremoval\nfastq\ndedup\nadmixture模块\nancestry\npopulation genetics\nadmixture\nreference panels\ngwas\naffy/justrma模块\naffy\nmicroarray\nexpression\nmatrix\nagat/convertbed2gff模块\ngenome\nbed\ngff\nconversion\nagat/convertgff2bed模块\ngenome\nbed\ngff\nconversion\nagat/convertspgff2gtf模块\ngenome\ngff\ngtf\nconversion\nagat/convertspgff2tsv模块\ngenome\ngff\ngtf\nconversion\ntsv\nagat/convertspgxf2gxf模块\ngenome\ngff\ngtf\nconversion\nagat/spaddintrons模块\ngtf\ngff\nintrons\nagat/spextractsequences模块\ngenomics\ngff\nextract\nfasta\nsequence\nfeature\nagat/spfilterbyorfsize模块\ngenomics\nGFF/GTF\nfilter\nannotation\nagat/spfilterfeaturefromkilllist模块\ngenomics\ngff\nremove\nfeature\nagat/spflagshortintrons模块\ngenomics\ngtf\ngff\nintron\nshort\nannotation\nagat/spkeeplongestisoform模块\ngff\ngtf\nfilter\nisoform\ngene\nlongest\nagat\nagat/spmergeannotations模块\ngenomics\ngff\nmerge\ncombine\nagat/spstatistics模块\ngenome\ngff\ngtf\nstatistics\nagat/sqstatbasic模块\ngenome\ngff\ngtf\nstatistics\nagrvate模块\nfasta\nvirulence\nStaphylococcus aureus\nale模块\nreference-independent\nassembly\nevaluation\nalignoth模块\ngenomics\nalignment\nvisualization\npileup\nplotting\nallelecounter模块\nallele\ncount\ncoverage\n上一页\n1 / 74\n下一页\n支持\n加入Slack\n报告错误\n文档\n观看教程\n最新动态",
+  "links": [
+    {
+      "text": "",
+      "href": "https://biomni.phylo.bio/projects/proj_8c9b116ac5"
+    },
+    {
+      "text": "",
+      "href": "https://nf-co.re/modules/aardvark_compare"
+    },
+    {
+      "text": "",
+      "href": "https://nf-co.re/modules/aardvark_merge"
+    },
+    {
+      "text": "",
+      "href": "https://nf-co.re/modules/abacas"
+    },
+    {
+      "text": "",
+      "href": "https://nf-co.re/modules/abra2"
+    },
+    {
+      "text": "",
+      "href": "https://nf-co.re/modules/abricate_run"
+    },
+    {
+      "text": "",
+      "href": "https://nf-co.re/modules/abricate_summary"
+    },
+    {
+      "text": "",
+      "href": "https://nf-co.re/modules/abritamr_run"
+    },
+    {
+      "text": "",
+      "href": "https://nf-co.re/modules/abyss_abysspe"
+    },
+    {
+      "text": "",
+      "href": "https://nf-co.re/modules/adapterremoval"
+    },
+    {
+      "text": "",
+      "href": "https://nf-co.re/modules/adapterremovalfixprefix"
+    },
+    {
+      "text": "",
+      "href": "https://nf-co.re/modules/admixture"
+    },
+    {
+      "text": "",
+      "href": "https://nf-co.re/modules/affy_justrma"
+    },
+    {
+      "text": "",
+      "href": "https://nf-co.re/modules/agat_convertbed2gff"
+    },
+    {
+      "text": "",
+      "href": "https://nf-co.re/modules/agat_convertgff2bed"
+    },
+    {
+      "text": "",
+      "href": "https://nf-co.re/modules/agat_convertspgff2gtf"
+    },
+    {
+      "text": "",
+      "href": "https://nf-co.re/modules/agat_convertspgff2tsv"
+    },
+    {
+      "text": "",
+      "href": "https://nf-co.re/modules/agat_convertspgxf2gxf"
+    },
+    {
+      "text": "",
+      "href": "https://nf-co.re/modules/agat_spaddintrons"
+    },
+    {
+      "text": "",
+      "href": "https://nf-co.re/modules/agat_spextractsequences"
+    },
+    {
+      "text": "",
+      "href": "https://nf-co.re/modules/agat_spfilterbyorfsize"
+    },
+    {
+      "text": "",
+      "href": "https://nf-co.re/modules/agat_spfilterfeaturefromkilllist"
+    },
+    {
+      "text": "",
+      "href": "https://nf-co.re/modules/agat_spflagshortintrons"
+    },
+    {
+      "text": "",
+      "href": "https://nf-co.re/modules/agat_spkeeplongestisoform"
+    },
+    {
+      "text": "",
+      "href": "https://nf-co.re/modules/agat_spmergeannotations"
+    },
+    {
+      "text": "",
+      "href": "https://nf-co.re/modules/agat_spstatistics"
+    },
+    {
+      "text": "",
+      "href": "https://nf-co.re/modules/agat_sqstatbasic"
+    },
+    {
+      "text": "",
+      "href": "https://nf-co.re/modules/agrvate"
+    },
+    {
+      "text": "",
+      "href": "https://nf-co.re/modules/ale"
+    },
+    {
+      "text": "",
+      "href": "https://nf-co.re/modules/alignoth"
+    },
+    {
+      "text": "",
+      "href": "https://nf-co.re/modules/allelecounter"
+    },
+    {
+      "text": "支持",
+      "href": "mailto:support@phylo.bio"
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+项目
+技能
+流水线
+帮助
+CL
+PROJECT
+Quick Tasks
+搜索
+Ctrl+K
+任务
+新建任务
+等待输入
+7
+Loss-of-Function Constraint Analysis
+17h ago
+Sarek Variant Calling Pipeline Setup
+17h ago
+WES Variant Calling and Analysis Report
+17h ago
+Sarek Variant Calling Pipeline Setup
+18h ago
+Gene Constraint Analysis Report
+18h ago
+Analyze gene expression data
+2w ago
+Explore a GEO dataset
+2w ago
+Target Atlas (beta)
+11h ago
+MJFF T2T Parkinson's Atlas
+11h ago
+MJFF T2T Parkinson's Atlas
+18h ago
+Data Analysis Complete Pipeline
+1d ago
+Data Analysis Complete Pipeline (1)
+3d ago
+Data Analysis Complete Pipeline (2)
+3d ago
+Target Atlas (beta)
+1w ago
+MJFF T2T Parkinson's Atlas
+1w ago
+MJFF T2T Parkinson's Atlas
+1w ago
+MJFF T2T Parkinson's Atlas
+1w ago
+REA private pkg dump (1)
+2w ago
+Greeting Response Task
+2w ago
+Greeting Response Request
+2w ago
+REA private pkg dump
+2w ago
+What can Biomni help me with?
+2w ago
+云盘
+User uploads
+Published results
+New
+No published results yet. Drag results here to publish them.
+返回中心
+Beta
+library-design-enumeration
+
+Enumerate combinatorial libraries from building blocks (acids + amines) into a screening deck: amide coupling via RDKit, drug-likeness (Lipinski/Veber), PAINS + toxicophore triage, diversity clustering, novelty vs Broad Hub, PDF report. Use this skill whenever someone wants to enumerate a combinatorial library, build a screening deck from building blocks, do reaction-based virtual synthesis, triage compounds by drug-likeness and structural alerts, or design an amide/sulfonamide/urea library from acids and amines — even if they just say "make a library from these reagents" or "how many drug-like amides can I make from these acids and amines".
+
+molecular_design
+Last Updated 2026年11月6日
+
+Copy this skill to create your own editable version.
+
+Enabled
+Overview
+Files
+
+Package files
+
+SKILL.md
+
+Previewing text content from the selected package file.
