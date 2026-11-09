@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "synthetic": true,
+  "purpose": "Mechanism test for the WP4 B-batch recorded-response replay harness only. This is NOT a recorded UniProt/NCBI response and must never be cited as oracle evidence for a B-batch tool.",
+  "generatedBy": "hand-written synthetic fixture, 2026-11-09",
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://rest.uniprot.org/uniprotkb/P01308",
+        "params": {
+          "format": "json",
+          "size": "1"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "json": {
+          "synthetic": true,
+          "results": [
+            {
+              "primaryAccession": "P01308",
+              "proteinDescription": {
+                "recommendedName": {
+                  "fullName": {
+                    "value": "Insulin (synthetic placeholder)"
+                  }
+                }
+              },
+              "sequence": {
+                "length": 110,
+                "molWeight": 11981
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
