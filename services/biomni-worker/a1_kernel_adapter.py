@@ -188,9 +188,10 @@ class KernelAgentOptions:
     """
 
     # a1.py __init__ arg. Aligned with upstream default_config.use_tool_retriever
-    # = True on 2026-11-09. ToolRetriever() loads an embedding model while the
-    # agent is constructed; set BIOGENIUS_A1_KERNEL_USE_TOOL_RETRIEVER=false to
-    # go back to the previous kernel behaviour.
+    # = True on 2026-11-09. Upstream ToolRetriever is prompt-based: retriever.py
+    # __init__ is empty, and each turn adds one LLM call that narrows tools, data
+    # lake and know-how. No embedding model, only tokens. Set
+    # BIOGENIUS_A1_KERNEL_USE_TOOL_RETRIEVER=false to skip that call.
     use_tool_retriever: bool = True
     # a1.py __init__ arg. Upstream default_config.commercial_mode is False. When
     # True upstream itself calls _filter_know_how_for_commercial_mode() in

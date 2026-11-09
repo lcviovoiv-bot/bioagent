@@ -318,7 +318,7 @@
 
 | 上游默认（`biomni/config.py:14-52`） | 对齐前 | 对齐后 | 说明 |
 |---|---|---|---|
-| `use_tool_retriever = True` | `False`（内核钉死） | **`True`** | 与上游一致；`ToolRetriever()` 在构造 `A1` 时加载 embedding 模型，若宿主缺少 embedding provider/模型，构造会失败（fail-closed），此时用 `BIOGENIUS_A1_KERNEL_USE_TOOL_RETRIEVER=false` 回退 |
+| `use_tool_retriever = True` | `False`（内核钉死） | **`True`** | 与上游一致。上游 `ToolRetriever`（`upstream/biomni/biomni/model/retriever.py:8`）是 prompt-based：`__init__` 为空，每轮多一次 LLM 调用筛选 tools / data lake / know-how（`a1.py:1710`），只耗 token、不依赖 embedding；不需要时用 `BIOGENIUS_A1_KERNEL_USE_TOOL_RETRIEVER=false` 关掉 |
 | `temperature = 0.7` | 硬编码 `0.0` | **`0.7`**（新增 `kernel_temperature()`） | 可用 `BIOMNI_A1_KERNEL_TEMPERATURE` 或上游名 `BIOMNI_TEMPERATURE` 覆盖，范围 0–2，非法值 fail-closed |
 | `timeout_seconds = 600` | 600 | 600 | 新增上游名 `BIOMNI_TIMEOUT_SECONDS` 作为回退 |
 | `commercial_mode = False` | `False` | `False` | 已一致；`True` 时上游自己切 `env_desc_cm` 并过滤 know-how |
