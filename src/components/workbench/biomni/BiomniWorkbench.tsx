@@ -76,8 +76,10 @@ import {
   PlanApprovalCard,
   ShareDialog,
   SourceBadge,
+  TraceTimeline,
   type LayoutPanelKey,
   type ModelTier,
+  type TraceEvent,
 } from "@/components/workbench/biomni/overlays";
 import type { AnchorBox } from "@/components/workbench/biomni/shell";
 import { FilePreview } from "@/components/workbench/biomni/FilePreview";
@@ -274,6 +276,8 @@ type ChatMessage = {
   artifacts?: MessageArtifact[];
   /** Uploaded inputs the user attached to this turn (captured sessions). */
   attachments?: CapturedSessionAttachment[];
+  /** task-8 unified trace events (tool/plan/answer/...); [] for old rows. */
+  traceEvents?: unknown[];
 };
 
 /* ------------------------------------------------------------------ *
@@ -317,6 +321,7 @@ export type CapturedSessionMessage = {
   cards?: CapturedSessionCard[];
   thinking?: { round: number; text: string }[];
   a1Events?: unknown[];
+  traceEvents?: unknown[];
   createdAt?: string;
 };
 
@@ -382,6 +387,7 @@ function capturedMessagesToChat(messages: CapturedSessionMessage[]): ChatMessage
     cards: message.cards,
     thinking: Array.isArray(message.thinking) ? (message.thinking as ThinkingStep[]) : undefined,
     a1Events: normalizeA1Events(message.a1Events),
+    traceEvents: Array.isArray(message.traceEvents) ? message.traceEvents : undefined,
     attachments: message.attachments,
   }));
 }
@@ -414,6 +420,114 @@ function capturedTodoItems(session: CapturedBiomniSession | undefined, messages:
     }
   }
   return [];
+}
+
+
+/* ------------------------------------------------------------------ *
+ * task-8 trace normalizer
+ *
+ * Backend contract (api-contracts): message.traceEvents?: TraceEvent[] with
+ * {type: tool_call|tool_result|plan|plan_approved|citation_sources|answer|
+ * error|session_status_update} additive to the existing a1Event union. Old
+ * rows have no traceEvents; fall back to a1Events + thinking so every
+ * assistant turn can still expand its real trace. Unknown types render as a
+ * neutral step — nothing is invented.
+ * ------------------------------------------------------------------ */
+
+type RawTrace = Record<string, unknown>;
+
+function rawTrace(value: unknown): RawTrace | null {
+  return value && typeof value === "object" ? (value as RawTrace) : null;
+}
+function traceText(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (value == null) return "";
+  try { return JSON.stringify(value, null, 2); } catch { return String(value); }
+}
+function traceRound(value: unknown): number {
+  const n = typeof value === "number" && Number.isFinite(value) ? value : 0;
+  return Math.max(0, Math.floor(n));
+}
+function traceStringifyArgs(value: unknown): string | undefined {
+  if (value == null) return undefined;
+  if (typeof value === "string") return value;
+  try { return JSON.stringify(value, null, 2); } catch { return String(value); }
+}
+
+export function normalizeTraceMessage(message: ChatMessage): TraceEvent[] {
+  const out: TraceEvent[] = [];
+  const push = (event: TraceEvent) => {
+    const last = out.at(-1);
+    if (event.kind === "thinking" && last?.kind === "thinking" && last.round === event.round) {
+      last.text += event.text;
+      return;
+    }
+    out.push(event);
+  };
+  const sources = Array.isArray(message.traceEvents)
+    ? message.traceEvents
+    : Array.isArray(message.a1Events)
+      ? (message.a1Events as unknown[])
+      : [];
+  for (const value of sources) {
+    const raw = rawTrace(value);
+    if (!raw) continue;
+    const type = String(raw.type ?? raw.kind ?? "");
+    const round = traceRound(raw.round ?? raw.roundIndex);
+    if (type === "thinking" || type === "thinking_delta") {
+      push({ kind: "thinking", round, text: traceText(raw.text ?? raw.delta) });
+    } else if (type === "execute") {
+      push({ kind: "execute", round, text: traceText(raw.code ?? raw.text) });
+    } else if (type === "observation") {
+      push({ kind: "observation", round, text: traceText(raw.text) });
+    } else if (type === "solution" || type === "answer") {
+      push({ kind: "answer", round, text: traceText(raw.text) });
+    } else if (type === "parse_error" || type === "error") {
+      push({ kind: "error", round, text: traceText(raw.message ?? raw.text) });
+    } else if (type === "tool_call" || type === "tool_use_start" || type === "tool_use") {
+      const name = String(raw.name ?? raw.tool ?? raw.tool_name ?? "tool");
+      const status = raw.status === "done" || raw.status === "error" ? raw.status : "running";
+      push({ kind: "tool", round, name, args: traceStringifyArgs(raw.args ?? raw.arguments ?? raw.input), status });
+    } else if (type === "tool_result" || type === "tool_results" || type === "tool_output") {
+      push({
+        kind: "tool_result",
+        round,
+        name: typeof raw.name === "string" ? raw.name : typeof raw.tool === "string" ? raw.tool : undefined,
+        text: traceText(raw.text ?? raw.output ?? raw.result),
+        isError: raw.isError === true || raw.error === true,
+      });
+    } else if (type === "plan") {
+      const status = raw.status === "approved" || raw.status === "pending" || raw.status === "rejected" || raw.status === "draft" ? raw.status : "pending";
+      const steps = Array.isArray(raw.steps)
+        ? raw.steps.map((s) => { const step = rawTrace(s); return { label: String(step?.label ?? step?.title ?? ""), state: typeof step?.state === "string" ? step.state : undefined }; }).filter((s) => s.label)
+        : undefined;
+      push({
+        kind: "plan",
+        round,
+        title: String(raw.title ?? "Plan"),
+        status,
+        statusLabel: typeof raw.statusLabel === "string" ? raw.statusLabel : undefined,
+        bodyMarkdown: typeof raw.bodyMarkdown === "string" ? raw.bodyMarkdown : undefined,
+        steps,
+      });
+    } else if (type === "plan_approved" || type === "approved") {
+      push({ kind: "approved", round, title: typeof raw.title === "string" ? raw.title : undefined });
+    } else if (type === "citation_sources" || type === "citations" || type === "sources") {
+      const items = Array.isArray(raw.items) ? raw.items.length : 0;
+      push({ kind: "sources", round, count: typeof raw.count === "number" ? raw.count : items });
+    } else if (type === "session_status_update" || type === "status") {
+      push({ kind: "step", round, label: String(raw.status ?? "status"), text: undefined });
+    } else if (type) {
+      push({ kind: "step", round, label: type, text: traceText(raw.text ?? raw.message) || undefined });
+    }
+  }
+  const hasThinking = out.some((event) => event.kind === "thinking");
+  if (!hasThinking && message.thinking?.length) {
+    const fallback = message.thinking.map((step) => ({ kind: "thinking" as const, round: traceRound(step.round), text: String(step.text ?? "") }));
+    out.unshift(...fallback);
+  }
+  out.sort((a, b) => a.round - b.round);
+  return out;
 }
 
 /** Biomni-style visible thinking log: open while the turn is running, folded
@@ -706,8 +820,16 @@ function BiomniExecutorPanel({
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-        {events.length ? (
-          <A1EventLog events={events} live={live} defaultOpen />
+        {events.length || persisted?.thinking?.length ? (
+          <TraceTimeline
+            events={normalizeTraceMessage({
+              id: "executor",
+              role: "assistant",
+              content: "",
+              a1Events: events as unknown as A1StreamEvent[],
+              thinking: persisted?.thinking,
+            })}
+          />
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-1 px-4 text-center text-muted-foreground">
             <Brain className="h-6 w-6 opacity-60" aria-hidden="true" />
@@ -2463,6 +2585,8 @@ function ChatSession({
   const [liveThinking, setLiveThinking] = useState<ThinkingStep[]>([]);
   /** Strict A1 events for the in-flight turn. */
   const [liveA1Events, setLiveA1Events] = useState<A1StreamEvent[]>([]);
+  /** task-8: extra trace frames from the SSE (tool/plan/answer/citations/...). */
+  const [liveTraceEvents, setLiveTraceEvents] = useState<unknown[]>([]);
   const streamRef = useRef<{ abort: () => void } | null>(null);
   const [autoMode, setAutoMode] = useState(true);
   const [elapsed, setElapsed] = useState(0);
@@ -2612,7 +2736,7 @@ function ChatSession({
         // 只接收当前代际的最新读取；同会话乱序和 A→B→A 都不能回填旧快照。
         if (conversationRef.current !== id || seq !== messageLoadSeq.current) return;
         setMessages(
-          (data.messages || []).map((m: { id: string; role: string; content: string; cards?: unknown; clarificationState?: ClarificationState; thinking?: unknown; a1Events?: unknown; artifacts?: unknown }) => ({
+          (data.messages || []).map((m: { id: string; role: string; content: string; cards?: unknown; clarificationState?: ClarificationState; thinking?: unknown; a1Events?: unknown; traceEvents?: unknown; artifacts?: unknown }) => ({
             id: m.id,
             role: m.role,
             content: m.content,
@@ -2621,6 +2745,8 @@ function ChatSession({
             clarificationState: m.clarificationState,
             thinking: Array.isArray(m.thinking) ? (m.thinking as ThinkingStep[]) : undefined,
             a1Events: normalizeA1Events(m.a1Events),
+            // task-8: unified trace (always an array for new rows; old rows omit it)
+            traceEvents: Array.isArray(m.traceEvents) ? m.traceEvents : undefined,
           })),
         );
         setMessagesLoad({ status: "ready", error: null });
@@ -2778,6 +2904,7 @@ function ChatSession({
     setElapsed(0);
     setLiveThinking([]);
     setLiveA1Events([]);
+    setLiveTraceEvents([]);
     setMessages((prev) => [...prev, { id: `local-${Date.now()}`, role: "user", content: query }]);
 
     let settled = false;
@@ -2794,6 +2921,7 @@ function ChatSession({
         setSending(false);
         setLiveThinking([]);
     setLiveA1Events([]);
+    setLiveTraceEvents([]);
         return;
       }
       // The reply/cards/thinking are already durable; reload the authoritative
@@ -2803,24 +2931,30 @@ function ChatSession({
         setSending(false);
         setLiveThinking([]);
     setLiveA1Events([]);
+    setLiveTraceEvents([]);
       });
     };
 
     streamRef.current = streamZhisheng(
       { query, conversationId: target },
       {
-        onThinking: (step) => {
+        onThinking: (step: ThinkingStep) => {
           if (conversationRef.current !== target) return;
           setLiveThinking((prev) => [...prev, step]);
         },
-        onA1Event: (event) => {
+        onA1Event: (event: A1StreamEvent) => {
           if (conversationRef.current !== target) return;
           setLiveA1Events((prev) => [...prev, event]);
         },
+        // task-8 SSE adds `event: trace` frames (tool/plan/answer/citations/...).
+        onTraceEvent: (event: unknown) => {
+          if (conversationRef.current !== target) return;
+          setLiveTraceEvents((prev) => [...prev, event]);
+        },
         onDone: () => finish(),
-        onError: (e) => finish(e.message || t("chat.error")),
+        onError: (e: { message: string }) => finish(e.message || t("chat.error")),
         onAbort: () => finish(),
-      },
+      } as unknown as Parameters<typeof streamZhisheng>[1],
     );
   }, [conversationId, input, loadCompute, loadFiles, loadMessages, sending, t]);
 
@@ -2939,7 +3073,16 @@ function ChatSession({
                         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
                         {t("chat.working")}
                       </div>
-                      <ThinkingLog steps={liveThinking} live />
+                      <TraceTimeline
+                        events={normalizeTraceMessage({
+                          id: "live",
+                          role: "assistant",
+                          content: "",
+                          a1Events: liveA1Events as unknown as A1StreamEvent[],
+                          traceEvents: liveTraceEvents.length ? liveTraceEvents : undefined,
+                          thinking: liveThinking,
+                        })}
+                      />
                     </div>
                   </div>
                 </div>
@@ -3154,6 +3297,47 @@ function MessageRow({
   const sourcesCard = isUser ? null : capturedCardOf(message, "sources");
   const followUpCard = isUser ? null : capturedCardOf(message, "followups");
   const capabilityCard = isUser ? null : capturedCardOf(message, "capability-footer");
+  const traceEvents = useMemo(() => normalizeTraceMessage(message), [message]);
+  const traceSeconds = tracesCard && typeof tracesCard.seconds === "number" ? tracesCard.seconds : undefined;
+  const planEvent = traceEvents.find((event): event is Extract<TraceEvent, { kind: "plan" }> => event.kind === "plan") ?? null;
+  const sourcesFromTrace = traceEvents.reduce((max, event) => (event.kind === "sources" ? Math.max(max, event.count) : max), 0);
+  const sourceCount = sourcesCard?.count ?? sourcesFromTrace;
+  const hasTrace = traceEvents.length > 0 || Boolean(tracesCard);
+  const traceBlock = hasTrace ? (
+    <div className="mt-2" data-trace-toggle="true">
+      <button
+        type="button"
+        onClick={() => setCapturedTracesOpen((value) => !value)}
+        aria-expanded={capturedTracesOpen}
+        className="inline-flex items-center gap-1.5 rounded border border-border/70 bg-card px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-muted/40"
+      >
+        <Code2 className="h-3 w-3" aria-hidden="true" />
+        {traceSeconds !== undefined ? "Thought for " + traceSeconds + "s" : "Thought"}
+        <span className="mx-1 h-3 w-px bg-border/60" aria-hidden="true" />
+        {capturedTracesOpen ? "Hide traces" : "Show traces"}
+        <ChevronRight className={cn("h-3 w-3 transition-transform", capturedTracesOpen && "rotate-90")} aria-hidden="true" />
+      </button>
+      {capturedTracesOpen ? (
+        traceEvents.length ? (
+          <>
+            <TraceTimeline events={traceEvents} />
+            {message.a1Events?.length && onToggleExecutor ? (
+              <button
+                type="button"
+                onClick={() => onToggleExecutor(message.id)}
+                className="mt-2 inline-flex items-center gap-1 rounded border border-border/70 bg-card px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-muted/40"
+              >
+                <Code2 className="h-3 w-3" aria-hidden="true" />
+                {executorOpen ? "折叠执行器" : "在右侧打开执行器"}
+              </button>
+            ) : null}
+          </>
+        ) : (
+          <p className="mt-2 text-[11px] text-muted-foreground/70">This turn has no persisted trace steps.</p>
+        )
+      ) : null}
+    </div>
+  ) : null;
 
   if (isUser) {
     return (
@@ -3177,26 +3361,7 @@ function MessageRow({
                 ))}
               </div>
             ) : null}
-            {tracesCard ? (
-              <div className="mt-1" data-captured-user-traces="true">
-                <button
-                  type="button"
-                  onClick={() => setCapturedTracesOpen((value) => !value)}
-                  aria-expanded={capturedTracesOpen}
-                  className="inline-flex items-center gap-1 rounded text-[11px] text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  {typeof tracesCard.seconds === "number" ? (
-                    <>
-                      {"Thought for " + tracesCard.seconds + "s"}
-                      <span className="mx-0.5 h-3 w-px bg-border/60" aria-hidden="true" />
-                    </>
-                  ) : null}
-                  {capturedTracesOpen ? "Hide traces" : "Show traces"}
-                  <ChevronRight className={cn("h-3 w-3 transition-transform", capturedTracesOpen && "rotate-90")} aria-hidden="true" />
-                </button>
-                {capturedTracesOpen && message.thinking?.length ? <ThinkingLog steps={message.thinking} /> : null}
-              </div>
-            ) : null}
+            {traceBlock}
           </div>
         </div>
         <div className="mt-1 flex items-center justify-end gap-1 opacity-0 transition-opacity group-hover:opacity-100">
@@ -3240,43 +3405,23 @@ function MessageRow({
                 </ReactMarkdown>
               ) : null}
             </PlanApprovalCard>
+          ) : planEvent ? (
+            <PlanApprovalCard
+              title={planEvent.title}
+              status={planEvent.status === "draft" ? "pending" : planEvent.status}
+              statusLabel={planEvent.statusLabel}
+            >
+              {planEvent.bodyMarkdown ? (
+                <ReactMarkdown components={mdComponents} remarkPlugins={[remarkGfm]}>
+                  {planEvent.bodyMarkdown}
+                </ReactMarkdown>
+              ) : null}
+            </PlanApprovalCard>
           ) : null}
 
           {message.artifacts?.length ? <MessageArtifacts artifacts={message.artifacts} /> : null}
 
-          {message.thinking?.length ? <ThinkingLog steps={message.thinking} /> : null}
-
-          {message.a1Events?.length ? (
-            <PlanTraceCard
-              events={message.a1Events}
-              open={executorOpen}
-              onToggle={() => onToggleExecutor?.(message.id)}
-            />
-          ) : tracesCard ? (
-            <div className="mt-2">
-              <button
-                type="button"
-                onClick={() => setCapturedTracesOpen((value) => !value)}
-                aria-expanded={capturedTracesOpen}
-                className="inline-flex items-center gap-1.5 rounded border border-border/70 bg-card px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-muted/40"
-                data-captured-traces="true"
-              >
-                <Code2 className="h-3 w-3" aria-hidden="true" />
-                {typeof tracesCard.seconds === "number" ? (
-                  <>
-                    {"Thought for " + tracesCard.seconds + "s"}
-                    <span className="mx-1 h-3 w-px bg-border/60" aria-hidden="true" />
-                  </>
-                ) : null}
-                {capturedTracesOpen ? "Hide traces" : "Show traces"}
-                <ChevronRight className={cn("h-3 w-3 transition-transform", capturedTracesOpen && "rotate-90")} aria-hidden="true" />
-              </button>
-              {capturedTracesOpen && message.thinking?.length ? <ThinkingLog steps={message.thinking} /> : null}
-            </div>
-          ) : null}
-
-          {/* 单列默认布局下保留内联轨迹：思考/执行/观测仍然可读。 */}
-          {!executorOpen && message.a1Events?.length ? <A1EventLog events={message.a1Events} /> : null}
+          {traceBlock}
 
           {clarificationCard && (
             <ClarificationCardView
@@ -3290,9 +3435,9 @@ function MessageRow({
 
           {isLastAssistant ? (
           <div className="mt-2 flex flex-wrap items-center justify-end gap-1">
-            {sourcesCard ? (
+            {sourceCount > 0 ? (
               <div className="mr-auto">
-                <SourceBadge count={sourcesCard.count} label={sourcesCard.label} />
+                <SourceBadge count={sourceCount} label={sourcesCard?.label} />
               </div>
             ) : null}
             <div className="flex flex-wrap items-center justify-end gap-1">
