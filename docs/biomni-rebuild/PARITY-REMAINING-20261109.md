@@ -43,6 +43,7 @@
 17. /skills 首卡 top≈449、SOURCE top≈264、h1 x≈155；搜索框 top≈148，基本对齐。
 18. 任务页布局已回到 Biomni 028 尺寸：rail 100 + sidebar 470，聊天列 max 760 居中，右侧 dock 488。
 19. 结果/笔记空状态图片 404：molecule.png / lines.png / wet_lab.png 已上传并在重启后返回 200。
+20. 对话流程：新增 traceVersion=1/traceEvents、GET /api/conversations/[id]、SSE trace frames、legacy a1Events 回退；通用 TraceTimeline 渲染 thought/tool/plan/sources，captured 37/130 步，普通会话 130 步。
 12. 消息操作行已只在最终 assistant 回答下显示，并移到「后续问题」之前。
 
 ## 禁止事项
