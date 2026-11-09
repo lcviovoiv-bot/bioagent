@@ -23,16 +23,19 @@ renders the English original with an explicit `blog-translation-notice`
 | Item | Count |
 | --- | ---: |
 | Posts with zh title + summary | 26 / 26 |
-| Posts with zh body translation file | 14 / 26 |
-| Posts showing the explicit English-original notice in zh | 12 / 26 |
+| Posts with zh body translation file | 20 / 26 |
+| Posts showing the explicit English-original notice in zh | 6 / 26 |
 
 Translated bodies: batch 1 `biomni-everywhere`, `bayer-partnership`,
 `zs-partnership`, `academic-lab-program`, `ono-partnership`, `chugai-partnership`;
 batch 2 `biohub-partnership`, `biomni-lab-api`,
 `biomni-lab-x-genecards-grounded-biomedical-agentic-queries-powered-by-comprehensive-integrated-biomedical-knowledge-base`.
 batch 3 `boltz-partnership`, `bionemo`; batch 4 `biomni-tuso`; batch 5 `pipelines`,
-`drugdiscoverybench`. Remaining 12 bodies are still served in English with the
-explicit notice.
+`drugdiscoverybench`; batch 6 `company-fundraising-announcement`,
+`cross-species-validation`; batch 7 `the-integrated-biology-environment-a-new-way-biologists-work`
+and `vision` (the two archive captures are byte-identical, so they share one body); batch 8
+`ai-agents-build-ai-biology-models`, `scaling-agentic-clinical`. Remaining 6
+bodies are still served in English with the explicit notice.
 Each file keeps the English archive's `<article>` structure, image `src`s and
 link `href`s; only the prose is Chinese. Brand names, person names, product
 names and URLs stay in Latin script, which is expected.
