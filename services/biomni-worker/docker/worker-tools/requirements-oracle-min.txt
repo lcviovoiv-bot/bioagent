@@ -2,13 +2,21 @@
 #
 # Every pin below is copied from the pinned upstream environment snapshot
 # `upstream/biomni/biomni_env/fixed_env.yml` (see WORKER-ENV-20261109.md §7).
-# This is the layer the A-batch oracle suites need: the four scientific
-# packages the mirrored modules import at module scope plus the HTTP/HTML
-# imports of `protocols.py` / `molecular_biology.py`.
+# This is the layer the A-batch oracle suites need: the scientific packages the
+# mirrored modules import at module scope plus the HTTP/HTML imports of
+# `protocols.py` / `molecular_biology.py`.
 #
 # Why "min": the full upstream E1 environment pins 711 packages (~13 GB,
-# >10 h build, single-user machine) and is not needed to run the oracle
-# parity suite; see docs/biomni-tools/WORKER-IMAGE-20261110.md.
+# >10 h build, single-user machine) and is not needed to run the oracle parity
+# suite; see docs/biomni-tools/WORKER-IMAGE-20261110.md.
+#
+# Deliberately NOT installed here: matplotlib, statsmodels, scikit-learn,
+# scikit-image, opencv, rdkit, torch. Several `offline_tools.py` entries are
+# documented fail-closed stubs for exactly these packages ("statsmodels is
+# absent from the A1 runtime", "matplotlib is absent ..."). Installing them in
+# the oracle image would make the upstream function succeed while the mirror
+# raises, i.e. the oracle would compare a real result to an error text. The
+# image therefore mirrors the A1 runtime, not the full upstream E1 env.
 #
 # fixed_env.yml line references (origin/main snapshot 400c1f36):
 #   biopython=1.85            L29
