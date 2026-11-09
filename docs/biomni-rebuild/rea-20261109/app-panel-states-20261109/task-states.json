@@ -1,0 +1,80 @@
+{
+ "task-loading": {
+  "hasIframe": true,
+  "src": "/bioagent-apps/atlas/index.html",
+  "title": "Target Atlas",
+  "crumb": "index",
+  "bodyLen": 0,
+  "loading": true,
+  "dashboard": false,
+  "panel": {
+   "x": 932,
+   "w": 508
+  },
+  "sample": ""
+ },
+ "task-loaded": {
+  "hasIframe": true,
+  "src": "/bioagent-apps/atlas/index.html",
+  "title": "Target Atlas | Alzheimer's Disease",
+  "crumb": "Target Atlas | Alzheimer's Disease",
+  "bodyLen": 6456,
+  "loading": false,
+  "dashboard": true,
+  "panel": {
+   "x": 932,
+   "w": 508
+  },
+  "sample": "Target Atlas — Alzheimer's Disease\n147\n targets\n\nTarget Atlas is in beta. Data are sourced and reviewed using AI agents, with expert input.\n"
+ },
+ "task-target": {
+  "hasIframe": true,
+  "src": "/bioagent-apps/atlas/index.html",
+  "title": "APP | Target Atlas",
+  "crumb": "APP | Target Atlas",
+  "bodyLen": 4143,
+  "loading": false,
+  "dashboard": false,
+  "panel": {
+   "x": 932,
+   "w": 508
+  },
+  "sample": "Target Atlas\nDashboard\n2×2 View\nTarget profile\nAPP\namyloid beta precursor protein\nGeneCards: APP Open Targets: ENSG00000142192 Ensembl: ENSG"
+ },
+ "task-collapsed": {
+  "hasIframe": false,
+  "src": null,
+  "title": null,
+  "crumb": null,
+  "bodyLen": 0,
+  "loading": false,
+  "dashboard": false,
+  "panel": null,
+  "sample": ""
+ },
+ "task-mjff": {
+  "hasIframe": true,
+  "src": "/bioagent-apps/mjff/index.html",
+  "title": "Parkinson's Disease Therapeutic Target Prioritization | Michael J. Fox Foundation",
+  "crumb": "Parkinson's Disease Therapeutic Target Prioritization | Michael J. Fox Foundation",
+  "bodyLen": 9762,
+  "loading": false,
+  "dashboard": true,
+  "panel": {
+   "x": 932,
+   "w": 508
+  },
+  "sample": "Parkinson's Disease Therapeutic Target Prioritization\nThe Michael J. Fox Foundation for Parkinson's Research - Targets to Therapies (T2T)\nCo"
+ },
+ "task-no-app": {
+  "hasIframe": false,
+  "src": null,
+  "title": null,
+  "crumb": null,
+  "bodyLen": 0,
+  "loading": false,
+  "dashboard": false,
+  "panel": null,
+  "sample": ""
+ }
+}

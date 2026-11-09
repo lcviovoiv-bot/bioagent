@@ -9,6 +9,7 @@ import type { AtlasPayload } from "@/lib/atlas/serve";
 import { AppChatColumn } from "./atlas/AppChatColumn";
 import { AppPanelChrome } from "./atlas/AppPanelChrome";
 import { APP_META, isAppId, type AppId } from "./atlas/app-meta";
+import { attachAppBridge } from "./atlas/app-bridge";
 import { T } from "@/lib/i18n";
 
 export type AtlasLoad =
@@ -45,101 +46,37 @@ function isPayload(value: Record<string, unknown>): boolean {
  * the right (tab strip, breadcrumb, captured app surface). The licensed-data dashboard
  * below stays available for app ids that are not part of the capture set.
  */
-const appQueryCache = new Map<AppId, Promise<Array<{ sql: string; data: unknown }>>>();
-
-function loadAppQueryData(appId: AppId) {
-  let pending = appQueryCache.get(appId);
-  if (!pending) {
-    pending = fetch(`/bioagent-apps/${appId === "mjff" ? "mjff" : "atlas"}/app-query-data.json`, {
-      cache: "force-cache",
-    })
-      .then((response) => (response.ok ? response.json() : []))
-      .catch(() => []);
-    appQueryCache.set(appId, pending);
-  }
-  return pending;
-}
-
-function replyToApp(source: MessageEventSource | null, message: unknown) {
-  if (!source || typeof (source as Window).postMessage !== "function") return;
-  (source as Window).postMessage(message, "*");
-}
-
 export function AtlasAppPage({ appId }: { appId: AppId }) {
   const meta = APP_META[appId];
   const [breadcrumb, setBreadcrumb] = useState(meta.breadcrumb);
+  // The bundle queries the parent as soon as it boots; load it only after the bridge
+  // is listening, otherwise the first app.query is lost and the app paints its
+  // "Phylo app request timed out" error state.
+  const [frameSrc, setFrameSrc] = useState<string | null>(null);
 
-  // The captured app bundles are the only faithful implementation of the app surface:
-  // keep the parent-side bridge active in every environment so the iframe can answer
-  // its app.query / app.getFileUrl handshake during local verification as well.
+  // The captured app bundles are the only faithful implementation of the app surface.
+  // Mirror their document title into the breadcrumb (e.g. "APP | Target Atlas") so
+  // the target-profile states match the capture.
   useEffect(() => {
-    const onMessage = (event: MessageEvent) => {
-      const message = event.data as {
-        type?: string;
-        requestId?: string;
-        operation?: string;
-        payload?: { sql?: string; path?: string };
-        protocolVersion?: number;
-        frameSessionId?: string;
-      } | null;
-      if (!message || typeof message !== "object") return;
-      if (message.type === "phylo-app-command" && message.operation === "app.setViewState") {
-        replyToApp(event.source, {
-          type: "phylo-app-command-result",
-          protocolVersion: message.protocolVersion ?? 1,
-          frameSessionId: message.frameSessionId,
-          requestId: message.requestId,
-          ok: true,
-        });
-        return;
-      }
-      if (message.type !== "phylo-app-request") return;
-      if (message.operation === "app.getFileUrl") {
-        const name = String(message.payload?.path || "").split("/").pop() || "";
-        replyToApp(event.source, {
-          type: "phylo-app-response",
-          requestId: message.requestId,
-          ok: Boolean(name),
-          data: name ? `/bioagent-apps/atlas/fonts/${encodeURIComponent(name)}` : undefined,
-          error: name ? undefined : "missing path",
-        });
-        return;
-      }
-      if (message.operation === "app.query") {
-        void loadAppQueryData(appId).then((rows) => {
-          const sql = String(message.payload?.sql || "");
-          const hit =
-            rows.find((row) => row.sql === sql) ||
-            rows.find((row) => sql.includes("jsonb_build_object('targets'") && row.sql.includes("jsonb_build_object('targets'")) ||
-            rows.find((row) => sql.includes("target_profiles") && row.sql.includes("target_profiles")) ||
-            rows.find((row) => sql.includes("dashboard_profile_parameter") && row.sql.includes("dashboard_profile_parameter")) ||
-            rows.find((row) => sql.includes("exact_match") && row.sql.includes("exact_match"));
-          replyToApp(event.source, {
-            type: "phylo-app-response",
-            requestId: message.requestId,
-            ok: Boolean(hit),
-            data: hit?.data,
-            error: hit ? undefined : "query snapshot not captured",
-          });
-        });
-      }
-    };
-    window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
+    const cleanup = attachAppBridge(appId, { onPageTitle: setBreadcrumb });
+    setFrameSrc(`/bioagent-apps/${appId === "mjff" ? "mjff" : "atlas"}/index.html`);
+    return cleanup;
   }, [appId]);
 
   return (
     <div className="flex h-full min-h-0 w-full overflow-hidden bg-background">
-      {/* The captured app page keeps the 320px project sidebar: chat is a fixed
-          537px column and the app panel takes the remaining width. */}
-      <div className="flex h-full min-h-0 min-w-0 flex-col" style={{ flex: "0 0 537px", width: 537 }}>
+      {/* Captured ratio (1680px page: 505px chat / 794px app panel): the chat column is
+          38.5% of the app area and the app panel takes the rest, so the panel keeps its
+          proportion at 1440px instead of collapsing behind a fixed-width chat. */}
+      <div className="flex h-full min-h-0 min-w-0 flex-col" style={{ flex: "0 0 38.5%", minWidth: 360 }}>
         <AppChatColumn welcome={meta.welcome} bullets={meta.bullets} hint={meta.hint} />
       </div>
       <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
         <AppPanelChrome tabTitle={meta.tabTitle} breadcrumb={breadcrumb}>
           <iframe
             title={meta.tabTitle}
-            src={`/bioagent-apps/${appId === "mjff" ? "mjff" : "atlas"}/index.html`}
+            src={frameSrc ?? undefined}
+            data-app-src={`/bioagent-apps/${appId === "mjff" ? "mjff" : "atlas"}/index.html`}
             className="h-full w-full border-0 bg-white"
           />
         </AppPanelChrome>
@@ -241,7 +178,7 @@ export function AtlasDashboard({ payload }: { payload: AtlasPayload }) {
         )}
         {decodeInfo && (
           <p className="mt-1 text-xs text-amber-700">
-            <T>{"逐列值为抓证热图色阶的反解结果（推断值，不是发布数值）：调色板"}</T>{decodeInfo.paletteColours} <T>{"色，以"}</T>{decodeInfo.fit.rows} <T>{"行发布总分为约束拟合， 残差 RMSE"}</T>{decodeInfo.fit.rmse.toFixed(3)}<T>{"、最大偏差"}</T>{decodeInfo.fit.maxAbs.toFixed(3)}<T>{"。总分按这些列重算，发布总分与偏差并列给出。"}</T></p>
+            <T>{"逐列值为抓证热图色阶的反解结果（推断值，不是发布数值）：调色板"}</T>{decodeInfo.paletteColours} <T>{"色，以"}</T>{decodeInfo.fit.rows} <T>{"行发布总分为约束拟合， 残差 RMSE"}</T>{" "}{decodeInfo.fit.rmse.toFixed(3)}<T>{"、最大偏差"}</T>{decodeInfo.fit.maxAbs.toFixed(3)}<T>{"。总分按这些列重算，发布总分与偏差并列给出。"}</T></p>
         )}
         <p className="mt-1 text-xs text-muted-foreground">{payload.methodology.denominator}</p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">

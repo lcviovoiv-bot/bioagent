@@ -11,27 +11,7 @@ import { AppPanelChrome } from "./AppPanelChrome";
  * app.setViewState) from the archived query snapshots in public/bioagent-apps.
  */
 
-type QuerySnapshot = { sql: string; data: unknown };
-
-const snapshotCache = new Map<AppId, Promise<QuerySnapshot[]>>();
-
-function loadSnapshot(appId: AppId) {
-  let pending = snapshotCache.get(appId);
-  if (!pending) {
-    pending = fetch(`/bioagent-apps/${appId === "mjff" ? "mjff" : "atlas"}/app-query-data.json`, {
-      cache: "force-cache",
-    })
-      .then((response) => (response.ok ? response.json() : []))
-      .catch(() => []);
-    snapshotCache.set(appId, pending);
-  }
-  return pending;
-}
-
-function reply(source: MessageEventSource | null, message: unknown) {
-  if (!source || typeof (source as Window).postMessage !== "function") return;
-  (source as Window).postMessage(message, "*");
-}
+import { attachAppBridge } from "./app-bridge";
 
 export function AppFrame({
   appId,
@@ -46,7 +26,9 @@ export function AppFrame({
 }) {
   const [breadcrumb, setBreadcrumb] = useState(initialBreadcrumb);
   const [loading, setLoading] = useState(true);
+  const [frameSrc, setFrameSrc] = useState<string | null>(null);
   const fallbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
 
   useEffect(() => {
     setBreadcrumb(initialBreadcrumb);
@@ -61,98 +43,36 @@ export function AppFrame({
   }, [appId, initialBreadcrumb]);
 
   useEffect(() => {
-    function onMessage(event: MessageEvent) {
-      const message = event.data as {
-        type?: string;
-        requestId?: string;
-        operation?: string;
-        payload?: { sql?: string; path?: string };
-        protocolVersion?: number;
-        frameSessionId?: string;
-        pageTitle?: string;
-      } | null;
-      if (!message || typeof message !== "object") return;
-      if (message.type === "app-ready") {
-        setLoading(false);
-        return;
-      }
-      if (message.type === "app-state") {
-        if (typeof message.pageTitle === "string" && message.pageTitle.trim()) {
-          setBreadcrumb(message.pageTitle.trim());
-        }
-        setLoading(false);
-        return;
-      }
-      if (message.type === "phylo-app-command" && message.operation === "app.setViewState") {
-        reply(event.source, {
-          type: "phylo-app-command-result",
-          protocolVersion: message.protocolVersion ?? 1,
-          frameSessionId: message.frameSessionId,
-          requestId: message.requestId,
-          ok: true,
-        });
-        return;
-      }
-      if (message.type !== "phylo-app-request") return;
-      if (message.operation === "app.getFileUrl") {
-        const name = String(message.payload?.path || "").split("/").pop() || "";
-        reply(event.source, {
-          type: "phylo-app-response",
-          requestId: message.requestId,
-          ok: Boolean(name),
-          data: name ? `/bioagent-apps/atlas/fonts/${encodeURIComponent(name)}` : undefined,
-          error: name ? undefined : "missing path",
-        });
-        return;
-      }
-      if (message.operation === "app.query") {
-        void loadSnapshot(appId).then((rows) => {
-          const sql = String(message.payload?.sql || "");
-          const hit =
-            rows.find((row) => row.sql === sql) ||
-            rows.find(
-              (row) =>
-                sql.includes("jsonb_build_object('targets'") &&
-                row.sql.includes("jsonb_build_object('targets'"),
-            ) ||
-            rows.find((row) => sql.includes("target_profiles") && row.sql.includes("target_profiles")) ||
-            rows.find(
-              (row) =>
-                sql.includes("dashboard_profile_parameter") &&
-                row.sql.includes("dashboard_profile_parameter"),
-            ) ||
-            rows.find((row) => sql.includes("exact_match") && row.sql.includes("exact_match"));
-          reply(event.source, {
-            type: "phylo-app-response",
-            requestId: message.requestId,
-            ok: Boolean(hit),
-            data: hit?.data,
-            error: hit ? undefined : "query snapshot not captured",
-          });
-        });
-      }
-    }
-    window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
+    const cleanup = attachAppBridge(appId, {
+      onReady: () => setLoading(false),
+      onPageTitle: (title) => setBreadcrumb(title),
+    });
+    // Attach the bridge before the bundle boots so its first app.query is answered.
+    setFrameSrc(`/bioagent-apps/${appId === "mjff" ? "mjff" : "atlas"}/index.html`);
+    return cleanup;
   }, [appId]);
 
   return (
     <AppPanelChrome tabTitle={tabTitle} breadcrumb={breadcrumb} onClose={onClose}>
       <div className="relative h-full w-full bg-white">
         <iframe
+          ref={iframeRef}
           title={tabTitle}
-          src={`/bioagent-apps/${appId === "mjff" ? "mjff" : "atlas"}/index.html`}
+          src={frameSrc ?? undefined}
+          data-app-src={`/bioagent-apps/${appId === "mjff" ? "mjff" : "atlas"}/index.html`}
           className="h-full w-full border-0 bg-white"
+          // Captured 013 shows the bundle document title ("Target Atlas") in the
+          // breadcrumb before the first app-state carries the dashboard title.
           onLoad={() => {
-            if (fallbackTimer.current) clearTimeout(fallbackTimer.current);
-            fallbackTimer.current = setTimeout(() => setLoading(false), 800);
+            const bundleTitle = iframeRef.current?.contentDocument?.title?.trim();
+            if (bundleTitle) setBreadcrumb((current) => (current === initialBreadcrumb ? bundleTitle : current));
           }}
         />
         {loading ? (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center gap-3 bg-[#F7F6F2] text-[15px] text-[#59544A]">
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center gap-[18px] bg-[#F7F6F2] text-[20px] text-[#625950]">
             <span
               aria-hidden="true"
-              className="h-5 w-5 animate-spin rounded-full border-2 border-[#DCDAD1] border-t-[#C7D437]"
+              className="h-6 w-6 animate-spin rounded-full border-[2.5px] border-[#E4E2D9] border-t-[#E5E96D]"
             />
             <span>Loading app...</span>
           </div>

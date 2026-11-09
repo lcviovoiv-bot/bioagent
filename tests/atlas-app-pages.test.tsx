@@ -30,7 +30,7 @@ test("Target Atlas app page embeds the captured upstream bundle in the app ifram
   assert.match(html, /Target Atlas \| Alzheimer&#x27;s Disease/);
   // production iframe contract (title, src, class)
   assert.match(html, /<iframe[^>]*title="Target Atlas \(beta\)"/);
-  assert.match(html, /<iframe[^>]*src="\/bioagent-apps\/atlas\/index\.html"/);
+  assert.match(html, /<iframe[^>]*data-app-src="\/bioagent-apps\/atlas\/index\.html"/);
   assert.match(html, /<iframe[^>]*class="h-full w-full border-0 bg-white"/);
   assert.equal((html.match(/<iframe/g) || []).length, 1);
   // the app surface is the bundle, not a duplicated React dashboard
@@ -46,7 +46,7 @@ test("MJFF app page embeds the captured upstream bundle in the app iframe", () =
   assert.match(html, /MJFF T2T Parkinson/);
   assert.match(html, /Parkinson&#x27;s Disease Therapeutic Target Prioritization \| Michael J\. Fox Foundation/);
   assert.match(html, /<iframe[^>]*title="MJFF T2T Parkinson&#x27;s Atlas"/);
-  assert.match(html, /<iframe[^>]*src="\/bioagent-apps\/mjff\/index\.html"/);
+  assert.match(html, /<iframe[^>]*data-app-src="\/bioagent-apps\/mjff\/index\.html"/);
   assert.match(html, /<iframe[^>]*class="h-full w-full border-0 bg-white"/);
   assert.equal((html.match(/<iframe/g) || []).length, 1);
   assert.doesNotMatch(html, /Search targets or synonyms/);
