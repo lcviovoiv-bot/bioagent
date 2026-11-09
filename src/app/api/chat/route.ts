@@ -9,6 +9,7 @@ import { CLARIFICATION_DISABLED_CODE, CLARIFICATION_DISABLED_MESSAGE, clarificat
 import { maintenanceBlocked } from "@/lib/runtime/maintenance-http";
 import { envAutoStartDefault, resolveAutoStart } from "@/lib/runtime/auto-mode";
 import { readCapabilities } from "@/lib/runtime/capabilities";
+import { validateModelTier } from "@/lib/agent/biomni/model-tier";
 
 /** Shared error envelope for JSON errors: `code/message/retryable`. */
 function clarificationErrorBody(e: ClarificationHttpError): ClarificationError {
@@ -44,6 +45,8 @@ export async function POST(req: Request) {
     skills?: unknown;
     clarification?: unknown;
     autoStart?: unknown;
+    /** WP7-a: optional standard/fast/max tier; absent means `standard`. */
+    modelTier?: unknown;
   };
   // Malformed JSON is a client error, not a server crash: answer with the same
   // envelope the SSE route uses instead of letting SyntaxError become a 500.
@@ -73,6 +76,13 @@ export async function POST(req: Request) {
   if (body.mode !== undefined && typeof body.mode !== "string") {
     return NextResponse.json({ error: "invalid mode" }, { status: 400 });
   }
+  // WP7-a: only the three contract tiers are accepted. Absent means `standard`
+  // (the pre-tier behaviour); a present unknown value is a 400, never a
+  // silent downgrade or a guessed model.
+  const modelTier = validateModelTier(body.modelTier);
+  if (!modelTier.ok) {
+    return NextResponse.json({ error: "invalid modelTier" }, { status: 400 });
+  }
   const skills = Array.isArray(body.skills)
     ? body.skills.filter((skill): skill is string => typeof skill === "string" && skill.trim().length > 0).slice(0, 3)
     : undefined;
@@ -101,6 +111,7 @@ export async function POST(req: Request) {
         mode,
         billingRequest: req,
         autoStart,
+        modelTier: modelTier.tier,
         signal: req.signal,
       });
       return NextResponse.json(result);
@@ -141,6 +152,7 @@ export async function POST(req: Request) {
     skills,
     billingRequest: req,
     autoStart,
+    modelTier: modelTier.tier,
     signal: req.signal,
   });
   return NextResponse.json(result);

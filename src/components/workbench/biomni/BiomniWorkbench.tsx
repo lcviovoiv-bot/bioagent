@@ -2810,7 +2810,7 @@ function ChatSession({
     };
 
     streamRef.current = streamZhisheng(
-      { query, conversationId: target, autoStart: autoMode },
+      { query, conversationId: target, autoStart: autoMode, modelTier },
       {
         onThinking: (step: ThinkingStep) => {
           if (conversationRef.current !== target) return;
@@ -2830,7 +2830,7 @@ function ChatSession({
         onAbort: () => finish(),
       } as unknown as Parameters<typeof streamZhisheng>[1],
     );
-  }, [autoMode, conversationId, input, loadCompute, loadFiles, loadMessages, sending, t]);
+  }, [autoMode, conversationId, input, loadCompute, loadFiles, loadMessages, modelTier, sending, t]);
 
   /**
    * 提交澄清回答（真实 JSON 入口 POST /api/chat，`clarification` 专用路径）。
@@ -2857,7 +2857,7 @@ function ChatSession({
         const res = await fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json", ...authHeaders() },
-          body: JSON.stringify({ conversationId: id, clarification: submission }),
+          body: JSON.stringify({ conversationId: id, clarification: submission, modelTier }),
         });
         let body: unknown = null;
         try {
@@ -2880,7 +2880,7 @@ function ChatSession({
         if (seq === clarificationSeq.current) setClarificationSubmitting(false);
       }
     },
-    [biomniGate, loadMessages],
+    [biomniGate, loadMessages, modelTier],
   );
 
   const runtimeLabel = useMemo(() => {
@@ -2983,7 +2983,13 @@ function ChatSession({
               disabled={!sending && !input.trim()}
               autoMode={autoMode}
               onAutoModeChange={setAutoMode}
-              model={modelTier === "max" ? t("composer.modelMax") : t("composer.modelStandard")}
+              model={
+                modelTier === "max"
+                  ? t("composer.modelMax")
+                  : modelTier === "fast"
+                    ? "Fast"
+                    : t("composer.modelStandard")
+              }
               onModelChange={setModelAnchor}
               tip={t(TIPS[tipIndex])}
               onFilesChanged={loadFiles}

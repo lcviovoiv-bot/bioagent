@@ -14,6 +14,7 @@ import { CLARIFICATION_DISABLED_CODE, CLARIFICATION_DISABLED_MESSAGE, clarificat
 import { maintenanceBlocked } from "@/lib/runtime/maintenance-http";
 import { envAutoStartDefault, resolveAutoStart } from "@/lib/runtime/auto-mode";
 import { readCapabilities } from "@/lib/runtime/capabilities";
+import { validateModelTier } from "@/lib/agent/biomni/model-tier";
 
 /**
  * SSE progress stream (BioMaster "thinking process" parity).
@@ -55,6 +56,8 @@ export async function POST(req: Request) {
     skills?: unknown;
     clarification?: unknown;
     autoStart?: unknown;
+    /** WP7-a: optional standard/fast/max tier; absent means `standard`. */
+    modelTier?: unknown;
   };
   try {
     body = (await req.json()) as typeof body;
@@ -81,6 +84,12 @@ export async function POST(req: Request) {
   }
   if (body.mode !== undefined && typeof body.mode !== "string") {
     return jsonError("invalid mode", 400);
+  }
+  // WP7-a: same strict tier contract as the JSON route — absent = standard,
+  // any other value is a 400 before the SSE stream opens.
+  const modelTier = validateModelTier(body.modelTier);
+  if (!modelTier.ok) {
+    return jsonError("invalid modelTier", 400);
   }
 
   const skills = Array.isArray(body.skills)
@@ -179,6 +188,7 @@ export async function POST(req: Request) {
             mode,
             billingRequest: req,
             autoStart,
+            modelTier: modelTier.tier,
             signal,
             onProgress: (event) => send("stage", event),
             onThinking: (step) => send("thinking", step),
@@ -194,6 +204,7 @@ export async function POST(req: Request) {
             skills,
             billingRequest: req,
             autoStart,
+            modelTier: modelTier.tier,
             signal,
             onProgress: (event) => send("stage", event),
             onThinking: (step) => send("thinking", step),

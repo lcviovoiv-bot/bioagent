@@ -19,6 +19,7 @@ import { redactKernelPaths } from "@/lib/agent/biomni/kernel-paths";
 import { AI_DISCLOSURE_AI_GENERATED } from "@/lib/agent/ai-disclosure";
 import type { A1Event } from "@/lib/agent/biomni/a1-loop";
 import { resolveLlmConfig } from "@/lib/agent/llm-client";
+import { resolveTierModel, type ModelTier } from "@/lib/agent/biomni/model-tier";
 import { dialogueModelSnapshot } from "@/lib/agent/dialogue-model-snapshot";
 import { researchAnswersForTurn } from "@/lib/agent/clarification-context";
 import { classifyProjectFile } from "@/lib/agent/project-file-kind";
@@ -270,6 +271,12 @@ export async function runZhisheng(input: {
    * the explicit two-step path.
    */
   autoStart?: boolean;
+  /**
+   * WP7-a: requested model tier (standard/fast/max). Absent means `standard`.
+   * A deployment maps each tier to a model through `BIOAGENT_MODEL_*`; when the
+   * tier has no override the resolved engine config is used unchanged.
+   */
+  modelTier?: ModelTier;
   /** Present only on a claimed clarification submission turn. */
   clarification?: ClarificationTurn;
   onProgress?: (event: AgentProgress) => void;
@@ -531,7 +538,14 @@ export async function runZhisheng(input: {
     try {
       const inventory = await loadProjectFilesForChat(project.id);
       // Persist before dispatch, and use the same resolved config for every round.
-      const modelConfig = resolveLlmConfig();
+      // WP7-a: a configured tier overrides only the model name; every other
+      // field (provider, endpoint, credential, bounds) stays from the one
+      // engine config. An unset tier leaves the config untouched, so `standard`
+      // with no deployment override is byte-identical to pre-tier behaviour.
+      const baseModelConfig = resolveLlmConfig();
+      const tierModel = resolveTierModel(input.modelTier);
+      const modelConfig =
+        tierModel.source === "env" ? { ...baseModelConfig, model: tierModel.model } : baseModelConfig;
       const modelSnapshot = dialogueModelSnapshot(modelConfig);
       const userPayload = userMessage.payload ? JSON.parse(userMessage.payload) : {};
       const contextCompaction = resolveContextCompactionConfig();
@@ -1477,6 +1491,8 @@ export async function runClarificationTurn(input: {
   /** Carries session + wallet authority for a plan this turn may start. */
   billingRequest?: Request;
   autoStart?: boolean;
+  /** WP7-a: the tier the chat request asked for; absent means `standard`. */
+  modelTier?: ModelTier;
 }): Promise<ClarificationTurnResult> {
   const claim: ClaimResult = await claimClarificationSubmission({
     userId: input.userId,
@@ -1544,6 +1560,7 @@ export async function runClarificationTurn(input: {
       onTrace: input.onTrace,
       billingRequest: input.billingRequest,
       autoStart: input.autoStart,
+      modelTier: input.modelTier,
       clarification: {
         cardId: claim.card.id,
         submissionId: claim.submissionId,
