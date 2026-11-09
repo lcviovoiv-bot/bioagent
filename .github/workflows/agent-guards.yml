@@ -5,10 +5,22 @@ on:
   push:
     branches:
     - main
+    paths:
+    - 'src/lib/agent/**'
+    - 'services/biomni-worker/**'
+    - 'prisma/**'
+    - 'tests/agent-*'
+    - 'tests/*agent*'
+    - 'scripts/agent-*'
+    - 'scripts/test-env.ts'
+    - '.github/workflows/agent-guards.yml'
+  schedule:
+  # Daily full run so path filters cannot make the guards disappear entirely.
+  - cron: '17 19 * * *'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   agent-guards:

@@ -346,6 +346,7 @@ describe("live wechat notify (APIv3)", () => {
   const ENV_KEYS = [
     "PAYMENT_SANDBOX",
     "LIVE_PAYMENTS",
+    "LIVE_PAYMENTS_CUTOVER_READY",
     "WECHAT_PAY_APPID",
     "WECHAT_PAY_MCHID",
     "WECHAT_PAY_SERIAL",
@@ -388,11 +389,11 @@ describe("live wechat notify (APIv3)", () => {
     const snapshot = snapshotEnv();
     const prisma = newPrismaClient();
     try {
-      // 1) 沙箱模式建单，避免测试真的请求微信下单接口
-      process.env.LIVE_PAYMENTS = "0";
-      process.env.PAYMENT_SANDBOX = "1";
-      const { createPaymentOrder } = await import("../src/lib/payments/orders");
+      // 1) 直接插入 control 命名空间（cpo_）的订单：通知路由按保留命名空间
+      //    决定钱包权威，只有 cpo_ 订单走"停放证据、不内联入账"的路径。
+      //    这里用原始 SQL 建行，避免真实调用微信下单接口。
       const uid = "u-pay-live-wechat";
+      const orderId = "cpo_live_park_1";
       await prisma.user.create({
         data: {
           id: uid,
@@ -402,18 +403,30 @@ describe("live wechat notify (APIv3)", () => {
           wallet: { create: { availableFen: 0, frozenFen: 0 } },
         },
       });
-      const { order } = await createPaymentOrder({ userId: uid, channel: "wechat", amountFen: 2000 });
-      assert.equal(order.status, "pending");
+      const stamp = "2026-11-10T00:00:00.000Z";
+      await prisma.$executeRawUnsafe(
+        `INSERT INTO ControlPaymentOrder(
+          id, protocolVersion, ledgerInstanceId, recipientUserId, recipientSubject, channel, instrument,
+          amountFen, currency, quoteVersion, paymentMode, merchantAppId, merchantId, providerOrderId,
+          providerTxnKey, status, controlCreditKey, controlLedgerId, controlWriterEpoch,
+          controlReceiptCreatedAt, createdAt, updatedAt
+        ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        orderId, 2, "instance1", uid, `control:instance1:${uid}`, "wechat", "checkout",
+        2000, "CNY", "CNY_TOPUP_V1", "live", "wx-test-appid", "1900000001", "",
+        null, "pending", "", "", null, null, stamp, stamp,
+      );
 
       // 2) 切 live，用平台私钥签回调（微信侧就是这么签的）
       const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
       liveWechatEnv(String(publicKey.export({ type: "spki", format: "pem" })));
+      // 回调停放路径要求 live cutover 已显式开启（src/lib/payments/live-cutover.ts）。
+      process.env.LIVE_PAYMENTS_CUTOVER_READY = "1";
 
       const timestamp = String(Math.floor(Date.now() / 1000));
       const nonce = "live-nonce-1";
       // APIv3 回调体是加密信封：签名覆盖信封 JSON，明文字段在 resource 里。
       const body = await sealedWechatBody({
-        out_trade_no: order.id,
+        out_trade_no: orderId,
         transaction_id: "4200000202610112345",
         trade_state: "SUCCESS",
         appid: "wx-test-appid",
@@ -450,12 +463,19 @@ describe("live wechat notify (APIv3)", () => {
         `unexpected notify error: ${failure.error}`,
       );
 
-      // The decisive invariant: nothing moved.
+      // The decisive invariant: nothing moved. The control-namespace order stays
+      // pending with no provider binding and no credit; the local wallet is untouched.
       const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId: uid } });
       assert.equal(wallet.availableFen, 0);
-      const paid = await prisma.paymentOrder.findUniqueOrThrow({ where: { id: order.id } });
-      assert.equal(paid.status, "pending");
-      assert.ok(!paid.providerOrderId);
+      const parked = (await prisma.$queryRawUnsafe(
+        "SELECT status, providerOrderId, providerTxnKey, controlCreditKey FROM ControlPaymentOrder WHERE id = ?",
+        orderId,
+      )) as Array<{ status: string; providerOrderId: string; providerTxnKey: string | null; controlCreditKey: string }>;
+      assert.equal(parked.length, 1);
+      assert.equal(parked[0].status, "pending");
+      assert.equal(parked[0].providerOrderId, "");
+      assert.equal(parked[0].providerTxnKey, null);
+      assert.equal(parked[0].controlCreditKey, "");
       assert.equal(await prisma.walletLedger.count({ where: { userId: uid, kind: "recharge" } }), 0);
     } finally {
       restoreEnv(snapshot);
