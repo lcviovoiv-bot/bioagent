@@ -1,0 +1,14 @@
+[Unit]
+Description=Run the BioGenius scheduled-task executor every minute (WP7-f)
+Documentation=https://github.com/lcviovoiv-bot/BioGenius/blob/main/docs/biomni-rebuild/WP7-FEATURE-AUDIT-20261109.md
+
+[Timer]
+# No catch-up storm after downtime: only the next tick runs.
+OnBootSec=90
+OnUnitActiveSec=60
+AccuracySec=5s
+Persistent=false
+Unit=biogenius-scheduled-tasks.service
+
+[Install]
+WantedBy=timers.target

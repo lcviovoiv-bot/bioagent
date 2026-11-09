@@ -203,6 +203,10 @@ model ScheduledTask {
   status          String    @default("active")
   nextRunAt       DateTime
   lastRunAt       DateTime?
+  /// Multi-instance runner lease (WP7-f executor): the owner token and deadline
+  /// that make a due task claimable by exactly one runner at a time.
+  leaseToken      String?
+  leaseUntil      DateTime?
   failureCount    Int       @default(0)
   /// Per-run budget in fen. 0 means "use the account default".
   budgetFen       Int       @default(0)

@@ -11,6 +11,8 @@ CREATE TABLE IF NOT EXISTS "ScheduledTask" (
   "status" TEXT NOT NULL DEFAULT 'active',
   "nextRunAt" DATETIME NOT NULL,
   "lastRunAt" DATETIME,
+  "leaseToken" TEXT,
+  "leaseUntil" DATETIME,
   "failureCount" INTEGER NOT NULL DEFAULT 0,
   "budgetFen" INTEGER NOT NULL DEFAULT 0,
   "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
