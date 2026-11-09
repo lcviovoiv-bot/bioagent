@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { prisma } from "@/lib/db";
 import { finalizeTerminalJob } from "@/lib/hpc/jobs";
+import { loadConversationView } from "@/lib/agent/chat-message-view";
 
 /**
  * Per-task management for the workbench sidebar 「分析项目」 rail.
@@ -34,6 +35,27 @@ const ACTIVE_JOB_STATUSES = [
 ];
 
 const TITLE_MAX = 60;
+
+/**
+ * Full persisted transcript for one task thread.
+ *
+ * The sidebar/task pane needs the same read model as the chat column: cards,
+ * the legacy thinking/a1 timeline AND the normalized traceEvents timeline for
+ * every assistant message. Without this GET the rail could only show the
+ * captured fixture and not a real persisted conversation.
+ */
+export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const userId = await requireLinkedUser(req);
+  if (userId instanceof NextResponse) return userId;
+  const { id } = await ctx.params;
+  const view = await loadConversationView({ conversationId: id, userId });
+  if (!view) return NextResponse.json({ error: "conversation_not_found" }, { status: 404 });
+  return NextResponse.json({
+    conversationExists: true,
+    conversation: view.conversation,
+    messages: view.messages,
+  });
+}
 
 async function deletePlansWithJobs(userId: string, planIds: string[]): Promise<number> {
   if (planIds.length === 0) return 0;

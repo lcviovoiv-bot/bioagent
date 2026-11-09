@@ -1,0 +1,156 @@
+import { prisma } from "@/lib/db";
+import { listClarificationRecords, toClarificationState } from "@/lib/agent/clarification-state";
+import type { ClarificationState } from "@/lib/agent/clarification-contract";
+import { traceEventsFromPayload, type TraceEvent } from "@/lib/agent/chat-trace";
+import { projectConversationRunEvents } from "@/lib/agent/run-event-projection";
+import { mergeRunEvents } from "@/lib/agent/run-event-format";
+import type { ProjectedRunEvent } from "@/lib/agent/run-event-format";
+
+/**
+ * One read model for a conversation transcript.
+ *
+ * Both GET /api/chat?conversationId= and GET /api/conversations/[id] use this so
+ * a task opened from the rail and a task reloaded in the chat column always show
+ * the same cards, legacy thinking/a1 timeline and the normalized traceEvents
+ * timeline. Ownership is enforced here, once.
+ */
+
+export type ShapedMessage = {
+  id: string;
+  role: string;
+  content: string;
+  cards: unknown[];
+  thinking: unknown[];
+  a1Events: unknown[];
+  traceEvents: TraceEvent[];
+  artifacts: unknown[];
+  createdAt: string;
+  clarificationState?: ClarificationState;
+};
+
+function payloadObject(payload: string | null): Record<string, unknown> {
+  try {
+    const parsed: unknown = JSON.parse(payload || "{}");
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Read the cards of a persisted payload without throwing on historical JSON
+ * shapes (null/primitive/array, corrupt text, or a record without a cards
+ * array). A malformed payload simply has no cards.
+ */
+export function messageCards(payload: string | null): unknown[] {
+  const cards = payloadObject(payload).cards;
+  return Array.isArray(cards) ? cards : [];
+}
+
+/** Strict A1 timeline; absent on native tool-calling turns. */
+export function messageA1Events(payload: string | null): unknown[] {
+  const events = payloadObject(payload).a1Events;
+  return Array.isArray(events) ? events : [];
+}
+
+/** Display-only reasoning log; absent on turns that used no tools. */
+export function messageThinking(payload: string | null): unknown[] {
+  const thinking = payloadObject(payload).thinking;
+  return Array.isArray(thinking) ? thinking : [];
+}
+
+/** Result files collected for this turn (kernel outputs), never absolute paths. */
+export function messageArtifacts(payload: string | null): unknown[] {
+  const artifacts = payloadObject(payload).artifacts;
+  if (!Array.isArray(artifacts)) return [];
+  return artifacts.filter((entry) => {
+    if (!entry || typeof entry !== "object") return false;
+    const href = (entry as { href?: unknown }).href;
+    const name = (entry as { name?: unknown }).name;
+    return typeof href === "string" && href.startsWith("/api/files/") && typeof name === "string";
+  });
+}
+
+/** Parse the normalized timeline; legacy rows return [] (never invented). */
+export function messageTraceEvents(payload: string | null): TraceEvent[] {
+  return traceEventsFromPayload(payload);
+}
+
+/** Shape one persisted Message row into the conversation read model. */
+export function shapeMessage(
+  message: { id: string; role: string; content: string; payload: string; createdAt: Date },
+  state?: ClarificationState,
+): ShapedMessage {
+  return {
+    id: message.id,
+    role: message.role,
+    content: message.content,
+    cards: messageCards(message.payload),
+    thinking: messageThinking(message.payload),
+    a1Events: messageA1Events(message.payload),
+    traceEvents: messageTraceEvents(message.payload),
+    artifacts: messageArtifacts(message.payload),
+    createdAt: message.createdAt.toISOString(),
+    ...(state ? { clarificationState: state } : {}),
+  };
+}
+
+export type ConversationView = {
+  conversation: {
+    id: string;
+    title: string;
+    projectId: string | null;
+    createdAt: string;
+  };
+  messages: Array<ShapedMessage | ProjectedRunEvent>;
+};
+
+/**
+ * Load the full transcript of one owned conversation. Returns null when the
+ * conversation does not exist for this user, so callers can answer 404 without
+ * leaking existence.
+ */
+export async function loadConversationView(input: {
+  conversationId: string;
+  userId: string;
+}): Promise<ConversationView | null> {
+  const conversation = await prisma.conversation.findFirst({
+    where: { id: input.conversationId, userId: input.userId },
+    select: { id: true, title: true, projectId: true, createdAt: true },
+  });
+  if (!conversation) return null;
+  const rows = await prisma.message.findMany({
+    where: { conversationId: conversation.id, conversation: { userId: input.userId } },
+    orderBy: { createdAt: "asc" },
+  });
+  // Card life cycle is derived from persisted rows, never from the client. A
+  // reload therefore sees submitted/superseded cards as read-only, and a stale
+  // pending card cannot be reused after the conversation moved on.
+  const records = await listClarificationRecords({
+    conversationId: conversation.id,
+    userId: input.userId,
+  });
+  const states = new Map<string, ClarificationState>();
+  records.forEach((record, index) => {
+    states.set(record.messageId, toClarificationState(record, records.slice(index + 1)));
+  });
+  const shaped = rows.map((row) => shapeMessage(row, states.get(row.id)));
+  // Run logs are projected into the transcript on read: the same lines the live
+  // SSE showed, placed after the turn that started the run. Nothing is written
+  // to Message, so model history and card lifecycles stay untouched.
+  const runEvents = await projectConversationRunEvents({
+    conversationId: conversation.id,
+    userId: input.userId,
+    messages: shaped.map((message) => ({ cards: message.cards })),
+  });
+  return {
+    conversation: {
+      id: conversation.id,
+      // title is nullable in the schema; an untitled thread reports "".
+      title: conversation.title ?? "",
+      projectId: conversation.projectId,
+      createdAt: conversation.createdAt.toISOString(),
+    },
+    messages: mergeRunEvents(shaped, runEvents),
+  };
+}
