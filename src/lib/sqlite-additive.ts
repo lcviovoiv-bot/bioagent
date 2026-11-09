@@ -31,6 +31,9 @@ ALTER TABLE "Project" ADD COLUMN "genomeBuild" TEXT NOT NULL DEFAULT '';
 
 -- column Message.aiDisclosure
 ALTER TABLE "Message" ADD COLUMN "aiDisclosure" TEXT NOT NULL DEFAULT '';
+
+-- column Project.description
+ALTER TABLE "Project" ADD COLUMN "description" TEXT NOT NULL DEFAULT '';
 `;
 
 const ALTER_LINE =

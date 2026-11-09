@@ -21,7 +21,7 @@ export const API_KEY_MARKER = "bra_";
 export const API_KEY_RANDOM_BYTES = 24;
 export const API_KEY_PREFIX_LENGTH = 8;
 export const MAX_ACTIVE_KEYS = 5;
-export const API_KEY_SCOPES = ["tasks:read", "tasks:write"] as const;
+export const API_KEY_SCOPES = ["tasks:read", "tasks:write", "projects:read", "projects:write"] as const;
 export type ApiKeyScope = (typeof API_KEY_SCOPES)[number];
 
 export type GeneratedApiKey = { plaintext: string; prefix: string; keyHash: string };
