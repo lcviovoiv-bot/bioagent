@@ -39,7 +39,7 @@ import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { useI18n, T } from "@/lib/i18n";
-import { uploadFiles } from "@/lib/uploads/client";
+import { uploadFiles, type UploadedFile } from "@/lib/uploads/client";
 import { MAX_SMILES_LENGTH, moleculePromptBlock, sanitizeSmiles } from "@/lib/runtime/molecule-input";
 
 /* ------------------------------------------------------------------ *
@@ -600,6 +600,7 @@ export function Composer({
   onModelChange,
   tip,
   onFilesChanged,
+  onFilesUploaded,
   drawMolecule = false,
   autoModeAvailable = true,
 }: {
@@ -616,6 +617,11 @@ export function Composer({
   tip: string;
   /** 上传文件后回调（用于刷新云盘/侧栏文件列表） */
   onFilesChanged?: () => void;
+  /**
+   * Q1: 本轮输入框上传成功的文件（带项目文件 id）。调用方按消息携带这些 id，
+   * 内核只加载用户真正附加给这条消息的文件。
+   */
+  onFilesUploaded?: (files: UploadedFile[]) => void;
   /** WP7-g: 分子绘制入口（SMILES），由服务端 capabilities 传入。 */
   drawMolecule?: boolean;
   /** WP7-e: hide the Auto Mode switch when the capability is off. */
@@ -643,6 +649,7 @@ export function Composer({
         const result = await uploadFiles(candidates);
         if (result.uploaded.length) {
           setUploadError("");
+          onFilesUploaded?.(result.uploaded);
           await onFilesChanged?.();
         }
         if (result.failed.length) {
@@ -653,7 +660,7 @@ export function Composer({
         if (fileInputRef.current) fileInputRef.current.value = "";
       }
     },
-    [onFilesChanged],
+    [onFilesChanged, onFilesUploaded],
   );
 
   useEffect(() => {

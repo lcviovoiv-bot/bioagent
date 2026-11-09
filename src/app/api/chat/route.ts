@@ -10,6 +10,7 @@ import { maintenanceBlocked } from "@/lib/runtime/maintenance-http";
 import { envAutoStartDefault, resolveAutoStart } from "@/lib/runtime/auto-mode";
 import { readCapabilities } from "@/lib/runtime/capabilities";
 import { validateModelTier } from "@/lib/agent/biomni/model-tier";
+import { parseAttachmentIds } from "@/lib/agent/chat-attachments";
 
 /** Shared error envelope for JSON errors: `code/message/retryable`. */
 function clarificationErrorBody(e: ClarificationHttpError): ClarificationError {
@@ -47,6 +48,8 @@ export async function POST(req: Request) {
     autoStart?: unknown;
     /** WP7-a: optional standard/fast/max tier; absent means `standard`. */
     modelTier?: unknown;
+    /** Q1: project-file IDs of the uploads attached to this message. */
+    attachmentIds?: unknown;
   };
   // Malformed JSON is a client error, not a server crash: answer with the same
   // envelope the SSE route uses instead of letting SyntaxError become a 500.
@@ -82,6 +85,12 @@ export async function POST(req: Request) {
   const modelTier = validateModelTier(body.modelTier);
   if (!modelTier.ok) {
     return NextResponse.json({ error: "invalid modelTier" }, { status: 400 });
+  }
+  // Q1: a malformed attachment list is a 400 before any turn work, never a
+  // silent fallback to the project's newest files.
+  const attachmentIds = parseAttachmentIds(body.attachmentIds);
+  if (attachmentIds === null) {
+    return NextResponse.json({ error: "invalid attachmentIds" }, { status: 400 });
   }
   const skills = Array.isArray(body.skills)
     ? body.skills.filter((skill): skill is string => typeof skill === "string" && skill.trim().length > 0).slice(0, 3)
@@ -150,6 +159,7 @@ export async function POST(req: Request) {
     mode,
     planId: body.planId,
     skills,
+    attachmentIds,
     billingRequest: req,
     autoStart,
     modelTier: modelTier.tier,

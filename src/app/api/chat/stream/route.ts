@@ -15,6 +15,7 @@ import { maintenanceBlocked } from "@/lib/runtime/maintenance-http";
 import { envAutoStartDefault, resolveAutoStart } from "@/lib/runtime/auto-mode";
 import { readCapabilities } from "@/lib/runtime/capabilities";
 import { validateModelTier } from "@/lib/agent/biomni/model-tier";
+import { parseAttachmentIds } from "@/lib/agent/chat-attachments";
 
 /**
  * SSE progress stream (BioMaster "thinking process" parity).
@@ -58,6 +59,8 @@ export async function POST(req: Request) {
     autoStart?: unknown;
     /** WP7-a: optional standard/fast/max tier; absent means `standard`. */
     modelTier?: unknown;
+    /** Q1: project-file IDs of the uploads attached to this message. */
+    attachmentIds?: unknown;
   };
   try {
     body = (await req.json()) as typeof body;
@@ -90,6 +93,12 @@ export async function POST(req: Request) {
   const modelTier = validateModelTier(body.modelTier);
   if (!modelTier.ok) {
     return jsonError("invalid modelTier", 400);
+  }
+  // Q1: validate the attachment-ID list before any turn work; a bad body is a
+  // 400 here, never a silent fallback to the newest project files.
+  const attachmentIds = parseAttachmentIds(body.attachmentIds);
+  if (attachmentIds === null) {
+    return jsonError("invalid attachmentIds", 400);
   }
 
   const skills = Array.isArray(body.skills)
@@ -202,6 +211,7 @@ export async function POST(req: Request) {
             mode,
             planId: body.planId,
             skills,
+            attachmentIds,
             billingRequest: req,
             autoStart,
             modelTier: modelTier.tier,
