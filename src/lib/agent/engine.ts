@@ -1,5 +1,12 @@
 import { resolveContextCompactionConfig, describeContextCompactionPolicy, type CompactionAudit } from "./context-compaction";
 import { runScientificDialogue, type DialogueThinking } from "@/lib/agent/scientific-dialogue";
+import {
+  buildAssistantTrace,
+  traceEventsFromA1,
+  traceEventsFromThinking,
+  TRACE_VERSION,
+  type TraceEvent,
+} from "@/lib/agent/chat-trace";
 import { runStrictA1Turn, strictA1Transport, strictA1WorkerConfig } from "@/lib/agent/biomni/a1-turn";
 import { describeKernelInputs, stageKernelProjectFiles } from "@/lib/agent/biomni/a1-kernel-transport";
 import {
@@ -254,6 +261,12 @@ export async function runZhisheng(input: {
   onThinking?: (step: DialogueThinking) => void;
   /** Strict A1 events (thinking / execute / observation / solution). */
   onA1Event?: (event: A1Event) => void;
+  /**
+   * Normalized live trace rows not covered by the existing thinking/a1 frames
+   * (native tool calls/results). Persisted traceEvents always carry the full
+   * superset, including plan/citation/answer rows.
+   */
+  onTrace?: (event: TraceEvent) => void;
   signal?: AbortSignal;
 }): Promise<{
   reply: string;
@@ -264,6 +277,7 @@ export async function runZhisheng(input: {
   clarificationState?: ClarificationState;
   thinking?: DialogueThinking[];
   a1Events?: A1Event[];
+  traceEvents?: TraceEvent[];
 }> {
   if (input.signal?.aborted) throw new AgentModelHttpError("agent_model_request_aborted");
   const mode: WorkbenchMode | undefined = isWorkbenchMode(input.mode) ? input.mode : undefined;
@@ -443,6 +457,13 @@ export async function runZhisheng(input: {
   let reply = "";
   const thinkingSteps: DialogueThinking[] = [];
   const a1Events: A1Event[] = [];
+  /**
+   * Real turn events for the persisted trace timeline. Only observed events go
+   * in here: A1 protocol events after redaction, native tool calls/results, and
+   * provider reasoning notes. No event is synthesized.
+   */
+  const turnTrace: TraceEvent[] = [];
+  const traceRound = () => turnTrace.reduce((max, event) => Math.max(max, typeof event.round === "number" ? event.round : 0), 0);
   /** Files the kernel produced this turn, collected into the project workspace. */
   let kernelArtifacts: KernelArtifact[] = [];
   const q = input.query.trim();
@@ -560,6 +581,9 @@ export async function runZhisheng(input: {
         // Kernel absolute paths are replaced with the result file's name: the
         // researcher should never be shown the server's filesystem layout.
         a1Events.splice(0, a1Events.length, ...strictTurn.events.map(redactA1EventPaths));
+        // Persisted trace mirrors the final (redacted, compacted) A1 timeline.
+        // The live UI already receives these as "a1" frames, so no extra frame.
+        turnTrace.push(...traceEventsFromA1(a1Events));
         if (a1Transport === "kernel" && kernelSnapshot) {
           kernelArtifacts = await collectKernelTurnArtifacts({
             userId: input.userId,
@@ -580,7 +604,16 @@ export async function runZhisheng(input: {
         skills: input.skills,
         onThinking: (step) => {
           thinkingSteps.push(step);
+          // Visible provider reasoning is part of the persisted trace. The live
+          // UI already receives the "thinking" frame, so this is stored only.
+          turnTrace.push(...traceEventsFromThinking([step]));
           input.onThinking?.(step);
+        },
+        onTrace: (event) => {
+          // Native tool calls/results have no other live frame; forward them to
+          // the SSE writer and keep them for the persisted timeline.
+          turnTrace.push(event);
+          input.onTrace?.(event);
         },
         contextCompaction,
         onCompaction: async audit => {
@@ -640,6 +673,15 @@ export async function runZhisheng(input: {
         ? "科研模型暂时不可用。请检查模型配置或稍后重试；已提交的信息会保留。"
         : "The research model is temporarily unavailable. Check its configuration or retry later; your submitted information is preserved.";
       decision = { ...decision, action: cards.some(card => card.kind === "plan") ? "propose" : "inspect", source: "heuristic_after_model", reason: "scientific model unavailable" };
+      // Keep any A1 events observed before the failure, then the real error row.
+      if (a1Events.length) turnTrace.push(...traceEventsFromA1(a1Events));
+      // Real failure, user-safe copy only (never raw provider/db detail).
+      turnTrace.push({
+        type: "error",
+        round: traceRound(),
+        message: reply,
+        code: "scientific_model_unavailable",
+      });
       cards.push({ kind: "notice", tone: "warn", text: reply });
     }
   }
@@ -1132,6 +1174,29 @@ export async function runZhisheng(input: {
   if (!approvedThisTurn) reply = scrubUncommittedRunClaims(reply);
   reply = rewritePlanMarkdownTables(reply);
 
+  // One normalized trace timeline per assistant message. It only contains events
+  // this turn really observed (provider/tool/A1 events) plus rows derived from
+  // persisted cards (plan/citations) and the real final reply. Deterministic
+  // turns therefore still carry an honest {type:"answer"} row.
+  const finalTraceRound = traceRound();
+  if (approvedThisTurn) {
+    const approvedPlan = [...cards]
+      .reverse()
+      .find((card): card is Extract<ChatCard, { kind: "plan" }> => card.kind === "plan");
+    turnTrace.push({
+      type: "plan_approved",
+      round: finalTraceRound,
+      ...(approvedPlan ? { title: approvedPlan.plan.name } : {}),
+      at: new Date().toISOString(),
+    });
+  }
+  const traceEvents = buildAssistantTrace({
+    events: turnTrace,
+    cards,
+    reply,
+    round: finalTraceRound,
+  });
+
   if (conv.jobId && tokenFen > 0) {
     const bound = await prisma.taskBill.findFirst({
       where: { jobId: conv.jobId, status: "running" },
@@ -1153,6 +1218,8 @@ export async function runZhisheng(input: {
       content: reply,
       payload: JSON.stringify({
         cards,
+        traceVersion: TRACE_VERSION,
+        traceEvents,
         mode,
         dialogueTopic: decision.topic,
         // Visible reasoning is display-only: `loadConversationHistory` reads
@@ -1247,6 +1314,7 @@ export async function runZhisheng(input: {
     ...(clarificationState ? { clarificationState } : {}),
     ...(thinkingSteps.length ? { thinking: thinkingSteps } : {}),
     ...(a1Events.length ? { a1Events } : {}),
+    traceEvents,
     ...(kernelArtifacts.length
       ? {
           artifacts: kernelArtifacts.map((artifact) => ({
@@ -1324,6 +1392,7 @@ export type ClarificationTurnResult = {
   replayed: boolean;
   thinking?: DialogueThinking[];
   a1Events?: A1Event[];
+  traceEvents?: TraceEvent[];
 };
 
 /**
@@ -1385,6 +1454,8 @@ export async function runClarificationTurn(input: {
   onProgress?: (event: AgentProgress) => void;
   onThinking?: (step: DialogueThinking) => void;
   onA1Event?: (event: A1Event) => void;
+  /** Live normalized trace rows (native tool calls/results); SSE writes "trace". */
+  onTrace?: (event: TraceEvent) => void;
   /** Carries session + wallet authority for a plan this turn may start. */
   billingRequest?: Request;
   autoStart?: boolean;
@@ -1411,6 +1482,7 @@ export async function runClarificationTurn(input: {
           conversationId: input.conversationId,
           clarificationState: recovery.state,
           replayed: true,
+          ...(recovery.traceEvents?.length ? { traceEvents: recovery.traceEvents } : {}),
         };
       }
       // Same submissionId with different canonical content is a competing
@@ -1428,6 +1500,7 @@ export async function runClarificationTurn(input: {
       conversationId: input.conversationId,
       clarificationState: claim.state,
       replayed: true,
+      ...(claim.traceEvents?.length ? { traceEvents: claim.traceEvents } : {}),
     };
   }
 
@@ -1450,6 +1523,7 @@ export async function runClarificationTurn(input: {
       onProgress: input.onProgress,
       onThinking: input.onThinking,
       onA1Event: input.onA1Event,
+      onTrace: input.onTrace,
       billingRequest: input.billingRequest,
       autoStart: input.autoStart,
       clarification: {

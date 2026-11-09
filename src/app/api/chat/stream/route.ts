@@ -103,7 +103,7 @@ export async function POST(req: Request) {
           return sseResponse(
             async (send) => {
               sendTurnFrames(send, replayTurnFrames(
-                { reply: recovery.reply, cards: recovery.cards },
+                { reply: recovery.reply, cards: recovery.cards, traceEvents: recovery.traceEvents },
                 { conversationId, clarificationState: recovery.state, replayed: true },
               ));
             },
@@ -124,7 +124,7 @@ export async function POST(req: Request) {
       return sseResponse(
         async (send) => {
           sendTurnFrames(send, replayTurnFrames(
-            { reply: preflight.reply, cards: preflight.cards },
+            { reply: preflight.reply, cards: preflight.cards, traceEvents: preflight.traceEvents },
             { conversationId, clarificationState: preflight.state, replayed: true },
           ));
         },
@@ -167,6 +167,7 @@ export async function POST(req: Request) {
             onProgress: (event) => send("stage", event),
             onThinking: (step) => send("thinking", step),
             onA1Event: (event) => send("a1", event),
+            onTrace: (event) => send("trace", event),
           })
         : await runZhisheng({
             query,
@@ -181,6 +182,7 @@ export async function POST(req: Request) {
             onProgress: (event) => send("stage", event),
             onThinking: (step) => send("thinking", step),
             onA1Event: (event) => send("a1", event),
+            onTrace: (event) => send("trace", event),
           });
 
       send("reply", { reply: result.reply });
