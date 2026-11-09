@@ -305,7 +305,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
 
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
         <div className="flex flex-1 flex-col overflow-y-auto px-6">
-          <div className="mx-auto w-full max-w-[768px] space-y-6 pt-16">
+          <div className="mx-auto w-full max-w-[768px] space-y-6 pt-[62px]">
             {/* 问候 */}
             <div className="mb-8 text-left">
               <div className="mb-2 flex items-center gap-3">
@@ -468,7 +468,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
             </div>
 
             {/* BioAgent 应用 */}
-            <section className="-mt-2 space-y-2.5">
+            <section className="-mt-1.5 space-y-2.5">
               <div className="flex min-h-8 items-center gap-2">
                 <button
                   type="button"
