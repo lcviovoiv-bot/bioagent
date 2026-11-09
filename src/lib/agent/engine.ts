@@ -8,10 +8,21 @@ import {
   type TraceEvent,
 } from "@/lib/agent/chat-trace";
 import { runStrictA1Turn, strictA1Transport, strictA1WorkerConfig } from "@/lib/agent/biomni/a1-turn";
-import { describeKernelInputs, stageKernelProjectFiles } from "@/lib/agent/biomni/a1-kernel-transport";
 import {
+  describeKernelInputs,
+  describeSkippedKernelInputs,
+  formatSkippedKernelInputNotice,
+  kernelInputMaxBytes,
+  KERNEL_DELIVERY_REQUIREMENT,
+  shouldAppendDeliveryRequirement,
+  stageKernelProjectFiles,
+  type KernelSkippedInput,
+} from "@/lib/agent/biomni/a1-kernel-transport";
+import {
+  appendKernelResultSection,
   artifactHref,
   collectKernelTurnArtifacts,
+  formatKernelResultSection,
   snapshotKernelWorkdir,
   type KernelArtifact,
 } from "@/lib/agent/biomni/kernel-artifacts";
@@ -252,6 +263,11 @@ export async function runZhisheng(input: {
   query: string;
   userId: string;
   conversationId?: string;
+  /**
+   * Q1: project-file IDs of the uploads the user attached to THIS message.
+   * The kernel stages exactly these files instead of guessing from the query.
+   */
+  attachmentIds?: string[];
   /** Skill slugs attached in the composer; resolved to SKILL.md server-side. */
   skills?: string[];
   /** Workbench entry mode — same confirm gate; changes retrieve vs draft aggressiveness. */
@@ -300,6 +316,16 @@ export async function runZhisheng(input: {
   clarificationState?: ClarificationState;
   thinking?: DialogueThinking[];
   a1Events?: A1Event[];
+  /** Kernel results collected this turn (already copied into the workspace). */
+  artifacts?: Array<{
+    fileId: string;
+    name: string;
+    relPath: string;
+    mime: string;
+    size: number;
+    kind: "plot" | "output";
+    href: string;
+  }>;
   traceEvents?: TraceEvent[];
 }> {
   if (input.signal?.aborted) throw new AgentModelHttpError("agent_model_request_aborted");
@@ -568,19 +594,32 @@ export async function runZhisheng(input: {
         // produced afterwards so results reach the workspace, /api/files and the
         // results dock instead of living only on the kernel host.
         let stagedInputs: string[] = [];
+        let skippedInputs: KernelSkippedInput[] = [];
+        let kernelInputLimit = kernelInputMaxBytes();
         let kernelSnapshot: Awaited<ReturnType<typeof snapshotKernelWorkdir>> = null;
         let kernelQuery = q;
         if (a1Transport === "kernel") {
-          const since = new Date(conv.createdAt.getTime() - 30 * 60 * 1000);
-          stagedInputs = await stageKernelProjectFiles(project.id, { query: q, since }).catch(() => []);
-          const facts = await describeKernelInputs(project.id, stagedInputs).catch(() => "");
-          // The kernel used to answer "画火山图" with a prose description and no
-          // file, so nothing could be delivered. Ask for a real artifact and keep
-          // server paths out of the answer.
-          const guidance =
-            "【交付要求】需要图/表/文件时，必须在执行环境里真正生成文件并保存到当前工作目录（图片用 matplotlib 保存 PNG，≥150 dpi），不要只在文字中描述图形。" +
-            "回答中只写结果文件名，不要写服务器内部路径或目录。";
-          kernelQuery = facts ? `${q}\n\n${facts}\n\n${guidance}` : `${q}\n\n${guidance}`;
+          const staging = await stageKernelProjectFiles(project.id, {
+            query: q,
+            attachmentIds: input.attachmentIds,
+          }).catch(() => ({ staged: [], skipped: [], maxBytes: kernelInputMaxBytes() }));
+          stagedInputs = staging.staged;
+          skippedInputs = staging.skipped;
+          kernelInputLimit = staging.maxBytes;
+          const facts = [
+            await describeKernelInputs(project.id, stagedInputs).catch(() => ""),
+            // Q1: an over-limit attached input is a reported fact, never a silent skip.
+            describeSkippedKernelInputs(skippedInputs, kernelInputLimit),
+          ]
+            .filter(Boolean)
+            .join("\n\n");
+          // Q3: only ask for a deliverable when this turn has attachments or the
+          // user explicitly asked for a 图/表/文件. Otherwise a greeting or a
+          // "你确定吗" follow-up re-runs the analysis and re-plots for nothing.
+          const guidance = shouldAppendDeliveryRequirement(q, input.attachmentIds?.length ?? 0)
+            ? KERNEL_DELIVERY_REQUIREMENT
+            : "";
+          kernelQuery = [q, facts, guidance].filter(Boolean).join("\n\n");
           kernelSnapshot = await snapshotKernelWorkdir().catch(() => null);
         }
         const worker = a1Transport === "loop" ? strictA1WorkerConfig(conv.id) : undefined;
@@ -623,8 +662,28 @@ export async function runZhisheng(input: {
             inputNames: stagedInputs,
           }).catch(() => []);
         }
+        // Q1 + Q6: the platform, not the model, owns the two user-facing facts
+        // about this turn: which inputs failed to load, and which result files
+        // actually exist. Both are appended deterministically so an answer can
+        // never hide an oversized upload or invent a delivered file.
+        let platformReply = redactA1Reply(strictTurn.reply);
+        const skippedNotice = formatSkippedKernelInputNotice(skippedInputs, kernelInputLimit);
+        if (skippedNotice) platformReply = platformReply ? `${platformReply}\n\n${skippedNotice}` : skippedNotice;
+        if (a1Transport === "kernel" && kernelSnapshot) {
+          platformReply = appendKernelResultSection(
+            platformReply,
+            formatKernelResultSection({
+              reply: platformReply,
+              artifacts: kernelArtifacts,
+              inputNames: stagedInputs,
+              knownInputNames: inventory.files
+                .filter((file) => file.kind !== "output" && file.kind !== "plot")
+                .map((file) => file.name),
+            }),
+          );
+        }
         scientific = {
-          reply: redactA1Reply(strictTurn.reply),
+          reply: platformReply,
           totalTokens: strictTurn.totalTokens,
           thinking: strictTurn.thinking,
         };

@@ -82,6 +82,11 @@ export type ChatTurnBody = {
   conversationId?: string;
   mode?: string;
   planId?: string;
+  /**
+   * Q1: project-file IDs of the uploads attached to THIS message. The kernel
+   * stages exactly these files; the server rejects a non-string/oversized list.
+   */
+  attachmentIds?: string[];
   /** Skill slugs attached in the composer; server resolves the bodies. */
   skills?: string[];
   clarification?: ClarificationSubmission;

@@ -43,6 +43,7 @@ import {
 } from "lucide-react";
 import { authHeaders } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
+import type { UploadedFile } from "@/lib/uploads/client";
 import { streamZhisheng, type A1StreamEvent, type ThinkingStep } from "@/lib/agent/stream-client";
 import {
   normalizeA1Events,
@@ -2452,6 +2453,11 @@ function ChatSession({
   const capturedFiles = useMemo(() => (captured?.results?.files ? capturedResultsToResultFiles(captured.results.files) : []), [captured]);
   const [messages, setMessages] = useState<ChatMessage[]>(() => (captured ? capturedMessagesToChat(captured.messages) : []));
   const [input, setInput] = useState("");
+  /**
+   * Q1: 本消息关联的附件（输入框上传成功后记下项目文件 id）。发送时随请求带上，
+   * 内核只加载这些文件；发送后清空，避免下一轮继续引用上一轮的附件。
+   */
+  const [pendingAttachments, setPendingAttachments] = useState<Array<{ id?: string; name: string }>>([]);
   const lastAssistantMessageId = [...messages].reverse().find((message) => message.role === "assistant")?.id;
   const [sending, setSending] = useState(false);
   /** Visible reasoning from the in-flight SSE turn, folded into the answer when done. */
@@ -2769,17 +2775,39 @@ function ChatSession({
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages, sending]);
 
+  /** Q1: remembers uploads made in the composer so the next send carries their IDs. */
+  const handleFilesUploaded = useCallback((files: UploadedFile[]) => {
+    setPendingAttachments((prev) => [
+      ...prev,
+      ...files.map((file) => ({ id: file.id, name: file.name })),
+    ]);
+  }, []);
+
   const send = useCallback(() => {
     const query = input.trim();
     if (!query || sending) return;
     const target = conversationId;
+    // Q1: the uploads made for this composer turn ride along with the message.
+    const attachmentIds = pendingAttachments
+      .map((attachment) => attachment.id)
+      .filter((id): id is string => typeof id === "string" && id.length > 0);
+    const attachmentNames = pendingAttachments.map((attachment) => attachment.name);
     setInput("");
+    setPendingAttachments([]);
     setSending(true);
     setElapsed(0);
     setLiveThinking([]);
     setLiveA1Events([]);
     setLiveTraceEvents([]);
-    setMessages((prev) => [...prev, { id: `local-${Date.now()}`, role: "user", content: query }]);
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `local-${Date.now()}`,
+        role: "user",
+        content: query,
+        ...(attachmentNames.length ? { attachments: attachmentNames.map((name) => ({ name })) } : {}),
+      },
+    ]);
 
     let settled = false;
     const finish = (error?: string) => {
@@ -2810,7 +2838,13 @@ function ChatSession({
     };
 
     streamRef.current = streamZhisheng(
-      { query, conversationId: target, autoStart: autoMode, modelTier },
+      {
+        query,
+        conversationId: target,
+        autoStart: autoMode,
+        modelTier,
+        ...(attachmentIds.length ? { attachmentIds } : {}),
+      },
       {
         onThinking: (step: ThinkingStep) => {
           if (conversationRef.current !== target) return;
@@ -2830,7 +2864,7 @@ function ChatSession({
         onAbort: () => finish(),
       } as unknown as Parameters<typeof streamZhisheng>[1],
     );
-  }, [autoMode, conversationId, input, loadCompute, loadFiles, loadMessages, modelTier, sending, t]);
+  }, [autoMode, conversationId, input, loadCompute, loadFiles, loadMessages, modelTier, pendingAttachments, sending, t]);
 
   /**
    * 提交澄清回答（真实 JSON 入口 POST /api/chat，`clarification` 专用路径）。
@@ -2993,6 +3027,7 @@ function ChatSession({
               onModelChange={setModelAnchor}
               tip={t(TIPS[tipIndex])}
               onFilesChanged={loadFiles}
+              onFilesUploaded={handleFilesUploaded}
               drawMolecule={drawMolecule}
               autoModeAvailable={autoModeAvailable}
             />

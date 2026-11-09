@@ -95,44 +95,123 @@ export function kernelA1Config(env: NodeJS.ProcessEnv = process.env): KernelA1Tr
 }
 
 /**
+ * Per-turn input ceiling. A5-a keeps 1 MiB until A5-b's streaming upload path
+ * decides the real ceiling; operators can raise it with
+ * BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES. Files above the ceiling are reported to
+ * the model and the user instead of being dropped silently.
+ */
+export const DEFAULT_KERNEL_INPUT_MAX_BYTES = 1024 * 1024;
+
+export function kernelInputMaxBytes(env: NodeJS.ProcessEnv = process.env): number {
+  const raw = env.BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES?.trim();
+  if (!raw) return DEFAULT_KERNEL_INPUT_MAX_BYTES;
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value <= 0) return DEFAULT_KERNEL_INPUT_MAX_BYTES;
+  return value;
+}
+
+/** One selected input that could not be loaded, with the reason to report. */
+export type KernelSkippedInput = {
+  name: string;
+  size: number;
+  reason: "too_large";
+};
+
+export type KernelStagedInputs = {
+  /** Sanitized file names actually copied into the kernel data_lake. */
+  staged: string[];
+  /** Selected inputs that were not loaded; never silently discarded. */
+  skipped: KernelSkippedInput[];
+  /** Ceiling used for this turn (bytes). */
+  maxBytes: number;
+};
+
+function formatBytes(bytes: number): string {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MiB`;
+  if (bytes >= 1024) return `${Math.round(bytes / 1024)} KiB`;
+  return `${bytes} B`;
+}
+
+/**
+ * Filename mention match used only when the turn carries no attachment IDs.
+ * Extensions are ignored so "airway_metadata" still finds airway_metadata.csv.
+ */
+function mentionsFileWithoutExtension(query: string, name: string): boolean {
+  const base = name.toLowerCase();
+  const stem = base.replace(/\.[a-z0-9]+$/i, "");
+  return (base.length > 2 && query.includes(base)) || (stem.length > 2 && query.includes(stem));
+}
+
+function usableFallbackInput(file: { size: bigint | number; kind: string }): boolean {
+  return Number(file.size) > 0 && file.kind !== "output" && file.kind !== "plot";
+}
+
+/**
  * Copy this turn's inputs into the upstream A1 kernel work_dir's
  * biomni_data/data_lake. The upstream A1 source then discovers them with its
  * normal data_lake prompt; no /inputs or artifact contract is used.
  *
- * Staging used to take the project's four newest inputs, which meant a parallel
- * conversation's upload silently became this turn's data (and a stale demo file
- * could outrank the real upload). A file named in the user's message always wins;
- * the fallback is the newest uploads from the last few hours only.
+ * A5-a: the chat send carries the project-file IDs of the uploads the user
+ * attached to *this* message, and those IDs are the only candidates. Selection
+ * used to fall back to the project's newest inputs, so a parallel
+ * conversation's upload (or a stale demo file) silently became this turn's
+ * data. Without attachments the only fallback is a filename mention in the
+ * message (extension-insensitive); there is deliberately no "newest files"
+ * fallback. A selected file above the size ceiling is returned in `skipped`
+ * (with the limit) so the facts block and the answer can say it was not
+ * loaded.
  */
 export async function stageKernelProjectFiles(
   projectId: string,
-  options?: { query?: string; since?: Date },
-): Promise<string[]> {
+  options?: { query?: string; attachmentIds?: string[] },
+): Promise<KernelStagedInputs> {
+  const maxBytes = kernelInputMaxBytes();
+  const empty: KernelStagedInputs = { staged: [], skipped: [], maxBytes };
   const config = kernelA1Config();
-  if (!config) return [];
-  const files = await prisma.projectFile.findMany({
-    where: { projectId },
-    orderBy: { createdAt: "desc" },
-    take: 40,
-    select: { id: true, name: true, relPath: true, sha256: true, size: true, kind: true, createdAt: true },
-  });
-  const usable = files.filter(
-    (file) => file.kind !== "output" && file.kind !== "plot" && file.size > 0 && file.size <= 1024 * 1024,
-  );
-  const query = (options?.query || "").toLowerCase();
-  const mentioned = query
-    ? usable.filter((file) => {
-        const base = file.name.toLowerCase();
-        return base.length > 2 && query.includes(base);
-      })
-    : [];
-  const sinceMs = options?.since ? options.since.getTime() : 0;
-  const recent = usable.filter((file) => file.createdAt.getTime() >= sinceMs);
-  const pool = mentioned.length ? mentioned : (recent.length ? recent : usable);
-  const selected = pool.slice(0, mentioned.length ? 3 : 2);
+  if (!config) return empty;
+  const select = { id: true, name: true, relPath: true, sha256: true, size: true, kind: true, createdAt: true } as const;
+  const attachmentIds = [...new Set((options?.attachmentIds ?? []).filter((id) => typeof id === "string" && id.length > 0))];
+
+  let selected: Array<{
+    id: string;
+    name: string;
+    relPath: string;
+    sha256: string;
+    size: bigint | number;
+    kind: string;
+    createdAt: Date;
+  }>;
+  if (attachmentIds.length) {
+    // The user explicitly attached these files to this message: use them and
+    // nothing else. A missing/foreign ID simply does not resolve (ownership is
+    // enforced by the projectId filter), and we never substitute other files.
+    const attached = await prisma.projectFile.findMany({
+      where: { projectId, id: { in: attachmentIds } },
+      select,
+    });
+    selected = attached.filter((file) => Number(file.size) > 0);
+  } else {
+    const files = await prisma.projectFile.findMany({
+      where: { projectId },
+      orderBy: { createdAt: "desc" },
+      take: 40,
+      select,
+    });
+    const query = (options?.query || "").toLowerCase();
+    selected = query
+      ? files.filter((file) => usableFallbackInput(file) && mentionsFileWithoutExtension(query, file.name))
+      : [];
+    selected = selected.slice(0, 3);
+  }
 
   const staged: string[] = [];
+  const skipped: KernelSkippedInput[] = [];
   for (const file of selected) {
+    const size = Number(file.size);
+    if (size > maxBytes) {
+      skipped.push({ name: file.name, size, reason: "too_large" });
+      continue;
+    }
     const name = file.name.replace(/[^A-Za-z0-9._-]/g, "_");
     if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(name)) continue;
     let bytes: Buffer;
@@ -151,7 +230,61 @@ export async function stageKernelProjectFiles(
     if (!response.ok) throw new Error("a1_kernel_input_failed");
     staged.push(name);
   }
-  return staged;
+  return { staged, skipped, maxBytes };
+}
+
+/**
+ * Q3 delivery requirement: append "must generate a file" only when this turn
+ * has attachments or the user explicitly asks for a 图/表/文件. Deterministic
+ * rules only — no model call. Greetings, follow-ups and "你确定吗" stay plain,
+ * otherwise the kernel re-runs an analysis and re-plots on every turn.
+ */
+export const KERNEL_DELIVERY_REQUIREMENT =
+  "【交付要求】需要图/表/文件时，必须在执行环境里真正生成文件并保存到当前工作目录（图片用 matplotlib 保存 PNG，≥150 dpi），不要只在文字中描述图形。" +
+  "回答中只写结果文件名，不要写服务器内部路径或目录。";
+
+/** "画个图"/"生成表格"/"给我 csv"/"要文件" etc. — a verb plus an artifact noun. */
+const ARTIFACT_REQUEST_RE =
+  /(?:画|绘制|绘|作图|做|生成|产出|输出|保存|导出|下载|整理|汇总|给我|提供|创建|写|出|来一?[张个份]?|加一?[张个份]?)[^。！？!?\n]{0,12}(?:图|图片|图表|图形|可视化|示意图|流程图|热图|火山图|柱状图|折线图|散点图|箱线图|plot|chart|figure|diagram|heatmap|png|svg|pdf|csv|tsv|xlsx|excel|表格|汇总表|附件|结果文件|文件|结果)/i;
+/** Bare "图呢"/"要有图"/"需要文件" — explicit even without a leading verb. */
+const BARE_ARTIFACT_DEMAND_RE = /(?:要有?|需要|必须|请给|给个|来个|加个)[^。！？!?\n]{0,4}(?:图|表|文件)|(?:图|表|文件)呢/;
+/** "不要图"/"无需生成文件" is not a request. */
+const NEGATED_ARTIFACT_RE = /(?:不要|不用|无需|不需要|别)[^。！？!?\n]{0,6}(?:图|表|文件)/;
+
+export function shouldAppendDeliveryRequirement(query: string, attachmentCount = 0): boolean {
+  if (attachmentCount > 0) return true;
+  const text = (query || "").trim();
+  if (!text) return false;
+  if (NEGATED_ARTIFACT_RE.test(text)) return false;
+  return ARTIFACT_REQUEST_RE.test(text) || BARE_ARTIFACT_DEMAND_RE.test(text);
+}
+
+/**
+ * Facts block for inputs that were selected but not loaded. Must contain the
+ * exact sentence 文件过大，未载入执行环境; the same fact is appended to the
+ * answer so the user is told, even when the model ignores the fact block.
+ */
+export function describeSkippedKernelInputs(skipped: KernelSkippedInput[], maxBytes = kernelInputMaxBytes()): string {
+  if (!skipped.length) return "";
+  return [
+    "【未载入执行环境的输入文件】",
+    ...skipped.map(
+      (input) =>
+        `- ${input.name}：文件过大，未载入执行环境（${formatBytes(input.size)}，本轮上限 ${formatBytes(maxBytes)}）。不要假设已读取该文件。`,
+    ),
+  ].join("\n");
+}
+
+/** User-visible notice appended to the answer for every skipped input. */
+export function formatSkippedKernelInputNotice(skipped: KernelSkippedInput[], maxBytes = kernelInputMaxBytes()): string {
+  if (!skipped.length) return "";
+  return [
+    "【输入文件提示】",
+    ...skipped.map(
+      (input) =>
+        `- ${input.name}：文件过大，未载入执行环境（${formatBytes(input.size)}，上限 ${formatBytes(maxBytes)}），本轮回答未使用该文件。`,
+    ),
+  ].join("\n");
 }
 
 /** Delimiter that actually occurs most in the first line (never a guess). */
@@ -172,13 +305,30 @@ export function detectDelimiter(line: string): "," | "\t" | ";" | "|" | null {
 
 const DELIMITER_LABEL: Record<string, string> = { ",": "逗号分隔", "\t": "制表符分隔", ";": "分号分隔", "|": "竖线分隔" };
 
+/** Q4: the facts block shows the first lines verbatim so the model stops guessing values. */
+export const KERNEL_FACTS_FIRST_LINES = 5;
+export const KERNEL_FACTS_LINE_MAX_CHARS = 200;
+export const KERNEL_FACTS_NO_VALUES_SENTENCE = "执行代码读取之前，不得描述文件中的数值";
+
+/** Extensions whose bytes are readable text; anything else gets no facts block. */
+const KERNEL_FACTS_TEXT_EXTENSIONS = /\.(csv|tsv|txt|json|md)$/i;
+
+/** Truncate one source line for the facts block (code points counted, ellipsis added). */
+export function truncateFactLine(line: string, maxChars = KERNEL_FACTS_LINE_MAX_CHARS): string {
+  const characters = Array.from(line);
+  if (characters.length <= maxChars) return line;
+  return characters.slice(0, maxChars).join("") + "…";
+}
+
 /**
  * Deterministic facts about the files just staged into the kernel.
  *
  * The model used to run `pd.read_csv(path)`, see one column, and then guess the
  * separator in its answer ("制表符分隔") even when the file was comma-separated.
- * The bytes are already on our side, so measure the real delimiter/header here
- * and hand the model a fact block instead of letting it infer one.
+ * It also described cell values before running any code. The bytes are already
+ * on our side, so measure the real delimiter/header here and hand the model the
+ * first lines plus an explicit "do not describe values before executing code"
+ * rule instead of letting it infer one.
  */
 export async function describeKernelInputs(projectId: string, names: string[]): Promise<string> {
   if (!names.length) return "";
@@ -187,32 +337,46 @@ export async function describeKernelInputs(projectId: string, names: string[]): 
     orderBy: { createdAt: "desc" },
     select: { name: true, relPath: true, size: true },
   });
+  const maxBytes = kernelInputMaxBytes();
   const seen = new Set<string>();
   const lines: string[] = [];
   for (const row of rows) {
     if (seen.has(row.name)) continue;
     seen.add(row.name);
     const size = Number(row.size);
-    if (!/\.(csv|tsv|txt)$/i.test(row.name) || size <= 0 || size > 1024 * 1024) continue;
+    if (!KERNEL_FACTS_TEXT_EXTENSIONS.test(row.name) || size <= 0 || size > maxBytes) continue;
     let text: string;
     try {
       text = (await readFile(blobPath(row.relPath.split("/")))).toString("utf8");
     } catch {
       continue;
     }
-    const all = text.split(/\r?\n/).filter((line) => line.length > 0);
+    const all = text.split(/\r?\n/).filter((line) => line.trim().length > 0);
     if (!all.length) continue;
+    const firstLines = all
+      .slice(0, KERNEL_FACTS_FIRST_LINES)
+      .map((line) => truncateFactLine(line));
     const delimiter = detectDelimiter(all[0]);
-    if (!delimiter) continue;
-    const columns = all[0].split(delimiter).map((cell) => cell.replace(/^"|"$/g, "").trim()).filter(Boolean);
-    if (columns.length < 2) continue;
-    const dataRows = Math.max(0, all.length - 1);
-    lines.push(`- ${row.name}：${DELIMITER_LABEL[delimiter]}，列名 ${columns.join("、")}，数据 ${dataRows} 行`);
+    const columns = delimiter
+      ? all[0].split(delimiter).map((cell) => cell.replace(/^"|"$/g, "").trim()).filter(Boolean)
+      : [];
+    const header =
+      delimiter && columns.length >= 2
+        ? `- ${row.name}：平台存储副本为${DELIMITER_LABEL[delimiter]}，列名 ${columns.join("、")}，数据 ${Math.max(0, all.length - 1)} 行`
+        : `- ${row.name}：未识别为表格（按原文给出前 ${firstLines.length} 行）`;
+    lines.push(
+      [
+        header,
+        `  前 ${firstLines.length} 行原文（每行最多 ${KERNEL_FACTS_LINE_MAX_CHARS} 字符）：`,
+        ...firstLines.map((line) => `  ${line}`),
+      ].join("\n"),
+    );
   }
   if (!lines.length) return "";
   return [
     "【服务器实测的输入文件事实（列名与行数以此为准，不要猜测）】",
-    ...lines.map((line) => line.replace("：", "：平台存储副本为")),
+    ...lines,
+    `${KERNEL_FACTS_NO_VALUES_SENTENCE}。`,
     "说明文件格式时：列名、行数按上述事实；不要断言用户原始文件的分隔符（平台上传时会规范化存储副本）；不要输出服务器内部路径或目录名。",
   ].join("\n");
 }
