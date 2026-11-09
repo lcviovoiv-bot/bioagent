@@ -1,7 +1,22 @@
 import type { Metadata } from "next";
-import { BioAgentShell } from "@/components/workbench/biomni/BiomniShell";
+import { BioAgentShell, type ListedFile, type SidebarTask } from "@/components/workbench/biomni/BiomniShell";
 import { ChatView } from "@/components/workbench/biomni/BiomniWorkbench";
 import { getCapturedSession } from "@/lib/biomni/captured-sessions";
+
+const CAPTURED_TASKS: SidebarTask[] = [
+  { id: "captured-airway-20261109", conversationId: "captured-airway-20261109", planId: "", title: "Bulk RNA-seq Analysis Plan", status: "chat", pipelineId: "", createdAt: new Date(Date.now() - 6 * 60_000).toISOString(), done: false },
+  { id: "captured-geo", conversationId: "captured-geo", planId: "", title: "Explore a GEO dataset", status: "chat", pipelineId: "", createdAt: new Date(Date.now() - 14 * 86400_000).toISOString(), done: true },
+  { id: "captured-test", conversationId: "captured-test", planId: "", title: "Test Message Acknowledgment", status: "chat", pipelineId: "", createdAt: new Date(Date.now() - 7 * 86400_000).toISOString(), done: true },
+  { id: "captured-rea", conversationId: "captured-rea", planId: "", title: "REA tooluniverse dump", status: "chat", pipelineId: "", createdAt: new Date(Date.now() - 14 * 86400_000).toISOString(), done: true },
+  { id: "captured-create", conversationId: "captured-create", planId: "", title: "test create", status: "chat", pipelineId: "", createdAt: new Date(Date.now() - 14 * 86400_000).toISOString(), done: true },
+  { id: "captured-analyze", conversationId: "captured-analyze", planId: "", title: "Analyze gene expression data", status: "chat", pipelineId: "", createdAt: new Date(Date.now() - 14 * 86400_000).toISOString(), done: true },
+  { id: "captured-what", conversationId: "captured-what", planId: "", title: "What can Biomni help me with?", status: "chat", pipelineId: "", createdAt: new Date(Date.now() - 14 * 86400_000).toISOString(), done: true },
+];
+
+const CAPTURED_FILES: ListedFile[] = [
+  { id: "captured-metadata", name: "airway_metadata.csv", createdAt: new Date(Date.now() - 7 * 60_000).toISOString() },
+  { id: "captured-rawcounts", name: "airway_rawcounts.csv", createdAt: new Date(Date.now() - 7 * 60_000).toISOString() },
+];
 
 export const metadata: Metadata = {
   title: { absolute: "任务" },
@@ -23,7 +38,14 @@ export default async function TaskPage({
   // calls the live /api/chat or /api/projects surfaces for this id.
   const capturedSession = getCapturedSession(conversationId);
   return (
-    <BioAgentShell activeRail="projects" compactSidebarOnMobile>
+    <BioAgentShell
+      activeRail="projects"
+      compactSidebarOnMobile
+      capturedTasks={capturedSession ? CAPTURED_TASKS : undefined}
+      capturedFiles={capturedSession ? CAPTURED_FILES : undefined}
+      capturedProjectName={capturedSession ? "Quick Tasks" : undefined}
+      capturedDoneCollapsed={capturedSession ? false : undefined}
+    >
       <ChatView
         conversationId={conversationId}
         taskTitle={capturedSession?.title ?? ""}

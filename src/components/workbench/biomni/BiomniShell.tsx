@@ -103,6 +103,10 @@ export function BioAgentShell({
   onOpenFile,
   compactSidebarOnMobile = false,
   hideSidebar = false,
+  capturedTasks,
+  capturedFiles,
+  capturedProjectName,
+  capturedDoneCollapsed,
 }: {
   activeRail: RailKey;
   children: ReactNode;
@@ -114,6 +118,11 @@ export function BioAgentShell({
   onOpenFile?: (name: string) => void;
   compactSidebarOnMobile?: boolean;
   hideSidebar?: boolean;
+  /** Read-only replay: override the API-backed sidebar with captured data. */
+  capturedTasks?: SidebarTask[];
+  capturedFiles?: ListedFile[];
+  capturedProjectName?: string;
+  capturedDoneCollapsed?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -122,17 +131,19 @@ export function BioAgentShell({
   /** 桌面侧栏是否收起：收起后只留 44px 窄条，点里面的按钮再展开 */
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => sidebarCollapsedCache ?? false);
 
-  const [tasks, setTasks] = useState<SidebarTask[]>([]);
-  const [files, setFiles] = useState<ListedFile[]>([]);
+  const [tasks, setTasks] = useState<SidebarTask[]>(capturedTasks ?? []);
+  const [files, setFiles] = useState<ListedFile[]>(capturedFiles ?? []);
   const [initials, setInitials] = useState("CL");
   const [profile, setProfile] = useState<{ name: string; email: string }>({
     name: "",
     email: "",
   });
-  const [project, setProject] = useState<{ id: string; name: string } | null>(null);
+  const [project, setProject] = useState<{ id: string; name: string } | null>(
+    capturedProjectName ? { id: "captured", name: capturedProjectName } : null,
+  );
   const [tasksCollapsed, setTasksCollapsed] = useState(false);
   /** 已完成的历史任务默认折叠：答完的任务不该继续占据「等待输入」。 */
-  const [doneCollapsed, setDoneCollapsed] = useState(true);
+  const [doneCollapsed, setDoneCollapsed] = useState(capturedDoneCollapsed ?? true);
   const [driveCollapsed, setDriveCollapsed] = useState(false);
   const [driveTab, setDriveTab] = useState<"uploads" | "results">("uploads");
   const [uploading, setUploading] = useState(false);
@@ -170,6 +181,12 @@ export function BioAgentShell({
   }, []);
 
   const load = useCallback(async () => {
+    if (capturedTasks || capturedFiles || capturedProjectName) {
+      if (capturedTasks) setTasks(capturedTasks);
+      if (capturedFiles) setFiles(capturedFiles);
+      if (capturedProjectName) setProject({ id: "captured", name: capturedProjectName });
+      return;
+    }
     try {
       const [meRes, projectsRes, tasksRes] = await Promise.all([
         fetch("/api/auth/me", { headers: authHeaders() }),
@@ -209,7 +226,7 @@ export function BioAgentShell({
     } catch {
       /* 侧栏数据缺失不影响主内容 */
     }
-  }, [router]);
+  }, [capturedFiles, capturedProjectName, capturedTasks, router]);
 
   useEffect(() => {
     void load();
