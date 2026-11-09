@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/geo/json-ld";
 import { Toaster } from "@/components/ui/sonner";
+import { MaintenanceBanner } from "@/components/runtime/maintenance-banner";
 import { ThemeProvider } from "@/components/theme-provider";
 import { LocaleProvider } from "@/lib/i18n";
 import { readLocale } from "@/lib/i18n/server";
@@ -43,6 +44,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={locale === "en" ? "en" : "zh-CN"} className="h-full" suppressHydrationWarning>
       <body className="min-h-full bg-background text-foreground antialiased">
+        <MaintenanceBanner />
         <JsonLd data={siteJsonLd()} />
         <ThemeProvider>
           <LocaleProvider initialLocale={locale}>

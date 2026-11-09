@@ -20,7 +20,7 @@
 | WP7-f 定时任务 | `CRON_JOBS` | 无（`cron` 仅出现在 `module-references.json` 与 `ingest-pubmed.ts` 的无关字符串） | `none` | 无调度器、无任务表、无预算、无连续失败停用 | 先加任务表 + 调度器 + 每任务预算（prisma 迁移，安全审查） |
 | WP7-g 分子绘制 | `DRAW_MOLECULE` | 无（`ketcher` 0 命中） | `none` | 无编辑器依赖 | 先评估 Ketcher（Apache-2.0）许可与包体积，再引入为独立懒加载组件 |
 | WP7-h AI 标识与合规 | `AI_DISCLAIMER`、`EU_AI_ACT_CONTROLS` | 只有文案层：`src/app/terms/page.tsx`、`PipelinesView.tsx`、`AtlasSurface.tsx` 的 disclaimer 文本；`ai_disclosure` 0 命中 | `none` | `Message` 表没有 `ai_disclosure` 字段，界面没有逐条标识 | prisma 迁移（新增、可回滚）+ 消息字段 + UI 徽标；安全审查 |
-| WP7-i 维护公告 | `MAINTENANCE_MODE/MESSAGE/END_TIME` | **本轮已实现**：`src/lib/runtime/maintenance.ts`、`src/app/api/health/route.ts` | `implemented`（配置 + 健康端点） | 还没有消费它的 UI 横幅（下一步：页面级 server 读取 + banner，需先定动态渲染策略） | 已完成第一步；第二步做 banner + 写操作 gate |
+| WP7-i 维护公告 | `MAINTENANCE_MODE/MESSAGE/END_TIME` | `src/lib/runtime/maintenance.ts`、`src/lib/runtime/maintenance-view.ts`、`src/components/runtime/maintenance-banner.tsx`（挂在根 layout）、`src/app/api/health/route.ts` | `implemented`（配置 + 端点 + 横幅） | 横幅只提示，**还没拦写操作**（上传/提交/聊天写接口未按 `maintenance.enabled` 拒绝） | 下一步：写操作 gate（路由层返回 503 `maintenance_mode`） |
 | WP7-j 企业功能 | `ORG_SWITCHER`、`ENTERPRISE_*`、`CUSTOMER_BUCKETS*` | 组织模型与 API 已存在：`src/app/api/organizations/route.ts`、`invitations/*`；`OrgSwitcher` 0 命中 | `ui-only` | 没有组织切换器 UI；没有企业上传提示；没有客户自带存储桶 | 先做组织切换器（读现有 organizations API），企业上传提示随后 |
 | WP7-k 其他能力开关 | `ENABLE_APPS`、`ENABLE_CLOUD_STORAGE`、`USE_HPC_PIPELINES`、`SESSION_DETAIL_SOURCE`、`DOCS_URL` | 能力本体都有：Apps iframe（`AtlasView.tsx`）、上传/云盘（`src/app/api/uploads/init/route.ts` 等 4 条、`src/app/api/files/route.ts` 等 7 条）、HPC/天河、文档站（`src/app/docs`）；**本轮新增** `src/lib/runtime/capabilities.ts` | `implemented`（开关已可配置） | 5 个入口还没改成读 registry（能力可查询，但还没有消费方去关闭渲染） | 已完成注册表 + `/api/health` 暴露；下一步逐个把入口改成读 `readCapabilities()` |
 | WP7-l 观测 | `PRODUCT_ANALYTICS`、`DEV_RAW_TOKEN_USAGE`、`SENTRY_DSN`、`PYLON_APP_ID`、`METICULOUS_RECORDING_TOKEN` | 无（`sentry` 0 命中；`analytics` 11 个文件均为业务统计，不是事件埋点） | `none` | 无事件总线、无错误上报、无 token 用量调试页 | 先内部事件总线（只写库/日志），再接 provider |
@@ -63,3 +63,14 @@
 
 - 这 35 个开关的**界面抓取证据**大多只有开关名（见 `docs/biomni-parity/FLAGS-35-MAP.md`，replicate 29 / n/a 1 / n/a-infra 5，其中 20 个 replicate 项没有实现）。没有截图的功能只能做到"入口与行为对齐"，PR 的 Not claimed 必须写明"无像素参照"。
 - U1（付费账号）未决，写操作/运行中状态仍无参照；U2（模型策略）未决，影响 WP7-a 的档位设计。
+### 3.3 维护横幅的渲染策略（本轮决策）
+
+`process.env` 在静态渲染页会被**构建期内联**，所以"让根 layout 读 env"等于又回到 Biomni"改一次要重建"的行为。三个候选：
+
+| 方案 | 结论 | 原因 |
+|---|---|---|
+| 根 layout `force-dynamic` | 不采用 | 营销/文档页会全部失去静态化与 CDN 缓存，代价远大于一个横幅 |
+| middleware | 不采用 | 引入全站请求拦截层；要"只显示横幅"还得再回传 header，爆炸半径大 |
+| **client 拉 `/api/health`** | **采用** | 横幅是非关键 UI，静态页也能生效；dev/build 都只读运行期 env；额外代价是每页一次小请求（`no-store`） |
+
+实现：`src/components/runtime/maintenance-banner.tsx`（"use client"）在根 layout 挂载，挂载后 `fetch("/api/health", { cache: "no-store" })`；载荷形状做防御性解析；按 `sessionStorage` 记住"本条公告已关闭"（key 由 message+endTime 组成，换一条公告会重新出现）；`maintenance-view.ts` 放纯文案与 dismissal key，供测试直接覆盖。SSR 阶段渲染 `null`，无 hydration 噪声。
