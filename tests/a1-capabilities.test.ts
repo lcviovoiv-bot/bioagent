@@ -124,7 +124,7 @@ describe("strict A1 system prompt boundary", () => {
     assert.match(prompt, /data_lake/);
     assert.match(prompt, /external_network/);
     assert.match(prompt, /gpu/);
-    assert.match(prompt, /never claim full Biomni parity/i);
+    assert.match(prompt, /never claim full BioAgent parity/i);
     assert.match(prompt, /c1/);
   });
 
