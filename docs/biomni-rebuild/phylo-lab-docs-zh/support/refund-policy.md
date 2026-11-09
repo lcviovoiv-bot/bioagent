@@ -1,95 +1,91 @@
-> 本页中文译文暂未完成，以下为英文原文。
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+# 退款政策
 
-# Refund Policy
+> 付费 BioAgent 套餐何时符合退款条件，以及如何申请
 
-> When paid BioAgent plans qualify for a refund and how to request one
+**生效日期：** 2026 年 9 月 30 日
 
-**Effective date:** September 30, 2026
+本政策适用于通过 Phylo 购买的付费 BioAgent 自助套餐（包括 Pro、Team、月付、年付与学术折扣套餐）。企业、试点、SOW、发票、PO 或自定义合同客户按其签署协议中的条款执行。
 
-This policy applies to paid BioAgent self-serve plans purchased through Phylo (including Pro, Team, monthly, annual, and academic-discounted plans). Enterprise, pilot, SOW, invoice, PO, or custom-contract customers are governed by the terms in their signed agreement.
+## 取消
 
-## Cancellation
+* 你可以随时在 **设置 → 用量与账单** 取消自助订阅。
+* 取消会停止后续续费。除非根据本政策批准退款，否则你将继续使用付费套餐直到当前计费周期结束。
+* 我们不会自动对周期中途取消按比例退款。
+* 联系团队按下列条件处理退款前，请再次确认你已取消订阅。
 
-* You can cancel a self-serve subscription at any time from **Settings → Usage & Billing**.
-* Cancellation stops future renewals. Unless a refund is approved under this policy, you will keep access to the paid plan through the end of the current billing period.
-* We do not automatically prorate mid-cycle cancellations.
-* Please double check that you have cancelled your subscription before reaching out to our team to process a refund according to the qualifications below.
+## 退款准则
 
-## Refund Guidelines
+当以下**所有**条件都满足时，我们可能为当前计费周期提供全额退款：
 
-We may provide a full refund for the current billing period when **all** of the following are true:
+1. **及时申请。** 退款申请在月付套餐付款后 **3 天内** 提交，或年付套餐 **14 天内** 提交。资格以收到申请的时间为准，即使支持团队在适用窗口关闭后才审核。
+2. **用量极少。** 自扣费以来，账户对 BioAgent 的使用极少。退款资格由 Phylo 根据智能体运行、任务与工作流执行、额度消耗、付费算力、HPC 以及其他计量平台资源自行判定。
+3. **账户状态良好。** 账户未因违反服务条款、滥用、安全、欺诈或支付违规而被暂停、终止或审查。
+4. **该周期首次退款。** 申请不是同一订阅周期的重复退款请求，也不是「订阅—使用—退款」的模式行为。
 
-1. **Timely request.** The refund request was submitted within **3 days** of the payment for a monthly plan or within **14 days** for an annual plan. Eligibility is based on the time the request is received, even if Support reviews it after the applicable window has closed.
-2. **Minimal usage.** Since the charge, the account has had minimal use of BioAgent. Refund eligibility is determined at Phylo’s discretion based on agent runs, task and workflow execution, credit consumption, paid compute, HPC, and other metered platform resources.
-3. **Good standing.** The account is not suspended, terminated, or under review for a Terms of Service, abuse, security, fraud, or payment violation.
-4. **First refund for the period.** The request is not a repeated refund request for the same subscription period or a pattern of subscribe-use-refund behavior.
+## 计费错误
 
-## Billing Errors
+对于**计费错误**造成的扣费，我们可能退款或更正，包括：
 
-We may refund or correct charges caused by **billing mistakes**, including:
+* 同一订阅或交易被重复扣费；
+* 扣费金额错误；
+* 在已确认取消后仍被扣费；
+* 被按错误的套餐或计费周期扣费；
+* 购买时本符合学术折扣条件，却被按错误的学术/非学术价格扣费。
 
-* You received a duplicate charge for the same subscription or transaction;
-* You were charged the wrong amount;
-* You were charged after a confirmed cancellation;
-* You were charged for the wrong plan or billing interval;
-* You were charged under the wrong academic/non-academic price when you were eligible for the academic discount at the time of purchase.
+如果问题属于学术折扣或机构资格，请使用应关联到账户的邮箱地址与机构信息联系 [support@phylo.bio](mailto:support@phylo.bio)。
 
-If the issue is an academic discount or institution eligibility problem, please contact [support@phylo.bio](mailto:support@phylo.bio) with the email address and institution that should be associated with the account.
+## 服务问题
 
-## Service Issues
+由于 BioAgent 的使用涉及智能体工作流、模型调用、额度消耗、算力与长时间任务，服务问题的退款会逐案审核。
 
-Because BioAgent usage can involve agentic workflows, model calls, credit consumption, compute, and long-running tasks, refunds for service issues are reviewed case by case.
+在以下情况下，我们可能提供退款、部分退款或服务抵扣：
 
-We may provide a refund, partial refund, or service credit when:
+* Phylo 端的持续故障或平台缺陷导致付费套餐无法正常使用；
+* 计费或用量计量问题错误消耗额度或阻止访问；
 
-* A sustained Phylo-side outage or platform defect prevented normal use of the paid plan;
-* A billing or usage-metering issue incorrectly consumed credits or blocked access;
+对于以下情况，我们通常**不**提供退款：
 
-We generally do **not** provide refunds for:
+* AI 生成输出的正常波动；
+* 用户错误、错误提示词或不合适的上传数据；
+* 产品中已披露的正常排队、速率限制或用量限制；
+* 在大量消耗额度、算力或任务后的不满意；
+* 超出 Phylo 合理控制范围的第三方模型或基础设施行为，除非它造成了实质性的 Phylo 端服务故障。
 
-* Expected variability in AI-generated outputs;
-* User errors, incorrect prompts, or unsuitable uploaded data;
-* Normal queueing, rate limits, or usage limits disclosed in the product;
-* Dissatisfaction after substantial credit, compute, or task usage;
-* Third-party model or infrastructure behavior outside Phylo’s reasonable control, unless it caused a material Phylo-side service failure.
+## Team 套餐
 
-## Team Plans
+对于 Team 套餐：
 
-For Team plans:
+* 退款资格基于整个工作区或团队的使用情况，而不仅是计费管理员的账户。
+* 如果任何团队成员在计费周期内实质性使用了付费额度、任务、智能体、算力或其他付费资源，套餐可能不再符合全额退款条件。
+* 席位添加、升级或套餐变更若及时申请，且与新增席位或升级权益相关的使用很少或没有使用，可能获得退款或抵扣。
 
-* Refund eligibility is based on usage across the entire workspace or team, not only the billing admin’s account.
-* If any team member has materially used paid credits, tasks, agents, compute, or other paid resources during the billing period, the plan may no longer qualify for a full refund.
-* Seat additions, upgrades, or plan changes may be refunded or credited if requested promptly and there was little or no usage associated with the added seats or upgraded entitlement.
+## 企业、发票、PO 与自定义协议
 
-## Enterprise, Invoice, PO, and Custom Agreements
+企业、试点、发票、采购订单、预付费额度、承诺用量、单租户或自定义部署客户，按适用的已签署订单、MSA、SOW 或其他书面协议处理。
 
-Enterprise, pilot, invoice, purchase-order, prepaid-credit, committed-usage, single-tenant, or custom-deployment customers are handled under the applicable signed order form, MSA, SOW, or other written agreement.
+除非协议另有规定：
 
-Unless the agreement says otherwise:
+* 实施费、入驻费、预付费额度、承诺用量与自定义部署费不予退还；
+* 未使用的承诺额度不会自动退还；
+* 服务抵扣、结转或其他补救措施可能按合同或由 Phylo 自行决定提供。
 
-* Implementation fees, onboarding fees, prepaid credits, committed usage, and custom deployment fees are non-refundable;
-* Unused committed credits are not automatically refundable;
-* Service credits, rollovers, or other remedies may be offered according to the contract or at Phylo’s discretion.
+## 如何申请退款
 
-## How to Request a Refund
+申请退款请联系 Phylo 支持（[support@phylo.bio](mailto:support@phylo.bio)），并提供：
 
-To request a refund, contact Phylo Support ([support@phylo.bio](mailto:support@phylo.bio)) with:
+* 与账户关联的邮箱地址，Team 套餐请提供管理员邮箱；
+* 扣费日期与金额；
+* 对申请的简要说明；
+* 确认自扣费以来套餐是否被使用；以及
+* 任何支持性截图、发票或取消确认。
 
-* The email address associated with the account, or the admin email for a Team plan;
-* The charge date and amount;
-* A brief explanation of the request;
-* Confirmation of whether the plan has been used since the charge; and
-* Any supporting screenshots, invoices, or cancellation confirmations.
+批准的退款会退回原支付方式。处理时间因支付提供方与银行而异，可能需要数个工作日。
 
-Approved refunds are returned to the original payment method. Processing times vary by payment provider and bank and may take several business days.
+## Phylo 的裁量权
 
-## Phylo’s Discretion
-
-Phylo may approve, deny, partially approve, or provide service credit for refund requests based on account history, usage, billing records, service availability, and the specific circumstances of the request. This policy is intended to be fair to customers while accounting for the real costs of agent runs, credits, compute, and other platform resources consumed through BioAgent.
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+Phylo 可能根据账户历史、使用情况、计费记录、服务可用性与申请的具体情况，批准、拒绝、部分批准退款请求或提供服务抵扣。本政策旨在公平对待客户，同时考虑 BioAgent 实际消耗的智能体运行、额度、算力及其他平台资源的真实成本。
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

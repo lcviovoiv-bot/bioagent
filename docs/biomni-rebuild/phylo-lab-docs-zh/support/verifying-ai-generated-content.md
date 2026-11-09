@@ -1,67 +1,49 @@
-> 本页中文译文暂未完成，以下为英文原文。
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+# 核验 AI 生成内容
 
-# Verifying AI-Generated Content
+> 如何用免费工具检查内容是否来自 BioAgent
 
-> How to check whether content came from BioAgent, using free tools
-
-BioAgent is an AI system. Its responses, reports, figures, and code are generated
-by AI models. On deployments that enable EU AI Act transparency controls,
-BioAgent also marks this output in machine-readable ways. This page explains
-those markers and how anyone can check for them, free of charge.
+BioAgent 是 AI 系统。它的回答、报告、图表与代码由 AI 模型生成。在启用 EU AI Act 透明度控制的部署中，BioAgent 还会以机器可读的方式标记这些输出。本页说明这些标记，以及任何人如何免费检查它们。
 
 > [!NOTE]
 >
-> These markers are enabled per deployment. If you are unsure whether your
-> workspace has them, ask your administrator or
-> [contact support](https://bioagent.cloud/docs/support/customer-support.md).
+> 这些标记按部署启用。如果不确定你的工作区是否启用了它们，请询问管理员或[联系支持](https://bioagent.cloud/docs/support/customer-support.md)。
 
-## What BioAgent marks
+## BioAgent 标记什么
 
-| Where the content is | Marker | How to check |
+| 内容所在位置 | 标记 | 如何检查 |
 | - | - | - |
-| Results copied to My Drive or a Project Drive, and images BioAgent generates | Object metadata `ai-generated: true` and `generator: bioagent`, plus `task-id` and `model-id` where known | The response headers when downloading the file from BioAgent: `x-amz-meta-ai-generated`, `x-amz-meta-generator` |
-| Results downloaded as a ZIP | Response headers `X-AI-Generated: true` and `X-AI-Generator: bioagent` | Your browser's network inspector while downloading |
-| Messages and result listings from the BioAgent API and MCP server | An `ai_disclosure` object: `{"is_ai_generated": true, "generator": "bioagent", ...}` | Read the field in the JSON response. See the [API quickstart](https://bioagent.cloud/docs/api/quickstart.md). |
-| Shared session links | A top-level `ai_disclosure` object on the replay payload (no task or model identifiers) | Read the field in the JSON response |
-| Generated images | C2PA Content Credentials embedded by the image model provider, which BioAgent stores unchanged | [Content Credentials Verify](https://contentcredentials.org/verify) or `c2patool <file>` |
-| Text written by Claude models | An imperceptible watermark applied by Anthropic | Anthropic has announced a detection tool but has not released it publicly yet |
+| 复制到「我的云盘」或项目云盘的结果，以及 BioAgent 生成的图片 | 对象元数据 `ai-generated: true` 与 `generator: bioagent`，以及已知时的 `task-id` 与 `model-id` | 从 BioAgent 下载文件时的响应头：`x-amz-meta-ai-generated`、`x-amz-meta-generator` |
+| 以 ZIP 下载的结果 | 响应头 `X-AI-Generated: true` 与 `X-AI-Generator: bioagent` | 下载时查看浏览器的网络检查器 |
+| BioAgent API 与 MCP 服务器返回的消息与结果列表 | 一个 `ai_disclosure` 对象：`{"is_ai_generated": true, "generator": "bioagent", ...}` | 读取 JSON 响应中的字段。见[API 快速开始](https://bioagent.cloud/docs/api/quickstart.md)。 |
+| 共享会话链接 | 重放载荷上的顶层 `ai_disclosure` 对象（不含任务或模型标识符） | 读取 JSON 响应中的字段 |
+| 生成的图片 | 图像模型提供方嵌入的 C2PA Content Credentials，BioAgent 原样保存 | [Content Credentials Verify](https://contentcredentials.org/verify) 或 `c2patool <file>` |
+| Claude 模型撰写的文本 | Anthropic 施加的不可见水印 | Anthropic 已宣布检测工具，但尚未公开发布 |
 
-## Checking a download
+## 检查一次下载
 
-The labels are HTTP response headers, so check them while downloading from
-BioAgent. For a file download link, this fetches the file (GET), prints the
-headers, and discards the body:
+这些标记是 HTTP 响应头，因此请在从 BioAgent 下载时检查。对于文件下载链接，下面的命令会发起 GET 下载、打印响应头并丢弃响应体：
 
 ```bash theme={null}
-# Replace the URL with a download link from BioAgent.
+# 把 URL 替换为 BioAgent 的下载链接。
 curl -s -D - -o /dev/null "<download-url>" | grep -i -E "x-amz-meta-ai-generated|x-ai-generated|x-amz-meta-generator"
 ```
 
-For a ZIP downloaded while signed in, use your browser's network inspector and
-look at the download request's response headers.
+对于登录状态下下载的 ZIP，请使用浏览器的网络检查器查看下载请求的响应头。
 
-For an image, upload it to [contentcredentials.org/verify](https://contentcredentials.org/verify)
-or run the open-source [`c2patool`](https://github.com/contentauth/c2pa-rs/tree/main/cli):
+对于图片，可将其上传到 [contentcredentials.org/verify](https://contentcredentials.org/verify)，或运行开源工具 [`c2patool`](https://github.com/contentauth/c2pa-rs/tree/main/cli)：
 
 ```bash theme={null}
 c2patool figure.png
 ```
 
-## Limits
+## 局限
 
-* File labels and download headers exist only on the response from BioAgent.
-  They are not written into the file, so a saved copy, even an unchanged one,
-  does not carry them.
-* Marks embedded in the content (C2PA in images, text watermarks) travel with
-  it, but re-saving, converting, screenshotting, or copying text into another
-  document can remove them.
-* Text watermarks may not survive heavy editing, paraphrasing, or translation.
-  A missing marker does not prove that content was written by a person.
-* Files you upload yourself are never marked.
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+* 文件标记与下载响应头只存在于 BioAgent 的响应中。它们不会写入文件，因此即使保存的副本未被修改，也不携带这些标记。
+* 嵌入内容中的标记（图片中的 C2PA、文本水印）会随内容一起传播，但重新保存、转换、截图，或把文本复制到另一份文档中可能会移除它们。
+* 文本水印可能无法在大量编辑、改写或翻译后保留。缺少标记并不能证明内容由人类撰写。
+* 你自己上传的文件永远不会被标记。
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

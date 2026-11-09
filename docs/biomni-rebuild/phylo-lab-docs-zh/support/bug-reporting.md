@@ -1,49 +1,42 @@
-> 本页中文译文暂未完成，以下为英文原文。
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+# 报告问题
 
-# Report a Bug
+> 提交 BioAgent 团队排查产品问题所需的细节
 
-> Send the details the BioAgent team needs to investigate a product issue
+对于自助版 BioAgent，最快的报告流程内置在产品中：
 
-For self-serve BioAgent, the fastest reporting flow is built into the product:
+1. 在侧栏选择 **帮助**。
+2. 选择 **报告错误**。
+3. 描述问题并提交报告。
 
-1. Select **Help** in the sidebar.
-2. Choose **Report a Bug**.
-3. Describe the problem and submit the report.
+如果没有 **报告错误**，请使用 **在线客服** 或发邮件给支持。
 
-If **Report a Bug** is not present, use **Live Chat** or email support.
+## 应包含的内容
 
-## What to include
+* 你当时想做什么；
+* 实际发生了什么，以及你原本期望什么；
+* 复现问题的步骤；
+* 受影响的任务或项目；
+* 大概的时间与你所在的时区；
+* 你使用的浏览器或客户端；以及
+* 有助于说明行为的截图或录屏。
 
-* what you were trying to do;
-* what happened and what you expected instead;
-* steps that reproduce the issue;
-* the affected task or project;
-* the approximate time and your time zone;
-* the browser or client you were using; and
-* a screenshot or screen recording when it helps explain the behavior.
+如果是科学结果不正确，还请指出输入文件、有争议的结论或输出，以及你期望 BioAgent 使用的证据。
 
-For an incorrect scientific result, also identify the input file, disputed
-claim or output, and the evidence you expected BioAgent to use.
+## 保护敏感信息
 
-## Protect sensitive information
+不要在报告中粘贴密码、API 密钥、访问令牌、私钥或凭据。除非你组织的获批支持流程明确允许，否则请勿添加受监管或敏感的源数据。
 
-Do not paste passwords, API keys, access tokens, private keys, or credentials
-into a report. Avoid adding regulated or sensitive source data unless the
-approved support process for your organization explicitly permits it.
+## 其他支持渠道
 
-## Other support channels
-
-> [card] [Customer support](https://bioagent.cloud/docs/support/customer-support.md)
+> [card] [客户支持](https://bioagent.cloud/docs/support/customer-support.md)
 >
-> Live Chat, email, and workspace-specific support.
+> 在线客服、邮件与工作区专属支持。
 
-> [card] [BioAgent community](https://bioagent.cloud)
+> [card] [BioAgent 社区](https://bioagent.cloud)
 >
-> Discuss product usage with other researchers.
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+> 与其他研究者讨论产品使用。
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。
