@@ -22,7 +22,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { ALL_BIOAGENT_TOOLS } from "@/lib/agent/biomni/registry";
+import { ALL_BIOAGENT_TOOLS, PARAM_PARITY_SIMPLIFICATIONS } from "@/lib/agent/biomni/registry";
 
 type InventoryParam = { name: string; type?: string | null; hasDefault?: boolean };
 type InventoryTool = {
@@ -36,10 +36,12 @@ type InventoryTool = {
 };
 
 type ParamParity = {
-  category: "needs_review";
+  category: "needs_review" | "intentional-simplification";
   pythonOnly: string[];
   tsOnly: string[];
   requiredMismatch: { name: string; ts: boolean; python: boolean }[];
+  /** Present for documented intentional simplifications (B2-6). */
+  reason?: string;
 };
 
 type MatrixTool = {
@@ -70,6 +72,8 @@ type OracleReceiptSummary = {
   cases: number;
   testFiles: string[];
   stale: boolean;
+  executed: boolean;
+  validated: boolean;
 };
 
 type OracleReceipt = {
@@ -83,6 +87,8 @@ type OracleReceipt = {
   status: string;
   runnable: boolean;
   validated: boolean;
+  executed?: boolean;
+  executionEvidence?: string;
   upstreamModuleSha256: string | null;
   /** Computed at load time: recorded hashes no longer match the working tree. */
   stale?: boolean;
@@ -163,6 +169,8 @@ function oracleEvidenceFor(
     cases: receipt.cases,
     testFiles: receipt.testFiles,
     stale: receipt.stale === true,
+    executed: receipt.executed === true,
+    validated: receipt.validated === true,
   };
 }
 
@@ -212,7 +220,11 @@ function paramParityFor(
 
   if (!pythonOnly.length && !tsOnly.length && !requiredMismatch.length) return null;
 
-  return { category: "needs_review", pythonOnly, tsOnly, requiredMismatch };
+  // B2-6: documented intentional simplifications are not unexplained gaps.
+  const reason = PARAM_PARITY_SIMPLIFICATIONS[`${tool.module}.${tool.name}`];
+  return reason
+    ? { category: "intentional-simplification", pythonOnly, tsOnly, requiredMismatch, reason }
+    : { category: "needs_review", pythonOnly, tsOnly, requiredMismatch };
 }
 
 function buildMatrix(): { summary: Record<string, unknown>; tools: MatrixTool[] } {
@@ -296,7 +308,9 @@ function buildMatrix(): { summary: Record<string, unknown>; tools: MatrixTool[] 
     row.oracleReceipt = evidence;
     if (evidence.status === "pass" && !evidence.stale) {
       row.runnable = true;
-      row.validated = evidence.parityModes.every((mode) => mode === "exact" || mode === "raises");
+      // `validated` is decided by the receipt recorder (real executed exact
+      // comparison); the matrix must not re-derive it from loose parity modes.
+      row.validated = evidence.validated;
     }
   }
 

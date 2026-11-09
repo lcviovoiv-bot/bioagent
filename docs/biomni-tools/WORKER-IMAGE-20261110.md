@@ -48,6 +48,13 @@ docker build -f services/biomni-worker/docker/worker-tools/Dockerfile `
 | numpy | 2.1.0 | L507 |
 | scipy | 1.15.0 | L635 |
 
+**刻意不装**：matplotlib、statsmodels、scikit-learn、scikit-image、opencv、rdkit、torch。
+`offline_tools.py` 里有若干条目是这些包的 **exact fail-closed** 桩（文档字符串写明
+"statsmodels is absent from the A1 runtime"、"matplotlib is absent …"）。如果 oracle
+镜像装了它们，上游函数会成功而 mirror 继续抛错，oracle 就变成"真实结果 vs 错误文本"，
+无法比较。因此 oracle 镜像对齐 **A1 运行时**，不是完整 E1。等这些 mirror 升级为真实实现后，
+再把对应包加进本文件并重录回执。
+
 构建时自带断言（Dockerfile 内 `RUN python - <<'PY'`）：Python 必须是 3.11.13，
 上述 6 个包版本必须与 pin 完全一致，并 import `Bio`/`bs4`/`numpy`/`pandas`/`requests`/`scipy`；
 任何漂移都会让 `docker build` 失败。镜像内还 `COPY upstream/biomni /opt/biomni`
@@ -98,6 +105,9 @@ A 批 oracle（`services/biomni-worker/test_oracle_*.py`）的依赖来自"上�
       - name: Pin-check the worker tools image definition
         run: python -B -S services/biomni-worker/test_worker_image_pins.py
 
+      - name: C-batch fail-closed contract (stdlib only)
+        run: python -B -S services/biomni-worker/test_biomni_c_batch_fail_closed.py
+
       - name: A-batch oracle parity (pinned worker tools image)
         env:
           B2_WORKER_IMAGE: biogenius/biomni-tools:20261110-400c1f36-oracle
@@ -121,12 +131,35 @@ A 批 oracle（`services/biomni-worker/test_oracle_*.py`）的依赖来自"上�
 
 ## 6. 已知限制
 
-- 本文的 min 层只覆盖当前 22 个 A 批 oracle 工具；A 批剩余工具的依赖（rdkit、scikit-image、
-  torch 等）尚未加进 min 层。
+- 本文的 min 层只覆盖当前已落地的 A 批 oracle 工具（分子生物学/糖工程/protocols/support/CRISPR
+  + 生化/微生物/合成生物学；数值层需要 numpy/scipy/pandas/matplotlib/statsmodels/sklearn）；
+  A 批剩余工具的依赖（rdkit、libsbml、msprime、cooler、pybedtools、pyliftover 等）尚未加进 min 层。
 - 完整 E1 层未构建，无法回答"与上游 E1 是否逐包一致"；只能回答"与 fixed_env 的 pin 一致"。
 - `fixed_env.yml` 的 711 条 pin 是否能在同一 solver 下协调，本次没有验证（`WORKER-ENV-20261109.md` §11 同样标注）。
 
-## 7. 复现
+## 8. A 批 mirror 已知差异（oracle 不能标 validated 的原因）
+
+oracle 断言"同输入下上游函数与 `offline_tools.py` 输出一致"。以下 8 个已镜像 A 批工具在
+当前镜像里存在**真实差异**，因此不进 oracle 套件（或只做结构一致性），也不计入 validated：
+
+| 工具 | 差异 | 处理 |
+|---|---|---|
+| `biochemistry.analyze_itc_binding_thermodynamics` | mirror 输出文档结构与拟合结果都不同（非 numpy curve_fit 路径） | 待修 mirror；不计入 |
+| `biochemistry.analyze_protein_conservation` | 上游在无 `muscle` 时走 Biopython 回退并打印回退日志，mirror 直接输出"完成"文本 | 待修 mirror；不计入 |
+| `microbiology.enumerate_bacterial_cfu_by_serial_dilution` | 上游 `np.random.seed(42)` + Poisson，标准库 mirror 无法复现随机流 | 仅 structural parity（数字掩码）；runnable，不 validated |
+| `microbiology.count_bacterial_colonies` | 上游需 cv2（真实计数），mirror 是 fail-closed 文本 | 加 cv2 前不比较；不计入 |
+| `microbiology.optimize_anaerobic_digestion_process` | matplotlib 3D + `differential_evolution`，重且随机；mirror 是 matplotlib 缺失的 fail-closed 桩 | 待 mirror 评审；不计入 |
+| `pharmacology.analyze_xenograft_tumor_growth_inhibition` | 上游要 matplotlib/statsmodels，mirror 是统计包缺失的 fail-closed 桩 | 待 mirror 实现；不计入 |
+| `immunology.estimate_cell_cycle_phase_durations` | 优化器路径不同：参数估计与对比文本措辞都不同 | 待修 mirror；不计入 |
+| `immunology.track_immune_cells_under_flow` | 需要 trackpy；mirror 是 fail-closed 桩 | 待 mirror 实现；不计入 |
+| `systems_biology.compare_protein_structures` | RMSD 数值不同（0.2357 vs 0.7638 Å），Kabsch 实现与 Bio.PDB 不一致 | 待修 mirror；不计入 |
+| `pharmacology.analyze_radiolabeled_antibody_biodistribution` | 生物指数拟合参数与 mirror 不同 | 待修 mirror；不计入 |
+| `physiology.analyze_hemodynamic_data` / `analyze_endolysosomal_calcium_dynamics` | SBP/DBP 与众数/基线统计口径不同（mirror 与上游实现不同） | 待修 mirror；不计入 |
+
+这些条目在 `TOOL-BATCHES-20261109.md` 仍属 A 批（可离线），但"可离线"不等于"已对齐"；
+matrices 里保持 `runnable=false / validated=false`，直到 mirror 修好并重录回执。
+
+## 9. 复现
 
 ```powershell
 # 1) 纯标准库 pin 校验（不需要 docker）
@@ -144,3 +177,24 @@ docker run --rm -e B2_WORKER_IMAGE=biogenius/biomni-tools:20261110-400c1f36-orac
   -v "${PWD}:/repo" -w /repo --entrypoint python `
   biogenius/biomni-tools:20261110-400c1f36-oracle -B services/biomni-worker/record_oracle_receipts.py
 ```
+
+## 10. B2-5：C 批 44 个 fail-closed 契约（已落地）
+
+`services/biomni-worker/test_biomni_c_batch_fail_closed.py`（纯标准库，`python -B -S` 可跑）：
+
+- 断言 C 批恰好 **44** 个工具，且每个都有 fail-closed 入口或被文档标记为 registry-only
+  （`a1_proposal.propose_official_biomni_research`、`data_lake.describe_biomni_data_lake_file`）；
+- 断言每个 C 批可调用入口都登记在 `FAIL_CLOSED_TOOLS` 且 `matrix_coverage="fail-closed"`
+  （永远不会被矩阵算成 runnable）；
+- 本次补齐了此前缺失的 **10 个** C 批入口（`offline_tools.py` 末尾 `C_BATCH_FAIL_CLOSED_MIRRORS`）：
+  - 7 个抛与上游完全相同的异常：GATK/Samtools/MACS2/AutoSite 缺二进制、
+    `tdc`/`matplotlib`/`esm` 缺包；
+  - 3 个返回与上游相同的"工具不可用"确定性日志文本：CNVkit 未安装、DDInter 数据湖缺失、
+    DiffDock 的 PDB 不存在；
+- 断言文档里写的依赖在运行时确实缺失（`importlib.util.find_spec` / `shutil.which`）；
+- 断言没有任何 C 批入口返回编造的科学结果（除上述 3 条固定错误文本外只能抛错）。
+
+A 批里"依赖缺失、只能 fail-closed"的 13 个工具由
+`services/biomni-worker/test_oracle_dependency_fail_closed.py` 覆盖：两侧抛同样的
+`ModuleNotFoundError`（cv2/skimage/matplotlib/nibabel/rdkit）。回执里这类工具
+`executed=false`、`executionEvidence="fail_closed_error"` → **runnable 但绝不 validated**。

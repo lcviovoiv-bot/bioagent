@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ALL_BIOAGENT_TOOLS } from "../src/lib/agent/biomni/registry";
+import { ALL_BIOAGENT_TOOLS, PARAM_PARITY_SIMPLIFICATIONS } from "../src/lib/agent/biomni/registry";
 
 type Matrix = {
   summary: {
@@ -52,6 +52,8 @@ type Matrix = {
       cases: number;
       testFiles: string[];
       stale: boolean;
+      executed: boolean;
+      validated: boolean;
     } | null;
   }[];
 };
@@ -131,7 +133,7 @@ describe("biomni / tool coverage matrix", () => {
   });
 
   it("classifies every parameter-parity diff into a known category", () => {
-    const known = new Set(["needs_review"]);
+    const known = new Set(["needs_review", "intentional-simplification"]);
     for (const t of matrix.tools) {
       if (t.paramParity) {
         assert.ok(known.has(t.paramParity.category), `${t.module}.${t.name} category`);
@@ -139,6 +141,25 @@ describe("biomni / tool coverage matrix", () => {
           t.paramParity.pythonOnly.length + t.paramParity.tsOnly.length + t.paramParity.requiredMismatch.length;
         assert.ok(hasDiff > 0, `${t.module}.${t.name} non-empty diff`);
       }
+    }
+  });
+
+  it("documents every intentional parameter simplification with a reason", () => {
+    const documented = new Set(Object.keys(PARAM_PARITY_SIMPLIFICATIONS));
+    const diffs = matrix.tools.filter((t) => t.paramParity !== null);
+    assert.equal(diffs.length, 17, `expected the 17 documented parameter diffs, got ${diffs.length}`);
+    for (const t of diffs) {
+      const key = `${t.module}.${t.name}`;
+      assert.equal(t.paramParity!.category, "intentional-simplification", `${key} category`);
+      assert.ok(documented.has(key), `${key} missing from PARAM_PARITY_SIMPLIFICATIONS`);
+      assert.ok((t.paramParity!.reason ?? "").length > 20, `${key} reason too short`);
+    }
+    // The map must not contain stale entries for tools that no longer differ.
+    for (const key of documented) {
+      assert.ok(
+        matrix.tools.some((t) => `${t.module}.${t.name}` === key && t.paramParity !== null),
+        `${key} is documented but no longer has a parameter diff`,
+      );
     }
   });
 
@@ -164,12 +185,21 @@ describe("biomni / tool coverage matrix", () => {
       assert.ok(tool.oracleReceipt, `${tool.module}.${tool.name} validated without a receipt`);
       assert.equal(tool.oracleReceipt!.status, "pass", `${tool.module}.${tool.name}`);
       assert.equal(tool.oracleReceipt!.stale, false, `${tool.module}.${tool.name} stale receipt`);
+      assert.equal(tool.oracleReceipt!.executed, true, `${tool.module}.${tool.name} fail-closed only`);
       assert.equal(tool.oracleReceipt!.cases > 0, true, `${tool.module}.${tool.name} empty receipt`);
       assert.ok(
-        tool.oracleReceipt!.parityModes.every((mode) => mode === "exact" || mode === "raises"),
-        `${tool.module}.${tool.name} validated with a loose parity mode: ${tool.oracleReceipt!.parityModes.join(",")}`,
+        tool.oracleReceipt!.parityModes.includes("exact") &&
+          tool.oracleReceipt!.parityModes.every((mode) => mode === "exact" || mode === "raises"),
+        `${tool.module}.${tool.name} validated without an executed exact case: ${tool.oracleReceipt!.parityModes.join(",")}`,
       );
       assert.equal(tool.runnable, true, `${tool.module}.${tool.name} validated but not runnable`);
+    }
+    // Same-error fail-closed pairs are runnable evidence only: they must never be
+    // reported as validated, even though the parity case itself passed.
+    for (const tool of matrix.tools) {
+      if (tool.oracleReceipt && tool.oracleReceipt.executed === false) {
+        assert.equal(tool.validated, false, `${tool.module}.${tool.name} fail-closed but validated`);
+      }
     }
     // Summary must stay consistent with the per-tool flags (no hand-written counts).
     assert.equal(matrix.summary.validated, matrix.tools.filter((t) => t.validated).length);

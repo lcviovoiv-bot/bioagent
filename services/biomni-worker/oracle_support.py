@@ -151,7 +151,14 @@ def network_disabled():
 
 @contextlib.contextmanager
 def frozen_datetime(fixed: str = "2026-11-09 12:00:00"):
-    """Freeze ``datetime.datetime.now()/today()`` so timestamped text is reproducible."""
+    """Freeze ``datetime.datetime.now()/today()`` so timestamped text is reproducible.
+
+    Two bindings must be covered:
+    * ``import datetime`` + ``datetime.datetime.now()`` - patched on the module;
+    * ``from datetime import datetime`` + ``datetime.now()`` - the module holds a
+      direct reference to the immutable C type, so every module-level name that
+      aliases the real class is swapped for a frozen subclass and restored after.
+    """
     import datetime as datetime_module
 
     real_datetime = datetime_module.datetime
@@ -160,7 +167,9 @@ def frozen_datetime(fixed: str = "2026-11-09 12:00:00"):
     class _FrozenDatetime(real_datetime):  # type: ignore[misc, valid-type]
         @classmethod
         def now(cls, tz=None):
-            return frozen
+            if tz is None:
+                return frozen
+            return frozen.replace(tzinfo=tz)
 
         @classmethod
         def today(cls):
@@ -170,11 +179,29 @@ def frozen_datetime(fixed: str = "2026-11-09 12:00:00"):
         def utcnow(cls):
             return frozen
 
+    rebound: list[tuple[object, str]] = []
+    for module in list(sys.modules.values()):
+        namespace = getattr(module, "__dict__", None)
+        if not namespace:
+            continue
+        for name, value in list(namespace.items()):
+            if value is real_datetime:
+                rebound.append((module, name))
+    for module, name in rebound:
+        try:
+            setattr(module, name, _FrozenDatetime)
+        except (AttributeError, TypeError):  # pragma: no cover - immutable module
+            continue
     datetime_module.datetime = _FrozenDatetime  # type: ignore[assignment]
     try:
         yield
     finally:
         datetime_module.datetime = real_datetime  # type: ignore[assignment]
+        for module, name in rebound:
+            try:
+                setattr(module, name, real_datetime)
+            except (AttributeError, TypeError):  # pragma: no cover - immutable module
+                continue
 
 
 @contextlib.contextmanager
@@ -225,6 +252,71 @@ def in_temp_cwd(prefix: str = "b2-oracle-"):
 
 
 @contextlib.contextmanager
+def frozen_time(fixed: str = "2026-11-09 12:00:00"):
+    """Freeze ``time.time()/time.strftime()`` for tools that log wall-clock strings.
+
+    A few upstream tools call ``time.strftime(...)`` directly instead of going
+    through ``datetime``; both must see the same instant for a byte-identical log.
+    """
+    import time as time_module
+
+    frozen_epoch = __import__("datetime").datetime.fromisoformat(fixed).timestamp()
+    real_time = time_module.time
+    real_strftime = time_module.strftime
+
+    def _time():
+        return frozen_epoch
+
+    def _strftime(fmt, *args):
+        import datetime as datetime_module
+
+        struct = datetime_module.datetime.fromtimestamp(frozen_epoch).timetuple()
+        return real_strftime(fmt, struct)
+
+    time_module.time = _time  # type: ignore[assignment]
+    time_module.strftime = _strftime  # type: ignore[assignment]
+    try:
+        yield
+    finally:
+        time_module.time = real_time  # type: ignore[assignment]
+        time_module.strftime = real_strftime  # type: ignore[assignment]
+
+
+def _write_vcog_fixture(path: Path) -> None:
+    path.write_text(
+        "subject_id,time_point,symptom,severity,measurement\n"
+        "M1,Day 1,neutropenia,markedly decreased,800\n"
+        "M1,Day 1,anemia,moderate,9.5\n"
+        "M2,Day 1,thrombocytopenia,mild,120000\n"
+        "M2,Day 8,neutropenia,moderate,1200\n",
+        encoding="utf-8",
+    )
+
+
+def _write_gc_fixture(path: Path) -> None:
+    rows = ["retention_time,peak_area"]
+    for index in range(12):
+        rows.append(f"{5.0 + index * 1.5:.2f},{1000.0 + index * 250.0:.2f}")
+    path.write_text("\n".join(rows) + "\n", encoding="utf-8")
+
+
+def _write_xenograft_fixture(path: Path) -> None:
+    rows = ["Day,Volume,Group,Subject"]
+    for day in (0, 3, 7, 10, 14):
+        for subject, group, base in ((1, "vehicle", 100.0), (2, "vehicle", 110.0),
+                                     (3, "treated", 95.0), (4, "treated", 105.0)):
+            rows.append(f"{day},{base + day * 8.0 + subject:.2f},{group},{subject}")
+    path.write_text("\n".join(rows) + "\n", encoding="utf-8")
+
+
+FIXTURE_BUILDERS = {
+    "vcog": _write_vcog_fixture,
+    "gc": _write_gc_fixture,
+    "xenograft": _write_xenograft_fixture,
+}
+
+
+@contextlib.contextmanager
 def case_environment(case: dict):
     """Apply every determinism control declared by a case."""
     with contextlib.ExitStack() as stack:
@@ -235,7 +327,11 @@ def case_environment(case: dict):
             stack.enter_context(seeded_numpy(case["seed_numpy"]))
         if case.get("freeze_datetime"):
             stack.enter_context(frozen_datetime(case["freeze_datetime"]))
-        stack.enter_context(in_temp_cwd())
+        if case.get("freeze_time"):
+            stack.enter_context(frozen_time(case["freeze_time"]))
+        directory = stack.enter_context(in_temp_cwd())
+        for filename, builder in (case.get("fixtures") or {}).items():
+            FIXTURE_BUILDERS[builder](Path(directory) / filename)
         yield
 
 
