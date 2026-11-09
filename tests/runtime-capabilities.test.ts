@@ -9,6 +9,7 @@ test("defaults match today's behaviour", () => {
     hpcPipelines: true,
     sessionDetailSource: "a1",
     docsUrl: "/docs",
+    drawMolecule: false,
   });
 });
 
@@ -18,6 +19,12 @@ test("boolean flags accept the usual spellings and fall back on junk", () => {
   assert.equal(readCapabilities({ USE_HPC_PIPELINES: "no" }).hpcPipelines, false);
   // Unknown spelling keeps the default instead of silently disabling a feature.
   assert.equal(readCapabilities({ ENABLE_APPS: "maybe" }).apps, true);
+});
+
+test("molecular drawing is off unless explicitly enabled", () => {
+  assert.equal(readCapabilities({}).drawMolecule, false);
+  assert.equal(readCapabilities({ DRAW_MOLECULE: "true" }).drawMolecule, true);
+  assert.equal(readCapabilities({ NEXT_PUBLIC_ENABLE_DRAW_MOLECULE: "1" }).drawMolecule, true);
 });
 
 test("session detail source only accepts the known enum", () => {
