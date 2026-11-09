@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BrandMark } from "@/components/brand/brand-mark";
-import { BLOG_POSTS, blogText, findBlogPost } from "@/lib/blog-posts";
-import { readUiLang } from "@/lib/i18n/language.server";
+import { BLOG_POSTS, blogDate, blogReadTime, blogSummary, blogTitle, findBlogPost } from "@/lib/blog-posts";
+import { readLocale } from "@/lib/i18n/server";
 import { readFile } from "fs/promises";
 import { join } from "path";
 
@@ -96,18 +96,18 @@ async function loadArticle(slug: string, lang: "zh" | "en"): Promise<LoadedArtic
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const lang = await readUiLang();
+  const lang = await readLocale();
   const post = findBlogPost(slug);
   if (!post) return { title: "Blog | BioAgent" };
   return {
-    title: blogText(post.title, lang) + " | BioAgent",
-    description: blogText(post.summary, lang),
+    title: blogTitle(post, lang) + " | BioAgent",
+    description: blogSummary(post, lang),
   };
 }
 
 export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const lang = await readUiLang();
+  const lang = await readLocale();
   const copy = COPY[lang];
   const post = BLOG_POSTS.find((entry) => entry.slug === slug);
   if (!post) notFound();
@@ -136,12 +136,12 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
 
         <div className="mt-8">
           <h1 className="text-[40px] font-semibold leading-tight tracking-[-0.02em]" data-testid="blog-detail-title">
-            {blogText(post.title, lang)}
+            {blogTitle(post, lang)}
           </h1>
-          <p className="mt-4 text-[17px] leading-7 text-black/60">{blogText(post.summary, lang)}</p>
+          <p className="mt-4 text-[17px] leading-7 text-black/60">{blogSummary(post, lang)}</p>
           <div className="mt-4 flex gap-4 text-sm text-black/45">
-            <span>{blogText(post.date, lang)}</span>
-            <span>{blogText(post.readTime, lang)}</span>
+            <span>{blogDate(post, lang)}</span>
+            <span>{blogReadTime(post, lang)}</span>
           </div>
         </div>
 

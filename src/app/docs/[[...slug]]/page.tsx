@@ -7,7 +7,7 @@ import { DocsShell } from "@/components/docs/docs-shell";
 import { PRODUCT_NAME_ZH } from "@/lib/brand";
 import { getDocPage } from "@/lib/docs/content";
 import { DOC_ORDER, DOC_SECTIONS, docNeighbours, findDoc } from "@/lib/docs/manifest";
-import { readUiLang } from "@/lib/i18n/language.server";
+import { readLocale } from "@/lib/i18n/server";
 
 type PageProps = { params: Promise<{ slug?: string[] }> };
 
@@ -37,7 +37,7 @@ function resolveSlug(slug?: string[]): string | null {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const lang = await readUiLang();
+  const lang = await readLocale();
   const key = resolveSlug(slug);
   const item = key ? findDoc(key) : undefined;
   if (!item) return { title: { absolute: `文档 · ${PRODUCT_NAME_ZH}` } };
@@ -59,7 +59,7 @@ function tocFor(markdown: string): { id: string; text: string }[] {
 
 export default async function DocsPage({ params }: PageProps) {
   const { slug } = await params;
-  const lang = await readUiLang();
+  const lang = await readLocale();
   const copy = COPY[lang];
   const key = resolveSlug(slug);
 

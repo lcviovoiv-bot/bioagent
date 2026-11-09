@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BrandMark } from "@/components/brand/brand-mark";
-import { BLOG_POSTS, blogText } from "@/lib/blog-posts";
-import { readUiLang } from "@/lib/i18n/language.server";
+import { BLOG_POSTS, blogDate, blogReadTime, blogSummary, blogTitle } from "@/lib/blog-posts";
+import { readLocale } from "@/lib/i18n/server";
 
 /**
  * Bilingual blog index. The locale comes from the same settings cookie the
@@ -28,7 +28,7 @@ const COPY = {
 } as const;
 
 export async function generateMetadata() {
-  const lang = await readUiLang();
+  const lang = await readLocale();
   const copy = COPY[lang];
   return {
     title: `${copy.title} | BioAgent`,
@@ -37,7 +37,7 @@ export async function generateMetadata() {
 }
 
 export default async function BlogPage() {
-  const lang = await readUiLang();
+  const lang = await readLocale();
   const copy = COPY[lang];
 
   return (
@@ -68,16 +68,16 @@ export default async function BlogPage() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={post.image}
-                  alt={blogText(post.title, lang)}
+                  alt={blogTitle(post, lang)}
                   className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.02]"
                 />
               </div>
               <div className="pt-5">
-                <h2 className="text-[19px] font-medium leading-snug group-hover:underline">{blogText(post.title, lang)}</h2>
-                <p className="mt-2 line-clamp-3 text-[14px] leading-6 text-black/55">{blogText(post.summary, lang)}</p>
+                <h2 className="text-[19px] font-medium leading-snug group-hover:underline">{blogTitle(post, lang)}</h2>
+                <p className="mt-2 line-clamp-3 text-[14px] leading-6 text-black/55">{blogSummary(post, lang)}</p>
                 <div className="mt-3 flex gap-3 text-sm text-black/45">
-                  <span>{blogText(post.date, lang)}</span>
-                  <span>{blogText(post.readTime, lang)}</span>
+                  <span>{blogDate(post, lang)}</span>
+                  <span>{blogReadTime(post, lang)}</span>
                 </div>
               </div>
             </Link>
