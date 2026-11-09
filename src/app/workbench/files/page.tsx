@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { BioAgentShell } from "@/components/workbench/biomni/BiomniShell";
+import { notFound } from "next/navigation";
 import { FilesView } from "@/components/workbench/biomni/FilesView";
+import { readCapabilities } from "@/lib/runtime/capabilities";
 
 export const metadata: Metadata = {
   title: { absolute: "云盘" },
@@ -13,6 +15,7 @@ export default async function FilesPage({
   searchParams: Promise<{ view?: string }>;
 }) {
   const { view } = await searchParams;
+  if (!readCapabilities().cloudStorage) notFound();
   return (
     <BioAgentShell activeRail="projects">
       <FilesView />

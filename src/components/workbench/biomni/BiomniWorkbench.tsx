@@ -47,6 +47,7 @@ import {
   normalizeA1Events,
   planTraceSummary,
 } from "@/lib/agent/biomni/a1-event-groups";
+import { pickTraceEvents, type SessionDetailSource } from "@/lib/agent/biomni/trace-source";
 import {
   parseClarificationCard,
   validateClarificationSubmission,
@@ -452,7 +453,7 @@ function traceStringifyArgs(value: unknown): string | undefined {
   try { return JSON.stringify(value, null, 2); } catch { return String(value); }
 }
 
-export function normalizeTraceMessage(message: ChatMessage): TraceEvent[] {
+export function normalizeTraceMessage(message: ChatMessage, source: SessionDetailSource = "trace"): TraceEvent[] {
   const out: TraceEvent[] = [];
   const push = (event: TraceEvent) => {
     const last = out.at(-1);
@@ -464,11 +465,10 @@ export function normalizeTraceMessage(message: ChatMessage): TraceEvent[] {
   };
   // Backend returns traceEvents: [] for old rows; only prefer it when it has
   // rows, otherwise fall back to the legacy a1Events + thinking timeline.
-  const sources = Array.isArray(message.traceEvents) && message.traceEvents.length
-    ? message.traceEvents
-    : Array.isArray(message.a1Events)
-      ? (message.a1Events as unknown[])
-      : [];
+  const sources = pickTraceEvents(
+    { a1Events: message.a1Events, traceEvents: message.traceEvents },
+    source,
+  ) as unknown[];
   for (const value of sources) {
     const raw = rawTrace(value);
     if (!raw) continue;
@@ -606,11 +606,13 @@ function BiomniExecutorPanel({
   persisted,
   sending,
   onClose,
+  sessionDetailSource = "trace",
 }: {
   liveEvents: A1StreamEvent[];
   persisted?: ChatMessage;
   sending: boolean;
   onClose: () => void;
+  sessionDetailSource?: SessionDetailSource;
 }) {
   const events = liveEvents.length ? liveEvents : persisted?.a1Events ?? [];
   const live = liveEvents.length > 0;
@@ -655,7 +657,7 @@ function BiomniExecutorPanel({
               content: "",
               a1Events: events as unknown as A1StreamEvent[],
               thinking: persisted?.thinking,
-            })}
+            }, sessionDetailSource)}
           />
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-1 px-4 text-center text-muted-foreground">
@@ -2377,6 +2379,7 @@ export function ChatView({
   topbarSkill,
   capturedSession,
   biomniGate = false,
+  sessionDetailSource = "trace",
 }: {
   conversationId: string;
   taskTitle: string;
@@ -2388,6 +2391,7 @@ export function ChatView({
    * cards are read-only history and no submit path exists.
    */
   biomniGate?: boolean;
+  sessionDetailSource?: SessionDetailSource;
 }) {
   // Conversation-local drafts, requests and errors must not survive a switch.
   return (
@@ -2398,6 +2402,7 @@ export function ChatView({
       topbarSkill={topbarSkill}
       capturedSession={capturedSession}
       biomniGate={biomniGate}
+      sessionDetailSource={sessionDetailSource}
     />
   );
 }
@@ -2408,12 +2413,14 @@ function ChatSession({
   topbarSkill,
   capturedSession,
   biomniGate = false,
+  sessionDetailSource = "trace",
 }: {
   conversationId: string;
   taskTitle: string;
   topbarSkill?: string;
   capturedSession?: CapturedBiomniSession;
   biomniGate?: boolean;
+  sessionDetailSource?: SessionDetailSource;
 }) {
   const router = useRouter();
   const { t } = useI18n();
@@ -2906,6 +2913,7 @@ function ChatSession({
                     clarificationReadOnly={biomniGate}
                     onClarificationSubmit={(submission) => void submitClarification(submission)}
                     executorOpen={executorTurnId === m.id}
+                    sessionDetailSource={sessionDetailSource}
                     onToggleExecutor={toggleExecutor}
                     onFork={forkFrom}
                     onReview={setReviewMessageId}
@@ -2931,7 +2939,7 @@ function ChatSession({
                           a1Events: liveA1Events as unknown as A1StreamEvent[],
                           traceEvents: liveTraceEvents.length ? liveTraceEvents : undefined,
                           thinking: liveThinking,
-                        })}
+                        }, sessionDetailSource)}
                       />
                     </div>
                   </div>
@@ -3121,6 +3129,7 @@ function MessageRow({
   onReview,
   isLastAssistant = false,
   onFollowUp,
+  sessionDetailSource = "trace",
 }: {
   message: ChatMessage;
   clarificationSubmitting?: boolean;
@@ -3135,6 +3144,7 @@ function MessageRow({
   onReview?: (messageId: string) => void;
   isLastAssistant?: boolean;
   onFollowUp?: (question: string) => void;
+  sessionDetailSource?: SessionDetailSource;
 }) {
   const { t } = useI18n();
   const isUser = message.role === "user";
@@ -3150,7 +3160,7 @@ function MessageRow({
   const sourcesCard = isUser ? null : capturedCardOf(message, "sources");
   const followUpCard = isUser ? null : capturedCardOf(message, "followups");
   const capabilityCard = isUser ? null : capturedCardOf(message, "capability-footer");
-  const traceEvents = useMemo(() => normalizeTraceMessage(message), [message]);
+  const traceEvents = useMemo(() => normalizeTraceMessage(message, sessionDetailSource), [message, sessionDetailSource]);
   const traceSeconds = tracesCard && typeof tracesCard.seconds === "number" ? tracesCard.seconds : undefined;
   const sourcesFromTrace = traceEvents.reduce((max, event) => (event.kind === "sources" ? Math.max(max, event.count) : max), 0);
   const sourceCount = sourcesCard?.count ?? sourcesFromTrace;

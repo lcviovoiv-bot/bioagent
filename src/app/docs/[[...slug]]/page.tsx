@@ -8,6 +8,7 @@ import { PRODUCT_NAME_EN, PRODUCT_NAME_ZH } from "@/lib/brand";
 import { getDocPage } from "@/lib/docs/content";
 import { DOC_ORDER, DOC_SECTIONS, docNeighbours, findDoc } from "@/lib/docs/manifest";
 import { readLocale } from "@/lib/i18n/server";
+import { readCapabilities } from "@/lib/runtime/capabilities";
 
 type PageProps = { params: Promise<{ slug?: string[] }> };
 
@@ -67,7 +68,7 @@ export default async function DocsPage({ params }: PageProps) {
 
   if (!key) {
     return (
-      <DocsShell lang={lang}>
+      <DocsShell lang={lang} docsBase={readCapabilities().docsUrl}>
         <div className="mb-8">
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">{copy.indexTitle}</h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{copy.indexLead}</p>
@@ -114,7 +115,7 @@ export default async function DocsPage({ params }: PageProps) {
   const section = DOC_SECTIONS.find((entry) => entry.items.some((item) => item.slug === key));
 
   return (
-    <DocsShell lang={lang} activeSlug={key} toc={tocFor(page.markdown)}>
+    <DocsShell lang={lang} docsBase={readCapabilities().docsUrl} activeSlug={key} toc={tocFor(page.markdown)}>
       {section ? (
         <p className="mb-2 text-[13px] font-medium text-[#7a6f2d]">
           {section.title[lang]}

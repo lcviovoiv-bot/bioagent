@@ -3,6 +3,7 @@ import { BioAgentShell } from "@/components/workbench/biomni/BiomniShell";
 import { ChatView } from "@/components/workbench/biomni/BiomniWorkbench";
 import { getCapturedSession, getCapturedSidebar } from "@/lib/biomni/captured-sessions";
 import { a1GateMode } from "@/lib/agent/a1/gate-mode";
+import { readCapabilities } from "@/lib/runtime/capabilities";
 
 export const metadata: Metadata = {
   title: { absolute: "任务" },
@@ -39,6 +40,7 @@ export default async function TaskPage({
         topbarSkill={capturedSession?.skill ?? skill}
         capturedSession={capturedSession}
         biomniGate={a1GateMode() === "biomni"}
+        sessionDetailSource={readCapabilities().sessionDetailSource}
       />
     </BioAgentShell>
   );

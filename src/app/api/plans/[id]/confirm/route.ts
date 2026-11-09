@@ -12,6 +12,7 @@ import { requirePlanUser } from "@/lib/control/session-user";
 import { safeJobId } from "@/lib/control/handlers";
 import { isConversationPlan } from "@/lib/agent/runtime/a1-proposal";
 import { assertHpcWalletPrecheck, PaymentRequiredError } from "@/lib/agent/runtime/biomni-cost-guard";
+import { capabilityAllowed, capabilityDeniedBody } from "@/lib/runtime/capability-gate";
 
 const LOCK_REQUIRED = "请先在对话中锁定计划。锁定不会提交天河；批准后才会预冻结并进入逐步编排。";
 
@@ -33,6 +34,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const userId = await requirePlanUser(req);
   if (userId instanceof NextResponse) return userId;
   if (!userId) return unauthorized();
+  if (!capabilityAllowed("hpcPipelines")) {
+    return NextResponse.json(capabilityDeniedBody("hpcPipelines"), { status: 503 });
+  }
   let parsed: unknown;
   try { parsed = await req.json(); } catch { return NextResponse.json({ error: "invalid_json" }, { status: 400 }); }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return NextResponse.json({ error: "invalid_json_object" }, { status: 400 });
