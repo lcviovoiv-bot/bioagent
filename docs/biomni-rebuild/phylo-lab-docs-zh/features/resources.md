@@ -1,101 +1,73 @@
-> 本页中文译文暂未完成，以下为英文原文。
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+# 资源
 
-# Resources
+> 让 BioAgent 指向科学数据库、工具与软件包
 
-> Point BioAgent at scientific databases, tools, and packages
+资源用于告诉 BioAgent，你的请求涉及哪个科学数据库、工具或软件包。添加资源只是为 BioAgent 提供上下文；发送请求才会开始工作。
 
-Resources tell BioAgent which scientific database, tool, or software package
-matters for your request. Adding a resource gives BioAgent context; sending the
-request starts the work.
+「资源」面板是当前工作区可用目录的事实来源。它的更新频率高于本指南，并且可能随套餐而变化。
 
-The Resources panel is the source of truth for the catalog available in your
-workspace. It is updated more often than this guide and can vary by plan.
+## 从这里开始
 
-## Start here
+不确定该用资源还是别的入口？请按下一步动作选择起点：
 
-Not sure a Resource is what you need? Pick the starting point that matches your
-next step:
-
-| You want to… | Start with | Where to find it |
+| 你想要… | 从…开始 | 在哪里找到 |
 | - | - | - |
-| Follow a reusable scientific method that adapts to your files, such as a DESeq2 differential-expression workflow | **[Skill](https://bioagent.cloud/docs/features/skills-and-capabilities.md)** | **Skills** in the left navigation, or **+ → Skills** in the composer (type `+`) |
-| Run an established, versioned Nextflow workflow the same way every time, such as nf-core/rnaseq | **[Pipeline](https://bioagent.cloud/docs/features/pipelines.md)** | **Pipelines** in the left navigation, when pipelines are available in your workspace |
-| Point BioAgent at a specific database, tool, or package, such as PubMed | **[Resource](https://bioagent.cloud/docs/features/resources.md)** | **+ → Resources** in the composer (type `@`) |
-| Give BioAgent your own data | **Files** | **+ → Upload files**, or **Select from uploaded files** |
+| 遵循可复用、能适配你文件的科学方法（例如 DESeq2 差异表达流程） | **[技能](https://bioagent.cloud/docs/features/skills-and-capabilities.md)** | 左侧导航中的 **技能**，或输入框中的 **+ → 技能**（输入 `+`） |
+| 每次都按同样方式运行成熟的版本化 Nextflow 工作流（例如 nf-core/rnaseq） | **[流水线](https://bioagent.cloud/docs/features/pipelines.md)** | 左侧导航中的 **流水线**（当工作区可用流水线时） |
+| 让 BioAgent 指向特定数据库、工具或软件包（例如 PubMed） | **[资源](https://bioagent.cloud/docs/features/resources.md)** | 输入框中的 **+ → 资源**（输入 `@`） |
+| 把数据交给 BioAgent | **文件** | **+ → 上传文件**，或 **从已上传文件中选择** |
 
-You can combine them. For example, attach a Skill and a database Resource to
-the same request, together with your files.
+它们可以组合使用。例如，在同一条请求中同时附加一个技能、一个数据库资源以及你的文件。
 
-## Browse resources
+## 浏览资源
 
-1. In a task, select **+** in the composer and choose **Resources**, or type `@`
-   in the message box.
-2. Choose a section: **All**, **Database**, **Tools**, or **Package**. When
-   pipelines are available in your workspace, **Pipelines** and **Modules**
-   (Nextflow modules and subworkflows) appear too.
-3. Search by name and select a resource. It is added to your message.
-4. Say how BioAgent should use it, then send.
+1. 在任务中，点击输入框里的 **+** 并选择 **资源**，或在消息框中输入 `@`。
+2. 选择一个分区：**全部**、**数据库**、**工具** 或 **软件包**。当工作区可用流水线时，还会出现 **流水线** 与 **模块**（Nextflow 模块与子工作流）。
+3. 按名称搜索并选择资源，它会被添加到你的消息中。
+4. 说明 BioAgent 应如何使用它，然后发送。
 
-The sections hold:
+各分区包含：
 
-* **Database** — scientific data sources such as PubMed, UniProt, PDB, Ensembl,
-  ClinVar, GEO, Open Targets, and GWAS Catalog.
-* **Tools** — managed scientific functions and HPC tools.
-* **Package** — Python, R, and command-line packages available for code-based
-  analysis.
+* **数据库** —— 科学数据来源，例如 PubMed、UniProt、PDB、Ensembl、ClinVar、GEO、Open Targets 与 GWAS Catalog。
+* **工具** —— 受管的科学函数与 HPC 工具。
+* **软件包** —— 可用于代码分析的 Python、R 与命令行软件包。
 
-To browse the catalog on its own page, select **Open resources page** at the
-bottom of the panel, where shown. The page groups resources into Databases,
-Tools, and Packages.
+如果面板底部显示 **打开资源页面**，你可以在独立页面中浏览目录。该页面把资源分为数据库、工具与软件包。
 
-## Example: an evidence table from PubMed
+## 示例：从 PubMed 生成证据表
 
-Add **PubMed** from the Database section, then ask:
+从数据库分区添加 **PubMed**，然后提问：
 
 ```text theme={null}
-Search @PubMed for randomized studies published since 2022 on this intervention.
-Build an evidence table with population, endpoint, effect size, and limitations.
+在 @PubMed 中检索 2022 年以来关于该干预的随机研究。
+生成一张证据表，包含人群、终点、效应量与局限性。
 ```
 
-When the answer arrives, open a few of the cited studies and check that each row
-matches its source.
+回答返回后，打开几篇被引用的研究，核对每一行是否与来源一致。
 
-Another example, for a tool:
+再举一个工具的例子：
 
 ```text theme={null}
-Use @STAR for alignment and explain the reference build and parameters before
-submitting the run.
+使用 @STAR 做比对，并在提交运行前说明参考版本与参数。
 ```
 
-## Attaching a resource does not run it
+## 附加资源并不会运行它
 
-A resource is context for the request. BioAgent still chooses and executes the
-appropriate tool calls while working. If you require a specific method, say so
-explicitly and explain any fixed parameters or validation criteria. Afterwards,
-ask BioAgent which databases and tools it actually used.
+资源只是请求的上下文。BioAgent 仍会在工作过程中选择并执行合适的工具调用。如果你要求特定方法，请明确说明，并解释任何固定参数或验证标准。事后可以问 BioAgent 实际使用了哪些数据库与工具。
 
 > [!TIP]
 >
-> You usually do not need to attach common software by name. Attach a resource when
-> the source or method is part of the scientific requirement.
+> 通常不需要按名称附加常见软件。只有当来源或方法是科学要求的一部分时，才需要附加资源。
 
-## Managed compute and pipelines
+## 受管算力与流水线
 
-Compute-intensive tools and nf-core pipelines run outside the ordinary analysis
-workspace. BioAgent searches the current registry, reads the selected tool or
-pipeline guide, submits the job, and reports completion back to the task.
+计算密集型工具与 nf-core 流水线在普通分析工作区之外运行。BioAgent 会检索当前注册表、读取所选工具或流水线指南、提交作业，并把完成情况回报到任务中。
 
-Availability, versions, GPU types, and resource limits can change by plan and
-workspace. Use the in-product catalog rather than a copied tool list when
-planning a workflow.
+可用性、版本、GPU 类型与资源限制会随套餐与工作区而变化。规划工作流时，请使用产品内目录，而不是复制来的工具清单。
 
-To find a pipeline, open **Pipelines** in the left navigation. See
-[Pipelines](https://bioagent.cloud/docs/features/pipelines.md) for guidance on preparing and reviewing a
-Nextflow run.
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+要查找流水线，请打开左侧导航中的 **流水线**。准备与复核 Nextflow 运行的指引见[流水线](https://bioagent.cloud/docs/features/pipelines.md)。
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

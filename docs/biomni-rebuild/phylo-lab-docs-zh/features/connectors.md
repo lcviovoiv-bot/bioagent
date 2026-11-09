@@ -1,128 +1,124 @@
-> 本页中文译文暂未完成，以下为英文原文。
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+# MCP 连接器
 
-# MCP Connectors
+> 连接外部工具与服务，让智能体可以在你的任务中使用它们
 
-> Connect external tools and services so the agent can use them in your tasks
+MCP 连接器让 BioAgent 可以在任务中直接使用已批准的外部工具与服务。连接账户后，智能体可以代表你调用该服务的工具：创建 issue、读取 pull request、更新项目等。
 
-MCP connectors let BioAgent work with approved external tools and services directly inside a task. Once you connect an account, the agent can call that service's tools on your behalf: opening issues, reading pull requests, updating projects, and more.
-
-Model Context Protocol (MCP) is an open standard for connecting AI agents to external tools. Any compatible service that your organization makes available can be connected to BioAgent.
+Model Context Protocol（MCP）是连接 AI 智能体与外部工具的开放标准。你的组织提供的任何兼容服务都可以连接到 BioAgent。
 
 > [!NOTE]
 >
-> Connectors are set up per person. Connecting an account only lets the agent see what that account can already see—and only while it is working on a task you started.
+> 连接器按个人设置。连接账户只是让智能体看到该账户本来就能看到的内容，而且只在它处理你发起的任务时可见。
 
-## Available connectors
+## 可用连接器
 
-Your organization chooses which connectors are available. Open **Settings → Connectors** to see the current catalog for your workspace.
+你的组织决定哪些连接器可用。打开 **设置 → 连接器** 查看当前工作区的目录。
 
-Organization admins can also add **custom connectors** for compatible MCP servers—see [For organization admins](#for-organization-admins).
+组织管理员还可以为兼容的 MCP 服务器添加**自定义连接器**——见[面向组织管理员](#面向组织管理员)。
 
 > [!NOTE]
 >
-> If you don't see any connectors under **Settings → Connectors**, an organization admin may need to enable one first. Feature availability and the built-in connector catalog vary by workspace.
+> 如果你在 **设置 → 连接器** 下看不到任何连接器，可能需要组织管理员先启用一个。功能可用性与内置连接器目录会随工作区而变化。
 
-## Connecting a connector
+## 连接一个连接器
 
-1. Open **Settings → Connectors**.
-2. Find the connector under **MCP Connectors** and click **Connect**.
-3. Complete sign-in using one of the methods below.
+1. 打开 **设置 → 连接器**。
+2. 在 **MCP 连接器** 下找到该连接器，点击 **连接**。
+3. 使用下面的一种方式完成登录。
 
 > [tab] OAuth
 >
-> A popup opens to the service's sign-in page. Approve access, and the popup closes automatically. The row updates to show a **Connected** badge and the account you linked.
+> 会弹出一个窗口打开服务的登录页。批准访问后，弹窗会自动关闭。该行会更新为显示 **已连接** 徽标，以及你关联的账户。
 >
-> ![Settings Connectors panel showing the MCP Connectors card with GitHub in the Connected state](https://mintcdn.com/phylo/qgDLbyvgnfIr4cVG/images/connectors-connect.png?fit=max\&auto=format\&n=qgDLbyvgnfIr4cVG\&q=85\&s=1ad2e60cc4d3d29d155b4285f3499d0b)
+> ![设置连接器面板，显示 MCP 连接器卡片，GitHub 处于已连接状态](https://mintcdn.com/phylo/qgDLbyvgnfIr4cVG/images/connectors-connect.png?fit=max\&auto=format\&n=qgDLbyvgnfIr4cVG\&q=85\&s=1ad2e60cc4d3d29d155b4285f3499d0b)
 >
 > > [!NOTE]
 > >
-> > If nothing happens when you click **Connect**, your browser may have blocked the popup. Allow popups for this site, then try connecting again.
+> > 如果点击 **连接** 后没有反应，可能是浏览器拦截了弹窗。请允许本站弹窗后重试。
 
-> [tab] Personal access token
+> [tab] 个人访问令牌
 >
-> Some custom connectors ask for a token instead of a popup. Paste a personal access token for the service and click **Connect**. Your token is stored encrypted and used only to call that server's tools on your behalf.
+> 部分自定义连接器要求令牌而不是弹窗。请粘贴该服务的个人访问令牌并点击 **连接**。你的令牌会加密存储，仅用于代表你调用该服务器的工具。
 >
-> ![Connect dialog with a Personal access token field](https://mintcdn.com/phylo/qgDLbyvgnfIr4cVG/images/connectors-pat-dialog.png?fit=max\&auto=format\&n=qgDLbyvgnfIr4cVG\&q=85\&s=1ec340832dd1b3d7b3f9e45d5d95bc3e)
+> ![连接对话框，包含个人访问令牌字段](https://mintcdn.com/phylo/qgDLbyvgnfIr4cVG/images/connectors-pat-dialog.png?fit=max\&auto=format\&n=qgDLbyvgnfIr4cVG\&q=85\&s=1ec340832dd1b3d7b3f9e45d5d95bc3e)
 
-## Using connector tools in a task
+## 在任务中使用连接器工具
 
-Once connected, just describe what you want—the agent picks the right tool automatically. You don't need to `@` mention anything.
+连接之后，只需描述你想要什么——智能体会自动选择合适的工具。你不需要用 `@` 提及任何内容。
 
 ```text theme={null}
-Open a GitHub issue in acme/genome-pipeline titled "Add a QC step"
-and summarize the three most recent open issues.
+在 acme/genome-pipeline 中创建一个标题为 "Add a QC step" 的 GitHub issue，
+并总结最近三个开放 issue。
 ```
 
-The agent only uses connectors you've connected, and only the tools you've left enabled.
+智能体只会使用你已连接的连接器，并且只会使用你保留启用的工具。
 
-## Choosing which tools the agent can use
+## 选择智能体可以使用的工具
 
-Each connected server exposes a set of tools. Expand **Tools** on a connected row to see them, grouped into **Read-only** and **Write**. Every tool has a switch—toggle one off to stop the agent from using it.
+每个已连接的服务器都会暴露一组工具。在已连接的行上展开 **工具** 即可查看，它们分为 **只读** 与 **写入**。每个工具都有一个开关——关闭某个开关即可阻止智能体使用该工具。
 
-![Expanded Tools panel with per-tool switches and a Refresh button](https://mintcdn.com/phylo/qgDLbyvgnfIr4cVG/images/connectors-tools.png?fit=max\&auto=format\&n=qgDLbyvgnfIr4cVG\&q=85\&s=f16f8dde68467cdd3047eff1557c9e40)
+![展开的工具面板，包含逐工具开关与刷新按钮](https://mintcdn.com/phylo/qgDLbyvgnfIr4cVG/images/connectors-tools.png?fit=max\&auto=format\&n=qgDLbyvgnfIr4cVG\&q=85\&s=f16f8dde68467cdd3047eff1557c9e40)
 
 > [!TIP]
 >
-> Want the agent to look but not touch? Turn off the **Write** tools and leave **Read-only** on. State the same restriction in your request.
+> 想让智能体只查看而不修改？关闭 **写入** 工具，保留 **只读** 工具，并在请求中写明同样的限制。
 
-Click **Refresh** to re-fetch the tool list if the server has changed.
+如果服务器发生变化，点击 **刷新** 重新获取工具列表。
 
-## Disconnecting
+## 断开连接
 
-Click **Disconnect** on a connected row to remove your account and stop the agent from using that server. You can reconnect anytime.
+在已连接的行上点击 **断开连接**，即可移除你的账户并停止智能体使用该服务器。你可以随时重新连接。
 
-## For organization admins
+## 面向组织管理员
 
-Admins and owners control which connectors the whole organization can use.
+管理员与所有者控制整个组织可以使用哪些连接器。
 
 > [!NOTE]
 >
-> Manage the workspace connector catalog under **Settings → Connectors**.
+> 在 **设置 → 连接器** 下管理工作区连接器目录。
 
-### Enabling a connector
+### 启用连接器
 
-Toggle a connector's switch on to make it available to your members. They'll then see it under **Settings → Connectors** and can connect their own accounts. Toggle it off to hide it again.
+打开连接器的开关，即可让成员使用。之后成员会在 **设置 → 连接器** 下看到它，并可以连接自己的账户。关闭开关即可再次隐藏。
 
-![Admin connector list with enable switches and an Add custom connector button](https://mintcdn.com/phylo/qgDLbyvgnfIr4cVG/images/connectors-admin.png?fit=max\&auto=format\&n=qgDLbyvgnfIr4cVG\&q=85\&s=ef83a4d2498b6dd3e9c900821c2880ae)
+![管理员连接器列表，包含启用开关与添加自定义连接器按钮](https://mintcdn.com/phylo/qgDLbyvgnfIr4cVG/images/connectors-admin.png?fit=max\&auto=format\&n=qgDLbyvgnfIr4cVG\&q=85\&s=ef83a4d2498b6dd3e9c900821c2880ae)
 
-### Adding a custom connector
+### 添加自定义连接器
 
-Connect any MCP server your team runs or subscribes to:
+连接你团队运行或订阅的任何 MCP 服务器：
 
-1. Click **Add custom connector**.
-2. Fill in the details:
-   * **Name** — how the connector appears to members (e.g. *My Company API*)
-   * **Server URL** — the server's MCP endpoint (e.g. `https://mcp.example.com/mcp`)
-   * **Authentication** — how members sign in:
-     * **OAuth (dynamic registration)** — members sign in through the server's OAuth flow
-     * **Personal access token** — each member pastes their own token
-   * **Description** *(optional)*
-3. Click **Add connector**.
+1. 点击 **添加自定义连接器**。
+2. 填写详细信息：
+   * **名称** —— 连接器在成员面前显示的名称（例如 *My Company API*）
+   * **服务器 URL** —— 服务器的 MCP 端点（例如 `https://mcp.example.com/mcp`）
+   * **认证方式** —— 成员如何登录：
+     * **OAuth（动态注册）** —— 成员通过服务器的 OAuth 流程登录
+     * **个人访问令牌** —— 每位成员粘贴自己的令牌
+   * **描述** *（可选）*
+3. 点击 **添加连接器**。
 
-![Add a custom MCP server dialog with Name, Server URL, and Authentication fields](https://mintcdn.com/phylo/qgDLbyvgnfIr4cVG/images/connectors-add-custom.png?fit=max\&auto=format\&n=qgDLbyvgnfIr4cVG\&q=85\&s=59d505662558c319dfbf419221c93262)
+![添加自定义 MCP 服务器对话框，包含名称、服务器 URL 与认证方式字段](https://mintcdn.com/phylo/qgDLbyvgnfIr4cVG/images/connectors-add-custom.png?fit=max\&auto=format\&n=qgDLbyvgnfIr4cVG\&q=85\&s=59d505662558c319dfbf419221c93262)
 
-The connector appears in the list with a **Custom** badge, ready for members to connect.
+该连接器会以 **自定义** 徽标出现在列表中，成员可以开始连接。
 
-### Removing a custom connector
+### 移除自定义连接器
 
-Click the delete icon on a custom connector and confirm. Built-in connectors can't be deleted—only disabled.
+点击自定义连接器上的删除图标并确认。内置连接器不能删除，只能禁用。
 
 > [!WARNING]
 >
-> Deleting a custom connector removes it for the whole organization and disconnects every member's connection to it. This can't be undone.
+> 删除自定义连接器会为整个组织移除它，并断开每位成员的连接。此操作无法撤销。
 
-## Security & privacy
+## 安全与隐私
 
-* **Per-person connections.** Connecting is per user; the agent only ever acts with your own access.
-* **Encrypted at rest.** OAuth tokens and personal access tokens are stored encrypted.
-* **Used only during your tasks.** The agent calls connector tools on your behalf while working on a task you started.
-* **You stay in control.** Disable individual tools or disconnect at any time. Admins control which connectors exist for the organization.
+* **按人连接。** 连接按用户进行；智能体始终只以你自己的访问权行事。
+* **静态加密。** OAuth 令牌与个人访问令牌都加密存储。
+* **只在你的任务中使用。** 智能体只在处理你发起的任务时代表你调用连接器工具。
+* **控制权在你手中。** 你可以随时禁用单个工具或断开连接。管理员控制组织内存在哪些连接器。
 
-Never paste an external-service credential into a task message or personal instruction. Enter it only in the connector's credential flow.
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+切勿把外部服务的凭据粘贴到任务消息或个人指令中。请只在连接器的凭据流程中输入。
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。
