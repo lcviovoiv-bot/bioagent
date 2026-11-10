@@ -18,6 +18,12 @@ process.env.BIOGENIUS_ALLOW_STUB_PRODUCTION ||= "1";
 // src/lib/ops/notify-feishu.ts (`notificationsSuppressed`), which is re-checked
 // at send time. Tests that drive the transports with stubs opt back in via
 // BIOGENIUS_NOTIFY_ALLOW_IN_TESTS=1.
+// Product default is the upstream kernel and biomni-a1. This suite opts out
+// so fixtures that still drive the native dialogue keep doing so. Tests of
+// the product default pass an explicit env object. A file that deletes these
+// keys is on the product default for the rest of that file.
+if (process.env.BIOGENIUS_A1_KERNEL === undefined) process.env.BIOGENIUS_A1_KERNEL = "off";
+if (process.env.BIOGENIUS_AGENT_PROTOCOL === undefined) process.env.BIOGENIUS_AGENT_PROTOCOL = "off";
 delete process.env.BIOGENIUS_FEISHU_WEBHOOK_URL;
 delete process.env.BIOGENIUS_FEISHU_WEBHOOK_SECRET;
 delete process.env.BIOGENIUS_LARK_NOTIFY_USER;

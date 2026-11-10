@@ -14,8 +14,10 @@ import type { A1Event } from "./a1-loop";
  *   event: done  {conversationId, mode, turnId, rounds, reply}
  *   event: error {code, message, retryable}
  *
- * Nothing here is enabled by default. kernelA1Enabled() is true only when
- * BIOGENIUS_A1_KERNEL is explicitly upstream/1/true/biomni-a1-upstream.
+ * The upstream kernel is the default. kernelA1Enabled() is false only when
+ * BIOGENIUS_A1_KERNEL is explicitly 0, false, or off. upstream/1/true/
+ * biomni-a1-upstream still select it. A missing URL/token does not turn the
+ * flag off; a1-turn.ts refuses the plan dialogue in that case.
  */
 
 export type KernelA1TransportConfig = {
@@ -67,7 +69,7 @@ export class KernelA1Error extends Error {
   }
 }
 
-const KERNEL_VALUES = new Set(["upstream", "1", "true", "biomni-a1-upstream"]);
+const KERNEL_OFF_VALUES = new Set(["0", "false", "off"]);
 
 /** A5-b: chunk size kept well under the kernel's 1 MiB JSON body cap. */
 export const KERNEL_INPUT_CHUNK_BYTES = 512 * 1024;
@@ -85,10 +87,18 @@ export const KERNEL_INPUT_MAX_BYTES = 64 * 1024 * 1024;
  */
 export const KERNEL_INLINE_INPUT_MAX_BYTES = 1024 * 1024;
 
-/** Default is off; only an explicit env value selects the kernel. */
+/**
+ * Upstream kernel is on unless the operator opts out.
+ *
+ * Unset, empty, `upstream`, `1`, `true`, and `biomni-a1-upstream` are on.
+ * Only `0`, `false`, and `off` (any case, surrounding space ignored) are off.
+ * Any other explicit value stays on so a typo cannot silently select the
+ * plan dialogue.
+ */
 export function kernelA1Enabled(env: NodeJS.ProcessEnv = process.env): boolean {
   const value = env.BIOGENIUS_A1_KERNEL?.trim().toLowerCase();
-  return value !== undefined && KERNEL_VALUES.has(value);
+  if (!value) return true;
+  return !KERNEL_OFF_VALUES.has(value);
 }
 
 /**

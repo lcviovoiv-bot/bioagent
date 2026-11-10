@@ -123,6 +123,9 @@ before(async () => {
     return { status: 200, body: JSON.stringify({ status: "completed", text: "42\n" }) };
   });
   Object.assign(process.env, {
+    // Kernel defaults on, and a long CHAT token is a kernel fallback. This
+    // fixture is the TypeScript loop worker, so opt the kernel out.
+    BIOGENIUS_A1_KERNEL: "off",
     BIOGENIUS_AGENT_PROTOCOL: "biomni-a1",
     BIOGENIUS_A1_CHAT_URL: worker.baseUrl,
     BIOGENIUS_A1_CHAT_TOKEN: TOKEN,

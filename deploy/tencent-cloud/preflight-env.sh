@@ -17,6 +17,12 @@
 #   - DATABASE_URL that Prisma would resolve to prisma/prisma/dev.db
 #   - BIOGENIUS_GATEWAY_HOST other than 127.0.0.1
 #
+# Warns, and still exits 0, when BIOGENIUS_A1_KERNEL is not 0/false/off and
+# the kernel URL plus a token of at least 32 characters are missing. The
+# BIOGENIUS_A1_CHAT_URL/TOKEN pair counts only when the kernel-specific pair
+# is empty. The app defaults the kernel on and does not fall back to the
+# plan dialogue.
+#
 # Safe to source: defines preflight_production_env and does not run it.
 set -euo pipefail
 
@@ -31,6 +37,7 @@ preflight_production_env() {
   local node_env="" database_url="" work_roots="" allow_stub=""
   local sms_sandbox="" sms_provider="" payment_sandbox="" gateway_host=""
   local control_proxy=""
+  local kernel_flag="" kernel_url="" kernel_token="" chat_url="" chat_token=""
   local -a windows_keys=()
   local line key val
 
@@ -63,6 +70,11 @@ preflight_production_env() {
       PAYMENT_SANDBOX) payment_sandbox="${val}" ;;
       BIOGENIUS_GATEWAY_HOST) gateway_host="${val}" ;;
       BIOGENIUS_CONTROL_PROXY) control_proxy="${val}" ;;
+      BIOGENIUS_A1_KERNEL) kernel_flag="${val}" ;;
+      BIOGENIUS_A1_KERNEL_URL) kernel_url="${val}" ;;
+      BIOGENIUS_A1_KERNEL_TOKEN) kernel_token="${val}" ;;
+      BIOGENIUS_A1_CHAT_URL) chat_url="${val}" ;;
+      BIOGENIUS_A1_CHAT_TOKEN) chat_token="${val}" ;;
     esac
 
     if [[ "${val}" == *\\* ]] || [[ "${val}" =~ (^|[^A-Za-z])[A-Za-z]:[/\\] ]]; then
@@ -176,6 +188,18 @@ preflight_production_env() {
 
   if [[ "${control_proxy}" == "1" ]]; then
     echo "[preflight] 警告：BIOGENIUS_CONTROL_PROXY=1 会要求本机 biogeniusd。这台腾讯云部署应保持 0。" >&2
+  fi
+
+  # Warning only: a missing kernel endpoint must not block deploy. The app
+  # defaults BIOGENIUS_A1_KERNEL on and will not fall back to the plan dialogue.
+  local kernel_flag_lc="${kernel_flag,,}"
+  if [[ "${kernel_flag_lc}" != "0" && "${kernel_flag_lc}" != "false" && "${kernel_flag_lc}" != "off" ]]; then
+    local endpoint_url="${kernel_url}" endpoint_token="${kernel_token}"
+    if [[ -z "${endpoint_url}" ]]; then endpoint_url="${chat_url}"; fi
+    if [[ -z "${endpoint_token}" ]]; then endpoint_token="${chat_token}"; fi
+    if [[ -z "${endpoint_url}" || ${#endpoint_token} -lt 32 ]]; then
+      echo "[preflight] 警告：BIOGENIUS_A1_KERNEL 默认走上游内核，但 BIOGENIUS_A1_KERNEL_URL/TOKEN（或 BIOGENIUS_A1_CHAT_URL/TOKEN 回退）不是可用的内核地址（需要 URL，且令牌至少 32 字符）。未配置时不会改走计划对话：只配了较短的 CHAT 令牌时改用 TypeScript 严格循环，两者都没有则对话报 a1_kernel_configuration_unavailable。请在 biogenius.env 写上内核地址和令牌。deploy/a1-kernel/a1-kernel.service 仍是草稿；内核路径需要正在运行的 a1-kernel-proto.service（或已安装的正式单元）。" >&2
+    fi
   fi
 
   if [[ "${fail}" -gt 0 ]]; then

@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { runStrictA1Turn, strictA1Transport } from "../src/lib/agent/biomni/a1-turn";
+import { a1KernelConfigurationWarning, runStrictA1Turn, strictA1Enabled, strictA1Transport } from "../src/lib/agent/biomni/a1-turn";
 import {
   KernelA1Error,
   formatSkippedKernelInputNotice,
@@ -131,16 +131,44 @@ const NORMAL_EVENTS: A1Event[] = [
 ];
 
 describe("upstream A1 kernel transport selection", () => {
-  it("is off by default and gives the kernel flag precedence", () => {
-    assert.equal(kernelA1Enabled({}), false);
+  it("defaults the kernel and the strict protocol on, and keeps explicit opt-out", () => {
+    assert.equal(kernelA1Enabled({}), true);
+    assert.equal(kernelA1Enabled({ BIOGENIUS_A1_KERNEL: "upstream" }), true);
+    assert.equal(kernelA1Enabled({ BIOGENIUS_A1_KERNEL: "1" }), true);
+    assert.equal(kernelA1Enabled({ BIOGENIUS_A1_KERNEL: " TRUE " }), true);
     assert.equal(kernelA1Enabled({ BIOGENIUS_A1_KERNEL: "0" }), false);
-    assert.equal(strictA1Transport({}), "off");
-    assert.equal(strictA1Transport({ BIOGENIUS_AGENT_PROTOCOL: "biomni-a1" }), "loop");
-    assert.equal(strictA1Transport({ BIOGENIUS_A1_KERNEL: "upstream" }), "kernel");
-    assert.equal(
-      strictA1Transport({ BIOGENIUS_A1_KERNEL: "1", BIOGENIUS_AGENT_PROTOCOL: "biomni-a1" }),
-      "kernel",
-    );
+    assert.equal(kernelA1Enabled({ BIOGENIUS_A1_KERNEL: "false" }), false);
+    assert.equal(kernelA1Enabled({ BIOGENIUS_A1_KERNEL: "OFF" }), false);
+    assert.equal(strictA1Enabled({}), true);
+    assert.equal(strictA1Enabled({ BIOGENIUS_AGENT_PROTOCOL: "biomni-a1" }), true);
+    assert.equal(strictA1Enabled({ BIOGENIUS_AGENT_PROTOCOL: "off" }), false);
+    assert.equal(strictA1Enabled({ BIOGENIUS_AGENT_PROTOCOL: "0" }), false);
+    assert.equal(strictA1Enabled({ BIOGENIUS_AGENT_PROTOCOL: "false" }), false);
+
+    const kernelEnv = {
+      BIOGENIUS_A1_KERNEL_URL: "http://127.0.0.1:18793",
+      BIOGENIUS_A1_KERNEL_TOKEN: "k".repeat(32),
+    };
+    assert.equal(strictA1Transport(kernelEnv), "kernel");
+    assert.equal(strictA1Transport({ ...kernelEnv, BIOGENIUS_AGENT_PROTOCOL: "off" }), "kernel");
+    // No kernel endpoint and no loop worker: stay off the plan dialogue.
+    assert.equal(strictA1Transport({}), "kernel");
+    assert.equal(a1KernelConfigurationWarning({}), "A1 kernel URL/token is not configured and the TypeScript strict-loop worker is not configured. Turns fail with a1_kernel_configuration_unavailable instead of the plan dialogue. Set BIOGENIUS_A1_KERNEL_URL and BIOGENIUS_A1_KERNEL_TOKEN (token at least 32 characters), or BIOGENIUS_A1_CHAT_URL and BIOGENIUS_A1_CHAT_TOKEN.");
+    // A CHAT token shorter than 32 characters is not a kernel credential.
+    assert.equal(strictA1Transport({
+      BIOGENIUS_A1_CHAT_URL: "http://127.0.0.1:18792",
+      BIOGENIUS_A1_CHAT_TOKEN: "short-token",
+    }), "loop");
+    // A long CHAT token is the kernel fallback, so the kernel wins.
+    assert.equal(strictA1Transport({
+      BIOGENIUS_A1_CHAT_URL: "http://127.0.0.1:18792",
+      BIOGENIUS_A1_CHAT_TOKEN: "c".repeat(32),
+    }), "kernel");
+    assert.equal(strictA1Transport({ BIOGENIUS_A1_KERNEL: "off" }), "loop");
+    assert.equal(strictA1Transport({ BIOGENIUS_A1_KERNEL: "0", BIOGENIUS_AGENT_PROTOCOL: "biomni-a1" }), "loop");
+    assert.equal(strictA1Transport({ BIOGENIUS_A1_KERNEL: "false", BIOGENIUS_AGENT_PROTOCOL: "off" }), "off");
+    assert.equal(strictA1Transport({ BIOGENIUS_A1_KERNEL: "off", BIOGENIUS_AGENT_PROTOCOL: "0" }), "off");
+    assert.equal(a1KernelConfigurationWarning({ BIOGENIUS_A1_KERNEL: "off" }), undefined);
   });
 
   it("resolves the kernel URL/token with the existing worker fallbacks", () => {
@@ -160,7 +188,18 @@ describe("upstream A1 kernel transport selection", () => {
     assert.equal(fallback?.baseUrl, "http://127.0.0.1:18792");
   });
 
-  it("fails closed when the kernel flag has no URL/token", async () => {
+  it("fails closed when the kernel has no URL/token, including the default", async () => {
+    await withEnv({}, async () => {
+      await assert.rejects(
+        () => runStrictA1Turn({
+          query: "q",
+          conversationId: "conv_missing",
+          history: [],
+          context: {},
+        }),
+        /a1_kernel_configuration_unavailable/,
+      );
+    });
     await withEnv({ BIOGENIUS_A1_KERNEL: "upstream" }, async () => {
       await assert.rejects(
         () => runStrictA1Turn({
