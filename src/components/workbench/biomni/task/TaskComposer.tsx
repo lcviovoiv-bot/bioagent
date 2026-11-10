@@ -47,7 +47,6 @@ export function TaskComposer({
 > & { modelTier: ModelTier; tipIndex: number }) {
   const { t } = useI18n();
   return (
-    <div className="mx-auto w-full max-w-[740px] lg:-translate-x-[10px]">
     <Composer
       value={value}
       onChange={onChange}
@@ -71,7 +70,6 @@ export function TaskComposer({
       drawMolecule={drawMolecule}
       autoModeAvailable={autoModeAvailable}
     />
-    </div>
   );
 }
 

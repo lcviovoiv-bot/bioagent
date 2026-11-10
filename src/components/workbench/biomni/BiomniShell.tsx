@@ -28,6 +28,7 @@ import {
   useDragHeight,
   useDragWidth,
 } from "@/components/workbench/biomni/shell";
+import { BIOMNI_LAYOUT } from "@/components/workbench/biomni/layout-spec";
 import {
   AccountMenu,
   CommandPalette,
@@ -108,7 +109,7 @@ export function BioAgentShell({
   capturedFiles,
   capturedProjectName,
   capturedDoneCollapsed,
-  initialSidebarWidth = 470,
+  initialSidebarWidth = BIOMNI_LAYOUT.sidebarWidthPx,
   capturedFlatTasks = false,
 }: {
   activeRail: RailKey;
@@ -169,7 +170,7 @@ export function BioAgentShell({
   const [helpAnchor, setHelpAnchor] = useState<AnchorRect | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
 
-  const sidebar = useDragWidth(initialSidebarWidth, 220, 480);
+  const sidebar = useDragWidth(initialSidebarWidth, BIOMNI_LAYOUT.sidebarMinPx, BIOMNI_LAYOUT.sidebarMaxPx);
   /** 云盘区高度可手工拖拽，默认 260px，范围 120~640 */
   const drive = useDragHeight(260, 120, 640, "bioagent.sidebar.driveHeight");
 
@@ -484,7 +485,7 @@ export function BioAgentShell({
           // 手机端有独立抽屉的页面：抽屉关闭时整块隐藏，打开时浮在内容上方。
           hideSidebar ? "hidden" : compactSidebarOnMobile && !mobileSidebarOpen ? "hidden md:block" : "block",
           compactSidebarOnMobile && mobileSidebarOpen
-            ? "absolute left-[100px] top-0 z-40 md:relative md:left-auto"
+            ? "absolute left-[60px] top-0 z-40 md:relative md:left-auto"
             : undefined,
         )}
         style={{

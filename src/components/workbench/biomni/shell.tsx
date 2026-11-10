@@ -41,6 +41,7 @@ import { BrandMark } from "@/components/brand/brand-mark";
 import { useI18n, T } from "@/lib/i18n";
 import { uploadFiles, type UploadedFile } from "@/lib/uploads/client";
 import { MAX_SMILES_LENGTH, moleculePromptBlock, sanitizeSmiles } from "@/lib/runtime/molecule-input";
+import { BIOMNI_LAYOUT } from "./layout-spec";
 
 /* ------------------------------------------------------------------ *
  * 纵向图标栏 · w-[60px]
@@ -77,7 +78,10 @@ export function Rail({
 }) {
   const { t } = useI18n();
   return (
-    <div className="relative z-10 flex h-screen w-[100px] flex-col items-center border-r bg-sidebar py-3">
+    <div
+      className="relative z-10 flex h-screen flex-col items-center border-r bg-sidebar py-3"
+      style={{ width: BIOMNI_LAYOUT.railWidthPx }}
+    >
       <div className="mb-6 mt-2 flex flex-col items-center">
         <Link href="/workbench" className="cursor-pointer transition-opacity hover:opacity-80" aria-label="BioAgent">
           {logoSrc ? (
