@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState } from "react";
+import { useI18n } from "@/lib/i18n";
 import {
   AlertTriangle,
   Bot,
@@ -234,6 +235,7 @@ function SubagentTraceCard({
   subagent: SubagentTraceView;
   showNested: boolean;
 }) {
+  const { locale } = useI18n();
   const [fetched, setFetched] = useState<{ id: string; view: SubagentTraceView } | null>(null);
   const [load, setLoad] = useState<{ id: string; state: "loading" | "error" } | null>(null);
 
@@ -257,7 +259,7 @@ function SubagentTraceCard({
         <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground">
           <Bot className="h-2.5 w-2.5" aria-hidden="true" />
         </span>
-        <span className="shrink-0 text-[11px] font-medium text-foreground/80">Subagent</span>
+        <span className="shrink-0 text-[11px] font-medium text-foreground/80">{locale === "en" ? "Subagent" : "子智能体"}</span>
         <span className="min-w-0 flex-1 truncate font-mono text-[10px] text-foreground">{current.name}</span>
         <span className="shrink-0 rounded border border-border/70 bg-muted/40 px-1 py-0.5 text-[10px] text-muted-foreground">
           {current.role}
@@ -330,7 +332,7 @@ function SubagentTraceCard({
       >
         {current.prompt ? (
           <div>
-            <div className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Prompt</div>
+            <div className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">{locale === "en" ? "Prompt" : "提示词"}</div>
             <p className="mt-0.5 whitespace-pre-wrap break-words text-[11px] leading-relaxed text-foreground/90">
               {current.prompt}
             </p>
@@ -371,14 +373,14 @@ function SubagentTraceCard({
         ) : loadState === "loading" ? (
           <p className="text-[11px] text-muted-foreground">Loading nested trace…</p>
         ) : loadState === "error" ? (
-          <p className="text-[11px] text-destructive">Nested trace unavailable.</p>
+          <p className="text-[11px] text-destructive">{locale === "en" ? "Nested trace unavailable." : "嵌套轨迹不可用。"}</p>
         ) : (
-          <p className="text-[11px] text-muted-foreground/70">No nested trace steps.</p>
+          <p className="text-[11px] text-muted-foreground/70">{locale === "en" ? "No nested trace steps." : "没有嵌套轨迹步骤。"}</p>
         )}
 
         {current.resultText ? (
           <div>
-            <div className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Result</div>
+            <div className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">{locale === "en" ? "Result" : "结果"}</div>
             <div className="mt-0.5 max-h-48 overflow-auto whitespace-pre-wrap break-words border border-border/60 bg-card p-2 font-mono text-[11px] leading-relaxed text-foreground/90">
               {current.resultText}
             </div>
@@ -396,6 +398,7 @@ function SubagentTraceCard({
 }
 
 function TraceRow({ event, showSubagentTrace }: { event: TraceEvent; showSubagentTrace: boolean }) {
+  const { locale } = useI18n();
   if (event.kind === "subagent") {
     return <SubagentTraceCard round={event.round} subagent={event.subagent} showNested={showSubagentTrace} />;
   }
@@ -405,7 +408,7 @@ function TraceRow({ event, showSubagentTrace }: { event: TraceEvent; showSubagen
         round={event.round}
         step="thinking"
         icon={<Brain className="h-2.5 w-2.5" aria-hidden="true" />}
-        label="Thinking"
+        label={locale === "en" ? "Thinking" : "思考"}
         preview={event.text.replace(/\s+/g, " ").trim().slice(0, 120)}
       >
         <div className="whitespace-pre-wrap break-words border-t border-border/60 p-2.5 text-xs leading-relaxed text-foreground/90">
@@ -463,7 +466,7 @@ function TraceRow({ event, showSubagentTrace }: { event: TraceEvent; showSubagen
         icon={<Eye className="h-2.5 w-2.5" aria-hidden="true" />}
         label="Result"
         meta={event.name ? <span className="shrink-0 font-mono text-[10px] text-muted-foreground">{event.name}</span> : null}
-        summaryExtra={event.isError ? <span className="shrink-0 text-destructive">error</span> : null}
+        summaryExtra={event.isError ? <span className="shrink-0 text-destructive">{locale === "en" ? "error" : "出错"}</span> : null}
       >
         <pre className="m-0 overflow-auto whitespace-pre-wrap break-words border-t border-border/60 p-2 font-mono text-[11px] leading-relaxed text-foreground/90">
           {event.text}
@@ -518,7 +521,7 @@ function TraceRow({ event, showSubagentTrace }: { event: TraceEvent; showSubagen
     return (
       <div className="rounded-md border border-primary/40 bg-primary/10 px-2.5 py-2" data-trace-step="plan" data-plan-status={event.status}>
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-medium text-foreground/80">Plan</span>
+          <span className="text-[11px] font-medium text-foreground/80">{locale === "en" ? "Plan" : "计划"}</span>
           <span className="min-w-0 flex-1 truncate text-xs text-foreground">{event.title}</span>
           <span className="rounded-full border border-primary/40 bg-primary/20 px-1.5 py-0.5 text-[10px] text-foreground">
             {event.statusLabel ?? event.status}
@@ -540,7 +543,7 @@ function TraceRow({ event, showSubagentTrace }: { event: TraceEvent; showSubagen
     return (
       <div className="flex items-center gap-1.5 rounded-md border border-primary/40 bg-primary/10 px-2.5 py-1.5 text-[11px] text-foreground" data-trace-step="approved">
         <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-        <span className="font-medium">Approved</span>
+        <span className="font-medium">{locale === "en" ? "Approved" : "已批准"}</span>
         {event.title ? <span className="min-w-0 truncate text-muted-foreground">{event.title}</span> : null}
         <TraceRoundChip round={event.round} />
       </div>

@@ -33,7 +33,7 @@ export function DocsShell({
     <div className="min-h-screen bg-[#F9FAFB] text-[#0F1115]" data-ui-lang={lang}>
       <header className="border-b border-[#E1E5EE] bg-[#F9FAFB]">
         <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center gap-6 px-6">
-          <Link href={docsHref(base)} aria-label="BioAgent Documentation" className="inline-flex shrink-0 items-center">
+          <Link href={docsHref(base)} aria-label={lang === "zh" ? "BioAgent 文档" : "BioAgent Documentation"} className="inline-flex shrink-0 items-center">
             <BrandMark size={30} />
             <span className="ml-2 text-[18px] font-semibold tracking-tight">BioAgent</span>
           </Link>
@@ -66,7 +66,7 @@ export function DocsShell({
 
       <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 gap-10 px-6 py-10 lg:grid-cols-[260px_minmax(0,720px)_220px]">
         <aside className="hidden lg:block">
-          <nav aria-label="Documentation" className="sticky top-10 max-h-[calc(100vh-80px)] overflow-y-auto pb-12">
+          <nav aria-label={lang === "zh" ? "文档目录" : "Documentation"} className="sticky top-10 max-h-[calc(100vh-80px)] overflow-y-auto pb-12">
             <div className="mb-7 space-y-2">
               <Link href={docsHref(base)} className="flex items-center gap-3 rounded-lg bg-[#F1F3F5] px-3 py-2 text-sm font-semibold text-[#151517]">
                 <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">

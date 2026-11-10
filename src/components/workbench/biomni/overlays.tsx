@@ -775,6 +775,7 @@ export function ReportBugPanel({
   open: boolean;
   onClose: () => void;
 }) {
+  const { locale } = useI18n();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [description, setDescription] = useState("");
@@ -836,17 +837,17 @@ export function ReportBugPanel({
         <h2 className="mb-7 text-[30px] font-bold tracking-tight text-foreground"><T>{"报告错误"}</T></h2>
 
         <label className="mb-5 block text-[16px] text-foreground">
-          <span className="mb-2 block">Name</span>
+          <span className="mb-2 block">{locale === "en" ? "Name" : "姓名"}</span>
           <input
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="Your Name"
+            placeholder={locale === "en" ? "Your Name" : "你的姓名"}
             className="h-12 w-full rounded-lg border border-border bg-background px-4 text-[15px] outline-none focus:border-foreground/40"
           />
         </label>
 
         <label className="mb-5 block text-[16px] text-foreground">
-          <span className="mb-2 block">Email</span>
+          <span className="mb-2 block">{locale === "en" ? "Email" : "邮箱"}</span>
           <input
             type="email"
             value={email}
@@ -857,7 +858,7 @@ export function ReportBugPanel({
         </label>
 
         <label className="mb-5 block text-[16px] text-foreground">
-          <span className="mb-2 block">Description (required)</span>
+          <span className="mb-2 block">{locale === "en" ? "Description (required)" : "描述（必填）"}</span>
           <textarea
             value={description}
             onChange={(event) => setDescription(event.target.value)}

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Loader2, ShieldCheck, X } from "lucide-react";
 import { authHeaders } from "@/lib/client-auth";
+import { useI18n } from "@/lib/i18n";
 
 type Review = {
   approach: string[];
@@ -27,6 +28,7 @@ export function ScienceReviewDialog({
   messageId: string;
   onClose: () => void;
 }) {
+  const { locale } = useI18n();
   const [review, setReview] = useState<Review | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -66,7 +68,7 @@ export function ScienceReviewDialog({
       <section
         role="dialog"
         aria-modal="true"
-        aria-label="Scientific review"
+        aria-label={locale === "en" ? "Scientific review" : "科学评审"}
         className="flex max-h-[calc(100vh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-border bg-background shadow-2xl"
         onMouseDown={(event) => event.stopPropagation()}
       >
@@ -75,7 +77,7 @@ export function ScienceReviewDialog({
             <p className="flex items-center gap-2 text-sm font-semibold"><ShieldCheck className="h-4 w-4 text-primary" /> Scientific review</p>
             <p className="mt-1 text-xs text-muted-foreground">Independent review of this session&apos;s approach, materials, claims and limits.</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground">
+          <button type="button" onClick={onClose} aria-label={locale === "en" ? "Close" : "关闭"} className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground">
             <X className="h-4 w-4" />
           </button>
         </header>
@@ -101,7 +103,7 @@ export function ScienceReviewDialog({
                   <section key={section.key}>
                     <h3 className="text-sm font-semibold">{section.title}</h3>
                     {items.length === 0 ? (
-                      <p className="mt-1 text-sm text-muted-foreground">No findings.</p>
+                      <p className="mt-1 text-sm text-muted-foreground">{locale === "en" ? "No findings." : "没有发现问题。"}</p>
                     ) : (
                       <ul className="mt-1 list-disc space-y-1 pl-5 text-sm leading-6 text-foreground">
                         {items.map((item, index) => <li key={section.key + index}>{item}</li>)}
