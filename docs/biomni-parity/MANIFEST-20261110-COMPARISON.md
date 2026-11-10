@@ -3,7 +3,7 @@
 生成: `npm run parity:manifest`（`scripts/biomni-parity-manifest.mjs`）。输出稳定，无时间戳。
 
 - 基线（只读，不改）: `docs/biomni-parity/MANIFEST-20261109.json`（1710 行，generatedFor 2026-11-09）
-- 新文件: `docs/biomni-parity/MANIFEST-20261110.json`（1755 行，generatedFor 2026-11-10）
+- 新文件: `docs/biomni-parity/MANIFEST-20261110.json`（1756 行，generatedFor 2026-11-10）
 - 开关映射: `docs/biomni-parity/FLAGS-35-MAP.md`（35 行，含 A4 实现/测试映射）
 
 ## 0. A4 目标域前后对比（本 PR 的核心数字）
@@ -16,9 +16,9 @@
 
 ## 1. 判定口径（脚本实际执行的规则）
 
-- 基线域按代码/抓取重算，不沿用旧清单的行内容：`ui.page` 每个 `_ui_capture/pages/index.json` 页面一行；`ui.control` 按抓取 DOM 里的控件（tag|label|state 去重）一行；`ui.state` 8 条固定状态；`api.route` 每个 `route.ts` 的每个导出方法一行；`api.sse` 每个 `send()/event:` 帧一行 + durable run stream；`tool.matrix` / `tool.audit` 按 `matrix.csv` 264 行拆分；`tool.offline` 按 `A1_CAPABILITY_BOUNDARY` 前 OFFLINE_TOOLKIT 的 52 项；`kernel.a1` 12 条、`kernel.r` 4 条固定行为。
+- 基线域按代码/抓取重算，不沿用旧清单的行内容：`ui.page` 每个 `_ui_capture/pages/index.json` 页面一行；`ui.control` 按抓取 DOM 里的控件（tag|label|state 去重）一行；`ui.state` 8 条固定状态；`api.route` 每个 `route.ts` 的每个导出方法一行；`api.sse` 每个 `send()/event:` 帧一行 + durable run stream；`tool.matrix` / `tool.audit` 按 `matrix.csv` 264 行拆分；`tool.offline` 按 `A1_CAPABILITY_BOUNDARY` 前 OFFLINE_TOOLKIT 的 52 项；`kernel.a1` 13 条、`kernel.r` 4 条固定行为。
 - `full` 只给“代码 + 契约测试”都存在的行（UI 行还需要抓取）；`partial` = 代码在但 1:1 DOM/文本/像素对比未做；`missing` = src 里找不到对应路由/实现；`fail-closed` = 上游工具明确拒绝而不是编造结果。
-- **A4 / `api.public`**：遍历 `src/app/api/v1/**/route.ts`，路径 `[x]` 换成 `{x}` 后与 openapi 占位符一起归一为 `{}`；识别 `export async function GET`、`export const GET =`、`export { handler as GET }` 三种写法；有导出该方法的处理器 ⇒ `partial`，没有 ⇒ `missing`。路由有实现但只有 helper 测试时 confidence 为 `inferred`（HTTP 契约测试 `tests/public-api-openapi-contract.test.ts` 未合入）。
+- **A4 / `api.public`**：遍历 `src/app/api/v1/**/route.ts`，路径 `[x]` 换成 `{x}` 后与 openapi 占位符一起归一为 `{}`；识别 `export async function GET`、`export const GET =`、`export { handler as GET }` 三种写法；有导出该方法的处理器 ⇒ `partial`，没有 ⇒ `missing`。路由有实现但只有 helper 测试时 confidence 为 `inferred`（`tests/public-api-openapi-contract.test.ts` 已覆盖 24 条路由/方法/错误体/限流档；逐行 DOM 对比仍不做）。
 - **A4 / `flags.*`**：按 #496 下一阶段方案 §4 B6 的“开关 → 实现文件”映射表判定；映射文件存在 + 至少一个映射测试存在 ⇒ `partial`，否则 `missing`。运行时读 plain env 名并以 `NEXT_PUBLIC_*` 为回退，所以不再靠 `NEXT_PUBLIC_*` 字面量 grep。
 - **A4 / `billing.trigger`**：检测 `src/lib/agent/runtime/biomni-cost-guard.ts` 与 `tests/biomni-cost-guard.test.ts` 存在 ⇒ `partial`；触发时机仍是 run-terminal，不是 full。
 - 新增域（trace / followups / science-review / apps.query / api.public / flags.* / billing.trigger）只用 `partial` / `missing` / `n/a`，并带 `confidence`: `captured`（有抓取/快照/录制文档）/ `inferred`（只有代码+测试，没有专门抓取）/ `source-insufficient`（只有开关名或规格，行为未验证）。**新增域没有任何一行标 `full`**，脚本对新增域的 `full` 直接抛错。
@@ -27,12 +27,12 @@
 
 | status | 2026-11-09 | 2026-11-10 | delta |
 |---|---:|---:|---:|
-| full | 122 | 122 | +0 |
+| full | 122 | 123 | +1 |
 | partial | 897 | 980 | +83 |
 | missing | 554 | 516 | -38 |
 | fail-closed | 131 | 131 | +0 |
 | n/a | 6 | 6 | +0 |
-| **total** | **1710** | **1755** | **+45** |
+| **total** | **1710** | **1756** | **+46** |
 
 > 基线文件（11-09 manifest）生成于早于本分支 base 的 checkout：API 路由等行数差异来自 11-09 之后合入 main 的提交，不是本次 A4 改动。A4 只改 `api.public` / `flags.*` / `billing.trigger` 三段的判定与生成文件。
 
@@ -52,7 +52,7 @@
 | flags.observability | 5 | 5 | +0 |
 | flags.ops | 5 | 5 | +0 |
 | followups | 4 | 4 | +0 |
-| kernel.a1 | 12 | 12 | +0 |
+| kernel.a1 | 12 | 13 | +1 |
 | kernel.r | 4 | 4 | +0 |
 | science-review | 2 | 2 | +0 |
 | tool.audit | 40 | 40 | +0 |
@@ -65,7 +65,7 @@
 
 新增域行数: api.public=24, apps.query=6, billing.trigger=4, flags.billing=1, flags.capability=16, flags.compliance=2, flags.enterprise=6, flags.observability=5, flags.ops=5, followups=4, science-review=2, trace=4。
 
-## 4. 新增 id（45）
+## 4. 新增 id（46）
 
 ```text
 api.route.DELETE.api-scheduled-tasks-id
@@ -113,6 +113,7 @@ api.route.POST.api-v1-experimental-tasks-id-review
 api.route.POST.api-v1-projects
 api.route.PUT.api-v1-experimental-files-fileId-parts-n
 api.route.PUT.api-v1-projects-projectId
+kernel.a1.solution-display-last-block
 ```
 
 ## 5. 消失 id（0）

@@ -18,9 +18,9 @@
   "handoff": "origin/main:docs/biomni-1to1-agent-handoff-20261109.md (§4.2 manifest, §WP1 flags, §WP2-2 billing trigger)"
  },
  "summary": {
-  "total": 1755,
+  "total": 1756,
   "byStatus": {
-   "full": 122,
+   "full": 123,
    "partial": 980,
    "missing": 516,
    "fail-closed": 131,
@@ -39,7 +39,7 @@
    "flags.observability": 5,
    "flags.ops": 5,
    "followups": 4,
-   "kernel.a1": 12,
+   "kernel.a1": 13,
    "kernel.r": 4,
    "science-review": 2,
    "tool.audit": 40,
@@ -91,9 +91,9 @@
   "current": {
    "file": "docs/biomni-parity/MANIFEST-20261110.json",
    "generatedFor": "2026-11-10",
-   "total": 1755,
+   "total": 1756,
    "byStatus": {
-    "full": 122,
+    "full": 123,
     "partial": 980,
     "missing": 516,
     "fail-closed": 131,
@@ -112,7 +112,7 @@
     "flags.observability": 5,
     "flags.ops": 5,
     "followups": 4,
-    "kernel.a1": 12,
+    "kernel.a1": 13,
     "kernel.r": 4,
     "science-review": 2,
     "tool.audit": 40,
@@ -125,7 +125,7 @@
    }
   },
   "byStatusDelta": {
-   "full": 0,
+   "full": 1,
    "partial": 83,
    "missing": -38,
    "fail-closed": 0,
@@ -176,7 +176,8 @@
    "api.route.POST.api-v1-experimental-tasks-id-review",
    "api.route.POST.api-v1-projects",
    "api.route.PUT.api-v1-experimental-files-fileId-parts-n",
-   "api.route.PUT.api-v1-projects-projectId"
+   "api.route.PUT.api-v1-projects-projectId",
+   "kernel.a1.solution-display-last-block"
   ],
   "removedIds": [],
   "statusChanged": [
@@ -395,7 +396,7 @@
    "status": "partial",
    "test": "tests/public-view.test.ts",
    "confidence": "inferred",
-   "notes": "DELETE /experimental/tasks/{task_id} is exported by src/app/api/v1/experimental/tasks/[id]/route.ts; no direct openapi HTTP contract test yet, tests/public-view.test.ts cover(s) the helper module(s) the route imports; handler status codes/error bodies per tests/public-api-openapi-contract.test.ts still pending (B3)."
+   "notes": "DELETE /experimental/tasks/{task_id} is exported by src/app/api/v1/experimental/tasks/[id]/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-view.test.ts cover(s) the helper module(s) the route imports."
   },
   {
    "id": "api.public.DELETE.projects-project-id",
@@ -405,7 +406,7 @@
    "status": "partial",
    "test": "tests/public-projects.test.ts",
    "confidence": "inferred",
-   "notes": "DELETE /projects/{project_id} is exported by src/app/api/v1/projects/[projectId]/route.ts; no direct openapi HTTP contract test yet, tests/public-projects.test.ts cover(s) the helper module(s) the route imports; handler status codes/error bodies per tests/public-api-openapi-contract.test.ts still pending (B3)."
+   "notes": "DELETE /projects/{project_id} is exported by src/app/api/v1/projects/[projectId]/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-projects.test.ts cover(s) the helper module(s) the route imports."
   },
   {
    "id": "api.public.GET.experimental-files",
@@ -415,7 +416,7 @@
    "status": "partial",
    "test": "tests/public-api-limits.test.ts",
    "confidence": "inferred",
-   "notes": "GET /experimental/files is exported by src/app/api/v1/experimental/files/route.ts; no direct openapi HTTP contract test yet, tests/public-api-limits.test.ts, tests/public-files.test.ts cover(s) the helper module(s) the route imports; handler status codes/error bodies per tests/public-api-openapi-contract.test.ts still pending (B3)."
+   "notes": "GET /experimental/files is exported by src/app/api/v1/experimental/files/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-api-limits.test.ts, tests/public-files.test.ts cover(s) the helper module(s) the route imports."
   },
   {
    "id": "api.public.GET.experimental-files-file-id",
@@ -425,7 +426,7 @@
    "status": "partial",
    "test": "tests/public-api-limits.test.ts",
    "confidence": "inferred",
-   "notes": "GET /experimental/files/{file_id} is exported by src/app/api/v1/experimental/files/[fileId]/route.ts; no direct openapi HTTP contract test yet, tests/public-api-limits.test.ts, tests/public-files.test.ts cover(s) the helper module(s) the route imports; handler status codes/error bodies per tests/public-api-openapi-contract.test.ts still pending (B3)."
+   "notes": "GET /experimental/files/{file_id} is exported by src/app/api/v1/experimental/files/[fileId]/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-api-limits.test.ts, tests/public-files.test.ts cover(s) the helper module(s) the route imports."
   },
   {
    "id": "api.public.GET.experimental-files-file-id-content",
@@ -435,7 +436,7 @@
    "status": "partial",
    "test": "",
    "confidence": "inferred",
-   "notes": "GET /experimental/files/{file_id}/content is exported by src/app/api/v1/experimental/files/[fileId]/content/route.ts; no direct openapi HTTP contract test yet, no test covers the inline handler logic; the shared bearer-auth/rate-limit gate is covered by tests/api-key.test.ts; handler status codes/error bodies per tests/public-api-openapi-contract.test.ts still pending (B3)."
+   "notes": "GET /experimental/files/{file_id}/content is exported by src/app/api/v1/experimental/files/[fileId]/content/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; no test covers the inline handler logic; the shared bearer-auth/rate-limit gate is covered by tests/api-key.test.ts."
   },
   {
    "id": "api.public.GET.experimental-skills",
@@ -445,7 +446,7 @@
    "status": "partial",
    "test": "tests/public-skills.test.ts",
    "confidence": "inferred",
-   "notes": "GET /experimental/skills is exported by src/app/api/v1/experimental/skills/route.ts; no direct openapi HTTP contract test yet, tests/public-skills.test.ts cover(s) the helper module(s) the route imports; handler status codes/error bodies per tests/public-api-openapi-contract.test.ts still pending (B3)."
+   "notes": "GET /experimental/skills is exported by src/app/api/v1/experimental/skills/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-skills.test.ts cover(s) the helper module(s) the route imports."
   },
   {
    "id": "api.public.GET.experimental-tasks",
@@ -455,7 +456,7 @@
    "status": "partial",
    "test": "tests/public-view.test.ts",
    "confidence": "inferred",
-   "notes": "GET /experimental/tasks is exported by src/app/api/v1/experimental/tasks/route.ts; no direct openapi HTTP contract test yet, tests/public-view.test.ts, tests/task-input.test.ts, tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports; handler status codes/error bodies per tests/public-api-openapi-contract.test.ts still pending (B3)."
+   "notes": "GET /experimental/tasks is exported by src/app/api/v1/experimental/tasks/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-view.test.ts, tests/task-input.test.ts, tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports."
   },
   {
    "id": "api.public.GET.experimental-tasks-task-id",
@@ -465,7 +466,7 @@
    "status": "partial",
    "test": "tests/public-view.test.ts",
    "confidence": "inferred",
-   "notes": "GET /experimental/tasks/{task_id} is exported by src/app/api/v1/experimental/tasks/[id]/route.ts; no direct openapi HTTP contract test yet, tests/public-view.test.ts cover(s) the helper module(s) the route imports; handler status codes/error bodies per tests/public-api-openapi-contract.test.ts still pending (B3)."
+   "notes": "GET /experimental/tasks/{task_id} is exported by src/app/api/v1/experimental/tasks/[id]/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-view.test.ts cover(s) the helper module(s) the route imports."
   },
   {
    "id": "api.public.GET.experimental-tasks-task-id-messages",
@@ -475,7 +476,7 @@
    "status": "partial",
    "test": "tests/public-view.test.ts",
    "confidence": "inferred",
-   "notes": "GET /experimental/tasks/{task_id}/messages is exported by src/app/api/v1/experimental/tasks/[id]/messages/route.ts; no direct openapi HTTP contract test yet, tests/public-view.test.ts, tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports; handler status codes/error bodies per tests/public-api-openapi-contract.test.ts still pending (B3)."
+   "notes": "GET /experimental/tasks/{task_id}/messages is exported by src/app/api/v1/experimental/tasks/[id]/messages/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-view.test.ts, tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports."
   },
   {
    "id": "api.public.GET.experimental-tasks-task-id-messages-message-id",
@@ -485,7 +486,7 @@
    "status": "partial",
    "test": "tests/public-view.test.ts",
    "confidence": "inferred",
-   "notes": "GET /experimental/tasks/{task_id}/messages/{message_id} is exported by src/app/api/v1/experimental/tasks/[id]/messages/[messageId]/route.ts; no direct openapi HTTP contract test yet, tests/public-view.test.ts cover(s) the helper module(s) the route imports; handler status codes/error bodies per tests/public-api-openapi-contract.test.ts still pending (B3)."
+   "notes": "GET /experimental/tasks/{task_id}/messages/{message_id} is exported by src/app/api/v1/experimental/tasks/[id]/messages/[messageId]/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-view.test.ts cover(s) the helper module(s) the route imports."
   },
   {
    "id": "api.public.GET.experimental-tasks-task-id-results",
@@ -495,7 +496,7 @@
    "status": "partial",
    "test": "tests/public-results.test.ts",
    "confidence": "inferred",
-   "notes": "GET /experimental/tasks/{task_id}/results is exported by src/app/api/v1/experimental/tasks/[id]/results/route.ts; no direct openapi HTTP contract test yet, tests/public-results.test.ts cover(s) the helper module(s) the route imports; handler status codes/error bodies per tests/public-api-openapi-contract.test.ts still pending (B3)."
+   "notes": "GET /experimental/tasks/{task_id}/results is exported by src/app/api/v1/experimental/tasks/[id]/results/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-results.test.ts cover(s) the helper module(s) the route imports."
   },
   {
    "id": "api.public.GET.experimental-tasks-task-id-results-result-id-download",
@@ -505,7 +506,7 @@
    "status": "partial",
    "test": "tests/public-results.test.ts",
    "confidence": "inferred",
-   "notes": "GET /experimental/tasks/{task_id}/results/{result_id}/download is exported by src/app/api/v1/experimental/tasks/[id]/results/[resultId]/download/route.ts; no direct openapi HTTP contract test yet, tests/public-results.test.ts cover(s) the helper module(s) the route imports; handler status codes/error bodies per tests/public-api-openapi-contract.test.ts still pending (B3)."
+   "notes": "GET /experimental/tasks/{task_id}/results/{result_id}/download is exported by src/app/api/v1/experimental/tasks/[id]/results/[resultId]/download/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-results.test.ts cover(s) the helper module(s) the route imports."
   },
   {
    "id": "api.public.GET.projects",
@@ -515,7 +516,7 @@
    "status": "partial",
    "test": "tests/public-projects.test.ts",
    "confidence": "inferred",
-   "notes": "GET /projects is exported by src/app/api/v1/projects/route.ts; no direct openapi HTTP contract test yet, tests/public-projects.test.ts cover(s) the helper module(s) the route imports; handler status codes/error bodies per tests/public-api-openapi-contract.test.ts still pending (B3)."
+   "notes": "GET /projects is exported by src/app/api/v1/projects/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-projects.test.ts cover(s) the helper module(s) the route imports."
   },
   {
    "id": "api.public.GET.projects-project-id",
@@ -525,7 +526,7 @@
    "status": "partial",
    "test": "tests/public-projects.test.ts",
    "confidence": "inferred",
-   "notes": "GET /projects/{project_id} is exported by src/app/api/v1/projects/[projectId]/route.ts; no direct openapi HTTP contract test yet, tests/public-projects.test.ts cover(s) the helper module(s) the route imports; handler status codes/error bodies per tests/public-api-openapi-contract.test.ts still pending (B3)."
+   "notes": "GET /projects/{project_id} is exported by src/app/api/v1/projects/[projectId]/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-projects.test.ts cover(s) the helper module(s) the route imports."
   },
   {
    "id": "api.public.POST.experimental-files",
@@ -535,7 +536,7 @@
    "status": "partial",
    "test": "tests/public-api-limits.test.ts",
    "confidence": "inferred",
-   "notes": "POST /experimental/files is exported by src/app/api/v1/experimental/files/route.ts; no direct openapi HTTP contract test yet, tests/public-api-limits.test.ts, tests/public-files.test.ts cover(s) the helper module(s) the route imports; handler status codes/error bodies per tests/public-api-openapi-contract.test.ts still pending (B3)."
+   "notes": "POST /experimental/files is exported by src/app/api/v1/experimental/files/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-api-limits.test.ts, tests/public-files.test.ts cover(s) the helper module(s) the route imports."
   },
   {
    "id": "api.public.POST.experimental-files-file-id-finalize",
@@ -545,7 +546,7 @@
    "status": "partial",
    "test": "tests/public-api-limits.test.ts",
    "confidence": "inferred",
-   "notes": "POST /experimental/files/{file_id}/finalize is exported by src/app/api/v1/experimental/files/[fileId]/finalize/route.ts; no direct openapi HTTP contract test yet, tests/public-api-limits.test.ts, tests/public-upload-cap.test.ts, tests/upload-body-limit.test.ts cover(s) the helper module(s) the route imports; handler status codes/error bodies per tests/public-api-openapi-contract.test.ts still pending (B3)."
+   "notes": "POST /experimental/files/{file_id}/finalize is exported by src/app/api/v1/experimental/files/[fileId]/finalize/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-api-limits.test.ts, tests/public-upload-cap.test.ts, tests/upload-body-limit.test.ts cover(s) the helper module(s) the route imports."
   },
   {
    "id": "api.public.POST.experimental-files-file-id-parts",
@@ -555,7 +556,7 @@
    "status": "partial",
    "test": "tests/public-api-limits.test.ts",
    "confidence": "inferred",
-   "notes": "POST /experimental/files/{file_id}/parts is exported by src/app/api/v1/experimental/files/[fileId]/parts/route.ts; no direct openapi HTTP contract test yet, tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports; handler status codes/error bodies per tests/public-api-openapi-contract.test.ts still pending (B3)."
+   "notes": "POST /experimental/files/{file_id}/parts is exported by src/app/api/v1/experimental/files/[fileId]/parts/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports."
   },
   {
    "id": "api.public.POST.experimental-tasks",
@@ -565,7 +566,7 @@
    "status": "partial",
    "test": "tests/public-view.test.ts",
    "confidence": "inferred",
-   "notes": "POST /experimental/tasks is exported by src/app/api/v1/experimental/tasks/route.ts; no direct openapi HTTP contract test yet, tests/public-view.test.ts, tests/task-input.test.ts, tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports; handler status codes/error bodies per tests/public-api-openapi-contract.test.ts still pending (B3)."
+   "notes": "POST /experimental/tasks is exported by src/app/api/v1/experimental/tasks/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-view.test.ts, tests/task-input.test.ts, tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports."
   },
   {
    "id": "api.public.POST.experimental-tasks-task-id-cancel",
@@ -575,7 +576,7 @@
    "status": "partial",
    "test": "",
    "confidence": "inferred",
-   "notes": "POST /experimental/tasks/{task_id}/cancel is exported by src/app/api/v1/experimental/tasks/[id]/cancel/route.ts; no direct openapi HTTP contract test yet, no test covers the inline handler logic; the shared bearer-auth/rate-limit gate is covered by tests/api-key.test.ts; handler status codes/error bodies per tests/public-api-openapi-contract.test.ts still pending (B3)."
+   "notes": "POST /experimental/tasks/{task_id}/cancel is exported by src/app/api/v1/experimental/tasks/[id]/cancel/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; no test covers the inline handler logic; the shared bearer-auth/rate-limit gate is covered by tests/api-key.test.ts."
   },
   {
    "id": "api.public.POST.experimental-tasks-task-id-messages",
@@ -585,7 +586,7 @@
    "status": "partial",
    "test": "tests/public-view.test.ts",
    "confidence": "inferred",
-   "notes": "POST /experimental/tasks/{task_id}/messages is exported by src/app/api/v1/experimental/tasks/[id]/messages/route.ts; no direct openapi HTTP contract test yet, tests/public-view.test.ts, tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports; handler status codes/error bodies per tests/public-api-openapi-contract.test.ts still pending (B3)."
+   "notes": "POST /experimental/tasks/{task_id}/messages is exported by src/app/api/v1/experimental/tasks/[id]/messages/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-view.test.ts, tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports."
   },
   {
    "id": "api.public.POST.experimental-tasks-task-id-messages-message-id-cancel",
@@ -595,7 +596,7 @@
    "status": "partial",
    "test": "",
    "confidence": "inferred",
-   "notes": "POST /experimental/tasks/{task_id}/messages/{message_id}/cancel is exported by src/app/api/v1/experimental/tasks/[id]/messages/[messageId]/cancel/route.ts; no direct openapi HTTP contract test yet, no test covers the inline handler logic; the shared bearer-auth/rate-limit gate is covered by tests/api-key.test.ts; handler status codes/error bodies per tests/public-api-openapi-contract.test.ts still pending (B3)."
+   "notes": "POST /experimental/tasks/{task_id}/messages/{message_id}/cancel is exported by src/app/api/v1/experimental/tasks/[id]/messages/[messageId]/cancel/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; no test covers the inline handler logic; the shared bearer-auth/rate-limit gate is covered by tests/api-key.test.ts."
   },
   {
    "id": "api.public.POST.experimental-tasks-task-id-review",
@@ -605,7 +606,7 @@
    "status": "partial",
    "test": "tests/public-api-limits.test.ts",
    "confidence": "inferred",
-   "notes": "POST /experimental/tasks/{task_id}/review is exported by src/app/api/v1/experimental/tasks/[id]/review/route.ts; no direct openapi HTTP contract test yet, tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports; handler status codes/error bodies per tests/public-api-openapi-contract.test.ts still pending (B3)."
+   "notes": "POST /experimental/tasks/{task_id}/review is exported by src/app/api/v1/experimental/tasks/[id]/review/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports."
   },
   {
    "id": "api.public.POST.projects",
@@ -615,7 +616,7 @@
    "status": "partial",
    "test": "tests/public-projects.test.ts",
    "confidence": "inferred",
-   "notes": "POST /projects is exported by src/app/api/v1/projects/route.ts; no direct openapi HTTP contract test yet, tests/public-projects.test.ts cover(s) the helper module(s) the route imports; handler status codes/error bodies per tests/public-api-openapi-contract.test.ts still pending (B3)."
+   "notes": "POST /projects is exported by src/app/api/v1/projects/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-projects.test.ts cover(s) the helper module(s) the route imports."
   },
   {
    "id": "api.public.PUT.projects-project-id",
@@ -625,7 +626,7 @@
    "status": "partial",
    "test": "tests/public-projects.test.ts",
    "confidence": "inferred",
-   "notes": "PUT /projects/{project_id} is exported by src/app/api/v1/projects/[projectId]/route.ts; no direct openapi HTTP contract test yet, tests/public-projects.test.ts cover(s) the helper module(s) the route imports; handler status codes/error bodies per tests/public-api-openapi-contract.test.ts still pending (B3)."
+   "notes": "PUT /projects/{project_id} is exported by src/app/api/v1/projects/[projectId]/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-projects.test.ts cover(s) the helper module(s) the route imports."
   },
   {
    "id": "api.route.DELETE.api-conversations-id",
@@ -2882,7 +2883,7 @@
    "status": "partial",
    "test": "tests/scheduled-task.test.ts",
    "confidence": "inferred",
-   "notes": "scheduled-task.ts is the scheduled-job store with budget + failure-disable fields and /api/scheduled-tasks exposes it; the management UI (B6-2) is still pending."
+   "notes": "scheduled-task.ts is the scheduled-job store with budget + failure-disable fields and /api/scheduled-tasks exposes it; the management UI is the settings scheduled-tasks panel (B6-2, #553)."
   },
   {
    "id": "flags.capability.enable-custom-model-profiles",
@@ -3167,7 +3168,7 @@
    "status": "partial",
    "test": "tests/analytics.test.ts",
    "confidence": "inferred",
-   "notes": "analytics.ts reads the raw-token-usage switch and sanitises events; the internal-only token usage view (B6-9) is still pending."
+   "notes": "analytics.ts reads the raw-token-usage switch and sanitises events; the internal-only token usage view is /admin/token-usage behind the same switch (B6-9, #557)."
   },
   {
    "id": "flags.observability.enable-product-analytics",
@@ -3424,6 +3425,16 @@
    "status": "full",
    "test": "tests/a1-loop.test.ts",
    "notes": "A1_PARSE_CORRECTION after a malformed response"
+  },
+  {
+   "id": "kernel.a1.solution-display-last-block",
+   "domain": "kernel.a1",
+   "reference": "<solution> answer is the last block after the final </think> (divergent-ux)",
+   "bioagentFile": "services/biomni-worker/a1_kernel_adapter.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_a1_kernel_isolation.py",
+   "notes": "divergent-ux: BioAgent returns the LAST <solution> block after the final </think> (display layer only); upstream a1.py:1433/2777/2910 take the FIRST <solution>. Upstream source is unchanged.",
+   "divergence": "divergent-ux"
   },
   {
    "id": "kernel.a1.stream-events",
