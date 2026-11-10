@@ -26,6 +26,8 @@ from typing import Any
 # explicitly so the mounted biomni package and offline_tools are importable.
 if "/upstream" not in sys.path:
     sys.path.insert(0, "/upstream")
+if os.path.isdir("/sandbox-env") and "/sandbox-env" not in sys.path:
+    sys.path.insert(0, "/sandbox-env")
 
 MAX_FRAME_BYTES = 1_048_576
 MAX_OUTPUT_CHARS = 100_000
@@ -225,7 +227,7 @@ def _run_external(argv: list[str], code: str, capture: dict[str, Any] | None = N
     stderr_chunks: list[bytes] = []
     try:
         env = {"PATH": "/r-runtime/bin:/runtime/bin:/sandbox-env/bin:/usr/local/bin:/usr/bin:/bin" if r_runtime else "/runtime/bin:/sandbox-env/bin:/usr/local/bin:/usr/bin:/bin", "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8", "TMPDIR": "/tmp",
-               "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"}
+               "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1", "PYTHONPATH": "/sandbox-env:/upstream"}
         if rscript:
             env['BIOMNI_RSCRIPT'] = rscript
         process = subprocess.Popen(argv + [code], cwd="/work", env=env,

@@ -16,4 +16,16 @@ fi
 "$PYTHON" -m pip install --target "$DEST" -r "$HERE/requirements.txt"
 echo "Installed Biomni core Python packages into $DEST"
 echo "Point BIOGENIUS_A1_SANDBOX_ENV at this directory and restart biomni-a1."
-echo "R / Bioconductor (DESeq2, etc.) follow upstream biomni_env/install_r_packages.R."
+
+if [ -f "$HERE/requirements-bio-env.txt" ]; then
+  echo "Installing extra bio_env.yml pip packages (best-effort)"
+  while IFS= read -r pkg || [ -n "$pkg" ]; do
+    case "$pkg" in
+      ""|\#*) continue ;;
+    esac
+    if ! "$PYTHON" -m pip install --target "$DEST" "$pkg"; then
+      echo "WARN: extra package failed: $pkg" >&2
+    fi
+  done < "$HERE/requirements-bio-env.txt"
+fi
+echo "R / Bioconductor: sudo Rscript $HERE/install_r_packages.R"

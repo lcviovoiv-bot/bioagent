@@ -325,7 +325,7 @@ def _mount_command(config: SessionConfig, input_fds: dict[str, int] | None = Non
     if Path(sandbox_env).is_dir():
         args[separator:separator] = ["--ro-bind", sandbox_env, "/sandbox-env"]
     clean = ["--clearenv", "--setenv", "PATH", sandbox_path, "--setenv", "LANG", "C.UTF-8",
-             "--setenv", "LC_ALL", "C.UTF-8", "--setenv", "PYTHONNOUSERSITE", "1", "--setenv", "PYTHONPATH", "/upstream"]
+             "--setenv", "LC_ALL", "C.UTF-8", "--setenv", "PYTHONNOUSERSITE", "1", "--setenv", "PYTHONPATH", "/sandbox-env:/upstream" if Path(sandbox_env).is_dir() else "/upstream"]
     if rscript_path is not None:
         clean += ["--setenv", "BIOMNI_RSCRIPT", "/r-runtime/" + rscript_path.relative_to(rroot).as_posix()]
     args[1:1] = clean

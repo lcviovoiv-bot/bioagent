@@ -1,0 +1,56 @@
+# Addition (not in the original PR #596 list): remaining pip packages
+# from upstream snap-stanford/Biomni biomni_env/bio_env.yml.
+# Installed after the core requirements; failures are logged and skipped
+# so one conflicting package cannot block the rest.
+biotite
+opencv-python
+rdkit
+macs2
+pymc3
+cryosparc-tools
+lifelines
+scikit-image
+googlesearch-python
+PyPDF2
+gget
+faiss-cpu
+cellxgene-census
+scikit-bio
+pymed
+arxiv
+scholarly
+umap-learn
+scrublet
+scvelo
+scvi-tools
+harmony-pytorch
+pyliftover
+pytdc==0.4.0
+pysam
+pyfaidx
+pyranges
+pybedtools
+openmm
+pystan
+igraph
+pyscenic
+cooler
+trackpy
+cellpose
+viennarna
+PyMassSpec
+python-libsbml
+cobra
+reportlab
+hmmlearn
+msprime
+tskit
+cyvcf2
+pykalman
+python-louvain
+fanc
+# mageck is listed in upstream bio_env.yml as a bioconda package; it is
+# not published on PyPI (pip reports no matching distribution).
+mageck
+# commented upstream in bio_env.yml; tried as an extra and allowed to fail
+flowcytometrytools
