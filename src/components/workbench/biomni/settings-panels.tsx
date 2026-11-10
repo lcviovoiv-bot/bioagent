@@ -1240,7 +1240,7 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
           <div className="text-sm">
             <div className="flex items-center justify-between gap-6 py-2">
               <div className="min-w-0">
-                <p className="text-muted-foreground">Billing details</p>
+                <p className="text-muted-foreground">{locale === "en" ? "Billing details" : "账单信息"}</p>
                 <div className="mt-0.5">
                   <p className="font-medium">{billing?.name || "—"}</p>
                   <p className="text-muted-foreground">{billing?.email || "—"}</p>
@@ -1250,13 +1250,10 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
                 type="button"
                 onClick={() => router.push("/settings?section=profile")}
                 className="shrink-0 rounded-md border border-border/60 px-2.5 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground disabled:opacity-60"
-              >
-                Update billing details
-              </button>
+              >{locale === "en" ? "Update billing details" : "更新账单信息"}</button>
             </div>
             <p className="text-xs text-muted-foreground/70">
-              Changes apply to invoices issued from now on. Invoices already issued keep the details
-              they were created with and cannot be reissued.
+              {locale === "en" ? "Changes apply to invoices issued from now on. Invoices already issued keep the details they were created with and cannot be reissued." : "修改只对之后开具的发票生效；已开具的发票沿用当时的信息，不能重开。"}
             </p>
           </div>
 

@@ -270,7 +270,21 @@ export function FilesView() {
                 onClick={() => setTypeOpen((open) => !open)}
                 className="inline-flex h-10 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
-                {typeFilter === "all" ? "Type" : typeFilter === "table" ? "Tables" : typeFilter === "image" ? "Images" : "Other"}
+                {locale === "en"
+                  ? typeFilter === "all"
+                    ? "Type"
+                    : typeFilter === "table"
+                      ? "Tables"
+                      : typeFilter === "image"
+                        ? "Images"
+                        : "Other"
+                  : typeFilter === "all"
+                    ? "类型"
+                    : typeFilter === "table"
+                      ? "表格"
+                      : typeFilter === "image"
+                        ? "图片"
+                        : "其他"}
                 <ChevronDown className="ml-1 h-3 w-3" />
               </button>
               {typeOpen ? (

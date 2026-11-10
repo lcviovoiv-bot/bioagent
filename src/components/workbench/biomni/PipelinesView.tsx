@@ -236,7 +236,7 @@ export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedS
                       className={`rounded-xl border p-4 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${selected === pipeline.id ? "border-primary bg-primary/10" : "bg-card"}`}
                     >
                       <span className="text-sm font-medium">{pipeline.id}</span>
-                      <span className="mt-1 block text-xs leading-5 text-muted-foreground">{pipeline.description}</span>
+                      <span className="mt-1 block text-xs leading-5 text-muted-foreground">{locale === "en" ? pipeline.description : pipeline.zh}</span>
                     </button>
                   ))}
                 </nav>
@@ -244,7 +244,7 @@ export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedS
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="min-w-0">
                       <h2 className="text-xl font-semibold">{current.id}</h2>
-                      <p className="mt-2 text-sm text-muted-foreground">{current.description}</p>
+                      <p className="mt-2 text-sm text-muted-foreground">{locale === "en" ? current.description : current.zh}</p>
                       <p className="mt-2 text-xs text-muted-foreground"><T>{"版本："}</T>{version}</p>
                     </div>
                     <Link
