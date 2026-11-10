@@ -3,18 +3,14 @@ import assert from "node:assert/strict";
 import { a1GateMode, unsandboxedExecutionAllowed, UNSANDBOXED_ENV } from "../src/lib/agent/a1/gate-mode";
 
 /**
- * The rebuild is staged: the old frozen gate stays the default and the Biomni
- * gate only opens when a deployment asks for it by name. Unsandboxed execution
- * needs two independent acknowledgements, so a stray `=1` cannot hand a
- * production host to model-generated Python.
+ * Biomni is the only gate. BIOGENIUS_A1_GATE is ignored. Unsandboxed execution
+ * still needs two independent acknowledgements.
  */
 describe("A1 gate mode", () => {
-  it("defaults to the frozen gate", () => {
-    assert.equal(a1GateMode({}), "frozen");
-    assert.equal(a1GateMode({ BIOGENIUS_A1_GATE: "anything" }), "frozen");
-  });
-
-  it("opens the Biomni gate only on the exact value", () => {
+  it("is biomni regardless of BIOGENIUS_A1_GATE", () => {
+    assert.equal(a1GateMode({}), "biomni");
+    assert.equal(a1GateMode({ BIOGENIUS_A1_GATE: "anything" }), "biomni");
+    assert.equal(a1GateMode({ BIOGENIUS_A1_GATE: "frozen" }), "biomni");
     assert.equal(a1GateMode({ BIOGENIUS_A1_GATE: "biomni" }), "biomni");
   });
 

@@ -1,7 +1,7 @@
 # 腾讯云部署（1.117.65.211 / bioagent.cloud）
 
 `deploy.sh` 在主机上发布。它不在本机跑 `next build`。`BUILD_MODE` 未设置时脚本以状态码 1 退出。`BUILD_MODE=remote` 同样退出。先在构建机运行 `deploy/tencent-cloud/build-and-ship-win.sh`，再以 `BUILD_MODE=skip` 在主机上发布。
-流程：生产预检 → 备份数据库 → 拉 `origin/main` → 依赖 → `prisma generate` → 可加列（`AnalysisPlan.species`）→ `db push`（不用 `--accept-data-loss`）→ 跳过本机构建 → 安装/重启 `biogenius-gateway` 与 `biogenius` → 两边健康检查。
+流程：生产预检 → 备份数据库 → 拉 `origin/main` → 依赖 → `prisma generate` → 可加列（`AnalysisPlan.species`）→ `db push`（不用 `--accept-data-loss`）→ 跳过本机构建 → 重启 `biogenius` → Next 健康检查。Plan/Execute 网关已删除，`deploy.sh` 不再安装或探测 `biogenius-gateway`。
 
 本目录只放**脚本与模板**，私钥、token、填好的 `.env` 一律不入库。
 
@@ -11,8 +11,7 @@
 |---|---|
 | `deploy.sh` | 发布脚本（仓库版是唯一权威，见下方「软链」） |
 | `ensure-sqlite-additive.sh` | 给已有 SQLite 加 `AnalysisPlan.species` 等列，不重建表 |
-| `biogenius.service` | Next.js systemd unit（`/etc/systemd/system/`） |
-| `biogenius-gateway.service` | Plan/Execute 网关 systemd unit（只听 `127.0.0.1:43128`） |
+| `biogenius.service` | Next.js systemd unit（`/etc/systemd/system/`）。网关 unit 已从仓库删除。 |
 | `preflight-env.sh` | 生产门禁：Windows 路径、stub、短信沙箱、支付沙箱、`DATABASE_URL` |
 | `backup-db.sh` | 数据库备份（cron 每天 03:00） |
 | `build-and-ship.sh` | 异地构建 + 产物同步（无 git 时的兜底路径） |
@@ -94,22 +93,25 @@ sudo /opt/biogenius/preflight-env.sh /opt/biogenius/biogenius.env production
 
 如果机器上已经有 `prisma/prisma/dev.db` 而没有 `prisma/dev.db`，先把文件移过去再改 URL，否则 `db push` 会新建一个空库。
 
-## Plan/Execute 网关
+## Plan/Execute 网关已删除
 
-`biogenius-v1` 和多步流水线要有本机网关（`scripts/biogenius-gateway.sh` → uvicorn）。`install.sh` 安装 `biogenius-gateway.service` 并 `enable`；`deploy.sh` 每次发布刷新 unit、`restart` 网关和 Next，并请求 `http://127.0.0.1:43128/health`。
-
-- 用户 `biogenius`，`EnvironmentFile=/opt/biogenius/biogenius.env`，`ReadWritePaths=/opt/biogenius`
-- unit 里的 `Environment=BIOGENIUS_GATEWAY_HOST=127.0.0.1` 覆盖 env 文件，不会绑到 `0.0.0.0`
-- `BIOGENIUS_GATEWAY_TOKEN` 写在 `biogenius.env`（两边进程都能看到）。空 token 时网关拒绝启动，`deploy.sh` 会在构建前失败
-- `BIOGENIUS_WORK_DIR_ROOTS=/opt/biogenius/app/blobs`。Windows 路径（`D:\...`）会让每个作业的 workDir 被 400 拒绝
-- 这台机器不跑 Go 控制面：`BIOGENIUS_CONTROL_PROXY=0`，不要为了网关去装 biogeniusd
-- 依赖：`python3-venv`（`install.sh` 会装）。首次启动要装 Python 依赖，健康检查最多等约 5 分钟
+`deploy.sh` 只重启 `biogenius.service`，并检查 `http://127.0.0.1:3000/login`。主机上如果还装着旧 unit，发布之后手动卸掉（仓库不再带这个文件）：
 
 ```bash
-systemctl status biogenius-gateway
-curl -sS http://127.0.0.1:43128/health
-journalctl -u biogenius-gateway -n 80
+sudo systemctl disable --now biogenius-gateway.service
+sudo rm -f /etc/systemd/system/biogenius-gateway.service
+sudo systemctl daemon-reload
 ```
+
+`/opt/biogenius/biogenius.env` 里下面几行已经没有读者，删掉即可：
+
+- `BIOGENIUS_GATEWAY`
+- `BIOGENIUS_GATEWAY_HOST`
+- `BIOGENIUS_GATEWAY_PORT`
+- `BIOGENIUS_GATEWAY_TOKEN`
+- `BIOGENIUS_WORK_DIR_ROOTS`
+
+`biogenius.service`、`/opt/biogenius`、仓库名，以及应用仍在读的 `BIOGENIUS_*`（例如 `BIOGENIUS_CONTROL_PROXY`、`BIOGENIUS_SKIP_DB_PUSH`、`BIOGENIUS_A1_*`）保持不动。
 
 ## 生产短信与支付
 
@@ -117,11 +119,9 @@ journalctl -u biogenius-gateway -n 80
 
 | 配置 | 为什么不能留在生产 |
 |---|---|
-| `BIOGENIUS_WORK_DIR_ROOTS` 含 Windows 路径，或没有 `/opt/biogenius/app/blobs` | 所有 BioGenius 作业失败 |
 | `BIOGENIUS_ALLOW_STUB_PRODUCTION=1` | 未接线的 stub/hybrid 流水线可以计费提交（tme-immune） |
 | `SMS_SANDBOX` 不是 `0`，或 `SMS_PROVIDER` 不是 `tencent` | 沙箱把验证码放进 API 响应，找回密码即可接管账号 |
 | `PAYMENT_SANDBOX=1` | 用户可以给钱包充入虚假余额 |
-| `BIOGENIUS_GATEWAY_HOST` 不是 `127.0.0.1` | 网关 token 没有 TLS |
 | `DATABASE_URL=file:./prisma/dev.db` | 库文件落到 `prisma/prisma/dev.db` |
 
 短信目标：`npx tsx scripts/sms-preflight.ts` 退出码为 0 之后，`SMS_SANDBOX=0`、`SMS_PROVIDER=tencent`、`SMS_REQUIRED=1`，并填上真实腾讯云密钥、签名和三个模板 ID。密钥只放在服务器上的 `biogenius.env`，不要写进仓库。
@@ -166,7 +166,7 @@ sudo SKIP_GIT=1 SKIP_NPM=1 BUILD_MODE=skip /opt/biogenius/deploy.sh # 产物已�
 
 不要省略 `BUILD_MODE=skip`。省略或写成 `BUILD_MODE=remote` 时，`deploy.sh` 以状态码 1 退出，并且不在这台 2G 主机上跑 `next build`。产物由 `deploy/tencent-cloud/build-and-ship-win.sh` 在构建机生成。
 
-发布前确认 `biogenius.env` 里已有 `BIOGENIUS_GATEWAY_TOKEN`。`deploy.sh` 会同时重启 `biogenius` 和 `biogenius-gateway`。
+`deploy.sh` 只重启 `biogenius`。
 
 ## 离线发布与 AnalysisPlan.species
 

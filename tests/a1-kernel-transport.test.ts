@@ -131,10 +131,10 @@ const NORMAL_EVENTS: A1Event[] = [
 ];
 
 describe("upstream A1 kernel transport selection", () => {
-  it("is off by default and gives the kernel flag precedence", () => {
+  it("uses the A1 loop unless the kernel flag is set", () => {
     assert.equal(kernelA1Enabled({}), false);
     assert.equal(kernelA1Enabled({ BIOGENIUS_A1_KERNEL: "0" }), false);
-    assert.equal(strictA1Transport({}), "off");
+    assert.equal(strictA1Transport({}), "loop");
     assert.equal(strictA1Transport({ BIOGENIUS_AGENT_PROTOCOL: "biomni-a1" }), "loop");
     assert.equal(strictA1Transport({ BIOGENIUS_A1_KERNEL: "upstream" }), "kernel");
     assert.equal(
@@ -225,6 +225,9 @@ describe("runStrictA1Turn kernel path", () => {
 
       assert.equal(result.reply, "The answer is 42.");
       assert.equal(result.rounds, 2);
+      // Owner decision: the kernel transport reports 0 tokens on purpose.
+      // Do not replace this with an estimate. A kernel turn is not metered
+      // until the upstream response carries a real usage figure.
       assert.equal(result.totalTokens, 0);
       assert.deepEqual(usage, [0]);
       assert.deepEqual(result.events.map((event) => event.type), [

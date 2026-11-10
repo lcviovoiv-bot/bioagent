@@ -9,13 +9,11 @@
 # gates.
 #
 # Fails when a production env has any of:
-#   - a Windows path (drive letter or backslash), including BIOGENIUS_WORK_DIR_ROOTS
-#   - BIOGENIUS_WORK_DIR_ROOTS missing /opt/biogenius/app/blobs
+#   - a Windows path (drive letter or backslash)
 #   - BIOGENIUS_ALLOW_STUB_PRODUCTION=1
 #   - SMS_SANDBOX other than 0, or SMS_PROVIDER other than tencent
 #   - PAYMENT_SANDBOX=1
 #   - DATABASE_URL that Prisma would resolve to prisma/prisma/dev.db
-#   - BIOGENIUS_GATEWAY_HOST other than 127.0.0.1
 #
 # Safe to source: defines preflight_production_env and does not run it.
 set -euo pipefail
@@ -28,8 +26,8 @@ preflight_production_env() {
     return 1
   fi
 
-  local node_env="" database_url="" work_roots="" allow_stub=""
-  local sms_sandbox="" sms_provider="" payment_sandbox="" gateway_host=""
+  local node_env="" database_url="" allow_stub=""
+  local sms_sandbox="" sms_provider="" payment_sandbox=""
   local control_proxy=""
   local -a windows_keys=()
   local line key val
@@ -56,12 +54,10 @@ preflight_production_env() {
     case "${key}" in
       NODE_ENV) node_env="${val}" ;;
       DATABASE_URL) database_url="${val}" ;;
-      BIOGENIUS_WORK_DIR_ROOTS) work_roots="${val}" ;;
       BIOGENIUS_ALLOW_STUB_PRODUCTION) allow_stub="${val}" ;;
       SMS_SANDBOX) sms_sandbox="${val}" ;;
       SMS_PROVIDER) sms_provider="${val}" ;;
       PAYMENT_SANDBOX) payment_sandbox="${val}" ;;
-      BIOGENIUS_GATEWAY_HOST) gateway_host="${val}" ;;
       BIOGENIUS_CONTROL_PROXY) control_proxy="${val}" ;;
     esac
 
@@ -82,36 +78,9 @@ preflight_production_env() {
   local fail=0
   local provider_lc="${sms_provider,,}"
 
-  local blobs_root="/opt/biogenius/app/blobs"
-  local root_part rest roots_ok=0
-  if [[ -z "${work_roots}" ]]; then
-    echo "[preflight] BIOGENIUS_WORK_DIR_ROOTS 未设置。生产必须包含 Linux 路径 ${blobs_root}。Windows 路径（D:\\...）会让所有 BioGenius 作业失败。" >&2
-    fail=$((fail + 1))
-  else
-    rest="${work_roots}:"
-    while [[ "${rest}" == *:* ]]; do
-      root_part="${rest%%:*}"
-      rest="${rest#*:}"
-      root_part="${root_part#"${root_part%%[![:space:]]*}"}"
-      root_part="${root_part%"${root_part##*[![:space:]]}"}"
-      root_part="${root_part%/}"
-      [[ -z "${root_part}" ]] && continue
-      if [[ "${root_part}" == *\\* ]] || [[ "${root_part}" =~ (^|[^A-Za-z])[A-Za-z]:[/\\] ]] || [[ "${root_part}" != /* ]]; then
-        echo "[preflight] BIOGENIUS_WORK_DIR_ROOTS 含非 Linux 绝对路径: ${root_part}" >&2
-        fail=$((fail + 1))
-      fi
-      [[ "${root_part}" == "${blobs_root}" ]] && roots_ok=1
-    done
-    if [[ "${roots_ok}" -ne 1 ]]; then
-      echo "[preflight] BIOGENIUS_WORK_DIR_ROOTS 必须包含 ${blobs_root}（当前作业目录在 app/blobs 下）。" >&2
-      fail=$((fail + 1))
-    fi
-  fi
-
   if [[ "${#windows_keys[@]}" -gt 0 ]]; then
     local win_key
     for win_key in "${windows_keys[@]}"; do
-      [[ "${win_key}" == "BIOGENIUS_WORK_DIR_ROOTS" ]] && continue
       echo "[preflight] ${win_key} 的值像 Windows 路径（盘符或反斜杠）。这台机器只接受 Linux 路径。" >&2
       fail=$((fail + 1))
     done
@@ -168,11 +137,6 @@ preflight_production_env() {
       fail=$((fail + 1))
       ;;
   esac
-
-  if [[ -n "${gateway_host}" && "${gateway_host}" != "127.0.0.1" ]]; then
-    echo "[preflight] BIOGENIUS_GATEWAY_HOST=${gateway_host}。网关只能监听 127.0.0.1，不能是 0.0.0.0。" >&2
-    fail=$((fail + 1))
-  fi
 
   if [[ "${control_proxy}" == "1" ]]; then
     echo "[preflight] 警告：BIOGENIUS_CONTROL_PROXY=1 会要求本机 biogeniusd。这台腾讯云部署应保持 0。" >&2

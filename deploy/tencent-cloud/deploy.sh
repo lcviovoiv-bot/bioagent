@@ -11,12 +11,9 @@ APP_DIR="${APP_DIR:-${APP_ROOT}/app}"
 APP_USER="${APP_USER:-biogenius}"
 ENV_FILE="${ENV_FILE:-${APP_ROOT}/biogenius.env}"
 SERVICE="${SERVICE:-biogenius}"
-GATEWAY_SERVICE="${GATEWAY_SERVICE:-biogenius-gateway}"
 REF="${1:-${BRANCH:-main}}"
 HEALTH_PORT="${HEALTH_PORT:-3000}"
-GATEWAY_PORT="${BIOGENIUS_GATEWAY_PORT:-43128}"
-# 首次启动会创建 venv 并安装 Python 依赖，小机器上可能要几分钟。
-HEALTH_TRIES="${HEALTH_TRIES:-150}"
+HEALTH_TRIES="${HEALTH_TRIES:-60}"
 log()  { echo -e "\033[36m[deploy]\033[0m $*"; }
 warn() { echo -e "\033[33m[warn]\033[0m $*"; }
 die()  { echo -e "\033[31m[error]\033[0m $*" >&2; exit 1; }
@@ -43,7 +40,6 @@ cd "${APP_DIR}"
 # 载入生产环境变量（后续命令需要 DATABASE_URL 等）
 set -a; . "${ENV_FILE}"; set +a
 export NODE_ENV=production
-GATEWAY_PORT="${BIOGENIUS_GATEWAY_PORT:-43128}"
 
 # biogenius.service 固定 NODE_ENV=production，门禁始终按生产检查。
 PREFLIGHT_SH=""
@@ -62,10 +58,6 @@ done
 # shellcheck disable=SC1090
 source "${PREFLIGHT_SH}"
 preflight_production_env "${ENV_FILE}" production || die "生产环境预检未通过：${ENV_FILE}"
-
-if [ -z "${BIOGENIUS_GATEWAY_TOKEN:-}" ]; then
-  die "BIOGENIUS_GATEWAY_TOKEN 为空。网关拒绝无 token 启动。生成：python3 -c \"import secrets; print(secrets.token_urlsafe(32))\" ，写入 ${ENV_FILE} 后重试。"
-fi
 
 # file:./prisma/dev.db 会被 Prisma 解析到 prisma/prisma/dev.db。若只改 URL 不搬文件，
 # 接下来的 db push 会新建一个空的 prisma/dev.db，把原库留在错误路径上。
@@ -155,43 +147,24 @@ else
   sudo -u "${APP_USER}" npm --prefix "${APP_DIR}" exec -- next build
 fi
 
-# ---------- 5. 网关 unit + 重启 ----------
-# 拉完代码再装 unit，这样 /etc 里的副本跟仓库一致。
-GATEWAY_UNIT_SRC="${APP_DIR}/deploy/tencent-cloud/biogenius-gateway.service"
-[ -f "${GATEWAY_UNIT_SRC}" ] || die "缺少网关 unit：${GATEWAY_UNIT_SRC}"
-sed "s#__APP_DIR__#${APP_DIR}#g; s#__APP_USER__#${APP_USER}#g; s#__APP_ROOT__#${APP_ROOT}#g" \
-  "${GATEWAY_UNIT_SRC}" > "/etc/systemd/system/${GATEWAY_SERVICE}.service"
-systemctl daemon-reload
-systemctl enable "${GATEWAY_SERVICE}"
+# ---------- 5. 重启 Next ----------
+# Plan/Execute 网关（biogenius-gateway）已删除。只重启 biogenius.service。
 mkdir -p "${APP_DIR}/blobs"
 chown "${APP_USER}:${APP_USER}" "${APP_DIR}/blobs"
-if [ -f "${APP_DIR}/scripts/biogenius-gateway.sh" ]; then
-  chmod 0755 "${APP_DIR}/scripts/biogenius-gateway.sh"
-fi
-
-log "重启服务 ${GATEWAY_SERVICE}（127.0.0.1:${GATEWAY_PORT}）与 ${SERVICE}"
-systemctl restart "${GATEWAY_SERVICE}"
+log "重启服务 ${SERVICE}"
 systemctl restart "${SERVICE}"
 
 # ---------- 6. 健康检查 ----------
-log "等待 Next 与网关就绪（最多 $((HEALTH_TRIES * 2)) 秒；首次网关会装 Python 依赖）..."
+log "等待 Next 就绪（最多 $((HEALTH_TRIES * 2)) 秒）..."
 app_ok=0
-gw_ok=0
 for i in $(seq 1 "${HEALTH_TRIES}"); do
-  if [ "${app_ok}" -ne 1 ]; then
-    code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${HEALTH_PORT}/login" || true)"
-    [ "${code}" = "200" ] && app_ok=1
-  fi
-  if [ "${gw_ok}" -ne 1 ]; then
-    gcode="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${GATEWAY_PORT}/health" || true)"
-    [ "${gcode}" = "200" ] && gw_ok=1
-  fi
-  if [ "${app_ok}" -eq 1 ] && [ "${gw_ok}" -eq 1 ]; then
-    log "✅ 上线成功  Next HTTP 200  网关 HTTP 200  (版本 ${CURRENT})"
-    systemctl --no-pager status "${SERVICE}" "${GATEWAY_SERVICE}" | head -20
+  code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${HEALTH_PORT}/login" || true)"
+  if [ "${code}" = "200" ]; then
+    log "✅ 上线成功  Next HTTP 200  (版本 ${CURRENT})"
+    systemctl --no-pager status "${SERVICE}" | head -20
     exit 0
   fi
   sleep 2
 done
 
-die "健康检查未通过（Next=${app_ok} 网关=${gw_ok}）。journalctl -u ${SERVICE} -n 80；journalctl -u ${GATEWAY_SERVICE} -n 80"
+die "健康检查未通过（Next 未返回 200）。journalctl -u ${SERVICE} -n 80"

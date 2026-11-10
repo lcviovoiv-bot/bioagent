@@ -77,7 +77,7 @@ if [ "$SWITCH" = "1" ]; then
   sleep 8
 
   echo "== state =="
-  echo "active=$(systemctl is-active biogenius biogenius-gateway biogenius-broker biogenius-agent-worker | paste -sd' ')"
+  echo "active=$(systemctl is-active biogenius biogenius-broker biogenius-agent-worker | paste -sd' ')"
   for u in biogenius-agent-worker biogenius-broker; do
     pid=$(systemctl show "$u" -p MainPID --value)
     echo "$u cwd=$(readlink "/proc/$pid/cwd" 2>/dev/null)"

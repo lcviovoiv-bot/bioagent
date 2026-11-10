@@ -164,51 +164,34 @@ describe("biomni gate: create -> dispatch without a plan card (P1)", () => {
     });
   });
 
-  it("keeps the frozen card flow: waiting for approval, no freeze, no dispatch", async () => {
+  it("ignores a missing BIOGENIUS_A1_GATE and still queues", async () => {
     await withGate("frozen", async () => {
       const { db, projectId, planId, token } = await seed();
       try {
-        assert.equal(runMaxToolCalls(), 100);
-        assert.equal(toolCallBudgetCeiling(), 100);
-        const response = await createRun(createRequest({ token, projectId, planId, idempotencyKey: "frozen-autostart-0001" }));
+        assert.equal(runMaxToolCalls(), 500);
+        const response = await createRun(createRequest({ token, projectId, planId, idempotencyKey: "gate-ignored-autostart-0001" }));
         assert.equal(response.status, 201, await response.clone().text());
         const body = await response.clone().json() as CreateBody;
-        assert.equal(body.run.status, "waiting_for_approval");
-        assert.equal(body.planRevision.status, "awaiting_approval");
-        assert.equal(body.planRevision.budget.maxToolCalls, 100);
-        assert.equal(body.run.approvedPlanRevisionId, null);
-        assert.equal(await db.job.count({ where: { externalId: `agent-runtime:${body.run.id}` } }), 0);
-        assert.equal(await db.agentRunEvent.count({ where: { runId: body.run.id, type: { in: ["approval_evidence", "plan_approved", "queued"] } } }), 0);
-        assert.equal((await db.agentPlanRevision.findFirstOrThrow({ where: { runId: body.run.id } })).status, "awaiting_approval");
-        assert.equal((await db.analysisPlan.findUniqueOrThrow({ where: { id: planId } })).status, "locked");
+        assert.equal(body.run.status, "queued");
+        assert.equal(body.planRevision.status, "approved");
+        assert.equal(body.planRevision.budget.maxToolCalls, 500);
+        assert.equal(await db.job.count({ where: { externalId: `agent-runtime:${body.run.id}` } }), 1);
       } finally { await db.$disconnect(); }
     });
   });
 });
 
 describe("biomni gate: tool-call ceiling (P3)", () => {
-  it("keeps frozen approvals rejected above the old 100 ceiling", async () => {
+  it("queues at the executor ceiling even when the gate env is unset", async () => {
     await withGate("frozen", async () => {
       const { db, projectId, planId, token } = await seed();
       try {
-        const created = await createRun(createRequest({ token, projectId, planId, idempotencyKey: "frozen-ceiling-0001" }));
-        assert.equal(created.status, 201);
+        const created = await createRun(createRequest({ token, projectId, planId, idempotencyKey: "gate-ignored-ceiling-0001" }));
+        assert.equal(created.status, 201, await created.clone().text());
         const body = await created.clone().json() as CreateBody;
-        const revision = await db.agentPlanRevision.findFirstOrThrow({ where: { runId: body.run.id } });
-        for (const maxToolCalls of [101, 500]) {
-          const over = { ...body.planRevision.budget, maxToolCalls };
-          // The revision's frozen budget is what the route compares against, so
-          // pin it to the value under test instead of the create-time 100.
-          await db.agentPlanRevision.update({ where: { id: revision.id }, data: { budgetJson: JSON.stringify(over) } });
-          const rejected = await approvePlan(approveRequest(token, over, body.run.inputHash), ctx(body.run.id));
-          assert.equal(rejected.status, 409, `maxToolCalls=${maxToolCalls} must not be approvable`);
-          assert.equal((await rejected.json() as { error: string }).error, "budget_exceeded");
-          assert.equal((await db.agentRun.findUniqueOrThrow({ where: { id: body.run.id } })).status, "waiting_for_approval");
-          assert.equal(await db.job.count({ where: { externalId: `agent-runtime:${body.run.id}` } }), 0);
-        }
-        await db.agentPlanRevision.update({ where: { id: revision.id }, data: { budgetJson: JSON.stringify(body.planRevision.budget) } });
-        const approved = await approvePlan(approveRequest(token, body.planRevision.budget, body.run.inputHash), ctx(body.run.id));
-        assert.equal(approved.status, 200, await approved.clone().text());
+        assert.equal(body.planRevision.budget.maxToolCalls, 500);
+        assert.equal(body.run.status, "queued");
+        assert.equal(await db.job.count({ where: { externalId: `agent-runtime:${body.run.id}` } }), 1);
       } finally { await db.$disconnect(); }
     });
   });
@@ -275,7 +258,11 @@ describe("biomni gate: chat autostart recovery", () => {
       delete process.env.BIOGENIUS_A1_GATE;
       const created = await createRun(createRequest({ token, projectId, planId, idempotencyKey: "biomni-chat-recover-0001" }));
       const body = await created.json() as CreateBody;
-      assert.equal(body.run.status, "waiting_for_approval");
+      assert.equal(body.run.status, "queued");
+      await db.taskBill.deleteMany({ where: { jobId: `ar_${body.run.id}` } });
+      await db.job.deleteMany({ where: { id: `ar_${body.run.id}` } });
+      await db.agentPlanRevision.updateMany({ where: { runId: body.run.id }, data: { status: "awaiting_approval" } });
+      await db.agentRun.update({ where: { id: body.run.id }, data: { status: "waiting_for_approval", billingJobId: null, approvedPlanRevisionId: null } });
       // Simulate the crash window: the plan flag flipped but the run was never
       // approved or funded.
       await db.analysisPlan.update({ where: { id: planId }, data: { status: "confirmed" } });
@@ -296,22 +283,14 @@ describe("biomni gate: chat autostart recovery", () => {
     }
   });
 
-  it("keeps the frozen outcome: a confirmed flag with an unapproved run is reported, not dispatched", async () => {
+  it("still dispatches when the gate env is unset", async () => {
     await withGate("frozen", async () => {
-      const { db, userId, projectId, planId, token } = await seed();
+      const { db, projectId, planId, token } = await seed();
       try {
-        const created = await createRun(createRequest({ token, projectId, planId, idempotencyKey: "frozen-chat-recover-0001" }));
+        const created = await createRun(createRequest({ token, projectId, planId, idempotencyKey: "gate-ignored-chat-recover-0001" }));
         const body = await created.json() as CreateBody;
-        await db.analysisPlan.update({ where: { id: planId }, data: { status: "confirmed" } });
-        const outcome = await startChatPlan({
-          planId, userId,
-          req: new Request("http://localhost/api/plans/confirm", { method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" }, body: "{}" }),
-        });
-        assert.equal(outcome.ok, true);
-        assert.equal(outcome.runId, body.run.id);
-        assert.equal(outcome.status, "confirmed");
-        assert.equal((await db.agentRun.findUniqueOrThrow({ where: { id: body.run.id } })).status, "waiting_for_approval");
-        assert.equal(await db.job.count({ where: { externalId: `agent-runtime:${body.run.id}` } }), 0);
+        assert.equal(body.run.status, "queued");
+        assert.equal(await db.job.count({ where: { externalId: `agent-runtime:${body.run.id}` } }), 1);
       } finally { await db.$disconnect(); }
     });
   });

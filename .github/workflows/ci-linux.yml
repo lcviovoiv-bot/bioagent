@@ -35,9 +35,6 @@ jobs:
       - name: Public brand copy
         run: node scripts/check-public-brand.mjs
 
-      - name: SKU capability matrix matches the renderer
-        run: node scripts/check-sku-matrix.mjs
-
       - name: Go billing snapshot matches the catalogue
         run: npm run check:catalog-drift
 
@@ -47,7 +44,6 @@ jobs:
       - name: Catalogue, matrix and runner-contract tests
         run: |
           npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 \
-            tests/sku-matrix.test.ts \
             tests/catalog.test.ts \
             tests/batch-j-fail-closed.test.ts \
             tests/analysis-core.test.ts

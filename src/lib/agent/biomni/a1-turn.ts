@@ -108,8 +108,10 @@ export async function runStrictA1Turn(input: StrictA1TurnInput): Promise<StrictA
       turnId: input.kernelTurnId,
       inputFiles: input.kernelInputFiles,
     });
-    // The upstream kernel does not expose provider token usage yet. Do not
-    // invent a number; the caller's billing path must see zero.
+    // TODO(owner): kernel turns are not metered. Upstream does not return
+    // provider token counts on this transport, and this code must not invent a
+    // price. `totalTokens` stays 0, so subscription usage for a kernel turn is
+    // zero until a real usage figure is available. See tests/a1-kernel-transport.test.ts.
     input.onUsage?.(0);
     return {
       reply: kernel.reply,
@@ -166,20 +168,18 @@ export async function runStrictA1Turn(input: StrictA1TurnInput): Promise<StrictA
   };
 }
 
-/** Feature flag for the strict A1 chat protocol. Default remains the native
- *  tool-calling dialogue until the bridge has passed the release gates. */
-export function strictA1Enabled(env: NodeJS.ProcessEnv = process.env): boolean {
-  return env.BIOGENIUS_AGENT_PROTOCOL === "biomni-a1";
+/** The chat protocol is the Biomni A1 loop. Kernel transport still wins when
+ *  BIOGENIUS_A1_KERNEL is set; otherwise the TypeScript loop is the path. */
+export function strictA1Enabled(_env: NodeJS.ProcessEnv = process.env): boolean {
+  return true;
 }
 
-/** Which strict transport the engine should use. Kernel wins when explicitly
- *  enabled; otherwise the existing TypeScript loop is the default-off path. */
-export type StrictA1Transport = "off" | "loop" | "kernel";
+/** Kernel when explicitly enabled; otherwise the in-process A1 loop. */
+export type StrictA1Transport = "loop" | "kernel";
 
 export function strictA1Transport(env: NodeJS.ProcessEnv = process.env): StrictA1Transport {
   if (kernelA1Enabled(env)) return "kernel";
-  if (strictA1Enabled(env)) return "loop";
-  return "off";
+  return "loop";
 }
 
 export function strictA1WorkerConfig(
