@@ -18,6 +18,9 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
+/** Team seats have no self-serve checkout; the sales CTA goes to the sales mailbox. */
+const SALES_MAILTO = "mailto:bioagent@mail.grokbot.com";
+
 type Tier = {
   name: string;
   price: string;
@@ -67,7 +70,7 @@ const TIERS: Tier[] = [
     period: "/席位/月",
     tagline: "为实验室和研发团队提供集中管理。",
     cta: "联系销售",
-    ctaHref: "/about",
+    ctaHref: SALES_MAILTO,
     features: [
       "年付：¥83.34/席位/月，¥1,000/席位/年（省 2 个月）",
       "学术席位：¥50/席位/月",
@@ -114,7 +117,7 @@ const TIERS_EN: Tier[] = [
     period: "/seat/month",
     tagline: "Centralized management for labs and R&D teams.",
     cta: "Contact sales",
-    ctaHref: "/about",
+    ctaHref: SALES_MAILTO,
     features: [
       "Annual: ¥83.34/seat/month, ¥1,000/seat/year (2 months free)",
       "Academic seat: ¥50/seat/month",
@@ -204,7 +207,7 @@ export default async function PricingPage() {
           {en ? "pricing FAQ" : "定价常见问题"}
         </a>
         {en ? ", or contact " : "，或联系"}{" "}
-        <a href="mailto:bioagent@mail.grokbot.com" className="font-medium underline underline-offset-4 hover:text-foreground">
+        <a href={SALES_MAILTO} className="font-medium underline underline-offset-4 hover:text-foreground">
           bioagent@mail.grokbot.com
         </a>
         。
