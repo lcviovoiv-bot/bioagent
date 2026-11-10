@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { FAQ_ITEMS } from "../src/lib/geo/faq";
 import {
@@ -40,7 +40,7 @@ describe("GEO public facts", () => {
     assert.match(META_DESCRIPTION, /天河/);
     assert.match(META_DESCRIPTION, new RegExp(SAVINGS));
     assert.match(META_DESCRIPTION, new RegExp(FLOW));
-    for (const file of ["src/app/about/page.tsx", "src/app/faq/page.tsx", "src/app/capabilities/page.tsx", "public/llms.txt"]) {
+    for (const file of ["src/app/faq/page.tsx", "src/app/capabilities/page.tsx", "public/llms.txt"]) {
       const text = read(file);
       assert.match(text, new RegExp(SAVINGS), file);
       assert.match(text, new RegExp(FLOW), file);
@@ -49,17 +49,21 @@ describe("GEO public facts", () => {
     assert.match(layout, /<AuthNav home=\{current === "home"\}/);
     assert.match(read("src/components/layout/auth-nav.tsx"), /href=\{home \? "#signin" : "\/login"\}/);
     assert.match(layout, /aria-label="页脚"/);
-    for (const file of ["src/app/about/page.tsx", "src/app/faq/page.tsx", "src/app/capabilities/page.tsx"]) {
+    for (const file of ["src/app/faq/page.tsx", "src/app/capabilities/page.tsx"]) {
       assert.match(read(file), /<PublicSite/);
     }
   });
 
-  it("lists the same third-party seed URLs on About and llms.txt", () => {
-    const about = read("src/app/about/page.tsx");
+  it("retires the standalone about page in favour of the docs introduction", () => {
+    assert.equal(existsSync(join(root, "src/app/about/page.tsx")), false);
+    const config = read("next.config.ts");
+    assert.match(config, /source:\s*"\/about",\s*destination:\s*"\/docs\/introduction"/);
+    assert.match(read("src/components/layout/public-site.tsx"), /href: "\/docs\/introduction"/);
+  });
+
+  it("lists the same third-party seed URLs on llms.txt", () => {
     const llms = read("public/llms.txt");
     const jsonld = read("src/lib/geo/jsonld.ts");
-    assert.match(about, /媒体报道 \/ 第三方/);
-    assert.match(about, /THIRD_PARTY_LINKS/);
     assert.match(llms, /## 第三方引用 \/ Third-party/);
     assert.match(jsonld, /sameAs: \[THIRD_PARTY_X_PROFILE\]/);
     assert.doesNotMatch(jsonld, /mp\.weixin\.qq\.com|status\/2108434708518560096/);
@@ -74,7 +78,7 @@ describe("GEO public facts", () => {
   });
 
   it("does not invent funding or user-count claims", () => {
-    const blob = ["src/app/about/page.tsx", "src/app/faq/page.tsx", "src/app/capabilities/page.tsx", "public/llms.txt"]
+    const blob = ["src/app/faq/page.tsx", "src/app/capabilities/page.tsx", "public/llms.txt"]
       .map(read)
       .join("\n");
     assert.doesNotMatch(blob, /融资|万用户|用户量/);
@@ -104,9 +108,10 @@ describe("GEO crawler files", () => {
     assert.doesNotMatch(robots, /Disallow: \/$/);
   });
 
-  it("sitemap lists only the four public URLs", () => {
+  it("sitemap lists the public URLs and no retired about page", () => {
     const source = read("src/app/sitemap.ts");
-    assert.match(source, /\/about/);
+    assert.match(source, /\/docs\/introduction/);
+    assert.doesNotMatch(source, /\/about/);
     assert.match(source, /\/faq/);
     assert.match(source, /\/capabilities/);
     assert.doesNotMatch(source, /\/api\/|\/wallet|\/jobs|\/workbench/);
@@ -226,7 +231,6 @@ describe("public capability catalog", () => {
   it("does not describe analysis as running on a production machine", () => {
     const bannedVenue = /生产机|不占天河|本地算力|自建集群|应用服务器/;
     for (const file of [
-      "src/app/about/page.tsx",
       "src/app/faq/page.tsx",
       "src/app/capabilities/page.tsx",
       "src/lib/geo/faq.ts",
