@@ -26,7 +26,7 @@ import {
   packageFileCount,
   type SkillPackageNode,
 } from "@/lib/biomni/skill-packages";
-import { T } from "@/lib/i18n";
+import { T, useI18n } from "@/lib/i18n";
 
 /* 复刻 /skills/<id>：技能详情（头部 + Overview/Files页签 + Primary markdown 卡片） */
 
@@ -122,6 +122,7 @@ export function SkillDetailView({
   brandingNotice?: string;
 }) {
   const [tab, setTab] = useState<"overview" | "files">("overview");
+  const { locale } = useI18n();
   const [enabled, setEnabled] = useSkillEnabled(skill.id, skill.enabled);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -163,7 +164,7 @@ export function SkillDetailView({
 
                   {skill.beta ? (
                     <div className="mb-3">
-                      <span title="This skill has not yet been fully reviewed or tested. Its behavior and outputs may change." className="inline-flex items-center rounded-md bg-[#EDF3FE] px-3 py-1 text-xs font-semibold text-[#4868B2]">Beta</span>
+                      <span title="This skill has not yet been fully reviewed or tested. Its behavior and outputs may change." className="inline-flex items-center rounded-md bg-[#EDF3FE] px-3 py-1 text-xs font-semibold text-[#4868B2]">{locale === "en" ? "Beta" : "测试版"}</span>
                     </div>
                   ) : null}
 
@@ -172,7 +173,7 @@ export function SkillDetailView({
 
                   <div className="mt-6 max-w-6xl">
                     <p className="mb-4 break-words text-xl leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
-                      {skill.description}
+                      {locale === "en" ? skill.description : skillDescZh(skill.id, skill.description)}
                     </p>
                   </div>
 
@@ -180,11 +181,15 @@ export function SkillDetailView({
                     <span
                       className="rounded-md border border-black/10 bg-background px-2.5 py-1 text-xs text-muted-foreground"
                     >
-                      {skill.category ? skill.category.replaceAll("_", " ") : "General"}
+                      {locale === "en"
+                        ? skill.category
+                          ? skill.category.replaceAll("_", " ")
+                          : "General"
+                        : categoryZh(skill.category || "General")}
                     </span>
                     {skill.updated && (
                       <span className="rounded-md border border-black/10 bg-background px-2.5 py-1 text-xs text-muted-foreground">
-                        {skill.updated.replace("Last updated", "Last Updated")}
+                        {locale === "en" ? skill.updated.replace("Last updated", "Last Updated") : updatedZh(skill.updated)}
                       </span>
                     )}
                   </div>
@@ -209,7 +214,7 @@ export function SkillDetailView({
                     {enabled ? (
                       <>
                         <Check className="h-3.5 w-3.5 text-primary group-hover/ctl:hidden" />
-                        <span className="group-hover/ctl:hidden">Enabled</span>
+                        <span className="group-hover/ctl:hidden">{locale === "en" ? "Enabled" : "已启用"}</span>
                         <span className="hidden text-muted-foreground group-hover/ctl:inline">
                           <T>{"停用"}</T></span>
                       </>
@@ -229,8 +234,8 @@ export function SkillDetailView({
                     </button>
                     {menuOpen ? (
                       <div role="menu" className="absolute right-0 top-full z-30 mt-1 w-44 rounded-lg border border-border bg-popover p-1 shadow-xl">
-                        <button type="button" role="menuitem" onClick={() => { void navigator.clipboard?.writeText(window.location.href); setMenuOpen(false); }} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">Copy skill</button>
-                        <button type="button" role="menuitem" onClick={() => { setEnabled(!enabled); setMenuOpen(false); }} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">{enabled ? "Disable skill" : "Enable skill"}</button>
+                        <button type="button" role="menuitem" onClick={() => { void navigator.clipboard?.writeText(window.location.href); setMenuOpen(false); }} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">{locale === "en" ? "Copy skill" : "复制技能"}</button>
+                        <button type="button" role="menuitem" onClick={() => { setEnabled(!enabled); setMenuOpen(false); }} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">{enabled ? (locale === "en" ? "Disable skill" : "停用技能") : locale === "en" ? "Enable skill" : "启用技能"}</button>
                       </div>
                     ) : null}
                   </div>
@@ -257,7 +262,7 @@ export function SkillDetailView({
                   )}
                 >
                   <Eye className="mr-1.5 h-4 w-4" />
-                  Overview
+                  {locale === "en" ? "Overview" : "概览"}
                 </button>
                 <button
                   type="button"
@@ -272,7 +277,7 @@ export function SkillDetailView({
                   )}
                 >
                   <FolderTree className="mr-1.5 h-4 w-4" />
-                  Files
+                  {locale === "en" ? "Files" : "文件"}
                 </button>
               </div>
             </div>
@@ -283,9 +288,9 @@ export function SkillDetailView({
                 <div className="rounded-[28px] border border-black/10 bg-card shadow-[0_16px_40px_rgba(39,34,26,0.06)]">
                   <div className="border-b border-black/10 px-5 py-4">
                     <div>
-                      <p className="text-sm font-medium">Primary markdown</p>
+                      <p className="text-sm font-medium">{locale === "en" ? "Primary markdown" : "主文档"}</p>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        Main guidance loaded from the skill package.
+                        {locale === "en" ? "Main guidance loaded from the skill package." : "从技能包加载的主说明。"}
                       </p>
                     </div>
                   </div>
@@ -296,7 +301,7 @@ export function SkillDetailView({
                       </div>
                     ) : (
                       <p className="text-sm text-muted-foreground">
-                        No markdown preview is available for this skill yet.
+                        {locale === "en" ? "No markdown preview is available for this skill yet." : "这个技能还没有可预览的 Markdown。"}
                       </p>
                     )}
                   </div>
@@ -356,7 +361,7 @@ export function SkillDetailView({
                   <div className="flex items-center gap-2 text-sm">
                     <FileText className="h-4 w-4 text-muted-foreground" />
                     <span className="font-mono">SKILL.md</span>
-                    <span className="text-xs text-muted-foreground">— Primary markdown</span>
+                    <span className="text-xs text-muted-foreground">{locale === "en" ? "— Primary markdown" : "— 主文档"}</span>
                   </div>
                   <p className="mt-3 text-xs text-muted-foreground">
                     <T>{"该技能的包内Files清单未在采集中导出，接入后在此展示完整目录树。"}</T></p>

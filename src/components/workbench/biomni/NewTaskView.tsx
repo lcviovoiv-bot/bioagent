@@ -638,7 +638,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                           </span>
                           <span className="inline-flex max-w-[55%] flex-none items-center gap-1 rounded-full border border-border bg-muted/50 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
                             <FlaskConical className="h-2.5 w-2.5 flex-none" />
-                            <span className="truncate">{c.kind}</span>
+                            <span className="truncate">{locale === "en" ? c.kind : c.kind === "Skill" ? "技能" : c.kind === "Pipeline" ? "流程" : c.kind}</span>
                           </span>
                         </div>
                       </button>
@@ -651,7 +651,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                       onClick={() => router.push("/capabilities")}
                       className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
                     >
-                      Browse all capabilities
+                      {locale === "en" ? "Browse all capabilities" : "浏览全部能力"}
                       <span>→</span>
                     </button>
                   </div>

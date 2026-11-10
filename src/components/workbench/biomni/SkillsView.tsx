@@ -237,7 +237,7 @@ export function SkillsView() {
                                 <p className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
                                   {locale === "en" ? s.category : categoryZh(s.category)}
                                 </p>
-                                {s.beta ? <span title="This skill has not yet been fully reviewed or tested. Its behavior and outputs may change." className="rounded-full border border-[#D3E2FF] bg-[#EDF3FE] px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-[#4868B2]">Beta</span> : null}
+                                {s.beta ? <span title="This skill has not yet been fully reviewed or tested. Its behavior and outputs may change." className="rounded-full border border-[#D3E2FF] bg-[#EDF3FE] px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-[#4868B2]">{locale === "en" ? "Beta" : "测试版"}</span> : null}
                               </div>
                             </div>
                             <div className="flex shrink-0 flex-col items-end gap-1.5" />

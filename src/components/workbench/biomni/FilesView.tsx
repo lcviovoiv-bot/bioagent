@@ -22,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 import { authHeaders } from "@/lib/client-auth";
 import { useDragWidth } from "@/components/workbench/biomni/shell";
 import { uploadFiles } from "@/lib/uploads/client";
@@ -41,6 +42,7 @@ type DriveFile = {
 };
 
 export function FilesView() {
+  const { locale } = useI18n();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -333,7 +335,7 @@ export function FilesView() {
               className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-60"
             >
               <Upload className="mr-2 h-4 w-4" />
-              {uploading ? "Uploading..." : "Upload"}
+              {uploading ? (locale === "en" ? "Uploading..." : "上传中…") : locale === "en" ? "Upload" : "上传"}
               <ChevronDown className="ml-1 h-3 w-3 opacity-70" />
             </button>
           </div>
@@ -397,10 +399,10 @@ export function FilesView() {
                         </button>
                       </th>
                       <th className="h-12 w-32 px-4 text-left align-middle font-medium text-muted-foreground">
-                        <div className="flex items-center gap-1">Size</div>
+                        <div className="flex items-center gap-1">{locale === "en" ? "Size" : "大小"}</div>
                       </th>
                       <th className="h-12 w-40 px-4 text-left align-middle font-medium text-muted-foreground">
-                        <div className="flex items-center gap-1">Last modified</div>
+                        <div className="flex items-center gap-1">{locale === "en" ? "Last modified" : "修改时间"}</div>
                       </th>
                       <th className="h-12 w-24 px-4 text-left align-middle font-medium text-muted-foreground">
                         Actions
@@ -418,7 +420,7 @@ export function FilesView() {
                     {!loading && rows.length === 0 && (
                       <tr>
                         <td colSpan={4} className="px-4 py-8 text-center text-sm text-muted-foreground">
-                          No files yet. Upload a dataset to see it here.
+                          {locale === "en" ? "No files yet. Upload a dataset to see it here." : "暂无文件，上传数据集后会显示在这里。"}
                         </td>
                       </tr>
                     )}
@@ -599,7 +601,7 @@ export function FilesView() {
               await load();
             }}
           >
-            <h2 className="text-lg font-semibold">New folder</h2>
+            <h2 className="text-lg font-semibold">{locale === "en" ? "New folder" : "新建文件夹"}</h2>
             <label htmlFor="new-folder-name" className="mt-4 block text-sm font-medium">Folder name</label>
             <input id="new-folder-name" autoFocus value={folderName} onChange={(event) => setFolderName(event.target.value)} placeholder="Untitled folder" className="mt-2 h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
             {folderError ? <p className="mt-2 text-sm text-destructive">{folderError}</p> : null}
@@ -815,6 +817,7 @@ function EyeIcon() {
 /* Published results: captured /files?view=published. Zero results by default;
    the list is populated only by explicit published-result entries. */
 function PublishedResultsView({ loading }: { loading: boolean }) {
+  const { locale } = useI18n();
   const [tab, setTab] = useState<"drive" | "timeline">("drive");
   const [query, setQuery] = useState("");
   return (
@@ -873,7 +876,7 @@ function PublishedResultsView({ loading }: { loading: boolean }) {
               </div>
             </div>
             <div className="grid grid-cols-[minmax(0,1fr)_120px_180px_80px] gap-3 border-y border-border px-5 py-2 text-xs text-muted-foreground">
-              <span>Name ↑</span><span>Size</span><span>Last modified</span><span className="text-right">Actions</span>
+              <span>{locale === "en" ? "Name ↑" : "名称 ↑"}</span><span>{locale === "en" ? "Size" : "大小"}</span><span>{locale === "en" ? "Last modified" : "修改时间"}</span><span className="text-right">{locale === "en" ? "Actions" : "操作"}</span>
             </div>
             <div className="flex flex-1 items-center justify-center px-6 py-16">
               {loading ? <span className="text-sm text-muted-foreground">Loading published results...</span> : (
