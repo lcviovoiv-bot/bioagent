@@ -2,7 +2,8 @@ import { prisma } from "@/lib/db";
 import { apiError, apiJson, apiMaintenanceBlocked, apiRateLimited, authenticateApiKey } from "@/lib/api-keys/auth";
 import { hasScope } from "@/lib/api-keys/key";
 import { publicApiLimiter } from "@/lib/api-keys/limit";
-import { projectView, validateUpdateProjectInput } from "@/lib/api-keys/projects";
+import { projectRecordView, projectView, validateUpdateProjectInput } from "@/lib/api-keys/projects";
+import { findProjects, forgetProjectSafe, mirrorProjectSafe } from "@/lib/biomni/entity-store";
 
 export const dynamic = "force-dynamic";
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -22,7 +23,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ projectId: stri
     select: { id: true, name: true, description: true, createdAt: true },
   });
   if (!project) return apiError("project_not_found", 404);
-  return apiJson(projectView(project));
+  const mirrored = await findProjects([project.id]);
+  const row = mirrored.get(project.id);
+  return apiJson(row ? projectRecordView(row) : projectView(project));
 }
 
 /** WP7-b: `PUT /projects/{project_id}` (UpdateProjectRequest). */
@@ -49,9 +52,12 @@ export async function PUT(req: Request, ctx: { params: Promise<{ projectId: stri
       ...(parsed.value.title !== undefined ? { name: parsed.value.title } : {}),
       ...(parsed.value.description !== undefined ? { description: parsed.value.description } : {}),
     },
-    select: { id: true, name: true, description: true, createdAt: true },
+    select: { id: true, userId: true, name: true, description: true, createdAt: true },
   });
-  return apiJson(projectView(updated));
+  await mirrorProjectSafe(updated, true);
+  const mirrored = await findProjects([updated.id]);
+  const row = mirrored.get(updated.id);
+  return apiJson(row ? projectRecordView(row) : projectView(updated));
 }
 
 /**
@@ -81,5 +87,6 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ projectId: s
   if (plans > 0 || jobs > 0) return apiError("project_not_empty", 409);
 
   await prisma.project.delete({ where: { id: projectId } });
+  await forgetProjectSafe(projectId);
   return apiJson({ type: "project_deleted", id: projectId });
 }

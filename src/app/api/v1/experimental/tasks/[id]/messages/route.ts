@@ -3,7 +3,8 @@ import { apiError, apiJson, apiMaintenanceBlocked, apiRateLimited, authenticateA
 import { publicApiCreditsState } from "@/lib/api-keys/credits";
 import { hasScope } from "@/lib/api-keys/key";
 import { publicApiLimiter } from "@/lib/api-keys/limit";
-import { messageList, messageView, sendMessageResult, taskCancelledFromContext, taskView, validateSendMessageInput } from "@/lib/api-keys/public-view";
+import { messageList, messageRecordView, messageView, sendMessageResult, taskCancelledFromContext, taskRecordView, taskView, validateSendMessageInput } from "@/lib/api-keys/public-view";
+import { findMessages, findTasks, mirrorChatTurnSafe } from "@/lib/biomni/entity-store";
 
 export const dynamic = "force-dynamic";
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -58,7 +59,12 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   });
   const hasMore = rows.length > limit;
   const page = hasMore ? rows.slice(0, limit) : rows;
-  return apiJson(messageList(page.map((row) => messageView(row, id)), hasMore));
+  const mirrored = await findMessages(page.map((row) => row.id));
+  const data = page.map((row) => {
+    const message = mirrored.get(row.id);
+    return message ? messageRecordView(message, id) : messageView(row, id);
+  });
+  return apiJson(messageList(data, hasMore));
 }
 /**
  * WP7-b: `POST /experimental/tasks/{task_id}/messages` (SendMessageRequest).
@@ -98,5 +104,27 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const message = await prisma.message.create({
     data: { conversationId: id, role: "user", content: parsed.content },
   });
-  return apiJson(sendMessageResult(taskView(task), messageView(message, id)), 201);
+  const project = task.projectId
+    ? await prisma.project.findFirst({
+        where: { id: task.projectId, userId: identity.userId },
+        select: { id: true, userId: true, name: true, description: true, createdAt: true },
+      })
+    : null;
+  if (project) {
+    await mirrorChatTurnSafe({
+      project,
+      conversation: { ...task, userId: identity.userId },
+      message,
+      taskStatus: "running",
+      platform: "api",
+    });
+  }
+  const mirroredTask = await findTasks([task.id]);
+  const mirroredMessage = await findMessages([message.id]);
+  const taskBody = mirroredTask.get(task.id);
+  const messageBody = mirroredMessage.get(message.id);
+  return apiJson(sendMessageResult(
+    taskBody ? taskRecordView(taskBody) : taskView(task),
+    messageBody ? messageRecordView(messageBody, id) : messageView(message, id),
+  ), 201);
 }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { prisma } from "@/lib/db";
+import { forgetTaskSafe, syncTaskFromConversationSafe } from "@/lib/biomni/entity-store";
 import { finalizeTerminalJob } from "@/lib/hpc/jobs";
 import { loadConversationView } from "@/lib/agent/chat-message-view";
 
@@ -107,6 +108,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     const project = await prisma.project.findFirst({ where: { id: body.projectId, userId }, select: { id: true } });
     if (!project) return NextResponse.json({ error: "项目不存在" }, { status: 404 });
     await prisma.conversation.update({ where: { id }, data: { projectId: project.id } });
+    await syncTaskFromConversationSafe(id);
     return NextResponse.json({ ok: true, projectId: project.id });
   }
 
@@ -115,6 +117,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   if (title.length > TITLE_MAX) title = title.slice(0, TITLE_MAX);
 
   await prisma.conversation.update({ where: { id }, data: { title } });
+  await syncTaskFromConversationSafe(id);
   return NextResponse.json({ ok: true, title });
 }
 
@@ -153,5 +156,6 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
   }
   // Messages cascade (schema onDelete: Cascade).
   await prisma.conversation.delete({ where: { id } });
+  await forgetTaskSafe(id);
   return NextResponse.json({ ok: true, deletedPlans: plans.length });
 }

@@ -2,7 +2,8 @@ import { prisma } from "@/lib/db";
 import { apiError, apiJson, apiMaintenanceBlocked, apiRateLimited, authenticateApiKey } from "@/lib/api-keys/auth";
 import { hasScope } from "@/lib/api-keys/key";
 import { publicApiLimiter } from "@/lib/api-keys/limit";
-import { taskView } from "@/lib/api-keys/public-view";
+import { taskRecordView, taskView } from "@/lib/api-keys/public-view";
+import { findTasks, forgetTaskSafe } from "@/lib/biomni/entity-store";
 
 export const dynamic = "force-dynamic";
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -22,7 +23,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     select: { id: true, title: true, createdAt: true, projectId: true, context: true },
   });
   if (!conversation) return apiError("task_not_found", 404);
-  return apiJson(taskView(conversation));
+  const mirrored = await findTasks([conversation.id]);
+  const task = mirrored.get(conversation.id);
+  return apiJson(task ? taskRecordView(task) : taskView(conversation));
 }
 /**
  * WP7-b: `DELETE /experimental/tasks/{task_id}` (TaskDeleted).
@@ -45,5 +48,6 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
   const task = await prisma.conversation.findFirst({ where: { id, userId: identity.userId }, select: { id: true } });
   if (!task) return apiError("task_not_found", 404);
   await prisma.conversation.delete({ where: { id } });
+  await forgetTaskSafe(id);
   return apiJson({ type: "task_deleted", id });
 }

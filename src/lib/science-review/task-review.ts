@@ -12,6 +12,7 @@
  * (`scienceReview`) exactly where the product UI reads it.
  */
 import { prisma } from "@/lib/db";
+import { recordScienceReviewSafe } from "@/lib/biomni/entity-store";
 import { chatCompletion, resolveLlmConfig } from "@/lib/agent/llm-client";
 
 export type ScienceReview = {
@@ -144,6 +145,7 @@ export async function runScienceReview(input: {
     }
     payload.scienceReview = review;
     await prisma.message.update({ where: { id: message.id }, data: { payload: JSON.stringify(payload) } });
+    await recordScienceReviewSafe({ conversationId: conversation.id, messageId: message.id });
     return { ok: true, messageId: message.id, review };
   } catch {
     return { ok: false, status: 503, code: "review_model_failed" };

@@ -49,6 +49,24 @@ export function projectView(project: {
   };
 }
 
+/** Project row from BiomniProject. `updated_at` is null until a write sets it. */
+export function projectRecordView(project: {
+  id: string;
+  title: string;
+  description: string | null;
+  createdAt: Date;
+  updatedAt: Date | null;
+}): PublicProject {
+  return {
+    id: project.id,
+    type: "project",
+    title: project.title,
+    description: project.description ? project.description : null,
+    created_at: project.createdAt.toISOString(),
+    updated_at: project.updatedAt ? project.updatedAt.toISOString() : null,
+  };
+}
+
 export function projectList(rows: PublicProject[], hasMore: boolean): PublicProjectList {
   return {
     type: "list",

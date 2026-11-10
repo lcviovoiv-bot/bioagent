@@ -8,6 +8,7 @@ import { newId } from "@/lib/ids";
 import { blobPath, inferInputKind, sha256, writeBlob, type InputKind } from "@/lib/files";
 import { profileTableFile, type FileProfile } from "@/lib/data/profile";
 import { ensureProject } from "@/lib/hpc/jobs";
+import { mirrorProjectFileSafe } from "@/lib/biomni/entity-store";
 import {
   ABSOLUTE_MAX_BYTES,
   chooseUploadStrategy,
@@ -413,6 +414,18 @@ export async function completeUploadSession(input: { userId: string; uploadId: s
     throw error;
   }
 
+  const savedId = result && "file" in result ? result.file.id : "";
+  if (savedId) {
+    const saved = await prisma.projectFile.findUnique({ where: { id: savedId } });
+    const savedProject = saved
+      ? await prisma.project.findUnique({
+          where: { id: saved.projectId },
+          select: { id: true, userId: true, name: true, description: true, createdAt: true },
+        })
+      : null;
+    if (saved && savedProject) await mirrorProjectFileSafe(saved, { userId: savedProject.userId, project: savedProject });
+  }
+
   await rm(blobPath([session.userId, session.projectId, "staging", session.id]), {
     recursive: true,
     force: true,
@@ -482,6 +495,7 @@ export async function saveDirectUpload(input: {
       where: { id: existing.id },
       data: { createdAt: new Date() },
     });
+    await mirrorProjectFileSafe(bumped, { userId: input.userId, project });
     return { file: serializeFile(bumped), profile: publicProfile(profile, cleaned), duplicate: true };
   }
   await writeBlob([input.userId, project.id, "in", stored], buf);
@@ -497,6 +511,7 @@ export async function saveDirectUpload(input: {
       uploadMethod: "direct",
     },
   });
+  await mirrorProjectFileSafe(rec, { userId: input.userId, project });
   return { file: serializeFile(rec), profile: publicProfile(profile, cleaned), duplicate: false };
 }
 

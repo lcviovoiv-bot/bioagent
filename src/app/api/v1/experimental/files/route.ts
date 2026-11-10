@@ -2,7 +2,8 @@ import { prisma } from "@/lib/db";
 import { apiError, apiJson, apiMaintenanceBlocked, apiRateLimited, authenticateApiKey } from "@/lib/api-keys/auth";
 import { hasScope } from "@/lib/api-keys/key";
 import { publicApiLimiter } from "@/lib/api-keys/limit";
-import { fileList, fileView, parseFilesLimit } from "@/lib/api-keys/files";
+import { biomniFileView, fileList, fileView, parseFilesLimit } from "@/lib/api-keys/files";
+import { coveredProjectFiles, fileMirrorMode, findMirroredFileCursor } from "@/lib/biomni/entity-store";
 import {
   createPublicUploadIntent,
   parseCreateFileInput,
@@ -33,6 +34,22 @@ export async function GET(req: Request) {
 
   const project = await prisma.project.findFirst({ where: { id: projectId, userId: identity.userId }, select: { id: true } });
   if (!project) return apiError("project_not_found", 404);
+
+  if (await fileMirrorMode(projectId) === "biomni") {
+    const beforeId = url.searchParams.get("before_id");
+    const afterId = url.searchParams.get("after_id");
+    const cursorId = beforeId ?? afterId;
+    if (cursorId !== null && !ID.test(cursorId)) return apiError("invalid_cursor", 400);
+    const cursor = cursorId ? await findMirroredFileCursor(projectId, cursorId) : null;
+    if (cursorId && !cursor) return apiError("cursor_not_found", 404);
+    const page = await coveredProjectFiles({
+      projectId,
+      limit,
+      before: beforeId && cursor ? { id: cursor.publicId, createdAt: cursor.createdAt } : null,
+      after: afterId && cursor ? { id: cursor.publicId, createdAt: cursor.createdAt } : null,
+    });
+    if (page) return apiJson(fileList(page.rows.map(biomniFileView), page.hasMore));
+  }
 
   const beforeId = url.searchParams.get("before_id");
   const afterId = url.searchParams.get("after_id");

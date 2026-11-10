@@ -3,6 +3,7 @@ import { lstat, mkdir, writeFile } from "node:fs/promises";
 import { dirname, extname } from "node:path";
 
 import { prisma } from "@/lib/db";
+import { mirrorProjectFileSafe } from "@/lib/biomni/entity-store";
 import { blobPath } from "@/lib/files";
 import { kernelA1Config } from "./a1-kernel-transport";
 
@@ -228,6 +229,17 @@ async function registerArtifact(input: {
         data: { size, sha256, mime, kind, name: input.name },
       });
     }
+    await rememberKernelFile({
+      id: existing.id,
+      projectId: input.projectId,
+      userId: input.userId,
+      name: input.name,
+      mime,
+      size,
+      sha256,
+      relPath,
+      createdAt: existing.createdAt,
+    });
     return { fileId: existing.id, name: input.name, relPath, mime, size: input.bytes.byteLength, kind };
   }
 
@@ -244,7 +256,40 @@ async function registerArtifact(input: {
       uploadMethod: "kernel",
     },
   });
+  await rememberKernelFile({
+    id: row.id,
+    projectId: input.projectId,
+    userId: input.userId,
+    name: input.name,
+    mime,
+    size,
+    sha256,
+    relPath,
+    createdAt: row.createdAt,
+  });
   return { fileId: row.id, name: input.name, relPath, mime, size: input.bytes.byteLength, kind };
+}
+
+async function rememberKernelFile(file: {
+  id: string;
+  projectId: string;
+  userId: string;
+  name: string;
+  mime: string;
+  size: bigint;
+  sha256: string;
+  relPath: string;
+  createdAt: Date;
+}): Promise<void> {
+  const project = await prisma.project.findUnique({
+    where: { id: file.projectId },
+    select: { id: true, userId: true, name: true, description: true, createdAt: true },
+  });
+  if (!project) return;
+  await mirrorProjectFileSafe(
+    { ...file, uploadMethod: "kernel" },
+    { userId: file.userId, project },
+  );
 }
 
 /**

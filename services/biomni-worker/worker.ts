@@ -8,6 +8,7 @@ import { closeGrantSql } from "@/lib/agent/runtime/runtime-billing-close-guard";
 import { createHash, randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { mirrorRunArtifactsSafe } from "@/lib/biomni/entity-store";
 import { appendRunEvent, digest, hashPlanInputs } from "@/lib/agent/runtime/store";
 import { collectReviewedResult, prepareReviewedTool, ReviewedExecutionStopped } from "./reviewed-adapter";
 import { resolveRunArtifactBytes } from "@/lib/agent/runtime/artifact-storage";
@@ -748,7 +749,7 @@ async function finalizeRecoveredExecution(run: {
   id: string; userId: string; projectId: string; updatedAt: Date;
 }, outcome: RecoveredOutcome): Promise<boolean> {
   if (outcome.status === "completed") await verifyResultArtifacts(run.id, outcome.result);
-  return prisma.$transaction(async (tx) => {
+  const committed = await prisma.$transaction(async (tx) => {
     const status = outcome.status;
     const changed = await tx.agentRun.updateMany({
       where: { id: run.id, status: "execution_unknown", billingSettledAt: null, workerLeaseToken: null },
@@ -782,6 +783,8 @@ async function finalizeRecoveredExecution(run: {
     }
     return true;
   });
+  if (committed && outcome.status === "completed") await mirrorRunArtifactsSafe(run.id);
+  return committed;
 }
 
 async function verifyResultArtifacts(runId: string, result: ExecutionResult) {
@@ -820,7 +823,7 @@ async function heartbeatRun(runId: string, leaseToken: string, controller: Abort
 }
 
 async function finalizeExecution(runId: string, leaseToken: string, userId: string, projectId: string, result: { text: string; artifacts?: Array<{ name: string; uri: string; mediaType?: string; sizeBytes?: number; sha256: string; metadata?: unknown }> }): Promise<"completed" | "cancelled" | "lost"> {
-  return prisma.$transaction(async (tx) => {
+  const status = await prisma.$transaction(async (tx) => {
     const current = await tx.agentRun.findFirst({ where: { id: runId }, select: { workerLeaseToken: true, status: true, cancelRequestedAt: true } });
     if (current?.workerLeaseToken !== leaseToken) return "lost";
     const cancelled = Boolean(current.cancelRequestedAt) || current.status === "cancelling";
@@ -842,6 +845,8 @@ async function finalizeExecution(runId: string, leaseToken: string, userId: stri
     await appendEventTx(tx, runId, "completed", { text: result.text });
     return "completed";
   });
+  if (status === "completed") await mirrorRunArtifactsSafe(runId);
+  return status;
 }
 
 async function finalizeCancelled(runId: string, leaseToken: string): Promise<boolean> {

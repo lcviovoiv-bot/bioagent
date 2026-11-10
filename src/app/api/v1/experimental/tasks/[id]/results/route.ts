@@ -2,7 +2,8 @@ import { prisma } from "@/lib/db";
 import { apiError, apiJson, apiRateLimited, authenticateApiKey } from "@/lib/api-keys/auth";
 import { hasScope } from "@/lib/api-keys/key";
 import { publicApiLimiter } from "@/lib/api-keys/limit";
-import { resultFilesForMessage, resultsList } from "@/lib/api-keys/results";
+import { mergeResultFiles, mirroredResultView, resultFilesForMessage, resultsList } from "@/lib/api-keys/results";
+import { listResultFiles } from "@/lib/biomni/entity-store";
 
 export const dynamic = "force-dynamic";
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -41,9 +42,11 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     take: TAKE_MESSAGES,
     select: { id: true, payload: true, createdAt: true, aiDisclosure: true },
   });
-  const files = messages.flatMap((message) =>
+  const legacy = messages.flatMap((message) =>
     resultFilesForMessage(message).map((file) => ({ ...file, ai_disclosure: file.ai_disclosure && { ...file.ai_disclosure, task_id: id } })),
   );
+  const mirrored = (await listResultFiles(id)).map(mirroredResultView);
+  const files = mergeResultFiles(legacy, mirrored);
   const hasMore = files.length > limit;
   return apiJson(resultsList(hasMore ? files.slice(0, limit) : files, hasMore));
 }

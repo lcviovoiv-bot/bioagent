@@ -27,6 +27,7 @@ import {
   type KernelArtifact,
 } from "@/lib/agent/biomni/kernel-artifacts";
 import { redactKernelPaths } from "@/lib/agent/biomni/kernel-paths";
+import { mirrorChatTurnSafe } from "@/lib/biomni/entity-store";
 import { AI_DISCLOSURE_AI_GENERATED } from "@/lib/agent/ai-disclosure";
 import type { A1Event } from "@/lib/agent/biomni/a1-loop";
 import { resolveLlmConfig } from "@/lib/agent/llm-client";
@@ -471,6 +472,13 @@ export async function runZhisheng(input: {
           }
         : {}),
     },
+  });
+  await mirrorChatTurnSafe({
+    project,
+    conversation: conv,
+    message: userMessage,
+    taskStatus: "running",
+    platform: "web",
   });
 
   // The A1 sandbox mounts nothing from the cloud drive: only approved inputs
@@ -1371,6 +1379,13 @@ export async function runZhisheng(input: {
           : {}),
       }),
     },
+  });
+  await mirrorChatTurnSafe({
+    project,
+    conversation: conv,
+    message: assistantMessage,
+    taskStatus: "completed",
+    platform: "web",
   });
 
   // Chat without an active job bill is metered directly from this turn's LLM

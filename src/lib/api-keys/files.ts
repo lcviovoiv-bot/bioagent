@@ -28,7 +28,7 @@ export type PublicFile = {
   mime_type: string | null;
   task_id: string | null;
   project_id: string | null;
-  platform: "api";
+  platform: "api" | "mcp" | "web" | "desktop" | "mobile";
 };
 
 export type PublicFileList = {
@@ -90,6 +90,35 @@ export function projectFileView(file: {
     task_id: null,
     project_id: file.project.id,
     platform: "api",
+  };
+}
+
+const FILE_PLATFORM = new Set(["api", "mcp", "web", "desktop", "mobile"]);
+
+/** File row from BiomniFile. `id` stays the legacy public id. */
+export function biomniFileView(file: {
+  publicId: string;
+  filename: string;
+  mimeType: string | null;
+  sizeBytes: bigint | number;
+  purpose: string;
+  createdAt: Date;
+  projectId: string;
+  taskId: string | null;
+  platform: string;
+}): PublicFile {
+  const platform = FILE_PLATFORM.has(file.platform) ? (file.platform as PublicFile["platform"]) : "web";
+  return {
+    id: file.publicId,
+    type: "file",
+    created_at: file.createdAt.toISOString(),
+    filename: file.filename,
+    size_bytes: safeSize(file.sizeBytes),
+    purpose: file.purpose === "output" ? "output" : "input",
+    mime_type: file.mimeType,
+    task_id: file.taskId,
+    project_id: file.projectId,
+    platform,
   };
 }
 
