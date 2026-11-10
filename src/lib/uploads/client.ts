@@ -28,6 +28,13 @@ export type UploadedFile = {
   method: UploadMethod;
   /** 直传返回的服务端体检摘要（表格类文件才有）。 */
   profileSummary?: string;
+  /**
+   * 服务端判定云盘里已有同样内容的文件：没有新建记录，只把原记录顶到列表最前。
+   * 为 true 时调用方必须给用户一句解释，否则「传完列表没变」看起来像没上传。
+   */
+  duplicate?: boolean;
+  /** 服务端记录里的文件名；与本次上传的文件名不同时，说明同一份内容换了个名字。 */
+  storedName?: string;
 };
 
 export type UploadFailure = { name: string; error: string };
@@ -39,8 +46,10 @@ export type UploadBatchResult = {
 
 /** 服务端响应里的 file.id，用于把新文件回填到列表。 */
 type DirectUploadResponse = {
-  file?: { id?: string };
+  file?: { id?: string; name?: string };
   profile?: { summary?: string };
+  /** 内容与云盘里已有文件相同：未新建记录，只把原记录顶到最前。 */
+  duplicate?: boolean;
 };
 
 async function uploadDirectFile(file: File): Promise<UploadedFile> {
@@ -49,7 +58,14 @@ async function uploadDirectFile(file: File): Promise<UploadedFile> {
   const res = await fetch("/api/files", { method: "POST", headers: authHeaders(), body: fd });
   const data = (await res.json().catch(() => ({}))) as DirectUploadResponse & { error?: string };
   if (!res.ok) throw new Error(data.error || "直传失败");
-  return { id: data.file?.id, name: file.name, method: "direct", profileSummary: data.profile?.summary };
+  return {
+    id: data.file?.id,
+    name: file.name,
+    method: "direct",
+    profileSummary: data.profile?.summary,
+    duplicate: data.duplicate === true,
+    storedName: data.file?.name,
+  };
 }
 
 async function uploadMultipartFile(
@@ -127,13 +143,23 @@ async function uploadMultipartFile(
     return Array.isArray(data.missing) ? data.missing : [];
   }
 
-  async function complete(): Promise<{ ok: boolean; error: string; id?: string }> {
+  async function complete(): Promise<{ ok: boolean; error: string; id?: string; storedName?: string; duplicate?: boolean }> {
     const fin = await fetch(`/api/uploads/${uploadId}/complete`, {
       method: "POST",
       headers: authHeaders(),
     });
-    const finData = (await fin.json().catch(() => ({}))) as { error?: string; file?: { id?: string } };
-    return { ok: fin.ok, error: finData.error || "合并分片失败", id: finData.file?.id };
+    const finData = (await fin.json().catch(() => ({}))) as {
+      error?: string;
+      file?: { id?: string; name?: string };
+      duplicate?: boolean;
+    };
+    return {
+      ok: fin.ok,
+      error: finData.error || "合并分片失败",
+      id: finData.file?.id,
+      storedName: finData.file?.name,
+      duplicate: finData.duplicate === true,
+    };
   }
 
   let result = await complete();
@@ -150,7 +176,13 @@ async function uploadMultipartFile(
     result = await complete();
   }
   if (!result.ok) throw new Error(result.error);
-  return { id: result.id, name: file.name, method };
+  return {
+    id: result.id,
+    name: file.name,
+    method,
+    duplicate: result.duplicate === true,
+    storedName: result.storedName,
+  };
 }
 
 export type UploadFilesOptions = {
@@ -195,4 +227,18 @@ export async function uploadFiles(
     }
   }
   return result;
+}
+
+/**
+ * 「这次传的内容云盘里已经有了」的提示文案；没有重复项时返回空串。
+ *
+ * 服务端按 sha256 去重，命中时不会新增条目，只把原记录顶到最前。没有这句话的话，
+ * 用户看到的就是「上传成功但列表没多出东西」，会以为上传坏了。
+ */
+export function describeDuplicates(files: UploadedFile[]): string {
+  const duplicates = files.filter((file) => file.duplicate);
+  if (!duplicates.length) return "";
+  const names = duplicates.slice(0, 3).map((file) => file.storedName || file.name);
+  const rest = duplicates.length > 3 ? ` 等 ${duplicates.length} 个文件` : "";
+  return `云盘里已有相同内容的文件：${names.join("、")}${rest}，已置顶`;
 }

@@ -427,6 +427,16 @@ function ChatSession({
     return () => window.clearTimeout(timer);
   }, [loadFiles, conversationId]);
 
+  /**
+   * 上传成功后的刷新：右栏结果区按会话过滤，左侧云盘是另一份数据（全项目），
+   * 只听 `bioagent:files-changed` 事件。少了这一步，从任务页输入框传的文件
+   * 只有右侧看得到，左下角的云盘要等换页才出现。
+   */
+  const notifyFilesChanged = useCallback(() => {
+    void loadFiles();
+    window.dispatchEvent(new Event("bioagent:files-changed"));
+  }, [loadFiles]);
+
   useEffect(() => {
     const timer = window.setTimeout(() => void loadCompute(), 0);
     return () => window.clearTimeout(timer);
@@ -692,7 +702,7 @@ function ChatSession({
               modelTier={modelTier}
               onModelChange={setModelAnchor}
               tipIndex={tipIndex}
-              onFilesChanged={loadFiles}
+              onFilesChanged={notifyFilesChanged}
               onFilesUploaded={handleFilesUploaded}
               drawMolecule={drawMolecule}
               autoModeAvailable={autoModeAvailable}

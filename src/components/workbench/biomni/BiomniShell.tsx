@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { authHeaders } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
-import { uploadFiles } from "@/lib/uploads/client";
+import { describeDuplicates, uploadFiles } from "@/lib/uploads/client";
 import { UploadProgressPanel } from "@/components/workbench/UploadProgressPanel";
 import {
   DriveFileRow,
@@ -157,7 +157,12 @@ export function BioAgentShell({
   const [driveTab, setDriveTab] = useState<"uploads" | "results">("uploads");
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
+  /** 上一次上传的内容云盘里已有：解释为什么列表没有新增条目，并高亮被顶到前面的那一行。 */
+  const [uploadNotice, setUploadNotice] = useState("");
+  const [highlightFileId, setHighlightFileId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  /** 云盘列表的滚动容器：命中去重后把对应行滚进可视区。 */
+  const driveListRef = useRef<HTMLDivElement>(null);
 
   const [cmdkOpen, setCmdkOpen] = useState(false);
   const [pickerAnchor, setPickerAnchor] = useState<AnchorRect | null>(null);
@@ -434,9 +439,23 @@ export function BioAgentShell({
       }
       setUploading(true);
       setUploadError("");
+      setUploadNotice("");
       try {
         const result = await uploadFiles(candidates);
         if (result.uploaded.length) await load();
+        // 内容去重命中时服务端不会新增条目，只会把原记录顶到最前：这里把话说清楚，
+        // 并把那一行滚进可视区，免得「上传成功但列表没变」被当成失败。
+        const notice = describeDuplicates(result.uploaded);
+        setUploadNotice(notice);
+        const bumpedId = result.uploaded.find((file) => file.duplicate && file.id)?.id;
+        if (notice && bumpedId) {
+          setHighlightFileId(bumpedId);
+          window.setTimeout(() => {
+            // 列表刚刷新完，等 React 提交这一帧再找行。
+            const row = driveListRef.current?.querySelector(`[data-file-id="${bumpedId}"]`);
+            row?.scrollIntoView({ block: "nearest" });
+          }, 80);
+        }
         if (result.failed.length) {
           setUploadError(result.failed.slice(0, 3).map((f) => `${f.name}：${f.error}`).join("；"));
         }
@@ -447,6 +466,19 @@ export function BioAgentShell({
     },
     [load],
   );
+
+  // 提示和高亮都不该长期占位：看到就够了，随后自己让开。
+  useEffect(() => {
+    if (!uploadNotice) return;
+    const timer = window.setTimeout(() => setUploadNotice(""), 8000);
+    return () => window.clearTimeout(timer);
+  }, [uploadNotice]);
+
+  useEffect(() => {
+    if (!highlightFileId) return;
+    const timer = window.setTimeout(() => setHighlightFileId(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [highlightFileId]);
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-background">
@@ -738,11 +770,19 @@ export function BioAgentShell({
                 </div>
               )}
 
-              <div className="min-h-0 flex-1 overflow-y-auto pb-1">
+              <div ref={driveListRef} className="min-h-0 flex-1 overflow-y-auto pb-1">
                 <div className="pointer-events-none sticky top-0 z-20 h-3 shrink-0 bg-gradient-to-b from-sidebar to-transparent" />
                 {uploadError && (
                   <div className="mx-2 mb-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-1.5 text-xs text-rose-600">
                     {uploadError}
+                  </div>
+                )}
+                {uploadNotice && (
+                  <div
+                    role="status"
+                    className="mx-2 mb-1 rounded-md border border-border bg-accent px-2 py-1.5 text-xs text-accent-foreground"
+                  >
+                    {uploadNotice}
                   </div>
                 )}
                 <div className="mx-2 space-y-0.5">
@@ -759,6 +799,8 @@ export function BioAgentShell({
                       <DriveFileRow
                         key={f.id ?? f.name}
                         name={f.name}
+                        fileId={f.id}
+                        highlighted={Boolean(f.id && f.id === highlightFileId)}
                         time={formatRelative(f.createdAt)}
                         active={activePreviewFile === f.name}
                         onPreview={() => {
