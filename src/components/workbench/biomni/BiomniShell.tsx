@@ -135,7 +135,7 @@ export function BioAgentShell({
   const searchParams = useSearchParams();
   /** /files?previewFile=xxx 正在展示的文件：云盘栏同步高亮，避免左右两边各说各话 */
   const activePreviewFile = searchParams.get("previewFile");
-  const { t, formatRelative } = useI18n();
+  const { t, formatRelative, locale } = useI18n();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   /** 桌面侧栏是否收起：收起后只留 44px 窄条，点里面的按钮再展开 */
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => sidebarCollapsedCache ?? false);
@@ -259,7 +259,7 @@ export function BioAgentShell({
 
   /** 抓取页里项目名：已选项目用项目名，未选项目时是英文默认名「Quick Tasks」 */
   const projectLabel =
-    variant === "picker" ? t("sidebar.selectProject") : (project?.name === "默认项目" ? "Quick Tasks" : (project?.name ?? t("sidebar.quickTask")));
+    variant === "picker" ? t("sidebar.selectProject") : (project?.name === "默认项目" ? (locale === "en" ? "Quick Tasks" : "快捷任务") : (project?.name ?? t("sidebar.quickTask")));
 
   // 「等待输入」只留真在等用户的会话；答完的进「已完成」（默认折叠）。
   const awaitingTasks = capturedFlatTasks ? tasks : tasks.filter((task) => !task.done);

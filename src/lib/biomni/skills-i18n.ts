@@ -163,8 +163,6 @@ export const SKILL_DESC_ZH: Record<string, string> = {
     "用于针对单个病例对既有的罕见病—基因假设做优先级排序，运行确定性的、失败即拦断的证据门控级联，为每个假设标注明确证据状态，含矛盾点、缺失证据代码、弃权说明、来源追溯与可选的再分析差异。",
   "real-world-evidence":
     "用于在结构化 EHR 或理赔数据上运行可配置的真实世界证据队列研究。覆盖基于诊断编码的队列构建、Table 1、治疗模式、Kaplan-Meier/地标生存、受 EPV 约束的 Cox 模型，以及从 MIMIC-IV 适配到其他疾病或数据集。",
-  regvelo:
-    "通过 BioAgent HPC 的 RegVelo 工具运行调控性 RNA velocity、细胞命运、转录因子扰动与马尔可夫模拟分析，配套随包工作流脚本、预训练小鼠与斑马鱼模型、示例数据、教程与参考文献。适用于用户提出 RegVelo、调控性 RNA velocity、免重训直接使用内置预训练模型、基因调控驱动的单细胞动态、先验 GRN 整合、CellRank 命运概率、计算机 TF 敲除、扰动筛选，或需要全长 scRNA-seq（含 spliced/unspliced 层）AnnData 上的 RegVelo 示例数据时。",
   "scaffold-and-ring-systems-analysis":
     "用于在小分子数据集（SMILES 的 CSV/TSV/SMI）中找出骨架或环系并统计出现频次。骨架分析覆盖完整核心框架：Bemis-Murcko、通用 Bemis-Murcko 或常见核心片段；环系分析覆盖稠合或螺环环集、通用环系或单个环。返回频次排序表、逐分子归属与结构网格图。不用于匹配分子对、R 基团 SAR、聚类或性质预测。",
   "scatac-multiome-analysis":
@@ -195,10 +193,6 @@ export const SKILL_DESC_ZH: Record<string, string> = {
     "用于评估人源靶点是否可成药以及哪种治疗模式最可行。整合 Open Targets 可成药性、已知药物、DepMap 必需性、安全性、结构口袋检测，以及小分子、抗体或降解剂的证据；适用于可成药口袋或模式选择类问题。",
   "targeted-degrader-design":
     "用于为某蛋白设计并计算分诊异双功能 PROTAC 或靶向降解剂。覆盖 CRBN/VHL E3 选择、弹头与出口向量、连接子枚举、RDKit 组装、bRo5/ADMET 打分、对接、候选排序与可选的 ternary 复合物建模。",
-  tusoai:
-    "在需要的外部 API 密钥可用、改动可以聚焦时，使用 TusoAI 外部 API 做快速的多次迭代计算方法开发。覆盖评估器保真度、可持久化检查点、可恢复的多机搜索、历史复盘与故障恢复。",
-  tusoskill:
-    "当计算方法开发涉及大范围重构、GPU 密集负载、目标不清晰或没有外部 API 密钥时，使用 BioAgent 原生的基准优先迭代。覆盖过拟合检查、可持久状态、多轮重复评估与可复现的方法打包。",
   "upstream-regulator-analysis":
     "用于通过把差异表达基因与 ChIP-Atlas 结合证据整合，识别驱动 RNA-seq 差异表达模式的转录因子与上游调控因子。",
   "variant-calling-from-sequencing":
@@ -209,6 +203,31 @@ export const SKILL_DESC_ZH: Record<string, string> = {
     "用于通过全转录组关联研究（TWAS）把 GWAS 位点连接到候选因果基因与治疗靶点。",
   "med-chem-filters":
     "用于对一组小分子（SMILES、CSV/TSV、Excel .xlsx、SDF 或 InChI）应用药物化学过滤器：assay-interference 警示（PAINS）、反应性与毒性结构警示（Brenk、NIH、ChEMBL 警示集）、NIBR 严重度、Lilly MedChem 扣分、类药性规则（Ro5、Veber、lead-like、CNS 等）与化学合理性检查，基于 RDKit FilterCatalog 与 datamol-io/medchem。先解读数据集并询问要应用哪些过滤器、以及采用拒绝（严格通过/不通过）、打分（扣分、严重度）还是专家规则集共识（可配置的一致性启发式），再执行过滤；用户授权时只应用共识结果。返回带全部分数的通过/未通过数据集，以及 md 与 html 报告。不用于数据集清洗（请用 molecular-dataset-qc）或 ADMET 性质预测（请用 molecular-property-admet）。",
+  "biomol-structure-prep":
+    "为蛋白或蛋白-配体结构（PDB ID 或上传 PDB/mmCIF）做模拟前处理：去除缓冲液与体相水，保留辅因子、金属、糖链与共价配体，补全缺失残基与原子，按指定 pH 分配质子化态，输出清洗后的 PDB、mol2/SDF 以及准备报告。不用于从序列预测结构、对接本身或力场参数化。",
+  "free-wilson-analysis":
+    "对同一母核的小分子系列做 Free-Wilson 分析（单一活性终点）：在 R 基拆分的基础上用岭回归拟合并加性贡献，做交叉验证，标出数据无法支撑的预测，指出需要补测的化合物，并给出未测 R 基组合的推荐顺序。不用于 MMP、骨架普查或一般描述符 QSAR。",
+  "library-design-enumeration":
+    "用酸与胺砌块枚举组合库、生成筛选板：RDKit 酰胺缩合、类药性（Lipinski/Veber）、PAINS 与毒性基团筛查、多样性聚类、与 Broad Hub 的新颖性比对，并输出 PDF 报告。适用于组合库枚举、基于反应的虚拟合成、按类药性与结构警示做初筛。",
+  "matched-molecular-pairs":
+    "在小分子活性系列中分析匹配分子对（MMP），量化可支持的结构改造、多性质权衡、活性悬崖与上下文依赖效应。支持用户 CSV/TSV 数据或指定 ChEMBL 靶点，报告支持度与 bootstrap 不确定性，并给出可验证的类似物假设。不用于 QSAR 训练、全新设计、逆合成或独立 ADMET 预测。",
+  "molecule-clustering":
+    "把小分子数据集（对话里的 SMILES、CSV/TSV/SMI、SDF、MOL）按结构或性质聚类并映射化学空间：在 Morgan 指纹、RDKit 描述符或 CheMeleon 嵌入上运行 Butina、层次聚类、HDBSCAN、k-means 或 BitBIRCH，并用 MDS、UMAP、t-SNE、TMAP、PCA 降维。返回聚类归属、代表分子与可交互 HTML 总览。不用于骨架计数、MMP、模型训练或虚拟筛选。",
+  "positional-analog-scanning":
+    "通过把取代基移动到各个含氢位置、把芳环 C–H 换成氮、或在标记的骨架连接点上装饰，批量生成类似物候选；先给出可调的默认扫描方案与位点预览，再导出去重的类似物 SMILES CSV/SDF 和可交互 HTML 汇总。用于位置类似物枚举，不用于活性预测或逆合成。",
+  "r-group-decomposition":
+    "把同一母核的小分子系列（SMILES 的 CSV/TSV/SMI，可带活性列）拆成公共母核与 R 基（R1、R2…）。必要时先用 molecular-dataset-qc 清洗，采用用户指定母核或自动挑选，输出 R 基表、逐个高亮 R 基的结构网格，以及 R 基对的 SAR 热图。不用于骨架频次统计、MMP 或活性预测。",
+  "regvelo":
+    "通过 BioAgent HPC 的 RegVelo 工具运行调控 RNA velocity、细胞命运、转录因子扰动与马尔可夫模拟分析，使用随包工作流脚本、预训练的小鼠与斑马鱼模型、示例数据与教程。适用于 RegVelo、调控 RNA velocity、免重训的预训练模型、基因调控先验（prior-GRN）整合、CellRank 命运概率、in silico TF 敲除与扰动筛选。",
+  "small-molecule-featurization":
+    "把一批小分子（对话里的 SMILES、CSV/TSV、SDF、MOL、MOL2）转成机器学习或相似性分析用的特征向量：Morgan/ECFP 指纹、RDKit 或 Mordred 描述符、预训练基础模型嵌入（默认 CheMeleon，可选 MiniMol、MoLFormer）。先用 molecular-dataset-qc 清洗，输出对齐的 Parquet 特征、方法说明与可交互 HTML 报告。不用于训练模型、性质预测或虚拟筛选。",
+  "synthesizability-and-building-block-scoring":
+    "按与路线无关的可构建性给一组小分子排序：RDKit SAscore、可解释的复杂度描述符、BRICS/RECAP 片段，以及与带日期砌块目录的精确或近似匹配。分别报告可得性、结构复杂度与不受支持的片段，并解释每一项扣分。用于可合成性或砌块初筛，不用于逆合成、路线设计、收率预测或全新设计。",
+  "tusoai":
+    "在具备所需 API key、且改动范围可控时，用 TusoAI 外部 API 做快速多轮迭代的方法开发。覆盖评估器保真、可持久检查点、可恢复的多机搜索、历史复盘与失败恢复。",
+  "tusoskill":
+    "用 BioAgent 原生的「基准优先」迭代做计算方法开发，适合大范围重构、GPU 密集、目标不清晰或没有外部 API key 的场景。覆盖过拟合检查、可持久状态、多轮评估与可复现的方法打包。",
+
 };
 
 /** 取中文简介；没有译文时回落到原英文，避免出现空白卡片。 */

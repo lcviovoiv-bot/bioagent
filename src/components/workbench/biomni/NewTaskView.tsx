@@ -423,7 +423,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                       onClick={() => setModelOpen((open) => !open)}
                       className="flex h-7 items-center gap-1 rounded-md px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                     >
-                      <span className="truncate">{model === "max" ? "Max" : "Standard"}</span>
+                      <span className="truncate">{model === "max" ? "Max" : locale === "en" ? "Standard" : "标准"}</span>
                       <ChevronDown className="h-3.5 w-3.5 shrink-0" />
                     </button>
                     {modelOpen ? (
@@ -437,7 +437,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                             onClick={() => { setModel(tier); setModelOpen(false); }}
                             className="flex w-full items-center justify-between rounded-md px-2 py-2 text-left text-sm hover:bg-accent"
                           >
-                            <span>{tier === "max" ? "Max" : "Standard"}</span>
+                            <span>{tier === "max" ? "Max" : locale === "en" ? "Standard" : "标准"}</span>
                             {model === tier ? <Check className="h-4 w-4" /> : null}
                           </button>
                         ))}
@@ -476,7 +476,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                     className={cn("h-3 w-3 transition-transform", !appRowOpen && "-rotate-90")}
                   />
                   <LayoutDashboard className="h-3.5 w-3.5" />
-                  BIOAGENT APPS
+                  {locale === "en" ? "BIOAGENT APPS" : "BIOAGENT 应用"}
                 </button>
               </div>
 
@@ -515,7 +515,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                   <ChevronDown
                     className={cn("h-3 w-3 transition-transform", !capOpen && "-rotate-90")}
                   />
-                  EXPLORE BIOAGENT CAPABILITIES
+                  {locale === "en" ? "EXPLORE BIOAGENT CAPABILITIES" : "探索 BIOAGENT 能力"}
                 </button>
                 <div className={cn("relative ml-auto w-full max-w-[180px]", !capOpen && "hidden")}>
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -565,7 +565,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                         </p>
                         <div className="mt-auto flex h-5 items-center justify-between gap-2">
                           <span className="flex items-center gap-1 text-xs font-medium text-foreground">
-                            Start
+                            {locale === "en" ? "Start" : "开始"}
                             <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground transition-colors group-hover:text-foreground" />
                           </span>
                           <span className="inline-flex max-w-[55%] flex-none items-center gap-1 rounded-full border border-border bg-muted/50 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
