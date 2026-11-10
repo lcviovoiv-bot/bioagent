@@ -209,6 +209,23 @@ class KernelContractTest(unittest.TestCase):
         self.assertFalse(config.agent_options.self_critic)
         self.assertEqual(config.agent_options.test_time_scale_round, 0)
 
+    def test_input_max_env_matches_the_client_rule(self):
+        # src/lib/agent/biomni/a1-kernel-transport.ts `kernelInputMaxBytes` is
+        # the other reader: plain digits only, invalid ignored, above-cap
+        # clamped. The kernel must never refuse to start on a value the client
+        # treats as "use the default".
+        base = {adapter.FLAG_ENV: "upstream", "BIOMNI_CHAT_A1_TOKEN": TOKEN}
+        for raw in ("", "0", "-5", "abc", "1e3", "1.5", "0x100", "  ", "64MiB"):
+            with self.subTest(raw=raw):
+                config = server.KernelServerConfig.from_env({**base, server._INPUT_MAX_ENV: raw})
+                self.assertEqual(config.input_max_bytes, server.MAX_INPUT_BYTES)
+        config = server.KernelServerConfig.from_env({**base, server._INPUT_MAX_ENV: "4194304"})
+        self.assertEqual(config.input_max_bytes, 4 * 1024 * 1024)
+        for raw in (str(server.MAX_INPUT_BYTES), str(server.MAX_INPUT_BYTES + 1), "9999999999"):
+            with self.subTest(raw=raw):
+                config = server.KernelServerConfig.from_env({**base, server._INPUT_MAX_ENV: raw})
+                self.assertEqual(config.input_max_bytes, server.MAX_INPUT_BYTES)
+
     def test_server_config_parses_upstream_passthrough_from_env(self):
         config = server.KernelServerConfig.from_env(
             {
