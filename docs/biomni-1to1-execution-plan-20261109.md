@@ -1,6 +1,6 @@
 # BioAgent × Biomni 1:1 复刻执行方案（2026-11-09）
 
-> **以 [`biomni-1to1-agent-handoff-20261109.md`](biomni-1to1-agent-handoff-20261109.md)（PR #496）为准。** 两份文件冲突时按交接手册执行。本文件有两处已知错误：§1.1 说 CI 秒失败是 runner 配置问题，实际原因是 GitHub 付款或支出上限；阶段 5 说 bundle 在 `public/biomni-apps/`，实际路径是 `public/bioagent-apps/`，并且已经通过 iframe 加数据桥接入。
+> **以 [`biomni-1to1-agent-handoff-20261109.md`](biomni-1to1-agent-handoff-20261109.md)（PR #496）为准。** 两份文件冲突时按交接手册执行。本文件有已知错误：§1.1 说 CI 秒失败是 runner 配置问题，实际原因是 GitHub 付款或支出上限；阶段 5 说 bundle 在 `public/biomni-apps/`，实际路径是 `public/bioagent-apps/`，并且已经通过 iframe 加数据桥接入。`BiomniWorkbench.tsx` 现为 42 行 barrel，任务页在 `task/`；`atlas/AppFrame.tsx` 已在仓库，调用方是 `task/TaskDock.tsx` 的 `TaskAppPanel`。外壳尺寸以 `src/components/workbench/biomni/layout-spec.ts` 为准（rail 60px、sidebar 320px），不是正文里的 100px / 280px。计费不是「多退少补」。`deploy/a1-kernel/` 正式 unit 仍是未安装草案。
 
 基线：main `0c206564`（2026-11-09 15:13 北京时间）。本文件取代 `docs/biomni-1to1-master-plan.md` 的“执行顺序”一节，保留其完成定义（L1–L5）。
 
@@ -20,7 +20,7 @@ Biomni Lab 的前端是闭源的（只有 55 个入口 JS，无 sourcemap），�
 | 区域 | 规模 | 内容 |
 |---|---|---|
 | `src/app` | 61 个页面、142 个 API 路由 | Next 16 应用：`/new`、`/projects/[id]/tasks/[session]`、`/skills`、`/pipelines`、`/files`、`/settings`、`/workbench/*`、`/admin`、`/ops`、`/wallet`、`/invoices`、`/docs`、`/blog` |
-| `src/components/workbench/biomni` | 约 40 个组件 | Biomni 外壳（`BiomniShell`、`shell.tsx`）、任务页（`BiomniWorkbench.tsx`，3,491 行）、Atlas/MJFF 原生实现、技能/流水线/文件/设置视图 |
+| `src/components/workbench/biomni` | 约 40 个组件 | Biomni 外壳（`BiomniShell`、`shell.tsx`）、任务页（`BiomniWorkbench.tsx` 现为 42 行 barrel，实现在 `task/`）、Atlas/MJFF 原生实现、技能/流水线/文件/设置视图 |
 | `src/lib/agent` | 约 70 个模块 | 对话编排、澄清、计划、A1 TS 循环（`biomni/a1-loop.ts`）、上游内核传输（`biomni/a1-kernel-transport.ts`）、SSE、trace |
 | `src/lib/agent/runtime` | 约 60 个模块 | A1 执行授权链（grant / ticket / KMS 签名 / guardian / closing seal） |
 | `services/biomni-worker` | 86 个 Python 文件 | A1 沙箱 worker（bwrap / Docker）、上游 kernel server、聊天会话 |
@@ -34,9 +34,9 @@ Biomni Lab 的前端是闭源的（只有 55 个入口 JS，无 sourcemap），�
 
 GitHub 侧：最近 200 个 PR 中绝大多数已合并；仍开着的是 #492（fullpage 截图 docs，分批上传中，标注“不要合并”）、#486（GCP self-hosted CI）、#485（Atlas/MJFF 上游 app 抓取）。
 
-### 1.1 当前 main 不能构建
+### 1.1 构建阻断（2026-11-09 快照，当前已不成立）
 
-`src/components/workbench/biomni/BiomniWorkbench.tsx:89` 引用了 `@/components/workbench/biomni/atlas/AppFrame`，但这个文件从未提交。最近一次推送的 `ci-gcp` 在 Typecheck 步骤报 `TS2307` 失败，`ci-linux` 与 `biomni-integration` 6 秒内失败，`ci`、`sku-matrix` 等排队 38 分钟以上。任何复刻工作之前必须先修好（见阶段 0）。
+当时 `BiomniWorkbench.tsx` 引用了尚未提交的 `atlas/AppFrame`，typecheck 报 `TS2307`。该文件现已在 `src/components/workbench/biomni/atlas/AppFrame.tsx`，任务页从 `task/TaskDock.tsx` 的 `TaskAppPanel` 引用它。不要再按「文件从未提交、main 不能构建」处理。
 
 ## 2. BioAgent 与 Biomni 的区别
 
@@ -55,9 +55,9 @@ GitHub 侧：最近 200 个 PR 中绝大多数已合并；仍开着的是 #492�
 
 | 域 | Biomni Lab / 开源 Biomni | BioAgent 现状 | 差距 |
 |---|---|---|---|
-| 外壳与导航 | 100px rail（项目/技能/流水线/帮助）、项目切换、Quick Tasks 按相对时间排序、云盘 User uploads/Published results、Ctrl+K | 已按抓取对齐 rail 100px、侧栏 280/470px、任务菜单（重命名/移动/副本/删除） | 巡游中侧栏宽度随状态变化，未逐状态核对；Cmd-K、布局、Transfer 浮层只做到静态 |
+| 外壳与导航 | 100px rail（项目/技能/流水线/帮助）、项目切换、Quick Tasks 按相对时间排序、云盘 User uploads/Published results、Ctrl+K | 尺寸以 `layout-spec.ts` 为准：rail 60px、sidebar 320px、任务页 66%/34%（min 250/200）。11-09 写的 rail 100px、侧栏 280/470px 已过时 | 巡游中侧栏宽度随状态变化，未逐状态核对；Cmd-K、布局、Transfer 浮层只做到静态 |
 | 任务会话 | 无计划审批，用户发消息后 A1 直接思考、执行、观察、给出答案；token 级流式；后续问题；科学审查 | 有两条路径：Biomni 严格路径（traceEvents、TraceTimeline）和智生原有的“澄清 → 计划 → 冻结积分 → 执行”路径；后续问题已接真实 LLM；科学审查已接 DeepSeek | 两条路径共存，默认行为与 Biomni 不同；待办插图、操作行、折叠交互仍有像素差 |
-| A1 内核 | 上游 `A1`：tool retriever、know-how、`add_tool/add_mcp/add_data/add_software`、`self_critic`、`timeout_seconds`、`commercial_mode`、`go_stream`、保存会话为 PDF | 生产已开 `BIOGENIUS_A1_KERNEL=upstream`，调 GCP `a1-kernel-proto.service`，模型 DeepSeek；同时保留 TS 版 `a1-loop.ts` | 内核服务是“原型”（proto）；`self_critic`、MCP、`add_*` 扩展、会话导出没有接入；DeepSeek 余额约 17 元，402 会让对话不可用 |
+| A1 内核 | 上游 `A1`：tool retriever、know-how、`add_tool/add_mcp/add_data/add_software`、`self_critic`、`timeout_seconds`、`commercial_mode`、`go_stream`、保存会话为 PDF | 传输默认关闭，只有设置 `BIOGENIUS_A1_KERNEL` 才走上游内核（`src/lib/agent/biomni/a1-turn.ts`）。`deploy/a1-kernel/` 是未安装的正式 unit 草案。11-06 记录里生产指向的是 GCP `a1-kernel-proto.service`，不是这份草案 | 正式 unit 没有安装；`self_critic`、MCP、`add_*`、会话导出是否在原型上接齐，以代码为准，不要把草案 README 读成已上线 |
 | 工具与数据湖 | `biomni.tool` 23 个模块、260 个顶层函数（药理、数据库、成像、分子生物学、基因组最多），数据湖 manifest，环境依赖（R、CLI 工具） | 229 个工具登记，20 个原生可调，209 个只能起草计划；18 个离线工具 bwrap 验收；天河 R 4.5.3 | 工具可执行率是最大的功能缺口 |
 | 技能市场 | 101 个技能（19 Beta、15 类）、详情页 overview/files、启用/停用、Create with Biomni Lab、pipeline-from-analysis | 101 个详情页 200，前 9 个顺序一致，启用状态存 localStorage | 19 个技能上游只有“No markdown preview”，正文无来源；详情标题字号仍有差；启用状态未入库 |
 | 流水线 | 目录页 →“运行”跳 `/new?pipelineName=…&pipelineRevision=…`；首屏 loading；模块 tab | 静态数据、模块 2,204 条 / 74 页已对齐顺序 | 缺 loading 态；模块 tab 未逐项核对；HPC 真实执行走天河，与 Biomni 自动扩展机器不同 |
@@ -65,7 +65,7 @@ GitHub 侧：最近 200 个 PR 中绝大多数已合并；仍开着的是 #492�
 | Apps | Target Atlas（beta）、MJFF T2T：iframe 内 React app，数据经 `postMessage({type:"phylo-app-request", operation:"app.query"})` 从父页 SQL 取 | 原生 React 重写（`AtlasSurface`、`MjffSurface`），用户授权 divergent | iframe 版本卡在“Loading target evidence…”，因为没有 `app.query` 数据桥和数据 |
 | Compute | machines / background / jobs / runs 四个 tab，GPU via manage_machine | background/jobs/runs 已接真实作业；machines 只有折叠态 | machines 内容未抓到；GPU 通道无对应 |
 | 设置 | 账户/个人资料/工作区/个性化/Projects/团队/用量与账单/数据/连接器/外部集成/隐私 | 六个 tab + 团队创建/加入；连接器 OAuth 标 n/a | 用量与账单走人民币钱包，不是 Biomni 的每日额度 + Pro 订阅 |
-| 计费 | Free 每日额度、Pro $100/月、Team $100/seat、学术 $50；API 走预付费余额，空余额 `400 payment_required` | 积分（1 积分 = 100 fen）+ 预冻结 + 多退少补，微信/支付宝已真实收款 | 商业模式不同，用户已决定保留人民币体系（n/a） |
+| 计费 | Free 每日额度、Pro $100/月、Team $100/seat、学术 $50；API 走预付费余额，空余额 `400 payment_required` | 积分（1 积分 = 100 fen）+ 预冻结。结算收费不超过冻结额，超出部分不从可用余额补扣（`src/lib/billing/wallet.ts` 的 `settleBill`） | 商业模式不同，用户已决定保留人民币体系（n/a） |
 | 认证 | 邮箱 + Google OAuth | 手机号 SMS 为主，邮箱/密码与 Google 路由已实现但缺凭据 | 用户已决定以手机号为准 |
 | 公开 API | Phylo API v1：17 条路径、24 个操作，`/experimental/tasks|files|skills`、`/projects`，bearer token，限流，并发 10 | 无对外 API；内部有 `/api/conversations`、`/api/uploads`、`/api/agent-runs` 等 | 完全缺失 |
 | 构建期开关 | 35 个 `NEXT_PUBLIC_*`：Auto Mode、Cron Jobs、MCP Connectors、Custom Model Profiles、Draw Molecule、General Subagents、Subagent Trace、Customer Buckets、AI Disclaimer、EU AI Act、Maintenance、Org Switcher | 仓库搜不到 cron、MCP 连接器、模型档、分子绘制、子代理的实现 | 这些是 Biomni 有而 BioAgent 没有的功能，抓取证据也最少 |
@@ -93,7 +93,7 @@ GitHub 侧：最近 200 个 PR 中绝大多数已合并；仍开着的是 #492�
 
 | 任务 | 做法 | 验收 |
 |---|---|---|
-| 补上 `atlas/AppFrame.tsx` | 从本地工作区找回未提交文件；找不到就按 `BiomniWorkbench.tsx:3147` 的调用签名重写 | `npx tsc --noEmit` 0 错误 |
+| 补上 `atlas/AppFrame.tsx` | 已在 main：`src/components/workbench/biomni/atlas/AppFrame.tsx`，由 `task/TaskDock.tsx` 的 `TaskAppPanel` 引用。11-09 的「按 `BiomniWorkbench.tsx:3147` 重写」已过时 | 不再是「文件从未提交」的构建阻断 |
 | 让所有 workflow 跑完 | 查 `ci-linux`、`biomni-integration` 6 秒失败的原因（多半是 runner 或 checkout 配置）；`ci` 排队 38 分钟说明 self-hosted runner 不在线 | 7 个 workflow 在 main 上全绿 |
 | 加一道提交前门禁 | 要求每个 PR 跑 typecheck，禁止直推 main | 分支保护开启 |
 
@@ -111,7 +111,7 @@ GitHub 侧：最近 200 个 PR 中绝大多数已合并；仍开着的是 #492�
 这是用户每天用的路径，也是 Biomni 和 BioAgent 行为差异最大的地方。
 
 1. 增加 `BIOAGENT_MODE=biomni`（或沿用现有 gate-mode）：开启时新任务直接进入 A1 循环，不走澄清和计划审批；计费改为按回合结算，不预冻结。
-2. 内核只保留上游 `A1`：把 `a1-kernel-proto` 从原型升为正式服务，补 `self_critic`、`timeout_seconds`、`commercial_mode`、tool retriever、know-how 的配置透传；TS `a1-loop.ts` 只作为回退，不再新增功能。
+2. 内核只保留上游 `A1`。正式 unit 草案已在 `deploy/a1-kernel/`，README 写明未安装；不要把 `a1-kernel-proto.service` 或这份草案写成已上线的正式服务。TS `a1-loop.ts` 只作为回退，不再新增功能。
 3. SSE 契约固定：事件名、顺序、终止帧、错误码与 `a1-kernel-transport.ts` 注释一致，写契约测试覆盖 thinking / execute / observation / solution / parse_error / cancel / timeout / 断线重连。
 4. 任务页状态矩阵：default / streaming / empty / error / aborted / replayed / retry 逐个对照抓取页截图，包括待办插图、操作行、后续问题折叠/回填、科学审查对话框。
 5. 模型可用性：DeepSeek 余额告警（低于阈值通知运维）、402 时的降级文案与 Biomni 的错误态一致，配置备用 provider。
@@ -178,7 +178,7 @@ GitHub 侧：最近 200 个 PR 中绝大多数已合并；仍开着的是 #492�
 
 | # | 卡点 | 影响 | 解决办法 |
 |---|---|---|---|
-| 1 | main 当前 typecheck 失败（缺 `AppFrame.tsx`），多个 workflow 秒失败或长期排队 | 所有后续工作无法验证 | 阶段 0 先修；启用分支保护和必需检查；self-hosted runner 加健康检查，离线时回退 GitHub 托管 runner |
+| 1 | 2026-11-09 的 typecheck 失败（缺 `AppFrame.tsx`）已不成立：文件在 `src/components/workbench/biomni/atlas/AppFrame.tsx` | 不要再把这个缺失当成当前阻断 | 历史 CI 失败另见当时的 runner / 账单记录 |
 | 2 | Biomni Lab 前端闭源、无 sourcemap、路由级 chunk 未抓全 | 只能看外观猜交互，细节（动画、键盘、hover）易漏 | 用登录态浏览器录制交互（CDP 记录 DOM mutation 与网络请求）；对每个控件抓 hover/focus/disabled 截图；拿不到的标“来源不足”，不要猜 |
 | 3 | 没有可用的 Biomni 登录态账号与额度；新建任务、上传、发布等写操作在巡游中全部 blocked | 运行中状态、发布流程、计费读接口无参照 | 申请一个付费测试账号（Pro，预付费余额少量即可）专门用于抓取；抓取脚本只读模式与写模式分开，写模式由人确认 |
 | 4 | Atlas/MJFF bundle 依赖父页 `app.query` 数据桥，数据不在 bundle 里 | 13 个页面只能原生重写 | 登录态下抓 `postMessage` 往返样本，逆推查询协议；或继续原生路线（阶段 5 二选一） |
@@ -187,7 +187,7 @@ GitHub 侧：最近 200 个 PR 中绝大多数已合并；仍开着的是 #492�
 | 7 | 国内网络访问 NCBI、UniProt、PubMed、Google 等不稳定 | B 批工具与文献检索失败 | worker 出网走海外节点（GCP 已有），国内只放 Web；必要时配镜像；失败时返回上游相同错误 |
 | 8 | 模型：上游默认 `claude-sonnet-4-5`，生产用 DeepSeek；DeepSeek 余额只有约 17 元，402 会让对话不可用 | 推理质量与 Biomni 不同；随时可能停服 | 余额告警与自动充值流程；配置第二个 provider 做故障切换；在验收里按“同提示词同工具”对比输出结构，而不是逐字比答案 |
 | 9 | BioAgent 的计划审批、积分预冻结与 Biomni 的“直接执行、按用量扣”冲突 | 两种行为混在一起，用户与验收都困惑 | 用 `BIOAGENT_MODE=biomni` 开关隔离；Biomni 模式下按回合结算，余额不足返回与 Biomni 相同的提示 |
-| 10 | `BiomniWorkbench.tsx` 3,491 行，任何改动都容易引入回归 | 逐像素修改成本高 | 先按区域拆分（外壳、聊天列、dock、composer、trace），每次拆分配截图回归测试 |
+| 10 | `BiomniWorkbench.tsx` 已拆成 42 行 barrel，任务页在 `task/`（#565）。不要再按 3,491 行规划拆分 | 改动进 `task/` 文件 | 拆分已经落地；后续像素回归另按冻结后的布局重拍 |
 | 11 | 抓取页侧栏宽度在不同状态下本身就不一样 | 固定宽度无法覆盖全部截图 | 按状态记录参照宽度，在组件里按状态取值，而不是追求单一数值 |
 | 12 | 像素对比受字体、系统渲染、抗锯齿影响 | diff 噪声大，误判 | 固定 Docker 内 Chrome 与字体；阈值用“像素差 + DOM 指标”双判；字体无法获取时记录差异原因 |
 | 13 | 品牌与合规：Biomni/Phylo 是他人商标，文档与技能内容有许可 | 原样复制有法律风险 | 维持现有品牌替换（Biomni → BioAgent，已做 docs 106 篇 0 残留）；上游 Apache-2.0 代码保留 LICENSE/NOTICE；Atlas/MJFF 数据与 bundle 使用前确认授权 |

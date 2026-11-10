@@ -2,8 +2,6 @@
 
 一站式 AI 驱动的自动化生信分析平台。用户与 **智生** 对话、上传数据、确认分析计划后，积分预冻结并调度计算（首期 Local/Mock；天河新一代 `yhbatch` 模板见 `pipelines/submit_rna_seq.yhbatch.sh`）。
 
-全系统深潜（架构、计费、网关、目录 SKU 与风险）：[`docs/BIOGENIUS-DEEP-DIVE.md`](docs/BIOGENIUS-DEEP-DIVE.md)。
-
 ## 本地运行
 
 ```bash
@@ -18,7 +16,7 @@ npm run dev
 打开 http://127.0.0.1:43127
 
 - 演示登录：`13800138000` / `demo1234`（中南大学 · 林研，钱包 200 积分）
-- 工作台：左智生对话 · 中文件与计划确认 · 右任务账单
+- `/` 是登录页。登录后进入 `/new`（工作台壳）。旧的三栏工作台没有页面入口
 - 钱包 `/wallet`（微信 / 支付宝 / 企微 / 云闪付沙箱）· 开票 `/invoices` · 运维 `/ops`
 - BioAgent 网关：`npm run biogenius:gateway`（`:43128`，缺 venv 时会自动创建并装依赖）；对话里 ChIP / 单细胞 / Hi-C 走 Plan Agent
 - **系统依赖**：Debian/Ubuntu 需 `python3-venv`（或 `python3.12-venv`），否则 `python3 -m venv` 失败 → 网关起不来 → `fetch failed`。安装：`sudo apt install python3.12-venv`
@@ -26,7 +24,7 @@ npm run dev
 - 腾讯云上由 `biogenius-gateway.service` 拉起，只监听 `127.0.0.1:43128`（unit 写死，不要改成 `0.0.0.0`）。`BIOGENIUS_WORK_DIR_ROOTS` 必须是 `/opt/biogenius/app/blobs`，Windows 路径会让所有作业失败。见 [`deploy/tencent-cloud/README.md`](deploy/tencent-cloud/README.md)
 - `biogenius-v1` 确认前必须先 `/plan`。`useDemoData=true` 时用 Class-1 template PLAN（无 LLM）；生产路径仍需 `DEEPSEEK_API_KEY` / `LLM_API_KEY`
 
-未确认计划不会扣费。完成后按实际核时 + Token **多退少补**。欠费熔断不会把可用余额清零。
+未确认计划不会扣费。结算只从已冻结金额里扣，收费不超过冻结额（实际费用与冻结额取较小值），没用完的冻结退回可用余额，超出冻结的部分不再从可用余额补扣。短路径在适配器进入终态时经 `closeJobBill` 结算。复杂编排函数本身不动钱包；任务变成完成、失败或取消后，由 `syncJob` 调用 `finalizeTerminalJob`，再走同一条不超过冻结额的结算。欠费熔断同样只动冻结额，不会把可用余额清零。
 
 ## Go 控制面
 

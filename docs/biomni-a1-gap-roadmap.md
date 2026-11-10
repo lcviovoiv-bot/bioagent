@@ -1,6 +1,12 @@
 # Strict A1 gap roadmap (2026-11-05)
 
-Current production: VERSION 36fe08bb, BUILD_ID YtCB0RENwS4rS1P1mh_5c,
+> 2026-11-05 snapshot. The adapter later landed on main, but
+> `strictA1Transport()` still defaults to `off`
+> (`src/lib/agent/biomni/a1-turn.ts`) unless `BIOGENIUS_A1_KERNEL` is set.
+> `deploy/a1-kernel/` is an uninstalled draft; see that directory's README.
+> “Current production: VERSION 36fe08bb” below is not current HEAD.
+
+Current production at the time of this note: VERSION 36fe08bb, BUILD_ID YtCB0RENwS4rS1P1mh_5c,
 flag biomni-a1. Chat path works end-to-end; the remaining gaps are structural.
 
 ## Critical path

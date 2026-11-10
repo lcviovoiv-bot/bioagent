@@ -27,7 +27,7 @@
 | 工具 catalog / capability boundary | 完成，9 个 missing_dependency 已 gate |
 | worker 加固（auth/TE/CL/timeout/eviction） | 完成，168 tests |
 | 双列执行器 + 默认单列 + PlanTraceCard | 已实现，待按 Biomni 主题/文案复验 |
-| 上游 a1.py kernel adapter + turn/SSE 契约 | 原型完成，未接生产 |
+| 上游 a1.py kernel adapter + turn/SSE 契约 | 代码在 main；传输默认关闭（`BIOGENIUS_A1_KERNEL` 未设则 `strictA1Transport()` 为 `off`）。`deploy/a1-kernel/` 正式 unit 是未安装草案 |
 
 ## 未完成（本次目标的范围）
 

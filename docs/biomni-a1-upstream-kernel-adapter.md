@@ -1,8 +1,11 @@
 # Upstream Biomni A1 kernel adapter (prototype)
 
-Status: prototype on branch feat/biomni-a1-kernel-20261105, base d3a186cb
-(36fe08bb or newer). Production, main and E:\BioGenius-a1-strict-20261105 are
-untouched. No deploy.
+Status: the adapter, server, and TypeScript transport described below are on
+main. `strictA1Transport()` stays `"off"` unless `BIOGENIUS_A1_KERNEL` is set
+(`src/lib/agent/biomni/a1-turn.ts`). The formal unit in `deploy/a1-kernel/` is
+a draft and was not installed (`deploy/a1-kernel/README.md`). This note began
+as a prototype on `feat/biomni-a1-kernel-20261105`; that “main is untouched”
+status is historical.
 
 ## The gap
 

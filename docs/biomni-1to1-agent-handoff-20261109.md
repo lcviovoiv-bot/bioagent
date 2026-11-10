@@ -34,11 +34,11 @@
 
 ## 1. 已核实的现状
 
-### 1.1 构建与 CI（阻塞一切后续工作）
+### 1.1 构建与 CI（2026-11-09 记录）
 
 | 问题 | 证据 | 根因 |
 |---|---|---|
-| `main` typecheck 失败 | ci-gcp run `42577913382`：`BiomniWorkbench.tsx(89,26): error TS2307: Cannot find module '@/components/workbench/biomni/atlas/AppFrame'` | 提交 `1dc11be0`（2026-11-08，"inline app panel"）引入了 import，但 `atlas/AppFrame.tsx` 从未提交，git 全历史里都没有 |
+| `main` typecheck 曾失败（当前已不成立） | ci-gcp run `42577913382`：当时 `BiomniWorkbench.tsx` 报 `TS2307`，找不到 `atlas/AppFrame` | 文件现已在 `src/components/workbench/biomni/atlas/AppFrame.tsx`，调用方是 `task/TaskDock.tsx` 的 `TaskAppPanel`。不要再按「git 历史里没有这个文件」处理 |
 | `ci-linux`、`biomni-integration` 6 秒失败 | run `42577913364` 的 annotation | **GitHub 账号付款失败或超出支出上限**，作业没有启动。不是 runner 配置问题 |
 | `ci`、`sku-matrix`、`public-brand`、`agent-guards` 排队 40 分钟以上 | `gh api repos/lcviovoiv-bot/BioGenius/actions/runners` | 这些 workflow 要求 `[self-hosted, Windows, X64]`，3 台 Windows runner（`biogenius-win-runner`、`-7`、`-8`）全部 offline。只有 `biomni-a1`（`[self-hosted, linux, gcp-build]`）在线 |
 
@@ -104,7 +104,7 @@ KMS 规则（`SECURITY.md`）：私钥不出 KMS；固定算法；未知 `kid` �
 ### 3.3 生产与服务器
 
 - 生产 Web：腾讯云 `/opt/biogenius/app`，部署用 `scripts/deploy-next-release.sh <version> <build-id> <sha256> <tgz>`（保留 2 个 release，磁盘不足 1 GiB 时拒绝）。见 `deploy/tencent-cloud/README.md`。
-- A1 内核：GCP `a1-kernel-proto.service`。
+- A1 内核：GCP `a1-kernel-proto.service`（原型 unit）。`deploy/a1-kernel/` 里的正式 unit 只是草案，该目录 README 写明没有安装。
 - `ssh bioserver`：先做只读检查。`/data/projects`、`/scratch`、RAID/LVM、systemd、Tailscale 属于生产敏感，未经用户确认不得写入或重启。
 - 不得在未获预算授权的情况下产生真实的模型调用费用或云资源费用（`SECURITY.md`）。
 
@@ -191,13 +191,11 @@ WP0 完成前，其他工作包只能做调研，不能合并代码。WP1 完成
 
 **目标**：`main` 上 `npx tsc --noEmit` 为 0 错误，7 个 workflow 能跑出真实结论。
 
-**WP0-a 补 `AppFrame.tsx`（agent 可独立完成）**
+**WP0-a 补 `AppFrame.tsx` — 已在 main，不要重做**
 
-- 新建 `src/components/workbench/biomni/atlas/AppFrame.tsx`，导出 `AppFrame`。
-- 调用方：`BiomniWorkbench.tsx` 第 3147 行，props 为 `appId: AppId`、`tabTitle: string`、`initialBreadcrumb: string`（调用方传 `"index"`）、`onClose: () => void`。
-- 实现：复用 `AppPanelChrome`（传 `onClose`，让关闭按钮收起面板而不是跳转），内部放与 `AtlasView.tsx` 中 `AtlasAppPage` 相同的 iframe（`/bioagent-apps/${appId === "mjff" ? "mjff" : "atlas"}/index.html`）。面包屑默认取 `APP_META[appId].breadcrumb`。`initialBreadcrumb="index"` 的含义在抓取图 `site-click-tour` 011–013 里核对后再定，核对不了就按 `APP_META` 取值，并在 PR 的 Not claimed 里写明。
-- **必须把 `AtlasAppPage` 里的 `message` 监听（数据桥）抽成共享 hook**，例如 `atlas/use-app-bridge.ts`，`AtlasAppPage` 和 `AppFrame` 都调用它。不要复制两份。
-- 验收：`npx tsc --noEmit` 0 错误；`npm test` 通过；在本地打开一个含 "Target Atlas" 的会话，右侧面板出现并能关闭，截图附 PR。
+- 文件已在 `src/components/workbench/biomni/atlas/AppFrame.tsx`。
+- 调用方是 `src/components/workbench/biomni/task/TaskDock.tsx` 的 `TaskAppPanel`，不是已拆成 barrel 的 `BiomniWorkbench.tsx` 第 3147 行。
+- 11-09 时缺这个文件会导致 `TS2307`。当前树里文件已在，不能再把「补上 AppFrame」当成未完成任务。
 
 **WP0-b 恢复 CI（需要用户操作，agent 负责准备和验证）**
 
@@ -252,7 +250,7 @@ WP0 完成前，其他工作包只能做调研，不能合并代码。WP1 完成
 
 **参照**：`upstream/biomni/biomni/agent/a1.py`、`upstream/biomni/biomni/config.py`、`services/biomni-worker/a1_kernel_server.py`、`docs/biomni-rebuild/a1-kernel-proto-deployment-20261105.md`。
 
-1. 把 `a1-kernel-proto.service` 升为正式服务：systemd unit、健康检查、日志轮转、重启策略、监控（`deploy/` 下新增或更新）。
+1. 正式 unit 草案已经在 `deploy/a1-kernel/`（systemd、健康检查、日志轮转）。该目录 README 写明没有安装、没有 enable、没有部署。生产记录里的 `a1-kernel-proto.service` 是另一个原型 unit，不是这份草案。剩下的是经批准后的安装，不是再写一套 unit，也不要把草案写成已上线。
 2. 透传上游配置。**直接调用上游 `A1`，不在 TS 里重写这些逻辑：**
    - 构造参数：`use_tool_retriever`、`timeout_seconds`、`commercial_mode`（`a1.py` 第 62–98 行，缺省值取 `biomni/config.py` 的 `default_config`）；
    - `A1.configure(self_critic=..., test_time_scale_round=...)`：自我评审不是构造参数，要通过 `configure()` 开启；
