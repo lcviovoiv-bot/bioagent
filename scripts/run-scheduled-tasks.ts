@@ -39,6 +39,13 @@ function positiveInt(raw: string | undefined, fallback: number, max: number): nu
 }
 
 async function main(): Promise<void> {
+  // Optional home for the unscoped credit sweep when the web process sets
+  // BIOGENIUS_WATCHDOG_SWEEP=0. The chat-task dry run does not skip this:
+  // a held freeze should still be logged and swept.
+  if (process.env.BIOGENIUS_WATCHDOG_SWEEP === "external") {
+    const { sweepWatchdogOnce } = await import("../src/lib/billing/watchdog-sweep");
+    await sweepWatchdogOnce();
+  }
   const forceDryRun = process.argv.includes("--dry-run");
   const enabled = process.env.BIOGENIUS_SCHEDULER_ENABLED === "1" && !forceDryRun;
   const batchSize = positiveInt(process.env.BIOGENIUS_SCHEDULER_BATCH_SIZE, DEFAULT_BATCH_SIZE, MAX_BATCH_SIZE);

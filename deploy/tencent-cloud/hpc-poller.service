@@ -13,6 +13,10 @@ Environment=NODE_ENV=production
 # Web process already polls when HPC_ADAPTER=tianhe-yh. Enable this unit only
 # after setting BIOGENIUS_HPC_POLLER=0 on biogenius.service, so two pollers
 # do not SSH the login node at once.
+# Do not also run the unscoped credit sweep here. syncJob already ticks the
+# one job it syncs. The sweep of every running job lives in the Next process
+# (BIOGENIUS_WATCHDOG_SWEEP unset) or in biogenius-scheduled-tasks
+# (BIOGENIUS_WATCHDOG_SWEEP=external on that unit, =0 on biogenius.service).
 Environment=BIOGENIUS_HPC_POLLER=0
 ExecStart=/usr/bin/npx tsx scripts/hpc-status-poller.ts
 Restart=always
