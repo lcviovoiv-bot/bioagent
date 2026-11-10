@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Check,
@@ -547,7 +548,12 @@ type ConnectorsView = {
   customConnectors: CustomConnectorView[];
 };
 
-export function ConnectorsPanel() {
+export function ConnectorsPanel({
+  enterpriseExternalIntegrations = false,
+}: {
+  /** B6-6: render the enterprise integration entry only when the switch is on. */
+  enterpriseExternalIntegrations?: boolean;
+}) {
   const [view, setView] = useState<ConnectorsView | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -729,6 +735,27 @@ export function ConnectorsPanel() {
           </div>
         )}
       </SettingsCard>
+
+      {enterpriseExternalIntegrations && (
+        <SettingsCard
+          title="Enterprise External Integrations"
+          description="This deployment exposes the enterprise integration entry. Connections are provisioned by your administrator; self-service setup is not included in this build."
+          icon={<Database className="h-5 w-5" />}
+        >
+          <div
+            data-testid="enterprise-external-integrations"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3 py-2"
+          >
+            <div className="space-y-0.5">
+              <p className="text-sm font-medium">Enterprise integrations</p>
+              <p className="text-xs text-muted-foreground">Not configured · managed by your administrator</p>
+            </div>
+            <Link href="/settings?section=integrations" className={cn(outlineBtnCls, "px-2.5 py-1 text-xs")}>
+              Manage external integrations
+            </Link>
+          </div>
+        </SettingsCard>
+      )}
 
       <CustomConnectorDialog
         open={dialogOpen}
