@@ -88,6 +88,28 @@ export function canDelegateAtDepth(depth: number): boolean {
 export type SubagentTraceKind = "status" | "thinking" | "tool" | "result" | "error";
 export type SubagentTraceStep = { kind: SubagentTraceKind; text: string; at: string };
 
+/** Read-only task-page view; `steps` is the child's own nested trace. */
+export type SubagentTraceStepView = { kind: SubagentTraceKind; text: string; at?: string };
+
+/**
+ * One `SubagentTask` row as the trace timeline consumes it. The API routes add
+ * `trace` (already parsed); the live trace event may carry the same fields
+ * inline. Nothing here is persisted or rewritten by the UI.
+ */
+export type SubagentTraceView = {
+  id?: string;
+  parentRunId?: string;
+  seq?: number;
+  name: string;
+  role: string;
+  status: string;
+  prompt?: string;
+  resultText?: string;
+  errorCode?: string;
+  depth?: number;
+  steps: SubagentTraceStepView[];
+};
+
 const TRACE_KINDS: readonly SubagentTraceKind[] = ["status", "thinking", "tool", "result", "error"];
 
 /** Append one step to the stored JSON; invalid input returns the existing trace. */
@@ -123,6 +145,81 @@ export function parseSubagentTrace(traceJson: string | null | undefined): Subage
     if (typeof row.at !== "string") return [];
     return [{ kind: row.kind as SubagentTraceKind, text: row.text.slice(0, MAX_TRACE_TEXT_CHARS), at: row.at }];
   });
+}
+
+function record(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function clipped(value: unknown, max: number): string {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
+function count(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
+}
+
+function traceStepView(value: unknown): SubagentTraceStepView | null {
+  if (!record(value)) return null;
+  const kind = clipped(value.kind ?? value.type, 16);
+  if (!(TRACE_KINDS as readonly string[]).includes(kind)) return null;
+  const text = clipped(value.text, MAX_TRACE_TEXT_CHARS);
+  if (!text) return null;
+  const at = clipped(value.at, 64);
+  return { kind: kind as SubagentTraceKind, text, ...(at ? { at } : {}) };
+}
+
+function traceStepViews(value: unknown): SubagentTraceStepView[] {
+  if (typeof value === "string") {
+    return parseSubagentTrace(value).map(({ kind, text, at }) => ({ kind, text, at }));
+  }
+  if (!Array.isArray(value)) return [];
+  return value
+    .flatMap((entry) => {
+      const step = traceStepView(entry);
+      return step ? [step] : [];
+    })
+    .slice(-MAX_TRACE_STEPS);
+}
+
+/**
+ * Parse one subagent record (API response, stored view or live trace event).
+ *
+ * The event may wrap the row in `subagent`; `trace` may be an array or the raw
+ * JSON column. Malformed/foreign input returns null so the caller can keep the
+ * old one-line "subagent" record instead of inventing a nested trace.
+ */
+export function normalizeSubagentTraceView(value: unknown): SubagentTraceView | null {
+  if (!record(value)) return null;
+  const wrapped = record(value.subagent) ? value.subagent : null;
+  const body = wrapped ?? value;
+  const id = clipped(body.id ?? body.taskId ?? value.id, 64);
+  const parentRunId = clipped(body.parentRunId ?? value.parentRunId, 64);
+  const name = clipped(body.name ?? body.title, MAX_NAME_CHARS);
+  const role = clipped(body.role, 32);
+  const status = clipped(body.status, 32);
+  const prompt = clipped(body.prompt, MAX_PROMPT_CHARS);
+  const resultText = clipped(body.resultText ?? body.result, 20_000);
+  const errorCode = clipped(body.errorCode ?? body.error, 120);
+  const seq = count(body.seq);
+  const depth = count(body.depth);
+  const steps = traceStepViews(
+    body.trace ?? body.steps ?? body.traceJson ?? body.traceEvents ?? (wrapped ? value.trace ?? value.steps : undefined),
+  );
+  if (!id && !name && !prompt && !resultText && !errorCode && !steps.length) return null;
+  return {
+    ...(id ? { id } : {}),
+    ...(parentRunId ? { parentRunId } : {}),
+    ...(seq !== undefined ? { seq } : {}),
+    name: name || "Subagent",
+    role: role || "subagent",
+    status: status || "queued",
+    ...(prompt ? { prompt } : {}),
+    ...(resultText ? { resultText } : {}),
+    ...(errorCode ? { errorCode } : {}),
+    ...(depth !== undefined ? { depth } : {}),
+    steps,
+  };
 }
 
 const TRANSITIONS: Record<string, readonly string[]> = {
