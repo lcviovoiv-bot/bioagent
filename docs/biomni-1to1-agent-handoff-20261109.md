@@ -51,7 +51,7 @@
 | SSE 与 trace | `src/app/api/chat/stream/route.ts`（`a1` 帧）、`traceVersion=1/traceEvents`、legacy `a1Events` 回退 | 有 task10 守卫测试 |
 | Atlas/MJFF 上游 bundle | `public/bioagent-apps/atlas/`、`public/bioagent-apps/mjff/`（压缩 JS、CSS、字体、`app-query-data.json`） | `src/components/workbench/biomni/AtlasView.tsx` 中的 `AtlasAppPage` 用 iframe 加载 bundle，父页实现 `phylo-app-request`（`app.query`、`app.getFileUrl`）与 `phylo-app-command`（`app.setViewState`）。提交 `a495f541`、`9cff006d` |
 | 原生 Atlas/MJFF 组件 | `atlas/AtlasSurface.tsx`、`MjffSurface.tsx` 等 | 存在，但 `AtlasView` 当前走 iframe 路径 |
-| 页面外壳 | `src/components/workbench/biomni/` 下 41 个文件，`BiomniWorkbench.tsx` 3,491 行 | rail 100px、侧栏 280/470px、聊天列 760、dock 488 已按抓取对齐 |
+| 页面外壳 | `src/components/workbench/biomni/` 下 50 个文件，`BiomniWorkbench.tsx` 42 行 barrel + `task/` 五文件（#565） | rail 60px、sidebar 320px、task 66%/34%（min 250 / 200）、dock 的 compute/notes 默认折叠；值只在 `layout-spec.ts`，由 `tests/biomni-layout-lock.test.ts` 冻结（#569） |
 | 参照证据 | 见 §7 | |
 
 ### 1.3 PR #493 与旧文档中的错误（以本文为准）
@@ -285,7 +285,7 @@ WP0 完成前，其他工作包只能做调研，不能合并代码。WP1 完成
 
 **参照**：§4.1 参照索引、`docs/biomni-parity/PAGE-AUDIT-20261106-v3.md`、`PIXEL-DIFF-20261106.md`、`docs/biomni-rebuild/PARITY-REMAINING-20261109.md`。
 
-**前置**：`BiomniWorkbench.tsx`（3,491 行）先按区域拆分为外壳、聊天列、dock、composer、trace 五个文件。每次拆分一个 PR，PR 里附拆分前后同一状态的截图，像素差必须为 0。
+**前置**：`BiomniWorkbench.tsx` 已拆为 42 行 barrel + `task/` 五文件（`f2adc18b` / #565）；后续改动直接进 `task/` 文件。原要求"每拆一块一个 PR + 拆分前后像素差 0"未执行：实际是单个 squash 提交且没有截图，`#569` 之后旧截图已失效。
 
 按以下顺序推进，每项交付"截图 + DOM 指标 + 像素差百分比"：
 

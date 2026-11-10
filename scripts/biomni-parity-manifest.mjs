@@ -368,8 +368,9 @@ const a1 = [
   ["persisted-replay", "compact a1Events persisted and replayed unchanged", "full", "src/lib/agent/biomni/a1-turn.ts", "tests/a1-turn.test.ts", "groupA1Events collapses live deltas but replays stored events unchanged"],
   ["upstream-a1-kernel-adapter", "adopt biomni.agent.a1.A1 as the only kernel", "partial", "services/biomni-worker", "", "prototype only; not wired to production (plan section B)"],
   ["cancel-timeout", "client abort and executor timeout produce a real observation/abort, never a fake success", "full", "src/lib/agent/biomni/a1-loop.ts", "tests/a1-loop.test.ts", "abort propagates through the loop signal; executor failures become observations, never fake successes"],
+  ["solution-display-last-block", "<solution> answer is the last block after the final </think> (divergent-ux)", "full", "services/biomni-worker/a1_kernel_adapter.py", "services/biomni-worker/test_a1_kernel_isolation.py", "divergent-ux: BioAgent returns the LAST <solution> block after the final </think> (display layer only); upstream a1.py:1433/2777/2910 take the FIRST <solution>. Upstream source is unchanged.", "divergent-ux"],
 ];
-for (const [key, ref, status, file, test, note] of a1) {
+for (const [key, ref, status, file, test, note, divergence] of a1) {
   rows.push({
     id: "kernel.a1." + key,
     domain: "kernel.a1",
@@ -378,6 +379,7 @@ for (const [key, ref, status, file, test, note] of a1) {
     status,
     test: test && existsSync(join(ROOT, test)) ? test : "",
     notes: note,
+    ...(divergence ? { divergence } : {}),
   });
 }
 
@@ -623,8 +625,8 @@ function exportHttpMethods(text) {
 }
 
 // Module -> tests that import it. An implemented operation can then point at
-// the test that covers its helpers; a direct HTTP/openapi contract test does
-// not exist yet (B3 adds tests/public-api-openapi-contract.test.ts).
+// the test that covers its helpers; since #551 the direct HTTP/openapi contract
+// test (tests/public-api-openapi-contract.test.ts) covers all 24 operations.
 const testCoverage = new Map();
 function resolveImport(fromFile, spec) {
   let base = "";
@@ -718,8 +720,8 @@ for (const op of publicOps) {
     test,
     confidence: implemented ? "inferred" : "captured",
     notes: implemented
-      ? op.method + " " + op.path + " is exported by " + impl.file + "; no direct openapi HTTP contract test yet, " + coverageNote +
-        "; handler status codes/error bodies per tests/public-api-openapi-contract.test.ts still pending (B3)."
+      ? op.method + " " + op.path + " is exported by " + impl.file +
+        "; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; " + coverageNote + "."
       : "captured openapi operation " + (op.operationId || "(no operationId)") + " " + op.method + " " + op.path +
         "; no src/app/api/v1 route.ts exports " + op.method + " for this path (B3 remaining, plan §4 B3).",
   });
@@ -760,7 +762,7 @@ const FLAG_META = {
   },
   NEXT_PUBLIC_API_URL: {
     evidence: "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json", decision: "replicate",
-    rationale: "WP7-b: 18 of the 24 captured operations now have /api/v1 route handlers (see api.public rows); the remaining 6 are B3 work. The upstream NEXT_PUBLIC_API_URL build flag itself is not reproduced as a build-time switch.",
+    rationale: "WP7-b: all 24 captured operations have /api/v1 route handlers and the openapi contract test (see api.public rows). The upstream NEXT_PUBLIC_API_URL build flag itself is not reproduced as a build-time switch.",
   },
   NEXT_PUBLIC_DOCS_URL: {
     evidence: "none", decision: "replicate",
@@ -940,7 +942,7 @@ const FLAG_IMPL = {
   NEXT_PUBLIC_ENABLE_CRON_JOBS: {
     files: ["src/lib/workflow/scheduled-task.ts"],
     tests: ["tests/scheduled-task.test.ts", "tests/scheduled-task-executor.test.ts"],
-    rationale: "scheduled-task.ts is the scheduled-job store with budget + failure-disable fields and /api/scheduled-tasks exposes it; the management UI (B6-2) is still pending.",
+    rationale: "scheduled-task.ts is the scheduled-job store with budget + failure-disable fields and /api/scheduled-tasks exposes it; the management UI is the settings scheduled-tasks panel (B6-2, #553).",
   },
   NEXT_PUBLIC_ENABLE_CUSTOM_MODEL_PROFILES: {
     files: ["src/lib/agent/biomni/model-profile.ts"],
@@ -975,7 +977,7 @@ const FLAG_IMPL = {
   NEXT_PUBLIC_ENABLE_DEV_RAW_TOKEN_USAGE: {
     files: ["src/lib/runtime/analytics.ts"],
     tests: ["tests/analytics.test.ts"],
-    rationale: "analytics.ts reads the raw-token-usage switch and sanitises events; the internal-only token usage view (B6-9) is still pending.",
+    rationale: "analytics.ts reads the raw-token-usage switch and sanitises events; the internal-only token usage view is /admin/token-usage behind the same switch (B6-9, #557).",
   },
   NEXT_PUBLIC_MAINTENANCE_END_TIME: {
     files: ["src/lib/runtime/maintenance.ts", "src/lib/runtime/maintenance-gate.ts"],
@@ -1253,9 +1255,9 @@ md.push("| api.public（24 个 openapi 操作） | " + fmtCounts(baseApiPublic, 
 md.push("| flags.*（35 个开关） | " + fmtCounts(baseFlags, ["partial", "missing", "n/a"]) + " | **" + fmtCounts(curFlags, ["partial", "missing", "n/a"]) + "** |");
 md.push("| billing.trigger（4 行） | " + fmtCounts(baseBilling, ["partial", "missing"]) + " | **" + fmtCounts(curBilling, ["partial", "missing"]) + "** |", "");
 md.push("## 1. 判定口径（脚本实际执行的规则）", "");
-md.push("- 基线域按代码/抓取重算，不沿用旧清单的行内容：`ui.page` 每个 `_ui_capture/pages/index.json` 页面一行；`ui.control` 按抓取 DOM 里的控件（tag|label|state 去重）一行；`ui.state` 8 条固定状态；`api.route` 每个 `route.ts` 的每个导出方法一行；`api.sse` 每个 `send()/event:` 帧一行 + durable run stream；`tool.matrix` / `tool.audit` 按 `matrix.csv` 264 行拆分；`tool.offline` 按 `A1_CAPABILITY_BOUNDARY` 前 OFFLINE_TOOLKIT 的 52 项；`kernel.a1` 12 条、`kernel.r` 4 条固定行为。");
+md.push("- 基线域按代码/抓取重算，不沿用旧清单的行内容：`ui.page` 每个 `_ui_capture/pages/index.json` 页面一行；`ui.control` 按抓取 DOM 里的控件（tag|label|state 去重）一行；`ui.state` 8 条固定状态；`api.route` 每个 `route.ts` 的每个导出方法一行；`api.sse` 每个 `send()/event:` 帧一行 + durable run stream；`tool.matrix` / `tool.audit` 按 `matrix.csv` 264 行拆分；`tool.offline` 按 `A1_CAPABILITY_BOUNDARY` 前 OFFLINE_TOOLKIT 的 52 项；`kernel.a1` 13 条、`kernel.r` 4 条固定行为。");
 md.push("- `full` 只给“代码 + 契约测试”都存在的行（UI 行还需要抓取）；`partial` = 代码在但 1:1 DOM/文本/像素对比未做；`missing` = src 里找不到对应路由/实现；`fail-closed` = 上游工具明确拒绝而不是编造结果。");
-md.push("- **A4 / `api.public`**：遍历 `src/app/api/v1/**/route.ts`，路径 `[x]` 换成 `{x}` 后与 openapi 占位符一起归一为 `{}`；识别 `export async function GET`、`export const GET =`、`export { handler as GET }` 三种写法；有导出该方法的处理器 ⇒ `partial`，没有 ⇒ `missing`。路由有实现但只有 helper 测试时 confidence 为 `inferred`（HTTP 契约测试 `tests/public-api-openapi-contract.test.ts` 未合入）。");
+md.push("- **A4 / `api.public`**：遍历 `src/app/api/v1/**/route.ts`，路径 `[x]` 换成 `{x}` 后与 openapi 占位符一起归一为 `{}`；识别 `export async function GET`、`export const GET =`、`export { handler as GET }` 三种写法；有导出该方法的处理器 ⇒ `partial`，没有 ⇒ `missing`。路由有实现但只有 helper 测试时 confidence 为 `inferred`（`tests/public-api-openapi-contract.test.ts` 已覆盖 24 条路由/方法/错误体/限流档；逐行 DOM 对比仍不做）。");
 md.push("- **A4 / `flags.*`**：按 #496 下一阶段方案 §4 B6 的“开关 → 实现文件”映射表判定；映射文件存在 + 至少一个映射测试存在 ⇒ `partial`，否则 `missing`。运行时读 plain env 名并以 `NEXT_PUBLIC_*` 为回退，所以不再靠 `NEXT_PUBLIC_*` 字面量 grep。");
 md.push("- **A4 / `billing.trigger`**：检测 `src/lib/agent/runtime/biomni-cost-guard.ts` 与 `tests/biomni-cost-guard.test.ts` 存在 ⇒ `partial`；触发时机仍是 run-terminal，不是 full。");
 md.push("- 新增域（trace / followups / science-review / apps.query / api.public / flags.* / billing.trigger）只用 `partial` / `missing` / `n/a`，并带 `confidence`: `captured`（有抓取/快照/录制文档）/ `inferred`（只有代码+测试，没有专门抓取）/ `source-insufficient`（只有开关名或规格，行为未验证）。**新增域没有任何一行标 `full`**，脚本对新增域的 `full` 直接抛错。", "");
