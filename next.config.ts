@@ -102,6 +102,13 @@ const nextConfig: NextConfig = {
       { source: "/workbench/settings/team/join", destination: "/settings?section=team", permanent: true },
       { source: "/workbench/settings/team/new", destination: "/settings?section=team", permanent: true },
       { source: "/workbench/whats-new", destination: "/new", permanent: true },
+      { source: "/biomni", destination: "/lab", permanent: true },
+      { source: "/blog/biomni-lab-api", destination: "/blog/bioagent-lab-api", permanent: true },
+      { source: "/blog/biomni-tuso", destination: "/blog/bioagent-tuso", permanent: true },
+      { source: "/blog/biomni-everywhere", destination: "/blog/bioagent-everywhere", permanent: true },
+      { source: "/blog/biomni-lab-x-genecards-grounded-biomedical-agentic-queries-powered-by-comprehensive-integrated-biomedical-knowledge-base", destination: "/blog/bioagent-lab-x-genecards-grounded-biomedical-agentic-queries-powered-by-comprehensive-integrated-biomedical-knowledge-base", permanent: true },
+      { source: "/blog/how-the-biomni-agent-uses-high-performance-computing-for-biology", destination: "/blog/how-the-bioagent-agent-uses-high-performance-computing-for-biology", permanent: true },
+      { source: "/blog/ginkgo-biomni-lab-biomni-democratizes-rapid-interpretation-of-complex-transcriptomic-and-cell-painting-data", destination: "/blog/ginkgo-bioagent-lab-bioagent-democratizes-rapid-interpretation-of-complex-transcriptomic-and-cell-painting-data", permanent: true },
     ];
   },
   async headers() {

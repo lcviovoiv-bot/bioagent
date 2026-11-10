@@ -15,7 +15,7 @@ const FAQ = [
   ["Where can I learn more about BioAgent or start using it?", "Start using BioAgent, explore real-world use cases, read the latest news and research, or visit the BioAgent documentation."],
 ];
 
-export default function BiomniPage() {
+export default function LabPage() {
   return (
     <div className="min-h-screen bg-[#FFFFFF] text-[#0F1115]">
       <header className="border-b border-black/10">
