@@ -34,7 +34,7 @@ export const SKILL_DESC_ZH: Record<string, string> = {
   "literature-preclinical":
     "用于聚焦靶点—疾病配对临床前证据的文献综合。抽取体外实验与细胞系、体内模型类型、剂量/给药途径、疗效、PK/PD 与毒性终点，评估跨模型一致性与 IND 申报缺口，输出带引用的叙述与证据表。",
   "proteomics-diff-exp":
-    "用于质谱蛋白质组数据的差异蛋白丰度检验，采用 limma 与 DEqMS，含 PSM 感知的方差估计。",
+    "用于以 limma 与 DEqMS 检验质谱蛋白质组数据的差异蛋白丰度，含 PSM 感知的方差估计。",
   "rnaseq-fastq-to-counts":
     "用于把 bulk RNA-seq 原始 FASTQ 或 SRA/ENA/GEO 编号转成可直接做差异表达的基因计数矩阵，支持 STAR 或 Salmon/tximport。覆盖 reads 质控、参考索引构建、链特异性判断、单样本与合并计数，可在本地或 HPC 执行。",
   "tissue-expression-specificity":
@@ -120,9 +120,9 @@ export const SKILL_DESC_ZH: Record<string, string> = {
   "long-read-assembly":
     "对明确选定的长读长数据用生产级组装器做从头组装，或评估提供的草图；生产级组装器或抛光工具不可用时，输出如实的计划命令并停在外部工具环节，不做替代。",
   "long-read-structural-variants":
-    "对用户选定的 ONT 或 PacBio 长读长比对 BAM，用 Sniffles2 加 cuteSV 检出并规范化结构变异（或对比明确选定的第二套 callset），校验 BAM/参考一致性，报告描述性计数、长度分布与调用器一致性。不用于真值集基准、临床解读、reads 质控/碱基识别、组装、异构体定量、甲基化或 SNV/indel 检出。",
+    "对用户选定的 ONT 或 PacBio 长读长比对 BAM，用 Sniffles2 加 cuteSV 检出并规范化结构变异（或比较明确选定的第二套 callset），校验 BAM/参考一致性，报告描述性计数、长度分布与 caller 一致性。不用于真值集基准、临床解读、reads 质控/碱基识别、组装、异构体定量、甲基化或 SNV/indel 检测。",
   "mendelian-randomization-twosamplemr":
-    "用于基于 GWAS 汇总统计与遗传工具变量，以两样本孟德尔随机化检验暴露与结局的因果关系。",
+    "用于基于 GWAS 汇总统计与遗传工具变量，用两样本孟德尔随机化检验暴露与结局的因果关系。",
   "methods-landscape-review":
     "用于比较计算方法、工具、算法或分析路线，并依据已发表基准给出选型建议。产出对比矩阵、性能记分卡、基准目录与分场景指引；也支持带引用核验的叙述性科学证据综合与证据表。",
   "microbiome-analysis":
@@ -134,31 +134,31 @@ export const SKILL_DESC_ZH: Record<string, string> = {
   "multi-omics-integration":
     "用于以 MOFA+ 整合两个及以上组学层，识别共享与视角特异的潜在因子，分解方差并解释跨组学驱动因素。",
   "off-target-safety-pharmacology":
-    "用于对给定小分子（名称、SMILES、InChIKey 或 ChEMBL ID）预测并基准测试脱靶或二次药理风险。构建 Bowes 式安全panel，联合正交预测器与 ADMET，区分目标靶点与脱靶，并按已测 ChEMBL 数据的充分性约束验证结论。",
+    "用于对给定小分子（名称、SMILES、InChIKey 或 ChEMBL ID）预测并基准测试脱靶或二次药理风险。构建 Bowes 式安全 panel，把正交预测器与 ADMET 结合，区分目标靶点与脱靶，并用 ChEMBL 实测数据的充分性约束验证结论。",
   "omics-dataset-retrieval":
-    "用于在 GEO、SRA、ArrayExpress、CELLxGENE 等库中查找、下载、编目并做相关性审计的公共组学数据集。也适用于整理数据图谱或组建跨研究组学队列，即使用户未指明具体数据集或数据库。",
+    "用于在 GEO、SRA、ArrayExpress、CELLxGENE 等库中查找、下载、编目并做相关性审计公共组学数据集。也适用于整理数据合集或组建跨研究组学队列，即使用户没点名具体数据集或数据库。",
   "open-targets":
-    "通过 Open Targets Platform 检索并按总体关联度排序疾病相关靶点；在可配置预算内分页拉取有界证据记录，区分数据源与数据类型语义并标注完整性；生成含确定性图表的规范 PDF 报告与 GenerateImage 信息图。适用于用 Open Targets Platform GraphQL API 做疾病治疗靶点优先级排序。",
+    "通过 Open Targets Platform API 按总体关联度排序疾病相关靶点；在可配置预算内分页拉取有界证据记录，区分数据源与数据类型语义并标注完整性；生成带确定性图表的规范 PDF 报告与 GenerateImage 信息图。适用于用 Open Targets Platform GraphQL API 做疾病治疗靶点优先级排序。",
   "pcr-primer-design":
-    "用于为 PCR、qPCR、TaqMan 检测、基因分型、克隆或测序应用设计并验证引物或探针。",
+    "用于为 PCR、qPCR、TaqMan 检测、基因分型、克隆或测序设计并验证引物或探针。",
   "pharmacovigilance-ae-signal-detection":
-    "用于从 FDA FAERS/OpenFDA 检出药物、类别或靶点的上市后不良事件信号。计算 ROR、PRR、卡方与 FDR 失衡性，映射 MedDRA 分类，过滤报告伪影，并与 FDA 标签警示对比；适用于药物警戒、副作用、已标注 vs 未标注事件等问题。",
+    "用于从 FDA FAERS/OpenFDA 检出药物、类别或靶点的上市后不良事件信号。计算 ROR、PRR、卡方与 FDR 失衡性，映射 MedDRA 分类，过滤报告伪影，并与 FDA 标签警示对比。",
   "phylo-create-skill":
-    "用于创建或修订可复用的 BioAgent 技能，包括灵活的科学工作流与严格按文件输入执行的分析。",
+    "用于创建或修订可复用的 BioAgent 技能，含灵活的科学工作流与严格按文件执行的分析。",
   "pipeline-from-analysis":
-    "用于把本次分析、笔记本或 BioAgent 会话转成可复现、可重跑的 Nextflow 流水线（含 nf-core 风格）。读取会话轨迹，把步骤映射到 nf-core 组件或本地模块，在方案审批处暂停，组装可移植流水线，在 BioAgent HPC 上验证，并如实报告输出一致性。",
+    "用于把本次分析、notebook 或 BioAgent 会话变成可复现、可重跑的 Nextflow 流程（含 nf-core 风格）。读取会话轨迹，把步骤映射到 nf-core 组件或本地模块，停在计划确认，组装可移植流程，在 BioAgent HPC 上验证，并报告如实的输出一致性。",
   "pipeline-hpc-validate":
-    "用于在交付前于 BioAgent HPC 验证 Nextflow 流水线仓库：本地预检（打包规则、平台自有的配置键、配置分层）、一次 hpcrunpipeline 运行与受限调试，以及与某次会话输出的如实一致性报告。由 pipeline-from-analysis 调用，也可用于任意自定义流水线仓库。",
+    "用于在交付前于 BioAgent HPC 上验证 Nextflow 流程仓库：本地预检（bundle 规则、平台自有的配置键、配置层）、一次带边界调试的 hpc_run_pipeline，以及与会话输出比对的一致性报告。由 pipeline-from-analysis 调用，也可用于任意自定义流程仓库。",
   "pipeline-module-author":
-    "用于按 nf-core 规范向 Nextflow 仓库添加一个流水线步骤：从离线索引引入 nf-core 模块或子工作流（GitHub → 随包快照 → 仅容器回退），或按 nf-core 约定脚手架化并 lint 一个包装会话代码的本地模块；同时把工具命令参数拆分为结构化输入、模块已设置的参数与 ext.args。由 pipeline-from-analysis 调用。",
+    "用于按 nf-core 规范给 Nextflow 仓库增加一个流程步骤：从离线索引引入 nf-core 模块或子工作流（依次尝试 GitHub、随包快照、仅容器回退），或用脚手架生成并 lint 一个包装会话代码的本地模块。还会把工具命令的 flag 分成结构性输入、模块已设置的 flag 与 ext.args。",
   "pkpd-pharmacometrics":
-    "用于基于 NONMEM 风格的浓度—时间数据，以 nlmixr2/rxode2 拟合群体 PK 或 PK/PD 模型。覆盖房室吸收/清除模型、Emax/效应室/间接反应、协变量、VPC、多剂量模拟、暴露—反应，以及由有来源靶点窗口约束的方法学剂量选择。",
+    "用于以 nlmixr2/rxode2 从 NONMEM 风格的浓度—时间数据拟合群体 PK 或 PK/PD 模型。覆盖房室吸收/清除模型、Emax/效应室/间接反应、协变量、VPC、多剂量模拟、暴露—反应，以及受来源靶窗约束的方法学剂量选择。",
   "polygenic-risk-score-prs-catalog":
-    "用于按 PGS Catalog 权重计算一个或多个性状的多基因风险评分，含等位基因对齐与人群水平评分比较。",
+    "用于按 PGS Catalog 权重计算一个或多个性状的多基因风险评分，含等位基因协调与人群水平的评分比较。",
   "pooled-crispr-screens":
-    "用于分析以单细胞 RNA-seq 为读出（如 Perturb-seq 或 CROP-seq）的混合型 CRISPR 筛选，把 guide 与转录表型关联起来。",
+    "用于分析带单细胞 RNA-seq 读数的混合 CRISPR 筛选（如 Perturb-seq、CROP-seq），把 guide 与转录表型关联起来。",
   "protein-structure-prediction":
-    "用于由序列、FASTA、基因名或 UniProt 编号，以 AlphaFold2、Boltz-2、Chai-1 或 ESMCFold2 预测蛋白或复合物三维结构。返回 PDB/CIF、逐残基 pLDDT、pTM、置信区间与 UniProt 结构域摘要，并支持明确要求的跨方法比较。",
+    "用于从序列、FASTA、基因名或 UniProt 编号预测蛋白或复合物的三维结构，底层可用 AlphaFold2、Boltz-2、Chai-1 或 ESMCFold2。返回 PDB/CIF、逐残基 pLDDT、pTM、置信区间与 UniProt 结构域摘要，并支持显式要求的跨方法比较。",
   "rare-disease-case-prioritization":
     "用于针对单个病例对既有的罕见病—基因假设做优先级排序，运行确定性的、失败即拦断的证据门控级联，为每个假设标注明确证据状态，含矛盾点、缺失证据代码、弃权说明、来源追溯与可选的再分析差异。",
   "real-world-evidence":
@@ -202,7 +202,7 @@ export const SKILL_DESC_ZH: Record<string, string> = {
   "gwas-to-function-twas":
     "用于通过转录组关联研究（TWAS）把 GWAS 位点连到候选因果基因与治疗靶点。",
   "med-chem-filters":
-    "用于对一组小分子（SMILES、CSV/TSV、Excel .xlsx、SDF 或 InChI）应用药物化学过滤器：assay-interference 警示（PAINS）、反应性与毒性结构警示（Brenk、NIH、ChEMBL 警示集）、NIBR 严重度、Lilly MedChem 扣分、类药性规则（Ro5、Veber、lead-like、CNS 等）与化学合理性检查，基于 RDKit FilterCatalog 与 datamol-io/medchem。先解读数据集并询问要应用哪些过滤器、以及采用拒绝（严格通过/不通过）、打分（扣分、严重度）还是专家规则集共识（可配置的一致性启发式），再执行过滤；用户授权时只应用共识结果。返回带全部分数的通过/未通过数据集，以及 md 与 html 报告。不用于数据集清洗（请用 molecular-dataset-qc）或 ADMET 性质预测（请用 molecular-property-admet）。",
+    "用于对一组小分子（SMILES、CSV/TSV、Excel .xlsx、SDF 或 InChI）跑药物化学过滤：检测干扰警示（PAINS）、反应性与毒性结构警示（Brenk、NIH、ChEMBL 警示集）、NIBR 严重度、Lilly MedChem 扣分、类药性规则（Ro5、Veber、lead-like、CNS 等）与化学合理性检查，底层用 RDKit FilterCatalog 与 datamol-io/medchem。动手前先解读数据集，问清用哪些过滤器、按严格判定通过/拒绝、打分还是按专家规则共识；用户委托时只跑共识。返回通过与未通过两份数据集（附全部得分）以及 md 与 html 报告。不用于数据清洗（用 molecular-dataset-qc）或 ADMET 性质预测（用 molecular-property-admet）。",
   "biomol-structure-prep":
     "为蛋白或蛋白-配体结构（PDB ID 或上传 PDB/mmCIF）做模拟前处理：去除缓冲液与体相水，保留辅因子、金属、糖链与共价配体，补全缺失残基与原子，按指定 pH 分配质子化态，输出清洗后的 PDB、mol2/SDF 以及准备报告。不用于从序列预测结构、对接本身或力场参数化。",
   "free-wilson-analysis":
