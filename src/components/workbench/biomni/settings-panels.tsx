@@ -554,6 +554,7 @@ export function ConnectorsPanel({
   /** B6-6: render the enterprise integration entry only when the switch is on. */
   enterpriseExternalIntegrations?: boolean;
 }) {
+  const { locale } = useI18n();
   const [view, setView] = useState<ConnectorsView | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -618,8 +619,8 @@ export function ConnectorsPanel({
     <div className="space-y-6">
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <SettingsCard
-        title="Connected Cloud Storage"
-        description="Connect your cloud storage accounts to import files directly without downloading them first."
+        title={locale === "en" ? "Connected Cloud Storage" : "已连接的云存储"}
+        description={locale === "en" ? "Connect your cloud storage accounts to import files directly without downloading them first." : "连接你的云存储账号，直接导入文件，不用先下载到本地。"}
         icon={<Cloud className="h-5 w-5" />}
       >
         {loading ? (
@@ -647,8 +648,8 @@ export function ConnectorsPanel({
       </SettingsCard>
 
       <SettingsCard
-        title="MCP Connectors"
-        description="Enable the MCP servers your organization can use, then connect your account so the agent can use their tools on your behalf during a session."
+        title={locale === "en" ? "MCP Connectors" : "MCP 连接器"}
+        description={locale === "en" ? "Enable the MCP servers your organization can use, then connect your account so the agent can use their tools on your behalf during a session." : "启用组织允许的 MCP 服务，再连接你的账号，智能体就能在会话中替你调用这些工具。"}
       >
         {loading ? (
           <p role="status" className="text-sm text-muted-foreground"><T>{"加载连接器…"}</T></p>
@@ -738,8 +739,8 @@ export function ConnectorsPanel({
 
       {enterpriseExternalIntegrations && (
         <SettingsCard
-          title="Enterprise External Integrations"
-          description="This deployment exposes the enterprise integration entry. Connections are provisioned by your administrator; self-service setup is not included in this build."
+          title={locale === "en" ? "Enterprise External Integrations" : "企业外部集成"}
+          description={locale === "en" ? "This deployment exposes the enterprise integration entry. Connections are provisioned by your administrator; self-service setup is not included in this build." : "本次部署开放了企业集成入口。连接由管理员统一开通，当前版本不包含自助配置。"}
           icon={<Database className="h-5 w-5" />}
         >
           <div
@@ -747,7 +748,7 @@ export function ConnectorsPanel({
             className="flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3 py-2"
           >
             <div className="space-y-0.5">
-              <p className="text-sm font-medium">Enterprise integrations</p>
+              <p className="text-sm font-medium">{locale === "en" ? "Enterprise integrations" : "企业集成"}</p>
               <p className="text-xs text-muted-foreground">Not configured · managed by your administrator</p>
             </div>
             <Link href="/settings?section=integrations" className={cn(outlineBtnCls, "px-2.5 py-1 text-xs")}>
