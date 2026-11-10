@@ -151,6 +151,7 @@ export async function installSyntheticCloseEvidence(
   prisma: PrismaClient,
   runId: string,
   terminalStatus: SyntheticTerminalStatus,
+  actualFenOverride?: number,
 ): Promise<void> {
   const sql = {
     execute: (statement: string, ...values: (string | number | null)[]) => prisma.$executeRawUnsafe(statement, ...values),
@@ -162,7 +163,11 @@ export async function installSyntheticCloseEvidence(
   if (!job.bill) throw new Error("synthetic_close_evidence_requires_running_bill");
   const revisionSetDigest = await runtimeRevisionSetDigest(sql, runId);
   // A completion consumes the whole freeze; a failed/cancelled run refunds it.
-  const actualFen = terminalStatus === "completed" ? job.bill.frozenFen : 0;
+  // Callers that assert a partial close pass the settled amount explicitly.
+  const actualFen = actualFenOverride ?? (terminalStatus === "completed" ? job.bill.frozenFen : 0);
+  if (!Number.isSafeInteger(actualFen) || actualFen < 0 || actualFen > job.bill.frozenFen) {
+    throw new Error("synthetic_close_evidence_amount_invalid");
+  }
   await sql.execute(
     "INSERT OR REPLACE INTO RuntimeBillingCloseEvidence VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
     runId,

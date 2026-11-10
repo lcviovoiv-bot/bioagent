@@ -17,6 +17,7 @@ import { join, resolve } from "node:path";
 const dbFile = join(mkdtempSync(join(tmpdir(), "biomni-approval-")), "approval.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
+process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
 process.env.SESSION_SECRET = "wb03r2-approval-test-secret";
 
 let prisma: typeof import("../src/lib/db").prisma;
@@ -33,6 +34,22 @@ before(async () => {
   execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], { env: { ...process.env, DATABASE_URL: dbUrl }, stdio: "pipe" });
   // WB-03R2: deployment order is db push (columns) then the SQL migration (triggers).
   execFileSync("python", [resolve("scripts/apply-biomni-schema.py"), dbFile, "--apply"], { stdio: "pipe" });
+  {
+    // `db push` cannot express the CHECK constraints/triggers the guarded
+    // funding and close paths re-read from sqlite_master.
+    const migrated = new sqlite.DatabaseSync(dbFile);
+    try {
+      const { installCanonicalRuntimeSchema } = await import("./fixtures/runtime-schema-setup");
+      installCanonicalRuntimeSchema(migrated);
+    } finally {
+      migrated.close();
+    }
+  }
+  {
+    const { setFundingFixtureResolverForTests } = await import("../src/lib/agent/runtime/runtime-funding-context");
+    const { runtimeFixtureVerifier } = await import("./fixtures/runtime-schema-setup");
+    setFundingFixtureResolverForTests(async identity => ({ epochId: "fixture-" + identity.userId, options: { testOnlyVerifier: runtimeFixtureVerifier } }));
+  }
   ({ prisma } = await import("../src/lib/db"));
   billing = await import("../src/lib/agent/runtime/billing");
   store = await import("../src/lib/agent/runtime/store");
@@ -41,6 +58,7 @@ before(async () => {
 });
 
 after(async () => {
+  { const { setFundingFixtureResolverForTests } = await import("../src/lib/agent/runtime/runtime-funding-context"); setFundingFixtureResolverForTests(undefined); }
   await prisma?.$disconnect().catch(() => undefined);
   const fs = await import("node:fs/promises");
   for (const target of [dbFile, `${dbFile}-journal`]) {
@@ -68,17 +86,22 @@ async function seed() {
   await prisma.organizationMember.create({ data: { organizationId, userId, role: "owner" } });
   await prisma.organizationEntitlement.create({ data: { organizationId, timezone: "Asia/Shanghai", dailyLimitFen: null, maxConcurrent: 5 } });
   const project = await prisma.project.create({ data: { userId, name: `wb03r2-project-${s}` } });
+  // Synthetic funding epoch owned by this test DB; the origin trigger and the
+  // guarded funding path require the run to be bound before approval.
+  const { insertRuntimeFundingEpoch, insertRuntimeFundingOrigin } = await import("./fixtures/runtime-schema-setup");
+  const epochId = await insertRuntimeFundingEpoch(prisma, { userId, projectId: project.id });
   const params = { organizationId };
   const plan = await prisma.analysisPlan.create({ data: { userId, projectId: project.id, conversationId: null, pipelineId: "biogenius-v1", status: "locked", paramsJson: JSON.stringify(params), cpus: CPUS, memMb: MEM_MB, timeSec: TIME_SEC, sampleCount: 1, estimateFen: 0 } });
   const inputHash = await store.hashPlanInputs(plan);
   const snapshot = { planId: plan.id, pipelineId: plan.pipelineId, params, cpus: CPUS, memMb: MEM_MB, timeSec: TIME_SEC };
   const run = await prisma.agentRun.create({
     data: {
-      userId, projectId: project.id, status: "waiting_for_approval",
+      userId, projectId: project.id, planId: plan.id, status: "waiting_for_approval",
       engineVersion: "biogenius-biomni-runtime-v1", idempotencyKey: `wb03r2-${s}`,
       inputHash, budgetJson: JSON.stringify({ maxCostFen: BODY_BUDGET.maxCostFen }),
     },
   });
+  await insertRuntimeFundingOrigin(prisma, { runId: run.id, userId, projectId: project.id, epochId });
   await prisma.agentPlanRevision.create({
     data: { runId: run.id, revision: 1, status: "awaiting_approval", inputHash, planJson: JSON.stringify(snapshot), budgetJson: JSON.stringify(BODY_BUDGET) },
   });
