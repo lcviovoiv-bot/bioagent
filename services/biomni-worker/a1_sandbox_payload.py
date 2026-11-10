@@ -14,10 +14,12 @@ import json
 import os
 import re
 import stat
+import shutil
 import subprocess
 import sys
 import threading
 import traceback
+from pathlib import Path
 from typing import Any
 
 # -I drops the script directory and PYTHONPATH; add the read-only import root
@@ -28,6 +30,45 @@ if "/upstream" not in sys.path:
 MAX_FRAME_BYTES = 1_048_576
 MAX_OUTPUT_CHARS = 100_000
 LANGUAGES = {"python", "bash", "r"}
+
+_ARTIFACT_EXTENSIONS = {
+    ".png", ".jpg", ".jpeg", ".svg", ".webp", ".gif", ".pdf",
+    ".csv", ".tsv", ".json", ".md", ".txt", ".html", ".xlsx", ".zip",
+}
+_MAX_HARVEST_BYTES = 25 * 1024 * 1024
+
+
+def harvest_tmp_artifacts(work_root: str = "/work", tmp_root: str = "/tmp") -> None:
+    """Copy new plot/table files from /tmp into /work/outputs.
+
+    The agent often writes GEO results under /tmp/...; the kernel files API only
+    lists the conversation work dir (mounted at /work). Harvesting after each
+    execute makes those files persist and collectable. Failures never raise.
+    """
+    try:
+        tmp = Path(tmp_root)
+        dest_root = Path(work_root) / "outputs"
+        if not tmp.is_dir():
+            return
+        for item in tmp.rglob("*"):
+            try:
+                if not item.is_file() or item.is_symlink():
+                    continue
+                if item.suffix.lower() not in _ARTIFACT_EXTENSIONS:
+                    continue
+                size = item.stat().st_size
+                if size <= 0 or size > _MAX_HARVEST_BYTES:
+                    continue
+                dest = dest_root / item.relative_to(tmp)
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                if dest.exists() and dest.stat().st_size == size and dest.stat().st_mtime >= item.stat().st_mtime:
+                    continue
+                shutil.copy2(item, dest)
+            except OSError:
+                continue
+    except OSError:
+        return
+
 ARTIFACT_MAX_COUNT = 16
 ARTIFACT_MAX_TOTAL_BYTES = 32 * 1024 * 1024
 ARTIFACT_MAX_FILE_BYTES = 16 * 1024 * 1024
@@ -183,7 +224,7 @@ def _run_external(argv: list[str], code: str, capture: dict[str, Any] | None = N
     reader = None
     stderr_chunks: list[bytes] = []
     try:
-        env = {"PATH": "/r-runtime/bin:/usr/bin:/bin" if r_runtime else "/usr/bin:/bin", "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8", "TMPDIR": "/tmp",
+        env = {"PATH": "/r-runtime/bin:/runtime/bin:/sandbox-env/bin:/usr/local/bin:/usr/bin:/bin" if r_runtime else "/runtime/bin:/sandbox-env/bin:/usr/local/bin:/usr/bin:/bin", "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8", "TMPDIR": "/tmp",
                "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"}
         if rscript:
             env['BIOMNI_RSCRIPT'] = rscript
@@ -275,6 +316,7 @@ def _request(line: bytes, namespace: dict[str, Any], rscript: str | None) -> dic
         exit_code = capture.get("exitCode")
         if isinstance(exit_code, bool) or not isinstance(exit_code, int):
             exit_code = None
+        harvest_tmp_artifacts()
         return {"id": request_id, "ok": True, "text": text,
                 # ``ok`` keeps its existing meaning: the request produced a
                 # response frame. The program's own outcome is reported

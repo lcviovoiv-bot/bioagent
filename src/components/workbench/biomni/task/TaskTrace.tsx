@@ -7,7 +7,7 @@ import { planTraceSummary } from "@/lib/agent/biomni/a1-event-groups";
 import { pickTraceEvents, type SessionDetailSource } from "@/lib/agent/biomni/trace-source";
 import { normalizeSubagentTraceView } from "@/lib/agent/subagent";
 import { TraceTimeline, type TraceEvent } from "@/components/workbench/biomni/overlays";
-import { T } from "@/lib/i18n";
+import { T, useI18n } from "@/lib/i18n";
 import type { ChatMessage } from "./ChatColumn";
 
 /* ------------------------------------------------------------------ *
@@ -144,6 +144,7 @@ function PlanTraceCard({
   open: boolean;
   onToggle: () => void;
 }) {
+  const { locale } = useI18n();
   const summary = planTraceSummary(events);
   if (!summary.steps) return null;
   return (
@@ -167,7 +168,7 @@ function PlanTraceCard({
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-medium text-foreground/80">Planning</span>
+          <span className="text-[11px] font-medium text-foreground/80">{locale === "en" ? "Planning" : "\u89c4\u5212"}</span>
           <span className="rounded border border-border/70 bg-muted/50 px-1 py-0.5 text-[10px] tabular-nums text-muted-foreground">
             {summary.rounds} <T>{"轮 /"}</T>{summary.steps} <T>{"步"}</T></span>
         </span>
@@ -190,7 +191,7 @@ function PlanTraceCard({
         ) : null}
       </span>
       <span className="flex shrink-0 items-center gap-1 self-center text-[11px] text-muted-foreground">
-        {open ? "Hide traces" : "Show traces"}
+        {open ? (locale === "en" ? "Hide traces" : "\u9690\u85cf\u8f68\u8ff9") : (locale === "en" ? "Show traces" : "\u663e\u793a\u8f68\u8ff9")}
         <ChevronRight className={cn("h-3 w-3 transition-transform", open && "rotate-90")} aria-hidden="true" />
       </span>
     </button>

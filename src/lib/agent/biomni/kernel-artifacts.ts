@@ -5,6 +5,13 @@ import { dirname, extname } from "node:path";
 import { prisma } from "@/lib/db";
 import { blobPath } from "@/lib/files";
 import { kernelA1Config } from "./a1-kernel-transport";
+import {
+  MAX_ARTIFACT_BYTES,
+  isKernelTurnArtifact,
+  type KernelArtifactSnapshot,
+} from "./kernel-artifact-match";
+
+export { isKernelTurnArtifact, type KernelArtifactSnapshot } from "./kernel-artifact-match";
 
 /**
  * Collect the upstream A1 kernel's per-turn output files.
@@ -22,16 +29,8 @@ import { kernelA1Config } from "./a1-kernel-transport";
  * conversation segment is what scopes the results dock to the current task.
  */
 
-/** Files bigger than this are left in the sandbox instead of copied into a blob. */
-const MAX_ARTIFACT_BYTES = 25 * 1024 * 1024;
-const MAX_ARTIFACTS_PER_TURN = 8;
-const ARTIFACT_EXTENSIONS = new Set([
-  ".png", ".jpg", ".jpeg", ".svg", ".webp", ".gif", ".pdf",
-  ".csv", ".tsv", ".json", ".md", ".txt", ".html", ".xlsx", ".zip",
-]);
+const MAX_ARTIFACTS_PER_TURN = 32;
 const IMAGE_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".svg", ".webp", ".gif"]);
-
-export type KernelArtifactSnapshot = Map<string, { size: number; mtimeMs: number }>;
 
 export type KernelArtifact = {
   fileId: string;
@@ -160,16 +159,7 @@ function artifactName(path: string): string {
 }
 
 function isCandidate(entry: KernelFileEntry, before: KernelArtifactSnapshot | null): boolean {
-  const ext = extname(entry.path).toLowerCase();
-  if (!ARTIFACT_EXTENSIONS.has(ext)) return false;
-  if (entry.size <= 0 || entry.size > MAX_ARTIFACT_BYTES) return false;
-  // Sandbox scratch: hidden temp files and pip/ipython caches are not results.
-  if (entry.path.split("/").some((segment) => segment.startsWith(".") || segment === "__pycache__")) return false;
-  if (!before) return false;
-  const prior = before.get(entry.path);
-  if (!prior) return true;
-  // Touched (rewritten) during the turn, e.g. the same plot name regenerated.
-  return prior.size !== entry.size || entry.mtimeMs > prior.mtimeMs;
+  return isKernelTurnArtifact(entry, before);
 }
 
 function rank(entry: KernelFileEntry): number {
@@ -263,7 +253,10 @@ export async function collectKernelTurnArtifacts(input: {
   before: KernelArtifactSnapshot | null;
   inputNames?: string[];
 }): Promise<KernelArtifact[]> {
-  if (!input.before || !kernelArtifactsEnabled()) return [];
+  if (!kernelArtifactsEnabled()) return [];
+  // A missing before-snapshot (kernel briefly unreachable at the start of the
+  // turn) must not drop files the turn actually wrote. Treat it as empty.
+  const before = input.before ?? new Map();
   const after = await snapshotKernelWorkdir(input.conversationId);
   if (!after) return [];
   const skip = new Set((input.inputNames || []).filter(Boolean));
@@ -273,7 +266,7 @@ export async function collectKernelTurnArtifacts(input: {
     const base = path.split("/").filter(Boolean).pop() || "";
     if (skip.has(base) || skip.has(path)) continue;
     const entry = { path, size: meta.size, mtimeMs: meta.mtimeMs };
-    if (isCandidate(entry, input.before)) entries.push(entry);
+    if (isCandidate(entry, before)) entries.push(entry);
   }
   entries.sort((a, b) => rank(a) - rank(b) || b.mtimeMs - a.mtimeMs);
   const collected: KernelArtifact[] = [];

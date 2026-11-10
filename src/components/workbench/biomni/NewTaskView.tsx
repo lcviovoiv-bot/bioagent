@@ -303,14 +303,32 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
     [router],
   );
 
+  const sendingRef = useRef(false);
+
+  useEffect(() => {
+    const el = areaRef.current;
+    if (!el) return;
+    const sync = () => {
+      if (el.value !== value) setValue(el.value);
+    };
+    const id = window.setInterval(sync, 250);
+    el.addEventListener("input", sync);
+    return () => {
+      window.clearInterval(id);
+      el.removeEventListener("input", sync);
+    };
+  }, [value]);
+
   const send = useCallback(async () => {
-    const typed = value.trim();
-    if (!typed || sending) return;
+    const typed = (areaRef.current?.value ?? value).trim();
+    if (!typed || sendingRef.current) return;
+    if (typed !== value) setValue(typed);
     const q = [
       selectedSkill ? `[技能] ${selectedSkill.id}` : "",
       attachedFiles.length ? `[已上传文件] ${attachedFiles.join("、")}` : "",
       typed,
     ].filter(Boolean).join("\n");
+    sendingRef.current = true;
     setSending(true);
     try {
       const res = await fetch("/api/chat", {
@@ -322,20 +340,25 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
           model,
         }),
       });
-      const data = await res.json();
+      let data: { conversationId?: string } | null = null;
+      try {
+        data = await res.json();
+      } catch {
+        data = null;
+      }
       if (data?.conversationId) {
         setAttachedFiles([]);
         setSelectedSkill(null);
         router.push(`/workbench/t/${encodeURIComponent(data.conversationId)}${selectedSkill ? `?skill=${encodeURIComponent(selectedSkill.id)}` : ""}`);
         return;
       }
-      setAttachedFiles([]);
-      setSelectedSkill(null);
-      router.push("/new");
     } catch {
+      /* keep the typed query so the researcher can retry */
+    } finally {
+      sendingRef.current = false;
       setSending(false);
     }
-  }, [attachedFiles, router, selectedSkill, sending, value]);
+  }, [attachedFiles, model, router, selectedSkill, value]);
 
   const searching = Boolean(query.trim());
   const defaultCapabilities = DEFAULT_CAPABILITY_IDS.map((id) =>

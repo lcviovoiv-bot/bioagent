@@ -312,7 +312,7 @@ export function SkillDetailView({
                     {/* 包内Files树 */}
                     <div className="border-b border-black/10 px-4 py-4 lg:border-b-0 lg:border-r">
                       <div className="mb-3 flex items-center justify-between gap-3">
-                        <p className="text-xs font-medium text-muted-foreground">Skill package files</p>
+                        <p className="text-xs font-medium text-muted-foreground">{locale === "en" ? "Skill package files" : "\u6280\u80fd\u5305\u6587\u4ef6"}</p>
                         <span className="text-[11px] text-muted-foreground">
                           {packageFileCount(pkg)} <T>{"个Files"}</T></span>
                       </div>

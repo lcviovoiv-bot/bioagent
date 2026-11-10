@@ -1,0 +1,17 @@
+# Core scientific Python stack matching upstream Biomni biomni_env/environment.yml
+# plus the bio_env.yml packages used by typical A1 analysis turns
+# (pandas/numpy/plots/DEG/enrichment). Install into the host path that
+# a1_sandbox_session.py optionally ro-binds as BIOGENIUS_A1_SANDBOX_ENV
+# (default /opt/biomni-sandbox-env). This file does not deploy itself.
+numpy
+pandas
+matplotlib
+scipy
+statsmodels
+scikit-learn
+seaborn
+scanpy
+gseapy
+biopython
+biopandas
+networkx

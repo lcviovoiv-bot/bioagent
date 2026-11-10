@@ -34,13 +34,13 @@ test("every step card is folded by default", () => {
 
 test("step headers keep the upstream labels and Round chip", () => {
   const html = renderToStaticMarkup(<TraceTimeline events={EVENTS} />);
-  assert.ok(html.includes(">Thinking<"), "thinking header");
-  assert.ok(html.includes(">Observation<"), "observation header");
+  assert.ok(html.includes(">Thinking<") || html.includes(">思考<"), "thinking header");
+  assert.ok(html.includes(">Observation<") || html.includes(">观察<"), "observation header");
   assert.ok(html.includes(">PYTHON<"), "python execute header");
   assert.ok(html.includes(">R<"), "R execute header");
   assert.ok(html.includes(">BASH<"), "bash execute header");
-  assert.ok(html.includes("Round 1"), "round chip is one-based");
-  assert.ok(html.includes("Round 2"), "second round chip");
+  assert.ok(html.includes("Round 1") || html.includes("第 1 轮"), "round chip is one-based");
+  assert.ok(html.includes("Round 2") || html.includes("第 2 轮"), "second round chip");
 });
 
 test("payloads are printed verbatim inside the folded body", () => {

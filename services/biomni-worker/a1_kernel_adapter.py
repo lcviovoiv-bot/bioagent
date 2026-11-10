@@ -51,6 +51,7 @@ from typing import Any, Callable, Mapping, Protocol, Sequence
 
 import kernel_extensions
 import mcp_config
+import execute_sanitize
 
 FLAG_ENV = "BIOGENIUS_A1_KERNEL"
 FLAG_VALUES = {"1", "true", "upstream", "biomni-a1-upstream"}
@@ -1037,6 +1038,7 @@ def run_turn(
                 code = args[0] if isinstance(args[0], str) else str(args[0])
             if kwargs:
                 code = code or str(kwargs)
+            code = execute_sanitize.sanitize_execute_code(code)
             round_index = current_round[0]
             emit(
                 {
@@ -1064,6 +1066,19 @@ def run_turn(
                 }
             elapsed_ms = int((time.monotonic() - started) * 1000)
             if isinstance(outcome, Mapping):
+                timed_out = bool(outcome.get("timedOut"))
+                if timed_out:
+                    timeout_note = execute_sanitize.format_timeout_observation(
+                        int(timeout or timeout_seconds),
+                        str(getattr(executor, "session_id", "") or ""),
+                    )
+                    outcome = dict(outcome)
+                    outcome["stderr"] = timeout_note
+                    outcome["timedOut"] = True
+                    if isinstance(outcome.get("text"), str) and outcome["text"]:
+                        outcome["text"] = outcome["text"].rstrip() + "\n" + timeout_note
+                    else:
+                        outcome["text"] = timeout_note
                 completed = outcome.get("status") == "completed" and isinstance(outcome.get("text"), str)
                 ok = bool(outcome.get("ok")) or completed
                 exit_code = outcome.get("exitCode") if isinstance(outcome.get("exitCode"), int) else None

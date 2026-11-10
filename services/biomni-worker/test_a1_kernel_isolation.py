@@ -8,8 +8,9 @@ Covered here (all with a fake runner, no model, no spend):
 
 * staged `POST /v1/chat/a1/kernel/input` files land in
   ``<WORK_DIR>/conversations/<conversationId>/biomni_data/data_lake``;
-* a turn's data lake holds exactly the ``inputFiles`` named in that turn's
-  request — a previous turn's uploads are pruned before the runner starts;
+* a turn's data lake keeps previous conversation files (Biomni-style persistent
+  work dir); only leftover ``.*.upload`` temps are pruned. Cross-conversation
+  isolation is the separate conversations/<id>/ subtree;
 * conversation B's runner never sees conversation A's files, and the
   ``/files``/``/file`` routes are scoped by ``conversationId``;
 * chunked upload is offset-checked, digest-checked and published atomically;
@@ -158,12 +159,12 @@ class InputIsolationTest(unittest.TestCase):
 
             stage(fixture, CONV_A, "second.csv", b"second\n")
             run_turn(fixture, CONV_A, ["second.csv"], turn_id="turn-2")
-            # Before turn 2 the runner only sees turn 2's input; the old upload
-            # is gone from disk and can never be listed in the prompt again.
+            # Follow-up turns keep previous files so the agent can reuse them,
+            # matching upstream A1's persistent working directory.
             self.assertEqual(runner.turns[1]["inputFiles"], ["second.csv"])
-            self.assertEqual(runner.turns[1]["dataLake"], ["second.csv"])
+            self.assertEqual(sorted(runner.turns[1]["dataLake"]), ["first.csv", "second.csv"])
             remaining = sorted(item.name for item in data_lake_for(fixture.work_root, CONV_A).iterdir())
-            self.assertEqual(remaining, ["second.csv"])
+            self.assertEqual(remaining, ["first.csv", "second.csv"])
 
     def test_conversation_b_never_sees_conversation_a_inputs(self):
         runner = RecordingRunner()
@@ -175,14 +176,14 @@ class InputIsolationTest(unittest.TestCase):
             # A's data lake is untouched by B's turn.
             self.assertTrue((data_lake_for(fixture.work_root, CONV_A) / "a_only.csv").is_file())
 
-    def test_empty_input_list_empties_the_data_lake(self):
+    def test_empty_input_list_keeps_previous_files_and_drops_upload_temps(self):
         with ServerFixture(RecordingRunner()) as fixture:
             stage(fixture, CONV_A, "stale.csv", b"stale\n")
             data_lake = data_lake_for(fixture.work_root, CONV_A)
             (data_lake / ".junk.upload").write_bytes(b"partial")
             (data_lake / "subdir").mkdir()
             run_turn(fixture, CONV_A, [])
-            self.assertEqual([item.name for item in data_lake.iterdir()], ["subdir"])
+            self.assertEqual(sorted(item.name for item in data_lake.iterdir()), ["stale.csv", "subdir"])
 
     def test_turn_input_files_are_validated(self):
         with ServerFixture(RecordingRunner()) as fixture:
@@ -339,7 +340,7 @@ class ChunkedUploadTest(unittest.TestCase):
 
 
 class PrepareWorkdirTest(unittest.TestCase):
-    def test_prunes_previous_inputs_and_partial_uploads(self):
+    def test_keeps_previous_outputs_and_prunes_partial_uploads(self):
         with tempfile.TemporaryDirectory() as tmp:
             with work_root(tmp):
                 data_lake = data_lake_for(Path(tmp), CONV_A)
@@ -350,8 +351,8 @@ class PrepareWorkdirTest(unittest.TestCase):
                 prepared = server.prepare_conversation_workdir(CONV_A, ["keep.csv", "missing.csv"])
                 self.assertEqual(prepared["inputs"], ["keep.csv"])
                 self.assertEqual(prepared["missing"], ["missing.csv"])
-                self.assertEqual(sorted(prepared["pruned"]), [".partial.upload", "old.csv"])
-                self.assertEqual(sorted(item.name for item in data_lake.iterdir()), ["keep.csv"])
+                self.assertEqual(sorted(prepared["pruned"]), [".partial.upload"])
+                self.assertEqual(sorted(item.name for item in data_lake.iterdir()), ["keep.csv", "old.csv"])
 
     def test_invalid_conversation_id_raises_contract_error(self):
         with tempfile.TemporaryDirectory() as tmp:

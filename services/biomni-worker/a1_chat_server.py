@@ -26,6 +26,7 @@ from __future__ import annotations
 import hmac
 import json
 import os
+import re
 import signal
 import sys
 import threading
@@ -123,6 +124,31 @@ def build_r_executor(environ=None):
     return executor_from_env(env)
 
 
+
+def conversation_work_dir_for_session(session_id: str) -> Path | None:
+    """Host directory bound to /work for a stable per-conversation sandbox.
+
+    Kernel session ids are `k-<conversationId>` (see session_id_for_conversation).
+    Files written there survive sandbox restarts and are what the kernel files
+    API lists and collects into the results dock.
+    """
+    root = (os.environ.get("BIOGENIUS_A1_KERNEL_WORK_DIR") or "").strip()
+    if not root:
+        return None
+    conv = session_id[2:] if session_id.startswith("k-") else session_id
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,119}", conv):
+        return None
+    path = Path(root) / "conversations" / conv
+    try:
+        root_resolved = Path(root).resolve()
+        path.mkdir(parents=True, exist_ok=True)
+        resolved = path.resolve()
+        resolved.relative_to(root_resolved)
+    except (OSError, ValueError):
+        return None
+    return resolved
+
+
 def build_sessions(config: ChatConfig) -> ChatSessions:
     if config.cgroup_root is None:
         raise RuntimeError("chat_a1_cgroup_root_missing")
@@ -154,6 +180,7 @@ def build_sessions(config: ChatConfig) -> ChatSessions:
             rscript=config.rscript,
             r_runtime_root=config.r_runtime_root,
             session_wall_seconds=config.session_wall_seconds,
+            persistent_work_dir=conversation_work_dir_for_session(session_id),
         )
         return A1SandboxSession(
             session_config,

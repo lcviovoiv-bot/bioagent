@@ -82,8 +82,8 @@ test("the summary keeps the real child identity, status and round", () => {
   assert.ok(card.includes("citation-check"));
   assert.ok(card.includes("reviewer"));
   assert.ok(card.includes("Done"));
-  assert.ok(card.includes("Round 1"));
-  assert.ok(card.includes("Prompt"));
+  assert.ok(card.includes("Round 1") || card.includes("第 1 轮"));
+  assert.ok(card.includes("Prompt") || card.includes("提示词"));
   assert.ok(card.includes("All three citations match"));
 });
 

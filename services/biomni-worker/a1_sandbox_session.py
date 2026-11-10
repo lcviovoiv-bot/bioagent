@@ -53,6 +53,10 @@ class SessionConfig:
     # Conda R embeds its installation prefix. Mirror only the approved private
     # runtime tree, never its parent or a broader host filesystem.
     preserve_r_prefix: bool = False
+    # When set, /work is bind-mounted to this host directory (the conversation
+    # work dir) so files survive the sandbox process, matching upstream A1's
+    # persistent path=. Default None keeps the isolated tmpfs used by tests.
+    persistent_work_dir: Path | None = None
 
 
 def _r_original_prefix_args(root: Path) -> list[str]:
@@ -260,7 +264,20 @@ def _mount_command(config: SessionConfig, input_fds: dict[str, int] | None = Non
     for host in ("/usr", "/bin", "/lib", "/lib64"):
         if os.path.exists(host):
             args += ["--ro-bind", host, host]
-    args += ["--tmpfs", "/work", "--tmpfs", "/tmp", "--proc", "/proc", "--dev", "/dev",
+    if config.persistent_work_dir is not None:
+        host_work = Path(config.persistent_work_dir)
+        try:
+            if host_work.is_symlink() or not host_work.is_dir():
+                raise SessionError("a1_persistent_work_dir_invalid")
+            host_work = host_work.resolve()
+        except SessionError:
+            raise
+        except OSError as error:
+            raise SessionError("a1_persistent_work_dir_unavailable") from error
+        args += ["--bind", str(host_work), "/work"]
+    else:
+        args += ["--tmpfs", "/work"]
+    args += ["--tmpfs", "/tmp", "--proc", "/proc", "--dev", "/dev",
              "--dir", "/upstream", "--ro-bind", str(source / "biomni"), "/upstream/biomni",
              "--ro-bind", str(runtime), "/runtime"]
     if mounts:
@@ -303,7 +320,11 @@ def _mount_command(config: SessionConfig, input_fds: dict[str, int] | None = Non
     offline_tools = Path(__file__).resolve().with_name("offline_tools.py")
     if offline_tools.is_file():
         args[separator:separator] = ["--ro-bind", str(offline_tools), "/upstream/offline_tools.py"]
-    clean = ["--clearenv", "--setenv", "PATH", "/usr/bin:/bin", "--setenv", "LANG", "C.UTF-8",
+    sandbox_path = "/runtime/bin:/sandbox-env/bin:/usr/local/bin:/usr/bin:/bin"
+    sandbox_env = (os.environ.get("BIOGENIUS_A1_SANDBOX_ENV") or "").strip() or "/opt/biomni-sandbox-env"
+    if Path(sandbox_env).is_dir():
+        args[separator:separator] = ["--ro-bind", sandbox_env, "/sandbox-env"]
+    clean = ["--clearenv", "--setenv", "PATH", sandbox_path, "--setenv", "LANG", "C.UTF-8",
              "--setenv", "LC_ALL", "C.UTF-8", "--setenv", "PYTHONNOUSERSITE", "1", "--setenv", "PYTHONPATH", "/upstream"]
     if rscript_path is not None:
         clean += ["--setenv", "BIOMNI_RSCRIPT", "/r-runtime/" + rscript_path.relative_to(rroot).as_posix()]

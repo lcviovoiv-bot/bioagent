@@ -37,6 +37,7 @@ import { classifyProjectFile } from "@/lib/agent/project-file-kind";
 import { createA1Proposal } from "@/lib/agent/runtime/a1-proposal";
 import { a1InputBindingEnabled } from "@/lib/agent/runtime/a1-input-binding";
 import { AgentModelHttpError, agentChatMode, completeAgentModel, postAgentModel, type ModelMessage as LlmMessage } from "@/lib/agent/model-http";
+import { isTransientModelError, sleepMs } from "@/lib/agent/model-retry";
 import { open, readFile } from "fs/promises";
 import { join, resolve, sep } from "path";
 import { prisma } from "@/lib/db";
@@ -562,6 +563,8 @@ export async function runZhisheng(input: {
     }
   } else if (modelDriven) {
     modelHandled = true;
+    let modelAttempt = 0;
+    while (true) {
     try {
       const inventory = await loadProjectFilesForChat(project.id);
       // Persist before dispatch, and use the same resolved config for every round.
@@ -664,7 +667,7 @@ export async function runZhisheng(input: {
         // Persisted trace mirrors the final (redacted, compacted) A1 timeline.
         // The live UI already receives these as "a1" frames, so no extra frame.
         turnTrace.push(...traceEventsFromA1(a1Events));
-        if (a1Transport === "kernel" && kernelSnapshot) {
+        if (a1Transport === "kernel") {
           kernelArtifacts = await collectKernelTurnArtifacts({
             userId: input.userId,
             projectId: project.id,
@@ -680,7 +683,7 @@ export async function runZhisheng(input: {
         let platformReply = redactA1Reply(strictTurn.reply);
         const skippedNotice = formatSkippedKernelInputNotice(skippedInputs, kernelInputLimit);
         if (skippedNotice) platformReply = platformReply ? `${platformReply}\n\n${skippedNotice}` : skippedNotice;
-        if (a1Transport === "kernel" && kernelSnapshot) {
+        if (a1Transport === "kernel") {
           platformReply = appendKernelResultSection(
             platformReply,
             formatKernelResultSection({
@@ -755,6 +758,16 @@ export async function runZhisheng(input: {
         decision = { ...decision, action: cards.some(card => card.kind === "plan") ? "propose" : "explain" };
       }
     } catch (error) {
+      const canRetry =
+        !input.signal?.aborted &&
+        a1Events.length === 0 &&
+        isTransientModelError(error) &&
+        modelAttempt < 2;
+      if (canRetry) {
+        modelAttempt += 1;
+        await sleepMs(1000 * (2 ** (modelAttempt - 1)));
+        continue;
+      }
       if (input.signal?.aborted) throw new AgentModelHttpError("agent_model_request_aborted");
       const code = error instanceof AgentModelHttpError
         ? error.code
@@ -783,6 +796,8 @@ export async function runZhisheng(input: {
         code: "scientific_model_unavailable",
       });
       cards.push({ kind: "notice", tone: "warn", text: reply });
+    }
+    break;
     }
   }
 

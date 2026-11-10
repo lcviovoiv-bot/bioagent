@@ -126,6 +126,8 @@ function ChatSession({
   const capturedFiles = useMemo(() => (captured?.results?.files ? capturedResultsToResultFiles(captured.results.files) : []), [captured]);
   const [messages, setMessages] = useState<ChatMessage[]>(() => (captured ? capturedMessagesToChat(captured.messages) : []));
   const [input, setInput] = useState("");
+  const inputRef = useRef("");
+  const sendingLock = useRef(false);
   /**
    * Q1: 本消息关联的附件（输入框上传成功后记下项目文件 id）。发送时随请求带上，
    * 内核只加载这些文件；发送后清空，避免下一轮继续引用上一轮的附件。
@@ -467,14 +469,16 @@ function ChatSession({
   }, []);
 
   const send = useCallback(() => {
-    const query = input.trim();
-    if (!query || sending) return;
+    const query = inputRef.current.trim();
+    if (!query || sending || sendingLock.current) return;
+    sendingLock.current = true;
     const target = conversationId;
     // Q1: the uploads made for this composer turn ride along with the message.
     const attachmentIds = pendingAttachments
       .map((attachment) => attachment.id)
       .filter((id): id is string => typeof id === "string" && id.length > 0);
     const attachmentNames = pendingAttachments.map((attachment) => attachment.name);
+    inputRef.current = "";
     setInput("");
     setPendingAttachments([]);
     setSending(true);
@@ -503,6 +507,7 @@ function ChatSession({
           ...prev,
           { id: `local-e-${Date.now()}`, role: "assistant", content: error },
         ]);
+        sendingLock.current = false;
         setSending(false);
         setLiveThinking([]);
     setLiveA1Events([]);
@@ -513,6 +518,7 @@ function ChatSession({
       // transcript so a refresh and the live view agree.
       void Promise.all([loadMessages(target), loadFiles(), loadCompute()]).finally(() => {
         if (conversationRef.current !== target) return;
+        sendingLock.current = false;
         setSending(false);
         setLiveThinking([]);
     setLiveA1Events([]);
@@ -547,7 +553,7 @@ function ChatSession({
         onAbort: () => finish(),
       } as unknown as Parameters<typeof streamZhisheng>[1],
     );
-  }, [autoMode, conversationId, input, loadCompute, loadFiles, loadMessages, modelTier, pendingAttachments, sending, t]);
+  }, [autoMode, conversationId, loadCompute, loadFiles, loadMessages, modelTier, pendingAttachments, sending, t]);
 
   /**
    * 提交澄清回答（真实 JSON 入口 POST /api/chat，`clarification` 专用路径）。
@@ -609,7 +615,7 @@ function ChatSession({
   /** Captured sessions carry their own chip + runtime readout (6m 44s). */
   const displaySkill = captured?.skill ?? topbarSkill;
   const displayRuntime = captured?.runtimeLabel ?? runtimeLabel;
-  const todoItems = useMemo(() => capturedTodoItems(captured, messages), [captured, messages]);
+  const todoItems = useMemo(() => capturedTodoItems(captured, messages, liveA1Events), [captured, liveA1Events, messages]);
 
   return (
     <>
@@ -618,6 +624,8 @@ function ChatSession({
         taskTitle={title || t("chat.task")}
         skill={displaySkill}
         runtimeLabel={displayRuntime}
+        sending={sending}
+        phase={liveA1Events.at(-1) && (((liveA1Events.at(-1) as { type?: string }).type) === "execute") ? "executing" : "thinking"}
         onShare={() => setShareOpen(true)}
         onLayout={setLayoutAnchor}
       />
@@ -660,7 +668,10 @@ function ChatSession({
                     onFork={forkFrom}
                     onReview={setReviewMessageId}
                     isLastAssistant={m.id === lastAssistantMessageId}
-                    onFollowUp={(question) => setInput(question)}
+                    onFollowUp={(question) => {
+                      inputRef.current = question;
+                      setInput(question);
+                    }}
                   />
                 ))
               )}
@@ -692,7 +703,10 @@ function ChatSession({
 
             <TaskComposer
               value={input}
-              onChange={setInput}
+              onChange={(next) => {
+                inputRef.current = next;
+                setInput(next);
+              }}
               onSend={() => void send()}
               onStop={() => streamRef.current?.abort()}
               sending={sending}

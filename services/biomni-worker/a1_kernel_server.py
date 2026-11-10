@@ -312,7 +312,7 @@ class ProviderKernelRunner:
     ) -> kernel.KernelTurnResult:
         return kernel.run_turn(
             query,
-            executor=self.executor_factory(),
+            executor=_invoke_executor_factory(self.executor_factory, conversation_id),
             llm=self.llm,
             upstream_root=self.upstream_root,
             work_dir=work_dir,
@@ -352,12 +352,32 @@ def provider_model_from_env(env: Mapping[str, str]) -> Any:
         temperature=kernel.kernel_temperature(env),
         max_tokens=int(env.get("BIOMNI_A1_KERNEL_MAX_TOKENS", "8192")),
         timeout=float(env.get("BIOMNI_A1_KERNEL_LLM_TIMEOUT_SECONDS", "540")),
-        max_retries=1,
+        max_retries=3,
     )
 
 
+def _invoke_executor_factory(factory: Callable[..., kernel.SandboxExecutor], conversation_id: str) -> kernel.SandboxExecutor:
+    """Call factories that take a conversation id, and legacy zero-arg ones."""
+    try:
+        return factory(conversation_id)
+    except TypeError:
+        return factory()
+
+
+def session_id_for_conversation(conversation_id: str) -> str:
+    """Stable worker session id so follow-up turns reuse the same sandbox.
+
+    Upstream A1 keeps one interpreter and one working directory for a
+    conversation. A fresh random session id every turn discarded /tmp and /work
+    (bwrap tmpfs) and forced the model to re-download data.
+    """
+    if isinstance(conversation_id, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,100}", conversation_id):
+        return "k-" + conversation_id
+    return "kernel-" + uuid.uuid4().hex[:16]
+
+
 class HttpExecutorFactory:
-    """Create one bearer-authenticated worker session per kernel turn."""
+    """Create one bearer-authenticated worker session per conversation."""
 
     def __init__(self, env: Mapping[str, str]):
         self.url = env.get("BIOGENIUS_A1_KERNEL_HTTP_URL") or env.get("BIOGENIUS_A1_CHAT_URL") or ""
@@ -365,11 +385,11 @@ class HttpExecutorFactory:
         if not self.url or len(self.token) < 16:
             raise KernelServerDisabled("a1_kernel_http_executor_configuration_missing")
 
-    def __call__(self) -> kernel.SandboxExecutor:
+    def __call__(self, conversation_id: str = "") -> kernel.SandboxExecutor:
         return kernel.HttpChatSandboxExecutor(
             self.url,
             self.token,
-            "kernel-" + uuid.uuid4().hex[:16],
+            session_id_for_conversation(conversation_id),
         )
 
 
@@ -453,13 +473,18 @@ def conversation_data_lake(conversation_id: str) -> Path | None:
 
 
 def prepare_conversation_workdir(conversation_id: str, input_files: Sequence[str]) -> dict[str, Any]:
-    """Make the conversation work dir hold exactly this turn's inputs (A5-b).
+    """Ensure the conversation work dir exists and stage this turn's inputs.
 
-    Everything else previously staged in the conversation's data lake is
-    deleted, so a previous turn's upload can never be visible to this turn (and
-    another conversation's directory is a different subtree entirely). Returns
-    the resolved work dir plus what was kept/pruned/missing for the turn record
-    and tests.
+    Upstream Biomni A1 keeps one working directory for the whole conversation
+    (a1.py configure(path=...)): generated plots, downloaded GEO tables and
+    previous uploads stay visible to the next turn. Cross-conversation isolation
+    is the separate conversations/<id>/ subtree, not a wipe of this
+    conversation's data lake.
+
+    Only leftover chunked-upload temp files (*.upload with a leading dot) are
+    removed, so a partial upload can never be mistaken for a finished input.
+    Returns the resolved work dir plus what was kept/pruned/missing for the
+    turn record and tests.
     """
     data_lake = conversation_data_lake(conversation_id)
     if data_lake is None:
@@ -468,14 +493,15 @@ def prepare_conversation_workdir(conversation_id: str, input_files: Sequence[str
     keep = list(dict.fromkeys(input_files))
     pruned: list[str] = []
     for item in sorted(data_lake.iterdir(), key=lambda path: path.name):
-        if item.name in keep:
-            continue
-        try:
-            if item.is_symlink() or item.is_file():
-                item.unlink()
-                pruned.append(item.name)
-        except OSError:
-            continue
+        # Incomplete chunked uploads only. Generated outputs and previous
+        # downloads must survive so a follow-up turn can reuse them.
+        if item.name.startswith(".") and item.name.endswith(".upload"):
+            try:
+                if item.is_symlink() or item.is_file():
+                    item.unlink()
+                    pruned.append(item.name)
+            except OSError:
+                continue
     existing = [name for name in keep if (data_lake / name).is_file()]
     return {
         "conversationId": conversation_id,

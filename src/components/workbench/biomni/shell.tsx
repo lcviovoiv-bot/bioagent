@@ -486,6 +486,8 @@ export function ChatTopbar({
   taskTitle,
   skill,
   runtimeLabel,
+  sending = false,
+  phase,
   onShare,
   onLayout,
   transferDisabled = true,
@@ -494,6 +496,8 @@ export function ChatTopbar({
   taskTitle: string;
   skill?: string;
   runtimeLabel?: string;
+  sending?: boolean;
+  phase?: "thinking" | "executing";
   onShare?: () => void;
   onLayout?: (anchor: AnchorBox) => void;
   /**
@@ -502,7 +506,12 @@ export function ChatTopbar({
    */
   transferDisabled?: boolean;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const phaseLabel = sending
+    ? (phase === "executing"
+      ? (locale === "en" ? "Executing" : "执行中")
+      : (locale === "en" ? "Thinking" : "思考中"))
+    : "";
   return (
     <div className="flex h-14 flex-shrink-0 items-center border-b border-border bg-background px-4">
       <div className="flex min-w-0 max-w-full items-center gap-1.5 text-sm">
@@ -582,12 +591,13 @@ export function ChatTopbar({
 
       <div className="ml-auto flex flex-shrink-0 items-center pl-3">
         <span
-          aria-label={`Agent runtime ${runtimeLabel ?? "0s"}`}
+          aria-label={phaseLabel ? `${phaseLabel} ${runtimeLabel ?? "0s"}` : `Agent runtime ${runtimeLabel ?? "0s"}`}
           className="flex flex-shrink-0 items-center gap-1.5 text-xs text-muted-foreground"
         >
           <span className="relative flex h-1.5 w-1.5 flex-shrink-0">
-            <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-muted-foreground/30" />
+            <span className={sending ? "relative inline-flex h-1.5 w-1.5 animate-pulse rounded-full bg-primary" : "relative inline-flex h-1.5 w-1.5 rounded-full bg-muted-foreground/30"} />
           </span>
+          {phaseLabel ? <span>{phaseLabel}</span> : null}
           <span className="font-mono tabular-nums">{runtimeLabel ?? "0s"}</span>
         </span>
       </div>
@@ -641,6 +651,26 @@ export function Composer({
 }) {
   const ref = useRef<HTMLTextAreaElement | null>(null);
   const { t } = useI18n();
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const sync = () => {
+      if (el.value !== value) onChange(el.value);
+    };
+    const id = window.setInterval(sync, 250);
+    el.addEventListener("input", sync);
+    return () => {
+      window.clearInterval(id);
+      el.removeEventListener("input", sync);
+    };
+  }, [value, onChange]);
+
+  const flushAndSend = () => {
+    const text = ref.current?.value ?? value;
+    if (text !== value) onChange(text);
+    onSend();
+  };
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
@@ -772,7 +802,7 @@ export function Composer({
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && !e.shiftKey) {
                         e.preventDefault();
-                        onSend();
+                        flushAndSend();
                       }
                     }}
                     className="w-full resize-none overflow-y-auto break-words whitespace-pre-wrap bg-transparent px-4 pb-0 pt-2 text-base leading-normal outline-none"
@@ -869,7 +899,7 @@ export function Composer({
                       type="button"
                       aria-label={sending ? "Stop" : t("composer.send")}
                       disabled={sending ? false : disabled}
-                      onClick={sending ? onStop : onSend}
+                      onClick={sending ? onStop : flushAndSend}
                       className={cn(
                         "inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors disabled:cursor-not-allowed disabled:opacity-40",
                         sending ? "bg-[#DBE7FE] text-[#2F4C8F] hover:bg-[#C7D7FF]" : "bg-primary text-primary-foreground hover:bg-primary/90",

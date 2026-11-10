@@ -48,6 +48,12 @@ import {
   type LayoutPanelKey,
 } from "@/components/workbench/biomni/overlays";
 import { useI18n, T } from "@/lib/i18n";
+import {
+  deriveTodosFromA1Events,
+  looksLikePlanMarkdown,
+  planStepsFromMarkdown,
+  planTitleFromMarkdown,
+} from "@/lib/agent/biomni/a1-todos";
 import { normalizeTraceMessage } from "./TaskTrace";
 
 /** 结果区里的一个文件（取自 /api/projects 的 files[]）。 */
@@ -372,7 +378,11 @@ export function capturedResultsToResultFiles(files: CapturedSessionResultFile[])
 }
 
 /** Right-dock TODO steps: fixture first, else the captured plan card's steps. */
-export function capturedTodoItems(session: CapturedBiomniSession | undefined, messages: ChatMessage[]): CapturedSessionTodo[] {
+export function capturedTodoItems(
+  session: CapturedBiomniSession | undefined,
+  messages: ChatMessage[],
+  extraEvents: unknown[] = [],
+): CapturedSessionTodo[] {
   if (session?.todo?.length) return session.todo;
   for (const message of messages) {
     const plan = capturedCardOf(message, "plan-approval");
@@ -383,8 +393,17 @@ export function capturedTodoItems(session: CapturedBiomniSession | undefined, me
         state: step.state ?? "pending",
       }));
     }
+    const markdown = plan?.bodyMarkdown || message.content;
+    if (looksLikePlanMarkdown(markdown)) {
+      const steps = planStepsFromMarkdown(markdown);
+      if (steps.length) return steps;
+    }
   }
-  return [];
+  const events = [
+    ...messages.flatMap((message) => (Array.isArray(message.a1Events) ? message.a1Events : [])),
+    ...extraEvents,
+  ];
+  return deriveTodosFromA1Events(events);
 }
 
 /* ---------------------------------------------------------------- *
@@ -817,7 +836,7 @@ export function MessageRow({
   onFollowUp?: (question: string) => void;
   sessionDetailSource?: SessionDetailSource;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const isUser = message.role === "user";
   const clarificationCard = useMemo(() => clarificationCardFromCards(message.cards), [message.cards]);
   // 处理中可显示失败，并允许同一已保存回答重试；已提交/过期卡不显示错误。
@@ -827,6 +846,32 @@ export function MessageRow({
       : null;
   const [capturedTracesOpen, setCapturedTracesOpen] = useState(false);
   const planCard = isUser ? null : capturedCardOf(message, "plan-approval");
+  const inferredPlan = useMemo(() => {
+    if (planCard || isUser || !looksLikePlanMarkdown(message.content)) return null;
+    const events = Array.isArray(message.a1Events) ? message.a1Events : [];
+    const hasExecute = events.some((raw) => {
+      const ev = raw as { type?: string; kind?: string };
+      return ev.type === "execute" || ev.kind === "execute";
+    });
+    return {
+      title: planTitleFromMarkdown(message.content),
+      status: (hasExecute ? "approved" : "pending") as "approved" | "pending",
+      body: message.content,
+    };
+  }, [isUser, message.a1Events, message.content, planCard]);
+  const planActions = (planCard?.status === "pending" || inferredPlan?.status === "pending") && isLastAssistant && onFollowUp
+    ? (action: "approve" | "reject" | "amend", text?: string) => {
+        if (action === "approve") {
+          onFollowUp(locale === "en" ? "Approved. Please start from this plan." : "已批准。请按此计划开始执行。");
+          return;
+        }
+        if (action === "reject") {
+          onFollowUp(locale === "en" ? "No, stop planning." : "否，停止规划。");
+          return;
+        }
+        if (text?.trim()) onFollowUp(text.trim());
+      }
+    : null;
   const tracesCard = capturedCardOf(message, "traces");
   const sourcesCard = isUser ? null : capturedCardOf(message, "sources");
   const followUpCard = isUser ? null : capturedCardOf(message, "followups");
@@ -845,9 +890,9 @@ export function MessageRow({
         className="inline-flex items-center gap-1.5 rounded border border-border/70 bg-card px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-muted/40"
       >
         <Code2 className="h-3 w-3" aria-hidden="true" />
-        {traceSeconds !== undefined ? "Thought for " + traceSeconds + "s" : "Thought"}
+        {traceSeconds !== undefined ? (locale === "en" ? "Thought for " + traceSeconds + "s" : "\u601d\u8003\u4e86 " + traceSeconds + "s") : (locale === "en" ? "Thought" : "\u601d\u8003")}
         <span className="mx-1 h-3 w-px bg-border/60" aria-hidden="true" />
-        {capturedTracesOpen ? "Hide traces" : "Show traces"}
+        {capturedTracesOpen ? (locale === "en" ? "Hide traces" : "\u9690\u85cf\u8f68\u8ff9") : (locale === "en" ? "Show traces" : "\u663e\u793a\u8f68\u8ff9")}
         <ChevronRight className={cn("h-3 w-3 transition-transform", capturedTracesOpen && "rotate-90")} aria-hidden="true" />
       </button>
       {capturedTracesOpen ? (
@@ -866,7 +911,7 @@ export function MessageRow({
             ) : null}
           </>
         ) : (
-          <p className="mt-2 text-[11px] text-muted-foreground/70">This turn has no persisted trace steps.</p>
+          <p className="mt-2 text-[11px] text-muted-foreground/70">{locale === "en" ? "This turn has no persisted trace steps." : "本轮没有已保存的轨迹步骤。"}</p>
         )
       ) : null}
     </div>
@@ -919,22 +964,27 @@ export function MessageRow({
         <div className="w-full rounded-lg p-3">
           <div className="min-w-0 break-words text-foreground [word-break:break-word]">
             <div className="max-w-full break-words [overflow-wrap:anywhere]">
-              <ReactMarkdown components={mdComponents} remarkPlugins={[remarkGfm]}>
-                {message.content}
-              </ReactMarkdown>
+              {inferredPlan ? null : (
+                <ReactMarkdown components={mdComponents} remarkPlugins={[remarkGfm]}>
+                  {message.content}
+                </ReactMarkdown>
+              )}
             </div>
           </div>
 
-          {planCard ? (
+          {planCard || inferredPlan ? (
             <PlanApprovalCard
-              title={planCard.title}
-              status={planCard.status}
-              statusLabel={planCard.statusLabel}
-              approvedReply={planCard.approvedReply}
+              title={(planCard?.title || inferredPlan?.title) ?? ""}
+              status={planCard?.status ?? inferredPlan?.status ?? "pending"}
+              statusLabel={planCard?.statusLabel}
+              approvedReply={planCard?.approvedReply}
+              onApprove={planActions ? () => planActions("approve") : undefined}
+              onReject={planActions ? () => planActions("reject") : undefined}
+              onAmend={planActions ? (text) => planActions("amend", text) : undefined}
             >
-              {planCard.bodyMarkdown ? (
+              {(planCard?.bodyMarkdown || inferredPlan?.body) ? (
                 <ReactMarkdown components={mdComponents} remarkPlugins={[remarkGfm]}>
-                  {planCard.bodyMarkdown}
+                  {planCard?.bodyMarkdown || inferredPlan?.body || ""}
                 </ReactMarkdown>
               ) : null}
             </PlanApprovalCard>

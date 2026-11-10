@@ -142,7 +142,8 @@ export function BioAgentShell({
 
   const [tasks, setTasks] = useState<SidebarTask[]>(capturedTasks ?? []);
   const [files, setFiles] = useState<ListedFile[]>(capturedFiles ?? []);
-  const [initials, setInitials] = useState("CL");
+  const [initials, setInitials] = useState("");
+  const [sidebarReady, setSidebarReady] = useState(Boolean(capturedTasks || capturedFiles || capturedProjectName));
   const [profile, setProfile] = useState<{ name: string; email: string }>({
     name: "",
     email: "",
@@ -199,6 +200,7 @@ export function BioAgentShell({
       if (capturedTasks) setTasks(capturedTasks);
       if (capturedFiles) setFiles(capturedFiles);
       if (capturedProjectName) setProject({ id: "captured", name: capturedProjectName });
+      setSidebarReady(true);
       return;
     }
     try {
@@ -215,8 +217,8 @@ export function BioAgentShell({
         const me = await meRes.json();
         const nick: string = me?.user?.nickname ?? "";
         const mail: string = me?.user?.email ?? "";
-        setProfile({ name: cleanDisplayName(nick) || mail.split("@")[0] || "CL", email: mail });
-        setInitials(cleanDisplayName(nick).slice(0, 2).toUpperCase() || "CL");
+        setProfile({ name: cleanDisplayName(nick) || mail.split("@")[0] || "", email: mail });
+        setInitials(cleanDisplayName(nick).slice(0, 2).toUpperCase() || (mail ? mail.slice(0, 2).toUpperCase() : ""));
       }
       if (projectsRes.ok) {
         const data = await projectsRes.json();
@@ -239,6 +241,8 @@ export function BioAgentShell({
       }
     } catch {
       /* 侧栏数据缺失不影响主内容 */
+    } finally {
+      setSidebarReady(true);
     }
   }, [capturedFiles, capturedProjectName, capturedTasks, router]);
 
@@ -299,8 +303,8 @@ export function BioAgentShell({
       >
         <span
           role="img"
-          aria-label={task.done ? "Completed" : "Awaiting your input"}
-          title={task.done ? "Completed" : "Awaiting your input"}
+          aria-label={task.done ? (locale === "en" ? "Completed" : "已完成") : (locale === "en" ? "Awaiting your input" : "等待你的输入")}
+          title={task.done ? (locale === "en" ? "Completed" : "已完成") : (locale === "en" ? "Awaiting your input" : "等待你的输入")}
           className="inline-flex h-2.5 w-2.5 flex-shrink-0 items-center justify-center"
         >
           <svg
@@ -651,12 +655,17 @@ export function BioAgentShell({
                 </div>
 
                 <div className="space-y-0.5">
-                  {awaitingTasks.length === 0 && (
+                  {!sidebarReady ? (
+                    <p className="px-3 py-2 text-xs text-muted-foreground" aria-busy="true">
+                      {locale === "en" ? "Loading\u2026" : "\u52a0\u8f7d\u4e2d\u2026"}
+                    </p>
+                  ) : awaitingTasks.length === 0 ? (
                     <p className="px-3 py-2 text-xs text-muted-foreground">
                       {t("sidebar.noTasks")}
                     </p>
+                  ) : (
+                    awaitingTasks.map((task) => renderTask(task))
                   )}
-                  {awaitingTasks.map((task) => renderTask(task))}
                 </div>
 
                 {doneTasks.length > 0 && (

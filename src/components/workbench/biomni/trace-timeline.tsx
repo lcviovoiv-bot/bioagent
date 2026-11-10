@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import {
   AlertTriangle,
@@ -65,8 +65,8 @@ export type TraceEvent =
   | { kind: "subagent"; round: number; subagent: SubagentTraceView }
   | { kind: "step"; round: number; label: string; text?: string };
 
-export function traceRoundLabel(round: number): string {
-  return "Round " + (round + 1);
+export function traceRoundLabel(round: number, locale = "zh"): string {
+  return locale === "en" ? "Round " + (round + 1) : "\u7b2c " + (round + 1) + " \u8f6e";
 }
 
 /**
@@ -103,9 +103,10 @@ export function traceCodeLanguage(code: string): "PYTHON" | "R" | "BASH" {
 }
 
 function TraceRoundChip({ round }: { round: number }) {
+  const { locale } = useI18n();
   return (
     <span className="rounded border border-border/70 bg-muted/50 px-1 py-0.5 text-[10px] tabular-nums text-muted-foreground">
-      {traceRoundLabel(round)}
+      {traceRoundLabel(round, locale)}
     </span>
   );
 }
@@ -397,7 +398,19 @@ function SubagentTraceCard({
   );
 }
 
-function TraceRow({ event, showSubagentTrace }: { event: TraceEvent; showSubagentTrace: boolean }) {
+function ExecuteElapsed({ running }: { running: boolean }) {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    if (!running) return;
+    const id = window.setInterval(() => setSeconds((value) => value + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [running]);
+  if (!running && seconds === 0) return null;
+  return <span className="tabular-nums text-[10px] text-muted-foreground">{seconds}s</span>;
+}
+
+function TraceRow({ event, showSubagentTrace, executeRunning = false }: { event: TraceEvent; showSubagentTrace: boolean; executeRunning?: boolean }) {
+
   const { locale } = useI18n();
   if (event.kind === "subagent") {
     return <SubagentTraceCard round={event.round} subagent={event.subagent} showNested={showSubagentTrace} />;
@@ -423,7 +436,7 @@ function TraceRow({ event, showSubagentTrace }: { event: TraceEvent; showSubagen
         round={event.round}
         step="tool"
         icon={<Wrench className="h-2.5 w-2.5" aria-hidden="true" />}
-        label="Tool"
+        label={locale === "en" ? "Tool" : "\u5de5\u5177"}
         meta={
           <span className="shrink-0 rounded border border-border/70 bg-muted/50 px-1 py-0.5 font-mono text-[10px] text-foreground">
             {event.name}
@@ -464,7 +477,7 @@ function TraceRow({ event, showSubagentTrace }: { event: TraceEvent; showSubagen
         round={event.round}
         step="tool_result"
         icon={<Eye className="h-2.5 w-2.5" aria-hidden="true" />}
-        label="Result"
+        label={locale === "en" ? "Result" : "\u7ed3\u679c"}
         meta={event.name ? <span className="shrink-0 font-mono text-[10px] text-muted-foreground">{event.name}</span> : null}
         summaryExtra={event.isError ? <span className="shrink-0 text-destructive">{locale === "en" ? "error" : "出错"}</span> : null}
       >
@@ -482,7 +495,12 @@ function TraceRow({ event, showSubagentTrace }: { event: TraceEvent; showSubagen
         step="execute"
         icon={<Code2 className="h-2.5 w-2.5" aria-hidden="true" />}
         label={language}
-        summaryExtra={<CopyCodeButton code={event.text} />}
+        summaryExtra={
+          <>
+            <ExecuteElapsed running={executeRunning} />
+            <CopyCodeButton code={event.text} />
+          </>
+        }
       >
         <pre className="m-0 max-h-64 overflow-auto whitespace-pre border-t border-border/60 bg-muted/40 p-2 font-mono text-[11px] leading-relaxed text-foreground">
           {event.text}
@@ -496,7 +514,7 @@ function TraceRow({ event, showSubagentTrace }: { event: TraceEvent; showSubagen
         round={event.round}
         step="observation"
         icon={<Eye className="h-2.5 w-2.5" aria-hidden="true" />}
-        label="Observation"
+        label={locale === "en" ? "Observation" : "\u89c2\u5bdf"}
         preview={event.text.replace(/\s+/g, " ").trim().slice(0, 120)}
       >
         <pre className="m-0 overflow-auto whitespace-pre-wrap break-words border-t border-border/60 bg-muted/40 p-2 font-mono text-[11px] leading-relaxed text-foreground/90">
@@ -510,7 +528,7 @@ function TraceRow({ event, showSubagentTrace }: { event: TraceEvent; showSubagen
       <div className="rounded-md border border-primary/30 bg-primary/5 p-2 text-xs leading-relaxed text-foreground" data-trace-step="answer">
         <div className="mb-1 flex items-center gap-1.5 text-[11px] font-medium text-foreground/80">
           <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-          Answer
+          {locale === "en" ? "Answer" : "\u56de\u7b54"}
           <TraceRoundChip round={event.round} />
         </div>
         <div className="whitespace-pre-wrap break-words">{event.text}</div>
@@ -603,7 +621,12 @@ export function TraceTimeline({
   return (
     <div className={cn("mt-2 space-y-2", className)} data-trace-timeline="true" data-trace-count={events.length}>
       {events.map((event, index) => (
-        <TraceRow key={event.kind + "-" + event.round + "-" + index} event={event} showSubagentTrace={nested} />
+        <TraceRow
+          key={event.kind + "-" + event.round + "-" + index}
+          event={event}
+          showSubagentTrace={nested}
+          executeRunning={event.kind === "execute" && index === events.length - 1}
+        />
       ))}
     </div>
   );

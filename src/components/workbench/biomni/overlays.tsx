@@ -1328,14 +1328,24 @@ export function PlanApprovalCard({
   statusLabel,
   approvedReply,
   children,
+  onApprove,
+  onReject,
+  onAmend,
 }: {
   title: string;
   status?: "approved" | "pending" | "rejected";
   statusLabel?: string;
   approvedReply?: string;
   children?: ReactNode;
+  onApprove?: () => void;
+  onReject?: () => void;
+  onAmend?: (text: string) => void;
 }) {
-  const label = statusLabel ?? (status === "approved" ? "Approved" : status === "pending" ? "Pending" : "Rejected");
+  const { locale } = useI18n();
+  const [amend, setAmend] = useState("");
+  const label = locale === "en"
+    ? (statusLabel ?? (status === "approved" ? "Approved" : status === "pending" ? "Pending" : "Rejected"))
+    : (status === "approved" ? "已批准" : status === "pending" ? "待确认" : "已拒绝");
   return (
     <div className="mt-3 overflow-hidden rounded-lg border border-border bg-card" data-plan-approval={status}>
       <div className="flex items-start justify-between gap-3 border-b border-border/60 px-3 py-2.5">
@@ -1366,6 +1376,54 @@ export function PlanApprovalCard({
       {approvedReply ? (
         <div className="border-t border-border/60 px-3 py-2 text-xs leading-relaxed text-muted-foreground" data-plan-approved-reply="true">
           {approvedReply}
+        </div>
+      ) : null}
+      {status === "pending" && (onApprove || onReject || onAmend) ? (
+        <div className="space-y-2 border-t border-border/60 px-3 py-3" data-plan-actions="pending">
+          <div className="flex flex-wrap gap-2">
+            {onApprove ? (
+              <button
+                type="button"
+                onClick={onApprove}
+                className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+              >
+                {locale === "en" ? "Yes, proceed with the plan" : "是的，按此计划执行"}
+              </button>
+            ) : null}
+            {onReject ? (
+              <button
+                type="button"
+                onClick={onReject}
+                className="rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/50"
+              >
+                {locale === "en" ? "No, stop planning" : "否，停止规划"}
+              </button>
+            ) : null}
+          </div>
+          {onAmend ? (
+            <div className="flex flex-col gap-2">
+              <textarea
+                value={amend}
+                onChange={(event) => setAmend(event.target.value)}
+                rows={3}
+                placeholder={locale === "en" ? "Amend the plan…" : "提出修改意见…"}
+                className="w-full resize-y rounded-md border border-border bg-transparent px-2.5 py-2 text-xs outline-none"
+              />
+              <button
+                type="button"
+                disabled={!amend.trim()}
+                onClick={() => {
+                  const text = amend.trim();
+                  if (!text) return;
+                  onAmend(text);
+                  setAmend("");
+                }}
+                className="self-start rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/50 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {locale === "en" ? "Send amendment" : "发送修改意见"}
+              </button>
+            </div>
+          ) : null}
         </div>
       ) : null}
     </div>
