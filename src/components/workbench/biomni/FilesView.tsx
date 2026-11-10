@@ -326,7 +326,7 @@ export function FilesView() {
               className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground"
             >
               <Plus className="mr-1 h-4 w-4" />
-              New folder
+              {locale === "en" ? "New folder" : "新建文件夹"}
             </button>
             <button
               type="button"

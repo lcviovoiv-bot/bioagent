@@ -241,8 +241,12 @@ export function skillDisplayName(id: string, fallback: string): string {
 }
 
 /** 取中文分类名；未知分类原样返回。 */
+const CATEGORY_ZH_LC = new Map(
+  Object.entries(CATEGORY_ZH).map(([key, value]) => [key.toLowerCase(), value] as const),
+);
+
 export function categoryZh(category: string): string {
-  return CATEGORY_ZH[category] ?? category;
+  return CATEGORY_ZH[category] ?? CATEGORY_ZH_LC.get(category.toLowerCase()) ?? category;
 }
 
 /** 上游 "Last updated 2026年10月21日" -> "更新于 2026年10月21日"。 */
