@@ -1294,6 +1294,10 @@ export async function runZhisheng(input: {
     round: finalTraceRound,
   });
 
+  // A turn's token cost is billed exactly once: onto the run's bill when a
+  // billing job exists (settled at terminal close), otherwise metered directly
+  // as chat usage further down.
+  let billedJobId: string | null = null;
   if (tokenFen > 0) {
     // The billing job is reachable directly from the conversation on the
     // pipeline path, and only through the run's `billingJobId` on the
@@ -1307,7 +1311,10 @@ export async function runZhisheng(input: {
       const bound = await prisma.taskBill.findFirst({
         where: { jobId, status: "running" },
       });
-      if (bound) await addTokenFen(bound.id, tokenFen);
+      if (bound) {
+        await addTokenFen(bound.id, tokenFen);
+        billedJobId = jobId;
+      }
     }
   }
 
@@ -1383,7 +1390,7 @@ export async function runZhisheng(input: {
   // Chat without an active job bill is metered directly from this turn's LLM
   // token cost. When a job bill exists the same token cost is already part of
   // the job's terminal settlement, so counting it here would double charge.
-  if (!conv.jobId && tokenFen > 0) {
+  if (!billedJobId && tokenFen > 0) {
     try {
       await recordSubscriptionUsage({
         userId: input.userId,

@@ -13,7 +13,7 @@ test("plan defaults mirror the Biomni snapshot: 75 free / 750 pro points", () =>
   assert.equal(SUBSCRIPTION_POLICY.plans.pro.dailyUsagePoints, 750);
   assert.equal(PRO_FREE_DAILY_USAGE_POINT_RATIO, 10);
   assert.equal(SUBSCRIPTION_USAGE_POINTS_PER_FEN, 5);
-  assert.equal(SUBSCRIPTION_POLICY_ENABLED, false);
+  assert.equal(SUBSCRIPTION_POLICY_ENABLED, true);
   assert.equal(SUBSCRIPTION_POLICY.plans.free.dailyUsageBudgetFenEquivalent, 15);
   assert.equal(SUBSCRIPTION_POLICY.plans.pro.dailyUsageBudgetFenEquivalent, 150);
   assert.equal(SUBSCRIPTION_POLICY.plans.free.pendingQueueCapacity, 2);

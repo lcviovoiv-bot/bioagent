@@ -60,20 +60,20 @@ describe("Pro entitlement status", () => {
     const status = await getProPlanStatus("user-1", new Date("2026-11-10T02:00:00Z"), fakeDb() as never);
     assert.equal(status.plan, "free");
     assert.equal(status.active, false);
-    assert.equal(status.limits.dailyUsagePoints, 500);
-    assert.equal(status.usage.limitPoints, 500);
+    assert.equal(status.limits.dailyUsagePoints, 75);
+    assert.equal(status.usage.limitPoints, 75);
     assert.equal(status.usage.percent, 0);
   });
 
   it("reports Pro and the 10x allowance while a paid term is active", async () => {
     const status = await getProPlanStatus("user-1", new Date("2026-11-10T02:00:00Z"), fakeDb({
       subscription: { id: "sub_1", endsAt: new Date("2026-12-10T00:00:00Z") },
-      aggregate: { points: 2_500, fenEquivalent: 500 },
+      aggregate: { points: 375, fenEquivalent: 75 },
     }) as never);
     assert.equal(status.plan, "pro");
     assert.equal(status.active, true);
-    assert.equal(status.limits.dailyUsagePoints, 5_000);
-    assert.equal(status.usage.points, 2_500);
+    assert.equal(status.limits.dailyUsagePoints, 750);
+    assert.equal(status.usage.points, 375);
     assert.equal(status.usage.percent, 50);
   });
 });
