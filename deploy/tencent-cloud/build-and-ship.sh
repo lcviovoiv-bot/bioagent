@@ -96,10 +96,18 @@ if find "${STAGE}" -type l 2>/dev/null | grep -q .; then
 fi
 log "软链检查通过（别名目录: ${ALIAS_DIR:-无}）"
 
+log "保留远端上一版 .next"
+REMOTE_ROOT="$(dirname "${REMOTE_DIR}")"
+ssh "${REMOTE}" "sudo APP_DIR='${REMOTE_DIR}' APP_ROOT='${REMOTE_ROOT}' bash '${REMOTE_DIR}/deploy/tencent-cloud/record-release.sh' snapshot" \
+  || die "无法保留上一版产物（源码同步应已带上 record-release.sh）"
+
 log "同步产物到目标机"
 node deploy/tencent-cloud/release-provenance.mjs verify "${STAGE}"
-rsync -a --delete \
-  "${STAGE}/" "${REMOTE}:${REMOTE_DIR}/.next/"
+if ! rsync -a --delete \
+  "${STAGE}/" "${REMOTE}:${REMOTE_DIR}/.next/"; then
+  ssh "${REMOTE}" "sudo APP_DIR='${REMOTE_DIR}' APP_ROOT='${REMOTE_ROOT}' bash '${REMOTE_DIR}/deploy/tencent-cloud/record-release.sh' restore" || true
+  die "同步产物失败，已尝试恢复上一版 .next"
+fi
 
 # ---------- 5. 远端收尾 ----------
 log "远端修正权限并重启（不构建、不装依赖）"

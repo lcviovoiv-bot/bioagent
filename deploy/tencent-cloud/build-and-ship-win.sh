@@ -94,9 +94,21 @@ tar czf - -C "${STAGE}" . | "${SSH[@]}" \
 ok "传输完成"
 
 # ---------- 5. 落位 + 重启 ----------
+log "安装回滚脚本并保留远端上一版 .next"
+for name in record-release.sh health-gate.sh rollback-release.sh; do
+  "${SSH[@]}" "sudo mkdir -p ${APP_DIR}/deploy/tencent-cloud && sudo tee ${APP_DIR}/deploy/tencent-cloud/${name} >/dev/null && sudo chmod 755 ${APP_DIR}/deploy/tencent-cloud/${name}" \
+    < "deploy/tencent-cloud/${name}" || die "无法上传 ${name}"
+done
+"${SSH[@]}" "sudo APP_DIR='${APP_DIR}' APP_ROOT=/opt/biogenius bash ${APP_DIR}/deploy/tencent-cloud/record-release.sh snapshot" \
+  || die "无法保留上一版产物"
+
 log "落位（sudo）并重启服务"
-"${SSH[@]}" "sudo rsync -a --delete --exclude '/cache/' ${STAGE_REMOTE}/ ${APP_DIR}/.next/ && \
-  sudo chown -R biogenius:biogenius ${APP_DIR}/.next && \
+if ! "${SSH[@]}" "sudo rsync -a --delete --exclude '/cache/' ${STAGE_REMOTE}/ ${APP_DIR}/.next/"; then
+  "${SSH[@]}" "sudo APP_DIR='${APP_DIR}' APP_ROOT=/opt/biogenius bash ${APP_DIR}/deploy/tencent-cloud/record-release.sh restore" || true
+  die "同步产物失败，已尝试恢复上一版 .next"
+fi
+"${SSH[@]}" "sudo chown -R biogenius:biogenius ${APP_DIR}/.next && \
+  sudo APP_DIR='${APP_DIR}' APP_ROOT=/opt/biogenius bash ${APP_DIR}/deploy/tencent-cloud/record-release.sh commit && \
   sudo systemctl restart biogenius && \
   { systemctl cat biogenius-gateway >/dev/null 2>&1 && sudo systemctl restart biogenius-gateway || true; } && \
   sleep 8 && systemctl is-active biogenius" \

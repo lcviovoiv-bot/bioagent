@@ -247,3 +247,11 @@ node deploy/tencent-cloud/release-provenance.mjs verify
 当前已经能用的仍是根上的大肠杆菌 K-12（`star_index` + `genes.gtf`）。只有物种明确为 `ecoli` 且新 manifest 还不存在时，STAR 脚本才读这套旧路径。`scripts/rebuild-star-index.sh` 里的 `plentiCRISPR.fa` 是历史残留。仓库里的 FASTQ 演示读段来自这套大肠杆菌序列；`SRR390728` 是人类 36 bp，不能拿去对大肠杆菌索引。
 
 脚本同步、micromamba 环境变量和轮询见 `docs/phase1-tianhe-deploy.md`。能力矩阵见 `docs/sku-capability-matrix.md`。
+
+## 回滚
+
+上一版 `.next`、git SHA 和产物摘要的记录，以及一条命令回滚，见 [`ROLLBACK.md`](ROLLBACK.md)。
+
+```bash
+sudo bash /opt/biogenius/app/deploy/tencent-cloud/rollback-release.sh
+```

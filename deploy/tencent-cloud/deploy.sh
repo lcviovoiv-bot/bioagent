@@ -169,6 +169,13 @@ if [ -f "${APP_DIR}/scripts/biogenius-gateway.sh" ]; then
   chmod 0755 "${APP_DIR}/scripts/biogenius-gateway.sh"
 fi
 
+# Record git SHA + payload digest before restart. Keep this call if the
+# gateway unit block above is removed.
+RECORD_SH="${APP_DIR}/deploy/tencent-cloud/record-release.sh"
+if [ -f "${RECORD_SH}" ]; then
+  APP_DIR="${APP_DIR}" APP_ROOT="${APP_ROOT}" bash "${RECORD_SH}" commit || die "无法记录发布版本（git SHA / 产物摘要）"
+fi
+
 log "重启服务 ${GATEWAY_SERVICE}（127.0.0.1:${GATEWAY_PORT}）与 ${SERVICE}"
 systemctl restart "${GATEWAY_SERVICE}"
 systemctl restart "${SERVICE}"
@@ -187,6 +194,11 @@ for i in $(seq 1 "${HEALTH_TRIES}"); do
     [ "${gcode}" = "200" ] && gw_ok=1
   fi
   if [ "${app_ok}" -eq 1 ] && [ "${gw_ok}" -eq 1 ]; then
+    # Next /health. Keep this call if the gateway probe in this loop is removed.
+    HEALTH_GATE="${APP_DIR}/deploy/tencent-cloud/health-gate.sh"
+    [ -f "${HEALTH_GATE}" ] || die "缺少 ${HEALTH_GATE}"
+    bash "${HEALTH_GATE}" "http://127.0.0.1:${HEALTH_PORT}/health" "http://127.0.0.1:${HEALTH_PORT}/api/health" \
+      || die "Next /health 未就绪，发布失败"
     log "✅ 上线成功  Next HTTP 200  网关 HTTP 200  (版本 ${CURRENT})"
     systemctl --no-pager status "${SERVICE}" "${GATEWAY_SERVICE}" | head -20
     exit 0
