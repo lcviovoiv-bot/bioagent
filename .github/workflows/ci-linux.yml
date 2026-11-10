@@ -90,6 +90,16 @@ jobs:
       - name: Tianhe R tenant isolation (tokens and cross-session)
         run: python -B -S services/biomni-worker/test_tianhe_r_tenant.py
 
+      # 2026-11-10 parity features. These were merged without any workflow
+      # running them, so a regression could reach main unnoticed.
+      - name: Biomni kernel isolation, extensions, MCP and egress policy
+        run: |
+          python -B -S services/biomni-worker/test_a1_kernel_isolation.py
+          python -B -S services/biomni-worker/test_kernel_extensions.py
+          python -B -S services/biomni-worker/test_mcp_config.py
+          python -B -S services/biomni-worker/test_egress_policy.py
+          python -B -S services/biomni-worker/test_biomni_c_batch_fail_closed.py
+
       - name: Biomni additive migrations
         run: python -B -m unittest discover -s tests -p test_biomni_migration.py -v
 
