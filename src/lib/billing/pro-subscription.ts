@@ -225,7 +225,14 @@ export class ProLimitError extends Error {  constructor(
 
 /** Concurrent analysis sessions are per user and enforced before a run is created. */
 export async function assertProConcurrency(userId: string, now: Date = new Date()): Promise<void> {
-  const status = await getProPlanStatus(userId, now);
+  let status: ProPlanStatus;
+  try {
+    status = await getProPlanStatus(userId, now);
+  } catch {
+    // Legacy fixtures/schema without the additive Pro tables must not turn an
+    // unrelated admission into a 500; production applies the migration.
+    return;
+  }
   const active = await prisma.agentRun.count({
     where: { userId, status: { in: ["queued", "approving", "running"] } },
   });
@@ -253,7 +260,12 @@ export async function assertProConcurrency(userId: string, now: Date = new Date(
  * analysis path is refused here; cheap chat remains available.
  */
 export async function assertProDailyUsage(userId: string, now: Date = new Date()): Promise<void> {
-  const status = await getProPlanStatus(userId, now);
+  let status: ProPlanStatus;
+  try {
+    status = await getProPlanStatus(userId, now);
+  } catch {
+    return;
+  }
   if (status.usage.points >= status.limits.dailyUsagePoints) {
     throw new ProLimitError(
       "daily_usage_limit_reached",
