@@ -14,7 +14,7 @@
 |---|---|---|---|---|---|
 | WP7-a 自定义模型档 / 模型选择器 | `ENABLE_CUSTOM_MODEL_PROFILES`、`SHOW_MODEL_SELECTOR` | **本轮新增**：`ModelProfile` 模型 + `src/lib/agent/biomni/model-profile.ts`（按能力矩阵校验）+ `/api/settings/model-profiles` | `implemented`（档位存储/校验/默认切换 + standard/fast/max 选择器接线，PR #534/#535） | 没有选择器 UI；`ChatView` 未按档位路由模型 | 下一步：选择器 UI + 把选中的档传进 agent 路由 |
 | WP7-b 公开 API v1 | `API_URL` | **本轮新增**：`ApiKey` 模型 + `src/lib/api-keys/*`（生成/哈希/常量时间比较/限流）+ `GET /api/v1/experimental/tasks` + 密钥管理 API | `partial`（19/24 操作） | 其余 23 个操作、并发上限、`payment_required` 错误契约未做；`status` 目前恒为 `completed`（会话表无运行状态） | 按 openapi 逐条补端点；先补 tasks 的创建/取消/消息 |
-| WP7-c MCP 连接器 | `MCP_CONNECTORS` | 设置层已有：`src/lib/settings/connectors.ts`（`CustomConnector` = 远程 HTTP MCP，`MCP_SERVERS` 内置目录、启用状态入库）；**本轮新增** `src/lib/agent/biomni/mcp-security.ts`（统一 URL 策略 + stdio 白名单解析）并被设置层复用 | `implemented`（设置 + 安全策略 + 内核 add_mcp 加载，PR #532） | 内核未调用上游 `A1.add_mcp` 加载 MCP 工具（远程 HTTP MCP 上游不支持，stdio 按策略默认禁用） | 内核加载方案需用户决策（见 §3.9） |
+| WP7-c MCP 连接器 | `MCP_CONNECTORS` | 设置层已有：`src/lib/settings/connectors.ts`（`CustomConnector` = 远程 HTTP MCP，`MCP_SERVERS` 内置目录、启用状态入库）；**本轮新增** `src/lib/agent/biomni/mcp-security.ts`（统一 URL 策略 + stdio 白名单解析）并被设置层复用；**B6-11 追加**：`services/biomni-worker/mcp_http_config.py`（运维侧远程 HTTP MCP 校验）+ `mcp_http_client.py`（Streamable HTTP 加载并复用上游注册形状），stdio 仍走 `mcp_config.py` 白名单 | `implemented`（设置 + 安全策略 + 内核 stdio add_mcp 加载 PR #532 + 内核远程 HTTP 加载 B6-11） | stdio 按策略默认禁用；远程 HTTP 路径只从运维 JSON+主机白名单加载（用户不可达）；OAuth 动态注册与真实远程 MCP 端到端联调未做 | 已完成内核侧两条加载路径；E2E 联调需运维启用（见 `docs/biomni-rebuild/REMOTE-HTTP-MCP-20261110.md`） |
 | WP7-d 子代理 / 子代理 trace | `GENERAL_SUBAGENTS`、`SHOW_SUBAGENT_TRACE` | 设置开关已有；**本轮新增** `SubagentTask` 模型、`src/lib/agent/subagent.ts` 契约、`/api/agent-runs/[id]/subagents` 与 `/api/subagents/[id]`（含嵌套 trace 读取） | `implemented`（契约 + 存储 + 读取 + 执行器 + 真实 runner；runner 由 env 开启，见 `### g`） | 真实 runner 需 operator 开 `BIOGENIUS_SUBAGENT_RUNNER=default`（默认 fail-closed）；没有嵌套 trace 的 UI | 下一步：嵌套 trace 渲染 |
 | WP7-e Auto Mode | `AUTO_MODE` | **本轮接线完成**：`src/lib/runtime/auto-mode.ts`（`resolveAutoStart`）、两个 chat 路由、`ChatTurnBody.autoStart`、Composer 开关按 `capabilities.autoMode` 显隐 | `implemented`（UI → 请求 → 引擎 `autoStart`） | 引擎侧 `autoStart` 行为沿用既有实现；未做新的执行策略 | 已完成 |
 | WP7-f 定时任务 | `CRON_JOBS` | **本轮新增**：`ScheduledTask` 模型 + 评审 SQL、`src/lib/workflow/scheduled-task.ts`（校验/下次到期/失败停用）、`/api/scheduled-tasks` CRUD | `implemented`（定义 + CRUD + 执行器/timer/租约；默认 dry-run，PR #536） | 执行器未接：没有"到点触发一次 agent 运行"的脚本/timer，也没有 UI | 下一步：systemd timer + `scripts/run-scheduled-tasks.ts`（按 budget 与失败策略调度） |
@@ -487,3 +487,19 @@ BioAgent 没有独立的"上传文件"表：项目输入数据在 `Dataset`（�
 - 失败路径：候选任务缺失/会话缺失 → 跳过（不改状态，等运维）；`turn_started` 后失败 → `failed` + 事件 + 任务计数；`turn_started` 后崩溃 → `scheduled_turn_outcome_unknown`（不重跑）；预算拒绝 → `scheduled_budget_exceeded`；引擎其它错误 → `scheduled_turn_failed`（message 截断 200 字）。
 - 测试 `tests/scheduled-chat-turn.test.ts`（12 例，真实 SQLite，全部 fake runner）：预算映射上界/只收紧、env 只在回合内生效并恢复、只认本 engineVersion、dry-run 零写库、成功消费与事件链、成功清零失败计数、重复消费幂等、并发消费只跑一次、预算拒绝写失败、连续 5 次引擎失败禁用、崩溃未知结果不重跑、任务被删时跳过。`tests/scheduled-task-executor.test.ts` 同步更新载体状态与失败计数语义（32 例）。
 - 未做/风险：frozen 门无服务级 funding 通道（需 owner 决定是否新增 service token 计费通道）；消费方默认单条串行，长回合可能跨多个 timer tick，靠 15min 租约与 `outcome_unknown` 兜底；`createUserSession` 每回合铸/撤会话会在 `Session` 表留已撤销行（与登录/登出同量级，运维可清理）；定时任务 UI 仍无；未部署、未启用 timer。
+
+## 28. 远程 HTTP MCP（B6-11，2026-11-10，用户已批准）
+
+用户 2026-11-10 批准"内核连接远程 HTTP MCP"（方案 §5 O5 / `WP7-BLOCKED-RESEARCH-20261109.md` §5 的选项②），本条从"需用户决定"转为已实现。设计、配置契约、错误码与运维步骤见 `docs/biomni-rebuild/REMOTE-HTTP-MCP-20261110.md`；本节只记落地位置与边界。
+
+- **上游缺口**：`A1.add_mcp()`（`upstream/biomni/biomni/agent/a1.py:358`）只支持本地 stdio 子进程；托管产品的 MCP 连接器是远程 HTTP。本实现是对齐托管产品的自建能力，**未改 `upstream/`**，stdio 路径（`mcp_config.py` + `MCP_STDIO_ALLOWLIST`，默认全禁）不变。
+- **新增模块**（`services/biomni-worker/`）：
+  - `mcp_http_config.py`：纯策略。`BIOGENIUS_A1_MCP_HTTP_CONFIG`（root-only JSON 路径）+ `MCP_HTTP_HOST_ALLOWLIST`（JSON 精确主机白名单）。不设 config = 关闭；文件/形状/URL/主机/header/超时任一不合法 → **整份文档拒绝**；URL 只允许 https（不接受明文 http，含 loopback）、拒绝内嵌凭据与 fragment、主机必须逐字命中白名单、header 值只能是 `${ENV_VAR}` 引用（拒绝明文密钥）、`enabled:false` 条目同样校验、超时 1–120s（默认 30）、服务器 ≤8。
+  - `mcp_http_client.py`：MCP Streamable HTTP 连接（`mcp` 懒加载），把每个工具注册成上游同形 schema（`mcp_http_servers.<name>` 命名空间、`tool_registry.register_tool`、`module2api`、`_custom_functions`、`_custom_tools`、最后 `configure()`）。单服务器失败只跳过该服务器，回合继续（fail-closed for MCP, not for turn）；审计写 `state["audit"]`（server/host/outcome/tools/error），**不含 header 值、URL 凭据或环境变量值**。
+  - `a1_kernel_adapter.py`：`_apply_mcp_http_to_agent()` 接线，回合结果新增 `mcpHttp` 字段（`KernelTurnResult.to_dict()`）。
+  - `a1_kernel_server.py`：启动日志新增 `"mcpHttp": plan.to_dict()`（与既有 `mcp`/`extensions` 同形）。
+  - `test_mcp_http.py`：33 例（策略 + 注入式 fake transport，无网络、无 `mcp` 包、无费用）。
+- **用户不可达**：回合契约 `validate_turn_request` 只保留 6 个字段，HTTP MCP 的 URL/headers 无法从请求进入（测试断言）。
+- **偏离登记**：远程工具在**内核进程内**注册（与上游 stdio 工具同级，工具返回内容会进模型上下文），消除的是"内核机器执行任意命令"的面，不是"远程服务返回恶意内容"的面；manifest flags 仍为 `partial`（设置层 + 内核两种加载路径已实现，真实远程 MCP 端到端联调未做）。
+- **未做**：真实远程 MCP 端到端联调、OAuth 动态客户端注册（当前 header 走环境变量注入，对应 `CustomConnector.authMode=token`）、生产部署（由运维按文档 §5 启用）。
+

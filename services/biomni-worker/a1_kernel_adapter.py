@@ -51,6 +51,8 @@ from typing import Any, Callable, Mapping, Protocol, Sequence
 
 import kernel_extensions
 import mcp_config
+import mcp_http_client
+import mcp_http_config
 
 FLAG_ENV = "BIOGENIUS_A1_KERNEL"
 FLAG_VALUES = {"1", "true", "upstream", "biomni-a1-upstream"}
@@ -134,6 +136,7 @@ class KernelTurnResult:
     agent_options: dict[str, Any] = field(default_factory=dict)
     conversation_export: dict[str, Any] | None = None
     mcp: dict[str, Any] | None = None
+    mcp_http: dict[str, Any] | None = None
     extensions: dict[str, Any] | None = None
     turn_inputs: dict[str, Any] | None = None
 
@@ -151,6 +154,7 @@ class KernelTurnResult:
             "agentOptions": self.agent_options,
             "conversationExport": self.conversation_export,
             "mcp": self.mcp,
+            "mcpHttp": self.mcp_http,
             "extensions": self.extensions,
             "turnInputs": self.turn_inputs,
         }
@@ -651,6 +655,25 @@ def _apply_mcp_to_agent(agent: Any, plan: "mcp_config.McpLoadPlan") -> dict[str,
     return state
 
 
+def _apply_mcp_http_to_agent(
+    agent: Any,
+    plan: "mcp_http_config.McpHttpLoadPlan",
+    *,
+    transport: "mcp_http_client.HttpMcpTransport | None" = None,
+) -> dict[str, Any] | None:
+    """Load operator-configured remote HTTP MCP servers (B6-11).
+
+    Upstream ``A1.add_mcp`` only spawns local stdio servers, so the remote HTTP
+    path lives in ``mcp_http_client``: it validates the operator-only document
+    first (``mcp_http_config``), connects with MCP Streamable HTTP, and registers
+    the discovered tools through the same upstream registry shape that
+    ``add_mcp`` uses. Returns the HTTP MCP state recorded on the turn, or ``None``
+    when ``BIOGENIUS_A1_MCP_HTTP_CONFIG`` is unset. Never raises: remote MCP is
+    fail-closed, the turn is not.
+    """
+    return mcp_http_client.apply_http_mcp_to_agent(agent, plan, transport=transport)
+
+
 # Operator-configured extensions are process-wide state for one reason: upstream
 # A1.add_data/add_software mutate module-level dicts imported from
 # biomni/env_desc.py (a1.py:102-112, 716-717, 814-815), so their entries outlive
@@ -1014,6 +1037,7 @@ def run_turn(
     final_state: Any = None
     conversation_export: dict[str, Any] | None = None
     mcp_state: dict[str, Any] | None = None
+    mcp_http_state: dict[str, Any] | None = None
     extensions_state: dict[str, Any] | None = None
     turn_inputs_state: dict[str, Any] | None = None
     try:
@@ -1028,6 +1052,10 @@ def run_turn(
         # Operator-only MCP stdio servers (WP7-c). Validation happens before any
         # process can be spawned; a rejected document only disables MCP here.
         mcp_state = _apply_mcp_to_agent(agent, mcp_config.load_plan())
+        # Operator-only remote HTTP MCP servers (B6-11). Same fail-closed
+        # contract as stdio: the document is validated before any connection,
+        # and no URL/header ever comes from the turn request.
+        mcp_http_state = _apply_mcp_http_to_agent(agent, mcp_http_config.load_plan())
 
         def sandbox_run_with_timeout(func: Any, args: Any = None, kwargs: Any = None, timeout: int = 600) -> str:
             check_cancel()
@@ -1235,6 +1263,7 @@ def run_turn(
         agent_options=options.to_dict(),
         conversation_export=conversation_export,
         mcp=mcp_state,
+        mcp_http=mcp_http_state,
         extensions=extensions_state,
         turn_inputs=turn_inputs_state,
     )

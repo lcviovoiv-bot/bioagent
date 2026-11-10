@@ -53,7 +53,7 @@
 
 | 项 | 上游证据 | 建议 | 需要你决定 |
 |---|---|---|---|
-| c MCP | `A1.add_mcp` 本地 stdio 子进程；托管侧远程 HTTP 设置 | 做远程 HTTP MCP 客户端（选项②），禁 stdio | 是否批准内核连接远程 MCP（选项②） |
+| c MCP | `A1.add_mcp` 本地 stdio 子进程；托管侧远程 HTTP 设置 | 做远程 HTTP MCP 客户端（选项②），禁 stdio | **2026-11-10 用户已批准选项②并已实现内核侧加载**：`services/biomni-worker/mcp_http_config.py` + `mcp_http_client.py`（HTTPS-only、主机白名单、header 只允许 `${ENV_VAR}`）；设计见 `docs/biomni-rebuild/REMOTE-HTTP-MCP-20261110.md`，审计条目 `WP7-FEATURE-AUDIT-20261109.md` §28 |
 | f 定时任务 | 无实现、无端点，只有 flag | 维持定义+CRUD，执行器需定预算与租约 | 执行器是否上线、预算扣费口径 |
 | d 子代理 | 无实现、无端点，只有 flag | 维持契约+trace 存储，执行器需定并发/预算 | 执行器是否上线 |
 | a 模型选择器 | 上游是 standard/fast/max 三档 + 自定义档 flag | 先做 tier 选择器并接路由；`ModelProfile` 留作自定义档 | 是否按三档接线路由 |

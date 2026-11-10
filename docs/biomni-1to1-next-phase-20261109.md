@@ -365,7 +365,7 @@ node scripts/pixel-diff/compare.mjs --baseline <参照截图目录> --current "$
 | B6-8 | 分子结构画布 | 引入 Ketcher（Apache-2.0）前先确认许可与包体积，懒加载 | 需用户同意新增依赖 |
 | B6-9 | 内部 token 用量视图（`DEV_RAW_TOKEN_USAGE`） | 仅内部账号可见 | 无 |
 | B6-10 | 第三方监控（Sentry 等） | 只替换 `analytics.ts` 的 sink；DSN 走环境变量 | 需用户提供账号，manifest 标 `n/a-infra` |
-| B6-11 | 内核连接远程 HTTP MCP | 上游不支持，属于对齐托管产品的自建功能 | **需用户决定**（见 `WP7-BLOCKED-RESEARCH-20261109.md` §5） |
+| B6-11 | 内核连接远程 HTTP MCP | 上游不支持，属于对齐托管产品的自建功能 | ~~**需用户决定**~~ **2026-11-10 用户批准，已实现内核侧加载（B6-11，见 `docs/biomni-rebuild/REMOTE-HTTP-MCP-20261110.md`）** |
 
 ### B7 Apps（WP6 剩余）
 
@@ -385,7 +385,7 @@ node scripts/pixel-diff/compare.mjs --baseline <参照截图目录> --current "$
 | O2 | ~~安全审查留痕~~ 已关闭：2026-11-10 用户取消审查门禁。真实 KMS / broker 接入生产仍须用户书面批准 | 无 |
 | O3 | 是否申请 Biomni 付费账号（手册 U1） | B1 的 76 条 source-insufficient、B7 的未录制查询 |
 | O4 | 模型策略（手册 U2） | B4 测试的模型选择、B6 模型档 |
-| O5 | 是否允许内核连接远程 HTTP MCP | B6-11 |
+| O5 | ~~是否允许内核连接远程 HTTP MCP~~ 2026-11-10 用户批准（选项②），内核侧加载已实现（B6-11） | 无（B6-11 已落地，生产启用由运维按 `docs/biomni-rebuild/REMOTE-HTTP-MCP-20261110.md` §5 执行） |
 | O6 | 是否支持客户自带存储桶 | B6-4 |
 | O7 | 是否引入 Ketcher | B6-8 |
 | O8 | 批准部署 `deploy/a1-kernel/` 正式服务、批准 staging 灰度 | B4 第 4 步、B5 |

@@ -804,7 +804,7 @@ const FLAG_META = {
   },
   NEXT_PUBLIC_ENABLE_MCP_CONNECTORS: {
     evidence: "_ui_capture/pages/settings__connectors.html", decision: "replicate",
-    rationale: "Settings connectors API (settings/connectors.ts + /api/settings/connectors) and mcp-security.ts exist; the kernel-side add_mcp loading stays a divergent-security gap (WP7-c, security review).",
+    rationale: "Settings connectors API (settings/connectors.ts + /api/settings/connectors) and mcp-security.ts exist; the kernel now loads operator-allowlisted stdio (mcp_config.py) and B6-11 remote HTTP MCP (mcp_http_config.py/mcp_http_client.py, HTTPS + host allowlist, no user-supplied URL).",
   },
   NEXT_PUBLIC_SESSION_DETAIL_SOURCE: {
     evidence: "none", decision: "replicate",
@@ -958,9 +958,15 @@ const FLAG_IMPL = {
     rationale: "subagent.ts/subagent-executor.ts implement the subagent runtime and /api/agent-runs/[id]/subagents exposes it; the nested trace UI is B6-1.",
   },
   NEXT_PUBLIC_ENABLE_MCP_CONNECTORS: {
-    files: ["src/lib/settings/connectors.ts", "src/lib/agent/biomni/mcp-security.ts"],
-    tests: ["tests/mcp-security.test.ts", "tests/settings-api.test.ts"],
-    rationale: "settings/connectors.ts + /api/settings/connectors manage servers and mcp-security.ts guards them; kernel-side add_mcp loading stays a divergent-security gap (WP7-c).",
+    files: [
+      "src/lib/settings/connectors.ts",
+      "src/lib/agent/biomni/mcp-security.ts",
+      "services/biomni-worker/mcp_http_config.py",
+      "services/biomni-worker/mcp_http_client.py",
+    ],
+    tests: ["tests/mcp-security.test.ts", "tests/settings-api.test.ts", "services/biomni-worker/test_mcp_http.py"],
+    rationale:
+      "settings/connectors.ts + /api/settings/connectors manage servers and mcp-security.ts guards them; the kernel loads operator-allowlisted stdio (mcp_config.py) and B6-11 remote HTTP MCP (mcp_http_config.py + mcp_http_client.py, HTTPS-only + host allowlist). Stdio stays disabled by default and no URL/header comes from a user.",
   },
   NEXT_PUBLIC_ENABLE_ORG_SWITCHER: {
     files: ["src/app/api/organizations/active/route.ts", "src/lib/organizations/active-organization.ts"],

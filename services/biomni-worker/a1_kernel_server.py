@@ -44,6 +44,7 @@ import a1_kernel_adapter as kernel
 import a1_kernel_contract as contract
 import kernel_extensions
 import mcp_config
+import mcp_http_config
 
 _MAX_BODY = 1_000_000
 
@@ -976,6 +977,11 @@ def main(argv: list[str] | None = None) -> int:
                 # Operator-only MCP gate: enabled=false with errors means the
                 # document was rejected and turns run without MCP tools.
                 "mcp": mcp_config.load_plan().to_dict(),
+                # Operator-only remote HTTP MCP gate (B6-11): upstream add_mcp
+                # only does stdio, so the HTTP path is configured separately and
+                # validated before any connection. No URL/credential comes from
+                # a user; header values are resolved from env at connect time.
+                "mcpHttp": mcp_http_config.load_plan().to_dict(),
                 # Operator-only add_data/add_software/add_tool extensions:
                 # same fail-closed contract (enabled=false + errors = rejected).
                 "extensions": kernel_extensions.load_plan().to_dict(),
