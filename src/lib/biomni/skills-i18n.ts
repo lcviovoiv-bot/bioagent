@@ -30,9 +30,9 @@ export const SKILL_DESC_ZH: Record<string, string> = {
   "clinicaltrials-landscape":
     "通过 ClinicalTrials.gov API v2 圈定一组边界清晰的注册试验：按疾病、研究目的、干预类型、分期、状态或申办方筛选，并留下可审计的覆盖来源。不用于穷举式盘点靶点开发、资产或企业管线。",
   "flow-cytometry-analysis":
-    "用于流式、质谱、CyTOF 或光谱细胞术 FCS 文件的自动化分析。覆盖采集与溢漏质控、补偿、arcsinh/logicle 变换、宽松的门控（含对照信息）、FlowSOM/CATALYST 聚类、免疫表型注释、跨样本定量、人工门控对账与 diffcyt 差异丰度分析。",
+    "用于自动分析流式、质谱、CyTOF 或光谱细胞术的 FCS 文件。覆盖采集与溢漏质控、补偿、arcsinh/logicle 变换、感知对照的宽松门控、FlowSOM/CATALYST 聚类、免疫表型注释、跨样本定量、人工门控对账与 diffcyt 差异丰度。",
   "literature-preclinical":
-    "用于聚焦「靶点—疾病」配对的临床前证据文献综述。抽取体外实验与细胞系、体内模型类型、剂量/给药途径、疗效、PK/PD 与毒性终点，评估跨模型一致性与 IND 申报缺口，输出带引用的叙述与证据表。",
+    "用于聚焦靶点—疾病配对临床前证据的文献综合。抽取体外实验与细胞系、体内模型类型、剂量/给药途径、疗效、PK/PD 与毒性终点，评估跨模型一致性与 IND 申报缺口，输出带引用的叙述与证据表。",
   "proteomics-diff-exp":
     "用于质谱蛋白质组数据的差异蛋白丰度检验，采用 limma 与 DEqMS，含 PSM 感知的方差估计。",
   "rnaseq-fastq-to-counts":
@@ -82,43 +82,43 @@ export const SKILL_DESC_ZH: Record<string, string> = {
   "disease-progression-longitudinal":
     "用于从纵向多组学或重复测量数据重建疾病进展轨迹、时间状态与患者异质性。",
   "drug-bioactivity-chembl":
-    "用于从 ChEMBL 刻画化合物的活性、结合亲和力与靶点选择性，或为某靶点排序化合物。接受化合物名、ChEMBL ID 或 SMILES；覆盖 IC50/Ki/Kd 检测数据整理、在靶与脱靶活性、选择性窗口与靶点家族谱。",
+    "用于从 ChEMBL 看某个化合物的活性、结合亲和力与靶点选择性，或为单个靶点给化合物排序。接受化合物名、ChEMBL ID 或 SMILES；覆盖 IC50/Ki/Kd 数据整理、在靶与脱靶活性、选择性窗口以及靶点家族谱。",
   "drug-repurposing-indication-expansion":
-    "用于借助 LINCS L1000/Connectivity Map（CMap）逆转疾病表达特征，为已上市或临床阶段药物提名新适应症。可从疾病名、上调/下调基因或差异表出发，侧重适应症扩展、Repurposing Hub 注释、对照设置与带临床注释的候选排序。",
+    "用于借助 LINCS L1000/Connectivity Map 逆转疾病表达特征，为已上市或临床阶段药物提名新适应症。可从疾病名、上调/下调基因或差异表达表出发，侧重适应症扩展、Repurposing Hub 注释、对照设置，以及带临床注释的候选排序。",
   "drug-seq-analysis":
-    "用于按化合物与剂量解析的差异表达（对照为匹配溶剂），含 FDR 控制与必备的溶剂—溶剂零假设对比。适用于 DRUG-seq 或板式 bulk RNA-seq 化合物筛选（counts+platemap 或带条形码 FASTQ）：逐孔质控、化合物/剂量差异表达、含 MoA 聚类的扰动特征、剂量反应/tPOD、通路与 TF 活性。不适用于单细胞或 Perturb-seq；此处孔即样本，不是细胞。",
+    "按化合物与剂量解析差异表达，对照为配对的溶剂，含 FDR 控制与必需的溶剂—溶剂零假设对比。适用于 DRUG-seq 或板式 bulk RNA-seq 化合物筛选（counts+platemap，或带条形码的 FASTQ）：逐孔质控、化合物/剂量差异表达、带 MoA 聚类的扰动特征、剂量响应与 tPOD、通路与 TF 活性。不用于单细胞或 Perturb-seq；孔即样本，不是细胞。",
   "elastic-net-biomarker-panel":
     "用于以弹性网或纯 LASSO 逻辑回归挑选精简的预测性生物标志物组合，含嵌套交叉验证、稳定性选择与独立队列验证。",
   "evidence-synthesis-meta-analysis":
-    "用于跨研究或试验系统性合并效应量。支持连续、二分类与时间—事件终点，提供随机效应元分析、森林图、异质性/I²、PRISMA 式证据综述，并可上传效应量表。",
+    "用于跨研究或试验系统汇总效应量。支持连续、二分类与时间—事件终点，提供随机效应元分析、森林图、异质性/I²、PRISMA 式证据梳理，并可上传效应量表。",
   "experimental-design-statistics":
     "用于设计基因组学或组学实验，含把握度与样本量计算、批次与协变量规划、重复设置与多重检验校正。",
   "fine-mapping-susie":
-    "用于以 SuSiE 对单个 GWAS 位点做精细定位，识别可能的因果变异并计算 PIP 与 95% 可信集。要求血统匹配的 LD，内置 LD 不匹配诊断，接受 GWAS 汇总统计或编号，并用 GTEx/eQTL Catalogue 的 eQTL 与 ENCODE cCRE 注释变异。",
+    "用于以 SuSiE 对单个 GWAS 位点做精细定位，找出可能的因果变异并计算 PIP 与 95% 可信集。要求血缘匹配的 LD，内置 LD 不匹配诊断；接受 GWAS 汇总统计或编号，并用 GTEx/eQTL Catalogue 的 eQTL 与 ENCODE cCRE 注释变异。",
   "functional-enrichment-from-degs":
-    "用于对差异表达结果运行 clusterProfiler 功能富集，含过表征分析与 GSEA，结果与图表可导出。",
+    "用于对差异表达结果跑 clusterProfiler 功能富集，含过表征分析与 GSEA，结果与图可导出。",
   "generative-molecule-design":
-    "用于面向靶点的目标导向小分子从头生成、先导生成或骨架跃迁。以图生成方法运行，目标可配置活性、成药性、可合成性、新颖性与可制造性，并给出逆合成路线；活性可用 oracle、QSAR 代理或对接评估。",
+    "用于面向靶点的目标导向小分子从头生成、先导生成或骨架跃迁。以图生成方法运行，目标可配置活性、成药性、可合成性、新颖性与可制造性，随后给出逆合成路线；活性可用 oracle、QSAR 代理或对接评估。",
   "genetic-constraint-gating":
-    "用于按 gnomAD 功能缺失约束对基因列表分诊，解读靶点安全性或敲除耐受性。检索 LOEUF、pLI、观测/期望比、LoF Z 与错义约束；解析别名；标注 LoF 不耐受、单倍剂量不足或剂量敏感基因，并提示对治疗模式的影响。",
+    "用于按 gnomAD 功能缺失约束对基因列表分诊，解读靶点安全性或敲除耐受性。检索 LOEUF、pLI、观测/期望比、LoF Z 与错义约束；解析别名；标出 LoF 不耐受、单倍剂量不足或剂量敏感基因，并提示对治疗模式的影响。",
   "genetic-variant-annotation":
-    "用于为 VCF 变异注释基因与功能后果、临床意义、人群证据与致病性预测。",
+    "用于给 VCF 变异注释基因与功能后果、临床意义、人群证据与致病性预测。",
   "grn-pyscenic":
-    "用于从 scRNA-seq 数据推断转录因子基因调控网络与细胞水平 regulon 活性，采用 pySCENIC。",
+    "用于从 scRNA-seq 数据推断转录因子基因调控网络与细胞水平的 regulon 活性，底层用 pySCENIC。",
   "immune-repertoire-airr":
-    "用于分析 10x V(D)J、immunoSEQ、MiXCR 或 AIRR-C 数据的 TCR-seq / BCR-seq 免疫组库。覆盖克隆型、克隆扩增、多样性、CDR3 共享/公共克隆、V/J 使用、稀疏化曲线与组库重叠，适用于单细胞或 bulk AIRR 数据。",
+    "用于分析 10x V(D)J、immunoSEQ、MiXCR 或 AIRR-C 数据的 TCR-seq / BCR-seq 免疫组库。覆盖克隆型、克隆扩增、多样性、CDR3 共享/公共克隆、V/J 使用、稀释曲线与组库重叠，适用于单细胞或 bulk AIRR 数据。",
   "knowledge-graph-target-reasoning":
-    "用于通过多跳生物医学知识图谱推理发现并排序疾病治疗靶点。以 PrimeKG 网络传播/RWR 为主，可选合并 TxGNN 的药靶证据，返回带可解释证据路径的排序基因/蛋白；适用于疾病靶点提名或基于网络的优先级排序。",
+    "用于通过多跳生物医学知识图谱推理发现并排序疾病的治疗靶点。以 PrimeKG 网络传播/RWR 为主，可选合并 TxGNN 的药靶证据，返回带可解释证据路径的排序基因/蛋白。",
   "large-scale-virtual-screening":
-    "用于基于结构的对接或化合物库虚拟筛选，采用 AutoDock Vina。覆盖受体/库准备、天然配体再对接、命中排序、骨架聚类、前瞻性筛选，以及 actives-vs-decoys 基准（ROC-AUC、EF、BEDROC）。",
+    "用于基于结构的对接或化合物库虚拟筛选，底层用 AutoDock Vina。覆盖受体/库准备、天然配体再对接、命中排序、骨架聚类、前瞻性筛选，以及 actives-vs-decoys 基准（ROC-AUC、EF、BEDROC）。",
   "ligand-binding-mode-analysis":
     "用于分析配体在蛋白—配体共晶中的结合方式，可用 PDB ID、上传的 PDB/CIF，或经 RCSB 解析的靶点—配体对。识别口袋残基、重原子接触、氢键、离子/疏水/π/卤键相互作用，并用 PLIP 或几何回退给出置信等级。",
   "literature-deep-review":
-    "用于需要精确引文、稳定句/图定位、主张—证据表、矛盾核查或可核对图片证据的审计级生物医学综述。检索全文，独立核验锚点与复用许可，交付 Markdown、机器可读证据与已核验 PDF；不适用于普通叙述性概览。",
+    "用于要求精确引文、稳定句/图定位、主张—证据表、矛盾核查或可核对图片证据的审计级生物医学综述。检索全文，独立核验锚点与复用许可，交付 Markdown、机器可读证据与已核验 PDF；不适用于普通叙述性概览。",
   "literature-review":
-    "用于任何需要跨多篇论文查找并综合证据的科学或生物医学问题，包括通用文献综述、关键论文检索、前沿进展总结与任意主题的证据综合。检索同行评议记录，以检索到的摘要或开放全文为依据，输出带引用叙述、结构化证据表与 PDF 报告。",
+    "用于任何需要跨多篇论文查找并综合证据的科学或生物医学问题，包括通用文献综述、关键论文检索、前沿进展总结与任意主题的证据综合。检索同行评议记录，以检索到的摘要或开放全文为依据，输出带引用的叙述、结构化证据表与 PDF 报告。",
   "long-read-assembly":
-    "对明确选定的长读长数据用生产级组装器做从头组装，或评估提供的草图；若生产级组装器/抛光工具不可用，则输出如实的计划命令并停在外部工具环节，不做替代。",
+    "对明确选定的长读长数据用生产级组装器做从头组装，或评估提供的草图；生产级组装器或抛光工具不可用时，输出如实的计划命令并停在外部工具环节，不做替代。",
   "long-read-structural-variants":
     "对用户选定的 ONT 或 PacBio 长读长比对 BAM，用 Sniffles2 加 cuteSV 检出并规范化结构变异（或对比明确选定的第二套 callset），校验 BAM/参考一致性，报告描述性计数、长度分布与调用器一致性。不用于真值集基准、临床解读、reads 质控/碱基识别、组装、异构体定量、甲基化或 SNV/indel 检出。",
   "mendelian-randomization-twosamplemr":
@@ -200,7 +200,7 @@ export const SKILL_DESC_ZH: Record<string, string> = {
   "virtual-cell-perturbation":
     "用于预测或基准测试单细胞对 CRISPR、CRISPRi 或 CRISPRa 扰动的转录响应。在 Perturb-seq/GEARS 格式数据上评估 scGPT、GEARS、scFoundation 或 CellFlow 等虚拟细胞模型，含未见扰动的泛化与留出差异表达指标。",
   "gwas-to-function-twas":
-    "用于通过全转录组关联研究（TWAS）把 GWAS 位点连接到候选因果基因与治疗靶点。",
+    "用于通过转录组关联研究（TWAS）把 GWAS 位点连到候选因果基因与治疗靶点。",
   "med-chem-filters":
     "用于对一组小分子（SMILES、CSV/TSV、Excel .xlsx、SDF 或 InChI）应用药物化学过滤器：assay-interference 警示（PAINS）、反应性与毒性结构警示（Brenk、NIH、ChEMBL 警示集）、NIBR 严重度、Lilly MedChem 扣分、类药性规则（Ro5、Veber、lead-like、CNS 等）与化学合理性检查，基于 RDKit FilterCatalog 与 datamol-io/medchem。先解读数据集并询问要应用哪些过滤器、以及采用拒绝（严格通过/不通过）、打分（扣分、严重度）还是专家规则集共识（可配置的一致性启发式），再执行过滤；用户授权时只应用共识结果。返回带全部分数的通过/未通过数据集，以及 md 与 html 报告。不用于数据集清洗（请用 molecular-dataset-qc）或 ADMET 性质预测（请用 molecular-property-admet）。",
   "biomol-structure-prep":
