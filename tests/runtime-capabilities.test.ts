@@ -13,6 +13,7 @@ test("defaults match today's behaviour", () => {
     autoMode: true,
     cronJobs: true,
     subagentTrace: false,
+    enterpriseExternalIntegrations: false,
   });
 });
 
@@ -52,6 +53,18 @@ test("subagent trace expansion is off unless explicitly enabled", () => {
   assert.equal(
     readCapabilities({ SHOW_SUBAGENT_TRACE: "false", NEXT_PUBLIC_SHOW_SUBAGENT_TRACE: "true" }).subagentTrace,
     false,
+  );
+});
+
+test("enterprise external integrations stay off unless explicitly enabled (B6-6)", () => {
+  assert.equal(readCapabilities({}).enterpriseExternalIntegrations, false);
+  assert.equal(
+    readCapabilities({ ENABLE_ENTERPRISE_EXTERNAL_INTEGRATIONS: "true" }).enterpriseExternalIntegrations,
+    true,
+  );
+  assert.equal(
+    readCapabilities({ NEXT_PUBLIC_ENABLE_ENTERPRISE_EXTERNAL_INTEGRATIONS: "1" }).enterpriseExternalIntegrations,
+    true,
   );
 });
 
