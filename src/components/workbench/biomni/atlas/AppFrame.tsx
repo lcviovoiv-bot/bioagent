@@ -12,6 +12,8 @@ import { AppPanelChrome } from "./AppPanelChrome";
  */
 
 import { attachAppBridge } from "./app-bridge";
+import { applyFrameLocalization } from "./localize-frame";
+import { useI18n } from "@/lib/i18n";
 
 export function AppFrame({
   appId,
@@ -29,6 +31,12 @@ export function AppFrame({
   const [frameSrc, setFrameSrc] = useState<string | null>(null);
   const fallbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const { locale } = useI18n();
+
+  // 语言切换后重新套用一次复刻页的本地化（切换不重载 iframe）。
+  useEffect(() => {
+    applyFrameLocalization(iframeRef.current, locale);
+  }, [locale]);
 
   useEffect(() => {
     setBreadcrumb(initialBreadcrumb);
@@ -66,15 +74,16 @@ export function AppFrame({
           onLoad={() => {
             const bundleTitle = iframeRef.current?.contentDocument?.title?.trim();
             if (bundleTitle) setBreadcrumb((current) => (current === initialBreadcrumb ? bundleTitle : current));
+            applyFrameLocalization(iframeRef.current, locale);
           }}
         />
         {loading ? (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center gap-[18px] bg-[#F7F6F2] text-[20px] text-[#625950]">
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center gap-[18px] bg-[#F9FAFB] text-[20px] text-[#5C6470]">
             <span
               aria-hidden="true"
-              className="h-6 w-6 animate-spin rounded-full border-[2.5px] border-[#E4E2D9] border-t-[#E5E96D]"
+              className="h-6 w-6 animate-spin rounded-full border-[2.5px] border-[#E3E8EF] border-t-[#4176E6]"
             />
-            <span>Loading app...</span>
+            <span>{locale === "en" ? "Loading app..." : "正在加载应用…"}</span>
           </div>
         ) : null}
       </div>
