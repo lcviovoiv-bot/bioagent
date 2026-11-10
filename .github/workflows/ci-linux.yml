@@ -105,3 +105,26 @@ jobs:
 
       - name: Owned-PostgreSQL launcher unit tests
         run: python -B -m unittest discover -s tests -p test_ci_owned_postgres.py -v
+
+      # B2: the A-batch oracle suites need the *pinned* worker-tools
+      # dependencies from requirements-oracle-min.txt. numpy/pandas alone are
+      # not enough (scipy is imported lazily by several tools), and an
+      # unpinned numpy/pandas pair can crash while pandas is imported under
+      # the frozen-clock fixture. Run these last so the packages installed
+      # here cannot affect the stdlib suites above.
+      # See docs/biomni-tools/WORKER-IMAGE-20261110.md §5/§11.
+      - name: Worker tools image pins (stdlib only)
+        run: python -B -S services/biomni-worker/test_worker_image_pins.py
+
+      - name: A-batch oracle parity (pinned worker-tools dependencies)
+        run: |
+          set -euo pipefail
+          # Mirror the worker image's PYTHONPATH=/opt/biomni so upstream modules
+          # that import ``biomni.*`` resolve against the vendored snapshot.
+          export PYTHONPATH="$PWD/upstream/biomni${PYTHONPATH:+:$PYTHONPATH}"
+          python -m pip install --disable-pip-version-check --no-input \
+            -r services/biomni-worker/docker/worker-tools/requirements-oracle-min.txt
+          for suite in services/biomni-worker/test_oracle_*.py; do
+            echo "== ${suite}"
+            python -B "${suite}"
+          done
