@@ -648,6 +648,11 @@ export async function runZhisheng(input: {
             input.onA1Event?.(event);
           },
         });
+        // Biomni-metered turns: the strict A1 turn reports the provider's own
+        // token totals for this round. Accrue them on the same 1 fen / 200 token
+        // scale the rest of the dialogue uses, so a usage-authority run has a
+        // real measured amount to settle instead of a synthetic zero.
+        if (strictTurn.totalTokens > 0) tokenFen += Math.ceil(strictTurn.totalTokens / 200);
         // Live SSE already received raw token deltas. Persist the compact
         // per-round transcript instead of thousands of one-token events.
         // Kernel absolute paths are replaced with the result file's name: the
@@ -1289,11 +1294,21 @@ export async function runZhisheng(input: {
     round: finalTraceRound,
   });
 
-  if (conv.jobId && tokenFen > 0) {
-    const bound = await prisma.taskBill.findFirst({
-      where: { jobId: conv.jobId, status: "running" },
-    });
-    if (bound) await addTokenFen(bound.id, tokenFen);
+  if (tokenFen > 0) {
+    // The billing job is reachable directly from the conversation on the
+    // pipeline path, and only through the run's `billingJobId` on the
+    // agent-runtime path. Both must accrue, or a Biomni-gated run settles 0.
+    const jobId = conv.jobId ?? (await prisma.agentRun.findFirst({
+      where: { conversationId: conv.id, billingJobId: { not: null } },
+      orderBy: { createdAt: "desc" },
+      select: { billingJobId: true },
+    }))?.billingJobId ?? null;
+    if (jobId) {
+      const bound = await prisma.taskBill.findFirst({
+        where: { jobId, status: "running" },
+      });
+      if (bound) await addTokenFen(bound.id, tokenFen);
+    }
   }
 
   // At most one clarification card per assistant message; it is persisted with

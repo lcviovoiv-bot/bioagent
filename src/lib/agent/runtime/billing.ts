@@ -170,6 +170,19 @@ function usageActualFenOf(consumedJson: string | null): number {
   }
 }
 
+/**
+ * The per-turn meter accrues on the bill (`tokenFen`, `computeFen`), while a
+ * run that settled through the watchdog may also mirror the amount into
+ * `consumedJson.actualFen`. Close from whichever exists; a usage run that
+ * accrued nothing still closes at zero, never on an invented estimate.
+ */
+function billMeterFen(bill: { tokenFen: number; computeFen: number } | null | undefined): number {
+  if (!bill) return 0;
+  const token = Number.isSafeInteger(bill.tokenFen) && bill.tokenFen > 0 ? bill.tokenFen : 0;
+  const compute = Number.isSafeInteger(bill.computeFen) && bill.computeFen > 0 ? bill.computeFen : 0;
+  return token + compute;
+}
+
 /** Retries close the same financial authority; never creates a second wallet. */
 export async function closeRuntimeBilling(runId: string, status: "completed" | "failed" | "cancelled", request?: Request) {
   const run = await prisma.agentRun.findUnique({ where: { id: runId } });
@@ -190,11 +203,12 @@ export async function closeRuntimeBilling(runId: string, status: "completed" | "
     if (meta.billingAuthority !== "usage") throw new Error("runtime_usage_billing_mismatch");
     if (job.bill && (job.bill.billingAuthority !== "usage" || job.bill.frozenFen !== 0)) throw new Error("runtime_usage_billing_mismatch");
     const alreadyClosed = job.bill?.status === "settled" || job.bill?.status === "forfeit";
+    const measuredFen = usageActualFenOf(run.consumedJson) || billMeterFen(job.bill);
     const { settleRuntimeUsage } = await import("./settle-usage");
     await settleRuntimeUsage({
       runId,
       jobId: job.id,
-      actualFen: alreadyClosed && job.bill ? job.bill.actualFen : usageActualFenOf(run.consumedJson),
+      actualFen: alreadyClosed && job.bill ? job.bill.actualFen : measuredFen,
       organizationId: meta.organizationId,
     });
     await prisma.job.update({ where: { id: job.id }, data: { status, startedAt: run.startedAt, endedAt: run.endedAt ?? new Date(), workflowStage: status === "completed" ? "completed" : "check", error: run.errorCode ?? "" } });

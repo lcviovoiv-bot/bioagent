@@ -8,20 +8,22 @@ import {
   meterSubscriptionUsagePoints,
 } from "../src/lib/billing/subscription-policy";
 
-test("proposed plan defaults use separate 50/500 subscription usage points", () => {
-  assert.equal(SUBSCRIPTION_POLICY.plans.free.dailyUsagePoints, 50);
-  assert.equal(SUBSCRIPTION_POLICY.plans.pro.dailyUsagePoints, 500);
+test("plan defaults mirror the Biomni snapshot: 75 free / 750 pro points", () => {
+  assert.equal(SUBSCRIPTION_POLICY.plans.free.dailyUsagePoints, 75);
+  assert.equal(SUBSCRIPTION_POLICY.plans.pro.dailyUsagePoints, 750);
   assert.equal(PRO_FREE_DAILY_USAGE_POINT_RATIO, 10);
   assert.equal(SUBSCRIPTION_USAGE_POINTS_PER_FEN, 5);
   assert.equal(SUBSCRIPTION_POLICY_ENABLED, false);
-  assert.equal(SUBSCRIPTION_POLICY.plans.free.dailyUsageBudgetFenEquivalent, 10);
-  assert.equal(SUBSCRIPTION_POLICY.plans.pro.dailyUsageBudgetFenEquivalent, 100);
+  assert.equal(SUBSCRIPTION_POLICY.plans.free.dailyUsageBudgetFenEquivalent, 15);
+  assert.equal(SUBSCRIPTION_POLICY.plans.pro.dailyUsageBudgetFenEquivalent, 150);
   assert.equal(SUBSCRIPTION_POLICY.plans.free.pendingQueueCapacity, 2);
   assert.equal(SUBSCRIPTION_POLICY.plans.pro.pendingQueueCapacity, 20);
-  assert.equal(SUBSCRIPTION_POLICY.plans.free.concurrentSessionLimit, 1);
-  assert.equal(SUBSCRIPTION_POLICY.plans.pro.concurrentSessionLimit, 3);
+  assert.equal(SUBSCRIPTION_POLICY.plans.free.concurrentSessionLimit, 5);
+  assert.equal(SUBSCRIPTION_POLICY.plans.pro.concurrentSessionLimit, 10);
   assert.equal(SUBSCRIPTION_POLICY.plans.pro.monthlyPriceFen, 10_000);
   assert.equal(SUBSCRIPTION_POLICY.plans.pro.academicMonthlyPriceFen, 5_000);
+  assert.equal(SUBSCRIPTION_POLICY.resetTimeZone, "Asia/Shanghai");
+  assert.equal(SUBSCRIPTION_POLICY.resetAt, "00:00");
 });
 
 test("meters LLM and compute together in subscription points", () => {

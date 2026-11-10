@@ -20,10 +20,12 @@ export const SUBSCRIPTION_POLICY = {
   plans: {
     free: {
       monthlyPriceFen: 0,
-      dailyUsageBudgetFenEquivalent: 100,
-      dailyUsagePoints: 500,
+      // Biomni snapshot: 75 credits per day, reset 00:00 Asia/Shanghai, and the
+      // plan allows up to 5 concurrent sessions.
+      dailyUsageBudgetFenEquivalent: 15,
+      dailyUsagePoints: 75,
       pendingQueueCapacity: 2,
-      concurrentSessionLimit: 1,
+      concurrentSessionLimit: 5,
     },
     pro: {
       monthlyPriceFen: 10_000,
@@ -32,10 +34,12 @@ export const SUBSCRIPTION_POLICY = {
       annualPriceFen: 100_000,
       academicMonthlyPriceFen: 5_000,
       academicAnnualPriceFen: 50_000,
-      dailyUsageBudgetFenEquivalent: 1_000,
-      dailyUsagePoints: 5_000,
+      // Pro is exactly 10x the free daily allowance (Biomni pricing FAQ), and
+      // doubles the concurrent session ceiling.
+      dailyUsageBudgetFenEquivalent: 150,
+      dailyUsagePoints: 750,
       pendingQueueCapacity: 20,
-      concurrentSessionLimit: 3,
+      concurrentSessionLimit: 10,
     },
   },
   meteredUsage: ["llm", "compute"] as const,
