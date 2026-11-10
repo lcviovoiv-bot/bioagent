@@ -1,0 +1,506 @@
+{
+  "schemaVersion": 1,
+  "tool": "scripts/pixel-diff/compare.mjs",
+  "generatedAt": "2026-11-10T02:33:42.143Z",
+  "baselineRoot": "E:\\ResDomain\\_parity\\_scratch\\b1\\baseline",
+  "currentRoot": "E:\\ResDomain\\_parity\\_scratch\\b1\\current-post569",
+  "thresholds": {
+    "maxDiffPct": 2,
+    "pixelThreshold": {
+      "value": 30,
+      "channelMode": "sum"
+    },
+    "domRule": "textHash + controlsTotal + 分类控件数量",
+    "sources": {
+      "maxDiffPct": "docs/biomni-1to1-agent-handoff-20261109.md §4.3",
+      "pixelThreshold": "docs/biomni-parity/PIXEL-DIFF-20261106.md（sum RGB > 30）"
+    }
+  },
+  "options": {
+    "threshold": 30,
+    "channelMode": "sum",
+    "maxPct": 2,
+    "strictControls": true,
+    "strictForms": false,
+    "allowEnvMismatch": false,
+    "allowExtra": true,
+    "stateFilter": [
+      "pipelines.tab-pipelines",
+      "pipelines.tab-modules",
+      "pricing.default"
+    ]
+  },
+  "notes": [
+    "current: #569 后（wp5-ui @513d1b86）在 GCP 构建的 pixel-env 镜像内抓取；基线：REFERENCE-INDEX.json 归档 PNG（Windows Chrome，1680x1050）",
+    "环境：Chromium 131.0.6778.33 / Node 24.19.0 / Noto Sans CJK / TZ Asia/Shanghai / zh-CN / DPR 1 / 1680x1050；应用经 SSH 反向隧道访问本机 dev server",
+    "tab 动作：waitFor [role=tablist] + wait 3000ms + click（#568 的 click 早于 hydration，本次已修）"
+  ],
+  "regionsFile": "docs/biomni-parity/pixel-env/regions/pipelines-1680x1050.json",
+  "environment": {
+    "baselineBrowser": null,
+    "currentBrowser": {
+      "endpoint": "http://127.0.0.1:9222",
+      "browser": "Chrome/131.0.6778.33",
+      "protocolVersion": "1.3",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36",
+      "product": "Chrome/131.0.6778.33",
+      "revision": "@99e6d712212c16b4aaf9747203cd21f893692475",
+      "jsVersion": "13.1.201.7"
+    },
+    "captureSummary": {
+      "baseline": null,
+      "current": {
+        "generatedAt": null,
+        "browser": {
+          "endpoint": "http://127.0.0.1:9222",
+          "browser": "Chrome/131.0.6778.33",
+          "protocolVersion": "1.3",
+          "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36",
+          "product": "Chrome/131.0.6778.33",
+          "revision": "@99e6d712212c16b4aaf9747203cd21f893692475",
+          "jsVersion": "13.1.201.7"
+        },
+        "viewport": null,
+        "tool": "scripts/pixel-diff/capture.mjs",
+        "versions": null
+      }
+    }
+  },
+  "states": [
+    {
+      "viewport": "desktop-1680x1050",
+      "state": "pipelines.tab-modules",
+      "url": "http://host.docker.internal:43127/pipelines?tab=modules",
+      "pass": false,
+      "reasons": [
+        "像素差 12.2094% > 2%",
+        "基线没有运行时 DOM 指标（索引只有 PNG），DOM 文本/控件判定不可用"
+      ],
+      "pixel": {
+        "width": 1680,
+        "height": 1050,
+        "totalPixels": 1764000,
+        "changedPixels": 215373,
+        "diffPct": 12.2094,
+        "meanAbsDiff": 12.496,
+        "maxDiff": 765,
+        "threshold": 30,
+        "channelMode": "sum",
+        "maxPct": 2,
+        "pass": false,
+        "bbox": {
+          "x": 12,
+          "y": 2,
+          "width": 1666,
+          "height": 1048
+        },
+        "diffImage": "docs\\biomni-parity\\pixel-reports\\20261110-post569\\diffs\\desktop-1680x1050\\pipelines.tab-modules.png",
+        "regions": [
+          {
+            "name": "rail",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 60,
+              "height": 1050
+            },
+            "area": 63000,
+            "changedPixels": 4427,
+            "diffPct": 7.03,
+            "shareOfChanged": 2.06
+          },
+          {
+            "name": "sidebar",
+            "rect": {
+              "x": 60,
+              "y": 0,
+              "width": 320,
+              "height": 1050
+            },
+            "area": 336000,
+            "changedPixels": 30890,
+            "diffPct": 9.19,
+            "shareOfChanged": 14.34
+          },
+          {
+            "name": "main-header",
+            "rect": {
+              "x": 380,
+              "y": 0,
+              "width": 1300,
+              "height": 150
+            },
+            "area": 195000,
+            "changedPixels": 6634,
+            "diffPct": 3.4,
+            "shareOfChanged": 3.08
+          },
+          {
+            "name": "main-tabs",
+            "rect": {
+              "x": 380,
+              "y": 150,
+              "width": 1300,
+              "height": 80
+            },
+            "area": 104000,
+            "changedPixels": 4546,
+            "diffPct": 4.37,
+            "shareOfChanged": 2.11
+          },
+          {
+            "name": "main-cards",
+            "rect": {
+              "x": 380,
+              "y": 230,
+              "width": 1300,
+              "height": 215
+            },
+            "area": 279500,
+            "changedPixels": 39031,
+            "diffPct": 13.96,
+            "shareOfChanged": 18.12
+          },
+          {
+            "name": "main-list",
+            "rect": {
+              "x": 380,
+              "y": 445,
+              "width": 300,
+              "height": 605
+            },
+            "area": 181500,
+            "changedPixels": 46383,
+            "diffPct": 25.56,
+            "shareOfChanged": 21.54
+          },
+          {
+            "name": "main-detail",
+            "rect": {
+              "x": 680,
+              "y": 445,
+              "width": 1000,
+              "height": 605
+            },
+            "area": 605000,
+            "changedPixels": 83462,
+            "diffPct": 13.8,
+            "shareOfChanged": 38.75
+          }
+        ]
+      },
+      "dom": {
+        "available": false,
+        "pass": false
+      },
+      "env": {
+        "ok": true,
+        "diffs": [],
+        "unknown": [
+          "timezone=\"Asia/Shanghai\"（基线未记录）",
+          "locale=\"zh-CN\"（基线未记录）",
+          "devicePixelRatio=1（基线未记录）",
+          "innerWidth=1680（基线未记录）",
+          "innerHeight=1050（基线未记录）",
+          "browser=\"Chrome/131.0.6778.33\"（基线未记录）"
+        ],
+        "notes": [
+          "基线未记录：timezone=\"Asia/Shanghai\"（基线未记录）；locale=\"zh-CN\"（基线未记录）；devicePixelRatio=1（基线未记录）；innerWidth=1680（基线未记录）；innerHeight=1050（基线未记录）；browser=\"Chrome/131.0.6778.33\"（基线未记录）"
+        ]
+      }
+    },
+    {
+      "viewport": "desktop-1680x1050",
+      "state": "pipelines.tab-pipelines",
+      "url": "http://host.docker.internal:43127/pipelines?tab=pipelines",
+      "pass": false,
+      "reasons": [
+        "像素差 11.0043% > 2%",
+        "基线没有运行时 DOM 指标（索引只有 PNG），DOM 文本/控件判定不可用"
+      ],
+      "pixel": {
+        "width": 1680,
+        "height": 1050,
+        "totalPixels": 1764000,
+        "changedPixels": 194116,
+        "diffPct": 11.0043,
+        "meanAbsDiff": 11.157,
+        "maxDiff": 765,
+        "threshold": 30,
+        "channelMode": "sum",
+        "maxPct": 2,
+        "pass": false,
+        "bbox": {
+          "x": 12,
+          "y": 2,
+          "width": 1666,
+          "height": 1048
+        },
+        "diffImage": "docs\\biomni-parity\\pixel-reports\\20261110-post569\\diffs\\desktop-1680x1050\\pipelines.tab-pipelines.png",
+        "regions": [
+          {
+            "name": "rail",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 60,
+              "height": 1050
+            },
+            "area": 63000,
+            "changedPixels": 4428,
+            "diffPct": 7.03,
+            "shareOfChanged": 2.28
+          },
+          {
+            "name": "sidebar",
+            "rect": {
+              "x": 60,
+              "y": 0,
+              "width": 320,
+              "height": 1050
+            },
+            "area": 336000,
+            "changedPixels": 30890,
+            "diffPct": 9.19,
+            "shareOfChanged": 15.91
+          },
+          {
+            "name": "main-header",
+            "rect": {
+              "x": 380,
+              "y": 0,
+              "width": 1300,
+              "height": 150
+            },
+            "area": 195000,
+            "changedPixels": 6353,
+            "diffPct": 3.26,
+            "shareOfChanged": 3.27
+          },
+          {
+            "name": "main-tabs",
+            "rect": {
+              "x": 380,
+              "y": 150,
+              "width": 1300,
+              "height": 80
+            },
+            "area": 104000,
+            "changedPixels": 10334,
+            "diffPct": 9.94,
+            "shareOfChanged": 5.32
+          },
+          {
+            "name": "main-cards",
+            "rect": {
+              "x": 380,
+              "y": 230,
+              "width": 1300,
+              "height": 215
+            },
+            "area": 279500,
+            "changedPixels": 32218,
+            "diffPct": 11.53,
+            "shareOfChanged": 16.6
+          },
+          {
+            "name": "main-list",
+            "rect": {
+              "x": 380,
+              "y": 445,
+              "width": 300,
+              "height": 605
+            },
+            "area": 181500,
+            "changedPixels": 29774,
+            "diffPct": 16.4,
+            "shareOfChanged": 15.34
+          },
+          {
+            "name": "main-detail",
+            "rect": {
+              "x": 680,
+              "y": 445,
+              "width": 1000,
+              "height": 605
+            },
+            "area": 605000,
+            "changedPixels": 80119,
+            "diffPct": 13.24,
+            "shareOfChanged": 41.27
+          }
+        ]
+      },
+      "dom": {
+        "available": false,
+        "pass": false
+      },
+      "env": {
+        "ok": true,
+        "diffs": [],
+        "unknown": [
+          "timezone=\"Asia/Shanghai\"（基线未记录）",
+          "locale=\"zh-CN\"（基线未记录）",
+          "devicePixelRatio=1（基线未记录）",
+          "innerWidth=1680（基线未记录）",
+          "innerHeight=1050（基线未记录）",
+          "browser=\"Chrome/131.0.6778.33\"（基线未记录）"
+        ],
+        "notes": [
+          "基线未记录：timezone=\"Asia/Shanghai\"（基线未记录）；locale=\"zh-CN\"（基线未记录）；devicePixelRatio=1（基线未记录）；innerWidth=1680（基线未记录）；innerHeight=1050（基线未记录）；browser=\"Chrome/131.0.6778.33\"（基线未记录）"
+        ]
+      }
+    },
+    {
+      "viewport": "desktop-1680x1050",
+      "state": "pricing.default",
+      "url": "http://host.docker.internal:43127/pricing",
+      "pass": false,
+      "reasons": [
+        "像素差 51.8366% > 2%",
+        "基线没有运行时 DOM 指标（索引只有 PNG），DOM 文本/控件判定不可用"
+      ],
+      "pixel": {
+        "width": 1680,
+        "height": 1050,
+        "totalPixels": 1764000,
+        "changedPixels": 914398,
+        "diffPct": 51.8366,
+        "meanAbsDiff": 39.52,
+        "maxDiff": 765,
+        "threshold": 30,
+        "channelMode": "sum",
+        "maxPct": 2,
+        "pass": false,
+        "bbox": {
+          "x": 0,
+          "y": 5,
+          "width": 1680,
+          "height": 1045
+        },
+        "diffImage": "docs\\biomni-parity\\pixel-reports\\20261110-post569\\diffs\\desktop-1680x1050\\pricing.default.png",
+        "regions": [
+          {
+            "name": "rail",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 60,
+              "height": 1050
+            },
+            "area": 63000,
+            "changedPixels": 2023,
+            "diffPct": 3.21,
+            "shareOfChanged": 0.22
+          },
+          {
+            "name": "sidebar",
+            "rect": {
+              "x": 60,
+              "y": 0,
+              "width": 320,
+              "height": 1050
+            },
+            "area": 336000,
+            "changedPixels": 169515,
+            "diffPct": 50.45,
+            "shareOfChanged": 18.54
+          },
+          {
+            "name": "main-header",
+            "rect": {
+              "x": 380,
+              "y": 0,
+              "width": 1300,
+              "height": 150
+            },
+            "area": 195000,
+            "changedPixels": 16752,
+            "diffPct": 8.59,
+            "shareOfChanged": 1.83
+          },
+          {
+            "name": "main-tabs",
+            "rect": {
+              "x": 380,
+              "y": 150,
+              "width": 1300,
+              "height": 80
+            },
+            "area": 104000,
+            "changedPixels": 6446,
+            "diffPct": 6.2,
+            "shareOfChanged": 0.7
+          },
+          {
+            "name": "main-cards",
+            "rect": {
+              "x": 380,
+              "y": 230,
+              "width": 1300,
+              "height": 215
+            },
+            "area": 279500,
+            "changedPixels": 203049,
+            "diffPct": 72.65,
+            "shareOfChanged": 22.21
+          },
+          {
+            "name": "main-list",
+            "rect": {
+              "x": 380,
+              "y": 445,
+              "width": 300,
+              "height": 605
+            },
+            "area": 181500,
+            "changedPixels": 132812,
+            "diffPct": 73.17,
+            "shareOfChanged": 14.52
+          },
+          {
+            "name": "main-detail",
+            "rect": {
+              "x": 680,
+              "y": 445,
+              "width": 1000,
+              "height": 605
+            },
+            "area": 605000,
+            "changedPixels": 383801,
+            "diffPct": 63.44,
+            "shareOfChanged": 41.97
+          }
+        ]
+      },
+      "dom": {
+        "available": false,
+        "pass": false
+      },
+      "env": {
+        "ok": true,
+        "diffs": [],
+        "unknown": [
+          "timezone=\"Asia/Shanghai\"（基线未记录）",
+          "locale=\"zh-CN\"（基线未记录）",
+          "devicePixelRatio=1（基线未记录）",
+          "innerWidth=1680（基线未记录）",
+          "innerHeight=1050（基线未记录）",
+          "browser=\"Chrome/131.0.6778.33\"（基线未记录）"
+        ],
+        "notes": [
+          "基线未记录：timezone=\"Asia/Shanghai\"（基线未记录）；locale=\"zh-CN\"（基线未记录）；devicePixelRatio=1（基线未记录）；innerWidth=1680（基线未记录）；innerHeight=1050（基线未记录）；browser=\"Chrome/131.0.6778.33\"（基线未记录）"
+        ]
+      }
+    }
+  ],
+  "unexpected": [],
+  "summary": {
+    "total": 3,
+    "passed": 0,
+    "failed": 3,
+    "totalBaselineStates": 76,
+    "totalCurrentStates": 3
+  },
+  "verdict": "fail"
+}
