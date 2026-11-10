@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { BioAgentShell } from "@/components/workbench/biomni/BiomniShell";
 import { PipelinesView } from "@/components/workbench/biomni/PipelinesView";
 import { buildRelatedStatus } from "@/lib/biomni/pipeline-hub-status";
 
@@ -10,9 +9,5 @@ export const metadata: Metadata = {
 
 export default function PipelinesPage() {
   const relatedStatus = buildRelatedStatus();
-  return (
-    <BioAgentShell activeRail="pipelines" compactSidebarOnMobile>
-      <PipelinesView relatedStatus={relatedStatus} />
-    </BioAgentShell>
-  );
+  return <PipelinesView relatedStatus={relatedStatus} />;
 }
