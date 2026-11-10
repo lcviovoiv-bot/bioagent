@@ -1,5 +1,5 @@
 /**
- * Captured Biomni Lab sidebar for the 2026-11-09 airway session.
+ * Captured BioAgent Lab sidebar for the 2026-11-09 airway session.
  *
  * Task list, awaiting-input state and user uploads come from the captured DOM
  * (analysis-complete-20261109.json) and the captured messages API
@@ -82,7 +82,7 @@ export const AIRWAY_CAPTURED_SIDEBAR: CapturedShellSidebar = {
       "id": "captured-task-what-can",
       "conversationId": "captured-what-can-biomni-help",
       "planId": "",
-      "title": "What can Biomni help me with?",
+      "title": "What can BioAgent help me with?",
       "status": "done",
       "pipelineId": "",
       "createdAt": "2026-10-26T01:27:00.000Z",
