@@ -55,14 +55,14 @@
   openapi.json 的 24 个操作比对（`[x]` 与 `{x}` 都归一为 `{}`）；`flags.*` 用
   `docs/biomni-1to1-next-phase-20261109.md` §4 B6 的“开关 → 实现文件”表，文件+测试都存在
   才是 `partial`；`billing.trigger` 检测 `src/lib/agent/runtime/biomni-cost-guard.ts` 及其测试。
-  2026-11-10 结果：`api.public` 18 partial / 6 missing；`flags.*` 20 partial / 9 missing / 6 n/a；
+  2026-11-10 结果（#576 重生成）：`api.public` 24 partial / 0 missing；`flags.*` 20 partial / 9 missing / 6 n/a；
   `billing.trigger` 4 partial。
 - 校验（仍是 11-05 文件）：`npx tsx --test tests/biomni-parity-manifest.test.ts`，断言每个抓取 slug（110）与每个
   matrix 行（264 = 224 工具 + 40 条 rea 审计）恰好出现一次，且引用文件真实存在。
   11-09/11-10 文件目前只有生成脚本内的自检（引用文件存在、id 唯一、35 个 flag、新增域不得 `full`），
   尚无测试文件覆盖（见对比文档 §7）。
-- status 为 `full / partial / missing / fail-closed / n/a`；`partial` 表示入口存在但未做 1:1
-  DOM/契约复验，`missing` 表示本仓库没有对应实现，不得用"类似/近似"充数；`n/a` 只用于
+- status 为 `full / partial / missing / fail-closed / n/a`；`partial` 表示入口存在但未做 1:1 DOM 复验
+  （`api.public` 的 24 行已有 `tests/public-api-openapi-contract.test.ts` 契约测试），`missing` 表示本仓库没有对应实现，不得用"类似/近似"充数；`n/a` 只用于
   D3/D4 明确不复刻的项。新增域一行都没有标 `full`（脚本对新增域的 `full` 直接抛错）。
 - 9 个 `missing_dependency` 工具带 `gate` 字段；52 个 offline 工具 + 114 个精确 fail-closed 条目、R bridge、默认单列 /
   计划卡状态都在清单内。

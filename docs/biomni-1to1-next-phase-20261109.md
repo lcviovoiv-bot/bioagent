@@ -60,15 +60,15 @@
 | WP2 会话流程 | `biomni-cost-guard.ts`（费用上限、`payment_required`、HPC 预检）；`clarification-mode.ts`（biomni 门下拒绝新澄清）；按回合授权测试 | **`gate-mode.ts` 代码默认值仍是 `frozen`**（#507 标题"make the Biomni session flow the default"不准确）；生产 env 取值未查；WP2-6、WP2-7 未做 | `src/lib/agent/a1/` |
 | WP3 内核 | 构造参数、`configure(self_critic)`、商业模式过滤、`save_conversation_history`、`add_mcp` 已接 | `add_tool`/`add_data`/`add_software` 及 `list_*`/`remove_*` 未接；未用 `go_stream`（已在文档说明原因）；`deploy/a1-kernel/` 只是草案，未安装 | `docs/biomni-rebuild/A1-KERNEL-FORMALIZATION-20261109.md` |
 | WP4 工具 | 分批清单：A 121（其中 67 个已在 `services/biomni-worker/offline_tools.py` 有镜像）/ B 64 / C 44；worker 环境清单 | `tool-matrix.json`：runnable 0、validated 0 | `docs/biomni-tools/` |
-| WP5 页面 | 像素环境已写好 | **一张对比结果都没有**；`BiomniWorkbench.tsx` 仍有 3,393 行未拆分；`ui.control` 998 行 0 full | `docs/biomni-parity/pixel-env/README.md` |
+| WP5 页面 | 像素环境已写好；首份 3 态报告已提交（#568，0/3 通过，早于 #569 布局修复） | `BiomniWorkbench.tsx` 已拆为 42 行 barrel + `task/` 五文件（#565）；`ui.control` 998 行 0 full；报告数字需按冻结布局重拍 | `docs/biomni-parity/pixel-reports/20261110/report.md` |
 | WP6 Apps | 12 个面板状态本地截图核对（1440×900 开发环境） | 不是固定环境像素对比；未录制查询清单未产出 | `docs/biomni-rebuild/rea-20261109/app-panel-states-20261109/STATES.md` |
-| WP7 公开 API | 24 个 openapi 操作中实现 18 个 | 缺 6 个（见 B3） | 对照 `openapi.json` 与 `src/app/api/v1/**/route.ts` 的导出方法 |
-| WP7 其他 | 维护公告、能力注册表、AI 标识、Auto Mode、三档模型选择器、模型档、定时任务执行器、子代理执行器、组织切换、内部事件总线、SMILES 输入 | 见 B6 | `docs/biomni-rebuild/WP7-FEATURE-AUDIT-20261109.md`（该文档表格前后有矛盾，以代码为准） |
+| WP7 公开 API | 24/24 openapi 操作已实现；契约测试 `tests/public-api-openapi-contract.test.ts` 断言 24 条（#551） | 无（B3 已完成） | 对照 `openapi.json` 与 `src/app/api/v1/**/route.ts` 的导出方法 |
+| WP7 其他 | 维护公告、能力注册表、AI 标识、Auto Mode、三档模型选择器、模型档、定时任务执行器、子代理执行器、组织切换、内部事件总线、SMILES 输入 | 见 B6 | `docs/biomni-rebuild/WP7-FEATURE-AUDIT-20261109.md`（WP7-b / WP7-f 两处已按 #551 / #536 修正） |
 
 ### 1.5 已知的文档不实之处（以本文为准）
 
 - #507 标题说"设为默认"，代码默认值未变。
-- `WP7-FEATURE-AUDIT-20261109.md` 第 1 节表格中，WP7-b 同时写了"19/24 操作"和"其余 23 个操作未做"，实际是 18/24；WP7-f 状态写 `implemented`，缺口栏又写"执行器未接"，实际执行器已由 #536、#539 接入。
+- `WP7-FEATURE-AUDIT-20261109.md` 第 1 节表格中，WP7-b 同时写了"19/24 操作"和"其余 23 个操作未做"，当时实际是 18/24（该表写于 #551 之前；#551 后为 24/24，见 §1.4）；WP7-f 状态写 `implemented`，缺口栏又写"执行器未接"，实际执行器已由 #536、#539 接入。
 - `MANIFEST-20261109-COMPARISON.md` 第 7 节称"公开 API 全部 missing""WP2-2 尚未合并"，生成时点早于这些提交，现已过时。
 - `FLAGS-35-MAP.md` 中 20 个开关标"无实现"，其中维护公告、AI 标识、定时任务、分子输入、组织切换、内部事件总线等已有实现。
 
@@ -79,7 +79,7 @@
 ```
 A1 CI 吞吐 ──► A2 验证 HEAD ──┬──► B1 页面像素（WP5）
 （A3 已取消）                  ├──► B2 工具（WP4）
-A4 修 manifest（与 A1 并行）    ├──► B3 公开 API 剩余 6 个
+A4 修 manifest（与 A1 并行）    ├──► B3 公开 API 契约测试（24/24）
 A5 内核对话质量（立即开工；A5-b 与 B4 同一负责人）
                                ├──► B4 内核扩展（WP3）
                                ├──► B5 会话流程收尾（WP2）
@@ -91,6 +91,7 @@ A5 内核对话质量（立即开工；A5-b 与 B4 同一负责人）
 **硬规则：**
 
 1. **A2 通过之前，不得合并任何功能 PR**（只允许 A 阶段自身的 PR 和纯文档 PR）。
+   - **执行记录（2026-11-10）：** 该规则未被遵守。`docs/ci/HEAD-VERIFY-20261110.md` 的 A2 结论仍是"未完全达标"，期间已合并 9 个 B 阶段功能 PR：`453874be`（#551）、`f5dc83f5`（#552）、`c38af0a4`（#553）、`993c1895`（#555）、`77b5a68b`（#556）、`2022418c`（#557）、`f2adc18b`（#565）、`f2770819`（#566）、`2d833e34`（#567）。本记录只陈述事实。
 2. ~~A3 完成之前，不得合并任何改动安全审查路径的 PR。~~ 2026-11-10 用户取消。改动安全路径的 PR 仍须逐项填写模板安全清单。
 3. **合并节奏：** 在 A1 完成、runner 不少于 3 台之前，`main` 上一次只允许有一个未完成的 CI 运行。合并下一个 PR 之前，先确认上一次合并的 `ci-gcp` 已 completed。
 4. **文件独占：** 下列文件同一时间只允许一个开着的 PR 修改。开工前用 `gh pr list --state open --search "<文件名>"` 检查：
@@ -161,12 +162,12 @@ A5 内核对话质量（立即开工；A5-b 与 B4 同一负责人）
 
 | 段 | 行号 | 现状 | 改为 |
 |---|---|---|---|
-| 2.5 `api.public` | 577 起 | 对 24 个操作一律写 `missing`，备注写死"no /api/v1 route in src" | 遍历 `src/app/api/v1/**/route.ts`，路径中 `[x]` 换成 `{x}` 并做占位符归一，再收集导出的 HTTP 方法（同时识别 `export async function GET` 和 `export { handler as GET }` 两种写法），与 `openapi.json` 的 `paths` 逐个比对：有实现且有测试的标 `partial`（confidence `inferred`），没有实现的标 `missing`。期望结果：18 partial / 6 missing |
+| 2.5 `api.public` | 577 起 | 对 24 个操作一律写 `missing`，备注写死"no /api/v1 route in src" | 遍历 `src/app/api/v1/**/route.ts`，路径中 `[x]` 换成 `{x}` 并做占位符归一，再收集导出的 HTTP 方法（同时识别 `export async function GET` 和 `export { handler as GET }` 两种写法），与 `openapi.json` 的 `paths` 逐个比对：有实现且有测试的标 `partial`（confidence `inferred`），没有实现的标 `missing`。期望结果：24 partial / 0 missing（#551 已达成） |
 | 2.6 `flags.*` | 605 起 | `bioagentImpl` 靠搜 `NEXT_PUBLIC_*` 字面量，src 里几乎没有，所以大多 `none` | 维护一张"开关 → 实现文件"映射表放在脚本里（数据见 §4 B6 的表），文件存在且有测试时标 `partial` |
 | 2.7 `billing.trigger` | 800 起 | 4 行固定写 missing | 检测 `src/lib/agent/runtime/biomni-cost-guard.ts` 与 `tests/biomni-cost-guard.test.ts` 存在时，对应行标 `partial` |
 | 新增域 | — | 新增域不允许出现 `full` 的规则 | 保留这条规则不变 |
 
-**验收：** `npm run parity:manifest` 连跑两次输出一致；新的 `MANIFEST-<日期>.json` 和 `-COMPARISON.md` 合入；对比文档第 7 节删除已过时的条目；`api.public` 为 18 partial / 6 missing。
+**验收：** `npm run parity:manifest` 连跑两次输出一致；新的 `MANIFEST-<日期>.json` 和 `-COMPARISON.md` 合入；对比文档第 7 节删除已过时的条目；`api.public` 为 24 partial / 0 missing。
 
 ### A5 修复内核对话质量（2026-11-10 用户实测发现）
 
@@ -234,6 +235,7 @@ A5 内核对话质量（立即开工；A5-b 与 B4 同一负责人）
 - 拆成五个文件，放在 `src/components/workbench/biomni/task/`：`TaskShell.tsx`（外壳与布局）、`ChatColumn.tsx`、`TaskDock.tsx`（含 `DockPanel`、App 面板）、`TaskComposer.tsx`、`TaskTrace.tsx`。
 - 每拆一块一个 PR。拆分前后对同一组状态截图，像素差必须为 **0**。
 - 只移动代码，不改行为、不改样式、不顺手优化。
+- **状态（2026-11-10）：已拆。** `f2adc18b`（#565）把 3,428 行拆成 `task/` 五个文件，`BiomniWorkbench.tsx` 只剩 42 行 barrel（其中 37 行非空）。实际是单个 squash 提交，未按"每拆一块一个 PR"执行，也没有拆分前后的像素截图；#569 之后旧截图已失效。
 
 **B1-1 搭像素环境并生成第一份报告**
 
@@ -294,7 +296,11 @@ node scripts/pixel-diff/compare.mjs --baseline <参照截图目录> --current "$
 
 **禁止：** 不得在 TS 里重写上游工具逻辑；不得为了让测试通过而修改上游源码（`upstream/` 只读）。
 
-### B3 公开 API 剩余 6 个操作（WP7-b）
+### B3 公开 API 24 操作（契约测试，WP7-b）
+
+**状态（2026-11-10）：已完成。** `453874be`（#551）补齐下表 6 个操作并新增
+`tests/public-api-openapi-contract.test.ts`；`api.public` 现为 24 partial / 0 missing（#576 重生成
+manifest）。下表保留为实施记录；剩余只做并发上限/限流分档复核。
 
 **参照：** `docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json`；现有实现 `src/app/api/v1/`、`src/lib/api-keys/`；现有测试 `tests/api-key.test.ts`、`tests/public-*.test.ts`。
 

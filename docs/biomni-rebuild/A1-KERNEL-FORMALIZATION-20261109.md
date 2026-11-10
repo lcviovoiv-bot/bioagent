@@ -516,7 +516,7 @@
 
 - 上游原写法：`a1.py:1433`、`2777`、`2910` 均取**第一个** `<solution>...</solution>`；模型在正文里先提到 `<solution>` 字面量时，会把那段散文一起截进答案（用户实测现象）。
 - 我们的偏离：只影响内核适配层返回给 BioAgent 的 `answer`/`reply`；上游 `A1` 源码未改（`upstream/` 只读）。
-- manifest 登记：`scripts/biomni-parity-manifest.mjs` 属 A4 独占文件，本 PR 未改；本节的 `divergent-ux` 标记与上游行号作为登记依据，待 A4 在生成脚本里落账。
+- manifest 登记：已落账。`kernel.a1.solution-display-last-block`（status `full`，字段 `divergence: "divergent-ux"`）由 `scripts/biomni-parity-manifest.mjs` 生成，见 `docs/biomni-parity/MANIFEST-20261110.json`；备注保留上游 `a1.py:1433` / `2777` / `2910` 的 first-match 写法。
 
 ### 15.3 验证（真实输出）
 

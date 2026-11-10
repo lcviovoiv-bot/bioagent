@@ -2,6 +2,8 @@
 
 对应 #496 §5 WP7（D2：Biomni 独有功能全部纳入）。本文件只记录**能指到文件/行/数据的东西**：没有证据的一律写 `none`，不把"入口存在"当成"功能已实现"。
 
+> 2026-11-10 更新：§1 表格的 WP7-a / b / f / h / j / l 行已按 `#534`/`#535`、`#551`、`#536`、`#567`、`#555`、`#557` 修正；本文其余正文仍是 2026-11-09 的审计快照。
+
 ## 0. 口径
 
 - 开关清单以 `docs/biomni-rebuild/biomni-deep-audit-20261108/data/flags-35.csv`（35 行）为准，分组：billing 1 / capability 16 / compliance 2 / enterprise 6 / observability 5 / ops 5。
@@ -12,18 +14,18 @@
 
 | 子项 | 开关 | 现有代码 | 状态 | 缺口 | 第一步 PR |
 |---|---|---|---|---|---|
-| WP7-a 自定义模型档 / 模型选择器 | `ENABLE_CUSTOM_MODEL_PROFILES`、`SHOW_MODEL_SELECTOR` | **本轮新增**：`ModelProfile` 模型 + `src/lib/agent/biomni/model-profile.ts`（按能力矩阵校验）+ `/api/settings/model-profiles` | `implemented`（档位存储/校验/默认切换 + standard/fast/max 选择器接线，PR #534/#535） | 没有选择器 UI；`ChatView` 未按档位路由模型 | 下一步：选择器 UI + 把选中的档传进 agent 路由 |
-| WP7-b 公开 API v1 | `API_URL` | **本轮新增**：`ApiKey` 模型 + `src/lib/api-keys/*`（生成/哈希/常量时间比较/限流）+ `GET /api/v1/experimental/tasks` + 密钥管理 API | `partial`（19/24 操作） | 其余 23 个操作、并发上限、`payment_required` 错误契约未做；`status` 目前恒为 `completed`（会话表无运行状态） | 按 openapi 逐条补端点；先补 tasks 的创建/取消/消息 |
+| WP7-a 自定义模型档 / 模型选择器 | `ENABLE_CUSTOM_MODEL_PROFILES`、`SHOW_MODEL_SELECTOR` | **本轮新增**：`ModelProfile` 模型 + `src/lib/agent/biomni/model-profile.ts`（按能力矩阵校验）+ `/api/settings/model-profiles` | `implemented`（档位存储/校验/默认切换 + standard/fast/max 选择器接线，PR #534/#535） | 选择器已接线（`overlays.tsx` 的 `ModelPicker`）；`ChatView` 未按档位路由模型，自定义档未接入聊天路由 | 下一步：把选中的档传进 agent 路由 |
+| WP7-b 公开 API v1 | `API_URL` | **本轮新增**：`ApiKey` 模型 + `src/lib/api-keys/*`（生成/哈希/常量时间比较/限流）+ `GET /api/v1/experimental/tasks` + 密钥管理 API | `implemented`（24/24 操作，2026-11-10 `453874be` / #551；契约测试 `tests/public-api-openapi-contract.test.ts`） | 全局并发上限 10 与限流 60/120/300/600 rpm 未逐档核对 | 已完成；后续只做并发/限流复核 |
 | WP7-c MCP 连接器 | `MCP_CONNECTORS` | 设置层已有：`src/lib/settings/connectors.ts`（`CustomConnector` = 远程 HTTP MCP，`MCP_SERVERS` 内置目录、启用状态入库）；**本轮新增** `src/lib/agent/biomni/mcp-security.ts`（统一 URL 策略 + stdio 白名单解析）并被设置层复用 | `implemented`（设置 + 安全策略 + 内核 add_mcp 加载，PR #532） | 内核未调用上游 `A1.add_mcp` 加载 MCP 工具（远程 HTTP MCP 上游不支持，stdio 按策略默认禁用） | 内核加载方案需用户决策（见 §3.9） |
 | WP7-d 子代理 / 子代理 trace | `GENERAL_SUBAGENTS`、`SHOW_SUBAGENT_TRACE` | 设置开关已有；**本轮新增** `SubagentTask` 模型、`src/lib/agent/subagent.ts` 契约、`/api/agent-runs/[id]/subagents` 与 `/api/subagents/[id]`（含嵌套 trace 读取） | `implemented`（契约 + 存储 + 读取 + 执行器 + 真实 runner；runner 由 env 开启，见 `### g`） | 真实 runner 需 operator 开 `BIOGENIUS_SUBAGENT_RUNNER=default`（默认 fail-closed）；没有嵌套 trace 的 UI | 下一步：嵌套 trace 渲染 |
 | WP7-e Auto Mode | `AUTO_MODE` | **本轮接线完成**：`src/lib/runtime/auto-mode.ts`（`resolveAutoStart`）、两个 chat 路由、`ChatTurnBody.autoStart`、Composer 开关按 `capabilities.autoMode` 显隐 | `implemented`（UI → 请求 → 引擎 `autoStart`） | 引擎侧 `autoStart` 行为沿用既有实现；未做新的执行策略 | 已完成 |
-| WP7-f 定时任务 | `CRON_JOBS` | **本轮新增**：`ScheduledTask` 模型 + 评审 SQL、`src/lib/workflow/scheduled-task.ts`（校验/下次到期/失败停用）、`/api/scheduled-tasks` CRUD | `implemented`（定义 + CRUD + 执行器/timer/租约；默认 dry-run，PR #536） | 执行器未接：没有"到点触发一次 agent 运行"的脚本/timer，也没有 UI | 下一步：systemd timer + `scripts/run-scheduled-tasks.ts`（按 budget 与失败策略调度） |
+| WP7-f 定时任务 | `CRON_JOBS` | **本轮新增**：`ScheduledTask` 模型 + 评审 SQL、`src/lib/workflow/scheduled-task.ts`（校验/下次到期/失败停用）、`/api/scheduled-tasks` CRUD | `implemented`（定义 + CRUD + 执行器/timer/租约；默认 dry-run，PR #536） | 执行器已接（#536：`scripts/run-scheduled-tasks.ts` + systemd timer）；管理 UI 由 #553 补齐（B6-2） | 已完成 |
 | WP7-g 分子绘制 | `DRAW_MOLECULE` | **本轮新增** `src/lib/runtime/molecule-input.ts` + Composer 的 SMILES 入口（`shell.tsx`，按 `drawMolecule` 开关显示） | `implemented`（输入 + 提示词块；无图形编辑器） | 没有结构式渲染/编辑（Ketcher 等第三方编辑器未引入） | 已完成第一步；若需要画布编辑，再评估 Ketcher（Apache-2.0）许可与包体积后懒加载引入 |
-| WP7-h AI 标识与合规 | `AI_DISCLAIMER`、`EU_AI_ACT_CONTROLS` | **本轮完成**：`Message.aiDisclosure`（加性迁移）、`src/lib/agent/ai-disclosure.ts`、assistant 写入标记、消息徽标 | `implemented`（逐条 AI 标识） | EU AI Act 其余控件（不同语言/地区提示、导出声明）未做 | 已完成第一步 |
+| WP7-h AI 标识与合规 | `AI_DISCLAIMER`、`EU_AI_ACT_CONTROLS` | **本轮完成**：`Message.aiDisclosure`（加性迁移）、`src/lib/agent/ai-disclosure.ts`、assistant 写入标记、消息徽标 | `implemented`（逐条 AI 标识） | EU AI Act region notice / 导出声明已由 `2d833e34`（#567）补齐（B6-7） | 已完成 |
 | WP7-i 维护公告 | `MAINTENANCE_MODE/MESSAGE/END_TIME` | `src/lib/runtime/maintenance.ts`、`maintenance-view.ts`、`maintenance-banner.tsx`（挂在根 layout）、`maintenance-gate.ts`（写操作 gate）、`src/app/api/health/route.ts` | `implemented`（配置 + 端点 + 横幅 + 写操作 gate） | 无 | 已完成 |
-| WP7-j 企业功能 | `ORG_SWITCHER`、`ENTERPRISE_*`、`CUSTOMER_BUCKETS*` | 组织模型/API 已有；**本轮新增** active organization 契约（cookie + `/api/organizations/active` + 团队面板选择即生效） | `implemented`（切换器 + 当前组织状态） | "当前组织"尚未用于跨功能数据过滤（项目/任务/账单仍按用户）；企业上传提示与客户存储桶未做 | 下一步：把 active org 接入各数据查询的 where 条件 |
+| WP7-j 企业功能 | `ORG_SWITCHER`、`ENTERPRISE_*`、`CUSTOMER_BUCKETS*` | 组织模型/API 已有；**本轮新增** active organization 契约（cookie + `/api/organizations/active` + 团队面板选择即生效） | `implemented`（切换器 + 当前组织状态） | "当前组织"尚未用于跨功能数据过滤（项目/任务/账单仍按用户）；企业上传提示已由 `993c1895`（#555）补齐（B6-5），客户存储桶未做（O6） | 下一步：把 active org 接入各数据查询的 where 条件 |
 | WP7-k 其他能力开关 | `ENABLE_APPS`、`ENABLE_CLOUD_STORAGE`、`USE_HPC_PIPELINES`、`SESSION_DETAIL_SOURCE`、`DOCS_URL` | `src/lib/runtime/capabilities.ts`（注册表）+ 5 个入口已接线（见 §3.4） | `implemented`（可配置且被执行） | 无（写操作 gate 属 WP7-i 维护模式的下一步） | 已完成 |
-| WP7-l 观测 | `PRODUCT_ANALYTICS`、`DEV_RAW_TOKEN_USAGE`、`SENTRY_DSN`、`PYLON_APP_ID`、`METICULOUS_RECORDING_TOKEN` | **本轮新增** `src/lib/runtime/analytics.ts`（内部事件总线）+ 5 个写 gate 的拒绝事件 | `implemented`（内部总线） | 第三方 provider（Sentry/Pylon/Meticulous）与 raw token 用量页面未接 | 已完成内部总线；下一步接错误上报 sink 与内部 token 用量视图 |
+| WP7-l 观测 | `PRODUCT_ANALYTICS`、`DEV_RAW_TOKEN_USAGE`、`SENTRY_DSN`、`PYLON_APP_ID`、`METICULOUS_RECORDING_TOKEN` | **本轮新增** `src/lib/runtime/analytics.ts`（内部事件总线）+ 5 个写 gate 的拒绝事件 | `implemented`（内部总线） | 第三方 provider（Sentry/Pylon/Meticulous）未接；内部 raw token 用量页已由 `2022418c`（#557）补齐（B6-9） | 已完成内部总线；下一步接错误上报 sink |
 
 ## 2. WP7-c 的安全偏离（必须登记）
 
