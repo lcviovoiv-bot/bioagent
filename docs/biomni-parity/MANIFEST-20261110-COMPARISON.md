@@ -3,14 +3,14 @@
 生成: `npm run parity:manifest`（`scripts/biomni-parity-manifest.mjs`）。输出稳定，无时间戳。
 
 - 基线（只读，不改）: `docs/biomni-parity/MANIFEST-20261109.json`（1710 行，generatedFor 2026-11-09）
-- 新文件: `docs/biomni-parity/MANIFEST-20261110.json`（1747 行，generatedFor 2026-11-10）
+- 新文件: `docs/biomni-parity/MANIFEST-20261110.json`（1755 行，generatedFor 2026-11-10）
 - 开关映射: `docs/biomni-parity/FLAGS-35-MAP.md`（35 行，含 A4 实现/测试映射）
 
 ## 0. A4 目标域前后对比（本 PR 的核心数字）
 
 | domain | 2026-11-09 | 2026-11-10 |
 |---|---|---|
-| api.public（24 个 openapi 操作） | partial=0 / missing=24 | **partial=18 / missing=6** |
+| api.public（24 个 openapi 操作） | partial=0 / missing=24 | **partial=24 / missing=0** |
 | flags.*（35 个开关） | partial=9 / missing=20 / n/a=6 | **partial=20 / missing=9 / n/a=6** |
 | billing.trigger（4 行） | partial=1 / missing=3 | **partial=4 / missing=0** |
 
@@ -28,11 +28,11 @@
 | status | 2026-11-09 | 2026-11-10 | delta |
 |---|---:|---:|---:|
 | full | 122 | 122 | +0 |
-| partial | 897 | 966 | +69 |
-| missing | 554 | 522 | -32 |
+| partial | 897 | 980 | +83 |
+| missing | 554 | 516 | -38 |
 | fail-closed | 131 | 131 | +0 |
 | n/a | 6 | 6 | +0 |
-| **total** | **1710** | **1747** | **+37** |
+| **total** | **1710** | **1755** | **+45** |
 
 > 基线文件（11-09 manifest）生成于早于本分支 base 的 checkout：API 路由等行数差异来自 11-09 之后合入 main 的提交，不是本次 A4 改动。A4 只改 `api.public` / `flags.*` / `billing.trigger` 三段的判定与生成文件。
 
@@ -41,7 +41,7 @@
 | domain | 2026-11-09 | 2026-11-10 | delta |
 |---|---:|---:|---:|
 | api.public | 24 | 24 | +0 |
-| api.route | 170 | 207 | +37 |
+| api.route | 170 | 215 | +45 |
 | api.sse | 13 | 13 | +0 |
 | apps.query | 6 | 6 | +0 |
 | billing.trigger | 4 | 4 | +0 |
@@ -65,7 +65,7 @@
 
 新增域行数: api.public=24, apps.query=6, billing.trigger=4, flags.billing=1, flags.capability=16, flags.compliance=2, flags.enterprise=6, flags.observability=5, flags.ops=5, followups=4, science-review=2, trace=4。
 
-## 4. 新增 id（37）
+## 4. 新增 id（45）
 
 ```text
 api.route.DELETE.api-scheduled-tasks-id
@@ -75,13 +75,16 @@ api.route.DELETE.api-v1-experimental-tasks-id
 api.route.DELETE.api-v1-projects-projectId
 api.route.GET.api-agent-runs-id-subagents
 api.route.GET.api-health
+api.route.GET.api-ops-biomni-token-usage
 api.route.GET.api-organizations-active
+api.route.GET.api-organizations-active-usage
 api.route.GET.api-scheduled-tasks
 api.route.GET.api-settings-api-keys
 api.route.GET.api-settings-model-profiles
 api.route.GET.api-subagents-id
 api.route.GET.api-v1-experimental-files
 api.route.GET.api-v1-experimental-files-fileId
+api.route.GET.api-v1-experimental-files-fileId-content
 api.route.GET.api-v1-experimental-skills
 api.route.GET.api-v1-experimental-tasks
 api.route.GET.api-v1-experimental-tasks-id
@@ -99,11 +102,16 @@ api.route.POST.api-organizations-active
 api.route.POST.api-scheduled-tasks
 api.route.POST.api-settings-api-keys
 api.route.POST.api-settings-model-profiles
+api.route.POST.api-v1-experimental-files
+api.route.POST.api-v1-experimental-files-fileId-finalize
+api.route.POST.api-v1-experimental-files-fileId-parts
 api.route.POST.api-v1-experimental-tasks
 api.route.POST.api-v1-experimental-tasks-id-cancel
 api.route.POST.api-v1-experimental-tasks-id-messages
-api.route.POST.api-v1-experimental-tasks-id-messages-messageId
+api.route.POST.api-v1-experimental-tasks-id-messages-messageId-cancel
+api.route.POST.api-v1-experimental-tasks-id-review
 api.route.POST.api-v1-projects
+api.route.PUT.api-v1-experimental-files-fileId-parts-n
 api.route.PUT.api-v1-projects-projectId
 ```
 
@@ -111,7 +119,7 @@ api.route.PUT.api-v1-projects-projectId
 
 无。
 
-## 6. 状态变化 id（32）
+## 6. 状态变化 id（38）
 
 | id | 2026-11-09 | 2026-11-10 |
 |---|---|---|
@@ -119,6 +127,7 @@ api.route.PUT.api-v1-projects-projectId
 | api.public.DELETE.projects-project-id | missing | partial |
 | api.public.GET.experimental-files | missing | partial |
 | api.public.GET.experimental-files-file-id | missing | partial |
+| api.public.GET.experimental-files-file-id-content | missing | partial |
 | api.public.GET.experimental-skills | missing | partial |
 | api.public.GET.experimental-tasks | missing | partial |
 | api.public.GET.experimental-tasks-task-id | missing | partial |
@@ -128,9 +137,14 @@ api.route.PUT.api-v1-projects-projectId
 | api.public.GET.experimental-tasks-task-id-results-result-id-download | missing | partial |
 | api.public.GET.projects | missing | partial |
 | api.public.GET.projects-project-id | missing | partial |
+| api.public.POST.experimental-files | missing | partial |
+| api.public.POST.experimental-files-file-id-finalize | missing | partial |
+| api.public.POST.experimental-files-file-id-parts | missing | partial |
 | api.public.POST.experimental-tasks | missing | partial |
 | api.public.POST.experimental-tasks-task-id-cancel | missing | partial |
 | api.public.POST.experimental-tasks-task-id-messages | missing | partial |
+| api.public.POST.experimental-tasks-task-id-messages-message-id-cancel | missing | partial |
+| api.public.POST.experimental-tasks-task-id-review | missing | partial |
 | api.public.POST.projects | missing | partial |
 | api.public.PUT.projects-project-id | missing | partial |
 | billing.trigger.balance-precheck | missing | partial |
@@ -153,8 +167,8 @@ api.route.PUT.api-v1-projects-projectId
 1. 逐像素对比不在此脚本：UI 行即使被重算也仍是 `partial`，像素/DOM 双门槛在 WP1-c 的 Docker 环境里做（#496 §4.3）。
 2. `ui.page` / `ui.control` 的 1:1 DOM/文本 diff 未做；只能证明路由/控件标签对应关系。
 3. 没有付费账号（U1 未决）：写操作、运行中状态、付费功能没有抓取，相关行只能 `source-insufficient`。
-4. `api.public`：按代码重算后为 18 `partial` / 6 `missing`（B3 剩余 6 个操作见方案 §4 B3）。另有 1 个导出方法不在 24 个抓取操作内：POST /experimental/tasks/[id]/messages/[messageId]（路径与 openapi 不一致，按 `missing` 计）。
+4. `api.public`：按代码重算后为 24 `partial` / 0 `missing`（24/24 已由 B3 落地，契约测试见 `tests/public-api-openapi-contract.test.ts`）。另有 1 个导出方法不在 24 个抓取操作内：PUT /experimental/files/[fileId]/parts/[n]（路径与 openapi 不一致，按 `missing` 计）。
 5. `flags.*`：按 §4 B6 映射后 20 个 replicate 开关有实现文件+测试（`partial`），9 个仍 `missing`，6 个按 D4/第三方观测标 `n/a`；“src 里没有 `NEXT_PUBLIC_*` 字面量”不再等于无实现。
-6. app.query 的 licensed 原始响应不在仓库（只有录制快照和 rea README 的 hash 清单），未录制查询清单（WP6-1）没有产出。
+6. app.query 的 licensed 原始响应不在仓库（只有录制快照和 rea README 的 hash 清单）；未录制查询清单已由 `scripts/apps-query-coverage.mjs` 产出到 `docs/biomni-parity/APP-QUERY-UNCAPTURED-20261110.md`（4 条模板 / 2408 个参数态）。
 7. `billing.trigger`：usage-settlement / per-turn / cost-cap / balance-precheck 四行均为 `partial`——`biomni-cost-guard.ts` + `tests/biomni-cost-guard.test.ts` 覆盖单回合/单会话上限、钱包下限和 HPC 提交前预检；计费触发时机仍是 run-terminal，不是 per-turn 计费。
 8. 上一版 `MANIFEST-20261109-COMPARISON.md` §7 的“公开 API 全部 missing”“WP2-2 尚未合并”“35 个开关大多 missing”是按旧 checkout/旧脚本写的，本版已按代码重算，见 §0 与第 4–7 条。

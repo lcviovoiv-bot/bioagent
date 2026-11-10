@@ -587,7 +587,7 @@ addNew({
   status: "missing",
   test: "",
   confidence: "source-insufficient",
-  notes: "WP6-1 (list every app.query SQL the bundle emits and mark uncaptured ones) is not done: raw licensed responses are external to the repo and only a hash manifest exists.",
+  notes: "WP6-1: scripts/apps-query-coverage.mjs lists every app.query SQL template the bundle emits and records the unmatched ones in docs/biomni-parity/APP-QUERY-UNCAPTURED-20261110.md; only the licensed raw responses stay external to the repo.",
 });
 
 // 2.5 api.public — every captured openapi operation, compared with the
@@ -910,7 +910,7 @@ const FLAG_IMPL = {
   NEXT_PUBLIC_API_URL: {
     files: ["src/app/api/v1/experimental/tasks/route.ts"],
     tests: ["tests/api-key.test.ts"],
-    rationale: "WP7-b: 18/24 openapi operations are exported by src/app/api/v1 route.ts handlers (api.public rows); api-key.test.ts covers the bearer auth + rate limiter every route runs, but the remaining 6 operations are missing and no per-operation contract test exists yet.",
+    rationale: "WP7-b: all 24 openapi operations are exported by src/app/api/v1 route.ts handlers (api.public rows) and tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for each one; api-key.test.ts covers the bearer auth + rate limiter every route runs.",
   },
   NEXT_PUBLIC_DOCS_URL: {
     files: ["src/lib/runtime/capabilities.ts"],
@@ -1295,9 +1295,9 @@ md.push("## 7. 缺口（本脚本不覆盖 / 没证据）", "");
 md.push("1. 逐像素对比不在此脚本：UI 行即使被重算也仍是 `partial`，像素/DOM 双门槛在 WP1-c 的 Docker 环境里做（#496 §4.3）。");
 md.push("2. `ui.page` / `ui.control` 的 1:1 DOM/文本 diff 未做；只能证明路由/控件标签对应关系。");
 md.push("3. 没有付费账号（U1 未决）：写操作、运行中状态、付费功能没有抓取，相关行只能 `source-insufficient`。");
-md.push("4. `api.public`：按代码重算后为 " + statusCount(curApiPublic, "partial") + " `partial` / " + statusCount(curApiPublic, "missing") + " `missing`（B3 剩余 6 个操作见方案 §4 B3）。" + extraMethodsNote);
+md.push("4. `api.public`：按代码重算后为 " + statusCount(curApiPublic, "partial") + " `partial` / " + statusCount(curApiPublic, "missing") + " `missing`（24/24 已由 B3 落地，契约测试见 `tests/public-api-openapi-contract.test.ts`）。" + extraMethodsNote);
 md.push("5. `flags.*`：按 §4 B6 映射后 " + statusCount(curFlags, "partial") + " 个 replicate 开关有实现文件+测试（`partial`），" + statusCount(curFlags, "missing") + " 个仍 `missing`，" + statusCount(curFlags, "n/a") + " 个按 D4/第三方观测标 `n/a`；“src 里没有 `NEXT_PUBLIC_*` 字面量”不再等于无实现。");
-md.push("6. app.query 的 licensed 原始响应不在仓库（只有录制快照和 rea README 的 hash 清单），未录制查询清单（WP6-1）没有产出。");
+md.push("6. app.query 的 licensed 原始响应不在仓库（只有录制快照和 rea README 的 hash 清单）；未录制查询清单已由 `scripts/apps-query-coverage.mjs` 产出到 `docs/biomni-parity/APP-QUERY-UNCAPTURED-20261110.md`（4 条模板 / 2408 个参数态）。");
 md.push("7. `billing.trigger`：usage-settlement / per-turn / cost-cap / balance-precheck 四行均为 `partial`——`biomni-cost-guard.ts` + `tests/biomni-cost-guard.test.ts` 覆盖单回合/单会话上限、钱包下限和 HPC 提交前预检；计费触发时机仍是 run-terminal，不是 per-turn 计费。");
 md.push("8. 上一版 `MANIFEST-20261109-COMPARISON.md` §7 的“公开 API 全部 missing”“WP2-2 尚未合并”“35 个开关大多 missing”是按旧 checkout/旧脚本写的，本版已按代码重算，见 §0 与第 4–7 条。");
 md.push("");
