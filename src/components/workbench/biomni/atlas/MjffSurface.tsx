@@ -4,6 +4,9 @@ import { useMemo, useState } from "react";
 import { MJFF, MJFF_FILTERS, MJFF_PANEL_GROUPS, MJFF_POINTS, MJFF_SUBTITLE } from "./app-data";
 import { MjffTargetDetailPanel, MjffTargetProfile } from "./MjffTargetDetail";
 import { ScatterPlot, type ScatterPoint } from "./ScatterPlot";
+import { At } from "./At";
+import { ATLAS_ZH } from "./atlas-zh";
+import { useI18n } from "@/lib/i18n";
 
 const SCATTER_TITLE_TIP =
   "Experts delivered presentations and engaged in discussions on the top 21 targets before ranking them. Each target was scored in two areas: (1) the level of excitement in advancing the target as a potential therapy for people with PD, and (2) the feasibility of de-risking the plan and making meaningful progress toward development. Scores (30 = high, 0 = low) were averaged across members in each area and then combined to generate the final ranking. Beyond the top 21, targets 22–59 are ordered by Deep Score and the remainder by Light Score. Percentage of dopaminergic neurons expressing the gene in normal substantia nigra (CZI CELLxGENE scRNAseq)";
@@ -45,6 +48,8 @@ function initialGroups(): GroupState[] {
 }
 
 export function MjffSurface() {
+  const { locale } = useI18n();
+  const t = (en: string) => (locale === "en" ? en : (ATLAS_ZH[en] ?? en));
   const [view, setView] = useState<"scatter" | "heatmap">("scatter");
   const [weightsOpen, setWeightsOpen] = useState(false);
   const [detailGene, setDetailGene] = useState<string | null>(null);
@@ -129,7 +134,7 @@ export function MjffSurface() {
               <input
                 className="search-box"
                 id="searchBox"
-                placeholder="Search targets or synonyms..."
+                placeholder={t("Search targets or synonyms...")}
                 type="text"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
@@ -138,7 +143,7 @@ export function MjffSurface() {
                 type="button"
                 className={`col-options-btn${weightsOpen ? " active" : ""}`}
                 id="colOptionsBtn"
-                title="Column Weights"
+                title={t("Column Weights")}
                 onClick={() => setWeightsOpen((open) => !open)}
               >
                 Column Weights
@@ -148,12 +153,12 @@ export function MjffSurface() {
                 className={`scatter-btn${view === "scatter" ? " active" : ""}`}
                 id="scatterBtn"
                 aria-pressed={view === "scatter"}
-                title="Plot the current cohort as any two MJFF columns, on a 2x2 with cohort medians as guides."
+                title={t("Plot the current cohort as any two MJFF columns, on a 2x2 with cohort medians as guides.")}
                 onClick={() => setView((current) => (current === "scatter" ? "heatmap" : "scatter"))}
               >
                 {view === "scatter" ? "Dashboard" : "2×2 View"}
               </button>
-              <div className="legend-inline" aria-label="Heatmap colour key">
+              <div className="legend-inline" aria-label={t("Heatmap colour key")}>
                 <div className="legend-bar">
                   <span className="legend-source t2t">T2T</span>
                   <span>0</span>
@@ -161,7 +166,7 @@ export function MjffSurface() {
                   <span>1</span>
                 </div>
                 <div className="legend-bar">
-                  <span className="legend-source bioagent">BioAgent</span>
+                  <span className="legend-source bioagent"><At en="BioAgent" /></span>
                   <span>0</span>
                   <div className="legend-gradient bioagent" />
                   <span>1</span>
@@ -192,7 +197,7 @@ export function MjffSurface() {
               <tr id="headerRow">
                 <th className="sortable">
                   <div className="col-label-wrap">
-                    <span className="col-label">Target</span>
+                    <span className="col-label"><At en="Target" /></span>
                     <span className="sort-icon">
                       <span className="arrow arrow-up">▲</span>
                       <span className="arrow arrow-down">▼</span>
@@ -275,15 +280,15 @@ export function MjffSurface() {
             <div className="scatter-title">
               <span className="scatter-title-text" title={SCATTER_TITLE_TIP}>
                 <span className="scatter-axis-name">{labelFor(yAxis)}</span>{" "}
-                <span className="scatter-vs">vs</span>{" "}
+                <span className="scatter-vs"><At en="vs" /></span>{" "}
                 <span className="scatter-axis-name">{labelFor(xAxis)}</span>
               </span>
             </div>
-            <div className="scatter-axis-pickers" aria-label="2x2 plot axes">
+            <div className="scatter-axis-pickers" aria-label={t("2x2 plot axes")}>
               <label className="scatter-axis-picker">
                 Y axis
                 <select
-                  aria-label="Choose the vertical axis"
+                  aria-label={t("Choose the vertical axis")}
                   value={yAxis}
                   onChange={(event) => setYAxis(event.target.value)}
                 >
@@ -301,7 +306,7 @@ export function MjffSurface() {
               <label className="scatter-axis-picker">
                 X axis
                 <select
-                  aria-label="Choose the horizontal axis"
+                  aria-label={t("Choose the horizontal axis")}
                   value={xAxis}
                   onChange={(event) => setXAxis(event.target.value)}
                 >
@@ -319,7 +324,7 @@ export function MjffSurface() {
               <button
                 type="button"
                 className="scatter-swap"
-                title="Swap the two axes"
+                title={t("Swap the two axes")}
                 onClick={() => {
                   setYAxis(xAxis);
                   setXAxis(yAxis);
@@ -328,8 +333,8 @@ export function MjffSurface() {
                 Swap axes
               </button>
             </div>
-            <div className="scatter-color-key" role="list" aria-label="Point colour key">
-              <span className="scatter-color-key-label">Point colour — therapeutic direction:</span>
+            <div className="scatter-color-key" role="list" aria-label={t("Point colour key")}>
+              <span className="scatter-color-key-label"><At en="Point colour — therapeutic direction:" /></span>
               {MJFF.colorKey.map((item) => (
                 <span key={item.label} className="scatter-color-key-item" role="listitem">
                   <span className="scatter-color-key-dot" style={{ background: item.color }} />
@@ -365,12 +370,12 @@ export function MjffSurface() {
           id="colOptionsPanel"
           role="dialog"
           aria-modal="true"
-          aria-label="Column Weights"
+          aria-label={t("Column Weights")}
           aria-hidden={!weightsOpen}
         >
           <div className="col-options-header">
-            <h3>Column Weights</h3>
-            <button type="button" className="col-options-close" id="colOptionsClose" aria-label="Close column weights" onClick={() => setWeightsOpen(false)}>
+            <h3><At en="Column Weights" /></h3>
+            <button type="button" className="col-options-close" id="colOptionsClose" aria-label={t("Close column weights")} onClick={() => setWeightsOpen(false)}>
               ×
             </button>
           </div>
