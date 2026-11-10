@@ -90,17 +90,19 @@ describe("invoice profile validation", () => {
     assert.equal(p.invoiceType, "vat_normal");
   });
 
-  it("requires extra fields for 专用发票", () => {
-    assert.throws(
-      () =>
-        validateInvoiceProfile({
-          title: "中南大学",
-          taxId: "12430000444920070C",
-          invoiceType: "vat_special",
-          email: "finance@csu.edu.cn",
-        }),
-      InvoiceError,
-    );
+  it("accepts 专用发票 without the optional company fields", () => {
+    const p = validateInvoiceProfile({
+      title: "中南大学",
+      taxId: "12430000444920070C",
+      invoiceType: "vat_special",
+      email: "finance@csu.edu.cn",
+    });
+    assert.equal(p.invoiceType, "vat_special");
+    assert.equal(p.companyAddress, "");
+    assert.equal(p.bankAccount, "");
+  });
+
+  it("still validates the optional company fields when provided", () => {
     const p = validateInvoiceProfile({
       title: "中南大学",
       taxId: "12430000444920070C",
@@ -112,6 +114,29 @@ describe("invoice profile validation", () => {
       email: "finance@csu.edu.cn",
     });
     assert.equal(p.invoiceType, "vat_special");
+    assert.equal(p.bankAccount, "6228480400000000001");
+    assert.throws(
+      () =>
+        validateInvoiceProfile({
+          title: "中南大学",
+          taxId: "12430000444920070C",
+          invoiceType: "vat_special",
+          companyPhone: "电话",
+          email: "finance@csu.edu.cn",
+        }),
+      InvoiceError,
+    );
+    assert.throws(
+      () =>
+        validateInvoiceProfile({
+          title: "中南大学",
+          taxId: "12430000444920070C",
+          invoiceType: "vat_special",
+          bankAccount: "123",
+          email: "finance@csu.edu.cn",
+        }),
+      InvoiceError,
+    );
   });
 });
 
