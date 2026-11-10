@@ -33,7 +33,7 @@ const FEATURED_ORDER = [
 ];
 
 export function SkillsView() {
-  const locale = "en" as const;
+  const { locale } = useI18n();
   const menuRef = useRef<HTMLDetailsElement>(null);
   const summaryRef = useRef<HTMLElement>(null);
   const [q, setQ] = useState("");
