@@ -1,10 +1,13 @@
 # 解冻遗留积分
 
-SKU 编排（`src/lib/hpc/orchestration.ts`，`biogenius-v1` / chainSteps）会把 Job 标成 `completed` 或 `failed`，但不调用 `settleBill` / `forfeitBill`。积分留在 `UserWallet.frozenFen`。只有取消会解开。这个脚本补上那一次结算，用的就是现有原语：
+`syncJob` → `finalizeTerminalJob` → `closeJobBill` → `settleBill` 已经会结算被轮询到的编排作业。冻结留住，是因为没有人再调用 `syncJob`，或者对话计划经 `confirmA1ChatPlan` 预冻结之后运行时关闭没有发生。`lockChatPlan` 本身不冻结。
+
+这个脚本补上那一次结算：
 
 - `completed`：`settleBill`。实扣 `min(computeFen + tokenFen, frozenFen)`，其余退回可用。不补写流水线标价（编排路径没有记过）。
 - `failed` / `cancelled` / `paused_forfeit` / `abandoned`：`forfeitBill`，`actualFen=0`，整笔冻结退回。
-- `--include-orphaned`：SKU 轨已经下线之后，把仍停在 `queued`/`running` 等、适配器是 `biogenius` 或 `biogenius-v1` 或 `workflowMeta.orchestration` 的作业当成遗留，整笔解冻，并把作业标成 `failed`（`stuck_freeze_released`）。普通仍在跑的天河作业不动。
+- `--include-orphaned`：SKU 轨已经下线、并且 worker 已停之后再用。它会把仍停在 `queued`/`running` 的 `biogenius` 作业整笔解冻，也会把从未启动的对话计划冻结走「未开始即取消」那条关闭（和 `POST /api/agent-runs/:id/cancel` 相同）。已经拿到 worker 租约、或状态是 `running` 的运行不动。
+- 已经终态的 agent-runtime 运行不走 `settleBill`，走 `closeRuntimeBilling`。没有关闭证据时这一笔失败并保持冻结，不会另写一笔钱包。
 
 跳过：`billingAuthority=control`（钱在 Go 账本）、`usage`（Biomni 用量账单，`frozenFen` 为 0，不进钱包冻结）、`agent-runtime`（走运行时关闭协议，不在这里动）。
 

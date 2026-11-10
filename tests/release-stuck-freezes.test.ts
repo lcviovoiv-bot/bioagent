@@ -184,4 +184,77 @@ describe("release stuck freezes", () => {
     assert.equal(third.candidates.some((row) => row.jobId === "job-rel-running"), false);
     await prisma.$disconnect();
   });
+
+  it("lists an unclosed chat-plan freeze and does not settle it with the plain wallet helper", async () => {
+    const prisma = new PrismaClient();
+    const userId = "u-rel-chat";
+    const jobId = "job-rel-chat";
+    await prisma.user.create({
+      data: {
+        id: userId,
+        nickname: userId,
+        orgName: "lab",
+        phone: "13900007701",
+        wallet: { create: { availableFen: 0, frozenFen: 640 } },
+      },
+    });
+    const project = await prisma.project.create({ data: { userId, name: "p" } });
+    await prisma.job.create({
+      data: {
+        id: jobId,
+        userId,
+        projectId: project.id,
+        pipelineId: "biogenius-v1",
+        adapter: "agent-runtime",
+        externalId: "agent-runtime:run-rel-chat",
+        status: "queued",
+        cpus: 1,
+        memMb: 1024,
+        timeSec: 60,
+        bill: {
+          create: {
+            userId,
+            estimateFen: 640,
+            frozenFen: 640,
+            status: "running",
+            billingAuthority: "local",
+          },
+        },
+      },
+    });
+    await prisma.agentRun.create({
+      data: {
+        id: "run-rel-chat",
+        userId,
+        projectId: project.id,
+        status: "queued",
+        engineVersion: "test",
+        idempotencyKey: "k-rel-chat",
+        inputHash: "abc",
+        billingJobId: jobId,
+        budgetJson: "{}",
+      },
+    });
+    await prisma.$disconnect();
+
+    const { planStuckFreezeRelease, applyStuckFreezeRelease } = await import("../src/lib/billing/release-stuck-freezes");
+    const quiet = await planStuckFreezeRelease();
+    assert.equal(quiet.candidates.some((row) => row.jobId === jobId), false);
+    assert.ok(quiet.skipped.some((row) => row.jobId === jobId && row.reason === "chat_plan_unclosed"));
+
+    const plan = await planStuckFreezeRelease({ includeOrphaned: true });
+    const row = plan.candidates.find((item) => item.jobId === jobId);
+    assert.equal(row?.closer, "never_started");
+    assert.equal(row?.mode, "forfeit");
+    assert.equal(row?.chargeFen, 0);
+    const result = await applyStuckFreezeRelease(plan.candidates.filter((item) => item.jobId === jobId));
+    assert.equal(result.applied.length, 0);
+    assert.equal(result.failed.length, 1);
+    const check = new PrismaClient();
+    const wallet = await check.userWallet.findUniqueOrThrow({ where: { userId } });
+    assert.equal(wallet.frozenFen, 640);
+    const bill = await check.taskBill.findFirstOrThrow({ where: { jobId } });
+    assert.equal(bill.status, "running");
+    await check.$disconnect();
+  });
 });

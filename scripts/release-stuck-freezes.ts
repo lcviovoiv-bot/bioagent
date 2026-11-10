@@ -41,6 +41,7 @@ function printPlan(plan: {
     jobId: string;
     jobStatus: string;
     mode: string;
+    closer?: string;
     frozenFen: number;
     chargeFen: number;
     releaseFen: number;
@@ -62,6 +63,7 @@ function printPlan(plan: {
         `job=${row.jobId}`,
         `status=${row.jobStatus}`,
         `mode=${row.mode}`,
+        `closer=${row.closer ?? "wallet"}`,
         `frozen=${row.frozenFen}`,
         `charge=${row.chargeFen}`,
         `release=${row.releaseFen}`,
