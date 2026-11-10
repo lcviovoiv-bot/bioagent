@@ -1,3 +1,12 @@
+import {
+  installCanonicalRuntimeSchema,
+  installSyntheticCloseEvidence,
+  insertRuntimeFundingEpoch,
+  insertRuntimeFundingOrigin,
+  insertRuntimePlanRevision,
+  runtimeFixtureVerifier,
+  type SyntheticTerminalStatus,
+} from "./fixtures/runtime-schema-setup";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
@@ -5,6 +14,12 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
+import { setFundingFixtureResolverForTests } from "../src/lib/agent/runtime/runtime-funding-context";
+const fixtureEnvNames = ["NODE_ENV", "BIOGENIUS_TEST_MODE", "BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE", "DATABASE_URL"] as const;
+const originalFixtureEnv = Object.fromEntries(fixtureEnvNames.map(key => [key, process.env[key]]));
+process.env.NODE_ENV = "test";
+process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
 let appPrisma: import("@prisma/client").PrismaClient;
 let assertRuntimeFunded: typeof import("../src/lib/agent/runtime/billing").assertRuntimeFunded;
 let closeRuntimeBilling: typeof import("../src/lib/agent/runtime/billing").closeRuntimeBilling;
@@ -22,15 +37,28 @@ before(async () => {
   rawDb.exec("PRAGMA user_version=0");
   rawDb.close();
   execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], { env: { ...process.env, DATABASE_URL: dbUrl }, stdio: "pipe" });
+  // `db push` cannot express the canonical CHECK constraints, triggers or the
+  // exact CREATE text the guarded runtime close/funding path re-reads from
+  // sqlite_master; install the reviewed DDL into this owned DB before data.
+  const migrated = new sqlite.DatabaseSync(dbFile);
+  try { installCanonicalRuntimeSchema(migrated); } finally { migrated.close(); }
+  setFundingFixtureResolverForTests(async identity => ({epochId:`fixture-${identity.userId}`,options:{testOnlyVerifier:runtimeFixtureVerifier}}));
   appPrisma = (await import("../src/lib/db")).prisma;
   ({ assertRuntimeFunded, closeRuntimeBilling, fundApprovedRuntime, runtimeCostCeiling, reconcileRuntimeBilling } = await import("../src/lib/agent/runtime/billing"));
 });
 
 after(async () => {
+  setFundingFixtureResolverForTests(undefined);
   await appPrisma.$disconnect().catch(() => undefined);
   const fs = await import("node:fs/promises");
-  await fs.rm(dbFile, { force: true });
-  await fs.rm(`${dbFile}-journal`, { force: true });
+  // Windows can keep the SQLite handle busy for a moment after disconnect;
+  // `maxRetries` only retries when `recursive` is set.
+  await fs.rm(dbFile, { force: true, recursive: true, maxRetries: 20, retryDelay: 100 });
+  await fs.rm(`${dbFile}-journal`, { force: true, recursive: true, maxRetries: 20, retryDelay: 100 });
+  for (const key of fixtureEnvNames) {
+    const previous = originalFixtureEnv[key];
+    if (previous === undefined) delete process.env[key]; else process.env[key] = previous;
+  }
 });
 
 let testSeq = 0;
@@ -47,22 +75,41 @@ async function seed(availableFen = 50000) {
   const plan = await db.analysisPlan.create({
     data: { userId, projectId: project.id, conversationId: null, pipelineId: "biogenius-v1", status: "locked", paramsJson: "{}", cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1, estimateFen: 0 },
   });
+  // The funding-origin trigger requires an active local epoch bound to this
+  // user/project; it is synthetic and exists only in this owned test DB.
+  const epochId = await insertRuntimeFundingEpoch(db, { userId, projectId: project.id });
   return {
-    db, userId, projectId: project.id,
+    db, userId, projectId: project.id, epochId,
     plan: { id: plan.id, pipelineId: "biogenius-v1", projectId: project.id, cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1, paramsJson: "{}" } as Plan,
   };
 }
 
 const req = () => new Request("http://localhost/test");
 
-async function approve(db: PrismaClient, f: { userId: string; projectId: string; plan: Plan }, key: string, maxCostFen: number) {
-  return db.agentRun.create({
+async function approve(db: PrismaClient, f: { userId: string; projectId: string; epochId: string; plan: Plan }, key: string, maxCostFen: number) {
+  // The create route binds the funding origin while the run is still
+  // `waiting_for_approval`, then approval moves it to `approving`; the guarded
+  // runtime funding path refuses a run without that origin binding.
+  const created = await db.agentRun.create({
     data: {
-      userId: f.userId, projectId: f.projectId, status: "approving",
+      userId: f.userId, projectId: f.projectId, planId: f.plan.id, status: "waiting_for_approval",
       engineVersion: "biogenius-biomni-runtime-v1", idempotencyKey: key,
       inputHash: "a".repeat(64), budgetJson: JSON.stringify({ maxCostFen }),
     },
   });
+  await insertRuntimeFundingOrigin(db, { runId: created.id, userId: f.userId, projectId: f.projectId, epochId: f.epochId });
+  await insertRuntimePlanRevision(db, created.id);
+  return db.agentRun.update({ where: { id: created.id }, data: { status: "approving" } });
+}
+
+/**
+ * The trusted financial-close producer is not part of this fixture, so every
+ * close scenario supplies its own synthetic evidence first. Same contract the
+ * reconciler needs from a real producer: one evidence row keyed to the run's
+ * terminal status.
+ */
+async function expectClose(db: PrismaClient, runId: string, terminalStatus: SyntheticTerminalStatus) {
+  await installSyntheticCloseEvidence(db, runId, terminalStatus);
 }
 
 describe("agent-runtime billing bridge", () => {
@@ -72,6 +119,8 @@ describe("agent-runtime billing bridge", () => {
       const run = await approve(f.db, f, `bill-interrupted-${testSeq}`, runtimeCostCeiling(f.plan));
       await fundApprovedRuntime({ runId: run.id, userId: f.userId, plan: f.plan, request: req() });
       await f.db.agentRun.update({ where: { id: run.id }, data: { status: "funding_unknown" } });
+      // The reconciler only terminates an interrupted approval as `failed`.
+      await expectClose(f.db, run.id, "failed");
       await reconcileRuntimeBilling();
       const recovered = await f.db.agentRun.findUniqueOrThrow({ where: { id: run.id } });
       assert.equal(recovered.status, "failed");
@@ -133,6 +182,7 @@ describe("agent-runtime billing bridge", () => {
         const jobId = await fundApprovedRuntime({ runId: run.id, userId: f.userId, plan: f.plan, request: req() });
         const start = new Date(Date.now() - 1000), end = new Date();
         await f.db.agentRun.update({ where: { id: run.id }, data: { status, startedAt: start, endedAt: end } });
+        await expectClose(f.db, run.id, status);
         await closeRuntimeBilling(run.id, status);
         const first = await f.db.userWallet.findUniqueOrThrow({ where: { userId: f.userId } });
         await closeRuntimeBilling(run.id, status);
@@ -182,6 +232,7 @@ describe("agent-runtime billing bridge", () => {
     assert.ok((await f.db.userWallet.findUniqueOrThrow({ where: { userId: f.userId } })).frozenFen > 0);
 
     await f.db.agentRun.update({ where: { id: run.id }, data: { status: "failed" } });
+    await expectClose(f.db, run.id, "failed");
     await closeRuntimeBilling(run.id, "failed");
 
     const wallet = await f.db.userWallet.findUniqueOrThrow({ where: { userId: f.userId } });
@@ -201,13 +252,14 @@ describe("agent-runtime billing bridge", () => {
     const walletBefore = await f.db.userWallet.findUniqueOrThrow({ where: { userId: f.userId } });
     assert.ok(walletBefore.frozenFen > 0);
 
+    await expectClose(f.db, run.id, "completed");
     await closeRuntimeBilling(run.id, "completed");
     await closeRuntimeBilling(run.id, "completed"); // second close must be a no-op
 
     const walletAfter = await f.db.userWallet.findUniqueOrThrow({ where: { userId: f.userId } });
     assert.equal(walletAfter.frozenFen, 0); // the full freeze was consumed by completed work
-    // actualFen (820) exceeds the freeze (817), so the whole freeze is charged and
-    // availableFen is unchanged — the freeze had already moved out of available.
+    // The completed-work close evidence charges the whole freeze, so availableFen
+    // is unchanged: that money had already moved out of available at freeze time.
     assert.equal(walletAfter.availableFen, walletBefore.availableFen);
     const bills = await f.db.taskBill.findMany({ where: { jobId: `ar_${run.id}` } });
     assert.equal(bills.length, 1); // one bill row, no second wallet
