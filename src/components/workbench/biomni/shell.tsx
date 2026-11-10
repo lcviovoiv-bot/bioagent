@@ -39,7 +39,7 @@ import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { useI18n, T } from "@/lib/i18n";
-import { uploadFiles, type UploadedFile } from "@/lib/uploads/client";
+import { describeDuplicates, uploadFiles, type UploadedFile } from "@/lib/uploads/client";
 import { MAX_SMILES_LENGTH, moleculePromptBlock, sanitizeSmiles } from "@/lib/runtime/molecule-input";
 import { BIOMNI_LAYOUT } from "./layout-spec";
 
@@ -428,21 +428,29 @@ export function DriveFileRow({
   time,
   onPreview,
   active = false,
+  fileId,
+  highlighted = false,
 }: {
   name: string;
   time: string;
   onPreview?: () => void;
   /** 当前正在 /files 预览的文件：高亮该行，让云盘栏和右侧文件详情保持同步 */
   active?: boolean;
+  /** 记录 id：内容去重命中后按它定位并滚动到这一行。 */
+  fileId?: string;
+  /** 刚被顶到云盘最前的那一行：短暂描边，说明「东西在这儿，不是没上传」。 */
+  highlighted?: boolean;
 }) {
   const { t } = useI18n();
   return (
     <div
       className={cn(
-        "group ml-2 flex cursor-grab items-center gap-2 rounded-md px-3 py-1.5 hover:bg-accent/50",
+        "group ml-2 flex cursor-grab items-center gap-2 rounded-md px-3 py-1.5 transition-colors hover:bg-accent/50",
         active && "bg-accent/60",
+        highlighted && "bg-accent/70 ring-1 ring-primary",
       )}
       data-active={active ? "true" : undefined}
+      data-file-id={fileId}
     >
       {fileIconFor(name)}
       <span className="min-w-0 flex-1 truncate text-sm">{name}</span>
@@ -636,6 +644,8 @@ export function Composer({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
+  /** 内容与云盘已有文件相同：说明「没有新增条目」，否则看起来像没上传。 */
+  const [uploadNotice, setUploadNotice] = useState("");
   const [moleculeOpen, setMoleculeOpen] = useState(false);
   const [moleculeValue, setMoleculeValue] = useState("");
   const [moleculeError, setMoleculeError] = useState("");
@@ -649,10 +659,12 @@ export function Composer({
       }
       setUploading(true);
       setUploadError("");
+      setUploadNotice("");
       try {
         const result = await uploadFiles(candidates);
         if (result.uploaded.length) {
           setUploadError("");
+          setUploadNotice(describeDuplicates(result.uploaded));
           onFilesUploaded?.(result.uploaded);
           await onFilesChanged?.();
         }
@@ -800,6 +812,11 @@ export function Composer({
                     {uploadError && (
                       <span className="truncate text-xs text-rose-600" title={uploadError}>
                         {uploadError}
+                      </span>
+                    )}
+                    {uploadNotice && (
+                      <span className="truncate text-xs text-muted-foreground" title={uploadNotice} role="status">
+                        {uploadNotice}
                       </span>
                     )}
                     {autoModeAvailable ? (
