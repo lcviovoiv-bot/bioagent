@@ -604,7 +604,15 @@ export async function runZhisheng(input: {
             query: q,
             attachmentIds: input.attachmentIds,
             conversationId: conv.id,
-          }).catch(() => ({ staged: [], skipped: [], maxBytes: kernelInputMaxBytes() }));
+          }).catch((error) => {
+            // Per-file failures are reported through `skipped`; reaching this
+            // catch means the selection/staging itself broke. Keep the turn
+            // alive, but never lose the only evidence of why it had no inputs.
+            console.error("a1_kernel_staging_failed", {
+              code: error instanceof Error ? error.name + ":" + error.message.slice(0, 120) : typeof error,
+            });
+            return { staged: [], skipped: [], maxBytes: kernelInputMaxBytes() };
+          });
           stagedInputs = staging.staged;
           skippedInputs = staging.skipped;
           kernelInputLimit = staging.maxBytes;

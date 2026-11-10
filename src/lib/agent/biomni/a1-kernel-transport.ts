@@ -129,18 +129,34 @@ export function kernelA1Config(env: NodeJS.ProcessEnv = process.env): KernelA1Tr
 export const DEFAULT_KERNEL_INPUT_MAX_BYTES = KERNEL_INPUT_MAX_BYTES;
 
 export function kernelInputMaxBytes(env: NodeJS.ProcessEnv = process.env): number {
+  // One shared rule with services/biomni-worker/a1_kernel_server.py, because
+  // both processes read the same BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES: the value
+  // must be plain decimal digits. Anything else is ignored (the 64 MiB cap
+  // still applies) and a value above the cap is clamped, never raised. Before
+  // this, the kernel refused to start on a value the client silently ignored,
+  // so one typo could take the kernel down while the app kept running.
   const raw = env.BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES?.trim();
-  if (!raw) return DEFAULT_KERNEL_INPUT_MAX_BYTES;
+  if (!raw || !/^\d+$/.test(raw)) return DEFAULT_KERNEL_INPUT_MAX_BYTES;
   const value = Number(raw);
   if (!Number.isSafeInteger(value) || value <= 0) return DEFAULT_KERNEL_INPUT_MAX_BYTES;
   return Math.min(value, KERNEL_INPUT_MAX_BYTES);
 }
 
+/**
+ * Why a selected input did not reach the execution environment.
+ *
+ * - `too_large`: over this turn's ceiling; the user has to split or subset it.
+ * - `upload_failed`: the chunked upload did not complete (network/kernel 5xx).
+ * - `verify_failed`: the bytes no longer match the stored sha256.
+ * - `invalid_name`: the sanitized name cannot be a kernel data_lake entry.
+ */
+export type KernelSkippedReason = "too_large" | "upload_failed" | "verify_failed" | "invalid_name";
+
 /** One selected input that could not be loaded, with the reason to report. */
 export type KernelSkippedInput = {
   name: string;
   size: number;
-  reason: "too_large";
+  reason: KernelSkippedReason;
 };
 
 export type KernelStagedInputs = {
@@ -245,20 +261,49 @@ export async function stageKernelProjectFiles(
       skipped.push({ name: file.name, size, reason: "too_large" });
       continue;
     }
-    const name = file.name.replace(/[^A-Za-z0-9._-]/g, "_");
-    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(name)) continue;
-    let bytes: Buffer;
-    try {
-      bytes = await readFile(blobPath(file.relPath.split("/")));
-    } catch {
-      continue;
-    }
-    const digest = createHash("sha256").update(bytes).digest("hex");
-    if (digest !== file.sha256) throw new Error("a1_kernel_input_digest_mismatch");
-    await uploadKernelInputBytes(config, conversationId, name, bytes, { fetchImpl: options?.fetchImpl });
-    staged.push(name);
+    // One bad file must not erase the others: a failed chunk upload used to
+    // throw out of this loop and the caller's catch turned the whole turn into
+    // `staged: []`, so every other input vanished with no notice.
+    const result = await stageOneKernelInput(
+      config,
+      conversationId,
+      { name: file.name, size, sha256: file.sha256 },
+      () => readFile(blobPath(file.relPath.split("/"))),
+      { fetchImpl: options?.fetchImpl },
+    );
+    if (result.status === "staged") staged.push(result.name);
+    else skipped.push({ name: file.name, size, reason: result.reason });
   }
   return { staged, skipped, maxBytes };
+}
+
+/**
+ * Stage exactly one input. Returns a skipped reason instead of throwing, so the
+ * caller can report this file and keep the rest of the turn's inputs.
+ */
+export async function stageOneKernelInput(
+  config: KernelA1TransportConfig,
+  conversationId: string,
+  input: { name: string; size: number; sha256: string },
+  readBytes: () => Promise<Buffer>,
+  options?: { fetchImpl?: typeof fetch; chunkBytes?: number },
+): Promise<{ status: "staged"; name: string } | { status: "skipped"; reason: KernelSkippedReason }> {
+  const name = input.name.replace(/[^A-Za-z0-9._-]/g, "_");
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(name)) return { status: "skipped", reason: "invalid_name" };
+  let bytes: Buffer;
+  try {
+    bytes = await readBytes();
+  } catch {
+    return { status: "skipped", reason: "upload_failed" };
+  }
+  const digest = createHash("sha256").update(bytes).digest("hex");
+  if (digest !== input.sha256) return { status: "skipped", reason: "verify_failed" };
+  try {
+    await uploadKernelInputBytes(config, conversationId, name, bytes, options);
+  } catch {
+    return { status: "skipped", reason: "upload_failed" };
+  }
+  return { status: "staged", name };
 }
 
 /**
@@ -325,6 +370,22 @@ export function shouldAppendDeliveryRequirement(query: string, attachmentCount =
   return ARTIFACT_REQUEST_RE.test(text) || BARE_ARTIFACT_DEMAND_RE.test(text);
 }
 
+/** One clause per skip reason, shared by the facts block and the user notice. */
+function skippedInputClause(input: KernelSkippedInput, maxBytes: number): string {
+  switch (input.reason) {
+    case "too_large":
+      return `文件过大，未载入执行环境（${formatBytes(input.size)}，本轮上限 ${formatBytes(maxBytes)}）`;
+    case "upload_failed":
+      return `传输失败，未载入执行环境（${formatBytes(input.size)}）`;
+    case "verify_failed":
+      return `文件校验失败，未载入执行环境（${formatBytes(input.size)}）`;
+    case "invalid_name":
+      return "文件名不允许，未载入执行环境";
+    default:
+      return "未载入执行环境";
+  }
+}
+
 /**
  * Facts block for inputs that were selected but not loaded. Must contain the
  * exact sentence 文件过大，未载入执行环境; the same fact is appended to the
@@ -334,10 +395,7 @@ export function describeSkippedKernelInputs(skipped: KernelSkippedInput[], maxBy
   if (!skipped.length) return "";
   return [
     "【未载入执行环境的输入文件】",
-    ...skipped.map(
-      (input) =>
-        `- ${input.name}：文件过大，未载入执行环境（${formatBytes(input.size)}，本轮上限 ${formatBytes(maxBytes)}）。不要假设已读取该文件。`,
-    ),
+    ...skipped.map((input) => `- ${input.name}：${skippedInputClause(input, maxBytes)}。不要假设已读取该文件。`),
   ].join("\n");
 }
 
@@ -346,10 +404,10 @@ export function formatSkippedKernelInputNotice(skipped: KernelSkippedInput[], ma
   if (!skipped.length) return "";
   return [
     "【输入文件提示】",
-    ...skipped.map(
-      (input) =>
-        `- ${input.name}：文件过大，未载入执行环境（${formatBytes(input.size)}，上限 ${formatBytes(maxBytes)}），本轮回答未使用该文件。`,
-    ),
+    ...skipped.map((input) => {
+      const retry = input.reason === "upload_failed" ? "，可重试" : "";
+      return `- ${input.name}：${skippedInputClause(input, maxBytes)}，本轮回答未使用该文件${retry}。`;
+    }),
   ].join("\n");
 }
 

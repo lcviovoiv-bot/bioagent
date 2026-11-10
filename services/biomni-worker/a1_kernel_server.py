@@ -51,10 +51,53 @@ _MAX_BODY = 1_000_000
 # downward only); chunked upload keeps each HTTP body under _MAX_BODY.
 MAX_INPUT_BYTES = 64 * 1024 * 1024
 MAX_INPUT_CHUNK_BYTES = 1024 * 1024
+_INPUT_MAX_ENV = "BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES"
 _CONVERSATIONS_DIR = "conversations"
 _CONVERSATION_ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,119}\Z")
 _INPUT_NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}\Z")
 _SHA256_RE = re.compile(r"[0-9a-f]{64}\Z")
+
+
+def _input_max_bytes_from_env(raw: "str | None") -> int:
+    """Parse BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES with the client's rule.
+
+    src/lib/agent/biomni/a1-kernel-transport.ts (`kernelInputMaxBytes`) is the
+    other reader of this shared variable. Both sides now agree: plain decimal
+    digits only, anything else is ignored with a warning, and a value above the
+    64 MiB cap is clamped rather than refused. The kernel used to raise
+    KernelServerDisabled here, so a typo the client silently ignored stopped the
+    kernel while the app kept serving.
+    """
+    if raw is None:
+        return MAX_INPUT_BYTES
+    text = raw.strip()
+    if not text.isdigit():
+        print(
+            f"[a1-kernel] ignoring invalid {_INPUT_MAX_ENV}={raw!r}; using {MAX_INPUT_BYTES} bytes",
+            file=sys.stderr,
+        )
+        return MAX_INPUT_BYTES
+    significant = text.lstrip("0") or "0"
+    if len(significant) > 9:
+        print(
+            f"[a1-kernel] {_INPUT_MAX_ENV} above the {MAX_INPUT_BYTES}-byte cap; clamping to the cap",
+            file=sys.stderr,
+        )
+        return MAX_INPUT_BYTES
+    value = int(significant)
+    if value <= 0:
+        print(
+            f"[a1-kernel] ignoring non-positive {_INPUT_MAX_ENV}={raw!r}; using {MAX_INPUT_BYTES} bytes",
+            file=sys.stderr,
+        )
+        return MAX_INPUT_BYTES
+    if value > MAX_INPUT_BYTES:
+        print(
+            f"[a1-kernel] {_INPUT_MAX_ENV}={value} above the {MAX_INPUT_BYTES}-byte cap; clamping to the cap",
+            file=sys.stderr,
+        )
+        return MAX_INPUT_BYTES
+    return value
 
 
 class KernelServerDisabled(RuntimeError):
@@ -99,14 +142,8 @@ class KernelServerConfig:
             raise KernelServerDisabled("a1_kernel_timeout_invalid") from None
         if not 1 <= timeout_seconds <= 3600:
             raise KernelServerDisabled("a1_kernel_timeout_invalid")
-        raw_input_max = source.get("BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES")
-        input_max_bytes = MAX_INPUT_BYTES
-        if raw_input_max is not None:
-            if not re.fullmatch(r"\d{1,9}", raw_input_max.strip()):
-                raise KernelServerDisabled("a1_kernel_input_max_bytes_invalid")
-            input_max_bytes = int(raw_input_max.strip())
-            if not 1 <= input_max_bytes <= MAX_INPUT_BYTES:
-                raise KernelServerDisabled("a1_kernel_input_max_bytes_invalid")
+        raw_input_max = source.get(_INPUT_MAX_ENV)
+        input_max_bytes = _input_max_bytes_from_env(raw_input_max)
         try:
             agent_options = kernel.KernelAgentOptions.from_env(source)
         except ValueError as error:
