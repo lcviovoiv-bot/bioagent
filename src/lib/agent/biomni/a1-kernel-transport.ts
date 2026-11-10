@@ -73,6 +73,17 @@ const KERNEL_VALUES = new Set(["upstream", "1", "true", "biomni-a1-upstream"]);
 export const KERNEL_INPUT_CHUNK_BYTES = 512 * 1024;
 /** A5-b: server-side per-file cap; the kernel enforces the same ceiling. */
 export const KERNEL_INPUT_MAX_BYTES = 64 * 1024 * 1024;
+/**
+ * Biomni parity: 1 MiB is the ceiling for *inlining* a file's bytes into a
+ * prompt or job payload (`_serialize_job_input` base64-inlines a file and
+ * refuses above 1 MiB, telling the user to place it under `/mnt/results/` or
+ * `/mnt/user-uploads/` instead). A file that already lives in the execution
+ * environment is referenced by path and is not subject to that number.
+ * Staging here is the path-reference equivalent: bytes are uploaded once into
+ * the conversation's kernel directory and the turn only names the basenames,
+ * so the applicable ceiling is the kernel's own per-file cap, not 1 MiB.
+ */
+export const KERNEL_INLINE_INPUT_MAX_BYTES = 1024 * 1024;
 
 /** Default is off; only an explicit env value selects the kernel. */
 export function kernelA1Enabled(env: NodeJS.ProcessEnv = process.env): boolean {
@@ -106,13 +117,16 @@ export function kernelA1Config(env: NodeJS.ProcessEnv = process.env): KernelA1Tr
 }
 
 /**
- * Per-turn input ceiling. A5-a keeps 1 MiB until A5-b's streaming upload path
- * decides the real ceiling; operators can raise it with
- * BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES (clamped to A5-b's 64 MiB server cap).
- * Files above the ceiling are reported to the model and the user instead of
- * being dropped silently.
+ * Per-turn staging ceiling. It defaults to the kernel's own per-file cap
+ * (`KERNEL_INPUT_MAX_BYTES`, A5-b), because staging uploads the bytes into the
+ * conversation directory and the turn only passes basenames — the same shape as
+ * Biomni's mount-path reference. Biomni's 1 MiB is an *inline* ceiling and
+ * applies to `KERNEL_INLINE_INPUT_MAX_BYTES` below, not here. Operators can
+ * lower it with BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES; the value is clamped to the
+ * server cap. Files above the ceiling are reported to the model and the user
+ * instead of being dropped silently.
  */
-export const DEFAULT_KERNEL_INPUT_MAX_BYTES = 1024 * 1024;
+export const DEFAULT_KERNEL_INPUT_MAX_BYTES = KERNEL_INPUT_MAX_BYTES;
 
 export function kernelInputMaxBytes(env: NodeJS.ProcessEnv = process.env): number {
   const raw = env.BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES?.trim();
@@ -389,7 +403,10 @@ export async function describeKernelInputs(projectId: string, names: string[]): 
     orderBy: { createdAt: "desc" },
     select: { name: true, relPath: true, size: true },
   });
-  const maxBytes = kernelInputMaxBytes();
+  // Q4 inlines the head of the file into the prompt, so it uses Biomni's 1 MiB
+  // inline ceiling rather than the staging ceiling: a larger file is still
+  // staged and readable by code, it just gets no verbatim head here.
+  const maxBytes = KERNEL_INLINE_INPUT_MAX_BYTES;
   const seen = new Set<string>();
   const lines: string[] = [];
   for (const row of rows) {

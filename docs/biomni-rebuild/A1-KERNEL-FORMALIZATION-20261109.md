@@ -533,3 +533,35 @@
 | `npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/a1-kernel-transport.test.ts` | `tests 10 / pass 10 / fail 0`（含新增分块上传 2 例） |
 
 **Not claimed**：未运行真实内核服务、provider 模型、live-smoke、proto-e2e；未部署任何 unit；未做 A5 第 0 步的 ssh 只读核查；未清理 `biomni-a1` 上旧的共享 data_lake（等待 O10 用户决定）；A5-a 的附件选择/事实块/交付要求规则不在本 PR。
+
+## 16. 输入上限对齐 Biomni（2026-11-10）
+
+### 16.1 问题
+
+用户上传 2.2 MiB 的 `airway_rawcounts.csv`，回答里出现“文件过大，未载入执行环境（2.2 MiB，上限 1.0 MiB）”。1 MiB 来自 A5-a 的占位默认值 `DEFAULT_KERNEL_INPUT_MAX_BYTES`，当时注释写“A5-b 的流式上传路径决定真实上限”；A5-b（#548）已把服务端单文件上限做成 64 MiB，但 TS 侧默认值没跟着改，于是 2.2 MiB 在**上传前**就被判超限。
+
+### 16.2 Biomni 的实际上限
+
+| 项 | Biomni 原平台 | 依据 |
+|---|---|---|
+| 内联上限 | 1 MiB | `_serialize_job_input`：非 mount 前缀的输入 base64 内联 `{filename,type,content}`，超过 1 MiB 提示复制到 `/mnt/results/` 或 `/mnt/user-uploads/` |
+| 已挂载/已落盘文件 | 不受 1 MiB 限制，传 mount 引用 `{filename,type,path}` | `ASYNC_INPUT_MOUNT_PREFIXES` 分支 |
+
+即：1 MiB 只约束**把字节塞进 prompt/job 载荷**，文件一旦在执行环境里就按路径引用。
+
+### 16.3 我们的对应关系与修改
+
+- 内核暂存（`stageKernelProjectFiles` → 分块 `/input` → 回合只传 basename）是 Biomni 的 **mount 引用**等价物，不是内联，因此不应套用 1 MiB。
+- `DEFAULT_KERNEL_INPUT_MAX_BYTES` 改为 `KERNEL_INPUT_MAX_BYTES`（64 MiB，即内核自己的单文件上限）；`BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES` 仍可下调，超过 64 MiB 被 clamp（新增用例覆盖）。
+- 新增 `KERNEL_INLINE_INPUT_MAX_BYTES = 1 MiB`，只用于 Q4 事实块把前 5 行**内联**进 prompt（`describeKernelInputs`）。大于 1 MiB 的文件照样暂存、代码可读，只是不贴逐字前几行——与 Biomni 的“内联/引用”二分一致。
+- 超出 64 MiB 时行为不变：事实块与回答仍写“文件过大，未载入执行环境（…，上限 64.0 MiB）”，不静默跳过。
+
+### 16.4 验证
+
+| 命令 | 结果 |
+|---|---|
+| `npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/a5-kernel-chat-quality.test.ts` | `tests 34 / pass 34 / fail 0` |
+| `npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/a1-kernel-transport.test.ts` | `tests 10 / pass 10 / fail 0` |
+| `npx tsc --noEmit` | 见 PR |
+
+**Not claimed**：未用 2.2 MiB 真实文件跑 live 内核；未部署；生产 `bioagent.cloud` 仍是旧构建，需按发布文档重新部署后才生效。
