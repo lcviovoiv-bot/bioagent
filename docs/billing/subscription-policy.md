@@ -34,7 +34,7 @@ Five points equal one fen-equivalent, matching the reference's 10x ratio and
 reach the plan allowance, new analysis runs are refused with
 `daily_usage_limit_reached` until the local midnight reset; chat remains
 available. `assertProConcurrency` caps active analysis runs at 1 (Free) or 3
-(Pro). HPC pull agents claim `Job.priority = 10` (Pro) before default-0 jobs.
+(Pro). HPC pull agents claim `JobPriority = 10` (Pro) before default-0 jobs.
 
 The reference offers a paid-balance queue jump. BioAgent does not implement an
 automatic wallet fallback: the prepaid wallet and the subscription allowance

@@ -16,14 +16,6 @@ const sqlPath = join(here, "..", "prisma", "sql", "20261110_pro_subscription.sql
 
 const prisma = new PrismaClient();
 try {
-  const columns = await prisma.$queryRawUnsafe('PRAGMA table_info("Job")');
-  if (!columns.some((column) => column.name === "priority")) {
-    await prisma.$executeRawUnsafe('ALTER TABLE "Job" ADD COLUMN "priority" INTEGER NOT NULL DEFAULT 0');
-    console.log("added Job.priority");
-  } else {
-    console.log("Job.priority already present");
-  }
-
   const statements = readFileSync(sqlPath, "utf8")
     .split(/\r?\n/)
     .filter((line) => !line.trim().startsWith("--"))

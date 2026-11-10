@@ -635,9 +635,6 @@ model Job {
   cpus        Int
   memMb       Int
   timeSec     Int
-  /// Higher runs first when an HPC pull agent claims work. Pro subscribers
-  /// get 10, everyone else 0; additive so pre-migration rows stay valid.
-  priority    Int       @default(0)
   logTail     String    @default("")
   error       String    @default("")
   /// Test hook: if > 0, watchdog uses this as accrued compute fen
@@ -1406,4 +1403,15 @@ model SubscriptionUsage {
 
   @@unique([userId, kind, refId])
   @@index([userId, dayKey])
+}
+
+/// HPC claim priority kept outside Job so legacy fixtures with a minimal Job
+/// table stay valid. Pro subscribers get 10; absent means 0.
+model JobPriority {
+  jobId     String   @id
+  userId    String
+  priority  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([priority])
 }

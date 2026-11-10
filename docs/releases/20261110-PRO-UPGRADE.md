@@ -15,7 +15,7 @@
    - 生产环境 `LIVE_PAYMENTS=1`，使用已配置的支付宝/微信商户号。
 
 3. **订阅与权益**
-   - 新增 `ProCheckout`、`ProSubscription`、`SubscriptionUsage` 三张表，`Job.priority` 一列；
+   - 新增 `ProCheckout`、`ProSubscription`、`SubscriptionUsage`、`JobPriority` 四张表；
    - 付款回调（`creditVerifiedNotify`）与沙箱确认路径均识别 Pro 订单，开通 30/365 天，**不**把订阅款计入钱包余额；
    - 续订从当前 `endsAt` 顺延；
    - `GET /api/pro/subscription` 返回套餐、到期日与当日用量。
@@ -29,7 +29,7 @@
 
 5. **准入限制**
    - 新分析任务：日额度用尽后拒绝到次日重置（`daily_usage_limit_reached`）；并发 1（Free）/ 3（Pro）；
-   - HPC 拉取代理优先领取 `Job.priority=10` 的 Pro 任务；
+   - HPC 拉取代理优先领取 `JobPriority=10` 的 Pro 任务；
    - 与 Biomni 的差别：未实现付费插队队列；预付钱包与订阅额度保持分离，文档已写明。
 
 ## 部署步骤（腾讯云 `1.117.65.211`）
@@ -72,5 +72,5 @@ sudo systemctl restart biogenius biogenius-gateway
 1. `sudo -u biogenius git -C /opt/biogenius/app reset --hard <previous-sha>`；
 2. `npx prisma generate`；
 3. 解压上一步的 `.next` 备份；
-4. 数据库新增表可保留（旧代码不读），无需删除；`Job.priority` 有默认值，旧代码可忽略；
+4. 数据库新增表可保留（旧代码不读），无需删除；`JobPriority` 与 `Job.priority` 均有默认值或不被旧代码读取；
 5. `systemctl restart biogenius biogenius-gateway`，按上表复测。

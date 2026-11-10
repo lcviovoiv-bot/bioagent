@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { agentAuthorized, agentIdAllowed, agentTokenConfigured } from "@/lib/hpc/agent-auth";
 import { getPipeline, pipelineRuntimePin } from "@/lib/pipelines/catalog";
 import { logAgentEvent } from "@/lib/hpc/agent-channel";
+import { getJobPriorities } from "@/lib/billing/pro-subscription";
 
 type ClaimBody = {
   agentId?: string;
@@ -141,8 +142,13 @@ export async function POST(req: Request) {
       OR: [{ agentLeaseUntil: null }, { agentLeaseUntil: { lt: now } }],
     },
     include: { plan: { select: { paramsJson: true } } },
-    orderBy: [{ priority: "desc" }, { createdAt: "asc" }],
+    orderBy: { createdAt: "asc" },
     take: maxJobs * 3,
+  });
+  const priorities = await getJobPriorities(candidates.map((job) => job.id));
+  candidates.sort((left, right) => {
+    const delta = (priorities.get(right.id) ?? 0) - (priorities.get(left.id) ?? 0);
+    return delta !== 0 ? delta : left.createdAt.getTime() - right.createdAt.getTime();
   });
 
   for (const candidate of candidates) {

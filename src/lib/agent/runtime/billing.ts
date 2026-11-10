@@ -115,8 +115,15 @@ export async function fundApprovedRuntime(input: {
       id: jobId, userId: input.userId, projectId: input.plan.projectId, planId: input.plan.id,
       pipelineId: input.plan.pipelineId, adapter: "agent-runtime", externalId: `agent-runtime:${input.runId}`,
       status: "queued", workflowStage: "confirm", workflowMetaJson: JSON.stringify(metadata),
-      cpus: input.plan.cpus, memMb: input.plan.memMb, timeSec: input.plan.timeSec, priority,
+      cpus: input.plan.cpus, memMb: input.plan.memMb, timeSec: input.plan.timeSec,
     } });
+    if (priority > 0) {
+      await tx.jobPriority.upsert({
+        where: { jobId },
+        create: { jobId, userId: input.userId, priority },
+        update: { priority },
+      });
+    }
     await tx.agentRun.update({ where: { id: run.id }, data: { billingJobId: jobId } });
   });
   if (alreadyFunded) return jobId;

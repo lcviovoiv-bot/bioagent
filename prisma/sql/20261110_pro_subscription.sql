@@ -43,3 +43,11 @@ CREATE TABLE IF NOT EXISTS "SubscriptionUsage" (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS "SubscriptionUsage_userId_kind_refId_key" ON "SubscriptionUsage"("userId", "kind", "refId");
 CREATE INDEX IF NOT EXISTS "SubscriptionUsage_userId_dayKey_idx" ON "SubscriptionUsage"("userId", "dayKey");
+
+CREATE TABLE IF NOT EXISTS "JobPriority" (
+  "jobId" TEXT NOT NULL PRIMARY KEY,
+  "userId" TEXT NOT NULL,
+  "priority" INTEGER NOT NULL DEFAULT 0,
+  "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS "JobPriority_priority_idx" ON "JobPriority"("priority");

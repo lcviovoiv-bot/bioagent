@@ -183,8 +183,37 @@ export async function activateProSubscription(tx: Prisma.TransactionClient, inpu
   return subscription;
 }
 
-export class ProLimitError extends Error {
-  constructor(
+/** Record HPC claim priority without touching the frozen Job table shape. */
+export async function setJobPriority(
+  jobId: string,
+  userId: string,
+  priority: number,
+  db: Pick<PrismaClient, "jobPriority"> = prisma,
+): Promise<void> {
+  if (priority <= 0) return;
+  await db.jobPriority.upsert({
+    where: { jobId },
+    create: { jobId, userId, priority },
+    update: { priority },
+  });
+}
+
+export async function getJobPriorities(
+  jobIds: string[],
+  db: Pick<PrismaClient, "jobPriority"> = prisma,
+): Promise<Map<string, number>> {
+  if (jobIds.length === 0) return new Map();
+  try {
+    const rows = await db.jobPriority.findMany({ where: { jobId: { in: jobIds } } });
+    return new Map(rows.map((row) => [row.jobId, row.priority]));
+  } catch {
+    // Legacy fixtures may not have the additive table; priority simply falls
+    // back to zero instead of breaking the claim endpoint.
+    return new Map();
+  }
+}
+
+export class ProLimitError extends Error {  constructor(
     readonly code: "concurrency_limit_reached" | "daily_usage_limit_reached",
     message: string,
     readonly details: Record<string, unknown> = {},

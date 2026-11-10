@@ -7,7 +7,7 @@ import { createHash } from "crypto";
 import { join, sep } from "path";
 import { prisma } from "@/lib/db";
 import { closeJobBill, freezeForPlanConfirm } from "@/lib/billing/plan-confirm-freeze";
-import { recordSubscriptionUsage, getActiveProSubscription, PRO_HPC_PRIORITY } from "@/lib/billing/pro-subscription";
+import { recordSubscriptionUsage, getActiveProSubscription, PRO_HPC_PRIORITY, setJobPriority } from "@/lib/billing/pro-subscription";
 import { tickWatchdog } from "@/lib/billing/watchdog";
 import { closeOrganizationUsage, reserveOrganizationUsage } from "@/lib/organizations/usage";
 import { preflightReferenceBindings } from "@/lib/references/registry";
@@ -779,9 +779,9 @@ export async function confirmAndSubmit(
         cpus: plan.cpus,
         memMb: plan.memMb,
         timeSec: plan.timeSec,
-        priority: hpcPriority,
       },
     });
+    if (hpcPriority > 0) await setJobPriority(jobId, userId, hpcPriority);
     await appendExecutionLedger({
       jobId,
       phase: "submit",
