@@ -44,7 +44,14 @@ before(async () => {
 
 after(async () => {
   await prisma.$disconnect().catch(() => undefined);
-  await rm(dbRoot, { recursive: true, force: true });
+  // Windows may keep the SQLite handle busy for a moment after disconnect.
+  for (let attempt = 0; ; attempt++) {
+    try { await rm(dbRoot, { recursive: true, force: true }); break; }
+    catch (error) {
+      if (attempt >= 5 || (error as NodeJS.ErrnoException).code !== "EBUSY") break;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+  }
 });
 
 function userRequest(url: string, token?: string, init: RequestInit = {}) {
@@ -55,6 +62,20 @@ function userRequest(url: string, token?: string, init: RequestInit = {}) {
 
 function params(organizationId: string) {
   return { params: Promise.resolve({ organizationId }) };
+}
+
+/**
+ * A real storage outage in this owned database, not a monkey-patched Prisma
+ * delegate: the success audit runs inside the route's transaction, so a
+ * top-level `prisma.organizationAuditEvent` stub would never be reached.
+ */
+async function withAuditOutage<T>(operation: () => Promise<T>): Promise<T> {
+  await prisma.$executeRawUnsafe("CREATE TRIGGER wb02_audit_outage BEFORE INSERT ON OrganizationAuditEvent BEGIN SELECT RAISE(ABORT,'audit down'); END");
+  try {
+    return await operation();
+  } finally {
+    await prisma.$executeRawUnsafe("DROP TRIGGER IF EXISTS wb02_audit_outage");
+  }
 }
 
 let seq = 0;
@@ -327,17 +348,11 @@ describe("organization scoped API acceptance (WB-AUDIT-06)", () => {
 
   it("allowed read with audit outage returns 503 audit_unavailable (never raw error)", async () => {
     const { db, orgA, ownerAToken } = await seed();
-    const create = prisma.organizationAuditEvent.create;
-    const findUnique = prisma.organizationAuditEvent.findUnique;
     try {
-      prisma.organizationAuditEvent.create = async () => { throw new Error("audit down"); };
-      prisma.organizationAuditEvent.findUnique = async () => { throw new Error("audit down"); };
-      const res = await getSummary(userRequest(`/api/organizations/${orgA.id}/summary`, ownerAToken), params(orgA.id));
+      const res = await withAuditOutage(() => getSummary(userRequest(`/api/organizations/${orgA.id}/summary`, ownerAToken), params(orgA.id)));
       assert.equal(res.status, 503);
       assert.deepEqual(await res.json(), { error: "audit_unavailable" });
     } finally {
-      prisma.organizationAuditEvent.create = create;
-      prisma.organizationAuditEvent.findUnique = findUnique;
       await db.$disconnect();
     }
   });
@@ -346,18 +361,9 @@ describe("organization scoped API acceptance (WB-AUDIT-06)", () => {
     const { db, orgA, uids, ownerAToken } = await seed();
     const orgCountBefore = await prisma.organization.count();
     const memberCountBefore = await prisma.organizationMember.count();
-    const create = prisma.organizationAuditEvent.create;
-    const findUnique = prisma.organizationAuditEvent.findUnique;
-    try {
-      prisma.organizationAuditEvent.create = async () => { throw new Error("audit down"); };
-      prisma.organizationAuditEvent.findUnique = async () => { throw new Error("audit down"); };
-      // allowed 读取触发成功审计路径，审计故障 → 503，但不得改写组织/成员行。
-      const res = await getSummary(userRequest(`/api/organizations/${orgA.id}/summary`, ownerAToken), params(orgA.id));
-      assert.equal(res.status, 503);
-    } finally {
-      prisma.organizationAuditEvent.create = create;
-      prisma.organizationAuditEvent.findUnique = findUnique;
-    }
+    // allowed 读取触发成功审计路径，审计故障 → 503，但不得改写组织/成员行。
+    const res = await withAuditOutage(() => getSummary(userRequest(`/api/organizations/${orgA.id}/summary`, ownerAToken), params(orgA.id)));
+    assert.equal(res.status, 503);
     // 哨兵：故障注入后隔离库中的 seed 数据仍完整（组织/成员关系未被破坏）。
     assert.equal(await prisma.organization.count(), orgCountBefore);
     assert.equal(await prisma.organizationMember.count(), memberCountBefore);
