@@ -1,5 +1,6 @@
 "use client";
 
+import { useI18n } from "@/lib/i18n";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -40,6 +41,7 @@ function relativeTime(value: string) {
 }
 
 export function ProjectTasksView({ projectId }: { projectId: string }) {
+  const { locale } = useI18n();
   const router = useRouter();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
@@ -118,7 +120,7 @@ export function ProjectTasksView({ projectId }: { projectId: string }) {
                 onClick={() => router.push("/workbench/t/" + encodeURIComponent(task.conversationId))}
                 className="grid w-full grid-cols-[minmax(0,1fr)_140px_140px_210px] items-center gap-3 border-b border-border px-4 py-4 text-left text-sm transition-colors hover:bg-muted/30"
               >
-                <span className="truncate">{task.title || "Untitled Session"}</span>
+                <span className="truncate">{task.title || (locale === "en" ? "Untitled Session" : "未命名会话")}</span>
                 <span>
                   <span className={cn("inline-flex rounded-full px-2.5 py-1 text-xs", task.done ? "bg-muted text-muted-foreground" : "bg-[#fbedd8] text-[#a55a1b]")}>
                     {task.done ? "Idle" : "Attention"}

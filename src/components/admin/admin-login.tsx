@@ -71,7 +71,7 @@ export function AdminLogin({ forbidden = false }: { forbidden?: boolean }) {
         </div>
         <div className="max-w-md">
           <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
-            Operations Console
+            运维控制台
           </p>
           <h1 className="mt-4 text-3xl font-semibold leading-tight tracking-tight">
             一个后台，
