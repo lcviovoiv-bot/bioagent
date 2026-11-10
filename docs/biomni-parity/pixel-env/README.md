@@ -539,3 +539,38 @@ node scripts/pixel-diff/compare.mjs --baseline "${S}\baseline" --current "${S}\c
 - 像素环境里的**侧栏数据**：参照截图侧栏有会话和云盘文件，而本机 `db:reset` 的
   seed 是空的。只做像素抓取时可以按 `src/lib/biomni/captured-sessions/` 的归档 fixture
   灌入确定性数据（不改生产 seed），并在报告 note 里写明数据来源。
+
+### 14.6 2026-11-10 复跑：Docker Desktop 不可用，改用 GCP Docker
+
+- 本机 Docker Desktop 4.91.0 起不来：`docker info` 连不上
+  `npipe:////./pipe/dockerDesktopLinuxEngine`；`com.docker.backend.exe.log` 报
+  `initializing engine paths: getting WSL CLI image path: cannot find registry key
+  "SOFTWARE\\Docker Inc.\\Docker Desktop"`，`wsl.exe --version` 退出 1。`HKLM`/`HKCU`
+  下该键都不存在，恢复要重装 Docker Desktop/WSL，不在本任务范围。
+- 替代路径（已实测 3/3 抓取成功）：在 GCP 主机 `ubuntu@1.117.65.211`（Docker 29.6.1）
+  用同一 Dockerfile 构建并运行镜像；本机 dev server 用
+  `ssh -R 127.0.0.1:43127:127.0.0.1:43127` 暴露给容器，容器 `--network host`
+  访问 `http://127.0.0.1:43127`。生产机内存小，运行加
+  `--memory=1400m --memory-swap=2800m --cpus=1.5`，避免影响生产服务。
+- 构建加速：该主机访问 `deb.debian.org` 只有 ~26KB/s。临时用本地 `Dockerfile.gcp`
+  把 `/etc/apt/sources.list.d/debian.sources` 换成 `mirrors.cloud.tencent.com`
+  （不改仓库 Dockerfile；镜像内包版本与指纹一致）。Playwright 会先试
+  `playwright.azureedge.net` 超时，再回落 `playwright-akamai.azureedge.net` 成功。
+- **fonts.conf 修复**：原文件的 XML 注释里有 `--font-render-hinting` /
+  `--disable-lcd-text`，XML 注释不允许连续两个连字符，fontconfig 报
+  `not well-formed (invalid token)` 并**忽略整份配置**（字体别名与去 hinting 从未生效）。
+  已改注释措辞；重建后 `check-env` 的 `font-sans` 解析到 `Noto Sans CJK SC`。
+  这会改变当前侧渲染，跨轮（含 #568）的报告不能直接混比。
+- **tab 动作修复**：`action-overrides.json` 在 click 前加
+  `waitFor [role=tablist]` + `wait 3000ms`。实测 `pipelines.tab-modules` 从
+  「默认 tab 的重复截图」（controls 51 / nodes 328）变成真实 modules 页
+  （controls 59 / nodes 733）。
+- **`PipelinesView` 对齐归档类名**（本轮）：容器/header/tabs 的垂直节奏、`260px`
+  列表、卡片英文描述、输入输出底色、文档链接位置、拓扑文案、空「相关分析」块，
+  以及 modules 页签的说明卡 + 搜索行 + `<details>` 卡片。`tab-pipelines`
+  11.00% → **8.88%**，`tab-modules` 12.21% → **10.80%**。
+- 结果与归因见 `docs/biomni-parity/pixel-reports/20261110-post569/report.md`。
+  结论：布局已与参照扫描线一致，剩余 8.9% 主要是 **Windows 基线 vs Linux
+  容器的字体换行差异**（§10.1）与侧栏数据缺失；且索引基线没有运行时 DOM
+  metrics，`compare.mjs` 按「两项必须同时满足」**不可能返回 0**，补齐路径见该
+  报告 §5/§6。
