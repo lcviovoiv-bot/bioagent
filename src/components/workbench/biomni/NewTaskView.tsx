@@ -143,6 +143,65 @@ const CAPABILITIES = [
   },
 ];
 
+/** 能力卡片中文文案；键为卡片 id，缺省时回落到英文原文。 */
+const CAPABILITY_ZH: Record<string, { tag: string; title: string; desc: string }> = {
+  "antibody-developability-humanization": {
+    tag: "分子设计",
+    title: "抗体可开发性与人源化",
+    desc: "评估抗体与纳米抗体序列的风险位点、免疫原性与人源化程度。",
+  },
+  "pooled-crispr-screens": {
+    tag: "转录组学",
+    title: "混合 CRISPR 筛选",
+    desc: "Perturb-seq / CROP-seq 单细胞筛选分析。",
+  },
+  "signature-reversal-lincs": {
+    tag: "多组学",
+    title: "特征逆转（连接图谱）",
+    desc: "寻找能逆转疾病表达特征的扰动（LINCS L1000）。",
+  },
+  "survival-and-clinical-outcomes": {
+    tag: "多组学",
+    title: "生存与临床结局",
+    desc: "Kaplan–Meier、Cox 回归与风险分层。",
+  },
+  "tissue-expression-specificity-safety": {
+    tag: "药物发现",
+    title: "组织表达特异性与安全性",
+    desc: "看靶点在各组织（GTEx / HPA）的表达，评估特异性与在靶安全性。",
+  },
+  "target-prioritization": {
+    tag: "药物发现",
+    title: "靶点优先级（scRNA-seq）",
+    desc: "结合遗传证据做端到端疾病分析，排出靶点优先级。",
+  },
+  "gene-constraint-analysis": {
+    tag: "基因组与遗传学",
+    title: "基因约束分析",
+    desc: "用 gnomAD 的 LOEUF 与 pLI 标出功能缺失不耐受的基因。",
+  },
+  "wes-variant-calling": {
+    tag: "基因组与遗传学",
+    title: "全外显子变异检测",
+    desc: "用 GATK 与 DeepVariant 检出胚系变异。",
+  },
+  "sarek-variant-pipeline": {
+    tag: "基因组与遗传学",
+    title: "Sarek 变异流程",
+    desc: "跑 nf-core/sarek，含 samplesheet 校验与计划确认。",
+  },
+  "variant-calling-from-sequencing": {
+    tag: "基因组与遗传学",
+    title: "测序数据变异检测",
+    desc: "从 FASTQ / BAM 检出变异（GATK / DeepVariant），输出 VCF。",
+  },
+  "experimental-design-statistics": {
+    tag: "实验设计",
+    title: "实验设计与统计",
+    desc: "把握度分析、样本量、批次设计与多重检验校正。",
+  },
+};
+
 /** 2026-11-09 target state: these three cards are the /new default；其余卡片（含三张必留卡片）保留在数据里，可通过搜索/随机到达。 */
 const DEFAULT_CAPABILITY_IDS = [
   "tissue-expression-specificity-safety",
@@ -297,6 +356,15 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
       ? filtered
       : [...CAPABILITIES].sort(() => Math.random() - 0.5)
   ).slice(0, 3);
+
+  // 中文模式替换卡片文案；没有译文的卡片保持英文。
+  const localizedRotated =
+    locale === "en"
+      ? rotated
+      : rotated.map((c) => {
+          const zh = CAPABILITY_ZH[c.id];
+          return zh ? { ...c, ...zh } : c;
+        });
 
   return (
     <div className="flex h-full flex-col bg-background">
@@ -540,7 +608,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
               {capOpen && (
                 <>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                    {rotated.map((c) => (
+                    {localizedRotated.map((c) => (
                       <button
                         key={c.id}
                         type="button"

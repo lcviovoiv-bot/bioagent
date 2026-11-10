@@ -26,9 +26,9 @@ export const CATEGORY_ZH: Record<string, string> = {
 /** 技能简介中文版，键为 skills-index.ts 里的 id。 */
 export const SKILL_DESC_ZH: Record<string, string> = {
   "bulk-omics-clustering":
-    "用于对 bulk 转录组、蛋白质组或代谢组矩阵的样本或特征做聚类，识别由数据驱动的分组与模式。",
+    "用于对 bulk 转录组、蛋白质组或代谢组的矩阵做样本或特征聚类，找出数据驱动的分组与模式。",
   "clinicaltrials-landscape":
-    "通过 ClinicalTrials.gov API v2 按疾病、研究目的、干预类型、试验分期、状态或申办方，圈定一组边界清晰的注册试验记录并绘制全景，覆盖范围可审计留痕。不用于穷尽式的靶点开发、资产或企业管线盘点。",
+    "通过 ClinicalTrials.gov API v2 圈定一组边界清晰的注册试验：按疾病、研究目的、干预类型、分期、状态或申办方筛选，并留下可审计的覆盖来源。不用于穷举式盘点靶点开发、资产或企业管线。",
   "flow-cytometry-analysis":
     "用于流式、质谱、CyTOF 或光谱细胞术 FCS 文件的自动化分析。覆盖采集与溢漏质控、补偿、arcsinh/logicle 变换、宽松的门控（含对照信息）、FlowSOM/CATALYST 聚类、免疫表型注释、跨样本定量、人工门控对账与 diffcyt 差异丰度分析。",
   "literature-preclinical":
@@ -40,47 +40,47 @@ export const SKILL_DESC_ZH: Record<string, string> = {
   "tissue-expression-specificity":
     "用于判断人源靶点在哪些组织表达，并评估基于表达量的在靶安全性。整合 GTEx 与 Human Protein Atlas 组织谱，排序高基线器官，计算组织特异性/tau 与跨图谱一致性，标注重要器官风险；接受基因符号、Ensembl ID 或 UniProt 编号。",
   "adme-ml-modeling":
-    "用于基于有标注的检测表，审计、训练、评估、保存并应用单终点小分子体外 ADME 监督模型。覆盖溶解度、渗透性、清除率、结合、转运体、CYP、hERG 或 BBB 等终点；含防泄漏的时间/骨架切分评估、截尾值处理、校准不确定度、适用域判定与模型包打分。",
+    "用于从带标注的检测表训练、评估、保存并应用单终点的小分子体外 ADME 模型，覆盖溶解度、渗透性、清除率、结合、转运体、CYP、hERG、BBB 等终点。含防泄漏的时间/骨架切分评估、删失值处理、校准后的不确定性、适用域判定与模型包打分。",
   "antibody-developability-humanization":
     "用于评估或人源化已有的 mAb、IgG、Fv、scFv、VHH 或纳米抗体序列。覆盖序列风险位点与可开发性、MHC-II/HLA-DR 免疫原性、CDR 移植到人源胚系、框架回复突变与人源化程度评分。",
   "binder-antibody-design":
-    "用于针对某个靶点（给定 PDB 结构或 UniProt ID）设计全新的蛋白/多肽结合物、mini-binder、抗体、纳米抗体、scFv 或 VHH。覆盖 RFdiffusion/RFantibody 骨架生成、ProteinMPNN 序列设计、共折叠验证、界面打分、表位命中率与候选排序。",
+    "用于针对某个靶点（给 PDB 结构或 UniProt ID）设计全新的蛋白/多肽结合物、mini-binder、抗体、纳米抗体、scFv 或 VHH。覆盖 RFdiffusion/RFantibody 骨架生成、ProteinMPNN 序列设计、共折叠验证、界面打分、表位命中与候选排序。",
   "binding-affinity-ml-model":
-    "用于基于 ChEMBL 的 IC50、Ki 或 Kd 数据训练并如实基准测试靶点特异的小分子亲和力/活性模型，含 QSAR、指纹、GNN 或 DeepPurpose 等方法；随后对外部化合物做筛选或重定位，寻找新的靶点活性骨架，并做骨架切分与适用域检验。",
+    "用于基于 ChEMBL 的 IC50、Ki、Kd 数据训练靶点特异的亲和力/活性模型，并做诚实的基准测试，涵盖 QSAR、指纹、GNN 与 DeepPurpose。随后对外部化合物做筛选或重定位，寻找新的靶点活性骨架，并检查骨架切分与适用域。",
   "bulk-rnaseq-counts-to-de-deseq2":
-    "用于对 bulk RNA-seq 原始基因计数矩阵运行 DESeq2 差异表达，含标准化、对比设计与差异结果导出。",
+    "用于在 bulk RNA-seq 原始基因计数矩阵上跑 DESeq2 差异表达，含标准化、对比设计与差异结果导出。",
   "cancer-cohort-genomics":
-    "用于统计基因在各癌种或队列中的突变、扩增、缺失或合并体细胞变异频率。覆盖 cBioPortal、TCGA、MSK-IMPACT，支持泛癌比较、突变热点、等位基因分布与跨队列配对分析。",
+    "用于统计基因在各癌种或队列中的突变、扩增、缺失或合并的体细胞变异频率。覆盖 cBioPortal、TCGA、MSK-IMPACT、泛癌比较、突变热点、等位基因分布，以及配对跨队列分析。",
   "cell-cell-communication":
-    "用于从 scRNA-seq 数据推断并可视化配体—受体信号与细胞间通讯网络，采用 CellChat v2。",
+    "用于从 scRNA-seq 数据推断并可视化配体—受体信号与细胞间通讯网络，底层用 CellChat v2。",
   "cell-surface-antigen-discovery":
-    "用于发现并排序肿瘤选择性、抗体可及的细胞表面抗原，服务于 ADC、CAR-T、双抗/T 细胞衔接器或放射性配体项目。整合单细胞肿瘤表达、表面拓扑、正常组织 HPA 安全性、可成药性与已知抗原对照。",
+    "用于发现并排序肿瘤选择性、抗体可及的细胞表面抗原，服务于 ADC、CAR-T、双特异/T 细胞衔接器与放射配体项目。整合单细胞肿瘤表达、表面拓扑、正常组织 HPA 安全性、可成药性与已知抗原对照。",
   "cell-therapy-car-design":
-    "用于端到端的 scFv 型 CAR 设计，并结合对 T 细胞中混合型功能缺失 CRISPR-KO 增殖/适应性筛选的再分析。覆盖 MAGeCK 命中提名、DepMap 核查、第二代 CAR 架构、密码子优化 ORF，以及基于已验证 scFv 的慢病毒 GenBank 构件。",
+    "用于端到端的 scFv 型 CAR 设计，并联动分析 T 细胞中混合型功能缺失 CRISPR-KO 增殖/适应度筛选。覆盖 MAGeCK 命中提名、DepMap 核查、二代 CAR 架构、密码子优化 ORF，以及基于已验证 scFv 的慢病毒 GenBank 构件。",
   "cell-therapy-qc-scorecard":
-    "用于对 CAR-T、CAR-NK、iPSC 衍生或原代细胞等细胞治疗产品做 scRNA-seq 批次质控、放行检测或批次比对。按身份/纯度、残余多能性、脱靶谱系、成熟度与技术质量打分，给出绿/黄/红结论。",
+    "用于对 CAR-T、CAR-NK、iPSC 衍生或原代细胞等细胞治疗产品做 scRNA-seq 批次质控、放行检测或批次比较。按身份/纯度、残余多能性、脱靶谱系、成熟度与技术质量打分，给出绿/黄/红结论。",
   "chembl-hit-series-sar-docking":
-    "对任一蛋白靶点已知的 ChEMBL 命中做分诊：按活性与效率打分，聚类成化学系列，在系列内做 SAR（MCS、R 基团），用 Vina 对代表配体做对接，输出 PDF 报告与可交互 HTML 数据附录。起点是实验测定的 ChEMBL 生物活性，而非化合物库，也不做检测干扰筛查。触发场景：命中分诊、命中扩展、筛选命中、化学系列、SAR、基于靶点的分诊。",
+    "对任一蛋白靶点的 ChEMBL 已知命中做分诊：按活性与效率打分，聚成化学系列，在系列内做 SAR（MCS、R 基团），用 Vina 对接代表配体，输出 PDF 报告与可交互 HTML 数据附录。起点是实验测得的 ChEMBL 生物活性，不是化合物库，也不做检测干扰筛查。",
   "chip-atlas-diff-analysis":
-    "用于分组比较 ChIP-seq、ATAC-seq、DNase-seq 或亚硫酸氢盐测序实验，并通过 ChIP-Atlas 识别差异峰区或差异甲基化区域。",
+    "用于分组比较 ChIP-seq、ATAC-seq、DNase-seq 或亚硫酸氢盐测序实验，并通过 ChIP-Atlas 找出差异峰区或差异甲基化区域。",
   "chip-atlas-peak-enrichment":
     "用于检验给定基因组区域在 ChIP-Atlas 公共 ChIP-seq 峰集上的富集情况。",
   "chip-atlas-target-genes":
-    "用于从公共 ChIP-seq 实验中，检索 ChIP-Atlas 为某转录因子预计算的靶基因。",
+    "用于从公共 ChIP-seq 实验中取回 ChIP-Atlas 为某个转录因子预算好的靶基因。",
   "clinical-trial-design-simulation":
-    "用于对两臂确证性临床试验做样本量估算、把握度计算、模拟或方案比较，终点支持生存、二分类或连续型。支持固定与适应性设计、期中监测、无效性、富集、样本量再估算，并验证把握度、I 类错误/FWER、时长与期望样本量。",
+    "用于两臂确证性临床试验的样本量、把握度计算、模拟与方案比较，终点支持生存、二分类与连续型。覆盖固定设计与适应性设计、中期监测、无效性、富集、样本量再估计，并校验把握度、I 类错误/FWER、试验时长与期望样本量。",
   "clinical-variant-allelic-series":
-    "用于构建基因层面的临床等位基因系列，或按变异/残基划分的可操作性图谱。整合 ClinVar 与 CIViC，回答哪些突变致病、可干预或可成药，输出突变全景、棒棒糖图、证据等级与治疗矩阵。",
+    "用于构建基因层面的临床等位系列，或按变异/残基划分的可操作性图谱。整合 ClinVar 与 CIViC，回答哪些突变致病、可干预或可成药，输出突变全景、棒棒糖图、证据等级与治疗矩阵。",
   "coexpression-network":
     "用于从 RNA-seq 数据构建基因共表达网络，识别模块、模块—性状关系与枢纽基因。",
   "consensus-disease-signature":
-    "用于从多个 bulk RNA-seq 或芯片队列中推导跨研究一致的疾病表达特征。结合队列级差异表达与随机效应元分析、方向一致性检验、对照组敏感性检查、通路富集，输出核心上调/下调基因集。",
+    "用于从多个 bulk RNA-seq 或芯片队列推导跨研究一致的疾病表达特征。把队列级差异表达与随机效应元分析结合，做方向一致性检验、对照组敏感性检查、通路富集，输出核心上调/下调基因集。",
   "deconvolution-bulk-rnaseq":
-    "用于借助带注释的单细胞参考，估计 bulk RNA-seq 中的细胞类型占比，并检验组间或时间点间的组成差异。支持 BayesPrism、DWLS，可选 MuSiC/Bisque，并给跨方法一致性。",
+    "用于借助带注释的单细胞参考估计 bulk RNA-seq 中的细胞类型占比，并检验组间或时间点间的组成差异。支持 BayesPrism、DWLS，可选 MuSiC/Bisque，并给出跨方法一致性。",
   "direction-of-effect-concordance":
-    "用于判断某个治疗靶点应被抑制还是激活。整合人类遗传学、CRISPR/功能筛选、药物机制与小鼠表型，给出「激活 vs 抑制」的共识结论及置信度与矛盾标记；适用于激动剂/拮抗剂、LoF 保护/有害、靶点方向性等问题。",
+    "用于判断某个治疗靶点该抑制还是激活。整合人类遗传学、CRISPR/功能筛选、药物机制与小鼠表型，给出「激活 vs 抑制」的共识结论，附置信度与矛盾标记。",
   "disease-progression-longitudinal":
-    "用于从纵向多组学或重复测量组学数据重建疾病进展轨迹、时间状态与患者异质性。",
+    "用于从纵向多组学或重复测量数据重建疾病进展轨迹、时间状态与患者异质性。",
   "drug-bioactivity-chembl":
     "用于从 ChEMBL 刻画化合物的活性、结合亲和力与靶点选择性，或为某靶点排序化合物。接受化合物名、ChEMBL ID 或 SMILES；覆盖 IC50/Ki/Kd 检测数据整理、在靶与脱靶活性、选择性窗口与靶点家族谱。",
   "drug-repurposing-indication-expansion":
