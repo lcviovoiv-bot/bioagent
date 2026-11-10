@@ -38,7 +38,7 @@ export const SKILL_DESC_ZH: Record<string, string> = {
   "rnaseq-fastq-to-counts":
     "用于把 bulk RNA-seq 原始 FASTQ 或 SRA/ENA/GEO 编号转成可直接做差异表达的基因计数矩阵，支持 STAR 或 Salmon/tximport。覆盖 reads 质控、参考索引构建、链特异性判断、单样本与合并计数，可在本地或 HPC 执行。",
   "tissue-expression-specificity":
-    "用于判断人源靶点在哪些组织表达，并评估基于表达量的在靶安全性。整合 GTEx 与 Human Protein Atlas 组织谱，排序高基线器官，计算组织特异性/tau 与跨图谱一致性，标注重要器官风险；接受基因符号、Ensembl ID 或 UniProt 编号。",
+    "用于确定人类靶点在哪些组织表达，并评估基于表达的在靶安全性。整合 GTEx 与 Human Protein Atlas 的组织谱，排序高基线器官，计算组织特异性/tau 与跨图谱一致性，标出重要器官风险；接受基因符号、Ensembl ID 或 UniProt 编号。",
   "adme-ml-modeling":
     "用于从带标注的检测表训练、评估、保存并应用单终点的小分子体外 ADME 模型，覆盖溶解度、渗透性、清除率、结合、转运体、CYP、hERG、BBB 等终点。含防泄漏的时间/骨架切分评估、删失值处理、校准后的不确定性、适用域判定与模型包打分。",
   "antibody-developability-humanization":
@@ -160,45 +160,45 @@ export const SKILL_DESC_ZH: Record<string, string> = {
   "protein-structure-prediction":
     "用于从序列、FASTA、基因名或 UniProt 编号预测蛋白或复合物的三维结构，底层可用 AlphaFold2、Boltz-2、Chai-1 或 ESMCFold2。返回 PDB/CIF、逐残基 pLDDT、pTM、置信区间与 UniProt 结构域摘要，并支持显式要求的跨方法比较。",
   "rare-disease-case-prioritization":
-    "用于针对单个病例对既有的罕见病—基因假设做优先级排序，运行确定性的、失败即拦断的证据门控级联，为每个假设标注明确证据状态，含矛盾点、缺失证据代码、弃权说明、来源追溯与可选的再分析差异。",
+    "用于针对单个病例，对既有的罕见病致病基因假设排序：跑一条确定性、失败即拒（fail-closed）的证据门控链路，为每个假设标注明确的证据状态，附矛盾点、缺失证据码、弃权、来源，以及可选的重分析差异。",
   "real-world-evidence":
-    "用于在结构化 EHR 或理赔数据上运行可配置的真实世界证据队列研究。覆盖基于诊断编码的队列构建、Table 1、治疗模式、Kaplan-Meier/地标生存、受 EPV 约束的 Cox 模型，以及从 MIMIC-IV 适配到其他疾病或数据集。",
+    "用于在结构化 EHR 或理赔数据上做可配置的真实世界证据队列研究。覆盖按诊断编码建队列、Table 1、治疗模式、Kaplan-Meier/landmark 生存、受 EPV 约束的 Cox 模型，以及从 MIMIC-IV 迁移到其他疾病或数据集。",
   "scaffold-and-ring-systems-analysis":
-    "用于在小分子数据集（SMILES 的 CSV/TSV/SMI）中找出骨架或环系并统计出现频次。骨架分析覆盖完整核心框架：Bemis-Murcko、通用 Bemis-Murcko 或常见核心片段；环系分析覆盖稠合或螺环环集、通用环系或单个环。返回频次排序表、逐分子归属与结构网格图。不用于匹配分子对、R 基团 SAR、聚类或性质预测。",
+    "用于找出小分子数据集（SMILES 的 CSV/TSV/SMI）中的骨架或环系，并统计各自出现频次。骨架分析覆盖整个核心框架：Bemis-Murcko、泛化 Bemis-Murcko 或公共核心片段；环系分析覆盖稠环/螺环集合、泛化环系或单个环。返回排序频次表、逐分子归属与结构网格。不用于 MMP、R 基团 SAR、聚类或性质预测。",
   "scatac-multiome-analysis":
-    "用于 scATAC-seq、snATAC-seq 或 10x Multiome 染色质可及性数据（fragments 或 Cell Ranger ATAC/ARC 输出）：fragments 优先的质控、LSI 聚类、MACS3 峰重召回、基因活性与差异可及性。对配对的 RNA+ATAC Multiome，额外提供配对与基因组一致性门控、带模态权重的 WNN 联合嵌入、整合指标与含重复的差异丰度分析。非配对/对角 RNA+ATAC 或 CITE-seq 会转到多模态整合技能。",
+    "用于分析 scATAC-seq、snATAC-seq 或 10x Multiome 的染色质可及性（fragments 或 Cell Ranger ATAC/ARC 输出）：以 fragments 优先的质控、LSI 聚类、MACS3 峰重定位、基因活性与差异可及性。配对的 RNA+ATAC Multiome 另加配对与基因组身份校验、带模态权重的 WNN 联合嵌入、整合指标与考虑重复的差异丰度。非配对的 RNA+ATAC 或 CITE-seq 转给多模态整合技能。",
   "scrna-disease-drug-discovery":
-    "用于面向疾病的端到端 scRNA-seq 分析，整合细胞状态、差异表达与人类遗传学证据来排序治疗靶点。",
+    "用于以疾病为焦点的端到端 scRNA-seq 分析，整合细胞状态、差异表达与人类遗传证据，排出治疗靶点优先级。",
   "scrna-trajectory-inference":
-    "用于从 scRNA-seq 推断分化或疾病轨迹，含伪时间、分支结构、RNA velocity、终末状态与细胞命运概率。",
+    "用于从 scRNA-seq 推断分化或疾病轨迹，含拟时序、分支结构、RNA velocity、终末状态与细胞命运概率。",
   "scrnaseq-scanpy-core-analysis":
-    "用于用 Python 的 Scanpy 完成 scRNA-seq 全流程分析，从原始计数与质控，到标准化、整合、聚类、标记基因检测、细胞类型注释与可视化。",
+    "用于在 Python 中用 Scanpy 做完整的 scRNA-seq 分析，从原始 counts 与质控到标准化、整合、聚类、标记基因检测、细胞类型注释与可视化。",
   "scrnaseq-seurat-core-analysis":
-    "用于用 R 的 Seurat 完成 scRNA-seq 全流程分析，从原始计数与质控，到标准化、整合、聚类、标记基因检测、细胞类型注释与可视化。",
+    "用于在 R 中用 Seurat 做完整的 scRNA-seq 分析，从原始 counts 与质控到标准化、整合、聚类、标记基因检测、细胞类型注释与可视化。",
   "sgrna-design":
-    "用于为敲除、CRISPRi 或 CRISPRa 查找或设计 CRISPR guide RNA，支持 SpCas9、SaCas9 或 Cas12a。优先采用实验验证过的 Addgene/文献 guide，其次为 CRISPick 与基于规则的设计，覆盖人、小鼠、大鼠等物种的阵列式或混合型筛选。",
+    "用于为敲除、CRISPRi 或 CRISPRa 查找或设计 CRISPR guide RNA，支持 SpCas9、SaCas9 或 Cas12a。优先用 Addgene/文献中已验证的 guide，其次 CRISPick 与基于规则的设计，覆盖人、小鼠、大鼠等物种的阵列式或混合筛选。",
   "signature-response-enrichment":
-    "用于检验治疗失败的患者是否保留了更高的特定基因特征活性。对治疗中各时间点做 GSVA 相对基线的变化，在终点比较应答者与非应答者，并在独立 bulk 转录组队列中检验方向性重复。",
+    "用于检验治疗失败的患者是否保留了更高的特定基因特征活性。在治疗中各时间点跑 GSVA 的基线变化，比较终点时的应答者与非应答者，并在独立 bulk 转录组队列中检查方向一致性。",
   "signature-reversal-lincs":
-    "当需要把一个上调/下调基因特征、差异表达结果或 GEO/CREEDS 特征拿到 LINCS L1000/Connectivity Map（CMap）中查询、以寻找能逆转或模拟它的小分子时使用。覆盖连接性评分、可重复性、阳性对照与 MOA/靶点/临床分期注释；接受自定义特征，也包含未上市化合物。",
+    "用于把上调/下调基因特征、差异结果或 GEO/CREEDS 特征拿到 LINCS L1000/Connectivity Map 上查询，找出能逆转或模拟该特征的小分子。覆盖连接性打分、可重复性、阳性对照与 MOA/靶点/临床阶段注释；接受自定义特征，也包含未上市化合物。",
   "single-cell-census-query":
-    "用于在 CZ CELLxGENE Census 中查询一组基因在各类细胞中的表达，或基于公开单细胞图谱做供体水平的伪 bulk 疾病 vs 对照差异表达。为某组织中的基因产出细胞类型表达与病例对照证据。",
+    "用于在 CZ CELLxGENE Census 中查询一组基因在各细胞类型的表达，或基于公共单细胞图谱做供体水平的假 bulk 疾病—对照差异表达。产出某组织内这些基因的细胞类型表达与病例对照证据。",
   "single-cell-multimodal-integration":
-    "整合配对 CITE-seq（RNA + 抗体衍生标签），含模态特异的质控、dsb 或 CLR 的 ADT 标准化、Seurat WNN、可选 totalVI、聚类、注释与含重复的差异丰度。配对的 RNA+ATAC 请转到 scatac-multiome-analysis；不受支持的非配对或嵌合设计会直接停止。",
+    "用于整合配对的 CITE-seq（RNA + 抗体衍生标签）：按模态分别质控、dsb 或 CLR 归一化 ADT、Seurat WNN、可选 totalVI、聚类、注释与考虑重复的差异丰度。配对的 RNA+ATAC 转给 scatac-multiome-analysis；不受支持的非配对或嵌合设计直接停下。",
   "spatial-transcriptomics":
-    "由显式清单与文件特征判别 Visium 或 Xenium，输入含糊时停止。运行保留的 Visium spot 质控、聚类与空间可变基因流程；为 Xenium 增加转录本与阴性对照质控及分割评估；跨平台共用生态位、SVG、含重复的差异表达与假设级细胞通讯。适用于端到端分析 10x Visium 或 Xenium 空间转录组。",
+    "根据明确的 manifest 与文件特征判断是 Visium 还是 Xenium，输入模糊时停下。跑既有的 Visium spot 质控、聚类与空间可变基因流程；Xenium 另加转录本与阴性对照质控及分割评估。跨平台共享 niches、SVG、考虑重复的差异表达与假设层面的 CCI。适用于 10x Visium 或 Xenium 空间转录组的端到端分析。",
   "survival-analysis-clinical":
     "用于临床时间—事件分析，含 Kaplan-Meier 曲线、log-rank 检验、Cox 比例风险回归、协变量与风险分层。",
   "target-tractability-druggability":
-    "用于评估人源靶点是否可成药以及哪种治疗模式最可行。整合 Open Targets 可成药性、已知药物、DepMap 必需性、安全性、结构口袋检测，以及小分子、抗体或降解剂的证据；适用于可成药口袋或模式选择类问题。",
+    "用于评估某个人类靶点是否可成药、哪种模态最可行。整合 Open Targets 可成药性、已知药物、DepMap 必需性、安全性、结构口袋检测，以及小分子、抗体或降解剂的证据。",
   "targeted-degrader-design":
-    "用于为某蛋白设计并计算分诊异双功能 PROTAC 或靶向降解剂。覆盖 CRBN/VHL E3 选择、弹头与出口向量、连接子枚举、RDKit 组装、bRo5/ADMET 打分、对接、候选排序与可选的 ternary 复合物建模。",
+    "用于为某个蛋白设计并计算分诊异双功能 PROTAC 或靶向降解剂。覆盖 CRBN/VHL 的 E3 选择、warhead 与出口向量、linker 枚举、RDKit 组装、bRo5/ADMET 打分、对接、候选排序，以及可选的 ternary complex 建模。",
   "upstream-regulator-analysis":
-    "用于通过把差异表达基因与 ChIP-Atlas 结合证据整合，识别驱动 RNA-seq 差异表达模式的转录因子与上游调控因子。",
+    "用于识别驱动 RNA-seq 差异表达模式的转录因子与上游调控因子：把差异基因与 ChIP-Atlas 结合证据整合起来。",
   "variant-calling-from-sequencing":
-    "用于从 FASTQ、BAM/CRAM 或调用器 VCF 中检出并基准测试 WES/WGS 及短读长/长读长的胚系 SNV/indel。覆盖 GATK/DeepVariant、VCF 规范化、调用器一致性、GIAB/hap.py 准确性、覆盖度、Ti/Tv 与 dbSNP 质控。",
+    "用于从 FASTQ、BAM/CRAM 或 caller 的 VCF 检出并基准测试胚系 SNV/indel，覆盖 WES/WGS 与短读长、长读长数据。含 GATK/DeepVariant、VCF 规范化、caller 一致性、GIAB/hap.py 准确度、覆盖度、Ti/Tv 与 dbSNP 质控。",
   "virtual-cell-perturbation":
-    "用于预测或基准测试单细胞对 CRISPR、CRISPRi 或 CRISPRa 扰动的转录响应。在 Perturb-seq/GEARS 格式数据上评估 scGPT、GEARS、scFoundation 或 CellFlow 等虚拟细胞模型，含未见扰动的泛化与留出差异表达指标。",
+    "用于预测或基准测试单细胞对 CRISPR、CRISPRi、CRISPRa 扰动的转录响应。在 Perturb-seq/GEARS 格式数据上评估 scGPT、GEARS、scFoundation、CellFlow 等虚拟细胞模型，含未见扰动的泛化与留出差异表达指标。",
   "gwas-to-function-twas":
     "用于通过转录组关联研究（TWAS）把 GWAS 位点连到候选因果基因与治疗靶点。",
   "med-chem-filters":
