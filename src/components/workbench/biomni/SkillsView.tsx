@@ -7,17 +7,19 @@ import { BIOAGENT_SKILLS, SKILL_CATEGORIES } from "@/lib/biomni/skills-index";
 import { categoryZh, skillDescZh, skillDisplayName, updatedZh } from "@/lib/biomni/skills-i18n";
 import { isSkillEnabled } from "@/lib/biomni/skill-preferences";
 import { setSkillEnabled, useDisabledSkillIds } from "@/lib/biomni/use-skill-preferences";
+import { skillCopyToMeta } from "@/lib/biomni/skill-copies";
+import { useSkillCopies } from "@/lib/biomni/use-skill-copies";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 
 /* 复刻 /skills（Skill Hub）：抬头 + 搜索 + Source 筛选行 + 卡片网格 */
 
-const SOURCES = [
-  { id: "all", zh: "全部", en: "All", count: BIOAGENT_SKILLS.length },
-  { id: "mine", zh: "我的", en: "Mine", count: 0 },
-  { id: "lab", zh: "智生云算", en: "BioAgent Lab", count: BIOAGENT_SKILLS.length },
-  { id: "team", zh: "团队", en: "Team", count: 0 },
-  { id: "community", zh: "社区", en: "Community", count: 0 },
+const SOURCE_LABELS = [
+  { id: "all", zh: "全部", en: "All" },
+  { id: "mine", zh: "我的", en: "Mine" },
+  { id: "lab", zh: "智生云算", en: "BioAgent Lab" },
+  { id: "team", zh: "团队", en: "Team" },
+  { id: "community", zh: "社区", en: "Community" },
 ];
 
 const FEATURED_ORDER = [
@@ -41,29 +43,51 @@ export function SkillsView() {
   const [category, setCategory] = useState("");
   const [catOpen, setCatOpen] = useState(false);
   const disabledSkillIds = useDisabledSkillIds();
+  const copies = useSkillCopies();
+  const copyMetas = useMemo(() => copies.map(skillCopyToMeta), [copies]);
+  const sources = SOURCE_LABELS.map((item) => ({
+    ...item,
+    count:
+      item.id === "all"
+        ? BIOAGENT_SKILLS.length + copies.length
+        : item.id === "mine"
+          ? copies.length
+          : item.id === "lab"
+            ? BIOAGENT_SKILLS.length
+            : 0,
+  }));
 
-  const list = useMemo(() => {
+  const filterSkills = (items: typeof BIOAGENT_SKILLS) => {
     const k = q.trim().toLowerCase();
-    return BIOAGENT_SKILLS.filter((s) => {
-      if (source === "mine" || source === "team" || source === "community") return false;
-      if (category && s.category !== category) return false;
-      if (!k) return true;
-      return (
-        skillDisplayName(s.id, s.name).toLowerCase().includes(k) ||
-        s.id.toLowerCase().includes(k) ||
-        s.description.toLowerCase().includes(k) ||
-        skillDescZh(s.id, s.description).toLowerCase().includes(k) ||
-        s.category.toLowerCase().includes(k) ||
-        categoryZh(s.category).includes(k)
-      );
-    }).sort((a, b) => {
-      const rank = (id: string) => {
-        const i = FEATURED_ORDER.indexOf(id);
-        return i === -1 ? FEATURED_ORDER.length : i;
-      };
-      return rank(a.id) - rank(b.id);
-    });
+    return items
+      .filter((s) => {
+        if (category && s.category !== category) return false;
+        if (!k) return true;
+        return (
+          skillDisplayName(s.id, s.name).toLowerCase().includes(k) ||
+          s.id.toLowerCase().includes(k) ||
+          s.description.toLowerCase().includes(k) ||
+          skillDescZh(s.id, s.description).toLowerCase().includes(k) ||
+          s.category.toLowerCase().includes(k) ||
+          categoryZh(s.category).includes(k)
+        );
+      })
+      .sort((a, b) => {
+        const rank = (id: string) => {
+          const i = FEATURED_ORDER.indexOf(id);
+          return i === -1 ? FEATURED_ORDER.length : i;
+        };
+        return rank(a.id) - rank(b.id);
+      });
+  };
+
+  const mineList = useMemo(() => filterSkills(copyMetas), [category, copyMetas, q]);
+  const labList = useMemo(() => {
+    if (source === "mine" || source === "team" || source === "community") return [];
+    return filterSkills(BIOAGENT_SKILLS);
   }, [category, q, source]);
+  const visibleMine = source === "all" || source === "mine" ? mineList : [];
+  const visibleLab = source === "all" || source === "lab" ? labList : [];
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background">
@@ -129,7 +153,7 @@ export function SkillsView() {
                     {locale === "en" ? "SOURCE" : "来源"}
                   </span>
                   <div className="flex flex-wrap gap-2">
-                    {SOURCES.map((s) => {
+                    {sources.map((s) => {
                       const active = source === s.id;
                       return (
                         <button
@@ -201,25 +225,79 @@ export function SkillsView() {
                 </div>
 
                 {/* 网格 */}
-                {list.length === 0 ? (
+                {visibleMine.length === 0 && visibleLab.length === 0 ? (
                   <div className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
                     {locale === "en" ? "No matching skills." : "没有匹配的技能。"}
                   </div>
                 ) : (
                   <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr))]">
                     <div className="contents">
+                      {visibleMine.length > 0 ? (
+                        <>
+                      <div className="col-span-full mb-[30px] mt-5 flex items-center gap-3 first:mt-0.5">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                          <span className="text-[11px] font-semibold">M</span>
+                        </span>
+                        <span className="text-lg">{locale === "en" ? "Mine" : "我的"}</span>
+                        <span className="text-[11px] text-muted-foreground">
+                          {locale === "en" ? `${visibleMine.length} on` : `${visibleMine.length} 个`}
+                        </span>
+                        <span className="h-px flex-1 bg-border" />
+                      </div>
+                      {visibleMine.map((s) => {
+                        const enabled = isSkillEnabled(s.id, s.enabled, disabledSkillIds);
+                        return (
+                        <article
+                          key={s.id}
+                          className="group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border border-border bg-background p-5 text-left transition-all hover:border-primary/30"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0 flex-1">
+                              <Link href={`/workbench/skills/${s.id}`}>
+                                <h3 className="truncate text-lg leading-7 hover:underline">
+                                  {s.name}
+                                </h3>
+                              </Link>
+                              <div className="mt-1 flex items-center gap-2">
+                                <p className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                                  {locale === "en" ? s.category : categoryZh(s.category)}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                          <p className="mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground">
+                            {s.description}
+                          </p>
+                          <time className="mt-3 text-xs text-muted-foreground">
+                            {locale === "en" ? s.updated.replace(/(\d{4})年(\d{1,2})月(\d{1,2})日/, "$1-$2-$3") : updatedZh(s.updated)}
+                          </time>
+                          <div className="mt-auto flex items-center justify-between gap-3 pt-5">
+                            <span className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+                              <span className="flex h-[22px] w-[22px] items-center justify-center rounded-md bg-muted text-[9px] font-semibold">
+                                M
+                              </span>
+                              <span className="truncate">{locale === "en" ? "You" : "我的"}</span>
+                            </span>
+                          </div>
+                        </article>
+                        );
+                      })}
+                        </>
+                      ) : null}
+                      {visibleLab.length > 0 ? (
+                        <>
                       <div className="col-span-full mb-[30px] mt-5 flex items-center gap-3 first:mt-0.5">
                         <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                           <span className="text-[11px] font-semibold">B</span>
                         </span>
                         <span className="text-lg">{locale === "en" ? "From BioAgent Lab" : "来自智生云算"}</span>
                         <span className="text-[11px] text-muted-foreground">
-                          {locale === "en" ? `${list.length} on` : `${list.length} 个`}
+                          {locale === "en" ? `${visibleLab.length} on` : `${visibleLab.length} 个`}
                         </span>
                         <span className="h-px flex-1 bg-border" />
                       </div>
 
-                      {list.map((s) => {
+                      {visibleLab.map((s) => {
                         const enabled = isSkillEnabled(s.id, s.enabled, disabledSkillIds);
                         return (
                         <article
@@ -290,6 +368,8 @@ export function SkillsView() {
                         </article>
                         );
                       })}
+                        </>
+                      ) : null}
                     </div>
                   </div>
                 )}

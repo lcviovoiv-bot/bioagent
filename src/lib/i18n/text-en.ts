@@ -212,7 +212,7 @@ export const TEXT_EN: Record<string, string> = {
   "在格内显示数值": "Show values in cells",
   "在法律允许的最大范围内，我们不对间接损失、预期利益损失或因你违反法律/第三方权利导致的损失承担责任。我们对服务承担的累计责任以你在相关争议发生前十二个月实际支付的服务费为上限，法律另有强制规定的除外。": "To the maximum extent permitted by law, we are not liable for indirect losses, lost expected profits, or losses caused by your violation of law or third-party rights. Our aggregate liability for the service is capped at the fees you actually paid in the twelve months before the dispute, unless mandatory law provides otherwise.",
   "处理中": "Processing",
-  "复制该技能可创建你自己的可编辑副本。": "Duplicate this skill to create your own editable copy.",
+  "复制该技能可创建你自己的可编辑副本。": "Copy this skill to create your own editable version.",
   "失败": "Failed",
   "头像上传尚未接入，当前显示姓名首字。": "Avatar upload is not wired up yet; the first initial of your name is shown.",
   "如对本条款有疑问，可通过工作台“帮助与反馈”提交，或联系平台管理员。": "If you have questions about these terms, submit them via “Help & Feedback” in the workbench or contact the platform administrator.",

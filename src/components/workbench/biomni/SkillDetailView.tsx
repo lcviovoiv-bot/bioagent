@@ -27,6 +27,7 @@ import {
   type SkillPackageNode,
 } from "@/lib/biomni/skill-packages";
 import { T, useI18n } from "@/lib/i18n";
+import { forkCatalogSkill } from "@/lib/biomni/use-skill-copies";
 
 /* 复刻 /skills/<id>：技能详情（头部 + Overview/Files页签 + Primary markdown 卡片） */
 
@@ -116,15 +117,33 @@ export function SkillDetailView({
   skill,
   markdown,
   brandingNotice,
+  canFork = true,
+  forkedFromSkillId,
 }: {
   skill: BioAgentSkillMeta;
   markdown: string;
   brandingNotice?: string;
+  canFork?: boolean;
+  forkedFromSkillId?: string;
 }) {
   const [tab, setTab] = useState<"overview" | "files">("overview");
   const { locale } = useI18n();
   const [enabled, setEnabled] = useSkillEnabled(skill.id, skill.enabled);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [copying, setCopying] = useState(false);
+
+  const handleCopy = () => {
+    if (!canFork || copying) return;
+    setCopying(true);
+    try {
+      const copy = forkCatalogSkill(skill, markdown);
+      if (copy && typeof window !== "undefined") {
+        window.location.assign(`/skills/${copy.id}`);
+      }
+    } finally {
+      setCopying(false);
+    }
+  };
 
   const pkg = SKILL_PACKAGES[skill.id];
   const allFiles = pkg ? flattenPackage(pkg).filter((n) => n.kind === "file") : [];
@@ -195,7 +214,28 @@ export function SkillDetailView({
                   </div>
 
                   <p className="mt-4 text-xs text-muted-foreground">
-                    <T>{"复制该技能可创建你自己的可编辑副本。"}</T></p>
+                    {canFork ? (
+                      <button
+                        type="button"
+                        data-testid="copy-this-skill"
+                        disabled={copying}
+                        onClick={handleCopy}
+                        className="text-left underline-offset-2 transition-colors hover:text-foreground hover:underline disabled:opacity-60"
+                      >
+                        {copying
+                          ? locale === "en"
+                            ? "Copying skill..."
+                            : "正在复制技能…"
+                          : <T>{"复制该技能可创建你自己的可编辑副本。"}</T>}
+                      </button>
+                    ) : (
+                      <span>
+                        {locale === "en"
+                          ? `Copied from ${forkedFromSkillId ?? "a system skill"}. This copy is editable and cannot be copied again.`
+                          : `复制自 ${forkedFromSkillId ?? "系统技能"}。此副本可编辑，不能再次复制。`}
+                      </span>
+                    )}
+                  </p>
                 </div>
 
                 <div className="flex items-center gap-3 self-start">
