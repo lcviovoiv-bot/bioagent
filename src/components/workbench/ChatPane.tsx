@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { USER_KEY, authHeaders } from "@/lib/client-auth";
 import { AGENT_SELF_INTRO } from "@/lib/brand";
 import { streamZhisheng, type ProgressStage, type ThinkingStep } from "@/lib/agent/stream-client";
-import { uploadFiles } from "@/lib/uploads/client";
+import { describeDuplicates, uploadFiles } from "@/lib/uploads/client";
 import { METHOD_LABEL } from "@/lib/uploads/strategy";
 import { ComposerAddMenu } from "@/components/workbench/ComposerAddMenu";
 import { groupCatalogItemsByDomain, type BioAgentDomain } from "@/lib/pipelines/catalog";
@@ -443,6 +443,9 @@ export function ChatPane({
       if (result.uploaded.length) {
         const methods = [...new Set(result.uploaded.map((f) => METHOD_LABEL[f.method]))].join(" / ");
         toast.success(`已上传 ${result.uploaded.length} 个文件 · ${methods}`, { id: toastId });
+        // 内容去重命中：服务端不会新增条目，得说明白，否则看着像上传没生效。
+        const notice = describeDuplicates(result.uploaded);
+        if (notice) toast.info(notice);
       } else {
         toast.dismiss(toastId);
       }

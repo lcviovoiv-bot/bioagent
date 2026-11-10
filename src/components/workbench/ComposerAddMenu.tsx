@@ -27,7 +27,7 @@ import {
 import { toast } from "sonner";
 import { authHeaders } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
-import { uploadFiles } from "@/lib/uploads/client";
+import { describeDuplicates, uploadFiles } from "@/lib/uploads/client";
 import { BIOAGENT_SKILLS } from "@/lib/biomni/skills-index";
 import type { ListedFile } from "@/components/workbench/FileUploader";
 import {
@@ -141,6 +141,9 @@ export function ComposerAddMenu({
         if (result.uploaded.length) {
           onAttachFiles(result.uploaded.map((f) => f.name));
           toast.success(`已上传 ${result.uploaded.length} 个文件`, { id: toastId });
+          // 同一份内容再传一次不会新增云盘条目，只会把原记录顶到最前。
+          const notice = describeDuplicates(result.uploaded);
+          if (notice) toast.info(notice);
         }
         if (result.failed.length) {
           toast.error(result.failed.slice(0, 3).map((f) => f.error).join("；"), { id: toastId });

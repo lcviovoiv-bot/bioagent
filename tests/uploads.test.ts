@@ -183,3 +183,40 @@ describe("delete uploaded file", () => {
     await prisma.$disconnect();
   });
 });
+
+describe("content-addressed re-upload", () => {
+  it("keeps one row, reports the duplicate and bumps it to the top", async () => {
+    const { saveDirectUpload } = await import("../src/lib/uploads/session");
+    const prisma = createTestClient();
+    const uid = "u-dup";
+    await prisma.user.create({
+      data: {
+        id: uid,
+        nickname: "dup",
+        orgName: "x",
+        phone: "13900000098",
+        wallet: { create: { availableFen: 0, frozenFen: 0 } },
+      },
+    });
+
+    const bytes = Buffer.from("gene,s1\nG1,5\nG2,7\n");
+    const first = await saveDirectUpload({ userId: uid, file: new File([bytes], "matrix.csv") });
+    assert.equal(first.duplicate, false, "a first upload is not a duplicate");
+
+    // Same bytes, different name: content addressing ignores the filename.
+    await new Promise((r) => setTimeout(r, 15));
+    const again = await saveDirectUpload({ userId: uid, file: new File([bytes], "matrix-copy.csv") });
+    assert.equal(again.duplicate, true, "the caller is told why nothing was added");
+    assert.equal(again.file.id, first.file.id, "the existing row is reused");
+    assert.equal(again.file.name, "matrix.csv", "the first name wins, the row is not renamed");
+    assert.ok(
+      again.file.createdAt.getTime() > first.file.createdAt.getTime(),
+      "the row is bumped so the re-upload shows at the top of the drive",
+    );
+
+    const rows = await prisma.projectFile.findMany({ where: { projectId: first.file.projectId } });
+    assert.equal(rows.length, 1, "one content address yields one row");
+
+    await prisma.$disconnect();
+  });
+});

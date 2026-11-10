@@ -343,7 +343,8 @@ async function completedUploadResult(
   if (session.status !== "completed") return null;
   const file = await client.projectFile.findFirst({ where: { id: session.fileId, projectId: session.projectId } });
   if (!file) throw new UploadError("已完成上传的文件记录不可用", 409);
-  return { session: serializeSession(session), file: serializeFile(file) };
+  // A replay of an already completed session is not a content duplicate.
+  return { session: serializeSession(session), file: serializeFile(file), duplicate: false };
 }
 
 export async function completeUploadSession(input: { userId: string; uploadId: string }) {
@@ -388,14 +389,18 @@ export async function completeUploadSession(input: { userId: string; uploadId: s
       const existing = await tx.projectFile.findFirst({
         where: { projectId: session.projectId, sha256: assembled.digest }, orderBy: { createdAt: "desc" },
       });
-      const file = existing ?? await tx.projectFile.create({ data: {
-        projectId: session.projectId, kind: inferInputKind(session.name), name: session.name,
-        relPath: rel, mime: session.mime, size: session.sizeBytes, sha256: assembled.digest, uploadMethod: session.method,
-      } });
+      // Same bytes as an existing file: reuse the row and bump it, never publish
+      // a second entry for one content address.
+      const file = existing
+        ? await tx.projectFile.update({ where: { id: existing.id }, data: { createdAt: new Date() } })
+        : await tx.projectFile.create({ data: {
+            projectId: session.projectId, kind: inferInputKind(session.name), name: session.name,
+            relPath: rel, mime: session.mime, size: session.sizeBytes, sha256: assembled.digest, uploadMethod: session.method,
+          } });
       const done = await tx.uploadSession.update({
         where: { id: session.id }, data: { status: "completed", fileId: file.id, relPath: file.relPath },
       });
-      return { session: serializeSession(done), file: serializeFile(file) };
+      return { session: serializeSession(done), file: serializeFile(file), duplicate: Boolean(existing) };
     });
   } catch (error) {
     // A winner can clean staging while a slower assembler is still reading it.
@@ -416,7 +421,21 @@ export async function completeUploadSession(input: { userId: string; uploadId: s
   return result;
 }
 
-export async function saveDirectUpload(input: { userId: string; file: File; preserveBytes?: boolean }) {
+export type DirectUploadResult = {
+  file: ReturnType<typeof serializeFile>;
+  profile: DirectUploadProfile | null;
+  /**
+   * true 表示这次上传的字节与云盘里已有文件完全相同：没有新建记录，只把原记录
+   * 顶到列表最前。调用方据此给用户一句解释，否则「传了但列表没变」看起来像失败。
+   */
+  duplicate: boolean;
+};
+
+export async function saveDirectUpload(input: {
+  userId: string;
+  file: File;
+  preserveBytes?: boolean;
+}): Promise<DirectUploadResult> {
   const size = input.file.size;
   if (!Number.isSafeInteger(size) || size <= 0) throw new UploadError("请提供有效的文件大小", 400);
   enforceUploadCap(size);
@@ -451,12 +470,19 @@ export async function saveDirectUpload(input: { userId: string; file: File; pres
   // Content-addressed idempotency: re-uploading the same bytes into the same
   // project must not create a duplicate list entry (the row id is a generated
   // cuid, so without this guard every re-upload piled up duplicates).
+  // The hit is not a no-op: the existing row is bumped to the top, because a
+  // silent 200 with an older row left the upload looking broken — the row it
+  // matched sits far below newer results in a list sorted by createdAt.
   const existing = await prisma.projectFile.findFirst({
     where: { projectId: project.id, sha256: digest },
     orderBy: { createdAt: "desc" },
   });
   if (existing) {
-    return { file: serializeFile(existing), profile: publicProfile(profile, cleaned) };
+    const bumped = await prisma.projectFile.update({
+      where: { id: existing.id },
+      data: { createdAt: new Date() },
+    });
+    return { file: serializeFile(bumped), profile: publicProfile(profile, cleaned), duplicate: true };
   }
   await writeBlob([input.userId, project.id, "in", stored], buf);
   const rec = await prisma.projectFile.create({
@@ -471,7 +497,7 @@ export async function saveDirectUpload(input: { userId: string; file: File; pres
       uploadMethod: "direct",
     },
   });
-  return { file: serializeFile(rec), profile: publicProfile(profile, cleaned) };
+  return { file: serializeFile(rec), profile: publicProfile(profile, cleaned), duplicate: false };
 }
 
 /** Delete an uploaded file: the DB row is the source of truth, the blob

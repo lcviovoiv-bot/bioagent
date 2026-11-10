@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 import { authHeaders } from "@/lib/client-auth";
 import { useDragWidth } from "@/components/workbench/biomni/shell";
-import { uploadFiles } from "@/lib/uploads/client";
+import { describeDuplicates, uploadFiles } from "@/lib/uploads/client";
 import { apiFilesHref } from "@/lib/workbench/run-results";
 
 /* 复刻 /files（云盘）：顶栏 + 过滤条 + 表格 + 可拖拽的预览面板 */
@@ -59,6 +59,8 @@ export function FilesView() {
   const [sortDesc, setSortDesc] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
+  /** 内容与云盘已有文件相同：说明这次没有新增条目、只是把原文件顶到最前。 */
+  const [uploadNotice, setUploadNotice] = useState("");
   const [typeFilter, setTypeFilter] = useState<"all" | "table" | "image" | "other">("all");
   const [typeOpen, setTypeOpen] = useState(false);
   const [menuFile, setMenuFile] = useState<string | null>(null);
@@ -165,10 +167,12 @@ export function FilesView() {
       }
       setUploading(true);
       setUploadError("");
+      setUploadNotice("");
       try {
         const result = await uploadFiles(candidates);
         if (result.uploaded.length) {
           setUploadError("");
+          setUploadNotice(describeDuplicates(result.uploaded));
           if (currentFolder) {
             for (const uploaded of result.uploaded) {
               if (!uploaded.id) continue;
@@ -360,6 +364,11 @@ export function FilesView() {
             {uploadError && (
               <div className="mx-4 mt-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-600">
                 {uploadError}
+              </div>
+            )}
+            {uploadNotice && (
+              <div role="status" className="mx-4 mt-3 rounded-md border border-border bg-accent px-3 py-2 text-sm text-accent-foreground">
+                {uploadNotice}
               </div>
             )}
             {previewMiss && !preview ? (
