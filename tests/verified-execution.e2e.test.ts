@@ -24,7 +24,15 @@ const previousEnv = {
   policy: process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY,
   workerUrl: process.env.BIOGENIUS_A1_WORKER_URL,
   workerToken: process.env.BIOGENIUS_A1_WORKER_TOKEN,
+  nodeEnv: process.env.NODE_ENV,
+  testMode: process.env.BIOGENIUS_TEST_MODE,
+  fundingEpochFixture: process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE,
 };
+// The funding gate and the canonical runtime schema are read while the create
+// route runs, so both have to be in place before any `src/` module is imported.
+process.env.NODE_ENV = "test";
+process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
 process.env.DATABASE_URL = dbUrl;
 process.env.BIOGENIUS_BIOMNI_TOOL_PYTHON ||= "python";
 process.env.BIOGENIUS_ARTIFACT_ROOT = join(testRoot, "artifacts");
@@ -52,6 +60,21 @@ before(async () => {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "pipe",
   });
+  // `db push` cannot express the canonical CHECK constraints/triggers the
+  // runtime readiness checks compare against `sqlite_master`; re-exec the
+  // reviewed DDL before any data exists (same contract as agent-runtime.test.ts).
+  const migrated = new sqlite.DatabaseSync(dbFile);
+  try {
+    const { installCanonicalRuntimeSchema } = await import("./fixtures/runtime-schema-setup");
+    installCanonicalRuntimeSchema(migrated);
+  } finally {
+    migrated.close();
+  }
+  const [{ setFundingFixtureResolverForTests }, { runtimeFixtureVerifier }] = await Promise.all([
+    import("../src/lib/agent/runtime/runtime-funding-context"),
+    import("./fixtures/runtime-schema-setup"),
+  ]);
+  setFundingFixtureResolverForTests(async identity => ({ epochId: `fixture-${identity.userId}`, options: { testOnlyVerifier: runtimeFixtureVerifier } }));
   // Simulate only the remote OS boundary. The authenticated HTTP transport,
   // worker, fixed upstream Python function, provenance and artifact bytes are
   // real. This fixture is NOT evidence of cgroup/bwrap isolation or full A1.
@@ -119,6 +142,12 @@ after(async () => {
   restoreEnv("BIOGENIUS_REVIEWED_SANDBOX_POLICY", previousEnv.policy);
   restoreEnv("BIOGENIUS_A1_WORKER_URL", previousEnv.workerUrl);
   restoreEnv("BIOGENIUS_A1_WORKER_TOKEN", previousEnv.workerToken);
+  // Reset while the fixture gate is still on: the setter refuses otherwise.
+  const { setFundingFixtureResolverForTests } = await import("../src/lib/agent/runtime/runtime-funding-context");
+  setFundingFixtureResolverForTests(undefined);
+  restoreEnv("NODE_ENV", previousEnv.nodeEnv);
+  restoreEnv("BIOGENIUS_TEST_MODE", previousEnv.testMode);
+  restoreEnv("BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE", previousEnv.fundingEpochFixture);
 });
 
 function restoreEnv(key: string, value: string | undefined) {
@@ -146,7 +175,7 @@ test("local staged inputs stay refused even when a fixed Python interpreter is c
   } finally { restoreEnv("BIOGENIUS_REVIEWED_SANDBOX_POLICY", policy); }
 });
 
-test("authenticated FASTA approval runs real reviewed upstream code through simulated remote OS boundary, settlement and download", async () => {
+test("authenticated FASTA approval runs real reviewed upstream code through simulated remote OS boundary, keeps the artifact downloadable and fails closed at financial close", async () => {
   const [{ prisma }, { createUserSession }, { POST: uploadFiles }, { POST: createPlan }, { POST: lockPlan }, { POST: createRun }, { POST: approvePlan }, { runAgentWorker }, { GET: downloadArtifact }] = await Promise.all([
     import("../src/lib/db"),
     import("../src/lib/auth"),
@@ -188,6 +217,10 @@ test("authenticated FASTA approval runs real reviewed upstream code through simu
 
   const projectId = uploadBody.file.projectId;
   uploadedProjectId = projectId;
+  // The create route binds a funding origin through a trigger that requires an
+  // active epoch for this user+project. Synthetic, owned test DB only.
+  const { insertRuntimeFundingEpoch } = await import("./fixtures/runtime-schema-setup");
+  await insertRuntimeFundingEpoch(prisma, { userId, projectId });
   const planResponse = await createPlan(new Request("http://localhost/api/plans", {
     method: "POST",
     headers: { "x-auth-token": token, "content-type": "application/json" },
@@ -236,7 +269,13 @@ test("authenticated FASTA approval runs real reviewed upstream code through simu
   const completed = await prisma.agentRun.findUniqueOrThrow({ where: { id: createdBody.run.id } });
   assert.equal(completed.status, "completed", completed.errorCode ?? "missing execution result");
   assert.ok(completed.billingJobId);
-  assert.ok(completed.billingSettledAt);
+  // The guarded close path needs a RuntimeBillingCloseEvidence row from the
+  // trusted producer. That producer (FinancialCloseAuthorityReader / close
+  // witnesses) is not composed in this component, so the worker fails closed:
+  // the run is terminal, the bill stays running and the freeze is retained.
+  assert.equal(completed.billingSettledAt, null);
+  const pendingClose = await prisma.agentRunEvent.findFirst({ where: { runId: completed.id, type: "billing_close_pending" } });
+  assert.ok(pendingClose, "terminal execution must record billing_close_pending");
 
   const manifest = await prisma.agentArtifact.findFirstOrThrow({ where: { runId: completed.id, name: "restriction-sites.json" } });
   const noSession = await downloadArtifact(new Request(`http://localhost/api/agent-runs/${completed.id}/artifacts/${manifest.id}`), {
@@ -265,12 +304,13 @@ test("authenticated FASTA approval runs real reviewed upstream code through simu
   assert.equal(artifact.input.sha256, (await prisma.projectFile.findUniqueOrThrow({ where: { id: uploadedFileId } })).sha256);
 
   const bill = await prisma.taskBill.findUniqueOrThrow({ where: { jobId: completed.billingJobId } });
-  assert.equal(bill.status, "settled");
+  assert.equal(bill.status, "running");
   const ledger = await prisma.walletLedger.findMany({ where: { billId: bill.id }, orderBy: { createdAt: "asc" } });
-  assert.deepEqual(ledger.map((entry) => entry.kind).sort(), ["freeze", "settle"]);
-  assert.equal((await prisma.walletLedger.count({ where: { billId: bill.id, kind: "settle" } })), 1);
+  assert.deepEqual(ledger.map((entry) => entry.kind).sort(), ["freeze"]);
+  assert.equal((await prisma.walletLedger.count({ where: { billId: bill.id, kind: "settle" } })), 0);
   const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId } });
-  assert.equal(wallet.frozenFen, 0);
+  assert.equal(wallet.frozenFen, bill.frozenFen);
+  assert.ok(wallet.frozenFen > 0);
 });
 
 test("scientific warnings require acknowledgment, forced significance stays blocked, and changed uploads fail before completion", async () => {
@@ -360,7 +400,12 @@ test("scientific warnings require acknowledgment, forced significance stays bloc
   }), { params: Promise.resolve({ id: warningRun.run.id }) });
   assert.equal(cancel.status, 200, await cancel.clone().text());
   assert.equal((await prisma.agentRun.findUniqueOrThrow({ where: { id: warningRun.run.id } })).status, "cancelled");
-  assert.equal((await prisma.userWallet.findUniqueOrThrow({ where: { userId } })).frozenFen, 0);
+  // A run cancelled before execution never reaches the trusted close path; the
+  // never-started refund settles synchronously and releases this run's freeze.
+  // The wallet still holds the completed run's freeze from the first test
+  // (fail-closed close), so compare against the snapshot, not zero.
+  assert.ok((await prisma.agentRun.findUniqueOrThrow({ where: { id: warningRun.run.id } })).billingSettledAt);
+  assert.equal((await prisma.userWallet.findUniqueOrThrow({ where: { userId } })).frozenFen, originalWallet.frozenFen);
 
   const forcedRun = await makeRun(`reviewed-forced-${process.pid}`, {
     ...commonDesign,
@@ -374,11 +419,14 @@ test("scientific warnings require acknowledgment, forced significance stays bloc
   assert.equal(await prisma.taskBill.count({ where: { jobId: `ar_${forcedRun.run.id}` } }), 0);
   const afterForced = await prisma.userWallet.findUniqueOrThrow({ where: { userId } });
   assert.equal(afterForced.availableFen, originalWallet.availableFen);
-  assert.equal(afterForced.frozenFen, 0);
+  // The forced-significance refusal never funds, so the wallet is unchanged;
+  // the completed run's fail-closed freeze is still held in `frozenFen`.
+  assert.equal(afterForced.frozenFen, originalWallet.frozenFen);
 
   const tamperedRun = await makeRun(`reviewed-tamper-${process.pid}`);
   const approvedTamper = await approve(tamperedRun.run, tamperedRun.planRevision.budget);
   assert.equal(approvedTamper.status, 200, await approvedTamper.clone().text());
+  const walletBeforeTamper = await prisma.userWallet.findUniqueOrThrow({ where: { userId } });
   const inputFile = await prisma.projectFile.findUniqueOrThrow({ where: { id: uploadedFileId } });
   const inputPath = resolve(process.cwd(), "blobs", ...inputFile.relPath.split(/[\\/]/));
   await writeFile(inputPath, ">reviewed-sites\nAAAAGAATTCAAAAGGATCCAAAC\n", "utf8");
@@ -391,7 +439,11 @@ test("scientific warnings require acknowledgment, forced significance stays bloc
   assert.equal(fixtureExecutions, executionsBeforeTamper, "tampering must fail before any execution HTTP request");
   assert.equal(await prisma.agentRunEvent.count({ where: { runId: tamperedRun.run.id, type: "tool_start" } }), 0);
   assert.equal(await prisma.agentRunEvent.count({ where: { runId: tamperedRun.run.id, type: "completed" } }), 0);
-  assert.equal((await prisma.userWallet.findUniqueOrThrow({ where: { userId } })).frozenFen, 0);
+  // A pre-execution failure has no trusted no-effect proof yet, so its freeze is
+  // retained (fail-closed) instead of being refunded.
+  const tamperBill = await prisma.taskBill.findUniqueOrThrow({ where: { jobId: tamperResult.billingJobId! } });
+  assert.equal(tamperBill.status, "running");
+  assert.equal((await prisma.userWallet.findUniqueOrThrow({ where: { userId } })).frozenFen, walletBeforeTamper.frozenFen);
 });
 
 test("cancellation arriving after reviewed child exit and artifact loss refunds once instead of hanging unknown", async () => {
@@ -505,22 +557,24 @@ test("cancellation arriving after reviewed child exit and artifact loss refunds 
   assert.equal(cancelled.status, "cancelled");
   assert.ok(cancelled.cancelRequestedAt);
   assert.equal(cancelled.errorCode, null);
-  assert.ok(cancelled.billingSettledAt);
+  // Fail-closed close: terminal cancellation without trusted close evidence
+  // keeps the freeze, records the pending marker and never emits a settle.
+  assert.equal(cancelled.billingSettledAt, null);
+  assert.ok(await prisma.agentRunEvent.findFirst({ where: { runId, type: "billing_close_pending" } }));
   assert.equal(await prisma.agentRunEvent.count({ where: { runId, type: "execution_outcome_unknown" } }), 0);
   assert.equal(await prisma.agentRunEvent.count({ where: { runId, type: "completed" } }), 0);
 
   const bill = await prisma.taskBill.findUniqueOrThrow({ where: { jobId: cancelled.billingJobId! } });
-  assert.equal(bill.status, "settled");
-  assert.equal(bill.actualFen, 0);
+  assert.equal(bill.status, "running");
   const ledger = await prisma.walletLedger.findMany({ where: { billId: bill.id }, orderBy: { createdAt: "asc" } });
-  assert.deepEqual(ledger.map((entry) => entry.kind).sort(), ["freeze", "settle"]);
-  assert.equal(await prisma.walletLedger.count({ where: { billId: bill.id, kind: "settle" } }), 1);
+  assert.deepEqual(ledger.map((entry) => entry.kind).sort(), ["freeze"]);
+  assert.equal(await prisma.walletLedger.count({ where: { billId: bill.id, kind: "settle" } }), 0);
   const refunded = await prisma.userWallet.findUniqueOrThrow({ where: { userId } });
-  assert.equal(refunded.frozenFen, 0);
-  assert.equal(refunded.availableFen, walletBefore.availableFen + walletBefore.frozenFen);
+  assert.equal(refunded.frozenFen, walletBefore.frozenFen);
+  assert.equal(refunded.availableFen, walletBefore.availableFen);
 
   assert.equal(await runAgentWorker({ once: true }), false, "a later worker tick must not reclaim or close the terminal run again");
-  assert.equal(await prisma.walletLedger.count({ where: { billId: bill.id, kind: "settle" } }), 1);
+  assert.equal(await prisma.walletLedger.count({ where: { billId: bill.id, kind: "settle" } }), 0);
   assert.equal((await prisma.agentRun.findUniqueOrThrow({ where: { id: runId } })).status, "cancelled");
 });
 
