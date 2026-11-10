@@ -239,7 +239,7 @@ export function FilesView() {
               onClick={() => router.push("/new")}
               className="flex-shrink-0 text-sm font-medium transition-colors hover:text-[var(--primary-text)]"
             >
-              Quick Tasks
+              {locale === "en" ? "Quick Tasks" : "快捷任务"}
             </button>
             {currentFolder ? (
               <button type="button" onClick={() => setCurrentFolder(null)} className="ml-2 inline-flex min-w-0 items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
@@ -419,7 +419,7 @@ export function FilesView() {
                         <div className="flex items-center gap-1">{locale === "en" ? "Last modified" : "修改时间"}</div>
                       </th>
                       <th className="h-12 w-24 px-4 text-left align-middle font-medium text-muted-foreground">
-                        Actions
+                        {locale === "en" ? "Actions" : "操作"}
                       </th>
                     </tr>
                   </thead>
