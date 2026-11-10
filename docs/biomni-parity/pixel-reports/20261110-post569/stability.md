@@ -1,8 +1,8 @@
 # 像素 + DOM 对比报告
 
-- 生成时间：2026-11-10T02:33:24.527Z
-- 基线目录：`E:\ResDomain\_parity\_scratch\b1\current-post569`
-- 当前目录：`E:\ResDomain\_parity\_scratch\b1\run2\out-run2`
+- 生成时间：2026-11-10T02:44:11.344Z
+- 基线目录：`E:\ResDomain\_parity\_scratch\b1\current-final\out`
+- 当前目录：`E:\ResDomain\_parity\_scratch\b1\run3\out-run3`
 - 判定阈值：像素差 ≤ 2%；单像素阈值 30（sum）
 - 判定：**PASS**（1/1 个 state 通过）
 
@@ -18,7 +18,7 @@
 
 ## 运行说明
 
-- self-stability: same state captured twice in the same image/container settings
+- self-stability: aligned PipelinesView, same state captured twice in the same image/container settings
 
 ## 阈值来源
 

@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "tool": "scripts/pixel-diff/compare.mjs",
-  "generatedAt": "2026-11-10T02:33:24.527Z",
-  "baselineRoot": "E:\\ResDomain\\_parity\\_scratch\\b1\\current-post569",
-  "currentRoot": "E:\\ResDomain\\_parity\\_scratch\\b1\\run2\\out-run2",
+  "generatedAt": "2026-11-10T02:44:11.344Z",
+  "baselineRoot": "E:\\ResDomain\\_parity\\_scratch\\b1\\current-final\\out",
+  "currentRoot": "E:\\ResDomain\\_parity\\_scratch\\b1\\run3\\out-run3",
   "thresholds": {
     "maxDiffPct": 2,
     "pixelThreshold": {
@@ -29,7 +29,7 @@
     ]
   },
   "notes": [
-    "self-stability: same state captured twice in the same image/container settings"
+    "self-stability: aligned PipelinesView, same state captured twice in the same image/container settings"
   ],
   "regionsFile": null,
   "environment": {
@@ -98,7 +98,7 @@
         "changedPixels": 0,
         "diffPct": 0,
         "meanAbsDiff": 0,
-        "maxDiff": 0,
+        "maxDiff": 30,
         "threshold": 30,
         "channelMode": "sum",
         "maxPct": 2,
@@ -110,10 +110,10 @@
         "pass": true,
         "text": {
           "pass": true,
-          "baselineHash": "759f1e234766fff5",
-          "currentHash": "759f1e234766fff5",
-          "baselineLength": 816,
-          "currentLength": 816
+          "baselineHash": "2c113a8502b4fa29",
+          "currentHash": "2c113a8502b4fa29",
+          "baselineLength": 1599,
+          "currentLength": 1599
         },
         "controls": {
           "pass": true,
@@ -170,8 +170,8 @@
         },
         "aux": {
           "headings": {
-            "baseline": 8,
-            "current": 8
+            "baseline": 7,
+            "current": 7
           },
           "images": {
             "baseline": 0,
@@ -199,8 +199,8 @@
             "pass": true
           },
           "selectorCount": {
-            "baseline": 328,
-            "current": 328,
+            "baseline": 352,
+            "current": 352,
             "pass": true
           }
         },

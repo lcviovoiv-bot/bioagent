@@ -564,8 +564,13 @@ node scripts/pixel-diff/compare.mjs --baseline "${S}\baseline" --current "${S}\c
 - **tab 动作修复**：`action-overrides.json` 在 click 前加
   `waitFor [role=tablist]` + `wait 3000ms`。实测 `pipelines.tab-modules` 从
   「默认 tab 的重复截图」（controls 51 / nodes 328）变成真实 modules 页
-  （controls 59 / nodes 699）。
+  （controls 59 / nodes 733）。
+- **`PipelinesView` 对齐归档类名**（本轮）：容器/header/tabs 的垂直节奏、`260px`
+  列表、卡片英文描述、输入输出底色、文档链接位置、拓扑文案、空「相关分析」块，
+  以及 modules 页签的说明卡 + 搜索行 + `<details>` 卡片。`tab-pipelines`
+  11.00% → **8.88%**，`tab-modules` 12.21% → **10.80%**。
 - 结果与归因见 `docs/biomni-parity/pixel-reports/20261110-post569/report.md`。
-  结论：外壳（rail 60 / sidebar 320）对齐后 `/pipelines` 仍 11.0% / 12.2%；
-  且索引基线没有运行时 DOM metrics，`compare.mjs` 按「两项必须同时满足」
-  **不可能返回 0**，补齐路径见该报告 §4/§6。
+  结论：布局已与参照扫描线一致，剩余 8.9% 主要是 **Windows 基线 vs Linux
+  容器的字体换行差异**（§10.1）与侧栏数据缺失；且索引基线没有运行时 DOM
+  metrics，`compare.mjs` 按「两项必须同时满足」**不可能返回 0**，补齐路径见该
+  报告 §5/§6。

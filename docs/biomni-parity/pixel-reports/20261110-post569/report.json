@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "tool": "scripts/pixel-diff/compare.mjs",
-  "generatedAt": "2026-11-10T02:33:42.143Z",
+  "generatedAt": "2026-11-10T02:44:19.283Z",
   "baselineRoot": "E:\\ResDomain\\_parity\\_scratch\\b1\\baseline",
-  "currentRoot": "E:\\ResDomain\\_parity\\_scratch\\b1\\current-post569",
+  "currentRoot": "E:\\ResDomain\\_parity\\_scratch\\b1\\current-final\\out",
   "thresholds": {
     "maxDiffPct": 2,
     "pixelThreshold": {
@@ -31,9 +31,8 @@
     ]
   },
   "notes": [
-    "current: #569 后（wp5-ui @513d1b86）在 GCP 构建的 pixel-env 镜像内抓取；基线：REFERENCE-INDEX.json 归档 PNG（Windows Chrome，1680x1050）",
-    "环境：Chromium 131.0.6778.33 / Node 24.19.0 / Noto Sans CJK / TZ Asia/Shanghai / zh-CN / DPR 1 / 1680x1050；应用经 SSH 反向隧道访问本机 dev server",
-    "tab 动作：waitFor [role=tablist] + wait 3000ms + click（#568 的 click 早于 hydration，本次已修）"
+    "current: #569 后 + PipelinesView 按归档 DOM 对齐（wp5-ui @513d1b86 + 本地改动）在 GCP pixel-env 镜像内抓取；基线：REFERENCE-INDEX.json 归档 PNG（Windows Chrome，1680x1050）",
+    "环境：Chromium 131.0.6778.33 / Node 24.19.0 / Noto Sans CJK / TZ Asia/Shanghai / zh-CN / DPR 1 / 1680x1050；应用经 SSH 反向隧道访问本机 dev server"
   ],
   "regionsFile": "docs/biomni-parity/pixel-env/regions/pipelines-1680x1050.json",
   "environment": {
@@ -73,16 +72,16 @@
       "url": "http://host.docker.internal:43127/pipelines?tab=modules",
       "pass": false,
       "reasons": [
-        "像素差 12.2094% > 2%",
+        "像素差 10.8013% > 2%",
         "基线没有运行时 DOM 指标（索引只有 PNG），DOM 文本/控件判定不可用"
       ],
       "pixel": {
         "width": 1680,
         "height": 1050,
         "totalPixels": 1764000,
-        "changedPixels": 215373,
-        "diffPct": 12.2094,
-        "meanAbsDiff": 12.496,
+        "changedPixels": 190535,
+        "diffPct": 10.8013,
+        "meanAbsDiff": 9.704,
         "maxDiff": 765,
         "threshold": 30,
         "channelMode": "sum",
@@ -107,7 +106,7 @@
             "area": 63000,
             "changedPixels": 4427,
             "diffPct": 7.03,
-            "shareOfChanged": 2.06
+            "shareOfChanged": 2.32
           },
           {
             "name": "sidebar",
@@ -120,7 +119,7 @@
             "area": 336000,
             "changedPixels": 30890,
             "diffPct": 9.19,
-            "shareOfChanged": 14.34
+            "shareOfChanged": 16.21
           },
           {
             "name": "main-header",
@@ -131,9 +130,9 @@
               "height": 150
             },
             "area": 195000,
-            "changedPixels": 6634,
-            "diffPct": 3.4,
-            "shareOfChanged": 3.08
+            "changedPixels": 3674,
+            "diffPct": 1.88,
+            "shareOfChanged": 1.93
           },
           {
             "name": "main-tabs",
@@ -144,9 +143,9 @@
               "height": 80
             },
             "area": 104000,
-            "changedPixels": 4546,
-            "diffPct": 4.37,
-            "shareOfChanged": 2.11
+            "changedPixels": 6803,
+            "diffPct": 6.54,
+            "shareOfChanged": 3.57
           },
           {
             "name": "main-cards",
@@ -157,9 +156,9 @@
               "height": 215
             },
             "area": 279500,
-            "changedPixels": 39031,
-            "diffPct": 13.96,
-            "shareOfChanged": 18.12
+            "changedPixels": 35734,
+            "diffPct": 12.78,
+            "shareOfChanged": 18.75
           },
           {
             "name": "main-list",
@@ -170,9 +169,9 @@
               "height": 605
             },
             "area": 181500,
-            "changedPixels": 46383,
-            "diffPct": 25.56,
-            "shareOfChanged": 21.54
+            "changedPixels": 38888,
+            "diffPct": 21.43,
+            "shareOfChanged": 20.41
           },
           {
             "name": "main-detail",
@@ -183,9 +182,9 @@
               "height": 605
             },
             "area": 605000,
-            "changedPixels": 83462,
-            "diffPct": 13.8,
-            "shareOfChanged": 38.75
+            "changedPixels": 70119,
+            "diffPct": 11.59,
+            "shareOfChanged": 36.8
           }
         ]
       },
@@ -215,16 +214,16 @@
       "url": "http://host.docker.internal:43127/pipelines?tab=pipelines",
       "pass": false,
       "reasons": [
-        "像素差 11.0043% > 2%",
+        "像素差 8.8846% > 2%",
         "基线没有运行时 DOM 指标（索引只有 PNG），DOM 文本/控件判定不可用"
       ],
       "pixel": {
         "width": 1680,
         "height": 1050,
         "totalPixels": 1764000,
-        "changedPixels": 194116,
-        "diffPct": 11.0043,
-        "meanAbsDiff": 11.157,
+        "changedPixels": 156725,
+        "diffPct": 8.8846,
+        "meanAbsDiff": 10.59,
         "maxDiff": 765,
         "threshold": 30,
         "channelMode": "sum",
@@ -249,7 +248,7 @@
             "area": 63000,
             "changedPixels": 4428,
             "diffPct": 7.03,
-            "shareOfChanged": 2.28
+            "shareOfChanged": 2.83
           },
           {
             "name": "sidebar",
@@ -262,7 +261,7 @@
             "area": 336000,
             "changedPixels": 30890,
             "diffPct": 9.19,
-            "shareOfChanged": 15.91
+            "shareOfChanged": 19.71
           },
           {
             "name": "main-header",
@@ -273,9 +272,9 @@
               "height": 150
             },
             "area": 195000,
-            "changedPixels": 6353,
-            "diffPct": 3.26,
-            "shareOfChanged": 3.27
+            "changedPixels": 3646,
+            "diffPct": 1.87,
+            "shareOfChanged": 2.33
           },
           {
             "name": "main-tabs",
@@ -286,9 +285,9 @@
               "height": 80
             },
             "area": 104000,
-            "changedPixels": 10334,
-            "diffPct": 9.94,
-            "shareOfChanged": 5.32
+            "changedPixels": 8696,
+            "diffPct": 8.36,
+            "shareOfChanged": 5.55
           },
           {
             "name": "main-cards",
@@ -299,9 +298,9 @@
               "height": 215
             },
             "area": 279500,
-            "changedPixels": 32218,
-            "diffPct": 11.53,
-            "shareOfChanged": 16.6
+            "changedPixels": 26373,
+            "diffPct": 9.44,
+            "shareOfChanged": 16.83
           },
           {
             "name": "main-list",
@@ -312,9 +311,9 @@
               "height": 605
             },
             "area": 181500,
-            "changedPixels": 29774,
-            "diffPct": 16.4,
-            "shareOfChanged": 15.34
+            "changedPixels": 30692,
+            "diffPct": 16.91,
+            "shareOfChanged": 19.58
           },
           {
             "name": "main-detail",
@@ -325,9 +324,9 @@
               "height": 605
             },
             "area": 605000,
-            "changedPixels": 80119,
-            "diffPct": 13.24,
-            "shareOfChanged": 41.27
+            "changedPixels": 52000,
+            "diffPct": 8.6,
+            "shareOfChanged": 33.18
           }
         ]
       },
