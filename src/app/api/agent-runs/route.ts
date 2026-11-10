@@ -14,6 +14,7 @@ import { freezeRuntimeSubmission, reviewRuntimePlan } from "@/lib/agent/runtime/
 import { readReviewedSequence } from "@/lib/agent/runtime/reviewed-input";
 import { approveRunAndQueue, type RunBudget } from "@/lib/agent/runtime/approval-dispatch";
 import { maintenanceBlocked } from "@/lib/runtime/maintenance-http";
+import { assertProConcurrency, assertProDailyUsage, ProLimitError } from "@/lib/billing/pro-subscription";
 
 export const dynamic = "force-dynamic";
 
@@ -64,6 +65,18 @@ export async function POST(req: Request) {
   const plan = await prisma.analysisPlan.findFirst({ where: { id: body.planId, userId, projectId: project.id } });
   if (!plan) return NextResponse.json({ error: "plan_not_found" }, { status: 404 });
   if (plan.status !== "locked") return NextResponse.json({ error: "plan_requires_lock", planStatus: plan.status }, { status: 409 });
+  try {
+    await assertProDailyUsage(userId);
+    await assertProConcurrency(userId);
+  } catch (error) {
+    if (error instanceof ProLimitError) {
+      return NextResponse.json(
+        { error: error.code, message: error.message, ...error.details },
+        { status: 429 },
+      );
+    }
+    throw error;
+  }
   if (typeof body.conversationId === "string") {
     const conversation = await prisma.conversation.findFirst({ where: { id: body.conversationId, userId, projectId: project.id }, select: { id: true } });
     if (!conversation) return NextResponse.json({ error: "conversation_not_found" }, { status: 404 });

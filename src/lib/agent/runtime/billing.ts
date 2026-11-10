@@ -15,6 +15,10 @@ import { InsufficientBalanceError } from "@/lib/billing/wallet";
 import { appendRunEvent } from "@/lib/agent/runtime/store";
 import { closeGrantSql, prepareJobRuntimeClose } from "@/lib/agent/runtime/runtime-billing-close-guard";
 import { assertNoRuntimeCloseIntent } from "@/lib/agent/runtime/runtime-billing-close-intent";
+import { getActiveProSubscription, PRO_HPC_PRIORITY } from "@/lib/billing/pro-subscription";
+
+/** HPC claim priority for a paying Pro subscriber. */
+const PRO_PRIORITY = PRO_HPC_PRIORITY;
 
 type ApprovedPlan = { id: string; pipelineId: string; projectId: string; cpus: number; memMb: number; timeSec: number; sampleCount: number; paramsJson: string };
 
@@ -55,6 +59,9 @@ export async function fundApprovedRuntime(input: {
   // settled from metered usage. The frozen gate keeps the existing wallet
   // authority, including the control adapter refusal.
   const billingAuthority = a1GateMode() === "biomni" ? "usage" as const : walletAuthorityLabel();
+  // Pro subscribers' HPC jobs are claimed first by pull agents. Read once
+  // before the transaction; a plan change mid-flight must not rewrite admission.
+  const priority = (await getActiveProSubscription(input.userId)) ? PRO_PRIORITY : 0;
   const metadata = { runtimeFundingInputHash, agentRuntimeRunId: input.runId, organizationId, billingAuthority, runtimeComputeMeter: "wall_time_estimate", falseCompletionGuard: "blocked" };
   let alreadyFunded = false;
   await prisma.$transaction(async (tx) => {
@@ -108,7 +115,7 @@ export async function fundApprovedRuntime(input: {
       id: jobId, userId: input.userId, projectId: input.plan.projectId, planId: input.plan.id,
       pipelineId: input.plan.pipelineId, adapter: "agent-runtime", externalId: `agent-runtime:${input.runId}`,
       status: "queued", workflowStage: "confirm", workflowMetaJson: JSON.stringify(metadata),
-      cpus: input.plan.cpus, memMb: input.plan.memMb, timeSec: input.plan.timeSec,
+      cpus: input.plan.cpus, memMb: input.plan.memMb, timeSec: input.plan.timeSec, priority,
     } });
     await tx.agentRun.update({ where: { id: run.id }, data: { billingJobId: jobId } });
   });

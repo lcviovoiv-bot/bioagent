@@ -184,6 +184,9 @@ model User {
   subagentTasks    SubagentTask[]
   apiKeys          ApiKey[]
   modelProfiles    ModelProfile[]
+  proCheckouts     ProCheckout[]
+  proSubscriptions ProSubscription[]
+  subscriptionUsage SubscriptionUsage[]
 
   @@index([phone])
 }
@@ -632,6 +635,9 @@ model Job {
   cpus        Int
   memMb       Int
   timeSec     Int
+  /// Higher runs first when an HPC pull agent claims work. Pro subscribers
+  /// get 10, everyone else 0; additive so pre-migration rows stay valid.
+  priority    Int       @default(0)
   logTail     String    @default("")
   error       String    @default("")
   /// Test hook: if > 0, watchdog uses this as accrued compute fen
@@ -1349,4 +1355,55 @@ model ModelProfile {
 
   @@unique([userId, name])
   @@index([userId])
+}
+/// A one-off Pro checkout. Created before the payment order is payable so the
+/// payment callback can tell a subscription charge from a wallet top-up.
+model ProCheckout {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  paymentOrderId String   @unique
+  cycle          String
+  amountFen      Int
+  termDays       Int
+  status         String   @default("pending")
+  createdAt      DateTime @default(now())
+  paidAt         DateTime?
+
+  @@index([userId, createdAt])
+}
+
+/// A paid Pro term. `endsAt` is the single source of truth for entitlement;
+/// renewals extend from the current end instead of stacking duplicate rows.
+model ProSubscription {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  paymentOrderId String   @unique
+  checkoutId     String   @unique
+  cycle          String
+  amountFen      Int
+  startsAt       DateTime
+  endsAt         DateTime
+  status         String   @default("active")
+  createdAt      DateTime @default(now())
+
+  @@index([userId, status, endsAt])
+}
+
+/// Biomni-style subscription usage: LLM + compute fen-equivalent converted to
+/// daily usage points. Append-only and idempotent per (kind, refId).
+model SubscriptionUsage {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dayKey        String
+  kind          String
+  refId         String
+  fenEquivalent Int
+  points        Int
+  createdAt     DateTime @default(now())
+
+  @@unique([userId, kind, refId])
+  @@index([userId, dayKey])
 }

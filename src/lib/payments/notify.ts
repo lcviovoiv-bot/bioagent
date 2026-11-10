@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import type { Prisma } from "@prisma/client";
 import { assertControlOrderReady } from "@/lib/payments/control-order-readiness";
 import { rechargeInTx } from "@/lib/billing/wallet";
+import { activateProSubscription, isProCycle } from "@/lib/billing/pro-subscription";
 import { sandboxPaymentsEnabled, PaymentError } from "@/lib/payments/orders";
 import { livePaymentCutoverReady } from "@/lib/payments/live-cutover";
 import {
@@ -389,6 +390,43 @@ export async function creditVerifiedNotify(verified: VerifiedNotify) {
   if (verified.mode === "live" && !livePaymentCutoverReady()) throw new PaymentError("payment_live_cutover_not_ready", 503);
   return prisma.$transaction(async (tx) => {
     const order = await claimVerifiedNotify(tx, verified, "local");
+    const pro = await tx.proCheckout.findUnique({ where: { paymentOrderId: order.id } });
+    if (pro) {
+      if (!isProCycle(pro.cycle)) throw new PaymentError("Pro 订单周期无效，需人工对账", 409);
+      if (order.status !== "paid") {
+        const confirmed = await tx.paymentOrder.updateMany({
+          where: {
+            id: order.id,
+            status: "pending",
+            providerOrderId: verified.providerOrderId,
+            providerTxnKey: providerTransactionKey(verified),
+            walletAuthority: "local",
+            currency: "CNY",
+            quoteVersion: "CNY_TOPUP_V1",
+            paymentMode: verified.mode,
+            amountFen: order.amountFen,
+            merchantAppId: order.merchantAppId,
+            merchantId: order.merchantId,
+          },
+          data: {
+            status: "paid",
+            paidAt: new Date(),
+            providerOrderId: verified.providerOrderId,
+            note: `Pro ${pro.cycle === "annual" ? "按年" : "按月"}订阅 · 已支付`,
+          },
+        });
+        if (confirmed.count !== 1) throw new PaymentError("订单确认并发冲突", 409);
+      }
+      const subscription = await activateProSubscription(tx, {
+        userId: order.userId,
+        checkoutId: pro.id,
+        paymentOrderId: order.id,
+        cycle: pro.cycle,
+        amountFen: pro.amountFen,
+      });
+      const paid = await tx.paymentOrder.findUniqueOrThrow({ where: { id: order.id } });
+      return { order: paid, wallet: null, subscription, alreadyPaid: order.status === "paid" };
+    }
     if (order.status === "paid") {
       const wallet = await tx.userWallet.findUniqueOrThrow({ where: { userId: order.userId } });
       return { order, wallet, alreadyPaid: true as const };

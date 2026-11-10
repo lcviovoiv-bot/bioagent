@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { closeOrganizationUsage } from "@/lib/organizations/usage";
 import { a1GateMode } from "@/lib/agent/a1/gate-mode";
 import { biomniCostLimits, biomniTurnLimitExceeded } from "@/lib/agent/runtime/biomni-cost-guard";
+import { recordSubscriptionUsage } from "@/lib/billing/pro-subscription";
 
 /**
  * Biomni-gate usage settlement.
@@ -132,6 +133,20 @@ export async function settleRuntimeUsage(input: SettleRuntimeUsageInput): Promis
         id: randomUUID(), runId: run.id, seq: (last?.seq ?? 0) + 2, type: USAGE_COST_LIMIT_EVENT,
         payloadJson: JSON.stringify({ actualFen, turnLimitFen: biomniCostLimits().turnLimitFen }),
       } });
+    }
+    // Biomni-style subscription meter: every settled run contributes its
+    // measured LLM + compute fen-equivalent to today's plan usage. Independent
+    // of the wallet and idempotent per job id. Metering is observability here:
+    // a meter outage must not roll back a money settlement that already ran.
+    try {
+      await recordSubscriptionUsage({
+        userId: run.userId,
+        kind: "run",
+        refId: input.jobId,
+        fenEquivalent: actualFen,
+      }, tx);
+    } catch (error) {
+      console.error("[subscription-usage] run meter failed", input.jobId, error);
     }
     return { taskBillId, alreadySettled: false as const };
   });

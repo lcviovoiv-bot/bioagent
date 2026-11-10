@@ -7,6 +7,7 @@ import { createHash } from "crypto";
 import { join, sep } from "path";
 import { prisma } from "@/lib/db";
 import { closeJobBill, freezeForPlanConfirm } from "@/lib/billing/plan-confirm-freeze";
+import { recordSubscriptionUsage, getActiveProSubscription, PRO_HPC_PRIORITY } from "@/lib/billing/pro-subscription";
 import { tickWatchdog } from "@/lib/billing/watchdog";
 import { closeOrganizationUsage, reserveOrganizationUsage } from "@/lib/organizations/usage";
 import { preflightReferenceBindings } from "@/lib/references/registry";
@@ -763,6 +764,7 @@ export async function confirmAndSubmit(
       }
     }
 
+    const hpcPriority = (await getActiveProSubscription(userId)) ? PRO_HPC_PRIORITY : 0;
     await prisma.job.create({
       data: {
         id: jobId,
@@ -777,6 +779,7 @@ export async function confirmAndSubmit(
         cpus: plan.cpus,
         memMb: plan.memMb,
         timeSec: plan.timeSec,
+        priority: hpcPriority,
       },
     });
     await appendExecutionLedger({
@@ -1784,6 +1787,18 @@ export async function finalizeTerminalJob(job: FinalizableJob, opts?: { request?
       mode: forfeit ? "forfeit" : "settle",
       request: opts?.request,
     });
+    if (!dryRun) {
+      try {
+        await recordSubscriptionUsage({
+          userId: job.userId,
+          kind: "job",
+          refId: job.id,
+          fenEquivalent: amount.actualFen,
+        });
+      } catch (error) {
+        console.error("[subscription-usage] job meter failed", job.id, error);
+      }
+    }
   }
   if (job.planId && (billAsStatus === "cancelled" || (billAsStatus === "failed" && !job.startedAt))) {
     // A later approve may already have opened a new job on this plan. Reverting

@@ -141,7 +141,7 @@ export async function POST(req: Request) {
       OR: [{ agentLeaseUntil: null }, { agentLeaseUntil: { lt: now } }],
     },
     include: { plan: { select: { paramsJson: true } } },
-    orderBy: { createdAt: "asc" },
+    orderBy: [{ priority: "desc" }, { createdAt: "asc" }],
     take: maxJobs * 3,
   });
 
