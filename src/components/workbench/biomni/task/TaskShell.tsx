@@ -19,6 +19,7 @@ import {
   LayoutMenu,
   ModelPicker,
   ShareDialog,
+  TraceDisplayProvider,
   TraceTimeline,
   type LayoutPanelKey,
   type ModelTier,
@@ -60,6 +61,7 @@ export function ChatView({
   sessionDetailSource = "trace",
   drawMolecule = false,
   autoModeAvailable = true,
+  showSubagentTrace = false,
 }: {
   conversationId: string;
   taskTitle: string;
@@ -76,20 +78,24 @@ export function ChatView({
   drawMolecule?: boolean;
   /** WP7-e: whether the Auto Mode toggle is available at all. */
   autoModeAvailable?: boolean;
+  /** WP7-d/B6-1: expand subagent rows into their own nested trace. */
+  showSubagentTrace?: boolean;
 }) {
   // Conversation-local drafts, requests and errors must not survive a switch.
   return (
-    <ChatSession
-      key={conversationId}
-      conversationId={conversationId}
-      taskTitle={taskTitle}
-      topbarSkill={topbarSkill}
-      capturedSession={capturedSession}
-      biomniGate={biomniGate}
-      sessionDetailSource={sessionDetailSource}
-      drawMolecule={drawMolecule}
-      autoModeAvailable={autoModeAvailable}
-    />
+    <TraceDisplayProvider showSubagentTrace={showSubagentTrace}>
+      <ChatSession
+        key={conversationId}
+        conversationId={conversationId}
+        taskTitle={taskTitle}
+        topbarSkill={topbarSkill}
+        capturedSession={capturedSession}
+        biomniGate={biomniGate}
+        sessionDetailSource={sessionDetailSource}
+        drawMolecule={drawMolecule}
+        autoModeAvailable={autoModeAvailable}
+      />
+    </TraceDisplayProvider>
   );
 }
 

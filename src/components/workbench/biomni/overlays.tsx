@@ -1397,6 +1397,6 @@ export function CapabilityNote({ text }: { text: string }) {
 
 
 
-export { TraceTimeline } from "./trace-timeline";
+export { TraceDisplayProvider, TraceTimeline } from "./trace-timeline";
 export type { TraceEvent } from "./trace-timeline";
 

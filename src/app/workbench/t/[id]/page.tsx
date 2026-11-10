@@ -43,6 +43,7 @@ export default async function TaskPage({
         sessionDetailSource={readCapabilities().sessionDetailSource}
         drawMolecule={readCapabilities().drawMolecule}
         autoModeAvailable={readCapabilities().autoMode}
+        showSubagentTrace={readCapabilities().subagentTrace}
       />
     </BioAgentShell>
   );

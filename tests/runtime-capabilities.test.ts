@@ -12,6 +12,7 @@ test("defaults match today's behaviour", () => {
     drawMolecule: false,
     autoMode: true,
     cronJobs: true,
+    subagentTrace: false,
   });
 });
 
@@ -40,6 +41,18 @@ test("cron jobs default on and accept both spellings", () => {
   assert.equal(readCapabilities({ ENABLE_CRON_JOBS: "false" }).cronJobs, false);
   assert.equal(readCapabilities({ NEXT_PUBLIC_ENABLE_CRON_JOBS: "0" }).cronJobs, false);
   assert.equal(readCapabilities({ ENABLE_CRON_JOBS: "maybe" }).cronJobs, true);
+});
+
+test("subagent trace expansion is off unless explicitly enabled", () => {
+  assert.equal(readCapabilities({}).subagentTrace, false);
+  assert.equal(readCapabilities({ SHOW_SUBAGENT_TRACE: "true" }).subagentTrace, true);
+  assert.equal(readCapabilities({ NEXT_PUBLIC_SHOW_SUBAGENT_TRACE: "1" }).subagentTrace, true);
+  assert.equal(readCapabilities({ SHOW_SUBAGENT_TRACE: "maybe" }).subagentTrace, false);
+  // The plain name wins over the NEXT_PUBLIC fallback.
+  assert.equal(
+    readCapabilities({ SHOW_SUBAGENT_TRACE: "false", NEXT_PUBLIC_SHOW_SUBAGENT_TRACE: "true" }).subagentTrace,
+    false,
+  );
 });
 
 test("session detail source only accepts the known enum", () => {
