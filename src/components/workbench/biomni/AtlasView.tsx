@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { authHeaders } from "@/lib/client-auth";
 import { atlasApp } from "@/lib/atlas/catalog";
 import { defaultWeights, publishedAtlas, scoreAtlas, type AtlasWeights, type ScoredTarget } from "@/lib/atlas/scoring";
@@ -10,6 +10,7 @@ import { AppChatColumn } from "./atlas/AppChatColumn";
 import { AppPanelChrome } from "./atlas/AppPanelChrome";
 import { APP_COPY_ZH, APP_META, isAppId, type AppId } from "./atlas/app-meta";
 import { attachAppBridge } from "./atlas/app-bridge";
+import { applyFrameLocalization } from "./atlas/localize-frame";
 import { T, useI18n } from "@/lib/i18n";
 
 export type AtlasLoad =
@@ -55,6 +56,12 @@ export function AtlasAppPage({ appId }: { appId: AppId }) {
   // is listening, otherwise the first app.query is lost and the app paints its
   // "Phylo app request timed out" error state.
   const [frameSrc, setFrameSrc] = useState<string | null>(null);
+  const frameRef = useRef<HTMLIFrameElement | null>(null);
+
+  // 语言切换时对嵌入的复刻应用重新套用本地化（不重载 iframe）。
+  useEffect(() => {
+    applyFrameLocalization(frameRef.current, locale);
+  }, [locale, frameSrc]);
 
   // The captured app bundles are the only faithful implementation of the app surface.
   // Mirror their document title into the breadcrumb (e.g. "APP | Target Atlas") so
@@ -76,6 +83,8 @@ export function AtlasAppPage({ appId }: { appId: AppId }) {
       <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
         <AppPanelChrome tabTitle={meta.tabTitle} breadcrumb={breadcrumb}>
           <iframe
+            ref={frameRef}
+            onLoad={() => applyFrameLocalization(frameRef.current, locale)}
             title={meta.tabTitle}
             src={frameSrc ?? undefined}
             data-app-src={`/bioagent-apps/${appId === "mjff" ? "mjff" : "atlas"}/index.html`}
