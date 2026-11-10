@@ -126,7 +126,7 @@ check() { # $1=描述 $2=curl 参数...
 
 check "首页"        "https://bioagent.cloud/"
 check "登录页"      "https://bioagent.cloud/login"
-check "登录接口"    "-X POST https://bioagent.cloud/api/auth/login -H 'Content-Type: application/json' -d '{\"phone\":\"13800138000\",\"password\":\"demo1234\",\"mode\":\"password\"}'"
+check "健康检查"    "https://bioagent.cloud/api/health"
 
 # 再确认服务端日志没有模块加载错误
 ERRS="$(ssh "${REMOTE}" "sudo journalctl -u biogenius --since '2 minutes ago' --no-pager 2>/dev/null | grep -c 'Cannot find module'" || true)"

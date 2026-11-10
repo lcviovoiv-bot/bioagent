@@ -15,7 +15,48 @@ export const DEMO_LOGIN_PASSWORD = "demo1234";
 export const DEMO_SEED_AVAILABLE_FEN = 20000;
 export const DEMO_ADMIN_USER = "admin";
 export const DEMO_ADMIN_PASSWORD = "admin123";
+/** Second historical demo phone. Go demopolicy reserves it too. */
+export const LEGACY_DEMO_PHONE = "13800000000";
 export const SUPER_ADMIN_ROLE = "super";
+
+/**
+ * Production must not honor the seeded demo account or the default ops password.
+ * Local dev (NODE_ENV unset or development) and the test runner still can:
+ * `npm run db:reset` is the local setup. Any of NODE_ENV, APP_ENV,
+ * BIOGENIUS_ENV, or BIOAGENT_ENV set to production closes the gate.
+ */
+export function productionRuntime(env: NodeJS.ProcessEnv = process.env): boolean {
+  return (
+    env.NODE_ENV === "production" ||
+    env.APP_ENV === "production" ||
+    env.BIOGENIUS_ENV === "production" ||
+    env.BIOAGENT_ENV === "production"
+  );
+}
+
+export function demoCredentialsAllowed(env: NodeJS.ProcessEnv = process.env): boolean {
+  return !productionRuntime(env);
+}
+
+export function reservedDemoPhone(phone: string): boolean {
+  const normalized = phone.replace(/[\s-]/g, "");
+  return normalized === DEMO_LOGIN_PHONE || normalized === LEGACY_DEMO_PHONE;
+}
+
+export function productionReservedPhone(phone: string, env: NodeJS.ProcessEnv = process.env): boolean {
+  return !demoCredentialsAllowed(env) && reservedDemoPhone(phone);
+}
+
+/** True when a production ops login must be refused because the password is the seeded default. */
+export function productionDefaultAdminPassword(
+  password: string,
+  passwordHash: string,
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  if (demoCredentialsAllowed(env)) return false;
+  if (password === DEMO_ADMIN_PASSWORD) return true;
+  return verifyPassword(DEMO_ADMIN_PASSWORD, passwordHash);
+}
 
 const USER_SESSION_TTL_SEC = 60 * 60 * 24 * 7;
 const ADMIN_SESSION_TTL_SEC = 60 * 60 * 12;

@@ -1,11 +1,23 @@
 import { PrismaClient } from "@prisma/client";
-import { DEMO_LOGIN_PASSWORD, DEMO_LOGIN_PHONE, DEMO_SEED_AVAILABLE_FEN, DEMO_USER_ID, hashPassword } from "../src/lib/auth";
+import {
+  DEMO_LOGIN_PASSWORD,
+  DEMO_LOGIN_PHONE,
+  DEMO_SEED_AVAILABLE_FEN,
+  DEMO_USER_ID,
+  demoCredentialsAllowed,
+  hashPassword,
+} from "../src/lib/auth";
 import { recharge } from "../src/lib/billing/wallet";
 import { upsertInvoiceProfile } from "../src/lib/billing/invoice";
 
 const prisma = new PrismaClient();
 
 async function main() {
+  if (!demoCredentialsAllowed()) {
+    throw new Error(
+      "demo_seed_disabled_in_production: prisma/seed.ts only runs for local dev and tests. Unset NODE_ENV/APP_ENV/BIOGENIUS_ENV/BIOAGENT_ENV=production before npm run db:reset.",
+    );
+  }
   const user = await prisma.user.upsert({
     where: { id: DEMO_USER_ID },
     update: {

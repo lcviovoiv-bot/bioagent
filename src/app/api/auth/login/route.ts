@@ -1,6 +1,17 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { attachSessionCookie, createUserSession, isValidPhone, normalizePhone, publicUser, verifyPassword } from "@/lib/auth";
+import {
+  attachSessionCookie,
+  createUserSession,
+  DEMO_USER_ID,
+  demoCredentialsAllowed,
+  isValidPhone,
+  normalizePhone,
+  productionReservedPhone,
+  publicUser,
+  reservedDemoPhone,
+  verifyPassword,
+} from "@/lib/auth";
 import { newId } from "@/lib/ids";
 import { controlProxyEnabled } from "@/lib/control/config";
 import { proxyAuthLogin } from "@/lib/control/handlers";
@@ -14,7 +25,15 @@ function parseMode(raw: unknown): LoginMode {
 }
 
 export async function POST(req: Request) {
-  if (controlProxyEnabled()) return proxyAuthLogin(req);
+  if (controlProxyEnabled()) {
+    if (!demoCredentialsAllowed()) {
+      const peek = (await req.clone().json().catch(() => ({}))) as { phone?: string };
+      if (reservedDemoPhone(normalizePhone(peek.phone || ""))) {
+        return NextResponse.json({ error: "手机号或密码错误" }, { status: 401 });
+      }
+    }
+    return proxyAuthLogin(req);
+  }
   // Malformed client payloads fall back to an empty object so the route
   // answers JSON (bad request) instead of an unhandled parse error.
   const body = (await req.json().catch(() => ({}))) as {
@@ -27,10 +46,17 @@ export async function POST(req: Request) {
   const mode = parseMode(body.mode);
   const phone = normalizePhone(body.phone || "");
   const email = (body.email || "").trim().toLowerCase();
+  if (productionReservedPhone(phone)) {
+    return NextResponse.json({ error: "手机号或密码错误" }, { status: 401 });
+  }
 
   let user = email
     ? await prisma.user.findFirst({ where: { email } })
     : await prisma.user.findFirst({ where: { phone } });
+
+  if (user && !demoCredentialsAllowed() && (user.id === DEMO_USER_ID || reservedDemoPhone(user.phone || ""))) {
+    return NextResponse.json({ error: email ? "邮箱或密码错误" : "手机号或密码错误" }, { status: 401 });
+  }
 
   if (mode === "password") {
     // Password sign-in remains for existing accounts only.

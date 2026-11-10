@@ -121,6 +121,8 @@ journalctl -u biogenius-gateway -n 80
 | `BIOGENIUS_ALLOW_STUB_PRODUCTION=1` | 未接线的 stub/hybrid 流水线可以计费提交（tme-immune） |
 | `SMS_SANDBOX` 不是 `0`，或 `SMS_PROVIDER` 不是 `tencent` | 沙箱把验证码放进 API 响应，找回密码即可接管账号 |
 | `PAYMENT_SANDBOX=1` | 用户可以给钱包充入虚假余额 |
+| `PAYMENT_NOTIFY_SECRET` 为空，或等于开发回调密钥；环境值等于种子默认口令 | 回调验签可被伪造，或生产接受演示账号 |
+| SQLite 里仍有演示用户，或管理员口令仍是种子默认值 | 预检拒绝发布。登录接口在生产也会拒绝 |
 | `BIOGENIUS_GATEWAY_HOST` 不是 `127.0.0.1` | 网关 token 没有 TLS |
 | `DATABASE_URL=file:./prisma/dev.db` | 库文件落到 `prisma/prisma/dev.db` |
 

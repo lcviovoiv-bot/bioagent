@@ -14,6 +14,10 @@
 #   - BIOGENIUS_ALLOW_STUB_PRODUCTION=1
 #   - SMS_SANDBOX other than 0, or SMS_PROVIDER other than tencent
 #   - PAYMENT_SANDBOX=1
+#   - PAYMENT_NOTIFY_SECRET missing, or any value equal to a seeded demo/admin
+#     password or the development pay-notify fallback
+#   - a production SQLite file that still contains the demo user or an admin
+#     row whose password hash is the seeded default
 #   - DATABASE_URL that Prisma would resolve to prisma/prisma/dev.db
 #   - BIOGENIUS_GATEWAY_HOST other than 127.0.0.1
 #
@@ -30,8 +34,9 @@ preflight_production_env() {
 
   local node_env="" database_url="" work_roots="" allow_stub=""
   local sms_sandbox="" sms_provider="" payment_sandbox="" gateway_host=""
-  local control_proxy=""
+  local control_proxy="" payment_notify_secret=""
   local -a windows_keys=()
+  local -a default_secret_keys=()
   local line key val
 
   while IFS= read -r line || [[ -n "${line}" ]]; do
@@ -61,8 +66,15 @@ preflight_production_env() {
       SMS_SANDBOX) sms_sandbox="${val}" ;;
       SMS_PROVIDER) sms_provider="${val}" ;;
       PAYMENT_SANDBOX) payment_sandbox="${val}" ;;
+      PAYMENT_NOTIFY_SECRET) payment_notify_secret="${val}" ;;
       BIOGENIUS_GATEWAY_HOST) gateway_host="${val}" ;;
       BIOGENIUS_CONTROL_PROXY) control_proxy="${val}" ;;
+    esac
+
+    case "${val}" in
+      admin123|demo1234|biogenius-dev-pay-notify)
+        default_secret_keys+=("${key}")
+        ;;
     esac
 
     if [[ "${val}" == *\\* ]] || [[ "${val}" =~ (^|[^A-Za-z])[A-Za-z]:[/\\] ]]; then
@@ -141,6 +153,71 @@ preflight_production_env() {
   if [[ "${payment_sandbox}" == "1" ]]; then
     echo "[preflight] PAYMENT_SANDBOX=1 会给钱包记入虚假充值。生产必须是 0。systemd unit 固定 NODE_ENV=production，这台机器不能当支付演示。" >&2
     fail=$((fail + 1))
+  fi
+
+  if [[ "${#default_secret_keys[@]}" -gt 0 ]]; then
+    local secret_key
+    for secret_key in "${default_secret_keys[@]}"; do
+      echo "[preflight] ${secret_key} 使用了仓库种子里的默认口令，或开发用的支付回调密钥。生产必须换成单独生成的值。登录接口也会拒绝这些口令。" >&2
+      fail=$((fail + 1))
+    done
+  fi
+
+  if [[ -z "${payment_notify_secret}" ]]; then
+    echo "[preflight] PAYMENT_NOTIFY_SECRET 未设置。生产不能依赖代码里的开发回调密钥，回调验签会直接失败。" >&2
+    fail=$((fail + 1))
+  fi
+
+  local demo_db=""
+  case "${database_url}" in
+    file:./dev.db|file:dev.db)
+      if [[ -f "${PWD}/prisma/dev.db" ]]; then
+        demo_db="${PWD}/prisma/dev.db"
+      elif [[ -f "/opt/biogenius/app/prisma/dev.db" ]]; then
+        demo_db="/opt/biogenius/app/prisma/dev.db"
+      fi
+      ;;
+    file:/*)
+      demo_db="${database_url#file:}"
+      ;;
+  esac
+  if [[ -n "${demo_db}" && -f "${demo_db}" ]]; then
+    if ! command -v python3 >/dev/null 2>&1; then
+      echo "[preflight] 生产库 ${demo_db} 存在，但没有 python3，无法确认演示用户和默认管理员口令已清除。" >&2
+      fail=$((fail + 1))
+    elif ! python3 - "${demo_db}" <<'PY'
+import hashlib, sqlite3, sys
+db = sys.argv[1]
+con = sqlite3.connect(db)
+def has_table(name: str) -> bool:
+    return con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone() is not None
+fail = 0
+if has_table("User"):
+    n = con.execute(
+        "SELECT COUNT(*) FROM User WHERE id=? OR phone IN (?,?)",
+        ("user-demo", "13800138000", "13800000000"),
+    ).fetchone()[0]
+    if n:
+        print(f"[preflight] 生产库含 {n} 个演示用户（user-demo 或保留手机号）。先停用或改掉该账号再发布。", file=sys.stderr)
+        fail += 1
+if has_table("AdminUser"):
+    for username, stored in con.execute("SELECT username, passwordHash FROM AdminUser"):
+        if not isinstance(stored, str) or ":" not in stored:
+            continue
+        salt, hashhex = stored.split(":", 1)
+        try:
+            expected = bytes.fromhex(hashhex)
+        except ValueError:
+            continue
+        actual = hashlib.scrypt(b"admin123", salt=salt.encode(), n=16384, r=8, p=1, dklen=len(expected))
+        if actual == expected:
+            print(f"[preflight] 管理员 {username} 的口令仍是种子默认值。生产登录会拒绝，请先改掉再发布。", file=sys.stderr)
+            fail += 1
+sys.exit(1 if fail else 0)
+PY
+    then
+      fail=$((fail + 1))
+    fi
   fi
 
   case "${database_url}" in
