@@ -381,10 +381,15 @@ describe("Q3 delivery requirement — deterministic rules, no model call", () =>
   });
 });
 
-describe("Q1 input ceiling is configurable with a 1 MiB default", () => {
-  it("defaults to 1 MiB until A5-b changes it", () => {
-    assert.equal(transport.kernelInputMaxBytes({}), 1024 * 1024);
-    assert.equal(transport.DEFAULT_KERNEL_INPUT_MAX_BYTES, 1024 * 1024);
+describe("Q1 input ceiling defaults to the kernel's per-file cap", () => {
+  it("defaults to the 64 MiB kernel cap, not Biomni's 1 MiB inline number", () => {
+    assert.equal(transport.DEFAULT_KERNEL_INPUT_MAX_BYTES, 64 * 1024 * 1024);
+    assert.equal(transport.DEFAULT_KERNEL_INPUT_MAX_BYTES, transport.KERNEL_INPUT_MAX_BYTES);
+    assert.equal(transport.kernelInputMaxBytes({}), transport.KERNEL_INPUT_MAX_BYTES);
+  });
+
+  it("keeps Biomni's 1 MiB ceiling for inlined content only", () => {
+    assert.equal(transport.KERNEL_INLINE_INPUT_MAX_BYTES, 1024 * 1024);
   });
 
   it("reads BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES and falls back on invalid values", () => {
@@ -392,10 +397,18 @@ describe("Q1 input ceiling is configurable with a 1 MiB default", () => {
     for (const invalid of ["", "0", "-5", "abc", "1.5", "9007199254740993"]) {
       assert.equal(
         transport.kernelInputMaxBytes({ BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES: invalid }),
-        1024 * 1024,
+        transport.KERNEL_INPUT_MAX_BYTES,
         `invalid value ${JSON.stringify(invalid)}`,
       );
     }
+  });
+
+  it("never raises the ceiling above the kernel's own cap", () => {
+    const oversized = String(transport.KERNEL_INPUT_MAX_BYTES * 4);
+    assert.equal(
+      transport.kernelInputMaxBytes({ BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES: oversized }),
+      transport.KERNEL_INPUT_MAX_BYTES,
+    );
   });
 
   it("parses the attachment-ID list strictly", () => {
