@@ -590,8 +590,8 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                   <input
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search..."
-                    aria-label="Search capabilities"
+                    placeholder={locale === "en" ? "Search..." : "搜索…"}
+                    aria-label={locale === "en" ? "Search capabilities" : "搜索能力"}
                     className="w-full rounded-full border border-border/60 bg-background py-1.5 pl-8 pr-7 text-xs outline-none transition-colors focus:border-border"
                   />
                 </div>

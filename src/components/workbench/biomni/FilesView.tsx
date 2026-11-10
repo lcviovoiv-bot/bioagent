@@ -258,7 +258,7 @@ export function FilesView() {
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search files..."
+                placeholder={locale === "en" ? "Search files..." : "搜索文件…"}
                 className="flex h-10 w-full min-w-[240px] max-w-[500px] rounded-md border border-muted bg-background py-2 pl-9 pr-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
               />
             </div>
@@ -491,9 +491,9 @@ export function FilesView() {
                             </button>
                             {menuFile === f.id ? (
                               <div role="menu" className="absolute right-2 top-8 z-30 w-40 rounded-lg border border-border bg-popover p-1 shadow-xl" onClick={(event) => event.stopPropagation()}>
-                                {f.kind !== "folder" ? <button type="button" role="menuitem" onClick={() => { openPreview(f); setMenuFile(null); }} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">Preview</button> : null}
-                                <a role="menuitem" href={apiFilesHref(userId, f.relPath || f.name)} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">Download</a>
-                                <button type="button" role="menuitem" onClick={async () => { await fetch("/api/files/" + encodeURIComponent(f.id), { method: "DELETE", headers: authHeaders() }); setMenuFile(null); await load(); }} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm text-destructive hover:bg-accent">Delete</button>
+                                {f.kind !== "folder" ? <button type="button" role="menuitem" onClick={() => { openPreview(f); setMenuFile(null); }} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">{locale === "en" ? "Preview" : "预览"}</button> : null}
+                                <a role="menuitem" href={apiFilesHref(userId, f.relPath || f.name)} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">{locale === "en" ? "Download" : "下载"}</a>
+                                <button type="button" role="menuitem" onClick={async () => { await fetch("/api/files/" + encodeURIComponent(f.id), { method: "DELETE", headers: authHeaders() }); setMenuFile(null); await load(); }} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm text-destructive hover:bg-accent">{locale === "en" ? "Delete" : "删除"}</button>
                               </div>
                             ) : null}
                           </td>
@@ -616,12 +616,12 @@ export function FilesView() {
             }}
           >
             <h2 className="text-lg font-semibold">{locale === "en" ? "New folder" : "新建文件夹"}</h2>
-            <label htmlFor="new-folder-name" className="mt-4 block text-sm font-medium">Folder name</label>
-            <input id="new-folder-name" autoFocus value={folderName} onChange={(event) => setFolderName(event.target.value)} placeholder="Untitled folder" className="mt-2 h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
+            <label htmlFor="new-folder-name" className="mt-4 block text-sm font-medium">{locale === "en" ? "Folder name" : "文件夹名称"}</label>
+            <input id="new-folder-name" autoFocus value={folderName} onChange={(event) => setFolderName(event.target.value)} placeholder={locale === "en" ? "Untitled folder" : "未命名文件夹"} className="mt-2 h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
             {folderError ? <p className="mt-2 text-sm text-destructive">{folderError}</p> : null}
             <div className="mt-5 flex justify-end gap-2">
-              <button type="button" onClick={() => setFolderOpen(false)} className="h-9 rounded-md border border-border px-3 text-sm">Cancel</button>
-              <button type="submit" disabled={!folderName.trim()} className="h-9 rounded-md bg-[#C7D7FF] px-3 text-sm font-medium text-[#2F4C8F] disabled:opacity-50">Create</button>
+              <button type="button" onClick={() => setFolderOpen(false)} className="h-9 rounded-md border border-border px-3 text-sm">{locale === "en" ? "Cancel" : "取消"}</button>
+              <button type="submit" disabled={!folderName.trim()} className="h-9 rounded-md bg-[#C7D7FF] px-3 text-sm font-medium text-[#2F4C8F] disabled:opacity-50">{locale === "en" ? "Create" : "创建"}</button>
             </div>
           </form>
         </div>
@@ -844,13 +844,13 @@ function PublishedResultsView({ loading }: { loading: boolean }) {
             </span>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-lg font-semibold">Published results</h1>
+                <h1 className="text-lg font-semibold">{locale === "en" ? "Published results" : "已发布结果"}</h1>
                 <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">0</span>
               </div>
-              <p className="mt-0.5 text-sm text-muted-foreground">Versioned results shared across every task in this project.</p>
+              <p className="mt-0.5 text-sm text-muted-foreground">{locale === "en" ? "Versioned results shared across every task in this project." : "项目内所有任务共享的版本化结果。"}</p>
             </div>
           </div>
-          <button type="button" aria-label="Refresh published results" className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
+          <button type="button" aria-label={locale === "en" ? "Refresh published results" : "刷新已发布结果"} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
             <RefreshCw className="h-4 w-4" />
           </button>
         </div>
@@ -858,7 +858,7 @@ function PublishedResultsView({ loading }: { loading: boolean }) {
       <div className="border-b border-border px-5 py-3">
         <div className="inline-flex rounded-lg bg-muted p-1">
           {(["drive", "timeline"] as const).map((item) => (
-            <button key={item} type="button" onClick={() => setTab(item)} className={cn("rounded-md px-4 py-1.5 text-sm capitalize transition-colors", tab === item ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground")}>{item}</button>
+            <button key={item} type="button" onClick={() => setTab(item)} className={cn("rounded-md px-4 py-1.5 text-sm capitalize transition-colors", tab === item ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground")}>{locale === "en" ? item : item === "drive" ? "云盘" : "记录"}</button>
           ))}
         </div>
       </div>
@@ -866,16 +866,16 @@ function PublishedResultsView({ loading }: { loading: boolean }) {
         {tab === "timeline" ? (
           <div className="flex min-h-0 flex-1 flex-col">
             <div className="px-5 py-4">
-              <h2 className="text-sm font-medium">Publication timeline</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Recent changes to this project drive</p>
+              <h2 className="text-sm font-medium">{locale === "en" ? "Publication timeline" : "发布记录"}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">{locale === "en" ? "Recent changes to this project drive" : "项目近期的变动会驱动这里的记录。"}</p>
             </div>
             <div className="flex flex-1 items-center justify-center px-6 py-16">
-              {loading ? <span className="text-sm text-muted-foreground">Loading publication history...</span> : (
+              {loading ? <span className="text-sm text-muted-foreground">{locale === "en" ? "Loading publication history..." : "正在加载发布记录…"}</span> : (
                 <div className="max-w-[430px] text-center">
                   <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-muted-foreground">
                     <RefreshCw className="h-6 w-6" />
                   </div>
-                  <p className="text-sm font-medium">No publication history yet</p>
+                  <p className="text-sm font-medium">{locale === "en" ? "No publication history yet" : "还没有发布记录"}</p>
                 </div>
               )}
             </div>
@@ -883,23 +883,23 @@ function PublishedResultsView({ loading }: { loading: boolean }) {
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-              <h2 className="text-sm font-medium">Published results</h2>
+              <h2 className="text-sm font-medium">{locale === "en" ? "Published results" : "已发布结果"}</h2>
               <div className="relative w-full max-w-[360px]">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search published results" className="h-9 w-full rounded-md border border-border bg-background pl-9 pr-3 text-sm outline-none focus:ring-1 focus:ring-ring" />
+                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={locale === "en" ? "Search published results" : "搜索已发布结果"} className="h-9 w-full rounded-md border border-border bg-background pl-9 pr-3 text-sm outline-none focus:ring-1 focus:ring-ring" />
               </div>
             </div>
             <div className="grid grid-cols-[minmax(0,1fr)_120px_180px_80px] gap-3 border-y border-border px-5 py-2 text-xs text-muted-foreground">
               <span>{locale === "en" ? "Name ↑" : "名称 ↑"}</span><span>{locale === "en" ? "Size" : "大小"}</span><span>{locale === "en" ? "Last modified" : "修改时间"}</span><span className="text-right">{locale === "en" ? "Actions" : "操作"}</span>
             </div>
             <div className="flex flex-1 items-center justify-center px-6 py-16">
-              {loading ? <span className="text-sm text-muted-foreground">Loading published results...</span> : (
+              {loading ? <span className="text-sm text-muted-foreground">{locale === "en" ? "Loading published results..." : "正在加载已发布结果…"}</span> : (
                 <div className="max-w-[430px] text-center">
                   <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-muted-foreground">
                     <Folder className="h-6 w-6" />
                   </div>
-                  <p className="text-sm font-medium">No published results yet</p>
-                  <p className="mt-1 text-sm text-muted-foreground">Select Session Results from a task and publish them to this project.</p>
+                  <p className="text-sm font-medium">{locale === "en" ? "No published results yet" : "还没有已发布结果"}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{locale === "en" ? "Select Session Results from a task and publish them to this project." : "在任务里选择「结果」并发布到这个项目。"}</p>
                 </div>
               )}
             </div>
