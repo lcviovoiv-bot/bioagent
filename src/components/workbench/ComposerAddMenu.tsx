@@ -196,7 +196,7 @@ export function ComposerAddMenu({
               setOpen(false);
               fileInputRef.current?.click();
             }}
-            className="flex w-full items-center gap-2 rounded-md bg-[#f5f6d8] px-2 py-1.5 text-left text-sm hover:bg-accent disabled:opacity-50"
+            className="flex w-full items-center gap-2 rounded-md bg-[#EDF3FE] px-2 py-1.5 text-left text-sm hover:bg-accent disabled:opacity-50"
           >
             {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileUp className="h-4 w-4" />}
             Upload files
@@ -228,7 +228,7 @@ export function ComposerAddMenu({
           </button>
           <button
             type="button"
-            onClick={() => go("/workbench/files")}
+            onClick={() => go("/files")}
             className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
           >
             <Cloud className="h-4 w-4" />
@@ -252,7 +252,7 @@ export function ComposerAddMenu({
                 setSkillQuery("");
                 setSkillOpen(true);
               } else {
-                go("/workbench/skills");
+                go("/skills");
               }
             }}
             className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
@@ -280,7 +280,7 @@ export function ComposerAddMenu({
                 }
                 if (e.key === "ArrowLeft") setConnectorsOpen(false);
               }}
-              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent data-[open=true]:bg-[#f5f6d8]"
+              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent data-[open=true]:bg-[#EDF3FE]"
               data-open={connectorsOpen}
             >
               <Plug className="h-4 w-4" />
@@ -298,7 +298,7 @@ export function ComposerAddMenu({
                   type="button"
                   role="menuitem"
                   onClick={() => go("/workbench/settings/connectors")}
-                  className="flex w-full items-center gap-2 rounded-md bg-[#f5f6d8] px-2 py-1.5 text-left text-sm hover:bg-accent"
+                  className="flex w-full items-center gap-2 rounded-md bg-[#EDF3FE] px-2 py-1.5 text-left text-sm hover:bg-accent"
                 >
                   <Plug className="h-4 w-4" />
                   Manage connectors

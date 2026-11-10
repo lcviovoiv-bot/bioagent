@@ -76,7 +76,7 @@ function parseCardBlock(block: string): DocsCard[] {
 }
 
 function CardIcon({ title }: { title: string }) {
-  const className = "mb-5 h-6 w-6 text-[#7b8a45]";
+  const className = "mb-5 h-6 w-6 text-[#4868B2]";
   if (/project/i.test(title)) return <FolderKanban className={className} strokeWidth={1.6} aria-hidden="true" />;
   if (/task/i.test(title)) return <MessageSquare className={className} strokeWidth={1.6} aria-hidden="true" />;
   if (/skill/i.test(title)) return <FlaskConical className={className} strokeWidth={1.6} aria-hidden="true" />;
@@ -91,11 +91,11 @@ function DocsCardGrid({ cards }: { cards: DocsCard[] }) {
         const body = (
           <>
             <CardIcon title={card.title} />
-            <span className="block text-[16px] font-semibold text-[#1b2115]">{card.title}</span>
-            {card.description ? <span className="mt-2 block text-[14px] leading-6 text-[#55584a]">{card.description}</span> : null}
+            <span className="block text-[16px] font-semibold text-[#0F1115]">{card.title}</span>
+            {card.description ? <span className="mt-2 block text-[14px] leading-6 text-[#61666B]">{card.description}</span> : null}
           </>
         );
-        const className = "block rounded-xl border border-[#e4e0d3] bg-white p-5 transition-colors hover:border-[#c9d3ae]";
+        const className = "block rounded-xl border border-[#E1E5EE] bg-white p-5 transition-colors hover:border-[#c9d3ae]";
         return card.href ? (
           <a key={card.title} href={card.href} className={className} target={/^https?:/.test(card.href) ? "_blank" : undefined} rel={/^https?:/.test(card.href) ? "noreferrer" : undefined}>
             {body}
@@ -125,7 +125,7 @@ export function DocMarkdown({ markdown }: { markdown: string }) {
   }
 
   return (
-    <div className="text-[16px] leading-7 text-[#3c4035]">
+    <div className="text-[16px] leading-7 text-[#2C2C2E]">
       {parts.length ? parts : <DocMarkdownSegment markdown={markdown} />}
     </div>
   );
@@ -148,7 +148,7 @@ function DocMarkdownSegment({ markdown }: { markdown: string }) {
             return (
               <a
                 href={href}
-                className="font-medium text-[#6f7a35] underline decoration-[#c8cf9f] underline-offset-2 hover:text-[#4e5b1f]"
+                className="font-medium text-[#4868B2] underline decoration-[#c8cf9f] underline-offset-2 hover:text-[#2F4C8F]"
                 {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
               >
                 {children}
@@ -159,7 +159,7 @@ function DocMarkdownSegment({ markdown }: { markdown: string }) {
           ol: ({ children }) => <ol className="my-3 list-decimal space-y-1.5 pl-5 marker:text-muted-foreground">{children}</ol>,
           li: ({ children }) => <li className="pl-0.5">{children}</li>,
           blockquote: ({ children }) => (
-            <blockquote className="my-4 border-l-0 bg-transparent p-0 text-[18px] leading-7 text-[#55584a] [&>p]:my-0">
+            <blockquote className="my-4 border-l-0 bg-transparent p-0 text-[18px] leading-7 text-[#61666B] [&>p]:my-0">
               {children}
             </blockquote>
           ),

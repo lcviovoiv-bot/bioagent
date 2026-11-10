@@ -215,7 +215,7 @@ export default function InvoicesPage() {
         <Link href="/" aria-label={`${PRODUCT_NAME_ZH} ${PRODUCT_NAME_EN}`} className="inline-flex shrink-0">
           <BrandMark size={28} />
         </Link>
-        <Link href="/workbench" className="text-primary transition-colors hover:opacity-80">
+        <Link href="/new" className="text-primary transition-colors hover:opacity-80">
           ← 工作台
         </Link>
         <Link href="/wallet" className="text-muted-foreground transition-colors hover:text-foreground">

@@ -234,7 +234,7 @@ export function FilesView() {
           <div className="flex min-w-0 flex-1 items-center gap-1">
             <button
               type="button"
-              onClick={() => router.push("/workbench/new")}
+              onClick={() => router.push("/new")}
               className="flex-shrink-0 text-sm font-medium transition-colors hover:text-[var(--primary-text)]"
             >
               Quick Tasks
@@ -605,7 +605,7 @@ export function FilesView() {
             {folderError ? <p className="mt-2 text-sm text-destructive">{folderError}</p> : null}
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" onClick={() => setFolderOpen(false)} className="h-9 rounded-md border border-border px-3 text-sm">Cancel</button>
-              <button type="submit" disabled={!folderName.trim()} className="h-9 rounded-md bg-[#e9ef85] px-3 text-sm font-medium text-[#3c4418] disabled:opacity-50">Create</button>
+              <button type="submit" disabled={!folderName.trim()} className="h-9 rounded-md bg-[#C7D7FF] px-3 text-sm font-medium text-[#2F4C8F] disabled:opacity-50">Create</button>
             </div>
           </form>
         </div>
@@ -822,7 +822,7 @@ function PublishedResultsView({ loading }: { loading: boolean }) {
       <div className="border-b border-border px-5 py-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3">
-            <span className="mt-1 inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#f3f59a] text-[#3c4418]">
+            <span className="mt-1 inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#DBE7FE] text-[#2F4C8F]">
               <Sparkles className="h-4 w-4" />
             </span>
             <div>

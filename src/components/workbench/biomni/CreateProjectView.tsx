@@ -33,7 +33,7 @@ export function CreateProjectView() {
       }
       const data = await res.json();
       const id = data?.project?.id || data?.id;
-      router.push(id ? `/projects/${id}` : "/workbench");
+      router.push(id ? `/projects/${id}` : "/new");
     } catch {
       setError("网络异常，请稍后重试。");
       setBusy(false);
@@ -82,7 +82,7 @@ export function CreateProjectView() {
               <div className="flex items-center justify-end gap-3 pt-8">
                 <button
                   type="button"
-                  onClick={() => router.push("/workbench")}
+                  onClick={() => router.push("/new")}
                   className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md border border-border bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-muted"
                 >
                   <T>{"取消"}</T></button>

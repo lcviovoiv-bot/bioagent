@@ -73,7 +73,7 @@ export default function RegisterPage() {
         return;
       }
       saveSession(data.user.id, data.token);
-      router.replace("/workbench");
+      router.replace("/new");
     } catch {
       setError("网络异常，注册失败");
     }
@@ -81,14 +81,14 @@ export default function RegisterPage() {
 
   return (
     <AuthShell>
-      <section className="rounded-2xl border border-[#deddd5] bg-[#fffefa] px-6 py-7 shadow-[0_10px_40px_rgba(60,55,35,0.04)] sm:px-10 sm:py-9">
-        <h1 className="text-xl font-semibold text-[#282820]"><T>{"创建 BioAgent 账号"}</T></h1>
-        <p className="mt-1 text-sm text-[#77766d]"><T>{"注册后开始你的生信分析"}</T></p>
+      <section className="rounded-2xl border border-[#0000001a] bg-[#ffffff] px-6 py-7 shadow-[0_10px_40px_rgba(15,17,21,0.05)] sm:px-10 sm:py-9">
+        <h1 className="text-xl font-semibold text-[#0f1115]"><T>{"创建 BioAgent 账号"}</T></h1>
+        <p className="mt-1 text-sm text-[#61666b]"><T>{"注册后开始你的生信分析"}</T></p>
         <form onSubmit={onSubmit} className="mt-6 space-y-3">
           <input
             aria-label={tx("手机号")}
             placeholder={tx("手机号")}
-            className="w-full rounded-md border border-[#d8d7ce] bg-white px-3 py-3 text-sm text-[#25251f] outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="w-full rounded-md border border-[#e1e5ee] bg-white px-3 py-3 text-sm text-[#0f1115] outline-none focus-visible:ring-2 focus-visible:ring-primary"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             autoComplete="tel"
@@ -98,7 +98,7 @@ export default function RegisterPage() {
               inputMode="numeric"
               aria-label={tx("短信验证码")}
             placeholder={tx("短信验证码")}
-              className="w-full rounded-md border border-[#d8d7ce] bg-white px-3 py-3 text-sm text-[#25251f] outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="w-full rounded-md border border-[#e1e5ee] bg-white px-3 py-3 text-sm text-[#0f1115] outline-none focus-visible:ring-2 focus-visible:ring-primary"
               value={smsCode}
               onChange={(e) => setSmsCode(e.target.value)}
             />
@@ -109,12 +109,12 @@ export default function RegisterPage() {
             >
               <T>{"获取验证码"}</T></button>
           </div>
-          {smsHint && <p className="text-xs text-[#77766d]">{smsHint}</p>}
+          {smsHint && <p className="text-xs text-[#61666b]">{smsHint}</p>}
           <input
             aria-label={tx("密码")}
             placeholder={tx("密码")}
             type="password"
-            className="w-full rounded-md border border-[#d8d7ce] bg-white px-3 py-3 text-sm text-[#25251f] outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="w-full rounded-md border border-[#e1e5ee] bg-white px-3 py-3 text-sm text-[#0f1115] outline-none focus-visible:ring-2 focus-visible:ring-primary"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="new-password"
@@ -122,19 +122,19 @@ export default function RegisterPage() {
           <input
             aria-label={tx("昵称")}
             placeholder={tx("昵称")}
-            className="w-full rounded-md border border-[#d8d7ce] bg-white px-3 py-3 text-sm text-[#25251f] outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="w-full rounded-md border border-[#e1e5ee] bg-white px-3 py-3 text-sm text-[#0f1115] outline-none focus-visible:ring-2 focus-visible:ring-primary"
             value={nickname}
             onChange={(e) => setNickname(e.target.value)}
           />
           <input
             aria-label={tx("单位")}
             placeholder={tx("单位")}
-            className="w-full rounded-md border border-[#d8d7ce] bg-white px-3 py-3 text-sm text-[#25251f] outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="w-full rounded-md border border-[#e1e5ee] bg-white px-3 py-3 text-sm text-[#0f1115] outline-none focus-visible:ring-2 focus-visible:ring-primary"
             value={orgName}
             onChange={(e) => setOrgName(e.target.value)}
           />
           {error && <p className="text-sm text-rose-600"><T>{error}</T></p>}
-          <p className="text-xs leading-5 text-[#77766d]">
+          <p className="text-xs leading-5 text-[#61666b]">
             <T>{"注册即表示你已阅读并同意"}</T><Link href="/terms" className="mx-1 text-[var(--link)] underline-offset-4 hover:underline">
               <T>{"服务条款"}</T></Link>
             <T>{"和"}</T><Link href="/privacy" className="mx-1 text-[var(--link)] underline-offset-4 hover:underline">
@@ -143,7 +143,7 @@ export default function RegisterPage() {
           </p>
           <button className="w-full rounded-md bg-[var(--link)] py-3 text-sm font-semibold text-primary-foreground hover:bg-[var(--link-hover)]"><T>{"创建账号"}</T></button>
         </form>
-        <p className="mt-5 text-center text-sm text-[#77766d]"><T>{"已有账号？"}</T><Link href="/login" className="font-medium text-[var(--link)] hover:underline"><T>{"登录"}</T></Link></p>
+        <p className="mt-5 text-center text-sm text-[#61666b]"><T>{"已有账号？"}</T><Link href="/login" className="font-medium text-[var(--link)] hover:underline"><T>{"登录"}</T></Link></p>
       </section>
     </AuthShell>
   );

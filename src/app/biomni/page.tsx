@@ -17,7 +17,7 @@ const FAQ = [
 
 export default function BiomniPage() {
   return (
-    <div className="min-h-screen bg-[#FAF9F3] text-[#111111]">
+    <div className="min-h-screen bg-[#FFFFFF] text-[#0F1115]">
       <header className="border-b border-black/10">
         <div className="mx-auto flex h-16 max-w-6xl items-center px-5">
           <Link href="/" className="inline-flex items-center gap-2">
@@ -27,7 +27,7 @@ export default function BiomniPage() {
           <nav className="ml-auto flex items-center gap-6 text-sm text-black/60">
             <Link href="/docs" className="hover:text-black">Docs</Link>
             <Link href="/blog" className="hover:text-black">Blog</Link>
-            <Link href="/login" className="rounded-md bg-[#5b661d] px-3 py-1.5 text-white hover:bg-[#4c5618]">Sign in</Link>
+            <Link href="/login" className="rounded-md bg-[#4176E6] px-3 py-1.5 text-white hover:bg-[#2F4C8F]">Sign in</Link>
           </nav>
         </div>
       </header>
@@ -39,7 +39,7 @@ export default function BiomniPage() {
             <h1 className="max-w-xl text-[58px] font-medium leading-[0.98] tracking-[-0.04em]">The New Way Biologists Work</h1>
             <p className="mt-8 max-w-lg text-[19px] leading-8 text-black/60">BioAgent is a collaborative AI agent designed for biologists to make more discoveries, faster.</p>
             <div className="mt-10 flex flex-wrap gap-3">
-              <Link href="/login" className="rounded-md bg-[#5b661d] px-5 py-3 text-sm font-medium text-white hover:bg-[#4c5618]">Start for free</Link>
+              <Link href="/login" className="rounded-md bg-[#4176E6] px-5 py-3 text-sm font-medium text-white hover:bg-[#2F4C8F]">Start for free</Link>
               <Link href="/docs" className="rounded-md border border-black/15 px-5 py-3 text-sm font-medium hover:border-black/30">Read the docs</Link>
             </div>
           </div>
@@ -47,12 +47,12 @@ export default function BiomniPage() {
           <div className="rounded-2xl border border-black/10 bg-white p-7 shadow-sm">
             <h2 className="text-xl font-semibold">Sign in to BioAgent</h2>
             <p className="mt-2 text-sm text-black/50">Sign in or create an account with Google or email.</p>
-            <Link href="/login" className="mt-6 flex h-11 items-center justify-center rounded-md bg-[#5b661d] text-sm font-medium text-white hover:bg-[#4c5618]">Continue to BioAgent →</Link>
+            <Link href="/login" className="mt-6 flex h-11 items-center justify-center rounded-md bg-[#4176E6] text-sm font-medium text-white hover:bg-[#2F4C8F]">Continue to BioAgent →</Link>
             <p className="mt-4 text-center text-xs leading-5 text-black/40">By continuing, you agree to the Terms of Service and Privacy Policy.</p>
           </div>
         </section>
 
-        <section className="border-t border-black/10 bg-[#f3f0e6]">
+        <section className="border-t border-black/10 bg-[#F9FAFB]">
           <div className="mx-auto max-w-3xl px-5 py-20">
             <h2 className="text-[34px] font-medium tracking-[-0.03em]">FAQ</h2>
             <p className="mt-3 text-black/50">Learn about BioAgent, its capabilities, and the research behind it.</p>

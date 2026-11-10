@@ -99,7 +99,7 @@ export function ProjectTasksView({ projectId }: { projectId: string }) {
               <option value="idle">Idle</option>
               <option value="attention">Attention</option>
             </select>
-            <Link href="/new" className="ml-auto inline-flex h-10 items-center gap-2 rounded-md bg-[#e9ef85] px-5 text-sm font-medium text-[#3c4418] hover:bg-[#dde66c]">
+            <Link href="/new" className="ml-auto inline-flex h-10 items-center gap-2 rounded-md bg-[#C7D7FF] px-5 text-sm font-medium text-[#2F4C8F] hover:bg-[#B5C7FE]">
               <Plus className="h-4 w-4" /> Task
             </Link>
           </div>

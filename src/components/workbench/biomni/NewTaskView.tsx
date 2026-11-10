@@ -272,7 +272,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
       }
       setAttachedFiles([]);
       setSelectedSkill(null);
-      router.push("/workbench");
+      router.push("/new");
     } catch {
       setSending(false);
     }
@@ -299,7 +299,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
   ).slice(0, 3);
 
   return (
-    <div className="flex h-full flex-col bg-[hsl(48_24%_96%)]">
+    <div className="flex h-full flex-col bg-background">
       {/* 面包屑占位（实测 opacity-0，视觉上不出现） */}
       <div className="pointer-events-none flex flex-shrink-0 items-center gap-2 px-4 pb-4 pt-5 opacity-0">
         <span className="text-xl font-normal"><T>{"快速任务"}</T></span>
@@ -319,17 +319,17 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
             </div>
 
             {/* 输入卡 */}
-            <div className="relative overflow-visible rounded-2xl border border-border/60 bg-[hsl(48_24%_96%)] shadow-lg">
+            <div className="relative overflow-visible rounded-2xl border border-border/60 bg-background shadow-lg">
               {selectedSkill ? (
                 <div className="flex flex-wrap gap-1.5 px-4 pt-3">
-                  <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-[#d9dc9a] bg-[#f3f59a] px-2 py-0.5 text-[11px] text-[#3c4418]">
+                  <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-[#d9dc9a] bg-[#DBE7FE] px-2 py-0.5 text-[11px] text-[#2F4C8F]">
                     <FlaskConical className="h-3 w-3 shrink-0" />
                     <span className="truncate" title={selectedSkill.id}>{selectedSkill.id}</span>
                     <button
                       type="button"
                       aria-label={`移除技能 ${selectedSkill.id}`}
                       onClick={() => setSelectedSkill(null)}
-                      className="ml-0.5 rounded-full p-0.5 hover:bg-[#e9ee77]"
+                      className="ml-0.5 rounded-full p-0.5 hover:bg-[#C7D7FF]"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -488,7 +488,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                       type="button"
                       aria-label={a.label}
                       onClick={() => router.push(`/workbench/apps/${a.id}`)}
-                      className="flex items-center gap-2.5 rounded-lg border border-border/50 bg-[hsl(48_24%_96%)] px-3 py-2.5 text-left transition-colors hover:bg-muted/50"
+                      className="flex items-center gap-2.5 rounded-lg border border-border/50 bg-background px-3 py-2.5 text-left transition-colors hover:bg-muted/50"
                     >
                       <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-md bg-muted">
                         <LayoutDashboard className="h-[15px] w-[15px] text-muted-foreground" />
@@ -549,13 +549,13 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                           setSelectedSkill(c.skillId ? { id: c.skillId, name: c.title } : null);
                           requestAnimationFrame(() => areaRef.current?.focus());
                         }}
-                        className="group flex min-h-[118px] flex-col gap-1.5 rounded-lg border border-border/50 bg-[hsl(48_24%_96%)] p-3.5 text-left transition-colors hover:bg-muted/50"
+                        className="group flex min-h-[118px] flex-col gap-1.5 rounded-lg border border-border/50 bg-background p-3.5 text-left transition-colors hover:bg-muted/50"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-mono text-[9.5px] uppercase tracking-wider text-muted-foreground">
                             {c.tag}
                           </span>
-                          {c.beta ? <span className="rounded-full border border-[#d9ddb0] bg-[#f6f7df] px-1.5 py-px text-[9px] leading-none text-[#6c742c]">Beta</span> : null}
+                          {c.beta ? <span className="rounded-full border border-[#D3E2FF] bg-[#EDF3FE] px-1.5 py-px text-[9px] leading-none text-[#4868B2]">Beta</span> : null}
                         </div>
                         <span className="line-clamp-2 text-sm font-semibold leading-tight">
                           {highlightMatch(c.title, query)}

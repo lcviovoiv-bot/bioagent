@@ -21,7 +21,7 @@ export function CopyPageButton({ markdown, lang = "en" }: { markdown: string; la
     <button
       type="button"
       onClick={() => void copy()}
-      className="float-right ml-4 inline-flex h-9 items-center gap-2 rounded-lg border border-[#dedacd] bg-[#fbfaf6] px-3 text-[13px] text-[#55584a] hover:bg-[#f0ede2]"
+      className="float-right ml-4 inline-flex h-9 items-center gap-2 rounded-lg border border-[#E1E5EE] bg-[#FFFFFF] px-3 text-[13px] text-[#61666B] hover:bg-[#F1F3F5]"
     >
       <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
         <rect x="8" y="8" width="12" height="12" rx="2" />

@@ -35,7 +35,7 @@ export function AuthNav({ home = false }: { home?: boolean }) {
   if (loggedIn) {
     return (
       <Link
-        href="/workbench"
+        href="/new"
         className="rounded-lg bg-primary px-3 py-1.5 font-medium text-primary-foreground hover:bg-[var(--accent-hover)]"
       >
         <T>{"进入工作台"}</T>

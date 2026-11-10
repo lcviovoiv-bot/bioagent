@@ -288,7 +288,7 @@ export function ResearchRunPane() {
   return <main className="mx-auto flex min-h-screen max-w-7xl flex-col gap-6 bg-background p-4 text-foreground sm:p-8">
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-5">
       <div><p className="text-sm text-muted-foreground">BioAgent Research</p><h1 className="text-2xl font-semibold"><T>{"科研执行工作台"}</T></h1><p className="mt-1 text-sm text-muted-foreground"><T>{"审核方法与资源预算，查看实际工具观测和成果。"}</T></p></div>
-      <Link href="/workbench" className={button}><T>{"返回对话与数据"}</T></Link>
+      <Link href="/new" className={button}><T>{"返回对话与数据"}</T></Link>
     </header>
     {error && <p role="alert" className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
     {loading ? <p role="status"><T>{"正在读取项目与运行记录…"}</T></p> : <div className="grid min-w-0 gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">

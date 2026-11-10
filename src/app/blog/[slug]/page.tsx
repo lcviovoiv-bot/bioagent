@@ -116,7 +116,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   const showTranslationNotice = lang === "zh" && Boolean(article.html) && !article.translated;
 
   return (
-    <div className="min-h-screen bg-[#FAF9F3] text-[#111111]" data-ui-lang={lang}>
+    <div className="min-h-screen bg-[#FFFFFF] text-[#0F1115]" data-ui-lang={lang}>
       <header className="border-b border-black/10">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-5">
           <Link href="/" className="inline-flex items-center gap-2">
@@ -126,7 +126,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           <nav className="ml-auto flex items-center gap-6 text-sm text-black/60">
             <Link href="/docs" className="hover:text-black">{copy.docs}</Link>
             <Link href="/blog" className="text-black">{copy.blog}</Link>
-            <Link href="/workbench" className="rounded-md bg-[#5b661d] px-3 py-1.5 text-white hover:bg-[#4c5618]">{copy.open}</Link>
+            <Link href="/new" className="rounded-md bg-[#4176E6] px-3 py-1.5 text-white hover:bg-[#2F4C8F]">{copy.open}</Link>
           </nav>
         </div>
       </header>

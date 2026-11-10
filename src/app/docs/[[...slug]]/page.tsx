@@ -117,7 +117,7 @@ export default async function DocsPage({ params }: PageProps) {
   return (
     <DocsShell lang={lang} docsBase={readCapabilities().docsUrl} activeSlug={key} toc={tocFor(page.markdown)}>
       {section ? (
-        <p className="mb-2 text-[13px] font-medium text-[#7a6f2d]">
+        <p className="mb-2 text-[13px] font-medium text-[#4868B2]">
           {section.title[lang]}
         </p>
       ) : null}

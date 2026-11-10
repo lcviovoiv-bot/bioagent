@@ -10,7 +10,7 @@ export function PageNav() {
         <Link href="/" aria-label={`${PRODUCT_NAME_ZH} ${PRODUCT_NAME_EN}`} className="inline-flex shrink-0">
           <BrandMark size={28} />
         </Link>
-        <Link href="/workbench" className="text-sm text-sky-700 hover:underline dark:text-sky-400">
+        <Link href="/new" className="text-sm text-sky-700 hover:underline dark:text-sky-400">
           ← 工作台
         </Link>
       </div>

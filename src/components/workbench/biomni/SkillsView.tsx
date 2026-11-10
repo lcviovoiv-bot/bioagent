@@ -93,7 +93,7 @@ export function SkillsView() {
                   >
                     <summary
                       ref={summaryRef}
-                      className="flex cursor-pointer list-none items-center justify-center gap-2 whitespace-nowrap rounded-md border border-[#d9ddb0] bg-[#eef4a3] px-8 py-2.5 text-base font-medium text-[#2c3310] transition-colors hover:bg-[#e5ee8a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden"
+                      className="flex cursor-pointer list-none items-center justify-center gap-2 whitespace-nowrap rounded-md border border-[#D3E2FF] bg-[#DBE7FE] px-8 py-2.5 text-base font-medium text-[#0F1115] transition-colors hover:bg-[#C7D7FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden"
                     >
                       <Plus className="h-4 w-4" aria-hidden="true" />
                       {locale === "en" ? "New skill" : "新建技能"}
@@ -237,7 +237,7 @@ export function SkillsView() {
                                 <p className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
                                   {locale === "en" ? s.category : categoryZh(s.category)}
                                 </p>
-                                {s.beta ? <span title="This skill has not yet been fully reviewed or tested. Its behavior and outputs may change." className="rounded-full border border-[#d9ddb0] bg-[#f6f7df] px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-[#6c742c]">Beta</span> : null}
+                                {s.beta ? <span title="This skill has not yet been fully reviewed or tested. Its behavior and outputs may change." className="rounded-full border border-[#D3E2FF] bg-[#EDF3FE] px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-[#4868B2]">Beta</span> : null}
                               </div>
                             </div>
                             <div className="flex shrink-0 flex-col items-end gap-1.5" />

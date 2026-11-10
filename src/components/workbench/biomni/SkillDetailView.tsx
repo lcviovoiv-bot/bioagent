@@ -153,7 +153,7 @@ export function SkillDetailView({
                   <div className="mb-6">
                     <div className="flex flex-wrap items-center gap-2">
                       <Link
-                        href="/workbench/skills"
+                        href="/skills"
                         className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-2 py-1 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                       >
                         <ArrowLeft className="h-4 w-4" />
@@ -163,7 +163,7 @@ export function SkillDetailView({
 
                   {skill.beta ? (
                     <div className="mb-3">
-                      <span title="This skill has not yet been fully reviewed or tested. Its behavior and outputs may change." className="inline-flex items-center rounded-md bg-[#f6f7df] px-3 py-1 text-xs font-semibold text-[#6c742c]">Beta</span>
+                      <span title="This skill has not yet been fully reviewed or tested. Its behavior and outputs may change." className="inline-flex items-center rounded-md bg-[#EDF3FE] px-3 py-1 text-xs font-semibold text-[#4868B2]">Beta</span>
                     </div>
                   ) : null}
 

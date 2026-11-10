@@ -788,7 +788,7 @@ function ChatSession({
           value={modelTier}
           onChange={setModelTier}
           onClose={() => setModelAnchor(null)}
-          onOpenSettings={() => router.push("/workbench/settings")}
+          onOpenSettings={() => router.push("/settings")}
         />
       )}
     </>

@@ -82,6 +82,28 @@ const nextConfig: NextConfig = {
       "./data/demo/*.fastq",
     ],
   },
+  async redirects() {
+    // 旧 IA 兼容：/workbench/* 是 Biomni 改版前的路径，同一套视图已迁到顶层路由。
+    // 统一 308 到新路径，避免同一页面存在两份 URL；app/t/projects 仍留在 /workbench 下。
+    return [
+      { source: "/workbench", destination: "/new", permanent: true },
+      { source: "/workbench/new", destination: "/new", permanent: true },
+      { source: "/workbench/files", destination: "/files", permanent: true },
+      { source: "/workbench/pipelines", destination: "/pipelines", permanent: true },
+      { source: "/workbench/skills", destination: "/skills", permanent: true },
+      { source: "/workbench/skills/:id", destination: "/skills/:id", permanent: true },
+      { source: "/workbench/settings", destination: "/settings", permanent: true },
+      { source: "/workbench/settings/profile", destination: "/settings?section=profile", permanent: true },
+      { source: "/workbench/settings/personalization", destination: "/settings?section=personalization", permanent: true },
+      { source: "/workbench/settings/privacy", destination: "/settings?section=privacy", permanent: true },
+      { source: "/workbench/settings/connectors", destination: "/settings?section=connectors", permanent: true },
+      { source: "/workbench/settings/integrations", destination: "/settings?section=integrations", permanent: true },
+      { source: "/workbench/settings/team", destination: "/settings?section=team", permanent: true },
+      { source: "/workbench/settings/team/join", destination: "/settings?section=team", permanent: true },
+      { source: "/workbench/settings/team/new", destination: "/settings?section=team", permanent: true },
+      { source: "/workbench/whats-new", destination: "/new", permanent: true },
+    ];
+  },
   async headers() {
     return [
       ...PUBLIC_SOURCES.map((source) => ({

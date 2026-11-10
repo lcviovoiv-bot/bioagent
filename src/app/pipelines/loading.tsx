@@ -1,1 +1,1 @@
-export { default } from "../workbench/pipelines/loading";
+export { PipelinesLoading as default } from "@/components/workbench/biomni/PipelinesLoading";

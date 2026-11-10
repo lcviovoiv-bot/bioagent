@@ -39,7 +39,7 @@ export default async function CapabilitiesPage() {
               {group.items.map((sku) => (
                 <li key={sku.id} id={sku.id} className="scroll-mt-6 border-b border-border pb-6">
                   {/* /workbench/new 暂不支持 ?capability= 预填，故跳转到工作台发起任务 */}
-                  <Link href="/workbench" className="group inline-block">
+                  <Link href="/new" className="group inline-block">
                     <h3 className="text-base font-semibold group-hover:underline">{sku.name}</h3>
                   </Link>
                   <Link

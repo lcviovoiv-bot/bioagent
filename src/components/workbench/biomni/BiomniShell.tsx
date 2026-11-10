@@ -82,9 +82,9 @@ export function relativeTime(iso?: string): string {
 }
 
 const RAIL_HREF: Record<RailKey, string> = {
-  projects: "/workbench",
-  skills: "/workbench/skills",
-  pipelines: "/workbench/pipelines",
+  projects: "/new",
+  skills: "/skills",
+  pipelines: "/pipelines",
 };
 
 /** 侧栏折叠状态存本地，刷新 / 换页后保持用户上次的选择 */
@@ -305,7 +305,7 @@ export function BioAgentShell({
             strokeWidth="0"
             className={cn(
               "h-2.5 w-2.5",
-              task.done ? "text-muted-foreground/70" : "text-[hsl(var(--chart-5))]",
+              task.done ? "text-muted-foreground/70" : "text-[var(--chart-5)]",
             )}
             aria-hidden="true"
           >
@@ -369,7 +369,7 @@ export function BioAgentShell({
         method: "DELETE",
         headers: authHeaders(),
       });
-      if (task.conversationId === activeConversationId) router.push("/workbench");
+      if (task.conversationId === activeConversationId) router.push("/new");
       await load();
     },
     [activeConversationId, load, router],
@@ -412,7 +412,7 @@ export function BioAgentShell({
       headers: authHeaders(),
     });
     setProjectDialog(null);
-    router.push("/workbench");
+    router.push("/new");
     await load();
   }, [project?.id, load, router]);
 
@@ -564,11 +564,11 @@ export function BioAgentShell({
             aria-label={t("sidebar.searchShortcutLabel")}
             aria-keyshortcuts="Control+K"
             onClick={() => setCmdkOpen(true)}
-            className="group flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg bg-input pl-2.5 pr-1.5 text-sm text-muted-foreground transition-colors hover:bg-[hsl(47_16%_84%)] hover:text-foreground focus-visible:bg-[hsl(47_16%_84%)] focus-visible:text-foreground focus-visible:outline-none"
+            className="group flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg bg-input pl-2.5 pr-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:text-foreground focus-visible:outline-none"
           >
             <Search className="h-[15px] w-[15px] shrink-0" />
             <span className="min-w-0 flex-1 truncate text-left">{t("sidebar.search")}</span>
-            <kbd className="pointer-events-none flex h-[22px] items-center gap-0.5 rounded-[5px] border border-[hsl(46_15%_78%)] bg-muted px-1.5 font-sans text-xs text-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+            <kbd className="pointer-events-none flex h-[22px] items-center gap-0.5 rounded-[5px] border border-border bg-muted px-1.5 font-sans text-xs text-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
               Ctrl+K
             </kbd>
           </button>
@@ -587,14 +587,14 @@ export function BioAgentShell({
                   <button
                     type="button"
                     title={t("sidebar.newTask")}
-                    onClick={() => router.push("/workbench/new")}
+                    onClick={() => router.push("/new")}
                     className="inline-flex h-6 items-center gap-1 rounded-md px-2 text-[13px] font-medium transition-colors hover:bg-accent hover:text-accent-foreground"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>{t("sidebar.newTask")}</span>
                   </button>
                 )}
-                <IconButton title={t("sidebar.viewAll")} onClick={() => router.push("/workbench")}>
+                <IconButton title={t("sidebar.viewAll")} onClick={() => router.push("/new")}>
                   <LayoutGrid className="h-3.5 w-3.5" />
                 </IconButton>
               </>
@@ -839,7 +839,7 @@ export function BioAgentShell({
           onClose={() => setAccountAnchor(null)}
           onSettings={() => {
             setAccountAnchor(null);
-            router.push("/workbench/settings");
+            router.push("/settings");
           }}
           onSignOut={() => {
             setAccountAnchor(null);

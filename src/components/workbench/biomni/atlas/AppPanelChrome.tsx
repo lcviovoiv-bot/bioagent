@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 export function AppPanelChrome({
   tabTitle,
   breadcrumb,
-  closeHref = "/workbench",
+  closeHref = "/new",
   onClose,
   children,
 }: {

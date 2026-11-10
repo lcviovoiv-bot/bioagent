@@ -67,7 +67,7 @@ export async function GET(request: NextRequest) {
   }
 
   const token = await createUserSession(user.id);
-  const response = NextResponse.redirect(new URL("/workbench", origin));
+  const response = NextResponse.redirect(new URL("/new", origin));
   attachSessionCookie(response, token);
   response.cookies.set("google_oauth_state", "", { maxAge: 0, path: "/" });
   return response;

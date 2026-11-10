@@ -100,7 +100,7 @@ export function CommandPalette({
           title: f.name,
           sub: tx("文件"),
           time: rel(f.createdAt),
-          href: "/workbench/files",
+          href: "/files",
         });
       }
     }
@@ -108,7 +108,7 @@ export function CommandPalette({
       const projects = ["快速任务"];
       for (const p of projects) {
         if (kw && !p.toLowerCase().includes(kw)) continue;
-        out.push({ id: `p-${p}`, title: p, sub: tx("项目"), time: "", href: "/workbench" });
+        out.push({ id: `p-${p}`, title: p, sub: tx("项目"), time: "", href: "/new" });
       }
     }
     return out;
@@ -289,7 +289,7 @@ export function ProjectPicker({
               role="option"
               onClick={() => {
                 onClose();
-                router.push("/workbench");
+                router.push("/new");
               }}
               className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent"
             >
@@ -304,7 +304,7 @@ export function ProjectPicker({
               role="option"
               onClick={() => {
                 onClose();
-                router.push("/workbench");
+                router.push("/new");
               }}
               className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent"
             >

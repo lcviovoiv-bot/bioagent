@@ -83,7 +83,7 @@ export function Rail({
       style={{ width: BIOMNI_LAYOUT.railWidthPx }}
     >
       <div className="mb-6 mt-2 flex flex-col items-center">
-        <Link href="/workbench" className="cursor-pointer transition-opacity hover:opacity-80" aria-label="BioAgent">
+        <Link href="/new" className="cursor-pointer transition-opacity hover:opacity-80" aria-label="BioAgent">
           {logoSrc ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={logoSrc} alt="BioAgent" className="h-9 w-9 rounded-lg object-contain" />
@@ -509,7 +509,7 @@ export function ChatTopbar({
           {taskTitle}
         </span>
         {skill ? (
-          <span className="ml-1 inline-flex max-w-[16rem] shrink-0 items-center gap-1 rounded-full border border-[#d9dc9a] bg-[#f3f59a] px-2 py-0.5 text-[11px] font-medium text-[#3c4418]">
+          <span className="ml-1 inline-flex max-w-[16rem] shrink-0 items-center gap-1 rounded-full border border-[#d9dc9a] bg-[#DBE7FE] px-2 py-0.5 text-[11px] font-medium text-[#2F4C8F]">
             <Sparkles className="h-3 w-3 shrink-0" />
             <span className="truncate">{skill}</span>
           </span>
@@ -855,7 +855,7 @@ export function Composer({
                       onClick={sending ? onStop : onSend}
                       className={cn(
                         "inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors disabled:cursor-not-allowed disabled:opacity-40",
-                        sending ? "bg-[#f3f59a] text-[#3c4418] hover:bg-[#e9ee77]" : "bg-primary text-primary-foreground hover:bg-primary/90",
+                        sending ? "bg-[#DBE7FE] text-[#2F4C8F] hover:bg-[#C7D7FF]" : "bg-primary text-primary-foreground hover:bg-primary/90",
                       )}
                     >
                       {sending ? <Pause className="h-4 w-4 fill-current" /> : <Send className="h-4 w-4 stroke-[3]" />}
