@@ -2,7 +2,8 @@ import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import React from "react";
 import {
   RuntimeClient,
@@ -34,7 +35,18 @@ import {
  * readable 409/503 copy for approve/create and reaches terminal on cancel.
  */
 
-const BIOMNI_SRC = readFileSync("src/components/workbench/biomni/BiomniWorkbench.tsx", "utf8");
+const WORKBENCH_TASK_DIR = new URL("../src/components/workbench/biomni/task/", import.meta.url);
+/** B1-0: the workbench is split into task/*.tsx; the gate reads the whole tree. */
+function workbenchSource(): string {
+  const taskFiles = readdirSync(fileURLToPath(WORKBENCH_TASK_DIR))
+    .filter((name) => name.endsWith(".tsx"))
+    .sort();
+  return [
+    readFileSync("src/components/workbench/biomni/BiomniWorkbench.tsx", "utf8"),
+    ...taskFiles.map((name) => readFileSync("src/components/workbench/biomni/task/" + name, "utf8")),
+  ].join("\n");
+}
+const BIOMNI_SRC = workbenchSource();
 const PANE_SRC = readFileSync("src/components/workbench/ResearchRunPane.tsx", "utf8");
 
 function json(body: unknown, status = 200): Response {

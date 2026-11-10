@@ -1,0 +1,1032 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import ReactMarkdown from "react-markdown";
+import type { Components } from "react-markdown";
+import remarkGfm from "remark-gfm";
+import {
+  ChevronDown,
+  ChevronRight,
+  Code2,
+  CornerDownLeft,
+  Copy,
+  GitFork,
+  Lightbulb,
+  Paperclip,
+  RefreshCw,
+  Send,
+  ShieldCheck,
+  Sparkles,
+  ThumbsDown,
+  ThumbsUp,
+} from "lucide-react";
+import { authHeaders } from "@/lib/client-auth";
+import { cn } from "@/lib/utils";
+import type { A1StreamEvent, ThinkingStep } from "@/lib/agent/stream-client";
+import { normalizeA1Events } from "@/lib/agent/biomni/a1-event-groups";
+import type { SessionDetailSource } from "@/lib/agent/biomni/trace-source";
+import { aiDisclosureLabel, shouldShowAiDisclosure } from "@/lib/agent/ai-disclosure";
+import {
+  parseClarificationCard,
+  validateClarificationSubmission,
+  type ClarificationAnswer,
+  type ClarificationCard,
+  type ClarificationQuestion,
+  type ClarificationState,
+  type ClarificationSubmission,
+} from "@/lib/agent/clarification-contract";
+import {
+  CLARIFICATION_DISABLED_CODE,
+  CLARIFICATION_DISABLED_MESSAGE,
+} from "@/lib/agent/a1/clarification-mode";
+import { relativeTime } from "@/components/workbench/biomni/BiomniShell";
+import {
+  CapabilityNote,
+  PlanApprovalCard,
+  SourceBadge,
+  TraceTimeline,
+  type LayoutPanelKey,
+} from "@/components/workbench/biomni/overlays";
+import { useI18n, T } from "@/lib/i18n";
+import { normalizeTraceMessage } from "./TaskTrace";
+
+/** 结果区里的一个文件（取自 /api/projects 的 files[]）。 */
+export type ResultFile = import("@/lib/workbench/run-results").ResultFile;
+
+/* ---------------------------------------------------------------- *
+ * Markdown 映射 —— 逐个元素对齐存档里的 class
+ * （存档用 tailwind typography 的 prose，本工程未装该插件，
+ *   所以按同名字号/间距显式还原）
+ * ---------------------------------------------------------------- */
+
+export const mdComponents: Components = {
+  h1: ({ children }) => (
+    <h1 className="mb-4 mt-6 break-words text-2xl font-bold first:mt-0">{children}</h1>
+  ),
+  h2: ({ children }) => (
+    <h2 className="mb-3 mt-5 break-words text-xl font-normal [&_strong]:font-normal">{children}</h2>
+  ),
+  h3: ({ children }) => <h3 className="mb-2 mt-4 break-words text-base font-semibold">{children}</h3>,
+  p: ({ children }) => (
+    <p className="mb-3 break-words leading-relaxed last:mb-0 [overflow-wrap:anywhere]">{children}</p>
+  ),
+  ul: ({ children }) => (
+    <ul className="mb-3 ml-5 list-outside list-disc space-y-1 last:mb-0">{children}</ul>
+  ),
+  ol: ({ children }) => (
+    <ol className="mb-3 ml-5 list-outside list-decimal space-y-1 last:mb-0">{children}</ol>
+  ),
+  li: ({ children }) => (
+    <li className="break-words leading-normal [overflow-wrap:anywhere]">{children}</li>
+  ),
+  strong: ({ children }) => <strong className="break-words font-semibold">{children}</strong>,
+  code: ({ className, children }) => {
+    const isBlock = typeof className === "string" && className.includes("language-");
+    if (isBlock) {
+      return (
+        <code className="block whitespace-pre px-4 py-3 pr-10 font-mono text-xs text-foreground">
+          {children}
+        </code>
+      );
+    }
+    return (
+      <code className="break-words rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
+        {children}
+      </code>
+    );
+  },
+  pre: ({ children }) => (
+    <div className="my-4 w-full">
+      <div className="relative overflow-hidden rounded-md bg-muted">
+        <div className="absolute right-2 top-2 z-10">
+          <button
+            type="button"
+            aria-label="复制"
+            className="rounded p-1 transition-colors hover:bg-muted/50"
+          >
+            <Copy className="h-4 w-4 text-muted-foreground" />
+          </button>
+        </div>
+        {/* 代码块横向滚动：窄屏上长路径/长参数不能撑破气泡，也不能被折断成多行。 */}
+        <pre className="m-0 overflow-x-auto whitespace-pre bg-transparent p-0 font-mono text-xs text-foreground">
+          {children}
+        </pre>
+      </div>
+    </div>
+  ),
+  a: ({ href, children }) => (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className="text-[var(--link)] underline underline-offset-2 hover:text-[var(--link-hover)]"
+    >
+      {children}
+    </a>
+  ),
+  hr: () => <hr className="my-4 border-border" />,
+  table: ({ children }) => (
+    <div className="my-4 w-full overflow-x-auto">
+      <table className="w-full border-collapse text-sm">{children}</table>
+    </div>
+  ),
+  th: ({ children }) => (
+    <th className="border border-border px-2 py-1 text-left font-medium">{children}</th>
+  ),
+  td: ({ children }) => <td className="border border-border px-2 py-1">{children}</td>,
+};
+
+/** One result file the kernel produced for this turn, served by /api/files. */
+export type MessageArtifact = {
+  fileId?: string;
+  name: string;
+  href: string;
+  mime?: string;
+  size?: number;
+  kind?: string;
+};
+
+const IMAGE_ARTIFACT_RE = /\.(png|jpe?g|svg|webp|gif)$/i;
+
+function isImageArtifact(artifact: MessageArtifact): boolean {
+  return (artifact.mime || "").startsWith("image/") || IMAGE_ARTIFACT_RE.test(artifact.name);
+}
+
+function artifactSizeLabel(size?: number): string {
+  if (!size || size <= 0) return "";
+  if (size < 1024) return `${size} B`;
+  if (size < 1024 * 1024) return `${Math.round(size / 1024)} KB`;
+  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/**
+ * 本轮结果文件：图直接内联预览（结果栏之外的第二处可见性），其他文件给出可点击
+ * 的 /api/files 链接。服务端只写相对 relPath，绝不把内核绝对路径带到这里。
+ */
+function MessageArtifacts({ artifacts }: { artifacts: MessageArtifact[] }) {
+  if (!artifacts.length) return null;
+  const images = artifacts.filter(isImageArtifact);
+  const others = artifacts.filter((artifact) => !isImageArtifact(artifact));
+  return (
+    <div className="mt-3 space-y-2" data-testid="message-artifacts">
+      <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground"><T>{"结果文件"}</T></div>
+      {images.length ? (
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {images.map((artifact) => (
+            <a
+              key={artifact.href}
+              href={artifact.href}
+              target="_blank"
+              rel="noreferrer"
+              className="group overflow-hidden rounded-lg border border-border bg-card transition-colors hover:border-primary/50"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`${artifact.href}?inline=1`}
+                alt={artifact.name}
+                className="max-h-80 w-full object-contain bg-white"
+                loading="lazy"
+              />
+              <div className="flex items-center justify-between gap-2 border-t border-border/60 px-2 py-1.5 text-[11px]">
+                <span className="min-w-0 flex-1 truncate text-foreground/80" title={artifact.name}>
+                  {artifact.name}
+                </span>
+                <span className="shrink-0 tabular-nums text-muted-foreground">
+                  {artifactSizeLabel(artifact.size)}
+                </span>
+              </div>
+            </a>
+          ))}
+        </div>
+      ) : null}
+      {others.length ? (
+        <ul className="space-y-1">
+          {others.map((artifact) => (
+            <li key={artifact.href}>
+              <a
+                href={artifact.href}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-2 rounded-md border border-border/70 px-2 py-1.5 text-xs transition-colors hover:bg-accent"
+              >
+                <Paperclip className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 flex-1 truncate text-foreground" title={artifact.name}>
+                  {artifact.name}
+                </span>
+                <span className="shrink-0 tabular-nums text-muted-foreground">
+                  {artifactSizeLabel(artifact.size)}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+export type ChatMessage = {
+  id: string;
+  role: string;
+  content: string;
+  cards?: unknown[];
+  clarificationState?: ClarificationState;
+  /** Visible reasoning steps persisted with the assistant turn. */
+  thinking?: ThinkingStep[];
+  /** Strict A1 protocol events persisted with the assistant turn. */
+  a1Events?: A1StreamEvent[];
+  /** Result files this turn produced (already copied into the workspace). */
+  artifacts?: MessageArtifact[];
+  /** Uploaded inputs the user attached to this turn (captured sessions). */
+  attachments?: CapturedSessionAttachment[];
+  /** task-8 unified trace events (tool/plan/answer/...); [] for old rows. */
+  traceEvents?: unknown[];
+  /** WP7-h: "ai-generated" on model-written turns. */
+  aiDisclosure?: string;
+};
+
+/* ------------------------------------------------------------------ *
+ * Captured Biomni session contract (data-driven, no synthetic bytes).
+ *
+ * A replay route (owns src/lib/biomni/captured-sessions/**) mounts
+ * <ChatView capturedSession={fixture} />. Everything the task page shows —
+ * skill chip, plan-approval card, attachments, trace toggles, sources,
+ * follow-ups, capability footer, right-dock TODO steps and result groups —
+ * comes from this fixture, so the exact captured session renders 1:1 while
+ * the live backend keeps using /api/chat + /api/projects unchanged.
+ * ------------------------------------------------------------------ */
+
+export type CapturedSessionAttachment = { name: string; sizeBytes?: number };
+
+export type CapturedPlanStepState = "done" | "running" | "pending";
+
+export type CapturedPlanStep = { label: string; state?: CapturedPlanStepState };
+
+export type CapturedSessionCard =
+  | {
+      kind: "plan-approval";
+      title: string;
+      status: "approved" | "pending" | "rejected";
+      statusLabel?: string;
+      bodyMarkdown: string;
+      approvedReply?: string;
+      steps?: CapturedPlanStep[];
+    }
+  | { kind: "traces"; seconds?: number }
+  | { kind: "sources"; count: number; label?: string }
+  | { kind: "followups"; questions: string[] }
+  | { kind: "capability-footer"; text: string }
+  | { kind: string; [key: string]: unknown };
+
+export type CapturedSessionMessage = {
+  id: string;
+  role: "user" | "assistant" | "run_event" | string;
+  content: string;
+  attachments?: CapturedSessionAttachment[];
+  cards?: CapturedSessionCard[];
+  thinking?: { round: number; text: string }[];
+  a1Events?: unknown[];
+  traceEvents?: unknown[];
+  createdAt?: string;
+};
+
+export type CapturedSessionTodo = {
+  id?: string;
+  label: string;
+  state: CapturedPlanStepState;
+};
+
+export type CapturedSessionResultFile = {
+  name: string;
+  relPath: string;
+  sizeBytes?: number;
+  group?: string;
+  mime?: string;
+  kind?: string;
+  createdAt?: string;
+  /** false/omitted = captured metadata only; never render a fake download. */
+  available?: boolean;
+};
+
+export type CapturedBiomniSession = {
+  conversationId: string;
+  title: string;
+  skill?: string;
+  runtimeLabel?: string;
+  messages: CapturedSessionMessage[];
+  todo?: CapturedSessionTodo[];
+  /** Dock panels that start collapsed (capture: 计算/笔记 are 40px headers). */
+  collapsed?: LayoutPanelKey[];
+  results?: {
+    groups?: { label: string; count: number }[];
+    files: CapturedSessionResultFile[];
+  };
+};
+
+/** A captured result row is metadata-only until a real byte source exists. */
+export const CAPTURED_FILE_PREFIX = "captured:";
+
+export function isCapturedResultFile(file: ResultFile): boolean {
+  return String(file.id || "").startsWith(CAPTURED_FILE_PREFIX) || String(file.relPath || "").startsWith(CAPTURED_FILE_PREFIX);
+}
+
+function capturedCardsOf(message: ChatMessage): CapturedSessionCard[] {
+  return Array.isArray(message.cards) ? (message.cards as CapturedSessionCard[]).filter(
+    (card): card is CapturedSessionCard => Boolean(card) && typeof card === "object" && typeof (card as { kind?: unknown }).kind === "string",
+  ) : [];
+}
+
+function capturedCardOf<K extends CapturedSessionCard["kind"]>(
+  message: ChatMessage,
+  kind: K,
+): Extract<CapturedSessionCard, { kind: K }> | null {
+  const hit = capturedCardsOf(message).find((card) => card.kind === kind);
+  return (hit as Extract<CapturedSessionCard, { kind: K }> | undefined) ?? null;
+}
+
+export function capturedMessagesToChat(messages: CapturedSessionMessage[]): ChatMessage[] {
+  return messages.map((message) => ({
+    id: message.id,
+    role: message.role,
+    content: message.content,
+    cards: message.cards,
+    thinking: Array.isArray(message.thinking) ? (message.thinking as ThinkingStep[]) : undefined,
+    a1Events: normalizeA1Events(message.a1Events),
+    traceEvents: Array.isArray(message.traceEvents) ? message.traceEvents : undefined,
+    attachments: message.attachments,
+  }));
+}
+
+export function capturedResultsToResultFiles(files: CapturedSessionResultFile[]): ResultFile[] {
+  return files.map((file) => ({
+    // Metadata-only rows keep a marker id so every action surface can refuse
+    // to fake a download/delete while still showing the captured name.
+    id: file.available ? file.relPath : CAPTURED_FILE_PREFIX + file.relPath,
+    name: file.name,
+    // Dock grouping is folder-based: honour the captured group label; rows
+    // without one (e.g. the root PDF report) stay at the root.
+    relPath: file.group ? file.group + "/" + file.name : file.name,
+    time: relativeTime(file.createdAt),
+    size: typeof file.sizeBytes === "number" ? file.sizeBytes : undefined,
+  }));
+}
+
+/** Right-dock TODO steps: fixture first, else the captured plan card's steps. */
+export function capturedTodoItems(session: CapturedBiomniSession | undefined, messages: ChatMessage[]): CapturedSessionTodo[] {
+  if (session?.todo?.length) return session.todo;
+  for (const message of messages) {
+    const plan = capturedCardOf(message, "plan-approval");
+    if (plan?.steps?.length) {
+      return plan.steps.map((step, index) => ({
+        id: `todo-` + index,
+        label: step.label,
+        state: step.state ?? "pending",
+      }));
+    }
+  }
+  return [];
+}
+
+/* ---------------------------------------------------------------- *
+ * 澄清卡：纯函数（浏览器与测试共用，不依赖 React / DOM）
+ * ---------------------------------------------------------------- */
+
+/** 从助手消息的 `cards` 里取出唯一的澄清卡；损坏/畸形 payload 一律返回 null。 */
+export function clarificationCardFromCards(cards: unknown): ClarificationCard | null {
+  if (!Array.isArray(cards)) return null;
+  for (const entry of cards) {
+    const card = parseClarificationCard(entry);
+    if (card) return card;
+  }
+  return null;
+}
+
+/** 生成一次提交的稳定标识（同一卡重试复用同一 id，幂等由服务端保证）。 */
+export function newClarificationSubmissionId(): string {
+  const cryptoApi = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
+  if (typeof cryptoApi?.randomUUID === "function") {
+    const uuid = cryptoApi.randomUUID();
+    if (uuid) return uuid;
+  }
+  return `sub-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
+/** 按服务端共享契约校验并构造提交；不合法返回 null（不发明协议）。 */
+export function buildClarificationSubmission(
+  card: ClarificationCard,
+  answers: ClarificationAnswer[],
+  submissionId: string,
+): ClarificationSubmission | null {
+  const validation = validateClarificationSubmission(card, {
+    cardId: card.id,
+    submissionId,
+    answers,
+  });
+  return validation.ok ? validation.submission : null;
+}
+
+/** 是否已答完所有必答题（复用共享契约校验，含选项合法性）。 */
+export function clarificationAnswersComplete(card: ClarificationCard, answers: ClarificationAnswer[]): boolean {
+  return buildClarificationSubmission(card, answers, newClarificationSubmissionId()) !== null;
+}
+
+export type ClarificationUiStatus = "none" | "pending" | "processing" | "submitted" | "superseded";
+
+/** 服务端派生状态 → UI 状态；未知状态当作无状态（不猜测）。 */
+export function clarificationUiStatus(state?: ClarificationState): ClarificationUiStatus {
+  if (!state) return "none";
+  if (
+    state.status === "pending" ||
+    state.status === "processing" ||
+    state.status === "submitted" ||
+    state.status === "superseded"
+  ) {
+    return state.status;
+  }
+  return "none";
+}
+
+/** 只读展示：题目标题 + 已选选项文案 + 自定义文本。 */
+export function clarificationAnswerSummary(
+  card: ClarificationCard,
+  answers: ClarificationAnswer[],
+): { questionId: string; title: string; value: string }[] {
+  const out: { questionId: string; title: string; value: string }[] = [];
+  for (const question of card.questions) {
+    const answer = answers.find((entry) => entry.questionId === question.id);
+    if (!answer) continue;
+    const chosen = question.options
+      .filter((option) => answer.optionIds.includes(option.id))
+      .map((option) => option.label);
+    const text = (answer.text ?? "").trim();
+    const parts = [...chosen, ...(text ? [text] : [])];
+    if (parts.length) out.push({ questionId: question.id, title: question.title, value: parts.join("、") });
+  }
+  return out;
+}
+
+/** 后端错误信封 → 可读文案；缺 message 时按 code 兜底。 */
+export function clarificationErrorMessage(body: unknown): string {
+  if (body && typeof body === "object") {
+    const record = body as { message?: unknown; code?: unknown };
+    if (typeof record.message === "string" && record.message.trim()) return record.message;
+    if (typeof record.code === "string") {
+      const fallback: Record<string, string> = {
+        clarification_invalid: "澄清回答格式不合法。",
+        clarification_not_found: "会话或澄清卡不存在或无权访问。",
+        clarification_superseded: "该澄清卡已过期或已被新主题替代。",
+        clarification_conflict: "该澄清卡已提交或回答与已保存内容冲突。",
+        clarification_processing: "该澄清回答正在处理中，请稍后重试。",
+        clarification_failed: "澄清回答处理失败，可重试。",
+        [CLARIFICATION_DISABLED_CODE]: CLARIFICATION_DISABLED_MESSAGE,
+      };
+      if (fallback[record.code]) return fallback[record.code];
+    }
+  }
+  return "提交失败，请稍后重试。";
+}
+
+/* ---------------------------------------------------------------- *
+ * 澄清卡：动态问卷（问题/选项全部来自后端卡片，不写死科学澄清）
+ * ---------------------------------------------------------------- */
+
+function clarificationDraftOf(card: ClarificationCard, state?: ClarificationState): ClarificationAnswer[] {
+  // 处理中展示服务端校验过的重试快照，但不作为已完成答案。
+  if (state?.cardId === card.id && state.status === "processing" && state.retrySubmission?.submissionId === state.submissionId) {
+    const validated = validateClarificationSubmission(card, state.retrySubmission);
+    return validated.ok ? validated.submission.answers : [];
+  }
+  if (state?.cardId === card.id && state.status === "submitted") {
+    return (state.answers ?? []).filter((answer) => card.questions.some((q) => q.id === answer.questionId));
+  }
+  return [];
+}
+
+function ClarificationQuestionControl({
+  question,
+  answer,
+  disabled,
+  onChange,
+}: {
+  question: ClarificationQuestion;
+  answer?: ClarificationAnswer;
+  disabled?: boolean;
+  onChange: (answer: ClarificationAnswer) => void;
+}) {
+  const optionIds = answer?.optionIds ?? [];
+  const text = answer?.text ?? "";
+
+  const emit = (nextOptionIds: string[], nextText: string) => {
+    const trimmed = nextText.trim();
+    onChange({
+      questionId: question.id,
+      optionIds: nextOptionIds,
+      ...(trimmed ? { text: trimmed } : {}),
+    });
+  };
+
+  const toggleOption = (id: string) => {
+    if (question.type === "single") {
+      emit(optionIds.includes(id) ? [] : [id], text);
+    } else {
+      emit(
+        optionIds.includes(id) ? optionIds.filter((v) => v !== id) : [...optionIds, id],
+        text,
+      );
+    }
+  };
+
+  return (
+    <div className="space-y-1.5">
+      <p className="text-sm font-medium leading-snug text-foreground">
+        {question.title}
+        {question.required && <span className="ml-0.5 text-muted-foreground">*</span>}
+      </p>
+
+      {question.type !== "text" && (
+        <div className="flex flex-wrap gap-1.5">
+          {question.options.map((option) => {
+            const active = optionIds.includes(option.id);
+            return (
+              <button
+                key={option.id}
+                type="button"
+                disabled={disabled}
+                aria-pressed={active}
+                onClick={() => toggleOption(option.id)}
+                className={cn(
+                  "rounded-full border px-3 py-1 text-sm transition-colors",
+                  active
+                    ? "border-primary bg-primary/10 text-primary"
+                    : "border-border text-foreground hover:bg-accent",
+                  disabled && "cursor-not-allowed opacity-60",
+                )}
+              >
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {question.type === "text" && (
+        <textarea
+          value={text}
+          disabled={disabled}
+          rows={2}
+          onChange={(e) => emit([], e.target.value)}
+          placeholder="请输入…"
+          className="w-full rounded-md border border-border bg-muted/50 px-3 py-2 text-sm leading-normal outline-none transition-colors placeholder:text-muted-foreground focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
+        />
+      )}
+
+      {question.allowCustomAnswer && question.type !== "text" && (
+        <input
+          value={text}
+          disabled={disabled}
+          onChange={(e) => emit(optionIds, e.target.value)}
+          placeholder="或输入自定义回答…"
+          className="w-full rounded-md border border-border bg-muted/50 px-3 py-1.5 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
+        />
+      )}
+    </div>
+  );
+}
+
+type ClarificationCardViewProps = {
+  card: ClarificationCard;
+  state?: ClarificationState;
+  disabled?: boolean;
+  error?: string | null;
+  /**
+   * History-only surface (Biomni gate): render the saved card/answers but never
+   * a control that could submit a new clarification.
+   */
+  readOnly?: boolean;
+  onSubmit: (submission: ClarificationSubmission) => void;
+};
+
+export function ClarificationCardView(props: ClarificationCardViewProps) {
+  // A message can be refreshed in place. Its next card must own a fresh draft
+  // and submission identity even when the surrounding message row is reused.
+  return <ClarificationCardForm key={props.card.id} {...props} />;
+}
+
+function ClarificationCardForm({
+  card,
+  state,
+  disabled = false,
+  error,
+  readOnly = false,
+  onSubmit,
+}: ClarificationCardViewProps) {
+  const matchingState = state?.cardId === card.id ? state : undefined;
+  // Foreign metadata must neither display another card's answers nor reopen a
+  // card whose authoritative lifecycle is unknown.
+  const status = state && !matchingState ? "superseded" : clarificationUiStatus(matchingState);
+  const retry = matchingState?.retrySubmission?.submissionId === matchingState?.submissionId
+    ? validateClarificationSubmission(card, matchingState?.retrySubmission) : null;
+  const [submissionId] = useState(() => newClarificationSubmissionId());
+  const [draft, setDraft] = useState<ClarificationAnswer[]>(() => clarificationDraftOf(card, matchingState));
+
+  const interactive = !readOnly && (status === "pending" || status === "none");
+  const displayedAnswers = interactive ? draft : clarificationDraftOf(card, matchingState);
+  const controlsDisabled = disabled || !interactive;
+  const complete = clarificationAnswersComplete(card, draft);
+  const canSubmit = interactive && complete && !disabled;
+
+  const setAnswer = (next: ClarificationAnswer) => {
+    setDraft((prev) => {
+      const others = prev.filter((entry) => entry.questionId !== next.questionId);
+      const hasValue = next.optionIds.length > 0 || Boolean(next.text?.trim());
+      return hasValue ? [...others, next] : others;
+    });
+  };
+
+  const submit = () => {
+    if (!interactive || disabled) return;
+    const submission = buildClarificationSubmission(card, draft, submissionId);
+    if (submission) onSubmit(submission);
+  };
+
+  const summary = status === "submitted" ? clarificationAnswerSummary(card, matchingState?.answers ?? []) : [];
+
+  return (
+    <div
+      className="mt-3 w-full rounded-lg border border-border bg-background p-3 text-left"
+      data-clarification-status={status}
+      data-clarification-card={card.id}
+    >
+      <div className="mb-2 flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-foreground">{card.title}</p>
+          {card.description && (
+            <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{card.description}</p>
+          )}
+        </div>
+        {status === "submitted" && (
+          <span className="inline-flex flex-shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+            <ShieldCheck className="h-3 w-3" />
+            <T>{"已提交"}</T></span>
+        )}
+      </div>
+
+      {status === "processing" && (
+        <div className="mb-2 flex flex-wrap items-center gap-2 rounded-md bg-muted/50 px-2.5 py-1.5 text-xs text-muted-foreground">
+          <span className="h-1.5 w-1.5 flex-shrink-0 animate-pulse rounded-full bg-primary" />
+          <T>{"回答已接收，正在处理…"}</T>{retry?.ok && (
+            <button type="button" disabled={disabled} onClick={() => onSubmit(retry.submission)} className="rounded border border-border px-2 py-1 disabled:opacity-40"><T>{"重试处理"}</T></button>
+          )}
+        </div>
+      )}
+      {status === "superseded" && (
+        <div className="mb-2 rounded-md bg-muted/50 px-2.5 py-1.5 text-xs text-muted-foreground">
+          <T>{"该澄清卡已过期或已被新主题替代，不可再提交。"}</T></div>
+      )}
+
+      {status === "submitted" && summary.length > 0 ? (
+        <div className="space-y-1.5">
+          {summary.map((row) => (
+            <div key={row.questionId} className="text-sm">
+              <span className="text-muted-foreground">{row.title}：</span>
+              <span className="text-foreground">{row.value}</span>
+            </div>
+          ))}
+        </div>
+      ) : readOnly ? (
+        // WP2-5: historical card shown as a read-only record; the Biomni gate
+        // has no questionnaire, so there is no control to submit.
+        <div className="rounded-md bg-muted/50 px-2.5 py-1.5 text-xs text-muted-foreground" data-clarification-readonly="true">
+          <T>{"历史澄清卡为只读记录；当前 BioAgent 执行模式不再接受新的澄清提交。"}</T>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {card.questions.map((question) => (
+            <ClarificationQuestionControl
+              key={question.id}
+              question={question}
+              answer={displayedAnswers.find((entry) => entry.questionId === question.id)}
+              disabled={controlsDisabled}
+              onChange={setAnswer}
+            />
+          ))}
+
+          {interactive && (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={!canSubmit}
+                onClick={submit}
+                className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Send className="h-3.5 w-3.5 stroke-[3]" />
+                <T>{"提交"}</T></button>
+              {!complete && (
+                <span className="text-xs text-muted-foreground"><T>{"请先回答所有带 * 的必答题"}</T></span>
+              )}
+            </div>
+          )}
+
+          {error && (interactive || status === "processing") && (
+            <p className="rounded-md bg-destructive/10 px-2.5 py-1.5 text-xs text-destructive">{error}</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- *
+ * 单条消息 —— 严格对齐存档两种气泡
+ * ---------------------------------------------------------------- */
+
+function FollowUpQuestions({
+  answer,
+  questions: fixtureQuestions,
+  onPick,
+}: {
+  answer: string;
+  /** Captured session supplies the exact questions; live turns fetch them. */
+  questions?: string[];
+  onPick?: (question: string) => void;
+}) {
+  const fixtureKey = fixtureQuestions?.join("\u0000") ?? "";
+  const [questions, setQuestions] = useState<string[]>(() => (fixtureQuestions?.length ? fixtureQuestions : []));
+  const [open, setOpen] = useState(true);
+  useEffect(() => {
+    if (fixtureKey) {
+      setQuestions(fixtureKey.split("\u0000"));
+      return;
+    }
+    let alive = true;
+    const controller = new AbortController();
+    void fetch("/api/followups", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify({ answer }),
+      signal: controller.signal,
+    })
+      .then((response) => (response.ok ? response.json() : { questions: [] }))
+      .then((data: { questions?: string[] }) => { if (alive && Array.isArray(data.questions)) setQuestions(data.questions); })
+      .catch(() => undefined);
+    return () => { alive = false; controller.abort(); };
+  }, [answer, fixtureKey]);
+  if (!questions.length) return null;
+  return (
+    <div className="mt-4 border-t border-border/50 pt-4">
+      <button type="button" onClick={() => setOpen((value) => !value)} className="flex w-full items-center justify-between gap-3 rounded-md px-1 py-1 text-left text-muted-foreground transition-colors hover:text-foreground">
+        <span className="flex items-center gap-2 text-sm font-medium"><Lightbulb className="h-4 w-4" /><T>{"后续问题"}</T></span>
+        <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} />
+      </button>
+      {open ? <div className="mt-2 max-h-64 space-y-1 overflow-y-auto pr-2">{questions.map((question) => (
+        <button key={question} type="button" onClick={() => onPick?.(question)} className="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
+          <CornerDownLeft className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span className="min-w-0 break-words">{question}</span>
+        </button>
+      ))}</div> : null}
+    </div>
+  );
+}
+
+export function MessageRow({
+  message,
+  clarificationSubmitting = false,
+  clarificationError = null,
+  clarificationReadOnly = false,
+  onClarificationSubmit,
+  executorOpen = false,
+  onToggleExecutor,
+  onFork,
+  onReview,
+  isLastAssistant = false,
+  onFollowUp,
+  sessionDetailSource = "trace",
+}: {
+  message: ChatMessage;
+  clarificationSubmitting?: boolean;
+  clarificationError?: string | null;
+  /** WP2-5: Biomni gate — saved clarifications are history, not an entry. */
+  clarificationReadOnly?: boolean;
+  onClarificationSubmit?: (submission: ClarificationSubmission) => void;
+  /** The executor split is open for this turn (only one turn at a time). */
+  executorOpen?: boolean;
+  onToggleExecutor?: (messageId: string) => void;
+  onFork?: (messageId: string) => void;
+  onReview?: (messageId: string) => void;
+  isLastAssistant?: boolean;
+  onFollowUp?: (question: string) => void;
+  sessionDetailSource?: SessionDetailSource;
+}) {
+  const { t } = useI18n();
+  const isUser = message.role === "user";
+  const clarificationCard = useMemo(() => clarificationCardFromCards(message.cards), [message.cards]);
+  // 处理中可显示失败，并允许同一已保存回答重试；已提交/过期卡不显示错误。
+  const showClarificationError =
+    clarificationCard && ["pending", "processing"].includes(clarificationUiStatus(message.clarificationState))
+      ? clarificationError
+      : null;
+  const [capturedTracesOpen, setCapturedTracesOpen] = useState(false);
+  const planCard = isUser ? null : capturedCardOf(message, "plan-approval");
+  const tracesCard = capturedCardOf(message, "traces");
+  const sourcesCard = isUser ? null : capturedCardOf(message, "sources");
+  const followUpCard = isUser ? null : capturedCardOf(message, "followups");
+  const capabilityCard = isUser ? null : capturedCardOf(message, "capability-footer");
+  const traceEvents = useMemo(() => normalizeTraceMessage(message, sessionDetailSource), [message, sessionDetailSource]);
+  const traceSeconds = tracesCard && typeof tracesCard.seconds === "number" ? tracesCard.seconds : undefined;
+  const sourcesFromTrace = traceEvents.reduce((max, event) => (event.kind === "sources" ? Math.max(max, event.count) : max), 0);
+  const sourceCount = sourcesCard?.count ?? sourcesFromTrace;
+  const hasTrace = traceEvents.length > 0 || Boolean(tracesCard);
+  const traceBlock = hasTrace ? (
+    <div className="mt-2" data-trace-toggle="true">
+      <button
+        type="button"
+        onClick={() => setCapturedTracesOpen((value) => !value)}
+        aria-expanded={capturedTracesOpen}
+        className="inline-flex items-center gap-1.5 rounded border border-border/70 bg-card px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-muted/40"
+      >
+        <Code2 className="h-3 w-3" aria-hidden="true" />
+        {traceSeconds !== undefined ? "Thought for " + traceSeconds + "s" : "Thought"}
+        <span className="mx-1 h-3 w-px bg-border/60" aria-hidden="true" />
+        {capturedTracesOpen ? "Hide traces" : "Show traces"}
+        <ChevronRight className={cn("h-3 w-3 transition-transform", capturedTracesOpen && "rotate-90")} aria-hidden="true" />
+      </button>
+      {capturedTracesOpen ? (
+        traceEvents.length ? (
+          <>
+            <TraceTimeline events={traceEvents} />
+            {message.a1Events?.length && onToggleExecutor ? (
+              <button
+                type="button"
+                onClick={() => onToggleExecutor(message.id)}
+                className="mt-2 inline-flex items-center gap-1 rounded border border-border/70 bg-card px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-muted/40"
+              >
+                <Code2 className="h-3 w-3" aria-hidden="true" />
+                {executorOpen ? "折叠执行器" : "在右侧打开执行器"}
+              </button>
+            ) : null}
+          </>
+        ) : (
+          <p className="mt-2 text-[11px] text-muted-foreground/70">This turn has no persisted trace steps.</p>
+        )
+      ) : null}
+    </div>
+  ) : null;
+
+  if (isUser) {
+    return (
+      <div className="group w-full">
+        <div className="flex items-start justify-end">
+          <div className="max-w-[70%] rounded-lg bg-sidebar p-3 text-foreground">
+            <div className="min-w-0 break-words text-foreground [word-break:break-word]">
+              <div className="max-w-full break-words">
+                <p className="mb-3 whitespace-pre-wrap leading-relaxed last:mb-0 [overflow-wrap:anywhere]">
+                  {message.content}
+                </p>
+              </div>
+            </div>
+            {message.attachments?.length ? (
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground" data-user-attachments="true">
+                {message.attachments.map((attachment) => (
+                  <span key={attachment.name} className="inline-flex min-w-0 items-center gap-1">
+                    <Paperclip className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{attachment.name}</span>
+                  </span>
+                ))}
+              </div>
+            ) : null}
+            {traceBlock}
+          </div>
+        </div>
+        <div className="mt-1 flex items-center justify-end gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+          <button
+            type="button"
+            aria-label={t("message.retry")}
+            className="cursor-pointer rounded p-1 text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+          </button>
+          <button type="button" aria-label={t("message.copy")} className="rounded p-1 transition-colors hover:bg-muted/50">
+            <Copy className="h-3 w-3 text-muted-foreground" />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full">
+      <div className="flex items-start justify-start">
+        <div className="w-full rounded-lg p-3">
+          <div className="min-w-0 break-words text-foreground [word-break:break-word]">
+            <div className="max-w-full break-words [overflow-wrap:anywhere]">
+              <ReactMarkdown components={mdComponents} remarkPlugins={[remarkGfm]}>
+                {message.content}
+              </ReactMarkdown>
+            </div>
+          </div>
+
+          {planCard ? (
+            <PlanApprovalCard
+              title={planCard.title}
+              status={planCard.status}
+              statusLabel={planCard.statusLabel}
+              approvedReply={planCard.approvedReply}
+            >
+              {planCard.bodyMarkdown ? (
+                <ReactMarkdown components={mdComponents} remarkPlugins={[remarkGfm]}>
+                  {planCard.bodyMarkdown}
+                </ReactMarkdown>
+              ) : null}
+            </PlanApprovalCard>
+          ) : null}
+
+          {shouldShowAiDisclosure(message.role, message.aiDisclosure) ? (
+            <p className="mt-2 inline-flex items-center gap-1 rounded border border-border bg-muted/40 px-1.5 py-0.5 text-[10px] text-muted-foreground" data-ai-disclosure="true">
+              <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <T>{aiDisclosureLabel(message.aiDisclosure, "zh")}</T>
+            </p>
+          ) : null}
+
+          {message.artifacts?.length ? <MessageArtifacts artifacts={message.artifacts} /> : null}
+
+          {traceBlock}
+
+          {clarificationCard && (!clarificationReadOnly || Boolean(message.clarificationState)) && (
+            <ClarificationCardView
+              card={clarificationCard}
+              state={message.clarificationState}
+              disabled={clarificationSubmitting}
+              readOnly={clarificationReadOnly}
+              error={showClarificationError}
+              onSubmit={(submission) => onClarificationSubmit?.(submission)}
+            />
+          )}
+
+          {isLastAssistant ? (
+          <div className="mt-2 flex flex-wrap items-center justify-end gap-1">
+            {sourceCount > 0 ? (
+              <div className="mr-auto">
+                <SourceBadge count={sourceCount} label={sourcesCard?.label} />
+              </div>
+            ) : null}
+            <div className="flex flex-wrap items-center justify-end gap-1">
+              <button
+                type="button"
+                onClick={() => onReview?.(message.id)}
+                className="inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              >
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                {t("message.review")}
+              </button>
+              <div className="mx-1.5 h-4 w-px bg-border/50" />
+              <button
+                type="button"
+                aria-label={t("message.like")}
+                className="cursor-pointer rounded p-1 text-muted-foreground transition-colors hover:bg-accent"
+              >
+                <ThumbsUp className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                aria-label={t("message.dislike")}
+                className="cursor-pointer rounded p-1 text-muted-foreground transition-colors hover:bg-accent"
+              >
+                <ThumbsDown className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                aria-label={t("message.copy")}
+                title={t("message.copy")}
+                onClick={() => {
+                  const copied = navigator.clipboard?.writeText(message.content);
+                  if (copied) void copied.catch(() => undefined);
+                }}
+                className="rounded p-1 transition-colors hover:bg-muted/50"
+              >
+                <Copy className="h-3 w-3 text-muted-foreground" />
+              </button>
+              <div className="mx-1.5 h-4 w-px bg-border/50" />
+              <button
+                type="button"
+                onClick={() => onFork?.(message.id)}
+                className="inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              >
+                <GitFork className="h-3.5 w-3.5 shrink-0" />
+                {t("message.newTaskFromHere")}
+              </button>
+            </div>
+          </div>
+          ) : null}
+          {followUpCard?.questions?.length ? (
+            <FollowUpQuestions answer={message.content} questions={followUpCard.questions} onPick={onFollowUp} />
+          ) : isLastAssistant && !isUser ? (
+            <FollowUpQuestions answer={message.content} onPick={onFollowUp} />
+          ) : null}
+          {capabilityCard?.text ? <CapabilityNote text={capabilityCard.text} /> : null}
+
+        </div>
+      </div>
+    </div>
+  );
+}
+

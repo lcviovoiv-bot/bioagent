@@ -20,6 +20,7 @@ import { assertOrganizationAuditReady } from "./audit-schema";
 /** 首批审计 action 白名单。 */
 export const ORGANIZATION_AUDIT_ACTIONS = [
   "organization.summary.read",
+  "organization.usage.read",
   "organization.members.read",
   "organization.members.change",
   "organization.invitations.read",

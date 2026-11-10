@@ -32,6 +32,7 @@ from __future__ import annotations
 import argparse
 import builtins
 import contextlib
+import importlib
 import io
 import json
 import os
@@ -48,6 +49,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Mapping, Protocol, Sequence
 
+import kernel_extensions
 import mcp_config
 
 FLAG_ENV = "BIOGENIUS_A1_KERNEL"
@@ -83,6 +85,10 @@ class KernelProtocolStop(Exception):
 
 class KernelCancelledError(RuntimeError):
     """The turn was cancelled or timed out between kernel steps."""
+
+
+class KernelExtensionToolUnavailable(RuntimeError):
+    """An operator-allowlisted ``module:function`` reference is not callable."""
 
 
 def upstream_kernel_enabled(env: Mapping[str, str] | None = None) -> bool:
@@ -128,6 +134,8 @@ class KernelTurnResult:
     agent_options: dict[str, Any] = field(default_factory=dict)
     conversation_export: dict[str, Any] | None = None
     mcp: dict[str, Any] | None = None
+    extensions: dict[str, Any] | None = None
+    turn_inputs: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -143,6 +151,8 @@ class KernelTurnResult:
             "agentOptions": self.agent_options,
             "conversationExport": self.conversation_export,
             "mcp": self.mcp,
+            "extensions": self.extensions,
+            "turnInputs": self.turn_inputs,
         }
 
 
@@ -641,6 +651,214 @@ def _apply_mcp_to_agent(agent: Any, plan: "mcp_config.McpLoadPlan") -> dict[str,
     return state
 
 
+# Operator-configured extensions are process-wide state for one reason: upstream
+# A1.add_data/add_software mutate module-level dicts imported from
+# biomni/env_desc.py (a1.py:102-112, 716-717, 814-815), so their entries outlive
+# the per-turn agent instance. The kernel tracks what it applied (ref -> upstream
+# schema name for tools, registered basename for data) so the matching upstream
+# remove_* method can undo entries that the operator deleted from the document.
+_EXTENSION_LOCK = threading.RLock()
+_APPLIED_EXTENSIONS: dict[str, Any] = {"data": set(), "software": set(), "tools": {}}
+
+
+def _reset_applied_extensions() -> None:
+    """Test helper: forget which upstream extensions this process applied."""
+    with _EXTENSION_LOCK:
+        _APPLIED_EXTENSIONS["data"].clear()
+        _APPLIED_EXTENSIONS["software"].clear()
+        _APPLIED_EXTENSIONS["tools"].clear()
+
+
+def _resolve_extension_tool(reference: str) -> Any:
+    """Import one operator-allowlisted ``module:function`` callable.
+
+    The reference was already checked against the exact allowlist by
+    ``kernel_extensions.load_plan``; this function only resolves it. Any import
+    failure is raised as ``KernelExtensionToolUnavailable`` with a stable code so
+    the caller records it without leaking a traceback into the turn.
+    """
+    module_name, _, function_name = reference.partition(":")
+    try:
+        module = importlib.import_module(module_name)
+    except Exception as error:  # noqa: BLE001 - operator config must not fail a turn
+        raise KernelExtensionToolUnavailable(
+            f"kernel_extensions_tool_import_failed:{type(error).__name__}"
+        ) from error
+    function = getattr(module, function_name, None)
+    if function is None or not callable(function):
+        raise KernelExtensionToolUnavailable("kernel_extensions_tool_not_callable")
+    return function
+
+
+def _apply_extensions_to_agent(
+    agent: Any, plan: "kernel_extensions.ExtensionPlan"
+) -> dict[str, Any] | None:
+    """Apply the operator extension plan through the upstream ``A1`` methods.
+
+    Returns the extension state recorded on the turn, or ``None`` when the
+    extension document is simply unset. A rejected document is returned with its
+    stable error codes and no upstream method is called. Runtime failures are
+    recorded per section/item; they never raise out of a turn.
+
+    Call order per section (all direct upstream calls, no re-implementation):
+    reconcile stale entries with ``remove_custom_*`` first, then
+    ``add_data``/``add_software``/``add_tool``, then confirm the registries with
+    ``list_custom_*``.
+    """
+    if not plan.enabled and plan.config_path is None and not plan.errors:
+        return None
+    state = plan.to_dict()
+    if not plan.enabled:
+        return state
+
+    loaded = {"data": 0, "software": 0, "tools": 0}
+    removed: dict[str, list[str]] = {"data": [], "software": [], "tools": []}
+    errors: list[str] = list(state["errors"])
+
+    with _EXTENSION_LOCK, contextlib.redirect_stdout(io.StringIO()):
+        # 1. remove_custom_data / remove_custom_software for entries the operator
+        #    deleted since the last turn. Upstream keys data by basename.
+        configured_data = set(plan.data_names())
+        configured_software = {name for name, _description in plan.software}
+        for kind, configured in (("data", configured_data), ("software", configured_software)):
+            remover = getattr(agent, f"remove_custom_{kind}", None)
+            for name in sorted(_APPLIED_EXTENSIONS[kind] - configured):
+                try:
+                    if callable(remover) and remover(name):
+                        removed[kind].append(name)
+                except Exception as error:  # noqa: BLE001 - reconcile is best effort
+                    errors.append(f"kernel_extensions_remove_failed:{kind}:{type(error).__name__}")
+                    continue
+                _APPLIED_EXTENSIONS[kind].discard(name)
+
+        # 2. remove_custom_tool for tool references the operator deleted. The
+        #    upstream registry name may differ from the function name (the LLM
+        #    produces the schema name), so the previous name is reused.
+        configured_tools = set(plan.tools)
+        for reference, registered_name in list(_APPLIED_EXTENSIONS["tools"].items()):
+            if reference in configured_tools:
+                continue
+            remover = getattr(agent, "remove_custom_tool", None)
+            try:
+                if callable(remover) and remover(registered_name):
+                    removed["tools"].append(registered_name)
+            except Exception as error:  # noqa: BLE001 - reconcile is best effort
+                errors.append(f"kernel_extensions_remove_failed:tools:{type(error).__name__}")
+                continue
+            del _APPLIED_EXTENSIONS["tools"][reference]
+
+        # 3. add_data(data) / add_software(software): one upstream call each with
+        #    the validated mapping.
+        if plan.data:
+            mapping = plan.data_mapping()
+            try:
+                added = agent.add_data(mapping)
+            except Exception as error:  # noqa: BLE001 - upstream add_data catches most
+                errors.append(f"kernel_extensions_add_data_failed:{type(error).__name__}")
+                added = False
+            if added:
+                loaded["data"] = len(mapping)
+                _APPLIED_EXTENSIONS["data"] = set(plan.data_names())
+            else:
+                errors.append("kernel_extensions_add_data_failed")
+        if plan.software:
+            mapping = plan.software_mapping()
+            try:
+                added = agent.add_software(mapping)
+            except Exception as error:  # noqa: BLE001 - upstream add_software catches most
+                errors.append(f"kernel_extensions_add_software_failed:{type(error).__name__}")
+                added = False
+            if added:
+                loaded["software"] = len(mapping)
+                _APPLIED_EXTENSIONS["software"] = configured_software
+            else:
+                errors.append("kernel_extensions_add_software_failed")
+
+        # 4. add_tool(callable) per allowlisted reference.
+        for reference in plan.tools:
+            try:
+                function = _resolve_extension_tool(reference)
+                schema = agent.add_tool(function)
+            except Exception as error:  # noqa: BLE001 - one bad tool must not fail the turn
+                # Tool-unavailable messages are our own stable codes; anything else
+                # is reduced to the exception class so no operator path leaks.
+                detail = (
+                    str(error)
+                    if isinstance(error, KernelExtensionToolUnavailable)
+                    else type(error).__name__
+                )
+                errors.append(f"kernel_extensions_add_tool_failed:{reference}:{detail}")
+                continue
+            schema_name = schema.get("name") if isinstance(schema, Mapping) else None
+            if not isinstance(schema_name, str) or not schema_name:
+                schema_name = reference.partition(":")[2]
+            _APPLIED_EXTENSIONS["tools"][reference] = schema_name
+            loaded["tools"] += 1
+
+        # 5. list_custom_* confirms what the upstream registries actually hold.
+        try:
+            verified: dict[str, list[str]] = {
+                "tools": list(agent.list_custom_tools()),
+                "data": [item[0] if isinstance(item, (tuple, list)) and item else item for item in agent.list_custom_data()],
+                "software": [
+                    item[0] if isinstance(item, (tuple, list)) and item else item
+                    for item in agent.list_custom_software()
+                ],
+            }
+        except Exception as error:  # noqa: BLE001 - diagnostics must not fail the turn
+            state["verifiedError"] = f"kernel_extensions_list_failed:{type(error).__name__}"
+        else:
+            state["verified"] = verified
+            if set(verified["data"]) != configured_data:
+                errors.append("kernel_extensions_verify_mismatch:data")
+            if set(verified["software"]) != configured_software:
+                errors.append("kernel_extensions_verify_mismatch:software")
+            if len(verified["tools"]) != len(plan.tools):
+                errors.append("kernel_extensions_verify_mismatch:tools")
+
+    state["loaded"] = loaded
+    state["removed"] = removed
+    state["errors"] = errors
+    state["ok"] = not errors
+    return state
+
+
+def _register_turn_inputs(agent: Any, work_dir: str, input_files: Sequence[str] | None) -> dict[str, Any] | None:
+    """Register this turn's staged input files through upstream ``A1.add_data``.
+
+    A5-b: the kernel work dir is per conversation and the data lake is pruned to
+    the current turn's inputs before the runner starts (a1_kernel_server.py).
+    This call is the documented upstream way to describe those files to the
+    model; it never fails the turn (a registration failure is recorded).
+    """
+    if not input_files:
+        return None
+    data_lake = Path(work_dir) / "biomni_data" / "data_lake"
+    mapping: dict[str, str] = {}
+    missing: list[str] = []
+    for name in input_files:
+        if not isinstance(name, str) or not name:
+            continue
+        if not (data_lake / name).is_file():
+            missing.append(name)
+            continue
+        mapping[name] = f"Input file uploaded for this turn: {name}"
+    state: dict[str, Any] = {"registered": [], "missing": missing}
+    if not mapping:
+        return state
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            added = agent.add_data(mapping)
+    except Exception as error:  # noqa: BLE001 - input registration must not fail a turn
+        state["error"] = f"kernel_turn_inputs_register_failed:{type(error).__name__}"
+        return state
+    if added:
+        state["registered"] = sorted(mapping)
+    else:
+        state["error"] = "kernel_turn_inputs_register_failed"
+    return state
+
+
 def _runtime_for(func: Any) -> str:
     name = getattr(func, "__name__", "")
     if name == "run_r_code":
@@ -676,8 +894,27 @@ def _think_text(raw: str) -> str:
 
 
 def _solution_text(raw: str) -> str:
-    match = _SOLUTION.search(raw)
-    return match.group(1).strip() if match else ""
+    """Answer text of the last real ``<solution>`` block.
+
+    ``divergent-ux`` (2026-11-10, A5-b Q5): upstream greps the FIRST
+    ``<solution>...</solution>`` (``a1.py`` 1433/2777/2910), so a response that
+    mentions the literal tag in prose before the real answer leaks that prose
+    into the displayed/returned answer. The display layer takes the LAST
+    ``<solution>`` start that has a closing tag, ignoring mentions before the
+    last ``</think>``. The upstream protocol, graph and termination rules are
+    untouched; only the extracted answer string differs.
+    """
+    think_end = 0
+    for match in re.finditer(r"</think>", raw, re.IGNORECASE):
+        think_end = match.end()
+    starts = [match for match in re.finditer(r"<solution>", raw, re.IGNORECASE) if match.start() >= think_end]
+    if not starts:
+        starts = list(re.finditer(r"<solution>", raw, re.IGNORECASE))
+    for start in reversed(starts):
+        closing = re.search(r"</solution>", raw[start.end():], re.IGNORECASE)
+        if closing is not None:
+            return raw[start.end(): start.end() + closing.start()].strip()
+    return ""
 
 
 def _export_conversation(
@@ -723,11 +960,14 @@ def run_turn(
     on_event: Callable[[dict[str, Any]], None] | None = None,
     cancel_event: threading.Event | None = None,
     options: KernelAgentOptions | None = None,
+    input_files: Sequence[str] | None = None,
 ) -> KernelTurnResult:
     """Run one real upstream A1 turn with a scripted model.
 
     ``options`` is forwarded to the upstream ``A1`` constructor and to
-    ``A1.configure()``; nothing is re-implemented here.
+    ``A1.configure()``; nothing is re-implemented here. ``input_files`` are the
+    current turn's already-staged data-lake file names; they are registered with
+    upstream ``A1.add_data`` (A5-b) and the caller prunes everything else.
 
     Raises KernelDisabledError unless the feature flag is explicitly on
     (enabled=True or BIOGENIUS_A1_KERNEL set to an enabled value).
@@ -774,8 +1014,17 @@ def run_turn(
     final_state: Any = None
     conversation_export: dict[str, Any] | None = None
     mcp_state: dict[str, Any] | None = None
+    extensions_state: dict[str, Any] | None = None
+    turn_inputs_state: dict[str, Any] | None = None
     try:
         agent = _build_agent(a1_module, llm, work, timeout_seconds, options)
+        # Operator-only extensions (add_data/add_software/add_tool). The document
+        # is revalidated per turn; a rejected document only disables extensions.
+        # No value from the turn request reaches this call.
+        extensions_state = _apply_extensions_to_agent(agent, kernel_extensions.load_plan())
+        # A5-b: this turn's staged data-lake files, registered with upstream
+        # add_data. The work dir was prepared/pruned by the caller.
+        turn_inputs_state = _register_turn_inputs(agent, work, input_files)
         # Operator-only MCP stdio servers (WP7-c). Validation happens before any
         # process can be spawned; a rejected document only disables MCP here.
         mcp_state = _apply_mcp_to_agent(agent, mcp_config.load_plan())
@@ -896,8 +1145,8 @@ def run_turn(
 
                     next_step = state.get("next_step")
                     if next_step == "end":
-                        solution_match = _SOLUTION.search(content)
-                        if solution_match is None:
+                        solution = _solution_text(content)
+                        if not solution:
                             # Upstream ends the graph after two malformed
                             # responses with a plain termination AIMessage.
                             emit(
@@ -910,7 +1159,6 @@ def run_turn(
                             )
                             answer[0] = content.strip()
                         else:
-                            solution = solution_match.group(1).strip()
                             emit(
                                 {"type": "solution", "round": current_round[0], "text": solution, "raw": content}
                             )
@@ -987,6 +1235,8 @@ def run_turn(
         agent_options=options.to_dict(),
         conversation_export=conversation_export,
         mcp=mcp_state,
+        extensions=extensions_state,
+        turn_inputs=turn_inputs_state,
     )
 
 

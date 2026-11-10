@@ -42,9 +42,19 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 import a1_kernel_adapter as kernel
 import a1_kernel_contract as contract
+import kernel_extensions
 import mcp_config
 
 _MAX_BODY = 1_000_000
+
+# A5-b input isolation. The single-file server cap stays 64 MiB (configurable
+# downward only); chunked upload keeps each HTTP body under _MAX_BODY.
+MAX_INPUT_BYTES = 64 * 1024 * 1024
+MAX_INPUT_CHUNK_BYTES = 1024 * 1024
+_CONVERSATIONS_DIR = "conversations"
+_CONVERSATION_ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,119}\Z")
+_INPUT_NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}\Z")
+_SHA256_RE = re.compile(r"[0-9a-f]{64}\Z")
 
 
 class KernelServerDisabled(RuntimeError):
@@ -70,6 +80,9 @@ class KernelServerConfig:
     enabled: bool = True
     mode: str = "biomni-a1-kernel"
     agent_options: kernel.KernelAgentOptions = field(default_factory=kernel.KernelAgentOptions)
+    # A5-b: per-file cap for staged kernel inputs. The plan keeps 64 MiB; a
+    # deployment may lower it, never raise it above the plan cap.
+    input_max_bytes: int = MAX_INPUT_BYTES
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> "KernelServerConfig":
@@ -86,6 +99,14 @@ class KernelServerConfig:
             raise KernelServerDisabled("a1_kernel_timeout_invalid") from None
         if not 1 <= timeout_seconds <= 3600:
             raise KernelServerDisabled("a1_kernel_timeout_invalid")
+        raw_input_max = source.get("BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES")
+        input_max_bytes = MAX_INPUT_BYTES
+        if raw_input_max is not None:
+            if not re.fullmatch(r"\d{1,9}", raw_input_max.strip()):
+                raise KernelServerDisabled("a1_kernel_input_max_bytes_invalid")
+            input_max_bytes = int(raw_input_max.strip())
+            if not 1 <= input_max_bytes <= MAX_INPUT_BYTES:
+                raise KernelServerDisabled("a1_kernel_input_max_bytes_invalid")
         try:
             agent_options = kernel.KernelAgentOptions.from_env(source)
         except ValueError as error:
@@ -100,6 +121,7 @@ class KernelServerConfig:
             upstream_root=source.get("BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT") or None,
             enabled=True,
             agent_options=agent_options,
+            input_max_bytes=input_max_bytes,
         )
 
 
@@ -211,6 +233,9 @@ class TurnRunner(Protocol):
         on_event: Callable[[dict[str, Any]], None],
         cancel_event: threading.Event,
         timeout_seconds: int,
+        conversation_id: str,
+        input_files: list[str],
+        work_dir: str,
     ) -> kernel.KernelTurnResult:
         ...
 
@@ -244,19 +269,23 @@ class ProviderKernelRunner:
         on_event: Callable[[dict[str, Any]], None],
         cancel_event: threading.Event,
         timeout_seconds: int,
+        conversation_id: str,
+        input_files: list[str],
+        work_dir: str,
     ) -> kernel.KernelTurnResult:
         return kernel.run_turn(
             query,
             executor=self.executor_factory(),
             llm=self.llm,
             upstream_root=self.upstream_root,
-            work_dir=os.environ.get("BIOGENIUS_A1_KERNEL_WORK_DIR") or None,
+            work_dir=work_dir,
             enabled=True,
             timeout_seconds=timeout_seconds,
             history=history,
             on_event=on_event,
             cancel_event=cancel_event,
             options=self.options,
+            input_files=input_files,
         )
 
 
@@ -337,18 +366,23 @@ class ScriptedKernelRunner:
         on_event: Callable[[dict[str, Any]], None],
         cancel_event: threading.Event,
         timeout_seconds: int,
+        conversation_id: str,
+        input_files: list[str],
+        work_dir: str,
     ) -> kernel.KernelTurnResult:
         return kernel.run_turn(
             query,
             self.responses,
             executor=self.executor,
             upstream_root=self.upstream_root,
+            work_dir=work_dir,
             enabled=True,
             timeout_seconds=timeout_seconds,
             history=history,
             on_event=on_event,
             cancel_event=cancel_event,
             options=self.options,
+            input_files=input_files,
         )
 
 
@@ -363,12 +397,125 @@ def _work_root() -> Path:
     return Path(os.environ.get("BIOGENIUS_A1_KERNEL_WORK_DIR") or "/var/lib/biomni-kernel")
 
 
-def _resolve_work_file(relative: str) -> Path | None:
+def conversation_root(conversation_id: str) -> Path | None:
+    """Resolved per-conversation work dir (A5-b), or ``None`` when invalid.
+
+    Every turn gets ``<WORK_DIR>/conversations/<conversationId>/``; upstream A1
+    then appends ``/biomni_data`` itself (a1.py:202). The id is validated against
+    the contract's identifier pattern so it can never contain a path separator,
+    ``..`` or a NUL byte.
+    """
+    if not isinstance(conversation_id, str) or not _CONVERSATION_ID_RE.fullmatch(conversation_id):
+        return None
+    return _work_root() / _CONVERSATIONS_DIR / conversation_id
+
+
+def conversation_data_lake(conversation_id: str) -> Path | None:
+    root = conversation_root(conversation_id)
+    return None if root is None else root / "biomni_data" / "data_lake"
+
+
+def prepare_conversation_workdir(conversation_id: str, input_files: Sequence[str]) -> dict[str, Any]:
+    """Make the conversation work dir hold exactly this turn's inputs (A5-b).
+
+    Everything else previously staged in the conversation's data lake is
+    deleted, so a previous turn's upload can never be visible to this turn (and
+    another conversation's directory is a different subtree entirely). Returns
+    the resolved work dir plus what was kept/pruned/missing for the turn record
+    and tests.
+    """
+    data_lake = conversation_data_lake(conversation_id)
+    if data_lake is None:
+        raise contract.KernelRequestError("kernel_conversation_id_invalid")
+    data_lake.mkdir(parents=True, exist_ok=True)
+    keep = list(dict.fromkeys(input_files))
+    pruned: list[str] = []
+    for item in sorted(data_lake.iterdir(), key=lambda path: path.name):
+        if item.name in keep:
+            continue
+        try:
+            if item.is_symlink() or item.is_file():
+                item.unlink()
+                pruned.append(item.name)
+        except OSError:
+            continue
+    existing = [name for name in keep if (data_lake / name).is_file()]
+    return {
+        "conversationId": conversation_id,
+        "workDir": str(conversation_root(conversation_id)),
+        "dataLake": str(data_lake),
+        "inputs": existing,
+        "pruned": pruned,
+        "missing": [name for name in keep if name not in existing],
+    }
+
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def stage_input_chunk(
+    conversation_id: str,
+    name: str,
+    data: bytes,
+    sha256_hex: str,
+    offset: int,
+    complete: bool,
+    *,
+    max_bytes: int,
+) -> dict[str, Any]:
+    """Append one upload chunk and atomically publish the file when complete.
+
+    The upload is written to ``.<name>.upload`` in the conversation's data lake
+    and only renamed to its final name after the whole-file sha256 matches, so a
+    turn can never see a partially uploaded file. Offsets must be sequential.
+    """
+    data_lake = conversation_data_lake(conversation_id)
+    if data_lake is None:
+        raise contract.KernelRequestError("kernel_conversation_id_invalid")
+    if not isinstance(name, str) or not _INPUT_NAME_RE.fullmatch(name):
+        raise contract.KernelRequestError("kernel_input_name_invalid")
+    if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+        raise contract.KernelRequestError("kernel_input_offset_invalid")
+    if not isinstance(complete, bool):
+        raise contract.KernelRequestError("kernel_input_invalid")
+    if not isinstance(sha256_hex, str) or not _SHA256_RE.fullmatch(sha256_hex):
+        raise contract.KernelRequestError("kernel_input_sha256_invalid")
+    data_lake.mkdir(parents=True, exist_ok=True)
+    temp = data_lake / ("." + name + ".upload")
+    current = temp.stat().st_size if temp.is_file() and not temp.is_symlink() else 0
+    if offset != current:
+        raise contract.KernelRequestError("kernel_input_offset_mismatch")
+    if offset + len(data) > max_bytes:
+        raise contract.KernelRequestError("kernel_input_too_large")
+    try:
+        with temp.open("ab") as handle:
+            handle.write(data)
+        if not complete:
+            return {"name": name, "received": offset + len(data), "complete": False}
+        digest = _sha256_file(temp)
+        if digest != sha256_hex:
+            temp.unlink(missing_ok=True)
+            raise contract.KernelRequestError("kernel_input_digest_mismatch")
+        os.replace(temp, data_lake / name)
+    except contract.KernelRequestError:
+        raise
+    except OSError:
+        raise contract.KernelRequestError("kernel_input_write_failed") from None
+    return {"name": name, "size": offset + len(data), "sha256": digest, "complete": True}
+
+
+def _resolve_work_file(relative: str, conversation_id: str | None = None) -> Path | None:
     """Resolve a work-dir relative path for download, refusing escapes.
 
-    The kernel work dir is shared by every turn, so a caller-supplied path is
-    untrusted: only regular files inside the resolved root, reached without a
-    symlink component, are readable.
+    A5-b: when ``conversation_id`` is provided the file must live inside that
+    conversation's subtree, so one conversation cannot download another's
+    inputs or results. Without it the legacy whole-tree behaviour is kept for
+    operator tooling; the web client always sends the conversation id.
     """
     if not relative or len(relative) > 1024 or relative.startswith("/") or "\x00" in relative:
         return None
@@ -381,6 +528,14 @@ def _resolve_work_file(relative: str) -> Path | None:
         candidate.relative_to(root)
     except ValueError:
         return None
+    if conversation_id is not None:
+        conversation = conversation_root(conversation_id)
+        if conversation is None:
+            return None
+        try:
+            candidate.relative_to(conversation.resolve(strict=False))
+        except ValueError:
+            return None
     if candidate == root or not candidate.is_file() or candidate.is_symlink():
         return None
     try:
@@ -483,13 +638,23 @@ def make_handler(config: KernelServerConfig, store: TurnStore, runtime: TurnRunt
                 if not self._auth():
                     self._send(401, {"code": "unauthorized"})
                     return
+                query = parse_qs(urlsplit(self.path).query)
+                conversation_id = (query.get("conversationId") or [""])[0]
+                root: Path | None = _work_root()
+                if conversation_id:
+                    root = conversation_root(conversation_id)
+                    if root is None:
+                        self._send(422, {"code": "kernel_conversation_id_invalid"})
+                        return
                 files = []
-                if _work_root().is_dir():
-                    for item in sorted(_work_root().rglob("*")):
+                if root is not None and root.is_dir():
+                    for item in sorted(root.rglob("*")):
                         if item.is_file() and not item.is_symlink():
                             stat = item.stat()
                             files.append({
-                                "path": str(item.relative_to(_work_root())),
+                                # POSIX-style relative paths: the TS client joins
+                                # them into URLs, and the kernel host is Linux.
+                                "path": item.relative_to(_work_root()).as_posix(),
                                 "size": stat.st_size,
                                 # Milliseconds since epoch: the web side diffs a
                                 # before/after snapshot to find this turn's outputs.
@@ -502,8 +667,13 @@ def make_handler(config: KernelServerConfig, store: TurnStore, runtime: TurnRunt
                     self.close_connection = True
                     self._send(401, {"code": "unauthorized"})
                     return
-                relative = (parse_qs(urlsplit(self.path).query).get("path") or [""])[0]
-                target = _resolve_work_file(relative)
+                query = parse_qs(urlsplit(self.path).query)
+                relative = (query.get("path") or [""])[0]
+                conversation_id = (query.get("conversationId") or [""])[0]
+                if conversation_id and conversation_root(conversation_id) is None:
+                    self._send(422, {"code": "kernel_conversation_id_invalid"})
+                    return
+                target = _resolve_work_file(relative, conversation_id or None)
                 if target is None:
                     self._send(404, {"code": "kernel_file_not_found"})
                     return
@@ -536,23 +706,35 @@ def make_handler(config: KernelServerConfig, store: TurnStore, runtime: TurnRunt
                     return
                 try:
                     body = self._read_json()
+                    conversation_id = body.get("conversationId")
                     name = body.get("name")
                     encoded = body.get("data")
                     expected = body.get("sha256")
-                    if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", name):
-                        raise ValueError("name")
-                    if not isinstance(encoded, str) or not isinstance(expected, str):
-                        raise ValueError("data")
-                    data = base64.b64decode(encoded.encode("ascii"), validate=True)
-                    if len(data) > 64 * 1024 * 1024 or hashlib.sha256(data).hexdigest() != expected:
-                        raise ValueError("sha")
-                    root = Path(os.environ.get("BIOGENIUS_A1_KERNEL_WORK_DIR") or "/var/lib/biomni-kernel")
-                    target = root / "biomni_data" / "data_lake" / name
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    temp = target.with_name("." + name + ".tmp")
-                    temp.write_bytes(data)
-                    temp.replace(target)
-                    self._send(200, {"name": name, "size": len(data), "sha256": expected})
+                    offset = body.get("offset", 0)
+                    complete = body.get("complete", True)
+                    if not isinstance(conversation_id, str) or conversation_root(conversation_id) is None:
+                        raise contract.KernelRequestError("kernel_conversation_id_invalid")
+                    if not isinstance(encoded, str):
+                        raise contract.KernelRequestError("kernel_input_invalid")
+                    try:
+                        data = base64.b64decode(encoded.encode("ascii"), validate=True)
+                    except (ValueError, UnicodeEncodeError):
+                        raise contract.KernelRequestError("kernel_input_invalid") from None
+                    if len(data) > MAX_INPUT_CHUNK_BYTES:
+                        raise contract.KernelRequestError("kernel_input_chunk_too_large")
+                    result = stage_input_chunk(
+                        conversation_id,
+                        name if isinstance(name, str) else "",
+                        data,
+                        expected if isinstance(expected, str) else "",
+                        offset if isinstance(offset, int) and not isinstance(offset, bool) else -1,
+                        complete if isinstance(complete, bool) else None,
+                        max_bytes=config.input_max_bytes,
+                    )
+                    self._send(200, result)
+                except contract.KernelRequestError as error:
+                    self.close_connection = True
+                    self._send(422, {"code": error.code})
                 except Exception:
                     self.close_connection = True
                     self._send(422, {"code": "a1_kernel_input_invalid"})
@@ -579,6 +761,15 @@ def make_handler(config: KernelServerConfig, store: TurnStore, runtime: TurnRunt
                 return
 
             turn_id = request["turnId"] or uuid.uuid4().hex
+            # A5-b: make the conversation work dir hold exactly this turn's
+            # inputs before the runner (and therefore upstream A1.configure)
+            # sees it. Other conversations are separate subtrees and are never
+            # touched; a missing listed input is recorded by the runner.
+            try:
+                prepared = prepare_conversation_workdir(request["conversationId"], request["inputFiles"])
+            except contract.KernelRequestError as error:
+                self._send(422, {"code": error.code})
+                return
             record = contract.TurnRecord(
                 turn_id=turn_id,
                 conversation_id=request["conversationId"],
@@ -619,6 +810,9 @@ def make_handler(config: KernelServerConfig, store: TurnStore, runtime: TurnRunt
                     on_event=on_event,
                     cancel_event=control.event,
                     timeout_seconds=request["timeoutSeconds"],
+                    conversation_id=request["conversationId"],
+                    input_files=list(prepared["inputs"]),
+                    work_dir=str(prepared["workDir"]),
                 )
             except kernel.KernelCancelledError:
                 reason = control.reason or "cancelled"
@@ -782,6 +976,12 @@ def main(argv: list[str] | None = None) -> int:
                 # Operator-only MCP gate: enabled=false with errors means the
                 # document was rejected and turns run without MCP tools.
                 "mcp": mcp_config.load_plan().to_dict(),
+                # Operator-only add_data/add_software/add_tool extensions:
+                # same fail-closed contract (enabled=false + errors = rejected).
+                "extensions": kernel_extensions.load_plan().to_dict(),
+                # A5-b: conversations are isolated directories under WORK_DIR;
+                # this is the per-file staged-input cap in bytes.
+                "inputMaxBytes": config.input_max_bytes,
             }
         )
     )

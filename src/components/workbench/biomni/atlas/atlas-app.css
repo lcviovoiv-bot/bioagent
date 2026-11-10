@@ -1186,7 +1186,7 @@
 .atlas-app-root .target-profile-admission strong{color: #555047;}
 .atlas-app-root .target-profile-admission ul{display: inline; margin: 0 0 0 4px; padding: 0; list-style: none;}
 .atlas-app-root .target-profile-admission li{display: inline;}
-.atlas-app-root .target-profile-admission li + li::before{content: " ¡¤ "; color: #A39A2E;}
+.atlas-app-root .target-profile-admission li + li::before{content: " Â· "; color: #A39A2E;}
 .atlas-app-root .target-profile-nav{display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 7px;
   padding: 14px 24px 12px; border-bottom: 1px solid #E3E1D8; background: #F7F6F2;}
 .atlas-app-root .target-profile-nav-heading{grid-column: 1 / -1; color: #8B8477; font-size: 11px; font-weight: 600;}

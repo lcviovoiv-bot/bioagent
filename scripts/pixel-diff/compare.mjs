@@ -14,7 +14,7 @@
  * 退出码：0 全部通过；1 有 state 不通过；2 参数/读取错误。
  */
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync, appendFileSync } from "node:fs";
 import { dirname, join, basename } from "node:path";
 import { parseArgs, getString, getNumber, getBoolean, getList, helpRequested } from "./lib/args.mjs";
 import { comparePngFiles, DEFAULT_MAX_DIFF_PCT, DEFAULT_PIXEL_THRESHOLD } from "./lib/diff.mjs";
@@ -26,6 +26,7 @@ const SPEC = {
   out: { type: "string" },
   markdown: { type: "string" },
   "diffs-dir": { type: "string" },
+  regions: { type: "string" },
   threshold: { type: "number" },
   "channel-mode": { type: "string" },
   "max-pct": { type: "number" },
@@ -34,6 +35,8 @@ const SPEC = {
   "allow-env-mismatch": { type: "boolean" },
   "allow-extra": { type: "boolean" },
   state: { type: "list" },
+  note: { type: "list" },
+  "append-md": { type: "string" },
   json: { type: "boolean" },
   help: { type: "boolean" },
   h: { type: "boolean" },
@@ -47,6 +50,7 @@ const USAGE = `汇总比较两个 capture.mjs 产物目录
 选项：
   --markdown <path>        额外写出 Markdown 报告
   --diffs-dir <dir>        差异图目录，默认 <report 目录>/diffs
+  --regions <path>         区域归因配置（rail/sidebar/header/… 的矩形），只报告不判定
   --threshold <n>          单像素差异阈值，默认 ${DEFAULT_PIXEL_THRESHOLD}（sum RGB 口径）
   --channel-mode <sum|max> 默认 sum
   --max-pct <n>            像素差通过线，默认 ${DEFAULT_MAX_DIFF_PCT}（手册 §4.3）
@@ -55,6 +59,8 @@ const USAGE = `汇总比较两个 capture.mjs 产物目录
   --allow-env-mismatch     环境不一致只告警，不判 FAIL
   --allow-extra            当前侧多出的 state 只告警，不判 FAIL
   --state <name>           只比较指定 state，可重复
+  --note <text>            运行说明，写进报告「运行说明」一节，可重复
+  --append-md <path>       追加人工归因分析到 Markdown 报告末尾（不参与判定）
   --json                   JSON 输出汇总
   --help                   显示帮助
 
@@ -99,12 +105,20 @@ function collectStateKeys(root) {
 
 function compareEnv(baseline, current) {
   const diffs = [];
+  const unknown = [];
   const baselineEnv = (baseline.metrics && baseline.metrics.env) || {};
   const currentEnv = (current.metrics && current.metrics.env) || {};
+  // 归档基线（REFERENCE-INDEX 的 png）没有运行时捕获元数据：缺失的字段是「未知」，
+  // 不是「不一致」。把它当作 FAIL 会让所有归档基线永远失败，当作一致又是不诚实的，
+  // 所以单独收集成 warning，并在报告的 knownLimitations 里说明。
   for (const field of ["timezone", "locale", "devicePixelRatio", "innerWidth", "innerHeight"]) {
-    if (baselineEnv[field] !== currentEnv[field]) {
-      diffs.push(`${field}: ${JSON.stringify(baselineEnv[field])} ≠ ${JSON.stringify(currentEnv[field])}`);
+    const a = baselineEnv[field];
+    const b = currentEnv[field];
+    if (a === undefined) {
+      unknown.push(`${field}=${JSON.stringify(b)}（基线未记录）`);
+      continue;
     }
+    if (a !== b) diffs.push(`${field}: ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`);
   }
   if (baseline.viewport && current.viewport) {
     if (baseline.viewport.width !== current.viewport.width || baseline.viewport.height !== current.viewport.height) {
@@ -116,14 +130,83 @@ function compareEnv(baseline, current) {
   const baselineBrowser =
     (baseline.browser && (baseline.browser.product || baseline.browser.browser)) || "";
   const currentBrowser = (current.browser && (current.browser.product || current.browser.browser)) || "";
-  if (baselineBrowser !== currentBrowser) {
-    diffs.push(`browser: ${baselineBrowser || "(空)"} ≠ ${currentBrowser || "(空)"}`);
+  if (!baselineBrowser) {
+    unknown.push(`browser=${JSON.stringify(currentBrowser)}（基线未记录）`);
+  } else if (baselineBrowser !== currentBrowser) {
+    diffs.push(`browser: ${baselineBrowser} ≠ ${currentBrowser}`);
   }
-  return { ok: diffs.length === 0, diffs };
+  const result = { ok: diffs.length === 0, diffs };
+  if (unknown.length) result.unknown = unknown;
+  return result;
 }
 
 function ensureParent(path) {
   mkdirSync(dirname(path), { recursive: true });
+}
+
+/** capture.mjs 写的捕获汇总（浏览器版本、成功/失败、警告）；不存在时返回 null。 */
+function readCaptureSummary(root) {
+  const path = join(root, "capture-summary.json");
+  if (!existsSync(path)) return null;
+  const summary = readJson(path);
+  return {
+    generatedAt: summary.generatedAt || null,
+    browser: summary.browser || null,
+    viewport: summary.viewport || null,
+    tool: summary.tool || null,
+    versions: summary.versions || null,
+    states: Array.isArray(summary.states) ? summary.states : undefined,
+  };
+}
+
+/**
+ * 区域差异：把整页划成人工标注的矩形（rail/sidebar/header/tabs/…），统计每块
+ * 的差异像素占比与占全部差异像素的份额。只用于归因，不参与 PASS/FAIL 判定。
+ *
+ * regions 文件格式：
+ *   { "schemaVersion": 1,
+ *     "default": [{ "name": "rail", "x": 0, "y": 0, "width": 60, "height": 1050 }],
+ *     "states": { "pipelines.tab-pipelines": [ ... ] } }
+ * state 级配置优先，缺失时用 default。
+ */
+function loadRegions(path) {
+  if (!path) return null;
+  if (!existsSync(path)) throw new Error(`区域配置不存在：${path}`);
+  const raw = readJson(path);
+  return raw;
+}
+
+function regionsFor(regionConfig, state) {
+  if (!regionConfig) return null;
+  if (regionConfig.states && Array.isArray(regionConfig.states[state])) return regionConfig.states[state];
+  if (Array.isArray(regionConfig.default)) return regionConfig.default;
+  return null;
+}
+
+function regionStats(mask, width, height, regions, changedPixels) {
+  const stats = [];
+  for (const region of regions) {
+    const x0 = Math.max(0, Math.min(width, Math.round(Number(region.x) || 0)));
+    const y0 = Math.max(0, Math.min(height, Math.round(Number(region.y) || 0)));
+    const x1 = Math.max(x0, Math.min(width, Math.round(x0 + (Number(region.width) || 0))));
+    const y1 = Math.max(y0, Math.min(height, Math.round(y0 + (Number(region.height) || 0))));
+    const area = (x1 - x0) * (y1 - y0);
+    let changed = 0;
+    for (let y = y0; y < y1; y += 1) {
+      for (let x = x0; x < x1; x += 1) {
+        if (mask[y * width + x] === 1) changed += 1;
+      }
+    }
+    stats.push({
+      name: String(region.name || `region-${stats.length}`),
+      rect: { x: x0, y: y0, width: x1 - x0, height: y1 - y0 },
+      area,
+      changedPixels: changed,
+      diffPct: area ? Math.round((changed / area) * 10000) / 100 : 0,
+      shareOfChanged: changedPixels ? Math.round((changed / changedPixels) * 10000) / 100 : 0,
+    });
+  }
+  return stats;
 }
 
 function buildMarkdown(report) {
@@ -140,14 +223,77 @@ function buildMarkdown(report) {
   lines.push("|---|---|---:|---|---|---|---|");
   for (const state of report.states) {
     const pixel = state.pixel ? `${state.pixel.diffPct}` : "—";
-    const text = state.dom ? (state.dom.text.pass ? "一致" : "不一致") : "—";
-    const controls = state.dom ? (state.dom.controls.pass ? "一致" : `不一致（${state.dom.controls.baselineTotal}→${state.dom.controls.currentTotal}）`) : "—";
+    const text = state.dom
+      ? state.dom.available === false
+        ? "不可用"
+        : state.dom.text.pass
+          ? "一致"
+          : "不一致"
+      : "—";
+    const controls = state.dom
+      ? state.dom.available === false
+        ? "不可用"
+        : state.dom.controls.pass
+          ? "一致"
+          : `不一致（${state.dom.controls.baselineTotal}→${state.dom.controls.currentTotal}）`
+      : "—";
     const env = state.env ? (state.env.ok ? "一致" : "不一致") : "—";
     lines.push(
       `| ${state.viewport} | ${state.state} | ${pixel} | ${text} | ${controls} | ${env} | ${state.pass ? "PASS" : "FAIL"} |`,
     );
   }
   lines.push("");
+  lines.push("## 捕获环境");
+  lines.push("");
+  const currentBrowser = report.environment && report.environment.currentBrowser;
+  const baselineBrowser = report.environment && report.environment.baselineBrowser;
+  lines.push(`- 当前侧浏览器：${currentBrowser ? currentBrowser.product || currentBrowser.userAgent || JSON.stringify(currentBrowser) : "未记录"}`);
+  lines.push(`- 基线侧浏览器：${baselineBrowser ? baselineBrowser.product || baselineBrowser.userAgent || JSON.stringify(baselineBrowser) : "未记录（归档 PNG）"}`);
+  const summary = report.environment && report.environment.captureSummary && report.environment.captureSummary.current;
+  if (summary) {
+    if (summary.browser) {
+      const product = summary.browser.product || summary.browser.userAgent || JSON.stringify(summary.browser);
+      lines.push(`- 当前侧 capture-summary 浏览器：${product}`);
+    }
+    if (summary.versions) lines.push(`- 镜像版本：\`${JSON.stringify(summary.versions)}\``);
+  }
+  lines.push("");
+  if (report.notes && report.notes.length) {
+    lines.push("## 运行说明");
+    lines.push("");
+    for (const note of report.notes) lines.push(`- ${note}`);
+    lines.push("");
+  }
+  const missingMetrics = report.states.filter((state) => state.dom && state.dom.available === false).length;
+  if (missingMetrics) {
+    lines.push("## 基线 DOM 指标不可用");
+    lines.push("");
+    lines.push(
+      `- ${missingMetrics}/${report.states.length} 个 state 的基线只有归档 PNG（\`REFERENCE-INDEX.json\`），没有运行时 DOM metrics。`,
+    );
+    lines.push("- 这些 state 的 DOM 文本/控件判定不可用，按「两项必须同时满足」一律计为 FAIL；像素差仍然有效。");
+    lines.push("- 补 DOM 基线的方法见 `docs/biomni-parity/pixel-env/README.md` §7/§10，不要在报告里伪造数字。");
+    lines.push("");
+  }
+  const regionStates = report.states.filter((state) => state.pixel && Array.isArray(state.pixel.regions));
+  if (regionStates.length) {
+    lines.push("## 差异分布（区域归因，只报告不判定）");
+    lines.push("");
+    lines.push("每块给出「该区域内差异像素占比」和「占全页差异像素的份额」，用来区分布局/颜色/字体/数据缺口。");
+    lines.push("");
+    for (const state of regionStates) {
+      lines.push(`### ${state.viewport}/${state.state}（全页 ${state.pixel.diffPct}%）`);
+      lines.push("");
+      lines.push("| 区域 | 矩形 x,y,w,h | 区域差异 % | 占全部差异 |");
+      lines.push("|---|---|---:|---:|");
+      for (const region of state.pixel.regions) {
+        lines.push(
+          `| ${region.name} | ${region.rect.x},${region.rect.y},${region.rect.width},${region.rect.height} | ${region.diffPct} | ${region.shareOfChanged}% |`,
+        );
+      }
+      lines.push("");
+    }
+  }
   const failed = report.states.filter((state) => !state.pass);
   if (failed.length) {
     lines.push("## 未通过明细");
@@ -218,6 +364,8 @@ async function main() {
 
   const diffsDir = getString(args, "diffs-dir", join(dirname(outPath), "diffs"));
   mkdirSync(diffsDir, { recursive: true });
+  const regionsPath = getString(args, "regions", null);
+  const regionConfig = loadRegions(regionsPath);
 
   const baselineKeys = collectStateKeys(baselineRoot);
   const currentKeys = collectStateKeys(currentRoot);
@@ -275,17 +423,28 @@ async function main() {
       });
       const { mask, ...summary } = diff;
       pixel = { ...summary, diffImage: diffPngPath };
+      const stateRegions = regionsFor(regionConfig, key.state);
+      if (stateRegions) {
+        pixel.regions = regionStats(mask, pixel.width, pixel.height, stateRegions, pixel.changedPixels);
+      }
       if (!pixel.pass) reasons.push(`像素差 ${pixel.diffPct}% > ${pixel.maxPct}%`);
     } catch (error) {
       reasons.push(`像素比较失败：${error.message}`);
     }
 
     try {
-      dom = compareMetrics(baselineMeta.metrics, currentMeta.metrics, {
-        strictControls: options.strictControls,
-        strictForms: options.strictForms,
-      });
-      if (!dom.pass) reasons.push(...dom.reasons);
+      if (!baselineMeta.metrics) {
+        // 归档基线（索引里的 png）只有截图，没有运行时 metrics：DOM 判定不可用，
+        // 不把它算成「比较错误」（退出码 2），但按要求「两项必须同时满足」判 FAIL。
+        dom = { available: false, pass: false };
+        reasons.push("基线没有运行时 DOM 指标（索引只有 PNG），DOM 文本/控件判定不可用");
+      } else {
+        dom = compareMetrics(baselineMeta.metrics, currentMeta.metrics, {
+          strictControls: options.strictControls,
+          strictForms: options.strictForms,
+        });
+        if (!dom.pass) reasons.push(...dom.reasons);
+      }
     } catch (error) {
       reasons.push(`DOM 比较失败：${error.message}`);
       errors.push({ label, error: error.message });
@@ -296,6 +455,9 @@ async function main() {
       const message = `捕获环境不一致：${env.diffs.join("；")}`;
       if (options.allowEnvMismatch) env.warnings = [message];
       else reasons.push(message);
+    }
+    if (env.unknown && env.unknown.length) {
+      env.notes = [`基线未记录：${env.unknown.join("；")}`];
     }
 
     states.push({
@@ -345,9 +507,15 @@ async function main() {
       },
     },
     options,
+    notes: getList(args, "note"),
+    regionsFile: regionsPath || null,
     environment: {
       baselineBrowser: baselineKeys.length ? readJson(baselineKeys[0].json).browser || null : null,
       currentBrowser: currentKeys.length ? readJson(currentKeys[0].json).browser || null : null,
+      captureSummary: {
+        baseline: readCaptureSummary(baselineRoot),
+        current: readCaptureSummary(currentRoot),
+      },
     },
     states,
     unexpected: options.allowExtra ? unexpected : [],
@@ -367,6 +535,14 @@ async function main() {
   if (markdownPath) {
     ensureParent(markdownPath);
     writeFileSync(markdownPath, buildMarkdown(report), "utf8");
+    // 人工归因分析（可选）：追加到报告末尾，便于把「为什么差」和机器判定放在一份文件里。
+    // 分析正文不参与 PASS/FAIL，也不伪造指标。
+    const appendPath = getString(args, "append-md", null);
+    if (appendPath) {
+      if (!existsSync(appendPath)) throw new Error(`--append-md 文件不存在：${appendPath}`);
+      const appended = readFileSync(appendPath, "utf8").trimEnd();
+      appendFileSync(markdownPath, `\n\n---\n\n${appended}\n`, "utf8");
+    }
   }
 
   if (getBoolean(args, "json", false)) {

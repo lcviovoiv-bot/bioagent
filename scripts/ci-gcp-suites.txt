@@ -20,3 +20,11 @@ db-protocol
 mcp-pipeline
 submit-bundle
 reference-nextflow
+# 2026-11-10 parity features: public API contract (B3), A1 kernel transport and
+# chat quality (B4/A5), tool coverage matrix (B2), frozen workbench layout (B1).
+a1-kernel-transport
+a5-kernel-chat-quality
+atlas-app-bridge
+biomni-layout-lock
+biomni-tool-matrix
+public-api-openapi-contract

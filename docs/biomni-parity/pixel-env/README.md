@@ -410,3 +410,132 @@ DOM 指标定义：
 - 需要调整阈值：只能改 `--max-pct`/`--threshold` 并在报告里写明理由；**不要**为了通过
   而放宽，判定口径由 §4.3 固定。
 - 需要换浏览器版本：按 §4 的升级步骤，重抓两侧基线，旧报告作废。
+
+---
+
+## 14. 本机跑通记录（2026-11-10，wp5-ui，Windows + Docker Desktop）
+
+§7 检查清单里凡是「未验证」的项，本轮第一次真实执行。以下是实际执行过的命令、
+环境指纹与踩到的坑（后续 agent 直接照抄，不用重踩）。
+
+### 14.1 构建与自检
+
+```powershell
+docker build -f docs/biomni-parity/pixel-env/Dockerfile -t biogenius-pixel-env:2026-11-10 .
+docker run --rm biogenius-pixel-env:2026-11-10 check-env
+```
+
+`check-env` 通过，实测指纹（`versions.txt`，镜像内 `pixel-env-version=2026-11-09`，
+tag 用了 2026-11-10；两者含义不同，引用时以 versions.txt 为准）：
+
+```text
+node=v24.19.0
+playwright=Version 1.49.1
+chromium=Chromium 131.0.6778.33
+tzdata=2026f-0+deb12u1
+fonts-noto-cjk=1:20220127+repack1-1
+fonts-noto-core=20201225-1
+fontconfig=2.14.1-4
+```
+
+`check-env` 输出 `timezone: TZ=Asia/Shanghai -> CST`、`cjk-font-count: 15`、
+`font-cjk: NotoSansCJK-Regular.ttc: "Noto Sans CJK SC"`、`viewport: 1680x1050`。
+
+**坑 1：entrypoint.sh 的 CRLF。** Windows `core.autocrlf=true` 会把
+`docs/biomni-parity/pixel-env/entrypoint.sh` checkout 成 CRLF，Docker `COPY` 后容器里
+报 `/usr/bin/env: 'bash\r': No such file or directory`，镜像不可用。本目录已加
+`.gitattributes`（`entrypoint.sh text eol=lf`）钉死；如果拿到的镜像仍报这个错，先
+`docker build` 重建（或确认 checkout 里 `file` 显示 LF）。
+
+### 14.2 起应用（本仓库在 Windows 上的三个坑）
+
+```powershell
+# .env（不提交）
+#   DATABASE_URL="file:E:/ResDomain/_parity/wp5-ui/prisma/dev.db"   # 绝对路径，见坑 3
+#   BIOGENIUS_LOCAL_WALLET="1"                                     # 见坑 4
+npx prisma db push --force-reset --skip-generate
+$env:DATABASE_URL='file:E:/ResDomain/_parity/wp5-ui/prisma/dev.db'; $env:BIOGENIUS_LOCAL_WALLET='1'
+npx tsx prisma/seed.ts
+npx next dev --webpack --port 43127 --hostname 0.0.0.0
+```
+
+- **坑 2（Next 16 + Turbopack）：** `npm run dev` 默认 Turbopack，遇到本仓库的
+  `node_modules` junction（指向项目目录之外）会 panic：
+  `Symlink [project]/node_modules is invalid, it points out of the filesystem root`。
+  必须用 `next dev --webpack`。
+- **坑 3（SQLite 相对路径）：** `DATABASE_URL="file:./dev.db"` 的 `./` 是按**生成
+  Prisma client 时记录的 schema 路径**解析的；`node_modules` 是跨 worktree 共享的，
+  生成路径可能指向别的 worktree（本轮实测指向 `_parity/deploy-build/prisma`），于是
+  `db push` 与 client 用的不是同一个 `.db`（表现为 `P2021 table main.User does not exist`）。
+  本机改成绝对路径即可。
+- **坑 4（钱包 authority）：** 非 test 模式下 `walletAuthority()` 是 `control`，
+  `prismaWalletIsReadOnly()` 为真，`seed.ts` 的 `recharge` 抛
+  `prisma_wallet_read_only:recharge`。本机开发用 `BIOGENIUS_LOCAL_WALLET=1`
+  （或 `BIOGENIUS_TEST_MODE=1`）。另外 `tsx prisma/seed.ts` **不会**自动读 `.env`，
+  要在 shell 里显式 export。
+- **坑 5（慢磁盘）：** 每个路由首次访问要现场编译，实测 1–3 分钟。`capture` 的
+  `Page.navigate` 命令超时原来硬编码 30s，会把正常慢编译误判为抓取失败；已在
+  `scripts/pixel-diff/lib/cdp.mjs` 里改成至少等于 `--load-timeout`。抓图前建议先在
+  宿主机用同一登录态预热目标路由（见 §14.5）。
+
+### 14.3 登录态（不依赖 /api/auth/login）
+
+`/api/auth/login` 首次访问要编译 2.4 分钟，且 dev server 的首次编译会拖垮超时。本机用
+应用自己的 `createUserSession(DEMO_USER_ID)`（`src/lib/auth.ts`）直接建 session 行，
+把 `zs_session` 写进仓库外的 `auth.json`（cookie 同时给 `host.docker.internal`、
+`127.0.0.1`、`localhost` 三个 domain，`secure=false`，值要 `decodeURIComponent`：
+`cookiePair()` 会 URL 编码）。`auth.json` 永远不提交。
+
+### 14.4 从参照索引生成 plan / 基线
+
+```powershell
+node scripts/pixel-diff/plan-from-index.mjs --out plan.json --check `
+  --overrides docs/biomni-parity/pixel-env/states/action-overrides.json
+node scripts/pixel-diff/baseline-from-index.mjs --plan plan.json --out baseline
+```
+
+- 88 条 captured → 76 个 state：11 个 `blob:` iframe 状态无法按 URL 导航（B7 负责）、
+  1 个 `/p/session?secret=REDACTED` 无法重建；排除原因逐条写在 `plan.meta.json`。
+- 参照索引只有 PNG，**没有运行时 DOM metrics**。`baseline-from-index.mjs` 不伪造：
+  基线 JSON 的 `metrics` 为 `null`，`compare.mjs` 把这些 state 的 DOM 判定记为
+  「不可用」并按「两项必须同时满足」判 FAIL。要补 DOM 基线，只能按 §4 在同一镜像里
+  重抓参照端（需要 Biomni 访问权，见 U1/O3），或用
+  `scripts/pixel-diff/reference-dom-extract.mjs` 从归档 HTML 做**静态**近似提取
+  （明确标注「近似、不参与判定」）。
+- 参照 PNG 是 Windows 本机 Chrome 抓的（§10.1），不在镜像内，所以像素差里含字体/
+  抗锯齿噪声；`compare.mjs` 对「基线未记录的 env 字段」记为未知（warning），不伪装成
+  环境一致。
+
+### 14.5 抓图与判定
+
+```powershell
+# 宿主机预热（示例脚本在 E:\ResDomain\_evidence\b1\warm-routes.mjs，不提交）
+node warm-routes.mjs pipelines.tab-pipelines pricing.default
+
+$S = "E:\ResDomain\_parity\_scratch\b1"
+docker run --rm -v "${S}:/work/out" -v "${S}\auth.json:/work/auth.json:ro" -v "${S}\plan.json:/work/plan.json:ro" `
+  biogenius-pixel-env:2026-11-10 capture --plan /work/plan.json --out /work/out/current `
+  --base-url http://host.docker.internal:43127 --auth /work/auth.json `
+  --state pipelines.tab-pipelines --state pricing.default `
+  --load-timeout 240000 --state-timeout 600000 --settle 5000 --include-text
+
+node scripts/pixel-diff/compare.mjs --baseline "${S}\baseline" --current "${S}\current" `
+  --out report.json --markdown report.md `
+  --regions docs/biomni-parity/pixel-env/regions/pipelines-1680x1050.json `
+  --allow-env-mismatch --allow-extra `
+  --note "..." --append-md <人工归因分析.md>
+```
+
+- Docker Desktop 用 `http://host.docker.internal:43127`（不能用 `--network host`）。
+- `--regions <json>`：把页面划成 rail/sidebar/header/tabs/… 矩形，报告里给每块的差异
+  百分比与「占全部差异像素的份额」，只用于归因，不参与判定（见
+  `docs/biomni-parity/pixel-env/regions/`）。
+- `--append-md <path>`：把人工归因分析追加到 `report.md` 末尾，让机器判定和「为什么差」
+  在同一份报告里，且不出现第二份互相打架的结论。
+- **状态必须靠 `--overrides` 里的 actions 打开**：索引没有记录点击/弹窗操作。本轮
+  实测 `click` 在 React hydration 之前执行会无效（`?tab=` 当时也不被应用读取），所以
+  tab 状态要么等应用支持 URL 参数，要么在 action 前加 `waitFor` + `wait`；不要用
+  「路由默认态」冒充 tab 状态写进报告。
+- 像素环境里的**侧栏数据**：参照截图侧栏有会话和云盘文件，而本机 `db:reset` 的
+  seed 是空的。只做像素抓取时可以按 `src/lib/biomni/captured-sessions/` 的归档 fixture
+  灌入确定性数据（不改生产 seed），并在报告 note 里写明数据来源。

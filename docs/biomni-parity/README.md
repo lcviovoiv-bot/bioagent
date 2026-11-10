@@ -38,24 +38,32 @@
 
 ## 验收清单（L1-L5 的唯一来源）
 
-`MANIFEST-20261109.json` 是 L1-L5 验收的行级清单（#496 §4.2）：每个抓取页、每个可见控件、
+`MANIFEST-20261110.json` 是 L1-L5 验收的行级清单（#496 §4.2；A4 修正见
+`docs/biomni-1to1-next-phase-20261109.md` §3）：每个抓取页、每个可见控件、
 每个 API 路由/SSE 帧、每个 matrix 行、每个 A1 内核行为各一行，字段为
 `id / domain / reference / bioagentFile / status / test / notes`；2026-11-09 新增域
 `trace / followups / science-review / apps.query / api.public / flags.* / billing.trigger`
 的行另带 `confidence`（`captured / inferred / source-insufficient`），开关行带
-`flag / group / bioagentImpl / evidence / decision`。字段口径与 11-05→11-09 的
-状态/域行数、新增与消失 id 对比见 `MANIFEST-20261109-COMPARISON.md`；35 个构建开关的
-逐行映射见 `FLAGS-35-MAP.md`（恰好 35 行，decision 按 #496 §WP1）。
-`MANIFEST-20261105.json` 保留为只读基线，脚本不会重写它。
+`flag / group / bioagentImpl / evidence / decision`。字段口径与 11-09→11-10 的
+状态/域行数、新增与消失 id 对比见 `MANIFEST-20261110-COMPARISON.md`；35 个构建开关的
+逐行映射（实现文件 + 测试）见 `FLAGS-35-MAP.md`（恰好 35 行，decision 按 #496 §WP1）。
+`MANIFEST-20261105.json` / `MANIFEST-20261109.json` 保留为只读基线，脚本不会重写它们。
 
 - 重新生成：`npm run parity:manifest`（脚本 `scripts/biomni-parity-manifest.mjs`，确定性输出，
-  一次写 `MANIFEST-20261109.json` + `MANIFEST-20261109-COMPARISON.md` + `FLAGS-35-MAP.md`）。
-- 校验（仍是 11-05 文件）：`tsx --test tests/biomni-parity-manifest.test.ts`，断言每个抓取 slug（110）与每个
+  一次写 `MANIFEST-20261110.json` + `MANIFEST-20261110-COMPARISON.md` + `FLAGS-35-MAP.md`）。
+- A4 判定：`api.public` 从 `src/app/api/v1/**/route.ts` 的导出方法（两种 export 写法）与
+  openapi.json 的 24 个操作比对（`[x]` 与 `{x}` 都归一为 `{}`）；`flags.*` 用
+  `docs/biomni-1to1-next-phase-20261109.md` §4 B6 的“开关 → 实现文件”表，文件+测试都存在
+  才是 `partial`；`billing.trigger` 检测 `src/lib/agent/runtime/biomni-cost-guard.ts` 及其测试。
+  2026-11-10 结果：`api.public` 18 partial / 6 missing；`flags.*` 20 partial / 9 missing / 6 n/a；
+  `billing.trigger` 4 partial。
+- 校验（仍是 11-05 文件）：`npx tsx --test tests/biomni-parity-manifest.test.ts`，断言每个抓取 slug（110）与每个
   matrix 行（264 = 224 工具 + 40 条 rea 审计）恰好出现一次，且引用文件真实存在。
-  11-09 文件目前只有生成脚本内的自检（引用文件存在、id 唯一、35 个 flag），尚无测试文件覆盖（见对比文档 §7）。
+  11-09/11-10 文件目前只有生成脚本内的自检（引用文件存在、id 唯一、35 个 flag、新增域不得 `full`），
+  尚无测试文件覆盖（见对比文档 §7）。
 - status 为 `full / partial / missing / fail-closed / n/a`；`partial` 表示入口存在但未做 1:1
   DOM/契约复验，`missing` 表示本仓库没有对应实现，不得用"类似/近似"充数；`n/a` 只用于
-  D3/D4 明确不复刻的项。新增域一行都没有标 `full`。
+  D3/D4 明确不复刻的项。新增域一行都没有标 `full`（脚本对新增域的 `full` 直接抛错）。
 - 9 个 `missing_dependency` 工具带 `gate` 字段；52 个 offline 工具 + 114 个精确 fail-closed 条目、R bridge、默认单列 /
   计划卡状态都在清单内。
 - 执行排序：`BACKLOG-20261105.md`（7 个 wave，前 50 条可执行项，含 why/test）。

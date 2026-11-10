@@ -78,8 +78,9 @@ export function kernelArtifactsEnabled(): boolean {
 }
 
 /** Work-dir inventory `{path: {size, mtimeMs}}`; null when the kernel is unreachable. */
-export async function snapshotKernelWorkdir(): Promise<KernelArtifactSnapshot | null> {
-  const response = await kernelFetch("/v1/chat/a1/kernel/files");
+export async function snapshotKernelWorkdir(conversationId?: string): Promise<KernelArtifactSnapshot | null> {
+  const query = conversationId ? `?conversationId=${encodeURIComponent(conversationId)}` : "";
+  const response = await kernelFetch("/v1/chat/a1/kernel/files" + query);
   if (!response || !response.ok) return null;
   let payload: unknown;
   try {
@@ -104,8 +105,11 @@ export async function snapshotKernelWorkdir(): Promise<KernelArtifactSnapshot | 
   return snapshot;
 }
 
-async function downloadKernelFile(path: string): Promise<Buffer | null> {
-  const response = await kernelFetch(`/v1/chat/a1/kernel/file?path=${encodeURIComponent(path)}`);
+async function downloadKernelFile(path: string, conversationId?: string): Promise<Buffer | null> {
+  const query =
+    `?path=${encodeURIComponent(path)}` +
+    (conversationId ? `&conversationId=${encodeURIComponent(conversationId)}` : "");
+  const response = await kernelFetch(`/v1/chat/a1/kernel/file${query}`);
   if (!response || !response.ok) return null;
   const declared = Number(response.headers.get("content-length") || 0);
   if (declared > MAX_ARTIFACT_BYTES) return null;
@@ -115,6 +119,16 @@ async function downloadKernelFile(path: string): Promise<Buffer | null> {
   } catch {
     return null;
   }
+}
+
+/**
+ * A5-b: a conversation only collects its own subtree. Paths from the legacy
+ * shared layout (no `conversations/` prefix) are still accepted so an in-flight
+ * upgrade does not lose already-produced results.
+ */
+function conversationScoped(path: string, conversationId: string): boolean {
+  if (!path.startsWith("conversations/")) return true;
+  return path.startsWith(`conversations/${conversationId}/`);
 }
 
 function mimeFor(name: string): string {
@@ -250,11 +264,12 @@ export async function collectKernelTurnArtifacts(input: {
   inputNames?: string[];
 }): Promise<KernelArtifact[]> {
   if (!input.before || !kernelArtifactsEnabled()) return [];
-  const after = await snapshotKernelWorkdir();
+  const after = await snapshotKernelWorkdir(input.conversationId);
   if (!after) return [];
   const skip = new Set((input.inputNames || []).filter(Boolean));
   const entries: KernelFileEntry[] = [];
   for (const [path, meta] of after) {
+    if (!conversationScoped(path, input.conversationId)) continue;
     const base = path.split("/").filter(Boolean).pop() || "";
     if (skip.has(base) || skip.has(path)) continue;
     const entry = { path, size: meta.size, mtimeMs: meta.mtimeMs };
@@ -263,7 +278,7 @@ export async function collectKernelTurnArtifacts(input: {
   entries.sort((a, b) => rank(a) - rank(b) || b.mtimeMs - a.mtimeMs);
   const collected: KernelArtifact[] = [];
   for (const entry of entries.slice(0, MAX_ARTIFACTS_PER_TURN)) {
-    const bytes = await downloadKernelFile(entry.path);
+    const bytes = await downloadKernelFile(entry.path, input.conversationId);
     if (!bytes) continue;
     try {
       collected.push(await registerArtifact({
@@ -284,6 +299,66 @@ export async function collectKernelTurnArtifacts(input: {
 export function artifactHref(relPath: string): string {
   const encoded = relPath.split("/").filter(Boolean).map(encodeURIComponent).join("/");
   return `/api/files/${encoded}`;
+}
+
+/** Header of the platform-authored result-file list appended to the answer. */
+export const KERNEL_RESULT_SECTION_HEADER = "【本轮结果文件（平台实际收集）】";
+
+/** A filename-looking mention inside the model answer, with a result extension. */
+const MENTIONED_FILE_RE =
+  /\b([A-Za-z0-9][A-Za-z0-9_.-]{0,120}\.(?:png|jpe?g|svg|webp|gif|pdf|csv|tsv|json|md|txt|html|xlsx|zip))\b/gi;
+
+/** Filenames mentioned in the answer text, first occurrence order, de-duplicated. */
+export function mentionedFileNames(reply: string): string[] {
+  const seen = new Set<string>();
+  const names: string[] = [];
+  for (const match of reply.matchAll(MENTIONED_FILE_RE)) {
+    const name = match[1];
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    names.push(name);
+  }
+  return names;
+}
+
+/**
+ * Q6: the answer's result-file list comes from the platform's actual
+ * `collectKernelTurnArtifacts` output, not from model prose. Any filename the
+ * model mentions that this turn did not produce is labelled 未生成 — but a
+ * staged input file (or a known project input) is never called "未生成" just
+ * because the model referred to it while analysing it.
+ *
+ * Returns "" when there is nothing to report (no artifacts and no invented
+ * names); otherwise the section, ready to append to the answer.
+ */
+export function formatKernelResultSection(input: {
+  reply: string;
+  artifacts: Array<Pick<KernelArtifact, "name">>;
+  /** Files staged into the kernel for this turn (they are inputs, not results). */
+  inputNames?: string[];
+  /** Known project inputs (all kinds except output/plot) — never labelled 未生成. */
+  knownInputNames?: string[];
+}): string {
+  const actual = new Set(input.artifacts.map((artifact) => artifact.name.toLowerCase()));
+  const excluded = new Set(
+    [...(input.inputNames ?? []), ...(input.knownInputNames ?? [])].map((name) => name.toLowerCase()),
+  );
+  const missing = mentionedFileNames(input.reply).filter(
+    (name) => !actual.has(name.toLowerCase()) && !excluded.has(name.toLowerCase()),
+  );
+  if (!input.artifacts.length && !missing.length) return "";
+  const lines = [KERNEL_RESULT_SECTION_HEADER];
+  for (const artifact of input.artifacts) lines.push(`- ${artifact.name}`);
+  for (const name of missing) lines.push(`- ${name}（未生成）`);
+  return lines.join("\n");
+}
+
+/** Append a platform section to the answer without trailing blank lines. */
+export function appendKernelResultSection(reply: string, section: string): string {
+  if (!section) return reply;
+  const trimmed = reply.trimEnd();
+  return trimmed ? `${trimmed}\n\n${section}` : section;
 }
 
 export function isImageArtifact(artifact: { mime: string; name: string }): boolean {

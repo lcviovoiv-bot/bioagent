@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function WorkbenchPage() {
   return (
-    <BioAgentShell activeRail="projects" compactSidebarOnMobile initialSidebarWidth={280}>
+    <BioAgentShell activeRail="projects" compactSidebarOnMobile>
       <NewTaskView />
     </BioAgentShell>
   );

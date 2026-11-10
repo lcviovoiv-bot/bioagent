@@ -30,6 +30,11 @@ export type StrictA1TurnInput = {
   executor?: A1Executor;
   /** Optional caller-owned kernel turn id for live smoke / correlation. */
   kernelTurnId?: string;
+  /**
+   * A5-b: names of the files staged for this kernel turn. The kernel prunes the
+   * conversation data lake to exactly this set before the prompt is built.
+   */
+  kernelInputFiles?: string[];
 };
 
 export type StrictA1TurnResult = {
@@ -101,6 +106,7 @@ export async function runStrictA1Turn(input: StrictA1TurnInput): Promise<StrictA
       onEvent: input.onEvent,
       config,
       turnId: input.kernelTurnId,
+      inputFiles: input.kernelInputFiles,
     });
     // The upstream kernel does not expose provider token usage yet. Do not
     // invent a number; the caller's billing path must see zero.

@@ -31,6 +31,8 @@ export type RuntimeCapabilities = {
   drawMolecule: boolean;
   /** Auto Mode toggle / auto-start (WP7-e). */
   autoMode: boolean;
+  /** Recurring ("cron") tasks management surface (WP7-f / B6-2). */
+  cronJobs: boolean;
 };
 
 const DEFAULTS: RuntimeCapabilities = {
@@ -41,6 +43,7 @@ const DEFAULTS: RuntimeCapabilities = {
   docsUrl: "/docs",
   drawMolecule: false,
   autoMode: true,
+  cronJobs: true,
 };
 
 const TRUTHY = new Set(["1", "true", "yes", "on"]);
@@ -84,5 +87,6 @@ export function readCapabilities(env: NodeJS.ProcessEnv = process.env): RuntimeC
     docsUrl: docsUrl(env),
     drawMolecule: booleanFlag(env, ["DRAW_MOLECULE", "NEXT_PUBLIC_ENABLE_DRAW_MOLECULE"], DEFAULTS.drawMolecule),
     autoMode: booleanFlag(env, ["AUTO_MODE", "NEXT_PUBLIC_ENABLE_AUTO_MODE"], DEFAULTS.autoMode),
+    cronJobs: booleanFlag(env, ["ENABLE_CRON_JOBS", "NEXT_PUBLIC_ENABLE_CRON_JOBS"], DEFAULTS.cronJobs),
   };
 }

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "_comment": "逐状态补充动作。索引只记录 route，不记录打开弹窗/切换 tab 的操作；这里补上已在当前应用里核实过的 selector。selector 只在当前应用里验证，不猜测。",
+  "states": {
+    "pipelines.tab-pipelines": {
+      "actions": [
+        { "type": "click", "selector": "[role=\"tablist\"] button:nth-child(1)", "afterMs": 1200 }
+      ]
+    },
+    "pipelines.tab-modules": {
+      "actions": [
+        { "type": "click", "selector": "[role=\"tablist\"] button:nth-child(2)", "afterMs": 1200 }
+      ]
+    }
+  }
+}

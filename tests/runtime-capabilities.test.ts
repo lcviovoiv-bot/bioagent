@@ -11,6 +11,7 @@ test("defaults match today's behaviour", () => {
     docsUrl: "/docs",
     drawMolecule: false,
     autoMode: true,
+    cronJobs: true,
   });
 });
 
@@ -32,6 +33,13 @@ test("auto mode follows the flag, defaulting on like today's toggle", () => {
   assert.equal(readCapabilities({}).autoMode, true);
   assert.equal(readCapabilities({ AUTO_MODE: "false" }).autoMode, false);
   assert.equal(readCapabilities({ NEXT_PUBLIC_ENABLE_AUTO_MODE: "0" }).autoMode, false);
+});
+
+test("cron jobs default on and accept both spellings", () => {
+  assert.equal(readCapabilities({}).cronJobs, true);
+  assert.equal(readCapabilities({ ENABLE_CRON_JOBS: "false" }).cronJobs, false);
+  assert.equal(readCapabilities({ NEXT_PUBLIC_ENABLE_CRON_JOBS: "0" }).cronJobs, false);
+  assert.equal(readCapabilities({ ENABLE_CRON_JOBS: "maybe" }).cronJobs, true);
 });
 
 test("session detail source only accepts the known enum", () => {

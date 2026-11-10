@@ -1,0 +1,11 @@
+{
+  "data": {
+    "data_lake/airway_metadata.csv": "Sample metadata table for the airway dataset (operator-configured example; shown to the model as prompt text only)."
+  },
+  "software": {
+    "scanpy": "Example operator-configured software description; upstream add_software only adds name + description to the prompt."
+  },
+  "tools": [
+    "biogenius_kernel_tools:summarize_counts"
+  ]
+}
