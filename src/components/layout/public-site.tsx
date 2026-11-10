@@ -7,7 +7,7 @@ import { T } from "@/lib/i18n";
 
 const LINKS = [
   { href: "/docs", id: "docs", label: "文档" },
-  { href: "/about", id: "about", label: "关于" },
+  { href: "/docs/introduction", id: "about", label: "关于" },
   { href: "/pricing", id: "pricing", label: "定价" },
   { href: "/capabilities", id: "capabilities", label: "能力目录" },
   { href: "https://bioagent.cloud/docs/faq", id: "faq", label: "常见问题" },

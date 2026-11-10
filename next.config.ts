@@ -14,7 +14,6 @@ const PUBLIC_CACHE_CONTROL = "public, max-age=0, s-maxage=3600, stale-while-reva
 
 const PUBLIC_SOURCES = [
   "/",
-  "/about",
   "/faq",
   "/capabilities",
   "/robots.txt",
@@ -86,6 +85,8 @@ const nextConfig: NextConfig = {
     // 旧 IA 兼容：/workbench/* 是 Biomni 改版前的路径，同一套视图已迁到顶层路由。
     // 统一 308 到新路径，避免同一页面存在两份 URL；app/t/projects 仍留在 /workbench 下。
     return [
+      // /about 已下线，内容并入文档中心的产品介绍：旧 URL 保留 308，外链与收录不断。
+      { source: "/about", destination: "/docs/introduction", permanent: true },
       { source: "/workbench", destination: "/new", permanent: true },
       { source: "/workbench/new", destination: "/new", permanent: true },
       { source: "/workbench/files", destination: "/files", permanent: true },
