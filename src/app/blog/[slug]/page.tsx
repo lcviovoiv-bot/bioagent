@@ -38,6 +38,8 @@ const COPY = {
 
 function rebrand(html: string): string {
   return html
+    .replace(/https?:\/\/biomni\.phylo\.bio/gi, "https://bioagent.cloud")
+    .replace(/biomni\.phylo\.bio/gi, "bioagent.cloud")
     .replace(/Biomni Lab/g, "BioAgent")
     .replace(/Biomni/g, "BioAgent")
     .replace(/Phylo’s/g, "BioAgent's")
