@@ -1,1 +1,30 @@
-# A1 kernel 生产启用记录（2026-11-06）\n\n## 拓扑\n\n- Next 生产：Tencent bioagent.cloud\n- A1 kernel：GCP biomni-a1 / a1-kernel-proto.service，127.0.0.1:18796\n- 对外：GCP nginx 8443 新增 /v1/chat/a1/kernel/ -> 127.0.0.1:18796\n- 执行沙箱：GCP worker 127.0.0.1:18792 的 /v1/chat/a1/exec，每轮独立 session\n\n## 生产 env（Next）\n\nBIOGENIUS_A1_KERNEL=upstream\nBIOGENIUS_A1_KERNEL_URL=https://34.80.31.64:8443\nBIOGENIUS_A1_KERNEL_TOKEN=<set>\nBIOGENIUS_A1_KERNEL_TIMEOUT_MS=900000\n\n## kernel env\n\nBIOGENIUS_A1_KERNEL=upstream\nBIOGENIUS_A1_KERNEL_UPSTREAM_ROOT=/opt/biogenius/app/upstream/biomni\nBIOGENIUS_A1_KERNEL_EXECUTOR=http\nBIOGENIUS_A1_KERNEL_HTTP_URL=http://127.0.0.1:18792\nBIOMNI_A1_KERNEL_PROVIDER=deepseek\nBIOMNI_A1_KERNEL_MAX_TOKENS=8192\n\n真实模型来自 /etc/biomni-worker/secrets.env 的 DEEPSEEK_API_KEY；模型 deepseek-chat。\n系统服务已 enable，开机自启；health：\n\n{"status":"ok","kernel":"upstream","mode":"biomni-a1-kernel-provider"}\n\n## 生产实测\n\n2+2：\nevent: a1  {"type":"solution","round":0,"text":"4"}\nevent: reply {"reply":"4"}\nevent: done\n\nPython 执行：\nexecute: print(6*7)\nobservation: 42\nsolution: 42\ndone\n\n说明：模型生成的代码经 worker HTTP executor 在 bwrap/cgroup 沙箱执行，不经 kernel 进程本地 subprocess。\n\n## 变更\n\n- a1_kernel_adapter.py：run_turn 支持注入真实 LLM；llm_trace 对 provider 安全。\n- a1_kernel_server.py：ProviderKernelRunner、HttpExecutorFactory、DeepSeek ChatOpenAI。\n- a1_kernel_proto.service：加载 secrets/chat/kernel env。\n- nginx：新增 kernel 路由。
+# A1 内核生产启用与恢复记录
+
+## 历史运行记录与待复核项
+
+- 生产内核运行版本为 Biomni `0.0.8`。生产运行副本没有记录上游提交，尚未核对该副本的源码摘要。
+- [仓库锁文件](../../services/biomni-worker/UPSTREAM.lock.json)同样记录运行版本 `0.0.8`，另列上游参考提交。锁文件说明 vendored 源码的实际身份以[内容哈希锁](../../data/biomni-tools/inventory.json)为准。运行版本相同，源码身份仍待比对。
+- 生产配置与上游配置存在差异，逐项对照仍待完成。旧审批路径仍在生产使用范围内。下面的历史内核检查只覆盖各自记录的回合和文件场景。
+
+## 2026-11-06 启用验证
+
+- 内核健康探针返回正常。输入 `2+2` 的回合返回 `4` 并正常结束。
+- Python 回合执行 `print(6*7)`，执行观察与最终回答均为 `42`。该次记录的执行路径经过独立 worker 沙箱。
+
+## 2026-11-10 停机恢复
+
+云端计费状态中断后，内核实例和同机的 CI runner 暂时不可用。恢复计费和实例后，网络地址发生变化，原证书和应用侧信任配置需要更新。切换到固定地址、重签证书并同步信任链后，应用侧恢复访问。
+
+恢复时发现旧内核不支持新分块上传协议。值班记录注明从 BioAgent `3ccb7053` 更新了内核服务、传输契约、适配器、扩展和 MCP 配置的应用代码。该提交标识的是当时更新应用代码的来源。生产内核所加载的 Biomni 上游提交仍未记录。
+
+恢复后的验证记录包含以下结果。
+
+- 内核健康探针通过，`2+2` 回合返回 `4`。
+- 约 2 MiB 的测试文件分 5 次上传。末次返回上传完成及整文件 SHA-256。
+- 使用上传文件的回合返回 `2,097,181` 字节，与测试文件实际大小一致。
+
+## 后续复核
+
+核对实际运行副本的 Biomni 版本、上游提交和源码摘要，再对照仓库锁文件。单独记录生效配置，并与上游默认值逐项比对，涵盖模型、工具检索、商业模式、超时、自评和测试时扩展轮数。
+
+恢复或发版后，依次验证应用到内核的 TLS 连接、内核健康、普通回合、分块上传和带文件的回合。生产入口的审批、取消和结算状态按各自的验收记录核对。

@@ -164,6 +164,21 @@ async function getZipEntries(res: Response): Promise<{ files: { [key: string]: J
   return { files: zip.files, entries };
 }
 
+function assertPublicManifestFields(manifest: { entries: Array<Record<string, unknown>> }) {
+  assert.deepEqual(
+    Object.keys(manifest).sort(),
+    ["artifactCount", "entries", "generatedAt", "runId", "schema", "totalBytes"],
+    "manifest fields must be public",
+  );
+  for (const entry of manifest.entries) {
+    assert.deepEqual(
+      Object.keys(entry).sort(),
+      ["artifactId", "bytes", "entry", "mediaType", "name", "sha256"],
+      "artifact entry fields must be public",
+    );
+  }
+}
+
 // Keep global test hooks and potentially slow fixture setup outside this process.
 // Node's test timeout cannot stop a pending promise from installing a late hook.
 async function runIsolatedArchiveChild(args: string[], options: { timeoutMs: number; readyMode?: "before-hook" | "after-hook" }) {
@@ -536,7 +551,7 @@ describe("artifact archive route (entry-level)", () => {
     const bytesB = Buffer.from("second payload with a different length");
     const bytesC = Buffer.from("nested name content");
     const artA = await addArtifact(fx, "report.pdf", bytesA, "application/pdf");
-    const artB = await addArtifact(fx, "data.csv", bytesB, "text/csv");
+    const artB = await addArtifact(fx, "curiosity.csv", bytesB, "text/csv");
     const artC = await addArtifact(fx, "nested/folder/result.txt", bytesC, "text/plain");
     const token = await createUserSession(fx.ownerId);
 
@@ -556,7 +571,7 @@ describe("artifact archive route (entry-level)", () => {
 
     const expected = new Map([
       [artA.id, { name: "report.pdf", bytes: bytesA }],
-      [artB.id, { name: "data.csv", bytes: bytesB }],
+      [artB.id, { name: "curiosity.csv", bytes: bytesB }],
       [artC.id, { name: "nested/folder/result.txt", bytes: bytesC }],
     ]);
     for (const [id, want] of expected) {
@@ -574,6 +589,11 @@ describe("artifact archive route (entry-level)", () => {
     assert.equal(manifest.artifactCount, 3);
     assert.equal(manifest.totalBytes, bytesA.length + bytesB.length + bytesC.length);
     assert.equal(manifest.entries.length, 3);
+    assertPublicManifestFields(manifest);
+    assert.throws(
+      () => assertPublicManifestFields({ ...manifest, entries: [{ ...manifest.entries[0], uri: "redacted" }, ...manifest.entries.slice(1)] }),
+      /artifact entry fields must be public/,
+    );
     for (const entry of manifest.entries) {
       assert.ok(expected.has(entry.artifactId));
       assert.equal(entry.name, expected.get(entry.artifactId)!.name);
@@ -584,7 +604,9 @@ describe("artifact archive route (entry-level)", () => {
     }
     const serialized = JSON.stringify(manifest);
     assert.ok(!serialized.includes("biogenius-artifact://sha256"), "manifest must not leak storage URI");
-    assert.ok(!serialized.includes("uri"), "manifest must not carry a uri field");
+    for (const artifact of [artA, artB, artC]) {
+      assert.ok(!serialized.includes(artifact.uri), "manifest must not leak the stored artifact URI");
+    }
   });
 
   it("keeps same-name artifacts from overwriting one another", async () => {
